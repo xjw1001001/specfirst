@@ -83,7 +83,9 @@ section 13.4).
   on `ea42e2d`, catalog-2a on `eebc994`, all PASS. Evidence:
   docs/reports/std-2a.md. Review: docs/reports/std-2a.review.md (pass 1
   not signed, F1; pass 2 signed on the condition of the clean clones;
-  pass 3 signed on the clean clones of `ea42e2d`, which passed).
+  pass 3 signed on the clean clones of `ea42e2d`, which passed). Merged
+  into main as `dcc5757` (from `5a16d0d`); CI on main, run 47442030456,
+  success.
 
 ## For other tracks (from std-issues)
 
@@ -163,9 +165,10 @@ section 13.4).
 
 - std-2b: `specfirst rebuild --diff` on compiled builds (the owner's
   answer to question 4).
-- std-2c: version 3 (ADR-024, proposed): waits for the owner's approval of
-  its text, and of an amount for the kept dry run with F7 if the slice
-  moves. It takes what ADR-020 left waiting for std-2 (#16, #19, the
+- std-2c: version 3 (ADR-024, accepted 2026-12-04; points A, B and C as
+  recommended, so the slice moves to version 3). The kept dry run with F7
+  waits for the owner's approval of an amount before any model call. It
+  takes what ADR-020 left waiting for std-2 (#16, #19, the
   record parts of #20, schema point 3, `i17.positions-refused`,
   `i17.dtype-null`, `i21.no-visitdy`), the layout templates to v0, and
   the gaps std-2a found (standard/BACKLOG.yaml, status `open`, adr
