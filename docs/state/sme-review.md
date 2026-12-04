@@ -863,9 +863,12 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   `derive_var_trtemfl`; SAP 11.2); the pilot keeps `not_emergent`.
 - Numbers: none on the pilot. Its AE start dates are complete (1,165), a
   year and month (15) or a year alone (11); none is missing, so B also
-  leaves the 11 events N (std-2a). Whether SAP 11.2's rule for a partial
-  date ("the year and/or the month is the same as the treatment start
-  year and month") makes one of the 11 emergent, std-2a does not say.
+  leaves the 11 events N (std-2a). All 11 fall in a year before their
+  subject's treatment start, and every one of those subjects has a
+  TRTSDT, so SAP 11.2's rule for a partial date ("the year and/or the
+  month is the same as the treatment start year and month") leaves them
+  N too. The SAP's imputation to the day of first dose meets no event of
+  the pilot.
 - Take with SME-02 and SME-03.
 
 #### SME-42 `custom:advs-nominal-visits`: visits without an analysis visit
@@ -892,7 +895,12 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   their code lists.
 - Current state: follows A.
 - Numbers: none: under both the build keeps its value (ADR-022, decision
-  7); B changes only the record's status.
+  7); B changes only the record's status. Were the retrieval visit given
+  an analysis visit that the end-of-treatment rule takes (SME-37), 300
+  end-of-treatment records of 30 subjects (now Week 4 to Week 20) would
+  change and 6 subjects would gain one (60 records); the placement visit
+  lies before Week 2 and cannot become it. std-2a read this from the
+  reference ADVS and counted no grid cells.
 
 ## Answered by the owner before the rule (not counted above)
 
