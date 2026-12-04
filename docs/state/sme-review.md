@@ -10,14 +10,16 @@ goes through, in one sitting.
 Compiled on 2026-11-23 from the documents of `main` at `34bbc14`: the state
 files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
-with the owner is listed at the end. Brought up to date with `main` at
-`8cdb852` (gen-2b and real-3 merged) on 2026-12-04: SME-26 settled, SME-32
-to SME-34 added.
+with the owner is listed at the end. Added since: SME-32 (2026-11-23),
+SME-33 and SME-34 (2026-11-27); SME-26 has a recommendation since
+2026-11-27 and is still pending SME review. Checked against `main` at
+`8cdb852` (gen-2b and real-3 merged) on 2026-12-04.
 
 The base session keeps this list. A session that takes a recommendation
 under the rule tells the base session the record or the decision, and the
-base session adds it here. The list has not had a review: each point names
-its source, so check the source before acting on a point.
+base session adds it here. A fresh-context review checked every point
+against its sources (docs/reports/sme-review.review.md). Each point names
+its source: check the source before acting on a point.
 
 34 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
 gen 4 (SME-28, SME-29, SME-32 and SME-34), std 2 (SME-30 and SME-31).
@@ -99,7 +101,7 @@ record.
   precedent of 2026-11-20 takes the reading that reproduces the reference
   ADaM, which is A. Source: SAP 11.2; the reference ADaM of the pilot.
 - Current state: follows A in its value. The record is still `conflict`;
-  marking it "per recommendation, pending SME review" is work for track
+  marking it "pending SME review" is work for track
   real.
 - Numbers: the documents do not say whether B gives other dates on the
   pilot. The record binds TRTSDT and SAFFL.
@@ -262,9 +264,14 @@ record.
 - Options: A, the decimals of the data. B, one decimal.
 - Recommended: none for this record. General order: B. Source: Template
   3.
-- Current state: differs from the general order. Applying it is work for
-  track real: the patterns of Out14-1-1.
-- Numbers: the text of the minimum and maximum of age and height changes.
+- Current state: differs from the general order for age. Height already
+  shows its minimum and maximum with one decimal (pattern `XX.X` in
+  kits/cdiscpilot01/gold/layout/Out14-1-1.yaml); age shows the data's.
+  Applying B is work for track real: the patterns of Out14-1-1.
+- Numbers: the text of the minimum and maximum of age changes; height's
+  does not.
+- Take with SME-33: there the grid follows the pattern of the example's
+  shell over the decimals of the data, the other way round.
 
 #### SME-13 `tfl.output.include` (AE summary): is the table planned?
 
@@ -280,7 +287,8 @@ record.
   planning no AE summary. Source: SAP 13.1.1.
 - Current state: A. Under the general order it differs. Applying it is
   work for track real: Out14-3-1-1 is no longer gold, and the gates that
-  count it (`gates.PILOT_GRIDS`: real-3a, real-5a, issue-31) change.
+  count it (`gates.PILOT_GRIDS`: real-3a, real-3, real-5a, issue-31)
+  change.
 - Numbers: no number changes its value; the 27 printed numbers of
   Out14-3-1-1 leave gold under B.
 
@@ -353,12 +361,16 @@ record.
 - Recommended: none for this record. General order: the documents are
   silent, so the reference decides: A. PLAN.md 4.8 classes such a value
   `gold_quirk`; the precedent of 2026-11-20 recorded an answer of this kind
-  as `stated`, `study_input`. Source: what CDISC's example does
-  (docs/reports/issue-31.md); no document of the kit.
+  as `stated`, `study_input`. If the reference has no partial exposure
+  date to go by, PLAN.md 4.8 falls to the house default (B). Source: what
+  CDISC's example does (docs/reports/issue-31.md); no document of the kit.
 - Current state: follows A in its value. The record is still `asked`;
   marking it is work for track real.
 - Numbers: the documents do not say whether the pilot has a partial
-  exposure date. The record binds TRTSDT and TRTEDT.
+  exposure date. On the pilot at the house vector, the two alternatives
+  give the same study: the P4 matrix of docs/reports/issue-31.md lists
+  `trt.date.imputation` as unseparated. The record binds TRTSDT and
+  TRTEDT.
 
 #### SME-19 `ae.related.values`: which causalities are related
 
@@ -435,7 +447,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Numbers: none in an output. PLAN.md 4.5 scores the two classes
   differently once a reader is scored on these records.
 
-### Results and display (real-2, real-3a)
+### Results and display (real-2, real-3a, real-3)
 
 #### SME-23 The 24 classes `reference_error` of CDISC's example
 
@@ -544,6 +556,8 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Current state: follows the recommendation (real-3, in main since `78deab1`).
 - Numbers: none change in a value; 63 cells of each of the two vital signs
   grids print without the data's decimals.
+- Take with SME-12: there the documents ask for a fixed decimal and the
+  build shows the data's decimals, the other way round.
 
 ## Track read
 
@@ -588,6 +602,8 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Numbers: none in an output of the pilot. B changes the SDTM of generated
   kits; whether the probe then still separates the two rules of the safety
   set, the docs do not say.
+- Take with SME-34, which rests on the same DM convention ("NOT
+  ASSIGNED").
 
 #### SME-29 A time of the hour alone: collected or not
 
@@ -626,26 +642,35 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 
 #### SME-34 A planned arm without a randomization record
 
-- Question: In a randomized design, can a dosed subject have a planned arm
-  but no randomization record? If so, data can separate the decision
-  `pop.safety.rule`, and its row of `REACHES` (kind (a), never separable)
-  is wrong.
-- Where: gen-2b, review finding H2 (docs/reports/gen-2b.review.md); ADR-023,
-  decision 4; docs/reports/gen-2b.md; the test
+- Question: The decision `pop.safety.rule` stands in `probes.REACHES` as
+  never separable (kind (a)). That rests on a premise: the study records a
+  disposition record RANDOMIZED for every subject with a planned arm, so no
+  dosed subject has a planned arm and no such record. Data that break the
+  premise separate the two rules in a table by planned treatment. Is the
+  premise sound for a randomized study? SDTMIG v3.4 does not require the
+  record RANDOMIZED (review of gen-2b, H8), so the premise is a property of
+  the data the generator writes, not a rule of SDTMIG.
+- Where: gen-2b, review findings H2 and H8 (docs/reports/gen-2b.review.md);
+  ADR-023, decision 4; docs/state/gen.md; the test
   `test_a_subject_without_a_randomization_has_no_planned_arm`.
-- Options: A, no: the row stays, with its premise written ("equal on any
-  data in which a subject without a randomization has no planned arm"), and
-  a test checks that generated data keep it (taken). B, yes: plant such a
-  subject and claim the rule wherever a table reads the safety set; this
-  goes beyond the recipe of the frozen catalog@2.
+- Options: A, the premise holds: the row stays, its premise written down
+  (CLAUDE.md: "a randomization recorded for every subject with an arm"),
+  and a test checks that generated data keep it (taken). B, it need not
+  hold: plant a dosed subject with a planned arm and no record RANDOMIZED,
+  and claim the rule wherever a table reads the safety set; this goes
+  beyond the recipe of the frozen catalog@2.
 - Recommended: A, per recommendation, pending SME review (2026-11-23).
-  Source: SDTMIG v3.4 DM, a subject not assigned has ARMCD and ARM null
-  and ARMNRS "NOT ASSIGNED"; in a randomized design assignment is
-  randomization. The catalog's recipe for `dosed_but_not_randomized` also
-  reads "DM.ARMCD is NOTASSGN" (see SME-28).
-- Current state: follows the recommendation (gen-2b, in main since `c3676a7`).
+  Source: SDTMIG v3.4 DM: a subject not assigned has ARMCD and ARM null
+  and ARMNRS "NOT ASSIGNED", and in a randomized design the arm is
+  assigned at randomization. The catalog's recipe for
+  `dosed_but_not_randomized` reads "DM.ARMCD is NOTASSGN". Neither makes
+  the record RANDOMIZED required; the premise is that the study records it.
+- Current state: follows the recommendation (gen-2b, in main since
+  `c3676a7`).
 - Numbers: in generated kits only; `pop.safety.rule` stays unseparated in
   gold.
+- Take with SME-28: one CORE rule for v3.4 names ARMNRS "UNPLANNED
+  TREATMENT" as the case in which RFSTDTC may be filled.
 
 ## Track std
 
@@ -702,9 +727,9 @@ recommendation"; the SME may want to confirm them.
 
 ## Not for the SME (stays with the owner)
 
-- Spending money: a second pilot task that gives the AE summary as planned
-  (ADR-016, "For the owner"; one run of arm R, about USD 0.6); a probe step
-  on a file beside the task (review of read-2a, H6; model use).
+- Spending money: a probe step on a file beside the task (review of
+  read-2a, H6; model use). (The second pilot task of ADR-016 was answered
+  on 2026-11-19: no more runs.)
 - Publishing: the draft issue for CDISC's ARS repository
   (docs/upstream/ars-issue-common-safety-displays.md); the whole grid of
   Out14-3-1-1 quoted in the report of real-3a; the typed-in CSR values of
@@ -713,11 +738,11 @@ recommendation"; the SME may want to confirm them.
   real-4; real-3 is in main since `78deab1`); the proposals for catalog@2 in
   docs/reports/real-5a.md and real-5b.md (ADR-015, item 5); ADR-005, items
   2 to 4; ADR-007, item 2 (who aligns the house layout templates); ADR-009,
-  items 2 and 3; ADR-019, item 3 (std-2's matrix of the pilot); the rework
-  of the probes before the gate of the full gen-2, the seed file of dev
-  and test kits, and a TI dataset (docs/state/gen.md; gen-1a and gen-2a
-  reports); a P4 run on the kit's own values (issue #31); the approval of
+  items 2 and 3; ADR-019, item 3 (std-2's matrix of the pilot); the seed
+  file of dev and test kits, and a TI dataset (docs/state/gen.md; gen-1a
+  and gen-2a reports); a P4 run on the kit's own values (issue #31); the approval of
   judged citation edges, which waits for the edit loop of PLAN.md 7.6.
+  (The rework of the probes is done: gen-2b, ADR-023.)
 - Changes to PLAN.md or standard/schemas/, and readings of PLAN.md: the
   class in the decision record (ADR-019, item 1); "separated" read at the
   printed outputs or at the ARD (ADR-019, item 2; PLAN.md 4.6); the plan's
