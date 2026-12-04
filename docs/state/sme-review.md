@@ -89,7 +89,8 @@ record.
   gold/exceptions.yaml, class `rule_choice`, with a proof, as for the
   efficacy tables.
 - std-2 holds the file since std-2a (in `main` since `dcc5757`): where a
-  point below says a change is work for track real, it is now std-2's.
+  point of this section says a change is work for track real, it is now
+  std-2's.
   The record schema version 0 has no field for the mark "pending SME
   review"; docs/reports/std-2a.md and ADR-025 cite each point instead.
 - After std-2a every record keeps the build's value (the owner's answer
@@ -758,9 +759,11 @@ EFFFL for every subject (0 of 254 differ; std-2a).
   back only for a subject who discontinued after visit 3.
 - Recommended: A, per recommendation, pending SME review (std-2a); the owner's
   answer to std-2's second question keeps the build's value. Source of the
-  question: the Define-XML, ADSL.TRTEDT. A rests on the reference ADaM, whose
-  rule it is, not on a document: by the general order (the documents decide) B
-  would be taken.
+  question: the Define-XML, ADSL.TRTEDT. Source of A: Pilot 7's
+  specification of ADSL.TRTEDT, in the public pilot repository, and the
+  reference ADaM it builds (ADR-024, decision 7); no document of the kit
+  states it, so by the general order (the documents decide) B would be
+  taken.
 - Current state: follows A. The record replaces the record of `trt.end.source`:
   no alternative of catalog@2 gives the build's rule (the nearest,
   `ds_date_when_ex_missing`, changes TRTEDT for 4 subjects). Version 3 of the
@@ -819,12 +822,12 @@ EFFFL for every subject (0 of 254 differ; std-2a).
   Treatment rows Mean (SD), Median, Q1, Q3 and Min, Max change, over the
   four parameters. No other row changes. std-2a computed this with a
   script outside the repository (docs/reports/std-2a.md).
-- Take with SME-33: every End of Treatment minimum and maximum of temperature
-  is one of SME-33's `formats` entries, a difference of pattern only. Under B
-  the Min, Max row of temperature changes in 2 cells of Out14-3-3-1a and in 2
-  of 1b (std-2a), which would then differ from CDISC's example in value. Each
-  of the 69 cells per grid that B changes would need an entry `rule_choice`
-  (the rule above, under "Issue #31").
+- Take with SME-33: 11 of the 12 End of Treatment minima and maxima of
+  temperature are SME-33's `formats` entries, a difference of pattern only.
+  Under B the Min, Max row of temperature changes in 2 cells of Out14-3-3-1a
+  and in 2 of 1b (std-2a), which would then differ from CDISC's example in
+  value. Each of the 69 cells per grid that B changes would need an entry
+  `rule_choice` (the rule above, under "Issue #31").
 
 #### SME-38 `custom:demog-bmi-rounded`: the baseline BMI
 
@@ -1002,19 +1005,16 @@ recommendation"; the SME may want to confirm them.
   (docs/upstream/ars-issue-common-safety-displays.md); the whole grid of
   Out14-3-1-1 quoted in the report of real-3a; the typed-in CSR values of
   evidence/csr_hylaw_spike.py (docs/state/base.md, "Open").
-- Scope and order of work: what comes next on the track real (real-5,
-  real-4; real-3 is in main since `78deab1`); the proposals for catalog@2 in
-  docs/reports/real-5a.md and real-5b.md (ADR-015, item 5); ADR-005, items
-  2 to 4; ADR-009,
-  items 2 and 3; ADR-019, item 3 (std-2's matrix of the pilot); the seed
-  file of dev and test kits, and a TI dataset (docs/state/gen.md; gen-1a
-  and gen-2a reports); a P4 run on the kit's own values (issue #31); the
-  approval of judged citation edges, which waits for the edit loop of
-  PLAN.md 7.6. (The rework of the probes is done: gen-2b, ADR-023.)
-- Changes to PLAN.md or standard/schemas/, and readings of PLAN.md:
-  "separated" read at the
-  printed outputs or at the ARD (ADR-019, item 2; PLAN.md 4.6); the plan's
-  numbers of real-2 (3,711 and 3,710, 24 and 25, 49 and 97; review of
+- Scope and order of work: what comes next on the track real (real-5, real-4;
+  real-3 is in main since `78deab1`); the proposals for catalog@2 in
+  docs/reports/real-5a.md and real-5b.md (ADR-015, item 5); ADR-005, items 2 to
+  4; ADR-009, items 2 and 3; the seed file of dev and test kits, and a TI
+  dataset (docs/state/gen.md; gen-1a and gen-2a reports); a P4 run on the kit's
+  own values (issue #31); the approval of judged citation edges, which waits
+  for the edit loop of PLAN.md 7.6. (The rework of the probes is done: gen-2b,
+  ADR-023.)
+- Changes to PLAN.md or standard/schemas/, and readings of PLAN.md: the
+  plan's numbers of real-2 (3,711 and 3,710, 24 and 25, 49 and 97; review of
   real-2, F1); the R engine not on cards and cardx (ADR-002; PLAN.md 7.1,
   13.3); the additions to the kit layout of PLAN.md section 8 (ADR-002,
   decision 5; ADR-003, decision 7); a grid field for a count under a column
@@ -1025,7 +1025,10 @@ recommendation"; the SME may want to confirm them.
   amendment of real-5b, item 4); ADR-000, a proposal until the owner has
   read it. (ADR-024, accepted on 2026-12-04, settles the class in the
   decision record, ADR-019's item 1, and who aligns the house layout
-  templates, ADR-007's item 2: std-2c.)
+  templates, ADR-007's item 2: std-2c. The owner's answer of 2026-12-04 to
+  std-2's third question settles ADR-019's items 2 and 3: "separated" is
+  read at the printed outputs, and std-2's matrix of the pilot takes the
+  four classes; ADR-025.)
 - Technical choices without a domain question: listed groups or a change of
   rule I9 of the engines (ADR-007, item 1; ADR-011); `protocol_order` has
   no slot for the order of the arms (ADR-007, item 3; BACKLOG

@@ -610,3 +610,132 @@ that std-2c has not started.
   ADR-024:126 in part (S21).
 
 Verdict: NOT SIGNED (pass 4) of 09507c2; blocking: S13, S14
+
+# Pass 5
+
+Reviewer: as in pass 4, an agent with a fresh context, which wrote none
+of the list; same limits. Date: 2026-12-04.
+
+Under review: docs/state/sme-review.md at `fd00542` on `track/base`.
+`4a1ece0` answers pass 4 (`git diff 09507c2 4a1ece0`) and commits pass 4
+as written (this file at `fd00542` holds it unchanged). `fd00542` merges
+`main` at `45c48db`: ADR-024 (Status: accepted on 2026-12-04; "The
+owner's answers") and docs/state/std.md change, the list does not (the
+same at `4a1ece0` and `fd00542`). kits/, standard/, src/, std-2a.md and
+ADR-025 are unchanged since `d963d97`, so the sources of pass 4 stand.
+The list is ASCII, LF, no line over 79. `git grep -n -i "pending SME"`
+outside the list and this file finds 41 lines at `d963d97` and at
+`fd00542`: no new place. A bare ":N" is a line of the list at `fd00542`.
+
+## The findings of pass 4
+
+- S13, settled. SME-41 (:914-938) has three options: A, not emergent; B,
+  SAP 11.2; C, `emergent`, admiral's rule: every event without an
+  analysis start date is emergent unless it ended before the first dose,
+  a year alone included (std-2a.md:172-175, 300-302), with "ADR-024 cites
+  SAP 11.2 for C too; SAP 11.2 imputes only a completely missing date"
+  (ADR-024.md:138-143; safety.jsonl:18). The house default is marked per
+  recommendation, pending SME review (ADR-024, decision 7) at :924-925.
+  Numbers: none between A and B; under C up to 11 values of TRTEMFL,
+  uncounted.
+- S14, settled. :767: `i24.last-record-fallback` (BACKLOG.yaml:236-238).
+- S15, settled. SME-02 (:138-141) counts under SME-41's A and gives C's
+  case (std-2a.md:298-302); SME-03 (:160-161) bounds the 54 by SME-41's A.
+- S16, settled. SME-18 (:386-388): the general order is now B, no number
+  changes.
+- S17, settled but for S25. SME-37 (:822-827) is taken with SME-33, with
+  2 and 2 changed cells (std-2a.md:402, 430, 433) and the 69 entries
+  `rule_choice` per grid under the rule of :87-90.
+- S18, settled. SME-38 (:841-846) gives both sides of all three parts:
+  storage B as `demo.bmi.rule` of catalog@2 (BACKLOG.yaml:107-109); half
+  to even gives the same 253 values (std-2a.md:271-273); :854 and
+  :860-861 tie the grid to SME-09.
+- S19, settled. SME-35 (:761-763), SME-36 (:785-787) and SME-37
+  (:807-809) say A rests on the reference and the general order would
+  take B. See S27 for SME-35's source.
+- S20, settled. SME-39 (:875-876) says ADR-024 marks the purpose term
+  only (ADR-024.md:101-102); SME-40 (:894-896) gives no source for A.
+- S21, settled. :738-744 maps decision 7; the fifth item holds no
+  question: the SAP states it (ADR-024.md:144-146) and 0 subjects differ
+  (std-2a.md:268-270: 234 and 234, of the 254 of ADSL). SME-37
+  (:809-812) names `bds.eot.record` as ADR-024.md:154-157 has it.
+- S22, settled. :418-420: the rows count subjects; std-2a gives no count.
+- S23, settled. :68-69; "cited, not marked (above)" at :115, 134, 157,
+  391-392 and 412-413; :95-98 as exact as the header; :996-999 adds the
+  amount of the dry run (ADR-024.md:215-216; docs/state/std.md). On the
+  coordinator's check 3: SME-20 (:438) keeps "marking it is work for
+  track real", and the track is right: ADR-022 decision 7 hands only
+  safety.jsonl to std-2 (ADR-022.md:159-162, 221-222), and std-2a does
+  not change efficacy.jsonl (std-2a.md:460). See S28.
+- S24, settled. "Where" gives lines 4, 20, 22, 14, 18 and 21 for SME-35
+  to 38, 41 and 42 (:754, 779, 800, 838, 911, 953), as safety.jsonl has
+  them; SME-18's wrap is mended (:393-397). Citing ADVS.ABLFL is for the
+  record, which is std-2's, not for the list.
+- The note on ADR-024's Status: resolved by the merge (ADR-024.md:3-11);
+  SME-39 and SME-40 (:879, 897) read "accepted".
+
+## New
+
+### S25 (does not block) SME-37: 11 of 12, not every
+
+:822-823: "every End of Treatment minimum and maximum of temperature is
+one of SME-33's `formats` entries". gold/exceptions.yaml has 11 of the 12
+at `AnlsGrouping_09_Visit_11` for temperature: the minimum of the change
+in `AnlsGrouping_01_Trt_3` has none (its entries for that arm are the
+observed minimum and maximum and the change's maximum: :443, 575, 791).
+The error is pass 4's own (S17 said "Every ..."). The rest holds: a cell
+shows the minimum and the maximum, so each changed cell holds at least
+one of SME-33's entries. Fix: "11 of the 12 End of Treatment minima and
+maxima of temperature".
+
+### S26 (does not block) ADR-019 items 2 and 3 are answered
+
+"Not for the SME" lists "ADR-019, item 3 (std-2's matrix of the pilot)"
+(:1009) and "separated" read at the printed outputs or at the ARD
+(ADR-019, item 2; :1015-1016) as open. The owner answered both on
+2026-12-04: question 3, A, "ADR-019's four classes, "separated" read at
+the printed outputs" (ADR-025.md:8-9; std-2a.md:198-199). The change
+notes that ADR-024 settles item 1 (:1026-1028) and keeps these two.
+Stale since `dcc5757`; pass 4 missed it. Besides, :1007-1009 ("2 to 4;
+ADR-009,") and :1014-1016 ("\"separated\" read at the") are ragged
+wraps.
+
+### S27 (does not block) SME-35: A has a public source
+
+:761-763: "A rests on the reference ADaM, whose rule it is, not on a
+document". ADR-024 decision 7, as accepted, gives its source as Pilot 7's
+specification of ADSL.TRTEDT, in the public pilot repository, and the
+reference ADaM it builds (ADR-024.md:130-137); the owner's condition on
+the approval was that it rest on that specification (ADR-024.md:
+204-206). Naming the specification and saying "not on a document of the
+kit" would agree with it and with SME-38 (:850-851).
+
+### S28 (does not block) "a point below" reaches SME-20
+
+:91-92: "where a point below says a change is work for track real, it is
+now std-2's". It stands in the section of safety.jsonl, but "below" also
+reaches SME-20 (:438), whose record stays with track real. "a point of
+this section" keeps SME-20 out. Record schema version 0 has no field for
+the mark in efficacy.jsonl either, so "marking" there can only mean
+citing, as :93-94 says for safety.jsonl.
+
+## What holds
+
+- Every number and quote of the changed text: C against
+  std-2a.md:300-302 and ADR-024.md:138-143; the 0 of 254 of EFFFL; the
+  253 values under half to even; the 2 and 2 cells of SME-37; the 72
+  subjects of REMOTE; the backlog IDs `i24.last-record-fallback` and
+  `i12.bmi-unrounded`. The six new line numbers match safety.jsonl,
+  unchanged since `d963d97`.
+- The marks: "per recommendation, pending SME review" stands at each of
+  SME-35 to 42, at SME-41 for the pilot's A and for the house default C,
+  and at the paragraph on decision 7 (:738-739); SME-01 to 19 still read
+  "Recommended: none". No point takes a recommendation without the mark.
+- Header and counts are unchanged and right: 42 points, 27 + 1 + 4 + 10.
+- The two new notes of "Not for the SME" hold: ADR-024 decision 2g gives
+  the record ADR-019's class (`separation`, ADR-024.md:80-83) and
+  decision 4 the layout templates (ADR-024.md:104-110), both std-2c's;
+  the amount of the dry run waits for the owner (ADR-024.md:215-216).
+- The new text is wrapped within 79; the only ragged lines are S26's.
+
+Verdict: SIGNED (pass 5) of fd00542
