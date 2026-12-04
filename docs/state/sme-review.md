@@ -772,24 +772,34 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Current state: follows A; the reference ADaM gives the same records.
 - Numbers: the End of Treatment rows of both vital signs grids
   (Out14-3-3-1a and 1b; CDISC's example groups AVISIT "End of Treatment"
-  as AnlsGrouping_09_Visit_11) read these records. Under B the 1,220
-  records that repeat Week 26 take an earlier visit, so those rows can
-  change. std-2a gives no count of the cells.
+  as AnlsGrouping_09_Visit_11) read these records. Under B all 1,220
+  records that repeat Week 26 take an earlier visit and none is dropped,
+  so no n changes; in each grid 69 of the 96 cells of the End of
+  Treatment rows Mean (SD), Median, Q1, Q3 and Min, Max change, over the
+  four parameters. No other row changes. std-2a computed this with a
+  script outside the repository (docs/reports/std-2a.md).
 
 #### SME-38 `custom:demog-bmi-rounded`: the baseline BMI
 
 - Question: The Define-XML gives ADSL.BMIBL as
-  WEIGHTBL/((HEIGHTBL*100)**2). As built, the height in cm is divided by
-  100 and the BMI is rounded to 1 decimal. Is the Define-XML's "*100" a
-  slip, and is the build's formula right?
+  WEIGHTBL/((HEIGHTBL*100)**2), and its ItemDef has
+  `SignificantDigits="1"`, one decimal. As built, the height in cm is
+  divided by 100 and the BMI is stored rounded to 1 decimal, a tie half
+  away from zero (Pilot 7's specification of ADSL.BMIBL). Is the
+  Define-XML's "*100" a slip? Does `SignificantDigits="1"` state a stored
+  rounding, and is half away from zero the rule for a tie?
 - Where: std-2a: record `custom:demog-bmi-rounded` of
-  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
-  docs/reports/std-2a.md. Neither is in `main` yet.
-- Options: A, the build's formula. B, the Define-XML's formula as written;
-  it gives values 10^8 times smaller than A before rounding.
+  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (the
+  formula); docs/reports/std-2a.md. Neither is in `main` yet.
+- Options: A, the build's formula and rounding. B, the Define-XML's
+  formula as written; it gives values 10^8 times smaller than A.
 - Recommended: A, per recommendation, pending SME review (std-2a): the
-  "*100" is a slip. Source: SAP 9.2; the Define-XML, ADSL.BMIBL.
-- Current state: follows A.
+  "*100" is a slip. Source: the Define-XML, ItemDef ADSL.BMIBL (the
+  formula and one decimal). SAP 9.2 names the baseline BMI and its
+  categories without a precision. No document of the pilot states how a
+  tie rounds: half away from zero rests on Pilot 7's specification alone.
+- Current state: follows A. ADR-024 (decision 7) gives `demo.bmi.rule` a
+  slot `decimals` for a value stored rounded.
 - Numbers: none in a grid of the kit: Out14-1-1 has no BMI row
   (docs/reports/issue-31.md). B changes ADSL.BMIBL of every subject with a
   height and a weight.
@@ -851,9 +861,11 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Current state: follows A. ADR-024 (decision 7) makes the rule a catalog
   entry, `ae.teae.no_start`, whose house default is `emergent` (admiral's
   `derive_var_trtemfl`; SAP 11.2); the pilot keeps `not_emergent`.
-- Numbers: std-2a reports none on the pilot: its 11 events without an
-  analysis start date are N under either rule. To be checked at the merge:
-  under B an event with a completely missing start date would be emergent.
+- Numbers: none on the pilot. Its AE start dates are complete (1,165), a
+  year and month (15) or a year alone (11); none is missing, so B also
+  leaves the 11 events N (std-2a). Whether SAP 11.2's rule for a partial
+  date ("the year and/or the month is the same as the treatment start
+  year and month") makes one of the 11 emergent, std-2a does not say.
 - Take with SME-02 and SME-03.
 
 #### SME-42 `custom:advs-nominal-visits`: visits without an analysis visit
@@ -862,24 +874,25 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   Week 26 keeps that visit as its analysis visit. Records of the
   screening, unscheduled, ambulatory ECG placement and removal, and
   retrieval visits get none, and ANL01FL flags every record that has one.
-  The Define-XML (ADVS.AVISIT) leaves AVISIT missing "for values from SDTM
-  screening visits, unscheduled visits, and event related visits"; it does
-  not name the ambulatory ECG and retrieval visits. Should those have no
-  analysis visit?
+  The Define-XML's comments on ADVS.AVISIT and ADVS.ANL01FL leave AVISIT
+  missing for screening, unscheduled and event related visits, with "AMBUL
+  ECG REMOVAL" as an example of the last. Its code lists of AVISIT and
+  AVISITN have no value for the ambulatory ECG placement visit (2,060
+  records) or the retrieval visit (360). Does the closed code list state
+  that those two visits have no analysis visit?
 - Where: std-2a: record `custom:advs-nominal-visits` of
-  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (it was
-  `stated` before std-2a's review); docs/reports/std-2a.md. Neither is in
-  `main` yet.
-- Options: A, as built. B, only the visits the Define-XML names have no
-  analysis visit, unless the ambulatory ECG and retrieval visits are its
-  "event related visits".
-- Recommended: A, per recommendation, pending SME review (std-2a); the
-  owner's answer to std-2's second question keeps the build's value.
-  Source of the question: the Define-XML, ADVS.AVISIT and ADVS.ANL01FL.
+  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `stated`, class
+  `document_rule` (a conflict before the second pass of std-2a's review);
+  docs/reports/std-2a.md. Neither is in `main` yet.
+- Options: A, yes: the code lists state it, and the record is `stated`
+  (as built). B, no: the documents state it only for the visits the
+  comments name, and the record is a `conflict`.
+- Recommended: A, per recommendation, pending SME review (std-2a).
+  Source: the Define-XML, ADVS.AVISIT, ADVS.AVISITN and ADVS.ANL01FL with
+  their code lists.
 - Current state: follows A.
-- Numbers: std-2a gives none. The vital signs grids group fixed visit
-  names, so B adds no row to them, but the end-of-treatment record is
-  taken from the analysis visits (SME-37), so B could change it.
+- Numbers: none: under both the build keeps its value (ADR-022, decision
+  7); B changes only the record's status.
 
 ## Answered by the owner before the rule (not counted above)
 
