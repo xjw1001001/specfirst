@@ -72,6 +72,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument(
         "--twice", action="store_true", help="first build twice and compare the hashes (P1)"
     )
+    p_check.add_argument(
+        "--by-result", action="store_true",
+        help="swap the compiled fragment of every catalog record into the reference and "
+             "compare the ADaM (std-2a, ADR-025)")
+    p_check.add_argument("--others", action="store_true",
+                         help="with --by-result: also swap in every other value of a record")
+    p_check.add_argument("--out", type=Path,
+                         help="with --by-result: the report; default build/byresult/<kit>.json")
 
     p_recompute = commands.add_parser(
         "recompute", help="write one standalone recomputation script per analysis of a built "
@@ -323,6 +331,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return build.build(root, args.kit, into=args.into)
     if args.command == "check":
+        if args.by_result:
+            from specfirst.machine import byresult
+
+            return byresult.run(root, args.kit, args.others, args.out)
         from specfirst.machine import build
 
         return build.check(root, args.kit, folder=args.build, twice=args.twice)

@@ -1,0 +1,111 @@
+# The sockets of the pilot: how Pilot 7's specifications take what the compiled
+# fragment of a catalog record computes, for the check by result (std-2a,
+# ADR-025, specfirst.machine.byresult). A socket bridges a difference of form
+# (the empty text for a missing value, a working column under another name, the
+# reference's storage type); a socket or a given column that carries a rule of
+# Pilot 7's own names the custom record it stands for (`record`). Every one
+# gives its reason.
+sockets: 0
+
+datasets:
+  ADSL:
+    # The house's fixed rules the fragments of the population flags read
+    # (RANDFL: a randomization recorded in DS) and Pilot 7 does not hold.
+    bring:
+      columns: [ARMCD, _RANDSEQ, _RANDSTUDYSEQ, RANDFL]
+      intermediates: [DS_RAND, DS_RANDSTUDY]
+    # Working columns a catalog fragment reads, written by a custom record:
+    # Pilot 7's own rule, in its own terms (its intermediates LAST_EX and
+    # DS_DISP), fed to the imputation of trt.date.imputation: the date text
+    # when its month is known (the record's value reads it), and when it is
+    # complete (the other value not_completed reads it).
+    give:
+      _TRTEDTC:
+        type: str
+        derivation:
+          case:
+            - when: "(LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = '') AND DS_DISP.DSSTDTC LIKE '____-__-__%'"
+              then: DS_DISP.DSSTDTC
+            - when: "LAST_EX.EXENDTC LIKE '____-__-__%'"
+              then: LAST_EX.EXENDTC
+            - otherwise: null
+        record: custom:trt-end-last-record
+        why: >-
+          As _TRTEDTCM, kept to a complete date, as the fragments of
+          trt.end.source write it.
+      _TRTEDTCM:
+        type: str
+        derivation:
+          case:
+            - when: "LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = ''"
+              then: DS_DISP.DSSTDTC
+            - otherwise: LAST_EX.EXENDTC
+        record: custom:trt-end-last-record
+        why: >-
+          catalog@2 has no alternative of trt.end.source for Pilot 7's rule
+          (the end date of the last exposure record by sequence, else the
+          first disposition event); the date text it gives is what the
+          fragment of trt.date.imputation completes into TRTEDT.
+    take:
+      DCDECOD:
+        from: _EOSDECOD
+        why: >-
+          Pilot 7 names the standardized disposition term of the end-of-study
+          record DCDECOD; the fragment of disp.status.record computes it in the
+          working column _EOSDECOD, which the house's EOSSTT and DCSREAS read.
+  ADAE:
+    take:
+      ASTDY:
+        type: float
+        why: Pilot 7 stores the study day as a float; the fragment writes an integer.
+      AENDY:
+        type: float
+        why: Pilot 7 stores the study day as a float; the fragment writes an integer.
+      ASTDTF:
+        missing: "''"
+        why: >-
+          Pilot 7 writes an empty text where the start date was not imputed;
+          the fragment of ae.start.imputation writes no value (null).
+      TRTEMFL:
+        # The house's fixed rule (open-default@2, adam/adae.yaml), branch by
+        # branch, with N where it writes no value (form), and one branch
+        # changed: an event without an analysis start date.
+        derivation:
+          case:
+            - when: "TRTSDT IS NULL"
+              then: "'N'"
+            - when: "AENDT < TRTSDT"
+              then: "'N'"
+            - when: "ASTDT IS NULL"
+              then: "'N'"
+            - when: "_TESTART = 'Y' AND _TEEND = 'Y'"
+              then: "'Y'"
+            - otherwise: "'N'"
+        record: custom:teae-no-start-date
+        why: >-
+          Pilot 7's flag is Y or N where the house's is Y or no value, a
+          difference of form. The window is the fragments' own (_TESTART of
+          ae.teae.start, _TEEND of ae.teae.end). One branch is Pilot 7's own
+          rule: the house makes an event without an analysis start date
+          emergent (admiral's derive_var_trtemfl), Pilot 7 does not; that is
+          custom:teae-no-start-date.
+  ADVS:
+    take:
+      ADY:
+        type: float
+        why: Pilot 7 stores the study day as a float; the fragment writes an integer.
+
+# Records the reference takes in its ARS file, not in ADaM: the elements that
+# take each, held against the file (the variables they read, the values they
+# select).
+outside:
+  ae.related.values:
+    ars: [Dss02_Related_TEAE, Dss04_RelSer_TEAE, Dss06_Rel_TEAE_Ld2Dth]
+    why: >-
+      The data subsets select AEREL POSSIBLE or PROBABLE; Pilot 7's ADAE
+      holds no grouped relationship variable (RELGR1).
+  demo.race.pooling:
+    ars: [AnlsGrouping_04_Race]
+    why: >-
+      The analysis grouping groups on RACE, not pooled; Pilot 7's ADSL holds
+      no pooled race variable (RACEGR1).
