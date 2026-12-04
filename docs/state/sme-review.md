@@ -10,7 +10,9 @@ goes through, in one sitting.
 Compiled on 2026-11-23 from the documents of `main` at `34bbc14`: the state
 files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
-with the owner is listed at the end.
+with the owner is listed at the end. Brought up to date with `main` at
+`8cdb852` (gen-2b and real-3 merged) on 2026-12-04: SME-26 settled, SME-32
+to SME-34 added.
 
 The base session keeps this list. A session that takes a recommendation
 under the rule tells the base session the record or the decision, and the
@@ -515,7 +517,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   alternative of a decision); the data are the same, and the example's
   rounding absorbs the floating error, most likely SAS's ROUND fuzz (not
   verified).
-- Current state: follows the recommendation (real-3, not in main yet).
+- Current state: follows the recommendation (real-3, in main since `78deab1`).
 - Numbers: 4 medians of the vital signs tables, one digit each.
 
 #### SME-33 The decimals of the minima and maxima of temperature
@@ -539,7 +541,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   minimum and maximum of blood pressure and heart rate without decimals and
   do not list temperature. The demographics go the other way, because
   their SAP template shows decimals (SME-12).
-- Current state: follows the recommendation (real-3, not in main yet).
+- Current state: follows the recommendation (real-3, in main since `78deab1`).
 - Numbers: none change in a value; 63 cells of each of the two vital signs
   grids print without the data's decimals.
 
@@ -641,7 +643,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   and ARMNRS "NOT ASSIGNED"; in a randomized design assignment is
   randomization. The catalog's recipe for `dosed_but_not_randomized` also
   reads "DM.ARMCD is NOTASSGN" (see SME-28).
-- Current state: follows the recommendation (gen-2b, not in main yet).
+- Current state: follows the recommendation (gen-2b, in main since `c3676a7`).
 - Numbers: in generated kits only; `pop.safety.rule` stays unseparated in
   gold.
 
@@ -707,8 +709,8 @@ recommendation"; the SME may want to confirm them.
   (docs/upstream/ars-issue-common-safety-displays.md); the whole grid of
   Out14-3-1-1 quoted in the report of real-3a; the typed-in CSR values of
   evidence/csr_hylaw_spike.py (docs/state/base.md, "Open").
-- Scope and order of work: what comes next on the track real (real-5, the
-  rest of real-3, real-4); the proposals for catalog@2 in
+- Scope and order of work: what comes next on the track real (real-5,
+  real-4; real-3 is in main since `78deab1`); the proposals for catalog@2 in
   docs/reports/real-5a.md and real-5b.md (ADR-015, item 5); ADR-005, items
   2 to 4; ADR-007, item 2 (who aligns the house layout templates); ADR-009,
   items 2 and 3; ADR-019, item 3 (std-2's matrix of the pilot); the rework
