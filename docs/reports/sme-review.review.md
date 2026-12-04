@@ -739,3 +739,31 @@ citing, as :93-94 says for safety.jsonl.
 - The new text is wrapped within 79; the only ragged lines are S26's.
 
 Verdict: SIGNED (pass 5) of fd00542
+
+# Pass 6
+
+Same reviewer as pass 5, same limits. Date: 2026-12-04. Under review:
+`git diff fd00542 271391d -- docs/state/sme-review.md` (`271391d`, the
+tip of `track/base`, also commits pass 5 unchanged). A bare ":N" is a
+line of the list at `271391d`. The list is ASCII, LF, no line over 79.
+
+## The findings of pass 5
+
+- S25, fixed. :825-826: "11 of the 12 End of Treatment minima and maxima
+  of temperature are SME-33's `formats` entries", as
+  gold/exceptions.yaml has them at `AnlsGrouping_09_Visit_11`.
+- S26, fixed. ADR-019's items 2 and 3 have left "Not for the SME";
+  :1028-1031 says the owner's answer to std-2's third question settles
+  them, as ADR-025.md:8-9 records. The two ragged wraps are mended
+  (:1008-1017).
+- S27, fixed. SME-35 (:762-766) names Pilot 7's specification of
+  ADSL.TRTEDT and the reference ADaM it builds as the source of A, as
+  ADR-024.md:133-135 does, and says no document of the kit states it.
+- S28, fixed. :91-93: "a point of this section".
+
+## New
+
+Nothing that blocks. One wrap: :93 holds "std-2's." alone; the sentence
+after it could join it (style).
+
+Verdict: SIGNED (pass 6) of 271391d
