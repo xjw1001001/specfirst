@@ -360,3 +360,253 @@ Nothing else is new: the rewrapped header line (:16, "SME review.
 Checked against `main` at") is short, which is style.
 
 Verdict: SIGNED (pass 3) of d6ff6aa
+
+# Pass 4
+
+Reviewer: an agent with a fresh context, which wrote none of the list.
+Same limits as passes 1 to 3: read only, no gate, test, build, network or
+model call; no file changed but this one. Date: 2026-12-04.
+
+Under review: docs/state/sme-review.md at `09507c2` on `track/base`, read
+as `git diff d6ff6aa 09507c2`: five commits of the list (`90930b2` to
+`09507c2`) after pass 3 (`70039d5`). The checkout, `d963d97`, is `main`
+at `dcc5757` plus the list (`git diff dcc5757 HEAD` shows that one
+file). A bare ":N" below is a line of the list at `09507c2`.
+
+## What I checked
+
+1. Every line of safety.jsonl the list cites (SME-01 to SME-19 and
+   `demo.age.groups`): ID, unit, status and class on the checkout, and
+   the column "Line on `main`" of std-2a.md:463-484 against `8cdb852`.
+   efficacy.jsonl, gold/exceptions.yaml, the layouts, ADR-022 and
+   docs/state/real.md have not changed since `8cdb852`.
+2. The new "Numbers" of SME-01 to 04, 18 and 19 against the smefacts
+   output (std-2a.md:237-288), the other values (std-2a.md:201-220), the
+   evidence per point (std-2a.md:291-319), the house defaults
+   (standard/houses/open-default@2/defaults.yaml:16, 18, 44), and what
+   each count counts (src/specfirst/machine/smefacts.py:67-140).
+3. SME-35 to SME-42 against their records (safety.jsonl:4, 14, 18, 20, 21
+   and 22: statement, status, class, every quote), std-2a.md:320-453,
+   ADR-024 decisions 3, 5 and 7, ADR-025 decisions 6 to 8 and point A,
+   ADR-022 decision 7 (ADR-022.md:188-203), standard/BACKLOG.yaml, the
+   layouts of Out14-3-3-1a and 1b (the 96 of SME-37), Out14-1-1 and
+   Out14-3-1-1, and gold/exceptions.yaml at the End of Treatment cells.
+   For SME-36 I
+   read the pinned define-adam.xml in the WSL cache, by its path, at the
+   ItemDefs ADVS.ABLFL and ADVS.BASE.
+4. `git grep -n -i "pending SME"` outside the list and this file, against
+   the 28 lines of pass 3; the record schema version 0
+   (standard/schemas/decision-record.schema.json).
+5. Header, counts, the six fields of all 42 points, ASCII, LF, line
+   length, and the rest of the list for text the change makes stale.
+
+## Findings
+
+### S13 (blocking) SME-41: the house default `emergent` on the pilot
+
+:883-885 names the house default of ADR-024's new entry `emergent`,
+"(admiral's `derive_var_trtemfl`; SAP 11.2)"; :878-879 calls option B
+"emergent" too; :886-893 says B "also leaves the 11 events N" and the
+SAP's rule for a partial date leaves them N. That holds for SAP 11.2, not
+for `emergent`, which is the house's fixed rule of today
+(ADR-024.md:135-140): it makes every event without an analysis start
+date emergent, a year alone included. std-2a.md:172-175: "only the
+house's fixed rule would flag them"; std-2a.md:300-302: "Under the
+house's fixed rule they would be emergent unless they ended before the
+first dose"; ADR-025.md:146-153. SAP 11.2 backs `emergent` only for a
+completely missing date, which the pilot does not have. Read as written,
+the SME takes the house default for the SAP's reading and is told it
+changes nothing on the pilot; under it up to 11 values of TRTEMFL change
+(std-2a did not count how many of the 11 ended before the first dose).
+The house default is also a recommendation taken: ADR-024.md:125-126
+puts all of decision 7 per recommendation, pending SME review, and
+SME-41 does not mark it.
+
+Fix: name the third reading in Options or Numbers: `emergent`, the house
+default (admiral's rule), flags the 11 unless they ended before the
+first dose (std-2a), while SAP 11.2 imputes only a completely missing
+date; and mark the house default per recommendation, pending SME review
+(ADR-024).
+
+### S14 (blocking) SME-35: a backlog item that does not exist
+
+:752-753: "Version 3 of the standard takes it up (BACKLOG
+`i24.last-record-any-dose`)". standard/BACKLOG.yaml has no such ID; the
+item is `i24.last-record-fallback` (BACKLOG.yaml:236-238), as
+std-2a.md:55 and 160 and ADR-025.md:233 name it. The review of std-2a had
+it renamed because "any dose" named the wrong cause: the dose plays no
+part on the pilot, the gap is the fallback condition
+(std-2a.review.md:193-213, fixed at std-2a.review.md:459-460). The list
+sends the SME to a source that is not there, under the cause the review
+dropped. Fix: `i24.last-record-fallback`.
+
+### S15 (does not block) SME-02 and SME-03 are counted under SME-41's A
+
+- SME-02 (:135-139): the 59 cells of `not_completed`, TRTEMFL 6
+  included, are counted with Pilot 7's rule for an event without a start
+  date, the socket of TRTEMFL carrying `custom:teae-no-start-date`; under
+  the house's fixed rule those 15 records would be emergent unless they
+  ended before the first dose (std-2a.md:298-302). The list leaves that
+  out; "(SME-41)" at :136 points to the 11 only.
+- SME-03 (:156-157): "only the 54 AE records ... could B add". smefacts
+  counts ASTDT < TRTSDT (smefacts.py:102-104), which leaves out the 11
+  records without ASTDT; each starts in a year before its subject's
+  treatment start (:888-889), so before the first dose too. The bound
+  holds while SME-41 keeps A (std-2a.md:303-305 has the same gap).
+
+Fix: "under SME-41's A" in both, as std-2a says for SME-02.
+
+### S16 (does not block) SME-18: the condition of the general order is met
+
+:379-384 keeps "the reference decides: A" with "If the reference has no
+partial exposure date to go by, PLAN.md 4.8 falls to the house default
+(B)" (pass 1, S9). The new Numbers (:387-389; std-2a.md:253-254 and
+313-315) say the pilot has none. By the list's own reading the general
+order is now B: say so, or say what the reference still goes by (the
+record cites nothing: safety.jsonl:5). No number changes either way.
+
+### S17 (does not block) SME-37 meets cells of SME-33
+
+Under B the End of Treatment row Min, Max of temperature changes in 2 of
+the 6 cells of Out14-3-3-1a (r265) and in r499 and r505 of 1b
+(std-2a.md:402, 430, 433). Every End of Treatment minimum and maximum of
+temperature is one of SME-33's `formats` entries (11 at
+`AnlsGrouping_09_Visit_11`, gold/exceptions.yaml:355-791), recorded as a
+difference of pattern only; under B those cells would differ from
+CDISC's example in value. All 69 cells per grid would then differ from
+the example, which matches A (:792), each an entry `rule_choice` (the
+rule of :87-90). "Take with SME-33" and that sentence would show it.
+SME-26's End of Treatment median (exceptions.yaml:813-816) is in r503,
+which does not change (std-2a.md:442-444).
+
+### S18 (does not block) SME-38: two of its three questions have no options
+
+The question (:804-810) asks three things: is "*100" a slip; does
+`SignificantDigits="1"` state a stored rounding; is half away from zero
+the rule for a tie. The options (:814-815) answer the first only. The
+other side of the second is the house's own: `demo.bmi.rule` of
+`catalog@2` keeps BMIBL at full precision and rounds once, at display
+(standard/BACKLOG.yaml:107-109, `i12.bmi-unrounded`, done); of the
+third, half to even (the same 253 values, std-2a.md:271-273). Naming
+them lets the SME answer each part. And "none in a grid of the kit"
+(:823) holds while SME-09 keeps A: its B takes the rows of SAP 9.2,
+which name BMI (:240-241). "Take with SME-09".
+
+### S19 (does not block) SME-36 and SME-37: what A rests on
+
+SME-37's "Recommended" (:789-791) gives the source of the question and
+of B (SAP 11.6), none of A; A's are the reference ADaM, which :792
+names, and CDISC's example, whose End of Treatment results A reproduces.
+SME-36 (:769-771) is alike. By the general order the list derives for
+SME-01 to 19 (:45-56: the documents decide; ADR-015's answer 1, gold
+follows the document) both would take B, as SME-04 does (:170-171), and
+so would SME-35. The points say that the owner's answer keeps the
+build's value, which is true; one clause saying the general order would
+give B shows the SME that A rests on that answer and on the reference,
+not on a document.
+
+### S20 (does not block) SME-39 and SME-40: the mark and the source
+
+- SME-39 (:841-843) puts both terms "per recommendation, pending SME
+  review (ADR-024)". ADR-024.md:98-99 marks "the purpose term" only;
+  "HOUSE DEFAULT" (ADR-024.md:90-92) has no mark there. Keeping both
+  under review is the safer reading; say that the list adds the reason
+  term.
+- SME-40 (:859-860) gives the source of B and none of the recommended A;
+  ADR-024.md:109-119 gives none either (the refusal is the house's own,
+  `i17.positions-refused`). Say so, as SME-20 and SME-22 do ("No source
+  in the docs").
+
+### S21 (does not block) ADR-024 decision 7: two items no point carries
+
+ADR-024.md:125-126 marks every item of decision 7 per recommendation,
+pending SME review. Three map: `trt.end.source` (SME-35),
+`ae.teae.no_start` (SME-41; see S13), `demo.bmi.rule` (SME-38). Two do
+not: `bds.eot.record` (ADR-024.md:151-154), SME-37's rule as an
+alternative "only if a public source other than the pilot's own build
+states it", which SME-37 does not mention; and `pop.efficacy.rule`,
+`post_baseline_records_of_scales` (ADR-024.md:141-143, the SAP's section
+6). Its pilot record `custom:pop-efficacy-scales` is stated and 0 subjects
+differ (std-2a.md:268-270), so it may hold no SME question; then the
+list should say so, or ask std-2 to narrow the mark.
+
+### S22 (does not block) SME-19: records added, subjects counted
+
+:413-415: "a list with REMOTE adds its 156 records to the related rows".
+The rows of Out14-3-1-1 count subjects (Out14-3-1-1.yaml:30, "Number of
+subjects with at least one event"): a related row gains only those of
+REMOTE's 72 subjects not already counted under POSSIBLE or PROBABLE.
+std-2a counted records (std-2a.md:255-258, 316-319). As it stands the
+SME may expect a count 156 higher. Say "156 records of 72 subjects; how
+many subjects are new, std-2a does not count".
+
+### S23 (does not block) Text the change leaves stale
+
+- :66-69: "It is std-2's work once std-2 takes the file over
+  (ADR-022)"; :91-92 says std-2 holds it since std-2a.
+- :113-115, 133-134, 154-155, 385-386, 408-409: marking the record "is
+  work for track real". :91-94 moves the work to std-2 and says record
+  schema version 0 has no field for the mark (true:
+  decision-record.schema.json has `additionalProperties` false, and
+  ADR-024's version 1 adds none). "is cited, not marked (above)" agrees.
+- :95-97: "std-2a gives the data's evidence for the open "Numbers"
+  lines". It does for SME-01 to 04, 18 and 19; SME-06, 09, 11 and 16
+  still say the documents give no count, and std-2a.md:310-312 adds
+  nothing to SME-05 to 17. The header (:18-20) is exact; say the same.
+- "Not for the SME" (:951-953): the amount of the kept dry run made again
+  with F7 (ADR-024 decision 8 and point A; docs/state/std.md:166-168) is
+  spending money that waits for the owner.
+
+### S24 (does not block) Small things
+
+- SME-35 to SME-42 give no line of safety.jsonl; SME-01 to 19 do, and
+  std-2a.md:485-490 has them (SME-35 4, SME-36 20, SME-37 22, SME-38 14,
+  SME-41 18, SME-42 21).
+- SME-36 (:762-763, 771) names ADVS.ABLFL as a source; its record cites
+  ADVS.BASE only (safety.jsonl:20). The text is right: the pinned
+  define-adam.xml has ItemDef ADVS.ABLFL with Comment="VS.VSBLFL". The
+  record could cite it.
+- SME-18 (:389-391): "alternatives" stands alone on a line.
+
+Note, settled and not judged: the owner approved ADR-024's text on
+2026-12-04, and its Status line (ADR-024.md:3) still reads "proposed".
+SME-39 (:837) says the text is approved; SME-39 and SME-40 (:844, 861)
+say "proposed; nothing is built", which matches that line and the fact
+that std-2c has not started.
+
+## What holds
+
+- Header and counts: 42 points, 27 + 1 + 4 + 10; SME-01 to SME-42 each
+  once, each with its six fields; "Added since" matches the commits
+  (`90930b2` to `09507c2`, all 2026-12-04); `dcc5757` is std-2a's merge
+  and `main`. ASCII, LF, no line over 79.
+- Lines: all 21 cited lines of safety.jsonl hold with ID, unit, status
+  and class (the repeated `tfl.*` IDs told apart by unit); the old lines
+  in std-2a.md:463-484 are those of `8cdb852`. efficacy.jsonl is
+  unchanged, so SME-20 to 22 stand.
+- Coverage: the 22 conflicts of safety.jsonl are SME-01 to 17 and SME-35,
+  36, 37, 38 and 41; its 2 asked records are SME-18 and 19; SME-42 is the
+  one stated on a reading (ADR-025.md:155-163).
+- SME-01 to 04, 18 and 19: 254 subjects and 0 differ; 1,165, 11 and 15,
+  6 of the 15 emergent; 59 = 3 x 15 + 6 + 5 + 3; 54 of 28; 591 complete,
+  585 and 6 missing; the AEREL counts; the house defaults
+  `first_ex_with_dose`, `first_of_month_not_before_first_dose` and
+  `not_completed`; the failing values for want of TRTSDTM and TRTSTMF.
+- SME-35 to 42: every quote stands in its record's citations
+  (safety.jsonl:4, 14, 18, 21, 22) or in ADR-024 (SME-39); the numbers
+  match smefacts and std-2a.md:324-453 (6 subjects, VISITNUM 4 to 12, 4
+  with an earlier end, 0 of 254; 2,783; 2,496 and 1,220; 253, none on a
+  half; 1,165, 15 and 11; 2,060 and 360; 300 of 30, 60 of 6). "69 of the
+  96 cells" holds: 4 statistic rows x 4 parameters x 6 cells in 1a (3
+  arms, observed and change: Out14-3-3-1a.yaml:30-33), 8 x 4 x 3 in 1b;
+  the counts per row at std-2a.md:386-433 sum to 69 in each grid. 10^8
+  holds. The statuses follow ADR-022 decision 7, and the options state
+  both sides, but for S13 and S18.
+- The mark: "per recommendation, pending SME review" stands at each of
+  SME-35 to 42; SME-01 to 19 still read "Recommended: none". Of the 9
+  lines `git grep` finds outside the list since pass 3 (ADR-024:98, 126;
+  ADR-025:197; std-2a.md:584; std-2a.review.md:101, 258, 520;
+  std.md:177; test_safety_records.py:54), each maps to SME-35 to 42 but
+  ADR-024:126 in part (S21).
+
+Verdict: NOT SIGNED (pass 4) of 09507c2; blocking: S13, S14

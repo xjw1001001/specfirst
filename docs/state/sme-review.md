@@ -66,7 +66,7 @@ base session does not apply it under the rule:
 - Taking the general order where it differs (SME-04 to SME-17) would change
   gold and several gates. SME-13 alone would take Out14-3-1-1 out of gold.
   That is a change of scope, so it stays with the owner. It is std-2's
-  work once std-2 takes the file over (ADR-022).
+  work: std-2 holds the file since std-2a.
 
 ## Track real
 
@@ -93,8 +93,9 @@ record.
   The record schema version 0 has no field for the mark "pending SME
   review"; docs/reports/std-2a.md and ADR-025 cite each point instead.
 - After std-2a every record keeps the build's value (the owner's answer
-  to std-2's second question, 2026-12-04), and std-2a gives the data's
-  evidence for the open "Numbers" lines.
+  to std-2's second question, 2026-12-04). std-2a gives the data's
+  evidence for SME-01 to SME-04, SME-18 and SME-19; for the table records
+  (SME-05 to SME-17) its check by result adds nothing.
 
 #### SME-01 `trt.start.source`: the treatment start date
 
@@ -111,8 +112,7 @@ record.
   precedent of 2026-11-20 takes the reading that reproduces the reference
   ADaM, which is A. Source: SAP 11.2; the reference ADaM of the pilot.
 - Current state: follows A in its value. The record is still `conflict`;
-  marking it "pending SME review" is work for track
-  real.
+  it is cited, not marked (above).
 - Numbers: none on the pilot. The date of visit 3 (SV.SVSTDTC at
   VISITNUM 3) equals TRTSDT for all 254 subjects, so B moves no flag of
   treatment emergence; the house default and `dm_rfxstdtc` leave every
@@ -131,12 +131,14 @@ record.
   contradict each other; the precedent takes the reading that reproduces
   the reference ADaM: A. Source: Define-XML, ADAE.ASTDT.
 - Current state: follows A in its value. The record is still `conflict`;
-  marking it is work for track real.
-- Numbers: the pilot has 15 AE records with a start of a year and month,
-  6 of them treatment-emergent, and 11 with a year alone (SME-41). The
-  house default changes no cell; `not_completed` changes 59 cells (ASTDT,
-  ASTDTF and ASTDY 15 each, TRTEMFL 6, AOCCPFL 5, AOCCSFL 3). B has no
-  rule in the documents, so no count (std-2a).
+  it is cited, not marked (above).
+- Numbers: the pilot has 15 AE records with a start of a year and month, 6 of
+  them treatment-emergent, and 11 with a year alone (SME-41). The house default
+  changes no cell; `not_completed` changes 59 cells (ASTDT, ASTDTF and ASTDY 15
+  each, TRTEMFL 6, AOCCPFL 5, AOCCSFL 3). These are counted under SME-41's A,
+  where the 15 records the value leaves without a start date are N; under
+  SME-41's C they would be emergent unless they ended before the first dose. B
+  has no rule in the documents, so no count (std-2a).
 
 #### SME-03 `ae.teae.start`: treatment emergence
 
@@ -152,12 +154,14 @@ record.
   contradict each other; the precedent: A. Source: Define-XML,
   ADAE.TRTEMFL.
 - Current state: follows A in its value. The record is still `conflict`;
-  marking it is work for track real.
-- Numbers: only the 54 AE records of 28 subjects that start before the
-  first dose could B add; whether one worsened or recurred, the documents
-  do not say. Such an event would change counts of the two AE tables. The
-  catalog's other values cannot run on the reference: Pilot 7's ADSL
-  holds no TRTSDTM or TRTSTMF (std-2a).
+  it is cited, not marked (above).
+- Numbers: only the 54 AE records of 28 subjects that start before the first
+  dose could B add; whether one worsened or recurred, the documents do not say.
+  The bound holds under SME-41's A: the 11 records without an analysis start
+  date, each in a year before the treatment start, are not among the 54. Such
+  an event would change counts of the two AE tables. The catalog's other values
+  cannot run on the reference: Pilot 7's ADSL holds no TRTSDTM or TRTSTMF
+  (std-2a).
 
 #### SME-04 `custom:demog-baseline-visits`: baseline height and weight
 
@@ -376,21 +380,21 @@ record.
 - Options: A, the first day of the month (the build). B, not completed,
   and left out of the treatment dates (the house default of
   open-default@2).
-- Recommended: none for this record. General order: the documents are
-  silent, so the reference decides: A. PLAN.md 4.8 classes such a value
-  `gold_quirk`; the precedent of 2026-11-20 recorded an answer of this kind
-  as `stated`, `study_input`. If the reference has no partial exposure
-  date to go by, PLAN.md 4.8 falls to the house default (B). Source: what
-  CDISC's example does (docs/reports/issue-31.md); no document of the kit.
-- Current state: follows A in its value. The record is still `asked`;
-  marking it is work for track real.
+- Recommended: none for this record. General order: the documents are silent,
+  so the reference decides: A. PLAN.md 4.8 classes such a value `gold_quirk`;
+  the precedent of 2026-11-20 recorded an answer of this kind as `stated`,
+  `study_input`. If the reference has no partial exposure date to go by,
+  PLAN.md 4.8 falls to the house default (B); std-2a shows the pilot has none
+  (Numbers), so the general order is now B. No number changes either way.
+  Source: what CDISC's example does (docs/reports/issue-31.md); no document of
+  the kit.
+- Current state: follows A in its value. The record is still `asked`; it is
+  cited, not marked (above).
 - Numbers: none: the pilot has no partial exposure date (EX.EXSTDTC 591
-  complete; EX.EXENDTC 585 complete, 6 missing), so `not_completed`
-  changes no cell (std-2a). On the pilot at the house vector, the two
-  alternatives
-  give the same study: the P4 matrix of docs/reports/issue-31.md lists
-  `trt.date.imputation` as unseparated. The record binds TRTSDT and
-  TRTEDT.
+  complete; EX.EXENDTC 585 complete, 6 missing), so `not_completed` changes no
+  cell (std-2a). On the pilot at the house vector, the two alternatives give
+  the same study: the P4 matrix of docs/reports/issue-31.md lists
+  `trt.date.imputation` as unseparated. The record binds TRTSDT and TRTEDT.
 
 #### SME-19 `ae.related.values`: which causalities are related
 
@@ -405,14 +409,15 @@ record.
   silent, so a person supplies it; the precedent takes the value that
   reproduces the reference: A. Source: CDISC's ARS example, its data
   subsets (docs/reports/read-1a.md, the pilot).
-- Current state: follows A in its value. The record is still `asked`;
-  marking it is work for track real.
-- Numbers: A gives the example's related rows. Another list changes the
-  counts of the related rows of Out14-3-1-1 (RELATED, SERIOUS_RELATED,
-  FATAL_RELATED). The treatment-emergent AEs of the safety population by
-  AEREL: NONE 276 records of 103 subjects, REMOTE 156 of 72, POSSIBLE 333
-  of 117, PROBABLE 357 of 122, missing 4 of 2; a list with REMOTE adds
-  its 156 records to the related rows (std-2a).
+- Current state: follows A in its value. The record is still `asked`; it is
+  cited, not marked (above).
+- Numbers: A gives the example's related rows. Another list changes the counts
+  of the related rows of Out14-3-1-1 (RELATED, SERIOUS_RELATED, FATAL_RELATED).
+  The treatment-emergent AEs of the safety population by AEREL: NONE 276
+  records of 103 subjects, REMOTE 156 of 72, POSSIBLE 333 of 117, PROBABLE 357
+  of 122, missing 4 of 2 (std-2a). The related rows count subjects: a list with
+  REMOTE adds those of its 72 subjects not already counted under POSSIBLE or
+  PROBABLE, which std-2a does not count.
 
 ### The efficacy tables (real-5a, real-5b)
 
@@ -730,6 +735,14 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Numbers: none on the pilot, whose build follows Pilot 7's
   specifications. For generated kits the docs do not say.
 
+ADR-024, decision 7, takes each of its new alternatives per
+recommendation, pending SME review: `trt.end.source` (SME-35),
+`bds.eot.record` (SME-37), `demo.bmi.rule` (SME-38) and `ae.teae.no_start`
+(SME-41). The fifth, `pop.efficacy.rule: post_baseline_records_of_scales`,
+holds no question of its own: the pilot's SAP (section 6) states it, and
+its record `custom:pop-efficacy-scales` (stated) gives the reference's
+EFFFL for every subject (0 of 254 differ; std-2a).
+
 #### SME-35 `custom:trt-end-last-record`: the end of treatment
 
 - Question: As built, ADSL.TRTEDT is the end date of the last exposure
@@ -738,19 +751,20 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   That is the rule of Pilot 7's ADaM. The Define-XML of ADSL.TRTEDT falls
   back to the date of discontinuation only if the subject "discontinued
   after visit 3"; the build always falls back. Which rule?
-- Where: std-2a: record `custom:trt-end-last-record` of
+- Where: std-2a: record `custom:trt-end-last-record`, line 4 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (ADR-022
   decision 7); docs/reports/std-2a.md.
 - Options: A, the build's rule: always fall back. B, the Define-XML: fall
   back only for a subject who discontinued after visit 3.
-- Recommended: A, per recommendation, pending SME review (std-2a). Source
-  of the question: the Define-XML, ADSL.TRTEDT; A is the rule of the
-  reference ADaM.
-- Current state: follows A. The record replaces the record of
-  `trt.end.source`: no alternative of catalog@2 gives the build's rule (the
-  nearest, `ds_date_when_ex_missing`, changes TRTEDT for 4 subjects).
-  Version 3 of the standard takes it up (BACKLOG
-  `i24.last-record-any-dose`).
+- Recommended: A, per recommendation, pending SME review (std-2a); the owner's
+  answer to std-2's second question keeps the build's value. Source of the
+  question: the Define-XML, ADSL.TRTEDT. A rests on the reference ADaM, whose
+  rule it is, not on a document: by the general order (the documents decide) B
+  would be taken.
+- Current state: follows A. The record replaces the record of `trt.end.source`:
+  no alternative of catalog@2 gives the build's rule (the nearest,
+  `ds_date_when_ex_missing`, changes TRTEDT for 4 subjects). Version 3 of the
+  standard takes it up (BACKLOG `i24.last-record-fallback`).
 - Numbers: none on the pilot. The 6 subjects who fall back all
   discontinued after visit 3 (their first disposition event is at visit
   4 or later), so A and B give the same dates for all 254 subjects; 4 of
@@ -762,13 +776,15 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Question: Is the baseline record of a vital sign the record flagged in
   SDTM (the Define-XML: ABLFL is VS.VSBLFL), or the record of the visit
   BASELINE, per parameter and time point (as built)?
-- Where: std-2a: record `custom:advs-baseline-visit` of
+- Where: std-2a: record `custom:advs-baseline-visit`, line 20 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
   docs/reports/std-2a.md.
 - Options: A, the visit BASELINE (as built). B, VS.VSBLFL.
-- Recommended: A, per recommendation, pending SME review (std-2a); the
-  owner's answer to std-2's second question keeps the build's value.
-  Source of the question: the Define-XML, ADVS.ABLFL and ADVS.BASE.
+- Recommended: A, per recommendation, pending SME review (std-2a); the owner's
+  answer to std-2's second question keeps the build's value. Source of the
+  question: the Define-XML, ADVS.ABLFL and ADVS.BASE. A rests on the reference
+  ADaM, which it reproduces, not on a document: by the general order B would be
+  taken.
 - Current state: follows A.
 - Numbers: none on the pilot: the two rules give the same 2,783 records.
   The baseline feeds the two vital signs grids (Out14-3-3-1a and 1b).
@@ -781,14 +797,19 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   visit on or before Week 24 visit". As built, it is the last visit after
   Week 2, Week 26 included, so 1,220 of the 2,496 end-of-treatment records
   repeat Week 26. Which rule?
-- Where: std-2a: record `custom:advs-eot-last-visit` of
+- Where: std-2a: record `custom:advs-eot-last-visit`, line 22 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
   docs/reports/std-2a.md.
 - Options: A, the build's rule. B, the SAP: the last visit on or before
   Week 24.
-- Recommended: A, per recommendation, pending SME review (std-2a); the
-  owner's answer to std-2's second question keeps the build's value. B is
-  the SAP's reading. Source of the question: SAP 11.6.
+- Recommended: A, per recommendation, pending SME review (std-2a); the owner's
+  answer to std-2's second question keeps the build's value. B is the SAP's
+  reading. Source of the question: SAP 11.6. A rests on the reference ADaM and
+  on CDISC's example, whose End of Treatment results it reproduces, not on a
+  document: by the general order B would be taken. ADR-024 (decision 7) makes A
+  a catalog alternative, `bds.eot.record: last_analysis_visit`, only if a
+  public source other than the pilot's own build states it; otherwise the
+  record stays custom.
 - Current state: follows A; the reference ADaM gives the same records.
 - Numbers: the End of Treatment rows of both vital signs grids
   (Out14-3-3-1a and 1b; CDISC's example groups AVISIT "End of Treatment"
@@ -798,6 +819,12 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   Treatment rows Mean (SD), Median, Q1, Q3 and Min, Max change, over the
   four parameters. No other row changes. std-2a computed this with a
   script outside the repository (docs/reports/std-2a.md).
+- Take with SME-33: every End of Treatment minimum and maximum of temperature
+  is one of SME-33's `formats` entries, a difference of pattern only. Under B
+  the Min, Max row of temperature changes in 2 cells of Out14-3-3-1a and in 2
+  of 1b (std-2a), which would then differ from CDISC's example in value. Each
+  of the 69 cells per grid that B changes would need an entry `rule_choice`
+  (the rule above, under "Issue #31").
 
 #### SME-38 `custom:demog-bmi-rounded`: the baseline BMI
 
@@ -808,23 +835,30 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   away from zero (Pilot 7's specification of ADSL.BMIBL). Is the
   Define-XML's "*100" a slip? Does `SignificantDigits="1"` state a stored
   rounding, and is half away from zero the rule for a tie?
-- Where: std-2a: record `custom:demog-bmi-rounded` of
+- Where: std-2a: record `custom:demog-bmi-rounded`, line 14 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (the
   formula); docs/reports/std-2a.md.
-- Options: A, the build's formula and rounding. B, the Define-XML's
-  formula as written; it gives values 10^8 times smaller than A.
-- Recommended: A, per recommendation, pending SME review (std-2a): the
-  "*100" is a slip. Source: the Define-XML, ItemDef ADSL.BMIBL (the
-  formula and one decimal). SAP 9.2 names the baseline BMI and its
-  categories without a precision. No document of the pilot states how a
-  tie rounds: half away from zero rests on Pilot 7's specification alone.
+- Options: on the formula, A, the build's (the height divided by 100); B, the
+  Define-XML's as written, which gives values 10^8 times smaller than A. On the
+  storage, A, stored rounded to one decimal (the build; the Define-XML's one
+  decimal); B, full precision, rounded once at display, as `demo.bmi.rule` of
+  catalog@2 does (BACKLOG `i12.bmi-unrounded`). On a tie, A, half away from
+  zero (Pilot 7); B, half to even.
+- Recommended: A on each part, per recommendation, pending SME review (std-2a):
+  the "*100" is a slip. Source: the Define-XML, ItemDef ADSL.BMIBL (the formula
+  and one decimal). SAP 9.2 names the baseline BMI and its categories without a
+  precision. No document of the pilot states how a tie rounds: half away from
+  zero rests on Pilot 7's specification alone.
 - Current state: follows A. ADR-024 (decision 7) gives `demo.bmi.rule` a
   slot `decimals` for a value stored rounded.
-- Numbers: none in a grid of the kit: Out14-1-1 has no BMI row
-  (docs/reports/issue-31.md). B changes ADSL.BMIBL of every subject with a
-  height and a weight. The tie rule changes nothing on the pilot: the
-  build's formula gives BMIBL for all 253 subjects that have one, and no
-  value falls on a half (std-2a).
+- Numbers: none in a grid of the kit while SME-09 keeps A: Out14-1-1 has no BMI
+  row (docs/reports/issue-31.md). B of the formula changes ADSL.BMIBL of every
+  subject with a height and a weight; under B of the storage ADSL holds the
+  unrounded value. The tie rule changes nothing on the pilot: half away from
+  zero and half to even give the same BMIBL for all 253 subjects that have one,
+  and no value falls on a half (std-2a).
+- Take with SME-09: its B adds the rows of SAP 9.2, BMI among them, to
+  Out14-1-1.
 
 #### SME-39 The ARS terms "HOUSE DEFAULT" and "SAFETY"
 
@@ -838,10 +872,11 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   std-2c builds it.
 - Options: A, the two sponsor terms. B, the ARS terms only, with today's
   purpose.
-- Recommended: A, per recommendation, pending SME review (ADR-024).
+- Recommended: A, per recommendation, pending SME review (ADR-024). ADR-024
+  marks the purpose term only; the list keeps the reason term under review too.
   Source of the form: the ARS model, which takes a sponsor's terms in
   `terminologyExtensions`.
-- Current state: proposed; nothing is built.
+- Current state: accepted (ADR-024, 2026-12-04); nothing is built (std-2c).
 - Numbers: none: the text of the ARS file changes, no result.
 
 #### SME-40 `bds.timepoint.handling`: several time points in one visit
@@ -856,10 +891,11 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   `i17.dtype-null`); std-2c builds it.
 - Options: A, `one_per_visit` with the refusal, the house default. B,
   `per_timepoint` as the default.
-- Recommended: A, per recommendation, pending SME review (ADR-024).
-  Source of B: admiral's ADVS template; Pilot 7.
-- Current state: proposed; nothing is built. The pilot's records are to
-  take `per_timepoint` (ADR-024, decision 7).
+- Recommended: A, per recommendation, pending SME review (ADR-024). Source of
+  A: none in the docs; the refusal is the house's own
+  (`i17.positions-refused`). Source of B: admiral's ADVS template; Pilot 7.
+- Current state: accepted (ADR-024, 2026-12-04); nothing is built (std-2c). The
+  pilot's records are to take `per_timepoint` (ADR-024, decision 7).
 - Numbers: none on the pilot. Under A a generated SDTM with several time
   points in one visit is refused; whether the design writes such an SDTM,
   the ADR does not say.
@@ -872,25 +908,34 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   "If ASTDT >= TRTSDT > .", so such an event is N (as built). SAP 11.2
   imputes "a completely missing adverse event start date" as the day of
   first dose, which makes the event emergent.
-- Where: std-2a: record `custom:teae-no-start-date` of
+- Where: std-2a: record `custom:teae-no-start-date`, line 18 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
   docs/reports/std-2a.md.
-- Options: A, not emergent (as built; the Define-XML). B, emergent: a
-  missing start date is the day of first dose (SAP 11.2).
-- Recommended: A, per recommendation, pending SME review (std-2a); the
-  owner's answer to std-2's second question keeps the build's value.
-  Source of the question: the Define-XML, ADAE.TRTEMFL; SAP 11.2.
+- Options: A, not emergent (as built; the Define-XML). B, SAP 11.2: a
+  completely missing start date is the day of first dose, so the event is
+  emergent; a partial one is compared by year and month. C, `emergent`, the
+  house default of ADR-024's new entry `ae.teae.no_start` and the house's fixed
+  rule today (admiral's `derive_var_trtemfl`): every event without an analysis
+  start date is emergent unless it ended before the first dose, a year alone
+  included. ADR-024 cites SAP 11.2 for C too; SAP 11.2 imputes only a
+  completely missing date.
+- Recommended: for the pilot's record A, per recommendation, pending SME review
+  (std-2a); the owner's answer to std-2's second question keeps the build's
+  value. For the house default of `ae.teae.no_start`, C, per recommendation,
+  pending SME review (ADR-024, decision 7). Source of the question: the
+  Define-XML, ADAE.TRTEMFL; SAP 11.2; admiral's `derive_var_trtemfl`.
 - Current state: follows A. ADR-024 (decision 7) makes the rule a catalog
-  entry, `ae.teae.no_start`, whose house default is `emergent` (admiral's
-  `derive_var_trtemfl`; SAP 11.2); the pilot keeps `not_emergent`.
-- Numbers: none on the pilot. Its AE start dates are complete (1,165), a
-  year and month (15) or a year alone (11); none is missing, so B also
-  leaves the 11 events N (std-2a). All 11 fall in a year before their
-  subject's treatment start, and every one of those subjects has a
-  TRTSDT, so SAP 11.2's rule for a partial date ("the year and/or the
-  month is the same as the treatment start year and month") leaves them
-  N too. The SAP's imputation to the day of first dose meets no event of
-  the pilot.
+  entry, `ae.teae.no_start`, whose house default is C; the pilot keeps
+  `not_emergent` (A).
+- Numbers: none between A and B on the pilot. Its AE start dates are complete
+  (1,165), a year and month (15) or a year alone (11); none is missing, so B
+  leaves the 11 events N (std-2a). All 11 fall in a year before their subject's
+  treatment start, and every one of those subjects has a TRTSDT, so SAP 11.2's
+  rule for a partial date ("the year and/or the month is the same as the
+  treatment start year and month") leaves them N too. The SAP's imputation to
+  the day of first dose meets no event of the pilot. Under C the 11 events are
+  emergent unless they ended before the first dose; std-2a does not count how
+  many did, so up to 11 values of TRTEMFL change.
 - Take with SME-02 and SME-03.
 
 #### SME-42 `custom:advs-nominal-visits`: visits without an analysis visit
@@ -905,7 +950,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   AVISITN have no value for the ambulatory ECG placement visit (2,060
   records) or the retrieval visit (360). Does the closed code list state
   that those two visits have no analysis visit?
-- Where: std-2a: record `custom:advs-nominal-visits` of
+- Where: std-2a: record `custom:advs-nominal-visits`, line 21 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `stated`, class
   `document_rule` (a conflict before the second pass of std-2a's review);
   docs/reports/std-2a.md.
@@ -949,8 +994,10 @@ recommendation"; the SME may want to confirm them.
 ## Not for the SME (stays with the owner)
 
 - Spending money: a probe step on a file beside the task (review of
-  read-2a, H6; model use). (The second pilot task of ADR-016 was answered
-  on 2026-11-19: no more runs.)
+  read-2a, H6; model use); the amount of read-2a's kept dry run made again
+  with F7 (ADR-024, decision 8 and point A: estimated and capped first;
+  docs/state/std.md). (The second pilot task of ADR-016 was answered on
+  2026-11-19: no more runs.)
 - Publishing: the draft issue for CDISC's ARS repository
   (docs/upstream/ars-issue-common-safety-displays.md); the whole grid of
   Out14-3-1-1 quoted in the report of real-3a; the typed-in CSR values of
@@ -958,14 +1005,14 @@ recommendation"; the SME may want to confirm them.
 - Scope and order of work: what comes next on the track real (real-5,
   real-4; real-3 is in main since `78deab1`); the proposals for catalog@2 in
   docs/reports/real-5a.md and real-5b.md (ADR-015, item 5); ADR-005, items
-  2 to 4; ADR-007, item 2 (who aligns the house layout templates); ADR-009,
+  2 to 4; ADR-009,
   items 2 and 3; ADR-019, item 3 (std-2's matrix of the pilot); the seed
   file of dev and test kits, and a TI dataset (docs/state/gen.md; gen-1a
   and gen-2a reports); a P4 run on the kit's own values (issue #31); the
   approval of judged citation edges, which waits for the edit loop of
   PLAN.md 7.6. (The rework of the probes is done: gen-2b, ADR-023.)
-- Changes to PLAN.md or standard/schemas/, and readings of PLAN.md: the
-  class in the decision record (ADR-019, item 1); "separated" read at the
+- Changes to PLAN.md or standard/schemas/, and readings of PLAN.md:
+  "separated" read at the
   printed outputs or at the ARD (ADR-019, item 2; PLAN.md 4.6); the plan's
   numbers of real-2 (3,711 and 3,710, 24 and 25, 49 and 97; review of
   real-2, F1); the R engine not on cards and cardx (ADR-002; PLAN.md 7.1,
@@ -976,7 +1023,9 @@ recommendation"; the SME may want to confirm them.
   open points"); the sweep of matrices as a check the gate text does not
   ask for (ADR-008, item 2); the change of the gate real-5a (ADR-015,
   amendment of real-5b, item 4); ADR-000, a proposal until the owner has
-  read it.
+  read it. (ADR-024, accepted on 2026-12-04, settles the class in the
+  decision record, ADR-019's item 1, and who aligns the house layout
+  templates, ADR-007's item 2: std-2c.)
 - Technical choices without a domain question: listed groups or a change of
   rule I9 of the engines (ADR-007, item 1; ADR-011); `protocol_order` has
   no slot for the order of the arms (ADR-007, item 3; BACKLOG
