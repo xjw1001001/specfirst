@@ -43,6 +43,9 @@ records:
   - {id: i04.fixed-rules, issue: 4, layer: catalog, target: ae.teae.start,
      kind: lift rules into fixed rules, status: done, version: catalog@2, adr: ADR-020,
      reason: "the three edge rules of emergence get anchors; the doubled 'For every alternative:' goes"}
+  - {id: i04.no-start-choice, issue: 4, layer: catalog, target: ae.teae.start (fixed rule),
+     kind: add an entry, status: open, adr: ADR-025,
+     reason: "the fixed rule that makes an event without an analysis start date emergent is a choice: Pilot 7's Define-XML makes it not emergent (std-2a: custom:teae-no-start-date, 11 events, all before the treatment start year); for version 3 (ADR-024)"}
   # #5 ae.teae.start by date and time
   - {id: i05.date-time, issue: 5, layer: catalog, target: ae.teae.start,
      kind: add an alternative, status: done, version: catalog@2, adr: ADR-020,
@@ -230,9 +233,9 @@ records:
   - {id: i24.probe-no-exdose, issue: 24, layer: code, target: specfirst.gen.probes,
      kind: add a probe, status: waits, for: the generator (gen track), adr: ADR-020,
      reason: "an EX with EXDOSE missing on every record"}
-  - {id: i24.last-record-any-dose, issue: 24, layer: catalog, target: trt.end.source,
+  - {id: i24.last-record-fallback, issue: 24, layer: catalog, target: trt.end.source,
      kind: add an alternative, status: open, adr: ADR-025,
-     reason: "Pilot 7: the end date of the last exposure record by sequence, whatever its dose, else the first disposition event; no alternative of catalog@2 gives it, the check by result changes TRTEDT for 4 subjects (std-2a: custom:trt-end-last-record); for version 3 (ADR-024)"}
+     reason: "Pilot 7: the end date of the last exposure record by sequence, else, when that record has none, the first disposition event, even when an earlier record has an end date; ds_date_when_ex_missing falls back only when no record has one, and the check by result changes TRTEDT for the 4 subjects whose last record has no end date and an earlier one has (std-2a: custom:trt-end-last-record); for version 3 (ADR-024)"}
   # #28 the catalog and the houses apart, versioned, with this backlog
   - {id: i28.defaults-move, issue: 28, layer: schema, target: house-defaults.schema.json,
      kind: move the defaults, status: done, version: catalog@2, adr: ADR-020,
@@ -251,6 +254,9 @@ records:
   - {id: i28.efficacy-entries, issue: 28, layer: catalog, target: entries for the pilot's efficacy decisions,
      kind: add entries, status: waits, for: real-4 and std-2, adr: ADR-020,
      reason: "the custom:eff-* decisions of the real kit (ADR-020, decision 7, the table of what waits)"}
+  - {id: i28.efficacy-scales, issue: 28, layer: catalog, target: pop.efficacy.rule,
+     kind: add an alternative, status: open, adr: ADR-025,
+     reason: "the pilot's efficacy population: at least one post-baseline record of each named questionnaire (ADAS-Cog, CIBIC+) within the safety population; the alternatives of catalog@2 read a vital sign or a visit (std-2a: custom:pop-efficacy-scales); for version 3 (ADR-024)"}
   # #33 labels of carried variables, time-of-day variables
   - {id: i33.labels, issue: 33, layer: house, target: adam/ and STANDARD.md,
      kind: state a house rule, status: done, version: open-default@2, adr: ADR-020,

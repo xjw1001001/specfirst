@@ -20,6 +20,14 @@ check must name it, by a problem (before any build) or by the cells that change:
   it would hide any value; it is refused, and the fragments it no longer reads are named.
 - B5-missing: the sockets without the empty text of ASTDTF: the fragment's null differs
   from Pilot 7's '' in every cell without an imputation, and the check counts them.
+- B6-inert: a socket of TRTEMFL that names the window's columns in dead branches only and
+  takes the flag by a rule of its own (review of std-2a, F2): no problem names it, but the
+  probes of ae.teae.start and ae.teae.end change no cell, so neither is covered.
+- B7-outside: ae.teae.end, then trt.date.imputation, listed as taken outside ADaM (review
+  F3): a socket or a checked fragment reads what each writes, or it reads what a checked
+  fragment writes; the data subset named does not read what the fragment reads. Refused.
+- B8-end-to-end: the kit's records with ae.teae.end at 7 days, through `byresult.check`
+  itself (review F5): the report does not pass and counts records of ADaM not covered.
 
 These tests need `specfirst fetch` and carry the marker `evidence`. Without the cache they
 are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
@@ -53,6 +61,7 @@ class Pilot:
     sockets: dict  # the kit's sockets file, as data
     records: list[dict]
     ref: byresult.Reference
+    ars: list[dict]  # the kit's ARS files
 
     def sockets_of(self, change=None) -> byresult.Sockets:
         data = copy.deepcopy(self.sockets)
@@ -74,8 +83,11 @@ class Pilot:
         vector = {d.key: d for d in (byresult.decision_of(self.catalog, r) for r in
                                      byresult.module_records(self.records)) if d.adam}
         vector.update({d.key: d for d in group})
-        return byresult.vector_problems(self.catalog, self.records, list(vector.values()),
-                                        sockets, self.ref, self.house)
+        found = byresult.vector_problems(self.catalog, self.records, list(vector.values()),
+                                         sockets, self.ref, self.house, self.ars)
+        for problem in found:
+            print(f"  problem: {problem}")
+        return found
 
     def build(self, decisions, sockets) -> byresult.Outcome:
         outcome = byresult.spliced(byresult.child_specs(decisions, sockets, self.ref,
@@ -99,7 +111,7 @@ def pilot(tmp_path_factory) -> Pilot:
     records = [r for name in kit.decisions
                for r in byresult.records_of.load(root / "kits" / KIT / name)]
     ref = byresult.reference(root, kit, tmp_path_factory.mktemp("byresult") / "kit")
-    return Pilot(root, catalog, house, sockets, records, ref)
+    return Pilot(root, catalog, house, sockets, records, ref, byresult.ars_files(kit, ref))
 
 
 def emergence(pilot: Pilot, end: dict | None = None) -> list[byresult.Decision]:
@@ -155,8 +167,63 @@ def b5_missing(pilot: Pilot) -> None:
     assert outcome.level == byresult.CHANGED and outcome.changed["ADAE"]["ASTDTF"] > 0
 
 
+# The window's columns in dead branches: the socket names them, and they decide nothing.
+DEAD = {"case": [{"when": "_TESTART = 'never'", "then": "'N'"},
+                 {"when": "_TEEND = 'never'", "then": "'N'"},
+                 {"when": "ASTDT >= TRTSDT AND TRTSDT IS NOT NULL", "then": "'Y'"},
+                 {"otherwise": "'N'"}]}
+
+
+def b6_inert(pilot: Pilot) -> None:
+    sockets = pilot.sockets_of(lambda d: d["datasets"]["ADAE"]["take"]["TRTEMFL"].update(
+        derivation=DEAD))
+    group = emergence(pilot)
+    assert pilot.problems(group, sockets) == []
+    report = byresult.Report(KIT, ("catalog@2", "open-default@2"), group)
+    covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
+                             lambda children: byresult.spliced(children, pilot.ref), print)
+    probes = report.groups[0]["probes"]
+    assert probes["ae.teae.start"]["level"] == probes["ae.teae.end"]["level"] == byresult.SAME
+    assert not covered[("ae.teae.start", "mod-ae-emergence")]
+    assert not covered[("ae.teae.end", "mod-ae-emergence")]
+    assert not report.passed
+
+
+def b7_outside(pilot: Pilot) -> None:
+    # (a) A record of the window, taken "outside" by the data subset of the emergent events.
+    sockets = pilot.sockets_of(lambda d: d["outside"].update(
+        {"ae.teae.end": {"ars": ["Dss01_TEAE"], "why": "the data subset of the TEAEs"}}))
+    found = pilot.problems(emergence(pilot), sockets)
+    assert any(p.startswith("outside ae.teae.end: a checked fragment or a socket reads ADAE ")
+               for p in found)
+    assert any(p.startswith("outside ae.teae.end: Dss01_TEAE ") for p in found)
+    # (b) The imputation of the treatment dates: it reads what the start of treatment writes.
+    sockets = pilot.sockets_of(lambda d: d["outside"].update(
+        {"trt.date.imputation": {"ars": ["Dss01_TEAE"], "why": "w"}}))
+    found = pilot.problems([], sockets)
+    assert any(p.startswith("outside trt.date.imputation: it reads ADSL ") for p in found)
+    assert any(p.startswith("outside trt.date.imputation: its fragment writes ADSL ")
+               for p in found)
+
+
+def b8_end_to_end(pilot: Pilot) -> None:
+    records = copy.deepcopy(pilot.records)
+    record = next(r for r in records if r["id"] == "ae.teae.end")
+    record["value"] = {"rule": "last_dose_plus_days", "days": 7}
+    report = byresult.check(pilot.root, KIT, others=False, out=print, records=records)
+    for line in byresult.lines(report):
+        print(line)
+    assert report.problems == []
+    assert not report.passed and report.counts["adam_not_covered"] > 0
+    emergent = next(group for group in report.groups
+                    if ["ae.teae.end", "mod-ae-emergence"] in group["decisions"])
+    assert emergent["outcome"]["changed"]["ADAE"]["TRTEMFL"] > 0
+    assert report.joint.level == byresult.CHANGED
+
+
 CASES = {"B1-value": b1_value, "B2-catalog-gap": b2_catalog_gap, "B3-untaken": b3_untaken,
-         "B4-hiding": b4_hiding, "B5-missing": b5_missing}
+         "B4-hiding": b4_hiding, "B5-missing": b5_missing, "B6-inert": b6_inert,
+         "B7-outside": b7_outside, "B8-end-to-end": b8_end_to_end}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))

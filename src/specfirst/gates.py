@@ -655,15 +655,16 @@ def _review_defects(ctx: Context) -> bool:
 
 # std-2a (PLAN.md section 13.4, ADR-025): the pilot's decision records over catalog@2, held by
 # result; the defects planted in the records and the sockets of the kit.
-BYRESULT_DEFECTS = ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding", "B5-missing")
-BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint")
+BYRESULT_DEFECTS = ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding", "B5-missing",
+                    "B6-inert", "B7-outside", "B8-end-to-end")
+BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others")
 
 
 def _by_result(ctx: Context) -> bool:
     """Every catalog record of the pilot whose fragment writes into ADaM leaves every cell of
     every ADaM dataset unchanged, group by group and all at once; every other value is
-    swapped in too; the report is build/byresult/<kit>.json. A second check (without the
-    other values) gives the same groups, records and counts (rule R4)."""
+    swapped in too; the report is build/byresult/<kit>.json. A second check gives the same
+    groups, probes, records, counts and other values (rule R4)."""
     import json
 
     from specfirst.machine import byresult
@@ -673,7 +674,7 @@ def _by_result(ctx: Context) -> bool:
     if not path.is_file():
         return False
     first = json.loads(path.read_text(encoding="ascii"))
-    again = byresult.check(ctx.root, PILOT, others=False, out=lambda line: None).as_dict()
+    again = byresult.check(ctx.root, PILOT, others=True, out=lambda line: None).as_dict()
     differ = [key for key in BYRESULT_SAME if first[key] != again[key]]
     ctx.out(f"by result: a second check gives the same {', '.join(BYRESULT_SAME)}: "
             f"{'yes' if not differ else 'no, ' + ', '.join(differ) + ' differ'}")
@@ -1042,8 +1043,8 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("by result", f"specfirst check {PILOT} --by-result --others, then without "
-              "--others", _by_result),
+        Check("by result", f"specfirst check {PILOT} --by-result --others, twice",
+              _by_result),
         Check("build", f"specfirst build {PILOT}", _build_pilot),
         Check("decisions", f"specfirst.machine.build.decision_checks on build/kits/{PILOT}",
               _decisions_built),

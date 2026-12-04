@@ -18,17 +18,27 @@ as it composes Pilot 7's own layers. The child holds:
   (`bring`: columns and intermediates of the house parent spec, named in
   the sockets file, copied as they stand);
 - the sockets (`take`): how a variable of the reference takes the value a
-  fragment computes, where the two differ in form only. A socket names the
-  fragment's working column the variable takes (`from`), the reference's
-  text for a missing value (`missing`), or a derivation in the reference's
-  own terms that reads fragment columns (`derivation`), always with its
-  reason (`why`).
+  fragment computes, where the two differ in form only: the fragment's
+  working column the variable takes (`from`), the empty text for a missing
+  value (`missing: "''"`), or the reference's storage type (`type`, which
+  must be the type of the reference's specification). A socket that takes
+  a variable by a derivation in the reference's own terms carries a rule of
+  the reference, never form only, so it names the custom record it stands
+  for (`record`); every socket gives its reason (`why`);
+- the working columns a fragment reads that a custom record writes, in the
+  reference's terms (`give`, with the custom record).
 
 Then the project is built in memory and every dataset is compared with the
 reference build, cell by cell (`compare.compare_tables`: 1e-10 for
 numbers, text and dates exactly). A record is covered when the build of
-its group leaves every cell unchanged, and so does the build of all groups
-at once.
+its group leaves every cell unchanged, so does the build of all groups at
+once, and its probe changes at least one cell: the group built again with
+every column the record's fragment writes as a missing value. A fragment
+whose probe changes nothing reaches no compared cell (a socket that names
+its columns in a dead branch, say), so the check would hold for any value:
+it is `inert`, not covered. A child spec that cannot be placed beside its
+parent (a project that names the specification in another folder) fails
+the build.
 
 Records are grouped when one fragment reads a working column or an
 intermediate that another writes (the treatment end date reads the
@@ -39,9 +49,15 @@ What the sockets file may not do (`problems`): name a variable the
 reference does not have; take a variable from nothing a fragment of the
 vector writes; leave a record whose fragment writes into ADaM untaken (its
 columns would be added and read by nothing, so the check would hold for
-any value); bring a name the reference already has. A record whose
+any value); let two fragments write one name; bring a name the reference
+already has, that a fragment writes, or that nothing reads. A record whose
 decision the reference takes outside ADaM (in its ARS data subsets, say)
-is listed under `outside` with where, and counted apart.
+is listed under `outside` with the elements of the ARS file that take it,
+and counted apart: it is never built, so it may not write a variable of
+the reference, feed a checked fragment or a socket, or read what a checked
+fragment writes; and each element it names must exist, read a variable its
+fragment reads, and select the values of the record's list
+(`outside_problems`).
 
 Other values (`others`): every other value of a record (the alternatives
 with their examples, `compiler.other_values`) is swapped in the same way,
@@ -101,12 +117,24 @@ class Take:
     derivation: object | None  # a derivation in the reference's terms
     why: str
     type: str | None = None  # the reference's storage type of the variable
+    # The custom record whose rule a derivation carries: a derivation is a rule of the
+    # reference, never only a difference of form, so it stands for a custom record.
+    record: str | None = None
 
     def reads(self) -> set[str]:
         """The names of fragment columns the socket reads."""
         if self.derivation is not None:
             return words(self.derivation)
         return {self.source or self.variable}
+
+
+@dataclass(frozen=True)
+class Outside:
+    """A record whose decision the reference takes outside ADaM: the elements of its ARS
+    file that take it (data subsets, analysis groupings)."""
+
+    ars: tuple[str, ...]
+    why: str
 
 
 @dataclass(frozen=True)
@@ -126,7 +154,7 @@ class Sockets:
     path: str
     takes: dict[tuple[str, str], Take]
     bring: dict[str, dict[str, tuple[str, ...]]]  # dataset -> columns, intermediates
-    outside: dict[str, str]  # entry ID -> where the reference takes the decision
+    outside: dict[str, Outside]  # entry ID -> where the reference takes the decision
     gives: dict[tuple[str, str], Give] = field(default_factory=dict)
 
 
@@ -185,15 +213,26 @@ def parse_sockets(data: object, path: str) -> tuple[Sockets, list[str]]:
         for variable, spec in sorted((part.get("take") or {}).items()):
             where = f"{path}: {dataset}.{variable}"
             if not isinstance(spec, dict) or set(spec) - {"from", "missing", "derivation",
-                                                          "type", "why"}:
+                                                          "type", "record", "why"}:
                 problems.append(f"{where}: a socket may hold from, missing, derivation, type, "
-                                "why")
+                                "record, why")
                 continue
             why = spec.get("why")
             if not isinstance(why, str) or not why.strip():
                 problems.append(f"{where}: a socket gives its reason (`why`)")
             if "derivation" in spec and ({"from", "missing"} & set(spec)):
                 problems.append(f"{where}: a derivation stands alone")
+            # A derivation is a rule of the reference: it names the custom record whose rule
+            # it is (review of std-2a, F1); a record names nothing without a derivation.
+            if "derivation" in spec and not str(spec.get("record") or "").startswith("custom:"):
+                problems.append(f"{where}: a derivation carries a rule of the reference and "
+                                "names the custom record it stands for (`record`)")
+            if "record" in spec and "derivation" not in spec:
+                problems.append(f"{where}: `record` names the rule of a derivation")
+            # The one text of a missing value that is a difference of form: the empty text.
+            if "missing" in spec and spec["missing"] != "''":
+                problems.append(f"{where}: `missing` is the empty text ('') or a derivation "
+                                "with its custom record")
             if not ({"from", "missing", "derivation", "type"} & set(spec)):
                 problems.append(f"{where}: a socket takes `from` a column, gives the text for "
                                 "a `missing` value, a `derivation` or the reference's `type`")
@@ -201,13 +240,21 @@ def parse_sockets(data: object, path: str) -> tuple[Sockets, list[str]]:
                 problems.append(f"{where}: `type` names a type")
             takes[(dataset, variable)] = Take(dataset, variable, spec.get("from"),
                                               spec.get("missing"), spec.get("derivation"),
-                                              str(why or ""), spec.get("type"))
-    outside = data.get("outside") or {}
-    if not isinstance(outside, dict) or not all(
-            isinstance(v, str) and v.strip() for v in outside.values()):
-        problems.append(f"{path}: `outside` maps an entry ID to where the reference takes it")
-        outside = {}
-    return Sockets(path, takes, bring, dict(outside), gives), problems
+                                              str(why or ""), spec.get("type"),
+                                              spec.get("record"))
+    outside: dict[str, Outside] = {}
+    for entry, spec in sorted((data.get("outside") or {}).items()):
+        ars = spec.get("ars") if isinstance(spec, dict) else None
+        why = spec.get("why") if isinstance(spec, dict) else None
+        if (not isinstance(spec, dict) or set(spec) - {"ars", "why"}
+                or not isinstance(ars, list) or not ars
+                or not all(isinstance(item, str) and item for item in ars)
+                or not isinstance(why, str) or not why.strip()):
+            problems.append(f"{path}: outside.{entry} names the elements of the ARS file that "
+                            "take it (`ars`) and why")
+            continue
+        outside[entry] = Outside(tuple(ars), why)
+    return Sockets(path, takes, bring, outside, gives), problems
 
 
 def load_sockets(root: Path, kit: kits.Kit) -> Sockets:
@@ -287,6 +334,14 @@ class Reference:
     def outputs(self, dataset: str) -> set[str]:
         return set(self.plans[dataset].columns)
 
+    def type_of(self, dataset: str, variable: str) -> str | None:
+        """The storage type the reference's specification gives a variable."""
+        if dataset not in self.plans:
+            return None
+        spec = self.plans[dataset].specification
+        return next((column.get("type") for column in spec.get("columns") or []
+                     if column["name"] == variable), None)
+
 
 def reference(root: Path, kit: kits.Kit, folder: Path) -> Reference:
     problems = kits.assemble(root, kit, folder)
@@ -323,41 +378,67 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
     may serve their fragments only.
     """
     found = []
+    checked = [d for d in decisions if d.key[0] not in sockets.outside]
+    away = [d for d in decisions if d.key[0] in sockets.outside]
     read: dict[str, set[str]] = {}
-    for decision in [*decisions, *others]:
+    for decision in [*checked, *others]:
         for dataset, names in decision.read().items():
             read.setdefault(dataset, set()).update(names)
     written: dict[str, set[str]] = {}
-    for decision in decisions:
+    for decision in checked:
         for dataset, names in decision.written().items():
-            written.setdefault(dataset, set()).update(names)
             if dataset not in ref.plans:
                 found.append(f"{decision.label} writes into {dataset}, which the reference "
                              "does not build")
                 continue
+            twice = sorted(names & written.get(dataset, set()))
+            if twice:
+                found.append(f"{decision.label}: another fragment of the vector writes "
+                             f"{dataset} {twice} too")
+            written.setdefault(dataset, set()).update(names)
             clash = sorted(name for name in names if name.startswith("_")
                            and name in ref.columns(dataset) | ref.intermediates(dataset))
             if clash:
                 found.append(f"{decision.label}: the reference already has {clash}")
+    socket_reads: dict[str, set[str]] = {}
     for (dataset, variable), take in sorted(sockets.takes.items()):
         if dataset not in ref.plans or variable not in ref.outputs(dataset):
             found.append(f"socket {dataset}.{variable}: not a variable of the reference")
             continue
+        socket_reads.setdefault(dataset, set()).update(take.reads())
         if not take.reads() & written.get(dataset, set()):
             found.append(f"socket {dataset}.{variable}: reads nothing a fragment of the "
                          "vector writes")
+        if take.record is not None and take.record not in custom:
+            found.append(f"socket {dataset}.{variable}: {take.record} is not a custom record "
+                         "of the kit")
+        stored = ref.type_of(dataset, variable)
+        if take.type is not None and take.type != stored:
+            found.append(f"socket {dataset}.{variable}: `type` {take.type} is not the "
+                         f"reference's ({stored})")
     for dataset, parts in sorted(sockets.bring.items()):
         columns, intermediates = house_parts(house, dataset)
+        # What a brought name may serve: a fragment of the vector or of an other value, or
+        # another brought name.
+        serves = set(read.get(dataset, set()))
         for name in parts["columns"]:
-            if name not in columns:
-                found.append(f"bring {dataset}.{name}: not a column of the house parent")
-            elif dataset in ref.plans and name in ref.columns(dataset):
-                found.append(f"bring {dataset}.{name}: the reference has it already")
+            serves |= words(columns.get(name)) - {name}
         for name in parts["intermediates"]:
-            if name not in intermediates:
-                found.append(f"bring {dataset}.{name}: not an intermediate of the house parent")
-            elif dataset in ref.plans and name in ref.intermediates(dataset):
-                found.append(f"bring {dataset}.{name}: the reference has it already")
+            serves |= words(intermediates.get(name)) - {name}
+        for kind, have, own in (("columns", columns, "a column"),
+                                ("intermediates", intermediates, "an intermediate")):
+            theirs = set()
+            if dataset in ref.plans:
+                theirs = ref.columns(dataset) if kind == "columns" else ref.intermediates(dataset)
+            for name in parts[kind]:
+                if name not in have:
+                    found.append(f"bring {dataset}.{name}: not {own} of the house parent")
+                elif name in theirs:
+                    found.append(f"bring {dataset}.{name}: the reference has it already")
+                if name in written.get(dataset, set()):
+                    found.append(f"bring {dataset}.{name}: a fragment of the vector writes it")
+                if name not in serves:
+                    found.append(f"bring {dataset}.{name}: nothing reads it")
     for (dataset, name), give in sorted(sockets.gives.items()):
         where = f"give {dataset}.{name}"
         if dataset not in ref.plans:
@@ -371,10 +452,10 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
             found.append(f"{where}: no fragment of the vector or of an other value reads it")
         if give.record not in custom:
             found.append(f"{where}: {give.record} is not a custom record of the kit")
-    reach = reached(decisions, sockets, ref)
-    for decision in decisions:
-        if decision.key[0] in sockets.outside:
-            continue
+    # Reached over the checked records only: a record taken outside ADaM is never built, so
+    # nothing it reads or writes may carry another record's reach (review of std-2a, F3).
+    reach = reached(checked, sockets, ref)
+    for decision in checked:
         if not reach[decision.key]:
             found.append(f"{decision.label}: its fragment writes into ADaM, and no variable "
                          "of the reference takes it (a socket, a variable of the same name, "
@@ -382,7 +463,82 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
     known = {decision.key[0] for decision in decisions}
     found += [f"outside {entry}: not a record of the vector with an ADaM fragment"
               for entry in sorted(sockets.outside) if entry not in known]
+    for decision in away:
+        where = f"outside {decision.key[0]}"
+        for dataset, names in sorted(decision.written().items()):
+            if dataset not in ref.plans:
+                continue
+            taken_here = sorted(names & ref.outputs(dataset))
+            if taken_here:
+                found.append(f"{where}: its fragment writes {dataset} {taken_here}, variables "
+                             "of the reference")
+            used = sorted(names & (read.get(dataset, set()) | socket_reads.get(dataset, set())))
+            if used:
+                found.append(f"{where}: a checked fragment or a socket reads {dataset} {used}")
+            feeds = sorted(n for n in decision.read().get(dataset, set())
+                           & written.get(dataset, set()) if n.startswith("_"))
+            if feeds:
+                found.append(f"{where}: it reads {dataset} {feeds}, which a checked fragment "
+                             "writes")
     return found
+
+
+def outside_problems(sockets: Sockets, decisions: list[Decision], records: list[dict],
+                     ars: list[dict]) -> list[str]:
+    """Each record listed `outside` against the kit's ARS files: every element it names is a
+    data subset or an analysis grouping there; the element's conditions read a variable the
+    record's fragment reads; and a list in the record's value is the set of values of those
+    conditions (review of std-2a, F3)."""
+    found = []
+    elements = {}
+    for document in ars:
+        for item in document.get("dataSubsets") or []:
+            elements[item["id"]] = item
+        for item in document.get("analysisGroupings") or []:
+            elements[item["id"]] = item
+    by_id = {decision.key[0]: decision for decision in decisions}
+    values_of = {record["id"]: record.get("value") or {} for record in records}
+    for entry, outside in sorted(sockets.outside.items()):
+        decision = by_id.get(entry)
+        if decision is None:
+            continue
+        reads = set().union(*decision.read().values()) if decision.adam else set()
+        lists = [set(v) for v in values_of.get(entry, {}).values() if isinstance(v, list)]
+        for name in outside.ars:
+            item = elements.get(name)
+            if item is None:
+                found.append(f"outside {entry}: {name} is no data subset or analysis grouping "
+                             "of the kit's ARS files")
+                continue
+            conditions = list(_conditions(item))
+            variables = {c.get("variable") for c in conditions}
+            if item.get("groupingVariable"):
+                variables.add(item["groupingVariable"])
+            met = variables & reads
+            if not met:
+                found.append(f"outside {entry}: {name} reads none of the variables its "
+                             f"fragment reads ({', '.join(sorted(v for v in variables if v))})")
+                continue
+            for wanted in lists:
+                seen = {value for c in conditions if c.get("variable") in met
+                        for value in c.get("value") or []}
+                if seen != wanted:
+                    found.append(f"outside {entry}: {name} selects {sorted(seen)} on "
+                                 f"{', '.join(sorted(met))}, the record {sorted(wanted)}")
+    return found
+
+
+def _conditions(node: object):
+    """The conditions of an ARS where clause, compound expressions and groups included."""
+    if isinstance(node, dict):
+        if isinstance(node.get("condition"), dict):
+            yield node["condition"]
+        for value in node.values():
+            if isinstance(value, (dict, list)):
+                yield from _conditions(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _conditions(value)
 
 
 def taken(decision: Decision, sockets: Sockets, ref: Reference) -> list[str]:
@@ -404,7 +560,9 @@ def reached(decisions: list[Decision], sockets: Sockets, ref: Reference) -> dict
     """Per decision, the variables of the reference its fragment reaches.
 
     Directly (`taken`), or through the fragment of another decision that reads what it
-    writes: the start of treatment reaches TRTSDT through the imputation of the date.
+    writes: the start of treatment reaches TRTSDT through the imputation of the date. The
+    reach goes through a dataset only: a decision that reads in ADAE what another writes
+    takes the other's reach in ADAE, not in ADVS (review of std-2a, F12).
     """
     found = {d.key: set(taken(d, sockets, ref)) for d in decisions}
     written = {d.key: d.written() for d in decisions}
@@ -414,12 +572,15 @@ def reached(decisions: list[Decision], sockets: Sockets, ref: Reference) -> dict
         changed = False
         for d in decisions:
             for e in decisions:
-                if e.key == d.key or not found[e.key] - found[d.key]:
+                if e.key == d.key:
                     continue
-                if any(names & written[d.key].get(dataset, set())
-                       for dataset, names in read[e.key].items()):
-                    found[d.key] |= found[e.key]
-                    changed = True
+                for dataset, names in read[e.key].items():
+                    if not names & written[d.key].get(dataset, set()):
+                        continue
+                    more = {v for v in found[e.key] if v.startswith(dataset + ".")}
+                    if more - found[d.key]:
+                        found[d.key] |= more
+                        changed = True
     return {key: sorted(variables) for key, variables in found.items()}
 
 
@@ -465,12 +626,18 @@ def groups(decisions: list[Decision], sockets: Sockets) -> list[list[Decision]]:
 # ---- the spliced build ----------------------------------------------------------------
 
 
+NULL = {"case": [{"when": "1 = 0", "then": None}, {"otherwise": None}]}
+
+
 def child_specs(group: list[Decision], sockets: Sockets, ref: Reference,
-                house: houses.House) -> dict[str, dict]:
-    """The child spec of every dataset a group writes into, by dataset."""
+                house: houses.House, nulled: Key | None = None) -> dict[str, dict]:
+    """The child spec of every dataset a group writes into, by dataset.
+
+    `nulled`: a decision of the group whose fragment columns are all written as missing
+    values (the probe: its fragment must reach a compared cell)."""
     children: dict[str, dict] = {}
     for dataset in ref.order:
-        bodies = [d.adam[dataset] for d in group if d.adam.get(dataset)]
+        bodies = [(d.key, d.adam[dataset]) for d in group if d.adam.get(dataset)]
         if not bodies:
             continue
         written = set().union(*(d.written().get(dataset, set()) for d in group))
@@ -495,10 +662,12 @@ def child_specs(group: list[Decision], sockets: Sockets, ref: Reference,
                    and take.derivation is None}
         renamed = {variable for variable, take in takes.items()
                    if take.missing is not None and take.source is None}
-        for body in bodies:
+        for key, body in bodies:
             intermediates += copy.deepcopy(body.get("intermediates") or [])
             rows += copy.deepcopy(body.get("rows") or [])
             for column in copy.deepcopy(body.get("columns") or []):
+                if key == nulled:
+                    column["derivation"] = copy.deepcopy(NULL)
                 if column["name"] in retyped:
                     column["type"] = retyped[column["name"]]
                 if column["name"] in renamed:
@@ -555,15 +724,24 @@ def spliced(children: dict[str, dict], ref: Reference) -> Outcome:
     folder = ref.folder / Path(ref.project).parent
     project = yaml.safe_load((ref.folder / ref.project).read_text(encoding="utf-8"))
     specs = []
+    placed = set()
     for name in project["adam"]["specs"]:
-        dataset = next((d for d in ref.order if Path(ref.plans[d].entry).name == name), None)
+        # A child names its parent by file name, beside it: a spec in another folder, or two
+        # specs of one file name, cannot take a child (review of std-2a, F4).
+        found = [d for d in ref.order if Path(ref.plans[d].entry).name == name]
+        dataset = found[0] if len(found) == 1 and Path(name).name == name else None
         if dataset in children:
             child = CHILD.format(stem=Path(name).stem)
             (folder / child).write_text(yaml.safe_dump(children[dataset], sort_keys=False),
                                         encoding="utf-8", newline="\n")
             specs.append(child)
+            placed.add(dataset)
         else:
             specs.append(name)
+    lost = sorted(set(children) - placed)
+    if lost:
+        return Outcome(FAILS, failure=f"no child spec can be placed for {', '.join(lost)}: "
+                       "the project names its specification by another path")
     # The kit's project with the child specs in place of their parents; no define file is
     # written, so none is named.
     written = copy.deepcopy(project)
@@ -628,7 +806,9 @@ class Report:
     @property
     def passed(self) -> bool:
         return (not self.problems and self.joint is not None and self.joint.level == SAME
-                and all(group["outcome"]["level"] == SAME for group in self.groups))
+                and all(group["outcome"]["level"] == SAME for group in self.groups)
+                and all(probe["level"] == CHANGED for group in self.groups
+                        for probe in group.get("probes", {}).values()))
 
     def as_dict(self) -> dict:
         return {"kit": self.kit, "standard": list(self.standard),
@@ -643,7 +823,8 @@ def classify(records: list[dict], decisions: list[Decision], sockets: Sockets,
              ref: Reference, covered: dict[Key, bool]) -> tuple[list[dict], dict]:
     """Every record of the kit with its kind, and the counts."""
     by_key = {decision.key: decision for decision in decisions}
-    reach = reached([d for d in decisions if d.adam], sockets, ref)
+    reach = reached([d for d in decisions if d.adam and d.key[0] not in sockets.outside],
+                    sockets, ref)
     entries = []
     for record in records:
         key = (record["id"], record["unit"])
@@ -654,10 +835,14 @@ def classify(records: list[dict], decisions: list[Decision], sockets: Sockets,
                            if give.record == key[0])
             if given:
                 entry["gives"] = given
+            carried = sorted(f"{dataset}.{name}" for (dataset, name), take
+                             in sockets.takes.items() if take.record == key[0])
+            if carried:
+                entry["takes"] = carried
         elif key in by_key and by_key[key].adam:
             if key[0] in sockets.outside:
                 entry["kind"] = "outside"
-                entry["where"] = sockets.outside[key[0]]
+                entry["where"] = list(sockets.outside[key[0]].ars)
             else:
                 entry["kind"] = "adam"
                 entry["variables"] = reach[key]
@@ -682,16 +867,53 @@ def classify(records: list[dict], decisions: list[Decision], sockets: Sockets,
     return entries, counts
 
 
+Build = Callable[[dict[str, dict]], Outcome]
+
+
+def judge(report: Report, checked: list[Decision], sockets: Sockets, ref: Reference,
+          house: houses.House, build: Build, out: Out = print) -> dict[Key, bool]:
+    """Build every group, probe every decision of it, build all at once; per decision,
+    whether it is covered.
+
+    A decision is covered when its group's build and the joint build leave every cell
+    unchanged, and its probe (its fragment columns written as missing values) changes at
+    least one: a fragment that reaches no compared cell would hold for any value, so it is
+    `inert`, not covered (review of std-2a, F2)."""
+    covered: dict[Key, bool] = {}
+    for number, group in enumerate(groups(checked, sockets), start=1):
+        outcome = build(child_specs(group, sockets, ref, house))
+        out(f"by result: group {number} ({', '.join(d.label for d in group)}): "
+            f"{_said(outcome)}")
+        probes = {}
+        for decision in group:
+            probe = build(child_specs(group, sockets, ref, house, nulled=decision.key))
+            probes[decision.key[0]] = {"level": probe.level, "cells": probe.cells}
+            said = (f"{probe.cells} cells change" if probe.level == CHANGED
+                    else "no cell changes: inert, not held" if probe.level == SAME
+                    else f"fails: {probe.failure}")
+            out(f"by result: probe {decision.key[0]} (its columns missing): {said}")
+            covered[decision.key] = outcome.level == SAME and probe.level == CHANGED
+        report.groups.append({"group": number, "decisions": [list(d.key) for d in group],
+                              "outcome": outcome.as_dict(), "probes": probes})
+    report.joint = build(child_specs(checked, sockets, ref, house))
+    out(f"by result: all {len(checked)} decisions at once: {_said(report.joint)}")
+    if report.joint.level != SAME:
+        covered = dict.fromkeys(covered, False)
+    return covered
+
+
 def check(root: Path, kit_id: str, others: bool = False, out: Out = print,
-          work: Path | None = None) -> Report:
-    """The check by result of the catalog records of a kit."""
+          work: Path | None = None, records: list[dict] | None = None) -> Report:
+    """The check by result of the catalog records of a kit (`records`: in place of the
+    kit's own, for a planted defect)."""
     kit = kits.load_kit(root, kit_id)
     if kit.standard is None:
         raise ByResultError(f"the kit {kit_id} names no standard")
     catalog, house = houses.load_pair(root, *kit.standard)
     sockets = load_sockets(root, kit)
-    records = [r for name in kit.decisions
-               for r in records_of.load(root / "kits" / kit_id / name)]
+    if records is None:
+        records = [r for name in kit.decisions
+                   for r in records_of.load(root / "kits" / kit_id / name)]
     owned = work is None
     work = work or Path(tempfile.mkdtemp(prefix="specfirst-byresult-"))
     try:
@@ -699,25 +921,15 @@ def check(root: Path, kit_id: str, others: bool = False, out: Out = print,
         decisions = [decision_of(catalog, record) for record in module_records(records)]
         with_adam = [d for d in decisions if d.adam]
         report = Report(kit_id, kit.standard, with_adam)
-        report.problems = vector_problems(catalog, records, with_adam, sockets, ref, house)
+        report.problems = vector_problems(catalog, records, with_adam, sockets, ref, house,
+                                          ars_files(kit, ref))
         for problem in report.problems:
             out(f"by result: problem: {problem}")
         checked = [d for d in with_adam if d.key[0] not in sockets.outside]
         covered: dict[Key, bool] = {}
         if not report.problems:
-            for number, group in enumerate(groups(checked, sockets), start=1):
-                outcome = spliced(child_specs(group, sockets, ref, house), ref)
-                for decision in group:
-                    covered[decision.key] = outcome.level == SAME
-                report.groups.append({"group": number,
-                                      "decisions": [list(d.key) for d in group],
-                                      "outcome": outcome.as_dict()})
-                out(f"by result: group {number} ({', '.join(d.label for d in group)}): "
-                    f"{_said(outcome)}")
-            report.joint = spliced(child_specs(checked, sockets, ref, house), ref)
-            out(f"by result: all {len(checked)} decisions at once: {_said(report.joint)}")
-            if report.joint.level != SAME:
-                covered = dict.fromkeys(covered, False)
+            covered = judge(report, checked, sockets, ref, house,
+                            lambda children: spliced(children, ref), out)
             if others:
                 report.others = other_values(catalog, records, checked, sockets, ref, house,
                                              out)
@@ -728,16 +940,28 @@ def check(root: Path, kit_id: str, others: bool = False, out: Out = print,
             shutil.rmtree(work, ignore_errors=True)
 
 
+def ars_files(kit: kits.Kit, ref: Reference) -> list[dict]:
+    """The ARS files of the kit's result sets, as assembled."""
+    return [json.loads((ref.folder / result.ars).read_text(encoding="utf-8"))
+            for result in kit.results]
+
+
 def vector_problems(catalog: catalogs.Catalog, records: list[dict], decisions: list[Decision],
-                    sockets: Sockets, ref: Reference, house: houses.House) -> list[str]:
+                    sockets: Sockets, ref: Reference, house: houses.House,
+                    ars: list[dict] | None = None) -> list[str]:
     """`problems` of the decisions of a kit's records whose fragments write into ADaM, with
-    the kit's custom records and the other values of the decisions."""
+    the kit's custom records and the other values of the decisions; with the kit's ARS
+    files, the records taken outside ADaM held against them."""
     custom = frozenset(r["id"] for r in records if r["id"].startswith("custom:"))
     by_key = {(r["id"], r["unit"]): r for r in records}
+    checked = {d.key for d in decisions if d.key[0] not in sockets.outside}
     alternatives = [decision_of(catalog, by_key[d.key], value) for d in decisions
-                    if d.key in by_key
+                    if d.key in by_key and d.key in checked
                     for value in compiler.other_values(catalog, d.key[0], d.value)]
-    return problems(decisions, sockets, ref, house, custom, alternatives)
+    found = problems(decisions, sockets, ref, house, custom, alternatives)
+    if ars is not None:
+        found += outside_problems(sockets, decisions, records, ars)
+    return found
 
 
 def _said(outcome: Outcome) -> str:
@@ -779,6 +1003,13 @@ def lines(report: Report) -> list[str]:
         said.append(f"  {name:18s} {counts.get(name, 0)}")
     said.append("  datasets no record reaches: "
                 + (", ".join(counts.get("datasets_without_record") or []) or "none"))
+    probes = [probe for group in report.groups for probe in group.get("probes", {}).values()]
+    if probes:
+        # changed: the record's fragment reaches a compared cell; same: it reaches none
+        # (inert, not held); fails: the build cannot take its columns missing.
+        said.append(f"  probes             {len(probes)}: " + ", ".join(
+            f"{sum(1 for p in probes if p['level'] == level)} {level}"
+            for level in (CHANGED, SAME, FAILS)))
     if report.others:
         # changed: the data separate the value at ADaM; same: they do not; fails: the
         # reference cannot take the value (a column or a value it lacks).

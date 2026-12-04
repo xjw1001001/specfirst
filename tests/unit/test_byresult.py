@@ -34,7 +34,8 @@ class House:
     def read(self, relative: str) -> dict:
         assert relative == "adam/adsl.yaml"
         return {"columns": [{"name": "RANDFL", "derivation": "_RAND"},
-                            {"name": "_RAND", "derivation": "DS_RAND.DSSEQ"}],
+                            {"name": "_RAND", "derivation": "DS_RAND.DSSEQ"},
+                            {"name": "_P7", "derivation": "'x'"}],
                 "intermediates": [{"id": "DS_RAND", "dataset": "DS"}]}
 
 
@@ -63,6 +64,15 @@ def imputation() -> Decision:
 def flag() -> Decision:
     return Decision(("ae.start.imputation", "mod-ae-emergence"), {"rule": "c"}, {"ADSL": {
         "columns": [{"name": "ASTDTF", "type": "str", "derivation": "'D'"}]}})
+
+
+def pooling(derivation: str = "RACE", name: str = "_RACEGR") -> Decision:
+    """A record the reference takes outside ADaM (in its ARS file)."""
+    return Decision(("demo.race.pooling", "mod-demographics"), {"rule": "d"}, {"ADSL": {
+        "columns": [{"name": name, "derivation": derivation}]}})
+
+
+OUTSIDE = {"demo.race.pooling": {"ars": ["AnlsGrouping_Race"], "why": "the ARS file"}}
 
 
 SOCKETS = {
@@ -100,6 +110,26 @@ def test_a_vector_and_its_sockets_that_hold_have_no_problem():
      "stands for a custom record"),
     (lambda d: d["datasets"]["ADSL"]["give"].update(TRTEDTC={
         "derivation": "X", "record": "custom:trt-end", "why": "w"}), "a working column"),
+    # A derivation is a rule of the reference: it names its custom record (review F1).
+    (lambda d: d["datasets"]["ADSL"]["take"].update(SAFFL={"derivation": "X", "why": "w"}),
+     "names the custom record it stands for (`record`)"),
+    (lambda d: d["datasets"]["ADSL"]["take"].update(SAFFL={
+        "derivation": "X", "record": "trt.end.source", "why": "w"}),
+     "names the custom record it stands for"),
+    (lambda d: d["datasets"]["ADSL"]["take"]["ASTDTF"].update(record="custom:trt-end"),
+     "`record` names the rule of a derivation"),
+    # The one missing text that is a difference of form (review F11).
+    (lambda d: d["datasets"]["ADSL"]["take"]["ASTDTF"].update(missing="'N'"),
+     "`missing` is the empty text"),
+    (lambda d: d["datasets"]["ADSL"]["take"].update(SAFFL={"type": "", "why": "w"}),
+     "`type` names a type"),
+    # A record outside ADaM names the elements of the ARS file that take it (review F3).
+    (lambda d: d.update(outside={"demo.race.pooling": "the ARS file"}),
+     "outside.demo.race.pooling names the elements of the ARS file"),
+    (lambda d: d.update(outside={"demo.race.pooling": {"ars": [], "why": "w"}}),
+     "names the elements of the ARS file"),
+    (lambda d: d.update(outside={"demo.race.pooling": {"ars": ["G"]}}),
+     "names the elements of the ARS file"),
 ])
 def test_a_sockets_file_out_of_form_is_refused(change, message):
     import copy
@@ -134,12 +164,53 @@ def test_a_sockets_file_out_of_form_is_refused(change, message):
     ([start(), imputation(), flag(), Decision(("trt.end.source", "mod-treatment"), {}, {
         "ADSL": {"columns": [{"name": "_TRTEDTC", "derivation": "X"}]}})], None,
      "give ADSL._TRTEDTC: a fragment of the vector writes it"),
-    ([start(), imputation(), flag()],
-     lambda d: d.update(outside={"demo.race.pooling": "the ARS file"}),
+    ([start(), imputation(), flag()], lambda d: d.update(outside=OUTSIDE),
      "outside demo.race.pooling: not a record of the vector"),
     ([start(), imputation(), flag(), Decision(("x.y", "mod-treatment"), {}, {
         "ADSL": {"columns": [{"name": "_P7", "derivation": "X"}, {"name": "SAFFL"}]}})], None,
      "the reference already has ['_P7']"),
+    # Review F11: two fragments that write one name; a socket whose custom record the kit
+    # lacks or whose type is not the reference's; brought names that serve nothing, that a
+    # fragment writes, or that the reference has.
+    ([start(), imputation(), flag(), Decision(("x.y", "mod-treatment"), {}, {
+        "ADSL": {"columns": [{"name": "_TRTSDTC", "derivation": "X"}]}})], None,
+     "x.y (mod-treatment): another fragment of the vector writes ADSL ['_TRTSDTC'] too"),
+    ([start(), imputation(), flag()],
+     lambda d: d["datasets"]["ADSL"]["take"].update(SAFFL={
+         "derivation": "_TRTSDTC", "record": "custom:other", "why": "w"}),
+     "socket ADSL.SAFFL: custom:other is not a custom record of the kit"),
+    ([start(), imputation(), flag()],
+     lambda d: d["datasets"]["ADSL"]["take"]["ASTDTF"].update(type="float"),
+     "socket ADSL.ASTDTF: `type` float is not the reference's (None)"),
+    ([start(), imputation(), flag()],
+     lambda d: d["datasets"]["ADSL"].update(bring={"columns": ["RANDFL"]}),
+     "bring ADSL.RANDFL: nothing reads it"),
+    ([start(), imputation(), flag(), Decision(("x.y", "mod-treatment"), {}, {
+        "ADSL": {"columns": [{"name": "_RAND", "derivation": "X"}, {"name": "SAFFL",
+                                                                   "derivation": "_RAND"}]}})],
+     lambda d: d["datasets"]["ADSL"].update(bring={"columns": ["_RAND"]}),
+     "bring ADSL._RAND: a fragment of the vector writes it"),
+    ([start(), imputation(), flag(), Decision(("x.y", "mod-treatment"), {}, {
+        "ADSL": {"columns": [{"name": "SAFFL", "derivation": "_P7"}]}})],
+     lambda d: d["datasets"]["ADSL"].update(bring={"columns": ["_P7"]}),
+     "bring ADSL._P7: the reference has it already"),
+    # Review F3: a record taken outside ADaM is never built; it may not write a variable of
+    # the reference, nor feed or read a checked fragment or a socket.
+    ([start(), imputation(), flag(), pooling(name="SAFFL")], lambda d: d.update(outside=OUTSIDE),
+     "outside demo.race.pooling: its fragment writes ADSL ['SAFFL'], variables of the "
+     "reference"),
+    ([start(), imputation(), flag(), pooling(), Decision(("x.y", "mod-treatment"), {}, {
+        "ADSL": {"columns": [{"name": "SAFFL", "derivation": "_RACEGR"}]}})],
+     lambda d: d.update(outside=OUTSIDE),
+     "outside demo.race.pooling: a checked fragment or a socket reads ADSL ['_RACEGR']"),
+    ([start(), imputation(), flag(), pooling()],
+     lambda d: (d.update(outside=OUTSIDE), d["datasets"]["ADSL"]["take"].update(SAFFL={
+         "derivation": "_RACEGR", "record": "custom:trt-end", "why": "w"})),
+     "outside demo.race.pooling: a checked fragment or a socket reads ADSL ['_RACEGR']"),
+    ([start(), imputation(), flag(), pooling(derivation="_TRTSDTC")],
+     lambda d: d.update(outside=OUTSIDE),
+     "outside demo.race.pooling: it reads ADSL ['_TRTSDTC'], which a checked fragment "
+     "writes"),
 ])
 def test_a_vector_or_sockets_that_would_make_the_check_meaningless_is_refused(
         decisions, change, message):
@@ -150,6 +221,19 @@ def test_a_vector_or_sockets_that_would_make_the_check_meaningless_is_refused(
         change(data)
     found = byresult.problems(decisions, sockets_of(data), reference(), House(), CUSTOM)
     assert any(message in problem for problem in found), found
+
+
+def test_a_record_taken_outside_adam_needs_no_variable_of_the_reference():
+    import copy
+
+    data = copy.deepcopy(SOCKETS)
+    data["outside"] = OUTSIDE
+    assert byresult.problems([start(), imputation(), flag(), pooling()], sockets_of(data),
+                             reference(), House(), CUSTOM) == []
+    # Without `outside` its fragment is a record of ADaM that nothing takes.
+    assert any("demo.race.pooling (mod-demographics): its fragment writes into ADaM" in p
+               for p in byresult.problems([start(), imputation(), flag(), pooling()],
+                                          sockets_of(SOCKETS), reference(), House(), CUSTOM))
 
 
 def test_a_given_column_may_serve_the_fragment_of_an_other_value_only():
@@ -178,7 +262,7 @@ def test_records_that_share_a_working_column_or_a_socket_are_built_together():
         ["trt.start.source", "trt.date.imputation"], ["ae.start.imputation"]]
     joined = dict(SOCKETS, datasets={"ADSL": dict(SOCKETS["datasets"]["ADSL"], take={
         "SAFFL": {"derivation": "CASE WHEN ASTDTF = 'D' AND _TRTSDTC IS NULL THEN 'Y' END",
-                  "why": "w"}})})
+                  "record": "custom:trt-end", "why": "w"}})})
     found = byresult.groups([start(), flag(), imputation()], sockets_of(joined))
     assert len(found) == 1
 
@@ -232,3 +316,155 @@ def test_the_counts_name_what_stays_custom_and_what_no_record_reaches():
     lines = byresult.lines(byresult.Report("k", ("catalog@2", "open-default@2"), decisions,
                                            counts=counts))
     assert "  adam_covered       2" in lines and lines[-1].endswith("ADVS")
+
+
+def related(values: list[str]) -> Decision:
+    return Decision(("ae.related.values", "mod-ae-emergence"),
+                    {"rule": "stated_list", "values": values}, {"ADAE": {"columns": [
+                        {"name": "RELGR1", "derivation": "CASE WHEN AEREL IN ('POSSIBLE', "
+                         "'PROBABLE') THEN 'Y' END"}]}})
+
+
+ARS = [{
+    "dataSubsets": [
+        {"id": "Dss_Related", "condition": {"variable": "AEREL", "comparator": "IN",
+                                            "value": ["POSSIBLE", "PROBABLE"]}},
+        {"id": "Dss_RelSer", "compoundExpression": {"logicalOperator": "AND", "whereClauses": [
+            {"condition": {"variable": "AESER", "comparator": "EQ", "value": ["Y"]}},
+            {"condition": {"variable": "AEREL", "comparator": "IN",
+                           "value": ["POSSIBLE", "PROBABLE"]}}]}}],
+    "analysisGroupings": [
+        {"id": "AnlsGrouping_Race", "groupingVariable": "RACE", "groups": [
+            {"id": "G1", "condition": {"variable": "RACE", "comparator": "EQ",
+                                       "value": ["WHITE"]}}]}],
+}]
+
+
+@pytest.mark.parametrize(("ars", "values", "message"), [
+    (["Dss_Related", "Dss_RelSer"], ["POSSIBLE", "PROBABLE"], None),
+    (["Dss_Nothing"], ["POSSIBLE", "PROBABLE"],
+     "outside ae.related.values: Dss_Nothing is no data subset or analysis grouping"),
+    (["AnlsGrouping_Race"], ["POSSIBLE", "PROBABLE"],
+     "outside ae.related.values: AnlsGrouping_Race reads none of the variables its fragment "
+     "reads (RACE)"),
+    (["Dss_RelSer"], ["PROBABLE"],
+     "outside ae.related.values: Dss_RelSer selects ['POSSIBLE', 'PROBABLE'] on AEREL, the "
+     "record ['PROBABLE']"),
+])
+def test_a_record_outside_adam_is_held_against_the_ars_file(ars, values, message):
+    """Review F3: the elements a record names exist, read a variable its fragment reads, and
+    select the values of its list."""
+    sockets = sockets_of({"sockets": 0, "outside": {"ae.related.values": {"ars": ars,
+                                                                          "why": "w"}}})
+    decision = related(values)
+    records = [{"id": "ae.related.values", "value": decision.value}]
+    found = byresult.outside_problems(sockets, [decision], records, ARS)
+    if message is None:
+        assert found == []
+    else:
+        assert any(message in problem for problem in found), found
+
+
+def test_a_record_reaches_through_a_dataset_only():
+    """Review F12: a fragment that reads in ADAE what another writes gives that other its
+    reach in ADAE, not in ADVS."""
+    ref = byresult.Reference(folder=None, project="p.yaml", sdtm="sdtm", plans={
+        "ADAE": Plan("ADAE", "spec/adae.yaml", {"output": {"columns": ["TRTEMFL"]},
+                                                "columns": []}),
+        "ADVS": Plan("ADVS", "spec/advs.yaml", {"output": {"columns": ["ANL01FL"]},
+                                                "columns": []})}, order=["ADAE", "ADVS"])
+    writer = Decision(("a.writer", "mod-x"), {}, {
+        "ADAE": {"columns": [{"name": "_W", "derivation": "X"}]},
+        "ADVS": {"columns": [{"name": "_V", "derivation": "X"}]}})
+    reader = Decision(("a.reader", "mod-x"), {}, {
+        "ADAE": {"columns": [{"name": "TRTEMFL", "derivation": "_W"}]},
+        "ADVS": {"columns": [{"name": "ANL01FL", "derivation": "'Y'"}]}})
+    reached = byresult.reached([writer, reader], sockets_of({"sockets": 0}), ref)
+    assert reached[("a.writer", "mod-x")] == ["ADAE.TRTEMFL"]
+    assert reached[("a.reader", "mod-x")] == ["ADAE.TRTEMFL", "ADVS.ANL01FL"]
+
+
+def test_a_child_spec_that_cannot_be_placed_fails_the_build(tmp_path):
+    """Review F4: a project that names its specification in another folder takes no child
+    spec beside it; the build says so and does not run without it."""
+    (tmp_path / "spec").mkdir()
+    (tmp_path / "spec" / "project.yaml").write_text(
+        "adam:\n  specs: [sub/adsl.yaml]\n", encoding="utf-8")
+    spec = {"output": {"columns": ["SAFFL"]}, "columns": []}
+    ref = byresult.Reference(folder=tmp_path, project="spec/project.yaml", sdtm="sdtm",
+                             plans={"ADSL": Plan("ADSL", "spec/sub/adsl.yaml", spec)},
+                             order=["ADSL"])
+    outcome = byresult.spliced({"ADSL": {"yamaa": "1.0", "type": "spec",
+                                         "parent": "adsl.yaml", "columns": []}}, ref)
+    assert outcome.level == byresult.FAILS
+    assert outcome.failure.startswith("no child spec can be placed for ADSL")
+    assert not (tmp_path / "spec" / byresult.PROJECT).exists()
+
+
+def nulled(children: dict[str, dict]) -> set[str]:
+    """The columns a probe writes as missing values."""
+    return {column["name"] for child in children.values() for column in child["columns"]
+            if column.get("derivation") == byresult.NULL}
+
+
+def fake_build(inert: set[str] = frozenset(), joint: str = byresult.SAME):
+    """A build that changes cells when a probe nulls a column outside `inert`, and gives
+    `joint` for the build of all groups at once."""
+    def build(children: dict[str, dict]) -> byresult.Outcome:
+        gone = nulled(children)
+        names = {column["name"] for child in children.values() for column in child["columns"]}
+        if gone - inert:
+            return byresult.Outcome(byresult.CHANGED, {"ADSL": {"TRTSDT": 3}})
+        if not gone and {"_TRTSDTC", "_SF_ASTDTF"} <= names:
+            return byresult.Outcome(joint, {"ADSL": {"ASTDTF": 1}} if joint == byresult.CHANGED
+                                    else {})
+        return byresult.Outcome(byresult.SAME)
+    return build
+
+
+@pytest.mark.parametrize(("inert", "joint", "covered", "passed"), [
+    (frozenset(), byresult.SAME, [True, True, True], True),
+    # A fragment whose columns reach no compared cell holds for any value (review F2).
+    ({"_SF_ASTDTF"}, byresult.SAME, [True, True, False], False),
+    # The joint build changes a cell: nothing is covered.
+    (frozenset(), byresult.CHANGED, [False, False, False], False),
+])
+def test_a_record_is_covered_when_its_build_holds_and_its_probe_reaches_a_cell(
+        inert, joint, covered, passed):
+    sockets = sockets_of(SOCKETS)
+    checked = [start(), imputation(), flag()]
+    report = byresult.Report("k", ("catalog@2", "open-default@2"), checked)
+    said: list[str] = []
+    found = byresult.judge(report, checked, sockets, reference(), House(),
+                           fake_build(inert, joint), said.append)
+    assert [found[d.key] for d in checked] == covered
+    assert report.passed is passed
+    assert [list(group["probes"]) for group in report.groups] == [
+        ["trt.start.source", "trt.date.imputation"], ["ae.start.imputation"]]
+    if inert:
+        assert ("by result: probe ae.start.imputation (its columns missing): no cell changes: "
+                "inert, not held") in said
+        report.counts = {"records": 3}
+        assert "  probes             3: 2 changed, 1 same, 0 fails" in byresult.lines(report)
+    assert said[-1].startswith("by result: all 3 decisions at once: ")
+
+
+def test_the_counts_name_the_sockets_of_a_custom_record_and_where_a_record_is_outside():
+    import copy
+
+    data = copy.deepcopy(SOCKETS)
+    data["outside"] = OUTSIDE
+    data["datasets"]["ADSL"]["take"]["SAFFL"] = {"derivation": "_TRTSDTC",
+                                                 "record": "custom:trt-end", "why": "w"}
+    sockets = sockets_of(data)
+    records = [{"id": "trt.start.source", "unit": "mod-treatment", "status": "stated"},
+               {"id": "demo.race.pooling", "unit": "mod-demographics", "status": "stated"},
+               {"id": "custom:trt-end", "unit": "mod-treatment", "status": "conflict"}]
+    decisions = [start(), pooling()]
+    entries, counts = byresult.classify(records, decisions, sockets, reference(),
+                                        {start().key: True})
+    assert entries[0]["variables"] == ["ADSL.SAFFL"]
+    assert entries[1] == {"id": "demo.race.pooling", "unit": "mod-demographics",
+                          "status": "stated", "kind": "outside", "where": ["AnlsGrouping_Race"]}
+    assert entries[2]["gives"] == ["ADSL._TRTEDTC"] and entries[2]["takes"] == ["ADSL.SAFFL"]
+    assert (counts["adam_covered"], counts["outside"], counts["custom"]) == (1, 1, 1)

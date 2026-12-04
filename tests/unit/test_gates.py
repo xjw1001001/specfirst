@@ -409,7 +409,57 @@ def test_std2a_gate_has_the_checks_of_adr_025():
     assert names[0] == "environment"
     assert names.index("build") < names.index("decisions")
     assert gates.BYRESULT_DEFECTS == ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding",
-                                      "B5-missing")
+                                      "B5-missing", "B6-inert", "B7-outside", "B8-end-to-end")
+
+
+def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch):
+    """std-2a (ADR-025, review F13): the gate's check by result fails when the check fails,
+    when a record of ADaM is not covered, and when a second check differs in any part of the
+    report, the other values included (rule R4)."""
+    import json
+
+    from specfirst.machine import byresult
+
+    def report(**changes) -> dict:
+        found = {"kit": "k", "standard": ["catalog@2", "open-default@2"], "passed": True,
+                 "problems": [], "counts": {"records": 2, "adam_covered": 2},
+                 "decisions": [], "groups": [], "joint": {"level": "same"},
+                 "others": [{"id": "x", "level": "changed", "cells": 3}]}
+        found.update(changes)
+        return found
+
+    class Again:
+        def __init__(self, data: dict):
+            self.data = data
+
+        def as_dict(self) -> dict:
+            return self.data
+
+    said: list[str] = []
+    ctx = gates.Context(tmp_path, "demo", said.append)
+    try:
+        for code, first, second, expected in (
+                (0, report(), report(), True),
+                (1, report(passed=False), report(passed=False), False),
+                (0, report(counts={"records": 2, "adam_covered": 1, "adam_not_covered": 1}),
+                 report(counts={"records": 2, "adam_covered": 1, "adam_not_covered": 1}), False),
+                (0, report(), report(others=[{"id": "x", "level": "same", "cells": 0}]), False)):
+            def run(root, kit, others=False, out_file=None, out=print, code=code, first=first):
+                assert others
+                out_file.parent.mkdir(parents=True, exist_ok=True)
+                out_file.write_text(json.dumps(first), encoding="ascii")
+                return code
+
+            def check(root, kit, others=False, out=print, second=second):
+                assert others
+                return Again(second)
+
+            monkeypatch.setattr(byresult, "run", run)
+            monkeypatch.setattr(byresult, "check", check)
+            assert gates._by_result(ctx) is expected, (code, first, second)
+    finally:
+        ctx.close()
+    assert any(line.endswith("no, others differ") for line in said), said
 
 
 def junit(tmp_path, body: str):

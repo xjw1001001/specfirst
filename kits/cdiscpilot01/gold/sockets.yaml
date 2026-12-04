@@ -1,8 +1,10 @@
 # The sockets of the pilot: how Pilot 7's specifications take what the compiled
 # fragment of a catalog record computes, for the check by result (std-2a,
-# ADR-025, specfirst.machine.byresult). A socket only bridges a difference of
-# form (a text for a missing value, a flag of Y/N where the house writes
-# Y/null, a working column under another name); every one gives its reason.
+# ADR-025, specfirst.machine.byresult). A socket bridges a difference of form
+# (the empty text for a missing value, a working column under another name, the
+# reference's storage type); a socket or a given column that carries a rule of
+# Pilot 7's own names the custom record it stands for (`record`). Every one
+# gives its reason.
 sockets: 0
 
 datasets:
@@ -50,12 +52,8 @@ datasets:
         why: >-
           Pilot 7 names the standardized disposition term of the end-of-study
           record DCDECOD; the fragment of disp.status.record computes it in the
-          working column _EOSDECOD, which the house's own DCDECOD reads.
+          working column _EOSDECOD, which the house's EOSSTT and DCSREAS read.
   ADAE:
-    # The house's subject reference start date, which the other value of
-    # date.studyday.origin (dm_rfstdtc) reads.
-    bring:
-      columns: [_RFSTDTC, _RFSTDT]
     take:
       ASTDY:
         type: float
@@ -69,30 +67,45 @@ datasets:
           Pilot 7 writes an empty text where the start date was not imputed;
           the fragment of ae.start.imputation writes no value (null).
       TRTEMFL:
+        # The house's fixed rule (open-default@2, adam/adae.yaml), branch by
+        # branch, with N where it writes no value (form), and one branch
+        # changed: an event without an analysis start date.
         derivation:
           case:
-            - when: "ASTDT IS NOT NULL AND TRTSDT IS NOT NULL AND _TESTART = 'Y' AND _TEEND = 'Y'"
+            - when: "TRTSDT IS NULL"
+              then: "'N'"
+            - when: "AENDT < TRTSDT"
+              then: "'N'"
+            - when: "ASTDT IS NULL"
+              then: "'N'"
+            - when: "_TESTART = 'Y' AND _TEEND = 'Y'"
               then: "'Y'"
             - otherwise: "'N'"
+        record: custom:teae-no-start-date
         why: >-
-          Pilot 7's flag is Y or N; the house's fixed rule gives Y or no value.
-          The window is the fragments' own (_TESTART of ae.teae.start, _TEEND
-          of ae.teae.end); only the value written outside it differs.
+          Pilot 7's flag is Y or N where the house's is Y or no value, a
+          difference of form. The window is the fragments' own (_TESTART of
+          ae.teae.start, _TEEND of ae.teae.end). One branch is Pilot 7's own
+          rule: the house makes an event without an analysis start date
+          emergent (admiral's derive_var_trtemfl), Pilot 7 does not; that is
+          custom:teae-no-start-date.
   ADVS:
-    # As in ADAE.
-    bring:
-      columns: [_RFSTDTC, _RFSTDT]
     take:
       ADY:
         type: float
         why: Pilot 7 stores the study day as a float; the fragment writes an integer.
 
+# Records the reference takes in its ARS file, not in ADaM: the elements that
+# take each, held against the file (the variables they read, the values they
+# select).
 outside:
-  ae.related.values: >-
-    The ARS file of the pilot takes it: the data subsets Dss02_Related_TEAE,
-    Dss04_RelSer_TEAE and Dss06_Rel_TEAE_Ld2Dth select AEREL IN ('POSSIBLE',
-    'PROBABLE'); Pilot 7's ADAE holds no grouped relationship variable.
-  demo.race.pooling: >-
-    The ARS file of the pilot takes it: the analysis grouping
-    AnlsGrouping_04_Race groups on RACE; Pilot 7's ADSL holds no pooled race
-    variable.
+  ae.related.values:
+    ars: [Dss02_Related_TEAE, Dss04_RelSer_TEAE, Dss06_Rel_TEAE_Ld2Dth]
+    why: >-
+      The data subsets select AEREL POSSIBLE or PROBABLE; Pilot 7's ADAE
+      holds no grouped relationship variable (RELGR1).
+  demo.race.pooling:
+    ars: [AnlsGrouping_04_Race]
+    why: >-
+      The analysis grouping groups on RACE, not pooled; Pilot 7's ADSL holds
+      no pooled race variable (RACEGR1).

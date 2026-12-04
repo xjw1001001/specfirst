@@ -43,13 +43,15 @@ def test_the_records_of_the_two_tables_fit_the_catalog_the_kit_names(root, pair,
     units = {r["unit"] for r in records}
     assert units == {"mod-treatment", "mod-populations", "mod-demographics", "mod-ae-emergence",
                      "mod-bds-visits", "tfl-demographics", "tfl-ae-summary", "tfl-ae-soc-pt"}
-    assert len({(r["id"], r["unit"]) for r in records}) == len(records) == 54
+    assert len({(r["id"], r["unit"]) for r in records}) == len(records) == 55
     # The SAP's mock tables (section 13.2) count as what it states, their masks included
     # (ADR-022, decision 7). std-2a (ADR-025): the treatment end date leaves the catalog
     # (no alternative of catalog@2 gives Pilot 7's rule, the check by result shows) as a
-    # conflict (the Define-XML's condition of visit 3); EFFFL, BMIBL and ADVS get records.
-    assert Counter(r["status"] for r in records) == {"stated": 19, "default": 12,
-                                                      "conflict": 21, "asked": 2}
+    # conflict (the Define-XML's condition of visit 3); EFFFL, BMIBL and ADVS get records,
+    # and so does Pilot 7's rule for an event without a start date (the review, F1); the
+    # analysis visits of ADVS are a conflict (the Define-XML names fewer visits, F8).
+    assert Counter(r["status"] for r in records) == {"stated": 18, "default": 12,
+                                                      "conflict": 23, "asked": 2}
     # Every custom record is one the catalog has no alternative or no unit for, or one
     # catalog@2's house cannot build (ADVS by time point, std-2a).
     assert sorted(r["id"] for r in records if r["id"].startswith("custom:")) == [
@@ -57,7 +59,7 @@ def test_the_records_of_the_two_tables_fit_the_catalog_the_kit_names(root, pair,
         "custom:advs-nominal-visits", "custom:demog-age-display",
         "custom:demog-baseline-visits", "custom:demog-bmi-rounded", "custom:demog-decimals",
         "custom:pop-efficacy-scales", "custom:socpt-fisher", "custom:socpt-pvalue-format",
-        "custom:trt-end-last-record"]
+        "custom:teae-no-start-date", "custom:trt-end-last-record"]
     # A conflict keeps the build's value and cites the document that says otherwise.
     assert all(r["citations"] and "class" not in r for r in records
                if r["status"] == "conflict")
