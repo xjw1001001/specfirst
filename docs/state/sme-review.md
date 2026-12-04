@@ -14,10 +14,10 @@ with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04); SME-26's
 recommendation (the owner's answer of 2026-11-23) was recorded here on
 2026-11-27 and is still pending SME review. Checked against `main` at
-`8cdb852` (gen-2b and real-3 merged) on 2026-12-04. SME-35 to SME-42 come
-from std-2a and ADR-024 before their merge: those records, the report and
-the ADR are not yet in `main`, and the points are checked again when
-std-2a merges.
+`8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again at
+`dcc5757` (std-2a merged) the same day: the line numbers of
+safety.jsonl, SME-35 to SME-42, and the evidence std-2a gives for SME-01
+to SME-04, SME-18 and SME-19 (docs/reports/std-2a.md).
 
 The base session keeps this list. A session that takes a recommendation
 under the rule tells the base session the record or the decision, and the
@@ -88,8 +88,13 @@ record.
   Each cell that then differs from CDISC's example needs one entry in
   gold/exceptions.yaml, class `rule_choice`, with a proof, as for the
   efficacy tables.
-- std-2 takes the file over (ADR-022). Until then a change is track real's
-  work.
+- std-2 holds the file since std-2a (in `main` since `dcc5757`): where a
+  point below says a change is work for track real, it is now std-2's.
+  The record schema version 0 has no field for the mark "pending SME
+  review"; docs/reports/std-2a.md and ADR-025 cite each point instead.
+- After std-2a every record keeps the build's value (the owner's answer
+  to std-2's second question, 2026-12-04), and std-2a gives the data's
+  evidence for the open "Numbers" lines.
 
 #### SME-01 `trt.start.source`: the treatment start date
 
@@ -108,15 +113,17 @@ record.
 - Current state: follows A in its value. The record is still `conflict`;
   marking it "pending SME review" is work for track
   real.
-- Numbers: the documents do not say whether B gives other dates on the
-  pilot. The record binds TRTSDT and SAFFL.
+- Numbers: none on the pilot. The date of visit 3 (SV.SVSTDTC at
+  VISITNUM 3) equals TRTSDT for all 254 subjects, so B moves no flag of
+  treatment emergence; the house default and `dm_rfxstdtc` leave every
+  ADaM cell unchanged too (std-2a). The record binds TRTSDT and SAFFL.
 
 #### SME-02 `ae.start.imputation`: a partial AE start date
 
 - Question: Is a partial adverse event start date with a known month
   completed with day 01 (the Define-XML, as built), or "in a conservative
   manner", as SAP 11.2 says?
-- Where: line 13, status `conflict`.
+- Where: line 15, status `conflict`.
 - Options: A, day 01 of the month (the build; Define-XML, ADAE.ASTDT). B,
   a conservative imputation (SAP 11.2; the docs give no rule for it). The
   house default of open-default@2 is `first_of_month_not_before_first_dose`.
@@ -125,8 +132,11 @@ record.
   the reference ADaM: A. Source: Define-XML, ADAE.ASTDT.
 - Current state: follows A in its value. The record is still `conflict`;
   marking it is work for track real.
-- Numbers: the documents do not say whether B changes a date or a flag on
-  the pilot.
+- Numbers: the pilot has 15 AE records with a start of a year and month,
+  6 of them treatment-emergent, and 11 with a year alone (SME-41). The
+  house default changes no cell; `not_completed` changes 59 cells (ASTDT,
+  ASTDTF and ASTDY 15 each, TRTEMFL 6, AOCCPFL 5, AOCCSFL 3). B has no
+  rule in the documents, so no count (std-2a).
 
 #### SME-03 `ae.teae.start`: treatment emergence
 
@@ -134,7 +144,7 @@ record.
   or after the treatment start date (the Define-XML, as built), or also
   when it started before the first dose and worsened or recurred after it
   (SAP 11.2)?
-- Where: line 14, status `conflict`.
+- Where: line 16, status `conflict`.
 - Options: A, a start on or after the treatment start date (the build;
   Define-XML, ADAE.TRTEMFL). B, A and the SAP's two criteria of worsening
   and recurrence.
@@ -143,15 +153,18 @@ record.
   ADAE.TRTEMFL.
 - Current state: follows A in its value. The record is still `conflict`;
   marking it is work for track real.
-- Numbers: the documents do not say whether the pilot has an event that B
-  adds. Such an event would change counts of the two AE tables.
+- Numbers: only the 54 AE records of 28 subjects that start before the
+  first dose could B add; whether one worsened or recurred, the documents
+  do not say. Such an event would change counts of the two AE tables. The
+  catalog's other values cannot run on the reference: Pilot 7's ADSL
+  holds no TRTSDTM or TRTSTMF (std-2a).
 
 #### SME-04 `custom:demog-baseline-visits`: baseline height and weight
 
 - Question: Is baseline height the height at Visit 1 and baseline weight
   the weight at Visit 3 (SAP 9.2 and the Define-XML), or the first height
   by visit number and the weight flagged VSBLFL = Y (as built)?
-- Where: line 46, status `conflict`.
+- Where: line 52, status `conflict`.
 - Options: A, the build's rule. B, Visit 1 for height and Visit 3 for
   weight (SAP 9.2; Define-XML, ADSL.HEIGHTBL and ADSL.WEIGHTBL).
 - Recommended: none for this record. General order: the two documents
@@ -159,15 +172,15 @@ record.
 - Current state: differs from the general order. Applying it is work for
   track real (std-2 after): the record and the build's rule take the
   visits.
-- Numbers: the documents do not say. Whether the two rules give the same
-  values on the pilot is std-2's check by result. Baseline height is a row
-  of Out14-1-1.
+- Numbers: none on the pilot: the SAP's visits give ADSL's own baseline
+  height and weight for all 254 subjects, rounded to one decimal as ADSL
+  stores them (std-2a). Baseline height is a row of Out14-1-1.
 
 #### SME-05 `tfl.population` (demographics): the analysis set
 
 - Question: Is the demographics table on the intent-to-treat set (SAP
   Template 3) or on the safety set (CDISC's example, as built)?
-- Where: line 18, status `conflict`.
+- Where: line 24, status `conflict`.
 - Options: A, the safety set. B, the intent-to-treat set (Template 3; it
   is also the house default, `randomized`).
 - Recommended: none for this record. General order: the document decides:
@@ -183,7 +196,7 @@ record.
 - Question: Does the demographics table have a total column (SAP 9.2,
   "across all treatment groups", and Template 3), or none (CDISC's
   example, as built)?
-- Where: line 20, status `conflict`.
+- Where: line 26, status `conflict`.
 - Options: A, no total column. B, a total over all arms (also the house
   default, `all_arms`).
 - Recommended: none for this record. General order: B. Source: SAP 9.2;
@@ -197,7 +210,7 @@ record.
 
 - Question: Are the percents of the demographics table whole numbers
   (Template 3, "xx (xx%)"), or shown with one decimal (as built)?
-- Where: line 22, status `conflict`.
+- Where: line 28, status `conflict`.
 - Options: A, one decimal. B, no decimal.
 - Recommended: none for this record. General order: B. Source: Template
   3.
@@ -211,7 +224,7 @@ record.
 - Question: Are the p-values of the demographics table shown with three
   decimals (Template 3, "0.xxx"; also the house default) or four (as
   built)?
-- Where: line 25, status `conflict`.
+- Where: line 31, status `conflict`.
 - Options: A, four decimals, below 0.0001 as "<0.0001". B, three decimals.
 - Recommended: none for this record. General order: B. Source: Template
   3.
@@ -226,7 +239,7 @@ record.
   ethnicity, race group, baseline height; as built), or those SAP 9.2
   lists, which also name the Mini-Mental State, the duration of disease,
   education, weight and BMI?
-- Where: line 26, status `conflict`.
+- Where: line 32, status `conflict`.
 - Options: A, the example's six rows. B, the rows of SAP 9.2.
 - Recommended: none for this record. General order: B. Source: SAP 9.2.
 - Current state: differs from the general order. Applying it is work for
@@ -239,7 +252,7 @@ record.
 - Question: Do the continuous rows show the first and third quartile
   (CDISC's example, as built), or n, mean, standard deviation, median,
   minimum and maximum only (SAP 7; also the house default)?
-- Where: line 27, status `conflict`.
+- Where: line 33, status `conflict`.
 - Options: A, with quartiles. B, without.
 - Recommended: none for this record. General order: B. Source: SAP 7.
 - Current state: differs from the general order. Applying it is work for
@@ -251,9 +264,9 @@ record.
 - Question: Does the demographics table show two age groups (below 65,
   65 and above; CDISC's example, as built) or three (below 65, 65 to 80,
   above 80; SAP 9.2)?
-- Where: line 45, status `conflict`.
+- Where: line 51, status `conflict`.
 - Options: A, two groups, pooled from ADSL.AGEGR1. B, the three groups
-  ADSL.AGEGR1 already holds (record `demo.age.groups`, line 11).
+  ADSL.AGEGR1 already holds (record `demo.age.groups`, line 12).
 - Recommended: none for this record. General order: B. Source: SAP 9.2.
 - Current state: differs from the general order. Applying it is work for
   track real: the age group rows of Out14-1-1 and their analyses.
@@ -265,7 +278,7 @@ record.
 - Question: Are the minimum and maximum of the demographics table shown
   with one decimal (Template 3, "xx.x"), or with the decimals of the data
   (CDISC's example, as built)? Mean, SD and median agree with Template 3.
-- Where: line 47, status `conflict`.
+- Where: line 53, status `conflict`.
 - Options: A, the decimals of the data. B, one decimal.
 - Recommended: none for this record. General order: B. Source: Template
   3.
@@ -283,7 +296,7 @@ record.
 - Question: Is the adverse event summary a planned output of the study?
   The SAP's list of tables (13.1.1) has none; CDISC's example has one (as
   built).
-- Where: line 29, status `conflict`.
+- Where: line 35, status `conflict`.
 - Options: A, included. B, not included.
 - Recommended: none for this record. General order: B. B takes
   Out14-3-1-1 out of the study's gold, and the documents do not weigh this
@@ -302,7 +315,7 @@ record.
 - Question: Does the AE summary show the row of events leading to
   discontinuation? SAP 11.4 says these events are not formally summarized;
   CDISC's example has the row (as built).
-- Where: line 35, status `conflict`.
+- Where: line 41, status `conflict`.
 - Options: A, eight rows with DISCONTINUATION. B, the seven rows without
   it.
 - Recommended: none for this record. General order: B. Source: SAP 11.4.
@@ -316,7 +329,7 @@ record.
 
 - Question: Are the percents of the table by organ class and term whole
   numbers (Template 13, "xx (xx%)"), or shown with one decimal (as built)?
-- Where: line 40, status `conflict`.
+- Where: line 46, status `conflict`.
 - Options: A, one decimal. B, no decimal.
 - Recommended: none for this record. General order: B. Source: Template
   13.
@@ -330,7 +343,7 @@ record.
 - Question: Does the table by organ class and term show n (%) of subjects
   and the total number of events per arm (Template 13), or subjects only
   (CDISC's example, as built)?
-- Where: line 44, status `conflict`.
+- Where: line 50, status `conflict`.
 - Options: A, subjects. B, subjects and events (the catalog's
   `subjects_and_events`).
 - Recommended: none for this record. General order: B. Source: Template
@@ -345,7 +358,7 @@ record.
 
 - Question: Are the p-values of the table by organ class and term shown
   with three decimals (Template 13, "0.xxx") or four (as built)?
-- Where: line 49, status `conflict`.
+- Where: line 55, status `conflict`.
 - Options: A, four decimals. B, three decimals.
 - Recommended: none for this record. General order: B. Source: Template
   13.
@@ -371,8 +384,10 @@ record.
   CDISC's example does (docs/reports/issue-31.md); no document of the kit.
 - Current state: follows A in its value. The record is still `asked`;
   marking it is work for track real.
-- Numbers: the documents do not say whether the pilot has a partial
-  exposure date. On the pilot at the house vector, the two alternatives
+- Numbers: none: the pilot has no partial exposure date (EX.EXSTDTC 591
+  complete; EX.EXENDTC 585 complete, 6 missing), so `not_completed`
+  changes no cell (std-2a). On the pilot at the house vector, the two
+  alternatives
   give the same study: the P4 matrix of docs/reports/issue-31.md lists
   `trt.date.imputation` as unseparated. The record binds TRTSDT and
   TRTEDT.
@@ -382,7 +397,7 @@ record.
 - Question: Which causality values make an adverse event related to study
   treatment? No document of the kit says, and the house has no default.
   CDISC's example reads POSSIBLE and PROBABLE (as built).
-- Where: line 16, status `asked`, class `gold_quirk`.
+- Where: line 19, status `asked`, class `gold_quirk`.
 - Options: A, POSSIBLE and PROBABLE (the data subsets of CDISC's example).
   B, another list a person states (the documents name none).
 - Recommended: none for this record. General order: the documents, the
@@ -394,7 +409,10 @@ record.
   marking it is work for track real.
 - Numbers: A gives the example's related rows. Another list changes the
   counts of the related rows of Out14-3-1-1 (RELATED, SERIOUS_RELATED,
-  FATAL_RELATED); the documents give no values for one.
+  FATAL_RELATED). The treatment-emergent AEs of the safety population by
+  AEREL: NONE 276 records of 103 subjects, REMOTE 156 of 72, POSSIBLE 333
+  of 117, PROBABLE 357 of 122, missing 4 of 2; a list with REMOTE adds
+  its 156 records to the related rows (std-2a).
 
 ### The efficacy tables (real-5a, real-5b)
 
@@ -722,7 +740,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   after visit 3"; the build always falls back. Which rule?
 - Where: std-2a: record `custom:trt-end-last-record` of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (ADR-022
-  decision 7); docs/reports/std-2a.md. Neither is in `main` yet.
+  decision 7); docs/reports/std-2a.md.
 - Options: A, the build's rule: always fall back. B, the Define-XML: fall
   back only for a subject who discontinued after visit 3.
 - Recommended: A, per recommendation, pending SME review (std-2a). Source
@@ -734,7 +752,9 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   Version 3 of the standard takes it up (BACKLOG
   `i24.last-record-any-dose`).
 - Numbers: none on the pilot. The 6 subjects who fall back all
-  discontinued after visit 3, so A and B give the same dates.
+  discontinued after visit 3 (their first disposition event is at visit
+  4 or later), so A and B give the same dates for all 254 subjects; 4 of
+  the 6 have an earlier record with an end date (std-2a).
 - Take with SME-18, whose record also binds TRTEDT.
 
 #### SME-36 `custom:advs-baseline-visit`: the baseline of vital signs
@@ -744,7 +764,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   BASELINE, per parameter and time point (as built)?
 - Where: std-2a: record `custom:advs-baseline-visit` of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
-  docs/reports/std-2a.md. Neither is in `main` yet.
+  docs/reports/std-2a.md.
 - Options: A, the visit BASELINE (as built). B, VS.VSBLFL.
 - Recommended: A, per recommendation, pending SME review (std-2a); the
   owner's answer to std-2's second question keeps the build's value.
@@ -763,7 +783,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   repeat Week 26. Which rule?
 - Where: std-2a: record `custom:advs-eot-last-visit` of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
-  docs/reports/std-2a.md. Neither is in `main` yet.
+  docs/reports/std-2a.md.
 - Options: A, the build's rule. B, the SAP: the last visit on or before
   Week 24.
 - Recommended: A, per recommendation, pending SME review (std-2a); the
@@ -790,7 +810,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   rounding, and is half away from zero the rule for a tie?
 - Where: std-2a: record `custom:demog-bmi-rounded` of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (the
-  formula); docs/reports/std-2a.md. Neither is in `main` yet.
+  formula); docs/reports/std-2a.md.
 - Options: A, the build's formula and rounding. B, the Define-XML's
   formula as written; it gives values 10^8 times smaller than A.
 - Recommended: A, per recommendation, pending SME review (std-2a): the
@@ -802,7 +822,9 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   slot `decimals` for a value stored rounded.
 - Numbers: none in a grid of the kit: Out14-1-1 has no BMI row
   (docs/reports/issue-31.md). B changes ADSL.BMIBL of every subject with a
-  height and a weight.
+  height and a weight. The tie rule changes nothing on the pilot: the
+  build's formula gives BMIBL for all 253 subjects that have one, and no
+  value falls on a half (std-2a).
 
 #### SME-39 The ARS terms "HOUSE DEFAULT" and "SAFETY"
 
@@ -812,7 +834,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   purpose "SAFETY": two sponsor terms, declared in the ARS file's
   `terminologyExtensions`. Today's purpose, EXPLORATORY OUTCOME MEASURE,
   does not fit the safety families. Are these the right terms?
-- Where: ADR-024 (proposed on 2026-12-04, not yet approved), decision 3;
+- Where: ADR-024 (the owner approved its text on 2026-12-04), decision 3;
   std-2c builds it.
 - Options: A, the two sponsor terms. B, the ARS terms only, with today's
   purpose.
@@ -852,7 +874,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   first dose, which makes the event emergent.
 - Where: std-2a: record `custom:teae-no-start-date` of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
-  docs/reports/std-2a.md. Neither is in `main` yet.
+  docs/reports/std-2a.md.
 - Options: A, not emergent (as built; the Define-XML). B, emergent: a
   missing start date is the day of first dose (SAP 11.2).
 - Recommended: A, per recommendation, pending SME review (std-2a); the
@@ -886,7 +908,7 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Where: std-2a: record `custom:advs-nominal-visits` of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `stated`, class
   `document_rule` (a conflict before the second pass of std-2a's review);
-  docs/reports/std-2a.md. Neither is in `main` yet.
+  docs/reports/std-2a.md.
 - Options: A, yes: the code lists state it, and the record is `stated`
   (as built). B, no: the documents state it only for the visits the
   comments name, and the record is a `conflict`.
