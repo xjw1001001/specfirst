@@ -244,3 +244,74 @@ not include their options B).
   and line 11 resolve.
 
 Verdict: NOT SIGNED of 8983e5e; blocking: S1, S2, S3
+
+# Pass 2
+
+Same reviewer, same limits: read only, no gate, test, build, network or
+model call; no file changed but this one. Date: 2026-12-04.
+
+Under review: docs/state/sme-review.md at `67445fb` on `track/base`, read
+as `git diff 8983e5e 67445fb` (`4e64e8f` has the fixes, `67445fb` rewraps
+one line). Between `8983e5e` and `67445fb` only this list and this review
+file change. The list is ASCII, LF, no line over 79. `git grep -n -i
+"pending SME review" 67445fb` finds the same 28 lines outside the list
+and this file as in pass 1: no new place to map.
+
+## The findings of pass 1
+
+- S1, settled but for S10. SME-34 (:643-673) now asks whether the premise
+  holds, says SDTMIG v3.4 does not require the record RANDOMIZED (H8),
+  cites H2, H8, ADR-023 decision 4, docs/state/gen.md and the test, and
+  quotes the premise as CLAUDE.md:59 words it ("a randomization recorded
+  for every subject with an arm": checked, word for word). Its source now
+  says that neither SDTMIG nor the catalog's recipe makes the record
+  required. H8's domain point is SME-34's question; no number is needed.
+- S2, settled. SME-13 names real-3 among the gates of `gates.PILOT_GRIDS`
+  (:290-291), as src/specfirst/gates.py:860-867 has it.
+- S3, settled. SME-12 (:267-272): only age's minimum and maximum change
+  under B; height prints `XX.X` already (Out14-1-1.yaml:151-152).
+- S4, settled. SME-01 (:103-105) says "pending SME review"; for SME-02,
+  03, 18 and 19 "marking it" no longer implies a recommendation.
+- S5, settled in substance. The header (:13-16) gives the dates and says
+  SME-26 is still pending; the heading (:450) names real-3; the sentence
+  on the review points to this file. Left: the tracks read, gen and std
+  still go from "##" to "####" (style). See S11 for one date.
+- S6, stands as the owner's choice: SME-21, 22, 24, 25 and 30 stay in the
+  list without a note of which part is the SME's. Not blocking, as in
+  pass 1. The two stale owner items are gone, each with a note in
+  brackets that is true (ADR-016.md:143-146; ADR-023, gen-2b).
+- S7, settled. SME-28 (:605-606) and SME-34 (:672-673) point to each
+  other; the CORE rule says what gen-1a.review.md:1052-1053 quotes.
+- S8, settled. SME-12 (:273-274) and SME-33 (:559-560) point to each other
+  and say which way each goes.
+- S9, settled. SME-18 (:364-373) gives the house default as the fallback
+  of PLAN.md 4.8 and cites the P4 matrix of issue-31.md:247-248, scoped to
+  the house vector, as ADR-019.md:104 allows.
+
+## New findings
+
+### S10 (blocking) SME-34: `pop.safety.rule` is not "never separable"
+
+:645-646: "The decision `pop.safety.rule` stands in `probes.REACHES` as
+never separable (kind (a))." Its row of `REACHES`
+(src/specfirst/gen/probes.py:131-138; ADR-023.md:148) makes it applicable
+in a table on the safety set by actual treatment, from DM.ACTARM or the
+first exposure record; gen-2b.md:229-230: "applicable in kits 1 and 10 (by
+actual treatment) and read, unseparated on its premise, in kits 4, 6, 7
+and 9". Kind (a) is the case of a table by planned treatment
+(docs/state/gen.md:165-166). The sentence after it ("Data that break the
+premise separate the two rules in a table by planned treatment") narrows
+it, but the first sentence states the wrong fact. The text of `8983e5e`
+had it too ("kind (a), never separable"); pass 1 missed it. Fix: "never
+separable in a table by planned treatment (kind (a))".
+
+### S11 (does not block) The date of SME-26's recommendation
+
+:14-15: "SME-26 has a recommendation since 2026-11-27". The owner picked
+A on 2026-11-23 (SME-26 itself, :526-527; ADR-003, point 13), and the
+class `rule_choice` was per recommendation, pending SME review, in
+exceptions.yaml from `900978e` (2026-11-23). 2026-11-27 is when this list
+recorded it (`18cfdee`). Read as the list's own history the sentence
+holds; "recorded here on 2026-11-27" would say so.
+
+Verdict: NOT SIGNED (pass 2) of 67445fb; blocking: S10

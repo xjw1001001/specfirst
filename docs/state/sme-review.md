@@ -11,8 +11,9 @@ Compiled on 2026-11-23 from the documents of `main` at `34bbc14`: the state
 files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
-SME-33 and SME-34 (2026-11-27); SME-26 has a recommendation since
-2026-11-27 and is still pending SME review. Checked against `main` at
+SME-33 and SME-34 (2026-11-27); SME-26's recommendation (the owner's
+answer of 2026-11-23) was recorded here on 2026-11-27 and is still pending
+SME review. Checked against `main` at
 `8cdb852` (gen-2b and real-3 merged) on 2026-12-04.
 
 The base session keeps this list. A session that takes a recommendation
@@ -643,7 +644,9 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 #### SME-34 A planned arm without a randomization record
 
 - Question: The decision `pop.safety.rule` stands in `probes.REACHES` as
-  never separable (kind (a)). That rests on a premise: the study records a
+  never separable in a table by planned treatment (kind (a)); in a table on
+  the safety set by actual treatment it is applicable. The first rests on
+  a premise: the study records a
   disposition record RANDOMIZED for every subject with a planned arm, so no
   dosed subject has a planned arm and no such record. Data that break the
   premise separate the two rules in a table by planned treatment. Is the
@@ -667,8 +670,10 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   the record RANDOMIZED required; the premise is that the study records it.
 - Current state: follows the recommendation (gen-2b, in main since
   `c3676a7`).
-- Numbers: in generated kits only; `pop.safety.rule` stays unseparated in
-  gold.
+- Numbers: in generated kits only. In a kit with a table by planned
+  treatment `pop.safety.rule` is read and stays unseparated in gold (kits
+  4, 6, 7 and 9 of the gate seed); by actual treatment it is applicable
+  (kits 1 and 10; docs/reports/gen-2b.md).
 - Take with SME-28: one CORE rule for v3.4 names ARMNRS "UNPLANNED
   TREATMENT" as the case in which RFSTDTC may be filled.
 
