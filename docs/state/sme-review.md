@@ -11,12 +11,13 @@ Compiled on 2026-11-23 from the documents of `main` at `34bbc14`: the state
 files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
-SME-33 and SME-34 (2026-11-27), SME-35 to SME-38 (2026-12-04); SME-26's
+SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04); SME-26's
 recommendation (the owner's answer of 2026-11-23) was recorded here on
 2026-11-27 and is still pending SME review. Checked against `main` at
-`8cdb852` (gen-2b and real-3 merged) on 2026-12-04. SME-35 to SME-38 come
-from std-2a before its merge: their records and its report are not yet in
-`main`, and they are checked again when std-2a merges.
+`8cdb852` (gen-2b and real-3 merged) on 2026-12-04. SME-35 to SME-42 come
+from std-2a and ADR-024 before their merge: those records, the report and
+the ADR are not yet in `main`, and the points are checked again when
+std-2a merges.
 
 The base session keeps this list. A session that takes a recommendation
 under the rule tells the base session the record or the decision, and the
@@ -24,9 +25,9 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-38 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
-gen 4 (SME-28, SME-29, SME-32 and SME-34), std 6 (SME-30, SME-31 and
-SME-35 to SME-38).
+42 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
+gen 4 (SME-28, SME-29, SME-32 and SME-34), std 10 (SME-30, SME-31 and
+SME-35 to SME-42).
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -713,11 +714,12 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 
 #### SME-35 `custom:trt-end-last-record`: the end of treatment
 
-- Question: As built, ADSL.TRTEDT comes from the last exposure record by
-  EXSEQ, whatever its dose; when that has no date, from the first
-  disposition event. That is the rule of Pilot 7's ADaM. The Define-XML of
-  ADSL.TRTEDT falls back to the discontinuation date only if the subject
-  "discontinued after visit 3"; the build always falls back. Which rule?
+- Question: As built, ADSL.TRTEDT is the end date of the last exposure
+  record by EXSEQ; when that record has no end date, it is the date of the
+  first disposition event, even when an earlier record has an end date.
+  That is the rule of Pilot 7's ADaM. The Define-XML of ADSL.TRTEDT falls
+  back to the date of discontinuation only if the subject "discontinued
+  after visit 3"; the build always falls back. Which rule?
 - Where: std-2a: record `custom:trt-end-last-record` of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (ADR-022
   decision 7); docs/reports/std-2a.md. Neither is in `main` yet.
@@ -791,6 +793,93 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Numbers: none in a grid of the kit: Out14-1-1 has no BMI row
   (docs/reports/issue-31.md). B changes ADSL.BMIBL of every subject with a
   height and a weight.
+
+#### SME-39 The ARS terms "HOUSE DEFAULT" and "SAFETY"
+
+- Question: When the house writes the ARS text of an output from the
+  decision records, an output that the house's default includes gets the
+  reason "HOUSE DEFAULT", and the outputs of the safety families get the
+  purpose "SAFETY": two sponsor terms, declared in the ARS file's
+  `terminologyExtensions`. Today's purpose, EXPLORATORY OUTCOME MEASURE,
+  does not fit the safety families. Are these the right terms?
+- Where: ADR-024 (proposed on 2026-12-04, not yet approved), decision 3;
+  std-2c builds it.
+- Options: A, the two sponsor terms. B, the ARS terms only, with today's
+  purpose.
+- Recommended: A, per recommendation, pending SME review (ADR-024).
+  Source of the form: the ARS model, which takes a sponsor's terms in
+  `terminologyExtensions`.
+- Current state: proposed; nothing is built.
+- Numbers: none: the text of the ARS file changes, no result.
+
+#### SME-40 `bds.timepoint.handling`: several time points in one visit
+
+- Question: The house's ADVS takes one record per parameter and visit.
+  Should its default refuse an SDTM with several positions or time points
+  in one visit (`one_per_visit`), rather than reduce them silently? The
+  other alternative, `per_timepoint`, carries ATPT and ATPTN and keeps the
+  baseline, the analysis visits and the end-of-treatment record per
+  parameter and time point, as admiral's ADVS template and Pilot 7 do.
+- Where: ADR-024, decision 5 (#17: `i17.positions-refused`,
+  `i17.dtype-null`); std-2c builds it.
+- Options: A, `one_per_visit` with the refusal, the house default. B,
+  `per_timepoint` as the default.
+- Recommended: A, per recommendation, pending SME review (ADR-024).
+  Source of B: admiral's ADVS template; Pilot 7.
+- Current state: proposed; nothing is built. The pilot's records are to
+  take `per_timepoint` (ADR-024, decision 7).
+- Numbers: none on the pilot. Under A a generated SDTM with several time
+  points in one visit is refused; whether the design writes such an SDTM,
+  the ADR does not say.
+
+#### SME-41 `custom:teae-no-start-date`: an AE without a start date
+
+- Question: Is an adverse event without an analysis start date (a start
+  date that is missing, or a year alone, which is not imputed)
+  treatment-emergent? The Define-XML (ADAE.TRTEMFL) sets the flag to Y only
+  "If ASTDT >= TRTSDT > .", so such an event is N (as built). SAP 11.2
+  imputes "a completely missing adverse event start date" as the day of
+  first dose, which makes the event emergent.
+- Where: std-2a: record `custom:teae-no-start-date` of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
+  docs/reports/std-2a.md. Neither is in `main` yet.
+- Options: A, not emergent (as built; the Define-XML). B, emergent: a
+  missing start date is the day of first dose (SAP 11.2).
+- Recommended: A, per recommendation, pending SME review (std-2a); the
+  owner's answer to std-2's second question keeps the build's value.
+  Source of the question: the Define-XML, ADAE.TRTEMFL; SAP 11.2.
+- Current state: follows A. ADR-024 (decision 7) makes the rule a catalog
+  entry, `ae.teae.no_start`, whose house default is `emergent` (admiral's
+  `derive_var_trtemfl`; SAP 11.2); the pilot keeps `not_emergent`.
+- Numbers: std-2a reports none on the pilot: its 11 events without an
+  analysis start date are N under either rule. To be checked at the merge:
+  under B an event with a completely missing start date would be emergent.
+- Take with SME-02 and SME-03.
+
+#### SME-42 `custom:advs-nominal-visits`: visits without an analysis visit
+
+- Question: As built, an ADVS record of a scheduled visit from Baseline to
+  Week 26 keeps that visit as its analysis visit. Records of the
+  screening, unscheduled, ambulatory ECG placement and removal, and
+  retrieval visits get none, and ANL01FL flags every record that has one.
+  The Define-XML (ADVS.AVISIT) leaves AVISIT missing "for values from SDTM
+  screening visits, unscheduled visits, and event related visits"; it does
+  not name the ambulatory ECG and retrieval visits. Should those have no
+  analysis visit?
+- Where: std-2a: record `custom:advs-nominal-visits` of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (it was
+  `stated` before std-2a's review); docs/reports/std-2a.md. Neither is in
+  `main` yet.
+- Options: A, as built. B, only the visits the Define-XML names have no
+  analysis visit, unless the ambulatory ECG and retrieval visits are its
+  "event related visits".
+- Recommended: A, per recommendation, pending SME review (std-2a); the
+  owner's answer to std-2's second question keeps the build's value.
+  Source of the question: the Define-XML, ADVS.AVISIT and ADVS.ANL01FL.
+- Current state: follows A.
+- Numbers: std-2a gives none. The vital signs grids group fixed visit
+  names, so B adds no row to them, but the end-of-treatment record is
+  taken from the analysis visits (SME-37), so B could change it.
 
 ## Answered by the owner before the rule (not counted above)
 
