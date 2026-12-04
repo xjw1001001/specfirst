@@ -120,6 +120,9 @@ class Kit:
     # The catalog and house version the kit's catalog records are written over (ADR-022):
     # (catalog label, house label), e.g. ("catalog@2", "open-default@2"), or None.
     standard: tuple[str, str] | None = None
+    # Our own file in the kit folder: how the reference takes what a compiled fragment
+    # computes, for the check by result (std-2a, ADR-025; specfirst.machine.byresult).
+    sockets: str | None = None
 
     def paths(self) -> set[str]:
         return {entry.path for entry in self.files}
@@ -128,7 +131,7 @@ class Kit:
         """The files of our own that the kit folder holds next to the manifest."""
         layouts = [display.layout for spec in self.results for display in spec.displays]
         events = [spec.ars for spec in self.results if spec.ars not in self.paths()]
-        named = [name for name in (self.exceptions, *self.decisions) if name]
+        named = [name for name in (self.exceptions, *self.decisions, self.sockets) if name]
         return sorted({*layouts, *events, *named})
 
     def document(self, cited_as: str) -> Document | None:
@@ -278,6 +281,11 @@ def parse_kit(data: object) -> Kit:
                         f"{', '.join(PINNED_AREAS)}, or a list of such files, each once")
     else:
         decisions = tuple(named)
+    sockets = build.get("sockets")
+    if sockets is not None and (not own(sockets) or sockets in (exceptions, *decisions)):
+        problems.append("build.sockets: must be a file of our own under gold/, outside "
+                        f"{', '.join(PINNED_AREAS)}")
+        sockets = None
     standard = None
     pair = data.get("standard")
     if pair is not None:
@@ -311,7 +319,7 @@ def parse_kit(data: object) -> Kit:
                 problems.append(f"{where}, output '{item['id']}': its shell must be a listed "
                                 "file, a PDF")
                 shell = None
-            if not own(item["layout"]) or item["layout"] in (exceptions, *decisions):
+            if not own(item["layout"]) or item["layout"] in (exceptions, *decisions, sockets):
                 problems.append(f"{where}, output '{item['id']}': the layout must be a file of "
                                 f"our own under gold/, outside {', '.join(PINNED_AREAS)}")
                 continue
@@ -339,7 +347,7 @@ def parse_kit(data: object) -> Kit:
         if any(known.id == set_id for known in result_sets):
             problems.append(f"{where}: id '{set_id}' is used twice")
         if ars_file and ars_file not in seen and (
-                not own(ars_file) or ars_file in (exceptions, *decisions)):
+                not own(ars_file) or ars_file in (exceptions, *decisions, sockets)):
             problems.append(f"{where}: ars '{ars_file}' is neither in the list of files nor a "
                             f"file of our own under gold/, outside {', '.join(PINNED_AREAS)}")
         if schema is not None and schema not in seen:
@@ -369,7 +377,7 @@ def parse_kit(data: object) -> Kit:
         claims=claims.rstrip("/") if claims else None,
         documents=tuple(documents), files=tuple(files), trace_gaps=dict(gaps),
         results=tuple(result_sets), exceptions=exceptions, decisions=decisions,
-        standard=standard,
+        standard=standard, sockets=sockets,
     )
 
 

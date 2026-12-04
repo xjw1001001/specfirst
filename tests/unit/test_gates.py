@@ -399,6 +399,19 @@ def test_std1_gate_has_the_checks_of_the_plan():
     assert names.index("pins") < names.index("public sources")  # the cache is verified first
 
 
+def test_std2a_gate_has_the_checks_of_adr_025():
+    """PLAN.md section 13.4 and ADR-025: the check by result on the pilot, the records against
+    the build, and the planted defects of the check."""
+    names = [check.name for check in gates.GATES["std-2a"]]
+    for needed in ("by result", "build", "decisions", "planted defects", "unit tests",
+                   "cache untouched", "ASCII"):
+        assert needed in names
+    assert names[0] == "environment"
+    assert names.index("build") < names.index("decisions")
+    assert gates.BYRESULT_DEFECTS == ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding",
+                                      "B5-missing")
+
+
 def junit(tmp_path, body: str):
     path = tmp_path / "report.xml"
     path.write_text(

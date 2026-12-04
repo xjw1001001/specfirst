@@ -1,0 +1,98 @@
+# The sockets of the pilot: how Pilot 7's specifications take what the compiled
+# fragment of a catalog record computes, for the check by result (std-2a,
+# ADR-025, specfirst.machine.byresult). A socket only bridges a difference of
+# form (a text for a missing value, a flag of Y/N where the house writes
+# Y/null, a working column under another name); every one gives its reason.
+sockets: 0
+
+datasets:
+  ADSL:
+    # The house's fixed rules the fragments of the population flags read
+    # (RANDFL: a randomization recorded in DS) and Pilot 7 does not hold.
+    bring:
+      columns: [ARMCD, _RANDSEQ, _RANDSTUDYSEQ, RANDFL]
+      intermediates: [DS_RAND, DS_RANDSTUDY]
+    # Working columns a catalog fragment reads, written by a custom record:
+    # Pilot 7's own rule, in its own terms (its intermediates LAST_EX and
+    # DS_DISP), fed to the imputation of trt.date.imputation: the date text
+    # when its month is known (the record's value reads it), and when it is
+    # complete (the other value not_completed reads it).
+    give:
+      _TRTEDTC:
+        type: str
+        derivation:
+          case:
+            - when: "(LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = '') AND DS_DISP.DSSTDTC LIKE '____-__-__%'"
+              then: DS_DISP.DSSTDTC
+            - when: "LAST_EX.EXENDTC LIKE '____-__-__%'"
+              then: LAST_EX.EXENDTC
+            - otherwise: null
+        record: custom:trt-end-last-record
+        why: >-
+          As _TRTEDTCM, kept to a complete date, as the fragments of
+          trt.end.source write it.
+      _TRTEDTCM:
+        type: str
+        derivation:
+          case:
+            - when: "LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = ''"
+              then: DS_DISP.DSSTDTC
+            - otherwise: LAST_EX.EXENDTC
+        record: custom:trt-end-last-record
+        why: >-
+          catalog@2 has no alternative of trt.end.source for Pilot 7's rule
+          (the end date of the last exposure record by sequence, else the
+          first disposition event); the date text it gives is what the
+          fragment of trt.date.imputation completes into TRTEDT.
+    take:
+      DCDECOD:
+        from: _EOSDECOD
+        why: >-
+          Pilot 7 names the standardized disposition term of the end-of-study
+          record DCDECOD; the fragment of disp.status.record computes it in the
+          working column _EOSDECOD, which the house's own DCDECOD reads.
+  ADAE:
+    # The house's subject reference start date, which the other value of
+    # date.studyday.origin (dm_rfstdtc) reads.
+    bring:
+      columns: [_RFSTDTC, _RFSTDT]
+    take:
+      ASTDY:
+        type: float
+        why: Pilot 7 stores the study day as a float; the fragment writes an integer.
+      AENDY:
+        type: float
+        why: Pilot 7 stores the study day as a float; the fragment writes an integer.
+      ASTDTF:
+        missing: "''"
+        why: >-
+          Pilot 7 writes an empty text where the start date was not imputed;
+          the fragment of ae.start.imputation writes no value (null).
+      TRTEMFL:
+        derivation:
+          case:
+            - when: "ASTDT IS NOT NULL AND TRTSDT IS NOT NULL AND _TESTART = 'Y' AND _TEEND = 'Y'"
+              then: "'Y'"
+            - otherwise: "'N'"
+        why: >-
+          Pilot 7's flag is Y or N; the house's fixed rule gives Y or no value.
+          The window is the fragments' own (_TESTART of ae.teae.start, _TEEND
+          of ae.teae.end); only the value written outside it differs.
+  ADVS:
+    # As in ADAE.
+    bring:
+      columns: [_RFSTDTC, _RFSTDT]
+    take:
+      ADY:
+        type: float
+        why: Pilot 7 stores the study day as a float; the fragment writes an integer.
+
+outside:
+  ae.related.values: >-
+    The ARS file of the pilot takes it: the data subsets Dss02_Related_TEAE,
+    Dss04_RelSer_TEAE and Dss06_Rel_TEAE_Ld2Dth select AEREL IN ('POSSIBLE',
+    'PROBABLE'); Pilot 7's ADAE holds no grouped relationship variable.
+  demo.race.pooling: >-
+    The ARS file of the pilot takes it: the analysis grouping
+    AnlsGrouping_04_Race groups on RACE; Pilot 7's ADSL holds no pooled race
+    variable.

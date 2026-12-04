@@ -653,6 +653,49 @@ def _review_defects(ctx: Context) -> bool:
     return _pytest(ctx, "tests/defects", "defects.xml", REVIEW_DEFECTS)
 
 
+# std-2a (PLAN.md section 13.4, ADR-025): the pilot's decision records over catalog@2, held by
+# result; the defects planted in the records and the sockets of the kit.
+BYRESULT_DEFECTS = ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding", "B5-missing")
+BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint")
+
+
+def _by_result(ctx: Context) -> bool:
+    """Every catalog record of the pilot whose fragment writes into ADaM leaves every cell of
+    every ADaM dataset unchanged, group by group and all at once; every other value is
+    swapped in too; the report is build/byresult/<kit>.json. A second check (without the
+    other values) gives the same groups, records and counts (rule R4)."""
+    import json
+
+    from specfirst.machine import byresult
+
+    path = byresult.default_path(ctx.root, PILOT)
+    code = byresult.run(ctx.root, PILOT, others=True, out_file=path, out=ctx.out)
+    if not path.is_file():
+        return False
+    first = json.loads(path.read_text(encoding="ascii"))
+    again = byresult.check(ctx.root, PILOT, others=False, out=lambda line: None).as_dict()
+    differ = [key for key in BYRESULT_SAME if first[key] != again[key]]
+    ctx.out(f"by result: a second check gives the same {', '.join(BYRESULT_SAME)}: "
+            f"{'yes' if not differ else 'no, ' + ', '.join(differ) + ' differ'}")
+    return code == 0 and not differ and first["counts"].get("adam_not_covered", 0) == 0
+
+
+def _build_pilot(ctx: Context) -> bool:
+    from specfirst.machine import build
+
+    return build.build(ctx.root, PILOT, out=ctx.out) == 0
+
+
+def _decisions_built(ctx: Context) -> bool:
+    from specfirst.machine import build
+
+    return build.decision_checks(ctx.root, PILOT, None, ctx.out)
+
+
+def _byresult_defects(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/byresult", "byresult.xml", BYRESULT_DEFECTS)
+
+
 # real-3 (PLAN.md section 13.3): the five outputs of CDISC's ARS example as grids. Every
 # numeric cell of each has a complete path to SDTM variables; the review page of issue #31
 # shows all five and opens with no network; the planted defects of the display, the trace,
@@ -985,6 +1028,27 @@ GATES: dict[str, tuple[Check, ...]] = {
               _decisions),
         Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/defects -s -q",
               _review_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # std-2a (PLAN.md section 13.4, ADR-025): the pilot's gold as decision records over
+    # catalog@2 where it covers them, held by result: swapping in the compiled fragment of
+    # every catalog record leaves the pilot's ADaM unchanged (by result); every other value
+    # is swapped in as evidence; the records hold against the build and its documents
+    # (decisions); the check fails on defects planted in the records and sockets.
+    "std-2a": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("kit", f"specfirst kit assemble {PILOT}", _kit),
+        Check("by result", f"specfirst check {PILOT} --by-result --others, then without "
+              "--others", _by_result),
+        Check("build", f"specfirst build {PILOT}", _build_pilot),
+        Check("decisions", f"specfirst.machine.build.decision_checks on build/kits/{PILOT}",
+              _decisions_built),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/byresult -s -q",
+              _byresult_defects),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
