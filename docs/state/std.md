@@ -69,6 +69,21 @@ section 13.4).
   summary), PASS. Evidence: docs/reports/catalog-2c.md. Review:
   docs/reports/catalog-2c.review.md (pass 2 signed of `1e24e3c`, on the
   condition of the gates of the merge; G1 fixed in `03f12fe`).
+- std-2a (2026-12-04): the pilot's records over `catalog@2`, checked by
+  result (ADR-025; the owner's answers of 2026-12-04 to the four
+  questions of std-2). `specfirst check <kit> --by-result [--others]`
+  swaps each catalog record's fragment into Pilot 7's specs as a yamaa
+  child spec and compares every ADaM dataset; a probe per record shows
+  its fragment reaches a cell; kits/cdiscpilot01/gold/sockets.yaml
+  bridges differences of form. All 12 catalog records of the pilot whose
+  fragments write into ADaM are covered; the kit holds 73 records, 30
+  custom (7 of them std-2a's: ADR-025, decisions 6 and 7).
+  `python -m specfirst.machine.smefacts` gives the data facts of the SME
+  points. Gates on clean clones: std-2a, issue-31, real-3 and issue-29
+  on `ea42e2d`, catalog-2a on `eebc994`, all PASS. Evidence:
+  docs/reports/std-2a.md. Review: docs/reports/std-2a.review.md (pass 1
+  not signed, F1; pass 2 signed on the condition of the clean clones;
+  pass 3 signed on the clean clones of `ea42e2d`, which passed).
 
 ## For other tracks (from std-issues)
 
@@ -130,12 +145,36 @@ section 13.4).
 - Three alternatives of `catalog@1` have no public source of their own
   (`unsourced_alternatives` in standard/catalog@1/catalog.yaml);
   `catalog@2` removes them (ADR-020, question 3).
+- Left open after the second pass of the review of std-2a
+  (docs/reports/std-2a.review.md): the probe of the check by result writes
+  a record's columns missing, so it shows that the fragment reaches a
+  compared cell, not that each value it can write does (G6: a socket's
+  derivation that reads a column only for being missing, or a fragment
+  with one column that reaches and one that does not); `outside_problems`
+  reads the values of an ARS condition whatever its comparator (NOTIN, NE)
+  and holds `not_pooled` by its grouping variable only, and a value with
+  a list of mappings raises TypeError (G7); a list in place of a mapping
+  under a dataset's `give` or `take` raises AttributeError (pass 3, H4: it
+  stops the check, it does not pass it). None occurs on the pilot.
+  The count of the SME-37 cells is a script outside the repository (G4):
+  std-2c moves it into `python -m specfirst.machine.smefacts`.
 
 ## Next
 
-- std-2 Pilot decisions, mutation and identifiability. Needs real-3. It
-  takes what ADR-020 left waiting for it: #16 and #19, the record parts of
-  #20, schema point 3 (standard/BACKLOG.yaml, status `waits`).
+- std-2b: `specfirst rebuild --diff` on compiled builds (the owner's
+  answer to question 4).
+- std-2c: version 3 (ADR-024, proposed): waits for the owner's approval of
+  its text, and of an amount for the kept dry run with F7 if the slice
+  moves. It takes what ADR-020 left waiting for std-2 (#16, #19, the
+  record parts of #20, schema point 3, `i17.positions-refused`,
+  `i17.dtype-null`, `i21.no-visitdy`), the layout templates to v0, and
+  the gaps std-2a found (standard/BACKLOG.yaml, status `open`, adr
+  ADR-025).
+- std-2d: the identifiability matrix on the frozen version 3.
+- The SME numbers of the new records of ADR-025 (point A: five conflicts,
+  and `custom:advs-nominal-visits`, stated on the Define-XML's code lists)
+  come from the base session (docs/state/sme-review.md): SME-35 to SME-38,
+  SME-41 and SME-42, per recommendation, pending SME review.
 - Then std-3 (D1).
 
 ## For other tracks

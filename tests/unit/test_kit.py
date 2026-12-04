@@ -248,6 +248,20 @@ def test_decision_files_and_the_standard_of_a_kit():
             kits.parse_kit(data)
 
 
+def test_the_sockets_file_of_a_kit():
+    """std-2a (ADR-025): the sockets of the check by result, a file of our own under gold/
+    that no other file of the manifest names."""
+    build = {**manifest()["build"], "decisions": ["gold/decisions/a.jsonl"],
+             "exceptions": "gold/exceptions.yaml"}
+    kit = kits.parse_kit(manifest(build={**build, "sockets": "gold/sockets.yaml"}))
+    assert kit.sockets == "gold/sockets.yaml" and "gold/sockets.yaml" in kit.own_files()
+    assert kits.parse_kit(manifest(build=build)).sockets is None
+    for sockets in ("gold/spec/sockets.yaml", "sockets.yaml", "gold/decisions/a.jsonl",
+                    "gold/exceptions.yaml"):
+        with pytest.raises(kits.KitError, match="build.sockets: must be a file of our own"):
+            kits.parse_kit(manifest(build={**build, "sockets": sockets}))
+
+
 @pytest.fixture
 def toy(tmp_path, root, monkeypatch):
     pytest.importorskip("pyarrow")

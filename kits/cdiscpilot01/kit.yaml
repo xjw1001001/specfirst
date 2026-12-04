@@ -45,6 +45,10 @@ build:
   decisions:
     - gold/decisions/efficacy.jsonl
     - gold/decisions/safety.jsonl
+  # Our own file, in this folder: how Pilot 7's specifications take what the
+  # compiled fragment of a catalog record computes (the check by result, std-2a,
+  # ADR-025: `specfirst check cdiscpilot01 --by-result`).
+  sockets: gold/sockets.yaml
 
 # The catalog and house the kit's catalog records are written over (ADR-022, the owner's
 # answer of 2026-11-21). The build does not compile them: it is Pilot 7's specifications

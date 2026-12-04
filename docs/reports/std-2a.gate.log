@@ -1,0 +1,284 @@
+gate std-2a at commit ea42e2d346d395acb96c9ded9c1ab7957324d305 (clean)
+
+== [1/11] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-TbTeiu/env/venv-specfirst-769156955/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 0 differ
+lock script: env/lock.sh writes 4 lock files, 0 problems
+doctor: ok
+-- PASS environment (0.4 s)
+
+== [2/11] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-TbTeiu/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.3 s)
+
+== [3/11] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/11] unit tests: pytest -m "not evidence" -q
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 13%]
+........................................................................ [ 18%]
+........................................................................ [ 22%]
+........................................................................ [ 27%]
+........................................................................ [ 31%]
+........................................................................ [ 36%]
+........................................................................ [ 40%]
+........................................................................ [ 45%]
+........................................................................ [ 49%]
+........................................................................ [ 54%]
+........................................................................ [ 58%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+........................................................................ [ 77%]
+........................................................................ [ 81%]
+........................................................................ [ 86%]
+........................................................................ [ 90%]
+........................................................................ [ 95%]
+........................................................................ [ 99%]
+.....                                                                    [100%]
+1589 passed, 46 deselected in 598.36s (0:09:58)
+-- PASS unit tests (599.2 s)
+
+== [5/11] kit: specfirst kit assemble cdiscpilot01
+study data in git (E20): 991 maintained files checked, 0 problems
+kit cdiscpilot01: 70 files match their pinned SHA-256 (26 inputs, 44 gold) in /tmp/specfirst-clean-TbTeiu/specfirst/build/kits/cdiscpilot01
+-- PASS kit (0.1 s)
+
+== [6/11] by result: specfirst check cdiscpilot01 --by-result --others, twice
+by result: group 1 (trt.planned.source (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.planned.source (its columns missing): 211130 cells change
+by result: group 2 (trt.actual.source (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.actual.source (its columns missing): 167988 cells change
+by result: group 3 (trt.start.source (mod-treatment), trt.date.imputation (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.start.source (its columns missing): 2751068 cells change
+by result: probe trt.date.imputation (its columns missing): 2950200 cells change
+by result: group 4 (date.studyday.origin (mod-treatment)): every cell of every dataset unchanged
+by result: probe date.studyday.origin (its columns missing): 34037 cells change
+by result: group 5 (pop.randomized.rule (mod-populations)): every cell of every dataset unchanged
+by result: probe pop.randomized.rule (its columns missing): 256088 cells change
+by result: group 6 (pop.safety.rule (mod-populations)): every cell of every dataset unchanged
+by result: probe pop.safety.rule (its columns missing): 211501 cells change
+by result: group 7 (disp.status.record (mod-populations)): every cell of every dataset unchanged
+by result: probe disp.status.record (its columns missing): 36730 cells change
+by result: group 8 (demo.age.groups (mod-demographics)): every cell of every dataset unchanged
+by result: probe demo.age.groups (its columns missing): 424642 cells change
+by result: group 9 (ae.start.imputation (mod-ae-emergence), ae.teae.start (mod-ae-emergence), ae.teae.end (mod-ae-emergence)): every cell of every dataset unchanged
+by result: probe ae.start.imputation (its columns missing): 7701 cells change
+by result: probe ae.teae.start (its columns missing): 3898 cells change
+by result: probe ae.teae.end (its columns missing): 3898 cells change
+by result: all 12 decisions at once: every cell of every dataset unchanged
+by result: other value trt.planned.source = {"map": [{"code": "PBO", "label": "Placebo"}, {"code": "LOW", "label": "Low Dose"}, {"code": "HIGH", "label": "High Dose"}], "rule": "dm_armcd_map"}: 211130 cells changed: ADSL TRT01P 254; ADLBC TRTP 74264; ADLBH TRTP 49932; ADLBHY TRTP 9954; ADQSADAS TRTP 12463; ADQSCIBC TRTP 730; ADQSNPIX TRTP 31140; ADTTE TRTP 254; ADVS TRTP 32139
+by result: other value trt.planned.source = {"map": [{"code": "A", "label": "Drug X, 10 mg"}, {"code": "B", "label": "Placebo"}], "rule": "dm_armcd_map"}: 211130 cells changed: ADSL TRT01P 254; ADLBC TRTP 74264; ADLBH TRTP 49932; ADLBHY TRTP 9954; ADQSADAS TRTP 12463; ADQSCIBC TRTP 730; ADQSNPIX TRTP 31140; ADTTE TRTP 254; ADVS TRTP 32139
+by result: other value trt.actual.source = {"rule": "dm_actarm"}: 2521 cells changed: ADSL TRT01A 12; ADAE TRTA 19; ADLBC TRTA 1068; ADLBH TRTA 746; ADLBHY TRTA 120; ADTTE TRTA 12; ADVS TRTA 544
+by result: other value trt.actual.source = {"rule": "first_ex_treatment"}: 167988 cells changed: ADSL TRT01A 254; ADAE TRTA 1191; ADLBC TRTA 74264; ADLBH TRTA 49932; ADLBHY TRTA 9954; ADTTE TRTA 254; ADVS TRTA 32139
+by result: other value trt.start.source = {"rule": "first_ex_with_dose"}: every cell of every dataset unchanged
+by result: other value trt.start.source = {"rule": "dm_rfxstdtc"}: every cell of every dataset unchanged
+by result: other value trt.date.imputation = {"rule": "not_completed"}: every cell of every dataset unchanged
+by result: other value date.studyday.origin = {"rule": "dm_rfstdtc"}: fails: gold/spec/cdiscpilot01/spec/yamaa/adae.byresult.yaml:8:3: ASTDY reads _RFSTDT, which no input or earlier column declares [unknown_reference, COLUMN-5] (ADTTE: input ADAE (gold/spec/cdiscpilot01/data/adam/adae-yamaa.parquet) is neither the output of a specification of the project nor a file in inputs/data/sdtm)
+by result: other value pop.randomized.rule = {"rule": "randomized_with_postbaseline", "test": "SYSBP"}: 591 cells changed: ADSL ITTFL 4, SAFFL 4; ADAE SAFFL 1; ADLBC SAFFL 174; ADLBH SAFFL 120; ADLBHY SAFFL 24; ADQSADAS ITTFL 72; ADQSNPIX ITTFL 56; ADTTE SAFFL 4; ADVS SAFFL 132
+by result: other value pop.randomized.rule = {"rule": "randomized_with_postbaseline", "test": "WEIGHT"}: 749 cells changed: ADSL ITTFL 5, SAFFL 5; ADAE SAFFL 2; ADLBC SAFFL 210; ADLBH SAFFL 144; ADLBHY SAFFL 30; ADQSADAS ITTFL 90; ADQSNPIX ITTFL 83; ADTTE SAFFL 5; ADVS SAFFL 175
+by result: other value pop.safety.rule = {"rule": "at_least_one_dose"}: every cell of every dataset unchanged
+by result: other value disp.status.record = {"rule": "disposition_event_by_subcategory", "subcategory": "STUDY PARTICIPATION"}: fails: ADSL: the run failed with 2 issues; first issue: {'severity': 'error', 'phase': 'validation', 'condition': 'unknown_field', 'rule': 'LOOKUP-7', 'spec_paths': ['intermediates.DS_EOS.filter'], 'file': 'gold/spec/cdiscpilot01/spec/yamaa/adsl.byresult.yaml', 'line': 28, 'column': 3, 'message': 'DS.DSSCAT is not a known field or reference at intermediates.DS_EOS.filter', 'context': '{"identifier":"DS.DSSCAT","intermediate":"DS_EOS"}', 'source_span': None, 'operand_route': None}
+by result: other value disp.status.record = {"rule": "disposition_event_by_subcategory", "subcategory": "END OF STUDY"}: fails: ADSL: the run failed with 2 issues; first issue: {'severity': 'error', 'phase': 'validation', 'condition': 'unknown_field', 'rule': 'LOOKUP-7', 'spec_paths': ['intermediates.DS_EOS.filter'], 'file': 'gold/spec/cdiscpilot01/spec/yamaa/adsl.byresult.yaml', 'line': 28, 'column': 3, 'message': 'DS.DSSCAT is not a known field or reference at intermediates.DS_EOS.filter', 'context': '{"identifier":"DS.DSSCAT","intermediate":"DS_EOS"}', 'source_span': None, 'operand_route': None}
+by result: other value demo.age.groups = {"rule": "lt65_ge65"}: fails: ADSL: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'mapping', 'condition': 'unmapped_value', 'rule': 'COLUMN-10', 'spec_paths': ['columns.AGEGR1N.derivation.mapping'], 'file': 'gold/spec/spec/yamaa/pilot-program/adsl_v1.yaml', 'line': 456, 'column': 7, 'message': "the value '>=65' of AGEGR1 has no mapping", 'context': '{"keys":[{"STUDYID":"CDISCPILOT01","USUBJID":"01-701-1028"}],"source":"AGEGR1","value":">=65"}', 'source_span': None, 'operand_route': None}
+by result: other value demo.age.groups = {"cuts": [18, 65], "rule": "stated_cuts"}: fails: ADSL: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'mapping', 'condition': 'unmapped_value', 'rule': 'COLUMN-10', 'spec_paths': ['columns.AGEGR1N.derivation.mapping'], 'file': 'gold/spec/spec/yamaa/pilot-program/adsl_v1.yaml', 'line': 456, 'column': 7, 'message': "the value '18-<65' of AGEGR1 has no mapping", 'context': '{"keys":[{"STUDYID":"CDISCPILOT01","USUBJID":"01-701-1015"}],"source":"AGEGR1","value":"18-<65"}', 'source_span': None, 'operand_route': None}
+by result: other value demo.age.groups = {"cuts": [40], "rule": "stated_cuts"}: fails: ADSL: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'mapping', 'condition': 'unmapped_value', 'rule': 'COLUMN-10', 'spec_paths': ['columns.AGEGR1N.derivation.mapping'], 'file': 'gold/spec/spec/yamaa/pilot-program/adsl_v1.yaml', 'line': 456, 'column': 7, 'message': "the value '>=40' of AGEGR1 has no mapping", 'context': '{"keys":[{"STUDYID":"CDISCPILOT01","USUBJID":"01-701-1015"}],"source":"AGEGR1","value":">=40"}', 'source_span': None, 'operand_route': None}
+by result: other value demo.age.groups = {"cuts": [18, 65, 75], "rule": "stated_cuts"}: fails: ADSL: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'mapping', 'condition': 'unmapped_value', 'rule': 'COLUMN-10', 'spec_paths': ['columns.AGEGR1N.derivation.mapping'], 'file': 'gold/spec/spec/yamaa/pilot-program/adsl_v1.yaml', 'line': 456, 'column': 7, 'message': "the value '18-<65' of AGEGR1 has no mapping", 'context': '{"keys":[{"STUDYID":"CDISCPILOT01","USUBJID":"01-701-1015"}],"source":"AGEGR1","value":"18-<65"}', 'source_span': None, 'operand_route': None}
+by result: other value ae.start.imputation = {"rule": "first_of_month_not_before_first_dose"}: every cell of every dataset unchanged
+by result: other value ae.start.imputation = {"rule": "not_completed"}: 59 cells changed: ADAE AOCCPFL 5, AOCCSFL 3, ASTDT 15, ASTDTF 15, ASTDY 15, TRTEMFL 6
+by result: other value ae.teae.start = {"rule": "at_or_after_first_dose_time"}: fails: gold/spec/cdiscpilot01/spec/yamaa/adae.byresult.yaml:33:3: _TRTSSEC reads TRTSDTM, which no input or earlier column declares [unknown_reference, COLUMN-5] (ADTTE: input ADAE (gold/spec/cdiscpilot01/data/adam/adae-yamaa.parquet) is neither the output of a specification of the project nor a file in inputs/data/sdtm)
+by result: other value ae.teae.start = {"rule": "by_time_when_collected"}: fails: gold/spec/cdiscpilot01/spec/yamaa/adae.byresult.yaml:41:3: ADSL.TRTSTMF is not a known field or reference at columns._TRTSTMF.derivation.source [unknown_field, NAME-3] (ADAE: the run failed with 2 issues; first issue: {'severity': 'error', 'phase': 'validation', 'condition': 'unknown_field', 'rule': 'NAME-3', 'spec_paths': ['columns._TRTSTMF.derivation.source'], 'file': 'gold/spec/cdiscpilot01/spec/yamaa/adae.byresult.yaml', 'line': 41, 'column': 3, 'message': 'ADSL.TRTSTMF is not a known field 
+by result: other value ae.teae.end = {"days": 30, "rule": "last_dose_plus_days"}: every cell of every dataset unchanged
+by result: other value ae.teae.end = {"days": 7, "rule": "last_dose_plus_days"}: 11 cells changed: ADAE AOCCFL 1, AOCCPFL 3, AOCCSFL 3, TRTEMFL 4
+by result on cdiscpilot01 (catalog@2, open-default@2): 73 records
+  adam_covered       12
+  adam_not_covered   0
+  outside            2
+  no_adam            1
+  table              28
+  custom             30
+  datasets no record reaches: ADLBC, ADLBH, ADLBHY, ADQSADAS, ADQSCIBC, ADQSNPIX, ADTTE
+  probes             12: 12 changed, 0 same, 0 fails
+  other values       23: 8 changed, 6 same, 9 fails
+by result: PASS (report: /tmp/specfirst-clean-TbTeiu/specfirst/build/byresult/cdiscpilot01.json)
+by result: a second check gives the same problems, counts, decisions, groups, joint, others: yes
+-- PASS by result (1313.3 s)
+
+== [7/11] build: specfirst build cdiscpilot01
+built ADSL         254 rows x  48 columns from DM, DS, EX, MH, QS, SC, SV, VS
+built ADAE        1191 rows x  55 columns from ADSL, AE
+built ADLBC      74264 rows x  46 columns from ADSL, LB
+built ADLBH      49932 rows x  46 columns from ADSL, LB
+built ADLBHY      9954 rows x  43 columns from ADLBC
+built ADQSADAS   12463 rows x  40 columns from ADSL, QS
+built ADQSCIBC     730 rows x  36 columns from ADSL, QS
+built ADQSNPIX   31140 rows x  41 columns from ADSL, QS
+built ADTTE        254 rows x  26 columns from ADAE, ADSL
+built ADVS       32139 rows x  34 columns from ADSL, VS
+results common-safety-displays: Python engine, 31 analyses, 4238 rows in 0.4 s (reading the files: 0.4 s)
+results common-safety-displays: R engine 4.6.2, 4238 rows in 2.17 s; it read the same values of 23 columns
+display Out14-1-1: 26 rows x 4 columns, 104 cells; its mock shell; a page for each
+display Out14-3-1-1: 9 rows x 3 columns, 27 cells; its mock shell; a page for each
+display Out14-3-2-1: 255 rows x 5 columns, 1275 cells; its mock shell; a page for each
+display Out14-3-3-1a: 265 rows x 6 columns, 1590 cells; its mock shell; a page for each
+display Out14-3-3-1b: 505 rows x 3 columns, 1515 cells; its mock shell; a page for each
+results efficacy-adas: Python engine, 28 analyses, 165 rows in 0.0 s (reading the files: 0.1 s)
+results efficacy-adas: R engine 4.6.2, 331 rows in 1.89 s; it read the same values of 13 columns
+results efficacy-adas: 166 results of model-based methods (R only) join the gold ARD, which has 331 rows
+display Out14-3-01: 17 rows x 3 columns, 51 cells; its mock shell; a page for each
+display Out14-3-03: 17 rows x 3 columns, 51 cells; its mock shell; a page for each
+display Out14-3-05: 17 rows x 3 columns, 51 cells; its mock shell; a page for each
+display Out14-3-11: 8 rows x 3 columns, 24 cells; its mock shell; a page for each
+results efficacy-cibic: Python engine, 10 analyses, 141 rows in 0.0 s (reading the files: 0.1 s)
+results efficacy-cibic: R engine 4.6.2, 141 rows in 0.37 s; it read the same values of 9 columns
+display Out14-3-13: 25 rows x 4 columns, 100 cells; its mock shell; a page for each
+build cdiscpilot01: 10 datasets, 10181 nodes, 16428 edges, 72 files in /tmp/specfirst-clean-TbTeiu/specfirst/build/kits/cdiscpilot01
+-- PASS build (23.9 s)
+
+== [8/11] decisions: specfirst.machine.build.decision_checks on build/kits/cdiscpilot01
+decisions: 73 records, 73 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 117 quotes held against their documents; 0 problems
+decisions: citations of sources that are no document of the kit, not checked by script: answers 5
+decisions: by class: 34 document_rule, 2 gold_quirk, 12 house_default, 22 no class (conflict), 3 study_input; by status: 3 asked, 22 conflict, 12 default, 36 stated
+decisions: pass
+-- PASS decisions (0.8 s)
+
+== [9/11] planted defects: SPECFIRST_STRICT=1 pytest tests/byresult -s -q
+
+--- B1-value
+  ['ae.start.imputation', 'ae.teae.start', 'ae.teae.end']: {'level': 'same'}
+  ['ae.start.imputation', 'ae.teae.start', 'ae.teae.end']: {'level': 'changed', 'changed': {'ADAE': {'AOCCFL': 1, 'AOCCPFL': 3, 'AOCCSFL': 3, 'TRTEMFL': 4}}}
+.
+--- B2-catalog-gap
+  problem: give ADSL._TRTEDTC: a fragment of the vector writes it
+  problem: give ADSL._TRTEDTCM: a fragment of the vector writes it
+  ['trt.start.source', 'trt.end.source', 'trt.date.imputation', 'disp.status.record']: {'level': 'changed', 'changed': {'ADSL': {'AVGDD': 3, 'CUMDOSE': 3, 'TRTDUR': 4, 'TRTEDT': 4}, 'ADAE': {'TRTEDT': 5}, 'ADLBC': {'TRTEDT': 1080}, 'ADLBH': {'TRTEDT': 714}, 'ADLBHY': {'TRTEDT': 156}, 'ADQSADAS': {'TRTEDT': 170}, 'ADQSCIBC': {'TRTEDT': 8}, 'ADQSNPIX': {'TRTEDT': 449}, 'ADTTE': {'TRTDUR': 4, 'TRTEDT': 4}, 'ADVS': {'TRTEDT': 498}}}
+.
+--- B3-untaken
+  problem: ae.teae.start (mod-ae-emergence): its fragment writes into ADaM, and no variable of the reference takes it (a socket, a variable of the same name, a fragment that reads it, or `outside`)
+  problem: ae.teae.end (mod-ae-emergence): its fragment writes into ADaM, and no variable of the reference takes it (a socket, a variable of the same name, a fragment that reads it, or `outside`)
+.
+--- B4-hiding
+  problem: socket ADAE.TRTEMFL: reads nothing a fragment of the vector writes
+  problem: ae.teae.start (mod-ae-emergence): its fragment writes into ADaM, and no variable of the reference takes it (a socket, a variable of the same name, a fragment that reads it, or `outside`)
+  problem: ae.teae.end (mod-ae-emergence): its fragment writes into ADaM, and no variable of the reference takes it (a socket, a variable of the same name, a fragment that reads it, or `outside`)
+.
+--- B5-missing
+  ['ae.start.imputation', 'ae.teae.start', 'ae.teae.end']: {'level': 'changed', 'changed': {'ADAE': {'ADURN': 714, 'ADURU': 714, 'ASTDTF': 1176}}}
+.
+--- B6-inert
+by result: group 1 (ae.start.imputation (mod-ae-emergence), ae.teae.start (mod-ae-emergence), ae.teae.end (mod-ae-emergence)): every cell of every dataset unchanged
+by result: probe ae.start.imputation (its columns missing): 7701 cells change
+by result: probe ae.teae.start (its columns missing): no cell changes: inert, not held
+by result: probe ae.teae.end (its columns missing): no cell changes: inert, not held
+by result: all 3 decisions at once: every cell of every dataset unchanged
+.
+--- B7-outside
+  problem: outside ae.teae.end: a checked fragment or a socket reads ADAE ['_TEEND']
+  problem: outside ae.teae.end: Dss01_TEAE reads none of the variables its fragment reads (TRTEMFL)
+  problem: give ADSL._TRTEDTC: no fragment of the vector or of an other value reads it
+  problem: give ADSL._TRTEDTCM: no fragment of the vector or of an other value reads it
+  problem: trt.start.source (mod-treatment): its fragment writes into ADaM, and no variable of the reference takes it (a socket, a variable of the same name, a fragment that reads it, or `outside`)
+  problem: outside trt.date.imputation: its fragment writes ADSL ['TRTEDT', 'TRTSDT'], variables of the reference
+  problem: outside trt.date.imputation: a checked fragment or a socket reads ADSL ['TRTSDT']
+  problem: outside trt.date.imputation: it reads ADSL ['_TRTSDTCM'], which a checked fragment writes
+  problem: outside trt.date.imputation: Dss01_TEAE reads none of the variables its fragment reads (TRTEMFL)
+.
+--- B8-end-to-end
+by result: group 1 (trt.planned.source (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.planned.source (its columns missing): 211130 cells change
+by result: group 2 (trt.actual.source (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.actual.source (its columns missing): 167988 cells change
+by result: group 3 (trt.start.source (mod-treatment), trt.date.imputation (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.start.source (its columns missing): 2751068 cells change
+by result: probe trt.date.imputation (its columns missing): 2950200 cells change
+by result: group 4 (date.studyday.origin (mod-treatment)): every cell of every dataset unchanged
+by result: probe date.studyday.origin (its columns missing): 34037 cells change
+by result: group 5 (pop.randomized.rule (mod-populations)): every cell of every dataset unchanged
+by result: probe pop.randomized.rule (its columns missing): 256088 cells change
+by result: group 6 (pop.safety.rule (mod-populations)): every cell of every dataset unchanged
+by result: probe pop.safety.rule (its columns missing): 211501 cells change
+by result: group 7 (disp.status.record (mod-populations)): every cell of every dataset unchanged
+by result: probe disp.status.record (its columns missing): 36730 cells change
+by result: group 8 (demo.age.groups (mod-demographics)): every cell of every dataset unchanged
+by result: probe demo.age.groups (its columns missing): 424642 cells change
+by result: group 9 (ae.start.imputation (mod-ae-emergence), ae.teae.start (mod-ae-emergence), ae.teae.end (mod-ae-emergence)): 11 cells changed: ADAE AOCCFL 1, AOCCPFL 3, AOCCSFL 3, TRTEMFL 4
+by result: probe ae.start.imputation (its columns missing): 7701 cells change
+by result: probe ae.teae.start (its columns missing): 3898 cells change
+by result: probe ae.teae.end (its columns missing): 3898 cells change
+by result: all 12 decisions at once: 11 cells changed: ADAE AOCCFL 1, AOCCPFL 3, AOCCSFL 3, TRTEMFL 4
+by result on cdiscpilot01 (catalog@2, open-default@2): 73 records
+  adam_covered       0
+  adam_not_covered   12
+  outside            2
+  no_adam            1
+  table              28
+  custom             30
+  datasets no record reaches: ADLBC, ADLBH, ADLBHY, ADQSADAS, ADQSCIBC, ADQSNPIX, ADTTE
+  probes             12: 12 changed, 0 same, 0 fails
+.
+8 passed in 523.53s (0:08:43)
+-- PASS planted defects (523.8 s)
+
+== [10/11] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-TbTeiu/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.1 s)
+
+== [11/11] ASCII: python -m specfirst.asciicheck
+ASCII check: 991 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.4 s
+PASS  pins                 1.3 s
+PASS  lint                 0.1 s
+PASS  unit tests         599.2 s
+PASS  kit                  0.1 s
+PASS  by result         1313.3 s
+PASS  build               23.9 s
+PASS  decisions            0.8 s
+PASS  planted defects    523.8 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE std-2a: PASS
