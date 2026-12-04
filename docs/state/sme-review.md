@@ -11,10 +11,12 @@ Compiled on 2026-11-23 from the documents of `main` at `34bbc14`: the state
 files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
-SME-33 and SME-34 (2026-11-27); SME-26's recommendation (the owner's
-answer of 2026-11-23) was recorded here on 2026-11-27 and is still pending
-SME review. Checked against `main` at
-`8cdb852` (gen-2b and real-3 merged) on 2026-12-04.
+SME-33 and SME-34 (2026-11-27), SME-35 to SME-38 (2026-12-04); SME-26's
+recommendation (the owner's answer of 2026-11-23) was recorded here on
+2026-11-27 and is still pending SME review. Checked against `main` at
+`8cdb852` (gen-2b and real-3 merged) on 2026-12-04. SME-35 to SME-38 come
+from std-2a before its merge: their records and its report are not yet in
+`main`, and they are checked again when std-2a merges.
 
 The base session keeps this list. A session that takes a recommendation
 under the rule tells the base session the record or the decision, and the
@@ -22,8 +24,9 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-34 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
-gen 4 (SME-28, SME-29, SME-32 and SME-34), std 2 (SME-30 and SME-31).
+38 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
+gen 4 (SME-28, SME-29, SME-32 and SME-34), std 6 (SME-30, SME-31 and
+SME-35 to SME-38).
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -707,6 +710,87 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   whether open-default@2 changed this.
 - Numbers: none on the pilot, whose build follows Pilot 7's
   specifications. For generated kits the docs do not say.
+
+#### SME-35 `custom:trt-end-last-record`: the end of treatment
+
+- Question: As built, ADSL.TRTEDT comes from the last exposure record by
+  EXSEQ, whatever its dose; when that has no date, from the first
+  disposition event. That is the rule of Pilot 7's ADaM. The Define-XML of
+  ADSL.TRTEDT falls back to the discontinuation date only if the subject
+  "discontinued after visit 3"; the build always falls back. Which rule?
+- Where: std-2a: record `custom:trt-end-last-record` of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (ADR-022
+  decision 7); docs/reports/std-2a.md. Neither is in `main` yet.
+- Options: A, the build's rule: always fall back. B, the Define-XML: fall
+  back only for a subject who discontinued after visit 3.
+- Recommended: A, per recommendation, pending SME review (std-2a). Source
+  of the question: the Define-XML, ADSL.TRTEDT; A is the rule of the
+  reference ADaM.
+- Current state: follows A. The record replaces the record of
+  `trt.end.source`: no alternative of catalog@2 gives the build's rule (the
+  nearest, `ds_date_when_ex_missing`, changes TRTEDT for 4 subjects).
+  Version 3 of the standard takes it up (BACKLOG
+  `i24.last-record-any-dose`).
+- Numbers: none on the pilot. The 6 subjects who fall back all
+  discontinued after visit 3, so A and B give the same dates.
+- Take with SME-18, whose record also binds TRTEDT.
+
+#### SME-36 `custom:advs-baseline-visit`: the baseline of vital signs
+
+- Question: Is the baseline record of a vital sign the record flagged in
+  SDTM (the Define-XML: ABLFL is VS.VSBLFL), or the record of the visit
+  BASELINE, per parameter and time point (as built)?
+- Where: std-2a: record `custom:advs-baseline-visit` of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
+  docs/reports/std-2a.md. Neither is in `main` yet.
+- Options: A, the visit BASELINE (as built). B, VS.VSBLFL.
+- Recommended: A, per recommendation, pending SME review (std-2a); the
+  owner's answer to std-2's second question keeps the build's value.
+  Source of the question: the Define-XML, ADVS.ABLFL and ADVS.BASE.
+- Current state: follows A.
+- Numbers: none on the pilot: the two rules give the same 2,783 records.
+  The baseline feeds the two vital signs grids (Out14-3-3-1a and 1b).
+- Take with SME-04, the same kind of question the other way round: there
+  the documents name the visits and the build does not.
+
+#### SME-37 `custom:advs-eot-last-visit`: the end-of-treatment visit
+
+- Question: SAP 11.6 makes the end of treatment of vital signs the "last
+  visit on or before Week 24 visit". As built, it is the last visit after
+  Week 2, Week 26 included, so 1,220 of the 2,496 end-of-treatment records
+  repeat Week 26. Which rule?
+- Where: std-2a: record `custom:advs-eot-last-visit` of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
+  docs/reports/std-2a.md. Neither is in `main` yet.
+- Options: A, the build's rule. B, the SAP: the last visit on or before
+  Week 24.
+- Recommended: A, per recommendation, pending SME review (std-2a); the
+  owner's answer to std-2's second question keeps the build's value. B is
+  the SAP's reading. Source of the question: SAP 11.6.
+- Current state: follows A; the reference ADaM gives the same records.
+- Numbers: the End of Treatment rows of both vital signs grids
+  (Out14-3-3-1a and 1b; CDISC's example groups AVISIT "End of Treatment"
+  as AnlsGrouping_09_Visit_11) read these records. Under B the 1,220
+  records that repeat Week 26 take an earlier visit, so those rows can
+  change. std-2a gives no count of the cells.
+
+#### SME-38 `custom:demog-bmi-rounded`: the baseline BMI
+
+- Question: The Define-XML gives ADSL.BMIBL as
+  WEIGHTBL/((HEIGHTBL*100)**2). As built, the height in cm is divided by
+  100 and the BMI is rounded to 1 decimal. Is the Define-XML's "*100" a
+  slip, and is the build's formula right?
+- Where: std-2a: record `custom:demog-bmi-rounded` of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
+  docs/reports/std-2a.md. Neither is in `main` yet.
+- Options: A, the build's formula. B, the Define-XML's formula as written;
+  it gives values 10^8 times smaller than A before rounding.
+- Recommended: A, per recommendation, pending SME review (std-2a): the
+  "*100" is a slip. Source: SAP 9.2; the Define-XML, ADSL.BMIBL.
+- Current state: follows A.
+- Numbers: none in a grid of the kit: Out14-1-1 has no BMI row
+  (docs/reports/issue-31.md). B changes ADSL.BMIBL of every subject with a
+  height and a weight.
 
 ## Answered by the owner before the rule (not counted above)
 
