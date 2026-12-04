@@ -49,9 +49,11 @@ def test_the_records_of_the_two_tables_fit_the_catalog_the_kit_names(root, pair,
     # (no alternative of catalog@2 gives Pilot 7's rule, the check by result shows) as a
     # conflict (the Define-XML's condition of visit 3); EFFFL, BMIBL and ADVS get records,
     # and so does Pilot 7's rule for an event without a start date (the review, F1); the
-    # analysis visits of ADVS are a conflict (the Define-XML names fewer visits, F8).
-    assert Counter(r["status"] for r in records) == {"stated": 18, "default": 12,
-                                                      "conflict": 23, "asked": 2}
+    # analysis visits of ADVS are stated: the Define-XML's comment and its code lists AVISIT
+    # and AVISITN give the build's names, numbers and visits left out (the review, F8 and
+    # pass 2, G1; per recommendation, pending SME review).
+    assert Counter(r["status"] for r in records) == {"stated": 19, "default": 12,
+                                                      "conflict": 22, "asked": 2}
     # Every custom record is one the catalog has no alternative or no unit for, or one
     # catalog@2's house cannot build (ADVS by time point, std-2a).
     assert sorted(r["id"] for r in records if r["id"].startswith("custom:")) == [

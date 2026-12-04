@@ -82,7 +82,10 @@ SOCKETS = {
                               "record": "custom:trt-end", "why": "Pilot 7's own rule."}},
         "take": {"ASTDTF": {"missing": "''", "why": "an empty text, not null"}}}},
 }
-CUSTOM = frozenset({"custom:trt-end"})
+# The kit's custom records with their binds (review of std-2a, pass 2, G5).
+CUSTOM = {"custom:trt-end": frozenset({"adam:ADSL.TRTEDT"}),
+          "custom:bmi": frozenset({"adam:ADSL.BMIBL"}),
+          "custom:ae": frozenset({"adam:ADAE.TRTEMFL"})}
 
 
 def sockets_of(data: dict) -> byresult.Sockets:
@@ -130,6 +133,10 @@ def test_a_vector_and_its_sockets_that_hold_have_no_problem():
      "names the elements of the ARS file"),
     (lambda d: d.update(outside={"demo.race.pooling": {"ars": ["G"]}}),
      "names the elements of the ARS file"),
+    # Review pass 2, G8: a list in place of a mapping is a problem, not an error.
+    (lambda d: d.update(outside=["demo.race.pooling"]),
+     "`outside` maps an entry ID to the elements of the ARS file"),
+    (lambda d: d.update(datasets=["ADSL"]), "`datasets` maps a dataset to its sockets"),
 ])
 def test_a_sockets_file_out_of_form_is_refused(change, message):
     import copy
@@ -179,6 +186,16 @@ def test_a_sockets_file_out_of_form_is_refused(change, message):
      lambda d: d["datasets"]["ADSL"]["take"].update(SAFFL={
          "derivation": "_TRTSDTC", "record": "custom:other", "why": "w"}),
      "socket ADSL.SAFFL: custom:other is not a custom record of the kit"),
+    # Review pass 2, G5: a socket's rule stands for a record that binds its variable, and
+    # a given column for one that binds a variable of its dataset.
+    ([start(), imputation(), flag()],
+     lambda d: d["datasets"]["ADSL"]["take"].update(SAFFL={
+         "derivation": "_TRTSDTC", "record": "custom:bmi", "why": "w"}),
+     "socket ADSL.SAFFL: custom:bmi does not bind adam:ADSL.SAFFL, the variable its rule "
+     "gives"),
+    ([start(), imputation(), flag()],
+     lambda d: d["datasets"]["ADSL"]["give"]["_TRTEDTC"].update(record="custom:ae"),
+     "give ADSL._TRTEDTC: custom:ae binds no variable of ADSL"),
     ([start(), imputation(), flag()],
      lambda d: d["datasets"]["ADSL"]["take"]["ASTDTF"].update(type="float"),
      "socket ADSL.ASTDTF: `type` float is not the reference's (None)"),

@@ -184,6 +184,12 @@ def parse_sockets(data: object, path: str) -> tuple[Sockets, list[str]]:
     takes: dict[tuple[str, str], Take] = {}
     gives: dict[tuple[str, str], Give] = {}
     bring: dict[str, dict[str, tuple[str, ...]]] = {}
+    for key in ("datasets", "outside"):
+        if not isinstance(data.get(key) or {}, dict):
+            problems.append(f"{path}: `{key}` maps "
+                            + ("a dataset to its sockets" if key == "datasets"
+                               else "an entry ID to the elements of the ARS file that take it"))
+            data = {**data, key: {}}
     for dataset, part in sorted((data.get("datasets") or {}).items()):
         if not isinstance(part, dict) or set(part) - {"bring", "take", "give"}:
             problems.append(f"{path}: {dataset} may hold `bring`, `take` and `give` only")
@@ -369,14 +375,17 @@ def house_parts(house: houses.House, dataset: str) -> tuple[dict, dict]:
 
 
 def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
-             house: houses.House, custom: frozenset[str] = frozenset(),
+             house: houses.House, custom: dict[str, frozenset[str]] | None = None,
              others: list[Decision] = ()) -> list[str]:
     """What makes the check of these decisions with these sockets meaningless or wrong.
 
-    `custom`: the IDs of the kit's custom records, the only records a given column may
-    stand for. `others`: the decisions with the other values of the records; a given column
-    may serve their fragments only.
+    `custom`: the kit's custom records, the only records a socket's derivation or a given
+    column may stand for, each with its binds: a socket's record binds the socket's variable
+    (`adam:<dataset>.<variable>`), a given column's a variable of its dataset (review of
+    std-2a, pass 2, G5). `others`: the decisions with the other values of the records; a
+    given column may serve their fragments only.
     """
+    custom = custom or {}
     found = []
     checked = [d for d in decisions if d.key[0] not in sockets.outside]
     away = [d for d in decisions if d.key[0] in sockets.outside]
@@ -412,6 +421,9 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
         if take.record is not None and take.record not in custom:
             found.append(f"socket {dataset}.{variable}: {take.record} is not a custom record "
                          "of the kit")
+        elif take.record is not None and f"adam:{dataset}.{variable}" not in custom[take.record]:
+            found.append(f"socket {dataset}.{variable}: {take.record} does not bind "
+                         f"adam:{dataset}.{variable}, the variable its rule gives")
         stored = ref.type_of(dataset, variable)
         if take.type is not None and take.type != stored:
             found.append(f"socket {dataset}.{variable}: `type` {take.type} is not the "
@@ -452,6 +464,8 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
             found.append(f"{where}: no fragment of the vector or of an other value reads it")
         if give.record not in custom:
             found.append(f"{where}: {give.record} is not a custom record of the kit")
+        elif not any(bind.startswith(f"adam:{dataset}.") for bind in custom[give.record]):
+            found.append(f"{where}: {give.record} binds no variable of {dataset}")
     # Reached over the checked records only: a record taken outside ADaM is never built, so
     # nothing it reads or writes may carry another record's reach (review of std-2a, F3).
     reach = reached(checked, sockets, ref)
@@ -952,7 +966,8 @@ def vector_problems(catalog: catalogs.Catalog, records: list[dict], decisions: l
     """`problems` of the decisions of a kit's records whose fragments write into ADaM, with
     the kit's custom records and the other values of the decisions; with the kit's ARS
     files, the records taken outside ADaM held against them."""
-    custom = frozenset(r["id"] for r in records if r["id"].startswith("custom:"))
+    custom = {r["id"]: frozenset(r.get("binds") or ()) for r in records
+              if r["id"].startswith("custom:")}
     by_key = {(r["id"], r["unit"]): r for r in records}
     checked = {d.key for d in decisions if d.key[0] not in sockets.outside}
     alternatives = [decision_of(catalog, by_key[d.key], value) for d in decisions
