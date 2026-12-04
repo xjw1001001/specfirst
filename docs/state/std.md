@@ -79,9 +79,11 @@ section 13.4).
   fragments write into ADaM are covered; the kit holds 73 records, 30
   custom (7 of them std-2a's: ADR-025, decisions 6 and 7).
   `python -m specfirst.machine.smefacts` gives the data facts of the SME
-  points. Gates on clean clones: CLEANLIST. Evidence:
+  points. Gates on clean clones: std-2a, issue-31, real-3 and issue-29
+  on `ea42e2d`, catalog-2a on `eebc994`, all PASS. Evidence:
   docs/reports/std-2a.md. Review: docs/reports/std-2a.review.md (pass 1
-  not signed, F1; pass 2 REVIEWSTATE).
+  not signed, F1; pass 2 signed on the condition of the clean clones;
+  pass 3 signed on the clean clones of `ea42e2d`, which passed).
 
 ## For other tracks (from std-issues)
 
@@ -151,7 +153,9 @@ section 13.4).
   with one column that reaches and one that does not); `outside_problems`
   reads the values of an ARS condition whatever its comparator (NOTIN, NE)
   and holds `not_pooled` by its grouping variable only, and a value with
-  a list of mappings raises TypeError (G7). Neither occurs on the pilot.
+  a list of mappings raises TypeError (G7); a list in place of a mapping
+  under a dataset's `give` or `take` raises AttributeError (pass 3, H4: it
+  stops the check, it does not pass it). None occurs on the pilot.
   The count of the SME-37 cells is a script outside the repository (G4):
   std-2c moves it into `python -m specfirst.machine.smefacts`.
 

@@ -1,7 +1,7 @@
-gate std-2a at commit eebc994116e076eebbc1ce46d07c4b3afb6c5e89 (clean)
+gate std-2a at commit ea42e2d346d395acb96c9ded9c1ab7957324d305 (clean)
 
 == [1/11] environment: specfirst doctor
-python     3.12.3  (/tmp/specfirst-clean-j0BDPK/env/venv-specfirst-2037849746/bin/python)
+python     3.12.3  (/tmp/specfirst-clean-TbTeiu/env/venv-specfirst-769156955/bin/python)
 python lock: 23 packages pinned, 0 differ
 R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
 R lock: 99 packages pinned, 0 differ
@@ -14,7 +14,7 @@ doctor: ok
 -- PASS environment (0.4 s)
 
 == [2/11] pins: specfirst fetch --verify
-cache: /tmp/specfirst-clean-j0BDPK/env/cache
+cache: /tmp/specfirst-clean-TbTeiu/env/cache
 ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
 ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
 ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
@@ -51,9 +51,9 @@ All checks passed!
 ........................................................................ [ 45%]
 ........................................................................ [ 49%]
 ........................................................................ [ 54%]
-........................................................................ [ 59%]
+........................................................................ [ 58%]
 ........................................................................ [ 63%]
-........................................................................ [ 68%]
+........................................................................ [ 67%]
 ........................................................................ [ 72%]
 ........................................................................ [ 77%]
 ........................................................................ [ 81%]
@@ -61,13 +61,13 @@ All checks passed!
 ........................................................................ [ 90%]
 ........................................................................ [ 95%]
 ........................................................................ [ 99%]
-.                                                                        [100%]
-1585 passed, 46 deselected in 583.77s (0:09:43)
--- PASS unit tests (584.5 s)
+.....                                                                    [100%]
+1589 passed, 46 deselected in 598.36s (0:09:58)
+-- PASS unit tests (599.2 s)
 
 == [5/11] kit: specfirst kit assemble cdiscpilot01
-study data in git (E20): 988 maintained files checked, 0 problems
-kit cdiscpilot01: 70 files match their pinned SHA-256 (26 inputs, 44 gold) in /tmp/specfirst-clean-j0BDPK/specfirst/build/kits/cdiscpilot01
+study data in git (E20): 991 maintained files checked, 0 problems
+kit cdiscpilot01: 70 files match their pinned SHA-256 (26 inputs, 44 gold) in /tmp/specfirst-clean-TbTeiu/specfirst/build/kits/cdiscpilot01
 -- PASS kit (0.1 s)
 
 == [6/11] by result: specfirst check cdiscpilot01 --by-result --others, twice
@@ -126,9 +126,9 @@ by result on cdiscpilot01 (catalog@2, open-default@2): 73 records
   datasets no record reaches: ADLBC, ADLBH, ADLBHY, ADQSADAS, ADQSCIBC, ADQSNPIX, ADTTE
   probes             12: 12 changed, 0 same, 0 fails
   other values       23: 8 changed, 6 same, 9 fails
-by result: PASS (report: /tmp/specfirst-clean-j0BDPK/specfirst/build/byresult/cdiscpilot01.json)
+by result: PASS (report: /tmp/specfirst-clean-TbTeiu/specfirst/build/byresult/cdiscpilot01.json)
 by result: a second check gives the same problems, counts, decisions, groups, joint, others: yes
--- PASS by result (1383.9 s)
+-- PASS by result (1313.3 s)
 
 == [7/11] build: specfirst build cdiscpilot01
 built ADSL         254 rows x  48 columns from DM, DS, EX, MH, QS, SC, SV, VS
@@ -142,31 +142,31 @@ built ADQSNPIX   31140 rows x  41 columns from ADSL, QS
 built ADTTE        254 rows x  26 columns from ADAE, ADSL
 built ADVS       32139 rows x  34 columns from ADSL, VS
 results common-safety-displays: Python engine, 31 analyses, 4238 rows in 0.4 s (reading the files: 0.4 s)
-results common-safety-displays: R engine 4.6.2, 4238 rows in 2.48 s; it read the same values of 23 columns
+results common-safety-displays: R engine 4.6.2, 4238 rows in 2.17 s; it read the same values of 23 columns
 display Out14-1-1: 26 rows x 4 columns, 104 cells; its mock shell; a page for each
 display Out14-3-1-1: 9 rows x 3 columns, 27 cells; its mock shell; a page for each
 display Out14-3-2-1: 255 rows x 5 columns, 1275 cells; its mock shell; a page for each
 display Out14-3-3-1a: 265 rows x 6 columns, 1590 cells; its mock shell; a page for each
 display Out14-3-3-1b: 505 rows x 3 columns, 1515 cells; its mock shell; a page for each
 results efficacy-adas: Python engine, 28 analyses, 165 rows in 0.0 s (reading the files: 0.1 s)
-results efficacy-adas: R engine 4.6.2, 331 rows in 2.02 s; it read the same values of 13 columns
+results efficacy-adas: R engine 4.6.2, 331 rows in 1.89 s; it read the same values of 13 columns
 results efficacy-adas: 166 results of model-based methods (R only) join the gold ARD, which has 331 rows
 display Out14-3-01: 17 rows x 3 columns, 51 cells; its mock shell; a page for each
 display Out14-3-03: 17 rows x 3 columns, 51 cells; its mock shell; a page for each
 display Out14-3-05: 17 rows x 3 columns, 51 cells; its mock shell; a page for each
 display Out14-3-11: 8 rows x 3 columns, 24 cells; its mock shell; a page for each
 results efficacy-cibic: Python engine, 10 analyses, 141 rows in 0.0 s (reading the files: 0.1 s)
-results efficacy-cibic: R engine 4.6.2, 141 rows in 0.31 s; it read the same values of 9 columns
+results efficacy-cibic: R engine 4.6.2, 141 rows in 0.37 s; it read the same values of 9 columns
 display Out14-3-13: 25 rows x 4 columns, 100 cells; its mock shell; a page for each
-build cdiscpilot01: 10 datasets, 10181 nodes, 16428 edges, 72 files in /tmp/specfirst-clean-j0BDPK/specfirst/build/kits/cdiscpilot01
--- PASS build (24.4 s)
+build cdiscpilot01: 10 datasets, 10181 nodes, 16428 edges, 72 files in /tmp/specfirst-clean-TbTeiu/specfirst/build/kits/cdiscpilot01
+-- PASS build (23.9 s)
 
 == [8/11] decisions: specfirst.machine.build.decision_checks on build/kits/cdiscpilot01
-decisions: 73 records, 73 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 114 quotes held against their documents; 0 problems
+decisions: 73 records, 73 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 117 quotes held against their documents; 0 problems
 decisions: citations of sources that are no document of the kit, not checked by script: answers 5
-decisions: by class: 33 document_rule, 2 gold_quirk, 12 house_default, 23 no class (conflict), 3 study_input; by status: 3 asked, 23 conflict, 12 default, 35 stated
+decisions: by class: 34 document_rule, 2 gold_quirk, 12 house_default, 22 no class (conflict), 3 study_input; by status: 3 asked, 22 conflict, 12 default, 36 stated
 decisions: pass
--- PASS decisions (0.7 s)
+-- PASS decisions (0.8 s)
 
 == [9/11] planted defects: SPECFIRST_STRICT=1 pytest tests/byresult -s -q
 
@@ -242,11 +242,11 @@ by result on cdiscpilot01 (catalog@2, open-default@2): 73 records
   datasets no record reaches: ADLBC, ADLBH, ADLBHY, ADQSADAS, ADQSCIBC, ADQSNPIX, ADTTE
   probes             12: 12 changed, 0 same, 0 fails
 .
-8 passed in 533.26s (0:08:53)
--- PASS planted defects (533.5 s)
+8 passed in 523.53s (0:08:43)
+-- PASS planted defects (523.8 s)
 
 == [10/11] cache untouched: specfirst fetch --verify
-cache: /tmp/specfirst-clean-j0BDPK/env/cache
+cache: /tmp/specfirst-clean-TbTeiu/env/cache
 ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
 ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
 ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
@@ -264,21 +264,21 @@ ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60
 ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
 ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
 fetch: every pin verified
--- PASS cache untouched (0.2 s)
+-- PASS cache untouched (0.1 s)
 
 == [11/11] ASCII: python -m specfirst.asciicheck
-ASCII check: 988 files checked, 0 with non-ASCII bytes
+ASCII check: 991 files checked, 0 with non-ASCII bytes
 -- PASS ASCII (0.0 s)
 
 PASS  environment          0.4 s
 PASS  pins                 1.3 s
 PASS  lint                 0.1 s
-PASS  unit tests         584.5 s
+PASS  unit tests         599.2 s
 PASS  kit                  0.1 s
-PASS  by result         1383.9 s
-PASS  build               24.4 s
-PASS  decisions            0.7 s
-PASS  planted defects    533.5 s
-PASS  cache untouched      0.2 s
+PASS  by result         1313.3 s
+PASS  build               23.9 s
+PASS  decisions            0.8 s
+PASS  planted defects    523.8 s
+PASS  cache untouched      0.1 s
 PASS  ASCII                0.0 s
 GATE std-2a: PASS

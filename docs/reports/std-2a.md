@@ -61,7 +61,7 @@ gate logs, the review, docs/state/std.md).
 
 ## The result
 
-From the gate's log on the clean clone of `eebc994`
+From the gate's log on the clean clone of `ea42e2d`
 (docs/reports/std-2a.gate.log, check 6), the command
 `specfirst check cdiscpilot01 --by-result --others`, twice:
 
@@ -99,7 +99,7 @@ by result on cdiscpilot01 (catalog@2, open-default@2): 73 records
   datasets no record reaches: ADLBC, ADLBH, ADLBHY, ADQSADAS, ADQSCIBC, ADQSNPIX, ADTTE
   probes             12: 12 changed, 0 same, 0 fails
   other values       23: 8 changed, 6 same, 9 fails
-by result: PASS (report: /tmp/specfirst-clean-j0BDPK/specfirst/build/byresult/cdiscpilot01.json)
+by result: PASS (report: /tmp/specfirst-clean-TbTeiu/specfirst/build/byresult/cdiscpilot01.json)
 by result: a second check gives the same problems, counts, decisions, groups, joint, others: yes
 ```
 
@@ -332,7 +332,11 @@ advs-eot-last-visit: End of Treatment records 2496; by the visit they
     without an analysis start date are N either way on the pilot: each is
     a year alone, before the treatment start year, and no AE start date of
     the pilot is completely missing (1,165 complete, 11 a year, 15 a year
-    and month: SME-02).
+    and month: SME-02). All 11 subjects have TRTSDT. None of the 11
+    years is the subject's treatment start year (smefacts: "before 11"),
+    so SAP 11.2's rule for a year that is the same as the treatment
+    start year makes none emergent, and its imputation to the day of
+    first dose meets no event of the pilot.
   - SME-36 `custom:advs-baseline-visit` (ADVS.ABLFL, BASE): the Define-XML names
     VSBLFL, the build the scheduled visit BASELINE; the same 2,783
     records.
@@ -345,7 +349,17 @@ advs-eot-last-visit: End of Treatment records 2496; by the visit they
     the ambulatory ECG placement visit (2,060 records) and the retrieval
     visit (360), which the comment does not name, have no value there
     either. By ADR-022 decision 7 the documents state the build's rule;
-    whether the closed code list states it is the SME's.
+    whether the closed code list states it is the SME's. Under the other
+    reading (B: the two visits get analysis visits), the end-of-treatment
+    record of SME-37 could move through the retrieval visit only: the
+    placement visit (VISITNUM 3.5) lies before Week 2. The retrieval
+    visit (VISITNUM 201: 360 records of 36 subjects, SYSBP, DIABP and
+    PULSE 108 each, TEMP 36) is dated after the subject's present
+    end-of-treatment record wherever there is one: if the rule took it,
+    300 end-of-treatment records of 30 subjects (now Week 4 to Week 20)
+    would take it, and 60 keys of 6 subjects without one would get one.
+    A read of the public reference ADVS by a script of this session, not
+    a build; the cells of the grids under B are not counted.
   - SME-37 `custom:advs-eot-last-visit` (ADVS.AVISIT, AVISITN): the SAP
     says the last visit on or before Week 24; the build takes the last
     visit after Week 2, Week 26 included: 1,220 of its 2,496
@@ -419,7 +433,11 @@ advs-eot-last-visit: End of Treatment records 2496; by the visit they
         1 {'id': 'r505', 'label': 'Min, Max', 'indent': 1, 'section': 'Temperature (C)'}
     ```
 
-    The rows of Out14-3-3-1b come in two blocks per parameter, the
+    "cells in End of Treatment rows" counts the cells of the rows whose
+    own label or section names End of Treatment (the visit's heading
+    rows), not those of the statistic rows under them: it is not a
+    denominator of the 69 (review pass 3, H3). The rows of Out14-3-3-1b
+    come in two blocks per parameter, the
     observed values and the changes from baseline (r118-r121 and
     r124-r127 for Systolic; r122 and r123, the heading of the change and
     its n, do not change). Where a block lists fewer than four rows (r251,
@@ -473,7 +491,7 @@ G3):
 
 ## The gate
 
-`scripts/clean_clone_gate.sh std-2a` on `eebc994`: a fresh clone with a
+`scripts/clean_clone_gate.sh std-2a` on `ea42e2d`: a fresh clone with a
 fresh install and fetch, under the heavy lock. Log:
 docs/reports/std-2a.gate.log.
 
@@ -481,21 +499,24 @@ docs/reports/std-2a.gate.log.
 PASS  environment          0.4 s
 PASS  pins                 1.3 s
 PASS  lint                 0.1 s
-PASS  unit tests         584.5 s
+PASS  unit tests         599.2 s
 PASS  kit                  0.1 s
-PASS  by result         1383.9 s
-PASS  build               24.4 s
-PASS  decisions            0.7 s
-PASS  planted defects    533.5 s
-PASS  cache untouched      0.2 s
+PASS  by result         1313.3 s
+PASS  build               23.9 s
+PASS  decisions            0.8 s
+PASS  planted defects    523.8 s
+PASS  cache untouched      0.1 s
 PASS  ASCII                0.0 s
 GATE std-2a: PASS
 ```
 
-The decisions check (ADR-022) on the build: "73 records, 73 IDs; ... 114
-quotes held against their documents; 0 problems"; by status 3 asked, 23
-conflict, 12 default, 35 stated. The planted defects (rule R5), each
-named by the check:
+The decisions check (ADR-022) on the build: "73 records, 73 IDs; ... 117
+quotes held against their documents; 0 problems"; by status 3 asked, 22
+conflict, 12 default, 36 stated. Against `eebc994` (114 quotes; 23
+conflict, 35 stated): the fix of the review's G1 made
+`custom:advs-nominal-visits` stated, with two more quotes (the code lists AVISIT and AVISITN), and G2
+gave `custom:demog-bmi-rounded` one more (the ItemDef of BMIBL). The
+planted defects (rule R5), each named by the check:
 
 | Defect | Planted | Found |
 | --- | --- | --- |
@@ -511,7 +532,24 @@ named by the check:
 The problems and lines quoted are printed by the tests into the gate's
 log (check "planted defects").
 
-Clean clones: CLEAN_BLOCK
+Clean clones. Each run of `scripts/clean_clone_gate.sh`, one after
+another under the heavy lock; the logs are in build/gates/<wp>/clone/
+(not in git; std-2a's is docs/reports/std-2a.gate.log):
+
+| Gate | Commit | Checks | Unit tests | Result |
+| --- | --- | --- | --- | --- |
+| std-2a | `ea42e2d` | 11 | 1589 passed | PASS |
+| issue-31 | `ea42e2d` | 14 | 1589 passed | PASS |
+| real-3 | `ea42e2d` | 19 | 1589 passed | PASS |
+| issue-29 | `ea42e2d` | 12 | 1589 passed | PASS |
+| catalog-2a | `eebc994` | 17 | 1585 passed | PASS |
+
+issue-31 and real-3 read safety.jsonl through their decisions and review
+checks; both print the decisions line above (117 quotes; 22 conflict, 36
+stated). catalog-2a reads `standard/`, the pins, the unit tests and the
+ASCII check; from `eebc994` to `ea42e2d` none of `standard/` or the pins
+changed, and std-2a ran the unit tests and the ASCII check on `ea42e2d`.
+The commits after `ea42e2d` change documents only.
 
 ## The review's first pass
 
@@ -551,6 +589,15 @@ and the documents after it):
 | G6 the probe shows reach | left open (docs/state/std.md, "Open"); ADR-025's words claim reach only |
 | G7 `outside_problems` reads no comparator or pooling | left open (docs/state/std.md, "Open"): on the pilot every element is IN or EQ and each race group one EQ value (pass 2's reads) |
 | G8 an `outside` that is not a mapping | a problem, not an error, for `outside` and `datasets`; unit tests plant both |
+
+Pass 3, on `ea42e2d` and `9a2695d`: signed, on the condition of the clean
+clones of `ea42e2d` and of their results in this report (H1). The clean
+clones passed; their results are above ("The result", "The gate", the
+table of clean clones) and docs/reports/std-2a.gate.log is the log of
+`ea42e2d`. H2, the count of ADR-024 decision 2d (11 of the pilot's 22
+conflicts), and H3, a sentence under the SME-37 output, are fixed; H4 (a
+list under a dataset's `give` or `take` raises) is left open in
+docs/state/std.md.
 
 ## Incident
 

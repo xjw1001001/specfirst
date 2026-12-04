@@ -646,3 +646,109 @@ merge: the clean clones of catalog-2a, issue-31, issue-29 and real-3 on
 `eebc994` pass, and their results replace CLEAN_BLOCK (F7).
 
 Signed.
+
+## Pass 3
+
+Reviewer: a fresh-context agent, the same as pass 2. Reading only: no
+build, test or gate was run, because the heavy lock was held by the clean
+clones of `ea42e2d`. Read: `git diff 7013d98 9a2695d`, that is `ea42e2d`
+(code and records) and `9a2695d` (report, ADR-024, ADR-025,
+docs/state/std.md, lesson 90), and ADR-022 decision 7 again. One light
+check: the six Define-XML quotes of `custom:advs-nominal-visits` and the
+new quote of `custom:demog-bmi-rounded`, run through
+`specfirst.machine.decisions.Quotes` on the assembled define-adam.xml,
+are all found. The ten changed files are ASCII and LF.
+
+### Pass 2 findings
+
+| Finding | State | Where |
+|---|---|---|
+| G1 visits record | fixed | safety.jsonl line 21; report SME-42; ADR-025 decision 8 and point A |
+| G2 BMIBL digits | fixed | safety.jsonl line 14 quotes `SignificantDigits="1"`; ADR-024 decision 7; report SME-38 |
+| G3 SME line table | fixed | report: the rows of SME-20 and SME-21 are gone (they cite efficacy.jsonl) |
+| G4 SME-37 script | fixed as output | report: the block is now the printed output; the script moves into smefacts in std-2c (std.md "Open") |
+| G5 binds of a record | fixed | byresult.py: a socket's record must bind `adam:<dataset>.<variable>`, a given column's record a variable of its dataset; `custom` maps ID to binds (`vector_problems`); unit tests plant both |
+| G6, G7 notes | open | docs/state/std.md "Open" |
+| G8 non-mapping keys | fixed for `datasets` and `outside` | byresult.py, a problem and an empty mapping; unit tests plant both |
+
+The arithmetic of the printed SME-37 block holds: the per-row changed
+cells sum to 69 for each output. The changed rows are End of Treatment
+rows by their place: Out14-3-3-1a has 265 = 1 + 4 x 66 rows and the
+changed rows are the last four of each of the four parameters;
+Out14-3-3-1b has 505 = 1 + 4 x 126 rows and the changed rows lie in the
+last twelve of each parameter, with the heading of the change and its n
+unchanged.
+
+### (a) The status of the visits record
+
+stated, class document_rule, is right under ADR-022 decision 7. The
+record now quotes what the build does from the kit's own documents: the
+AVISIT comment to its end, with its example of a visit that keeps no
+analysis visit, ANL01FL, and the closed code lists AVISIT (Baseline,
+Week 2 to Week 26, Weeks 4-24, End of Treatment) and AVISITN (0, 2 to
+26, 98, 99). No kit document says other than the build, so conflict no
+longer fits; nothing is a default the house chose, and nothing is
+asked. That the code lists are closed, so a visit outside them (the
+PLACEMENT and RETRIEVAL visits) takes no AVISIT, is a reading; the
+report and ADR-025 leave that reading to the SME (SME-42), which is the
+right place for it. The class matches the other stated records.
+
+### (b) G4, G6 and G7 left open
+
+Acceptable for the merge. G4's block is now the printed output of a
+script run outside the repository, not a claim of the gate; the count
+is evidence for SME-37, and the move of the script into smefacts in
+std-2c is written in docs/state/std.md "Open". G6 and G7 are notes and
+stand in the same list. None of the three changes a number the gate
+checks.
+
+### (c) The new code
+
+Correct as far as I read it. The two binds checks test the record the
+sockets file names against the binds of that record, not against the
+socket's own variable list, and a record without binds fails both. A
+`datasets` or `outside` that is not a mapping is a problem and is read
+as empty, so the checks that follow still run.
+
+### New findings
+
+H1 (condition). The gate log docs/reports/std-2a.gate.log and the
+report's gate numbers are of the run on `eebc994`: report line 64
+("the clean clone of `eebc994`"), line 476 (the gate on `eebc994`) and
+lines 495 to 497 (the decisions check: 114 quotes; 23 conflict,
+35 stated). `ea42e2d` changes those numbers: the visits record moves
+from conflict to stated (22 conflict, 36 stated), and the two records
+gain quotes. Replace the log with the std-2a run on `ea42e2d` and take
+the numbers from it.
+
+H2 (should fix). ADR-024 line 71 says "12 of the pilot's 23 conflicts
+are of that kind". There are 22 conflicts now, and
+`custom:advs-nominal-visits` was one of that kind (one document against
+the build), so the line should read 11 of 22, or be checked against
+the records.
+
+H3 (note). The SME-37 block prints "cells in End of Treatment rows 24"
+next to "changed cells 69" (report lines 372 and 389). The 24 are the
+cells of the visit heading rows, the only printed rows that name the
+visit; the 69 lie in the statistics rows below them, End of Treatment
+rows by their place. One sentence under the block would save a reader
+the arithmetic above.
+
+H4 (note). G8 covers the top-level keys only. A list under a dataset's
+`give` or `take` still raises AttributeError (byresult.py lines 197 and
+219, `(part.get(...) or {}).items()`), where a problem would be the
+better answer. Not blocking: the pilot's sockets file is a mapping
+throughout, and the error stops the check rather than passing it.
+
+### Verdict
+
+No blocking finding. G1, G2, G3, G5 and G8 are fixed; G4 is fixed as
+printed output, and G6 and G7 stay open with lines in
+docs/state/std.md, which is acceptable for the merge. The signature
+holds on condition that the clean-clone gates std-2a, issue-31, real-3
+and issue-29 on `ea42e2d` pass, that their results replace CLEAN_BLOCK,
+CLEANLIST and REVIEWSTATE, and that the std-2a gate log and the
+report's gate numbers are those of the `ea42e2d` run (H1). H2 should be
+fixed in the same commit; H3 and H4 may wait.
+
+Signed.
