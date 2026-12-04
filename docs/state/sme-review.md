@@ -740,9 +740,9 @@ recommendation"; the SME may want to confirm them.
   2 to 4; ADR-007, item 2 (who aligns the house layout templates); ADR-009,
   items 2 and 3; ADR-019, item 3 (std-2's matrix of the pilot); the seed
   file of dev and test kits, and a TI dataset (docs/state/gen.md; gen-1a
-  and gen-2a reports); a P4 run on the kit's own values (issue #31); the approval of
-  judged citation edges, which waits for the edit loop of PLAN.md 7.6.
-  (The rework of the probes is done: gen-2b, ADR-023.)
+  and gen-2a reports); a P4 run on the kit's own values (issue #31); the
+  approval of judged citation edges, which waits for the edit loop of
+  PLAN.md 7.6. (The rework of the probes is done: gen-2b, ADR-023.)
 - Changes to PLAN.md or standard/schemas/, and readings of PLAN.md: the
   class in the decision record (ADR-019, item 1); "separated" read at the
   printed outputs or at the ARD (ADR-019, item 2; PLAN.md 4.6); the plan's
