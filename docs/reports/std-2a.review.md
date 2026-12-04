@@ -336,3 +336,313 @@ a record does not feed. Fix: propagate per dataset.
   it.
 
 Not signed: blocking findings F1.
+
+## Pass 2
+
+- Commits reviewed: `eebc994` (the fixes of pass 1: code, records,
+  sockets, tests, ADRs) and `7013d98` (the report, the gate log, the ADR
+  edits, lessons 88 and 89), against `d6fb19a`: `git diff d6fb19a
+  eebc994` read in full, `git diff eebc994 7013d98`
+- Reviewer: a fresh context (not the one of pass 1)
+- Date: 2026-12-04
+
+### What I checked and how
+
+- Read pass 1, CLAUDE.md, ADR-025, ADR-024 (for consistency only),
+  lessons 88 and 89, the report and the gate log of the clean clone of
+  `eebc994`.
+- Read the change of `eebc994` line by line, and byresult.py whole: the
+  probe in `judge`, `NULL`, `child_specs(nulled=...)`,
+  `outside_problems`, `reached`, `spliced`, `parse_sockets`; sockets.yaml;
+  safety.jsonl; tests/unit/test_byresult.py,
+  tests/byresult/test_byresult_pilot.py, test_gates.py, test_kit.py,
+  test_safety_records.py; gates.py; smefacts.py; BACKLOG.yaml. Held the
+  socket of TRTEMFL against the house's rule
+  (standard/houses/open-default@2/adam/adae.yaml:165-178) branch by
+  branch, and the fragments against the templates of `catalog@2`
+  (ae.teae.start, ae.teae.end, trt.end.source, demo.race.pooling,
+  ae.related.values).
+- Every number of docs/reports/std-2a.md against the gate log: check 6
+  line by line, the counts, the 23 other values (8 changed, 6 same, 9
+  fails, counted line by line), the table of other values, B1 to B8 (log
+  lines 173-245), the decisions check (165-167), the summary. All agree.
+  The line table of the SME list against safety.jsonl at `6d44688` and
+  `7013d98` and against docs/state/sme-review.md (G3); the SME numbers 35
+  to 42 against track/base (`git show 23d5907:docs/state/sme-review.md`,
+  read only): they agree.
+- No build, test or gate (the heavy lock is held by the clean clones).
+  Light reads under WSL in the worktree's environment (`python -I`, a
+  script in the session's scratch folder) of the files of pass 1's gate
+  run, /root/scratch/std2a-gate/build/kits/cdiscpilot01, assembled by
+  `kits.assemble` (its pinned inputs, Pilot 7's specifications and the
+  reference ADaM are those of `eebc994`): the built ADAE and ADVS, the
+  SDTM AE, Pilot 7's adsl_v1.yaml and adae_v1.yaml, the kit's ARS file,
+  and the named ItemDefs and code lists of the assembled define-adam.xml.
+  What they gave:
+
+  ```
+  ADAE without ASTDT: 11; TRTEMFL N 11; AESTDTC a year alone 11; that
+    year before the year of TRTSDT 11; AENDT null 11. AE records without
+    AESTDTC: 0
+  the socket of TRTEMFL (with the window of on_or_after_first_dose_date
+    and no_end) against ADAE.TRTEMFL: 0 of 1191 differ; the house's rule
+    with its null as N: 11 differ
+  adsl_v1.yaml: LAST_EX is EX by EXSEQ, the last, no filter; TRTEDT is
+    LAST_EX.EXENDTC, else DS_DISP.DSSTDTC (DSCAT DISPOSITION EVENT, the
+    first by DSSEQ); BMIBL is round_half_away_from_zero(BMIBL_RAW, 1).
+    adae_v1.yaml: TRTEMFL Y when ASTDT and TRTSDT are set and
+    ASTDT >= TRTSDT, else N
+  ARS: Dss02 and Dss04 AEREL IN [POSSIBLE, PROBABLE]; Dss06 AEREL EQ
+    POSSIBLE OR EQ PROBABLE; AnlsGrouping_04_Race on RACE, nine groups,
+    each RACE EQ one value; AnlsGrouping_09_Visit_11 is End of Treatment
+  ADVS: ANL01FL Y on the 22279 records with an AVISIT, '' on the 9860
+    others; End of Treatment 2496, of which VISIT WEEK 26 1220; ATPTN is
+    a column
+  define-adam.xml: ItemDef ADSL.BMIBL has SignificantDigits="1" (so have
+    HEIGHTBL and WEIGHTBL); the comments of ADVS.AVISIT and ADVS.ANL01FL
+    give the event related visits an example, e.g. "AMBUL ECG REMOVAL";
+    CodeList AVISIT: Baseline, Week 2, ..., Week 26, Weeks 4-24, End of
+    Treatment; CodeList AVISITN: 0, 2, ..., 26, 98, 99
+  ```
+
+- Read the SME-37 script outside the repository and held the report's
+  account of it against its code (G4).
+- R10: the 17 files changed from `d6fb19a` to `7013d98`: 0 CR bytes, 0
+  bytes above 127, each ends with LF.
+- Not verified by a run: the 69 cells of SME-37 (it needs a build and
+  the grids) and the smefacts output (its code read; where it meets the
+  reads above, the numbers agree).
+
+### The findings of pass 1
+
+- F1 fixed. sockets.yaml:69-91: the house's case branch by branch, its
+  null written N, and the branch `ASTDT IS NULL` written N, carried by
+  `record: custom:teae-no-start-date`; the record at safety.jsonl:18
+  (conflict, binds ADAE.TRTEMFL); byresult.py:225-231 (a derivation
+  names a custom record), 412-414 (one the kit holds), 838-841 (the
+  record counts its socket; 30 custom); `i04.no-start-choice`
+  (BACKLOG.yaml:46); ADR-025 decisions 3 and 7 and point B; ADR-024's
+  context and decision 7. The reads above confirm that the socket gives
+  Pilot 7's flag on all 1,191 records and that the house's rule differs
+  on exactly the 11. The SME-02 evidence is restated under Pilot 7's rule
+  (report 295-302). The socket may name any custom record of the kit:
+  G5.
+- F2 fixed. byresult.py:629 (`NULL`), 665-675 (the probed record's
+  columns written missing), 873-902 (`judge`: covered only when the probe
+  changes a cell), 806-811 (`passed` needs every probe changed),
+  1006-1012 (the count of probes). B6-inert plants the dead-branch socket
+  (test_byresult_pilot.py:170-189; log 194-199); a unit test of `judge`
+  with an inert column (test_byresult.py:432). What the probe does not
+  show: G6.
+- F3 fixed. `outside` names ARS elements (byresult.py:245-256);
+  `outside_problems` holds each against the kit's ARS files (486-528,
+  called from `check` through `vector_problems`, 943-963); an outside
+  record may not write a variable of the reference, be read by a checked
+  fragment or a socket, or read a checked working column (466-482);
+  `reached` runs over the checked records (455-457, 826-827); other
+  values only of checked records (957-960). B7 plants (a) and (b)
+  (test_byresult_pilot.py:192-206; log 201-210). The two entries of the
+  pilot hold against the file (reads above). The expected outside IDs are
+  not pinned; on my reading each of the 12 covered fragments writes a
+  variable of the reference or a working column that a socket or a
+  checked fragment reads, so the new rules refuse each as outside. Weak
+  spots of `outside_problems`: G7.
+- F4 fixed. byresult.py:727-744: a project spec with a folder part, or
+  two specs of one file name, take no child, and a child not placed
+  fails the build; test_byresult.py:387.
+- F5 fixed. B8-end-to-end runs the kit's records with ae.teae.end at 7
+  days through `byresult.check` (test_byresult_pilot.py:209-221; log
+  212-244: not passed, adam_not_covered 12); unit tests of `judge` and
+  `Report.passed` (test_byresult.py:432), `classify` (452), and the
+  gate's `_by_result` on a failed run, an uncovered record and a second
+  check whose other values differ (test_gates.py:415).
+- F6 fixed. ADR-025:110-124, ADR-024:127-134, BACKLOG.yaml:236-238
+  (`i24.last-record-fallback`), safety.jsonl:4 and report 137-160 state
+  the fallback condition. "whatever its dose" stays in the record:
+  Pilot 7's LAST_EX has no dose filter (reads above), so it is a property
+  of Pilot 7's rule, as pass 1 allowed.
+- F7 partly. Fixed: `ae.teae.end` is `no_end` (report 180-191); B2's row
+  (447, as log 180); B3 and B4 print their problems (log 182-189); the
+  SME numbers come from `python -m specfirst.machine.smefacts` with its
+  output (236-289), SME-04 against ADSL.HEIGHTBL and WEIGHTBL. Not fixed:
+  "Clean clones: CLEAN_BLOCK" stands at report line 458, while the table
+  of fixes (line 473) lists "the clean clones". It waits for the clean
+  clones of catalog-2a, issue-31, issue-29 and real-3 on `eebc994`; the
+  signature below holds on that condition.
+- F8 partly. The record (safety.jsonl:21) now states the build: names in
+  title case, week numbers, every visit left out, ANL01FL; status
+  conflict. But its quote stops before the Define-XML's example, which
+  names AMBUL ECG REMOVAL an event related visit: G1.
+- F9 fixed. safety.jsonl:11: the SAP's quote takes in "randomized and
+  took drug", the Define-XML's the population and VISITNUM>3.
+- F10 fixed. safety.jsonl:14 (the height in cm over 100); the source of
+  the rounding, Pilot 7's specification, in the report (376-380) and
+  ADR-024 (144-149), as adsl_v1.yaml has it. The Define-XML's
+  SignificantDigits is missed: G2.
+- F11 fixed. DCDECOD's reason (sockets.yaml:50-55; the house's EOSSTT and
+  DCSREAS read `_EOSDECOD`, adsl.yaml:162-181); the brings of ADAE and
+  ADVS removed, and a brought name that nothing reads, that a fragment
+  writes or that the reference has is refused (byresult.py:419-441);
+  `missing` the empty text only (233-235); `type` the reference's
+  (415-418, `Reference.type_of` 337-343), with the reason in
+  ADR-025:63-68 (yamaa refuses the child's integers,
+  `producer_contract_mismatch`); two writers of one name refused
+  (394-397); each with a unit test.
+- F12 fixed. byresult.py:559-584 carries reach dataset by dataset;
+  test_byresult.py:368.
+- F13 fixed. The second check compares the other values (gates.py:660,
+  677); `i28.efficacy-scales` (BACKLOG.yaml:257-259); a test of
+  `build.sockets` (test_kit.py:251); the unseparated partial-date half of
+  `trt.date.imputation` (report 153-157).
+
+### New findings
+
+#### G1 (should fix): the Define-XML names AMBUL ECG REMOVAL an event related visit
+
+kits/cdiscpilot01/gold/decisions/safety.jsonl:21;
+docs/reports/std-2a.md:338-342; docs/decisions/ADR-025.md:200-203.
+
+The comment of ADVS.AVISIT in define-adam.xml goes on after the record's
+quote: it gives the event related visits an example, e.g. "AMBUL ECG
+REMOVAL", not included in a per visit analysis; the comment of ANL01FL
+gives the same example. Its code lists AVISIT and AVISITN state the
+build's names in title case and its week numbers (Baseline 0, Week 2 2,
+..., Week 26 26, End of Treatment 99). So "which the Define-XML does not
+name" (report; ADR-025 point A) is false for the removal visit (1,890 of
+the 4,310 records); only AMBUL ECG PLACEMENT (2,060) and RETRIEVAL (360)
+are not named. The status `conflict` and SME-42 on track/base (`23d5907`:
+"it does not name the ambulatory ECG and retrieval visits") rest on the
+quote cut short. Failure: the SME is asked about three visits left out,
+one of which the document itself names, and is not shown the code lists
+that state the names and numbers. Fix: extend the quote to the example;
+cite the code lists; state the point as the two visits not named (whether
+"e.g." takes them in is the SME's); set the status by ADR-022 decision 7
+on that reading, per recommendation, pending SME review; correct the
+report and ADR-025 point A, and give base the corrected premise for
+SME-42.
+
+#### G2 (should fix): the Define-XML gives BMIBL one decimal
+
+kits/cdiscpilot01/gold/decisions/safety.jsonl:14;
+docs/reports/std-2a.md:376-380; docs/decisions/ADR-024.md:144-149.
+
+The ItemDef ADSL.BMIBL of define-adam.xml carries SignificantDigits="1",
+as HEIGHTBL and WEIGHTBL do. The record cites only the formula; the
+report says "no document states the rounding"; ADR-024 says that no
+document of the pilot states a stored rounding and that the slot's one
+source is Pilot 7's specification. Only the tie rule (half away from
+zero) rests on Pilot 7's specification alone. Failure: version 3's
+`decimals` slot is proposed on the pilot's build alone while the pilot's
+own document gives the one decimal, and SME-38 is framed without it. Fix:
+cite the attribute in the record (a quote of the ItemDef's attributes, as
+for TRT01P), and say in the report and ADR-024 that the Define-XML gives
+one decimal and only the tie rule rests on Pilot 7's specification;
+whether SignificantDigits states a stored rounding is for the SME.
+
+#### G3 (should fix): two rows of the SME line table name the wrong records
+
+docs/reports/std-2a.md:401 and 410.
+
+SME-20 is `custom:eff-baseline-rows` (efficacy.jsonl line 7) and SME-21
+the Toeplitz fallback (efficacy.jsonl line 11), docs/state/sme-review.md
+lines 399-431. The table puts SME-20 on `pop.randomized.rule`
+(safety.jsonl line 7) and SME-21 on `demo.age.groups` (line 11): lines of
+efficacy.jsonl read as lines of safety.jsonl. Failure: whoever moves the
+SME list's line numbers by this table moves SME-20 and SME-21 onto the
+wrong records. Fix: drop the two (efficacy.jsonl does not change);
+`demo.age.groups` stays with SME-11.
+
+#### G4 (should fix): the SME-37 count cannot be run again, and its block is not its output
+
+docs/reports/std-2a.md:343-375; docs/decisions/ADR-025.md:206-210.
+
+The report says the 69 cells come from a script of the session outside
+the repository, and calls them evidence, not a gate claim; that is fair.
+Its method is sound on reading: it rebuilds the build's rule and matches
+all 2,496 records, which differ from their source in AVISIT and AVISITN
+only; it replaces only the 1,220 Week 26 repeats; its lower bound "after
+Week 2" changes no choice, since none is dropped. But the block given as
+"Its output" is an edited summary: the script prints the key it groups
+by, per grid "cells in End of Treatment rows" and one line per changed
+row with its label; the row ranges and the denominators (96) are not
+printed by it. The ranges disagree with one another: in Out14-3-3-1b
+Systolic's are r118-r121 and r124-r127, leaving out r122-r123 (by the
+order of rows of gold/layout/Out14-3-3-1b.yaml, the heading of the change
+from baseline and its n), while Diastolic's r244-r253, Pulse's r370-r379
+and Temperature's r496-r505 take in the matching rows. Either an n
+changed there, against "no n changes", or the ranges are loose; the
+reader cannot tell, and ADR-025 point A gives the number to the owner.
+Fix: put the count in the repository (in smefacts or beside it, R8) and
+paste its output as printed; or else quote the script's lines as printed
+and drop the derived ranges and denominators.
+
+#### G5 (should fix): a socket's custom record is not held to the variable it takes
+
+src/specfirst/machine/byresult.py:225-231, 412-414.
+
+A socket with a derivation must name a custom record of the kit, any
+one. Failure: the socket of ADAE.TRTEMFL with a rule of its own beside
+the window (it reads `_TESTART` and `_TEEND`, so `problems` is empty and
+the probe changes cells) and `record: custom:demog-bmi-rounded` passes:
+the rule is counted under a record whose statement says nothing of it,
+which is F1's hidden rule with a wrong label. Fix: require
+`adam:<dataset>.<variable>` in the binds of the socket's record
+(`custom:teae-no-start-date` binds `adam:ADAE.TRTEMFL`), with a unit test
+that names an unrelated record; a given column can be held the same way
+to a bind in its dataset.
+
+#### G6 (note): the probe shows reach, not that the value is read
+
+src/specfirst/machine/byresult.py:629, 665-675, 873-902;
+docs/decisions/ADR-025.md:98-108.
+
+The probe writes every column of a record's fragment missing at once and
+asks for one changed cell. A socket that reads a fragment column only for
+being missing (`_TESTART IS NULL`, where on_or_after_first_dose_date
+writes Y or N, never null) passes the probe, so the record is covered
+though no value of it that writes Y or N could change a cell; and a
+fragment with one column that reaches a cell and one that does not is
+covered for both. Only a socket with a derivation, now named for a custom
+record, can read so; the pilot's reads `_TESTART = 'Y' AND _TEEND = 'Y'`.
+ADR-025's words ("the probe shows that the fragment reaches a compared
+cell") are right. If wanted: a second probe that inverts a Y/N column, or
+mark a record whose other values all change nothing (seven on the pilot,
+as pass 1's F2 lists) as held by reach only.
+
+#### G7 (note): `outside_problems` reads no comparator and no pooling
+
+src/specfirst/machine/byresult.py:506, 513-527.
+
+(a) The values of every condition on a variable the fragment reads are
+collected whatever the comparator: an element `AEREL NOTIN [POSSIBLE,
+PROBABLE]` passes for the record's list. (b) For `demo.race.pooling`
+(`not_pooled`, no list) only the grouping variable is held, not that each
+group selects one value; on the pilot each of the nine groups is RACE EQ
+one value, so the record holds. (c) A value with a list of mappings
+(`fixed_groups`'s `map`) makes `set(v)` raise TypeError, which `run` does
+not catch. Fix: accept IN and EQ only (refuse or complement NOTIN and
+NE); for `not_pooled`, one EQ value per group; a problem, not a
+TypeError, for a list of mappings.
+
+#### G8 (note): an `outside` that is not a mapping raises instead of a problem
+
+src/specfirst/machine/byresult.py:246.
+
+`(data.get("outside") or {}).items()` raises AttributeError on a list;
+at `d6fb19a` the same file gave the problem "`outside` maps an entry ID
+to where the reference takes it". The error escapes `run`, which catches
+ByResultError and KitError only. Fix: check the type and report it (the
+same holds, from before, for `datasets`).
+
+### Verdict
+
+No blocking finding remains. F1 is fixed: the socket of TRTEMFL carries
+Pilot 7's rule under its own custom record, the probe holds every covered
+record to a compared cell, and the reads above confirm the rule and the
+11 events. G1 to G5 should be fixed before the merge, or each left open
+with a line in docs/state/std.md; G1 also changes the premise of SME-42
+on track/base. The signature holds on the condition of the gates of the
+merge: the clean clones of catalog-2a, issue-31, issue-29 and real-3 on
+`eebc994` pass, and their results replace CLEAN_BLOCK (F7).
+
+Signed.

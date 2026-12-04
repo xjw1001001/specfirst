@@ -11,9 +11,9 @@ the others shape the later parts. PLAN.md, `standard/schemas/`,
 no model was called.
 
 Commits on track/std, from main `6d44688`: `d6fb19a` (the part), the
-fixes of the review's first pass (`eebc994`), and the commits of
-documents after them (this report, its gate logs, the review,
-docs/state/std.md).
+fixes of the review's first pass (`eebc994`) and of its second
+(`ea42e2d`), and the commits of documents after them (this report, its
+gate logs, the review, docs/state/std.md).
 
 ## What changed
 
@@ -317,9 +317,10 @@ advs-eot-last-visit: End of Treatment records 2496; by the visit they
   Dss02, Dss04 and Dss06 of the ARS file, held against the record's list
   by `outside_problems`). A list with REMOTE would add its 156 records to
   the related rows.
-- New conflicts (ADR-025, point A), each keeping the build's value, per
-  recommendation, pending SME review, under the number the base session
-  gave it (docs/state/sme-review.md):
+- The new records (ADR-025, point A): five conflicts and one stated on a
+  reading, each keeping the build's value, per recommendation, pending
+  SME review, under the number the base session gave it
+  (docs/state/sme-review.md):
   - SME-35 `custom:trt-end-last-record` (ADSL.TRTEDT): the Define-XML falls back
     to the disposition date only for a subject who discontinued after
     visit 3; the build always does. The 6 subjects whose last record has
@@ -335,11 +336,16 @@ advs-eot-last-visit: End of Treatment records 2496; by the visit they
   - SME-36 `custom:advs-baseline-visit` (ADVS.ABLFL, BASE): the Define-XML names
     VSBLFL, the build the scheduled visit BASELINE; the same 2,783
     records.
-  - SME-42 `custom:advs-nominal-visits` (ADVS.AVISIT, AVISITN, ANL01FL): the
-    Define-XML leaves out screening, unscheduled and event related
-    visits; the build also leaves out the ambulatory ECG placement and
-    removal visits and the retrieval visit (4,310 records), which the
-    Define-XML does not name.
+  - SME-42 `custom:advs-nominal-visits` (ADVS.AVISIT, AVISITN, ANL01FL),
+    stated (review pass 2, G1): the Define-XML's comments of AVISIT and
+    ANL01FL leave out screening, unscheduled and event related visits,
+    e.g. "AMBUL ECG REMOVAL" (1,890 records). Its code lists hold the
+    build's names and numbers and nothing else: AVISIT Baseline, Week 2 to
+    Week 26, Weeks 4-24, End of Treatment; AVISITN 0 to 26, 98, 99. So
+    the ambulatory ECG placement visit (2,060 records) and the retrieval
+    visit (360), which the comment does not name, have no value there
+    either. By ADR-022 decision 7 the documents state the build's rule;
+    whether the closed code list states it is the SME's.
   - SME-37 `custom:advs-eot-last-visit` (ADVS.AVISIT, AVISITN): the SAP
     says the last visit on or before Week 24; the build takes the last
     visit after Week 2, Week 26 included: 1,220 of its 2,496
@@ -348,42 +354,93 @@ advs-eot-last-visit: End of Treatment records 2496; by the visit they
     Treatment rows (CDISC's `AnlsGrouping_09_Visit_11`). Under the SAP's
     reading the 1,220 records take the last visit on or before Week 24
     (every one has such a visit, so none is dropped and no n changes),
-    and 69 cells change in each grid: in Out14-3-3-1a 69 of the 96 cells
-    of the rows Mean (SD), Median, Q1, Q3 and Min, Max of End of
-    Treatment (observed and change, four parameters, three arms), in
-    Out14-3-3-1b 69 of its 96. No other row changes. Evidence only; the
-    build keeps the build's rule. The count is by a script of this
-    session, not in the repository: it builds both grids from the
-    pilot's ADVS as built and from the ADVS with those 1,220 records
-    replaced (the build's rule rebuilt first matches all 2,496 records,
-    which differ from the record they repeat in AVISIT and AVISITN only).
-    Its output, the changed rows grouped by parameter (the script lists
-    each row with its count):
+    and 69 cells change in each grid, all in End of Treatment rows Mean
+    (SD), Median, Q1, Q3 and Min, Max; no row n changes. Evidence only;
+    the build keeps the build's rule. The count is by a script of this
+    session, kept outside the repository (with the base session's notes;
+    review pass 2, G4): it builds both grids from the pilot's ADVS as
+    built and from the ADVS with those 1,220 records replaced (the
+    build's rule rebuilt first matches all 2,496 records, which differ
+    from the record they repeat in AVISIT and AVISITN only). Its output
+    as printed, but for the closing line of the row keys (each changed
+    row: the number of its cells that change, then the row):
 
     ```
-    EOT records 2496; the build's rule rebuilt matches 2496; columns
-      where an EOT record differs from its source: {'AVISIT': 2496,
-      'AVISITN': 2496}
-    under the SAP's reading: 1220 EOT records take an earlier visit, 0
-      have none on or before Week 24 and are dropped
-    Out14-3-3-1a: 265 rows; changed cells 69, in the rows r64-r67
-      (Systolic), r130-r133 (Diastolic), r196-r199 (Pulse), r262-r265
-      (Temperature)
-    Out14-3-3-1b: 505 rows; changed cells 69, in the rows r118-r121 and
-      r124-r127 (Systolic), r244-r253 (Diastolic), r370-r379 (Pulse),
-      r496-r505 (Temperature)
+    key ('USUBJID', 'PARAMCD', 'ATPTN')
+    EOT records 2496; the build's rule rebuilt matches 2496; columns where an EOT record differs from its source: {'AVISIT': 2496, 'AVISITN': 2496}
+    under the SAP's reading: 1220 EOT records take an earlier visit, 0 have none on or before Week 24 and are dropped
+    Out14-3-3-1a: 265 rows; cells in End of Treatment rows 24; changed cells 69
+        6 {'id': 'r64', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        5 {'id': 'r65', 'label': 'Median', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        6 {'id': 'r66', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        5 {'id': 'r67', 'label': 'Min, Max', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        6 {'id': 'r130', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        2 {'id': 'r131', 'label': 'Median', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        4 {'id': 'r132', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        2 {'id': 'r133', 'label': 'Min, Max', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        6 {'id': 'r196', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        4 {'id': 'r197', 'label': 'Median', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        6 {'id': 'r198', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        5 {'id': 'r199', 'label': 'Min, Max', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        6 {'id': 'r262', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Temperature (C)'}
+        1 {'id': 'r263', 'label': 'Median', 'indent': 1, 'section': 'Temperature (C)'}
+        3 {'id': 'r264', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Temperature (C)'}
+        2 {'id': 'r265', 'label': 'Min, Max', 'indent': 1, 'section': 'Temperature (C)'}
+    Out14-3-3-1b: 505 rows; cells in End of Treatment rows 24; changed cells 69
+        3 {'id': 'r118', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        2 {'id': 'r119', 'label': 'Median', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        3 {'id': 'r120', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        3 {'id': 'r121', 'label': 'Min, Max', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        3 {'id': 'r124', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        3 {'id': 'r125', 'label': 'Median', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        3 {'id': 'r126', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        2 {'id': 'r127', 'label': 'Min, Max', 'indent': 1, 'section': 'Systolic Blood Pressure (mmHg)'}
+        3 {'id': 'r244', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        2 {'id': 'r245', 'label': 'Median', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        2 {'id': 'r246', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        1 {'id': 'r247', 'label': 'Min, Max', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        3 {'id': 'r250', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        2 {'id': 'r252', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        1 {'id': 'r253', 'label': 'Min, Max', 'indent': 1, 'section': 'Diastolic Blood Pressure (mmHg)'}
+        3 {'id': 'r370', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        2 {'id': 'r371', 'label': 'Median', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        3 {'id': 'r372', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        2 {'id': 'r373', 'label': 'Min, Max', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        3 {'id': 'r376', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        2 {'id': 'r377', 'label': 'Median', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        3 {'id': 'r378', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        3 {'id': 'r379', 'label': 'Min, Max', 'indent': 1, 'section': 'Pulse Rate (beats/min)'}
+        3 {'id': 'r496', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Temperature (C)'}
+        1 {'id': 'r497', 'label': 'Median', 'indent': 1, 'section': 'Temperature (C)'}
+        2 {'id': 'r498', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Temperature (C)'}
+        1 {'id': 'r499', 'label': 'Min, Max', 'indent': 1, 'section': 'Temperature (C)'}
+        3 {'id': 'r502', 'label': 'Mean (SD)', 'indent': 1, 'section': 'Temperature (C)'}
+        1 {'id': 'r504', 'label': 'Q1, Q3', 'indent': 1, 'section': 'Temperature (C)'}
+        1 {'id': 'r505', 'label': 'Min, Max', 'indent': 1, 'section': 'Temperature (C)'}
     ```
+
+    The rows of Out14-3-3-1b come in two blocks per parameter, the
+    observed values and the changes from baseline (r118-r121 and
+    r124-r127 for Systolic; r122 and r123, the heading of the change and
+    its n, do not change). Where a block lists fewer than four rows (r251,
+    r503), that row's cells are the same under both readings. Putting the
+    count into `python -m specfirst.machine.smefacts` is for std-2c, which
+    remakes this record over version 3.
   - SME-38 `custom:demog-bmi-rounded` (ADSL.BMIBL): the Define-XML's formula
-    multiplies the height by 100; the build divides it, and stores the
-    value rounded to one decimal, half away from zero, as Pilot 7's
-    specification of BMIBL rounds (no document states the rounding; no
+    multiplies the height by 100; the build divides it. It stores the
+    value rounded to one decimal, which the Define-XML's ItemDef gives
+    (`SignificantDigits="1"`, now cited; review pass 2, G2), half away
+    from zero, which only Pilot 7's specification of BMIBL states (no
     value on the pilot falls on a half, so half to even gives the same).
+    Whether SignificantDigits states a stored rounding is the SME's.
 
 ### The lines of safety.jsonl the SME list cites
 
 std-2a adds six records and moves one (49 lines become 55), so the line
 numbers that docs/state/sme-review.md gives for the records of `main`
-move. Each record by its ID and unit, from `main` to std-2a:
+move. Each record by its ID and unit, from `main` to std-2a (SME-20 to
+SME-22 cite efficacy.jsonl, which std-2a does not change; review pass 2,
+G3):
 
 | SME | Record | Line on `main` | Line now |
 | --- | --- | --- | --- |
@@ -398,7 +455,7 @@ move. Each record by its ID and unit, from `main` to std-2a:
 | SME-09 | tfl.demog.rows | 26 | 32 |
 | SME-10 | tfl.demog.stats | 27 | 33 |
 | SME-11 | custom:demog-age-display | 45 | 51 |
-| SME-11, SME-21 | demo.age.groups | 11 | 12 |
+| SME-11 | demo.age.groups | 11 | 12 |
 | SME-12 | custom:demog-decimals | 47 | 53 |
 | SME-13 | tfl.output.include (tfl-ae-summary) | 29 | 35 |
 | SME-14 | tfl.ae.summary.rows | 35 | 41 |
@@ -407,7 +464,6 @@ move. Each record by its ID and unit, from `main` to std-2a:
 | SME-17 | custom:socpt-pvalue-format | 49 | 55 |
 | SME-18 | trt.date.imputation | 5 | 5 |
 | SME-19 | ae.related.values | 16 | 19 |
-| SME-20 | pop.randomized.rule | 7 | 7 |
 | SME-35 | custom:trt-end-last-record | (new) | 4 |
 | SME-38 | custom:demog-bmi-rounded | (new) | 14 |
 | SME-41 | custom:teae-no-start-date | (new) | 18 |
@@ -471,12 +527,30 @@ blocking finding. What changed for each:
 | F5 no defect ran through the check | B8-end-to-end through `byresult.check`; unit tests of `judge`, `Report.passed`, `classify` and the gate's `_by_result` |
 | F6 the cause of the `trt.end.source` gap | the fallback condition, in ADR-025, ADR-024, the record's statement and `i24.last-record-fallback` |
 | F7 the report's numbers | `ae.teae.end` is `no_end`; B2's row; B3 and B4 print their problems; the smefacts output with its command; the clean clones |
-| F8 `custom:advs-nominal-visits` | every visit left without an analysis visit named; status `conflict` |
+| F8 `custom:advs-nominal-visits` | every visit left without an analysis visit named; status `conflict` (stated after pass 2, G1) |
 | F9 the quotes of `custom:pop-efficacy-scales` | the SAP's population and the Define-XML's visit condition |
 | F10 the BMI statement | the height in cm, the rounding half away from zero |
 | F11 the sockets' loose rules | DCDECOD's reason; unused brings removed and refused; `missing` the empty text only; `type` the reference's; two writers of one name refused |
 | F12 `reached` crossed datasets | per dataset |
 | F13 loose ends | the second check compares the other values too; `i28.efficacy-scales`; a test of `build.sockets` |
+
+## The review's second pass
+
+docs/reports/std-2a.review.md, pass 2 on `eebc994` and `7013d98`: signed,
+on the condition of the clean clones; G1 to G5 to fix or leave open with a
+line in docs/state/std.md, G6 to G8 notes. What changed for each (`ea42e2d`
+and the documents after it):
+
+| Finding | Fix |
+| --- | --- |
+| G1 the Define-XML names AMBUL ECG REMOVAL | `custom:advs-nominal-visits` quotes the comment to its example and cites the code lists AVISIT and AVISITN; stated, `document_rule` (ADR-022 decision 7), per recommendation, pending SME review; SME-42 above and ADR-025 point A corrected; the base session told |
+| G2 the Define-XML gives BMIBL one decimal | `custom:demog-bmi-rounded` cites `SignificantDigits="1"` (still a conflict: the formula); SME-38 above, ADR-024 decision 7 and ADR-025 point A say only the tie rule rests on Pilot 7's specification; the base session told |
+| G3 two rows of the line table | removed: SME-20 to SME-22 cite efficacy.jsonl |
+| G4 the SME-37 block | the script's output as printed; the script stays outside the repository; into smefacts with std-2c (docs/state/std.md, "Open") |
+| G5 a socket's record not held to its variable | `problems`: a socket's custom record binds `adam:<dataset>.<variable>`, a given column's a variable of its dataset; unit tests plant both |
+| G6 the probe shows reach | left open (docs/state/std.md, "Open"); ADR-025's words claim reach only |
+| G7 `outside_problems` reads no comparator or pooling | left open (docs/state/std.md, "Open"): on the pilot every element is IN or EQ and each race group one EQ value (pass 2's reads) |
+| G8 an `outside` that is not a mapping | a problem, not an error, for `outside` and `datasets`; unit tests plant both |
 
 ## Incident
 
