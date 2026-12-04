@@ -315,3 +315,48 @@ recorded it (`18cfdee`). Read as the list's own history the sentence
 holds; "recorded here on 2026-11-27" would say so.
 
 Verdict: NOT SIGNED (pass 2) of 67445fb; blocking: S10
+
+# Pass 3
+
+Same reviewer, same limits. Date: 2026-12-04.
+
+Under review: docs/state/sme-review.md at `d6ff6aa` on `track/base`, read
+as `git diff 67445fb d6ff6aa`: two hunks of the list (the header, SME-34)
+and pass 2 of this file, committed as written. The list is ASCII, LF, no
+line over 79. `git grep -n -i "pending SME review" d6ff6aa` finds the same
+28 lines outside the list and this file: nothing new to map.
+
+## The findings of pass 2
+
+- S10, settled. SME-34 (:646-649) now reads "never separable in a table
+  by planned treatment (kind (a)); in a table on the safety set by actual
+  treatment it is applicable", and ties the premise to the first. That is
+  the row of `REACHES` (src/specfirst/gen/probes.py:105-106, 131-138) and
+  ADR-023.md:148 and 174-177. The new Numbers line (:673-676) matches
+  docs/reports/gen-2b.md:229-230 (applicable in kits 1 and 10; read,
+  unseparated on its premise, in kits 4, 6, 7 and 9). Kits 4, 7 and 9
+  have their table on the efficacy-evaluable set, which the generator
+  reads by planned treatment (`_READS_PLANNED`, probes.py:107-109;
+  gen-2b.review.md, H8 item 2), so "a table by planned treatment" covers
+  all four.
+- S11, settled. The header (:13-17) gives SME-26's recommendation as the
+  owner's answer of 2026-11-23, recorded in the list on 2026-11-27
+  (`18cfdee`), still pending SME review; it agrees with SME-26 (:526-527).
+- S5's heading levels stay; style, not blocking.
+
+## New
+
+### S12 (does not block) Actual treatment taken to be the planned one
+
+SME-34's "in a table on the safety set by actual treatment it is
+applicable" (:647-648) holds when the actual treatment comes from
+DM.ACTARM or the first exposure record; with `trt.actual.source` at
+`same_as_planned` the row does not apply (probes.py:132-133), and
+ADR-023.md:174-175 counts that case with the planned one ("or by actual
+treatment taken to be the planned one"). The SME's question, the premise,
+does not change. Adding those six words would make the sentence exact.
+
+Nothing else is new: the rewrapped header line (:16, "SME review.
+Checked against `main` at") is short, which is style.
+
+Verdict: SIGNED (pass 3) of d6ff6aa
