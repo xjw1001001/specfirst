@@ -81,6 +81,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--out", type=Path,
                          help="with --by-result: the report; default build/byresult/<kit>.json")
 
+    p_rebuild = commands.add_parser(
+        "rebuild", help="rebuild what an edit of a decision reaches and diff it, on a compiled "
+                        "build (std-2b)")
+    p_rebuild.add_argument("study", help="cdiscpilot01, sep01, or the folder of a generated kit")
+    p_rebuild.add_argument("--edit", action="append", metavar="NAME",
+                           help="a scripted edit of the study, or 'all' (repeatable)")
+    p_rebuild.add_argument("--set", nargs=3, action="append", metavar=("ID", "UNIT", "VALUE"),
+                           help="give a decision a value, as JSON; null takes it out")
+    p_rebuild.add_argument("--decisions", type=Path, metavar="FILE",
+                           help="decision records (JSON lines): each value replaces that "
+                                "decision's")
+    p_rebuild.add_argument("--diff", action="store_true",
+                           help="write the diff of each edit to the --out folder")
+    p_rebuild.add_argument("--full", action="store_true",
+                           help="also build the edited vector in full and hold the rebuild to it")
+    p_rebuild.add_argument("--out", type=Path, metavar="DIR",
+                           help="the folder of the diffs; default build/rebuild/<study>")
+
     p_recompute = commands.add_parser(
         "recompute", help="write one standalone recomputation script per analysis of a built "
                           "kit, run them sealed and compare with the ARD (issue #29)")
@@ -338,6 +356,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst.machine import build
 
         return build.check(root, args.kit, folder=args.build, twice=args.twice)
+    if args.command == "rebuild":
+        from specfirst.edit import rebuild
+
+        return rebuild.main(root, args.study, args.edit, args.set, args.decisions, args.diff,
+                            args.full, args.out)
     if args.command == "recompute":
         from specfirst.recompute import run as recompute
 

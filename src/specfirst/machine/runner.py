@@ -170,15 +170,28 @@ def resolve_project(kit_dir: Path, project: str, sdtm: str) -> list[SpecPlan]:
     return _plans(kit_dir, project, sdtm)[0]
 
 
-def run_project(kit_dir: Path, project: str, sdtm: str) -> list[SpecPlan]:
-    """Build every dataset of the project in memory, in run order."""
+def run_project(kit_dir: Path, project: str, sdtm: str,
+                given: dict[str, pa.Table] | None = None) -> list[SpecPlan]:
+    """Build every dataset of the project in memory, in run order.
+
+    `given` (std-2b, `specfirst.edit.rebuild`): datasets of the project taken
+    as they are and not run; a dataset that reads one gets the given table.
+    """
     import pyarrow.parquet as pq
     import yamaa
 
     plans, specs = _plans(kit_dir, project, sdtm)
+    given = given or {}
+    unknown = sorted(set(given) - {plan.name for plan in plans})
+    if unknown:
+        raise RunnerError(f"given datasets that the project does not build: {', '.join(unknown)}")
     built: dict[str, pa.Table] = {}
     files: dict[str, pa.Table] = {}
     for plan in plans:
+        if plan.name in given:
+            plan.table = given[plan.name]
+            built[plan.name] = plan.table
+            continue
         inputs = {}
         for source in plan.inputs:
             if source.layer == "adam":

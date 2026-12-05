@@ -412,6 +412,54 @@ def test_std2a_gate_has_the_checks_of_adr_025():
                                       "B5-missing", "B6-inert", "B7-outside", "B8-end-to-end")
 
 
+def test_std2b_gate_has_the_checks_of_adr_026():
+    """PLAN.md section 13.4 and ADR-026: the scripted edits rebuilt and held to full builds,
+    P1 of the diff, and the planted defects of the prediction."""
+    names = [check.name for check in gates.GATES["std-2b"]]
+    for needed in ("rebuild", "P1 of the diff", "planted defects", "unit tests",
+                   "cache untouched", "ASCII"):
+        assert needed in names
+    assert names[0] == "environment"
+    assert names.index("rebuild") < names.index("P1 of the diff")
+    assert gates.REBUILD_STUDIES == ("cdiscpilot01", "sep01")
+    assert gates.REBUILD_DEFECTS == ("C1-edits", "C2-own-value", "R1-skip", "R2-edge",
+                                     "R3-stale", "R4-cell")
+
+
+def test_the_rebuild_checks_of_the_gate_fail(tmp_path, monkeypatch):
+    """std-2b (ADR-026): the check fails when one study fails; P1 fails on a diff that
+    differs from the one written, or that was not written."""
+    from specfirst.edit import rebuild
+
+    said: list[str] = []
+    ctx = gates.Context(tmp_path, "demo", said.append)
+    edit = rebuild.Edit("e", ("x", "u"), {"rule": "r"}, "")
+
+    class Made:
+        edits = (edit,)
+
+    try:
+        for codes, expected in (((0, 0), True), ((0, 1), False)):
+            given = iter(codes)
+            monkeypatch.setattr(rebuild, "main", lambda *args, out=print, given=given: next(given))
+            assert gates._rebuild(ctx) is expected
+        monkeypatch.setattr(rebuild, "study", lambda root, name: Made())
+        monkeypatch.setattr(rebuild, "old_build", lambda made: None)
+        for written, again, expected in (({"a": 1}, {"a": 1}, True), ({"a": 1}, {"a": 2}, False),
+                                         (None, {"a": 1}, False)):
+            for name in gates.REBUILD_STUDIES:
+                path = rebuild.default_folder(tmp_path, name) / "e.json"
+                path.unlink(missing_ok=True)
+                if written is not None:
+                    rebuild.write(written, path)
+            monkeypatch.setattr(rebuild, "run_edit",
+                                lambda *args, again=again, **kwargs: dict(again))
+            assert gates._rebuild_again(ctx) is expected, (written, again)
+    finally:
+        ctx.close()
+    assert any(line.endswith("DIFFERENT") for line in said)
+
+
 def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch):
     """std-2a (ADR-025, review F13): the gate's check by result fails when the check fails,
     when a record of ADaM is not covered, and when a second check differs in any part of the
