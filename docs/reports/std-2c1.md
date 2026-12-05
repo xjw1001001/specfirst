@@ -1,0 +1,450 @@
+# std-2c1: version 3 as a draft (ADR-024)
+
+Work package std-2 (PLAN.md section 13.4), track std, part std-2c, first
+half. Version 3 of the standard (`catalog@3`, `open-default@3`) is built
+as drafts and held by the checks of the standard, so that the owner can be
+asked to freeze it. ADR-024 (accepted 2026-12-04) decides what version 3
+holds. The choices within it are the executor's: per recommendation, and
+pending SME review where they are domain points.
+
+The second half, std-2c2, moves the slice to the frozen version 3: the
+default pair, the generator, the natural texts, and the kept dry run with
+F7. It waits for the base session's answer on the split.
+
+`catalog@1`, `catalog@2`, `open-default@1` and `open-default@2` are not
+changed (the gate's check "frozen"). No model was called.
+
+Commits on track/std, from main `5bf0803` (std-2b merged):
+
+| Commit | What |
+| --- | --- |
+| `44e076a` | the drafts, copies of version 2 |
+| `fc56396` | decisions 1, 2, 5, 6 and 7 |
+| `c249dc1` | decision 3 |
+| `20c77c3` | the end-of-treatment alternative of decision 7 |
+| `96e7a99` | SME-37 |
+| `3a325c4` | decision 4 and the gate std-2c1 |
+
+The commits of documents after them: this report, its gate log, the
+review, docs/state/std.md.
+
+## What changed
+
+### Decisions 1, 2, 5, 6 and 7 (`fc56396`)
+
+- **The decision record, version 1.** This is
+  `standard/schemas/decision-record.v1.schema.json`, the record schema of
+  `catalog@3` (standard/versions.yaml). It changes four things:
+  - `class` is split into `source` and `scoring`;
+  - `scope` is reserved;
+  - a citation may carry a sha256;
+  - a quirk or a conflict of one place carries its evidence.
+
+  PLAN.md 4.3 and 4.5 are amended (point C).
+  `specfirst.compile.records` maps a record of version 0 to 1, and checks
+  a statement against the rendering of its value.
+- **The gaps std-2a found:**
+  - `trt.end.source/last_ex_record_end_else_disposition`;
+  - the entry `ae.teae.no_start`, in place of the fixed rule of
+    `ae.teae.start`;
+  - `pop.efficacy.rule/post_baseline_records_of_scales`;
+  - `demo.bmi.rule/derived_rounded`.
+- **ADVS:**
+  - the entry `bds.timepoint.handling`. `one_per_visit` is the house
+    default and refuses two time points or positions of a parameter in
+    one visit; `per_timepoint` carries ATPT and ATPTN;
+  - ASEQ is the key;
+  - DTYPE is null on a collected record;
+  - the unscheduled visit without VISITDY (`i21.no-visitdy`).
+
+### Decision 3: the ARS text from the records (`c249dc1`)
+
+The compiled ARS stays value-pure: the scorer, bind_tables, the variant
+checks, edit/rebuild and gen.separate compare it whole.
+
+Where a compile is written as a study's reporting event,
+`specfirst.compile.arstext` adds what the records say. That is the
+`specfirst compile` CLI now, and the gold of a generated kit with std-2c2.
+It does so for a catalog whose records are of version 1 only.
+
+- **The reason of each analysis** comes from the record of
+  `tfl.output.include` of its family:
+  - a house default gives the sponsor term HOUSE DEFAULT;
+  - a stated record gives SPECIFIED IN PROTOCOL or SPECIFIED IN SAP, by
+    its first cited document;
+  - an answer of the study gives the sponsor term STUDY INPUT;
+  - otherwise the template's reason stays, with a warning.
+- **documentRefs** come from the citations of the records that bind an
+  analysis, its analysis set, its data subset and its groupings. Each is a
+  NamedDestination, one reference per document.
+- **referenceDocuments** come from the cited documents, and the
+  **descriptions** from the statements.
+
+The house's ARS templates of `open-default@3` give two more things:
+
+- the safety tables the sponsor purpose SAFETY;
+- every Title section the population line from `tfl.population`.
+
+`ars_problems` refuses a sponsor term that nobody declares, and a
+document reference to a document the event does not list. The defects
+suite plants both.
+
+The pair's house defaults, compiled with the five records the house gives
+no default (scratchpad script `arsshow.py`, its output cut to its lines on
+the ARS file):
+
+```
+$ specfirst compile --decisions base.jsonl --defaults --catalog catalog@3 --house open-default@3 --out c
+compiled 63 decisions into 35 files in /tmp/sf-c3-dej2bss8/c  exit 0
+ars/reporting-event.json: 32 analyses; reason {'TermEx_Reason_HOUSE_DEFAULT': 32}; purpose {'EXPLORATORY OUTCOME MEASURE': 18, 'TermEx_Purpose_SAFETY': 14}; documentRefs 32; referenceDocuments ['house']; sponsor terms ['TermEx_Purpose_SAFETY', 'TermEx_Reason_HOUSE_DEFAULT']
+   first analysis: {"id": "An_DM_N", "description": "The planned outputs include the demographics table. The analysis set of the demographics table is the randomized set.", "reason": {"sponsorTermId": "TermEx_Reason_HOUSE_DEFAULT"}, "purpose": {"controlledTerm": "EXPLORATORY OUTCOME MEASURE"}, "documentRefs": [{"pageRefs": [{"pageNames": ["pop.randomized.rule", "tfl.output.include/tfl-demographics", "tfl.population/tfl-demographics", "trt.planned.source"], "refType": "NamedDestination"}], "referenceDocumentId": "house"}]}
+```
+
+### Decision 7: the end-of-treatment record of the pilot (`20c77c3`)
+
+`bds.eot.record/last_analysis_visit` takes the slot `after`. Its
+end-of-treatment record repeats the last analysis visit after the stated
+one, whatever its date.
+
+- **Its sources:**
+  - admiral's ADVS template, which takes the last record in a window of
+    visits;
+  - Pilot 7's advs.yaml, which takes the last visit after Week 2.
+- **The template.** The eot row ranks the post-baseline analysis visits by
+  `_AVISITNPB`, then the date, then VSSEQ.
+- **Also in the commit:** its phrasings and reading note, the probes
+  `last_visit_after_treatment_end` and `last_visit_early`, its migration
+  line, and the backlog record `i17.eot-last-visit` (done).
+
+`test_catalog3_on_tiny.py` builds it on the tiny study. S1's last SYSBP
+record (Week 6) lies after its treatment end date:
+
+| Rule | S1's SYSBP end-of-treatment record |
+| --- | --- |
+| the default | Week 4, the last on or before the treatment end |
+| `after: 2` | Week 6 |
+| `after: 9` | none |
+
+### SME-37 in `specfirst.machine.smefacts` (`96e7a99`)
+
+The count std-2a made by a script outside the repository (G4) is now
+printed by `python -m specfirst.machine.smefacts`. It compares two sets of
+vital signs grids of the reference build, cell by cell:
+
+- the grids of the build;
+- the grids of its ADVS with each record that repeats a visit after Week
+  24 replaced by the last visit on or before it.
+
+It counts the cells under the headings End of Treatment and End of
+Treatment Change from Baseline, and elsewhere. On the pilot (under the
+lock):
+
+```
+SME-37: End of Treatment records 2496; the build's rule (the last analysis visit after Week 2) gives the visit of 2496; 1220 repeat a visit after Week 24: under the SAP's reading 1220 take an earlier visit and 0 have none on or before Week 24
+SME-37: Out14-3-3-1a: 69 of the 120 cells of the End of Treatment rows change under the SAP's reading; 0 cells of other rows change
+SME-37: Out14-3-3-1b: 69 of the 120 cells of the End of Treatment rows change under the SAP's reading; 0 cells of other rows change
+```
+
+These are the 69 cells of each grid of std-2a's report, now with their
+denominator: the statistic rows under the End of Treatment headings, n
+included.
+
+### Decision 4: the layout templates in layout spec v0 (`3a325c4`)
+
+The four house layout templates of `open-default@3` are rewritten from
+layout draft 0 into layout spec v0: demographics, AE summary, organ class
+and term, and vital signs by visit. With them `specfirst.machine.grid`
+builds the grids of a generated kit.
+
+ADR-003's amendment of std-2c adds what draft 0 held and v0 did not. Each
+key is optional, and a layout without them is built as before:
+
+- **Columns and patterns:**
+  - `columns.total`: the total column, from the twins of the analyses with
+    a suffix;
+  - `columns.order`, which gen.gold reads before the engines run;
+  - `rounding`, the rounding rule of every pattern.
+- **`zero`:** the cell of a count of zero, listing the ARD rows of the
+  parts it shows.
+- **Terms blocks:**
+  - the sorts `descending` and `descending_in_column`;
+  - `threshold`;
+  - a part of another analysis split the same way, and `nested.parts`;
+  - in an analyses block, a part of the same records (the events of the
+    row "any event").
+- **Groups blocks:** a groups block on a data-driven grouping (the
+  categories of the demographics).
+- **Part keys:**
+  - `below`: a p-value under the smallest shown;
+  - `relative`: the decimals of the data plus k.
+
+**The compiler and the checks:**
+
+- the compiler reads the output ID of either form;
+- the compiler keeps the analyses an analyses block can still show when a
+  decision leaves one out;
+- the compiler makes a family wait when its header block goes;
+- the template helper `statistic_part` writes a statistic's part by
+  `tfl.decimals.rule`;
+- `checks.layout_problems` holds a v0 layout against the compiled
+  reporting event;
+- the demographics template lists the row Q1, Q3 where `tfl.demog.stats`
+  names the quartiles.
+
+**Decision 4's check**, `specfirst.gen.layoutcheck`, the gate's check
+"layout v0":
+
+1. On every kit of the gate gen-2a's seed, the kit's decisions are
+   migrated to `catalog@3` and compiled with the pair.
+2. The AE summary is built from the v0 template with the kit's own
+   reporting event and ARD.
+3. It is compared, cell by cell, with the grid and the mock shell the kit
+   holds from `specfirst.gen.display` (draft 0).
+
+The AE summary is the one output a generated kit builds. The run in the
+worktree (scratchpad `run_layoutcheck.py`, under the lock):
+
+```
+kit 1: 4 rows, 20 cells, 5 columns; 0 differences of the grid and the shell; migration: ae.teae.start@mod-ae-emergence: changed: ae.teae.start/by_time_when_collected means something else in catalog@3; a person decides
+kit 2: 6 rows, 24 cells, 4 columns; 0 differences of the grid and the shell; migration: ae.teae.start@mod-ae-emergence: changed: ae.teae.start/at_or_after_first_dose_time means something else in catalog@3; a person decides
+[kits 3 to 9 alike]
+kit 10: 7 rows, 14 cells, 2 columns; 0 differences of the grid and the shell; migration: ae.teae.start@mod-ae-emergence: changed: ae.teae.start/at_or_after_first_dose_time means something else in catalog@3; a person decides
+layout v0 against draft 0: 211 cells of 10 kits, 0 differences
+planted: a cell of the kit's grid with another text: reported
+planted: brackets about the percentages of the layout: reported
+RESULT PASS
+```
+
+The migration does not carry `ae.teae.start`. In version 3, an event
+without an analysis start date is the separate decision `ae.teae.no_start`
+(`fc56396`), so the base vector's record stands in for it. The AE
+summary's grid does not read it.
+
+The other three templates are compiled on the variants of the unit tests
+and held against their reporting events (`test_layout_std2c.py`). No
+generated kit builds them yet.
+
+**The pilot is unchanged.** The grid, layout and build code changed, so
+the pilot kit was built twice under /tmp: once from main `5bf0803`, once
+from `3a325c4`. The 176 files of the two builds were compared:
+
+```
+6 files differ; 3 differ beyond the tree path; grids: 20 files
+grids and shells: identical bytes
+```
+
+The three are the engines' `meta.json`; they differ only in their run
+times (`seconds 2.5 | 2.44`, `seconds 2.18 | 1.79`).
+
+## The pilot by result over version 3 (scratch)
+
+ADR-024, decision 7: six or seven of the pilot's custom records of
+ADR-025 become catalog records over version 3, and std-2c holds each by
+result. The pilot kit may not name a draft, so the checks below ran on
+copies of `3a325c4` under /tmp. Nothing of them is committed: the scripts
+are `byresult3.sh`, `byresult3b.sh` and `pilot3.py` in the session's
+scratchpad.
+
+**1. The kit as it stands, over the pair** (its `standard` set to
+`catalog@3`, `open-default@3`):
+
+```
+by result: all 12 decisions at once: every cell of every dataset unchanged
+by result on cdiscpilot01 (catalog@3, open-default@3): 73 records
+  adam_covered       12
+  ...
+  custom             30
+  probes             12: 12 changed, 0 same, 0 fails
+by result: PASS
+```
+
+Every group and probe line equals std-2a's run over version 2, cell count
+for cell count.
+
+**2. Three custom records rewritten as catalog records:**
+
+| Custom record | Catalog record over version 3 |
+| --- | --- |
+| `custom:trt-end-last-record` | `trt.end.source` `{rule: last_ex_record_end_else_disposition}` |
+| `custom:pop-efficacy-scales` | `pop.efficacy.rule` `{rule: post_baseline_records_of_scales, scales: [the QSCAT names of ADAS-Cog and CIBIC+]}` |
+| `custom:demog-bmi-rounded` | `demo.bmi.rule` `{rule: derived_rounded, decimals: 1}` |
+
+The ADSL sockets that gave `_TRTEDTC` and `_TRTEDTCM` for the custom
+record were removed; the fragment computes them. The output:
+
+```
+by result: group 3 (trt.start.source (mod-treatment), trt.end.source (mod-treatment), trt.date.imputation (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.end.source (its columns missing): 213087 cells change
+by result: group 8 (pop.efficacy.rule (mod-populations)): every cell of every dataset unchanged
+by result: probe pop.efficacy.rule (its columns missing): 44587 cells change
+by result: group 10 (demo.bmi.rule (mod-demographics)): every cell of every dataset unchanged
+by result: probe demo.bmi.rule (its columns missing): 357 cells change
+by result: all 15 decisions at once: every cell of every dataset unchanged
+by result on cdiscpilot01 (catalog@3, open-default@3): 73 records
+  adam_covered       15
+  adam_not_covered   0
+  outside            2
+  no_adam            1
+  table              28
+  custom             27
+  datasets no record reaches: ADLBC, ADLBH, ADLBHY, ADQSADAS, ADQSCIBC, ADQSNPIX, ADTTE
+  probes             15: 15 changed, 0 same, 0 fails
+by result: PASS
+```
+
+**Not held by result:**
+
+- **`ae.teae.no_start` `{rule: not_emergent}`.** The house's TRTEMFL is
+  the house's fixed rule over the fragments' `_TESTART`, `_TEEND` and
+  `_TENOSTART`. It writes Y or no value; Pilot 7 writes Y or N. Sockets
+  version 0 (ADR-025) allows two bridges here, and neither works:
+  - The empty text is the only form `missing` may take.
+  - A derivation must name the custom record it stands for. With the
+    custom record gone, it names none.
+
+  So the bridge needs an amendment of the sockets: a derivation of the
+  house's fixed rule that differs from it only in form. In scratch, the
+  check refused both `missing: "'N'"` and the house's TRTEMFL brought in
+  (`bring`; the reference has it already). This is work for std-2c2.
+- **The ADVS records** `bds.timepoint.handling/per_timepoint`,
+  `bds.baseline.rule/scheduled_baseline_visit`,
+  `bds.window.table/nominal_visit` and `bds.eot.record/last_analysis_visit`
+  were not tried. Their fragments read the house's BDS chain (`_SCHED`,
+  `_AVISITNPB`, `_POST`, `_ELIG`), which Pilot 7's advs.yaml does not
+  hold. Two differences go beyond form:
+  - The pilot's analysis visits leave out the ambulatory ECG visits and
+    RETRIEVAL. `nominal_visit` takes every scheduled visit, and the pilot
+    names a visit in title case and numbers it by its week.
+  - The pilot's end-of-treatment AVISITN is 99, where the catalog's is
+    9999.
+
+  These alternatives are held on the tiny study (`test_catalog3_on_tiny`)
+  and by the checks yamaa and run of the gate. The facts of the pilot are
+  in smefacts.
+
+## Choices per recommendation, pending SME review
+
+- **The sponsor term STUDY INPUT.** A record of `tfl.output.include`
+  stated by an answer of the study (`answers`) is neither SPECIFIED IN
+  PROTOCOL nor SPECIFIED IN SAP. ADR-024 names only the protocol, the SAP
+  and the house default.
+- **`bds.eot.record/last_analysis_visit`:**
+  - its slot is the number of the analysis visit (`after: 2`), not the
+    visit's name;
+  - the order of the analysis visits is by number, then date, then VSSEQ.
+- **The labels and cell templates of the four house layout templates:**
+  - "Mean (SD)" as `{mean} ({sd})`;
+  - the vital signs headings "<parameter>: observed value" and
+    "<parameter>: change from baseline" when stacked;
+  - the p-value in the first row of a characteristic.
+
+## What it does not do
+
+- **The readers of compiled layouts stay on version 2.** They read layout
+  draft 0 and stay on the pair `catalog@2`, `open-default@2` until std-2c2
+  moves the default pair to version 3. They are `specfirst.gen.gold`,
+  `gen.display`, `specfirst.edit.rebuild`, `score.candidate`,
+  `gen.separate` and the harness's binding.
+- **`tfl.decimals.rule` `relative_to_data`.** The layout states the rule
+  (`relative`). The grid refuses such a part until it is given the
+  decimals of the data (backlog `i23.relative-decimals`; it waits for
+  std-2c2 and the generator).
+- **The generated kits build the AE summary only.** So decision 4's check
+  holds that one template on kits. The other three are held on toy events
+  and on their compiled reporting events.
+- **The pilot by result.** It covers three of the new alternatives, not
+  `ae.teae.no_start` or the ADVS records (see above).
+
+## The freeze
+
+ADR-024, decision 9: std-2c ends with its gates on clean clones and a
+signed review; then the owner is asked to freeze version 3.
+
+Recommended: freeze `catalog@3` and `open-default@3` as they stand at the
+merge of std-2c1. Three things back it:
+
+- **The pilot.** Its 12 catalog records reproduce over version 3, and so
+  do three of the new alternatives.
+- **The layouts.** Decision 4's check passes, and the pilot's grids are
+  unchanged byte for byte.
+- **The checks of the standard** pass on the pair.
+
+**The risk:** the ADVS alternatives and `ae.teae.no_start` are not held by
+result on the pilot. If std-2c2 finds one of them wrong on the pilot, the
+fix is a version 4. That is a mechanical copy and a migration line
+(ADR-020), not a change of version 3.
+
+**The alternative:** hold the freeze until those are held by result over
+the draft. It needs:
+
+- an amendment of the sockets (ADR-025);
+- the bridging of the house's BDS chain to Pilot 7's ADVS.
+
+Both are std-2c2-sized work, and the slice waits on the freeze meanwhile.
+
+## The gate
+
+Three gates ran on clean clones of `3a325c4`, one after the other under
+the lock, with `scripts/clean_clone_gate.sh <wp>`. All three passed:
+
+| Gate | Time (UTC) | What it holds |
+| --- | --- | --- |
+| std-2c1 | 09:52 to 10:07 | version 3 |
+| real-3 | 10:07 to 10:27 | the pilot's grids, against the CSR and the shells |
+| std-2b | 10:27 to 10:48 | `specfirst rebuild`, which reads the compiler |
+
+The log of std-2c1 is docs/reports/std-2c1.gate.log. Its summary:
+
+```
+gate std-2c1 at commit 3a325c472d3012bb17036e10b651becc43431353 (clean)
+...
+layout v0 against draft 0: 211 cells of 10 kits, 0 differences
+planted: a cell of the kit's grid with another text: reported
+planted: brackets about the percentages of the layout: reported
+PASS  environment          0.5 s
+PASS  pins                 1.2 s
+PASS  lint                 0.1 s
+PASS  unit tests         632.2 s
+PASS  frozen               0.1 s
+PASS  catalog              0.8 s
+PASS  public sources       0.0 s
+PASS  round trip           0.3 s
+PASS  yamaa check         13.0 s
+PASS  yamaa run            9.6 s
+PASS  ARS schema           1.0 s
+PASS  house standard       0.3 s
+PASS  migration            0.2 s
+PASS  backlog              0.1 s
+PASS  defaults             0.0 s
+PASS  templates            0.2 s
+PASS  layout v0           56.0 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE std-2c1: PASS
+```
+
+The other two, as the session's script printed them (each gate's last
+lines):
+
+```
+== real-3 start 10:07:47
+== real-3 exit 0 10:27:16
+103 passed in 179.81s (0:02:59)
+PASS  unit tests         632.1 s
+GATE real-3: PASS
+== std-2b start 10:27:16
+== std-2b exit 0 10:48:32
+9 passed in 33.33s
+PASS  unit tests         632.4 s
+GATE std-2b: PASS
+```
+
+The gate std-2c1 is the checks of catalog-2b on the pair
+(`catalog@3`, `open-default@3`), with two additions:
+
+- the migration from `catalog@2`;
+- the check "layout v0" (decision 4).
+
+Its check "frozen" compares the git trees of the frozen versions:
+`catalog@1`, `catalog@2`, `open-default@1` and `open-default@2` are
+unchanged.
