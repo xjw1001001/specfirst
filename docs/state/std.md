@@ -107,6 +107,22 @@ section 13.4).
   the hashes, which hold). Merged into main as `5bf0803` (from `2f50610`,
   track/std with main's `286d623` merged in); CI on main, run
   47486588105, success.
+- std-2c1 (2026-12-05; first half of std-2c, the owner approved the split
+  on 2026-12-05 through the base session: "two steps (Recommended)", in
+  translation): version 3 built on track/std, from `44e076a` to
+  `3a325c4`, and `ad9ee8f` (the review's F7); gates on clean clones of
+  `3a325c4`: std-2c1, real-3 and std-2b; of `ad9ee8f`: std-2c1 and
+  gen-2a; all PASS. Evidence: docs/reports/std-2c1.md and
+  std-2c1.gate.log. Review: docs/reports/std-2c1.review.md (pass 2
+  signed). Merged into main as `4d539f6`, CI success. The owner froze
+  version 3 on 2026-12-05, through the base session ("Freeze now
+  (Recommended)", in translation; ADR-024, "The owner's answers of
+  2026-12-05"): `catalog@3` and `open-default@3` are frozen as merged,
+  only their marks changed, with their trees in standard/versions.yaml and
+  `versions.PINNED`, and tagged `catalog@3` and `open-default@3` on the
+  merge of the freeze. The known risks are version 4 candidates of
+  standard/BACKLOG.yaml: `i17.eot-visit-number`, `i17.visit-subset`, and
+  `i23.relative-decimals` if its fix needs the ARS or the layouts.
 
 ## For other tracks (from std-issues)
 
@@ -200,17 +216,7 @@ section 13.4).
 
 ## Next
 
-- std-2c1 (first half of std-2c; the owner approved the split on
-  2026-12-05, through the base session: "two steps (Recommended)", in
-  translation): version 3 built as drafts on track/std, from
-  `44e076a` to `3a325c4`, and `ad9ee8f` (the review's F7); gates on
-  clean clones of `3a325c4`: std-2c1, real-3 and std-2b; of `ad9ee8f`:
-  std-2c1 and gen-2a; all PASS. Evidence: docs/reports/std-2c1.md and
-  std-2c1.gate.log. Review: docs/reports/std-2c1.review.md (pass 2
-  signed). Merged into main as `4d539f6` (2026-12-05), CI success. The
-  owner is now asked, through the base session, to freeze `catalog@3` and
-  `open-default@3` (ADR-024, decision 9); the report gives the
-  recommendation (A: freeze as merged) and its known risks.
+- std-2c2 (second half of std-2c), on frozen version 3, starts now.
   Left for std-2c2: the pilot by result of `ae.teae.no_start` (needs a
   sockets amendment: a derivation of the house's fixed rule that differs
   only in form) and of the ADVS alternatives (the house's BDS chain
@@ -219,8 +225,7 @@ section 13.4).
   score.defects included); ADR-024 2d; the review's F3 (terms sorted by
   the catalog's alphabetical order), F4 (planted defects of three checks of
   `fc56396`), F5 (a unit test of the compiler's v0 pending mode), F8, F10
-  and F11 (docs/reports/std-2c1.review.md).
-- std-2c2 waits for the freeze of version 3. Its model calls of the
+  and F11 (docs/reports/std-2c1.review.md). Its model calls of the
   natural form (the new choices of version 3, the generated kits'
   natural-form texts, the four calls of version 2) are approved by the
   owner on 2026-12-05, through the base session, with a cap of USD 3 in

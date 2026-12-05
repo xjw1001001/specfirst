@@ -1,6 +1,6 @@
 """The text of the ARS from the decision records (ADR-024, decision 3; specfirst.compile.arstext).
 
-On the draft pair (catalog@3, open-default@3): the reason of each table
+On version 3 (catalog@3, open-default@3): the reason of each table
 family from its record of tfl.output.include, the sponsor term SAFETY of the
 safety tables, the citations of the records as document references, the
 statements as descriptions (through the lineage of the compiled specs), the

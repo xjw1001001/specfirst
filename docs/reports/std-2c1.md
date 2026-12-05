@@ -462,6 +462,20 @@ decimals rule. It costs std-2c2-sized work before the freeze, and the slice
 recommended because a version 4 is cheap and std-2d needs a frozen
 version.
 
+The owner's answer (2026-12-05, through the base session, in translation):
+"Freeze now (Recommended)", option A. ADR-024 records it ("The owner's
+answers of 2026-12-05"). Version 3 is frozen as merged in `4d539f6`: only
+the marks of its two folders changed (README files, the comment of
+`catalog.yaml`, the date of the house's change log, STANDARD.md rendered
+again), and the house's README now names the source `house_default` of a
+record of version 1. Trees: `catalog@3` `4e3a7bd1e61b2d0646d93b49d08093b985891832`,
+`open-default@3` `c2f4f54558cf046792a3297e5f281f36360153bf`. The known risks
+above are records of standard/BACKLOG.yaml for a version 4:
+`i17.eot-visit-number`, `i17.visit-subset`, and `i23.relative-decimals`
+(code, and a version 4 if its fix needs the ARS or the layouts). The gate
+std-2c1 on a clean clone of the freeze commit is in "The gate on the
+freeze" below.
+
 ## The gate
 
 Three gates ran on clean clones of `3a325c4`, one after the other under

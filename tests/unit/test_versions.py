@@ -43,7 +43,8 @@ def _drafted(root: Path, tmp_path: Path) -> Path:
 
 def test_the_frozen_folders_have_their_trees(root):
     known = versions.load(root)
-    for label in ("catalog@1", "open-default@1", "catalog@2", "open-default@2"):
+    for label in ("catalog@1", "open-default@1", "catalog@2", "open-default@2",
+                  "catalog@3", "open-default@3"):
         assert known[label].status == "frozen"
         assert versions.tree_hash(versions.folder(root, label)) == known[label].tree
     assert versions.frozen_problems(root) == []
@@ -172,12 +173,16 @@ def test_the_pinned_trees_are_those_of_the_tag():
     """The trees of catalog@1 and open-default@1 at the tag catalog@1 (git rev-parse
     catalog@1:standard/catalog and catalog@1:standard/houses/open-default@1); those of
     catalog@2 and open-default@2 at the tag catalog@2 (catalog@2:standard/catalog@2 and
-    catalog@2:standard/houses/open-default@2)."""
+    catalog@2:standard/houses/open-default@2); those of catalog@3 and open-default@3 at
+    the tag catalog@3 (catalog@3:standard/catalog@3 and
+    catalog@3:standard/houses/open-default@3)."""
     assert versions.PINNED == {
         "catalog@1": "a25d42c08d37352131b9320a62c7fa2ce266cb9b",
         "open-default@1": "7ac0f4fc4d76333817b6e3edf21e156afec38ef4",
         "catalog@2": "1a3dcc6575849a57f47257b8daaf5eb30d995be9",
-        "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601"}
+        "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601",
+        "catalog@3": "4e3a7bd1e61b2d0646d93b49d08093b985891832",
+        "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf"}
 
 
 def test_scores_are_comparable_only_over_kept_decisions(house2):

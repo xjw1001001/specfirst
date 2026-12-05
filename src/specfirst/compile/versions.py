@@ -54,6 +54,8 @@ PINNED = {
     "open-default@1": "7ac0f4fc4d76333817b6e3edf21e156afec38ef4",
     "catalog@2": "1a3dcc6575849a57f47257b8daaf5eb30d995be9",
     "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601",
+    "catalog@3": "4e3a7bd1e61b2d0646d93b49d08093b985891832",
+    "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf",
 }
 _CATALOG = re.compile(r"^catalog@([1-9][0-9]*)$")
 _HOUSE = re.compile(r"^([a-z][a-z0-9-]*)@([1-9][0-9]*)$")
