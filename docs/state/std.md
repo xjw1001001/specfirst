@@ -205,7 +205,8 @@ section 13.4).
   `44e076a` to `3a325c4`, and `ad9ee8f` (the review's F7); gates on
   clean clones of `3a325c4`: std-2c1, real-3 and std-2b; of `ad9ee8f`:
   std-2c1 and gen-2a; all PASS. Evidence: docs/reports/std-2c1.md and
-  std-2c1.gate.log. Review: docs/reports/std-2c1.review.md. After the review and the merge, the owner is asked,
+  std-2c1.gate.log. Review: docs/reports/std-2c1.review.md (pass 2
+  signed). Merged into main as `4d539f6` (2026-12-05), CI success. After the review and the merge, the owner is asked,
   through the base session, to freeze `catalog@3` and `open-default@3`
   (ADR-024, decision 9); the report gives the recommendation and its risk.
   Left for std-2c2: the pilot by result of `ae.teae.no_start` (needs a
