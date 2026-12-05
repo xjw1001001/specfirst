@@ -2,8 +2,9 @@
 
 The conventions that hold for a study where its protocol and SAP are silent
 (PLAN.md sections 5.2 and 13.4), built from public standards only.
-Version 3 of the house, for `catalog@3` (ADR-024), a draft built by std-2c.
-Version 2 (`open-default@2`, for `catalog@2`) was frozen on 2026-11-21
+Version 3 of the house, for `catalog@3` (ADR-024), built by std-2c and
+frozen on the owner's answer of 2026-12-05, and tagged; a change is a new
+version, `open-default@4`. Version 2 (`open-default@2`, for `catalog@2`) was frozen on 2026-11-21
 (ADR-020); version 1 was delivered by std-1 and accepted by the owner at
 node N1 with `catalog@1` (2026-11-17; ADR-004).
 
@@ -17,8 +18,9 @@ node N1 with `catalog@1` (2026-11-17; ADR-004).
 | `layout/<family>.yaml` | layout templates in layout spec v0 (ADR-003 and its amendment of std-2c; ADR-024, decision 4) |
 
 The defaults are in `defaults.yaml`, not in the catalog (ADR-020).
-A decision taken from this standard has the status `default`, the class
-`house_default`, and cites `doc:house#<anchor>`.
+A decision taken from this standard has the status `default`, the source
+`house_default` (a record of version 1 has a source where version 0 has a
+class; ADR-024, 2a), and cites `doc:house#<anchor>`.
 
 Names follow ADaMIG 1.3 and OCCDS 1.1 for variables and the CDISC ARS v1
 example "Common Safety Displays" for analyses. A column whose name starts

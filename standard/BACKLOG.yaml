@@ -156,6 +156,14 @@ records:
   - {id: i17.timepoint-handling, issue: 17, layer: catalog, target: bds.timepoint.handling,
      kind: add an entry, status: done, version: catalog@3, adr: ADR-024,
      reason: "one record per visit (refused when the SDTM has several positions or time points in a visit) or per time point (ATPT, ATPTN; admiral's ADVS template, Pilot 7)"}
+  # Candidates for version 4, recorded at the freeze of version 3 (2026-12-05; the
+  # known risks of docs/reports/std-2c1.md, "The freeze"), pending SME review.
+  - {id: i17.eot-visit-number, issue: 17, layer: catalog, target: bds.eot.record,
+     kind: change an alternative, status: open, adr: ADR-024,
+     reason: "a candidate for catalog@4: every alternative of bds.eot.record numbers the record AVISITN 9999, and last_analysis_visit bounds the visits only below (after) and orders by visit number first; admiral's ADVS template (read at 1a14e9e) numbers the record 99, reads 4 < AVISITN <= 13 and picks the record by date first (ADT, then AVISITN, then AVAL), and Pilot 7's ADVS numbers it 99; so the number of the record, an upper bound of the visits and the order of the pick may become slots or alternatives. Found while trying to hold the pilot's ADVS records by result over version 3 (std-2c1, where they were not tried: their fragments read the house's BDS chain); whether the difference is one of form (a socket) or of rule is not settled"}
+  - {id: i17.visit-subset, issue: 17, layer: catalog, target: bds.window.table,
+     kind: change an alternative, status: open, adr: ADR-024,
+     reason: "a candidate for catalog@4: nominal_visit keeps every scheduled visit; admiral's ADVS template and Pilot 7's ADVS leave out the RETRIEVAL and ambulatory ECG visits as well, and name the analysis visit in title case with its week; so a subset of the visits, and the name and number of the analysis visit, may become slots. With i17.eot-visit-number: on what is known, the pilot's three ADVS custom records stay custom over version 3; whether a sockets amendment (ADR-025) or a version 4 takes them is not settled (std-2c1, the report)"}
   - {id: i17.dose-order, issue: 17, layer: house, target: adam/adsl.yaml,
      kind: add a variable, status: waits, for: a decision on the dose order of the arms, adr: ADR-020,
      reason: "TRT01PN and TRT01AN need the dose order, which the design holds, not the SDTM"}
@@ -231,7 +239,7 @@ records:
      reason: "the four house layout templates from draft 0 to layout spec v0 (ADR-003), so that specfirst.machine.grid builds the grids of a generated kit; layout spec v0 takes the total column, the column order, the rounding rule, the cell of a count of zero, the sorts and threshold of terms, a part of the same records, a groups block on a data-driven grouping, and the part keys below and relative (ADR-003, amendment of std-2c)"}
   - {id: i23.relative-decimals, issue: 23, layer: code, target: specfirst.machine.grid,
      kind: change the grid builder, status: waits, for: std-2c2 and the generator (gen track), adr: ADR-024,
-     reason: "tfl.decimals.rule relative_to_data: the layout holds the decimals of the data plus k (part key relative); the grid refuses such a part until the builder is given the decimals of the data of each summarized row, which the ARD does not hold"}
+     reason: "tfl.decimals.rule relative_to_data: the layout holds the decimals of the data plus k (part key relative); the grid refuses such a part until the builder is given the decimals of the data of each summarized row, which the ARD does not hold; a candidate for version 4 if the fix needs a change of the ARS templates or the layouts of open-default@3, frozen on 2026-12-05"}
   - {id: i23c.output-inclusion, issue: 23, layer: code, target: scoring of tfl.output.include,
      kind: change the scorer, status: waits, for: read-3, adr: ADR-020,
      reason: "the comment of 2026-11-20: a missing planned output scored apart, plan what the SAP names, a person's list as input; its catalog part comes with the table variants"}

@@ -23,8 +23,10 @@ catalogs:
     tree: 1a3dcc6575849a57f47257b8daaf5eb30d995be9
     record: decision-record
   catalog@3:
-    status: draft
-    by: std-2c (ADR-024); frozen only on the owner's answer
+    status: frozen
+    date: 2026-12-05
+    by: the owner's answer of 2026-12-05 through the base session, as std-2c1 merged it in 4d539f6 (ADR-024, decision 9); tag catalog@3
+    tree: 4e3a7bd1e61b2d0646d93b49d08093b985891832
     record: decision-record.v1
 houses:
   open-default@1:
@@ -40,6 +42,8 @@ houses:
     catalog: catalog@2
     tree: 550cb664b4d64a304f9d14bbd995379d16602601
   open-default@3:
-    status: draft
-    by: std-2c (ADR-024), for catalog@3; frozen only on the owner's answer
+    status: frozen
+    date: 2026-12-05
+    by: the owner's answer of 2026-12-05 through the base session, with catalog@3 as std-2c1 merged it in 4d539f6 (ADR-024, decision 9); tag open-default@3
     catalog: catalog@3
+    tree: c2f4f54558cf046792a3297e5f281f36360153bf

@@ -462,6 +462,22 @@ decimals rule. It costs std-2c2-sized work before the freeze, and the slice
 recommended because a version 4 is cheap and std-2d needs a frozen
 version.
 
+The owner's answer (2026-12-05, through the base session, in translation):
+"Freeze now (Recommended)", option A. ADR-024 records it ("The owner's
+answers of 2026-12-05"). Version 3 is frozen as merged in `4d539f6`: only
+the marks of its two folders changed (README files, the comment of
+`catalog.yaml`, the date of the house's change log, STANDARD.md rendered
+again), and two README lines: the house's now names the source
+`house_default` of a record of version 1 (STANDARD.md already did), and
+the catalog's names the gate std-2c1 in place of catalog-2b. No entry,
+template, default, parent spec or source changed. Trees: `catalog@3` `4e3a7bd1e61b2d0646d93b49d08093b985891832`,
+`open-default@3` `c2f4f54558cf046792a3297e5f281f36360153bf`. The known risks
+above are records of standard/BACKLOG.yaml for a version 4:
+`i17.eot-visit-number`, `i17.visit-subset`, and `i23.relative-decimals`
+(code, and a version 4 if its fix needs the ARS or the layouts). The gate
+std-2c1 on a clean clone of the freeze commit is in "The gate on the
+freeze" below.
+
 ## The gate
 
 Three gates ran on clean clones of `3a325c4`, one after the other under
@@ -533,6 +549,65 @@ Its check "frozen" compares the git trees of the frozen versions:
 `catalog@1`, `catalog@2`, `open-default@1` and `open-default@2` are
 unchanged.
 
+## The gate on the freeze
+
+The gate std-2c1 on a clean clone of the freeze commit `809d4f6`, with
+`scripts/clean_clone_gate.sh std-2c1` under the lock: PASS, 19 of 19
+checks, 16:39 to 16:57 UTC. The log is docs/reports/std-2c1.freeze.gate.log.
+The commits after it change docs and standard/BACKLOG.yaml only (the
+review's pass 3); the backlog check holds the changed records (`backlog: 0
+problems`, run again on the fix in the worktree).
+
+```text
+$ git diff --stat 4d539f6 809d4f6 -- standard/catalog@3 standard/houses/open-default@3
+ standard/catalog@3/README.md               | 11 ++++++-----
+ standard/catalog@3/catalog.yaml            |  5 +++--
+ standard/houses/open-default@3/README.md   | 10 ++++++----
+ standard/houses/open-default@3/STANDARD.md |  4 ++--
+ standard/houses/open-default@3/house.yaml  |  2 +-
+ 5 files changed, 18 insertions(+), 14 deletions(-)
+
+$ scripts/clean_clone_gate.sh std-2c1    (clone of 809d4f6)
+gate std-2c1 at commit 809d4f64a935d130657fc05bebcf5c360f811855 (clean)
+== [5/19] frozen: specfirst.compile.gate.frozen_check
+catalog@1: frozen 2026-11-17, tree a25d42c08d37352131b9320a62c7fa2ce266cb9b (frozen as a25d42c08d37352131b9320a62c7fa2ce266cb9b)
+catalog@2: frozen 2026-11-21, tree 1a3dcc6575849a57f47257b8daaf5eb30d995be9 (frozen as 1a3dcc6575849a57f47257b8daaf5eb30d995be9)
+catalog@3: frozen 2026-12-05, tree 4e3a7bd1e61b2d0646d93b49d08093b985891832 (frozen as 4e3a7bd1e61b2d0646d93b49d08093b985891832)
+open-default@1: frozen 2026-11-17, tree 7ac0f4fc4d76333817b6e3edf21e156afec38ef4 (frozen as 7ac0f4fc4d76333817b6e3edf21e156afec38ef4)
+open-default@2: frozen 2026-11-21, tree 550cb664b4d64a304f9d14bbd995379d16602601 (frozen as 550cb664b4d64a304f9d14bbd995379d16602601)
+open-default@3: frozen 2026-12-05, tree c2f4f54558cf046792a3297e5f281f36360153bf (frozen as c2f4f54558cf046792a3297e5f281f36360153bf)
+default pair: catalog@2, open-default@2; 0 labels named by the kits of the repository
+frozen versions: 0 problems
+== [14/19] backlog: specfirst.compile.gate.backlog_check
+standard/BACKLOG.yaml: 82 records for 26 issues; 2 open, 68 done, 12 waits
+backlog: 0 problems
+PASS  environment          0.4 s
+PASS  pins                 1.1 s
+PASS  lint                 0.1 s
+PASS  unit tests         707.4 s
+PASS  frozen               0.1 s
+PASS  catalog              0.9 s
+PASS  public sources       0.0 s
+PASS  round trip           0.3 s
+PASS  yamaa check         14.7 s
+PASS  yamaa run            9.6 s
+PASS  ARS schema           0.9 s
+PASS  house standard       0.3 s
+PASS  migration            0.2 s
+PASS  backlog              0.1 s
+PASS  defaults             0.0 s
+PASS  templates            0.2 s
+PASS  layout v0           52.1 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE std-2c1: PASS
+```
+
+git's own trees agree: `git write-tree --prefix=standard/catalog@3/` and
+`--prefix=standard/houses/open-default@3/` on the staged freeze gave
+`4e3a7bd1...` and `c2f4f545...`. The tags `catalog@3` and `open-default@3`
+are set, annotated as version 2's, on the merge of the freeze into main.
+
 ## The review's first pass
 
 docs/reports/std-2c1.review.md, a fresh context, on `3a325c4` and the
@@ -585,3 +660,22 @@ before the owner is asked to freeze version 3.
 | F12 | admiral sides with the pilot on the visit subset, the visit's name and number, and an upper bound of the end-of-treatment record, not only on 99 | fixed: the ADVS differences, "The freeze" (risks and option B) |
 | F13 | the pointer to the clone's log of `3a325c4`, overwritten by the run on `ad9ee8f` | fixed: `git show 9b353a6:docs/reports/std-2c1.gate.log` |
 | F14 | `version: main branch` in catalog@3/sources.yaml; the pin is in `confirmed` only | note; the reads of 2026-11-11 come from catalog@2 |
+
+## The review's third pass: the freeze
+
+Signed by a fresh-context reviewer (docs/reports/std-2c1.review.md, "Pass
+3: the freeze (809d4f6)"), on three conditions: the gate std-2c1 passes on
+a clean clone of `809d4f6` (it does, above; F15, this report's section "The
+gate on the freeze"), docs/state/std.md lists version 3 as frozen and names
+version 4 next (F16, done), and the tags are set on the merge, annotated as
+version 2's, resolving to the two trees (F19, at the merge). Fixed as well:
+F17 (the two version 4 candidates of standard/BACKLOG.yaml claimed more
+than this report: they now say the ADVS records were not tried, that form
+or rule is not settled, that admiral picks the record by date first, and
+that every alternative of `bds.eot.record` numbers it 9999), F18 (the
+catalog README's gate line named in ADR-024 and here), and F21's lines of
+the state. Left: F20 (pass 2's F14, admiral listed as `version: main
+branch` in catalog@3/sources.yaml, is frozen with it; its `confirmed` line
+names the commit read; a version 4 may pin it), F21's two code comments
+(compile/gate.py and gates.py, for std-2c2), F22 (a test of open-default@3's
+frozen status line; optional, std-2c2).

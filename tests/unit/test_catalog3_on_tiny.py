@@ -1,4 +1,4 @@
-"""The draft pair (catalog@3, open-default@3) on the tiny study and on changed copies of it.
+"""Version 3 (catalog@3, open-default@3) on the tiny study and on changed copies of it.
 
 The gate check "yamaa run" shows that every alternative of catalog@3 runs on
 the tiny study; these cases show that the alternatives and the house changes

@@ -1,8 +1,9 @@
 # Decision catalog, version 3
 
 The closed list of questions a study answers (PLAN.md section 5, appendix
-B). Version 3, `catalog@3` (ADR-024): a draft built by std-2c;
-`standard/versions.yaml` holds its status. Version 2 is `standard/catalog@2/`
+B). Version 3, `catalog@3` (ADR-024): built by std-2c, frozen on the
+owner's answer of 2026-12-05 as std-2c1 merged it, and tagged;
+`standard/versions.yaml` holds its status and tree. Version 2 is `standard/catalog@2/`
 (frozen 2026-11-21, ADR-020), version 1 `standard/catalog@1/` (frozen at
 owner node N1 on 2026-11-17, ADR-004). What changed from version 2 is in
 `migration.yaml`, each line with its record of `standard/BACKLOG.yaml`.
@@ -26,8 +27,8 @@ specfirst catalog --roundtrip --house open-default@3                      decisi
 specfirst catalog --sources --house open-default@3                        the cited files and texts, on the fetch cache
 specfirst catalog --yamaa --run --house open-default@3                    compile every alternative; yamaa check; build a tiny study
 specfirst catalog --tables --house open-default@3                         compile every alternative; ARS schema and layouts
-specfirst gate catalog-2b                                                 all of the above with the checks of the versions
+specfirst gate std-2c1                                                    all of the above with the checks of the versions
 ```
 
-This version is a draft: it may change until it is frozen, and no kit,
-task, run or score may name it (ADR-020, decision 1).
+This version is frozen: a change is a new version, `catalog@4`, with its
+own `migration.yaml` and backlog records (ADR-020, decision 4).
