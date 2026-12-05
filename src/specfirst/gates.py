@@ -697,6 +697,53 @@ def _byresult_defects(ctx: Context) -> bool:
     return _pytest(ctx, "tests/byresult", "byresult.xml", BYRESULT_DEFECTS)
 
 
+# std-2b (PLAN.md section 13.4, ADR-026): `specfirst rebuild --diff` on compiled builds; the
+# scripted edits of the pilot's own vector and of SEP01; the defects planted on SEP01.
+REBUILD_STUDIES = (PILOT, "sep01")
+REBUILD_DEFECTS = ("C1-edits", "C2-own-value", "C3-kit", "R1-skip", "R2-edge", "R3-stale",
+                   "R4-cell", "R5-element", "R6-output")
+
+
+def _rebuild(ctx: Context) -> bool:
+    """Every scripted edit of each study: the rebuild is the full build of the edited
+    vector, byte for byte, and every change it shows was predicted. The diffs are written
+    to build/rebuild/<study>/<edit>.json."""
+    from specfirst.edit import rebuild
+
+    codes = [rebuild.main(ctx.root, name, ["all"], None, None, True, True, None, out=ctx.out)
+             for name in REBUILD_STUDIES]
+    return all(code == 0 for code in codes)
+
+
+def _rebuild_again(ctx: Context) -> bool:
+    """P1 of the diff (rule R4): with a new machine, every diff is the same bytes. The
+    SHA-256 of each is printed, so that the diffs of two runs (another process, another
+    hash seed, a clean clone) can be compared from their logs."""
+    import hashlib
+
+    from specfirst.edit import rebuild
+
+    same = True
+    for name in REBUILD_STUDIES:
+        folder = rebuild.default_folder(ctx.root, name)
+        made = rebuild.study(ctx.root, name)
+        old = rebuild.old_build(made)
+        for edit in made.edits:
+            path = folder / f"{edit.name}.json"
+            again = rebuild.dumps(rebuild.run_edit(made, old, edit.name, {edit.key: edit.value},
+                                                   full=True))
+            equal = path.is_file() and path.read_text(encoding="ascii") == again
+            digest = hashlib.sha256(again.encode("ascii")).hexdigest()
+            ctx.out(f"P1 {name} {edit.name}: {'the same bytes' if equal else 'DIFFERENT'}, "
+                    f"sha256 {digest}")
+            same = same and equal
+    return same
+
+
+def _rebuild_defects(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/rebuild", "rebuild.xml", REBUILD_DEFECTS)
+
+
 # real-3 (PLAN.md section 13.3): the five outputs of CDISC's ARS example as grids. Every
 # numeric cell of each has a complete path to SDTM variables; the review page of issue #31
 # shows all five and opens with no network; the planted defects of the display, the trace,
@@ -1050,6 +1097,25 @@ GATES: dict[str, tuple[Check, ...]] = {
               _decisions_built),
         Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/byresult -s -q",
               _byresult_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # std-2b (PLAN.md section 13.4, ADR-026): `specfirst rebuild --diff` recompiles, rebuilds
+    # what the graph says is affected and diffs it, on compiled builds. For every scripted
+    # edit of the pilot's own vector and of SEP01 the rebuild is the full build of the edited
+    # vector, byte for byte, and every change is predicted (rebuild); the diffs are the same
+    # bytes with a new machine (P1); the check fails on defects planted in the prediction.
+    "std-2b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("rebuild", f"specfirst rebuild {PILOT}|sep01 --edit all --full --diff",
+              _rebuild),
+        Check("P1 of the diff", "every edit again with a new machine: the same bytes",
+              _rebuild_again),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/rebuild -s -q",
+              _rebuild_defects),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

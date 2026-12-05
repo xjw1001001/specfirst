@@ -86,6 +86,25 @@ section 13.4).
   pass 3 signed on the clean clones of `ea42e2d`, which passed). Merged
   into main as `dcc5757` (from `5a16d0d`); CI on main, run 47442030456,
   success.
+- std-2b (2026-12-05): `specfirst rebuild <study> --edit NAME|all --diff
+  [--full]` on compiled builds of the scorer's chain (ADR-026; the owner's
+  answer A to question 4 of std-2). It recompiles an edited vector, runs
+  again the datasets with a column the changed elements reach along the
+  derives_from edges, the analyses that read one (or whose ARS element or
+  listed groups changed) and the grids that name them, takes the rest from
+  the old build, and writes the diff of every changed column, result and
+  printed cell with its path, build/rebuild/<study>/<edit>.json. On the
+  pilot's own vector (`cdiscpilot01`) std-3's three edits and four more,
+  on SEP01 six: each rebuild is the full build of the edited vector, byte
+  for byte, with no change unpredicted; 0.9 to 1.4 seconds against about
+  20 when ADVS is not reached. Edits that take analyses or every output
+  out are predicted too (`demographics-out`, `rows-any`, `summary-out`).
+  `runner.run_project` takes `given` datasets (optional). Gates on clean
+  clones of `c5cf433`: std-2b and real-3, both PASS; the SHA-256 of the
+  13 diffs equal those written in the worktree. Evidence:
+  docs/reports/std-2b.md. Review: docs/reports/std-2b.review.md (pass 1
+  not signed, F1; pass 2 signed on the condition of the clean clone and
+  the hashes, which hold).
 
 ## For other tracks (from std-issues)
 
@@ -160,15 +179,34 @@ section 13.4).
   stops the check, it does not pass it). None occurs on the pilot.
   The count of the SME-37 cells is a script outside the repository (G4):
   std-2c moves it into `python -m specfirst.machine.smefacts`.
+- From std-2b (ADR-026, "What it does not do"): under layout draft 0 the
+  chain prints the adverse event summary only, so on the pilot the age
+  groups change ADSL and results and no printed cell until std-2c moves
+  the house templates to layout v0; the prediction is static and may be
+  wider than the change; the old build lives in memory for one run (a
+  store of builds, the decision log and the Changes view are std-3's).
+  Without `--full` nothing checks the prediction. PLAN.md asks of std-3's
+  gate that the predicted cells "equal the observed diff": the prediction
+  is wider by design, and how std-3 reads "equal" is std-3's to settle
+  (ADR-026). Left open after the review's second pass
+  (docs/reports/std-2b.review.md), none occurring on the scripted edits:
+  an output whose old layout named an analysis taken out while the output
+  stays is built again by a branch no test reaches (G3); a changed
+  result's groups are named only up to the first group number without a
+  grouping (G4); a vector on which both the graph and yamaa fail would
+  fail `--full` on two error texts (G5).
 
 ## Next
 
-- std-2b: `specfirst rebuild --diff` on compiled builds (the owner's
-  answer to question 4).
 - std-2c: version 3 (ADR-024, accepted 2026-12-04; points A, B and C as
   recommended, so the slice moves to version 3). The kept dry run with F7
-  waits for the owner's approval of an amount before any model call. It
-  takes what ADR-020 left waiting for std-2 (#16, #19, the
+  (decision 8): the owner pre-approved its remakes on 2026-12-04, through
+  the base session, with no amount asked in advance: F7 first, a cap of
+  USD 5 set in each run (a run that would need more stops and goes back
+  to the owner), the actual spend and the result sent to the base session
+  after each run. Logging in the `claude` CLI stays the owner's act; a
+  reader not logged in is reported, not worked around. The approval
+  covers this remake only, no other model use. It takes what ADR-020 left waiting for std-2 (#16, #19, the
   record parts of #20, schema point 3, `i17.positions-refused`,
   `i17.dtype-null`, `i21.no-visitdy`), the layout templates to v0, and
   the gaps std-2a found (standard/BACKLOG.yaml, status `open`, adr
