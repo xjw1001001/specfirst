@@ -221,7 +221,50 @@ section 13.4).
 
 ## Next
 
-- std-2c2 (second half of std-2c), on frozen version 3, starts now.
+- std-2c2 (second half of std-2c), on frozen version 3, started
+  2026-12-05. Plan, in order (each step a commit or more on track/std,
+  the unit tests passing after each):
+  1. Done: F7 (`4293907`), the review's F3, F10, F21, F22 (`4293907`),
+     F4 and F5 (`257d0a3`).
+  2. The readers of compiled layouts take layout spec v0 as well as
+     draft 0: `gen.display.build` hands a v0 layout to
+     `machine.grid.build`/`shell`; the output ID by
+     `compiler.layout_output`; harness/binding.py reads v0's `rounding`;
+     score/defects.py's layout plants and score/pilot.py's labels for v0;
+     edit/rebuild.py's texts. Version 2 builds as before.
+  3. Decision records version 1 in the slice: one reading of a record of
+     either version (cited, scored, counted only) for score/reading.py,
+     report.py, machine/build.py, viewer/model.py; the writers
+     (gen/documents.py, score/scorer.py, hand.py, defects.py, harness
+     plants, runs.own_records) write the catalog's schema; validation by
+     `records.problems`; for a reader's records `scoring` is filled by
+     the machine (`scored`), and an answered ask is `stated`,
+     `study_input`, citing `answers#<ask ID>` (ADR-024, 2c); TASK.md and
+     the core-reader skill say so; the task ships the catalog's schema.
+  4. The generator on version 3: REACHES and the probe recipes for
+     `ae.teae.no_start` and `trt.end.source`'s new alternative; the
+     sampler (`scales`); reference.py (the new alternatives, the entry
+     `ae.teae.no_start` in place of the fixed rule, the changed meaning
+     of `ae.teae.start`'s alternatives); the SAP sections; SEP01's
+     CLASSES; gate2's expectations; a new GENERATOR label.
+  5. The switch: the default pair is version 3; std-2c1's check "layout
+     v0" keeps comparing with version 2's kits or is retired with a
+     reason; tests that test version 2 name it by label.
+  6. HAND01 (EXPECTED worked out again by hand) and the pilot report on
+     version 3; the skills rendered again.
+  7. The natural-form texts of the new statements: model calls under the
+     owner's cap (USD 3 in all), the spend sent to the base session after
+     each call.
+  8. The kept dry run made again (F7 is in): its own pre-approval, USD 5
+     a run, the spend sent after.
+  9. The pilot's records to version 1 (ADR-024, 2d: 11 of 22 conflicts
+     get their `evidence`).
+  10. The sockets amendment for `ae.teae.no_start` and the ADVS bridge;
+      the pilot by result over version 3.
+  11. `i23.relative-decimals`; F8 and F11.
+  12. Gates on clean clones (std-1, catalog-2b, std-2c1, gen-1a, gen-2a,
+      gen-3a, read-1a, read-2a, real-3, std-2b), the report, a
+      fresh-context review, the merge.
   Left for std-2c2: the pilot by result of `ae.teae.no_start` (needs a
   sockets amendment: a derivation of the house's fixed rule that differs
   only in form) and of the ADVS alternatives (the house's BDS chain
