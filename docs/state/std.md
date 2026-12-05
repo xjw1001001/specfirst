@@ -200,8 +200,9 @@ section 13.4).
 
 ## Next
 
-- std-2c1 (first half of std-2c, the split proposed to the base session as
-  question Q1, unanswered): version 3 built as drafts on track/std, from
+- std-2c1 (first half of std-2c; the owner approved the split on
+  2026-12-05, through the base session: "two steps (Recommended)", in
+  translation): version 3 built as drafts on track/std, from
   `44e076a` to `3a325c4`, and `ad9ee8f` (the review's F7); gates on
   clean clones of `3a325c4`: std-2c1, real-3 and std-2b; of `ad9ee8f`:
   std-2c1 and gen-2a; all PASS. Evidence: docs/reports/std-2c1.md and
@@ -219,6 +220,15 @@ section 13.4).
   the catalog's alphabetical order), F4 (planted defects of three checks of
   `fc56396`), F5 (a unit test of the compiler's v0 pending mode), F8, F10
   and F11 (docs/reports/std-2c1.review.md).
+- std-2c2 waits for the freeze of version 3. Its model calls of the
+  natural form (the new choices of version 3, the generated kits'
+  natural-form texts, the four calls of version 2) are approved by the
+  owner on 2026-12-05, through the base session, with a cap of USD 3 in
+  all across std-2c2 and the spend reported to the base session after
+  each call; a call that would pass the cap stops and goes back to the
+  owner. The kept dry run's remake stays under its own pre-approval
+  (below: F7 first, USD 5 a run). Logging in the `claude` CLI stays the
+  owner's act.
 - std-2c: version 3 (ADR-024, accepted 2026-12-04; points A, B and C as
   recommended, so the slice moves to version 3). The kept dry run with F7
   (decision 8): the owner pre-approved its remakes on 2026-12-04, through
