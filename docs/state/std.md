@@ -226,13 +226,13 @@ section 13.4).
   the unit tests passing after each):
   1. Done: F7 (`4293907`), the review's F3, F10, F21, F22 (`4293907`),
      F4 and F5 (`257d0a3`).
-  2. The readers of compiled layouts take layout spec v0 as well as
-     draft 0: `gen.display.build` hands a v0 layout to
+  2. Done (`006471a`). The readers of compiled layouts take layout spec v0
+     as well as draft 0: `gen.display.build` hands a v0 layout to
      `machine.grid.build`/`shell`; the output ID by
      `compiler.layout_output`; harness/binding.py reads v0's `rounding`;
      score/defects.py's layout plants and score/pilot.py's labels for v0;
      edit/rebuild.py's texts. Version 2 builds as before.
-  3. Decision records version 1 in the slice: one reading of a record of
+  3. Done (`039ba24`). Decision records version 1 in the slice: one reading of a record of
      either version (cited, scored, counted only) for score/reading.py,
      report.py, machine/build.py, viewer/model.py; the writers
      (gen/documents.py, score/scorer.py, hand.py, defects.py, harness
@@ -247,6 +247,25 @@ section 13.4).
      `ae.teae.no_start` in place of the fixed rule, the changed meaning
      of `ae.teae.start`'s alternatives); the SAP sections; SEP01's
      CLASSES; gate2's expectations; a new GENERATOR label.
+     Done in part: GENERATOR `std-2c2.1`; REACHES row `ae.teae.no_start`
+     (always); recipes and finders of `ae_without_start_date` and
+     `last_record_without_end_date` (a death a few days after the last
+     dose: the last record has no end date, and the fatal event tells the
+     new end date apart in the row of fatal events, which every table of
+     the slice shows, where the serious events of `no_exposure_end_date`
+     turn the other way); under `ae.teae.no_start/not_emergent` a second
+     subject of `partial_ae_start_before_month_of_first_dose`, its partial
+     start in the month after the first dose (else `not_completed` and
+     `first_of_month` give the same table); the reference reads
+     `ae.teae.no_start` (`emergent` without it, as version 2's fixed rule)
+     and the new end date; a missing AE start date is written as no
+     AESTDTC and no EPOCH; `ae.teae.no_start` in the SAP's section on
+     adverse events. A generated study holds no questionnaire, so
+     `pop.efficacy.rule/post_baseline_records_of_scales` and the probe on
+     QS are left out (`probes.NOT_WRITTEN`, `WRITTEN`; per
+     recommendation, pending SME review). SEP01's CLASSES and gate2's
+     expectations move with the switch (step 5), where the generator
+     first runs on version 3 by default.
   5. The switch: the default pair is version 3; std-2c1's check "layout
      v0" keeps comparing with version 2's kits or is retired with a
      reason; tests that test version 2 name it by label.

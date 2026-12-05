@@ -486,7 +486,10 @@ def test_the_safety_set_and_the_randomized_set_never_count_the_same(catalog):
 def test_a_log_line_says_when_its_difference_reaches_the_output(catalog, full):
     """Review findings F5, F8 and F22: what a probe separates may need other decisions."""
     design, _, log, _ = full
-    assert set(probes.REACHES) == {e.id for e in probes.slice_entries(catalog, design)}
+    # A row for each entry of the slice; a row of another version names no entry of this one.
+    entries = {e.id for e in probes.slice_entries(catalog, design)}
+    assert entries <= set(probes.REACHES)
+    assert not set(probes.REACHES) - entries & set(catalog.entries)
     for record in log:
         served = [*record["separates"], *record["varies"], *record["stresses"]]
         assert set(record["reaches"]) == set(served) & set(probes.REACHES)

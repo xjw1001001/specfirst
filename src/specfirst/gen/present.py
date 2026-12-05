@@ -216,6 +216,32 @@ def _undosed_after_last(record: dict, data: Data, design: dict) -> list[str]:
     return _each(record, check)
 
 
+def _last_without_end(record: dict, data: Data, design: dict) -> list[str]:
+    """The last exposure record by sequence has no end date and an earlier one has one; the
+    first disposition event has a complete date; a fatal event lies later than the window
+    after the earlier end and within the window after that date (catalog@3)."""
+    window = datetime.timedelta(days=record["detail"]["window_days"])
+
+    def check(subject: str) -> str | None:
+        rows = data.exposure(subject)
+        if len(rows) < 2 or rows[-1]["EXENDTC"]:
+            return "the last exposure record by sequence has an end date, or is the only one"
+        ends = [d for r in rows[:-1] if (d := _date(r["EXENDTC"]))]
+        if not ends:
+            return "no earlier exposure record has an end date"
+        events = sorted((r for r in data.rows("DS", subject)
+                         if r["DSCAT"] == "DISPOSITION EVENT"), key=lambda r: r["DSSEQ"])
+        first = _date(events[0]["DSSTDTC"]) if events else None
+        if first is None or len(events[0]["DSSTDTC"]) < 10:
+            return "no first disposition event with a complete date"
+        if not any(max(ends) + window < d <= first + window and r["AESDTH"] == "Y"
+                   for d, r in data.event_starts(subject)):
+            return ("no fatal event later than the window after the earlier end and within "
+                    "the window after the first disposition event")
+        return None
+    return _each(record, check)
+
+
 def _partial_exposure(record: dict, data: Data, design: dict) -> list[str]:
     def check(subject: str) -> str | None:
         rows = data.exposure(subject)
@@ -372,6 +398,12 @@ def _partial_ae_in_month(record: dict, data: Data, design: dict) -> list[str]:
 def _partial_ae_before_month(record: dict, data: Data, design: dict) -> list[str]:
     def check(subject: str) -> str | None:
         dose = (data.dm[subject]["RFXSTDTC"] or "")[:7]
+        if ((record.get("by_subject") or {}).get(subject) or {}).get("month") == "after":
+            # The second subject under ae.teae.no_start/not_emergent (std-2c2): an event
+            # start of a year and a month after the month of the first dose.
+            return None if any(r["AESTDTC"] and len(r["AESTDTC"]) == 7 and r["AESTDTC"] > dose
+                               for r in data.rows("AE", subject)) else \
+                "no event start of a year and a month after the month of the first dose"
         rows = [r for r in data.rows("AE", subject)
                 if r["AESTDTC"] and len(r["AESTDTC"]) == 7 and r["AESTDTC"] < dose]
         if not rows:
@@ -431,6 +463,22 @@ def _after_window(record: dict, data: Data, design: dict) -> list[str]:
     if offsets != [days, days + 1]:
         return [f"the log has subjects for {offsets} days after the last dose, not for "
                 f"{days} and {days + 1}"]
+    return _each(record, check)
+
+
+def _without_start(record: dict, data: Data, design: dict) -> list[str]:
+    """A dosed subject with an event without a start date whose end date is missing or on
+    or after the treatment start (catalog@3, ae.teae.no_start)."""
+    def check(subject: str) -> str | None:
+        first = data.first_dose(subject)
+        if not data.dosed(subject) or first is None:
+            return "no exposure record with a dose, or no treatment start in DM"
+        rows = [r for r in data.rows("AE", subject) if not r["AESTDTC"]]
+        if not rows:
+            return "no event without a start date"
+        if not any(not r["AEENDTC"] or (_date(r["AEENDTC"]) or first) >= first for r in rows):
+            return "the event without a start date ended before the treatment start"
+        return None
     return _each(record, check)
 
 
@@ -525,6 +573,7 @@ FINDERS: dict[str, Finder] = {
     "last_exposure_record_spans_days": _spans_days,
     "no_exposure_end_date": _no_end_date,
     "undosed_record_after_last_dose": _undosed_after_last,
+    "last_record_without_end_date": _last_without_end,
     "partial_exposure_date": _partial_exposure,
     "partial_exposure_date_not_earliest": _partial_not_earliest,
     "reference_start_before_first_dose": _reference_start,
@@ -539,6 +588,7 @@ FINDERS: dict[str, Finder] = {
     "ae_on_first_dose_date_without_time": _on_first_dose_date,
     "ae_timed_before_timed_first_dose": _timed_before_dose,
     "ae_starts_after_emergence_window": _after_window,
+    "ae_without_start_date": _without_start,
     "ae_with_each_causality_value": _each_causality,
     "dosed_without_postbaseline_value": _without_any_postbaseline,
     "category_with_zero_count": _zero_count,

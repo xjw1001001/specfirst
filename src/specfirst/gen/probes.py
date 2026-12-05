@@ -152,6 +152,7 @@ REACHES: dict[str, dict] = {
                 "missing exposure end date, and only through an emergence window"},
     "ae.start.imputation": {"when": {"always": True}},
     "ae.teae.start": {"when": {"always": True}},
+    "ae.teae.no_start": {"when": {"always": True}},
     "ae.teae.end": {"when": {"always": True}},
     "ae.related.values": {
         "when": {"rows": ["RELATED", "SERIOUS_RELATED", "FATAL_RELATED"]},
@@ -594,6 +595,30 @@ def _undosed_after_last(p: Planter) -> Planted:
                     "event_days_after_last_dose": days + 2})
 
 
+def _last_without_end(p: Planter) -> Planted:
+    probe = "last_record_without_end_date"
+    subject = p.fresh(probe)
+    earlier, last = split_last(subject)
+    # The subject dies a few days after its last dose: its last exposure record by sequence
+    # has no end date, the one before it has one, and its one disposition event is the
+    # death. A fatal event later than the window after the earlier record's end and within
+    # the window after the death: emergent when the end date of the treatment is the date
+    # of the first disposition event (trt.end.source/last_ex_record_end_else_disposition,
+    # catalog@3), not when it is the end of the earlier record (every other alternative but
+    # last_ex_start_date, which takes the start of the last record). Fatal, so that the row
+    # of fatal events, which every table of the slice shows, tells them apart: no other
+    # planted subject dies, and the subjects of no_exposure_end_date, whose events turn
+    # the other way, have serious events that are not fatal.
+    days = p.parameters.window_days
+    start = earlier.end + (days + 2) * DAY
+    event = p.event(subject, start, None, serious=True, severity="SEVERE")
+    subjects.make_fatal(subject, event, p.parameters.study_subcategory)
+    last.end = None
+    return Planted(probe, "planted", [subject.key],
+                   {"window_days": days, "event_days_after_earlier_end": days + 2,
+                    "death_days_after_event": 2})
+
+
 def _partial_exposure(p: Planter) -> Planted:
     probe = "partial_exposure_date"
     # The subject carries the event of the probe, so it lies inside the analysis set of the
@@ -761,7 +786,20 @@ def _partial_ae_before_month(p: Planter) -> Planted:
     if start.isoformat()[:7] >= subject.first_dose.isoformat()[:7]:
         raise RuntimeError("the screening of the probe subject is in the month of the dose")
     p.event(subject, start, None, start_text=start.isoformat()[:7])
-    return Planted(probe, "planted", [subject.key], {"collected": start.isoformat()[:7]})
+    if (p.values.get("ae.teae.no_start") or {}).get("rule") != "not_emergent":
+        return Planted(probe, "planted", [subject.key], {"collected": start.isoformat()[:7]})
+    # Under ae.teae.no_start/not_emergent (catalog@3) an event left without an analysis
+    # start date is not emergent, as is the event above once completed into its month. A
+    # second subject's event, collected as the month after the month of its first dose,
+    # is emergent when it is completed and not when it is left out (std-2c2).
+    other = p.fresh(probe, 2, need=lambda date: date.day >= 15)
+    later = (other.first_dose.replace(day=1) + 32 * DAY).replace(day=1) + 2 * DAY
+    if other.last_dose is None or later + 4 * DAY >= other.last_dose:
+        raise RuntimeError(f"probe {probe}: the treatment of the second subject is too short")
+    p.event(other, later, later + 4 * DAY, start_text=later.isoformat()[:7])
+    return Planted(probe, "planted", [subject.key, other.key],
+                   {"collected": start.isoformat()[:7], "collected_after": later.isoformat()[:7]},
+                   {subject.key: {"month": "before"}, other.key: {"month": "after"}})
 
 
 def _on_first_dose_date(p: Planter) -> Planted:
@@ -798,6 +836,16 @@ def _after_window(p: Planter) -> Planted:
         keys.append(subject.key)
         after[subject.key] = {"days_after_last_dose": offset}
     return Planted(probe, "planted", keys, {"window_days": days}, after)
+
+
+def _without_start(p: Planter) -> Planted:
+    probe = "ae_without_start_date"
+    subject = p.fresh(probe)
+    # An ongoing event that in truth starts three days after the first dose and whose
+    # start date was not collected: no analysis start date under any imputation, so
+    # emergent by ae.teae.no_start/emergent and not by not_emergent (catalog@3).
+    p.event(subject, subject.first_dose + 3 * DAY, None, start_text="")
+    return Planted(probe, "planted", [subject.key], {"start": None, "end": None})
 
 
 def _each_causality(p: Planter) -> Planted:
@@ -1028,6 +1076,7 @@ RECIPES: dict[str, Callable[[Planter], Planted | None]] = {
     "rfxstdtc_differs_from_exposure": _rfxstdtc,
     "no_exposure_end_date": _no_end_date,
     "undosed_record_after_last_dose": _undosed_after_last,
+    "last_record_without_end_date": _last_without_end,
     "partial_exposure_date": _partial_exposure,
     "partial_exposure_date_not_earliest": _partial_not_earliest,
     "reference_start_before_first_dose": _reference_start,
@@ -1042,6 +1091,7 @@ RECIPES: dict[str, Callable[[Planter], Planted | None]] = {
     "ae_on_first_dose_date_without_time": _on_first_dose_date,
     "ae_timed_before_timed_first_dose": _timed_before_dose,
     "ae_starts_after_emergence_window": _after_window,
+    "ae_without_start_date": _without_start,
     "ae_with_each_causality_value": _each_causality,
     "dosed_without_postbaseline_value": _without_any_postbaseline,
     # After every planted subject exists:
@@ -1049,6 +1099,13 @@ RECIPES: dict[str, Callable[[Planter], Planted | None]] = {
     "category_with_zero_count": _zero_count,
     "statistic_at_rounding_half": _rounding_half,
 }
+# The SDTM domains a generated study holds (specfirst.gen.sdtm). A probe on another domain
+# cannot be planted, and an alternative that reads one is not one a generated study can
+# state: catalog@3's pop.efficacy.rule/post_baseline_records_of_scales reads QS (std-2c2;
+# per recommendation, pending SME review: a PG-FIX study of this generator collects no
+# questionnaire).
+WRITTEN = ("TA", "TE", "TV", "TS", "DM", "SE", "SV", "DS", "EX", "AE", "VS")
+NOT_WRITTEN = {("pop.efficacy.rule", "post_baseline_records_of_scales"): "QS"}
 # Probes that cannot be left out of a dataset: they are in the design or in the base process.
 ALWAYS = ("arm_label_differs_from_decode", "last_exposure_record_spans_days")
 # Probes with nothing in the data, by their kind in the catalog.
@@ -1068,7 +1125,8 @@ def needed(catalog: catalogs.Catalog, design: dict,
            units: tuple[str, ...] = SLICE_UNITS) -> list[str]:
     """The probes that the applicable decisions of the units list, in catalog order."""
     wanted = {probe for entry in slice_entries(catalog, design, units) for probe in entry.probes}
-    return [probe for probe in catalog.probes if probe in wanted]
+    return [probe for probe in catalog.probes if probe in wanted
+            and set(catalog.probes[probe].get("domains") or ()) <= set(WRITTEN)]
 
 
 def chosen(catalog: catalogs.Catalog, design: dict, rng: Stream, share: float,
@@ -1114,9 +1172,11 @@ def alternatives_of(entry: catalogs.Entry, design: dict) -> list[str]:
 
     The catalog says per entry when a decision applies, not per alternative.
     One alternative of the slice needs more than its entry does: a table on
-    the efficacy-evaluable set needs a design that has such a set.
+    the efficacy-evaluable set needs a design that has such a set. An alternative
+    that reads a domain the generator does not write is left out (`NOT_WRITTEN`).
     """
-    ids = [alternative.id for alternative in entry.alternatives]
+    ids = [alternative.id for alternative in entry.alternatives
+           if (entry.id, alternative.id) not in NOT_WRITTEN]
     if entry.id == "tfl.population" and not designs.features(design)["design.has_efficacy_set"]:
         ids.remove("efficacy")
     return ids

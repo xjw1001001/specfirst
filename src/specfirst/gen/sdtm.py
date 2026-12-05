@@ -535,7 +535,9 @@ def _ae(design: dict, subjects: list[Subject]) -> list[dict]:
         ordered = sorted(s.events, key=lambda e: (e.start, e.term))
         for number, event in enumerate(ordered, start=1):
             term = dictionary[event.term]
-            start = event.start_text or iso(event.start)
+            # A start that was not collected has the text "" (probe ae_without_start_date):
+            # no AESTDTC and no epoch.
+            start = iso(event.start) if event.start_text is None else event.start_text or None
             end = iso(event.end)
             flag = "Y" if event.serious else "N"
             rows.append({
@@ -550,7 +552,8 @@ def _ae(design: dict, subjects: list[Subject]) -> list[dict]:
                 "AEREL": event.causality, "AEOUT": event.outcome,
                 "AESCONG": "N", "AESDISAB": "N", "AESDTH": "Y" if event.fatal else "N",
                 "AESHOSP": flag, "AESLIFE": "N", "AESMIE": "N",
-                "EPOCH": epoch_of(s, event.start), "AESTDTC": start, "AEENDTC": end,
+                "EPOCH": epoch_of(s, event.start) if start else None,
+                "AESTDTC": start, "AEENDTC": end,
                 "AESTDY": study_day(start, reference), "AEENDY": study_day(end, reference),
             })
     return rows

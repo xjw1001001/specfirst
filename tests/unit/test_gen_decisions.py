@@ -37,10 +37,14 @@ def test_every_alternative_of_the_slice_is_a_variant_with_fitting_slots(catalog)
     parameters = probes.Parameters.of(design).as_record()
     form = StandardForm(catalog)
     found = decisions.entries(catalog, design)
-    assert len(found) == 22 and {e.id for e in found} == set(probes.REACHES)
+    # REACHES has a row for every entry of the slice of either version (catalog@3 adds
+    # ae.teae.no_start).
+    assert len(found) == 22 and {e.id for e in found} == {
+        entry_id for entry_id in probes.REACHES if entry_id in catalog.entries}
     for entry in found:
         options = decisions.variants(entry, design, parameters)
-        assert [o["rule"] for o in options] == [a.id for a in entry.alternatives]
+        assert [o["rule"] for o in options] == [a.id for a in entry.alternatives if (
+            entry.id, a.id) not in probes.NOT_WRITTEN]
         unit = decisions.OUTPUT_UNIT if entry.per_family else entry.units[0]
         for option in options:
             form.check_value(entry.id, unit, option)   # raises on a missing or a stray slot

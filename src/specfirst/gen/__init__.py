@@ -31,5 +31,7 @@ sorted outputs.
 # kit come first and its probes are planted for them (ADR-023); catalog-2c.2 before it.
 # gen-2b.2: the findings H1 to H3 of the review of gen-2b (slot pairs claimed, a baseline
 # value before the month of a partial first dose, an event of the subject who misses the
-# visits).
-GENERATOR = "gen-2b.2"
+# visits). std-2c2.1: version 3 of the standard (catalog@3): the entry ae.teae.no_start, the
+# alternative trt.end.source/last_ex_record_end_else_disposition and their probes; no
+# alternative that reads a domain the generator does not write (QS).
+GENERATOR = "std-2c2.1"
