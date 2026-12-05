@@ -191,7 +191,7 @@ def house_check(root: Path, out: Out, pair: tuple = (None, None)) -> bool:
 # The pair the gates catalog-2a and catalog-2b check, and the version before it.
 NEXT = ("catalog@2", "open-default@2")
 BEFORE = "catalog@1"
-# std-2c (ADR-024): version 3, a draft until the owner freezes it.
+# std-2c (ADR-024): version 3, frozen on the owner's answer of 2026-12-05 (tag catalog@3).
 THIRD = ("catalog@3", "open-default@3")
 # The pair the gate std-1 checks: version 1, frozen and loadable by label (ADR-020).
 FIRST = ("catalog@1", "open-default@1")

@@ -50,6 +50,17 @@ def test_the_frozen_folders_have_their_trees(root):
     assert versions.frozen_problems(root) == []
 
 
+def test_version_3_says_it_is_frozen(root):
+    """The marks of the freeze of 2026-12-05 (ADR-024, decision 9; review of the freeze,
+    F22): the house's STANDARD.md and change log, the catalog's README."""
+    house = versions.folder(root, "open-default@3")
+    text = (house / "STANDARD.md").read_text(encoding="ascii")
+    assert "Status: frozen on 2026-12-05." in text
+    assert "- open-default@3 (2026-12-05): ADR-024" in text
+    readme = (versions.folder(root, "catalog@3") / "README.md").read_text(encoding="ascii")
+    assert "This version is frozen" in readme and "draft" not in readme
+
+
 def test_labels_name_folders():
     assert versions.folder(Path("r"), "catalog@2") == Path("r/standard/catalog@2")
     assert versions.folder(Path("r"), "open-default@2") == Path("r/standard/houses/open-default@2")

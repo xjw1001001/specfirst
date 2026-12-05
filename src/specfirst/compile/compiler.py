@@ -343,7 +343,9 @@ def absent_reason(variable: str) -> str:
 
 
 def _composed(parent: dict, bodies: list[dict], columns: list[str]) -> dict:
-    """The parent spec with the fragments included, as yamaa composes them: a fragment
+    """The parent spec with the fragments included, close to how yamaa composes them (a
+    later member here replaces a column whole, where yamaa composes a keyed member field by
+    field; with the one layer of the house there is, the lineage is the same): a fragment
     adds columns and intermediates (the compiler has made sure that no two decisions
     write the same one; a layer of the house for a variable the SDTM lacks replaces a
     column of the parent by name), and adds its derivations to a row template of the

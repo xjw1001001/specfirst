@@ -380,3 +380,14 @@ def test_a_layout_that_shows_an_analysis_twice_is_refused_by_the_table_check(roo
     del summary["rows"][1:]
     found = checks.layout_problems(compiled)
     assert any("no layout shows the analysis 'An_AESUM_ANY'" in problem for problem in found)
+
+
+def test_a_to_z_is_the_catalogs_alphabetical_order():
+    """tfl.ae.socpt.sort: alphabetical order compares the upper-cased text, then the text
+    itself (review of std-2c1, F3). By code point "Fatigue" would come before "eGFR
+    decreased", and "aPTT prolonged" after both."""
+    terms = ["Fatigue", "eGFR decreased", "AF", "aPTT prolonged", "APTT prolonged"]
+    assert sorted(terms) == ["AF", "APTT prolonged", "Fatigue", "aPTT prolonged",
+                             "eGFR decreased"]
+    assert sorted(terms, key=grid.a_to_z) == ["AF", "APTT prolonged", "aPTT prolonged",
+                                              "eGFR decreased", "Fatigue"]

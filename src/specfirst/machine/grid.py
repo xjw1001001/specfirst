@@ -100,6 +100,13 @@ class Plan:
 EXTRA = "extra"  # the kind of the group of an extra column: it is no group (real-5b)
 
 
+def a_to_z(text: str) -> tuple[str, str]:
+    """The key of "A to Z": the upper-cased text, then the text itself, as the catalog
+    defines alphabetical order (tfl.ae.socpt.sort; review of std-2c1, F3). Code points
+    alone would put "Fatigue" before "eGFR decreased"."""
+    return (text.upper(), text)
+
+
 def template_of(row: PlannedRow, cell: PlannedCell, rows: Rows | None = None) -> str:
     """The template a cell is filled by: its own, else its row's; the row's cell of a count
     of zero when the result of its part is 0 (amendment of std-2c)."""
@@ -135,8 +142,10 @@ def _columns(event: ars.Event, layout: layouts.Layout, rows: Rows | None,
 
 
 def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> Plan:
-    """Which results every cell of the output shows. `rows` is only read for the
-    groups of a data-driven column grouping that the layout does not list."""
+    """Which results every cell of the output shows. `rows` is read for the groups of
+    a data-driven column grouping that the layout does not list, for the values of a
+    terms block and of a groups block on a data-driven grouping, and for the order and
+    the threshold of terms (amendment of std-2c); without it a mock shell is planned."""
     found = layouts.problems(layout, event)
     if found:
         raise GridError("the layout does not fit the reporting event: " + "; ".join(found))
@@ -284,7 +293,7 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             picked = [groups.get(name) for name in names]
             if all(item is not None and item[0] == "value" for item in picked):
                 found.add(tuple(str(item[1]) for item in picked))
-        return sorted(found)
+        return sorted(found, key=lambda values: tuple(a_to_z(value) for value in values))
 
     def part_analysis(block: layouts.Block, part: layouts.Part, nested: bool) -> str:
         """The analysis of a part of a terms row: the row's, or the one the part names (in
@@ -329,7 +338,7 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
         if block.sort == "descending":
             return sorted(keyed, key=lambda item: (-sum(
                 result(block, block.sort_by, nested, group, item[1]) for group in groups),
-                item[0]))
+                a_to_z(item[0])))
         if block.sort == "descending_in_column" and level == 1:
             chosen = [group for _, group, label in columns if label == block.sort_column]
             if len(chosen) != 1:
@@ -337,8 +346,8 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
                                 f"'{block.sort_column}', which the grid has "
                                 f"{len(chosen)} times")
             return sorted(keyed, key=lambda item: (
-                -result(block, block.sort_by, nested, chosen[0], item[1]), item[0]))
-        return sorted(keyed, key=lambda item: item[0])
+                -result(block, block.sort_by, nested, chosen[0], item[1]), a_to_z(item[0])))
+        return sorted(keyed, key=lambda item: a_to_z(item[0]))
 
     def kept(block: layouts.Block, nested: bool, values: dict[str, results.Group]) -> bool:
         """A row of the last level is shown when it meets the threshold in one column of a
