@@ -307,7 +307,8 @@ def gold_records(catalog: Catalog, house: houses.House) -> list[dict]:
     mutation on the two datasets finds it (`UNSEPARATED`)."""
     form = StandardForm(catalog)
     _, stated = form.parse_document(sap(catalog, house))
-    by_key = {(item["id"], item["unit"]): decision_record(item, "sap", "stated", "document_rule")
+    by_key = {(item["id"], item["unit"]): decision_record(item, "sap", "stated", "document_rule",
+                                                          catalog.record_schema)
               for item in stated}
     defaults = {(r["id"], r["unit"]): r
                 for r in houses.default_decisions(catalog, house, FEATURES)}

@@ -8,7 +8,7 @@ docs/decisions/ADR-010.md, decision 2).
       inputs/data/sdtm/          stage C: the visible SDTM of the kit
       inputs/data/adam/          stage T only: the ADaM of gold on the visible data
       standard/catalog/          catalog.yaml and entries/
-      standard/methods/registry.json, standard/schemas/decision-record.schema.json
+      standard/methods/registry.json, standard/schemas/<the catalog's record schema>
       knowledge/core-reader/SKILL.md, knowledge/<unit>/SKILL.md (condition `notes`)
       bin/ask, bin/check         written by the run (specfirst.harness.runs), not here
       out/                       what the reader writes
@@ -33,6 +33,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
+from specfirst.compile import house as houses
+from specfirst.compile import records as recordsmod
 from specfirst.compile import versions
 from specfirst.compile.catalog import Catalog
 from specfirst.gen import gold as kitgold
@@ -53,18 +55,36 @@ DOCUMENTS = {"protocol": "inputs/docs/protocol.md", "sap": "inputs/docs/sap.md",
              "house": "inputs/house/STANDARD.md"}
 SDTM = "inputs/data/sdtm"
 ADAM = "inputs/data/adam"
-STANDARD = ("standard/catalog/catalog.yaml", "standard/methods/registry.json",
-            "standard/schemas/decision-record.schema.json")
+STANDARD = ("standard/catalog/catalog.yaml", "standard/methods/registry.json")
+SCHEMAS = "standard/schemas"
+# A task ships the record schema its catalog names (ADR-024, decision 2): version 0 for
+# catalog@1 and catalog@2, version 1 from catalog@3.
+RECORD_SCHEMAS = tuple(f"{SCHEMAS}/{name}.schema.json" for name in (recordsmod.V0, recordsmod.V1))
 ENTRIES = "standard/catalog/entries"
 CATALOG = "standard/catalog/"  # in a task folder; in the checkout, standard/catalog@<n>/
 # What a task folder may hold, by path prefix (bin/ and out/ are the run's).
 ALLOWED = (TASK_FILE, "inputs/docs/", "inputs/house/", f"{SDTM}/", f"{ADAM}/",
-           *STANDARD, f"{ENTRIES}/", f"{KNOWLEDGE}/", f"{BIN}/", f"{OUT}/")
+           *STANDARD, *RECORD_SCHEMAS, f"{ENTRIES}/", f"{KNOWLEDGE}/", f"{BIN}/", f"{OUT}/")
 EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 # A real study (PLAN.md section 6.1, tier C): its documents are text taken from a PDF, its
 # anchors are page and paragraph, and its task is stage T (specfirst.harness.pilot).
 REAL_TIER = "C"
 REAL_ANCHORS = ("12/p3", "14/p2")  # the anchors of the examples of TASK.md
+
+
+# TASK.md on a decision nobody states, and on the fields the machine fills, by the version
+# of the record schema: an answer is `asked` in version 0, `stated` and cited in version 1
+# (ADR-024, decisions 2b and 2c).
+ANSWERED_V0 = (
+    "- `asked`, class `study_input`: no document states it and the house standard has",
+    "  no default. Ask (below) and record the answer as the value; no citation.")
+ANSWERED_V1 = (
+    "- `stated`, source `study_input`: no document states it and the house standard has",
+    "  no default. Ask (below) and record the answer as the value. Cite the answer:",
+    "  `doc` `answers`, the anchor the answer names (`ask-<n>`), the answer as the quote.")
+MACHINE_V0 = ("- Do not write `binds` or `identifiable`: the machine fills them.",)
+MACHINE_V1 = ("- Do not write `binds`, `identifiable`, `scoring` or `separation`: the machine",
+              "  fills them.")
 
 
 class TaskError(RuntimeError):
@@ -84,6 +104,11 @@ class Task:
     @property
     def knowledge(self) -> list[str]:
         return sorted(path for path in self.manifest if path.startswith(f"{KNOWLEDGE}/"))
+
+
+def record_schema_path(catalog: Catalog) -> str:
+    """The record schema of a catalog, as a task ships it."""
+    return f"{SCHEMAS}/{catalog.record_schema}.schema.json"
 
 
 def scope(catalog: Catalog, units: tuple[str, ...], stage: str) -> tuple[str, ...]:
@@ -194,7 +219,7 @@ def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
             _copy(path, staging / ADAM / path.name)
     # The catalog the kit names goes to standard/catalog/ in the task, whatever its
     # folder in the checkout (ADR-020, decision 3): a task's bytes stay its own.
-    for relative in STANDARD:
+    for relative in (*STANDARD, record_schema_path(catalog)):
         source = (catalog.directory / relative[len(CATALOG):] if relative.startswith(CATALOG)
                   else root / relative)
         _copy(source, staging / relative)
@@ -222,7 +247,10 @@ def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
 
 def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str], ...],
            stage: str, knowledge: list[str]) -> str:
-    """TASK.md: the task, in words. It names the files present, never a kit."""
+    """TASK.md: the task, in words. It names the files present, never a kit. The fields
+    of a record are those of the record schema the catalog names (ADR-024, decision 2)."""
+    v1 = catalog.record_schema == recordsmod.V1
+    field = "source" if v1 else "class"
     data = (f"- `{SDTM}/`: the visible SDTM data of the study: one Dataset-JSON file per\n"
             "  domain (one record per line), the same tables as Parquet, and define.xml.\n"
             "  The decisions are in the documents; look at the data only when a document\n"
@@ -247,14 +275,14 @@ def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str]
         "  when the documents do not state the decision. A default that depends on the",
         "  design has one statement per case, for example `[pop.safety.rule/1]`, after a",
         "  line that says when it holds. A fixed rule, for example",
-        "  `[ae.teae.start/no_start_date]`, holds for every alternative and is not a",
+        f"  `[{houses.fixed_example(catalog)}]`, holds for every alternative and is not a",
         "  decision. The other files of `inputs/house/` are the templates the house builds",
         "  with.",
         data,
         "- `standard/catalog/catalog.yaml` and `standard/catalog/entries/<id>.yaml`: the",
         "  decision catalog. Each entry is a question with its alternatives; each",
         "  alternative has an ID (`rule`), a statement template and typed slots.",
-        "- `standard/schemas/decision-record.schema.json`: the format of a decision record.",
+        f"- `{record_schema_path(catalog)}`: the format of a decision record.",
         "- `standard/methods/registry.json`: the statistical methods the standard knows.",
         "",
         "Read these files first, in this order:",
@@ -279,19 +307,18 @@ def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str]
         "",
         "```json",
         '{"id": "<entry>", "unit": "<unit>", "value": {"rule": "<alternative>", '
-        '"<slot>": <value>}, "status": "stated", "class": "document_rule", '
+        f'"<slot>": <value>}}, "status": "stated", "{field}": "document_rule", '
         '"statement": "<the statement template, its slots filled>", "citations": '
         '[{"doc": "sap", "anchor": "4.1/p2", "quote": "<words copied from that paragraph>"}]}',
         "```",
         "",
-        "- `stated`, class `document_rule`: a document states the decision. Cite the",
+        f"- `stated`, {field} `document_rule`: a document states the decision. Cite the",
         "  paragraph (`doc`, `anchor`, and a `quote` copied exactly from it).",
-        "- `default`, class `house_default`: no document states it and the house standard",
+        f"- `default`, {field} `house_default`: no document states it and the house standard",
         "  has a default. Cite the statement of the house standard (`doc` `house`).",
-        "- `asked`, class `study_input`: no document states it and the house standard has",
-        "  no default. Ask (below) and record the answer as the value; no citation.",
+        *(ANSWERED_V1 if v1 else ANSWERED_V0),
         "- `value` holds the alternative's ID as `rule` and every slot of that alternative.",
-        "- Do not write `binds` or `identifiable`: the machine fills them.",
+        *(MACHINE_V1 if v1 else MACHINE_V0),
         "",
         "## Asking: bin/ask",
         "",

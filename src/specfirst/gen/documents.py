@@ -39,6 +39,7 @@ import yaml
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
+from specfirst.compile import records as recordsmod
 from specfirst.compile.standard_form import StandardForm
 from specfirst.gen import design as designs
 from specfirst.gen import natural, sdtm
@@ -352,18 +353,20 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
         status = state[key]
         if status == "default":
             default = base[key]
+            # The house's default record, in the schema of the catalog (`class`, or
+            # `source` and `scoring`; ADR-024, decision 2).
             records.append({name: default[name] for name in
-                            ("id", "unit", "value", "status", "class", "statement",
-                             "citations")})
+                            ("id", "unit", "value", "status", "class", "source", "scoring",
+                             "statement", "citations") if name in default})
             continue
         found = {"id": item["id"], "unit": item["unit"], "value": item["value"],
                  "status": status, "statement": statements[key]}
         if status == "asked":
-            found["class"] = "study_input"
+            found.update(recordsmod.provenance(catalog.record_schema, "study_input", status))
             asked.append({"decision": item["id"], "unit": item["unit"], "value": item["value"],
                           "answer": statements[key]})
         else:
-            found["class"] = "document_rule"
+            found.update(recordsmod.provenance(catalog.record_schema, "document_rule", status))
             found["citations"] = [standard_cite[key], natural_cite[key]]
         records.append(found)
 
@@ -700,8 +703,9 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
                                       f"{tier} asks {wanted[key]}")
             klass = {"stated": "document_rule", "default": "house_default",
                      "asked": "study_input"}.get(gold["status"])
-            if gold.get("class") != klass:
-                found["tiers"].append(f"{key[0]}: class {gold.get('class')}, not {klass}")
+            if recordsmod.class_of(gold) != klass:
+                found["tiers"].append(f"{key[0]}: class {recordsmod.class_of(gold)}, "
+                                      f"not {klass}")
             docs = [c["doc"] for c in gold.get("citations") or []]
             if gold["status"] == "default" and docs != [houses.DOCUMENT_ID]:
                 found["tiers"].append(f"{key[0]}: a default that cites {docs}")

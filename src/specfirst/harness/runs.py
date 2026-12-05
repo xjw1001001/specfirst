@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
+from specfirst.compile import records as recordsmod
 from specfirst.gen import documents as gendocs
 from specfirst.gen import kits as genkits
 from specfirst.gen import natural
@@ -223,12 +224,16 @@ def own_records(catalog, written: list[dict], known: str = "") -> list[dict]:
             statement = form.render(str(item.get("id")), str(item.get("unit")), item["value"])
         except (StandardFormError, KeyError, TypeError, ValueError):
             continue
-        found.append({"id": item["id"], "unit": item["unit"], "value": item["value"],
-                      "status": item.get("status") if item.get("status") in (
-                          "stated", "default", "asked") else None,
-                      "class": item.get("class") if item.get("class") in (
-                          "document_rule", "house_default", "study_input") else None,
-                      "statement": statement})
+        own = {"id": item["id"], "unit": item["unit"], "value": item["value"],
+               "status": item.get("status") if item.get("status") in (
+                   "stated", "default", "asked") else None}
+        if "source" in item:  # a record of version 1 (ADR-024, decision 2)
+            own["source"] = item.get("source") if item.get("source") in (
+                "document_rule", "house_default", "study_input", "none") else None
+        else:
+            own["class"] = item.get("class") if item.get("class") in (
+                "document_rule", "house_default", "study_input") else None
+        found.append({**own, "statement": statement})
     return found
 
 
@@ -361,7 +366,7 @@ def _control(root: Path, kit_dir: Path, task: tasks.Task, run_dir: Path, catalog
     wanted = set(task.keys)
     records = [r for r in records if (r["id"], r["unit"]) in wanted]
     for item in records:
-        if item.get("status") == "asked":
+        if item.get("status") == "asked" or recordsmod.answered(item):
             oracle.ask(catalog, run_dir, task.folder, item["id"],
                        f"What does the study decide for {item['id']}?", item["unit"])
     return records, documents

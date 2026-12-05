@@ -647,6 +647,7 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
 def decision_checks(root: Path, kit_id: str, folder: Path | None = None,
                     out: Out = print) -> bool:
     """The kit's decision records against its reporting events (specfirst.machine.decisions)."""
+    from specfirst.compile import records as recordsmod
     from specfirst.machine import decisions
 
     found = _built(root, kit_id, folder, out)
@@ -682,7 +683,7 @@ def decision_checks(root: Path, kit_id: str, folder: Path | None = None,
     for line in lines:
         out(line)
     # A record in conflict has no class (section 4.5): it is counted by its status.
-    by_class = Counter(str(record.get("class") or f"no class ({record.get('status')})")
+    by_class = Counter(str(recordsmod.class_of(record) or f"no class ({record.get('status')})")
                        for record in records)
     by_status = Counter(str(record.get("status")) for record in records)
     out("decisions: by class: " + ", ".join(f"{count} {name}"

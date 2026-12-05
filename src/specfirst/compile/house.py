@@ -315,10 +315,11 @@ def _status(house: House) -> str:
     return "draft: it may still change, and no kit, task, run or score names it"
 
 
-def _fixed_example(catalog: Catalog) -> str:
+def fixed_example(catalog: Catalog) -> str:
     """The fixed rule the preface names: version 2's, ae.teae.start/no_start_date, while the
     catalog has it (ADR-024 makes it the entry ae.teae.no_start), else the first of
-    ae.teae.start, else the first of the catalog."""
+    ae.teae.start, else the first of the catalog. TASK.md names it too
+    (specfirst.harness.task)."""
     rules = [f"{entry.id}/{rule.get('id')}" for entry in catalog.entries.values()
              for rule in entry.fixed_rules]
     if "ae.teae.start/no_start_date" in rules:
@@ -349,7 +350,7 @@ def _document(catalog: Catalog, house: House) -> str:
         "line that says when it holds, for example "
         f"`doc:{DOCUMENT_ID}#pop.safety.rule/1`. A fixed rule holds for every alternative of "
         "its entry and is not a decision; a document that contradicts one is cited against "
-        f"it, for example `doc:{DOCUMENT_ID}#{_fixed_example(catalog)}`. A line that starts "
+        f"it, for example `doc:{DOCUMENT_ID}#{fixed_example(catalog)}`. A line that starts "
         "with \"Meaning:\" repeats what the catalog says the statement means, and a line that "
         "starts with \"Source:\" names the public sources of the statement's alternative, or, "
         "when it has none of its own, \"the sources of the entry\", which may support another "

@@ -412,7 +412,8 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
     # The decision records, and the documents they cite.
     for record in records:
         problems += [f"decision {record.get('id')}: {problem}"
-                     for problem in schemas.problems("decision-record", record, root=root)]
+                     for problem in schemas.problems(catalog.record_schema, record,
+                                                     root=root)]
     found, counted = documents.problems(catalog, house, kit_dir, manifest, records, design, log)
     problems += [f"documents, {check}: {problem}" for check, items in found.items()
                  for problem in items]

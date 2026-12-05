@@ -112,8 +112,10 @@ class Outcome:
 def _with_value(records: list[dict], key: Key, value: dict) -> list[dict]:
     """The records with one decision misread: its value is changed, the rest is kept."""
     if not any((r["id"], r["unit"]) == key for r in records):
+        v1 = any("source" in record for record in records)  # records of version 1
         return [*records, {"id": key[0], "unit": key[1], "value": value, "status": "stated",
-                           "class": "document_rule"}]
+                           **({"source": "document_rule", "scoring": "scored"} if v1
+                              else {"class": "document_rule"})}]
     return [{**r, "value": value} if (r["id"], r["unit"]) == key else r for r in records]
 
 

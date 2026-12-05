@@ -42,6 +42,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from specfirst import kit as kits
+from specfirst.compile import records as recordsmod
 from specfirst.machine import ars
 from specfirst.machine import decisions as decision_records
 from specfirst.machine.canonical import read_jsonl
@@ -490,7 +491,7 @@ def _decision(record: dict, source: str, catalog, house, quotes: decision_record
     return DecisionView(
         f"{record['id']} ({record['unit']})", record["id"], record["unit"],
         str(record.get("statement") or ""), _json(value), str(record.get("status") or ""),
-        str(record.get("class") or ""), mark, citations, alternatives,
+        str(recordsmod.class_of(record) or ""), mark, citations, alternatives,
         sorted(record.get("binds") or []), klass, source, sources, note)
 
 
