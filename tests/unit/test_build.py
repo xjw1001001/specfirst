@@ -58,6 +58,26 @@ def test_runner_builds_the_datasets_in_run_order(make):
     assert not (dest / "gold/data").exists() and not (dest / "gold/spec/data").exists()
 
 
+def test_runner_takes_given_datasets_as_they_are(make):
+    """std-2b (ADR-026): a given dataset is not run, and a dataset that reads it gets it;
+    a given dataset the project does not build, or one without a column of its plan, is
+    refused."""
+    toy = make()
+    kit = kits.load_kit(toy, "toy")
+    dest = kits.assembled_dir(toy, "toy")
+    assert kits.assemble(toy, kit) == []
+    full = runner.run_project(dest, kit.project, kit.sdtm)
+    adsl = full[0].table
+    plans = runner.run_project(dest, kit.project, kit.sdtm, given={"ADSL": adsl})
+    assert plans[0].table is adsl
+    assert compare.compare_tables("ADAE", full[1].table, plans[1].table).equal
+    with pytest.raises(runner.RunnerError, match="does not build: ADXX"):
+        runner.run_project(dest, kit.project, kit.sdtm, given={"ADXX": adsl})
+    with pytest.raises(runner.RunnerError, match="given dataset ADSL has no column"):
+        runner.run_project(dest, kit.project, kit.sdtm,
+                           given={"ADSL": adsl.drop([adsl.column_names[-1]])})
+
+
 def test_relocating_a_resolution_asks_the_file_system_once_per_file(tmp_path, monkeypatch):
     # Lesson 10: a resolution names a few files in many thousands of origins, and on a
     # Windows drive under WSL each path resolution is a slow call.

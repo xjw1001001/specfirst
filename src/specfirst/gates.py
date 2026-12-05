@@ -700,7 +700,8 @@ def _byresult_defects(ctx: Context) -> bool:
 # std-2b (PLAN.md section 13.4, ADR-026): `specfirst rebuild --diff` on compiled builds; the
 # scripted edits of the pilot's own vector and of SEP01; the defects planted on SEP01.
 REBUILD_STUDIES = (PILOT, "sep01")
-REBUILD_DEFECTS = ("C1-edits", "C2-own-value", "R1-skip", "R2-edge", "R3-stale", "R4-cell")
+REBUILD_DEFECTS = ("C1-edits", "C2-own-value", "C3-kit", "R1-skip", "R2-edge", "R3-stale",
+                   "R4-cell", "R5-element", "R6-output")
 
 
 def _rebuild(ctx: Context) -> bool:
@@ -715,7 +716,11 @@ def _rebuild(ctx: Context) -> bool:
 
 
 def _rebuild_again(ctx: Context) -> bool:
-    """P1 of the diff (rule R4): with a new machine, every diff is the same bytes."""
+    """P1 of the diff (rule R4): with a new machine, every diff is the same bytes. The
+    SHA-256 of each is printed, so that the diffs of two runs (another process, another
+    hash seed, a clean clone) can be compared from their logs."""
+    import hashlib
+
     from specfirst.edit import rebuild
 
     same = True
@@ -728,7 +733,9 @@ def _rebuild_again(ctx: Context) -> bool:
             again = rebuild.dumps(rebuild.run_edit(made, old, edit.name, {edit.key: edit.value},
                                                    full=True))
             equal = path.is_file() and path.read_text(encoding="ascii") == again
-            ctx.out(f"P1 {name} {edit.name}: {'the same bytes' if equal else 'DIFFERENT'}")
+            digest = hashlib.sha256(again.encode("ascii")).hexdigest()
+            ctx.out(f"P1 {name} {edit.name}: {'the same bytes' if equal else 'DIFFERENT'}, "
+                    f"sha256 {digest}")
             same = same and equal
     return same
 

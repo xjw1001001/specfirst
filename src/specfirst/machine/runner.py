@@ -189,6 +189,10 @@ def run_project(kit_dir: Path, project: str, sdtm: str,
     files: dict[str, pa.Table] = {}
     for plan in plans:
         if plan.name in given:
+            missing = [name for name in plan.columns if name not in given[plan.name].column_names]
+            if missing:
+                raise RunnerError(f"given dataset {plan.name} has no column "
+                                  f"{', '.join(missing)}")
             plan.table = given[plan.name]
             built[plan.name] = plan.table
             continue

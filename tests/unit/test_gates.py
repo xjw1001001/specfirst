@@ -422,8 +422,9 @@ def test_std2b_gate_has_the_checks_of_adr_026():
     assert names[0] == "environment"
     assert names.index("rebuild") < names.index("P1 of the diff")
     assert gates.REBUILD_STUDIES == ("cdiscpilot01", "sep01")
-    assert gates.REBUILD_DEFECTS == ("C1-edits", "C2-own-value", "R1-skip", "R2-edge",
-                                     "R3-stale", "R4-cell")
+    assert gates.REBUILD_DEFECTS == ("C1-edits", "C2-own-value", "C3-kit", "R1-skip",
+                                     "R2-edge", "R3-stale", "R4-cell", "R5-element",
+                                     "R6-output")
 
 
 def test_the_rebuild_checks_of_the_gate_fail(tmp_path, monkeypatch):
@@ -457,7 +458,7 @@ def test_the_rebuild_checks_of_the_gate_fail(tmp_path, monkeypatch):
             assert gates._rebuild_again(ctx) is expected, (written, again)
     finally:
         ctx.close()
-    assert any(line.endswith("DIFFERENT") for line in said)
+    assert any("DIFFERENT" in line for line in said)
 
 
 def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch):

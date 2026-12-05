@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pyarrow as pa
 import pytest
 
@@ -276,6 +278,81 @@ def test_predicted_cells_by_analysis_or_whole_output():
     assert rebuild.predicted_cells(old, new, prediction) == {"cell:O/r1/c1", "cell:O/r2/c1"}
     drop = rebuild.Plants("drop", cells=lambda cells: cells - {"cell:O/r2/c1"})
     assert rebuild.predicted_cells(old, new, prediction, drop) == {"cell:O/r1/c1"}
+
+
+def test_predicted_cells_of_an_analysis_taken_out():
+    """Review F1: the cells of an analysis the edited vector has not are predicted."""
+    old, new = built(), built(grids={"O": grid("2")}, paths={})
+    prediction = rebuild.Prediction(analyses=[], removed=["N"], outputs=["O"])
+    assert rebuild.predicted_cells(old, new, prediction) == {"cell:O/r1/c1"}
+    assert rebuild.predicted_cells(old, new, rebuild.Prediction(outputs=["O"])) == set()
+
+
+def test_result_changes_name_the_groups_before_and_after():
+    """Review F4: a group ID is a position; the names say what it was and what it is."""
+    row = {"id": "a", "analysis_id": "N", "group1_groupingId": "Age", "group1_groupId": "Age_1",
+           "group2_groupingId": "Sex", "group2_groupValue": "F", "raw_value": 42}
+    one = {"a": row}
+    two = {"a": {**row, "raw_value": 14}}
+    old_groups = {("Age", "Age_1"): {"name": "65-80", "condition": None}}
+    new_groups = {("Age", "Age_1"): {"name": "<65", "condition": None}}
+    assert rebuild.result_changes(one, two, old_groups, new_groups) == [
+        {"id": "a", "analysis": "N", "before": 42, "after": 14,
+         "groups": [{"grouping": "Age", "group": "Age_1", "before": "65-80", "after": "<65"}]}]
+    assert rebuild.result_changes(one, {}, old_groups, new_groups)[0]["groups"] == [
+        {"grouping": "Age", "group": "Age_1", "before": "65-80", "after": None}]
+
+
+def test_cell_changes_give_the_old_labels_where_they_differ():
+    old = grid("1", "2")
+    new = grid("1", "9")
+    new["rows"][1]["label"] = "row two"
+    cells, parts = rebuild.cell_changes({"O": old}, {"O": new})
+    assert cells == [{"output": "O", "cell": "cell:O/r2/c1", "row": "row two", "column": "C1",
+                      "row_before": "row 2", "column_before": "C1",
+                      "before": "2", "after": "9"}]
+    assert parts == {"O": ["rows"]}
+    cells, _ = rebuild.cell_changes({"O": grid("1")}, {})
+    assert cells == [{"output": "O", "cell": "cell:O/r1/c1", "row": "row 1", "column": "C1",
+                      "before": "1", "after": None}]
+
+
+def test_unpath_takes_the_build_folder_out_of_a_failure():
+    """Review F5: the temporary folder of a build differs in every run."""
+    one = "ADaM: yamaa: /tmp/specfirst-rebuild-ab_12/spec/adam/adsl.yaml: no column X"
+    two = "ADaM: yamaa: /tmp/specfirst-score-zz9/spec/adam/adsl.yaml: no column X"
+    assert rebuild.unpath(one) == rebuild.unpath(two) == (
+        "ADaM: yamaa: <work>/spec/adam/adsl.yaml: no column X")
+    assert rebuild.unpath(None) is None
+    assert rebuild.same(built(failure=one), built(failure=two)) == []
+
+
+def test_the_command_fails_without_a_traceback(tmp_path, monkeypatch):
+    """Review F7 and F9: an unknown study, a kit folder that is no kit, an edit that fails."""
+    said: list[str] = []
+    assert rebuild.main(tmp_path, "nothing", ["all"], None, None, False, False, None,
+                        out=said.append) == 1
+    assert said[-1].startswith("rebuild: FAIL (nothing: neither cdiscpilot01")
+    (tmp_path / "kit").mkdir()
+    (tmp_path / "kit" / "kit.yaml").write_text("id: x\n", encoding="ascii")
+    said.clear()
+    assert rebuild.main(tmp_path, str(tmp_path / "kit"), None, [["a", "u", "{}"]], None, False,
+                        False, None, out=said.append) == 1
+    assert said[-1].startswith("rebuild: FAIL (")
+
+    made = rebuild.Study("s", None, SimpleNamespace(name="d"), [], lambda records: [])
+    monkeypatch.setattr(rebuild, "study", lambda root, name: made)
+    monkeypatch.setattr(rebuild, "old_build", lambda study_: None)
+
+    def fails(*args, **kwargs):
+        raise rebuild.RebuildError("the old vector does not build")
+
+    monkeypatch.setattr(rebuild, "run_edit", fails)
+    said.clear()
+    assert rebuild.main(tmp_path, "s", None, [["a", "u", "{}"]], None, False, False, None,
+                        out=said.append) == 1
+    assert said[-2:] == ["rebuild --diff edit: FAIL (the old vector does not build)",
+                         "rebuild: FAIL"]
 
 
 def test_study_edited_sets_takes_out_and_keeps_catalog_order():

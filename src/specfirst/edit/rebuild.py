@@ -30,28 +30,33 @@ The steps, from an old build and an edited vector:
                one of whose groupings lists other groups on the new data; then
                every analysis whose operations refer to one of these. The
                engine runs these; the results of every other analysis are the
-               old build's
+               old build's. An analysis of the old event that the new one has
+               not is taken out (every one, when no output is left)
     outputs    an output whose layout or ARS element changed, that one build
                has and the other has not, or whose layout names an affected
-               analysis: its grid is built again; every other grid is the old
-               build's
+               analysis or named one taken out: its grid is built again; every
+               other grid is the old build's
     cells      of an output built again, every cell whose results come from an
-               affected analysis (in the old or the new grid), or every cell of
-               an output predicted whole
+               affected analysis or one taken out (in the old or the new grid),
+               or every cell of an output predicted whole
 
 The diff (`diff`) names each changed decision with its old and its new
-statement, what was predicted and rebuilt, and what changed: ADaM columns
-(cells per column, with the path from the changed element), results (before
-and after), cells (before and after, with their results, analyses, and the
-reached columns those analyses read). What changed and was not predicted is a
-problem. Held against a full build of the edited vector (`--full`), the
-rebuild must be the same: compiled files, ADaM tables (their Arrow IPC bytes),
-results, groups, grids, cell paths and trace (`same`).
+statement, what was predicted (the cells by ID) and rebuilt, and what changed:
+ADaM columns (cells per column, with the path from the changed element),
+results (before and after, with the names of their groups before and after),
+cells (before and after, with their labels, results, analyses, and the reached
+columns those analyses read), what waits for a decision and the compile's
+warnings. What changed and was not predicted is a problem. Held against a full
+build of the edited vector (`--full`), the rebuild must be the same: compiled
+files, ADaM tables (their Arrow IPC bytes), results, groups, grids, cell paths
+and trace (`same`). Without `--full` a miss of the prediction in what the
+rebuild keeps from the old build is not seen: only `--full` checks.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import tempfile
 from collections import deque
@@ -94,9 +99,11 @@ class Plants:
     """A planted defect of the rebuild (rule R5): each changes one set the graph predicts."""
 
     name: str
+    elements: Callable[[set[str]], set[str]] | None = None  # the changed elements
     edges: Callable[[dict], bool] | None = None  # an edge of the graph is kept when true
     datasets: Callable[[set[str]], set[str]] | None = None  # the datasets run again
     analyses: Callable[[set[str]], set[str]] | None = None  # the analyses run again
+    outputs: Callable[[set[str]], set[str]] | None = None  # the outputs built again
     cells: Callable[[set[str]], set[str]] | None = None  # the cells predicted
 
 
@@ -109,6 +116,7 @@ class Prediction:
     datasets: list[str] = field(default_factory=list)  # run again, in run order
     kept: list[str] = field(default_factory=list)  # taken from the old build
     analyses: list[str] = field(default_factory=list)  # run again
+    removed: list[str] = field(default_factory=list)  # analyses the edited vector has not
     groupings: list[str] = field(default_factory=list)  # list other groups on the new data
     outputs: list[str] = field(default_factory=list)  # grids built again (or gone)
     whole: list[str] = field(default_factory=list)  # outputs predicted in full
@@ -117,9 +125,9 @@ class Prediction:
 
     def as_dict(self) -> dict:
         return {"elements": self.elements, "columns": self.columns, "datasets": self.datasets,
-                "kept": self.kept, "analyses": self.analyses, "groupings": self.groupings,
-                "outputs": self.outputs, "whole": self.whole, "cells": len(self.cells),
-                "note": self.note}
+                "kept": self.kept, "analyses": self.analyses, "removed": self.removed,
+                "groupings": self.groupings, "outputs": self.outputs, "whole": self.whole,
+                "cells": self.cells, "note": self.note}
 
 
 # ---- what an edit changes in the compile --------------------------------------------------
@@ -359,6 +367,8 @@ class Rebuilder:
         old_compiled = None if isinstance(old_compiled, str) else old_compiled
         elements = candidate.element_changes(old_compiled, compiled) | extra_elements(
             old_compiled, compiled)
+        if self.plants and self.plants.elements:
+            elements = self.plants.elements(elements)
         prediction.elements = sorted(elements)
         built.files, built.ars, built.layouts = dict(compiled.files), compiled.ars, dict(
             compiled.layouts)
@@ -419,16 +429,17 @@ class Rebuilder:
                            sources={}, project=candidate.PROJECT, sdtm=candidate.SDTM,
                            reference="", claims=None, documents=(), files=(), trace_gaps={})
             trace = graph.build_graph(kit, work, plans)
-            built.edges = [edge for edge in trace.edges if edge["type"] == "derives_from"]
-            built.through = candidate.passes_through(plans, self.data.sdtm or {})
+            # Set on the build once its ADaM is built, as the full build sets them.
+            new_edges = [edge for edge in trace.edges if edge["type"] == "derives_from"]
+            new_through = candidate.passes_through(plans, self.data.sdtm or {})
             columns = {plan.name: set(plan.columns) for plan in plans}
             for name, table in self.old.adam.items():
                 columns.setdefault(name, set()).update(table.column_names)
-            edges = [*self.old.edges, *built.edges]
+            edges = [*self.old.edges, *new_edges]
             if self.plants and self.plants.edges:
                 edges = [edge for edge in edges if self.plants.edges(edge)]
             prediction.columns = reach_columns(prediction.elements, columns, edges,
-                                               [self.old.through, built.through])
+                                               [self.old.through, new_through])
             datasets = {_dataset(column) for column in prediction.columns}
             if self.plants and self.plants.datasets:
                 datasets = self.plants.datasets(datasets)
@@ -438,6 +449,7 @@ class Rebuilder:
             prediction.kept = [plan.name for plan in plans if plan.name in given]
             made = runner.run_project(work, candidate.PROJECT, candidate.SDTM, given=given)
             built.adam = {plan.name: plan.table for plan in made}
+            built.edges, built.through = new_edges, new_through
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
@@ -456,8 +468,13 @@ class Rebuilder:
 
     def _tables(self, built: Build, arms: Arms, prediction: Prediction,
                 elements: set[str]) -> None:
+        old_event = None if self.old.ars is None else ars.index(self.old.ars)
+        old_units = {_output_of(layout): unit for unit, layout in self.old.layouts.items()}
         if built.ars is None:
-            return  # no output is included
+            # No output is included: every analysis and output of the old build is gone.
+            prediction.removed = sorted(old_event.analyses) if old_event else []
+            prediction.outputs = prediction.whole = sorted(old_units)
+            return
         event = ars.index(built.ars)
         if event.problems:
             raise ars.ArsError("; ".join(event.problems[:5]))
@@ -476,6 +493,8 @@ class Rebuilder:
         if self.plants and self.plants.analyses:
             affected = self.plants.analyses(affected)
         prediction.analyses = sorted(affected & set(event.analyses))
+        removed = set(old_event.analyses) - set(event.analyses) if old_event else set()
+        prediction.removed = sorted(removed)
         engine = ard.Engine(event, self.machine.registry, binding, tables, SUBJECT_KEY)
         rows = [result.row() for name in prediction.analyses for result in engine.results(name)]
         rows += [dict(row) for row in self.old.ard.values()
@@ -487,20 +506,30 @@ class Rebuilder:
             for grouping in listed.get("analysisGroupings") or []
             for group in grouping.get("groups") or []}
         built.ard = results.by_id(rows)
-        old_units = {_output_of(layout): unit for unit, layout in self.old.layouts.items()}
-        rebuilt, whole = set(), set()
+        # The outputs built again: whole when the layout or the output's ARS element
+        # changed; else when the layout names an affected analysis, or named one taken out.
+        whole, reached = set(), set()
+        for unit, layout in sorted(built.layouts.items()):
+            output = _output_of(layout)
+            if (old_units.get(output) != unit or EVENT in elements
+                    or f"ars:{output}" in elements
+                    or any(element.startswith(f"layout:{unit}/") for element in elements)):
+                whole.add(output)
+            elif layout_analyses(event, layout) & affected:
+                reached.add(output)
+            elif removed and old_event is not None and output in old_units and (
+                    layout_analyses(old_event, self.old.layouts[old_units[output]]) & removed):
+                reached.add(output)
+        rebuilt = whole | reached
+        if self.plants and self.plants.outputs:
+            rebuilt = self.plants.outputs(rebuilt)
+            whole &= rebuilt
         for unit, layout in sorted(built.layouts.items()):
             output = _output_of(layout)
             built.outputs[output] = unit
-            is_whole = (old_units.get(output) != unit or EVENT in elements
-                        or f"ars:{output}" in elements
-                        or any(element.startswith(f"layout:{unit}/") for element in elements))
-            if not is_whole and not (layout_analyses(event, layout) & affected):
+            if output not in rebuilt:
                 self._keep(built, output)
                 continue
-            rebuilt.add(output)
-            if is_whole:
-                whole.add(output)
             try:
                 made = display.build(event, layout, built.ard)
             except display.DisplayError as error:
@@ -529,8 +558,11 @@ class Rebuilder:
 
 def predicted_cells(old: Build, new: Build, prediction: Prediction,
                     plants: Plants | None = None) -> set[str]:
-    """The cells of the rebuilt outputs that the graph says the edit reaches."""
-    analyses, whole = set(prediction.analyses), set(prediction.whole)
+    """The cells of the rebuilt outputs that the graph says the edit reaches: those whose
+    results come from an analysis run again or taken out, and every cell of an output
+    predicted whole."""
+    analyses = set(prediction.analyses) | set(prediction.removed)
+    whole = set(prediction.whole)
     found = set()
     for output in prediction.outputs:
         for build in (old, new):
@@ -578,32 +610,61 @@ def _text(value: object) -> str:
     return json.dumps(value, sort_keys=True, default=str)
 
 
-def result_changes(one: dict[str, dict], two: dict[str, dict]) -> list[dict]:
-    """The ARD rows that differ, or that one side has: ID, analysis, value before and after."""
+def _groups_of(row: dict) -> list[tuple[str, str]]:
+    """The (grouping, group) pairs of an ARD row whose group is named by its ID."""
+    found, n = [], 1
+    while f"group{n}_groupingId" in row:
+        if f"group{n}_groupId" in row:
+            found.append((str(row[f"group{n}_groupingId"]), str(row[f"group{n}_groupId"])))
+        n += 1
+    return found
+
+
+def result_changes(one: dict[str, dict], two: dict[str, dict],
+                   groups_one: dict | None = None, groups_two: dict | None = None) -> list[dict]:
+    """The ARD rows that differ, or that one side has: ID, analysis, value before and after.
+    Given the groups of each build, a row's groups are named before and after: a group ID
+    is a position, and an edit of the groups can give it another group."""
     found = []
     for key in sorted(set(one) | set(two)):
         a, b = one.get(key), two.get(key)
         if _text(a) == _text(b):
             continue
-        found.append({"id": key, "analysis": (a or b)["analysis_id"],
-                      "before": None if a is None else _plain(a.get("raw_value")),
-                      "after": None if b is None else _plain(b.get("raw_value"))})
+        item = {"id": key, "analysis": (a or b)["analysis_id"],
+                "before": None if a is None else _plain(a.get("raw_value")),
+                "after": None if b is None else _plain(b.get("raw_value"))}
+        if groups_one is not None and groups_two is not None:
+            named = []
+            for pair in _groups_of(a or b):
+                before = (groups_one.get(pair) or {}).get("name") if a is not None else None
+                after = (groups_two.get(pair) or {}).get("name") if b is not None else None
+                named.append({"grouping": pair[0], "group": pair[1], "before": before,
+                              "after": after})
+            if named:
+                item["groups"] = named
+        found.append(item)
+    return found
+
+
+def _labels(made: dict | None) -> dict[str, tuple]:
+    found = {}
+    for row in (made or {}).get("rows") or []:
+        columns = {column["id"]: column["label"] for column in made["columns"]}
+        for cell in row["cells"]:
+            found[cell["id"]] = (row.get("label"), columns.get(cell["column"]))
     return found
 
 
 def cell_changes(one: dict[str, dict], two: dict[str, dict]) -> tuple[list[dict], dict]:
     """The printed cells that differ, in grid order, and the other parts of a grid that
-    differ (titles, column labels, row labels, footnotes) per output."""
+    differ (titles, column labels, row labels, footnotes) per output. A cell is labelled
+    as the new grid labels it (else the old); where the old grid labels it otherwise, its
+    old labels are given too: a cell ID is a position."""
     cells, parts = [], {}
     for output in sorted(set(one) | set(two)):
         a = sep.printed(one[output]) if output in one else None
         b = sep.printed(two[output]) if output in two else None
-        labels = {}
-        for made in (two.get(output), one.get(output)):
-            for row in (made or {}).get("rows") or []:
-                columns = {column["id"]: column["label"] for column in made["columns"]}
-                for cell in row["cells"]:
-                    labels.setdefault(cell["id"], (row.get("label"), columns.get(cell["column"])))
+        old_labels, new_labels = _labels(one.get(output)), _labels(two.get(output))
         order = []
         for made in (one.get(output), two.get(output)):
             for row in (made or {}).get("rows") or []:
@@ -612,9 +673,12 @@ def cell_changes(one: dict[str, dict], two: dict[str, dict]) -> tuple[list[dict]
             before = None if a is None else a["cells"].get(cell)
             after = None if b is None else b["cells"].get(cell)
             if before != after:
-                row, column = labels[cell]
-                cells.append({"output": output, "cell": cell, "row": row, "column": column,
-                              "before": before, "after": after})
+                row, column = new_labels.get(cell) or old_labels[cell]
+                item = {"output": output, "cell": cell, "row": row, "column": column,
+                        "before": before, "after": after}
+                if cell in old_labels and old_labels[cell] != (row, column):
+                    item["row_before"], item["column_before"] = old_labels[cell]
+                cells.append(item)
         differing = [part for part in PARTS if (a or {}).get(part) != (b or {}).get(part)]
         if differing:
             parts[output] = differing
@@ -633,6 +697,15 @@ def _ipc(table) -> bytes:
     return sink.getvalue().to_pybytes()
 
 
+# The folder a build runs yamaa in (`Machine._adam`, `Rebuilder._adam`): a name of tempfile's.
+_WORK = re.compile(r"\S*specfirst-(?:score|rebuild)-[A-Za-z0-9_]+")
+
+
+def unpath(text: str | None) -> str | None:
+    """A failure without the temporary folder of its build, which differs in every run."""
+    return None if text is None else _WORK.sub("<work>", text)
+
+
 def _keyed(one: dict, two: dict) -> list[str]:
     return sorted(str(key) for key in set(one) | set(two)
                   if _text(one.get(key)) != _text(two.get(key)))
@@ -643,8 +716,9 @@ def same(rebuilt: Build, full: Build) -> list[str]:
     same: compiled files, ARS file, layouts, ADaM tables (Arrow IPC bytes, in run order),
     results, groups, grids, outputs not produced, cell paths, trace, pending, warnings."""
     found = []
-    if rebuilt.failure != full.failure:
-        found.append(f"failure: {rebuilt.failure!r} in the rebuild, {full.failure!r} in full")
+    if unpath(rebuilt.failure) != unpath(full.failure):
+        found.append(f"failure: {unpath(rebuilt.failure)!r} in the rebuild, "
+                     f"{unpath(full.failure)!r} in full")
     for name in ("files", "layouts", "ard", "grids", "not_produced", "outputs", "pending",
                  "through"):
         keys = _keyed(getattr(rebuilt, name), getattr(full, name))
@@ -709,7 +783,7 @@ def diff(name: str, form: StandardForm, old: Build, new: Build, prediction: Pred
     made = {"edit": name, "data": new.data,
             "decisions": changed_decisions(form, old.records, new.records),
             "predicted": prediction.as_dict(),
-            "failure": truth.failure}
+            "failure": unpath(truth.failure)}
     if full is not None:
         made["full"] = same(new, full)
     if truth.failure:
@@ -717,9 +791,10 @@ def diff(name: str, form: StandardForm, old: Build, new: Build, prediction: Pred
         made["not_predicted"] = {}
         return made
     columns = column_changes(old.adam, truth.adam)
-    rows = result_changes(old.ard, truth.ard)
+    rows = result_changes(old.ard, truth.ard, old.groups, truth.groups)
     changed_cells, parts = cell_changes(old.grids, truth.grids)
-    analyses = set(prediction.analyses)
+    # An analysis taken out is predicted: its results and cells go.
+    analyses = set(prediction.analyses) | set(prediction.removed)
     for item in changed_cells:
         path = truth.paths.get(item["cell"]) or old.paths.get(item["cell"])
         item["ard"] = list(path.ard) if path else []
@@ -731,10 +806,19 @@ def diff(name: str, form: StandardForm, old: Build, new: Build, prediction: Pred
         item["columns"] = {column: prediction.columns[column] for column in reads
                            if column in prediction.columns}
         item["affected"] = sorted(set(item["analyses"]) & analyses)
+    # What waits for a decision without a value, and the compile's warnings: they come
+    # from the compile, which the rebuild does in full; shown, not predicted.
+    pending = {element: {"before": list(old.pending.get(element) or ()),
+                         "after": list(truth.pending.get(element) or ())}
+               for element in sorted(set(old.pending) | set(truth.pending))
+               if old.pending.get(element) != truth.pending.get(element)}
+    warnings = {"before": [w for w in old.warnings if w not in truth.warnings],
+                "after": [w for w in truth.warnings if w not in old.warnings]}
     made["changed"] = {
         "columns": {column: {"cells": count, "path": prediction.columns.get(column)}
                     for column, count in columns.items()},
-        "results": rows, "cells": changed_cells, "outputs": parts}
+        "results": rows, "cells": changed_cells, "outputs": parts, "pending": pending,
+        "warnings": warnings}
     made["not_predicted"] = {
         "columns": sorted(set(columns) - set(prediction.columns)),
         "results": sorted(row["id"] for row in rows if row["analysis"] not in analyses),
@@ -765,14 +849,16 @@ def lines(made: dict) -> list[str]:
     said.append(f"  predicted: {len(p['elements'])} spec elements; {len(reached)} ADaM columns"
                 + (f" ({', '.join(c[len('adam:'):] for c in reached[:8])}"
                    + (", ..." if len(reached) > 8 else "") + ")" if reached else "")
-                + f"; {len(p['analyses'])} analyses; outputs {', '.join(p['outputs']) or 'none'}"
+                + f"; {len(p['analyses']) + len(p['removed'])} analyses; outputs "
+                + f"{', '.join(p['outputs']) or 'none'}"
                 + (f" (whole: {', '.join(p['whole'])})" if p["whole"] else "")
-                + f"; {p['cells']} cells")
+                + f"; {len(p['cells'])} cells")
     said.append(f"  rebuilt: ADaM {', '.join(p['datasets']) or 'none'}"
                 + (f" (kept: {', '.join(p['kept'])})" if p["kept"] else "")
                 + f"; {len(p['analyses'])} analyses run again"
-                + (f"; groupings listed anew: {', '.join(p['groupings'])}" if p["groupings"]
-                   else ""))
+                + (f", {len(p['removed'])} taken out" if p["removed"] else "")
+                + (f"; groupings listed otherwise: {', '.join(p['groupings'])}"
+                   if p["groupings"] else ""))
     if made.get("failure"):
         said.append(f"  the edited vector fails: {made['failure']}")
     changed = made.get("changed") or {}
@@ -782,7 +868,11 @@ def lines(made: dict) -> list[str]:
             f"{c[len('adam:'):]} {v['cells']}" for c, v in list(columns.items())[:8])
             + (", ..." if len(columns) > 8 else "") if columns else "none")
             + f"; {len(changed['results'])} results; {len(changed['cells'])} cells"
-            + (f"; output parts {changed['outputs']}" if changed["outputs"] else ""))
+            + (f"; output parts {changed['outputs']}" if changed["outputs"] else "")
+            + (f"; pending {len(changed['pending'])}" if changed["pending"] else "")
+            + (f"; warnings {len(changed['warnings']['before'])} gone, "
+               f"{len(changed['warnings']['after'])} new"
+               if changed["warnings"]["before"] or changed["warnings"]["after"] else ""))
         for item in changed["cells"][:6]:
             said.append(f"    {item['output']} [{item['row']} | {item['column']}]: "
                         f"{item['before']!r} -> {item['after']!r}")
@@ -870,6 +960,9 @@ PILOT_EDITS = (
          "a population: predicted across the datasets, which the pilot's data may not show"),
     Edit("no-change", ("tfl.population", "tfl-ae-summary"), {"rule": "safety"},
          "the value the vector has: nothing is predicted, nothing is built again"),
+    Edit("demographics-out", ("tfl.output.include", "tfl-demographics"),
+         {"rule": "not_included"},
+         "an output taken out: its analyses and results go, no ADaM is built again"),
 )
 SEP01_EDITS = (
     Edit("window-34", ("ae.teae.end", "mod-ae-emergence"),
@@ -882,6 +975,11 @@ SEP01_EDITS = (
          "the Total column: the layout of the output only"),
     Edit("actual-arm", ("trt.actual.source", "mod-treatment"), {"rule": "same_as_planned"},
          "L4 counted in its planned arm: ADSL, what reads its arm, the columns of the summary"),
+    Edit("rows-any", ("tfl.ae.summary.rows", "tfl-ae-summary"),
+         {"rule": "stated_rows", "rows": ["ANY"]},
+         "rows taken out of the summary: their analyses, results and cells go"),
+    Edit("summary-out", ("tfl.output.include", "tfl-ae-summary"), {"rule": "not_included"},
+         "the only output taken out: no reporting event is left"),
 )
 
 
@@ -986,6 +1084,8 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
          out: Out = print) -> int:
     """`specfirst rebuild <study> [--edit NAME|all] [--set ID UNIT VALUE] [--decisions FILE]
     [--diff] [--full] [--out DIR]`."""
+    from specfirst.score.kit import KitError
+
     try:
         made = study(root, name)
         runs: list[tuple[str, dict[Key, dict | None]]] = []
@@ -1007,13 +1107,18 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
         old = old_build(made)
         out(f"rebuild {made.name}: the old vector ({len(made.records)} decisions) built in full "
             f"on {made.data.name} in {time.perf_counter() - start:.1f} seconds")
-    except (RebuildError, OSError, ValueError, KeyError) as error:
+    except (RebuildError, KitError, OSError, ValueError, KeyError) as error:
         out(f"rebuild: FAIL ({error})")
         return 1
     failed = False
     for edit_name, edit_changes in runs:
         seconds: dict[str, float] = {}
-        result = run_edit(made, old, edit_name, edit_changes, full, seconds=seconds)
+        try:
+            result = run_edit(made, old, edit_name, edit_changes, full, seconds=seconds)
+        except (RebuildError, OSError, ValueError, KeyError) as error:
+            out(f"rebuild --diff {edit_name}: FAIL ({error})")
+            failed = True
+            continue
         for line in lines(result):
             out(line)
         out(f"  seconds: rebuild {seconds['rebuild']:.1f}"
