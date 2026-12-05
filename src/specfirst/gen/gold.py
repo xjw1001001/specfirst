@@ -300,7 +300,7 @@ def show(root: Path, compiled: compiler.Compiled, plans: list[runner.SpecPlan],
         if problems:
             raise GoldError(f"the grid of {layout['output']['id']} is not valid: "
                             + "; ".join(problems[:5]))
-        found.grids[layout["output"]["id"]] = made
+        found.grids[display.output_id(layout)] = made
     return found
 
 
@@ -472,9 +472,9 @@ def reach(kit_dir: Path, shown: Shown, catalog: catalogs.Catalog,
         elements |= {entry["groupingId"] for entry in analysis.get("orderedGroupings") or []}
     read_ars = {f"ars:{name}" for name in elements if name}
     read_adam = upstream(kit_dir, shown.plans, event, behind) if event is not None else set()
-    outputs = {layout["output"]["id"] for layout in shown.compiled.layouts.values()}
+    outputs = {display.output_id(layout) for layout in shown.compiled.layouts.values()}
     built = {unit for unit, layout in shown.compiled.layouts.items()
-             if layout["output"]["id"] in shown.grids and layout["output"]["id"] in outputs}
+             if display.output_id(layout) in shown.grids and display.output_id(layout) in outputs}
     found = {}
     for record in records:
         key = (record["id"], record["unit"])
@@ -574,7 +574,7 @@ def build(root: Path, catalog: catalogs.Catalog, kit_dir: Path, which: str,
     displays = []
     for output, made in sorted(shown.grids.items()):
         layout = next(layout for layout in compiled.layouts.values()
-                      if layout["output"]["id"] == output)
+                      if display.output_id(layout) == output)
         shell = display.build(shown.event, layout, None)
         for kind, value in (("", made), (".shell", shell)):
             path = into / GRID / f"{output}{kind}.json"

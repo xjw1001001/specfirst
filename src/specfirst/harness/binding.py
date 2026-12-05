@@ -27,6 +27,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from specfirst.gen import display
 from specfirst.gen import gold as kitgold
 from specfirst.gen import kits as genkits
 from specfirst.harness import oracle
@@ -41,7 +42,6 @@ REGISTRY = tasks.STANDARD[1]  # standard/methods/registry.json
 LAYOUTS = f"{kitgold.SPEC}/layout"
 PATTERN = "display.pattern"
 ROUNDING = "display.round.{rule}"
-DEFAULT_ROUNDING = "half_away_from_zero"  # specfirst.gen.display.build
 UNBOUND = ("pins",)  # the keys of kit.yaml bound by nothing (decision 3)
 WRITES = ("Write", "Edit", "MultiEdit")
 # How a line that `specfirst ask` prints begins: an answer, or no answer (`oracle.ask`).
@@ -78,7 +78,7 @@ def reached(kit_dir: Path, registry: registries.Registry) -> list[str]:
     found = {method for method, _ in ars.bind(event, registry, {}).operations.values()}
     for path in sorted((kit_dir / LAYOUTS).glob("*.json")):
         layout = json.loads(path.read_text(encoding="ascii"))
-        rule = (layout.get("formats") or {}).get("rounding", DEFAULT_ROUNDING)
+        rule = display.rounding_of(layout)
         found |= {PATTERN, ROUNDING.format(rule=rule)}
     return sorted(found)
 

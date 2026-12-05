@@ -973,7 +973,7 @@ def _kind(row: object) -> object:
     return row.get("kind") if isinstance(row, dict) else None
 
 
-def _rows_without(rows: list, dropped: set[str]) -> list:
+def rows_without(rows: list, dropped: set[str]) -> list:
     """The layout rows that name no dropped analysis. A block of layout spec v0 that lists
     analyses (`analyses`) keeps those it can still show (ADR-024, decision 4)."""
     kept = []
@@ -1031,7 +1031,7 @@ def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]
     if not dropped:
         return False
     headers = [row for row in layout.get("rows") or [] if _kind(row) == "header"]
-    rows = _rows_without(layout.get("rows") or [], set(dropped))
+    rows = rows_without(layout.get("rows") or [], set(dropped))
     bodies = [row for row in rows if _kind(row) != "header"]
     kept_headers = [row for row in rows if _kind(row) == "header"]
     if (_strings(layout.get("columns")) & set(dropped) or not bodies

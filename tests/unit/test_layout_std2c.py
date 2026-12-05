@@ -391,3 +391,43 @@ def test_a_to_z_is_the_catalogs_alphabetical_order():
                              "eGFR decreased"]
     assert sorted(terms, key=grid.a_to_z) == ["AF", "APTT prolonged", "aPTT prolonged",
                                               "eGFR decreased", "Fatigue"]
+
+
+def test_the_generators_display_hands_a_v0_layout_to_the_grid(event, rows):
+    """std-2c2: `specfirst.gen.display.build`, which the generator, the scorer and the edit
+    loop call, builds a layout of layout spec v0 with specfirst.machine.grid, the grid and
+    the mock shell; a draft 0 layout keeps its own builder."""
+    from specfirst.gen import display
+
+    data = layout_data()
+    assert display.is_v0(data) and display.output_id(data) == displays.OUTPUT
+    assert display.build(event, data, rows) == built(event, rows, data)
+    assert display.build(event, data, None) == grid.shell(event, layout.parse(data))
+    assert display.rounding_of(data) == "half_away_from_zero"
+    assert display.rounding_of({**data, "rounding": "half_even"}) == "half_even"
+    draft = {"output": {"id": "Out_X", "title": "X"}, "formats": {"rounding": "half_even"}}
+    assert not display.is_v0(draft) and display.output_id(draft) == "Out_X"
+    assert display.rounding_of(draft) == "half_even"
+    assert display.rounding_of({"output": {"id": "Out_X"}}) == "half_away_from_zero"
+    broken = {**data, "columns": {"grouping": "NOPE"}}
+    with pytest.raises(display.DisplayError, match="NOPE"):
+        display.build(event, broken, rows)
+
+
+def test_the_rows_of_one_analysis_in_both_forms():
+    """`display.listed_rows` and `display.drop_analyses`, which the pilot report reads the
+    AE summary with, in layout draft 0 and in layout spec v0."""
+    from specfirst.gen import display
+
+    draft = {"output": {"id": "Out_X"}, "rows": [
+        {"kind": "count_percent", "analysis": "A_ANY", "label": "Any"},
+        {"kind": "count_percent", "analysis": "A_REL", "label": "Related"}]}
+    assert display.listed_rows(draft) == [("A_ANY", "Any"), ("A_REL", "Related")]
+    display.drop_analyses(draft, {"A_REL"})
+    assert display.listed_rows(draft) == [("A_ANY", "Any")]
+    data = layout_data()
+    assert display.listed_rows(data) == [("A_TEAE", "Any event")]
+    data["rows"][1]["analyses"].append({"id": "A_TEAEE", "label": "Events"})
+    display.drop_analyses(data, {"A_TEAE"})
+    assert display.listed_rows(data) == [("A_TEAEE", "Events")]
+    assert [row["kind"] for row in data["rows"]] == ["header", "analyses", "terms"]

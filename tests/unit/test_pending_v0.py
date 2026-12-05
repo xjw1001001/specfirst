@@ -1,7 +1,7 @@
 """The pending mode of the compiler on layout spec v0 (ADR-014; ADR-024, decision 4).
 
 A decision without a value leaves out what it binds. Under layout spec v0 a block that
-lists analyses keeps those it can still show (`compiler._rows_without`), and a family
+lists analyses keeps those it can still show (`compiler.rows_without`), and a family
 waits as a whole when it would keep no body row or lose a header count. Review of
 std-2c1, F5: first on toy rows and on one family made by hand, then on the house
 templates of version 3 (catalog@3, open-default@3), each decision left out of the base
@@ -29,13 +29,13 @@ def body(*analyses: str) -> dict:
 def test_rows_without_keeps_what_a_block_can_still_show():
     stats = {"kind": "statistics", "analysis": "A_AGE", "rows": []}
     rows = [HEADER, body("A_ANY", "A_REL", "A_SER"), stats]
-    assert compiler._rows_without(rows, {"A_REL"}) == [HEADER, body("A_ANY", "A_SER"), stats]
+    assert compiler.rows_without(rows, {"A_REL"}) == [HEADER, body("A_ANY", "A_SER"), stats]
     # A block whose every analysis is dropped goes; so does a row that names one elsewhere.
-    assert compiler._rows_without(rows, {"A_ANY", "A_REL", "A_SER"}) == [HEADER, stats]
+    assert compiler.rows_without(rows, {"A_ANY", "A_REL", "A_SER"}) == [HEADER, stats]
     named = {**body("A_ANY"), "zero": {"part": "n", "cell": "{n}", "analysis": "A_REL"}}
-    assert compiler._rows_without([named], {"A_REL"}) == []
-    assert compiler._rows_without(rows, {"A_N"}) == [body("A_ANY", "A_REL", "A_SER"), stats]
-    assert compiler._rows_without(rows, {"A_AGE"}) == [HEADER, body("A_ANY", "A_REL", "A_SER")]
+    assert compiler.rows_without([named], {"A_REL"}) == []
+    assert compiler.rows_without(rows, {"A_N"}) == [body("A_ANY", "A_REL", "A_SER"), stats]
+    assert compiler.rows_without(rows, {"A_AGE"}) == [HEADER, body("A_ANY", "A_REL", "A_SER")]
 
 
 def family(header_reads: str) -> tuple[dict, dict, dict]:

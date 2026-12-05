@@ -562,7 +562,7 @@ class Machine:
             rows = hooks.ard([dict(row) for row in rows])
         built.ard = results.by_id(rows)
         for unit, layout in sorted(built.layouts.items()):
-            output = str((layout.get("output") or {}).get("id"))
+            output = display.output_id(layout)
             built.outputs[output] = unit
             try:
                 made = display.build(event, layout, built.ard)

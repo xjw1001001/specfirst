@@ -310,7 +310,7 @@ def layout_analyses(event: ars.Event, layout: dict) -> set[str]:
 
 
 def _output_of(layout: dict) -> str:
-    return str((layout.get("output") or {}).get("id"))
+    return display.output_id(layout)
 
 
 def _prefix(output: str) -> str:

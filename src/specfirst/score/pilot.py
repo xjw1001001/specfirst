@@ -57,6 +57,7 @@ from pathlib import Path
 
 from specfirst import kit as kits
 from specfirst.compile import checks, compiler
+from specfirst.gen import display
 from specfirst.machine import ars, results
 from specfirst.machine import grid as grids
 from specfirst.machine import layout as layouts
@@ -176,8 +177,8 @@ def labels(machine: Machine) -> dict[str, str]:
     compiled = machine.compile(_with(standard_vector(machine), ROWS_KEY, KEY_ROWS))
     if isinstance(compiled, str):
         raise PilotError(f"the house defaults do not compile: {compiled}")
-    return {row["analysis"].removeprefix("An_AESUM_"): row["label"]
-            for row in compiled.layouts[UNIT]["rows"]}
+    return {analysis.removeprefix("An_AESUM_"): label
+            for analysis, label in display.listed_rows(compiled.layouts[UNIT])}
 
 
 def key_grid(event: ars.Event, layout: layouts.Layout, names: dict[str, str]) -> dict:
@@ -261,7 +262,7 @@ def without_unbuildable(data: Data) -> Hooks:
         compiled.ars["analyses"] = [a for a in compiled.ars["analyses"] if a["id"] not in dropped]
         compiler.prune_ars(compiled.ars)
         for layout in compiled.layouts.values():
-            layout["rows"] = [row for row in layout["rows"] if row["analysis"] not in dropped]
+            display.drop_analyses(layout, dropped)
 
     return Hooks("without-unbuildable", compiled=plant)
 
@@ -287,7 +288,8 @@ def _codes(compiled) -> list[str]:
     """The row codes a compiled table asks for, in its order."""
     if isinstance(compiled, str) or UNIT not in compiled.layouts:
         return []
-    return [row["analysis"].removeprefix("An_AESUM_") for row in compiled.layouts[UNIT]["rows"]]
+    return [analysis.removeprefix("An_AESUM_")
+            for analysis, _ in display.listed_rows(compiled.layouts[UNIT])]
 
 
 def run(machine: Machine, records: list[dict] | None = None, arm: str = "S") -> Pilot:
