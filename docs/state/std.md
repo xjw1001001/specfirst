@@ -179,8 +179,8 @@ section 13.4).
   a list of mappings raises TypeError (G7); a list in place of a mapping
   under a dataset's `give` or `take` raises AttributeError (pass 3, H4: it
   stops the check, it does not pass it). None occurs on the pilot.
-  The count of the SME-37 cells is a script outside the repository (G4):
-  std-2c moves it into `python -m specfirst.machine.smefacts`.
+  The count of the SME-37 cells was a script outside the repository (G4):
+  std-2c moved it into `python -m specfirst.machine.smefacts`.
 - From std-2b (ADR-026, "What it does not do"): under layout draft 0 the
   chain prints the adverse event summary only, so on the pilot the age
   groups change ADSL and results and no printed cell until std-2c moves
