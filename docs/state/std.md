@@ -167,8 +167,13 @@ section 13.4).
   answer to question 4).
 - std-2c: version 3 (ADR-024, accepted 2026-12-04; points A, B and C as
   recommended, so the slice moves to version 3). The kept dry run with F7
-  waits for the owner's approval of an amount before any model call. It
-  takes what ADR-020 left waiting for std-2 (#16, #19, the
+  (decision 8): the owner pre-approved its remakes on 2026-12-04, through
+  the base session, with no amount asked in advance: F7 first, a cap of
+  USD 5 set in each run (a run that would need more stops and goes back
+  to the owner), the actual spend and the result sent to the base session
+  after each run. Logging in the `claude` CLI stays the owner's act; a
+  reader not logged in is reported, not worked around. The approval
+  covers this remake only, no other model use. It takes what ADR-020 left waiting for std-2 (#16, #19, the
   record parts of #20, schema point 3, `i17.positions-refused`,
   `i17.dtype-null`, `i21.no-visitdy`), the layout templates to v0, and
   the gaps std-2a found (standard/BACKLOG.yaml, status `open`, adr
