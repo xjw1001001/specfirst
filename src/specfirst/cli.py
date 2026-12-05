@@ -250,14 +250,18 @@ def _house(root: Path, args: argparse.Namespace) -> int:
 
 
 def _compile(root: Path, args: argparse.Namespace) -> int:
-    from specfirst.compile import compiler, house
+    from specfirst.compile import arstext, compiler, house
+    from specfirst.compile.records import V1
 
     known, standard = _pair(root, args)
     records = _read_jsonl(args.decisions)
     if args.defaults:
         have = {(record.get("id"), record.get("unit")) for record in records}
-        records += [r for r in house.defaults(known, standard)
-                    if (r["id"], r["unit"]) not in have]
+        # Records of version 1 carry their text into the ARS (ADR-024, decision 3): a
+        # default is read back from the house's standards document, with its citation.
+        found = house.default_records(known, standard) \
+            if known.record_schema == V1 else house.defaults(known, standard)
+        records += [r for r in found if (r["id"], r["unit"]) not in have]
     out = Path(args.out).resolve()
     reference = compiler.relative_reference(standard.directory, out / "adam")
     try:
@@ -269,6 +273,7 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
         return 1
     compiler.bind_tables(known, standard, records, compiled, reference,
                          sdtm_dir=args.sdtm, adam_dir=args.adam)
+    arstext.annotate(known, standard, records, compiled)
     compiled.write(out)
     print(f"compiled {len(records)} decisions into {len(compiled.files) + 1} files in {out}")
     return 0

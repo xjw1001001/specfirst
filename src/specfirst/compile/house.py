@@ -220,6 +220,21 @@ def defaults(catalog: Catalog, house: House,
     return found
 
 
+def default_records(catalog: Catalog, house: House) -> list[dict]:
+    """The defaults as decision records in the schema the catalog names: read back from the
+    house's standards document, each `default`, citing its statement by its anchor.
+
+    The decisions of `defaults` without design features, in catalog order; the
+    text of the ARS takes their status, statements and citations
+    (specfirst.compile.arstext).
+    """
+    _, parsed, _, _ = StandardForm(catalog).parse_full(standards_document(catalog, house))
+    order = {key: number for number, key in enumerate(catalog.keys())}
+    found = [decision_record(item, DOCUMENT_ID, "default", "house_default",
+                             schema=catalog.record_schema) for item in parsed]
+    return sorted(found, key=lambda record: order[(record["id"], record["unit"])])
+
+
 def without_default(catalog: Catalog, house: House | None = None) -> list[tuple[str, str]]:
     """The (entry ID, unit) pairs that have no house default: state them or ask.
 

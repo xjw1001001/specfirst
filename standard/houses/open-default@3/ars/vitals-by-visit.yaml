@@ -1,8 +1,13 @@
-# House standard open-default@2: ARS template of the table of vital signs
+# House standard open-default@3: ARS template of the table of vital signs
 # by visit (unit tfl-vitals-by-visit). Parameters and analysis visits are
 # the lists of the decision tfl.vs.scope; the analysis records are those
 # with ANL01FL = Y, as in the CDISC ARS example "Common Safety Displays".
 define:
+  # The line of the Title section that names the population (ADR-024, decision 3):
+  # the analysis set of tfl.population.
+  population:
+    $pick: {$get: analysis_set}
+    from: {SAF: Safety Population, ITT: Intent-to-Treat Population, EFF: Efficacy Population}
   trt_var:
     $if: {get: analysis_set, eq: SAF}
     then: {$get: safety_treatment_variable}
@@ -95,7 +100,7 @@ analyses:
       id: "An_VS_N${v.suffix}"
       name: Number of subjects
       reason: {controlledTerm: SPECIFIED IN SAP}
-      purpose: {controlledTerm: EXPLORATORY OUTCOME MEASURE}
+      purpose: {sponsorTermId: TermEx_Purpose_SAFETY}
       methodId: Mth_Count
       dataset: ADSL
       variable: USUBJID
@@ -111,7 +116,7 @@ analyses:
         id: "An_VS_${m.code}${v.suffix}"
         name: "Summary of the ${m.label} by parameter and visit"
         reason: {controlledTerm: SPECIFIED IN SAP}
-        purpose: {controlledTerm: EXPLORATORY OUTCOME MEASURE}
+        purpose: {sponsorTermId: TermEx_Purpose_SAFETY}
         methodId: Mth_ContSumm
         dataset: ADVS
         variable: "${m.variable}"
@@ -144,6 +149,8 @@ outputs:
               orderedSubSections:
                 - order: 1
                   subSection: {id: Disp_VS_Title_1, text: Vital Signs by Visit}
+                - order: 2
+                  subSection: {id: Disp_VS_Title_2, text: "${population}"}
 
 listItem:
   name: Vital signs by visit

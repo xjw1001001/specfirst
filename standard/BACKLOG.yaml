@@ -132,8 +132,8 @@ records:
      reason: "front matter, anchors by entry ID, a source line per statement, conventions, a change log"}
   # #16 ARS templates from the decision records
   - {id: i16.ars-from-records, issue: 16, layer: house, target: ars/, kind: change templates,
-     status: accepted, version: open-default@3, adr: ADR-024,
-     reason: "reason, purpose, documentRefs and descriptions come from the records' status and citations"}
+     status: done, version: open-default@3, adr: ADR-024,
+     reason: "the purpose of the safety tables is the sponsor term SAFETY and the Title section names the population (templates); where a compile is written as a study's reporting event, specfirst.compile.arstext takes the reason from the record of tfl.output.include and documentRefs, referenceDocuments and descriptions from the records that bind each element"}
   # #17 parent specs
   - {id: i17.conformance, issue: 17, layer: house, target: adam/,
      kind: change parent specs, status: done, version: open-default@2, adr: ADR-020,

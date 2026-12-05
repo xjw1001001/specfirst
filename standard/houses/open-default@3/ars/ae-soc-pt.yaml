@@ -1,8 +1,13 @@
-# House standard open-default@2: ARS template of the table of adverse
+# House standard open-default@3: ARS template of the table of adverse
 # events by system organ class and preferred term (unit tfl-ae-soc-pt).
 # Organ classes and terms are data-driven groupings, as in the CDISC ARS
 # example "Common Safety Displays".
 define:
+  # The line of the Title section that names the population (ADR-024, decision 3):
+  # the analysis set of tfl.population.
+  population:
+    $pick: {$get: analysis_set}
+    from: {SAF: Safety Population, ITT: Intent-to-Treat Population, EFF: Efficacy Population}
   trt_var:
     $if: {get: analysis_set, eq: SAF}
     then: {$get: safety_treatment_variable}
@@ -69,7 +74,7 @@ analyses:
       id: "An_AESOCPT_N${v.suffix}"
       name: Number of subjects
       reason: {controlledTerm: SPECIFIED IN SAP}
-      purpose: {controlledTerm: EXPLORATORY OUTCOME MEASURE}
+      purpose: {sponsorTermId: TermEx_Purpose_SAFETY}
       methodId: Mth_Count
       dataset: ADSL
       variable: USUBJID
@@ -85,7 +90,7 @@ analyses:
         id: "An_AESOCPT_${level.code}${v.suffix}"
         name: "Subjects with an event by ${level.label}"
         reason: {controlledTerm: SPECIFIED IN SAP}
-        purpose: {controlledTerm: EXPLORATORY OUTCOME MEASURE}
+        purpose: {sponsorTermId: TermEx_Purpose_SAFETY}
         methodId: Mth_CatSumm
         dataset: ADAE
         variable: USUBJID
@@ -113,7 +118,7 @@ analyses:
           id: "An_AESOCPT_${level.code}_Events${v.suffix}"
           name: "Events by ${level.label}"
           reason: {controlledTerm: SPECIFIED IN SAP}
-          purpose: {controlledTerm: EXPLORATORY OUTCOME MEASURE}
+          purpose: {sponsorTermId: TermEx_Purpose_SAFETY}
           methodId: Mth_EventCount
           dataset: ADAE
           variable: AESEQ
@@ -144,6 +149,8 @@ outputs:
                   subSection:
                     id: Disp_AESOCPT_Title_1
                     text: Treatment-Emergent Adverse Events by System Organ Class and Preferred Term
+                - order: 2
+                  subSection: {id: Disp_AESOCPT_Title_2, text: "${population}"}
 
 listItem:
   name: Adverse events by system organ class and preferred term

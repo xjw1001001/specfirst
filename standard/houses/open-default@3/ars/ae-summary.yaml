@@ -1,8 +1,13 @@
-# House standard open-default@2: ARS template of the adverse event summary
+# House standard open-default@3: ARS template of the adverse event summary
 # table (unit tfl-ae-summary). Every row counts the subjects with at least
 # one treatment-emergent event of its kind; the data subsets follow the
 # CDISC ARS example "Common Safety Displays".
 define:
+  # The line of the Title section that names the population (ADR-024, decision 3):
+  # the analysis set of tfl.population.
+  population:
+    $pick: {$get: analysis_set}
+    from: {SAF: Safety Population, ITT: Intent-to-Treat Population, EFF: Efficacy Population}
   trt_var:
     $if: {get: analysis_set, eq: SAF}
     then: {$get: safety_treatment_variable}
@@ -143,7 +148,7 @@ analyses:
       id: "An_AESUM_N${v.suffix}"
       name: Number of subjects
       reason: {controlledTerm: SPECIFIED IN SAP}
-      purpose: {controlledTerm: EXPLORATORY OUTCOME MEASURE}
+      purpose: {sponsorTermId: TermEx_Purpose_SAFETY}
       methodId: Mth_Count
       dataset: ADSL
       variable: USUBJID
@@ -159,7 +164,7 @@ analyses:
         id: "An_AESUM_${row.code}${v.suffix}"
         name: "Subjects with: ${row.label}"
         reason: {controlledTerm: SPECIFIED IN SAP}
-        purpose: {controlledTerm: EXPLORATORY OUTCOME MEASURE}
+        purpose: {sponsorTermId: TermEx_Purpose_SAFETY}
         methodId: Mth_CatSumm
         dataset: ADAE
         variable: USUBJID
@@ -189,6 +194,8 @@ outputs:
               orderedSubSections:
                 - order: 1
                   subSection: {id: Disp_AESUM_Title_1, text: Summary of Treatment-Emergent Adverse Events}
+                - order: 2
+                  subSection: {id: Disp_AESUM_Title_2, text: "${population}"}
 
 listItem:
   name: Summary of adverse events

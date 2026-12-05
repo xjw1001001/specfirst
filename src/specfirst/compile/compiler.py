@@ -111,6 +111,10 @@ class Compiled:
     families: list[str] = field(default_factory=list)
     ars: dict | None = None
     layouts: dict[str, dict] = field(default_factory=dict)
+    outputs: dict[str, str] = field(default_factory=dict)  # table family -> its output ID
+    # Each ADaM dataset's parent spec with its fragments, as yamaa composes them, and its
+    # inputs (alias -> file stem): the lineage of its columns (specfirst.compile.arstext).
+    composed: dict[str, tuple[dict, dict[str, str]]] = field(default_factory=dict)
     # The pending mode: per decision without a value, the elements left out for it
     # (`adam:<DATASET>.<COLUMN>`, `ars:<analysis ID>`, `output:<output ID>`).
     pending: dict[Key, list[str]] = field(default_factory=dict)
@@ -612,6 +616,8 @@ def _compile_adam(catalog: Catalog, house: House, fragments: dict, result: Compi
         result.files[f"adam/{name}.yaml"] = canonical_yaml(entry_spec)
         result.datasets.append(dataset)
         result.adam_columns[dataset] = columns
+        result.composed[dataset] = (_composed(parent, bodies, columns),
+                                    {**dict(meta.get("inputs") or {}), **extra})
     for key in result.binds:
         result.binds[key] = sorted(set(result.binds[key]))
     return problems
@@ -942,6 +948,7 @@ def _compile_tables(catalog: Catalog, house: House, fragments: dict, result: Com
             ]}
             items.append(item)
         result.layouts[unit] = layout
+        result.outputs[unit] = output
         result.families.append(unit)
         result.files[f"layout/{unit}.json"] = canonical_json(layout)
     if problems or not result.families:
@@ -1022,7 +1029,8 @@ def ars_references(doc: dict) -> dict[str, set[str]]:
 
 
 def prune_ars(doc: dict) -> None:
-    """Drop the analysis sets, groupings, data subsets and methods no analysis uses (P3).
+    """Drop the analysis sets, groupings, data subsets and methods no analysis uses (P3),
+    and the sponsor terms no element names.
 
     A method stays when an operation of a method in use names one of its
     operations (the denominator of a percentage).
@@ -1039,6 +1047,40 @@ def prune_ars(doc: dict) -> None:
             used["methods"].add(method.get("id"))
     for name in ("analysisSets", "analysisGroupings", "dataSubsets", "methods"):
         doc[name] = [element for element in doc[name] if element.get("id") in used[name]]
+    prune_terms(doc)
+
+
+def sponsor_terms(node: object) -> set[str]:
+    """The sponsor terms a part of an ARS document names (`sponsorTermId`)."""
+    found: set[str] = set()
+    if isinstance(node, dict):
+        if isinstance(node.get("sponsorTermId"), str):
+            found.add(node["sponsorTermId"])
+        for child in node.values():
+            found |= sponsor_terms(child)
+    elif isinstance(node, list):
+        for child in node:
+            found |= sponsor_terms(child)
+    return found
+
+
+def prune_terms(doc: dict) -> None:
+    """Drop the sponsor terms of `terminologyExtensions` that no element names, and an
+    extension left without terms (ADR-024, decision 3: the house declares its terms once)."""
+    if "terminologyExtensions" not in doc:
+        return
+    named = sponsor_terms({key: value for key, value in doc.items()
+                           if key != "terminologyExtensions"})
+    kept = []
+    for extension in doc["terminologyExtensions"] or []:
+        terms = [term for term in extension.get("sponsorTerms") or []
+                 if term.get("id") in named]
+        if terms:
+            kept.append({**extension, "sponsorTerms": terms})
+    if kept:
+        doc["terminologyExtensions"] = kept
+    else:
+        del doc["terminologyExtensions"]
 
 
 def _conditions(node: object) -> list[dict]:

@@ -42,6 +42,7 @@ from specfirst.compile.compiler import (
     compile_decisions,
     compile_template,
     relative_reference,
+    sponsor_terms,
 )
 from specfirst.compile.house import House
 from specfirst.compile.slots import SCALARS, Slot, SlotError, check_value
@@ -1110,6 +1111,19 @@ def ars_problems(doc: dict, schema: dict) -> list[str]:
             theirs = groupings(other)
             if not theirs or groupings(analysis)[:len(theirs)] != theirs:
                 problems.append(f"{where}: '{other.get('id')}' has other subject groupings")
+
+    # Sponsor terms and documents are named by ID too (ADR-024, decision 3).
+    declared = {term.get("id") for extension in doc.get("terminologyExtensions") or []
+                for term in extension.get("sponsorTerms") or []}
+    for term in sorted(sponsor_terms({key: value for key, value in doc.items()
+                                      if key != "terminologyExtensions"}) - declared):
+        problems.append(f"the sponsor term '{term}' is not declared in terminologyExtensions")
+    documents = {document.get("id") for document in doc.get("referenceDocuments") or []}
+    for analysis in doc.get("analyses") or []:
+        for reference in analysis.get("documentRefs") or []:
+            if reference.get("referenceDocumentId") not in documents:
+                problems.append(f"analysis {analysis.get('id')}: refers to the unknown document "
+                                f"'{reference.get('referenceDocumentId')}'")
 
     def walk(items: list, where: str) -> None:
         for item in items:

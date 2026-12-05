@@ -1,7 +1,12 @@
-# House standard open-default@2: ARS template of the demographics table
+# House standard open-default@3: ARS template of the demographics table
 # (unit tfl-demographics). Parameters come from the decisions of the unit
 # and from pop.safety.grouping; see standard/catalog@2/templates/.
 define:
+  # The line of the Title section that names the population (ADR-024, decision 3):
+  # the analysis set of tfl.population.
+  population:
+    $pick: {$get: analysis_set}
+    from: {SAF: Safety Population, ITT: Intent-to-Treat Population, EFF: Efficacy Population}
   trt_var:
     $if: {get: analysis_set, eq: SAF}
     then: {$get: safety_treatment_variable}
@@ -200,6 +205,8 @@ outputs:
               orderedSubSections:
                 - order: 1
                   subSection: {id: Disp_DM_Title_1, text: Demographic and Baseline Characteristics}
+                - order: 2
+                  subSection: {id: Disp_DM_Title_2, text: "${population}"}
             - sectionType: Rowlabel Header
               orderedSubSections:
                 - order: 1

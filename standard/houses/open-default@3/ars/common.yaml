@@ -1,9 +1,10 @@
-# House standard open-default@2: what every ARS reporting event of a study
+# House standard open-default@3: what every ARS reporting event of a study
 # has in common. Names follow the CDISC ARS v1 model and its example
 # "Common Safety Displays". The compiler drops the analysis sets, groupings,
 # data subsets and methods that no analysis of the study uses. Operations
 # carry no result pattern: display formats (decimals, percentages, p-values)
-# are decisions, and the layout file alone holds them.
+# are decisions, and the layout file alone holds them. A sponsor term no
+# element names is dropped too.
 reporting_event:
   id: RE_PLANNED
   name: Planned analyses and outputs
@@ -13,6 +14,19 @@ reporting_event:
     label: LOPA
     contentsList:
       listItems: []
+  # Sponsor terms (ADR-024, decision 3). The purpose of a safety table is a
+  # sponsor term: the purposes of CDISC's controlled terminology are outcome
+  # measures, and a safety table measures none. The reason of an analysis is
+  # taken from the record of tfl.output.include where the compile is written
+  # as a study's reporting event (specfirst.compile.arstext), which adds the
+  # terms of the reason it needs. Per recommendation, pending SME review.
+  terminologyExtensions:
+    - id: TermEx_Purpose
+      enumeration: AnalysisPurposeEnum
+      sponsorTerms:
+        - id: TermEx_Purpose_SAFETY
+          submissionValue: SAFETY
+          description: The analysis describes the safety of the treatments; it measures no outcome.
   analysisSets:
     - id: AnalysisSet_SAF
       name: Safety set
