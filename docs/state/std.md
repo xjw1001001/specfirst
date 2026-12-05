@@ -104,7 +104,9 @@ section 13.4).
   13 diffs equal those written in the worktree. Evidence:
   docs/reports/std-2b.md. Review: docs/reports/std-2b.review.md (pass 1
   not signed, F1; pass 2 signed on the condition of the clean clone and
-  the hashes, which hold).
+  the hashes, which hold). Merged into main as `5bf0803` (from `2f50610`,
+  track/std with main's `286d623` merged in); CI on main, run
+  47486588105, success.
 
 ## For other tracks (from std-issues)
 
