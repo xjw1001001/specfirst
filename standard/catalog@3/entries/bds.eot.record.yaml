@@ -23,7 +23,7 @@ alternatives:
       after: {type: int, min: 0, examples: [2, 4]}
     sources:
       - ref: admiral
-        where: "inst/templates/ad_advs.R: derive_extreme_records with filter_add 4 < AVISITN & AVISITN <= 13 & ANL01FL == 'Y', the last record by ADT and AVISITN, set to AVISIT 'End of Treatment' and DTYPE 'LOV' (read 2026-12-05)"
+        where: "inst/templates/ad_advs.R: derive_extreme_records with filter_add 4 < AVISITN & AVISITN <= 13 & ANL01FL == 'Y' & is.na(DTYPE), the last record by ADT, AVISITN and AVAL, set to AVISIT 'End of Treatment', AVISITN 99 and DTYPE 'LOV' (read 2026-12-05 at commit 1a14e9e; the catalog numbers the record 9999)"
         evidence: cited
       - ref: p7
         path: cdiscpilot01/spec/yamaa/advs.yaml

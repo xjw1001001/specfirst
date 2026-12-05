@@ -75,7 +75,14 @@ sources:
     title: admiral (pharmaverse), function reference and source
     version: main branch
     url: https://github.com/pharmaverse/admiral
-    confirmed: read 2026-11-11 (R/derive_var_trtemfl.R, R/derive_vars_dt.R); other functions cited
+    confirmed: >-
+      read 2026-11-11 (R/derive_var_trtemfl.R, R/derive_vars_dt.R); read
+      2026-12-05 on the main branch at commit
+      1a14e9e6224fe03ae502c1d5d3ec605dfbad7a94 (2026-12-04):
+      inst/templates/ad_advs.R, last changed in commit
+      69e7e5867946635bf2737954db2a4622432fed7a, SHA-256
+      371b4645875bf7baa4582761d37935d8ffbb45330455c26e6135b78005e0a7a8
+      (bds.eot.record, bds.timepoint.handling); other functions cited
   r-quantile:
     kind: document
     title: "R documentation, stats::quantile (types 1 to 9, after Hyndman and Fan 1996)"
