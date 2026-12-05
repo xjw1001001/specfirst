@@ -70,9 +70,10 @@ It does so for a catalog whose records are of version 1 only.
 - **The reason of each analysis** comes from the record of
   `tfl.output.include` of its family:
   - a house default gives the sponsor term HOUSE DEFAULT;
-  - a stated record gives SPECIFIED IN PROTOCOL or SPECIFIED IN SAP, by
-    its first cited document;
-  - an answer of the study gives the sponsor term STUDY INPUT;
+  - a stated record gives SPECIFIED IN PROTOCOL when it cites the
+    protocol, else SPECIFIED IN SAP when it cites the SAP, else the
+    sponsor term STUDY INPUT when it cites the study's answers, whatever
+    the order of its citations;
   - otherwise the template's reason stays, with a warning.
 - **documentRefs** come from the citations of the records that bind an
   analysis, its analysis set, its data subset and its groupings. Each is a
@@ -241,12 +242,29 @@ times (`seconds 2.5 | 2.44`, `seconds 2.18 | 1.79`).
 ADR-024, decision 7: six or seven of the pilot's custom records of
 ADR-025 become catalog records over version 3, and std-2c holds each by
 result. The pilot kit may not name a draft, so the checks below ran on
-copies of `3a325c4` under /tmp. Nothing of them is committed: the scripts
-are `byresult3.sh`, `byresult3b.sh` and `pilot3.py` in the session's
-scratchpad.
+copies of `3a325c4` under /tmp. Nothing of them is committed. The steps
+(the session's scripts `byresult3.sh`, `byresult3b.sh` and `pilot3.py`):
 
-**1. The kit as it stands, over the pair** (its `standard` set to
-`catalog@3`, `open-default@3`):
+```
+git archive -o sf-new.tar 3a325c4                  # Windows git
+# under WSL, with the worktree's scripts/env.sh sourced:
+mkdir /tmp/sf-v3 && tar -xf sf-new.tar -C /tmp/sf-v3 && cd /tmp/sf-v3
+# kits/cdiscpilot01/kit.yaml: standard: {catalog: catalog@3, house: open-default@3}
+# run 2 only: the edits of gold/decisions/safety.jsonl and gold/sockets.yaml below
+export SPECFIRST_ROOT=/tmp/sf-v3 PYTHONPATH=/tmp/sf-v3/src
+flock /run/lock/specfirst-heavy.lock taskset -c 0-3 python -m specfirst build cdiscpilot01
+flock /run/lock/specfirst-heavy.lock taskset -c 0-3 python -m specfirst check cdiscpilot01 --by-result --out byresult.json
+```
+
+The check reads only the id, unit and value of a record
+(`byresult.decision_of`), so the kit's records of version 0 are read as
+they stand under `catalog@3`; the record schema is not checked. In run 1
+the kit's `ae.teae.start` record (`on_or_after_first_dose_date`) is taken
+by its id under version 3. The kit has no record of `ae.teae.no_start`:
+its custom record `custom:teae-no-start-date` stays, with the TRTEMFL
+socket that names it.
+
+**1. The kit as it stands, over the pair:**
 
 ```
 by result: all 12 decisions at once: every cell of every dataset unchanged
@@ -258,8 +276,18 @@ by result on cdiscpilot01 (catalog@3, open-default@3): 73 records
 by result: PASS
 ```
 
-Every group and probe line equals std-2a's run over version 2, cell count
-for cell count.
+The 22 group, probe and "all at once" lines of the run equal those of
+std-2a's run over version 2 (docs/reports/std-2a.md, "The result"):
+
+```
+$ grep -E "^by result: (group|probe|all)" byresult3.log > run1.lines
+$ awk 'NR>=60 && NR<=100' docs/reports/std-2a.md | grep -E "^by result: (group|probe|all)" > std2a.lines
+$ wc -l run1.lines std2a.lines; diff std2a.lines run1.lines && echo "no difference"
+  22 run1.lines
+  22 std2a.lines
+  44 total
+no difference
+```
 
 **2. Three custom records rewritten as catalog records:**
 
@@ -270,7 +298,8 @@ for cell count.
 | `custom:demog-bmi-rounded` | `demo.bmi.rule` `{rule: derived_rounded, decimals: 1}` |
 
 The ADSL sockets that gave `_TRTEDTC` and `_TRTEDTCM` for the custom
-record were removed; the fragment computes them. The output:
+record were removed; the fragment computes them. The other records and
+sockets are the kit's. The output:
 
 ```
 by result: group 3 (trt.start.source (mod-treatment), trt.end.source (mod-treatment), trt.date.imputation (mod-treatment)): every cell of every dataset unchanged
@@ -316,7 +345,18 @@ by result: PASS
     RETRIEVAL. `nominal_visit` takes every scheduled visit, and the pilot
     names a visit in title case and numbers it by its week.
   - The pilot's end-of-treatment AVISITN is 99, where the catalog's is
-    9999.
+    9999 in the definition of every alternative of `bds.eot.record`,
+    `last_analysis_visit` included. admiral's ADVS template, the public
+    source of that alternative, numbers the record 99 too (read at commit
+    `1a14e9e`, now recorded in catalog@3/sources.yaml).
+
+  Whether these are differences of form (a socket) or of rule (a slot or
+  an alternative of the catalog) is not settled. On what is known, the
+  pilot's records `custom:advs-nominal-visits`,
+  `custom:advs-baseline-visit` and `custom:advs-eot-last-visit` stay
+  custom over version 3. So decision 7's "six or seven" records become at
+  most four: the three held above, and `ae.teae.no_start` once the sockets
+  are amended.
 
   These alternatives are held on the tiny study (`test_catalog3_on_tiny`)
   and by the checks yamaa and run of the gate. The facts of the pilot are
@@ -334,8 +374,9 @@ by result: PASS
   - the order of the analysis visits is by number, then date, then VSSEQ.
 - **The labels and cell templates of the four house layout templates:**
   - "Mean (SD)" as `{mean} ({sd})`;
-  - the vital signs headings "<parameter>: observed value" and
-    "<parameter>: change from baseline" when stacked;
+  - the vital signs headings "<visit>: observed value" and
+    "<visit>: change from baseline" when stacked (the by_groups block by
+    parameter, then visit; the grid fills `{group}` with the visit);
   - the p-value in the first row of a characteristic.
 
 ## What it does not do
@@ -344,11 +385,19 @@ by result: PASS
   draft 0 and stay on the pair `catalog@2`, `open-default@2` until std-2c2
   moves the default pair to version 3. They are `specfirst.gen.gold`,
   `gen.display`, `specfirst.edit.rebuild`, `score.candidate`,
-  `gen.separate` and the harness's binding.
+  `score.pilot`, `score.defects`, `gen.separate` and the harness's
+  binding.
 - **`tfl.decimals.rule` `relative_to_data`.** The layout states the rule
   (`relative`). The grid refuses such a part until it is given the
   decimals of the data (backlog `i23.relative-decimals`; it waits for
-  std-2c2 and the generator).
+  std-2c2 and the generator). It is the house default of both units, so
+  under the house defaults the demographics and vital signs templates of
+  version 3 compile but do not build into a grid yet. If the decimals of
+  the data are found by the grid's builder from the data, the fix is code
+  only; if they have to come through the ARS (an operation per summarized
+  row), the house's ARS templates change, and that is a version 4.
+- **ADR-024, 2d.** The evidence of the 11 conflicts of one place is
+  written when the pilot's records move to version 1, in std-2c2.
 - **The generated kits build the AE summary only.** So decision 4's check
   holds that one template on kits. The other three are held on toy events
   and on their compiled reporting events.
@@ -360,27 +409,44 @@ by result: PASS
 ADR-024, decision 9: std-2c ends with its gates on clean clones and a
 signed review; then the owner is asked to freeze version 3.
 
-Recommended: freeze `catalog@3` and `open-default@3` as they stand at the
-merge of std-2c1. Three things back it:
+Recommended (A): freeze `catalog@3` and `open-default@3` as they stand
+at the merge of std-2c1. Three things back it:
 
-- **The pilot.** Its 12 catalog records reproduce over version 3, and so
-  do three of the new alternatives.
+- **The pilot.** Its 12 catalog records reproduce over version 3 (a
+  scratch run, above), and so do three of the new alternatives.
 - **The layouts.** Decision 4's check passes, and the pilot's grids are
-  unchanged byte for byte.
+  unchanged byte for byte (and real-3 holds them on a clean clone).
 - **The checks of the standard** pass on the pair.
 
-**The risk:** the ADVS alternatives and `ae.teae.no_start` are not held by
-result on the pilot. If std-2c2 finds one of them wrong on the pilot, the
-fix is a version 4. That is a mechanical copy and a migration line
-(ADR-020), not a change of version 3.
+**Known risks, not hypothetical:**
 
-**The alternative:** hold the freeze until those are held by result over
-the draft. It needs:
+- The pilot's three ADVS custom records stay custom over version 3 on
+  what is known now: its end-of-treatment AVISITN 99 against the
+  catalog's 9999, and its analysis visits that leave out the ambulatory
+  ECG visits and RETRIEVAL. If std-2c2 finds these are rules of the
+  catalog, they are a version 4.
+- `ae.teae.no_start` waits for an amendment of the sockets (ADR-025)
+  before it can be held by result; the amendment is code, not a version.
+- `relative_to_data`, the house default of the decimals, does not build
+  into a grid yet (above); a version 4 if the fix needs the ARS.
 
-- an amendment of the sockets (ADR-025);
-- the bridging of the house's BDS chain to Pilot 7's ADVS.
+A version 4 is a mechanical copy and a migration line (ADR-020); version 3
+does not change.
 
-Both are std-2c2-sized work, and the slice waits on the freeze meanwhile.
+**The alternative (B):** hold the freeze, and first:
+
+- put the end-of-treatment visit number in a slot of `last_analysis_visit`
+  (both its sources, admiral and the pilot, number the record 99) and a
+  visit subset in `nominal_visit`;
+- amend the sockets and bridge the house's BDS chain to Pilot 7's ADVS, to
+  hold the ADVS records by result over the draft;
+- settle how the decimals of the data reach the grid.
+
+B buys a version 3 that may already carry the pilot's ADVS and the
+decimals rule. It costs std-2c2-sized work before the freeze, and the slice
+(std-2c2) and the matrix (std-2d) wait on the freeze meanwhile. A is
+recommended because a version 4 is cheap and std-2d needs a frozen
+version.
 
 ## The gate
 
@@ -393,7 +459,10 @@ the lock, with `scripts/clean_clone_gate.sh <wp>`. All three passed:
 | real-3 | 10:07 to 10:27 | the pilot's grids, against the CSR and the shells |
 | std-2b | 10:27 to 10:48 | `specfirst rebuild`, which reads the compiler |
 
-The log of std-2c1 is docs/reports/std-2c1.gate.log. Its summary:
+The log of std-2c1 on `3a325c4` is the clone's build/gates/std-2c1/clone/gate.log
+of that run; docs/reports/std-2c1.gate.log now holds the run on `ad9ee8f`
+(after the review, below), the same checks with the same results. The
+summary on `3a325c4`:
 
 ```
 gate std-2c1 at commit 3a325c472d3012bb17036e10b651becc43431353 (clean)
@@ -448,3 +517,44 @@ The gate std-2c1 is the checks of catalog-2b on the pair
 Its check "frozen" compares the git trees of the frozen versions:
 `catalog@1`, `catalog@2`, `open-default@1` and `open-default@2` are
 unchanged.
+
+## The review's first pass
+
+docs/reports/std-2c1.review.md, a fresh context, on `3a325c4` and the
+report at `9b353a6`. It signed on a condition: that before the owner is
+asked to freeze version 3, F1, F2, F6 and F7 are fixed. F3, F4 and F5 may
+go to std-2c2.
+
+| Finding | What | Done |
+| --- | --- | --- |
+| F1 | the freeze section understated known risks | fixed: "The freeze" states the ADVS records, 99 against 9999 (admiral numbers the record 99 too), `relative_to_data`, and what B would buy |
+| F2 | the pilot by result: no commands, run 1 cut | fixed: the steps, how the records are read, run 1's 22 lines held against std-2a's by a diff |
+| F3 | terms sorted by code point, not the catalog's alphabetical order (upper-cased first) | for std-2c2 (code; nothing of version 3 changes) |
+| F4 | three checks of `fc56396` without a planted defect (R5) | for std-2c2 |
+| F5 | `_rows_without` and the header wait condition without a unit test (the reviewer ran six cases, all right) | for std-2c2 |
+| F6 | four statements of the report | fixed: the vital signs headings, the reason rule, `score.pilot` and `score.defects`, ADR-024 2d |
+| F7 | admiral's read not recorded in catalog@3/sources.yaml | fixed in `ad9ee8f`: the commit `1a14e9e`, the file's SHA-256; the citation corrected (no DTYPE, order ADT, AVISITN, AVAL, AVISITN 99) |
+| F8 to F11 | notes | F9: the gate gen-2a ran on a clean clone of `ad9ee8f` (below); F8, F10 and F11 for std-2c2 |
+
+The gates after the review, on clean clones of `ad9ee8f` (F7 changes
+catalog@3's sources.yaml and a citation only), under the lock:
+
+```
+== std-2c1 start 11:08:24
+== std-2c1 exit 0 11:23:17
+-- PASS unit tests (632.1 s)
+PASS  unit tests         632.1 s
+GATE std-2c1: PASS
+== gen-2a start 11:08:29
+== gen-2a exit 0 11:44:06
+6 passed in 61.40s (0:01:01)
+PASS  unit tests         675.6 s
+GATE gen-2a: PASS
+```
+
+std-2c1's log of this run is docs/reports/std-2c1.gate.log (its check
+"layout v0": 211 cells of 10 kits, 0 differences). gen-2a's checks:
+environment, pins, lint, registry, unit tests, method vectors, pilot
+tests, kits, separation, engines, splits, cache untouched and ASCII, all
+PASS. The start times are the script's: gen-2a waited for the lock until
+std-2c1 ended.
