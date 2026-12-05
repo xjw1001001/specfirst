@@ -228,7 +228,7 @@ Source: the sources of the entry, R Consortium Submissions Pilot 7, yamaa specs 
 
 Meaning: The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value.
 
-Source: the sources of the entry, R Consortium Submissions Pilot 7, yamaa specs and reviews of CDISCPILOT01: the end-of-treatment records of the pilot ADVS; yamaa, language documentation, rules and benchmarks: the benchmark of the end-of-treatment record; CDISC ADaM Implementation Guide, 1.3: BDS derivation type DTYPE for derived records
+Source: the sources of the entry, admiral (pharmaverse), function reference and source, main branch: inst/templates/ad_advs.R: the end-of-treatment records (DTYPE LOV); R Consortium Submissions Pilot 7, yamaa specs and reviews of CDISCPILOT01: the end-of-treatment records of the pilot ADVS; yamaa, language documentation, rules and benchmarks: the benchmark of the end-of-treatment record; CDISC ADaM Implementation Guide, 1.3: BDS derivation type DTYPE for derived records
 
 Fixed rules of `bds.unscheduled.use`, for every alternative:
 

@@ -5,6 +5,10 @@ alternatives:
     plain: "The last non-missing post-baseline value on or before the treatment end date is repeated in an end-of-treatment record."
     formal: "An end-of-treatment record shall be derived that repeats the last non-missing post-baseline value on or before the treatment end date."
     brief: "End-of-treatment record: repeats the last non-missing post-baseline value on or before the treatment end date."
+  last_analysis_visit:
+    plain: "The value of the last analysis visit after analysis visit {after} is repeated in an end-of-treatment record."
+    formal: "An end-of-treatment record shall be derived that repeats the value of the last analysis visit after analysis visit {after}."
+    brief: "End-of-treatment record: the value of the last analysis visit after analysis visit {after}."
   none:
     plain: "No end-of-treatment record is created."
     formal: "No end-of-treatment record shall be derived."

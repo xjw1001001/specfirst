@@ -141,6 +141,9 @@ records:
   - {id: i17.screen-failure, issue: 17, layer: catalog, target: disp.status.record,
      kind: lift rules into fixed rules, status: done, version: catalog@2, adr: ADR-020,
      reason: "the status words as a fixed rule, with no status for a SCREEN FAILURE record (admiral format_eosstt)"}
+  - {id: i17.eot-last-visit, issue: 17, layer: catalog, target: bds.eot.record,
+     kind: add an alternative, status: done, version: catalog@3, adr: ADR-024,
+     reason: "the record of the last analysis visit after a stated one, on any date: Pilot 7's ADVS (after Week 2) and admiral's ADVS template (after visit 4, ANL01FL records), slot after (std-2a: custom:advs-eot-last-visit); for version 3 (ADR-024)"}
   - {id: i17.eot-record, issue: 17, layer: catalog, target: bds.eot.record,
      kind: fix a definition, status: done, version: catalog@2, adr: ADR-020,
      reason: "the definition states AVISITN 9999; the record carries the unit of the value it repeats"}

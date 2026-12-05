@@ -43,3 +43,4 @@ changes:
      backlog: i17.timepoint-handling}
   - {alternative: bds.unscheduled.use/compete, change: changed, backlog: i21.no-visitdy}
   - {alternative: bds.unscheduled.use/excluded, change: changed, backlog: i21.no-visitdy}
+  - {alternative: bds.eot.record/last_analysis_visit, change: added, backlog: i17.eot-last-visit}

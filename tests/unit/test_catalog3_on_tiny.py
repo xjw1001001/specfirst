@@ -9,7 +9,8 @@ of named questionnaires (pop.efficacy.rule), a body mass index stored rounded
 (demo.bmi.rule), and ADVS with ASEQ as its key, DTYPE null on a collected
 record and the time points of bds.timepoint.handling: refused under
 one_per_visit, kept apart under per_timepoint, and a check left out where the
-SDTM lacks the variable it reads.
+SDTM lacks the variable it reads; the end-of-treatment record of the last
+analysis visit after a stated one (bds.eot.record/last_analysis_visit).
 """
 
 from __future__ import annotations
@@ -229,3 +230,22 @@ def test_without_visitdy_a_visit_is_unscheduled_by_its_name(build):
     assert excluded[("S2", "SYSBP", 1, None)]["ABLFL"] is None  # UNSCHEDULED 1.1
     known = build("known-columns", known=True)
     assert "advs-without-visitdy.yaml" not in known["compiled"].files["adam/advs.yaml"]
+
+
+def _eot(rows: dict, subject: str) -> list[dict]:
+    return [r for r in rows["ADVS"].values()
+            if r["USUBJID"] == subject and r["PARAMCD"] == "SYSBP" and r["DTYPE"] == "LOV"]
+
+
+def test_the_last_analysis_visit_is_taken_whatever_the_treatment_end(build):
+    """S1's last SYSBP record (Week 6) lies after its treatment end date: the default takes
+    Week 4, the last on or before it; last_analysis_visit takes Week 6, and none when the
+    stated visit is the last one."""
+    base = _eot(build("base"), "S1")
+    assert [(r["AVAL"], r["VISIT"], r["AVISITN"]) for r in base] == [(122.0, "WEEK 4", 9999)]
+    later = _eot(build("eot-last-visit", {"bds.eot.record": {
+        "rule": "last_analysis_visit", "after": 2}}), "S1")
+    assert [(r["AVAL"], r["VISIT"], r["AVISIT"]) for r in later] == [
+        (118.0, "WEEK 6", "End of Treatment")]
+    assert _eot(build("eot-none-after", {"bds.eot.record": {
+        "rule": "last_analysis_visit", "after": 9}}), "S1") == []

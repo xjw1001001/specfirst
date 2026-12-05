@@ -55,6 +55,26 @@ probes:
       exists.
     separates:
       bds.eot.record: all
+  last_visit_after_treatment_end:
+    kind: record
+    domains: [VS, EX]
+    recipe: >-
+      A dosed subject whose last post-baseline vital sign record lies in an
+      analysis visit after the treatment end date, with a value other than
+      that of the last record on or before it.
+    separates:
+      bds.eot.record: [[last_on_treatment_value, last_analysis_visit]]
+  last_visit_early:
+    kind: record
+    domains: [VS]
+    recipe: >-
+      A dosed subject whose post-baseline records of one vital sign stop at
+      an early analysis visit, so that a number after it gives no
+      end-of-treatment record and a number before it does.
+    separates:
+      bds.eot.record: [[last_analysis_visit, none]]
+    varies:
+      bds.eot.record: [after]
   pvalue_column_shown:
     kind: structural
     needs: The decision tfl.tests.include is not none.
