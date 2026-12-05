@@ -1,75 +1,112 @@
-# House standard open-default@2: layout template of the demographics table.
-#
-# Layout draft 0 (PLAN.md section 7.4): what the ARS file does not hold.
-# real-3 fixes the layout format (ADR-003); this draft is then aligned.
-#   output    the ARS output the layout belongs to
-#   columns   the column axis: grouping, order rule, total, comparison column
-#   rows      the row axis: one block per analysis, with its statistics
-#   formats   display rules: rounding, decimals, percentages, p-values
-output:
-  id: Out_DM
-  title: Demographic and Baseline Characteristics
+# House standard open-default@3: layout template of the demographics table,
+# in layout spec v0 (specfirst.machine.layout; ADR-003 and its amendment of
+# std-2c; ADR-024, decision 4). Under the column labels, the number of
+# subjects of each column; then for each characteristic of tfl.demog.rows,
+# under its label (the section), the statistic rows of a continuous one or
+# one row per category of a categorical one, A to Z. With tests
+# (tfl.tests.include), the p-value stands in the column p-value of the first
+# row of its characteristic. The decimals of the statistics follow
+# tfl.decimals.rule (the helper statistic_part of specfirst.compile.template),
+# the percentages tfl.percent.format, the p-values tfl.pvalue.format.
+layout: 0
+output: Out_DM
+missing: ""
+rounding: {$get: rounding}
 columns:
   grouping: "Grp_${trt_var}"
   order: {$get: column_order}
-  header_count: An_DM_N
   total:
-    $if: {get: total.mode, eq: none}
-    then: null
-    else:
-      grouping: Grp_Total_DM
-      label: Total
-      header_count: An_DM_N_Tot
-      pools: {$get: total}
-  comparison:
-    $if: {get: tests, eq: none}
-    then: null
-    else: {label: p-value, format: {$get: pvalue_format}}
+    $if: {not: {get: total.mode, eq: none}}
+    then: {grouping: Grp_Total_DM, label: Total, suffix: _Tot}
+  extra:
+    $if: {not: {get: tests, eq: none}}
+    then: [{id: pvalue, label: p-value}]
 rows:
-  $for: row
-  in: {$get: rows}
-  do:
-    $if: {get: row.kind, eq: continuous}
-    then:
-      label: "${row.label}"
-      kind: continuous
-      analysis: "An_DM_${row.var}_Summ"
-      total_analysis:
-        $if: {get: total.mode, eq: none}
-        then: null
-        else: "An_DM_${row.var}_Summ_Tot"
-      statistics: {$get: continuous_statistics}
-      comparison:
-        $if: {get: tests, eq: none}
-        then: null
-        else: "An_DM_${row.var}_Comp"
-    else:
-      label: "${row.label}"
-      kind: categorical
-      analysis: "An_DM_${row.var}_Summ"
-      total_analysis:
-        $if: {get: total.mode, eq: none}
-        then: null
-        else: "An_DM_${row.var}_Summ_Tot"
-      categories: "Grp_${row.var}"
-      denominator: {$get: denominator}
-      denominator_analysis:
-        $if: {get: denominator, eq: subjects_with_data}
-        then: "An_DM_${row.var}_N"
-        else: An_DM_N
-      total_denominator_analysis:
-        $if: {get: total.mode, eq: none}
-        then: null
-        else:
-          $if: {get: denominator, eq: subjects_with_data}
-          then: "An_DM_${row.var}_N_Tot"
-          else: An_DM_N_Tot
-      comparison:
-        $if: {get: tests, eq: none}
-        then: null
-        else: "An_DM_${row.var}_Comp"
-formats:
-  rounding: {$get: rounding}
-  decimals: {$get: decimals}
-  percent: {$get: percent_format}
-  quantile_definition: {$get: quantile_definition}
+  - kind: header
+    label: ""
+    cell: "{N}"
+    parts:
+      N: {analysis: An_DM_N, operation: Mth_Count_n, pattern: "(N=XX)"}
+  - $for: row
+    in: {$get: rows}
+    do:
+      $if: {get: row.kind, eq: continuous}
+      then:
+        kind: statistics
+        analysis: "An_DM_${row.var}_Summ"
+        section: "${row.label}"
+        rows:
+          - label: n
+            cell: "{n}"
+            parts:
+              n: {operation: "${continuous_method}_n", pattern: XX}
+            extra:
+              $if: {not: {get: tests, eq: none}}
+              then:
+                pvalue:
+                  cell: "{p}"
+                  parts:
+                    p:
+                      analysis: "An_DM_${row.var}_Comp"
+                      operation: Mth_Anova_pval
+                      pattern:
+                        $pick: {$get: pvalue_format.decimals}
+                        from: {3: X.XXX, 4: X.XXXX}
+                      below: {$get: pvalue_format.below}
+          - label: Mean (SD)
+            cell: "{mean} ({sd})"
+            parts:
+              mean: {$fn: statistic_part, args: ["${continuous_method}_mean", {$get: decimals}, mean]}
+              sd: {$fn: statistic_part, args: ["${continuous_method}_sd", {$get: decimals}, sd]}
+          - label: Median
+            cell: "{median}"
+            parts:
+              median: {$fn: statistic_part, args: ["${continuous_method}_median", {$get: decimals}, median]}
+          # The row Q1, Q3 where tfl.demog.stats lists the quartiles.
+          - $for: statistic
+            in: {$get: continuous_statistics}
+            do:
+              $if: {get: statistic, eq: q1}
+              then:
+                label: Q1, Q3
+                cell: "{q1}, {q3}"
+                parts:
+                  q1: {$fn: statistic_part, args: ["${continuous_method}_q1", {$get: decimals}, median]}
+                  q3: {$fn: statistic_part, args: ["${continuous_method}_q3", {$get: decimals}, median]}
+          - label: Min, Max
+            cell: "{min}, {max}"
+            parts:
+              min: {$fn: statistic_part, args: ["${continuous_method}_min", {$get: decimals}, range]}
+              max: {$fn: statistic_part, args: ["${continuous_method}_max", {$get: decimals}, range]}
+      else:
+        kind: groups
+        analysis: "An_DM_${row.var}_Summ"
+        grouping: "Grp_${row.var}"
+        section: "${row.label}"
+        cell: "{n} {pct}"
+        parts:
+          n: {operation: Mth_CatSumm_n, pattern: XX}
+          pct:
+            operation: Mth_CatSumm_pct
+            pattern:
+              $pick: {$get: percent_format.decimals}
+              from: {0: "(XXX)", 1: "(XXX.X)", 2: "(XXX.XX)"}
+        zero:
+          $if: {get: percent_format.zero_count, eq: count_only}
+          then: {part: n, cell: "{n}"}
+        extra:
+          $if: {not: {get: tests, eq: none}}
+          then:
+            pvalue:
+              cell: "{p}"
+              parts:
+                p:
+                  analysis: "An_DM_${row.var}_Comp"
+                  operation:
+                    $if: {get: tests, eq: anova_fisher}
+                    then: Mth_Fisher_pval
+                    else: Mth_ChiSq_pval
+                  pattern:
+                    $pick: {$get: pvalue_format.decimals}
+                    from: {3: X.XXX, 4: X.XXXX}
+                  below: {$get: pvalue_format.below}

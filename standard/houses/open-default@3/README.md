@@ -14,7 +14,7 @@ node N1 with `catalog@1` (2026-11-17; ADR-004).
 | `house.yaml` | the manifest: the catalog version it needs, the parent specs with the order of their output variables, the templates |
 | `adam/adsl.yaml`, `adae.yaml`, `advs.yaml` | parent yamaa specs: what no decision changes. A compiled study spec names one as its parent and includes one fragment per decision |
 | `ars/common.yaml`, `ars/<family>.yaml` | ARS templates: analysis sets and methods, then groupings, data subsets, analyses and the output of each table family |
-| `layout/<family>.yaml` | layout templates (layout draft 0, to be aligned with ADR-003 of real-3) |
+| `layout/<family>.yaml` | layout templates in layout spec v0 (ADR-003 and its amendment of std-2c; ADR-024, decision 4) |
 
 The defaults are in `defaults.yaml`, not in the catalog (ADR-020).
 A decision taken from this standard has the status `default`, the class

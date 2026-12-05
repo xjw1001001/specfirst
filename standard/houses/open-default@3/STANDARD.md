@@ -460,6 +460,6 @@ The parent specs fix these rules; no decision states them.
 
 ## Change log
 
-- open-default@3 (draft): ADR-024: for catalog@3; built by std-2c; ADVS keyed by ASEQ, with DTYPE null on a collected record and a layer for an SDTM without VISITDY; the purpose SAFETY of the safety tables and the population in the title of every table; what changed in the catalog is in migration.yaml of catalog@3, and each change of the house is a record of standard/BACKLOG.yaml for open-default@3.
+- open-default@3 (draft): ADR-024: for catalog@3; built by std-2c; ADVS keyed by ASEQ, with DTYPE null on a collected record and a layer for an SDTM without VISITDY; the purpose SAFETY of the safety tables and the population in the title of every table; the four layout templates in layout spec v0 (ADR-003, amendment of std-2c); what changed in the catalog is in migration.yaml of catalog@3, and each change of the house is a record of standard/BACKLOG.yaml for open-default@3.
 - open-default@2 (2026-11-21): ADR-020: the defaults moved into defaults.yaml; the new defaults of #1, #2, #3, #6, #7, #8, #11 and #13; anchors by entry ID; sources, terms, conventions and conformance rules stated; for catalog@2.
 - open-default@1 (2026-11-17): Delivered by std-1 (ADR-004) and accepted with catalog@1 at node N1.

@@ -1187,6 +1187,9 @@ def layout_problems(compiled: Compiled) -> list[str]:
     problems = []
     named: set[str] = set()
     for unit, layout in sorted(compiled.layouts.items()):
+        if layout.get("layout") == 0:  # layout spec v0 (ADR-024, decision 4)
+            problems += _v0_problems(unit, layout, doc, named)
+            continue
         for part in ("output", "columns", "rows", "formats"):
             if layout.get(part) in (None, {}, []):
                 problems.append(f"layout {unit}: the part '{part}' is missing")
@@ -1202,6 +1205,39 @@ def layout_problems(compiled: Compiled) -> list[str]:
     for analysis_id in sorted(analyses - named):
         problems.append(f"ARS: no layout shows the analysis '{analysis_id}'")
     return problems
+
+
+def _v0_problems(unit: str, layout: dict, doc: dict, named: set[str]) -> list[str]:
+    """A layout of layout spec v0 (ADR-024, decision 4): it parses and fits the reporting
+    event (specfirst.machine.layout). What it shows is added to `named`: the analyses of its
+    blocks, their twins of the total column, and the analyses they are computed from (a
+    denominator)."""
+    from specfirst.machine import ars as ars_module
+    from specfirst.machine import layout as layouts
+
+    try:
+        parsed = layouts.parse(layout, f"layout {unit}")
+    except layouts.LayoutError as error:
+        return [str(error)]
+    try:
+        event = ars_module.index(doc)
+    except ValueError as error:
+        return [f"layout {unit}: the ARS file cannot be read: {error}"]
+    shown: set[str] = set()
+    for block in parsed.blocks:
+        shown |= layouts.block_analyses(block)
+        shown |= {part.analysis for part in block.parts if part.analysis}
+    if parsed.total is not None:
+        shown |= {name + parsed.total.suffix for name in shown}
+    analyses = {analysis["id"]: analysis for analysis in doc.get("analyses") or []}
+    more = shown
+    while more:
+        more = {str(reference.get("analysisId")) for name in more if name in analyses
+                for reference in analyses[name].get("referencedAnalysisOperations") or []}
+        more -= shown
+        shown |= more
+    named |= shown
+    return [f"layout {unit}: {problem}" for problem in layouts.problems(parsed, event)]
 
 
 def table_problems(found: list[Variant], schema: dict) -> tuple[list[str], int]:

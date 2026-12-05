@@ -824,11 +824,19 @@ def _parameters(catalog: Catalog, key: Key) -> set[str]:
 def _output_id(layout_template: dict, scope: dict, unit: str) -> str:
     """The output ID of a family, from its layout template; the unit when the ID
     cannot be evaluated."""
-    try:
-        found = evaluate((layout_template.get("output") or {}).get("id"), scope)
+    given = layout_template.get("output")
+    try:  # draft 0: output.id; layout spec v0: output is the ID (ADR-024, decision 4)
+        found = evaluate(given.get("id") if isinstance(given, dict) else given, scope)
     except TemplateError:
         return unit
     return str(found) if isinstance(found, str) and found else unit
+
+
+def layout_output(layout: dict) -> str | None:
+    """The output ID of a compiled layout: `output.id` in layout draft 0, `output` in layout
+    spec v0 (ADR-024, decision 4)."""
+    given = layout.get("output")
+    return given.get("id") if isinstance(given, dict) else given
 
 
 def _strings(node: object) -> set[str]:
@@ -959,6 +967,26 @@ def _compile_tables(catalog: Catalog, house: House, fragments: dict, result: Com
     return problems
 
 
+def _kind(row: object) -> object:
+    return row.get("kind") if isinstance(row, dict) else None
+
+
+def _rows_without(rows: list, dropped: set[str]) -> list:
+    """The layout rows that name no dropped analysis. A block of layout spec v0 that lists
+    analyses (`analyses`) keeps those it can still show (ADR-024, decision 4)."""
+    kept = []
+    for row in rows:
+        if _kind(row) == "analyses" and isinstance(row.get("analyses"), list):
+            listed = [item for item in row["analyses"] if not _strings(item) & dropped]
+            rest = {key: value for key, value in row.items() if key != "analyses"}
+            if listed and not _strings(rest) & dropped:
+                kept.append({**row, "analyses": listed})
+            continue
+        if not _strings(row) & dropped:
+            kept.append(row)
+    return kept
+
+
 def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]], layout: dict,
                           doc: dict, gone: dict[str, _Gone], result: Compiled) -> bool:
     """Take out of one family the analyses that read an ADaM column left out, and their
@@ -1000,8 +1028,12 @@ def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]
                         grown = True
     if not dropped:
         return False
-    rows = [row for row in layout.get("rows") or [] if not _strings(row) & set(dropped)]
-    if _strings(layout.get("columns")) & set(dropped) or not rows:
+    headers = [row for row in layout.get("rows") or [] if _kind(row) == "header"]
+    rows = _rows_without(layout.get("rows") or [], set(dropped))
+    bodies = [row for row in rows if _kind(row) != "header"]
+    kept_headers = [row for row in rows if _kind(row) == "header"]
+    if (_strings(layout.get("columns")) & set(dropped) or not bodies
+            or len(kept_headers) < len(headers)):
         for key in set().union(*dropped.values()):
             result.pending.setdefault(key, []).append(f"output:{output}")
         return True

@@ -1,36 +1,72 @@
-# House standard open-default@2: layout template of the table of vital
-# signs by visit. Layout draft 0; see layout/demographics.yaml for the
-# parts.
-output:
-  id: Out_VS
-  title: Vital Signs by Visit
+# House standard open-default@3: layout template of the table of vital signs
+# by visit, in layout spec v0 (specfirst.machine.layout; ADR-003 and its
+# amendment of std-2c; ADR-024, decision 4). Under the column labels, the
+# number of subjects of each column; then for each parameter of tfl.vs.scope
+# (the section) and each visit (a row without cells), the statistic rows of
+# the observed value and of the change from baseline: side by side under each
+# column, or one after the other (tfl.vs.layout). The change has no rows at
+# the visit Baseline. The decimals follow tfl.decimals.rule (the helper
+# statistic_part of specfirst.compile.template).
+layout: 0
+output: Out_VS
+missing: ""
+rounding: {$get: rounding}
 columns:
   grouping: "Grp_${trt_var}"
   order: {$get: column_order}
-  header_count: An_VS_N
   total:
-    $if: {get: total.mode, eq: none}
-    then: null
-    else:
-      grouping: Grp_Total_VS
-      label: Total
-      header_count: An_VS_N_Tot
-      pools: {$get: total}
+    $if: {not: {get: total.mode, eq: none}}
+    then: {grouping: Grp_Total_VS, label: Total, suffix: _Tot}
+  within:
+    $if: {get: value_layout, eq: side_by_side}
+    then:
+      - {id: observed, label: Observed}
+      - {id: change, label: Change from baseline}
 rows:
-  nesting: [Grp_VS_PARAMCD, Grp_VS_AVISIT]
-  arrangement: {$get: value_layout}
-  statistics: [n, mean, sd, median, min, max]
-  measures:
-    $for: m
-    in: {$get: measures}
-    do:
-      label: "${m.label}"
-      analysis: "An_VS_${m.code}"
-      total_analysis:
-        $if: {get: total.mode, eq: none}
-        then: null
-        else: "An_VS_${m.code}_Tot"
-formats:
-  rounding: {$get: rounding}
-  decimals: {$get: decimals}
-  quantile_definition: sas5  # fixed: no quartile is shown (ADR-020, #22)
+  - kind: header
+    label: ""
+    cell: "{N}"
+    parts:
+      N: {analysis: An_VS_N, operation: Mth_Count_n, pattern: "(N=XX)"}
+  - kind: by_groups
+    by: [Grp_VS_PARAMCD, Grp_VS_AVISIT]
+    analyses:
+      - analysis: An_VS_Value
+        column:
+          $if: {get: value_layout, eq: side_by_side}
+          then: observed
+        heading:
+          $if: {get: value_layout, eq: stacked}
+          then: "{group}: observed value"
+      - analysis: An_VS_Change
+        column:
+          $if: {get: value_layout, eq: side_by_side}
+          then: change
+        heading:
+          $if: {get: value_layout, eq: stacked}
+          then: "{group}: change from baseline"
+        skip:
+          $for: visit
+          in: {$fn: numbered, args: [{$get: vs_visits}]}
+          do:
+            $if: {get: visit.item, eq: Baseline}
+            then: "Grp_VS_AVISIT_${visit.number}"
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_n, pattern: XX}
+      - label: Mean (SD)
+        cell: "{mean} ({sd})"
+        parts:
+          mean: {$fn: statistic_part, args: [Mth_ContSumm_mean, {$get: decimals}, mean]}
+          sd: {$fn: statistic_part, args: [Mth_ContSumm_sd, {$get: decimals}, sd]}
+      - label: Median
+        cell: "{median}"
+        parts:
+          median: {$fn: statistic_part, args: [Mth_ContSumm_median, {$get: decimals}, median]}
+      - label: Min, Max
+        cell: "{min}, {max}"
+        parts:
+          min: {$fn: statistic_part, args: [Mth_ContSumm_min, {$get: decimals}, range]}
+          max: {$fn: statistic_part, args: [Mth_ContSumm_max, {$get: decimals}, range]}

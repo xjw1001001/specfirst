@@ -292,7 +292,9 @@ def test_a_groups_block_gives_a_row_per_group_and_an_extra_column(root, toy_even
     (lambda d: d["rows"][1]["rows"][0]["extra"].update(other=d["rows"][1]["rows"][0]["extra"][
         "pvalue"]), "'other': not an extra column of the layout"),
     (lambda d: d["rows"][2].update(analysis="A_AGE"), "split by the column grouping ARM and"),
-    (lambda d: d["rows"][2].update(grouping="SOC"), "with defined groups"),
+    # A data-driven row grouping is allowed since std-2c (ADR-003's amendment); SEX's
+    # analysis is still not split by SOC.
+    (lambda d: d["rows"][2].update(grouping="SOC"), "and the row grouping SOC, nothing else"),
     (lambda d: d["rows"][2].update(labels={"Sex_X": "x"}), "'Sex_X' is not a group of SEX"),
 ])
 def test_an_extra_column_or_a_groups_block_that_does_not_fit_its_event(toy_event, change,
