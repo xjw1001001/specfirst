@@ -529,13 +529,17 @@ def kit_hashes(kit_dir: Path) -> dict[str, str]:
 def generate_apart(root: Path, seed: str, out: Path, split: str, with_r: bool = True,
                    planted: str = "", number: int | None = None,
                    hash_seed: str | None = None, zone: str | None = APART_ZONE,
-                   tier: str | None = None) -> dict[str, str]:
+                   tier: str | None = None,
+                   pair: tuple[str, str] | None = None) -> dict[str, str]:
     """`generate` in a process of its own; returns the hashes of the kit it wrote.
 
     The process has another seed for Python's string hashes, another time
     zone, the C locale and another working folder than this one. The seed
     of the kit goes through standard input, not through the command line.
-    `planted` names a defect that the process plants in its build.
+    `planted` names a defect that the process plants in its build. `pair`
+    (catalog, house) is the default pair of that process, in place of the
+    checkout's: the check of ADR-024, decision 4 builds the kits of version 2
+    after the default became version 3 (std-2c2).
     """
     out.parent.mkdir(parents=True, exist_ok=True)
     package = str(Path(specfirst.__file__).resolve().parents[1])
@@ -547,7 +551,8 @@ def generate_apart(root: Path, seed: str, out: Path, split: str, with_r: bool = 
     if zone:   # another time zone and the C locale; None keeps those of this process
         env.update({"TZ": zone, "LC_ALL": "C"})
     job = {"root": str(root.resolve()), "seed": seed, "out": str(out.resolve()), "split": split,
-           "with_r": with_r, "planted": planted, "number": number, "tier": tier}
+           "with_r": with_r, "planted": planted, "number": number, "tier": tier,
+           "pair": list(pair) if pair else None}
     done = subprocess.run([sys.executable, "-B", "-m", "specfirst.gen.kits"], cwd=out.parent,
                           env=env, input=json.dumps(job), capture_output=True, text=True)
     if done.returncode != 0:
@@ -585,6 +590,8 @@ def _planted_clock(people: list) -> str:
 def main() -> int:
     """The build that `generate_apart` starts: the job is JSON on standard input."""
     job = json.loads(sys.stdin.read())
+    if job.get("pair"):
+        versions.DEFAULT_CATALOG, versions.DEFAULT_HOUSE = job["pair"]
     if job.get("planted") == "clock":
         study.data_stamp = _planted_clock
     elif job.get("planted") == "unfollowed":

@@ -38,6 +38,7 @@ from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
+from specfirst.compile import records as recordsmod
 from specfirst.compile import versions
 from specfirst.gen import documents as gendocs
 from specfirst.gen import gate2, natural
@@ -238,7 +239,9 @@ def oracle_problems(root: Path, kit_dir: Path, ask: Callable, where: Path) -> tu
         if answered != ((entry, unit) in listed):
             found.append(f"{entry} ({unit}): answered {answered}, the oracle lists it "
                          f"{(entry, unit) in listed}")
-        elif answered and text != oracle.ANSWER.format(answer=listed[(entry, unit)]):
+        elif answered and text != oracle.ANSWER.format(answer=listed[(entry, unit)]) + (
+                oracle.CITE.format(n=len(seen))
+                if catalog.record_schema == recordsmod.V1 else ""):
             found.append(f"{entry} ({unit}): the answer is not the oracle's")
     asks = oracle.read_asks(run_dir)
     if len(asks) != len(made.keys) + 1:
@@ -370,18 +373,39 @@ def budget(root: Path, out: Out) -> bool:
 
 def reader_records(kit_dir: Path, keys: tuple[tuple[str, str], ...]) -> list[dict]:
     """The records a reader that reads gold right writes: gold, its natural and house
-    citations only, without the fields of the machine."""
+    citations only, without the fields of the machine. A decision gold marks asked is
+    answered: `asked` with the class study_input in version 0 of the record; in version 1
+    (ADR-024, 2b and 2c) `stated` with the source study_input, citing the oracle's answer
+    as the answer of its ask, `ask-<n>`, the asks numbered in the order of the records
+    (the order of `asks_of`)."""
+    answers = {(item["decision"], item["unit"]): item["answer"]
+               for item in gendocs.read_oracle(kit_dir).get("answers") or []}
     found = []
     for item in genkits.read_decisions(kit_dir):
-        if (item["id"], item["unit"]) not in keys:
+        key = (item["id"], item["unit"])
+        if key not in keys:
             continue
-        made = {key: item[key] for key in ("id", "unit", "value", "status", "class",
-                                           "statement") if key in item}
+        made = {field: item[field] for field in ("id", "unit", "value", "status", "class",
+                                                 "source", "statement") if field in item}
         cited = [c for c in item.get("citations") or [] if c.get("doc") in tasks.DOCUMENTS]
+        if "source" in item and item["status"] == "asked":
+            asked = sum(1 for record in found if recordsmod.answered(record)) + 1
+            made.update(status="stated", source="study_input")
+            cited = [{"doc": outputs.ANSWERS, "anchor": f"ask-{asked}", "quote": answers[key]}]
         if cited:
             made["citations"] = cited
         found.append(made)
     return found
+
+
+def asks_of(records: list[dict], question: str = "What does the study decide for {id}?"
+            ) -> list[dict]:
+    """The asks of a reader that reads gold right (`reader_records`), as the run logs
+    them: one about each record that answers, in order, each answered."""
+    answering = [record for record in records if recordsmod.answered(record)]
+    return [{"n": n, "decision": record["id"], "unit": record["unit"],
+             "question": question.format(id=record["id"]), "answered": True}
+            for n, record in enumerate(answering, 1)]
 
 
 def outputs_check(root: Path, out: Out) -> bool:
@@ -390,8 +414,7 @@ def outputs_check(root: Path, out: Out) -> bool:
     made = tasks.build(root, folder, _scratch() / "tasks-out")
     documents = outputs.task_documents(made.folder)
     records = reader_records(folder, made.keys)
-    asks = [{"decision": d, "unit": u, "question": "q"} for d, u in
-            [(r["id"], r["unit"]) for r in records if r["status"] == "asked"]]
+    asks = asks_of(records, "q")
 
     def problems_of(decisions: list, questions: list, unmapped: list,
                     missing: str = "") -> list[str]:
@@ -605,9 +628,8 @@ def stub_plan(kit_dir: Path, keys: tuple[tuple[str, str], ...], where: Path) -> 
     asks of the decisions gold marks asked, and bin/check."""
     records = reader_records(kit_dir, keys)
     plan = {"records": records, "unmapped": [], "check": True,
-            "asks": [{"decision": r["id"], "unit": r["unit"],
-                      "question": f"What does the study decide for {r['id']}?"}
-                     for r in records if r["status"] == "asked"],
+            "asks": [{field: ask[field] for field in ("decision", "unit", "question")}
+                     for ask in asks_of(records)],
             "usage": {"input_tokens": 10, "output_tokens": 20,
                       "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0},
             "model_usage": {record.MODEL: {"inputTokens": 10, "outputTokens": 20,
@@ -628,7 +650,7 @@ def arm_r_stub(root: Path, out: Out) -> bool:
                     env={"SPECFIRST_STUB_PLAN": str(plan)}, name="R-stub")
     _report(out, made, root, folder)
     wanted = {(r["id"], r["unit"]) for r in reader_records(folder, keys)
-              if r["status"] == "asked"}
+              if recordsmod.answered(r)}
     answered = {(a["decision"], a["unit"]) for a in made.record["asks"] if a["answered"]}
     out(f"the stub asked through bin/ask about {sorted(answered)}; gold marks asked "
         f"{sorted(wanted)}")

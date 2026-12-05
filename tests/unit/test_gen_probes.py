@@ -283,6 +283,18 @@ def _undo_undosed(t, r, d):
         row["EXDOSE"] = row["EXDOSE"] or 5.0
 
 
+def _undo_without_start(t, r, d):
+    # The event without a start date gets one (catalog@3, ae.teae.no_start).
+    for row in _rows(t, "AE", r["subjects"][0]):
+        row["AESTDTC"] = row["AESTDTC"] or "2020-01-01"
+
+
+def _undo_last_ended(t, r, d):
+    # The last exposure record by sequence gets the end date of the one before it.
+    rows = sorted(_rows(t, "EX", r["subjects"][0]), key=lambda row: row["EXSEQ"])
+    rows[-1]["EXENDTC"] = rows[-2]["EXENDTC"]
+
+
 def _undo_ae_time(t, r, d):
     # The event on the first dose date loses its collected time.
     for row in _rows(t, "AE", r["subjects"][0]):
@@ -339,6 +351,7 @@ UNDO = {
     "last_exposure_record_spans_days": _undo_spans,
     "no_exposure_end_date": _undo_no_end,
     "undosed_record_after_last_dose": _undo_undosed,
+    "last_record_without_end_date": _undo_last_ended,
     "partial_exposure_date": _undo_partial_exposure,
     "partial_exposure_date_not_earliest": _undo_partial_middle,
     "reference_start_before_first_dose": _undo_reference,
@@ -353,6 +366,7 @@ UNDO = {
     "ae_on_first_dose_date_without_time": _undo_dose_time,
     "ae_timed_before_timed_first_dose": _undo_ae_time,
     "ae_starts_after_emergence_window": _undo_after_window,
+    "ae_without_start_date": _undo_without_start,
     "ae_with_each_causality_value": _undo_causality,
     "dosed_without_postbaseline_value": _undo_without_any,
     "category_with_zero_count": _undo_zero_count,
@@ -749,10 +763,14 @@ def test_a_pattern_that_no_longer_separates_is_missed(catalog, full, probe, chan
 def test_no_other_planted_subject_has_a_serious_event(catalog, studies):
     """The subject without an exposure end date changes a count that no other probe does.
     The exceptions: the causality events where the table shows only serious related events,
-    and the subjects added to the counted column (gen-2b)."""
+    the subjects added to the counted column (gen-2b), and the death of
+    last_record_without_end_date (catalog@3): its fatal event is emergent by the new end
+    date of trt.end.source only, so it changes no count between the alternatives that
+    no_exposure_end_date separates, and the row of fatal events tells the new one apart."""
     for _design, people, log, _ in studies.values():
         by_probe = {r["probe"]: r for r in log}
-        allowed = {"no_exposure_end_date", "statistic_at_rounding_half"}
+        allowed = {"no_exposure_end_date", "statistic_at_rounding_half",
+                   "last_record_without_end_date"}
         if by_probe["ae_with_each_causality_value"]["detail"]["serious"]:
             allowed.add("ae_with_each_causality_value")
         serious = {probe for s in people if s.probes and any(e.serious for e in s.events)

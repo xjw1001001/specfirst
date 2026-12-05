@@ -40,10 +40,12 @@ Twin
     X1  dosed with High Dose from 01-16 to 02-14 without being randomized.
         Headache on 01-30.
 
-What the study cannot show is listed in `UNSEPARATED`: ten of the 21
-decisions of the slice change no cell of either table under any other value.
+What the study cannot show is listed in `UNSEPARATED`: eleven of the 22
+decisions of the slice change no cell of either table under any other value
+(ten of 21 under catalog@2, which has no ae.teae.no_start).
 
-Gold decisions: the house defaults of open-default@2 for a randomized
+Gold decisions: the house defaults of the default house (open-default@3
+from std-2c2, open-default@2 before it; the same values) for a randomized
 design (`FEATURES`), and two stated decisions of the slice. An adverse event
 is related when its causality is POSSIBLE or PROBABLE (ae.related.values
 has no default). The table has a total column over all arms
@@ -327,17 +329,18 @@ def gold_records(catalog: Catalog, house: houses.House) -> list[dict]:
 # The decisions of the scope that this study cannot show: under every other value
 # the catalog offers (each alternative with the examples of its slots), the gold
 # vector builds the gold table on the visible data and on the twin (section 9.3:
-# "If the twin cannot separate it either"). Ten of 21. The study has no partial
-# date, no dose time, one exposure record and one disposition event per subject,
-# no percent on a half, and its table is on the safety set by actual treatment; every
-# subject of that set (the randomized subjects who were dosed, open-default@2) is dosed
-# as planned, so the grouping of the safety set changes nothing.
+# "If the twin cannot separate it either"). Eleven of 22 (catalog@3). The study has no
+# partial date, no event without a start date (ae.teae.no_start), no dose time, one
+# exposure record and one disposition event per subject, no percent on a half, and its
+# table is on the safety set by actual treatment; every subject of that set (the
+# randomized subjects who were dosed, open-default@2 and @3) is dosed as planned, so
+# the grouping of the safety set changes nothing.
 # The list is what mutation gives (`scorer.separation`), not what the author
 # expected: tests/unit/test_score_hand.py builds every value and holds it.
 UNSEPARATED = (
     "trt.planned.source", "trt.start.source", "trt.date.imputation", "date.studyday.origin",
     "pop.randomized.rule", "pop.safety.grouping", "disp.status.record", "ae.start.imputation",
-    "ae.teae.start", "tfl.rounding.rule",
+    "ae.teae.start", "ae.teae.no_start", "tfl.rounding.rule",
 )
 
 

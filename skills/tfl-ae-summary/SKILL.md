@@ -1,11 +1,11 @@
 ---
 name: tfl-ae-summary
-description: Reading notes v0 for the unit tfl-ae-summary (Summary table of adverse events). For each of its 7 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 2 and the house standard open-default@2.
+description: Reading notes v0 for the unit tfl-ae-summary (Summary table of adverse events). For each of its 7 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 3 and the house standard open-default@3.
 ---
 
 # Summary table of adverse events (tfl-ae-summary): reading notes v0
 
-Rendered from the decision catalog `specfirst-m1` version 2 and the house standard `open-default@2` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
+Rendered from the decision catalog `specfirst-m1` version 3 and the house standard `open-default@3` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
 
 Questions of this unit: `tfl.output.include`, `tfl.population`, `tfl.columns.arms`, `tfl.columns.total`, `tfl.percent.format`, `tfl.rounding.rule`, `tfl.ae.summary.rows`.
 

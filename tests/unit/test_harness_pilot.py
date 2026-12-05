@@ -21,6 +21,7 @@ import yaml
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import checks
 from specfirst.compile import house as houses
+from specfirst.compile import records as recordsmod
 from specfirst.compile.standard_form import StandardForm
 from specfirst.gen import gold as kitgold
 from specfirst.harness import adapter, outputs, pilot, record, runs
@@ -75,12 +76,14 @@ def real_dir(root, tmp_path_factory):
 
 
 def stated(root, catalog, anchor: str = "2/p2", doc: str = "sap") -> dict:
-    """A record of the percent format at its house default, citing the toy SAP."""
+    """A record of the percent format at its house default, citing the toy SAP, in the
+    record schema of the catalog (the source of version 1, the class of version 0)."""
     machine = Machine(root)
     value = next(r["value"] for r in checks.base_vector(machine.catalog, machine.house)
                  if (r["id"], r["unit"]) == (ENTRY, UNIT))
+    field = "source" if catalog.record_schema == recordsmod.V1 else "class"
     return {"id": ENTRY, "unit": UNIT, "value": value, "status": "stated",
-            "class": "document_rule",
+            field: "document_rule",
             "statement": StandardForm(catalog).render(ENTRY, UNIT, value),
             "citations": [{"doc": doc, "anchor": anchor,
                            "quote": "Percentages use one decimal."}]}

@@ -241,8 +241,9 @@ section 13.4).
      the machine (`scored`), and an answered ask is `stated`,
      `study_input`, citing `answers#<ask ID>` (ADR-024, 2c); TASK.md and
      the core-reader skill say so; the task ships the catalog's schema.
-  4. The generator on version 3: REACHES and the probe recipes for
-     `ae.teae.no_start` and `trt.end.source`'s new alternative; the
+  4. Done (`1a36dcd`, finished in step 5). The generator on version 3:
+     REACHES and the probe recipes for `ae.teae.no_start` and
+     `trt.end.source`'s new alternative; the
      sampler (`scales`); reference.py (the new alternatives, the entry
      `ae.teae.no_start` in place of the fixed rule, the changed meaning
      of `ae.teae.start`'s alternatives); the SAP sections; SEP01's
@@ -266,9 +267,19 @@ section 13.4).
      recommendation, pending SME review). SEP01's CLASSES and gate2's
      expectations move with the switch (step 5), where the generator
      first runs on version 3 by default.
-  5. The switch: the default pair is version 3; std-2c1's check "layout
-     v0" keeps comparing with version 2's kits or is retired with a
-     reason; tests that test version 2 name it by label.
+  5. Done (this commit). The switch: the default pair is version 3
+     (`versions.DEFAULT_CATALOG`, `DEFAULT_HOUSE`). std-2c1's check
+     "layout v0" keeps comparing with version 2's kits: a build in a
+     process of its own takes a given pair as its default
+     (`kits.generate_apart(pair=...)`, `layoutcheck.KIT_PAIR`). The hand
+     calculation reads `pop.efficacy.rule/post_baseline_records_of_scales`
+     on the tiny study's QS; the table's title has the population line
+     (ADR-024, 3); the scorer's layout plants read v0 layouts
+     (`defects._shown`); HAND01 takes 22 decisions, 11 unseparated
+     (`ae.teae.no_start`: no event without a start date); the gate's honest
+     reader and arm C write version 1 records (an answer `stated`,
+     `study_input`, citing `ask-<n>`; no `scoring`); the skills are
+     rendered again. Tests that test version 2 name it by label.
   6. HAND01 (EXPECTED worked out again by hand) and the pilot report on
      version 3; the skills rendered again.
   7. The natural-form texts of the new statements: model calls under the

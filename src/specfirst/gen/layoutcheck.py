@@ -39,6 +39,9 @@ from specfirst.machine.canonical import read_jsonl
 
 Out = Callable[[str], None]
 PAIR = ("catalog@3", "open-default@3")
+# The pair the kits are built on: version 2, as at gen-2a, though the default pair is
+# version 3 from std-2c2 (a build of its own process takes it as its default).
+KIT_PAIR = ("catalog@2", "open-default@2")
 UNIT = "tfl-ae-summary"
 OUTPUT = "Out_AESUM"
 REFERENCE = "../house"
@@ -107,12 +110,13 @@ class Kit:
 
 
 def write_kits(root: Path, folder: Path, numbers: list[int]) -> list[str]:
-    """The first build of the gate gen-2a's kits, each by a process of its own."""
+    """The first build of the gate gen-2a's kits, each by a process of its own, on the
+    pair of version 2 (`KIT_PAIR`)."""
     def run(number: int) -> str:
         try:
             kits.generate_apart(root, kits.kit_seed(gate2.SEED, number),
                                 gate2.kit_folder(folder, number), kits.split_of(number),
-                                number=number, hash_seed="1", zone=None)
+                                number=number, hash_seed="1", zone=None, pair=KIT_PAIR)
         except kits.KitError as error:
             return f"kit {number}: {error}"
         return ""

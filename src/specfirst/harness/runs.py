@@ -364,7 +364,10 @@ def _control(root: Path, kit_dir: Path, task: tasks.Task, run_dir: Path, catalog
     machine = kits.machine_of(root, kit)
     records, documents = scorer.control_records(machine, kits.case(kit, machine.catalog, stage))
     wanted = set(task.keys)
-    records = [r for r in records if (r["id"], r["unit"]) in wanted]
+    # Written as a reader writes them: without the fields the machine fills (`scoring` of
+    # version 1, ADR-024 decision 2), which only gold holds.
+    records = [{key: value for key, value in r.items() if key not in outputs.MACHINE_FIELDS_V1}
+               for r in records if (r["id"], r["unit"]) in wanted]
     for item in records:
         if item.get("status") == "asked" or recordsmod.answered(item):
             oracle.ask(catalog, run_dir, task.folder, item["id"],

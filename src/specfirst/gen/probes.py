@@ -235,7 +235,7 @@ def reaches(entry_id: str, first: str, second: str, values: dict[str, dict],
 def house_window() -> int | None:
     """The days of the default window of the house of the default pair (ae.teae.end), or
     None when its default has no window. The probes of the window are built around it, so
-    that a kit that takes the default tells it apart (open-default@2: 30 days)."""
+    that a kit that takes the default tells it apart (open-default@2 and @3: 30 days)."""
     catalog, house = houses.load_pair(None)
     value = houses.default_value(catalog, house, "ae.teae.end", "mod-ae-emergence")
     return value.get("days") if value and value.get("rule") == "last_dose_plus_days" else None

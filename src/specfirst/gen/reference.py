@@ -4,8 +4,9 @@ Property P2 asks that a build equals its reference (PLAN.md section 4.6). A
 real study has a reference: what it delivered. A generated study has none,
 so this module is one: it calculates the output of the slice from the SDTM
 rows and the decision values, by the words of the catalog entries of the
-default pair (`catalog@2`, `open-default@2`, ADR-020), the way a statistician
-would check a table with a second program.
+default pair (`catalog@3`, `open-default@3` from std-2c2, ADR-024; the entries
+of version 2 before it, which it still reads), the way a statistician would
+check a table with a second program.
 
 It shares no code with the machine: no compiler, no template, no yamaa, no
 result engine, no grid builder, no method registry. It reads SDTM as rows
@@ -244,7 +245,8 @@ def _results(vitals: list[dict], test: str) -> list[Date]:
 
 
 def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list[dict],
-                 visits: list[dict], values: Values, by_disposition: bool) -> None:
+                 visits: list[dict], values: Values, by_disposition: bool,
+                 questionnaires: list[dict] | tuple = ()) -> None:
     # pop.randomized.rule, fixed rule randomized_subject: a disposition record RANDOMIZED;
     # when no subject of the study has one, the planned arm code.
     if by_disposition:
@@ -280,6 +282,15 @@ def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list
     elif rule["rule"] == "attended_visit":
         person.in_efficacy = person.in_safety and any(
             record["VISIT"] == rule["visit"] for record in visits)
+    elif rule["rule"] == "post_baseline_records_of_scales":
+        # catalog@3: "at least one post-baseline record of each of the questionnaires":
+        # a record of the category (QSCAT, compared exactly) dated after the treatment
+        # start date, whatever its result; a partial date is no date. A generated study
+        # holds no questionnaire (probes.NOT_WRITTEN); the tiny study does.
+        person.in_efficacy = person.in_safety and person.start is not None and all(
+            any(record["QSCAT"] == scale and (date := full_date(record["QSDTC"])) is not None
+                and date > person.start for record in questionnaires)
+            for scale in rule["scales"])
     else:
         raise CannotCalculate(f"pop.efficacy.rule: {rule['rule']}")
 
@@ -385,6 +396,7 @@ def people(tables: Tables, values: Values) -> list[Person]:
     exposure, disposition = _by_subject(tables.get("EX", [])), _by_subject(tables.get("DS", []))
     vitals, visits = _by_subject(tables.get("VS", [])), _by_subject(tables.get("SV", []))
     events = _by_subject(tables.get("AE", []))
+    questionnaires = _by_subject(tables.get("QS", []))
     related = set((values.get("ae.related.values") or {}).get("values") or ())
     imputation = values["ae.start.imputation"]["rule"]
     by_disposition = any(record.get("DSDECOD") == "RANDOMIZED"
@@ -398,7 +410,8 @@ def people(tables: Tables, values: Values) -> list[Person]:
         _treatment_dates(person, dm, exposure.get(subject, []), values,
                          disposition.get(subject, []))
         _populations(person, dm, disposition.get(subject, []), vitals.get(subject, []),
-                     visits.get(subject, []), values, by_disposition)
+                     visits.get(subject, []), values, by_disposition,
+                     questionnaires.get(subject, []))
         _treatments(person, dm, exposure.get(subject, []), values)
         for event in events.get(subject, []):
             start = analysis_start(event["AESTDTC"], person.start, imputation)

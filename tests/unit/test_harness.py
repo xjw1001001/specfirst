@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from specfirst.compile import catalog as catalogs
+from specfirst.compile import records as recordsmod
 from specfirst.gen import kits as genkits
 from specfirst.gen import natural
 from specfirst.harness import (
@@ -190,7 +191,7 @@ def test_a_task_is_deterministic_and_holds_only_what_a_reader_may_see(root, kit_
                    for path in made.manifest)
     assert made.knowledge == sorted(f"knowledge/{name}/SKILL.md" for name in
                                     (tasks.CORE, *made.units))
-    assert len(made.keys) == 22
+    assert len(made.keys) == 23
     kit_id = genkits.read_manifest(kit_dir)["id"]
     assert kit_id not in (made.folder / tasks.TASK_FILE).read_text(encoding="ascii")
 
@@ -236,8 +237,7 @@ def test_the_oracle_answers_exactly_what_its_file_lists(root, kit_dir, tmp_path)
 def test_the_output_files_of_a_reader_that_reads_gold_right_are_valid(kit_dir, made, catalog,
                                                                        tmp_path):
     records = gate.reader_records(kit_dir, made.keys)
-    asks = [{"decision": r["id"], "unit": r["unit"], "question": "q"} for r in records
-            if r["status"] == "asked"]
+    asks = gate.asks_of(records, "q")
     for name, lines in (("decisions.jsonl", records), ("questions.jsonl", asks),
                         ("unmapped.jsonl", [])):
         (tmp_path / name).write_text("".join(json.dumps(r) + "\n" for r in lines),
@@ -295,7 +295,7 @@ def test_arm_r_with_the_stub_reader_and_its_kept_run(root, kit_dir, scratch):
     assert made.record["reader"]["adapter"] == "stub"
     assert made.record["cost"]["usd"] > 0
     asked = {(r["id"], r["unit"]) for r in gate.reader_records(kit_dir, keys)
-             if r["status"] == "asked"}
+             if recordsmod.answered(r)}
     assert asked and {(a["decision"], a["unit"]) for a in made.record["asks"]
                       if a["answered"]} == asked
     kept = runs.keep(made, scratch / "tasks" / made.record["task"]["id"], kit_dir, root,
