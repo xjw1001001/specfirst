@@ -493,3 +493,249 @@ Fix, while version 3 is a draft:
 - record the two ad_advs.R citations as read again at `1a14e9e`.
 
 Signed, on the condition that before the owner is asked to freeze `catalog@3` and `open-default@3`, the report carries F12; F13 and F14 are notes, and F3, F4, F5, F8, F10 and F11 stay with std-2c2 as docs/state/std.md lists them.
+
+## Pass 3: the freeze (809d4f6)
+
+Commit reviewed: `809d4f6` ("std-2c1: the freeze of catalog@3 and
+open-default@3"), against its parent `1ab4318` and against the merge
+`4d539f6` on main.
+Reviewer: a fresh context (not that of passes 1 and 2).
+Date: 2026-12-05.
+Findings continue from F15: F14 is pass 2's.
+
+### What I checked and how
+
+- Read ADR-020 (decisions 1, 3, 4 and "Carried out"), ADR-024
+  (decision 9 and "The owner's answers of 2026-12-05"), the report's "The
+  freeze", passes 1 and 2 above, the precedent `5d48e21` (the freeze of
+  version 2) and its follow-up `87b1e58` (its gates on the freeze and the
+  state), src/specfirst/compile/house.py, versions.py and backlog.py.
+- History. `4d539f6` is a merge on main (parents `5bf0803`, `4b4e2d9`);
+  `git merge-base --is-ancestor 4d539f6 809d4f6` exits 1, but
+  `git rev-parse <c>:standard/catalog@3` gives `01b533c4...` and
+  `<c>:standard/houses/open-default@3` gives `9d527bca...` for `4d539f6`,
+  `4b4e2d9` and `1ab4318` alike: track/std held the folders as merged.
+- Content as merged (point 1).
+  `git diff --stat 4d539f6 809d4f6 -- standard/catalog@3 standard/houses/open-default@3`:
+  5 files, 18 insertions, 14 deletions. The two README files, the comment
+  of catalog.yaml, the date of open-default@3 in house.yaml's change log
+  (`draft` to `2026-12-05`), and two lines of STANDARD.md. No entry,
+  template, phrasing, note, source, default, parent spec or ARS or layout
+  template changes. Two README changes go beyond a mark:
+  - open-default@3/README.md:21-23 now says the source `house_default`
+    where it said the class. STANDARD.md as merged already said "the
+    source `house_default`" (`git show 4d539f6:.../STANDARD.md`), so the
+    README now agrees with the rendered document of the same version; a
+    README is not among the files whose change steps a house (ADR-020,
+    decision 4); and the commit, ADR-024 and the report say so.
+    Acceptable under "as merged".
+  - catalog@3/README.md:30 names `specfirst gate std-2c1` where it named
+    `catalog-2b`, the gate of version 2. Right, and acceptable on the same
+    ground (5d48e21 made the same change for version 2), but not disclosed
+    (F18).
+- The trees (point 2). `git rev-parse 809d4f6:standard/catalog@3` is
+  `4e3a7bd1e61b2d0646d93b49d08093b985891832` and
+  `809d4f6:standard/houses/open-default@3` is
+  `c2f4f54558cf046792a3297e5f281f36360153bf`, as standard/versions.yaml
+  and `versions.PINNED` record them. `git ls-tree -r` of both folders: 202
+  files, all mode 100644, so the Python tree hash (every file 100644)
+  equals git's. `git diff 1ab4318 809d4f6` of versions.yaml and
+  versions.py touches only the two blocks of version 3 and adds two
+  PINNED lines; `git diff --stat 4d539f6 809d4f6` of catalog@1,
+  catalog@2, open-default@1, open-default@2, standard/schemas and
+  standard/methods is empty.
+- One read-only Python run under WSL (a scratch script, `nice -n 19`; no
+  gate, no test, no build), on this worktree at `809d4f6`:
+  - for each of the six frozen labels, status, date, and
+    `tree_hash(folder) == versions.yaml tree == PINNED`: all True;
+    `versions.frozen_problems(root)`: `[]`;
+  - `backlog.problems(root)`: `[]`; `backlog.summary`: "82 records: 2
+    open, 68 done, 12 waits", the two open being `i17.eot-visit-number`
+    and `i17.visit-subset`;
+  - `house.standards_document(catalog@3, open-default@3)` equals
+    STANDARD.md on disk: True (49690 characters); its line "Status: frozen
+    on 2026-12-05.".
+- STANDARD.md and the date (point 3). house.py:303-315 (`_status`) gives
+  "frozen on {date}" from versions.yaml, and house.py:414-418 the change
+  log from house.yaml, so the two changed lines are what the renderer
+  gives (the run above). The date is 2026-12-05 in versions.yaml (both),
+  house.yaml, STANDARD.md (twice), both README files, catalog.yaml, the
+  BACKLOG comment and i23.relative-decimals, ADR-024, the report, the
+  state and the commit.
+- The backlog (point 4). The two new records have id, issue, layer,
+  target, kind, status `open`, reason and adr, and no `version`, as
+  backlog.py requires of an open record; their IDs match `_ID` and start
+  with `i17`; no ID repeats. `grep -c "status: accepted"
+  standard/BACKLOG.yaml`: 0, so no record had to move to done (5d48e21
+  moved 45; std-2c1 marked its records done as it built them). The
+  candidates against the report and the entries: F17.
+- ADR-024, the report and the state (point 5): consistent with each
+  other and with the relayed answer (option A, as merged in `4d539f6`,
+  2026-12-05, the risks as version 4 candidates in the backlog). What is
+  not yet true: F15 and F19.
+- Tests (point 6). test_arstext.py and test_catalog3_on_tiny.py change a
+  docstring only. test_versions.py's two tests now hold the trees of
+  version 3 on disk and the PINNED dict, which is what they claim. Grep of
+  tests/ for `draft`, `catalog@3`, `open-default@3`, `require_usable` and
+  `kit_catalog`: nothing depends on version 3 being a draft (`_drafted`
+  makes version 2 a draft; the plant `_copied_folder` lists a `catalog@4`,
+  still free). Grep of src/: only two comments (F21).
+- ASCII and LF: the 14 changed blobs have 0 bytes above 127 and 0 CR
+  (`git show 809d4f6:<file> | tr -d '\000-\177' | wc -c`, and
+  `tr -cd '\015'`).
+- Tags: `git tag -l 'catalog@*' 'open-default@*'` and `git ls-remote
+  --tags origin` list `catalog@1`, `catalog@2`, `open-default@2` only;
+  version 2's tags are annotated, on its merge `6cdeded`.
+- Against the precedent (point 7): `5d48e21` changed versions.yaml,
+  PINNED, the README and catalog.yaml of the catalog, STANDARD.md, the
+  backlog, the tests that needed a draft, the ADR and the report; `87b1e58`
+  then added the gates on the freeze commit and rewrote the state's "Open".
+  `809d4f6` has all of the first list; of the second, F15 and F16.
+- Not done: no gate, test suite or build; nothing read outside this
+  worktree; nothing edited but this file.
+
+### F15 (should fix; a condition, before the merge): the report points to a section that does not exist
+
+Where: report.md:475-477.
+
+What is wrong: "The gate std-2c1 on a clean clone of the freeze commit is
+in "The gate on the freeze" below." The report at `809d4f6` has no such
+section (`grep -n "The gate on the freeze" docs/reports/std-2c1.md`: line
+476 only, the sentence itself). The gate is running now.
+
+Why it matters: R8. Merged as is, the report cites evidence it does not
+hold.
+
+Fix: when the gate ends, add the section with the command, the first
+line of the clone's log ("at commit 809d4f6... (clean)"), its verdict,
+and the log kept as a file (as `87b1e58` kept
+docs/reports/catalog-2b.freeze.*.gate.log); add there
+`git diff --stat 4d539f6 809d4f6 -- standard/catalog@3 standard/houses/open-default@3`
+and its output, which backs "only the marks changed". If the gate fails,
+the freeze commit changes and this pass does not hold.
+
+### F16 (should fix; a condition, before the merge): the state still names version 3 as the next version
+
+Where: docs/state/std.md:142-145.
+
+What is wrong: "`catalog@1`, `open-default@1`, `catalog@2` and
+`open-default@2` are frozen. A change ... is a new version (`catalog@3`,
+`open-default@3`)". The freeze of version 2 rewrote this bullet
+(`87b1e58`); this freeze leaves it. The Passed entry also still says
+"pass 2 signed" (line 116-117), and does not name the gate on the freeze.
+
+Why it matters: the state is the handover. A fresh session of std-2c2
+reads that a change goes into version 3.
+
+Fix: version 3 in the frozen list, `catalog@4` and `open-default@4` as
+the next version; the review's pass 3 and the gate on the freeze in the
+Passed entry.
+
+### F17 (should fix; not blocking): two version 4 candidates say more than the report
+
+Where: standard/BACKLOG.yaml:161-166 (the reasons of
+`i17.eot-visit-number` and `i17.visit-subset`).
+
+What is wrong:
+- `i17.eot-visit-number` ends "Found holding the pilot's ADVS records by
+  result over version 3 (std-2c1)". The ADVS records "were not tried"
+  (report.md:341); the differences were found by reading Pilot 7's
+  advs.yaml and admiral's template (report.md:340-361; F12 above).
+- `i17.visit-subset` ends "the pilot's three ADVS custom records stay
+  custom over version 3 until a version 4". The report says that whether
+  these differences are of form (a socket) or of rule (the catalog) "is
+  not settled" (report.md:363-364), and the records also wait for the
+  house's BDS chain to be bridged to Pilot 7's ADVS, a sockets amendment
+  in std-2c2. "until a version 4" settles it.
+- Left out: admiral chooses its end-of-treatment record by date first,
+  `last_analysis_visit` by visit number first (report.md:357-359, F12).
+  And 9999 is in the definition of every alternative of bds.eot.record
+  (bds.eot.record.yaml:9 and 20), not only `last_analysis_visit`, so a
+  slot for the number reaches `last_on_treatment_value` too.
+
+Why it matters: these records are what a version 4 starts from; they
+should carry the report's facts and its open question, not more.
+
+Fix (BACKLOG.yaml is outside the frozen folders): "found in std-2c1's
+reading of the pilot's ADVS and admiral's template (review F12)"; "stay
+custom over version 3 on what is known; whether a sockets amendment or a
+version 4 closes them is not settled"; add the order by date first; say
+that the record number is in every alternative.
+
+### F18 (should fix; not blocking): the list of what changed beyond a mark leaves one out
+
+Where: ADR-024.md:230-235; report.md:467-471; the commit message.
+
+What is wrong: each says that only the marks changed, and names one
+exception, the house's README on the source `house_default`. A second
+change is not named: catalog@3/README.md:30, `specfirst gate catalog-2b`
+to `specfirst gate std-2c1`.
+
+Why it matters: the owner froze version 3 "as merged"; the record of what
+differs from `4d539f6` should be complete. The change itself is right and
+changes no rule.
+
+Fix: one clause in the ADR and the report (the commit message can stay).
+
+### F19 (note): the tags are stated as set
+
+Where: ADR-024.md:228 ("decision 9 is carried out: both versions are
+frozen as std-2c1 merged them, tagged `catalog@3` and `open-default@3`");
+the frozen files say "and tagged" too (catalog@3/README.md:5,
+catalog.yaml:4, open-default@3/README.md:6); test_versions.py:176-178
+reads the trees "at the tag catalog@3".
+
+What is wrong: neither tag exists yet (see the tag lists above). The
+state words it right ("tagged ... on the merge of the freeze"). The frozen
+files cannot change now, and version 2's said the same before its tag.
+
+Fix: none in the text, if the tags are set on the merge commit (verdict).
+
+### F20 (note): pass 2's F14 is now part of version 3
+
+Where: catalog@3/sources.yaml:76, `version: main branch` for admiral; the
+pin (`1a14e9e`) is in `confirmed` only.
+
+What is wrong: F14's fix was for "while version 3 is a draft". Freezing
+as merged rightly leaves it, and catalog@2 froze the same way; but no
+record carries it forward.
+
+Fix: a version 4 candidate in the backlog or a line in the state, so
+that catalog@4 sets the version.
+
+### F21 (note): "draft" wording outside the frozen folders
+
+Each can wait for std-2c2:
+- src/specfirst/compile/gate.py:194, "version 3, a draft until the owner
+  freezes it"; src/specfirst/gates.py:1165, "version 3 as a draft".
+- docs/state/std.md:146-150 (what waits for std-2: done in version 3),
+  157-158 (the layout files are draft 0; std-2 aligns them) and 237-249
+  (std-2c takes "the gaps std-2a found (standard/BACKLOG.yaml, status
+  `open`, adr ADR-025)": no open record has ADR-025). These predate this
+  commit; they may go with F16.
+- Not to change: the report's title and history (version 3 was built as a
+  draft), docs/reports/std-2c1.gate.log ("catalog@3: draft"), and
+  CLAUDE.md, which nowhere calls version 3 a draft; its default pair and
+  its readers on the @2 pair stay true until std-2c2 (5d48e21 changed
+  no CLAUDE.md line either).
+
+### F22 (note): no test holds the frozen status line of open-default@3
+
+`5d48e21` made test_catalog2.py assert "Status: frozen on 2026-11-21.".
+No test asserted "Status: draft" for version 3, so nothing broke, and the
+gate's check "house standard" holds STANDARD.md to its rendering (equal,
+above). A one-line assertion would match the precedent; optional.
+
+Signed: the freeze 809d4f6 may merge, on three conditions:
+- the gate std-2c1 passes on a clean clone of `809d4f6` (or of a
+  descendant that changes docs only), and the report's section "The gate
+  on the freeze" holds it (F15);
+- docs/state/std.md lists version 3 as frozen and names version 4 as the
+  next (F16);
+- the tags `catalog@3` and `open-default@3` are set on the merge commit,
+  annotated as version 2's, and `git rev-parse
+  catalog@3:standard/catalog@3` and
+  `open-default@3:standard/houses/open-default@3` give `4e3a7bd1...` and
+  `c2f4f545...` (F19).
+
+F17 and F18 should go in the same docs commit; F20 to F22 are notes.

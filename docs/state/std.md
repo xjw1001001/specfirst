@@ -114,11 +114,13 @@ section 13.4).
   `3a325c4`: std-2c1, real-3 and std-2b; of `ad9ee8f`: std-2c1 and
   gen-2a; all PASS. Evidence: docs/reports/std-2c1.md and
   std-2c1.gate.log. Review: docs/reports/std-2c1.review.md (pass 2
-  signed). Merged into main as `4d539f6`, CI success. The owner froze
+  signed; pass 3 signed the freeze). Merged into main as `4d539f6`, CI
+  success. The owner froze
   version 3 on 2026-12-05, through the base session ("Freeze now
   (Recommended)", in translation; ADR-024, "The owner's answers of
   2026-12-05"): `catalog@3` and `open-default@3` are frozen as merged,
-  only their marks changed, with their trees in standard/versions.yaml and
+  only their marks changed (and two README lines: the gate of the
+  catalog, the source `house_default` of the house), with their trees in standard/versions.yaml and
   `versions.PINNED`, and tagged `catalog@3` and `open-default@3` on the
   merge of the freeze. The known risks are version 4 candidates of
   standard/BACKLOG.yaml: `i17.eot-visit-number`, `i17.visit-subset`, and
@@ -139,23 +141,26 @@ section 13.4).
 
 ## Open
 
-- `catalog@1`, `open-default@1`, `catalog@2` and `open-default@2` are
-  frozen. A change of an entry, an alternative, a default or a statement is
-  a new version (`catalog@3`, `open-default@3`) with its own
-  `migration.yaml` and backlog records, and needs an ADR.
-- What waits, and for what, is in standard/BACKLOG.yaml (status `waits`):
-  for std-2 among others the refusal of a VS dataset with several positions
-  or time points, DTYPE null on collected records (it needs another key of
-  ADVS first), the unscheduled visit of an SDTM without VISITDY, ARS
-  templates from the decision records, and the decision record schema.
+- `catalog@1`, `open-default@1`, `catalog@2`, `open-default@2`,
+  `catalog@3` and `open-default@3` are frozen. A change of an entry, an
+  alternative, a default or a statement is a new version (`catalog@4`,
+  `open-default@4`) with its own `migration.yaml` and backlog records, and
+  needs an ADR. Its candidates so far are the records of
+  standard/BACKLOG.yaml with status `open`.
+- What waits, and for what, is in standard/BACKLOG.yaml (status `waits`).
+  Version 3 took what waited for std-2 (the refusal of a VS dataset with
+  several positions or time points, DTYPE null on collected records, the
+  unscheduled visit of an SDTM without VISITDY, ARS templates from the
+  decision records, the decision record schema).
 - The four schema points of ADR-000 item 7: the owner took the
   recommendations of ADR-004. Point 3 (which records must cite) is for
   std-2 to apply; point 4 (the prefix `layout:`) for real-3 with ADR-003.
 - Deferred by std-1 (standard/catalog@1/catalog.yaml, `deferred`): four
   entries of appendix B and two alternatives that need a derived record by
   aggregation.
-- The layout files are layout draft 0. real-3 fixes the format (ADR-003);
-  std-2 aligns the house layout templates.
+- The layout templates of `open-default@1` and `@2` are layout draft 0;
+  those of `open-default@3` are layout v0 (ADR-003, amendment of std-2c).
+  The readers of compiled layouts move to them in std-2c2.
 - `yamaa check` is the gate; yamaa's lint is not run on compiled files (its
   findings are spacing and line width, and `unused_input_key`).
 - The compiled specs are proven to run on a tiny hand-made study. For the
@@ -235,18 +240,19 @@ section 13.4).
   (below: F7 first, USD 5 a run). Logging in the `claude` CLI stays the
   owner's act.
 - std-2c: version 3 (ADR-024, accepted 2026-12-04; points A, B and C as
-  recommended, so the slice moves to version 3). The kept dry run with F7
+  recommended, so the slice moves to version 3; std-2c1 built version 3,
+  std-2c2 moves the slice). The kept dry run with F7
   (decision 8): the owner pre-approved its remakes on 2026-12-04, through
   the base session, with no amount asked in advance: F7 first, a cap of
   USD 5 set in each run (a run that would need more stops and goes back
   to the owner), the actual spend and the result sent to the base session
   after each run. Logging in the `claude` CLI stays the owner's act; a
   reader not logged in is reported, not worked around. The approval
-  covers this remake only, no other model use. It takes what ADR-020 left waiting for std-2 (#16, #19, the
-  record parts of #20, schema point 3, `i17.positions-refused`,
-  `i17.dtype-null`, `i21.no-visitdy`), the layout templates to v0, and
-  the gaps std-2a found (standard/BACKLOG.yaml, status `open`, adr
-  ADR-025).
+  covers this remake only, no other model use. Version 3 took what
+  ADR-020 left waiting for std-2 (#16, #19, the record parts of #20,
+  schema point 3, `i17.positions-refused`, `i17.dtype-null`,
+  `i21.no-visitdy`), the layout templates to v0, and the gaps std-2a
+  found (ADR-025).
 - std-2d: the identifiability matrix on the frozen version 3.
 - The SME numbers of the new records of ADR-025 (point A: five conflicts,
   and `custom:advs-nominal-visits`, stated on the Define-XML's code lists)
