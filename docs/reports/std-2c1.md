@@ -350,6 +350,16 @@ by result: PASS
     source of that alternative, numbers the record 99 too (read at commit
     `1a14e9e`, now recorded in catalog@3/sources.yaml).
 
+  admiral's template (lines 125-144 and 250-262 at `1a14e9e`) sides with
+  the pilot on more than the number. Its AVISIT leaves out the SCREEN,
+  UNSCHED, RETRIEVAL and AMBUL visits, and names and numbers a visit as
+  the pilot does (title case, the week). Its end-of-treatment record is
+  bounded above (`AVISITN <= 13`) and chosen by date first;
+  `last_analysis_visit` has no upper bound and orders by visit number
+  first. So neither public source backs the catalog on the visit subset,
+  the visit's name and number, or the end-of-treatment number (per
+  recommendation, pending SME review).
+
   Whether these are differences of form (a socket) or of rule (a slot or
   an alternative of the catalog) is not settled. On what is known, the
   pilot's records `custom:advs-nominal-visits`,
@@ -423,8 +433,10 @@ at the merge of std-2c1. Three things back it:
 - The pilot's three ADVS custom records stay custom over version 3 on
   what is known now: its end-of-treatment AVISITN 99 against the
   catalog's 9999, and its analysis visits that leave out the ambulatory
-  ECG visits and RETRIEVAL. If std-2c2 finds these are rules of the
-  catalog, they are a version 4.
+  ECG visits and RETRIEVAL. admiral's ADVS template does as the pilot
+  does on all of these, and bounds the end-of-treatment record above;
+  so a version 4 for the ADVS alternatives is likely, not only possible
+  (pending SME review).
 - `ae.teae.no_start` waits for an amendment of the sockets (ADR-025)
   before it can be held by result; the amendment is code, not a version.
 - `relative_to_data`, the house default of the decimals, does not build
@@ -435,9 +447,11 @@ does not change.
 
 **The alternative (B):** hold the freeze, and first:
 
-- put the end-of-treatment visit number in a slot of `last_analysis_visit`
-  (both its sources, admiral and the pilot, number the record 99) and a
-  visit subset in `nominal_visit`;
+- put in `last_analysis_visit` the end-of-treatment visit number (both
+  its sources, admiral and the pilot, number the record 99) and an upper
+  bound of the visits (admiral's `AVISITN <= 13`), and in `nominal_visit`
+  a visit subset and the visit's name and number (admiral's and the
+  pilot's title case and week);
 - amend the sockets and bridge the house's BDS chain to Pilot 7's ADVS, to
   hold the ADVS records by result over the draft;
 - settle how the decimals of the data reach the grid.
@@ -459,10 +473,11 @@ the lock, with `scripts/clean_clone_gate.sh <wp>`. All three passed:
 | real-3 | 10:07 to 10:27 | the pilot's grids, against the CSR and the shells |
 | std-2b | 10:27 to 10:48 | `specfirst rebuild`, which reads the compiler |
 
-The log of std-2c1 on `3a325c4` is the clone's build/gates/std-2c1/clone/gate.log
-of that run; docs/reports/std-2c1.gate.log now holds the run on `ad9ee8f`
-(after the review, below), the same checks with the same results. The
-summary on `3a325c4`:
+The log of std-2c1 on `3a325c4` is
+`git show 9b353a6:docs/reports/std-2c1.gate.log`;
+docs/reports/std-2c1.gate.log now holds the run on `ad9ee8f` (after the
+review, below), the same checks with the same results. The summary on
+`3a325c4`:
 
 ```
 gate std-2c1 at commit 3a325c472d3012bb17036e10b651becc43431353 (clean)
@@ -558,3 +573,15 @@ environment, pins, lint, registry, unit tests, method vectors, pilot
 tests, kits, separation, engines, splits, cache untouched and ASCII, all
 PASS. The start times are the script's: gen-2a waited for the lock until
 std-2c1 ended.
+
+## The review's second pass
+
+The same reviewer, on `ad9ee8f` and `0eb810e`: F1, F2, F6 and F7 hold, F9
+is closed by gen-2a. Signed, on the condition that the report carries F12
+before the owner is asked to freeze version 3.
+
+| Finding | What | Done |
+| --- | --- | --- |
+| F12 | admiral sides with the pilot on the visit subset, the visit's name and number, and an upper bound of the end-of-treatment record, not only on 99 | fixed: the ADVS differences, "The freeze" (risks and option B) |
+| F13 | the pointer to the clone's log of `3a325c4`, overwritten by the run on `ad9ee8f` | fixed: `git show 9b353a6:docs/reports/std-2c1.gate.log` |
+| F14 | `version: main branch` in catalog@3/sources.yaml; the pin is in `confirmed` only | note; the reads of 2026-11-11 come from catalog@2 |

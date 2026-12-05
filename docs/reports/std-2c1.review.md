@@ -306,3 +306,190 @@ be in `own` and the count would fall. The 69 equals std-2a's independent
 count, so the result stands; printing `own` would let a reader see it.
 
 Signed, on the condition that before the owner is asked to freeze `catalog@3` and `open-default@3`, the report states the known risks of F1, backs or bounds the pilot by result as F2 asks, corrects the four places of F6, and catalog@3/sources.yaml records the admiral version read (F7); F3, F4 and F5 may go to std-2c2.
+
+## Pass 2
+
+Commits reviewed: `ad9ee8f` (catalog@3/sources.yaml and one citation of
+entries/bds.eot.record.yaml, F7) and `0eb810e` (the report, the state
+file and the gate log; docs only), against `9b353a6`.
+Reviewer: the same fresh context as the first pass.
+Date: 2026-12-05.
+
+### What I checked and how
+
+- `git diff 9b353a6 0eb810e` of docs/reports/std-2c1.md, docs/state/std.md
+  and docs/reports/std-2c1.gate.log; `git diff --stat 3a325c4 ad9ee8f`:
+  outside docs/, only catalog@3/sources.yaml and
+  entries/bds.eot.record.yaml change.
+- F7, against the source itself. admiral's inst/templates/ad_advs.R at
+  commit `1a14e9e`, fetched from raw.githubusercontent.com: 9985 bytes,
+  SHA-256 `371b4645...a7a8`, the value sources.yaml records. The GitHub
+  API (`commits?path=inst/templates/ad_advs.R&sha=1a14e9e...`): the
+  file's last change is `69e7e58` (2026-12-02); `1a14e9e` is dated
+  2026-12-04 and sets DESCRIPTION to Version 1.5.0.9036. I read its visit
+  map (ad_advs.R:129-144), ANL01FL (232-243) and the end-of-treatment
+  block (250-262).
+- F2's new statements:
+  - byresult.py:312-316: `decision_of` reads the id, unit and value of a
+    record only.
+  - cli.py:76-82: `check --by-result --out`.
+  - kits/cdiscpilot01/gold/decisions/safety.jsonl:16: `ae.teae.start` is
+    `on_or_after_first_dose_date`.
+  - The kit's decisions hold no `ae.teae.no_start` record (grep count 0).
+  - gold/sockets.yaml:84 names `custom:teae-no-start-date`.
+  - std-2a.md lines 60-100 hold 22 lines that match the report's grep:
+    1 "all", 9 group and 12 probe lines, as 12 decisions give.
+- F6: arstext.py:57-61 and 215-224 (`reason_of` takes the set of cited
+  documents and tries protocol, SAP, answers in that order);
+  ADR-024.md:71-75 for 2d.
+- The gates:
+  - docs/reports/std-2c1.gate.log and build/gates/std-2c1/clone/gate.log
+    are identical (`cmp`). The run is at `ad9ee8f` (clean), all 19 checks
+    PASS, and its "layout v0" covers 211 cells of 10 kits with 0
+    differences.
+  - build/gates/gen-2a/clone/gate.log is at `ad9ee8f` (clean), all 13
+    checks PASS.
+  - The real-3 and std-2b clone logs are still those of `3a325c4`, clean,
+    PASS.
+- The pilot's AVISIT comment (cache p7 cdiscpilot01/spec/yamaa/advs.yaml:454).
+- No gate, build or model run; nothing edited but this file.
+
+### The fixes
+
+- **F1: fixed.** "The freeze" (report.md:409-449):
+  - It now lists the known risks: the three ADVS custom records stay
+    custom (99 against 9999, the visit subset), `ae.teae.no_start` waits
+    for the sockets, and `relative_to_data` does not build a grid (a
+    version 4 if the fix needs the ARS).
+  - It sets out A and B with what each buys and costs.
+  - report.md:351-359 brings decision 7's "six or seven" down to at most
+    four, and report.md:393-398 says the demographics and vital signs
+    templates compile but do not build under the house defaults.
+  - F12 below adds to it.
+- **F2: fixed.**
+  - report.md:245-265 gives the steps, how version-0 records are read
+    under `catalog@3`, and how `ae.teae.start` and `ae.teae.no_start`
+    stand in run 1.
+  - report.md:279-290 holds run 1's 22 lines to std-2a's by a diff, with
+    the command and its output. The log it reads is a scratch file, not
+    committed; that is enough for a check the freeze section now calls
+    "a scratch run" (report.md:416).
+  - report.md:301-302 says run 2 changes nothing else.
+- **F6: fixed, all four.** The four statements now match the code and
+  the ADR:
+  - report.md:73-76: the reason rule matches `reason_of`.
+  - report.md:377-379: the vital signs headings show the visit.
+  - report.md:385-389: the readers include `score.pilot` and
+    `score.defects` (docs/state/std.md:215 too).
+  - report.md:399-400: ADR-024 2d is listed as left for std-2c2.
+- **F7: fixed.**
+  - sources.yaml:78-85 records the commit, the file's last change and
+    its SHA-256, all three confirmed above.
+  - The corrected citation (bds.eot.record.yaml:26) matches
+    ad_advs.R:250-262 word for word: the filter, the order
+    ADT, AVISITN, AVAL, AVISITN 99 and DTYPE LOV.
+- **F9: closed.** gen-2a passed on a clean clone of `ad9ee8f`, which
+  carries all of std-2c1's code.
+- **The rest.** docs/state/std.md:203-219 hands F3, F4, F5, F8, F10 and
+  F11 to std-2c2. The new section "The review's first pass"
+  (report.md:521-560) states the findings and their handling as they
+  are.
+
+### F12 (condition for the freeze question): admiral agrees with the pilot on more than 99, and departs from `last_analysis_visit` on more than 99
+
+Where: report.md:344-351 (the two differences), 421-427 (the known
+risks) and 436-441 (option B); catalog@3/entries/bds.eot.record.yaml:13-21
+(the definition of `last_analysis_visit`, whose only slot is `after`).
+
+What is wrong: the report treats 99 against 9999 as the one point where
+admiral, the alternative's public source, sides with the pilot. The file
+pinned for F7 shows more:
+
+- **The visits** (ad_advs.R:129-144). AVISIT has no value when VISIT
+  matches SCREEN, UNSCHED, RETRIEVAL or AMBUL, and is otherwise
+  `str_to_title(VISIT)`. AVISITN is 0 at BASELINE, else the week
+  number.
+  - This is the pilot's visit subset, its title case and its week
+    number; the pilot's spec (advs.yaml:454) names "AMBUL ECG REMOVAL"
+    among the visits left out.
+  - The report presents these as the pilot's alone (report.md:344-346).
+- **The end-of-treatment record** (ad_advs.R:250-262). It is taken from
+  visits with `4 < AVISITN & AVISITN <= 13`, and is the last record by
+  ADT, then AVISITN, then AVAL.
+  - That is an upper bound and an order by date first.
+  - `last_analysis_visit` has neither: it has no upper bound and takes
+    the last analysis visit "whatever its date".
+
+So admiral departs from the alternative it is cited for on three points,
+not one.
+
+The visit texts admiral matches are those of the pilot's SDTM, so its
+template was written for data of the pilot's design. Its agreement with
+the pilot is not independent evidence of a general rule. But it is the
+one public source other than the pilot that the catalog cites for
+`last_analysis_visit`, which ADR-024 decision 7 asked for. On the visit
+subset and on the end-of-treatment number, neither source backs the
+catalog.
+
+Why it matters: the owner chooses A or B on this report. With these
+facts, a version 4 for the ADVS alternatives is likely rather than
+possible. B's list of what to change is also short: it is missing an
+upper bound, and perhaps the order. The case for A (a version 4 is
+cheap, std-2d needs a frozen version) still stands, but the owner should
+weigh it on all of what is known.
+
+Blocking: a condition on the question to the owner, not on the merge.
+
+Fix, a few sentences:
+- In the ADVS differences and in "The freeze", say that admiral's
+  template also leaves out the RETRIEVAL and AMBUL visits and names and
+  numbers visits as the pilot does.
+- Say that its end-of-treatment record is bounded above
+  (AVISITN <= 13) and chosen by date first.
+- Add the upper bound to B's slots.
+- Mark these as domain points pending SME review.
+
+### F13 (note): the log of `3a325c4` named in the report is gone
+
+Where: report.md:462-463.
+
+What is wrong: the report says the std-2c1 log on `3a325c4` is "the
+clone's build/gates/std-2c1/clone/gate.log of that run". The run on
+`ad9ee8f` overwrote that file: it now begins "gate std-2c1 at commit
+ad9ee8f... (clean)" and is byte-identical to docs/reports/std-2c1.gate.log.
+The log of `3a325c4` survives only in git:
+`git show 9b353a6:docs/reports/std-2c1.gate.log` begins "gate std-2c1 at
+commit 3a325c47... (clean)".
+
+Why it matters: a reader who follows the path finds the other run.
+
+Blocking: no.
+
+Fix: point to the git object.
+
+### F14 (note): admiral's `version` still reads "main branch"
+
+Where: catalog@3/sources.yaml:76.
+
+What is wrong:
+- Every other source names a version, but admiral keeps
+  `version: main branch`. The pin is only in `confirmed` (commit
+  `1a14e9e`, package version 1.5.0.9036 by its DESCRIPTION at that
+  commit).
+- The reads of 2026-11-11 carry no commit. They are
+  derive_var_trtemfl.R and derive_vars_dt.R, and the ad_advs.R
+  citations of bds.unscheduled.use.yaml:19 and demo.bmi.rule.yaml:46.
+  That text is inherited from catalog@2 (frozen, its sources.yaml:73-78).
+- Both ad_advs.R citations still hold at `1a14e9e` (ad_advs.R:135 and
+  117-123).
+
+Why it matters: R3. A reader of the `version` field alone sees an
+unpinned source.
+
+Blocking: no; F7 asked that the read be recorded, and it is.
+
+Fix, while version 3 is a draft:
+- set `version: "main at 1a14e9e (1.5.0.9036)"`;
+- record the two ad_advs.R citations as read again at `1a14e9e`.
+
+Signed, on the condition that before the owner is asked to freeze `catalog@3` and `open-default@3`, the report carries F12; F13 and F14 are notes, and F3, F4, F5, F8, F10 and F11 stay with std-2c2 as docs/state/std.md lists them.
