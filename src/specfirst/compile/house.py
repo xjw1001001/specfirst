@@ -220,6 +220,21 @@ def defaults(catalog: Catalog, house: House,
     return found
 
 
+def default_records(catalog: Catalog, house: House) -> list[dict]:
+    """The defaults as decision records in the schema the catalog names: read back from the
+    house's standards document, each `default`, citing its statement by its anchor.
+
+    The decisions of `defaults` without design features, in catalog order; the
+    text of the ARS takes their status, statements and citations
+    (specfirst.compile.arstext).
+    """
+    _, parsed, _, _ = StandardForm(catalog).parse_full(standards_document(catalog, house))
+    order = {key: number for number, key in enumerate(catalog.keys())}
+    found = [decision_record(item, DOCUMENT_ID, "default", "house_default",
+                             schema=catalog.record_schema) for item in parsed]
+    return sorted(found, key=lambda record: order[(record["id"], record["unit"])])
+
+
 def without_default(catalog: Catalog, house: House | None = None) -> list[tuple[str, str]]:
     """The (entry ID, unit) pairs that have no house default: state them or ask.
 
@@ -300,10 +315,24 @@ def _status(house: House) -> str:
     return "draft: it may still change, and no kit, task, run or score names it"
 
 
+def _fixed_example(catalog: Catalog) -> str:
+    """The fixed rule the preface names: version 2's, ae.teae.start/no_start_date, while the
+    catalog has it (ADR-024 makes it the entry ae.teae.no_start), else the first of
+    ae.teae.start, else the first of the catalog."""
+    rules = [f"{entry.id}/{rule.get('id')}" for entry in catalog.entries.values()
+             for rule in entry.fixed_rules]
+    if "ae.teae.start/no_start_date" in rules:
+        return "ae.teae.start/no_start_date"
+    return next((rule for rule in rules if rule.startswith("ae.teae.start/")),
+                rules[0] if rules else "")
+
+
 def _document(catalog: Catalog, house: House) -> str:
     """STANDARD.md of a house with defaults.yaml: anchored by entry, with its sources."""
     form = StandardForm(catalog)
     raw = house.raw
+    # The record of version 1 has a source where version 0 has a class (ADR-024, 2a).
+    field = "source" if catalog.record_schema == "decision-record.v1" else "class"
     preface = (
         f"This is the house standard {house.label}: {house.title}.",
         f"Status: {_status(house)}. Version {house.version} of the house standard "
@@ -313,14 +342,14 @@ def _document(catalog: Catalog, house: House) -> str:
         "Scope: " + " ".join(str(raw.get("scope", "")).split()),
         "Order of precedence: " + " ".join(str(raw.get("precedence", "")).split()),
         "Each anchored statement below is a default. A decision taken from this document has "
-        "the status `default` and the class `house_default`, and cites the statement by its "
+        f"the status `default` and the {field} `house_default`, and cites the statement by its "
         f"anchor, which is the ID of its entry: `doc:{DOCUMENT_ID}#trt.start.source`, or "
         f"`doc:{DOCUMENT_ID}#tfl.population/tfl-demographics` for the decision of one table. "
         "A default that depends on the design has one numbered statement per case, after a "
         "line that says when it holds, for example "
         f"`doc:{DOCUMENT_ID}#pop.safety.rule/1`. A fixed rule holds for every alternative of "
         "its entry and is not a decision; a document that contradicts one is cited against "
-        f"it, for example `doc:{DOCUMENT_ID}#ae.teae.start/no_start_date`. A line that starts "
+        f"it, for example `doc:{DOCUMENT_ID}#{_fixed_example(catalog)}`. A line that starts "
         "with \"Meaning:\" repeats what the catalog says the statement means, and a line that "
         "starts with \"Source:\" names the public sources of the statement's alternative, or, "
         "when it has none of its own, \"the sources of the entry\", which may support another "
@@ -407,4 +436,5 @@ def default_decisions(catalog: Catalog, house: House,
                     parsed.append(line)
                     break
         parsed = form.order(parsed)
-    return [decision_record(item, doc, "default", "house_default") for item in parsed]
+    return [decision_record(item, doc, "default", "house_default", catalog.record_schema)
+            for item in parsed]

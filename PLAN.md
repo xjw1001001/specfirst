@@ -295,7 +295,8 @@ id: ae.teae.end                 # catalog ID, or custom:<slug>
 unit: mod-ae-emergence          # owning unit (section 10)
 value: {rule: last_dose_plus_days, days: 30}
 status: stated                  # stated | default | asked | conflict | not_applicable
-class: document_rule
+source: document_rule           # where the information lives (section 4.5)
+scoring: scored                 # how the reference is scored (section 4.5)
 statement: >                    # standard form, rendered from the value
   An adverse event is treatment-emergent if it starts on or after the first
   dose date and no later than 30 days after the last dose date.
@@ -303,9 +304,27 @@ citations:
   - doc: sap
     anchor: "9.2/s3"
     quote: "... up to 30 days after the last dose ..."
-binds: ["adam:ADAE.TRTEMFL"]    # filled by the compiler
+    sha256: "..."               # optional: the document file that was read
+binds: ["adam:ADAE.TRTEMFL"]    # filled by the compiler; also layout:<unit>/<part>
 identifiable: separated         # filled by the machine, never by the agent
+separation: separated           # filled by the machine: the class of ADR-019 (4.7)
 ```
+
+This is version 1 of the record (standard/schemas/decision-record.v1.schema.json,
+ADR-024), the record of `catalog@3`; standard/versions.yaml names the
+record schema of each catalog version. Version 0, with one field `class` in
+place of `source` and `scoring`, stays for the records of `catalog@1` and
+`catalog@2`. Status and source are tied: `default` comes from
+`house_default`; `stated` from `document_rule` or `study_input`; `asked`
+and `conflict` have the source `none` until a person gives the value, and
+an answered record is `stated` with `study_input`, citing the document
+`answers`. A stated or default record cites at least one place. A conflict
+names the two places that contradict: two citations, or one citation and
+the `evidence` of the reference. `evidence` points into the reference (the
+CSR, the reference ADaM); it is never a reader's input, so it is not a
+citation. An optional `scope` (parameters or an output) is reserved, and
+no version compiles it yet. The record check holds `statement` equal to
+the rendering of `value`.
 
 ### 4.4 Standard form
 
@@ -322,19 +341,34 @@ is the list of statements for its decisions, grouped by unit.
 
 ### 4.5 Decision classes
 
-| Class | Where the information lives | Scored |
-| --- | --- | --- |
-| `document_rule` | protocol or SAP, cited | yes |
-| `house_default` | the house standards shipped with the kit, cited | yes |
-| `study_input` | nowhere in the inputs; a person supplies it | as a question asked, not as a guess |
-| `gold_quirk` | the reference does it and no source supports it (errors included) | never rewarded |
-| `no_gold` | cannot be reproduced from the available data | excluded and counted |
+A record's class has two parts (ADR-024): where the information lives, its
+`source`, and how the reference is scored on it, its `scoring`.
+
+| Source | Where the information lives |
+| --- | --- |
+| `document_rule` | protocol or SAP, cited |
+| `house_default` | the house standards shipped with the kit, cited |
+| `study_input` | nowhere in the inputs; a person supplies it (the document `answers`) |
+| `none` | nowhere a reader finds it: the decision is asked or in conflict, or only the reference does it |
+
+| Scoring | How the reference is scored |
+| --- | --- |
+| `scored` | scored; a `study_input` as a question asked, not as a guess |
+| `rule_choice` | the reference follows a rule no source states, a choice it was free to make: never rewarded |
+| `reference_error` | the reference departs from what its own documents state: never rewarded |
+| `excluded` | cannot be reproduced from the available data: excluded and counted |
+
+`rule_choice` and `reference_error` are the two kinds of a gold quirk
+(section 4.8); the record's `evidence` points to what the reference does.
+Version 0 of the record had one field, `class`: `gold_quirk` is `none`
+with `rule_choice` or `reference_error`, `no_gold` is `none` with
+`excluded`, and the other three are the same source, scored.
 
 Pilot 7's clause relations (E6) are the evidence for assigning a class. A
 clause the documents state (`same`, `differs`) supports `document_rule`. A
 clause they do not state (`absent_in_document`) is a `house_default` or a
-`study_input`. Documents that contradict each other (`contradicts`) need a
-person before any class is given.
+`study_input`. Documents that contradict each other (`contradicts`) are a
+conflict: a person decides before any source is given.
 
 ### 4.6 Four properties
 

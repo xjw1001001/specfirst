@@ -1,0 +1,20 @@
+entry: ae.teae.no_start
+# The house's parent spec of ADAE reads _TENOSTART where an event has no
+# analysis start date (TRTEMFL); the fixed rules of ae.teae.start come first.
+alternatives:
+  emergent:
+    adam:
+      ADAE:
+        columns:
+          - name: _TENOSTART
+            type: str
+            label: "Working value: an event without an analysis start date is emergent"
+            derivation: "'Y'"
+  not_emergent:
+    adam:
+      ADAE:
+        columns:
+          - name: _TENOSTART
+            type: str
+            label: "Working value: an event without an analysis start date is emergent"
+            derivation: "'N'"

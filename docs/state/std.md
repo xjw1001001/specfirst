@@ -104,7 +104,9 @@ section 13.4).
   13 diffs equal those written in the worktree. Evidence:
   docs/reports/std-2b.md. Review: docs/reports/std-2b.review.md (pass 1
   not signed, F1; pass 2 signed on the condition of the clean clone and
-  the hashes, which hold).
+  the hashes, which hold). Merged into main as `5bf0803` (from `2f50610`,
+  track/std with main's `286d623` merged in); CI on main, run
+  47486588105, success.
 
 ## For other tracks (from std-issues)
 
@@ -177,8 +179,8 @@ section 13.4).
   a list of mappings raises TypeError (G7); a list in place of a mapping
   under a dataset's `give` or `take` raises AttributeError (pass 3, H4: it
   stops the check, it does not pass it). None occurs on the pilot.
-  The count of the SME-37 cells is a script outside the repository (G4):
-  std-2c moves it into `python -m specfirst.machine.smefacts`.
+  The count of the SME-37 cells was a script outside the repository (G4):
+  std-2c moved it into `python -m specfirst.machine.smefacts`.
 - From std-2b (ADR-026, "What it does not do"): under layout draft 0 the
   chain prints the adverse event summary only, so on the pilot the age
   groups change ADSL and results and no printed cell until std-2c moves
@@ -198,6 +200,23 @@ section 13.4).
 
 ## Next
 
+- std-2c1 (first half of std-2c, the split proposed to the base session as
+  question Q1, unanswered): version 3 built as drafts on track/std, from
+  `44e076a` to `3a325c4`, and `ad9ee8f` (the review's F7); gates on
+  clean clones of `3a325c4`: std-2c1, real-3 and std-2b; of `ad9ee8f`:
+  std-2c1 and gen-2a; all PASS. Evidence: docs/reports/std-2c1.md and
+  std-2c1.gate.log. Review: docs/reports/std-2c1.review.md. After the review and the merge, the owner is asked,
+  through the base session, to freeze `catalog@3` and `open-default@3`
+  (ADR-024, decision 9); the report gives the recommendation and its risk.
+  Left for std-2c2: the pilot by result of `ae.teae.no_start` (needs a
+  sockets amendment: a derivation of the house's fixed rule that differs
+  only in form) and of the ADVS alternatives (the house's BDS chain
+  bridged to Pilot 7's ADVS); `i23.relative-decimals`; the readers of
+  compiled layouts move to version 3 with the default pair (score.pilot and
+  score.defects included); ADR-024 2d; the review's F3 (terms sorted by
+  the catalog's alphabetical order), F4 (planted defects of three checks of
+  `fc56396`), F5 (a unit test of the compiler's v0 pending mode), F8, F10
+  and F11 (docs/reports/std-2c1.review.md).
 - std-2c: version 3 (ADR-024, accepted 2026-12-04; points A, B and C as
   recommended, so the slice moves to version 3). The kept dry run with F7
   (decision 8): the owner pre-approved its remakes on 2026-12-04, through

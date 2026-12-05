@@ -112,6 +112,12 @@ class Catalog:
         return f"catalog@{self.version}"
 
     @property
+    def record_schema(self) -> str:
+        """The schema of this version's decision records, as standard/versions.yaml of the
+        checkout it lies in names it (ADR-024, decision 1)."""
+        return versions.record_schema(self.directory.parents[1], self.label)
+
+    @property
     def entry_schema(self) -> str:
         """The schema of its entry files (standard/schemas/)."""
         return str(self.raw.get("entry_schema") or ENTRY_SCHEMA)

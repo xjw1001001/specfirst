@@ -41,7 +41,11 @@ generator compile as they always did:
               warning, when SDTMIG does not require the variable, and so is a
               dataset whose records rest on one; a table that reads what is
               left out is not produced (`Compiled.left_out`). A Required
-              variable that the data lack stops the compile.
+              variable that the data lack stops the compile. A check (a
+              working column with its own verification) that reads a variable
+              the SDTM lacks is taken out of its fragment: there is nothing to
+              refuse. Without `sdtm` every variable a spec reads is taken to
+              be there.
 
 yamaa evaluates the columns an output needs and nothing else, so a column
 is left out by leaving it out of the output: the house parent specs are
@@ -70,6 +74,15 @@ from specfirst.compile.template import TemplateError, UndefinedName, evaluate
 YAMAA_VERSION = "1.0"
 ARS_LISTS = ("analysisSets", "analysisGroupings", "dataSubsets", "methods", "analyses", "outputs")
 FRAGMENT_PARTS = ("intermediates", "columns", "rows")
+# A fragment may also name an SDTM input its dataset does not read otherwise (`inputs`,
+# alias -> file stem): the compiler adds it to the dataset's inputs and writes the rest
+# (catalog@3: pop.efficacy.rule/post_baseline_records_of_scales reads QS, ADR-024).
+FRAGMENT_INPUTS = "inputs"
+# A working column with its own verifications is a check: yamaa evaluates it whether or not
+# the output names it, and the run fails when it fails (catalog@3: bds.timepoint.handling
+# refuses several time points in one visit, ADR-024). A check that cannot be built is taken
+# out of its fragment (`_drop_checks`).
+CHECKS = "verifications"
 # The version of SDTMIG whose core designations decide what may be left out: the one the
 # generator writes (specfirst.gen.sdtm, which lists the variables of each domain it knows).
 SDTMIG = "SDTMIG v3.4"
@@ -98,6 +111,10 @@ class Compiled:
     families: list[str] = field(default_factory=list)
     ars: dict | None = None
     layouts: dict[str, dict] = field(default_factory=dict)
+    outputs: dict[str, str] = field(default_factory=dict)  # table family -> its output ID
+    # Each ADaM dataset's parent spec with its fragments, as yamaa composes them, and its
+    # inputs (alias -> file stem): the lineage of its columns (specfirst.compile.arstext).
+    composed: dict[str, tuple[dict, dict[str, str]]] = field(default_factory=dict)
     # The pending mode: per decision without a value, the elements left out for it
     # (`adam:<DATASET>.<COLUMN>`, `ars:<analysis ID>`, `output:<output ID>`).
     pending: dict[Key, list[str]] = field(default_factory=dict)
@@ -194,6 +211,10 @@ def _decided(catalog: Catalog, records: list[dict]) -> tuple[dict, list[str]]:
             problems.append(f"{key[0]} ({key[1]}): more than one record")
             continue
         seen.add(key)
+        if "scope" in record:  # reserved by record version 1; nothing compiles it (ADR-024, 2e)
+            problems.append(f"{key[0]} ({key[1]}): a scope is reserved, and {catalog.label} "
+                            "compiles none")
+            continue
         if record.get("value") is None:
             continue
         try:
@@ -323,17 +344,22 @@ def absent_reason(variable: str) -> str:
 
 def _composed(parent: dict, bodies: list[dict], columns: list[str]) -> dict:
     """The parent spec with the fragments included, as yamaa composes them: a fragment
-    adds columns and intermediates (the compiler has made sure that no two write the
-    same one), and adds its derivations to a row template of the same ID."""
+    adds columns and intermediates (the compiler has made sure that no two decisions
+    write the same one; a layer of the house for a variable the SDTM lacks replaces a
+    column of the parent by name), and adds its derivations to a row template of the
+    same ID."""
     spec = copy.deepcopy(parent)
     for part in FRAGMENT_PARTS:
         members = list(spec.get(part) or [])
+        name = "name" if part == "columns" else "id"
         for body in bodies:
             for member in copy.deepcopy(body.get(part) or []):
-                same = next((m for m in members if part == "rows"
-                             and m.get("id") == member.get("id")), None)
+                same = next((m for m in members if m.get(name) == member.get(name)), None)
                 if same is None:
                     members.append(member)
+                    continue
+                if part != "rows":
+                    members[members.index(same)] = member
                     continue
                 for field_name, value in member.items():
                     if field_name == "derivations":
@@ -358,7 +384,8 @@ def _why(why: _Gone) -> str:
 def _left_out(meta: dict, house: House, spec: dict, columns: list[str],
               waiting: dict[str, Key], sdtm: Mapping[str, Collection[str]] | None,
               gone: dict[str, _Gone], built: dict[str, list[str]]) -> dict[str, _Gone]:
-    """The output columns of a dataset that cannot be built, each with why.
+    """The columns named in `columns` (the output and the checks) that cannot be built,
+    and the row templates (`row.<id>`) that rest on a variable the SDTM lacks, each with why.
 
     A column cannot be built when it reads a column or a lookup that a
     pending decision would write (`waiting`: name -> decision), a variable
@@ -383,12 +410,18 @@ def _left_out(meta: dict, house: House, spec: dict, columns: list[str],
         refs |= read.refs
         unresolved |= read.unresolved
         unknown |= read.unknown
+    # A lookup reads its dataset: a field of a lookup that the lineage cannot resolve (the
+    # dataset has no such variable) is a field of that dataset (catalog@3: VS_TP.VSTPT).
+    lookups = {str(item.get("id")): str(item.get("dataset"))
+               for item in spec.get("intermediates") or [] if isinstance(item, dict)}
     causes: dict[str, _Gone] = {}
     for element, (refs, unresolved, unknown) in reads.items():
         found = _Gone()
         found.keys |= {waiting[name] for name in unknown if name in waiting}
         for ref in refs | unresolved:
             alias, _, name = ref.partition(".")
+            if ref in unresolved and alias not in waiting:
+                alias = lookups.get(alias, alias)
             if alias in sdtm_inputs:
                 if sdtm is not None and name not in set(sdtm.get(sdtm_inputs[alias], ())):
                     found.absent.add(f"{sdtm_inputs[alias].upper()}.{name}")
@@ -405,7 +438,13 @@ def _left_out(meta: dict, house: House, spec: dict, columns: list[str],
             for ref in refs:
                 if ref != element and ref in causes:
                     grown |= causes.setdefault(element, _Gone()).add(causes[ref])
-    return {name: causes[f"spec.{name}"] for name in columns if f"spec.{name}" in causes}
+    found = {name: causes[f"spec.{name}"] for name in columns if f"spec.{name}" in causes}
+    # A row template that rests on a variable the SDTM lacks (`row.<id>`): its records
+    # cannot be built. Only the variables count here; a row template that waits for a
+    # decision is the decision's own (`adds_records` in _compile_adam).
+    found.update({element: _Gone(absent=set(why.absent)) for element, why in causes.items()
+                  if element.startswith("row.") and why.absent})
+    return found
 
 
 def _compile_adam(catalog: Catalog, house: House, fragments: dict, result: Compiled,
@@ -430,16 +469,25 @@ def _compile_adam(catalog: Catalog, house: House, fragments: dict, result: Compi
         owners: dict[str, str] = {}
         includes = []
         bodies = []
+        extra: dict[str, str] = {}  # SDTM inputs a fragment names
+        checks: dict[str, tuple[str, str, int]] = {}  # check column -> entry, path, body
         name = dataset.lower()
         for entry_id in present:
             unit = catalog.entry(entry_id).units[0]
             body = fragments[(entry_id, unit)]["adam"].get(dataset)
             if not body:
                 continue  # this alternative writes nothing into this dataset
-            unknown = sorted(set(body) - set(FRAGMENT_PARTS))
+            unknown = sorted(set(body) - set(FRAGMENT_PARTS) - {FRAGMENT_INPUTS})
             if unknown:
                 problems.append(f"{entry_id}: a fragment may not write {unknown}")
                 continue
+            for alias, stem in (body.get(FRAGMENT_INPUTS) or {}).items():
+                known = {**(meta.get("inputs") or {}), **extra}.get(alias)
+                if alias in house.adam or known not in (None, stem):
+                    problems.append(f"{dataset}: {entry_id} reads {alias} from '{stem}', which "
+                                    f"the house reads from '{known}'")
+                extra[alias] = str(stem)
+            body = {key: value for key, value in body.items() if key != FRAGMENT_INPUTS}
             for part, key in (("columns", "name"), ("intermediates", "id")):
                 for member in body.get(part) or []:
                     label = f"{part}.{member.get(key)}"
@@ -452,12 +500,29 @@ def _compile_adam(catalog: Catalog, house: House, fragments: dict, result: Compi
                 {"yamaa": YAMAA_VERSION, "type": "spec", **body}
             )
             includes.append(f"fragments/{name}/{entry_id}.yaml")
+            for member in body.get("columns") or []:
+                if (isinstance(member, dict) and member.get(CHECKS)
+                        and member.get("name") not in (meta.get("columns") or [])):
+                    checks[str(member.get("name"))] = (entry_id, relative, len(bodies))
             bodies.append(body)
             result.binds.setdefault((entry_id, unit), []).extend(
                 f"adam:{dataset}.{column['name']}" for column in body.get("columns") or []
             )
         written = defined | {label.split(".", 1)[1] for label in owners
                              if label.startswith("columns.")}
+        if extra:
+            meta = {**meta, "inputs": {**(meta.get("inputs") or {}), **extra}}
+        for variable, relative in without_layers(meta, sdtm):
+            layer = house.read(relative)
+            layer = {part: layer.get(part) for part in FRAGMENT_PARTS
+                     if isinstance(layer, dict) and layer.get(part)}
+            for member in layer.get("columns") or []:
+                if member.get("name") not in defined:
+                    problems.append(f"{dataset}: the layer of the house without {variable} "
+                                    f"writes {member.get('name')}, which the parent spec does "
+                                    "not define")
+            includes.append(_join(house_ref, relative))
+            bodies.append(layer)
         inputs = {}
         for input_name, stem in (meta.get("inputs") or {}).items():
             folder = adam_dir if input_name in house.adam else sdtm_dir
@@ -481,8 +546,10 @@ def _compile_adam(catalog: Catalog, house: House, fragments: dict, result: Compi
         upstream = any(element.startswith(f"adam:{alias}.") for alias in meta.get("inputs") or {}
                        for element in gone)
         if waiting or sdtm is not None or upstream:
-            lost = _left_out(meta, house, _composed(parent, bodies, columns), columns,
-                             waiting, sdtm, gone, result.adam_columns)
+            lost = _left_out(meta, house, _composed(parent, bodies, columns),
+                             [*columns, *checks], waiting, sdtm, gone, result.adam_columns)
+            _drop_checks(catalog, result, bodies, dataset, checks,
+                         {column: lost.pop(column) for column in checks if column in lost})
             for column, key in waiting.items():
                 if column in (meta.get("columns") or []) and column not in written:
                     if key[0] in missing:
@@ -491,7 +558,7 @@ def _compile_adam(catalog: Catalog, house: House, fragments: dict, result: Compi
                         gone[f"adam:{dataset}.{column}"] = _Gone({key})
             needed = [c for c in [*(parent.get("keys") or []),
                                   *((parent.get("output") or {}).get("order_by") or [])]
-                      if c in lost]
+                      if c in lost] + sorted(c for c in lost if c.startswith("row."))
             required = sorted({variable for why in lost.values() for variable in why.absent
                                if _sdtmig_core(*variable.split(".", 1)) == "Req"})
             for variable in required:
@@ -549,9 +616,56 @@ def _compile_adam(catalog: Catalog, house: House, fragments: dict, result: Compi
         result.files[f"adam/{name}.yaml"] = canonical_yaml(entry_spec)
         result.datasets.append(dataset)
         result.adam_columns[dataset] = columns
+        result.composed[dataset] = (_composed(parent, bodies, columns),
+                                    {**dict(meta.get("inputs") or {}), **extra})
     for key in result.binds:
         result.binds[key] = sorted(set(result.binds[key]))
     return problems
+
+
+def without_layers(meta: dict, sdtm: Mapping[str, Collection[str]] | None
+                   ) -> list[tuple[str, str]]:
+    """The layers of the house that a dataset includes for the variables the SDTM lacks.
+
+    A dataset of house.yaml may name, under `without`, a layer for a variable of one
+    of its SDTM inputs (`<ALIAS>.<VARIABLE>`: a path of the house): the house's rule
+    when the SDTM has no such variable (open-default@3: VS.VISITDY, ADR-024, decision
+    6). The layer replaces columns of the parent spec. It is included only when the
+    compile knows the columns of the SDTM and the variable is not one of them.
+    """
+    if sdtm is None:
+        return []
+    found = []
+    for variable, relative in sorted((meta.get("without") or {}).items()):
+        alias, _, name = str(variable).partition(".")
+        stem = (meta.get("inputs") or {}).get(alias)
+        if stem is not None and name not in set(sdtm.get(stem, ())):
+            found.append((str(variable), str(relative)))
+    return found
+
+
+def _drop_checks(catalog: Catalog, result: Compiled, bodies: list[dict], dataset: str,
+                 checks: dict[str, tuple[str, str, int]], dropped: dict[str, _Gone]) -> None:
+    """Take out of their fragments the check columns that cannot be built.
+
+    A check is a working column that carries its own verification (`CHECKS`): yamaa
+    evaluates it whatever the output names, so one that reads a variable the SDTM lacks,
+    or a column that waits for a decision, would fail the run. Where the SDTM lacks the
+    variable a check reads there is nothing to refuse (ADR-024, decision 5: without
+    VSTPT no visit holds two time points); a check that waits is pending with what it
+    reads. The fragment file is written again without it, and its decision no longer
+    binds it.
+    """
+    for column in sorted(dropped):
+        entry_id, relative, index = checks[column]
+        body = bodies[index]
+        body["columns"] = [member for member in body.get("columns") or []
+                           if not (isinstance(member, dict) and member.get("name") == column)]
+        result.files[relative] = canonical_yaml({"yamaa": YAMAA_VERSION, "type": "spec", **body})
+        key = (entry_id, catalog.entry(entry_id).units[0])
+        element = f"adam:{dataset}.{column}"
+        if key in result.binds:
+            result.binds[key] = [bound for bound in result.binds[key] if bound != element]
 
 
 def _join(folder: str, name: str) -> str:
@@ -710,11 +824,19 @@ def _parameters(catalog: Catalog, key: Key) -> set[str]:
 def _output_id(layout_template: dict, scope: dict, unit: str) -> str:
     """The output ID of a family, from its layout template; the unit when the ID
     cannot be evaluated."""
-    try:
-        found = evaluate((layout_template.get("output") or {}).get("id"), scope)
+    given = layout_template.get("output")
+    try:  # draft 0: output.id; layout spec v0: output is the ID (ADR-024, decision 4)
+        found = evaluate(given.get("id") if isinstance(given, dict) else given, scope)
     except TemplateError:
         return unit
     return str(found) if isinstance(found, str) and found else unit
+
+
+def layout_output(layout: dict) -> str | None:
+    """The output ID of a compiled layout: `output.id` in layout draft 0, `output` in layout
+    spec v0 (ADR-024, decision 4)."""
+    given = layout.get("output")
+    return given.get("id") if isinstance(given, dict) else given
 
 
 def _strings(node: object) -> set[str]:
@@ -834,6 +956,7 @@ def _compile_tables(catalog: Catalog, house: House, fragments: dict, result: Com
             ]}
             items.append(item)
         result.layouts[unit] = layout
+        result.outputs[unit] = output
         result.families.append(unit)
         result.files[f"layout/{unit}.json"] = canonical_json(layout)
     if problems or not result.families:
@@ -842,6 +965,26 @@ def _compile_tables(catalog: Catalog, house: House, fragments: dict, result: Com
     result.ars = doc
     result.files["ars/reporting-event.json"] = canonical_json(doc)
     return problems
+
+
+def _kind(row: object) -> object:
+    return row.get("kind") if isinstance(row, dict) else None
+
+
+def _rows_without(rows: list, dropped: set[str]) -> list:
+    """The layout rows that name no dropped analysis. A block of layout spec v0 that lists
+    analyses (`analyses`) keeps those it can still show (ADR-024, decision 4)."""
+    kept = []
+    for row in rows:
+        if _kind(row) == "analyses" and isinstance(row.get("analyses"), list):
+            listed = [item for item in row["analyses"] if not _strings(item) & dropped]
+            rest = {key: value for key, value in row.items() if key != "analyses"}
+            if listed and not _strings(rest) & dropped:
+                kept.append({**row, "analyses": listed})
+            continue
+        if not _strings(row) & dropped:
+            kept.append(row)
+    return kept
 
 
 def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]], layout: dict,
@@ -885,8 +1028,12 @@ def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]
                         grown = True
     if not dropped:
         return False
-    rows = [row for row in layout.get("rows") or [] if not _strings(row) & set(dropped)]
-    if _strings(layout.get("columns")) & set(dropped) or not rows:
+    headers = [row for row in layout.get("rows") or [] if _kind(row) == "header"]
+    rows = _rows_without(layout.get("rows") or [], set(dropped))
+    bodies = [row for row in rows if _kind(row) != "header"]
+    kept_headers = [row for row in rows if _kind(row) == "header"]
+    if (_strings(layout.get("columns")) & set(dropped) or not bodies
+            or len(kept_headers) < len(headers)):
         for key in set().union(*dropped.values()):
             result.pending.setdefault(key, []).append(f"output:{output}")
         return True
@@ -914,7 +1061,8 @@ def ars_references(doc: dict) -> dict[str, set[str]]:
 
 
 def prune_ars(doc: dict) -> None:
-    """Drop the analysis sets, groupings, data subsets and methods no analysis uses (P3).
+    """Drop the analysis sets, groupings, data subsets and methods no analysis uses (P3),
+    and the sponsor terms no element names.
 
     A method stays when an operation of a method in use names one of its
     operations (the denominator of a percentage).
@@ -931,6 +1079,40 @@ def prune_ars(doc: dict) -> None:
             used["methods"].add(method.get("id"))
     for name in ("analysisSets", "analysisGroupings", "dataSubsets", "methods"):
         doc[name] = [element for element in doc[name] if element.get("id") in used[name]]
+    prune_terms(doc)
+
+
+def sponsor_terms(node: object) -> set[str]:
+    """The sponsor terms a part of an ARS document names (`sponsorTermId`)."""
+    found: set[str] = set()
+    if isinstance(node, dict):
+        if isinstance(node.get("sponsorTermId"), str):
+            found.add(node["sponsorTermId"])
+        for child in node.values():
+            found |= sponsor_terms(child)
+    elif isinstance(node, list):
+        for child in node:
+            found |= sponsor_terms(child)
+    return found
+
+
+def prune_terms(doc: dict) -> None:
+    """Drop the sponsor terms of `terminologyExtensions` that no element names, and an
+    extension left without terms (ADR-024, decision 3: the house declares its terms once)."""
+    if "terminologyExtensions" not in doc:
+        return
+    named = sponsor_terms({key: value for key, value in doc.items()
+                           if key != "terminologyExtensions"})
+    kept = []
+    for extension in doc["terminologyExtensions"] or []:
+        terms = [term for term in extension.get("sponsorTerms") or []
+                 if term.get("id") in named]
+        if terms:
+            kept.append({**extension, "sponsorTerms": terms})
+    if kept:
+        doc["terminologyExtensions"] = kept
+    else:
+        del doc["terminologyExtensions"]
 
 
 def _conditions(node: object) -> list[dict]:

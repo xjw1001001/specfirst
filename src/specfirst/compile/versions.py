@@ -7,6 +7,11 @@ answer that froze it, and, when frozen, the git tree hash of its folder:
     standard/catalog@<n>/                  a catalog version
     standard/houses/<house>@<n>/           a house version
 
+A catalog version names the schema of its decision records (`record`,
+ADR-024, decision 1): `decision-record` (version 0) for `catalog@1` and
+`catalog@2`, `decision-record.v1` from `catalog@3`; a house takes its
+catalog's (`record_schema`).
+
 A label names a version: `catalog@2`, `open-default@2`. Every loader takes a
 label; without one it takes the default pair below, the pair the slice of
 ADR-005 is built on. A frozen folder never changes: a change is a new
@@ -39,6 +44,8 @@ VERSIONS = "standard/versions.yaml"
 DEFAULT_CATALOG = "catalog@2"
 DEFAULT_HOUSE = "open-default@2"
 STATUSES = ("draft", "frozen")
+# The schemas of a decision record a catalog version may name (ADR-024, decision 1).
+RECORD_SCHEMAS = ("decision-record", "decision-record.v1")
 # The tree of every frozen version, pinned here as well as in versions.yaml, so that
 # a frozen folder changed together with its line of versions.yaml still fails (review
 # of catalog-2a, F1). A freeze adds its line; nothing else changes one.
@@ -65,6 +72,7 @@ class Version:
     by: str
     tree: str
     catalog: str  # a house: the catalog version it needs
+    record: str = ""  # a catalog: the schema of its decision records
 
     @property
     def number(self) -> int:
@@ -104,7 +112,8 @@ def load(root: Path | None = None) -> dict[str, Version]:
             found[str(label)] = Version(
                 label=str(label), kind=kind, status=str(body.get("status", "")),
                 date=str(body.get("date") or ""), by=str(body.get("by") or ""),
-                tree=str(body.get("tree") or ""), catalog=str(body.get("catalog") or ""))
+                tree=str(body.get("tree") or ""), catalog=str(body.get("catalog") or ""),
+                record=str(body.get("record") or ""))
     return found
 
 
@@ -161,6 +170,11 @@ def frozen_problems(root: Path) -> list[str]:
         if version.status not in STATUSES:
             problems.append(f"{label}: the status '{version.status}' is not one of "
                             f"{', '.join(STATUSES)}")
+        if version.kind == "catalog" and version.record not in RECORD_SCHEMAS:
+            problems.append(f"{label}: names the record schema '{version.record or 'none'}', "
+                            f"not one of {', '.join(RECORD_SCHEMAS)} (ADR-024, decision 1)")
+        if version.kind == "house" and version.record:
+            problems.append(f"{label}: a house takes the record schema of its catalog")
         if version.kind == "house" and version.catalog not in versions:
             problems.append(f"{label}: needs the catalog '{version.catalog}', which "
                             f"{VERSIONS} does not list")
@@ -202,6 +216,19 @@ def frozen_problems(root: Path) -> list[str]:
     for label in (DEFAULT_CATALOG, DEFAULT_HOUSE):
         problems += named_problems(versions, [("the default pair", label)])
     return problems + named_problems(versions, kits_named(root))
+
+
+def record_schema(root: Path | None, label: str) -> str:
+    """The schema of the decision records of a catalog version, or of a house's catalog."""
+    known = load(root)
+    version = known.get(label)
+    if version is None:
+        raise VersionError(f"'{label}' names no version of {VERSIONS}")
+    if version.kind == "house":
+        return record_schema(root, version.catalog)
+    if version.record not in RECORD_SCHEMAS:
+        raise VersionError(f"{label}: {VERSIONS} names no record schema for it")
+    return version.record
 
 
 def _read(path: Path) -> dict:

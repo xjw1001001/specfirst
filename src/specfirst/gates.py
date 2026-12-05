@@ -174,6 +174,49 @@ def _catalog2() -> tuple[Check, ...]:
     )
 
 
+def _catalog3() -> tuple[Check, ...]:
+    """The checks of the gate std-2c1 (ADR-024): those of catalog-2 on version 3, the
+    migration from version 2, and the layout templates of version 3 against the grids of
+    layout draft 0 on the kits of the gate gen-2a (decision 4)."""
+    pair = "--catalog catalog@3 --house open-default@3"
+    third = std1.THIRD
+    return (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
+        Check("catalog", f"specfirst catalog {pair}", _pair_check(std1.catalog_check, third)),
+        Check("public sources", f"specfirst catalog --sources {pair}",
+              _pair_check(std1.sources_check, third)),
+        Check("round trip", f"specfirst catalog --roundtrip {pair}",
+              _pair_check(std1.roundtrip_check, third)),
+        Check("yamaa check", f"specfirst catalog --yamaa {pair}",
+              _pair_check(std1.yamaa_check, third)),
+        Check("yamaa run", f"specfirst catalog --run {pair}", _pair_check(std1.run_check, third)),
+        Check("ARS schema", f"specfirst catalog --tables {pair}",
+              _pair_check(std1.tables_check, third)),
+        Check("house standard", f"specfirst house {pair}", _pair_check(std1.house_check, third)),
+        Check("migration", "specfirst.compile.gate.migration_check: catalog@2 to catalog@3",
+              lambda ctx: std1.migration_check(ctx.root, ctx.out, third, std1.NEXT[0])),
+        Check("backlog", "specfirst.compile.gate.backlog_check", _root_check(std1.backlog_check)),
+        Check("defaults", "specfirst.compile.gate.defaults_check: open-default@3",
+              lambda ctx: std1.defaults_check(ctx.root, ctx.out, third)),
+        Check("templates", "specfirst.compile.gate.templates_check: catalog@3, open-default@3",
+              lambda ctx: std1.templates_check(ctx.root, ctx.out, third)),
+        Check("layout v0", "specfirst.gen.layoutcheck: the AE summary of the kits of gen-2a",
+              _layout_v0),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    )
+
+
+def _layout_v0(ctx: Context) -> bool:
+    from specfirst.gen import layoutcheck
+
+    return layoutcheck.check(ctx.root, ctx.out)
+
+
 def _kit(ctx: Context) -> bool:
     """The pilot kit assembles from the cache at its pinned hashes; git holds no study data."""
     from specfirst import kit
@@ -1119,6 +1162,11 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # std-2c1 (PLAN.md section 13.4, ADR-024): version 3 as a draft. The checks of the
+    # standard on the pair (catalog@3, open-default@3), the migration from version 2, and
+    # decision 4: the AE summary of the layout template in layout spec v0 equals the grid
+    # of layout draft 0 on every kit of the gate gen-2a, cell by cell.
+    "std-2c1": _catalog3(),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has
     # at least one public source.

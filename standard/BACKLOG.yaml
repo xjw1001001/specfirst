@@ -44,7 +44,7 @@ records:
      kind: lift rules into fixed rules, status: done, version: catalog@2, adr: ADR-020,
      reason: "the three edge rules of emergence get anchors; the doubled 'For every alternative:' goes"}
   - {id: i04.no-start-choice, issue: 4, layer: catalog, target: ae.teae.start (fixed rule),
-     kind: add an entry, status: open, adr: ADR-025,
+     kind: add an entry, status: done, version: catalog@3, adr: ADR-024,
      reason: "the fixed rule that makes an event without an analysis start date emergent is a choice: Pilot 7's Define-XML makes it not emergent (std-2a: custom:teae-no-start-date, 11 events, all before the treatment start year); for version 3 (ADR-024)"}
   # #5 ae.teae.start by date and time
   - {id: i05.date-time, issue: 5, layer: catalog, target: ae.teae.start,
@@ -108,7 +108,7 @@ records:
      kind: change an alternative, status: done, version: catalog@2, adr: ADR-020,
      reason: "BMIBL not rounded in ADSL: rounding once, at display (PLAN.md 7.2); the units stated"}
   - {id: i12.bmi-stored-rounded, issue: 12, layer: catalog, target: demo.bmi.rule,
-     kind: add an alternative, status: open, adr: ADR-025,
+     kind: add an alternative, status: done, version: catalog@3, adr: ADR-024,
      reason: "the pilot stores BMIBL rounded to one decimal from the stored weight and height (std-2a: custom:demog-bmi-rounded); for version 3 (ADR-024)"}
   # #13 tfl.ae.summary.rows
   - {id: i13.rows-added, issue: 13, layer: catalog, target: tfl.ae.summary.rows,
@@ -131,9 +131,9 @@ records:
      kind: change the document, status: done, version: open-default@2, adr: ADR-020,
      reason: "front matter, anchors by entry ID, a source line per statement, conventions, a change log"}
   # #16 ARS templates from the decision records
-  - {id: i16.ars-from-records, issue: 16, layer: house, target: ars/,
-     kind: change templates, status: waits, for: std-2, adr: ADR-020,
-     reason: "reason, purpose, documentRefs and descriptions come from the records' status and citations"}
+  - {id: i16.ars-from-records, issue: 16, layer: house, target: ars/, kind: change templates,
+     status: done, version: open-default@3, adr: ADR-024,
+     reason: "the purpose of the safety tables is the sponsor term SAFETY and the Title section names the population (templates); where a compile is written as a study's reporting event, specfirst.compile.arstext takes the reason from the record of tfl.output.include and documentRefs, referenceDocuments and descriptions from the records that bind each element"}
   # #17 parent specs
   - {id: i17.conformance, issue: 17, layer: house, target: adam/,
      kind: change parent specs, status: done, version: open-default@2, adr: ADR-020,
@@ -141,15 +141,21 @@ records:
   - {id: i17.screen-failure, issue: 17, layer: catalog, target: disp.status.record,
      kind: lift rules into fixed rules, status: done, version: catalog@2, adr: ADR-020,
      reason: "the status words as a fixed rule, with no status for a SCREEN FAILURE record (admiral format_eosstt)"}
+  - {id: i17.eot-last-visit, issue: 17, layer: catalog, target: bds.eot.record,
+     kind: add an alternative, status: done, version: catalog@3, adr: ADR-024,
+     reason: "the record of the last analysis visit after a stated one, on any date: Pilot 7's ADVS (after Week 2) and admiral's ADVS template (after visit 4, ANL01FL records), slot after (std-2a: custom:advs-eot-last-visit); for version 3 (ADR-024)"}
   - {id: i17.eot-record, issue: 17, layer: catalog, target: bds.eot.record,
      kind: fix a definition, status: done, version: catalog@2, adr: ADR-020,
      reason: "the definition states AVISITN 9999; the record carries the unit of the value it repeats"}
   - {id: i17.positions-refused, issue: 17, layer: house, target: adam/advs.yaml,
-     kind: change parent specs, status: waits, for: std-2, adr: ADR-020,
-     reason: "refusing several positions or time points reads VSPOS and VSTPT; the generated VS holds VSPOS but no VSTPT, the tiny study neither, and the run check compiles without the SDTM's columns, so every such build would fail; std-2 with the SDTM-aware compile of ADR-014, or ATPT and BASETYPE"}
+     kind: change parent specs, status: done, version: open-default@3, adr: ADR-024,
+     reason: "under the house default bds.timepoint.handling/one_per_visit a check column with a range verification fails the build when a parameter has two time points (VSTPT) or two positions (VSPOS) in one visit; a compile that knows the SDTM's columns leaves out the check of a variable the SDTM lacks"}
   - {id: i17.dtype-null, issue: 17, layer: house, target: adam/advs.yaml,
-     kind: change parent specs, status: waits, for: std-2, adr: ADR-020,
-     reason: "DTYPE is a key of ADVS and yamaa refuses a missing key value (missing_key); another key of ADVS comes first"}
+     kind: change parent specs, status: done, version: open-default@3, adr: ADR-024,
+     reason: "ASEQ, by parameter, sequence number and kind of row, is the key of ADVS with STUDYID and USUBJID; DTYPE is null on a collected record"}
+  - {id: i17.timepoint-handling, issue: 17, layer: catalog, target: bds.timepoint.handling,
+     kind: add an entry, status: done, version: catalog@3, adr: ADR-024,
+     reason: "one record per visit (refused when the SDTM has several positions or time points in a visit) or per time point (ATPT, ATPTN; admiral's ADVS template, Pilot 7)"}
   - {id: i17.dose-order, issue: 17, layer: house, target: adam/adsl.yaml,
      kind: add a variable, status: waits, for: a decision on the dose order of the arms, adr: ADR-020,
      reason: "TRT01PN and TRT01AN need the dose order, which the design holds, not the SDTM"}
@@ -166,8 +172,8 @@ records:
      reason: "the meaning of an alternative as a hash, held by the gate check migration"}
   # #19 the decision record
   - {id: i19.record-schema, issue: 19, layer: schema, target: decision-record.schema.json,
-     kind: change a schema, status: waits, for: std-2, adr: ADR-020,
-     reason: "split class, reserve scope; the record schema is bound by bytes to the kept run of arm R"}
+     kind: change a schema, status: done, version: catalog@3, adr: ADR-024,
+     reason: "decision-record.v1: class split into source and scoring, status and source tied, scope reserved; standard/versions.yaml names the record schema of each catalog version"}
   # #20 the entry format
   - {id: i20.entry-format, issue: 20, layer: schema, target: catalog-entry.v1.schema.json,
      kind: add a schema, status: done, version: catalog@2, adr: ADR-020,
@@ -188,8 +194,8 @@ records:
      kind: add a slot type, status: waits, for: the design model of the generator, adr: ADR-020,
      reason: "a slot that names a visit or an arm of the design model"}
   - {id: i20.record-points, issue: 20, layer: schema, target: decision-record.schema.json,
-     kind: change a schema, status: waits, for: std-2, adr: ADR-020,
-     reason: "the four schema points of ADR-004 and two citations on a conflict; std-2 owns schema point 3"}
+     kind: change a schema, status: done, version: catalog@3, adr: ADR-024,
+     reason: "decision-record.v1: a stated or default record cites (schema point 3), a person's answer cites answers, a conflict names two places (two citations, or one and the evidence of the reference), layout:<unit>/<part> binds (point 4), a citation may carry its SHA-256"}
   # #21 questions 1, 2, 3, 5, 8, 9 and 10 of N1
   - {id: i21.race-map, issue: 21, layer: catalog, target: demo.race.pooling/pooled_below_count,
      kind: replace an alternative, status: done, version: catalog@2, adr: ADR-020,
@@ -201,8 +207,8 @@ records:
      kind: change parent specs, status: done, version: open-default@2, adr: ADR-020,
      reason: "_SCHED by the fixed rule unscheduled_visit"}
   - {id: i21.no-visitdy, issue: 21, layer: catalog, target: bds.unscheduled.use,
-     kind: fix a definition, status: waits, for: std-2, adr: ADR-020,
-     reason: "the approved fallback for an SDTM without the variable VISITDY needs a build that knows the SDTM's columns (the SDTM-aware compile of ADR-014)"}
+     kind: fix a definition, status: done, version: catalog@3, adr: ADR-024,
+     reason: "in an SDTM without VISITDY a visit is unscheduled when VISIT contains UNSCHED: the house layer advs-without-visitdy.yaml, which the compile includes when it knows VS has no VISITDY (house.yaml, without)"}
   - {id: i21.kept-answers, issue: 21, layer: docs, target: docs/decisions/ADR-020.md,
      kind: record answers, status: done, version: catalog@2, adr: ADR-020,
      reason: "the answers to N1 questions 1, 2, 3, 8 and 9 kept"}
@@ -220,6 +226,12 @@ records:
   - {id: i23.table-variants, issue: 23, layer: catalog, target: table families,
      kind: add entries and families, status: waits, for: real-4 and M2, adr: ADR-020,
      reason: "items 1 to 8: AE subsets, any event, risk differences, common AEs, deaths, demographic rows, vital signs statistics, column order"}
+  - {id: i23.layout-v0, issue: 23, layer: house, target: layout/, kind: change templates,
+     status: done, version: open-default@3, adr: ADR-024,
+     reason: "the four house layout templates from draft 0 to layout spec v0 (ADR-003), so that specfirst.machine.grid builds the grids of a generated kit; layout spec v0 takes the total column, the column order, the rounding rule, the cell of a count of zero, the sorts and threshold of terms, a part of the same records, a groups block on a data-driven grouping, and the part keys below and relative (ADR-003, amendment of std-2c)"}
+  - {id: i23.relative-decimals, issue: 23, layer: code, target: specfirst.machine.grid,
+     kind: change the grid builder, status: waits, for: std-2c2 and the generator (gen track), adr: ADR-024,
+     reason: "tfl.decimals.rule relative_to_data: the layout holds the decimals of the data plus k (part key relative); the grid refuses such a part until the builder is given the decimals of the data of each summarized row, which the ARD does not hold"}
   - {id: i23c.output-inclusion, issue: 23, layer: code, target: scoring of tfl.output.include,
      kind: change the scorer, status: waits, for: read-3, adr: ADR-020,
      reason: "the comment of 2026-11-20: a missing planned output scored apart, plan what the SAP names, a person's list as input; its catalog part comes with the table variants"}
@@ -234,7 +246,7 @@ records:
      kind: add a probe, status: waits, for: the generator (gen track), adr: ADR-020,
      reason: "an EX with EXDOSE missing on every record"}
   - {id: i24.last-record-fallback, issue: 24, layer: catalog, target: trt.end.source,
-     kind: add an alternative, status: open, adr: ADR-025,
+     kind: add an alternative, status: done, version: catalog@3, adr: ADR-024,
      reason: "Pilot 7: the end date of the last exposure record by sequence, else, when that record has none, the first disposition event, even when an earlier record has an end date; ds_date_when_ex_missing falls back only when no record has one, and the check by result changes TRTEDT for the 4 subjects whose last record has no end date and an earlier one has (std-2a: custom:trt-end-last-record); for version 3 (ADR-024)"}
   # #28 the catalog and the houses apart, versioned, with this backlog
   - {id: i28.defaults-move, issue: 28, layer: schema, target: house-defaults.schema.json,
@@ -255,7 +267,7 @@ records:
      kind: add entries, status: waits, for: real-4 and std-2, adr: ADR-020,
      reason: "the custom:eff-* decisions of the real kit (ADR-020, decision 7, the table of what waits)"}
   - {id: i28.efficacy-scales, issue: 28, layer: catalog, target: pop.efficacy.rule,
-     kind: add an alternative, status: open, adr: ADR-025,
+     kind: add an alternative, status: done, version: catalog@3, adr: ADR-024,
      reason: "the pilot's efficacy population: at least one post-baseline record of each named questionnaire (ADAS-Cog, CIBIC+) within the safety population; the alternatives of catalog@2 read a vital sign or a visit (std-2a: custom:pop-efficacy-scales); for version 3 (ADR-024)"}
   # #33 labels of carried variables, time-of-day variables
   - {id: i33.labels, issue: 33, layer: house, target: adam/ and STANDARD.md,
