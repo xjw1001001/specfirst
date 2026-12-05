@@ -1,0 +1,18 @@
+entry: demo.bmi.rule
+alternatives:
+  derived:
+    adam:
+      ADSL:
+        columns:
+          - name: BMIBL
+            type: float
+            label: Body Mass Index at Baseline (kg/m2)
+            derivation: "WEIGHTBL / POWER(NULLIF(HEIGHTBL, 0) / 100, 2)"
+  as_collected:
+    adam:
+      ADSL:
+        columns:
+          - name: BMIBL
+            type: float
+            label: Body Mass Index at Baseline (kg/m2)
+            derivation: _BMICOL

@@ -18,6 +18,9 @@ catalogs:
     date: 2026-11-21
     by: the merge of catalog-2b (ADR-020, decisions 3 and 7, approved by the owner on 2026-11-21); tag catalog@2
     tree: 1a3dcc6575849a57f47257b8daaf5eb30d995be9
+  catalog@3:
+    status: draft
+    by: std-2c (ADR-024); frozen only on the owner's answer
 houses:
   open-default@1:
     status: frozen
@@ -31,3 +34,7 @@ houses:
     by: the merge of catalog-2b with catalog@2 (ADR-020, approved by the owner on 2026-11-21); tag open-default@2
     catalog: catalog@2
     tree: 550cb664b4d64a304f9d14bbd995379d16602601
+  open-default@3:
+    status: draft
+    by: std-2c (ADR-024), for catalog@3; frozen only on the owner's answer
+    catalog: catalog@3
