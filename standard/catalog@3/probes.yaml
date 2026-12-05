@@ -114,7 +114,7 @@ probes:
     domains: [EX]
     recipe: A subject whose last exposure record ends some days after it starts.
     separates:
-      trt.end.source: [[last_ex_end_date, last_ex_start_date], [last_ex_start_date, ds_date_when_ex_missing]]
+      trt.end.source: [[last_ex_end_date, last_ex_start_date], [last_ex_start_date, ds_date_when_ex_missing], [last_ex_start_date, last_ex_record_end_else_disposition]]
   undosed_record_after_last_dose:
     kind: record
     domains: [EX]
@@ -122,7 +122,15 @@ probes:
       A subject with an exposure record of dose zero (not placebo) that ends
       after the last record with a dose.
     separates:
-      trt.end.source: [[last_ex_end_date, last_ex_record_end], [last_ex_start_date, last_ex_record_end], [ds_date_when_ex_missing, last_ex_record_end]]
+      trt.end.source: [[last_ex_end_date, last_ex_record_end], [last_ex_start_date, last_ex_record_end], [ds_date_when_ex_missing, last_ex_record_end], [last_ex_end_date, last_ex_record_end_else_disposition], [ds_date_when_ex_missing, last_ex_record_end_else_disposition]]
+  last_record_without_end_date:
+    kind: record
+    domains: [EX, DS]
+    recipe: >-
+      A dosed subject whose last exposure record by sequence has no end date
+      while an earlier record has one, with a dated disposition event.
+    separates:
+      trt.end.source: [[last_ex_end_date, last_ex_record_end_else_disposition], [ds_date_when_ex_missing, last_ex_record_end_else_disposition], [last_ex_record_end, last_ex_record_end_else_disposition]]
   no_exposure_end_date:
     kind: record
     domains: [EX, DS]
@@ -167,6 +175,17 @@ probes:
       pop.efficacy.rule: all
     varies:
       pop.efficacy.rule: [visit]
+  postbaseline_record_of_one_questionnaire_only:
+    kind: record
+    domains: [QS, VS, SV]
+    recipe: >-
+      A dosed subject with post-baseline records of one named questionnaire
+      and none of another, with baseline and later values of the vital sign
+      and a record of the named visit.
+    separates:
+      pop.efficacy.rule: [[baseline_and_postbaseline, post_baseline_records_of_scales], [attended_visit, post_baseline_records_of_scales]]
+    varies:
+      pop.efficacy.rule: [scales]
   baseline_value_of_other_test_only:
     kind: record
     domains: [VS]
@@ -218,7 +237,17 @@ probes:
     domains: [VS]
     recipe: A subject whose collected body mass index differs from the one derived from weight and height.
     separates:
-      demo.bmi.rule: all
+      demo.bmi.rule: [[derived, as_collected], [as_collected, derived_rounded]]
+  derived_bmi_with_more_decimals:
+    kind: record
+    domains: [VS]
+    recipe: >-
+      A subject whose baseline weight and height give a body mass index with
+      more decimals than stated, the first dropped digit 5 or more.
+    separates:
+      demo.bmi.rule: [[derived, derived_rounded]]
+    varies:
+      demo.bmi.rule: [decimals]
   partial_ae_start_in_month_of_first_dose:
     kind: record
     domains: [AE, EX]
@@ -260,6 +289,14 @@ probes:
       ae.teae.end: [[no_end, last_dose_plus_days]]
     varies:
       ae.teae.end: [days]
+  ae_without_start_date:
+    kind: record
+    domains: [AE, EX]
+    recipe: >-
+      A dosed subject with an adverse event whose start date is missing and
+      whose end date is missing or on or after the treatment start date.
+    separates:
+      ae.teae.no_start: all
   ae_with_each_causality_value:
     kind: record
     domains: [AE]
@@ -311,6 +348,22 @@ probes:
     recipe: Two records of one analysis visit, the later one farther from the target day.
     separates:
       bds.window.tiebreak: [[closest_then_earlier, last_record], [closest_then_later, last_record]]
+  two_time_points_of_one_parameter_in_one_visit:
+    kind: record
+    domains: [VS]
+    recipe: >-
+      A dosed subject with records of one vital sign at two time points
+      (VSTPT) in the baseline visit and in one post-baseline visit, the
+      values different by time point.
+    separates:
+      bds.timepoint.handling: all
+  two_positions_at_one_time_point_in_one_visit:
+    kind: record
+    domains: [VS]
+    recipe: >-
+      A subject with two records of one vital sign at one time point in one
+      visit, in two positions (VSPOS).
+    stresses: [bds.timepoint.handling]
   unscheduled_record_inside_window:
     kind: record
     domains: [VS]

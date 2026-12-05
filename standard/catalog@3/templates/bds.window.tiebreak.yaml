@@ -1,4 +1,6 @@
 entry: bds.window.tiebreak
+# Within a parameter, the records compete by time point group (_TPKEY, written by
+# bds.timepoint.handling; ADR-024, decision 5).
 alternatives:
   closest_then_earlier:
     adam:
@@ -10,7 +12,7 @@ alternatives:
             derivation:
               row_number:
                 window:
-                  group_by: [STUDYID, USUBJID, PARAMCD, AVISIT]
+                  group_by: [STUDYID, USUBJID, PARAMCD, _TPKEY, AVISIT]
                   order_by:
                     - {variable: _AWDIFF, nulls: last}
                     - _DTC
@@ -26,7 +28,7 @@ alternatives:
             derivation:
               row_number:
                 window:
-                  group_by: [STUDYID, USUBJID, PARAMCD, AVISIT]
+                  group_by: [STUDYID, USUBJID, PARAMCD, _TPKEY, AVISIT]
                   order_by:
                     - {variable: _AWDIFF, nulls: last}
                     - {variable: _DTC, direction: desc}
@@ -42,7 +44,7 @@ alternatives:
             derivation:
               row_number:
                 window:
-                  group_by: [STUDYID, USUBJID, PARAMCD, AVISIT]
+                  group_by: [STUDYID, USUBJID, PARAMCD, _TPKEY, AVISIT]
                   order_by:
                     - {variable: _DTC, direction: desc}
                     - {variable: VSSEQ, direction: desc}

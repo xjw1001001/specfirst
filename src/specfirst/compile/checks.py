@@ -499,8 +499,8 @@ def document_problems(catalog: Catalog, records: list[dict], doc: str = "sap") -
     if [(r["id"], r["unit"], r["value"]) for r in parsed] != wanted or parsed_doc != doc:
         problems.append("document round trip: the parsed decisions differ from the rendered ones")
     for item in parsed:
-        record = decision_record(item, doc, "stated", "document_rule")
-        for problem in schemas.problems("decision-record", record, root=None):
+        record = decision_record(item, doc, "stated", "document_rule", catalog.record_schema)
+        for problem in schemas.problems(catalog.record_schema, record, root=None):
             problems.append(f"document round trip: {item['id']}: {problem}")
     return problems
 
@@ -596,7 +596,7 @@ def house_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
     if house.defaults_file is not None:
         problems += _document_cases_and_rules(catalog, house, form, text)
     for record in records:
-        for problem in schemas.problems("decision-record", record, root=root):
+        for problem in schemas.problems(catalog.record_schema, record, root=root):
             problems.append(f"house: default {record['id']}: {problem}")
     for dataset, meta in house.adam.items():
         if not (house.directory / str(meta.get("parent", ""))).is_file():
@@ -604,6 +604,7 @@ def house_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
         for entry_id in meta.get("optional") or []:
             if entry_id not in catalog.entries:
                 problems.append(f"house: {dataset}: optional names the unknown entry '{entry_id}'")
+        problems += _without_problems(house, dataset, meta)
     if house.defaults_file is not None:  # the house rule of labels, from open-default@2 (#33)
         from specfirst.compile import attributes
 
@@ -615,6 +616,34 @@ def house_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
                      *(house.layout.get("families") or {}).values()]:
         if not relative or not (house.directory / relative).is_file():
             problems.append(f"house: the template {relative} is missing")
+    return problems
+
+
+def _without_problems(house: House, dataset: str, meta: dict) -> list[str]:
+    """A layer of the house for a variable the SDTM lacks (house.yaml, `without`; the
+    compiler's `without_layers`) names a variable of an SDTM input of its dataset, exists,
+    and replaces only columns that the parent spec defines."""
+    problems = []
+    parent = house.read(str(meta.get("parent", ""))) if (
+        house.directory / str(meta.get("parent", ""))).is_file() else {}
+    defined = {column.get("name") for column in (parent or {}).get("columns") or []}
+    for variable, relative in sorted((meta.get("without") or {}).items()):
+        alias, _, name = str(variable).partition(".")
+        if alias not in (meta.get("inputs") or {}) or alias in house.adam or not name:
+            problems.append(f"house: {dataset}: without names '{variable}', not a variable of "
+                            "an SDTM input of the dataset")
+        if not (house.directory / str(relative)).is_file():
+            problems.append(f"house: {dataset}: the layer {relative} is missing")
+            continue
+        layer = house.read(str(relative))
+        unknown = sorted(set(layer or {}) - {"yamaa", "type", "columns"})
+        if unknown:
+            problems.append(f"house: {dataset}: the layer {relative} may write columns only, "
+                            f"not {unknown}")
+        for column in (layer or {}).get("columns") or []:
+            if column.get("name") not in defined:
+                problems.append(f"house: {dataset}: the layer {relative} writes "
+                                f"{column.get('name')}, which the parent spec does not define")
     return problems
 
 

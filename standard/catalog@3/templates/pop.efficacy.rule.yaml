@@ -70,3 +70,51 @@ alternatives:
                 condition: "SAFFL = 'Y' AND _EFFVISIT IS NOT NULL"
                 false_value: N
                 missing: N
+  post_baseline_records_of_scales:
+    adam:
+      ADSL:
+        inputs: {QS: qs}
+        intermediates:
+          # Per questionnaire, a record dated after the treatment start date:
+          # TRTSDT <= date - 1.
+          $for: scale
+          in: {$fn: numbered, args: [{$get: scales}]}
+          do:
+            id: "QS_EFF${scale.number}"
+            dataset: QS
+            key: [STUDYID, USUBJID]
+            filter: "QS.QSCAT = ${scale.item|q}"
+            derivations:
+              QSDT:
+                impute: {type: date, source: QSDTC, invalid: null}
+              DAYBEFORE:
+                shift: {type: date, source: QSDT, days: -1}
+              FIRSTDT: "DATE '0001-01-01'"
+            between: {value: TRTSDT, lower: FIRSTDT, upper: DAYBEFORE}
+            order_by: [QS.QSSEQ]
+            keep: first
+        columns:
+          $concat:
+            - $for: scale
+              in: {$fn: numbered, args: [{$get: scales}]}
+              do:
+                name: "_EFFQS${scale.number}SEQ"
+                type: int
+                label: "Working value: sequence number of a post-baseline record of questionnaire ${scale.number}"
+                derivation: "QS_EFF${scale.number}.QSSEQ"
+            - - name: EFFFL
+                type: str
+                label: Efficacy Population Flag
+                derivation:
+                  flag:
+                    condition:
+                      $fn: join
+                      args:
+                        - $concat:
+                            - ["SAFFL = 'Y'"]
+                            - $for: scale
+                              in: {$fn: numbered, args: [{$get: scales}]}
+                              do: "_EFFQS${scale.number}SEQ IS NOT NULL"
+                        - " AND "
+                    false_value: N
+                    missing: N

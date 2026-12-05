@@ -12,7 +12,8 @@ fixed_rules:
     text: >-
       A visit is unscheduled when it has no planned study day (VISITDY is
       missing, as in an SDTM that does not fill it) or when its name (VISIT)
-      contains UNSCHED.
+      contains UNSCHED; in an SDTM without the variable VISITDY, when its
+      name contains UNSCHED.
     sources:
       - ref: admiral
         where: "inst/templates/ad_advs.R: unscheduled visits detected from the VISIT text, str_detect(VISIT, UNSCHED) (the review of #21, 2026-11-11)"

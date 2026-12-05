@@ -11,4 +11,35 @@
 # a record of standard/BACKLOG.yaml accepted for catalog@3.
 from: catalog@2
 to: catalog@3
-changes: []
+changes:
+  - {alternative: trt.end.source/last_ex_record_end_else_disposition, change: added,
+     backlog: i24.last-record-fallback}
+  - {alternative: ae.teae.no_start/emergent, change: added, backlog: i04.no-start-choice}
+  - {alternative: ae.teae.no_start/not_emergent, change: added, backlog: i04.no-start-choice}
+  - {unit: ae.teae.no_start@mod-ae-emergence, change: added, backlog: i04.no-start-choice}
+  - {alternative: ae.teae.start/on_or_after_first_dose_date, change: changed,
+     backlog: i04.no-start-choice}
+  - {alternative: ae.teae.start/at_or_after_first_dose_time, change: changed,
+     backlog: i04.no-start-choice}
+  - {alternative: ae.teae.start/by_time_when_collected, change: changed,
+     backlog: i04.no-start-choice}
+  - {term: treatment-emergent, change: changed, backlog: i04.no-start-choice}
+  - {alternative: pop.efficacy.rule/post_baseline_records_of_scales, change: added,
+     backlog: i28.efficacy-scales}
+  - {alternative: demo.bmi.rule/derived_rounded, change: added, backlog: i12.bmi-stored-rounded}
+  - {alternative: bds.timepoint.handling/one_per_visit, change: added,
+     backlog: i17.timepoint-handling}
+  - {alternative: bds.timepoint.handling/per_timepoint, change: added,
+     backlog: i17.timepoint-handling}
+  - {unit: bds.timepoint.handling@mod-bds-visits, change: added,
+     backlog: i17.timepoint-handling}
+  - {alternative: bds.window.tiebreak/closest_then_earlier, change: changed,
+     backlog: i17.timepoint-handling}
+  - {alternative: bds.window.tiebreak/closest_then_later, change: changed,
+     backlog: i17.timepoint-handling}
+  - {alternative: bds.window.tiebreak/last_record, change: changed,
+     backlog: i17.timepoint-handling}
+  - {alternative: bds.eot.record/last_on_treatment_value, change: changed,
+     backlog: i17.timepoint-handling}
+  - {alternative: bds.unscheduled.use/compete, change: changed, backlog: i21.no-visitdy}
+  - {alternative: bds.unscheduled.use/excluded, change: changed, backlog: i21.no-visitdy}

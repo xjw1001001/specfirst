@@ -1,0 +1,291 @@
+{
+  "schema": "decision-record.v1",
+  "valid": [
+    {
+      "name": "stated, with every field (the example of PLAN.md section 4.3)",
+      "instance": {
+        "id": "ae.teae.end",
+        "unit": "mod-ae-emergence",
+        "value": { "rule": "last_dose_plus_days", "days": 30 },
+        "status": "stated",
+        "source": "document_rule",
+        "scoring": "scored",
+        "statement": "An adverse event is treatment-emergent if it starts on or after the first dose date and no later than 30 days after the last dose date.",
+        "citations": [
+          {
+            "doc": "sap", "anchor": "9.2/s3", "quote": "up to 30 days after the last dose",
+            "sha256": "4f5c3b1d2e0a9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706"
+          }
+        ],
+        "binds": ["adam:ADAE.TRTEMFL", "layout:tfl-ae-summary/rows"],
+        "identifiable": "separated",
+        "separation": "separated"
+      }
+    },
+    {
+      "name": "house default, citing the house standard",
+      "instance": {
+        "id": "bds.baseline.rule",
+        "unit": "mod-bds-visits",
+        "value": { "rule": "last_before_first_dose" },
+        "status": "default",
+        "source": "house_default",
+        "scoring": "scored",
+        "statement": "Baseline is the last non-missing value before the first dose.",
+        "citations": [
+          { "doc": "house", "anchor": "bds.baseline.rule", "quote": "Baseline is the last non-missing value before the first dose." }
+        ]
+      }
+    },
+    {
+      "name": "asked: no default and no statement, so there is no value and no source",
+      "instance": {
+        "id": "ae.related.values",
+        "unit": "mod-ae-emergence",
+        "value": null,
+        "status": "asked",
+        "source": "none",
+        "scoring": "scored"
+      }
+    },
+    {
+      "name": "the answer of a person: stated, citing the ask in the document answers",
+      "instance": {
+        "id": "ae.related.values",
+        "unit": "mod-ae-emergence",
+        "value": { "rule": "stated_list", "values": ["POSSIBLE", "PROBABLE"] },
+        "status": "stated",
+        "source": "study_input",
+        "scoring": "scored",
+        "citations": [{ "doc": "answers", "anchor": "ask-07", "quote": "POSSIBLE and PROBABLE count as related" }]
+      }
+    },
+    {
+      "name": "gold quirk: asked, no source, and the evidence of the reference says it is a rule choice",
+      "instance": {
+        "id": "trt.date.imputation",
+        "unit": "mod-treatment",
+        "value": { "rule": "first_day_of_month" },
+        "status": "asked",
+        "source": "none",
+        "scoring": "rule_choice",
+        "citations": [],
+        "evidence": [
+          { "in": "adam", "anchor": "ADSL.TRTSDT", "shows": "a partial exposure start date is completed with the first day of its month" }
+        ]
+      }
+    },
+    {
+      "name": "conflict of two documents: two citations, no scoring yet",
+      "instance": {
+        "id": "ae.start.imputation",
+        "unit": "mod-ae-emergence",
+        "value": { "rule": "first_of_month" },
+        "status": "conflict",
+        "source": "none",
+        "citations": [
+          { "doc": "define-adam", "anchor": "ADAE.ASTDT", "quote": "imputed to the first of the month" },
+          { "doc": "sap", "anchor": "11.2", "quote": "the first dose date" }
+        ]
+      }
+    },
+    {
+      "name": "conflict of a document and the reference: one citation and the evidence",
+      "instance": {
+        "id": "tfl.population",
+        "unit": "tfl-demographics",
+        "value": { "rule": "safety" },
+        "status": "conflict",
+        "source": "none",
+        "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "13.2 Template 3", "quote": "Intent-to-Treat Population" }],
+        "evidence": [{ "in": "csr", "anchor": "table 14-2.01, page 33", "shows": "the safety population in the column headers" }]
+      }
+    },
+    {
+      "name": "excluded from scoring, still stated and cited",
+      "instance": {
+        "id": "custom:shift-high-rule",
+        "unit": "tfl-lab-shift",
+        "value": { "rule": "any_visit_high" },
+        "status": "stated",
+        "source": "document_rule",
+        "scoring": "excluded",
+        "citations": [{ "doc": "sap", "anchor": "11.5/s2", "quote": "the most extreme value" }]
+      }
+    },
+    {
+      "name": "not applicable to this design, with a reserved scope",
+      "instance": {
+        "id": "bds.window.table",
+        "unit": "mod-bds-visits",
+        "value": null,
+        "status": "not_applicable",
+        "source": "none",
+        "scoring": "excluded",
+        "scope": { "parameters": ["SYSBP", "DIABP"] },
+        "separation": "inert"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "the class of version 0",
+      "why": "version 1 splits class into source and scoring",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "class": "document_rule", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }]
+      }
+    },
+    {
+      "name": "no source",
+      "why": "every record says where its information lives",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }]
+      }
+    },
+    {
+      "name": "a default from a document",
+      "why": "a default comes from the house standard",
+      "instance": {
+        "id": "bds.baseline.rule", "unit": "mod-bds-visits", "value": { "rule": "last_before_first_dose" },
+        "status": "default", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "house", "anchor": "bds.baseline.rule", "quote": "Baseline is the last" }]
+      }
+    },
+    {
+      "name": "a stated decision from the house standard",
+      "why": "a stated decision comes from a document or a person's answer",
+      "instance": {
+        "id": "bds.baseline.rule", "unit": "mod-bds-visits", "value": { "rule": "last_before_first_dose" },
+        "status": "stated", "source": "house_default", "scoring": "scored",
+        "citations": [{ "doc": "house", "anchor": "bds.baseline.rule", "quote": "Baseline is the last" }]
+      }
+    },
+    {
+      "name": "an asked decision with a source",
+      "why": "an asked decision waits for a person: its source is none",
+      "instance": {
+        "id": "ae.related.values", "unit": "mod-ae-emergence", "value": null,
+        "status": "asked", "source": "study_input", "scoring": "scored"
+      }
+    },
+    {
+      "name": "a default without a citation",
+      "why": "a default cites the house standard (schema point 3)",
+      "instance": {
+        "id": "bds.baseline.rule", "unit": "mod-bds-visits", "value": { "rule": "last_before_first_dose" },
+        "status": "default", "source": "house_default", "scoring": "scored", "citations": []
+      }
+    },
+    {
+      "name": "a person's answer that cites a document",
+      "why": "study_input cites the document answers",
+      "instance": {
+        "id": "ae.related.values", "unit": "mod-ae-emergence",
+        "value": { "rule": "stated_list", "values": ["POSSIBLE"] },
+        "status": "stated", "source": "study_input", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "possible" }]
+      }
+    },
+    {
+      "name": "a conflict with one place",
+      "why": "a conflict names two places: two citations, or one citation and the evidence",
+      "instance": {
+        "id": "tfl.population", "unit": "tfl-demographics", "value": { "rule": "safety" },
+        "status": "conflict", "source": "none",
+        "citations": [{ "doc": "sap", "anchor": "13.2 Template 3", "quote": "Intent-to-Treat Population" }]
+      }
+    },
+    {
+      "name": "a conflict that only points into the reference",
+      "why": "a conflict cites at least one place of a document",
+      "instance": {
+        "id": "tfl.population", "unit": "tfl-demographics", "value": { "rule": "safety" },
+        "status": "conflict", "source": "none",
+        "evidence": [
+          { "in": "csr", "anchor": "table 14-2.01, page 33", "shows": "the safety population" },
+          { "in": "adam", "anchor": "ADSL.SAFFL", "shows": "the flag of the population" }
+        ]
+      }
+    },
+    {
+      "name": "the same citation twice",
+      "why": "two places are two different citations",
+      "instance": {
+        "id": "ae.start.imputation", "unit": "mod-ae-emergence", "value": null,
+        "status": "conflict", "source": "none",
+        "citations": [
+          { "doc": "sap", "anchor": "11.2", "quote": "the first dose date" },
+          { "doc": "sap", "anchor": "11.2", "quote": "the first dose date" }
+        ]
+      }
+    },
+    {
+      "name": "a stated record without scoring",
+      "why": "only a conflict may wait for its scoring",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "source": "document_rule",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }]
+      }
+    },
+    {
+      "name": "a gold quirk without evidence",
+      "why": "a rule choice or a reference error points into the reference",
+      "instance": {
+        "id": "trt.date.imputation", "unit": "mod-treatment", "value": { "rule": "first_day_of_month" },
+        "status": "asked", "source": "none", "scoring": "reference_error"
+      }
+    },
+    {
+      "name": "a pointer into the reference as a citation",
+      "why": "evidence names csr or adam, an anchor and what it shows",
+      "instance": {
+        "id": "trt.date.imputation", "unit": "mod-treatment", "value": { "rule": "first_day_of_month" },
+        "status": "asked", "source": "none", "scoring": "rule_choice",
+        "evidence": [{ "doc": "csr", "anchor": "14-1", "quote": "x" }]
+      }
+    },
+    {
+      "name": "a citation whose hash is not a SHA-256",
+      "why": "sha256 is 64 lowercase hexadecimal digits",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose", "sha256": "abc" }]
+      }
+    },
+    {
+      "name": "a layout part without its unit",
+      "why": "a layout bind is layout:<unit>/<part>",
+      "instance": {
+        "id": "tfl.percent.format", "unit": "tfl-ae-summary", "value": { "rule": "one_decimal_always", "decimals": 1 },
+        "status": "default", "source": "house_default", "scoring": "scored",
+        "citations": [{ "doc": "house", "anchor": "tfl.percent.format", "quote": "one decimal" }],
+        "binds": ["layout:rows"]
+      }
+    },
+    {
+      "name": "a scope with both parameters and an output",
+      "why": "a scope names parameters or an output, not both",
+      "instance": {
+        "id": "bds.window.table", "unit": "mod-bds-visits", "value": null,
+        "status": "not_applicable", "source": "none", "scoring": "excluded",
+        "scope": { "parameters": ["SYSBP"], "output": "Out14-7-01" }
+      }
+    },
+    {
+      "name": "a separation class the machine does not write",
+      "why": "separation is one of the four classes of ADR-019",
+      "instance": {
+        "id": "bds.window.table", "unit": "mod-bds-visits", "value": null,
+        "status": "not_applicable", "source": "none", "scoring": "excluded",
+        "separation": "unreached"
+      }
+    }
+  ]
+}

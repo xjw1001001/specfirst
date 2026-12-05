@@ -15,10 +15,28 @@ alternatives:
     definition: A subject attended a visit when the subject visits domain (SV) has a record of it.
     slots:
       visit: {type: text, examples: ["WEEK 24", "Week 8"]}
+  - id: post_baseline_records_of_scales
+    statement: "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires {scales}."
+    definition: >-
+      A questionnaire is named by its category (QSCAT), compared exactly; a
+      post-baseline record of it is a record of the questionnaires domain
+      (QS) dated after the treatment start date, whatever its result. No
+      baseline value is asked for.
+    slots:
+      scales:
+        type: "list[text]"
+        examples: [["ALZHEIMER'S DISEASE ASSESSMENT SCALE", "CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)"], ["MINI-MENTAL STATE"]]
+    sources:
+      - ref: p7
+        path: cdiscpilot01/spec/yamaa/adsl.yaml
+        find: "at least one record in QS for"
+        where: "EFFFL of the pilot ADSL: SAFFL and at least one record in QS of ADAS-Cog and of CIBIC+ after visit 3, the baseline visit (the pilot's SAP, section 6: at least one post-baseline measure for both)"
+        evidence: cited
 compile: templates/pop.efficacy.rule.yaml
 phrasings: phrasings/pop.efficacy.rule.yaml
 reading: knowledge/pop.efficacy.rule.md
-probes: [postbaseline_value_but_visit_missed, baseline_value_of_other_test_only]
+probes: [postbaseline_value_but_visit_missed, baseline_value_of_other_test_only,
+         postbaseline_record_of_one_questionnaire_only]
 sources:
   - ref: ich-e9
     where: "section 5.2.2, per protocol set and criteria such as availability of measurements"

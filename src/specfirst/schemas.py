@@ -4,7 +4,9 @@ Version 0 has four schemas from base-0: decision-record, ard, grid and
 graph. The graph schema has two parts, "node" and "edge". std-1 adds
 catalog-entry (ADR-004). ADR-020 adds catalog-entry.v1, the entry of
 `catalog@2` (version 1 of that schema), and house-defaults, the defaults of a
-house. Changing a schema needs an ADR (PLAN.md section 13.2).
+house. ADR-024 adds decision-record.v1, the record of `catalog@3`;
+standard/versions.yaml names the record schema of each catalog version
+(`record_schema`). Changing a schema needs an ADR (PLAN.md section 13.2).
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from jsonschema import Draft202012Validator
 from specfirst.paths import repo_root
 
 NAMES = ("decision-record", "ard", "grid", "graph", "catalog-entry", "catalog-entry.v1",
-         "house-defaults")
+         "house-defaults", "decision-record.v1")
 
 
 def schema_id(name: str) -> str:

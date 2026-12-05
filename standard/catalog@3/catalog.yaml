@@ -30,7 +30,7 @@ terms:
     text: the day counted from the origin the entry names, day 1 on that date and no day 0
   treatment-emergent:
     entry: ae.teae.start
-    text: an adverse event that starts within treatment emergence, which ae.teae.start begins and ae.teae.end ends
+    text: an adverse event that starts within treatment emergence, which ae.teae.start begins and ae.teae.end ends; ae.teae.no_start says whether an event without an analysis start date is one
   baseline:
     entry: bds.baseline.rule
     text: the value of a parameter that a change from baseline starts from; for weight and height in ADSL, as demo.baseline.record says
@@ -108,7 +108,9 @@ entries:
   - ae.start.imputation
   - ae.teae.start
   - ae.teae.end
+  - ae.teae.no_start
   - ae.related.values
+  - bds.timepoint.handling
   - bds.baseline.rule
   - bds.window.table
   - bds.window.tiebreak

@@ -16,15 +16,19 @@ baseline weight and height or taken from the value recorded at the site.
   from baseline weight and height", any formula.
 - `as_collected`: "BMI as recorded on the case report form", "as reported by the site", "the
   collected value is used and not recalculated".
+- `derived_rounded`: the formula with a precision of the stored value, "BMIBL rounded to one
+  decimal", a Define-XML item with `SignificantDigits="1"`. The slot `decimals` is that
+  number.
 
 ## Traps
 
 - A protocol that has sites calculate the index for an inclusion criterion does not say that
   the table uses that value. Only a statement about the analysis counts.
 - `derived` uses the baseline weight and height of `demo.baseline.record` and keeps the value
-  at full precision (catalog@1 rounded it to one decimal in ADSL). A SAP that asks for a
-  rounded BMIBL in the data is not covered; report the passage. The decimals a table shows
-  are `tfl.decimals.rule`.
+  at full precision (catalog@1 rounded it to one decimal in ADSL); a stored precision is
+  `derived_rounded`. The decimals a table shows are `tfl.decimals.rule`, not this entry.
+- `derived_rounded` rounds a tie away from zero. A document that states another tie rule
+  (to even) matches no alternative; report the passage.
 - Weight in kg and height in cm are assumed; other units are not converted.
 - `as_collected` selects the collected value by the same rule as baseline weight and height
   (`demo.baseline.record`); it is not the screening value by default.

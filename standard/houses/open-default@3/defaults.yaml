@@ -48,7 +48,12 @@ defaults:
     values: {days: 30}
     sources:
       - {ref: admiral, where: "inst/templates/ad_adae.R: derive_var_trtemfl(trt_end_date = TRTEDT, end_window = 30) (the review of #3, 2026-11-11)", evidence: cited}
+  ae.teae.no_start:  # #4
+    rule: emergent
+    sources:
+      - {ref: admiral, where: "R/derive_var_trtemfl.R, details: no event date, set to Y as the more conservative assumption", evidence: cited}
   ae.related.values: {rule: null}
+  bds.timepoint.handling: {rule: one_per_visit}  # ADR-024, decision 5: refused, not reduced
   bds.baseline.rule:  # #6
     rule: last_on_or_before_first_dose_date
     sources:

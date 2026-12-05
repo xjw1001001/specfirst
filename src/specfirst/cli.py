@@ -293,7 +293,8 @@ def _parse(root: Path, args: argparse.Namespace) -> int:
     from specfirst.compile import catalog, standard_form
     from specfirst.compile.house import DOCUMENT_ID
 
-    form = standard_form.StandardForm(catalog.load(catalog.default_dir(root, args.catalog)))
+    loaded = catalog.load(catalog.default_dir(root, args.catalog))
+    form = standard_form.StandardForm(loaded)
     text = Path(args.document).read_text(encoding="ascii")
     try:
         doc, parsed, cases, _ = form.parse_full(text)
@@ -306,7 +307,8 @@ def _parse(root: Path, args: argparse.Namespace) -> int:
         ("stated", "document_rule")
     with open(args.out, "w", encoding="ascii", newline="\n") as handle:
         for item in parsed:
-            record = standard_form.decision_record(item, doc, *status_class)
+            record = standard_form.decision_record(item, doc, *status_class,
+                                                   schema=loaded.record_schema)
             handle.write(json.dumps(record, sort_keys=True) + "\n")
     print(f"parsed {len(parsed)} decisions of the document '{doc}' into {args.out}")
     return 0

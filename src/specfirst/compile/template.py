@@ -89,11 +89,19 @@ def next_order(number: int) -> int:
     return number + 1
 
 
+def join(items: list, separator: str) -> str:
+    """Texts joined by a separator: the conditions of a list joined by " AND " (catalog@3)."""
+    if not isinstance(items, list) or not items or not isinstance(separator, str):
+        raise TemplateError(f"join needs a non-empty list and a text: {items!r}, {separator!r}")
+    return separator.join(_plain(item) for item in items)
+
+
 FUNCTIONS: dict[str, Callable] = {
     "cut_labels": cut_labels,
     "midpoint_windows": midpoint_windows,
     "numbered": numbered,
     "next_order": next_order,
+    "join": join,
 }
 
 

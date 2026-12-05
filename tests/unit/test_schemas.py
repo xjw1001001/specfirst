@@ -14,7 +14,7 @@ from jsonschema import Draft202012Validator
 from specfirst import schemas
 
 EXAMPLES = ("decision-record", "ard", "grid", "graph-node", "graph-edge", "catalog-entry",
-            "catalog-entry.v1", "house-defaults")
+            "catalog-entry.v1", "house-defaults", "decision-record.v1")
 
 
 def examples(root, name: str) -> dict:
@@ -83,3 +83,18 @@ def test_unknown_names_are_errors(root):
         schemas.load("nope", root)
     with pytest.raises(KeyError):
         schemas.validator("graph", "nope", root)
+
+
+def test_record_version_1_binds_every_element_of_the_graph_and_layout_parts(root):
+    """Version 1 keeps the element IDs of version 0 and the graph, and adds the parts of a
+    layout, layout:<unit>/<part> (ADR-024, decision 2h)."""
+    import re
+
+    old = re.compile(schemas.load("graph", root)["$defs"]["element_id"]["pattern"])
+    new = re.compile(schemas.load("decision-record.v1", root)["$defs"]["element_id"]["pattern"])
+    for element in ("adam:ADAE.TRTEMFL", "ars:An_01", "cell:Out14-5-01/r1c2", "doc:sap#9.2"):
+        assert old.fullmatch(element) and new.fullmatch(element)
+    for element in ("layout:tfl-ae-summary/rows", "layout:tfl-demographics/columns"):
+        assert new.fullmatch(element) and not old.fullmatch(element)
+    for element in ("layout:rows", "layout:ae-summary/rows", "layout:tfl-ae-summary/"):
+        assert not new.fullmatch(element)

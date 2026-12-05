@@ -21,6 +21,10 @@ treatment emergence window that is counted from the last dose.
 - `last_ex_record_end`: "end date of the last exposure record", "the last entry of the drug
   administration log, whatever the dose"; the counterpart of `first_ex_record` of
   `trt.start.source`.
+- `last_ex_record_end_else_disposition`: "the date of final dose is EX.EXENDTC on the
+  subject's last EX record", with a fallback to "the date of discontinuation" when it is
+  missing; a specification that reads the last record by sequence (EXSEQ), not the latest
+  date.
 - A protocol written to ICH M11 says "participant" for subject and "study intervention" for
   study treatment; read them as the same words.
 
@@ -31,6 +35,11 @@ treatment emergence window that is counted from the last dose.
 - Except under `last_ex_record_end`, only exposure records with a dose count (a dose above
   zero, or a placebo record). The fallback of `ds_date_when_ex_missing` applies only when no such record of the subject has
   an end date, and it takes the date of the end-of-study record (`disp.status.record`).
+- `last_ex_record_end_else_disposition` reads one record, the last by sequence, whatever its
+  dose: when it has no end date the first disposition event's date is taken, even if an earlier
+  record has an end date. A fallback that holds only for some subjects (the pilot's
+  Define-XML: "and the subject discontinued after visit 3") matches no alternative as it
+  stands; report the condition.
 - A fallback to the last visit, the last contact or a data cut-off date matches no
   alternative. Report the passage instead of picking the nearest one.
 - The date of an "end of treatment visit" is a visit date, not the treatment end date.

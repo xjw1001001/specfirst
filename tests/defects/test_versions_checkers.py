@@ -88,10 +88,11 @@ def _folder_and_line(work: Path) -> None:
 
 
 def _copied_folder(work: Path) -> None:
-    """catalog@2 copied as catalog@3 and listed: its files still say version 2 (F2)."""
-    shutil.copytree(work / "standard" / "catalog@2", work / "standard" / "catalog@3")
+    """catalog@2 copied as catalog@4 and listed: its files still say version 2 (F2)."""
+    shutil.copytree(work / "standard" / "catalog@2", work / "standard" / "catalog@4")
     change(work / "standard" / "versions.yaml", lambda data: data["catalogs"].__setitem__(
-        "catalog@3", {"status": "draft", "date": "2026-11-21", "by": "a plant"}))
+        "catalog@4", {"status": "draft", "date": "2026-11-21", "by": "a plant",
+                      "record": "decision-record.v1"}))
 
 
 def _pinned_made_draft(work: Path) -> None:
@@ -155,7 +156,7 @@ DEFECTS = [
     ("a frozen folder changed with its line of versions.yaml", _folder_and_line, "frozen",
      "catalog@1: standard/versions.yaml records the tree"),
     ("a folder whose files are another version", _copied_folder, "frozen",
-     "catalog@3: its catalog.yaml says version 2, not catalog@3"),
+     "catalog@4: its catalog.yaml says version 2, not catalog@4"),
     ("a house that versions.yaml pairs with another catalog",
      lambda w: change(w / "standard" / "versions.yaml", lambda data: data["houses"][
          "open-default@2"].__setitem__("catalog", "catalog@1")),
@@ -168,8 +169,8 @@ DEFECTS = [
         lambda data: data["catalogs"]["catalog@1"].__setitem__("status", "draft")),
      "frozen", "catalog@1: pinned as frozen, and standard/versions.yaml calls it draft"),
     ("a folder that versions.yaml does not list",
-     lambda w: shutil.copytree(w / "standard" / "catalog@2", w / "standard" / "catalog@3"),
-     "frozen", "catalog@3: a folder that standard/versions.yaml does not list"),
+     lambda w: shutil.copytree(w / "standard" / "catalog@2", w / "standard" / "catalog@4"),
+     "frozen", "catalog@4: a folder that standard/versions.yaml does not list"),
     ("a definition changed without a line", _definition, "migration",
      "trt.planned.source/dm_arm: changed in meaning in catalog@2, and migration.yaml has "
      "no line for it"),

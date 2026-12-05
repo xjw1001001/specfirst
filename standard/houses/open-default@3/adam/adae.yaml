@@ -7,9 +7,10 @@
 # follow ADaMIG 1.3 and OCCDS 1.1.
 #
 # TRTEMFL follows admiral's derive_var_trtemfl(): not flagged without a
-# treatment start date, not flagged when the event ended before it, flagged
-# when the start date is missing, otherwise flagged when the start and end
-# conditions of the decisions ae.teae.start and ae.teae.end both hold.
+# treatment start date, not flagged when the event ended before it; without
+# an analysis start date, as the decision ae.teae.no_start says (_TENOSTART);
+# otherwise flagged when the start and end conditions of the decisions
+# ae.teae.start and ae.teae.end both hold.
 yamaa: "1.0"
 type: spec
 model: ADaM
@@ -171,8 +172,10 @@ columns:
           then: null
         - when: "AENDT < TRTSDT"
           then: null
-        - when: "ASTDT IS NULL"
+        - when: "ASTDT IS NULL AND _TENOSTART = 'Y'"
           then: "'Y'"
+        - when: "ASTDT IS NULL"
+          then: null
         - when: "_TESTART = 'Y' AND _TEEND = 'Y'"
           then: "'Y'"
         - otherwise: null

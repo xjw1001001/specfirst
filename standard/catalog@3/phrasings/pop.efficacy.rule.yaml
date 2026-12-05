@@ -9,3 +9,7 @@ alternatives:
     plain: "All subjects of the safety set who attended the visit {visit} form the efficacy-evaluable set."
     formal: "The efficacy-evaluable set shall consist of all subjects of the safety set who attended the visit {visit}."
     brief: "Efficacy-evaluable set: all subjects of the safety set who attended the visit {visit}."
+  post_baseline_records_of_scales:
+    plain: "A subject of the safety set is efficacy-evaluable when there is at least one post-baseline record of each of the questionnaires {scales}."
+    formal: "The efficacy-evaluable set shall comprise the subjects of the safety set with at least one post-baseline record of each of the questionnaires {scales}."
+    brief: "Efficacy-evaluable: safety set, with a post-baseline record of each of {scales}."

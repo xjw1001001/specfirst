@@ -101,3 +101,43 @@ alternatives:
                 - when: "_TRTSDTCM IS NOT NULL"
                   then: _EOSDTC
                 - otherwise: null
+  last_ex_record_end_else_disposition:
+    adam:
+      ADSL:
+        intermediates:
+          - id: EX_LAST
+            dataset: EX
+            key: [STUDYID, USUBJID]
+            order_by: [EX.EXSEQ]
+            keep: last
+          - id: DS_FIRST
+            dataset: DS
+            key: [STUDYID, USUBJID]
+            filter: "DS.DSCAT = 'DISPOSITION EVENT'"
+            order_by: [DS.DSSEQ]
+            keep: first
+        columns:
+          - name: _TRTEDTC
+            type: str
+            label: "Working value: treatment end date text"
+            derivation:
+              case:
+                - when: "_TRTSDTC IS NULL"
+                  then: null
+                - when: "(EX_LAST.EXENDTC IS NULL OR EX_LAST.EXENDTC = '') AND DS_FIRST.DSSTDTC LIKE '____-__-__%' AND DS_FIRST.DSSTDTC NOT LIKE '%--%'"
+                  then: DS_FIRST.DSSTDTC
+                - when: "EX_LAST.EXENDTC LIKE '____-__-__%' AND EX_LAST.EXENDTC NOT LIKE '%--%'"
+                  then: EX_LAST.EXENDTC
+                - otherwise: null
+          - name: _TRTEDTCM
+            type: str
+            label: "Working value: treatment end date text with a known month"
+            derivation:
+              case:
+                - when: "_TRTSDTCM IS NULL"
+                  then: null
+                - when: "(EX_LAST.EXENDTC IS NULL OR EX_LAST.EXENDTC = '') AND DS_FIRST.DSSTDTC LIKE '____-__%' AND DS_FIRST.DSSTDTC NOT LIKE '%--%'"
+                  then: DS_FIRST.DSSTDTC
+                - when: "EX_LAST.EXENDTC LIKE '____-__%' AND EX_LAST.EXENDTC NOT LIKE '%--%'"
+                  then: EX_LAST.EXENDTC
+                - otherwise: null

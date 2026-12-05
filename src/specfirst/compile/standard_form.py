@@ -543,14 +543,22 @@ class StandardForm:
         return next((rule for rule in entry.fixed_rules if rule.get("id") == rule_id), None)
 
 
-def decision_record(parsed: dict, doc: str, status: str, decision_class: str) -> dict:
-    """A decision record (schema version 0) for one parsed statement."""
-    return {
-        "id": parsed["id"],
-        "unit": parsed["unit"],
-        "value": parsed["value"],
-        "status": status,
-        "class": decision_class,
-        "statement": parsed["statement"],
-        "citations": [{"doc": doc, "anchor": parsed["anchor"], "quote": parsed["statement"]}],
-    }
+def decision_record(parsed: dict, doc: str, status: str, source: str,
+                    schema: str = "decision-record") -> dict:
+    """A decision record for one parsed statement, citing it, in the schema a catalog names.
+
+    Version 0 (`decision-record`) has the class `source`; version 1
+    (`decision-record.v1`, ADR-024) has the source and is scored. The two share
+    document_rule, house_default and study_input (specfirst.compile.records).
+    """
+    record = {"id": parsed["id"], "unit": parsed["unit"], "value": parsed["value"],
+              "status": status}
+    if schema == "decision-record.v1":
+        record |= {"source": source, "scoring": "scored"}
+    elif schema == "decision-record":
+        record["class"] = source
+    else:
+        raise ValueError(f"unknown record schema '{schema}'")
+    record["statement"] = parsed["statement"]
+    record["citations"] = [{"doc": doc, "anchor": parsed["anchor"], "quote": parsed["statement"]}]
+    return record

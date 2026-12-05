@@ -9,3 +9,7 @@ alternatives:
     plain: "The collected body mass index is used as baseline body mass index; it is selected by the same rule as baseline weight and height."
     formal: "Baseline body mass index shall be the collected body mass index, selected according to the rule for baseline weight and height."
     brief: "Baseline body mass index: collected body mass index, selected by the rule for baseline weight and height."
+  derived_rounded:
+    plain: "Baseline body mass index is calculated from baseline weight and baseline height and stored rounded half away from zero; its number of decimals is {decimals}."
+    formal: "Baseline body mass index shall be derived from baseline weight and height and stored rounded half away from zero; its number of decimals is {decimals}."
+    brief: "Baseline body mass index: derived, stored rounded half away from zero; number of decimals {decimals}."
