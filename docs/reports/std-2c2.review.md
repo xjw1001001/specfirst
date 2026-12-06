@@ -286,3 +286,192 @@ builds on relative decimals, F2 is fixed (no uncaught MethodError, the
 decimals of a derived value bounded, decimals by row) or BACKLOG
 `i23.relative-decimals` is reopened and the report states its limits. F3
 should be fixed with F2; F4 to F7 are notes.
+
+## Pass 2
+
+- Commits reviewed: `e0a6fce` (F2, F3 and F7 in code; F1 and the notes
+  in docs), `135163d` (the owner's answer to F1 in the harness),
+  `4f3ba60` (the report's section "The review's first pass and the
+  fixes", fourteen gate logs on `0529164`, read-2a's log on `135163d`,
+  docs/state/std.md; docs only); `git diff d881552 4f3ba60`, 33 files.
+- Reviewer: a fresh context (the same as pass 1)
+- Date: 2026-12-06
+
+### What I checked and how
+
+- Scope: `git diff --stat d881552 4f3ba60` touches no frozen folder, no
+  file of standard/schemas/ and not PLAN.md, the store
+  src/specfirst/gen/rewrites or the kept run. No model was called after
+  pass 1.
+- F2, read line by line in the diff of machine/ard.py, machine/grid.py,
+  machine/layout.py, edit/rebuild.py, gen/gold.py, gen/display.py,
+  score/candidate.py and tests/unit/test_layout_std2c.py:
+  - `decimals_of` rounds to `DATA_DECIMALS` = 9 places before it reads
+    the repr; with `relative` at most 6 (layout.py:507) a pattern has at
+    most 15 decimals, which `methods._rounded` takes (methods.py:313).
+  - `data_decimals` keys by ARD row ID, each row the largest decimals of
+    its own cell (analysis in its groups, from `_cells`, the same key
+    the engine fills at ard.py:597), sorted.
+  - `grid._row_decimals` takes, for a planned row, the largest among the
+    results it shows with `relative`; `_pattern` takes that number; an
+    ARD item shown in two rows with other texts is a GridError.
+  - `MethodError` from `pattern_text` becomes a `GridError`, which
+    `display.build` already turns into an output not produced.
+  - The rebuild keeps an old decimal only when the old ARD row's
+    `analysis_id` is still in the event and not affected, then adds the
+    engine's for the analyses it ran (rebuild.py:508-512). The engine
+    ran exactly `prediction.analyses`, so nothing is lost or stale; the
+    gate std-2b on `0529164` holds every edit to a full build (`--full`,
+    decimals included) and passes.
+  - `python -m pytest -q -p no:cacheprovider tests/unit/test_layout_std2c.py`
+    under WSL with the lock: "44 passed in 11.26s".
+  - My demonstration of pass 1, made again for keys by row (a scratch
+    script; AGE of arm A set to three BMI-like quotients): "data_decimals
+    of A_AGE rows: [0, 9]", then the rows "Mean, SD | 26.5192111003 (
+    1.30943685430) | 72.0000000000 ( 8.00000000000)" and "Min, Max |
+    25.736157199, 28.030891976 | 64.000000000, 80.000000000". No crash;
+    see F9 for what it shows.
+  - The pilot's Out_DM after the fix (the report's command of F5, made
+    again as a scratch script with `rebuild.study` and `old_build`): "Mean
+    (SD) | 75.2 ( 8.59) | 75.7 ( 8.29) | 74.4 ( 7.89)" and "Min, Max | 52,
+    89 | 51, 88 | 56, 88", as the report shows; the height row is "Mean
+    (SD) | 162.571 (11.5231) | 163.425 (10.4216) | 165.819 (10.1308)" and
+    "Min, Max | 137.16, 185.42 | 135.89, 195.58 | 146.05, 190.50"; 48
+    decimals, of values 0 and 2.
+- F1, read in the diff of harness/record.py, runs.py, command.py,
+  gate.py and tests/unit/test_harness.py:
+  - `record.kept_budget("R")` is Budget(100, 2700, 5.0);
+    `specfirst run arm ... --keep` makes the run with it (command.py:193);
+    a run without `--keep` keeps arm R's USD 10 and cannot be kept.
+  - `runs.keep` refuses an arm-R run whose recorded cap is above USD 5
+    (runs.py:655-660); the unit test plants a run made with USD 10.
+  - `runs.kept_problems` accepts arm R's turns and seconds with a cap
+    from 0 to USD 10 (not a boolean, keys equal) and then holds the cost
+    and, for a claude-code run, the flags to that cap through
+    `adapter.flag_problems` (`--max-budget-usd` against `f"{usd:g}"`).
+    I ran it on the real kept run R-task-a740d454ba4c (a scratch script,
+    read only): as kept "[]"; record 5 with flags 10: "command:
+    --max-budget-usd is '10', not '5'"; record 5 with flags 5: "[]";
+    record 0.5 with flags 0.5: "budget: usd: 0.80104 is over the budget
+    of 0.5"; record 10.5: "is not the budget of arm R, nor that budget
+    with a lower cap in USD". The code does what the owner's answer A
+    says.
+  - `python -m pytest -q -p no:cacheprovider tests/unit/test_harness.py
+    -k 'owners_cap or held_against_its_transcript'`: "2 passed, 32
+    deselected in 119.74s".
+  - ADR-010 decision 8 states limits as "at most", so a lower cap is
+    within it; ADR-017's reading "ended within budget" holds. The read-2a
+    gate is the only gate with harness checks (gates.py:1300-1323), and
+    it ran on `135163d`.
+- F3: gold.py:306 now uses `display.output_id(layout)`. F4: under "What it
+  does not do". F5: the command and output are in the report, and agree
+  with my run above. F6: issue-31, real-5a, real-5b and issue-29 ran on
+  `0529164` and passed. F7: the EPOCH and the decimals of a derived value
+  are in "Choices per recommendation, pending SME review"; the comment of
+  reference.py now matches the code and the fragment (catalog@3
+  templates/trt.end.source.yaml:104-142: a partial EXENDTC is not sent to
+  the disposition date, and `_TRTEDTCM` completes its month under
+  first_day_of_month); `layout_output` is used by
+  tests/unit/test_pending_v0.py:105; the anchors are under "What it does
+  not do".
+- The gate logs: each of the fourteen docs/reports/std-2c2.<gate>.0529164.gate.log
+  begins "at commit 05291641c240... (clean)" and ends "PASS"; their PASS
+  lines number 9, 19, 14, 13, 19, 14, 18, 19, 12, 15, 16, 11, 19 and 15,
+  as the report's table (std-2b to gen-3a); the logs that run the whole
+  unit suite show "1800 passed, 56 deselected". read-2a's log on
+  `135163d` begins "(clean)", has 19 PASS lines, "1801 passed, 56
+  deselected", and the lines the report quotes (lines 315, 356, 358, 383,
+  457, 473). The report's `diff` of the P1 lines of std-2b gives "P1
+  hashes identical" over 13 lines; gen-2a's log on `0529164` differs from
+  the one on `23e6db1` only in paths, the test count and the ASCII count.
+
+### Pass 1's conditions
+
+- F1: met. The report (step 8 and "Model use") and docs/state/std.md now
+  say that the run's cap was USD 10, not the USD 5 the pre-approval asked
+  for, and that the owner was not asked first; the owner answered (option
+  A, relayed 2026-12-06), and `135163d` carries the answer out correctly.
+- F2: met. The decimals are bounded, kept by ARD row and taken by row,
+  and a pattern the rounding cannot take is a GridError; the reading of
+  a derived value is marked pending SME review. BACKLOG's "done" now
+  holds. F9 and F10 below are about what the reading shows, not about the
+  code.
+
+### F8 (note; R5): the check of a kept run with a lowered cap has no plant for its flags
+
+Where: tests/unit/test_harness.py:482-510; harness/gate.py:657-716;
+harness/runs.py:791-793.
+
+What: `kept_problems` checks the flags only for a run of the
+claude-code adapter. The unit test and the gate's plants keep a stub
+run, so the new rule "held to the cap it was given" is planted only on
+the cost. The test asserts `kept_problems` gives [] for a cap of 0.9
+while the kept argv says 5. That passes because a stub's flags are not
+read, so the test shows less than it seems to. The code is right: my run
+above finds a record of 5 with flags of 10.
+
+Fix: add the plant to "arm R, kept dry run" or a unit test: a copy of
+the kept run R-task-a740d454ba4c with the record's cap lowered to 5 and
+the flags left at 10 must give the `--max-budget-usd` problem. This is
+cheap and reads only the kept files.
+
+### F9 (note; SME, before real-4 or std-2d build by relative decimals): the reading of the decimals of the data departs from the pilot's CSR
+
+Where: machine/ard.py:75-92 (`DATA_DECIMALS`, `decimals_of`); report.md
+"Choices per recommendation, pending SME review" (the decimals of a
+derived value); kits/cdiscpilot01/gold/exceptions.yaml:248.
+
+What: on version 3, under the house default `relative_to_data`, the
+pilot's height row is "162.571 (11.5231)" for placebo: the stored
+heights have 2 decimals (137.16, 185.42), so the mean has 3 and the SD 4.
+The pilot's CSR, which the house default cites for this rule ("Table
+14-2.01: mean one more decimal than the data"), prints the mean height
+with one decimal ("163.4 for low dose and 165.8 for high dose", in the
+kit's exceptions). A value derived at full precision (a BMI under the
+house default `derived`) gets 9 decimals, and its whole row is shown at
+10 and 11, every arm included ("72.0000000000 ( 8.00000000000)" for an
+arm whose ages are whole). The bound stops the crash, and the report
+marks the reading pending SME review. But neither the report nor the SME
+point says what the reading gives on the pilot. The report's "as the
+CSR" holds for age only.
+
+Why it matters: the SME is asked to decide on a reading without the one
+case the repository can show, and that case goes against the reading.
+real-4 builds Table 14-2.01.
+
+Fix (docs now, code by the SME's answer): add both consequences to the
+SME point: the pilot's height at 3 and 4 decimals against the CSR's 1,
+and a full-precision BMI at 10 and 11. Name the other readings: the
+decimals of the collected value, or a cap on the data's decimals.
+
+### F10 (note; SME): "the row" is the display row, so decimals can change from visit to visit
+
+Where: machine/grid.py `_row_decimals`; open-default@3
+layout/vitals-by-visit.yaml:31-60 (`by: [Grp_VS_PARAMCD,
+Grp_VS_AVISIT]`), defaults.yaml:121 (`tfl.vs.layout: side_by_side`).
+
+What: in the vital signs table each statistic row belongs to one
+parameter and one visit, so a parameter's decimals are taken visit by
+visit. A visit whose stored values happen to be whole shows fewer
+decimals than the parameter's other visits. Side by side, the observed
+and change columns of a row share the larger of the two. The report
+states that the groups of a row grouping "keep their own", which follows
+the catalog's word "row". A common convention takes the decimals per
+parameter, and the choice is not marked pending SME review.
+
+Fix: mark it pending SME review with F9's point, or take the decimals of
+a by_groups block per value of its first grouping.
+
+### F11 (note): small things
+
+1. `runs.keep` accepts a boolean cap (`isinstance(True, (int, float))`)
+   that `kept_problems` then refuses. Unreachable, since `runs.run`
+   records a float, but `not isinstance(usd, bool)` would match the
+   check.
+2. The reason of `i23.relative-decimals` in standard/BACKLOG.yaml:242
+   still says "of each continuous summary"; one clause on the bound of 9
+   places and the row would keep it current.
+
+Signed. Pass 1's conditions are met (F1, F2), and F3 to F7 are done or
+recorded; F8 to F11 are notes, and F9 and F10 should be in the SME
+points before real-4 or std-2d builds a table by relative decimals.

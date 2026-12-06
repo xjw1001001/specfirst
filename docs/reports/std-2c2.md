@@ -228,7 +228,8 @@ at the end), and the grid builder shows a part with
 `relative` by them, through `gen.display`, the kits' gold, the scorer's
 machine and the rebuild. No ARS template or layout of `open-default@3`
 changes. On version 3 the pilot's demographics table is built (age 75.2
-( 8.59) for placebo, as the CSR). Its age-groups edit then moved every
+( 8.59) for placebo, as the CSR; the height row is not as the CSR, the
+review's F9 below). Its age-groups edit then moved every
 later row, so the rebuild predicts an output whole when its analyses use
 a grouping listed otherwise (the review of std-2b, F4); all seven edits
 pass. F8 (the layout check prints the total column, the zero cell, the
@@ -316,10 +317,24 @@ fixes", below.
   from its true start (`0d4fa12`: CDISC CORE's rule CORE-000701 flags an
   event without one); whether such data carry an EPOCH is the generator's
   choice of realism (the review's F7).
-- The decimals of the data of a derived value are those of its stored
-  value read to 9 places, not those of its sources; the noise of binary
-  floating point (98.6 - 97.9) is not a decimal of the data (the review's
-  F2, below).
+- The decimals of the data are those of the stored values, read to 9
+  places at most; the noise of binary floating point (98.6 - 97.9) is not
+  a decimal of the data (the review's F2, below). What this reading gives
+  on the pilot (the review's F9): the stored heights have 2 decimals
+  (137.16 and 185.42 are 54 and 73 inches in centimetres), so the height
+  row of Out_DM is
+  "162.571 (11.5231)" for placebo, where the CSR, which the house default
+  cites for the rule, prints the mean height with 1 decimal (163.4 and
+  165.8, kits/cdiscpilot01/gold/exceptions.yaml); a value derived at full
+  precision (a BMI under the house default `derived`) shows its whole row
+  at 10 and 11 decimals. Other readings for the SME: the decimals of the
+  collected value, or a cap on the data's decimals.
+- "The row" of `tfl.decimals.rule` is the display row (the review's F10):
+  in the vital signs by visit a parameter's decimals are taken visit by
+  visit, so a visit whose stored values happen to be whole shows fewer
+  decimals than the parameter's other visits, and side by side the
+  observed and change columns of a row share the larger of the two. A
+  common convention takes the decimals per parameter.
 
 ## What it does not do
 
@@ -646,3 +661,33 @@ GATE read-2a: PASS
 No model was called after the kept dry run: the spend of std-2c2 stays
 USD 0.55 (1.24 at most) for the natural form and USD 0.80 for the dry
 run.
+
+## The review's second pass
+
+The review's pass 2 (docs/reports/std-2c2.review.md, "Pass 2") read
+`d881552..4f3ba60` and signed: the conditions of pass 1 are met, F3 to F7
+done or recorded; F8 to F11 notes, F9 and F10 to be in the SME points
+before real-4 or std-2d builds a table by relative decimals. What was
+done:
+
+- F8 (R5): the check of a kept run holds the reader's flags to the cap
+  its record names, and nothing planted it (the stub runs' flags are not
+  checked). `test_a_kept_run_is_held_to_the_cap_it_was_given`: the run
+  kept by std-2c2 passes; its record with a cap of USD 5 and the flags of
+  USD 10 gives `command: --max-budget-usd is '10', not '5'`.
+- F9 and F10: under "Choices per recommendation, pending SME review"
+  (the pilot's height at 3 and 4 decimals against the CSR's 1, a
+  full-precision BMI at 10 and 11; the row as the display row); sent to
+  the base session for the SME list (docs/state/sme-review.md is the
+  base session's).
+- F11: `keep` refuses a cap that is not a number (`true`), as the check
+  does; held in `test_a_kept_run_has_the_owners_cap`. The reason of
+  `i23.relative-decimals` in standard/BACKLOG.yaml does not name the
+  bound or the row; standard/ is left as the gates ran it, and this
+  report says both.
+
+```text
+$ python -m pytest -q tests/unit/test_harness.py -k cap
+2 passed, 33 deselected in 102.22s (0:01:42)
+```
+

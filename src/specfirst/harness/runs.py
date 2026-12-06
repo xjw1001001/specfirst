@@ -653,8 +653,10 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     workspace, in ASCII, with the local paths replaced; and beside them binding.json, the
     parts of the task and the kit the kept run is bound to (ADR-017, decision 4)."""
     given = made.record.get("budget") or {}
+    usd = given.get("usd")
     if made.record.get("arm") == "R" and not (
-            isinstance(given.get("usd"), (int, float)) and given["usd"] <= record.KEPT_USD):
+            isinstance(usd, (int, float)) and not isinstance(usd, bool)
+            and usd <= record.KEPT_USD):
         raise RunError(f"a run of arm R is kept only when its cap was at most USD "
                        f"{record.KEPT_USD:g}, set in the run (the owner's answer of "
                        f"2026-12-06); this one had {given.get('usd')!r}: make it with --keep")
