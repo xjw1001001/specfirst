@@ -377,12 +377,15 @@ class Machine:
     `datasets` limits a build to these ADaM datasets of the house standard.
     A kit of the slice builds ADSL and ADAE (ADR-007, decision 8): its
     decisions do not hold those of ADVS, which the full house would ask for.
+    `pair` names the catalog and the house by their labels; without it, the
+    default pair (versions.DEFAULT_CATALOG, DEFAULT_HOUSE).
     """
 
-    def __init__(self, root: Path, datasets: tuple[str, ...] | None = None):
+    def __init__(self, root: Path, datasets: tuple[str, ...] | None = None,
+                 pair: tuple[str, str] | None = None):
         self.root = root
-        self.catalog = catalogs.load(catalogs.default_dir(root))
-        self.house = houses.load(houses.default_dir(root))
+        self.catalog = catalogs.load(catalogs.default_dir(root, pair[0] if pair else None))
+        self.house = houses.load(houses.default_dir(root, pair[1] if pair else None))
         self.built = self.house if datasets is None else kitgold.house_view(self.house, datasets)
         self.registry = registries.load(root)
         self._compiled: dict[str, compiler.Compiled | str] = {}

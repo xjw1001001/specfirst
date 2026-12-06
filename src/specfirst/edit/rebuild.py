@@ -5,10 +5,12 @@ affected, and writes the diff: every changed cell, before and after, with its
 trace." It works on a compiled build (the owner's answer to question 4 of
 std-2, ADR-025): a decision vector built on the data of a study by the chain
 of the scorer (`specfirst.score.candidate.Machine`: the compiler, yamaa, the
-Python result engine, the grids of layout draft 0). The studies here are the
-pilot's own vector on its SDTM, the test study SEP01, and a generated kit
-(`study`). Nothing is kept between runs: a run builds the old vector in full
-once and rebuilds each edit from it (ADR-026).
+Python result engine, the grids of the house's layouts). The studies here are
+the pilot's own vector on its SDTM, over the pair its records are written over
+(the `standard` of kits/cdiscpilot01/kit.yaml), the test study SEP01, and a
+generated kit (`study`), both over the default pair. Nothing is kept between
+runs: a run builds the old vector in full once and rebuilds each edit from it
+(ADR-026).
 
 The steps, from an old build and an edited vector:
 
@@ -986,7 +988,8 @@ SEP01_EDITS = (
 def pilot_vector(machine: Machine, root: Path) -> list[dict]:
     """The pilot's own vector: every house default for the pilot's design, the values of
     the catalog records of kits/cdiscpilot01 (std-2a, ADR-025) where they have one, and
-    `not_included` for a table family the pilot has no record of."""
+    `not_included` for a table family the pilot has no record of. `machine` is of the
+    pair the records are written over (`study`)."""
     from specfirst.compile import checks
     from specfirst.score.pilot import PILOT_FEATURES
 
@@ -1016,7 +1019,11 @@ def study(root: Path, name: str, machine: Machine | None = None) -> Study:
     from specfirst.gen import separate
 
     if name == PILOT:
-        machine = machine or Machine(root)
+        from specfirst.kit import load_kit
+
+        # The pilot's records are written over the pair its manifest names (ADR-022): a
+        # decision that pair does not have takes no house default of another version.
+        machine = machine or Machine(root, pair=load_kit(root, PILOT).standard)
         data = separate.pilot_data(root)
         arms = separate.pilot_arms(data)
         return Study(PILOT, machine, data, pilot_vector(machine, root), lambda records: arms,

@@ -267,7 +267,7 @@ section 13.4).
      recommendation, pending SME review). SEP01's CLASSES and gate2's
      expectations move with the switch (step 5), where the generator
      first runs on version 3 by default.
-  5. Done (this commit). The switch: the default pair is version 3
+  5. Done (`0d4fa12`). The switch: the default pair is version 3
      (`versions.DEFAULT_CATALOG`, `DEFAULT_HOUSE`). std-2c1's check
      "layout v0" keeps comparing with version 2's kits: a build in a
      process of its own takes a given pair as its default
@@ -280,15 +280,33 @@ section 13.4).
      reader and arm C write version 1 records (an answer `stated`,
      `study_input`, citing `ask-<n>`; no `scoring`); the skills are
      rendered again. Tests that test version 2 name it by label.
-  6. HAND01 (EXPECTED worked out again by hand) and the pilot report on
-     version 3; the skills rendered again.
+  6. Done (this commit). HAND01's EXPECTED worked out again by hand on
+     version 3: the same cells (a note in score/hand.py). The pilot report
+     (read-1a, on the worktree): PASS, 15 of 27 gold cells as before. The
+     skills were rendered again in step 5. The std-2b gate on the worktree
+     failed on the pilot: `rebuild cdiscpilot01` built the pilot's records,
+     written over `catalog@2` (kits/cdiscpilot01/kit.yaml, `standard`), on
+     the default pair, so `bds.timepoint.handling` took the house default
+     `one_per_visit`, which refuses the pilot's VS (three time points of
+     the blood pressures and the pulse in one visit). The rebuild now builds the pilot
+     over the pair of its kit (`candidate.Machine(pair=...)`), as the
+     decisions check does; PASS, 54 decisions as before. Over version 3
+     with `per_timepoint` (a scratch run) all seven edits pass too, and
+     the demographics table is still not built, for another reason:
+     `i23.relative-decimals` (step 11), not layout draft 0.
   7. The natural-form texts of the new statements: model calls under the
      owner's cap (USD 3 in all), the spend sent to the base session after
      each call.
   8. The kept dry run made again (F7 is in): its own pre-approval, USD 5
      a run, the spend sent after.
   9. The pilot's records to version 1 (ADR-024, 2d: 11 of 22 conflicts
-     get their `evidence`).
+     get their `evidence`), the kit's `standard` to version 3, and records
+     of the two decisions version 3 adds for the pilot's design:
+     `bds.timepoint.handling` (`per_timepoint`, the catalog's source for
+     it is Pilot 7's ADVS) and `ae.teae.no_start` (in place of
+     `custom:teae-no-start-date`); the text of the pilot's `age-groups`
+     edit then names `i23.relative-decimals` as what keeps the
+     demographics table from being built.
   10. The sockets amendment for `ae.teae.no_start` and the ADVS bridge;
       the pilot by result over version 3.
   11. `i23.relative-decimals`; F8 and F11.

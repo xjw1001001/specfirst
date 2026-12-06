@@ -168,6 +168,13 @@ _COLUMNS = ("Placebo", "Low Dose", "High Dose", "Total")
 # Twin: X1 is dosed without being randomized and is not in the safety set; P2's rash
 # on the 31st day after the last dose is outside the window; L2's dizziness is
 # serious and possibly related.
+# Worked out again for version 3 (std-2c2): the same cells. The defaults of the slice
+# in open-default@3 are those of open-default@2, and ae.teae.no_start is `emergent`;
+# every event of either dataset has a full start date, so neither that entry nor the
+# new wording of ae.teae.start's alternatives (catalog@3, i04.no-start-choice) moves an
+# event; L2's visible dizziness still ends before its first dose, and an event that
+# ends before the treatment start is still not treatment-emergent. The title gains the
+# line of the population (ADR-024, decision 3), which is no cell.
 EXPECTED = {
     "visible": {
         "": ("(N=2)", "(N=2)", "(N=2)", "(N=6)"),
