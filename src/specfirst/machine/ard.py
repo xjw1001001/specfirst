@@ -72,12 +72,24 @@ def _number_text(value: float) -> str:
     return str(int(value)) if value.is_integer() else repr(value)
 
 
+# The decimals of the data are read at this many places at most (the review of std-2c2,
+# F2): a value derived by arithmetic carries the noise of binary floating point
+# (98.6 - 97.9 is 0.6999999999999886), far below 1e-9 at the size of clinical data, and a
+# value derived without rounding (a BMI) has no decimals of its own. With `relative` at
+# most 6 (specfirst.machine.layout) the pattern then has at most 15 decimals, as
+# display.pattern takes. Per recommendation, pending SME review: the decimals of a
+# derived value are those of the stored value read so, not those of its sources.
+DATA_DECIMALS = 9
+
+
 def decimals_of(value: float) -> int:
     """The decimals of a number of the data: none for a whole number; for any other, those
-    of the shortest decimal that reads back as the same number (as `_number_text`)."""
-    if value.is_integer():
+    of the shortest decimal that reads back as the number rounded to DATA_DECIMALS places
+    (at most DATA_DECIMALS)."""
+    rounded = round(float(value), DATA_DECIMALS)
+    if rounded.is_integer():
         return 0
-    return max(0, -int(Decimal(repr(float(value))).as_tuple().exponent))
+    return max(0, -int(Decimal(repr(rounded)).as_tuple().exponent))
 
 
 def condition_numbers(wanted: list) -> list[float]:
@@ -405,21 +417,29 @@ class Engine:
                 sorted(value for value in values if not math.isnan(value)))
 
     def data_decimals(self) -> dict[str, int]:
-        """The decimals of the data of every summary of a continuous variable that ran:
-        analysis ID -> the largest number of decimals among the values its cells summarize
+        """The decimals of the data of every result of a continuous summary that ran: ARD
+        row ID -> the largest number of decimals among the values of its cell (the
+        analysis in its groups). The ARD does not hold them; a grid builder is given them
+        beside it and takes, for a row, the largest among the results the row shows
         (tfl.decimals.rule, relative_to_data: "the largest number of decimals among the
-        values summarized in the row"; backlog i23.relative-decimals). The ARD does not
-        hold them; a grid builder is given them beside it. An analysis whose cells hold
-        no value has none."""
+        values summarized in the row"; backlog i23.relative-decimals; the review of
+        std-2c2, F2). A cell that holds no value gives its results none."""
         found: dict[str, int] = {}
-        for (analysis_id, _), cell in sorted(self._cells.items(), key=lambda item: item[0]):
-            analysis = self.event.analyses[analysis_id]
-            values = self.numbers(analysis["dataset"], analysis["variable"])[cell].tolist()
-            most = max((decimals_of(value) for value in values if not math.isnan(value)),
-                       default=None)
-            if most is not None:
-                found[analysis_id] = max(found.get(analysis_id, 0), most)
-        return found
+        of_cell: dict[tuple, int | None] = {}
+        for analysis_id in sorted(self._results):
+            for result in self._results[analysis_id]:
+                if result.method_id != "summary.continuous":
+                    continue
+                key = (analysis_id, result.groups)
+                if key not in of_cell:
+                    analysis = self.event.analyses[analysis_id]
+                    values = self.numbers(analysis["dataset"],
+                                          analysis["variable"])[self._cells[key]].tolist()
+                    of_cell[key] = max((decimals_of(value) for value in values
+                                        if not math.isnan(value)), default=None)
+                if of_cell[key] is not None:
+                    found[result.row()["id"]] = of_cell[key]
+        return dict(sorted(found.items()))
 
     def counts(self, analysis: dict, rows: np.ndarray, compared: list[dict]) -> list[list[int]]:
         """The table of a chi-square or Fisher test on the records of one cell (rule I12)."""

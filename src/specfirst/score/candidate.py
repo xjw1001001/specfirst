@@ -147,7 +147,7 @@ class Build:
     layouts: dict[str, dict] = field(default_factory=dict)  # unit -> compiled layout
     adam: dict = field(default_factory=dict)  # dataset -> Arrow table
     ard: dict[str, dict] = field(default_factory=dict)  # ARD rows by ID
-    # analysis ID -> the decimals of its data, for a layout part with `relative`
+    # ARD row ID -> the decimals of its cell's data, for a layout part with `relative`
     # (ard.Engine.data_decimals, backlog i23.relative-decimals)
     decimals: dict[str, int] = field(default_factory=dict)
     # (grouping, group) -> the name and the condition of the group in the reporting

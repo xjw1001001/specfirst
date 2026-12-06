@@ -505,8 +505,9 @@ class Rebuilder:
         rows += [dict(row) for row in self.old.ard.values()
                  if row["analysis_id"] in event.analyses and row["analysis_id"] not in affected]
         rows.sort(key=lambda row: row["id"])
-        decimals = {name: number for name, number in self.old.decimals.items()
-                    if name in event.analyses and name not in affected}
+        kept = {row_id: row["analysis_id"] for row_id, row in self.old.ard.items()}
+        decimals = {row_id: number for row_id, number in self.old.decimals.items()
+                    if kept.get(row_id) in event.analyses and kept.get(row_id) not in affected}
         decimals.update(engine.data_decimals())
         built.decimals = dict(sorted(decimals.items()))
         built.groups = {

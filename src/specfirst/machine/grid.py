@@ -35,7 +35,8 @@ from specfirst.machine import layout as layouts
 
 SCHEMA = "specfirst/grid@0"
 Rows = results.Rows
-Decimals = Mapping[str, int]  # analysis ID -> the decimals of its data (ard.Engine.data_decimals)
+# ARD row ID -> the decimals of the data of its cell (ard.Engine.data_decimals)
+Decimals = Mapping[str, int]
 
 
 class GridError(ValueError):
@@ -506,12 +507,23 @@ def _decimals(pattern: str) -> int:
     return len(methods.pattern_mask(pattern)[1].partition(".")[2])
 
 
-def _pattern(item: Shown, value: float | int | None, decimals: Decimals | None) -> str:
+def _row_decimals(row: PlannedRow, decimals: Decimals | None) -> int | None:
+    """The decimals of the data a row summarizes: the largest among the results it shows
+    with `relative` (tfl.decimals.rule, relative_to_data: "the largest number of decimals
+    among the values summarized in the row"; the review of std-2c2, F2); None when the
+    grid builder was given none of them."""
+    if decimals is None:
+        return None
+    return max((decimals[item.ard] for cell in row.cells for item in cell.shown
+                if item.relative is not None and item.ard in decimals), default=None)
+
+
+def _pattern(item: Shown, value: float | int | None, known: int | None) -> str:
     """The pattern a result is shown by: its part's; for a part with `relative`, the
-    decimals of the data of its analysis plus the part's number (i23.relative-decimals)."""
+    decimals of the data of its row (`known`) plus the part's number
+    (i23.relative-decimals)."""
     if item.relative is None or value is None:
         return item.pattern
-    known = None if decimals is None else decimals.get(item.analysis)
     if known is None:
         raise GridError(
             f"{item.ard}: the layout shows it with the decimals of the data plus "
@@ -527,6 +539,7 @@ def _our_texts(planned: Plan, rows: Rows | None,
     texts: Texts = {}
     absent = []
     for row in planned.rows:
+        known = None if rows is None else _row_decimals(row, decimals)
         for cell in row.cells:
             for item in cell.shown:
                 key = (item.ard, item.pattern)
@@ -536,18 +549,26 @@ def _our_texts(planned: Plan, rows: Rows | None,
                     absent.append(item.ard)
                 else:
                     value = rows[item.ard]["raw_value"]
-                    text = methods.pattern_text(value, _pattern(item, value, decimals),
-                                                rounding=planned.rounding)
+                    pattern = _pattern(item, value, known)
+                    try:
+                        text = methods.pattern_text(value, pattern, rounding=planned.rounding)
+                    except methods.MethodError as error:
+                        # Refused, not raised past the grid (the review of std-2c2, F2).
+                        raise GridError(f"{item.ard}: the pattern {pattern}: {error}") from error
                     if text is not None and item.below is not None and (
                             value < 10.0 ** -_decimals(item.pattern)):
                         text = item.below  # a p-value below the smallest shown (std-2c)
-                    texts[key] = planned.missing if text is None else text
+                    text = planned.missing if text is None else text
+                    if texts.get(key, text) != text:
+                        raise GridError(f"{item.ard} stands in two rows whose data have other "
+                                        "decimals; its text would differ")
+                    texts[key] = text
     return texts, sorted(set(absent))
 
 
 def fill(planned: Plan, rows: Rows | None, decimals: Decimals | None = None) -> dict:
     """The grid of a plan. With `rows` None it is the mock shell. `decimals`: the decimals
-    of the data of each analysis, for a part with `relative`."""
+    of the data of each result of a continuous summary, for a part with `relative`."""
     texts, absent = _our_texts(planned, rows, decimals)
     if absent:
         message = (f"{len(absent)} results of the layout are not in the ARD, for example "
@@ -588,7 +609,8 @@ def fill(planned: Plan, rows: Rows | None, decimals: Decimals | None = None) -> 
 def build(event: ars.Event, layout: layouts.Layout, rows: Rows,
           decimals: Decimals | None = None) -> dict:
     """The grid of an output from its layout and the ARD rows; `decimals`, the decimals of
-    the data of each analysis (`ard.Engine.data_decimals`), for a part with `relative`."""
+    the data of each result of a continuous summary (`ard.Engine.data_decimals`), for a
+    part with `relative`, taken by row."""
     return fill(plan(event, layout, rows), rows, decimals)
 
 

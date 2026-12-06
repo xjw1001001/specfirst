@@ -168,9 +168,10 @@ a result below the smallest number its pattern shows (a p-value,
 tfl.pvalue.format); and `relative: 1` in place of a pattern, the decimals of
 the data plus this number (tfl.decimals.rule, relative_to_data). The data
 are not in the ARD: the grid builder is given the decimals of the data of
-each analysis beside it (the engine's `data_decimals`, backlog
-i23.relative-decimals) and refuses such a part without them; its mock shell
-shows the mask of data without decimals.
+each result of a continuous summary beside it (the engine's `data_decimals`,
+backlog i23.relative-decimals), takes for a row the largest among the
+results it shows (the review of std-2c2, F2), and refuses such a part
+without them; its mock shell shows the mask of data without decimals.
 
 A statistic row (of a statistics or a by_groups block) names its statistics
 in its label: every label of an ARS operation of its method that stands in

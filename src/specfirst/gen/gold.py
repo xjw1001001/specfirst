@@ -282,7 +282,7 @@ class Shown:
     compiled: compiler.Compiled
     grids: dict[str, dict] = field(default_factory=dict)   # output ID -> grid
     rows: list[dict] = field(default_factory=list)          # the ARD of the Python engine
-    decimals: dict[str, int] = field(default_factory=dict)  # analysis -> decimals of the data
+    decimals: dict[str, int] = field(default_factory=dict)  # ARD row -> decimals of the data
     event: ars.Event | None = None
     data: dict | None = None                                 # the reporting event, groups listed
     plans: list[runner.SpecPlan] = field(default_factory=list)
@@ -303,7 +303,7 @@ def show(root: Path, compiled: compiler.Compiled, plans: list[runner.SpecPlan],
         made = display.build(found.event, layout, by_id, found.decimals)
         problems = grid.grid_problems(made, root)
         if problems:
-            raise GoldError(f"the grid of {layout['output']['id']} is not valid: "
+            raise GoldError(f"the grid of {display.output_id(layout)} is not valid: "
                             + "; ".join(problems[:5]))
         found.grids[display.output_id(layout)] = made
     return found

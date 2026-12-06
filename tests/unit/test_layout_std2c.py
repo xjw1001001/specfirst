@@ -287,30 +287,101 @@ def test_relative_decimals_need_the_decimals_of_the_data(event, rows):
         grid.build(event, parsed, rows, {"A_OTHER": 1})
 
 
-@pytest.mark.parametrize(("ages", "decimals", "first"), [
-    # Arm A in the safety set: S1 to S3 (S4 has no age). Whole ages: no decimals.
-    ((61.0, 70.0, 55.0), 0, ("62.0 ( 7.55)", "55, 70")),
-    # One age with two decimals: the mean 186.25 / 3 = 62.0833 with three, the SD
-    # sqrt(113.5417 / 2) = 7.5346 with four.
-    ((61.25, 70.0, 55.0), 2, ("62.083 ( 7.5346)", "55.00, 70.00")),
+def of_age(rows: dict, arm: str | None = None) -> dict[str, dict]:
+    """The ARD rows of the continuous summary of AGE by arm (A_AGE), of one arm or all."""
+    return {key: row for key, row in rows.items() if row["analysis_id"] == "A_AGE"
+            and (arm is None or row.get("group1_groupId") == arm)}
+
+
+@pytest.mark.parametrize(("ages", "decimals", "texts"), [
+    # Arm A in the safety set: S1 to S3 (S4 has no age); arm B: S5 to S7 (64, 72, 80; the
+    # mean 72, the SD 8); arm C: no subject. Whole ages: no decimals.
+    ((61.0, 70.0, 55.0), 0, (("62.0 ( 7.55)", "72.0 ( 8.00)"), ("55, 70", "64, 80"))),
+    # One age of arm A with two decimals: the mean 186.25 / 3 = 62.0833 with three, the SD
+    # sqrt(113.5417 / 2) = 7.5346 with four; arm B's data have none, and its cells in the
+    # same rows take the decimals of the row (the review of std-2c2, F2).
+    ((61.25, 70.0, 55.0), 2, (("62.083 ( 7.5346)", "72.000 ( 8.0000)"),
+                              ("55.00, 70.00", "64.00, 80.00"))),
 ])
-def test_relative_decimals_follow_the_data(root, ages, decimals, first):
-    """i23.relative-decimals: the engine gives the decimals of the data of each continuous
-    summary, the largest among the values its cells summarize; a part with `relative`
-    shows that many plus its own."""
+def test_relative_decimals_follow_the_data(root, ages, decimals, texts):
+    """i23.relative-decimals: the engine gives the decimals of the data of each result of a
+    continuous summary, the largest among the values of its cell; a part with `relative`
+    shows the largest of its row plus its own."""
     adsl = copy.deepcopy(toy.ADSL)
     adsl["AGE"][:3] = list(ages)
     data = event_data()
     engine = toy.engine(root, data, given=toy.tables(adsl))
     found = {row["id"]: row for row in engine.run()}
     known = engine.data_decimals()
-    assert known["A_AGE"] == decimals
+    assert set(known) == set(of_age(found, "Arm_A")) | set(of_age(found, "Arm_B"))
+    assert {known[key] for key in of_age(found, "Arm_A")} == {decimals}
+    assert {known[key] for key in of_age(found, "Arm_B")} == {0}
     made = grid.build(ars.index(data), layout.parse(copy.deepcopy(RELATIVE)), found, known)
-    assert tuple(row["cells"][0]["text"] for row in made["rows"]) == first
+    assert tuple(tuple(cell["text"] for cell in row["cells"][:2])
+                 for row in made["rows"]) == texts
+
+
+def test_relative_decimals_are_taken_by_row(event, rows):
+    """The review of std-2c2, F2: the decimals of a row are the largest among the results
+    it shows, not those of the analysis: a row of another group (here the row of the
+    minimum and maximum, given other decimals) keeps its own."""
+    parsed = layout.parse(copy.deepcopy(RELATIVE))
+    known = {key: (2 if row["operation_id"] in ("M_CONT_mean", "M_CONT_sd")
+                   and row["group1_groupId"] == "Arm_B" else 0)
+             for key, row in of_age(rows).items()}
+    made = grid.build(event, parsed, rows, known)
+    assert [[cell["text"] for cell in row["cells"][:2]] for row in made["rows"]] == [
+        ["62.000 ( 7.5498)", "72.000 ( 8.0000)"], ["55, 70", "64, 80"]]
+
+
+def test_relative_decimals_by_group_of_a_row_grouping(root):
+    """The decimals of the data are those of each cell, so the groups of a row grouping
+    (a parameter, a sex) each keep their own: AGE by arm and sex, one age of a woman of
+    arm A with two decimals."""
+    adsl = copy.deepcopy(toy.ADSL)
+    adsl["AGE"][0] = 61.25
+    data = event_data()
+    data["analyses"].append(toy.analysis("A_AGE_SEX", "M_CONT", "ADSL", "AGE",
+                                         [("ARM", True), ("SEX", True)], analysisSetId="SAF"))
+    engine = toy.engine(root, data, given=toy.tables(adsl))
+    found = {row["id"]: row for row in engine.run()}
+    known = engine.data_decimals()
+    by_group = {(row["group1_groupId"], row["group2_groupId"]): known[key]
+                for key, row in found.items()
+                if row["analysis_id"] == "A_AGE_SEX" and key in known}
+    assert by_group == {("Arm_A", "Sex_F"): 2, ("Arm_A", "Sex_M"): 0,
+                        ("Arm_B", "Sex_F"): 0, ("Arm_B", "Sex_M"): 0}
+
+
+def test_a_derived_value_shows_bounded_decimals(root):
+    """The review of std-2c2, F2: a value derived without rounding (a BMI, 70.3 / 1.651 **
+    2) has DATA_DECIMALS decimals, not the 15 of its float, and a pattern the rounding
+    cannot take is refused by the grid builder (GridError), not raised past it."""
+    adsl = copy.deepcopy(toy.ADSL)
+    adsl["AGE"][:3] = [70.3 / 1.651 ** 2, 70.0, 55.0]
+    data = event_data()
+    engine = toy.engine(root, data, given=toy.tables(adsl))
+    found = {row["id"]: row for row in engine.run()}
+    known = engine.data_decimals()
+    assert {known[key] for key in of_age(found, "Arm_A")} == {ard.DATA_DECIMALS}
+    event = ars.index(data)
+    parsed = layout.parse(copy.deepcopy(RELATIVE))
+    made = grid.build(event, parsed, found, known)
+    mean, sd = made["rows"][0]["cells"][0]["text"].split(" (")
+    assert len(mean.partition(".")[2]) == ard.DATA_DECIMALS + 1
+    assert len(sd.rstrip(")").partition(".")[2]) == ard.DATA_DECIMALS + 2
+    # Planted: decimals no pattern takes (display.pattern has at most 15).
+    with pytest.raises(grid.GridError, match="decimals must be a whole number from 0 to 15"):
+        grid.build(event, parsed, found, {key: 15 for key in known})
 
 
 @pytest.mark.parametrize(("value", "decimals"), [
-    (75.0, 0), (0.0, 0), (-3.0, 0), (160.3, 1), (24.75, 2), (1e-05, 5), (0.1 + 0.2, 17)])
+    (75.0, 0), (0.0, 0), (-3.0, 0), (160.3, 1), (24.75, 2), (1e-05, 5), (123456.75, 2),
+    # The noise of binary floating point is not a decimal of the data (the review of
+    # std-2c2, F2): a sum, a change from baseline.
+    (0.1 + 0.2, 1), (98.6 - 97.9, 1),
+    # A value without decimals of its own is read to DATA_DECIMALS places.
+    (70.3 / 1.651 ** 2, 9), (1 / 3, 9), (1e-10, 0)])
 def test_the_decimals_of_a_number_of_the_data(value, decimals):
     assert ard.decimals_of(value) == decimals
 

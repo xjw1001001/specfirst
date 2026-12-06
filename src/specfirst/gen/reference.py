@@ -197,7 +197,9 @@ def _treatment_dates(person: Person, dm: dict, exposure: list[dict], values: Val
         # the first disposition event when that record has no end date ... taken only for a
         # subject with a treatment start". As the compiled fragment reads it: a subject
         # without an exposure record has no end date there either, so the disposition date
-        # stands in; an end date that is there but partial gives none.
+        # stands in; an end date that is there but partial does not send it to the
+        # disposition date: it gives what trt.date.imputation makes of it (none under
+        # not_completed, the first of its month under first_day_of_month, as `_usable`).
         if person.start is not None:
             last = max(exposure, key=lambda record: record["EXSEQ"], default=None)
             text = (last or {}).get("EXENDTC")

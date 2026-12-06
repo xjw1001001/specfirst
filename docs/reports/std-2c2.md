@@ -269,9 +269,19 @@ of 23 values right, the one wrong being `disp.status.record`, the same
 value and citation as every run before (protocol 4.3/p1, where gold takes
 the house default; these data cannot show it); 21 of 21 cells on the
 visible data and on the twin. The old kept run `R-task-087cf121e580` is
-deleted. The flags carry arm R's budget of ADR-010 (USD 10, 100 turns),
-which the check of a kept run requires, so the cap of USD 5 could not be
-set in the run itself; it cost USD 0.80.
+deleted.
+
+The run did not keep the pre-approval's terms (the review's F1). The
+pre-approval asked for "a cap of USD 5 set in each run (a run that would
+need more stops and goes back to the owner)". The run's own cap was USD
+10, 100 turns, 2700 s: arm R's budget of ADR-010, which the check of a
+kept run requires (harness/runs.py, `kept_problems`). The executor saw
+the conflict and ran it without going back to the owner. It cost USD
+0.80. gen-2b's kept run (`R-task-087cf121e580`) had the same mismatch: a
+cap of USD 0.9 approved, USD 10 in the run. This was sent to the base
+session for the owner on 2026-12-06, with two ways for later remakes:
+the check accepts a cap in USD at or below arm R's (recommended), or the
+pre-approval names arm R's cap.
 
 ## Choices per recommendation, pending SME review
 
@@ -284,6 +294,14 @@ set in the run itself; it cost USD 0.80.
 - A generated study states no alternative that reads QS (step 4).
 - The flag's N as a difference of form, and a probe held by an other
   value (ADR-025's amendment).
+- A generated adverse event without a start date keeps its EPOCH, taken
+  from its true start (`0d4fa12`: CDISC CORE's rule CORE-000701 flags an
+  event without one); whether such data carry an EPOCH is the generator's
+  choice of realism (the review's F7).
+- The decimals of the data of a derived value are those of its stored
+  value read to 9 places, not those of its sources; the noise of binary
+  floating point (98.6 - 97.9) is not a decimal of the data (the review's
+  F2, below).
 
 ## What it does not do
 
@@ -292,6 +310,14 @@ set in the run itself; it cost USD 0.80.
 - The record-level description of `evidence` names the CSR and the
   reference ADaM only; widening it to the reporting event needs the
   owner's approval of the text (`standard/schemas/`).
+- The rebuild predicts an output whole when its analyses use a grouping
+  listed otherwise (step 11): on the pilot 84 cells predicted for 55
+  observed (age groups), 36 for 9 and 28 for 7 (the total column). That
+  passes std-2b's gate, whose prediction may be wider than the change
+  (ADR-026); PLAN.md's gate of std-3 asks that the predicted cells "equal
+  the observed diff", which std-3 settles (the review's F4).
+- No script checks that the `evidence` anchors of the pilot's records
+  exist in the reference; the review checked the `ars` ones (F7).
 - std-2d (the identifiability matrix on version 3) is the next part.
 
 ## The gate
@@ -431,6 +457,6 @@ cache USD 1.24. The approvals:
 | Approval | For | Limit | Spent |
 | --- | --- | --- | --- |
 | 2026-12-05 | the natural form's model calls | USD 3 in all | 4 calls, USD 0.55 (1.24 without cache) |
-| 2026-12-04 | each remake of the kept dry run | USD 5 a run | 1 run, USD 0.80 |
+| 2026-12-04 | each remake of the kept dry run | USD 5 a run, set in the run | 1 run, USD 0.80; its own cap was USD 10 (arm R's budget), not USD 5, and the owner was not asked first (F1) |
 
 Each spend was sent to the base session after its call or run.

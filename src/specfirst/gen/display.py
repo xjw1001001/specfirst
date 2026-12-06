@@ -170,7 +170,8 @@ def build(event: ars.Event, layout: dict, rows: dict[str, dict] | None,
           decimals: dict[str, int] | None = None) -> dict:
     """The grid of a layout from the ARD rows by ID; the mock shell when `rows` is None.
     A layout of layout spec v0 is built by specfirst.machine.grid, with `decimals`, the
-    decimals of the data of each analysis, for a part with `relative`."""
+    decimals of the data of each result of a continuous summary (by ARD row ID), for a
+    part with `relative`."""
     if is_v0(layout):
         try:
             parsed = layouts.parse(layout, output_id(layout))
