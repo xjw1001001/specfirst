@@ -1,0 +1,520 @@
+gate std-2b at commit 23e6db12f49dc9fcae6314e4e4724f439fdeb6ce (clean)
+
+== [1/9] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-qsOQgA/env/venv-specfirst-724985786/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+doctor: ok
+-- PASS environment (0.4 s)
+
+== [2/9] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-qsOQgA/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.3 s)
+
+== [3/9] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/9] unit tests: pytest -m "not evidence" -q
+........................................................................ [  4%]
+........................................................................ [  8%]
+........................................................................ [ 12%]
+........................................................................ [ 16%]
+........................................................................ [ 20%]
+........................................................................ [ 24%]
+........................................................................ [ 28%]
+........................................................................ [ 32%]
+........................................................................ [ 36%]
+........................................................................ [ 40%]
+........................................................................ [ 44%]
+........................................................................ [ 48%]
+........................................................................ [ 52%]
+........................................................................ [ 56%]
+........................................................................ [ 60%]
+........................................................................ [ 64%]
+........................................................................ [ 68%]
+........................................................................ [ 72%]
+........................................................................ [ 76%]
+........................................................................ [ 80%]
+........................................................................ [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 92%]
+........................................................................ [ 96%]
+................................................................         [100%]
+1792 passed, 56 deselected in 662.34s (0:11:02)
+-- PASS unit tests (663.1 s)
+
+== [5/9] rebuild: specfirst rebuild cdiscpilot01|sep01 --edit all --full --diff
+rebuild cdiscpilot01: the old vector (56 decisions) built in full on cdiscpilot01/sdtm in 20.0 seconds
+rebuild --diff teae-window on cdiscpilot01/sdtm:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence has no end date.' -> 'Treatment emergence ends 30 days after the treatment end date, that day included.'
+  predicted: 2 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 11 analyses; outputs Out_AESOCPT, Out_AESUM; 786 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 11 analyses run again
+  changed: ADaM none; 0 results; 0 cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 1.2, full build 18.4
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/cdiscpilot01/teae-window.json
+rebuild --diff age-groups on cdiscpilot01/sdtm:
+  demo.age.groups (mod-demographics): 'Age groups are below 65, 65 to 80 (80 included), and above 80 years.' -> 'Age groups are below 65 years, and 65 years and above.'
+  predicted: 1 spec elements; 1 ADaM columns (ADSL.AGEGR1); 2 analyses; outputs Out_DM (whole: Out_DM); 84 cells
+  rebuilt: ADaM ADSL (kept: ADAE, ADVS); 2 analyses run again; groupings listed otherwise: Grp_AGEGR1
+  changed: ADaM ADSL.AGEGR1 264; 19 results; 55 cells; output parts {'Out_DM': ['rows']}
+    Out_DM [<65 | Placebo]: '42 ( 48.8)' -> '14 ( 16.3)'
+    Out_DM [<65 | Xanomeline Low Dose]: '47 ( 56.0)' -> '8 (  9.5)'
+    Out_DM [<65 | Xanomeline High Dose]: '55 ( 65.5)' -> '11 ( 13.1)'
+    Out_DM [<65 | p-value]: '0.1439' -> '0.4239'
+    Out_DM [>=65 | Placebo]: '14 ( 16.3)' -> '72 ( 83.7)'
+    Out_DM [>=65 | Xanomeline Low Dose]: '8 (  9.5)' -> '76 ( 90.5)'
+    ... 49 more cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 1.7, full build 18.6
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/cdiscpilot01/age-groups.json
+rebuild --diff total-column on cdiscpilot01/sdtm:
+  tfl.columns.total (tfl-ae-summary): 'There is no total column in the adverse event summary table.' -> 'A total column of the adverse event summary table pools all treatment arms.'
+  predicted: 12 spec elements; 0 ADaM columns; 9 analyses; outputs Out_AESUM (whole: Out_AESUM); 36 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 9 analyses run again; groupings listed otherwise: Grp_Total_AESUM
+  changed: ADaM none; 17 results; 9 cells; output parts {'Out_AESUM': ['columns']}
+    Out_AESUM [ | Total]: None -> '(N=254)'
+    Out_AESUM [Any adverse event | Total]: None -> '218 ( 85.8)'
+    Out_AESUM [Related adverse event | Total]: None -> '185 ( 72.8)'
+    Out_AESUM [Serious adverse event | Total]: None -> '3 (  1.2)'
+    Out_AESUM [Serious related adverse event | Total]: None -> '2 (  0.8)'
+    Out_AESUM [Fatal adverse event | Total]: None -> '3 (  1.2)'
+    ... 3 more cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 1.0, full build 20.4
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/cdiscpilot01/total-column.json
+rebuild --diff baseline-visit on cdiscpilot01/sdtm:
+  bds.baseline.rule (mod-bds-visits): 'Baseline is the last non-missing value on or before the treatment start date.' -> 'Baseline is the last non-missing value at the scheduled visit "BASELINE".'
+  predicted: 1 spec elements; 27 ADaM columns (ADVS.ABLFL, ADVS.ADT, ADVS.ADY, ADVS.ANL01FL, ADVS.ASEQ, ADVS.ATPT, ADVS.ATPTN, ADVS.AVAL, ...); 0 analyses; outputs none; 0 cells
+  rebuilt: ADaM ADVS (kept: ADSL, ADAE); 0 analyses run again
+  changed: ADaM ADVS.ABLFL 265, ADVS.ANL01FL 265, ADVS.AVISIT 265, ADVS.AVISITN 265, ADVS.BASE 388, ADVS.CHG 122; 0 results; 0 cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 19.1, full build 18.3
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/cdiscpilot01/baseline-visit.json
+rebuild --diff safety-population on cdiscpilot01/sdtm:
+  pop.safety.rule (mod-populations): 'The safety set holds every randomized subject who received at least one dose of study treatment.' -> 'The safety set holds every subject who received at least one dose of study treatment.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.SAFFL, ADSL.EFFFL, ADSL.SAFFL, ADVS.SAFFL); 26 analyses; outputs Out_AESOCPT, Out_AESUM, Out_DM; 861 cells
+  rebuilt: ADaM ADSL, ADAE, ADVS; 26 analyses run again
+  changed: ADaM none; 0 results; 0 cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 18.9, full build 20.5
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/cdiscpilot01/safety-population.json
+rebuild --diff no-change on cdiscpilot01/sdtm:
+  no decision changes
+  predicted: 0 spec elements; 0 ADaM columns; 0 analyses; outputs none; 0 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again
+  changed: ADaM none; 0 results; 0 cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 1.0, full build 0.0
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/cdiscpilot01/no-change.json
+rebuild --diff demographics-out on cdiscpilot01/sdtm:
+  tfl.output.include (tfl-demographics): 'The planned outputs include the demographics table.' -> 'The planned outputs do not include the demographics table.'
+  predicted: 27 spec elements; 0 ADaM columns; 13 analyses; outputs Out_DM (whole: Out_DM); 84 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again, 13 taken out; groupings listed otherwise: Grp_AGEGR1, Grp_ETHNIC, Grp_RACEGR1, Grp_SEX
+  changed: ADaM none; 117 results; 84 cells; output parts {'Out_DM': ['titles', 'columns', 'rows', 'footnotes']}
+    Out_DM [ | Placebo]: '(N=86)' -> None
+    Out_DM [ | Xanomeline Low Dose]: '(N=84)' -> None
+    Out_DM [ | Xanomeline High Dose]: '(N=84)' -> None
+    Out_DM [ | p-value]: '' -> None
+    Out_DM [n | Placebo]: '86' -> None
+    Out_DM [n | Xanomeline Low Dose]: '84' -> None
+    ... 78 more cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 1.1, full build 20.3
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/cdiscpilot01/demographics-out.json
+rebuild: PASS
+rebuild sep01: the old vector (36 decisions) built in full on sep01/reference in 0.6 seconds
+rebuild --diff window-34 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 34 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 6 analyses; outputs Out_AESUM; 18 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 6 analyses run again
+  changed: ADaM ADAE.AOCCFL 1, ADAE.AOCCPFL 1, ADAE.AOCCSFL 1, ADAE.TRTEMFL 1; 2 results; 1 cells
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> '1 ( 33.3)'
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 0.9, full build 0.5
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/sep01/window-34.json
+rebuild --diff window-36 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 36 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 6 analyses; outputs Out_AESUM; 18 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 6 analyses run again
+  changed: ADaM none; 0 results; 0 cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 0.9, full build 0.5
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/sep01/window-36.json
+rebuild --diff total-column on sep01/reference:
+  tfl.columns.total (tfl-ae-summary): 'There is no total column in the adverse event summary table.' -> 'A total column of the adverse event summary table pools all treatment arms.'
+  predicted: 10 spec elements; 0 ADaM columns; 7 analyses; outputs Out_AESUM (whole: Out_AESUM); 28 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 7 analyses run again; groupings listed otherwise: Grp_Total_AESUM
+  changed: ADaM none; 13 results; 7 cells; output parts {'Out_AESUM': ['columns']}
+    Out_AESUM [ | Total]: None -> '(N=9)'
+    Out_AESUM [Any adverse event | Total]: None -> '6 ( 66.7)'
+    Out_AESUM [Related adverse event | Total]: None -> '2 ( 22.2)'
+    Out_AESUM [Serious adverse event | Total]: None -> '2 ( 22.2)'
+    Out_AESUM [Serious related adverse event | Total]: None -> '1 ( 11.1)'
+    Out_AESUM [Fatal adverse event | Total]: None -> '1 ( 11.1)'
+    ... 1 more cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 0.8, full build 0.5
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/sep01/total-column.json
+rebuild --diff actual-arm on sep01/reference:
+  trt.actual.source (mod-treatment): 'Actual treatment is the actual arm of the subject (DM.ACTARM).' -> 'Actual treatment is the same as planned treatment.'
+  predicted: 1 spec elements; 3 ADaM columns (ADAE.TRTA, ADSL.TRT01A, ADVS.TRTA); 7 analyses; outputs Out_AESUM; 21 cells
+  rebuilt: ADaM ADSL, ADAE, ADVS; 7 analyses run again
+  changed: ADaM ADSL.TRT01A 1, ADVS.TRTA 2; 11 results; 11 cells
+    Out_AESUM [ | Low Dose]: '(N=3)' -> '(N=4)'
+    Out_AESUM [ | High Dose]: '(N=3)' -> '(N=2)'
+    Out_AESUM [Any adverse event | Low Dose]: '2 ( 66.7)' -> '2 ( 50.0)'
+    Out_AESUM [Any adverse event | High Dose]: '2 ( 66.7)' -> '2 (100.0)'
+    Out_AESUM [Related adverse event | Low Dose]: '1 ( 33.3)' -> '1 ( 25.0)'
+    Out_AESUM [Related adverse event | High Dose]: '1 ( 33.3)' -> '1 ( 50.0)'
+    ... 5 more cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 1.0, full build 0.5
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/sep01/actual-arm.json
+rebuild --diff rows-any on sep01/reference:
+  tfl.ae.summary.rows (tfl-ae-summary): 'The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.' -> 'The rows of the adverse event summary table are, in this order, ANY.'
+  predicted: 12 spec elements; 0 ADaM columns; 5 analyses; outputs Out_AESUM (whole: Out_AESUM); 21 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again, 5 taken out
+  changed: ADaM none; 30 results; 15 cells; output parts {'Out_AESUM': ['rows']}
+    Out_AESUM [Related adverse event | Placebo]: '0 (  0.0)' -> None
+    Out_AESUM [Related adverse event | Low Dose]: '1 ( 33.3)' -> None
+    Out_AESUM [Related adverse event | High Dose]: '1 ( 33.3)' -> None
+    Out_AESUM [Serious adverse event | Placebo]: '0 (  0.0)' -> None
+    Out_AESUM [Serious adverse event | Low Dose]: '1 ( 33.3)' -> None
+    Out_AESUM [Serious adverse event | High Dose]: '1 ( 33.3)' -> None
+    ... 9 more cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 0.8, full build 0.6
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/sep01/rows-any.json
+rebuild --diff summary-out on sep01/reference:
+  tfl.output.include (tfl-ae-summary): 'The planned outputs include the adverse event summary table.' -> 'The planned outputs do not include the adverse event summary table.'
+  predicted: 25 spec elements; 0 ADaM columns; 7 analyses; outputs Out_AESUM (whole: Out_AESUM); 21 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again, 7 taken out
+  changed: ADaM none; 39 results; 21 cells; output parts {'Out_AESUM': ['titles', 'columns', 'rows', 'footnotes']}
+    Out_AESUM [ | Placebo]: '(N=3)' -> None
+    Out_AESUM [ | Low Dose]: '(N=3)' -> None
+    Out_AESUM [ | High Dose]: '(N=3)' -> None
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> None
+    Out_AESUM [Any adverse event | Low Dose]: '2 ( 66.7)' -> None
+    Out_AESUM [Any adverse event | High Dose]: '2 ( 66.7)' -> None
+    ... 15 more cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 0.8, full build 0.5
+  diff: /tmp/specfirst-clean-qsOQgA/specfirst/build/rebuild/sep01/summary-out.json
+rebuild: PASS
+-- PASS rebuild (192.8 s)
+
+== [6/9] P1 of the diff: every edit again with a new machine: the same bytes
+P1 cdiscpilot01 teae-window: the same bytes, sha256 e823f5700514a9864c25f24bb5ac77b116cdf849ada05e9c6caed97acf6c1107
+P1 cdiscpilot01 age-groups: the same bytes, sha256 55aca81cf360d4e1d6824c306322ceacaa519d6822fd4a70a86bdead782f29ca
+P1 cdiscpilot01 total-column: the same bytes, sha256 696f9197a14b28891732cd763b34f81128697cb1dcfe33d0a16225abe56d500f
+P1 cdiscpilot01 baseline-visit: the same bytes, sha256 753d17fe01afd69fd282761d018253cad9ef0ee416456c97b73afccf3f31b5e7
+P1 cdiscpilot01 safety-population: the same bytes, sha256 127084f1c72daaa0e117c0f0bd1bb0abe01d0c2418154c9676c73ea016616273
+P1 cdiscpilot01 no-change: the same bytes, sha256 67415dc25937deb9d82dcb0fa13e3cea5982948633ac6a59219da353691e90bd
+P1 cdiscpilot01 demographics-out: the same bytes, sha256 b18e8186e2ebeeb2e800a97bf5b649b2941843d93aada3b54a807ce8263b8f88
+P1 sep01 window-34: the same bytes, sha256 d871eabbcf5760320ca48649a5fb5a4b058fdb4ef3bddd9105127e713a17740a
+P1 sep01 window-36: the same bytes, sha256 8451c64ab1fec4a74ad7cc8e83195253c7e7d9e8f0f10529737459b34f383a92
+P1 sep01 total-column: the same bytes, sha256 bc8266041f3691222a4cc9f6a273cd24ac6fa23af756d31b10dcfa0cf5b16fd4
+P1 sep01 actual-arm: the same bytes, sha256 7f313955f74736326da8e1a5e2d754402ccc1c5cb563c5641d0722dab5816d73
+P1 sep01 rows-any: the same bytes, sha256 61d8ad77bab2bd377b7b806b5fd6c83d4bea8d6051bc4b92e4dd77e0518895a2
+P1 sep01 summary-out: the same bytes, sha256 a6e15b6ecde6007abb1748fb18b9a83b762ba347f6d668e335cb54c30abfa558
+-- PASS P1 of the diff (188.3 s)
+
+== [7/9] planted defects: SPECFIRST_STRICT=1 pytest tests/rebuild -s -q
+
+--- C1-edits
+rebuild --diff window-34 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 34 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 6 analyses; outputs Out_AESUM; 18 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 6 analyses run again
+  changed: ADaM ADAE.AOCCFL 1, ADAE.AOCCPFL 1, ADAE.AOCCSFL 1, ADAE.TRTEMFL 1; 2 results; 1 cells
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> '1 ( 33.3)'
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff window-36 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 36 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 6 analyses; outputs Out_AESUM; 18 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 6 analyses run again
+  changed: ADaM none; 0 results; 0 cells
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff total-column on sep01/reference:
+  tfl.columns.total (tfl-ae-summary): 'There is no total column in the adverse event summary table.' -> 'A total column of the adverse event summary table pools all treatment arms.'
+  predicted: 10 spec elements; 0 ADaM columns; 7 analyses; outputs Out_AESUM (whole: Out_AESUM); 28 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 7 analyses run again; groupings listed otherwise: Grp_Total_AESUM
+  changed: ADaM none; 13 results; 7 cells; output parts {'Out_AESUM': ['columns']}
+    Out_AESUM [ | Total]: None -> '(N=9)'
+    Out_AESUM [Any adverse event | Total]: None -> '6 ( 66.7)'
+    Out_AESUM [Related adverse event | Total]: None -> '2 ( 22.2)'
+    Out_AESUM [Serious adverse event | Total]: None -> '2 ( 22.2)'
+    Out_AESUM [Serious related adverse event | Total]: None -> '1 ( 11.1)'
+    Out_AESUM [Fatal adverse event | Total]: None -> '1 ( 11.1)'
+    ... 1 more cells
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff actual-arm on sep01/reference:
+  trt.actual.source (mod-treatment): 'Actual treatment is the actual arm of the subject (DM.ACTARM).' -> 'Actual treatment is the same as planned treatment.'
+  predicted: 1 spec elements; 3 ADaM columns (ADAE.TRTA, ADSL.TRT01A, ADVS.TRTA); 7 analyses; outputs Out_AESUM; 21 cells
+  rebuilt: ADaM ADSL, ADAE, ADVS; 7 analyses run again
+  changed: ADaM ADSL.TRT01A 1, ADVS.TRTA 2; 11 results; 11 cells
+    Out_AESUM [ | Low Dose]: '(N=3)' -> '(N=4)'
+    Out_AESUM [ | High Dose]: '(N=3)' -> '(N=2)'
+    Out_AESUM [Any adverse event | Low Dose]: '2 ( 66.7)' -> '2 ( 50.0)'
+    Out_AESUM [Any adverse event | High Dose]: '2 ( 66.7)' -> '2 (100.0)'
+    Out_AESUM [Related adverse event | Low Dose]: '1 ( 33.3)' -> '1 ( 25.0)'
+    Out_AESUM [Related adverse event | High Dose]: '1 ( 33.3)' -> '1 ( 50.0)'
+    ... 5 more cells
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff rows-any on sep01/reference:
+  tfl.ae.summary.rows (tfl-ae-summary): 'The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.' -> 'The rows of the adverse event summary table are, in this order, ANY.'
+  predicted: 12 spec elements; 0 ADaM columns; 5 analyses; outputs Out_AESUM (whole: Out_AESUM); 21 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again, 5 taken out
+  changed: ADaM none; 30 results; 15 cells; output parts {'Out_AESUM': ['rows']}
+    Out_AESUM [Related adverse event | Placebo]: '0 (  0.0)' -> None
+    Out_AESUM [Related adverse event | Low Dose]: '1 ( 33.3)' -> None
+    Out_AESUM [Related adverse event | High Dose]: '1 ( 33.3)' -> None
+    Out_AESUM [Serious adverse event | Placebo]: '0 (  0.0)' -> None
+    Out_AESUM [Serious adverse event | Low Dose]: '1 ( 33.3)' -> None
+    Out_AESUM [Serious adverse event | High Dose]: '1 ( 33.3)' -> None
+    ... 9 more cells
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff summary-out on sep01/reference:
+  tfl.output.include (tfl-ae-summary): 'The planned outputs include the adverse event summary table.' -> 'The planned outputs do not include the adverse event summary table.'
+  predicted: 25 spec elements; 0 ADaM columns; 7 analyses; outputs Out_AESUM (whole: Out_AESUM); 21 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again, 7 taken out
+  changed: ADaM none; 39 results; 21 cells; output parts {'Out_AESUM': ['titles', 'columns', 'rows', 'footnotes']}
+    Out_AESUM [ | Placebo]: '(N=3)' -> None
+    Out_AESUM [ | Low Dose]: '(N=3)' -> None
+    Out_AESUM [ | High Dose]: '(N=3)' -> None
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> None
+    Out_AESUM [Any adverse event | Low Dose]: '2 ( 66.7)' -> None
+    Out_AESUM [Any adverse event | High Dose]: '2 ( 66.7)' -> None
+    ... 15 more cells
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff window-34 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 34 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 6 analyses; outputs Out_AESUM; 18 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 6 analyses run again
+  changed: ADaM ADAE.AOCCFL 1, ADAE.AOCCPFL 1, ADAE.AOCCSFL 1, ADAE.TRTEMFL 1; 2 results; 1 cells
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> '1 ( 33.3)'
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff window-36 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 36 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 6 analyses; outputs Out_AESUM; 18 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 6 analyses run again
+  changed: ADaM none; 0 results; 0 cells
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff total-column on sep01/reference:
+  tfl.columns.total (tfl-ae-summary): 'There is no total column in the adverse event summary table.' -> 'A total column of the adverse event summary table pools all treatment arms.'
+  predicted: 10 spec elements; 0 ADaM columns; 7 analyses; outputs Out_AESUM (whole: Out_AESUM); 28 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 7 analyses run again; groupings listed otherwise: Grp_Total_AESUM
+  changed: ADaM none; 13 results; 7 cells; output parts {'Out_AESUM': ['columns']}
+    Out_AESUM [ | Total]: None -> '(N=9)'
+    Out_AESUM [Any adverse event | Total]: None -> '6 ( 66.7)'
+    Out_AESUM [Related adverse event | Total]: None -> '2 ( 22.2)'
+    Out_AESUM [Serious adverse event | Total]: None -> '2 ( 22.2)'
+    Out_AESUM [Serious related adverse event | Total]: None -> '1 ( 11.1)'
+    Out_AESUM [Fatal adverse event | Total]: None -> '1 ( 11.1)'
+    ... 1 more cells
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff rows-any on sep01/reference:
+  tfl.ae.summary.rows (tfl-ae-summary): 'The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.' -> 'The rows of the adverse event summary table are, in this order, ANY.'
+  predicted: 12 spec elements; 0 ADaM columns; 5 analyses; outputs Out_AESUM (whole: Out_AESUM); 21 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again, 5 taken out
+  changed: ADaM none; 30 results; 15 cells; output parts {'Out_AESUM': ['rows']}
+    Out_AESUM [Related adverse event | Placebo]: '0 (  0.0)' -> None
+    Out_AESUM [Related adverse event | Low Dose]: '1 ( 33.3)' -> None
+    Out_AESUM [Related adverse event | High Dose]: '1 ( 33.3)' -> None
+    Out_AESUM [Serious adverse event | Placebo]: '0 (  0.0)' -> None
+    Out_AESUM [Serious adverse event | Low Dose]: '1 ( 33.3)' -> None
+    Out_AESUM [Serious adverse event | High Dose]: '1 ( 33.3)' -> None
+    ... 9 more cells
+  the full build of the edited vector: the same, byte for byte
+rebuild --diff summary-out on sep01/reference:
+  tfl.output.include (tfl-ae-summary): 'The planned outputs include the adverse event summary table.' -> 'The planned outputs do not include the adverse event summary table.'
+  predicted: 25 spec elements; 0 ADaM columns; 7 analyses; outputs Out_AESUM (whole: Out_AESUM); 21 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again, 7 taken out
+  changed: ADaM none; 39 results; 21 cells; output parts {'Out_AESUM': ['titles', 'columns', 'rows', 'footnotes']}
+    Out_AESUM [ | Placebo]: '(N=3)' -> None
+    Out_AESUM [ | Low Dose]: '(N=3)' -> None
+    Out_AESUM [ | High Dose]: '(N=3)' -> None
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> None
+    Out_AESUM [Any adverse event | Low Dose]: '2 ( 66.7)' -> None
+    Out_AESUM [Any adverse event | High Dose]: '2 ( 66.7)' -> None
+    ... 15 more cells
+  the full build of the edited vector: the same, byte for byte
+.
+--- C2-own-value
+rebuild --diff window-34 on sep01/reference:
+  no decision changes
+  predicted: 0 spec elements; 0 ADaM columns; 0 analyses; outputs none; 0 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again
+  changed: ADaM none; 0 results; 0 cells
+  the full build of the edited vector: the same, byte for byte
+.
+--- C3-kit
+rebuild sfkclzsw: the old vector (30 decisions) built in full on sfkclzsw/visible in 0.4 seconds
+rebuild --diff edit on sfkclzsw/visible:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 30 days after the treatment end date, that day included.' -> 'Treatment emergence has no end date.'
+  demo.age.groups (mod-demographics): 'Age groups are below 65 years, and 65 years and above.' -> 'Age groups are below 65, 65 to 80 (80 included), and above 80 years.'
+  tfl.columns.total (tfl-ae-summary): 'A total column of the adverse event summary table pools all treatment arms.' -> 'There is no total column in the adverse event summary table.'
+  predicted: 13 spec elements; 5 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL, ADSL.AGEGR1); 13 analyses; outputs Out_AESUM (whole: Out_AESUM); 35 cells
+  rebuilt: ADaM ADSL, ADAE; 6 analyses run again, 7 taken out; groupings listed otherwise: Grp_Total_AESUM
+  changed: ADaM ADAE.AOCCFL 1, ADAE.AOCCPFL 1, ADAE.AOCCSFL 1, ADAE.TRTEMFL 1, ADSL.AGEGR1 24; 15 results; 8 cells; output parts {'Out_AESUM': ['columns']}
+    Out_AESUM [ | Total]: '(N=77)' -> None
+    Out_AESUM [Any adverse event | PLV-610 20 mg once daily]: '15 ( 75.0)' -> '16 ( 80.0)'
+    Out_AESUM [Any adverse event | Total]: '57 ( 74.0)' -> None
+    Out_AESUM [Related adverse event | Total]: '28 ( 36.4)' -> None
+    Out_AESUM [Serious adverse event | Total]: '6 (  7.8)' -> None
+    Out_AESUM [Serious related adverse event | Total]: '1 (  1.3)' -> None
+    ... 2 more cells
+  the full build of the edited vector: the same, byte for byte
+  seconds: rebuild 0.6, full build 0.4
+  diff: /tmp/pytest-of-root/pytest-17/rebuild-kits0/diffs/edit.json
+rebuild: PASS
+.
+--- R1-skip
+rebuild --diff window-34 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 34 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 6 analyses; outputs Out_AESUM; 18 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 6 analyses run again
+  changed: ADaM ADAE.AOCCFL 1, ADAE.AOCCPFL 1, ADAE.AOCCSFL 1, ADAE.TRTEMFL 1; 2 results; 1 cells
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> '1 ( 33.3)'
+  the full build of the edited vector: 3 differences
+  problem: the rebuild and the full build: ard: 2 differ, for example ard:An_AESUM_ANY/Mth_CatSumm_n/Grp_TRT01A_3, ard:An_AESUM_ANY/Mth_CatSumm_pct/Grp_TRT01A_3
+  problem: the rebuild and the full build: grids: 1 differ, for example Out_AESUM
+  problem: the rebuild and the full build: ADaM ADAE: the tables differ in adam:ADAE.AOCCFL, adam:ADAE.AOCCPFL, adam:ADAE.AOCCSFL, adam:ADAE.TRTEMFL
+.
+--- R2-edge
+rebuild --diff actual-arm on sep01/reference:
+  trt.actual.source (mod-treatment): 'Actual treatment is the actual arm of the subject (DM.ACTARM).' -> 'Actual treatment is the same as planned treatment.'
+  predicted: 1 spec elements; 1 ADaM columns (ADSL.TRT01A); 7 analyses; outputs Out_AESUM; 21 cells
+  rebuilt: ADaM ADSL (kept: ADAE, ADVS); 7 analyses run again
+  changed: ADaM ADSL.TRT01A 1, ADVS.TRTA 2; 11 results; 11 cells
+    Out_AESUM [ | Low Dose]: '(N=3)' -> '(N=4)'
+    Out_AESUM [ | High Dose]: '(N=3)' -> '(N=2)'
+    Out_AESUM [Any adverse event | Low Dose]: '2 ( 66.7)' -> '2 ( 50.0)'
+    Out_AESUM [Any adverse event | High Dose]: '2 ( 66.7)' -> '2 (100.0)'
+    Out_AESUM [Related adverse event | Low Dose]: '1 ( 33.3)' -> '1 ( 25.0)'
+    Out_AESUM [Related adverse event | High Dose]: '1 ( 33.3)' -> '1 ( 50.0)'
+    ... 5 more cells
+  the full build of the edited vector: 1 differences
+  problem: not predicted: columns adam:ADVS.TRTA
+  problem: the rebuild and the full build: ADaM ADVS: the tables differ in adam:ADVS.TRTA
+.
+--- R3-stale
+rebuild --diff window-34 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 34 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 5 analyses; outputs Out_AESUM; 15 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 5 analyses run again
+  changed: ADaM ADAE.AOCCFL 1, ADAE.AOCCPFL 1, ADAE.AOCCSFL 1, ADAE.TRTEMFL 1; 2 results; 1 cells
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> '1 ( 33.3)'
+  the full build of the edited vector: 2 differences
+  problem: not predicted: cells cell:Out_AESUM/r2/c1
+  problem: not predicted: results ard:An_AESUM_ANY/Mth_CatSumm_n/Grp_TRT01A_3
+  problem: not predicted: results ard:An_AESUM_ANY/Mth_CatSumm_pct/Grp_TRT01A_3
+  problem: the rebuild and the full build: ard: 2 differ, for example ard:An_AESUM_ANY/Mth_CatSumm_n/Grp_TRT01A_3, ard:An_AESUM_ANY/Mth_CatSumm_pct/Grp_TRT01A_3
+  problem: the rebuild and the full build: grids: 1 differ, for example Out_AESUM
+.
+--- R4-cell
+rebuild --diff window-34 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 34 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 6 analyses; outputs Out_AESUM; 0 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 6 analyses run again
+  changed: ADaM ADAE.AOCCFL 1, ADAE.AOCCPFL 1, ADAE.AOCCSFL 1, ADAE.TRTEMFL 1; 2 results; 1 cells
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> '1 ( 33.3)'
+  the full build of the edited vector: the same, byte for byte
+  problem: not predicted: cells cell:Out_AESUM/r2/c1
+.
+--- R5-element
+rebuild --diff window-34 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 34 days after the treatment end date, that day included.'
+  predicted: 0 spec elements; 0 ADaM columns; 0 analyses; outputs none; 0 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 0 analyses run again
+  changed: ADaM ADAE.AOCCFL 1, ADAE.AOCCPFL 1, ADAE.AOCCSFL 1, ADAE.TRTEMFL 1; 2 results; 1 cells
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> '1 ( 33.3)'
+  the full build of the edited vector: 3 differences
+  problem: not predicted: cells cell:Out_AESUM/r2/c1
+  problem: not predicted: columns adam:ADAE.AOCCFL
+  problem: not predicted: columns adam:ADAE.AOCCPFL
+  problem: not predicted: columns adam:ADAE.AOCCSFL
+  problem: not predicted: columns adam:ADAE.TRTEMFL
+  problem: not predicted: results ard:An_AESUM_ANY/Mth_CatSumm_n/Grp_TRT01A_3
+  problem: not predicted: results ard:An_AESUM_ANY/Mth_CatSumm_pct/Grp_TRT01A_3
+  problem: the rebuild and the full build: ard: 2 differ, for example ard:An_AESUM_ANY/Mth_CatSumm_n/Grp_TRT01A_3, ard:An_AESUM_ANY/Mth_CatSumm_pct/Grp_TRT01A_3
+  problem: the rebuild and the full build: grids: 1 differ, for example Out_AESUM
+  problem: the rebuild and the full build: ADaM ADAE: the tables differ in adam:ADAE.AOCCFL, adam:ADAE.AOCCPFL, adam:ADAE.AOCCSFL, adam:ADAE.TRTEMFL
+.
+--- R6-output
+rebuild --diff window-34 on sep01/reference:
+  ae.teae.end (mod-ae-emergence): 'Treatment emergence ends 35 days after the treatment end date, that day included.' -> 'Treatment emergence ends 34 days after the treatment end date, that day included.'
+  predicted: 1 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 6 analyses; outputs none; 0 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 6 analyses run again
+  changed: ADaM ADAE.AOCCFL 1, ADAE.AOCCPFL 1, ADAE.AOCCSFL 1, ADAE.TRTEMFL 1; 2 results; 1 cells
+    Out_AESUM [Any adverse event | Placebo]: '2 ( 66.7)' -> '1 ( 33.3)'
+  the full build of the edited vector: 1 differences
+  problem: not predicted: cells cell:Out_AESUM/r2/c1
+  problem: the rebuild and the full build: grids: 1 differ, for example Out_AESUM
+.
+9 passed in 38.88s
+-- PASS planted defects (39.1 s)
+
+== [8/9] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-qsOQgA/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.1 s)
+
+== [9/9] ASCII: python -m specfirst.asciicheck
+ASCII check: 1229 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.4 s
+PASS  pins                 1.3 s
+PASS  lint                 0.1 s
+PASS  unit tests         663.1 s
+PASS  rebuild            192.8 s
+PASS  P1 of the diff     188.3 s
+PASS  planted defects     39.1 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE std-2b: PASS

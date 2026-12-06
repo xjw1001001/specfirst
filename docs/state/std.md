@@ -125,6 +125,32 @@ section 13.4).
   merge of the freeze. The known risks are version 4 candidates of
   standard/BACKLOG.yaml: `i17.eot-visit-number`, `i17.visit-subset`, and
   `i23.relative-decimals` if its fix needs the ARS or the layouts.
+- std-2c2 (2026-12-05 and 06; second half of std-2c): the slice on the
+  frozen version 3, on track/std from `4293907` to `23e6db1`. The readers
+  of compiled layouts take layout spec v0; decision records of version 1
+  throughout the slice (a reader's answered ask is `stated`,
+  `study_input`, citing the answer: doc `answers`, anchor `ask-<n>`); the
+  generator on version 3
+  (GENERATOR `std-2c2.1`; no generated study reads QS,
+  `probes.NOT_WRITTEN`, per recommendation, pending SME review); the
+  default pair is `catalog@3`, `open-default@3`; HAND01 and the pilot on
+  version 3; the natural form of the gate's kits; the pilot's records on
+  version 1 over version 3, with their `evidence` (the owner approved
+  `ars` in `evidence.in` on 2026-12-05, through the base session; recorded
+  in ADR-024); ADR-025's amendment of std-2c2 (a socket that takes the
+  house parent's rule, N as form for a flag, a record held by an other
+  value) and the pilot by result over version 3, PASS;
+  `i23.relative-decimals` in code only; the kept dry run of arm R made
+  again (`R-task-a740d454ba4c`). Model spend: the natural form USD 0.55
+  (1.24 at most) of the owner's cap of USD 3; the dry run USD 0.80 under
+  its pre-approval of USD 5 a run; each reported to the base session.
+  Gates on clean clones of `23e6db1` (2026-12-06): std-2c1, std-1,
+  catalog-2b, gen-1a, gen-2a, gen-3a, read-1a, read-2a, real-3, std-2a,
+  std-2b; all PASS. Evidence: docs/reports/std-2c2.md and its eleven logs
+  (std-2c2.<gate>.gate.log). For base: the records of SME-35, SME-38 and
+  SME-41 now carry catalog IDs, on lines 4, 14 and 18 of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl; `pop.efficacy.rule`
+  (line 11) has no SME point; SME-40's `per_timepoint` is line 56.
 
 ## For other tracks (from std-issues)
 
@@ -160,7 +186,7 @@ section 13.4).
   aggregation.
 - The layout templates of `open-default@1` and `@2` are layout draft 0;
   those of `open-default@3` are layout v0 (ADR-003, amendment of std-2c).
-  The readers of compiled layouts move to them in std-2c2.
+  From std-2c2 the readers of compiled layouts read both forms.
 - `yamaa check` is the gate; yamaa's lint is not run on compiled files (its
   findings are spacing and line width, and `unused_input_key`).
 - The compiled specs are proven to run on a tiny hand-made study. For the
@@ -221,224 +247,15 @@ section 13.4).
 
 ## Next
 
-- std-2c2 (second half of std-2c), on frozen version 3, started
-  2026-12-05. Plan, in order (each step a commit or more on track/std,
-  the unit tests passing after each):
-  1. Done: F7 (`4293907`), the review's F3, F10, F21, F22 (`4293907`),
-     F4 and F5 (`257d0a3`).
-  2. Done (`006471a`). The readers of compiled layouts take layout spec v0
-     as well as draft 0: `gen.display.build` hands a v0 layout to
-     `machine.grid.build`/`shell`; the output ID by
-     `compiler.layout_output`; harness/binding.py reads v0's `rounding`;
-     score/defects.py's layout plants and score/pilot.py's labels for v0;
-     edit/rebuild.py's texts. Version 2 builds as before.
-  3. Done (`039ba24`). Decision records version 1 in the slice: one reading of a record of
-     either version (cited, scored, counted only) for score/reading.py,
-     report.py, machine/build.py, viewer/model.py; the writers
-     (gen/documents.py, score/scorer.py, hand.py, defects.py, harness
-     plants, runs.own_records) write the catalog's schema; validation by
-     `records.problems`; for a reader's records `scoring` is filled by
-     the machine (`scored`), and an answered ask is `stated`,
-     `study_input`, citing `answers#<ask ID>` (ADR-024, 2c); TASK.md and
-     the core-reader skill say so; the task ships the catalog's schema.
-  4. Done (`1a36dcd`, finished in step 5). The generator on version 3:
-     REACHES and the probe recipes for `ae.teae.no_start` and
-     `trt.end.source`'s new alternative; the
-     sampler (`scales`); reference.py (the new alternatives, the entry
-     `ae.teae.no_start` in place of the fixed rule, the changed meaning
-     of `ae.teae.start`'s alternatives); the SAP sections; SEP01's
-     CLASSES; gate2's expectations; a new GENERATOR label.
-     Done in part: GENERATOR `std-2c2.1`; REACHES row `ae.teae.no_start`
-     (always); recipes and finders of `ae_without_start_date` and
-     `last_record_without_end_date` (a death a few days after the last
-     dose: the last record has no end date, and the fatal event tells the
-     new end date apart in the row of fatal events, which every table of
-     the slice shows, where the serious events of `no_exposure_end_date`
-     turn the other way); under `ae.teae.no_start/not_emergent` a second
-     subject of `partial_ae_start_before_month_of_first_dose`, its partial
-     start in the month after the first dose (else `not_completed` and
-     `first_of_month` give the same table); the reference reads
-     `ae.teae.no_start` (`emergent` without it, as version 2's fixed rule)
-     and the new end date; a missing AE start date is written as no
-     AESTDTC and no EPOCH; `ae.teae.no_start` in the SAP's section on
-     adverse events. A generated study holds no questionnaire, so
-     `pop.efficacy.rule/post_baseline_records_of_scales` and the probe on
-     QS are left out (`probes.NOT_WRITTEN`, `WRITTEN`; per
-     recommendation, pending SME review). SEP01's CLASSES and gate2's
-     expectations move with the switch (step 5), where the generator
-     first runs on version 3 by default.
-  5. Done (`0d4fa12`). The switch: the default pair is version 3
-     (`versions.DEFAULT_CATALOG`, `DEFAULT_HOUSE`). std-2c1's check
-     "layout v0" keeps comparing with version 2's kits: a build in a
-     process of its own takes a given pair as its default
-     (`kits.generate_apart(pair=...)`, `layoutcheck.KIT_PAIR`). The hand
-     calculation reads `pop.efficacy.rule/post_baseline_records_of_scales`
-     on the tiny study's QS; the table's title has the population line
-     (ADR-024, 3); the scorer's layout plants read v0 layouts
-     (`defects._shown`); HAND01 takes 22 decisions, 11 unseparated
-     (`ae.teae.no_start`: no event without a start date); the gate's honest
-     reader and arm C write version 1 records (an answer `stated`,
-     `study_input`, citing `ask-<n>`; no `scoring`); the skills are
-     rendered again. Tests that test version 2 name it by label.
-  6. Done (`3ef716e`). HAND01's EXPECTED worked out again by hand on
-     version 3: the same cells (a note in score/hand.py). The pilot report
-     (read-1a, on the worktree): PASS, 15 of 27 gold cells as before. The
-     skills were rendered again in step 5. The std-2b gate on the worktree
-     failed on the pilot: `rebuild cdiscpilot01` built the pilot's records,
-     written over `catalog@2` (kits/cdiscpilot01/kit.yaml, `standard`), on
-     the default pair, so `bds.timepoint.handling` took the house default
-     `one_per_visit`, which refuses the pilot's VS (three time points of
-     the blood pressures and the pulse in one visit). The rebuild now builds the pilot
-     over the pair of its kit (`candidate.Machine(pair=...)`), as the
-     decisions check does; PASS, 54 decisions as before. Over version 3
-     with `per_timepoint` (a scratch run) all seven edits pass too, and
-     the demographics table is still not built, for another reason:
-     `i23.relative-decimals` (step 11), not layout draft 0.
-  7. Done (`856f8cf`). The ten kits of the gate seed, written on version
-     3 (without R, in /root/scratch-std2c2/kits), state 51 statements, 6
-     without an accepted text: both alternatives of `ae.teae.no_start`, an
-     arm code map, the efficacy set by the visits WEEK 20 and WEEK 18, and
-     a total column of the arms other than PLACEBO. Two calls of Sonnet 5.5
-     subagents, under the owner's cap of USD 3 (2026-12-05), each spend
-     sent to the base session after the call: `std-2c2-rewrite-1` (6
-     paragraphs, 51,092 tokens, 2 tool uses, 8 s; 6 of 6 slots ok) and
-     `std-2c2-readback-1` (a fresh verifier, abstention `(none)`, 52,900
-     tokens, 2 tool uses, 7 s; 6 of 6 read back as their alternative,
-     accepted). Priced as in docs/reports/catalog-2c.md: USD 0.28 with the
-     context cached, 0.63 at most without; the store grew by 6 lines of
-     paragraphs.jsonl and 2 of calls.jsonl, no line changed; the kits
-     state no statement without an accepted text. Those were not the
-     gate's kits: nine of the ten were one kit (sf9wvrn7, train). gen-2a's
-     check `kits_pass` found the gap (2026-12-05): kit 5 of the set
-     (sflnykvq, dev) states `trt.end.source`/
-     `last_ex_record_end_else_disposition` in its SAP, with no accepted
-     text. Written as the gates write them (`kits.kit_seed`,
-     `kits.split_of`, without R, in /root/scratch-std2c2/kits2a), the ten
-     kits state 71 statements, 1 without an accepted text; two more calls
-     under the same cap, each spend sent to the base session after the
-     call: `std-2c2-rewrite-2` (1 paragraph, 50,258 tokens, 2 tool uses,
-     5 s; slots ok) and `std-2c2-readback-2` (a fresh verifier, abstention
-     `(none)`, 51,092 tokens, 2 tool uses, 6 s; read back as its
-     alternative, accepted): USD 0.27 with the context cached, 0.61 at
-     most; the four calls of std-2c2 USD 0.55 (1.24). The same check of
-     gen-2a, `separation`, counted two holes: the pairs of
-     `pop.efficacy.rule`/`post_baseline_records_of_scales`, which no
-     generated study can choose (it reads QS; `probes.NOT_WRITTEN`, step
-     4). The matrix now leaves such an alternative out of its pairs and
-     names it (`gate2.written_rules`).
-  8. Done (this commit). The kept dry run made again under its own
-     pre-approval (USD 5 a run, the spend sent to the base session after
-     the run), after steps 9 to 11, 7b and gen-3a's fix, and after gen-3a,
-     gen-2a, std-2b and read-1a passed in place (their checks without the
-     unit tests; the unit suite once: 1792 passed). Kit 4 of the gate seed
-     as `harness.gate._kit` writes it (`sfrrl2uh`, train, generator
-     `std-2c2.1`); `specfirst run arm <kit-004> --arm R --seed gen-2a/kit-4
-     --keep`: `R-task-a740d454ba4c`, 23 decisions, 22 turns, 82.4 s, USD
-     0.8010, PASS; the flags carry arm R's budget of ADR-010 (USD 10, 100
-     turns), which the check of a kept run requires. `specfirst run check
-     ... --score`: PASS; 22 of 23 values (`disp.status.record` wrong, as in
-     every run before), 21 of 21 cells on the visible data and on the
-     twin. `R-task-087cf121e580` is deleted.
-  9. Done (`7233275`). The pilot's records on version 1 over the frozen
-     version 3 (kits/cdiscpilot01/kit.yaml, `standard`: catalog@3,
-     open-default@3; ADR-024, 2d), safety.jsonl and efficacy.jsonl moved by
-     `records.to_v1`. The owner answered on 2026-12-05, through the base
-     session: "approve adding ars (Recommended)" (in translation), so
-     `evidence.in` takes `ars` (`960efa4`). The 11 conflicts of one
-     citation get their `evidence`: 9 in CDISC's ARS example (the analysis
-     set of Out14-1-1, the result patterns of the percents, p-values and
-     continuous statistics, the quartiles, the rows of Out14-3-1-1, the age
-     grouping), 2 in the reference ADaM (ADVS.ABLFL and BASE; the 2,496
-     records of AVISITN 99). The two gold quirks are rule choices:
-     `ae.related.values` (ars: the data subsets Dss02, Dss04, Dss06) and
-     `trt.date.imputation` (adam: no exposure date of the pilot is
-     partial, so `not_completed` gives the same dates). Four custom records
-     become catalog records over version 3 (ADR-024, decision 7):
-     `trt.end.source` (`last_ex_record_end_else_disposition`),
-     `pop.efficacy.rule` (`post_baseline_records_of_scales`, the QSCAT
-     names of ADAS-Cog and CIBIC+), `demo.bmi.rule` (`derived_rounded`, 1
-     decimal), `ae.teae.no_start` (`not_emergent`), each on the line of the
-     custom record it replaces, with its status and citations; the three
-     ADVS records stay custom (`i17.eot-visit-number`, `i17.visit-subset`).
-     A new record, `bds.timepoint.handling` (`per_timepoint`, stated by the
-     Define-XML's ADVS.ATPT), is the last line of safety.jsonl, so that the
-     lines the SME list cites stay where they are (for base: the records of
-     SME-35, SME-38 and SME-41 now have catalog IDs on lines 4, 14 and 18;
-     `pop.efficacy.rule`, line 11, has no SME point; SME-40's
-     `per_timepoint` is line 56). No statement of a catalog record changed
-     with version 3's rendering. 56 safety records (20 stated, 12 default,
-     22 conflict, 2 asked), 18 efficacy records, 8 custom records in
-     safety.jsonl. The comments of `specfirst.machine.smefacts` name the
-     catalog records over the custom IDs it keeps for the SME list.
-  10. Done (this commit). The sockets amendment (ADR-025's amendment of
-      std-2c2): a socket may take the house parent's own rule
-      (`house: true`, under a working name with the house's type), N is a
-      text of a missing value that is form for a flag, and a record whose
-      probe changes nothing is held by an other value that changes a cell
-      (`held_by_others`, with `--others` only; the gate's check of R4
-      compares it too). The pilot's sockets over version 3: the given end
-      date texts go, TRTEMFL takes the house's rule with N, ADVS brings
-      VS_REC and gives `_ROWKIND` for `custom:advs-eot-last-visit`. The
-      pilot by result: 74 records, 17 of ADaM, all covered (16 by their
-      probe; `ae.teae.no_start` held by `emergent`, 27 cells); other
-      values 21 changed, 6 same, 12 fails; PASS. tests/byresult: B2, B3,
-      B4 and B6 rework on the kit's sockets of version 3; B9-held, the
-      control of B6-inert, is new (`gates.BYRESULT_DEFECTS`).
-  11. Done (`bd5ef1e`). `i23.relative-decimals` in code only: the
-      Python engine gives the decimals of the data of each continuous
-      summary beside the ARD (`ard.Engine.data_decimals`, the largest
-      number of decimals among the values its cells summarize), and the
-      grid builder shows a part with `relative` by them
-      (`grid.build(..., decimals)`, through `gen.display`, the kits' gold,
-      the scorer's machine and the rebuild, whose check holds them equal
-      to the full build's); no ARS template or layout of open-default@3
-      changes; BACKLOG done. On version 3 the pilot's demographics table
-      is now built (a scratch run with `per_timepoint`: age 75.2 ( 8.59)
-      for placebo, as the CSR). Its age-groups edit then moved every later
-      row and failed the prediction (the review of std-2b, F4: a cell is
-      named by its place), so an output whose analyses use a grouping
-      listed otherwise is predicted whole; all seven edits pass. F8: the
-      layout check prints per kit the total column, the cells of the zero
-      cell, the rounding and the decimals of percents; on the ten kits the
-      total column, both roundings and 0, 1 and 2 decimals occur, the zero
-      cell in none (held by `test_a_count_of_zero_shows_its_own_cell`).
-      F11: SME-37 prints the columns an End of Treatment record keeps:
-      AVISIT and AVISITN; 69 cells as before.
-  12. Gates on clean clones (std-1, catalog-2b, std-2c1, gen-1a, gen-2a,
-      gen-3a, read-1a, read-2a, real-3, std-2b), the report, a
-      fresh-context review, the merge.
-  Left for std-2c2: the pilot by result of `ae.teae.no_start` (needs a
-  sockets amendment: a derivation of the house's fixed rule that differs
-  only in form) and of the ADVS alternatives (the house's BDS chain
-  bridged to Pilot 7's ADVS); `i23.relative-decimals`; the readers of
-  compiled layouts move to version 3 with the default pair (score.pilot and
-  score.defects included); ADR-024 2d; the review's F3 (terms sorted by
-  the catalog's alphabetical order), F4 (planted defects of three checks of
-  `fc56396`), F5 (a unit test of the compiler's v0 pending mode), F8, F10
-  and F11 (docs/reports/std-2c1.review.md). Its model calls of the
-  natural form (the new choices of version 3, the generated kits'
-  natural-form texts, the four calls of version 2) are approved by the
-  owner on 2026-12-05, through the base session, with a cap of USD 3 in
-  all across std-2c2 and the spend reported to the base session after
-  each call; a call that would pass the cap stops and goes back to the
-  owner. The kept dry run's remake stays under its own pre-approval
-  (below: F7 first, USD 5 a run). Logging in the `claude` CLI stays the
-  owner's act.
-- std-2c: version 3 (ADR-024, accepted 2026-12-04; points A, B and C as
-  recommended, so the slice moves to version 3; std-2c1 built version 3,
-  std-2c2 moves the slice). The kept dry run with F7
-  (decision 8): the owner pre-approved its remakes on 2026-12-04, through
-  the base session, with no amount asked in advance: F7 first, a cap of
-  USD 5 set in each run (a run that would need more stops and goes back
-  to the owner), the actual spend and the result sent to the base session
-  after each run. Logging in the `claude` CLI stays the owner's act; a
-  reader not logged in is reported, not worked around. The approval
-  covers this remake only, no other model use. Version 3 took what
-  ADR-020 left waiting for std-2 (#16, #19, the record parts of #20,
-  schema point 3, `i17.positions-refused`, `i17.dtype-null`,
-  `i21.no-visitdy`), the layout templates to v0, and the gaps std-2a
-  found (ADR-025).
 - std-2d: the identifiability matrix on the frozen version 3.
+- Left by std-2c2: the record-level description of `evidence` in
+  standard/schemas/decision-record.v1.schema.json still says "the CSR,
+  the reference ADaM"; widening it to the reporting event needs the
+  owner's approval of the text (the owner's approval of 2026-12-05 covered
+  the enum value, its description and the anchor's description only).
+  The pilot's three ADVS records stay custom over version 3
+  (`i17.eot-visit-number`, `i17.visit-subset`, open in
+  standard/BACKLOG.yaml): version 4 candidates.
 - The SME numbers of the new records of ADR-025 (point A: five conflicts,
   and `custom:advs-nominal-visits`, stated on the Define-XML's code lists)
   come from the base session (docs/state/sme-review.md): SME-35 to SME-38,
@@ -497,6 +314,17 @@ section 13.4).
   convention of the engines differs: the house templates follow.
 - read-1 and read-2: `specfirst parse` is the parser control of section
   9.3; `standard/catalog@1/knowledge/` holds reading notes v0.
+- From std-2c2: the slice works from `catalog@3` and `open-default@3`
+  (`versions.DEFAULT_CATALOG`, `DEFAULT_HOUSE`); a kit, task or run that
+  names version 2 keeps it. A catalog names its record schema: version 1
+  from `catalog@3` (`source` and `scoring` in place of `class`);
+  `specfirst.compile.records` reads both and the writers write the one
+  the catalog names. read: a reader's answered ask is `stated`,
+  `study_input`, cited to doc `answers`, anchor `ask-<n>` (TASK.md and
+  the core-reader skill say so); the kept dry run is
+  `R-task-a740d454ba4c`. gen: GENERATOR `std-2c2.1`; `probes.NOT_WRITTEN`
+  lists the alternatives no generated study can state (those that read
+  QS), and gen-2a's matrix leaves them out (`gate2.written_rules`).
 
 ## Handed over by base-0
 
