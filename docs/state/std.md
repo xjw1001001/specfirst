@@ -280,7 +280,7 @@ section 13.4).
      reader and arm C write version 1 records (an answer `stated`,
      `study_input`, citing `ask-<n>`; no `scoring`); the skills are
      rendered again. Tests that test version 2 name it by label.
-  6. Done (this commit). HAND01's EXPECTED worked out again by hand on
+  6. Done (`3ef716e`). HAND01's EXPECTED worked out again by hand on
      version 3: the same cells (a note in score/hand.py). The pilot report
      (read-1a, on the worktree): PASS, 15 of 27 gold cells as before. The
      skills were rendered again in step 5. The std-2b gate on the worktree
@@ -294,9 +294,20 @@ section 13.4).
      with `per_timepoint` (a scratch run) all seven edits pass too, and
      the demographics table is still not built, for another reason:
      `i23.relative-decimals` (step 11), not layout draft 0.
-  7. The natural-form texts of the new statements: model calls under the
-     owner's cap (USD 3 in all), the spend sent to the base session after
-     each call.
+  7. Done (this commit). The ten kits of the gate seed, written on version
+     3 (without R, in /root/scratch-std2c2/kits), state 51 statements, 6
+     without an accepted text: both alternatives of `ae.teae.no_start`, an
+     arm code map, the efficacy set by the visits WEEK 20 and WEEK 18, and
+     a total column of the arms other than PLACEBO. Two calls of Sonnet 5.5
+     subagents, under the owner's cap of USD 3 (2026-12-05), each spend
+     sent to the base session after the call: `std-2c2-rewrite-1` (6
+     paragraphs, 51,092 tokens, 2 tool uses, 8 s; 6 of 6 slots ok) and
+     `std-2c2-readback-1` (a fresh verifier, abstention `(none)`, 52,900
+     tokens, 2 tool uses, 7 s; 6 of 6 read back as their alternative,
+     accepted). Priced as in docs/reports/catalog-2c.md: USD 0.28 with the
+     context cached, 0.63 at most without; the store grew by 6 lines of
+     paragraphs.jsonl and 2 of calls.jsonl, no line changed; the kits
+     state no statement without an accepted text.
   8. The kept dry run made again (F7 is in): its own pre-approval, USD 5
      a run, the spend sent after.
   9. The pilot's records to version 1 (ADR-024, 2d: 11 of 22 conflicts
