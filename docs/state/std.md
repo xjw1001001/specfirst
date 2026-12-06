@@ -326,12 +326,19 @@ section 13.4).
      generated study can choose (it reads QS; `probes.NOT_WRITTEN`, step
      4). The matrix now leaves such an alternative out of its pairs and
      names it (`gate2.written_rules`).
-  8. The kept dry run made again (F7 is in): its own pre-approval, USD 5
-     a run, the spend sent after. Made last, after steps 9 to 11 and just
-     before the gates: the kept run is bound by bytes to kit 4 and its task
-     (generator, catalog, house, the task's 92 files, the methods it
-     reaches), so a change of a later step to any of them would ask for a
-     second paid run.
+  8. Done (this commit). The kept dry run made again under its own
+     pre-approval (USD 5 a run, the spend sent to the base session after
+     the run), after steps 9 to 11, 7b and gen-3a's fix, and after gen-3a,
+     gen-2a, std-2b and read-1a passed in place (their checks without the
+     unit tests; the unit suite once: 1792 passed). Kit 4 of the gate seed
+     as `harness.gate._kit` writes it (`sfrrl2uh`, train, generator
+     `std-2c2.1`); `specfirst run arm <kit-004> --arm R --seed gen-2a/kit-4
+     --keep`: `R-task-a740d454ba4c`, 23 decisions, 22 turns, 82.4 s, USD
+     0.8010, PASS; the flags carry arm R's budget of ADR-010 (USD 10, 100
+     turns), which the check of a kept run requires. `specfirst run check
+     ... --score`: PASS; 22 of 23 values (`disp.status.record` wrong, as in
+     every run before), 21 of 21 cells on the visible data and on the
+     twin. `R-task-087cf121e580` is deleted.
   9. Done (`7233275`). The pilot's records on version 1 over the frozen
      version 3 (kits/cdiscpilot01/kit.yaml, `standard`: catalog@3,
      open-default@3; ADR-024, 2d), safety.jsonl and efficacy.jsonl moved by
