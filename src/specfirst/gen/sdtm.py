@@ -535,7 +535,10 @@ def _ae(design: dict, subjects: list[Subject]) -> list[dict]:
         ordered = sorted(s.events, key=lambda e: (e.start, e.term))
         for number, event in enumerate(ordered, start=1):
             term = dictionary[event.term]
-            start = event.start_text or iso(event.start)
+            # A start that was not collected has the text "" (probe ae_without_start_date):
+            # no AESTDTC. The epoch is the one the event began in, as for a partial start
+            # (an empty EPOCH is reported by CORE-000701; review of gen-1a, finding F28).
+            start = iso(event.start) if event.start_text is None else event.start_text or None
             end = iso(event.end)
             flag = "Y" if event.serious else "N"
             rows.append({

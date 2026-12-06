@@ -521,7 +521,7 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     compared = csr.compare(made, table)
     planned = grid.plan(event, layout, rows)
     cells = {f"cell:{made['output_id']}/r{number}/{cell.column}":
-             (grid.template_of(row, cell), cell.shown)
+             (grid.template_of(row, cell, rows), cell.shown)
              for number, row in enumerate(planned.rows, start=1) for cell in row.cells}
     csr.judge(compared, entries, cells, {key: row["raw_value"] for key, row in rows.items()},
               decisions, event.analyses)
@@ -647,6 +647,7 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
 def decision_checks(root: Path, kit_id: str, folder: Path | None = None,
                     out: Out = print) -> bool:
     """The kit's decision records against its reporting events (specfirst.machine.decisions)."""
+    from specfirst.compile import records as recordsmod
     from specfirst.machine import decisions
 
     found = _built(root, kit_id, folder, out)
@@ -682,7 +683,7 @@ def decision_checks(root: Path, kit_id: str, folder: Path | None = None,
     for line in lines:
         out(line)
     # A record in conflict has no class (section 4.5): it is counted by its status.
-    by_class = Counter(str(record.get("class") or f"no class ({record.get('status')})")
+    by_class = Counter(str(recordsmod.class_of(record) or f"no class ({record.get('status')})")
                        for record in records)
     by_status = Counter(str(record.get("status")) for record in records)
     out("decisions: by class: " + ", ".join(f"{count} {name}"

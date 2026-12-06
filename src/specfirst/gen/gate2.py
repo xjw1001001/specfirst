@@ -509,7 +509,10 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
     A hole: a decision that no kit separates; a pair of alternatives that no
     kit separates; a decision with several alternatives that is applicable
     and separated in no kit (it would be separated by luck only); a decision
-    the log says the output never reads that a kit reads or separates.
+    the log says the output never reads that a kit reads or separates. An
+    alternative that reads a domain the generator does not write is in no
+    pair (`probes.NOT_WRITTEN`: no generated study can choose it); the last
+    line names it.
     """
     matrices = _matrices(folder, count)
     lines, holes = [], []
@@ -519,12 +522,16 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
         entries.update({entry.id: entry for entry in decisions.entries(catalog, design)})
     lines.append(f"{'decision':24s} {'in':>3s} {'read':>4s} {'appl':>4s} {'sep':>4s}  "
                  "pairs of alternatives: kits that separate each")
+    left_out: list[str] = []
     for entry_id in [e for e in catalog.entries if e in entries]:
         entry = entries[entry_id]
         items = {number: item for number, matrix in matrices.items()
                  for item in matrix["decisions"] if item["id"] == entry_id}
         never = probes.REACHES[entry_id]["when"] == {"never": True}
-        rules = [alternative.id for alternative in entry.alternatives]
+        rules = written_rules(entry)
+        left_out += [f"{entry_id}/{alternative.id} (reads {probes.NOT_WRITTEN[key]})"
+                     for alternative in entry.alternatives
+                     if (key := (entry_id, alternative.id)) in probes.NOT_WRITTEN]
         wanted = list(combinations(rules, 2))
         where: dict[tuple[str, str], list[int]] = {pair: [] for pair in wanted}
         slots: list[int] = []
@@ -562,7 +569,17 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
                   for (a, b), kits_ in where.items() if not kits_]
         if not wanted and not slots:
             holes.append(f"{entry_id}: no kit separates two values of its slot")
+    lines.append("alternatives in no pair, since they read a domain the generator does not "
+                 f"write (probes.NOT_WRITTEN): {', '.join(left_out) or 'none'}")
     return lines, holes
+
+
+def written_rules(entry: catalogs.Entry) -> list[str]:
+    """The alternatives of a decision that a generated study can choose: not one that reads
+    a domain the generator does not write (`probes.NOT_WRITTEN`; std-2c2: catalog@3's
+    pop.efficacy.rule/post_baseline_records_of_scales reads QS)."""
+    return [alternative.id for alternative in entry.alternatives
+            if (entry.id, alternative.id) not in probes.NOT_WRITTEN]
 
 
 def separation_check(root: Path, out: Out, folder: Path, count: int = COUNT) -> bool:

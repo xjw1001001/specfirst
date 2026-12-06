@@ -7,6 +7,7 @@ import pytest
 from specfirst import schemas
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
+from specfirst.compile import records as recordsmod
 from specfirst.compile.standard_form import StandardForm
 from specfirst.gen import decisions, documents, kits, pgfix, probes, study
 from specfirst.gen import design as designs
@@ -37,10 +38,14 @@ def test_every_alternative_of_the_slice_is_a_variant_with_fitting_slots(catalog)
     parameters = probes.Parameters.of(design).as_record()
     form = StandardForm(catalog)
     found = decisions.entries(catalog, design)
-    assert len(found) == 22 and {e.id for e in found} == set(probes.REACHES)
+    # REACHES has a row for every entry of the slice of either version (catalog@3 adds
+    # ae.teae.no_start to the 22 of catalog@2).
+    assert len(found) == 23 and {e.id for e in found} == {
+        entry_id for entry_id in probes.REACHES if entry_id in catalog.entries}
     for entry in found:
         options = decisions.variants(entry, design, parameters)
-        assert [o["rule"] for o in options] == [a.id for a in entry.alternatives]
+        assert [o["rule"] for o in options] == [a.id for a in entry.alternatives if (
+            entry.id, a.id) not in probes.NOT_WRITTEN]
         unit = decisions.OUTPUT_UNIT if entry.per_family else entry.units[0]
         for option in options:
             form.check_value(entry.id, unit, option)   # raises on a missing or a stray slot
@@ -59,7 +64,7 @@ def test_every_alternative_of_the_slice_is_a_variant_with_fitting_slots(catalog)
     # Without an efficacy-evaluable set the entry does not apply and the table cannot use it.
     other = _design(catalog, efficacy=False)
     ids = {e.id: e for e in decisions.entries(catalog, other)}
-    assert "pop.efficacy.rule" not in ids and len(ids) == 21
+    assert "pop.efficacy.rule" not in ids and len(ids) == len(found) - 1
     assert [o["rule"] for o in decisions.variants(ids["tfl.population"], other, parameters)] == [
         "safety", "randomized"]
 
@@ -88,7 +93,7 @@ def test_a_sampled_vector_fits_the_data_and_is_a_function_of_its_stream(catalog,
     assert 5 < stated / 150 < 13
     for entry in decisions.entries(catalog, design):
         if entry.id != "tfl.output.include":
-            assert seen[entry.id] == {a.id for a in entry.alternatives}, entry.id
+            assert seen[entry.id] == set(probes.alternatives_of(entry, design)), entry.id
     # gen-2b (ADR-023, decision 6; the owner's choice of 2026-11-23): no combination is
     # refused for the probes; the three that gen-2a refused are drawn.
     drawn = [decisions.sample(catalog, house, design, parameters, Stream("s", number),
@@ -123,7 +128,7 @@ def test_the_records_of_a_kit_fit_the_schema_and_read_back(root, catalog, house,
     records, _ = documents.write(catalog, house, design, listed, "standard",
                                  decisions.SLICE_UNITS, Stream("records", "documents"), tmp_path)
     for record in records:
-        assert schemas.problems("decision-record", record, root=root) == [], record["id"]
+        assert schemas.problems(catalog.record_schema, record, root=root) == [], record["id"]
     by_key = {(r["id"], r["unit"]): r for r in records}
     # The slice as sampled; the demographics module at the default; the other outputs out.
     found = decisions.as_values(records)
@@ -158,8 +163,8 @@ def test_the_records_of_a_kit_fit_the_schema_and_read_back(root, catalog, house,
             assert [c["doc"] for c in record["citations"]] == [documents.standard_id(home), home]
         else:
             assert cited["doc"] == "house"
-        assert (record["status"], record["class"]) in (("stated", "document_rule"),
-                                                       ("default", "house_default"))
+        assert (record["status"], recordsmod.class_of(record)) in (
+            ("stated", "document_rule"), ("default", "house_default"))
     assert "pop.efficacy.rule" in {r["id"] for r in stated}     # no house default: stated
 
 

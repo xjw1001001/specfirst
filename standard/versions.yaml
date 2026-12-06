@@ -6,18 +6,28 @@
 # with `tree`. A change is a new version, numbered by an integer; its
 # migration file says what the step keeps (ADR-020, decision 4). A draft
 # version may change and may not be named by a kit, a task, a run or a
-# score. A house names the catalog version it needs.
+# score. A house names the catalog version it needs; a catalog names the
+# schema of its decision records (`record`, ADR-024, decision 1): version 0,
+# decision-record, or version 1, decision-record.v1.
 catalogs:
   catalog@1:
     status: frozen
     date: 2026-11-17
     by: the owner at node N1 (ADR-004, "Node N1, the owner's answer"); tag catalog@1
     tree: a25d42c08d37352131b9320a62c7fa2ce266cb9b
+    record: decision-record
   catalog@2:
     status: frozen
     date: 2026-11-21
     by: the merge of catalog-2b (ADR-020, decisions 3 and 7, approved by the owner on 2026-11-21); tag catalog@2
     tree: 1a3dcc6575849a57f47257b8daaf5eb30d995be9
+    record: decision-record
+  catalog@3:
+    status: frozen
+    date: 2026-12-05
+    by: the owner's answer of 2026-12-05 through the base session, as std-2c1 merged it in 4d539f6 (ADR-024, decision 9); tag catalog@3
+    tree: 4e3a7bd1e61b2d0646d93b49d08093b985891832
+    record: decision-record.v1
 houses:
   open-default@1:
     status: frozen
@@ -31,3 +41,9 @@ houses:
     by: the merge of catalog-2b with catalog@2 (ADR-020, approved by the owner on 2026-11-21); tag open-default@2
     catalog: catalog@2
     tree: 550cb664b4d64a304f9d14bbd995379d16602601
+  open-default@3:
+    status: frozen
+    date: 2026-12-05
+    by: the owner's answer of 2026-12-05 through the base session, with catalog@3 as std-2c1 merged it in 4d539f6 (ADR-024, decision 9); tag open-default@3
+    catalog: catalog@3
+    tree: c2f4f54558cf046792a3297e5f281f36360153bf

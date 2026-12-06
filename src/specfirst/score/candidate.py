@@ -147,6 +147,9 @@ class Build:
     layouts: dict[str, dict] = field(default_factory=dict)  # unit -> compiled layout
     adam: dict = field(default_factory=dict)  # dataset -> Arrow table
     ard: dict[str, dict] = field(default_factory=dict)  # ARD rows by ID
+    # ARD row ID -> the decimals of its cell's data, for a layout part with `relative`
+    # (ard.Engine.data_decimals, backlog i23.relative-decimals)
+    decimals: dict[str, int] = field(default_factory=dict)
     # (grouping, group) -> the name and the condition of the group in the reporting
     # event that was run, where the groups of a data-driven grouping on ADSL are listed.
     groups: dict[tuple[str, str], dict] = field(default_factory=dict)
@@ -377,12 +380,15 @@ class Machine:
     `datasets` limits a build to these ADaM datasets of the house standard.
     A kit of the slice builds ADSL and ADAE (ADR-007, decision 8): its
     decisions do not hold those of ADVS, which the full house would ask for.
+    `pair` names the catalog and the house by their labels; without it, the
+    default pair (versions.DEFAULT_CATALOG, DEFAULT_HOUSE).
     """
 
-    def __init__(self, root: Path, datasets: tuple[str, ...] | None = None):
+    def __init__(self, root: Path, datasets: tuple[str, ...] | None = None,
+                 pair: tuple[str, str] | None = None):
         self.root = root
-        self.catalog = catalogs.load(catalogs.default_dir(root))
-        self.house = houses.load(houses.default_dir(root))
+        self.catalog = catalogs.load(catalogs.default_dir(root, pair[0] if pair else None))
+        self.house = houses.load(houses.default_dir(root, pair[1] if pair else None))
         self.built = self.house if datasets is None else kitgold.house_view(self.house, datasets)
         self.registry = registries.load(root)
         self._compiled: dict[str, compiler.Compiled | str] = {}
@@ -552,7 +558,7 @@ class Machine:
             tables[dataset] = ard.table_from_arrow(dataset, table.select(names))
         # From here on, as the gold of a generated kit is built (specfirst.gen.gold.show).
         listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms)
-        event, _, rows = kitgold.python_results(self.root, listed, tables)
+        event, _, rows, built.decimals = kitgold.python_results(self.root, listed, tables)
         built.groups = {
             (grouping["id"], group["id"]): {"name": group.get("name"),
                                             "condition": group.get("condition")}
@@ -562,10 +568,10 @@ class Machine:
             rows = hooks.ard([dict(row) for row in rows])
         built.ard = results.by_id(rows)
         for unit, layout in sorted(built.layouts.items()):
-            output = str((layout.get("output") or {}).get("id"))
+            output = display.output_id(layout)
             built.outputs[output] = unit
             try:
-                made = display.build(event, layout, built.ard)
+                made = display.build(event, layout, built.ard, built.decimals)
             except display.DisplayError as error:
                 built.not_produced[output] = f"display: {error}"
                 continue

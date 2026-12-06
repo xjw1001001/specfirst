@@ -154,7 +154,7 @@ def test_the_r_engine_gives_the_same_rows_on_the_pairs(root, machine, records, t
     tables = {dataset: ard.table_from_arrow(dataset, given[dataset].select(names))
               for dataset, names in ars.columns(event, gold.SUBJECT_KEY).items()}
     listed = gold.resolve_groupings(compiled.ars, tables, compiled.layouts, DESIGN)
-    event, binding, ours = gold.python_results(root, listed, tables)
+    event, binding, ours, _ = gold.python_results(root, listed, tables)
     path = tmp_path / "event.json"
     path.write_text(json.dumps(event.data), encoding="ascii")
     theirs, meta, _ = rengine.run(root, tmp_path / "work", path,

@@ -60,20 +60,23 @@ Write one JSON object per line in `out/decisions.jsonl`.
   order the document gives them.
 - `statement`: the statement template of the alternative with its slots
   filled. It is the standard form of the decision.
-- `status` and `class`:
+- `status`, and `class` or `source`: the record schema the task ships
+  names the field, `class` (`decision-record.schema.json`) or `source`
+  (`decision-record.v1.schema.json`); TASK.md says which.
 
-  | The documents | The house standard | status | class | cite |
+  | The documents | The house standard | status | class or source | cite |
   | --- | --- | --- | --- | --- |
   | state it | (any) | `stated` | `document_rule` | the paragraph |
   | are silent | has a default | `default` | `house_default` | the house statement |
-  | are silent | has no default | `asked` | `study_input` | nothing |
+  | are silent | has no default | as section 5 says | `study_input` | as section 5 says |
 
 - `citations`: a list of `{"doc", "anchor", "quote"}`. A stated decision
   cites the paragraph that states it; a default cites the statement of the
   house standard (`doc` is `house`, the anchor as `trt.start.source`, or
   `pop.safety.rule/1` for a case, the quote is the statement).
-- Never write `binds` or `identifiable`: the compiler and the machine fill
-  them.
+- Never write `binds` or `identifiable`, nor, under the schema
+  `decision-record.v1`, `scoring` or `separation`: the compiler and the
+  machine fill them.
 - A question that does not apply to the study (the study has nothing it
   asks about, for example no efficacy-evaluable set) gets no record.
 
@@ -97,8 +100,11 @@ study must say. Ask once per decision:
 
     bin/ask "<one plain question>" --decision <entry> --unit <unit>
 
-Then record the answer as the value, status `asked`, class `study_input`,
-with no citation. Do not ask about a decision that a document states or
+Then record the answer as the value, `study_input`. Under the schema
+`decision-record` the status is `asked`, with no citation. Under
+`decision-record.v1` the status is `stated`, and the record cites the
+answer: `doc` `answers`, the anchor the answer names (`ask-<n>`), and the
+answer as the quote. Do not ask about a decision that a document states or
 that has a default: every question is counted, and a question that was not
 needed counts against you. Do not guess a value you could have asked for.
 

@@ -1,4 +1,8 @@
-"""The grid of a compiled house layout (layout draft 0), for the outputs of a generated study.
+"""The grid of a compiled house layout, for the outputs of a generated study.
+
+A layout of layout spec v0 (`layout: 0`; the house templates of open-default@3, ADR-024,
+decision 4) is built by `specfirst.machine.grid` (`build` hands it over); a layout of
+draft 0 (open-default@1 and @2) is built here, as below.
 
 Why this module exists. The compiler writes one layout file per table family
 from the templates of the house standard. Those templates are "layout draft
@@ -44,6 +48,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from specfirst.machine import ars, grid, methods
+from specfirst.machine import layout as layouts
 
 HEADER_PATTERN = "(N=XX)"
 COUNT_PATTERN = "XX"
@@ -118,8 +123,62 @@ def _ard(event: ars.Event, analysis_id: str | None, operation: str, column: dict
     return grid.ard_id(event, analysis, operation, {column["grouping"]: ("id", column["group"])})
 
 
-def build(event: ars.Event, layout: dict, rows: dict[str, dict] | None) -> dict:
-    """The grid of a layout from the ARD rows by ID; the mock shell when `rows` is None."""
+def is_v0(layout: dict) -> bool:
+    """A compiled layout of layout spec v0 (`layout: 0`), not of draft 0."""
+    return isinstance(layout, dict) and "layout" in layout
+
+
+def output_id(layout: dict) -> str:
+    """The output ID of a compiled layout: `output` in layout spec v0, `output.id` in
+    draft 0 (as `specfirst.compile.compiler.layout_output`)."""
+    given = layout.get("output")
+    return str(given.get("id") if isinstance(given, dict) else given)
+
+
+def rounding_of(layout: dict) -> str:
+    """The rounding rule a compiled layout names: `rounding` in layout spec v0,
+    `formats.rounding` in draft 0; half away from zero when it names none."""
+    if is_v0(layout):
+        return str(layout.get("rounding") or "half_away_from_zero")
+    return str((layout.get("formats") or {}).get("rounding", "half_away_from_zero"))
+
+
+def listed_rows(layout: dict) -> list[tuple[str, str]]:
+    """(analysis ID, label) of every row that shows one analysis, in order: each row of a
+    draft 0 layout; each analysis a block of layout spec v0 lists (`analyses`)."""
+    if not is_v0(layout):
+        return [(str(row.get("analysis")), str(row.get("label") or ""))
+                for row in layout.get("rows") or []]
+    return [(str(item.get("id")), str(item.get("label") or ""))
+            for row in layout.get("rows") or [] if isinstance(row.get("analyses"), list)
+            for item in row["analyses"] if isinstance(item, dict)]
+
+
+def drop_analyses(layout: dict, dropped: set[str]) -> None:
+    """Take out of a compiled layout the rows of the analyses `dropped`: in layout spec v0 a
+    block that lists analyses keeps the others (`compiler.rows_without`)."""
+    from specfirst.compile import compiler
+
+    if is_v0(layout):
+        layout["rows"] = compiler.rows_without(layout.get("rows") or [], set(dropped))
+    else:
+        layout["rows"] = [row for row in layout.get("rows") or []
+                          if row.get("analysis") not in dropped]
+
+
+def build(event: ars.Event, layout: dict, rows: dict[str, dict] | None,
+          decimals: dict[str, int] | None = None) -> dict:
+    """The grid of a layout from the ARD rows by ID; the mock shell when `rows` is None.
+    A layout of layout spec v0 is built by specfirst.machine.grid, with `decimals`, the
+    decimals of the data of each result of a continuous summary (by ARD row ID), for a
+    part with `relative`."""
+    if is_v0(layout):
+        try:
+            parsed = layouts.parse(layout, output_id(layout))
+            return (grid.shell(event, parsed) if rows is None
+                    else grid.build(event, parsed, rows, decimals))
+        except (layouts.LayoutError, grid.GridError) as error:
+            raise DisplayError(str(error)) from error
     formats = layout.get("formats") or {}
     rounding = formats.get("rounding", "half_away_from_zero")
     percent = formats.get("percent") or {}

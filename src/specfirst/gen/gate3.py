@@ -407,9 +407,11 @@ def tiers(root: Path, out: Out) -> bool:
         for index, record in enumerate(records):
             key = (record["id"], record["unit"])
             if key in base and base[key]["value"] == record["value"]:
-                records[index] = {**{k: base[key][k] for k in ("id", "unit", "value", "status",
-                                                               "class", "statement",
-                                                               "citations")},
+                # The house's default record in the schema of the catalog (`class`, or
+                # `source` and `scoring` from catalog@3), as documents.write gives it.
+                records[index] = {**{k: base[key][k] for k in (
+                    "id", "unit", "value", "status", "class", "source", "scoring",
+                    "statement", "citations") if k in base[key]},
                                   **({"binds": record["binds"]} if "binds" in record else {})}
                 break
         from specfirst.gen import gold

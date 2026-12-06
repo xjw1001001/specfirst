@@ -8,7 +8,8 @@ entries for them. The reporting event of the kit is our own file, written
 from those decisions, and no compiler joins the two yet. So this module
 holds them together:
 
-- every record fits decision-record.schema.json, and its ID is custom and
+- every record fits the record schema its catalog names (version 0 without a
+  catalog; ADR-024, decision 1), and its ID is custom and
   used once;
 - every element a record `binds` is in a reporting event of the kit: an
   analysis, an analysis set, a data subset, a grouping or a method;
@@ -337,10 +338,12 @@ def problems(root: Path, records: list[dict], events: list[tuple[ars.Event, ars.
             elements[f"ars:{key}"] = (event, binding)
     checked = quoted = 0
     unchecked: dict[str, int] = {}  # source that is no document of the kit -> citations
+    # The schema the kit's catalog names (ADR-024, decision 1); version 0 without one.
+    schema = standard[0].record_schema if standard is not None else "decision-record"
     for record in records:
         name = str(record.get("id"))
         found += [f"{name}: {problem}" for problem in
-                  schemas.problems("decision-record", record, root=root)]
+                  schemas.problems(schema, record, root=root)]
         if not name.startswith("custom:"):
             if standard is None:
                 found.append(f"{name}: a decision outside catalog@1 has a custom ID (section 10)")

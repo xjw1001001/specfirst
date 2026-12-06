@@ -81,6 +81,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--out", type=Path,
                          help="with --by-result: the report; default build/byresult/<kit>.json")
 
+    p_rebuild = commands.add_parser(
+        "rebuild", help="rebuild what an edit of a decision reaches and diff it, on a compiled "
+                        "build (std-2b)")
+    p_rebuild.add_argument("study", help="cdiscpilot01, sep01, or the folder of a generated kit")
+    p_rebuild.add_argument("--edit", action="append", metavar="NAME",
+                           help="a scripted edit of the study, or 'all' (repeatable)")
+    p_rebuild.add_argument("--set", nargs=3, action="append", metavar=("ID", "UNIT", "VALUE"),
+                           help="give a decision a value, as JSON; null takes it out")
+    p_rebuild.add_argument("--decisions", type=Path, metavar="FILE",
+                           help="decision records (JSON lines): each value replaces that "
+                                "decision's")
+    p_rebuild.add_argument("--diff", action="store_true",
+                           help="write the diff of each edit to the --out folder")
+    p_rebuild.add_argument("--full", action="store_true",
+                           help="also build the edited vector in full and hold the rebuild to it")
+    p_rebuild.add_argument("--out", type=Path, metavar="DIR",
+                           help="the folder of the diffs; default build/rebuild/<study>")
+
     p_recompute = commands.add_parser(
         "recompute", help="write one standalone recomputation script per analysis of a built "
                           "kit, run them sealed and compare with the ARD (issue #29)")
@@ -232,14 +250,18 @@ def _house(root: Path, args: argparse.Namespace) -> int:
 
 
 def _compile(root: Path, args: argparse.Namespace) -> int:
-    from specfirst.compile import compiler, house
+    from specfirst.compile import arstext, compiler, house
+    from specfirst.compile.records import V1
 
     known, standard = _pair(root, args)
     records = _read_jsonl(args.decisions)
     if args.defaults:
         have = {(record.get("id"), record.get("unit")) for record in records}
-        records += [r for r in house.defaults(known, standard)
-                    if (r["id"], r["unit"]) not in have]
+        # Records of version 1 carry their text into the ARS (ADR-024, decision 3): a
+        # default is read back from the house's standards document, with its citation.
+        found = house.default_records(known, standard) \
+            if known.record_schema == V1 else house.defaults(known, standard)
+        records += [r for r in found if (r["id"], r["unit"]) not in have]
     out = Path(args.out).resolve()
     reference = compiler.relative_reference(standard.directory, out / "adam")
     try:
@@ -251,6 +273,7 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
         return 1
     compiler.bind_tables(known, standard, records, compiled, reference,
                          sdtm_dir=args.sdtm, adam_dir=args.adam)
+    arstext.annotate(known, standard, records, compiled)
     compiled.write(out)
     print(f"compiled {len(records)} decisions into {len(compiled.files) + 1} files in {out}")
     return 0
@@ -275,7 +298,8 @@ def _parse(root: Path, args: argparse.Namespace) -> int:
     from specfirst.compile import catalog, standard_form
     from specfirst.compile.house import DOCUMENT_ID
 
-    form = standard_form.StandardForm(catalog.load(catalog.default_dir(root, args.catalog)))
+    loaded = catalog.load(catalog.default_dir(root, args.catalog))
+    form = standard_form.StandardForm(loaded)
     text = Path(args.document).read_text(encoding="ascii")
     try:
         doc, parsed, cases, _ = form.parse_full(text)
@@ -288,7 +312,8 @@ def _parse(root: Path, args: argparse.Namespace) -> int:
         ("stated", "document_rule")
     with open(args.out, "w", encoding="ascii", newline="\n") as handle:
         for item in parsed:
-            record = standard_form.decision_record(item, doc, *status_class)
+            record = standard_form.decision_record(item, doc, *status_class,
+                                                   schema=loaded.record_schema)
             handle.write(json.dumps(record, sort_keys=True) + "\n")
     print(f"parsed {len(parsed)} decisions of the document '{doc}' into {args.out}")
     return 0
@@ -338,6 +363,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst.machine import build
 
         return build.check(root, args.kit, folder=args.build, twice=args.twice)
+    if args.command == "rebuild":
+        from specfirst.edit import rebuild
+
+        return rebuild.main(root, args.study, args.edit, args.set, args.decisions, args.diff,
+                            args.full, args.out)
     if args.command == "recompute":
         from specfirst.recompute import run as recompute
 

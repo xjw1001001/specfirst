@@ -1,0 +1,57 @@
+{
+ "adr": "ADR-017",
+ "binding": 1,
+ "files": {
+  "asks.jsonl": "84f8e89154b6f8e37a586930f7a99822de61a6b8e2367390e7db553a66d877f8",
+  "run.json": "5e3a3a8968645e36681c94a6020af7e27ce020ca06a6076c62440acda1737831",
+  "task.json": "e4177abc0bb0d6c68adb576f4d995d5cab8b806eb72b41d25a33da036460d552",
+  "transcript.jsonl": "0ec1d904c81bb03c8cbd0bbe04d19e07500e6d8a0500bd7972b31b521226b0ed",
+  "workspace/out/decisions.jsonl": "aceb85e1247877c0c5caf6c80c7204e9f93e77d4942d0194dfdcb029a927d3bb",
+  "workspace/out/questions.jsonl": "70837591055c51eae14f5618307b600d061d74f6c18a9e34469a9ae10b057f0a",
+  "workspace/out/unmapped.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "kit": {
+  "catalog": {
+   "name": "specfirst-m1",
+   "version": "3"
+  },
+  "generator": "std-2c2.1",
+  "house": "open-default@3",
+  "keys": {
+   "archetype": "13604ea361497000825e30c2764e4ecbae809ea0950794a118efd3dd7f853e44",
+   "catalog": "249e82c4a9f7321d5f9fa84d5c460403052b22e6025d0239d21d40a9b71733c1",
+   "datasets": "32303ea9867bef848e916702b41eb17c8972d9de45c0a5701c665cb3e7e63ce8",
+   "decisions": "443992b4ab591d1080289ad244b3df376b0a482743a504ad2c6ed1dc630858fa",
+   "documents": "7773194df72fcf6f5fbec9cf6f1408950292ff855b042964a1ce0cf2bbee50aa",
+   "files": "f23fd494ee83c417778f36091a4a953cc536d075da52adcb5d4d793dd2082ab0",
+   "generator": "005be83fa66f1d9f63b1a033f7be1a7d1a7e5c2e17c151f58429a8491df88445",
+   "house": "3fc4f0e6dafee9d2329ec0b66e38c14d9ea2e4ecb928405b7d64ede847a51346",
+   "id": "19b799b94e69ff0cc0112122a5c0efcf7474ecc1131bad7026ae5f3584b0cd7d",
+   "kit": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+   "outputs": "7f3dd0a238efd3372a89a2395c44c20f089647881be76976e8034f6c624c06b3",
+   "probes": "d68b17633a3e9899a025b01db3c857e84901b792984ad43b51e58e604dc498bd",
+   "properties": "c49b3ae243477ea24cfd9146a655c7d175d627028e41a9c5aa5642cec24e9e8d",
+   "seed_sha256": "4af21cb549d5906f41b340aa887f5d09801f022e9670efd82a8f3de83a11296f",
+   "slice": "52c01cf4bd253c8e82750c582eb8aa551ec6bd31724153e777c1e4d5d4d2d578",
+   "split": "80d5b9c7c81ecfa454f9a2ef8ffeca8b754ba709052d591b84099a929c7c6446",
+   "study": "59442d1db49c186c8eb5e677b2a17a120268fec5bf69fc939ebad244ad35a7a5",
+   "tier": "798640599597df7a8daa32b1132f07850a68b5e71bd295650399a38074f52804",
+   "title": "ef7ea3b53ee6b4bd15ec40cc2879f3321b6988e25e01f14cde56a7a6dd8cfd1e",
+   "units": "4f944e158c8c43f871519db9b65a2122da684304cf97a7fb9e950fc233d8c856"
+  },
+  "kit_yaml_sha256": "926131dae3085ebeb24f8a98ac51c3bbacd591dd8d7f52cf68bf9aebe435cefc"
+ },
+ "registry": {
+  "format": 0,
+  "reached": {
+   "count.subjects": "59ebd98d4878fe2e538f98e1a110fb89b57ef2d4000817ec2993d6ae20e81aa1",
+   "display.pattern": "1281cabc8b947541a1fac700d04703e8480f8a567b92a736c02dd77230ed1481",
+   "display.round.half_even": "7547577274e4fb9f11ab75890d123913bdb2339189b7d3ea87fef5506a0e34c0",
+   "percent.subjects": "6da10171ab4b2eef59eaea4de5daaac83b159fab3053574aa293ac28f64bd4eb"
+  }
+ },
+ "task": {
+  "files": 95,
+  "manifest_sha256": "aa32a064c78251de57329d4fab6bb9816e5df79c44ac71cdacaa2ffb211e4e01"
+ }
+}

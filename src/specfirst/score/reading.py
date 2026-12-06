@@ -28,7 +28,8 @@ Dimensions, each per decision:
     unmapped  precision and recall of what is listed as unmapped, by
               document and anchor, against the gold list
 
-By class (section 4.5):
+By class (section 4.5; a record of version 1 stands for the class of version 0 its
+source and scoring give, `specfirst.compile.records.class_of`):
 
     document_rule, house_default   scored on value, status and citation
     study_input                    scored as a question asked, not as a
@@ -46,6 +47,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+
+from specfirst.compile import records as recordsmod
 
 Key = tuple[str, str]  # (entry ID, unit)
 CITED = ("document_rule", "house_default")
@@ -270,7 +273,7 @@ def score(gold: list[dict], candidate: list[dict], defaults: dict[Key, dict],
     for record in in_scope:
         key = key_of(record)
         source, ours = stand[key]
-        gold_class = str(record.get("class") or "")
+        gold_class = str(recordsmod.class_of(record) or "")
         item = DecisionScore(
             key=key, gold_class=gold_class, gold_status=str(record.get("status")),
             source=source, status=(ours or {}).get("status"), asked=key in asked,
@@ -278,7 +281,11 @@ def score(gold: list[dict], candidate: list[dict], defaults: dict[Key, dict],
             value_given=(ours or {}).get("value"))
         if gold_class in SCORED:
             equal = ours is not None and same_value(ours.get("value"), record.get("value"))
-            item.status_ok = item.status == item.gold_status
+            # A person's answer is `asked` in version 0 and `stated` with the source
+            # study_input in version 1 (ADR-024, 2b): either answers a gold `asked`.
+            item.status_ok = item.status == item.gold_status or (
+                item.gold_status == "asked" and ours is not None
+                and recordsmod.answered(ours))
             if gold_class == "study_input":
                 # A value nobody was asked for is a guess, right or not.
                 item.value = equal and item.asked

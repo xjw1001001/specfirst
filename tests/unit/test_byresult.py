@@ -485,3 +485,108 @@ def test_the_counts_name_the_sockets_of_a_custom_record_and_where_a_record_is_ou
                           "status": "stated", "kind": "outside", "where": ["AnlsGrouping_Race"]}
     assert entries[2]["gives"] == ["ADSL._TRTEDTC"] and entries[2]["takes"] == ["ADSL.SAFFL"]
     assert (counts["adam_covered"], counts["outside"], counts["custom"]) == (1, 1, 1)
+
+
+# ---- std-2c2 (ADR-025 amended): the house's own rule, a flag's N, a record held by an
+# other value -------------------------------------------------------------------------------
+
+
+class HouseFlag(House):
+    """A house whose parent spec of ADSL also derives a flag from a fragment's working
+    column: Y or no value."""
+
+    def read(self, relative: str) -> dict:
+        parent = super().read(relative)
+        parent["columns"].append({"name": "SAFFL", "type": "str", "derivation": {"case": [
+            {"when": "_TRTSDTC IS NULL", "then": None}, {"otherwise": "'Y'"}]}})
+        return parent
+
+
+def house_flag(change=lambda socket: None) -> dict:
+    """The sockets with a take of SAFFL by the house's rule, N for no value; `change`
+    changes that socket."""
+    import copy
+
+    data = copy.deepcopy(SOCKETS)
+    socket = {"house": True, "missing": "'N'", "why": "the house's rule; N for no value"}
+    change(socket)
+    data["datasets"]["ADSL"]["take"]["SAFFL"] = socket
+    return data
+
+
+HOUSE_FLAG = house_flag()
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda s: s.update(house="yes"), "`house: true` takes the house's own derivation"),
+    (lambda s: s.update(**{"from": "_X"}), "`house: true` takes the house's own derivation"),
+    (lambda s: s.update(derivation="_TRTSDTC", record="custom:trt-end"),
+     "`house: true` takes the house's own derivation"),
+    # N is a text of a missing value that is form for a flag only.
+    (lambda s: s.update(missing="'NO'"), "`missing` is the empty text (''), N ('N') for a flag"),
+])
+def test_a_socket_of_the_house_rule_out_of_form_is_refused(change, message):
+    assert byresult.parse_sockets(HOUSE_FLAG, "s.yaml")[1] == []
+    found = byresult.parse_sockets(house_flag(change), "s.yaml")[1]
+    assert any(message in problem for problem in found), found
+    flag_n = {"sockets": 0, "datasets": {"ADSL": {"take": {
+        "ASTDTF": {"missing": "'N'", "why": "w"}}}}}
+    assert any("`missing` is the empty text" in problem
+               for problem in byresult.parse_sockets(flag_n, "s.yaml")[1])
+
+
+def test_a_socket_of_the_house_rule_reads_what_the_rule_reads():
+    sockets = sockets_of(HOUSE_FLAG)
+    assert byresult.problems([start(), imputation(), flag()], sockets, reference(), HouseFlag(),
+                             CUSTOM) == []
+    # Without the fragment the house's rule reads, the socket reads nothing written.
+    found = byresult.problems([flag()], sockets, reference(), HouseFlag(), CUSTOM)
+    assert "socket ADSL.SAFFL: reads nothing a fragment of the vector writes" in found
+    # A house that does not derive the variable.
+    found = byresult.problems([start(), imputation(), flag()], sockets, reference(), House(),
+                              CUSTOM)
+    assert "socket ADSL.SAFFL: the house parent does not derive it" in found
+
+
+def test_the_child_spec_takes_the_house_rule_with_the_flags_n():
+    sockets = sockets_of(HOUSE_FLAG)
+    child = byresult.child_specs([start()], sockets, reference(), HouseFlag())["ADSL"]
+    columns = {column["name"]: column for column in child["columns"]}
+    assert [column["name"] for column in child["columns"]] == ["_TRTSDTC", "_SF_SAFFL",
+                                                                "SAFFL"]
+    # The working column is new to the child spec: it has the house's type (std-2c2: yamaa
+    # refuses a new column without one).
+    assert columns["_SF_SAFFL"] == {"name": "_SF_SAFFL", "type": "str", "derivation": {
+        "case": [{"when": "_TRTSDTC IS NULL", "then": None}, {"otherwise": "'Y'"}]}}
+    assert columns["SAFFL"]["derivation"] == {"case": [
+        {"when": "_SF_SAFFL IS NULL", "then": "'N'"}, {"otherwise": "_SF_SAFFL"}]}
+    # A group whose fragments the rule does not read does not take it.
+    alone = byresult.child_specs([flag()], sockets, reference(), HouseFlag())["ADSL"]
+    assert "SAFFL" not in [column["name"] for column in alone["columns"]]
+
+
+@pytest.mark.parametrize(("other", "joint", "held"), [
+    (byresult.CHANGED, byresult.SAME, True),
+    # An other value that changes nothing holds nothing.
+    (byresult.SAME, byresult.SAME, False),
+    # The joint build changes a cell: nothing is held.
+    (byresult.CHANGED, byresult.CHANGED, False),
+])
+def test_a_probe_that_changes_nothing_is_held_by_an_other_value_that_changes_a_cell(
+        other, joint, held):
+    sockets = sockets_of(SOCKETS)
+    checked = [start(), imputation(), flag()]
+    report = byresult.Report("k", ("catalog@3", "open-default@3"), checked)
+    covered = byresult.judge(report, checked, sockets, reference(), House(),
+                             fake_build({"_SF_ASTDTF"}, joint), lambda line: None)
+    key = ("ae.start.imputation", "mod-ae-emergence")
+    assert not covered[key] and not report.passed
+    report.others = [{"id": key[0], "unit": key[1], "value": {"rule": "x"}, "level": other,
+                      "cells": 2 if other == byresult.CHANGED else 0, "changed": {}}]
+    said: list[str] = []
+    covered = byresult.held_by_others(report, covered, said.append)
+    assert covered[key] is held and report.passed is held
+    assert report.held_by_others == ([list(key)] if held else [])
+    report.counts = {"records": 3}
+    shown = "  held by an other value 1: ae.start.imputation" in byresult.lines(report)
+    assert shown is held and bool(said) is held

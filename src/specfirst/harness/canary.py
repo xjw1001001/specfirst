@@ -250,7 +250,7 @@ def reader_views(records: list[dict], documents: tuple[str, ...]) -> list[str]:
 
     for record in records:
         base = {key: record[key] for key in ("id", "unit", "value", "status", "class",
-                                             "statement") if key in record}
+                                             "source", "statement") if key in record}
         cited = [c for c in record.get("citations") or [] if isinstance(c, dict)]
         kinds = [[c for c in cited if c.get("doc") in documents],
                  [c for c in cited if c.get("doc") not in documents], cited, []]

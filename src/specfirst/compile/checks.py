@@ -42,6 +42,7 @@ from specfirst.compile.compiler import (
     compile_decisions,
     compile_template,
     relative_reference,
+    sponsor_terms,
 )
 from specfirst.compile.house import House
 from specfirst.compile.slots import SCALARS, Slot, SlotError, check_value
@@ -499,8 +500,8 @@ def document_problems(catalog: Catalog, records: list[dict], doc: str = "sap") -
     if [(r["id"], r["unit"], r["value"]) for r in parsed] != wanted or parsed_doc != doc:
         problems.append("document round trip: the parsed decisions differ from the rendered ones")
     for item in parsed:
-        record = decision_record(item, doc, "stated", "document_rule")
-        for problem in schemas.problems("decision-record", record, root=None):
+        record = decision_record(item, doc, "stated", "document_rule", catalog.record_schema)
+        for problem in schemas.problems(catalog.record_schema, record, root=None):
             problems.append(f"document round trip: {item['id']}: {problem}")
     return problems
 
@@ -596,7 +597,7 @@ def house_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
     if house.defaults_file is not None:
         problems += _document_cases_and_rules(catalog, house, form, text)
     for record in records:
-        for problem in schemas.problems("decision-record", record, root=root):
+        for problem in schemas.problems(catalog.record_schema, record, root=root):
             problems.append(f"house: default {record['id']}: {problem}")
     for dataset, meta in house.adam.items():
         if not (house.directory / str(meta.get("parent", ""))).is_file():
@@ -604,6 +605,7 @@ def house_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
         for entry_id in meta.get("optional") or []:
             if entry_id not in catalog.entries:
                 problems.append(f"house: {dataset}: optional names the unknown entry '{entry_id}'")
+        problems += _without_problems(house, dataset, meta)
     if house.defaults_file is not None:  # the house rule of labels, from open-default@2 (#33)
         from specfirst.compile import attributes
 
@@ -615,6 +617,34 @@ def house_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
                      *(house.layout.get("families") or {}).values()]:
         if not relative or not (house.directory / relative).is_file():
             problems.append(f"house: the template {relative} is missing")
+    return problems
+
+
+def _without_problems(house: House, dataset: str, meta: dict) -> list[str]:
+    """A layer of the house for a variable the SDTM lacks (house.yaml, `without`; the
+    compiler's `without_layers`) names a variable of an SDTM input of its dataset, exists,
+    and replaces only columns that the parent spec defines."""
+    problems = []
+    parent = house.read(str(meta.get("parent", ""))) if (
+        house.directory / str(meta.get("parent", ""))).is_file() else {}
+    defined = {column.get("name") for column in (parent or {}).get("columns") or []}
+    for variable, relative in sorted((meta.get("without") or {}).items()):
+        alias, _, name = str(variable).partition(".")
+        if alias not in (meta.get("inputs") or {}) or alias in house.adam or not name:
+            problems.append(f"house: {dataset}: without names '{variable}', not a variable of "
+                            "an SDTM input of the dataset")
+        if not (house.directory / str(relative)).is_file():
+            problems.append(f"house: {dataset}: the layer {relative} is missing")
+            continue
+        layer = house.read(str(relative))
+        unknown = sorted(set(layer or {}) - {"yamaa", "type", "columns"})
+        if unknown:
+            problems.append(f"house: {dataset}: the layer {relative} may write columns only, "
+                            f"not {unknown}")
+        for column in (layer or {}).get("columns") or []:
+            if column.get("name") not in defined:
+                problems.append(f"house: {dataset}: the layer {relative} writes "
+                                f"{column.get('name')}, which the parent spec does not define")
     return problems
 
 
@@ -1082,6 +1112,19 @@ def ars_problems(doc: dict, schema: dict) -> list[str]:
             if not theirs or groupings(analysis)[:len(theirs)] != theirs:
                 problems.append(f"{where}: '{other.get('id')}' has other subject groupings")
 
+    # Sponsor terms and documents are named by ID too (ADR-024, decision 3).
+    declared = {term.get("id") for extension in doc.get("terminologyExtensions") or []
+                for term in extension.get("sponsorTerms") or []}
+    for term in sorted(sponsor_terms({key: value for key, value in doc.items()
+                                      if key != "terminologyExtensions"}) - declared):
+        problems.append(f"the sponsor term '{term}' is not declared in terminologyExtensions")
+    documents = {document.get("id") for document in doc.get("referenceDocuments") or []}
+    for analysis in doc.get("analyses") or []:
+        for reference in analysis.get("documentRefs") or []:
+            if reference.get("referenceDocumentId") not in documents:
+                problems.append(f"analysis {analysis.get('id')}: refers to the unknown document "
+                                f"'{reference.get('referenceDocumentId')}'")
+
     def walk(items: list, where: str) -> None:
         for item in items:
             if "analysisId" in item and item["analysisId"] not in ids["analyses"]:
@@ -1144,6 +1187,9 @@ def layout_problems(compiled: Compiled) -> list[str]:
     problems = []
     named: set[str] = set()
     for unit, layout in sorted(compiled.layouts.items()):
+        if layout.get("layout") == 0:  # layout spec v0 (ADR-024, decision 4)
+            problems += _v0_problems(unit, layout, doc, named)
+            continue
         for part in ("output", "columns", "rows", "formats"):
             if layout.get(part) in (None, {}, []):
                 problems.append(f"layout {unit}: the part '{part}' is missing")
@@ -1159,6 +1205,39 @@ def layout_problems(compiled: Compiled) -> list[str]:
     for analysis_id in sorted(analyses - named):
         problems.append(f"ARS: no layout shows the analysis '{analysis_id}'")
     return problems
+
+
+def _v0_problems(unit: str, layout: dict, doc: dict, named: set[str]) -> list[str]:
+    """A layout of layout spec v0 (ADR-024, decision 4): it parses and fits the reporting
+    event (specfirst.machine.layout). What it shows is added to `named`: the analyses of its
+    blocks, their twins of the total column, and the analyses they are computed from (a
+    denominator)."""
+    from specfirst.machine import ars as ars_module
+    from specfirst.machine import layout as layouts
+
+    try:
+        parsed = layouts.parse(layout, f"layout {unit}")
+    except layouts.LayoutError as error:
+        return [str(error)]
+    try:
+        event = ars_module.index(doc)
+    except ValueError as error:
+        return [f"layout {unit}: the ARS file cannot be read: {error}"]
+    shown: set[str] = set()
+    for block in parsed.blocks:
+        shown |= layouts.block_analyses(block)
+        shown |= {part.analysis for part in block.parts if part.analysis}
+    if parsed.total is not None:
+        shown |= {name + parsed.total.suffix for name in shown}
+    analyses = {analysis["id"]: analysis for analysis in doc.get("analyses") or []}
+    more = shown
+    while more:
+        more = {str(reference.get("analysisId")) for name in more if name in analyses
+                for reference in analyses[name].get("referencedAnalysisOperations") or []}
+        more -= shown
+        shown |= more
+    named |= shown
+    return [f"layout {unit}: {problem}" for problem in layouts.problems(parsed, event)]
 
 
 def table_problems(found: list[Variant], schema: dict) -> tuple[list[str], int]:

@@ -28,13 +28,14 @@ def test_the_tree_hash_is_gits_on_a_small_folder(tmp_path, git):
     assert git(folder, "write-tree") == found
 
 
-def _drafted(root: Path, tmp_path: Path) -> Path:
-    """A copy of standard/ in which catalog@2 and open-default@2 are drafts again."""
-    copy = tmp_path / "drafted"
+def _drafted(root: Path, tmp_path: Path, version: int = 2) -> Path:
+    """A copy of standard/ in which catalog@<version> and open-default@<version> are drafts
+    again."""
+    copy = tmp_path / f"drafted-{version}"
     shutil.copytree(root / "standard", copy / "standard")
     path = copy / "standard" / "versions.yaml"
     data = yaml.safe_load(path.read_text(encoding="ascii"))
-    for kind, label in (("catalogs", "catalog@2"), ("houses", "open-default@2")):
+    for kind, label in (("catalogs", f"catalog@{version}"), ("houses", f"open-default@{version}")):
         data[kind][label]["status"] = "draft"
         del data[kind][label]["tree"]
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="ascii", newline="\n")
@@ -43,10 +44,22 @@ def _drafted(root: Path, tmp_path: Path) -> Path:
 
 def test_the_frozen_folders_have_their_trees(root):
     known = versions.load(root)
-    for label in ("catalog@1", "open-default@1", "catalog@2", "open-default@2"):
+    for label in ("catalog@1", "open-default@1", "catalog@2", "open-default@2",
+                  "catalog@3", "open-default@3"):
         assert known[label].status == "frozen"
         assert versions.tree_hash(versions.folder(root, label)) == known[label].tree
     assert versions.frozen_problems(root) == []
+
+
+def test_version_3_says_it_is_frozen(root):
+    """The marks of the freeze of 2026-12-05 (ADR-024, decision 9; review of the freeze,
+    F22): the house's STANDARD.md and change log, the catalog's README."""
+    house = versions.folder(root, "open-default@3")
+    text = (house / "STANDARD.md").read_text(encoding="ascii")
+    assert "Status: frozen on 2026-12-05." in text
+    assert "- open-default@3 (2026-12-05): ADR-024" in text
+    readme = (versions.folder(root, "catalog@3") / "README.md").read_text(encoding="ascii")
+    assert "This version is frozen" in readme and "draft" not in readme
 
 
 def test_labels_name_folders():
@@ -59,11 +72,14 @@ def test_labels_name_folders():
         catalogs.default_dir(Path("r"), "open-default@1")
 
 
-def test_the_default_pair_is_version_2(root):
-    """From catalog-2c (ADR-020, decision 8 as amended); version 1 by label."""
+def test_the_default_pair_is_version_3(root):
+    """From std-2c2 (ADR-024: the slice moves to version 3); versions 1 and 2 by label."""
     catalog, house = houses.load_pair(root)
-    assert (catalog.label, house.label) == ("catalog@2", "open-default@2")
-    assert catalog.directory.name == "catalog@2" and not catalog.has_defaults
+    assert (catalog.label, house.label) == ("catalog@3", "open-default@3")
+    assert catalog.directory.name == "catalog@3" and not catalog.has_defaults
+    assert catalog.record_schema == "decision-record.v1"
+    catalog, house = houses.load_pair(root, "catalog@2", "open-default@2")
+    assert catalog.directory.name == "catalog@2" and catalog.record_schema == "decision-record"
     catalog, house = houses.load_pair(root, "catalog@1", "open-default@1")
     assert catalog.directory.name == "catalog@1" and catalog.has_defaults
 
@@ -172,12 +188,16 @@ def test_the_pinned_trees_are_those_of_the_tag():
     """The trees of catalog@1 and open-default@1 at the tag catalog@1 (git rev-parse
     catalog@1:standard/catalog and catalog@1:standard/houses/open-default@1); those of
     catalog@2 and open-default@2 at the tag catalog@2 (catalog@2:standard/catalog@2 and
-    catalog@2:standard/houses/open-default@2)."""
+    catalog@2:standard/houses/open-default@2); those of catalog@3 and open-default@3 at
+    the tag catalog@3 (catalog@3:standard/catalog@3 and
+    catalog@3:standard/houses/open-default@3)."""
     assert versions.PINNED == {
         "catalog@1": "a25d42c08d37352131b9320a62c7fa2ce266cb9b",
         "open-default@1": "7ac0f4fc4d76333817b6e3edf21e156afec38ef4",
         "catalog@2": "1a3dcc6575849a57f47257b8daaf5eb30d995be9",
-        "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601"}
+        "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601",
+        "catalog@3": "4e3a7bd1e61b2d0646d93b49d08093b985891832",
+        "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf"}
 
 
 def test_scores_are_comparable_only_over_kept_decisions(house2):
@@ -210,10 +230,11 @@ def test_a_task_and_a_kit_refuse_a_draft_version(root, tmp_path):
                                    "house": "open-default@2"}) == "catalog@2"
     assert task.kit_catalog(root, {"catalog": {"name": "specfirst-m1", "version": 1},
                                    "house": "open-default@1"}) == "catalog@1"
-    # The generator takes the default pair, version 2 from catalog-2c: a draft of it is
+    # The generator takes the default pair, version 3 from std-2c2: a draft of it is
     # refused before anything is written.
-    with pytest.raises(kits.KitError, match="catalog@2', a draft version"):
-        kits._generate(drafted, "seed-x", tmp_path / "kit", "train", False, print, None, "full")
+    with pytest.raises(kits.KitError, match="catalog@3', a draft version"):
+        kits._generate(_drafted(root, tmp_path, 3), "seed-x", tmp_path / "kit", "train", False,
+                       print, None, "full")
 
 
 def test_house_write_refuses_a_frozen_house(root, capsys):
@@ -223,7 +244,7 @@ def test_house_write_refuses_a_frozen_house(root, capsys):
     assert cli.main(["house", "--write", "--house", "open-default@1"]) == 1
     assert "open-default@1 is frozen" in capsys.readouterr().out
     assert cli.main(["house", "--write"]) == 1
-    assert "open-default@2 is frozen" in capsys.readouterr().out
+    assert "open-default@3 is frozen" in capsys.readouterr().out
     after = (root / "standard" / "houses" / "open-default@1" / "STANDARD.md").read_bytes()
     assert after == before
     assert cli.main(["catalog", "--catalog", "catalog@2", "--house", "open-default@1"]) == 1

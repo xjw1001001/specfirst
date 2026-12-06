@@ -22,6 +22,10 @@ command and its output (rule R8):
   rule; the events without a start date; the efficacy population against its statement;
   BMIBL against its rounding; the baseline, the analysis visits and the end-of-treatment
   records of ADVS.
+- SME-37: the cells of the two vital signs grids (Out14-3-3-1a and 1b) that the SAP's
+  reading of the end-of-treatment record (the last visit on or before Week 24) would change
+  against the build's (the last analysis visit after Week 2, Week 26 included): the grids
+  of the reference build and of its ADVS with those records replaced, cell by cell.
 """
 
 from __future__ import annotations
@@ -40,6 +44,11 @@ from specfirst import kit as kits
 from specfirst.paths import repo_root
 
 KIT = "cdiscpilot01"
+# SME-37: the grids of the vital signs, and the end-of-treatment record (AVISITN 99 in Pilot 7's
+# ADVS) by the build's rule (after Week 2) and by the SAP's (on or before Week 24).
+VS_GRIDS = ("Out14-3-3-1a", "Out14-3-3-1b")
+EOT_VISIT = 99
+AFTER, SAP_LAST = 2, 24
 _FULL = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 
@@ -163,8 +172,10 @@ def _new_records(sdtm: dict[str, list[dict]], adam: dict[str, list[dict]],
     """The facts of the records std-2a added (ADR-025, decisions 6 and 7), by record ID."""
     lines: list[str] = []
 
-    # custom:trt-end-last-record: the Define-XML's rule against the build, and the catalog's
-    # fallback (the latest end date of any record) against Pilot 7's (the last record's).
+    # custom:trt-end-last-record, over catalog@3 trt.end.source/
+    # last_ex_record_end_else_disposition (std-2c2): the Define-XML's rule against the build,
+    # and the catalog's fallback (the latest end date of any record) against Pilot 7's (the
+    # last record's).
     by_subject: dict[str, list[dict]] = {}
     for row in sorted(sdtm["ex"], key=lambda r: (r["USUBJID"], r["EXSEQ"])):
         by_subject.setdefault(row["USUBJID"], []).append(row)
@@ -194,7 +205,7 @@ def _new_records(sdtm: dict[str, list[dict]], adam: dict[str, list[dict]],
                  f"discontinuation) against ADSL.TRTEDT: {len(differ)} of {len(adsl)} "
                  "subjects differ")
 
-    # custom:teae-no-start-date
+    # custom:teae-no-start-date, over catalog@3 ae.teae.no_start/not_emergent (std-2c2)
     without = [row for row in adam["ADAE"] if row["ASTDT"] is None]
     dosed = [row for row in without if row["TRTSDT"] is not None]
     started = {(row["USUBJID"], row["AESEQ"]): row["AESTDTC"] for row in sdtm["ae"]}
@@ -211,7 +222,8 @@ def _new_records(sdtm: dict[str, list[dict]], adam: dict[str, list[dict]],
                  + "; the start year against the treatment start year: "
                  + ", ".join(f"{name} {count}" for name, count in sorted(years.items())))
 
-    # custom:pop-efficacy-scales
+    # custom:pop-efficacy-scales, over catalog@3 pop.efficacy.rule/
+    # post_baseline_records_of_scales (std-2c2)
     scales = {"ALZHEIMER'S DISEASE ASSESSMENT SCALE": set(),
               "CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)": set()}
     for row in sdtm["qs"]:
@@ -225,7 +237,7 @@ def _new_records(sdtm: dict[str, list[dict]], adam: dict[str, list[dict]],
                  f"{len(built ^ stated)} subjects differ; SAFFL Y "
                  f"{sum(1 for row in adsl.values() if row['SAFFL'] == 'Y')} of {len(adsl)}")
 
-    # custom:demog-bmi-rounded
+    # custom:demog-bmi-rounded, over catalog@3 demo.bmi.rule/derived_rounded (std-2c2)
     away = even = ties = 0
     for row in adsl.values():
         if row["WEIGHTBL"] is None or not row["HEIGHTBL"]:
@@ -266,6 +278,106 @@ def _new_records(sdtm: dict[str, list[dict]], adam: dict[str, list[dict]],
     return lines
 
 
+def _vs_grids(root: Path, kit, work: Path, tables: dict) -> dict[str, dict]:
+    """The vital signs grids of the kit built from the given ADaM tables."""
+    from specfirst.machine import ard, build, grid, results
+    from specfirst.machine import layout as layouts
+    from specfirst.machine.canonical import write_parquet
+
+    for name, table in tables.items():
+        write_parquet(work / build.ADAM / f"{name.lower()}.parquet", table)
+    found = {}
+    for spec in kit.results:
+        wanted = [display for display in spec.displays if display.output in VS_GRIDS]
+        if not wanted:
+            continue
+        inputs = build.result_inputs(root, work, spec)
+        by_id = results.by_id(ard.run(inputs.event, inputs.registry, inputs.binding,
+                                      inputs.tables, spec.subject_key))
+        for display in wanted:
+            found[display.output] = grid.build(inputs.event,
+                                               layouts.read(work / display.layout), by_id)
+    return found
+
+
+def eot_cells(root: Path, kit, work: Path, tables: dict) -> list[str]:
+    """SME-37: the End of Treatment records the SAP's reading would change, and the cells of
+    the vital signs grids that change with them (the build's grids against the grids of its
+    ADVS with each record that repeats a visit after Week 24 replaced by the last visit on or
+    before it; the record's own columns, AVISIT, AVISITN, DTYPE and the like, kept)."""
+    import pyarrow as pa
+
+    advs = tables["ADVS"].to_pylist()
+    names = tables["ADVS"].column_names
+    key = tuple(name for name in ("USUBJID", "PARAMCD", "ATPTN") if name in names)
+    visits: dict[tuple, list[dict]] = {}
+    for row in advs:
+        if row["AVISITN"] is not None and row["AVISITN"] != EOT_VISIT:
+            visits.setdefault(tuple(row[k] for k in key), []).append(row)
+
+    def last(group: tuple, upto: float) -> dict | None:
+        chosen = [r for r in visits.get(group, []) if AFTER < r["AVISITN"] <= upto]
+        return max(chosen, key=lambda r: r["AVISITN"]) if chosen else None
+
+    eot = [row for row in advs if row["AVISITN"] == EOT_VISIT]
+    own: set[str] = set()  # the columns where an EOT record differs from the record it repeats
+    rebuilt = 0
+    for row in eot:
+        source = last(tuple(row[k] for k in key), float("inf"))
+        if source is not None and source["VISIT"] == row["VISIT"]:
+            rebuilt += 1
+            own |= {name for name in names if row[name] != source[name]}
+    later = [row for row in eot if (last(tuple(row[k] for k in key), float("inf")) or {}).get(
+        "AVISITN", 0) > SAP_LAST]
+    replaced, dropped, rows = 0, 0, []
+    for row in advs:
+        if row not in later:
+            rows.append(row)
+            continue
+        source = last(tuple(row[k] for k in key), SAP_LAST)
+        if source is None:
+            dropped += 1
+            continue
+        rows.append({**source, **{name: row[name] for name in own}})
+        replaced += 1
+    lines = [f"SME-37: End of Treatment records {len(eot)}; the build's rule (the last analysis "
+             f"visit after Week {AFTER}) gives the visit of {rebuilt}; {len(later)} repeat a "
+             f"visit after Week {SAP_LAST}: under the SAP's reading {replaced} take an earlier "
+             f"visit and {dropped} have none on or before Week {SAP_LAST}",
+             # The review of std-2c1, F11: had one record been picked wrong, AVAL or CHG
+             # would stand here, and the count would fall.
+             "SME-37: the columns an End of Treatment record keeps as its own (where it "
+             "differs from the record it repeats): " + (", ".join(sorted(own)) or "none")]
+    built = _vs_grids(root, kit, work, tables)
+    other = _vs_grids(root, kit, work, {**tables, "ADVS": pa.Table.from_pylist(
+        rows, schema=tables["ADVS"].schema)})
+    for output in VS_GRIDS:
+        first, second = built[output], other[output]
+        if [row["label"] for row in first["rows"]] != [row["label"] for row in second["rows"]]:
+            lines.append(f"SME-37: {output}: the rows differ under the SAP's reading")
+            continue
+        in_eot = changed = elsewhere = 0
+        section = ""
+        for row_a, row_b in zip(first["rows"], second["rows"], strict=True):
+            # A row without text is the heading of a visit (a by_groups block); the
+            # statistic rows under the headings End of Treatment and End of Treatment
+            # Change from Baseline (Out14-3-3-1b) are its rows.
+            if all(cell["text"] == "" for cell in row_a["cells"]):
+                section = row_a["label"]
+                continue
+            is_eot = section.startswith("End of Treatment")
+            in_eot += len(row_a["cells"]) if is_eot else 0
+            differ = sum(1 for a, b in zip(row_a["cells"], row_b["cells"], strict=True) if a != b)
+            if is_eot:
+                changed += differ
+            else:
+                elsewhere += differ
+        lines.append(f"SME-37: {output}: {changed} of the {in_eot} cells of the End of "
+                     f"Treatment rows change under the SAP's reading; {elsewhere} cells of "
+                     "other rows change")
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     from specfirst.machine import runner
 
@@ -282,6 +394,8 @@ def main(argv: list[str] | None = None) -> int:
         sdtm = {name: pq.read_table(work / kit.sdtm / f"{name}.parquet").to_pylist()
                 for name in ("sv", "ae", "vs", "ex", "ds", "qs")}
         for line in facts(sdtm, adam):
+            print(line)
+        for line in eot_cells(root, kit, work, {plan.name: plan.table for plan in plans}):
             print(line)
         return 0
     finally:

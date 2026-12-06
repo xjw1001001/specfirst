@@ -21,10 +21,15 @@ as it composes Pilot 7's own layers. The child holds:
   fragment computes, where the two differ in form only: the fragment's
   working column the variable takes (`from`), the empty text for a missing
   value (`missing: "''"`), or the reference's storage type (`type`, which
-  must be the type of the reference's specification). A socket that takes
-  a variable by a derivation in the reference's own terms carries a rule of
-  the reference, never form only, so it names the custom record it stands
-  for (`record`); every socket gives its reason (`why`);
+  must be the type of the reference's specification). A socket may take a
+  variable by the house parent's own derivation of it (`house: true`), a
+  fixed rule of the house that reads fragment columns, with the reference's
+  text for a missing value: the empty text, or N for a flag the reference
+  stores Y and N where the house stores Y and no value (std-2c2, ADR-025
+  amended). A socket that takes a variable by a derivation in the
+  reference's own terms carries a rule of the reference, never form only, so
+  it names the custom record it stands for (`record`); every socket gives
+  its reason (`why`);
 - the working columns a fragment reads that a custom record writes, in the
   reference's terms (`give`, with the custom record).
 
@@ -36,7 +41,11 @@ once, and its probe changes at least one cell: the group built again with
 every column the record's fragment writes as a missing value. A fragment
 whose probe changes nothing reaches no compared cell (a socket that names
 its columns in a dead branch, say), so the check would hold for any value:
-it is `inert`, not covered. A child spec that cannot be placed beside its
+it is `inert`, not covered, unless an other value of the record (below)
+changes a cell: where the record's value means what a missing value means
+(an event without a start date not emergent, a flag's N for no value), the
+probe cannot tell them apart, and the other value shows that the fragment
+reaches a compared cell (std-2c2). A child spec that cannot be placed beside its
 parent (a project that names the specification in another folder) fails
 the build.
 
@@ -70,6 +79,7 @@ lacks) is `fails`. Report only.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import re
 import shutil
@@ -120,11 +130,18 @@ class Take:
     # The custom record whose rule a derivation carries: a derivation is a rule of the
     # reference, never only a difference of form, so it stands for a custom record.
     record: str | None = None
+    # The variable takes the house parent's own derivation of it (a fixed rule of the
+    # house) and its type, filled in from the house (`with_house`).
+    house: bool = False
+    house_derivation: object | None = None
+    house_type: str | None = None
 
     def reads(self) -> set[str]:
         """The names of fragment columns the socket reads."""
         if self.derivation is not None:
             return words(self.derivation)
+        if self.house:
+            return words(self.house_derivation) - {self.variable}
         return {self.source or self.variable}
 
 
@@ -219,9 +236,9 @@ def parse_sockets(data: object, path: str) -> tuple[Sockets, list[str]]:
         for variable, spec in sorted((part.get("take") or {}).items()):
             where = f"{path}: {dataset}.{variable}"
             if not isinstance(spec, dict) or set(spec) - {"from", "missing", "derivation",
-                                                          "type", "record", "why"}:
+                                                          "type", "record", "house", "why"}:
                 problems.append(f"{where}: a socket may hold from, missing, derivation, type, "
-                                "record, why")
+                                "record, house, why")
                 continue
             why = spec.get("why")
             if not isinstance(why, str) or not why.strip():
@@ -235,19 +252,27 @@ def parse_sockets(data: object, path: str) -> tuple[Sockets, list[str]]:
                                 "names the custom record it stands for (`record`)")
             if "record" in spec and "derivation" not in spec:
                 problems.append(f"{where}: `record` names the rule of a derivation")
-            # The one text of a missing value that is a difference of form: the empty text.
-            if "missing" in spec and spec["missing"] != "''":
-                problems.append(f"{where}: `missing` is the empty text ('') or a derivation "
-                                "with its custom record")
-            if not ({"from", "missing", "derivation", "type"} & set(spec)):
+            # The texts of a missing value that are a difference of form: the empty text,
+            # and N for a flag (a name ending in FL) that the reference stores Y and N where
+            # the house stores Y and no value (std-2c2).
+            if "missing" in spec and spec["missing"] != "''" and not (
+                    spec["missing"] == "'N'" and variable.endswith("FL")):
+                problems.append(f"{where}: `missing` is the empty text (''), N ('N') for a "
+                                "flag, or a derivation with its custom record")
+            if "house" in spec and (spec["house"] is not True or {"from", "derivation",
+                                                                   "record"} & set(spec)):
+                problems.append(f"{where}: `house: true` takes the house's own derivation, "
+                                "with no `from`, `derivation` or `record`")
+            if not ({"from", "missing", "derivation", "type", "house"} & set(spec)):
                 problems.append(f"{where}: a socket takes `from` a column, gives the text for "
-                                "a `missing` value, a `derivation` or the reference's `type`")
+                                "a `missing` value, a `derivation`, the house's own "
+                                "derivation or the reference's `type`")
             if "type" in spec and not (isinstance(spec["type"], str) and spec["type"]):
                 problems.append(f"{where}: `type` names a type")
             takes[(dataset, variable)] = Take(dataset, variable, spec.get("from"),
                                               spec.get("missing"), spec.get("derivation"),
                                               str(why or ""), spec.get("type"),
-                                              spec.get("record"))
+                                              spec.get("record"), spec.get("house") is True)
     outside: dict[str, Outside] = {}
     for entry, spec in sorted((data.get("outside") or {}).items()):
         ars = spec.get("ars") if isinstance(spec, dict) else None
@@ -272,6 +297,19 @@ def load_sockets(root: Path, kit: kits.Kit) -> Sockets:
     if problems:
         raise ByResultError("; ".join(problems))
     return sockets
+
+
+def with_house(sockets: Sockets, house: houses.House) -> Sockets:
+    """The sockets with the house parent's derivation and type of every variable taken
+    from the house (`house: true`); a variable the house parent does not derive keeps none."""
+    takes = {}
+    for key, take in sockets.takes.items():
+        if take.house and take.house_derivation is None:
+            column = house_parts(house, key[0])[0].get(key[1]) or {}
+            take = dataclasses.replace(take, house_derivation=column.get("derivation"),
+                                       house_type=column.get("type"))
+        takes[key] = take
+    return dataclasses.replace(sockets, takes=takes)
 
 
 # ---- the decisions --------------------------------------------------------------------
@@ -387,6 +425,7 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
     """
     custom = custom or {}
     found = []
+    sockets = with_house(sockets, house)
     checked = [d for d in decisions if d.key[0] not in sockets.outside]
     away = [d for d in decisions if d.key[0] in sockets.outside]
     read: dict[str, set[str]] = {}
@@ -414,6 +453,8 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
         if dataset not in ref.plans or variable not in ref.outputs(dataset):
             found.append(f"socket {dataset}.{variable}: not a variable of the reference")
             continue
+        if take.house and take.house_derivation is None:
+            found.append(f"socket {dataset}.{variable}: the house parent does not derive it")
         socket_reads.setdefault(dataset, set()).update(take.reads())
         if not take.reads() & written.get(dataset, set()):
             found.append(f"socket {dataset}.{variable}: reads nothing a fragment of the "
@@ -650,6 +691,7 @@ def child_specs(group: list[Decision], sockets: Sockets, ref: Reference,
     `nulled`: a decision of the group whose fragment columns are all written as missing
     values (the probe: its fragment must reach a compared cell)."""
     children: dict[str, dict] = {}
+    sockets = with_house(sockets, house)
     for dataset in ref.order:
         bodies = [(d.key, d.adam[dataset]) for d in group if d.adam.get(dataset)]
         if not bodies:
@@ -675,7 +717,7 @@ def child_specs(group: list[Decision], sockets: Sockets, ref: Reference,
                    if take.type and take.source is None and take.missing is None
                    and take.derivation is None}
         renamed = {variable for variable, take in takes.items()
-                   if take.missing is not None and take.source is None}
+                   if take.missing is not None and take.source is None and not take.house}
         for key, body in bodies:
             intermediates += copy.deepcopy(body.get("intermediates") or [])
             rows += copy.deepcopy(body.get("rows") or [])
@@ -692,6 +734,19 @@ def child_specs(group: list[Decision], sockets: Sockets, ref: Reference,
                 continue
             if take.derivation is not None:
                 derivation = copy.deepcopy(take.derivation)
+            elif take.house:
+                # The house's own rule under a working name, with the house's type (a new
+                # column of a child spec has one); the variable takes it with the
+                # reference's text for a missing value.
+                working = {"name": RENAMED + variable,
+                           "derivation": copy.deepcopy(take.house_derivation)}
+                if take.house_type:
+                    working["type"] = take.house_type
+                columns.append(working)
+                source = RENAMED + variable
+                derivation = source if take.missing is None else {"case": [
+                    {"when": f"{source} IS NULL", "then": take.missing},
+                    {"otherwise": source}]}
             else:
                 source = take.source or RENAMED + variable
                 derivation = source if take.missing is None else {"case": [
@@ -816,13 +871,16 @@ class Report:
     problems: list[str] = field(default_factory=list)
     counts: dict = field(default_factory=dict)
     entries: list[dict] = field(default_factory=list)
+    # Decisions whose probe changes nothing, held by an other value that changes a cell.
+    held_by_others: list[list[str]] = field(default_factory=list)
 
     @property
     def passed(self) -> bool:
+        held = {key[0] for key in self.held_by_others}
         return (not self.problems and self.joint is not None and self.joint.level == SAME
                 and all(group["outcome"]["level"] == SAME for group in self.groups)
-                and all(probe["level"] == CHANGED for group in self.groups
-                        for probe in group.get("probes", {}).values()))
+                and all(probe["level"] == CHANGED or entry in held for group in self.groups
+                        for entry, probe in group.get("probes", {}).items()))
 
     def as_dict(self) -> dict:
         return {"kit": self.kit, "standard": list(self.standard),
@@ -830,7 +888,7 @@ class Report:
                 "counts": self.counts, "decisions": self.entries,
                 "groups": self.groups,
                 "joint": None if self.joint is None else self.joint.as_dict(),
-                "others": self.others}
+                "others": self.others, "held_by_others": self.held_by_others}
 
 
 def classify(records: list[dict], decisions: list[Decision], sockets: Sockets,
@@ -894,6 +952,7 @@ def judge(report: Report, checked: list[Decision], sockets: Sockets, ref: Refere
     least one: a fragment that reaches no compared cell would hold for any value, so it is
     `inert`, not covered (review of std-2a, F2)."""
     covered: dict[Key, bool] = {}
+    sockets = with_house(sockets, house)
     for number, group in enumerate(groups(checked, sockets), start=1):
         outcome = build(child_specs(group, sockets, ref, house))
         out(f"by result: group {number} ({', '.join(d.label for d in group)}): "
@@ -924,7 +983,7 @@ def check(root: Path, kit_id: str, others: bool = False, out: Out = print,
     if kit.standard is None:
         raise ByResultError(f"the kit {kit_id} names no standard")
     catalog, house = houses.load_pair(root, *kit.standard)
-    sockets = load_sockets(root, kit)
+    sockets = with_house(load_sockets(root, kit), house)
     if records is None:
         records = [r for name in kit.decisions
                    for r in records_of.load(root / "kits" / kit_id / name)]
@@ -947,11 +1006,38 @@ def check(root: Path, kit_id: str, others: bool = False, out: Out = print,
             if others:
                 report.others = other_values(catalog, records, checked, sockets, ref, house,
                                              out)
+                covered = held_by_others(report, covered, out)
         report.entries, report.counts = classify(records, decisions, sockets, ref, covered)
         return report
     finally:
         if owned:
             shutil.rmtree(work, ignore_errors=True)
+
+
+def held_by_others(report: Report, covered: dict[Key, bool], out: Out = print
+                   ) -> dict[Key, bool]:
+    """A decision whose group's build and the joint build leave every cell unchanged and
+    whose probe changes nothing is covered when an other value of it changes a cell: its
+    value means what a missing value means, so the probe cannot show the reach, and the
+    other value does (std-2c2: `ae.teae.no_start` = `not_emergent`, a flag's N)."""
+    if report.joint is None or report.joint.level != SAME:
+        return covered
+    found = dict(covered)
+    for group in report.groups:
+        if group["outcome"]["level"] != SAME:
+            continue
+        for key in group["decisions"]:
+            key = tuple(key)
+            if found.get(key) or group["probes"].get(key[0], {}).get("level") != SAME:
+                continue
+            moved = [item for item in report.others
+                     if (item["id"], item["unit"]) == key and item["level"] == CHANGED]
+            if moved:
+                found[key] = True
+                out(f"by result: {key[0]}: the probe changes nothing; held by an other value "
+                    f"that changes {moved[0]['cells']} cells")
+                report.held_by_others.append(list(key))
+    return found
 
 
 def ars_files(kit: kits.Kit, ref: Reference) -> list[dict]:
@@ -968,6 +1054,7 @@ def vector_problems(catalog: catalogs.Catalog, records: list[dict], decisions: l
     files, the records taken outside ADaM held against them."""
     custom = {r["id"]: frozenset(r.get("binds") or ()) for r in records
               if r["id"].startswith("custom:")}
+    sockets = with_house(sockets, house)
     by_key = {(r["id"], r["unit"]): r for r in records}
     checked = {d.key for d in decisions if d.key[0] not in sockets.outside}
     alternatives = [decision_of(catalog, by_key[d.key], value) for d in decisions
@@ -994,6 +1081,7 @@ def other_values(catalog: catalogs.Catalog, records: list[dict], checked: list[D
                  out: Out) -> list[dict]:
     """Every other value of every checked decision, swapped in with its group."""
     found = []
+    sockets = with_house(sockets, house)
     by_key = {(r["id"], r["unit"]): r for r in records}
     for group in groups(checked, sockets):
         for decision in group:
@@ -1025,6 +1113,10 @@ def lines(report: Report) -> list[str]:
         said.append(f"  probes             {len(probes)}: " + ", ".join(
             f"{sum(1 for p in probes if p['level'] == level)} {level}"
             for level in (CHANGED, SAME, FAILS)))
+    if report.held_by_others:
+        # A probe that changes nothing, held by an other value that changes a cell.
+        said.append(f"  held by an other value {len(report.held_by_others)}: "
+                    + ", ".join(key[0] for key in report.held_by_others))
     if report.others:
         # changed: the data separate the value at ADaM; same: they do not; fails: the
         # reference cannot take the value (a column or a value it lacks).

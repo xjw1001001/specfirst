@@ -24,6 +24,10 @@ from specfirst.machine import grid, methods
 ARMS = [{"code": "LOW", "dose": 10.0, "names": ["Low", "Low Dose"]},
         {"code": "PBO", "dose": 0.0, "names": ["PLACEBO", "Placebo"]}]
 MAP = [{"code": "PBO", "label": "Placebo"}, {"code": "LOW", "label": "Low"}]
+# The questionnaires of the tiny study (catalog@3): S1 has post-baseline records of both,
+# S2 of the first only.
+SCALES = ["ALZHEIMER'S DISEASE ASSESSMENT SCALE",
+          "CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)"]
 # Every alternative of every entry of the slice, with slot values that fit the tiny study.
 VARIANTS: dict[str, list[dict]] = {
     "trt.planned.source": [{"rule": "dm_arm"}, {"rule": "dm_armcd_map", "map": MAP}],
@@ -32,7 +36,8 @@ VARIANTS: dict[str, list[dict]] = {
     "trt.start.source": [{"rule": "first_ex_with_dose"}, {"rule": "first_ex_record"},
                          {"rule": "dm_rfxstdtc"}],
     "trt.end.source": [{"rule": "last_ex_end_date"}, {"rule": "last_ex_start_date"},
-                       {"rule": "ds_date_when_ex_missing"}, {"rule": "last_ex_record_end"}],
+                       {"rule": "ds_date_when_ex_missing"}, {"rule": "last_ex_record_end"},
+                       {"rule": "last_ex_record_end_else_disposition"}],
     "trt.date.imputation": [{"rule": "not_completed"}, {"rule": "first_day_of_month"}],
     "date.studyday.origin": [{"rule": "treatment_start"}, {"rule": "dm_rfstdtc"}],
     "pop.randomized.rule": [{"rule": "all_randomized"},
@@ -43,7 +48,9 @@ VARIANTS: dict[str, list[dict]] = {
     "pop.efficacy.rule": [{"rule": "baseline_and_postbaseline", "test": "SYSBP"},
                           {"rule": "baseline_and_postbaseline", "test": "WEIGHT"},
                           {"rule": "attended_visit", "visit": "WEEK 2"},
-                          {"rule": "attended_visit", "visit": "WEEK 4"}],
+                          {"rule": "attended_visit", "visit": "WEEK 4"},
+                          {"rule": "post_baseline_records_of_scales", "scales": SCALES},
+                          {"rule": "post_baseline_records_of_scales", "scales": SCALES[:1]}],
     "disp.status.record": [{"rule": "disposition_event"},
                            {"rule": "disposition_event_by_subcategory",
                             "subcategory": "STUDY PARTICIPATION"},
@@ -51,6 +58,7 @@ VARIANTS: dict[str, list[dict]] = {
                             "subcategory": "STUDY TREATMENT"}],
     "ae.start.imputation": [{"rule": "first_of_month_not_before_first_dose"},
                             {"rule": "first_of_month"}, {"rule": "not_completed"}],
+    "ae.teae.no_start": [{"rule": "emergent"}, {"rule": "not_emergent"}],
     "ae.teae.start": [{"rule": "on_or_after_first_dose_date"},
                       {"rule": "at_or_after_first_dose_time"}, {"rule": "by_time_when_collected"}],
     "ae.teae.end": [{"rule": "no_end"}, {"rule": "last_dose_plus_days", "days": 30},
@@ -188,7 +196,9 @@ def test_the_base_table_of_the_tiny_study(catalog, house, bench, rows):
     assert texts[("Serious adverse event", "Low Dose")] == "1 ( 50.0)"
     assert texts[("Serious adverse event", "Placebo")] == "0"
     assert texts[("Fatal adverse event", "Total")] == "0"
-    assert made["titles"] == ["Summary of Treatment-Emergent Adverse Events"]
+    # From open-default@3 a second line of the title names the population (ADR-024, 3).
+    assert made["titles"] == ["Summary of Treatment-Emergent Adverse Events",
+                              "Safety Population"]
     assert grid.grid_problems(made, bench.root) == []
     # Every cell names the ARD rows it shows, and a count of zero has a row behind it.
     by_id = {row["id"]: row for row in shown.rows}
@@ -252,17 +262,27 @@ def test_planted_display_defects_are_seen(catalog, house, bench, rows):
     assert verify.p2(rows, BASE, ARMS, broken)[0].startswith("rows: the grid")
     assert verify.p2(rows, BASE, ARMS, None) == ["the reference has the output, the grid has not"]
     # A builder that rounds the other way, or shows a zero the other way.
+    # From open-default@3 the layout is of layout spec v0 (ADR-024, decision 4): the cell
+    # of a count of zero is the `zero` of the block of analyses, the rounding `rounding`.
     layout = copy.deepcopy(shown.compiled.layouts[decisions.OUTPUT_UNIT])
-    layout["formats"]["percent"]["zero_count"] = "count_and_percent"
+    if display.is_v0(layout):
+        block = next(row for row in layout["rows"] if row.get("kind") == "analyses")
+        assert block.pop("zero") == {"part": "n", "cell": "{n}"}
+    else:
+        layout["formats"]["percent"]["zero_count"] = "count_and_percent"
     wrong = display.build(shown.event, layout, {row["id"]: row for row in shown.rows})
     assert len(verify.p2(rows, BASE, ARMS, wrong)) >= 3
-    layout["formats"]["rounding"] = "half_up"
+    if display.is_v0(layout):
+        layout["rounding"] = "half_up"
+    else:
+        layout["formats"]["rounding"] = "half_up"
     with pytest.raises(display.DisplayError, match="rounding"):
         display.build(shown.event, layout, {})
     # A result the layout shows and the ARD lacks is an error, not an empty cell.
     by_id = {row["id"]: row for row in shown.rows}
     del by_id[made["rows"][1]["cells"][0]["ard"][0]]
-    with pytest.raises(display.DisplayError, match="the ARD does not have it"):
+    with pytest.raises(display.DisplayError,
+                       match="the ARD does not have it|not in the ARD"):
         display.build(shown.event, shown.compiled.layouts[decisions.OUTPUT_UNIT], by_id)
     assert verify.changed_cells(verify.table_view(made), verify.table_view(wrong)) >= 3
     # Every cell of the table: three columns, the header and the six standard rows.

@@ -1,12 +1,15 @@
 """Whether the output files of a run are valid (docs/decisions/ADR-010.md, decision 6).
 
-    out/decisions.jsonl   every line a decision record of schema v0; one of the
-                          decisions the task asks for; a value the standard form
-                          renders for that entry and unit; no `binds` and no
-                          `identifiable` (the compiler and the machine fill them,
-                          PLAN.md section 4.3); every citation names a document the
-                          run may cite and an anchor that stands in it; one record per
-                          decision
+    out/decisions.jsonl   every line a decision record of the schema the catalog
+                          names (version 1 from catalog@3: `scoring` is filled with
+                          `scored` before the check); one of the decisions the task
+                          asks for; a value the standard form renders for that entry
+                          and unit; no `binds` and no `identifiable`, nor in version 1
+                          `scoring` or `separation` (the compiler and the machine fill
+                          them, PLAN.md section 4.3); every citation names a document
+                          the run may cite and an anchor that stands in it, or in
+                          version 1 an answered ask of the run about the decision
+                          (`answers`, `ask-<n>`; ADR-024, 2c); one record per decision
     out/questions.jsonl   every line names a catalog entry and a question; the ask
                           log of the run, line for line
     out/unmapped.jsonl    every line names a document the run may cite and an anchor
@@ -29,6 +32,10 @@ from specfirst.harness import task as tasks
 from specfirst.score.reading import Documents
 
 MACHINE_FIELDS = ("binds", "identifiable")
+# Record version 1 (ADR-024, decision 2): how the reference is scored, and the class of
+# separation, are the machine's too; a reader's record is checked with `scoring: scored`.
+MACHINE_FIELDS_V1 = (*MACHINE_FIELDS, "scoring", "separation")
+ANSWERS = "answers"  # the document a person's answer is cited from (ADR-024, 2c)
 
 
 def _lines(path: Path, name: str, found: list[str]) -> list[tuple[int, dict]]:
@@ -65,23 +72,42 @@ def _cites(where: str, doc: object, anchor: object, documents: Documents) -> lis
     return []
 
 
+def _answer_problems(where: str, record: dict, anchor: object,
+                     asks: list[dict] | None) -> list[str]:
+    """A citation of a person's answer names an answered ask of the run about its
+    decision: `ask-<n>`, the number of the ask in the run's log."""
+    if asks is None:
+        return [] if isinstance(anchor, str) and anchor.startswith("ask-") else [
+            f"{where}: an answer is cited by its ask, ask-<n>, not '{anchor}'"]
+    fit = [f"ask-{a.get('n')}" for a in asks if a.get("answered")
+           and a.get("decision") == record.get("id") and a.get("unit") == record.get("unit")]
+    if anchor not in fit:
+        return [f"{where}: cites the answer '{anchor}'; the answered asks of the run about "
+                f"{record.get('id')} ({record.get('unit')}) are {', '.join(fit) or 'none'}"]
+    return []
+
+
 def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
-                      keys: tuple[tuple[str, str], ...], documents: Documents) -> list[str]:
+                      keys: tuple[tuple[str, str], ...], documents: Documents,
+                      asks: list[dict] | None = None) -> list[str]:
     form = StandardForm(catalog)
     wanted = set(keys)
     seen: set[tuple[str, str]] = set()
     found = []
+    v1 = catalog.record_schema == "decision-record.v1"
     for number, record in records:
         where = f"decisions.jsonl:{number}"
-        found += [f"{where}: {problem}" for problem in schemas.problems("decision-record",
-                                                                       record)]
+        checked = ({**record, "scoring": "scored"} if v1 and "scoring" not in record
+                   and record.get("status") != "conflict" else record)
+        found += [f"{where}: {problem}" for problem in schemas.problems(catalog.record_schema,
+                                                                       checked)]
         key = (str(record.get("id")), str(record.get("unit")))
         if key not in wanted:
             found.append(f"{where}: {key[0]} ({key[1]}) is not a decision this task asks for")
         elif key in seen:
             found.append(f"{where}: a second record of {key[0]} ({key[1]})")
         seen.add(key)
-        for field in MACHINE_FIELDS:
+        for field in MACHINE_FIELDS_V1 if v1 else MACHINE_FIELDS:
             if field in record:
                 found.append(f"{where}: `{field}` is filled by the machine, not the reader")
         value = record.get("value")
@@ -91,7 +117,10 @@ def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
             except (StandardFormError, KeyError, TypeError, ValueError) as error:
                 found.append(f"{where}: the value is not one of {key[0]}: {error}")
         for index, citation in enumerate(record.get("citations") or []):
-            if isinstance(citation, dict):
+            if isinstance(citation, dict) and v1 and citation.get("doc") == ANSWERS:
+                found += _answer_problems(f"{where}: citation {index + 1}", record,
+                                          citation.get("anchor"), asks)
+            elif isinstance(citation, dict):
                 found += _cites(f"{where}: citation {index + 1}", citation.get("doc"),
                                 citation.get("anchor"), documents)
     return found
@@ -130,7 +159,7 @@ def problems(out_dir: Path, catalog: Catalog, keys: tuple[tuple[str, str], ...],
     decisions = _lines(out_dir / "decisions.jsonl", "decisions.jsonl", found)
     questions = _lines(out_dir / "questions.jsonl", "questions.jsonl", found)
     unmapped = _lines(out_dir / "unmapped.jsonl", "unmapped.jsonl", found)
-    found += decision_problems(decisions, catalog, keys, documents)
+    found += decision_problems(decisions, catalog, keys, documents, asks)
     found += question_problems(questions, catalog, asks)
     found += unmapped_problems(unmapped, documents)
     return found

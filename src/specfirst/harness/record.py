@@ -45,6 +45,18 @@ BUDGETS = {
     "probe": Budget(turns=10, seconds=10 * 60, usd=1.0),
 }
 
+# The owner's answer of 2026-12-06, through the base session (the review of std-2c2, F1):
+# a dry run made to be kept is run with a cap of USD 5, set in the run; ADR-010's budget of
+# arm R does not change, and the check of a kept run takes a cap at or below it.
+KEPT_USD = 5.0
+
+
+def kept_budget(arm: str) -> Budget:
+    """The budget a run to be kept is made with: its arm's, its cap in USD at most
+    KEPT_USD."""
+    budget = BUDGETS[arm]
+    return Budget(budget.turns, budget.seconds, min(budget.usd, KEPT_USD))
+
 
 def price(model: str) -> tuple[float, ...] | None:
     """The prices of a model; an ID with a date suffix takes the ID it starts with."""

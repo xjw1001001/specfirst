@@ -89,11 +89,35 @@ def next_order(number: int) -> int:
     return number + 1
 
 
+def join(items: list, separator: str) -> str:
+    """Texts joined by a separator: the conditions of a list joined by " AND " (catalog@3)."""
+    if not isinstance(items, list) or not items or not isinstance(separator, str):
+        raise TemplateError(f"join needs a non-empty list and a text: {items!r}, {separator!r}")
+    return separator.join(_plain(item) for item in items)
+
+
+def statistic_part(operation: str, decimals: dict, statistic: str) -> dict:
+    """The layout part of a statistic shown by the decimals of tfl.decimals.rule (layout spec
+    v0, amendment of std-2c): `statistic` is mean, sd, median or range. Stated decimals give
+    a pattern ("XX.X"); decimals relative to the data give `relative`, the number of
+    decimals more than the data have."""
+    count = decimals.get(statistic) if isinstance(decimals, dict) else None
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+        raise TemplateError(f"statistic_part: the decimals of '{statistic}' in {decimals!r}")
+    if decimals.get("rule") == "relative_to_data":
+        return {"operation": operation, "relative": count}
+    if decimals.get("rule") == "stated":
+        return {"operation": operation, "pattern": "XX" + ("." + "X" * count if count else "")}
+    raise TemplateError(f"statistic_part: an unknown rule of decimals in {decimals!r}")
+
+
 FUNCTIONS: dict[str, Callable] = {
     "cut_labels": cut_labels,
     "midpoint_windows": midpoint_windows,
     "numbered": numbered,
     "next_order": next_order,
+    "join": join,
+    "statistic_part": statistic_part,
 }
 
 

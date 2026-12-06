@@ -1,13 +1,13 @@
 ---
 name: mod-ae-emergence
-description: Reading notes v0 for the unit mod-ae-emergence (Adverse event emergence). For each of its 4 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 2 and the house standard open-default@2.
+description: Reading notes v0 for the unit mod-ae-emergence (Adverse event emergence). For each of its 5 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 3 and the house standard open-default@3.
 ---
 
 # Adverse event emergence (mod-ae-emergence): reading notes v0
 
-Rendered from the decision catalog `specfirst-m1` version 2 and the house standard `open-default@2` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
+Rendered from the decision catalog `specfirst-m1` version 3 and the house standard `open-default@3` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
 
-Questions of this unit: `ae.start.imputation`, `ae.teae.start`, `ae.teae.end`, `ae.related.values`.
+Questions of this unit: `ae.start.imputation`, `ae.teae.start`, `ae.teae.end`, `ae.teae.no_start`, `ae.related.values`.
 
 ## `ae.start.imputation`: How are partial adverse event start dates completed?
 
@@ -144,6 +144,46 @@ treatment-emergent, and so changes the counts of every adverse event table.
 - A subject without a treatment end date has no end (fixed rule `no_end_date`).
 - A SAP that is silent on the end of emergence rarely means "no end": a follow-up period
   elsewhere in the documents may state it. Look before taking the house default.
+- Silent documents: use the house default and cite the house standard.
+
+## `ae.teae.no_start`: Is an adverse event without an analysis start date treatment-emergent?
+
+Alternatives:
+
+- `emergent` (the house default): "An adverse event without an analysis start date is treatment-emergent."
+  Meaning: The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent.
+- `not_emergent`: "An adverse event without an analysis start date is not treatment-emergent."
+  Meaning: Only an event with an analysis start date can be treatment-emergent, whatever its end date.
+
+House default: `emergent`.
+
+An event whose start date is missing, or too partial for `ae.start.imputation` to complete,
+has no analysis start date. Whether it counts as treatment-emergent changes the counts of
+every adverse event table that holds such an event.
+
+### Where it is stated
+
+- SAP: adverse event section, with the definition of treatment-emergent, or the section on
+  missing dates ("a missing onset date is assumed to be ...").
+- Define-XML or a dataset specification: the derivation of ADAE.TRTEMFL.
+
+### Words to look for
+
+- `emergent`: "events with a missing onset date are considered treatment-emergent", "the
+  more conservative approach", "a completely missing start date is imputed with the date of
+  first dose".
+- `not_emergent`: a derivation that flags only when the start date is on or after the
+  treatment start ("If ASTDT >= TRTSDT then Y, otherwise N"), with no word on a missing date;
+  "events with a missing start date are not treatment-emergent".
+
+### Traps
+
+- Imputing a missing start date as the date of first dose makes the event treatment-emergent:
+  that is `emergent`, whatever the imputation of partial dates (`ae.start.imputation`).
+- A derivation such as "ASTDT >= TRTSDT" read literally leaves an event without ASTDT
+  unflagged (`not_emergent`); where the SAP says otherwise, the two documents conflict.
+- The fixed rules of `ae.teae.start` come first: an event of a subject without a treatment
+  start date, or one that ends before it, is not treatment-emergent under either alternative.
 - Silent documents: use the house default and cite the house standard.
 
 ## `ae.related.values`: Which causality values count as related to study treatment?

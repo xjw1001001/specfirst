@@ -377,6 +377,14 @@ ARS_DEFECTS = [
      lambda doc: next(a for a in doc["analyses"] if a.get("referencedAnalysisOperations"))[
          "referencedAnalysisOperations"][1].__setitem__("analysisId", "An_Nobody"),
      "refers to the unknown analysis 'An_Nobody'"),
+    # ADR-024, decision 3: sponsor terms and documents are named by ID too.
+    ("a reason that names a sponsor term nobody declares",
+     lambda doc: doc["analyses"][0].__setitem__("reason", {"sponsorTermId": "TermEx_Lost"}),
+     "the sponsor term 'TermEx_Lost' is not declared"),
+    ("a document reference to a document the event does not list",
+     lambda doc: doc["analyses"][0].__setitem__("documentRefs",
+                                                [{"referenceDocumentId": "sap"}]),
+     "refers to the unknown document 'sap'"),
 ]
 
 

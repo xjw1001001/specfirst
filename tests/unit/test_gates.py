@@ -409,7 +409,57 @@ def test_std2a_gate_has_the_checks_of_adr_025():
     assert names[0] == "environment"
     assert names.index("build") < names.index("decisions")
     assert gates.BYRESULT_DEFECTS == ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding",
-                                      "B5-missing", "B6-inert", "B7-outside", "B8-end-to-end")
+                                      "B5-missing", "B6-inert", "B7-outside", "B8-end-to-end",
+                                      "B9-held")
+
+
+def test_std2b_gate_has_the_checks_of_adr_026():
+    """PLAN.md section 13.4 and ADR-026: the scripted edits rebuilt and held to full builds,
+    P1 of the diff, and the planted defects of the prediction."""
+    names = [check.name for check in gates.GATES["std-2b"]]
+    for needed in ("rebuild", "P1 of the diff", "planted defects", "unit tests",
+                   "cache untouched", "ASCII"):
+        assert needed in names
+    assert names[0] == "environment"
+    assert names.index("rebuild") < names.index("P1 of the diff")
+    assert gates.REBUILD_STUDIES == ("cdiscpilot01", "sep01")
+    assert gates.REBUILD_DEFECTS == ("C1-edits", "C2-own-value", "C3-kit", "R1-skip",
+                                     "R2-edge", "R3-stale", "R4-cell", "R5-element",
+                                     "R6-output")
+
+
+def test_the_rebuild_checks_of_the_gate_fail(tmp_path, monkeypatch):
+    """std-2b (ADR-026): the check fails when one study fails; P1 fails on a diff that
+    differs from the one written, or that was not written."""
+    from specfirst.edit import rebuild
+
+    said: list[str] = []
+    ctx = gates.Context(tmp_path, "demo", said.append)
+    edit = rebuild.Edit("e", ("x", "u"), {"rule": "r"}, "")
+
+    class Made:
+        edits = (edit,)
+
+    try:
+        for codes, expected in (((0, 0), True), ((0, 1), False)):
+            given = iter(codes)
+            monkeypatch.setattr(rebuild, "main", lambda *args, out=print, given=given: next(given))
+            assert gates._rebuild(ctx) is expected
+        monkeypatch.setattr(rebuild, "study", lambda root, name: Made())
+        monkeypatch.setattr(rebuild, "old_build", lambda made: None)
+        for written, again, expected in (({"a": 1}, {"a": 1}, True), ({"a": 1}, {"a": 2}, False),
+                                         (None, {"a": 1}, False)):
+            for name in gates.REBUILD_STUDIES:
+                path = rebuild.default_folder(tmp_path, name) / "e.json"
+                path.unlink(missing_ok=True)
+                if written is not None:
+                    rebuild.write(written, path)
+            monkeypatch.setattr(rebuild, "run_edit",
+                                lambda *args, again=again, **kwargs: dict(again))
+            assert gates._rebuild_again(ctx) is expected, (written, again)
+    finally:
+        ctx.close()
+    assert any("DIFFERENT" in line for line in said)
 
 
 def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch):
@@ -424,7 +474,8 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
         found = {"kit": "k", "standard": ["catalog@2", "open-default@2"], "passed": True,
                  "problems": [], "counts": {"records": 2, "adam_covered": 2},
                  "decisions": [], "groups": [], "joint": {"level": "same"},
-                 "others": [{"id": "x", "level": "changed", "cells": 3}]}
+                 "others": [{"id": "x", "level": "changed", "cells": 3}],
+                 "held_by_others": []}
         found.update(changes)
         return found
 
@@ -443,7 +494,9 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
                 (1, report(passed=False), report(passed=False), False),
                 (0, report(counts={"records": 2, "adam_covered": 1, "adam_not_covered": 1}),
                  report(counts={"records": 2, "adam_covered": 1, "adam_not_covered": 1}), False),
-                (0, report(), report(others=[{"id": "x", "level": "same", "cells": 0}]), False)):
+                (0, report(), report(others=[{"id": "x", "level": "same", "cells": 0}]), False),
+                # std-2c2: a record held by an other value in one check only.
+                (0, report(), report(held_by_others=[["x", "u"]]), False)):
             def run(root, kit, others=False, out_file=None, out=print, code=code, first=first):
                 assert others
                 out_file.parent.mkdir(parents=True, exist_ok=True)

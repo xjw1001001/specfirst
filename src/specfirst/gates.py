@@ -174,6 +174,49 @@ def _catalog2() -> tuple[Check, ...]:
     )
 
 
+def _catalog3() -> tuple[Check, ...]:
+    """The checks of the gate std-2c1 (ADR-024): those of catalog-2 on version 3, the
+    migration from version 2, and the layout templates of version 3 against the grids of
+    layout draft 0 on the kits of the gate gen-2a (decision 4)."""
+    pair = "--catalog catalog@3 --house open-default@3"
+    third = std1.THIRD
+    return (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
+        Check("catalog", f"specfirst catalog {pair}", _pair_check(std1.catalog_check, third)),
+        Check("public sources", f"specfirst catalog --sources {pair}",
+              _pair_check(std1.sources_check, third)),
+        Check("round trip", f"specfirst catalog --roundtrip {pair}",
+              _pair_check(std1.roundtrip_check, third)),
+        Check("yamaa check", f"specfirst catalog --yamaa {pair}",
+              _pair_check(std1.yamaa_check, third)),
+        Check("yamaa run", f"specfirst catalog --run {pair}", _pair_check(std1.run_check, third)),
+        Check("ARS schema", f"specfirst catalog --tables {pair}",
+              _pair_check(std1.tables_check, third)),
+        Check("house standard", f"specfirst house {pair}", _pair_check(std1.house_check, third)),
+        Check("migration", "specfirst.compile.gate.migration_check: catalog@2 to catalog@3",
+              lambda ctx: std1.migration_check(ctx.root, ctx.out, third, std1.NEXT[0])),
+        Check("backlog", "specfirst.compile.gate.backlog_check", _root_check(std1.backlog_check)),
+        Check("defaults", "specfirst.compile.gate.defaults_check: open-default@3",
+              lambda ctx: std1.defaults_check(ctx.root, ctx.out, third)),
+        Check("templates", "specfirst.compile.gate.templates_check: catalog@3, open-default@3",
+              lambda ctx: std1.templates_check(ctx.root, ctx.out, third)),
+        Check("layout v0", "specfirst.gen.layoutcheck: the AE summary of the kits of gen-2a",
+              _layout_v0),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    )
+
+
+def _layout_v0(ctx: Context) -> bool:
+    from specfirst.gen import layoutcheck
+
+    return layoutcheck.check(ctx.root, ctx.out)
+
+
 def _kit(ctx: Context) -> bool:
     """The pilot kit assembles from the cache at its pinned hashes; git holds no study data."""
     from specfirst import kit
@@ -656,8 +699,9 @@ def _review_defects(ctx: Context) -> bool:
 # std-2a (PLAN.md section 13.4, ADR-025): the pilot's decision records over catalog@2, held by
 # result; the defects planted in the records and the sockets of the kit.
 BYRESULT_DEFECTS = ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding", "B5-missing",
-                    "B6-inert", "B7-outside", "B8-end-to-end")
-BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others")
+                    "B6-inert", "B7-outside", "B8-end-to-end", "B9-held")
+BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others",
+                 "held_by_others")
 
 
 def _by_result(ctx: Context) -> bool:
@@ -695,6 +739,53 @@ def _decisions_built(ctx: Context) -> bool:
 
 def _byresult_defects(ctx: Context) -> bool:
     return _pytest(ctx, "tests/byresult", "byresult.xml", BYRESULT_DEFECTS)
+
+
+# std-2b (PLAN.md section 13.4, ADR-026): `specfirst rebuild --diff` on compiled builds; the
+# scripted edits of the pilot's own vector and of SEP01; the defects planted on SEP01.
+REBUILD_STUDIES = (PILOT, "sep01")
+REBUILD_DEFECTS = ("C1-edits", "C2-own-value", "C3-kit", "R1-skip", "R2-edge", "R3-stale",
+                   "R4-cell", "R5-element", "R6-output")
+
+
+def _rebuild(ctx: Context) -> bool:
+    """Every scripted edit of each study: the rebuild is the full build of the edited
+    vector, byte for byte, and every change it shows was predicted. The diffs are written
+    to build/rebuild/<study>/<edit>.json."""
+    from specfirst.edit import rebuild
+
+    codes = [rebuild.main(ctx.root, name, ["all"], None, None, True, True, None, out=ctx.out)
+             for name in REBUILD_STUDIES]
+    return all(code == 0 for code in codes)
+
+
+def _rebuild_again(ctx: Context) -> bool:
+    """P1 of the diff (rule R4): with a new machine, every diff is the same bytes. The
+    SHA-256 of each is printed, so that the diffs of two runs (another process, another
+    hash seed, a clean clone) can be compared from their logs."""
+    import hashlib
+
+    from specfirst.edit import rebuild
+
+    same = True
+    for name in REBUILD_STUDIES:
+        folder = rebuild.default_folder(ctx.root, name)
+        made = rebuild.study(ctx.root, name)
+        old = rebuild.old_build(made)
+        for edit in made.edits:
+            path = folder / f"{edit.name}.json"
+            again = rebuild.dumps(rebuild.run_edit(made, old, edit.name, {edit.key: edit.value},
+                                                   full=True))
+            equal = path.is_file() and path.read_text(encoding="ascii") == again
+            digest = hashlib.sha256(again.encode("ascii")).hexdigest()
+            ctx.out(f"P1 {name} {edit.name}: {'the same bytes' if equal else 'DIFFERENT'}, "
+                    f"sha256 {digest}")
+            same = same and equal
+    return same
+
+
+def _rebuild_defects(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/rebuild", "rebuild.xml", REBUILD_DEFECTS)
 
 
 # real-3 (PLAN.md section 13.3): the five outputs of CDISC's ARS example as grids. Every
@@ -1053,6 +1144,31 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # std-2b (PLAN.md section 13.4, ADR-026): `specfirst rebuild --diff` recompiles, rebuilds
+    # what the graph says is affected and diffs it, on compiled builds. For every scripted
+    # edit of the pilot's own vector and of SEP01 the rebuild is the full build of the edited
+    # vector, byte for byte, and every change is predicted (rebuild); the diffs are the same
+    # bytes with a new machine (P1); the check fails on defects planted in the prediction.
+    "std-2b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("rebuild", f"specfirst rebuild {PILOT}|sep01 --edit all --full --diff",
+              _rebuild),
+        Check("P1 of the diff", "every edit again with a new machine: the same bytes",
+              _rebuild_again),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/rebuild -s -q",
+              _rebuild_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # std-2c1 (PLAN.md section 13.4, ADR-024): version 3, built as a draft and frozen on
+    # 2026-12-05. The checks of the standard on the pair (catalog@3, open-default@3), the
+    # migration from version 2, and decision 4: the AE summary of the layout template in
+    # layout spec v0 equals the grid of layout draft 0 on every kit of the gate gen-2a,
+    # cell by cell.
+    "std-2c1": _catalog3(),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has
     # at least one public source.

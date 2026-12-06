@@ -27,6 +27,21 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
                                      column's, the group's label its spanner. A
                                      layout with `within` has header and by_groups
                                      blocks only, and no extra column
+      total:                         optional (amendment of std-2c): one more group
+        grouping: <ARS grouping ID>  after those of the column grouping, the one
+        label: text                  group of this grouping. Its cells show the
+        suffix: text                 analysis the cell shows in the other columns
+                                     with the suffix appended to its ID ("_Tot"),
+                                     split by this grouping in place of the column
+                                     grouping; a comparison (a statistics block whose
+                                     analysis has no results by group) leaves it empty
+      order: <rule>                  optional (amendment of std-2c): the rule that
+                                     orders the values of a data-driven column
+                                     grouping before the engines run
+                                     (specfirst.gen.gold.resolve_groupings); the grid
+                                     does not read it
+    rounding: half_away_from_zero   optional (amendment of std-2c): the rounding rule of
+                              every pattern, one of the registry's (methods.ROUNDING_RULES)
     rows:                     blocks, from the top
       - kind: header          one row, shown in the table header under the column labels
         label: text           optional; default: the Rowlabel Header section of the display
@@ -65,10 +80,15 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
       - kind: groups          one row per group of a row grouping (amendment of real-5b)
         analysis: <analysis ID>   its groupings: the column grouping and the row
                               grouping, both with results by group
-        grouping: <ARS grouping ID>   the row grouping, with defined groups
+        grouping: <ARS grouping ID>   the row grouping, with defined groups; or
+                              data-driven (amendment of std-2c): one row per value
+                              the results have, A to Z, and in a mock shell one
+                              placeholder row (the categories of a house template,
+                              which specfirst.gen.gold may list as groups)
         section: text         optional
         indent: 0             optional
-        labels: {<group>: text}   optional; default: the name of the group
+        labels: {<group>: text}   optional; default: the name of the group (of a
+                              data-driven grouping: {<value>: text}, default the value)
         cell: "{n} ({pct})"
         parts:
           n: {operation: <operation ID>, pattern: "XX"}
@@ -82,7 +102,25 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
         analysis: <analysis ID>   split by the column grouping and the row grouping
         grouping: <ARS grouping ID>   the row grouping, data-driven: its rows are the
                               values the results have
-        sort: alphabetical    the order of the rows; v0 knows this one
+        sort: alphabetical    the order of the rows: alphabetical (A to Z, level by
+                              level); descending (amendment of std-2c: every level by
+                              the sum over the columns of the groups of the result
+                              of the part `by`, largest first, A to Z on a tie); or
+                              descending_in_column (the first level A to Z, the
+                              nested one by the result of the part `by` in the
+                              column whose label is `column`, largest first, A to Z
+                              on a tie)
+        by: n                 descending, descending_in_column: the part that orders
+        column: text          descending_in_column: the label of the column
+        threshold: {part: pct, at_least: 5}   optional (amendment of std-2c): a row of
+                              the last level is shown only when the result of the part
+                              is at least this in one column of a group (not the
+                              total); with `nested`, a row of the first level only when
+                              one of its nested rows is
+        zero: {part: n, cell: "{n}"}   optional (amendment of std-2c), also in an
+                              analyses and a groups block: when the result of the part
+                              is 0, the cell shows this template, whose parts are some
+                              of the block's
         section: text         optional
         indent: 0             optional
         cell: "{n} {pct}"
@@ -96,6 +134,8 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
           grouping: <ID>      split by the column grouping, the row grouping and this
           indent: 1           one, and its rows take the cell and parts of the block
           extra: {...}        as above, split by both row groupings
+          parts: {e: <ID>}    optional (amendment of std-2c): the analysis of a part
+                              that names one in the block (the events of a term)
 
       - kind: by_groups       the statistic rows of one or more analyses for every pair of
                               groups of two row groupings (real-3: the vital signs by
@@ -122,7 +162,16 @@ A cell template is text with `{name}` where the part of that name goes. A
 part is one result: an ARS operation of the row's analysis (in a header
 block the part names its analysis). Its pattern is a pattern of the
 registry's display.pattern; when the layout gives none, the `resultPattern`
-of the ARS operation is taken, and a part with neither is an error.
+of the ARS operation is taken, and a part with neither is an error. Two keys
+of a part come with the amendment of std-2c: `below: "<0.001"`, the text of
+a result below the smallest number its pattern shows (a p-value,
+tfl.pvalue.format); and `relative: 1` in place of a pattern, the decimals of
+the data plus this number (tfl.decimals.rule, relative_to_data). The data
+are not in the ARD: the grid builder is given the decimals of the data of
+each result of a continuous summary beside it (the engine's `data_decimals`,
+backlog i23.relative-decimals), takes for a row the largest among the
+results it shows (the review of std-2c2, F2), and refuses such a part
+without them; its mock shell shows the mask of data without decimals.
 
 A statistic row (of a statistics or a by_groups block) names its statistics
 in its label: every label of an ARS operation of its method that stands in
@@ -132,7 +181,9 @@ grouping. The analyses of a by_groups block stand in the order the
 reference lists them (the review of real-3, F2).
 
 A part of an analyses block that names an analysis shows a result the
-row's results are computed from (the denominator of a percent, "{n}/{N}");
+row's results are computed from (the denominator of a percent, "{n}/{N}"),
+or one of an analysis of the same records split the same way (amendment of
+std-2c: the number of events beside the number of subjects);
 the result of another row is refused. An analysis stands in one block of the
 body of a layout; the count under the column headers may stand in the body
 again (the review of real-3a, F3).
@@ -165,8 +216,16 @@ p-value of a test that compares all the groups (CSR Table 14-3.13). A row
 of a statistics block fills it with a part of another analysis that
 compares the column grouping, with its own cell template. A groups block
 has one row per group of a row grouping, in the grouping's order, for an
-analysis split by both groupings. The blocks the other table families need
-(a total column, a threshold) are added later, as kinds of this list.
+analysis split by both groupings.
+
+The amendment of std-2c (ADR-024, decision 4) adds what the house's layout
+templates of draft 0 held and version 0 did not: the total column, the rule
+of the column order (read before the engines run), the rounding rule, the
+cell of a count of zero, the sorts of a terms block by frequency and its
+threshold, a part of a terms block that shows another analysis with the
+same groupings (the number of events beside the number of subjects), the
+text of a p-value below the smallest shown, and decimals relative to the
+data. A layout without these keys is built as before.
 """
 
 from __future__ import annotations
@@ -181,24 +240,27 @@ from specfirst.machine import ars, methods
 
 FORMAT = 0
 KINDS = ("header", "analyses", "statistics", "groups", "terms", "by_groups")
-# The orders of the rows of a terms block (issue #31): by value, A to Z.
-SORTS = ("alphabetical",)
+# The orders of the rows of a terms block: by value, A to Z (issue #31); by frequency
+# (amendment of std-2c).
+SORTS = ("alphabetical", "descending", "descending_in_column")
 # The section of a grid row that is shown in the table header (ADR-003, decision 4).
 HEADER_SECTION = "@header"
-_KEYS = {"layout", "output", "titles", "footnotes", "missing", "columns", "rows"}
-_COLUMN_KEYS = {"grouping", "values", "labels", "extra", "within"}
+# The group of the total column in a plan (amendment of std-2c).
+TOTAL = "total"
+_KEYS = {"layout", "output", "titles", "footnotes", "missing", "columns", "rows", "rounding"}
+_COLUMN_KEYS = {"grouping", "values", "labels", "extra", "within", "total", "order"}
 _BLOCK_KEYS = {"header": {"kind", "label", "cell", "parts"},
-               "analyses": {"kind", "section", "indent", "cell", "parts", "analyses"},
+               "analyses": {"kind", "section", "indent", "cell", "parts", "analyses", "zero"},
                "statistics": {"kind", "analysis", "section", "indent", "columns", "rows"},
                "groups": {"kind", "analysis", "grouping", "section", "indent", "labels", "cell",
-                          "parts", "extra"},
-               "terms": {"kind", "analysis", "grouping", "sort", "section", "indent", "cell",
-                         "parts", "extra", "nested"},
+                          "parts", "extra", "zero"},
+               "terms": {"kind", "analysis", "grouping", "sort", "by", "column", "threshold",
+                         "section", "indent", "cell", "parts", "extra", "nested", "zero"},
                "by_groups": {"kind", "by", "labels", "indent", "analyses", "rows"}}
-_NESTED_KEYS = {"analysis", "grouping", "indent", "extra"}
+_NESTED_KEYS = {"analysis", "grouping", "indent", "extra", "parts"}
 _SHOWN_KEYS = {"analysis", "column", "heading", "skip"}
 _ROW_KEYS = {"label", "indent", "cell", "parts", "extra"}
-_PART_KEYS = {"analysis", "operation", "pattern"}
+_PART_KEYS = {"analysis", "operation", "pattern", "relative", "below"}
 
 
 class LayoutError(ValueError):
@@ -211,6 +273,8 @@ class Part:
     operation: str
     analysis: str | None  # None: the analysis of the row
     pattern: str | None  # None: the resultPattern of the ARS operation
+    relative: int | None = None  # the decimals of the data plus this (amendment of std-2c)
+    below: str | None = None  # the text of a result below the smallest shown (std-2c)
 
 
 @dataclass(frozen=True)
@@ -241,6 +305,33 @@ class Nested:
     grouping: str
     indent: int
     extra: tuple[ExtraCell, ...] = ()
+    parts: tuple[tuple[str, str], ...] = ()  # (part, analysis): a part naming one in the block
+
+
+@dataclass(frozen=True)
+class Zero:
+    """The cell of a count of zero (amendment of std-2c): when the result of `part` is 0."""
+
+    part: str
+    cell: str
+
+
+@dataclass(frozen=True)
+class Total:
+    """The total column (amendment of std-2c): the one group of `grouping`; its analyses are
+    those of the other columns with `suffix`."""
+
+    grouping: str
+    label: str
+    suffix: str
+
+
+@dataclass(frozen=True)
+class Threshold:
+    """The rows of a terms block that are shown (amendment of std-2c)."""
+
+    part: str
+    at_least: float
 
 
 @dataclass(frozen=True)
@@ -273,6 +364,10 @@ class Block:
     nested: Nested | None = None  # terms
     by: tuple[str, ...] = ()  # by_groups: the two row groupings
     shown: tuple[Shown, ...] = ()  # by_groups: its analyses
+    zero: Zero | None = None  # analyses, groups, terms (amendment of std-2c)
+    sort_by: str | None = None  # terms: the part a sort by frequency reads
+    sort_column: str | None = None  # terms: the label of the column of descending_in_column
+    threshold: Threshold | None = None  # terms
 
 
 @dataclass(frozen=True)
@@ -288,6 +383,9 @@ class Layout:
     extra: tuple[tuple[str, str], ...] = ()  # extra columns: (name, label)
     spanners: tuple[tuple[str, str], ...] = ()  # extra columns: (name, spanner), issue #31
     within: tuple[tuple[str, str], ...] = ()  # columns per group: (name, label), real-3
+    total: Total | None = None  # amendment of std-2c
+    order: str | None = None  # amendment of std-2c: read by specfirst.gen.gold only
+    rounding: str = "half_away_from_zero"  # amendment of std-2c
 
 
 def template_names(template: str) -> list[str]:
@@ -400,11 +498,19 @@ def _parts(template: object, given: object, kind: str, where: str,
         if not isinstance(part, dict) or set(part) - _PART_KEYS or not isinstance(
                 part.get("operation"), str):
             problems.append(f"{where}, part '{name}': needs an 'operation', and may have an "
-                            "'analysis' and a 'pattern'")
+                            "'analysis', a 'pattern' or 'relative', and 'below'")
             continue
-        for key in ("analysis", "pattern"):
+        for key in ("analysis", "pattern", "below"):
             if part.get(key) is not None and not isinstance(part[key], str):
                 problems.append(f"{where}, part '{name}': '{key}' must be text")
+        relative = part.get("relative")
+        if relative is not None and (type(relative) is not int or not 0 <= relative <= 6
+                                     or part.get("pattern") is not None):
+            problems.append(f"{where}, part '{name}': 'relative' is a number of decimals from "
+                            "0 to 6, in place of a pattern")
+            relative = None
+        if part.get("below") is not None and relative is not None:
+            problems.append(f"{where}, part '{name}': 'below' needs a pattern")
         if kind == "header" and not part.get("analysis"):
             problems.append(f"{where}, part '{name}': a part of a header names its analysis")
         if part.get("pattern") is not None:
@@ -412,8 +518,32 @@ def _parts(template: object, given: object, kind: str, where: str,
                 methods.pattern_mask(part["pattern"])
             except methods.MethodError as error:
                 problems.append(f"{where}, part '{name}': {error}")
-        parts.append(Part(name, part["operation"], part.get("analysis"), part.get("pattern")))
+        parts.append(Part(name, part["operation"], part.get("analysis"), part.get("pattern"),
+                          relative, part.get("below")))
     return tuple(parts)
+
+
+def _zero(data: dict, parts: tuple[Part, ...], where: str, problems: list[str]) -> Zero | None:
+    """The cell of a count of zero (amendment of std-2c): a part of the block, and a template
+    that names some of the block's parts."""
+    given = data.get("zero")
+    if given is None:
+        return None
+    names = [part.name for part in parts]
+    if not isinstance(given, dict) or set(given) != {"part", "cell"} or not isinstance(
+            given["part"], str) or not isinstance(given["cell"], str):
+        problems.append(f"{where}: 'zero' gives a 'part' and a 'cell'")
+        return None
+    if given["part"] not in names:
+        problems.append(f"{where}: zero: '{given['part']}' is not a part of the block")
+    try:
+        shown = template_names(given["cell"])
+    except LayoutError as error:
+        problems.append(f"{where}: zero: {error}")
+        return None
+    if not shown or set(shown) - set(names) or len(set(shown)) != len(shown):
+        problems.append(f"{where}: zero: the cell names some of the block's parts, each once")
+    return Zero(given["part"], given["cell"])
 
 
 def _groups(data: dict, where: str, problems: list[str]) -> Block | None:
@@ -440,7 +570,8 @@ def _groups(data: dict, where: str, problems: list[str]) -> Block | None:
     return Block("groups", data["cell"], parts, section=section,
                  indent=_indent(data.get("indent", 0), where, problems), analysis=analysis,
                  grouping=grouping, labels=tuple(sorted(labels.items())),
-                 extra=_extra_cells(data.get("extra"), where, problems))
+                 extra=_extra_cells(data.get("extra"), where, problems),
+                 zero=_zero(data, parts, where, problems))
 
 
 def _terms(data: dict, where: str, problems: list[str]) -> Block | None:
@@ -459,9 +590,27 @@ def _terms(data: dict, where: str, problems: list[str]) -> Block | None:
     parts = _parts(data.get("cell"), data.get("parts"), "groups", where, problems)
     if parts is None:
         return None
-    if any(part.analysis not in (None, analysis) for part in parts):
-        problems.append(f"{where}: a part of a terms block shows a result of the block's "
-                        "analysis")
+    names = [part.name for part in parts]
+    sort_by, sort_column = data.get("by"), data.get("column")
+    if sort in ("descending", "descending_in_column") and sort_by not in names:
+        problems.append(f"{where}: the sort {sort} names the part it reads in 'by'")
+    if sort != "descending_in_column" and sort_column is not None or sort not in (
+            "descending", "descending_in_column") and sort_by is not None:
+        problems.append(f"{where}: 'by' is for a sort by frequency, 'column' for "
+                        "descending_in_column")
+    if sort == "descending_in_column" and not isinstance(sort_column, str):
+        problems.append(f"{where}: descending_in_column names the label of its 'column'")
+    threshold = None
+    given_threshold = data.get("threshold")
+    if given_threshold is not None:
+        if (not isinstance(given_threshold, dict) or set(given_threshold) != {"part", "at_least"}
+                or given_threshold["part"] not in names
+                or isinstance(given_threshold["at_least"], bool)
+                or not isinstance(given_threshold["at_least"], int | float)):
+            problems.append(f"{where}: 'threshold' gives a 'part' of the block and the number "
+                            "it is 'at_least'")
+        else:
+            threshold = Threshold(given_threshold["part"], float(given_threshold["at_least"]))
     nested = None
     given = data.get("nested")
     if given is not None:
@@ -471,13 +620,29 @@ def _terms(data: dict, where: str, problems: list[str]) -> Block | None:
             problems.append(f"{at}: names its 'analysis' and its 'grouping'")
         else:
             problems += [f"{at}: unknown key '{key}'" for key in sorted(set(given) - _NESTED_KEYS)]
+            own = given.get("parts") or {}
+            if not isinstance(own, dict) or not all(
+                    isinstance(name, str) and isinstance(other, str)
+                    for name, other in own.items()):
+                problems.append(f"{at}: 'parts' maps a part to the analysis it shows")
+                own = {}
+            for name in sorted(set(own) - {part.name for part in parts if part.analysis}):
+                problems.append(f"{at}: parts: '{name}' is not a part of the block that names "
+                                "an analysis")
             nested = Nested(given["analysis"], given["grouping"],
                             _indent(given.get("indent", 1), at, problems),
-                            _extra_cells(given.get("extra"), at, problems))
+                            _extra_cells(given.get("extra"), at, problems),
+                            tuple(sorted(own.items())))
+    if sort == "descending_in_column" and nested is None:
+        problems.append(f"{where}: descending_in_column orders the nested rows; the block has "
+                        "no 'nested'")
     return Block("terms", data["cell"], parts, section=section,
                  indent=_indent(data.get("indent", 0), where, problems), analysis=analysis,
                  grouping=grouping, extra=_extra_cells(data.get("extra"), where, problems),
-                 sort=sort, nested=nested)
+                 sort=sort, nested=nested, zero=_zero(data, parts, where, problems),
+                 sort_by=sort_by if isinstance(sort_by, str) else None,
+                 sort_column=sort_column if isinstance(sort_column, str) else None,
+                 threshold=threshold)
 
 
 def _by_groups(data: dict, where: str, problems: list[str]) -> Block | None:
@@ -588,7 +753,9 @@ def _block(data: object, where: str, problems: list[str]) -> Block | None:
         repeated = sorted({name for name, _ in analyses
                            if sum(1 for other, _ in analyses if other == name) > 1})
         problems += [f"{where}: the analysis '{name}' is listed twice" for name in repeated]
-    return Block(kind, template, tuple(parts), label, section, indent, tuple(analyses))
+    return Block(kind, template, tuple(parts), label, section, indent, tuple(analyses),
+                 zero=_zero(data, tuple(parts), where, problems) if kind == "analyses"
+                 else None)
 
 
 def parse(data: object, where: str = "layout") -> Layout:
@@ -640,6 +807,25 @@ def parse(data: object, where: str = "layout") -> Layout:
         problems.append("columns.within: an id is listed twice")
     if within and extra:
         problems.append("columns: a layout with 'within' has no extra column")
+    total = None
+    given_total = columns.get("total")
+    if given_total is not None:
+        if (not isinstance(given_total, dict) or set(given_total) != {"grouping", "label", "suffix"}
+                or not all(isinstance(value, str) and value for value in given_total.values())):
+            problems.append("columns.total: names its 'grouping', its 'label' and the 'suffix' "
+                            "of its analyses")
+        elif given_total["grouping"] == columns.get("grouping"):
+            problems.append("columns.total: its grouping is not the column grouping")
+        else:
+            total = Total(given_total["grouping"], given_total["label"], given_total["suffix"])
+    order = columns.get("order")
+    if order is not None and not isinstance(order, str):
+        problems.append("columns.order: must name a rule")
+        order = None
+    rounding = data.get("rounding", "half_away_from_zero")
+    if rounding not in methods.ROUNDING_RULES:
+        problems.append(f"'rounding' must be one of {', '.join(methods.ROUNDING_RULES)}")
+        rounding = "half_away_from_zero"
     missing = data.get("missing", "")
     if not isinstance(missing, str):
         problems.append("'missing' must be text")
@@ -671,7 +857,7 @@ def parse(data: object, where: str = "layout") -> Layout:
                   blocks=tuple(block for block in blocks if block is not None), values=values,
                   labels=tuple(sorted(labels.items())), titles=titles, footnotes=footnotes,
                   missing=missing, extra=tuple(extra), spanners=tuple(spanners),
-                  within=tuple(within))
+                  within=tuple(within), total=total, order=order, rounding=rounding)
 
 
 def read(path: Path) -> Layout:
@@ -685,10 +871,19 @@ def read(path: Path) -> Layout:
 
 
 def pattern_of(event: ars.Event, part: Part) -> str | None:
-    """The pattern a part is shown by: the layout's, else that of the ARS operation."""
+    """The pattern a part is shown by: the layout's, else that of the ARS operation; with
+    `relative`, the mask of data without decimals (amendment of std-2c)."""
     if part.pattern is not None:
         return part.pattern
+    if part.relative is not None:
+        return relative_pattern(part.relative)
     return event.operations.get(part.operation, ("", {}))[1].get("resultPattern")
+
+
+def relative_pattern(decimals: int) -> str:
+    """The pattern of a number with these decimals, for a part with `relative`: the decimals
+    of the data plus the part's number."""
+    return "XX" + ("." + "X" * decimals if decimals else "")
 
 
 def analysis_label(event: ars.Event, analysis_id: str, label: str | None) -> str:
@@ -739,7 +934,8 @@ def problems(layout: Layout, event: ars.Event) -> list[str]:
                     continue
                 if (block.kind == "analyses" and name != analysis_id
                         and analysis_id in event.analyses
-                        and name not in _referenced(event.analyses[analysis_id])):
+                        and name not in _referenced(event.analyses[analysis_id])
+                        and not _same_records(event, event.analyses[analysis_id], analysis)):
                     # The review of real-3a, F3: the percent of one row in another row.
                     found.append(f"{at}: the row of '{analysis_id}' shows a result of '{name}', "
                                  "which none of its results is computed from")
@@ -762,7 +958,64 @@ def problems(layout: Layout, event: ars.Event) -> list[str]:
                 except methods.MethodError as error:
                     found.append(f"{at}: {error}")
     found += _repeated_problems(layout)
+    found += _total_problems(layout, event)
     return sorted(set(found))
+
+
+def in_group_columns(block: Block, event: ars.Event) -> set[str]:
+    """The analyses whose results a block shows in the columns of the groups (amendment of
+    std-2c): the total column shows each of them with the suffix of columns.total. A
+    statistics block that lists its columns, or whose analysis compares the groups, shows
+    nothing there."""
+    if block.kind == "statistics":
+        analysis = event.analyses.get(block.analysis or "")
+        if analysis is None or block.columns is not None:
+            return set()
+        first = (event.groupings_of(analysis) or [{}])[0]
+        return {analysis["id"]} if first.get("resultsByGroup") else set()
+    found = {name for name, _ in block.analyses}
+    found |= {block.analysis} if block.analysis else set()
+    found |= {part.analysis for part in block.parts if part.analysis}
+    found |= {item.analysis for item in block.shown}
+    if block.nested is not None:
+        found |= {block.nested.analysis} | {name for _, name in block.nested.parts}
+    return found
+
+
+def _total_problems(layout: Layout, event: ars.Event) -> list[str]:
+    """The total column (amendment of std-2c): the one group of a grouping that lists its
+    groups; every analysis the columns of the groups show has its twin with the suffix, of
+    the same method, split by the total grouping in place of the column grouping."""
+    total = layout.total
+    if total is None:
+        return []
+    grouping = event.groupings.get(total.grouping)
+    if grouping is None:
+        return [f"columns.total: the grouping '{total.grouping}' is not in the reporting event"]
+    if grouping.get("dataDriven") or len(grouping.get("groups") or []) != 1:
+        return [f"columns.total: the grouping '{total.grouping}' lists exactly one group"]
+
+    def splits(analysis: dict, swap: bool) -> list:
+        return sorted((total.grouping if swap and entry["groupingId"] == layout.grouping
+                       else entry["groupingId"], bool(entry.get("resultsByGroup")))
+                      for entry in event.groupings_of(analysis))
+
+    found = []
+    for number, block in enumerate(layout.blocks):
+        for name in sorted(in_group_columns(block, event)):
+            analysis = event.analyses.get(name)
+            if analysis is None:
+                continue  # reported with the block
+            twin = event.analyses.get(name + total.suffix)
+            at = f"rows[{number}], the total column"
+            if twin is None:
+                found.append(f"{at}: the analysis '{name}{total.suffix}' is not in the "
+                             "reporting event")
+            elif twin.get("methodId") != analysis.get("methodId") or \
+                    splits(twin, False) != splits(analysis, True):
+                found.append(f"{at}: '{twin['id']}' is not '{name}' split by "
+                             f"{total.grouping} in place of {layout.grouping}")
+    return found
 
 
 def _label_problems(event: ars.Event, row: StatisticRow, at: str) -> list[str]:
@@ -803,6 +1056,17 @@ def _named_otherwise(grouping: dict, labels: tuple[tuple[str, str], ...], at: st
             for key, text in labels if text in names and names[text] != key]
 
 
+def _same_records(event: ars.Event, first: dict, second: dict) -> bool:
+    """Two analyses of the same records, split the same way (amendment of std-2c: the number
+    of events of the subjects a row counts): dataset, data subset, analysis set, groupings."""
+    keys = ("dataset", "dataSubsetId", "analysisSetId")
+    return all(first.get(key) == second.get(key) for key in keys) and [
+        (entry["groupingId"], bool(entry.get("resultsByGroup")))
+        for entry in event.groupings_of(first)] == [
+        (entry["groupingId"], bool(entry.get("resultsByGroup")))
+        for entry in event.groupings_of(second)]
+
+
 def _referenced(analysis: dict) -> set[str]:
     """The analyses whose results the operations of an analysis are computed from (rule I15)."""
     return {str(reference.get("analysisId"))
@@ -818,6 +1082,9 @@ def block_analyses(block: Block) -> set[str]:
     found |= {block.nested.analysis} if block.nested else set()
     found |= {item.analysis for item in block.shown}
     found |= {part.analysis for part in block.parts if block.kind == "header" and part.analysis}
+    if block.kind == "terms":  # a part that shows another analysis (amendment of std-2c)
+        found |= {part.analysis for part in block.parts if part.analysis}
+        found |= {name for _, name in (block.nested.parts if block.nested else ())}
     cells = [*block.extra, *(block.nested.extra if block.nested else ()),
              *(cell for row in block.statistics for cell in row.extra)]
     found |= {part.analysis for cell in cells for part in cell.parts if part.analysis}
@@ -909,18 +1176,18 @@ def _groups_problems(layout: Layout, event: ars.Event, block: Block, where: str)
     at = f"{where}, analysis '{block.analysis}'"
     found = []
     rows = event.groupings.get(block.grouping or "")
-    if rows is None or rows.get("dataDriven"):
-        return [f"{at}: the row grouping '{block.grouping}' is not a grouping of the event with "
-                "defined groups"]
+    if rows is None:
+        return [f"{at}: the row grouping '{block.grouping}' is not a grouping of the event"]
     groupings = sorted((entry["groupingId"], bool(entry.get("resultsByGroup")))
                        for entry in event.groupings_of(analysis))
     if groupings != sorted([(layout.grouping, True), (block.grouping, True)]):
         found.append(f"{at}: a groups block shows an analysis split by the column grouping "
                      f"{layout.grouping} and the row grouping {block.grouping}, nothing else")
-    known = {group["id"] for group in rows["groups"]}
-    found += [f"{at}: labels: '{key}' is not a group of {block.grouping}"
-              for key, _ in block.labels if key not in known]
-    found += _named_otherwise(rows, block.labels, at)
+    if not rows.get("dataDriven"):  # a data-driven one: labels by value (std-2c)
+        known = {group["id"] for group in rows.get("groups") or []}
+        found += [f"{at}: labels: '{key}' is not a group of {block.grouping}"
+                  for key, _ in block.labels if key not in known]
+        found += _named_otherwise(rows, block.labels, at)
     for part in block.parts:
         found += _part_problems(event, analysis, part, f"{at}, part '{part.name}'")
     found += _extra_problems(layout, event, block.extra, at, [
@@ -1028,8 +1295,22 @@ def _terms_problems(layout: Layout, event: ars.Event, block: Block, where: str) 
     if has != sorted(wanted):
         found.append(f"{at}: a terms block shows an analysis split by the column grouping "
                      f"{layout.grouping} and the row grouping {block.grouping}, nothing else")
+    def splits(other: dict) -> list:
+        return sorted((entry["groupingId"], bool(entry.get("resultsByGroup")))
+                      for entry in event.groupings_of(other))
+
     for part in block.parts:
-        found += _part_problems(event, analysis, part, f"{at}, part '{part.name}'")
+        # A part may show another analysis split as the block's is (amendment of std-2c:
+        # the number of events beside the number of subjects).
+        shown = event.analyses.get(part.analysis or block.analysis or "")
+        if shown is None:
+            found.append(f"{at}, part '{part.name}': the analysis '{part.analysis}' is not in "
+                         "the reporting event")
+            continue
+        if shown is not analysis and splits(shown) != splits(analysis):
+            found.append(f"{at}, part '{part.name}': '{part.analysis}' is not split as the "
+                         "block's analysis is")
+        found += _part_problems(event, shown, part, f"{at}, part '{part.name}'")
     found += _extra_problems(layout, event, block.extra, at,
                              [(layout.grouping, False), (block.grouping or "", True)])
     if block.nested is None:
@@ -1041,11 +1322,23 @@ def _terms_problems(layout: Layout, event: ars.Event, block: Block, where: str) 
     if inner.get("methodId") != analysis.get("methodId"):
         found.append(f"{here}: its rows take the parts of the block, so it has the block's "
                      "method")
-    has = sorted((entry["groupingId"], bool(entry.get("resultsByGroup")))
-                 for entry in event.groupings_of(inner))
+    has = splits(inner)
     if has != sorted([*wanted, (block.nested.grouping, True)]):
         found.append(f"{here}: split by the column grouping and both row groupings, nothing "
                      "else")
+    own = dict(block.nested.parts)
+    for part in block.parts:
+        if part.analysis is None:
+            continue
+        other = event.analyses.get(own.get(part.name, ""))
+        if other is None:
+            found.append(f"{here}: the part '{part.name}' names an analysis; nested.parts "
+                         "names the one of the nested rows")
+        elif splits(other) != has or other.get("methodId") != event.analyses.get(
+                part.analysis, {}).get("methodId"):
+            found.append(f"{here}: the analysis '{other['id']}' of the part '{part.name}' is "
+                         "not split as the nested analysis is, or has another method than the "
+                         "block's part")
     found += _extra_problems(layout, event, block.nested.extra, here, [
         (layout.grouping, False), (block.grouping or "", True), (block.nested.grouping, True)])
     return found

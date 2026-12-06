@@ -1,4 +1,4 @@
-"""A tiny hand-made SDTM study for tests: four subjects, six domains.
+"""A tiny hand-made SDTM study for tests: four subjects, seven domains.
 
 It is not generated data and has no clinical meaning. Each record is there
 to exercise one rule of the house parent specs or of a catalog decision.
@@ -8,6 +8,11 @@ to exercise one rule of the house parent specs or of a catalog decision.
     S2  randomized to Placebo and dosed from 2024-03-12; partial dates
     S3  randomized to Low Dose and never dosed
     S4  dosed without being randomized; no exposure end date
+
+QS (from catalog@3, ADR-024): S1 has records of two questionnaires after the
+treatment start, S2 of one only.
+VS (from catalog@3): one position per test (SITTING for SYSBP) and no time
+point, so that bds.timepoint.handling/one_per_visit builds and its checks run.
 
 "Randomized" above is by the planned arm code, the rule of open-default@1.
 From open-default@2 a subject is randomized by a disposition record
@@ -83,6 +88,16 @@ VS = [
     ("S2", 4, "HEIGHT", "Height", 180.0, "2024-03-12", "BASELINE", 2.0, 1.0),
 ]
 
+QS = [
+    # USUBJID, QSSEQ, QSCAT, QSTESTCD, QSSTRESN, QSDTC, VISIT, VISITNUM
+    ("S1", 1, "ALZHEIMER'S DISEASE ASSESSMENT SCALE", "ACTOT", 20.0, "2024-03-10", "BASELINE",
+     2.0),
+    ("S1", 2, "ALZHEIMER'S DISEASE ASSESSMENT SCALE", "ACTOT", 18.0, "2024-03-24", "WEEK 2", 3.0),
+    ("S1", 3, "CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)", "CIBIC", 4.0,
+     "2024-03-24", "WEEK 2", 3.0),
+    ("S2", 1, "ALZHEIMER'S DISEASE ASSESSMENT SCALE", "ACTOT", 25.0, "2024-03-26", "WEEK 2", 3.0),
+]
+
 AE = [
     # USUBJID, AESEQ, AEDECOD, AESOC, AESER, AEREL, AEACN, AESDTH, AESTDTC, AEENDTC
     ("S1", 1, "HEADACHE", "NERVOUS SYSTEM DISORDERS", "N", "POSSIBLE", "DOSE NOT CHANGED", "N",
@@ -109,7 +124,7 @@ def _table(names: list[str], rows: list[tuple], types: dict[str, pa.DataType]) -
 
 
 def tables() -> dict[str, pa.Table]:
-    """The six SDTM domains as Arrow tables."""
+    """The seven SDTM domains as Arrow tables."""
     number, integer = pa.float64(), pa.int64()
 
     def with_study(rows: list[tuple]) -> list[tuple]:
@@ -120,7 +135,10 @@ def tables() -> dict[str, pa.Table]:
     ae = [(STUDY, usubjid, seq, decod.title(), decod, soc, soc, "MILD", ser, rel, acn,
            "RECOVERED/RESOLVED", dth, start, end)
           for usubjid, seq, decod, soc, ser, rel, acn, dth, start, end in AE]
-    vs = [(STUDY, usubjid, seq, code, test, value, "", dtc, visit, visitnum, visitdy)
+    # One position per test and no time point: one time point and one position per
+    # parameter and visit, as bds.timepoint.handling/one_per_visit holds (catalog@3).
+    vs = [(STUDY, usubjid, seq, code, test, "SITTING" if code == "SYSBP" else None, None, None,
+           value, "", dtc, visit, visitnum, visitdy)
           for usubjid, seq, code, test, value, dtc, visit, visitnum, visitdy in VS]
     return {
         "dm": _table(["STUDYID", "USUBJID", "SUBJID", "SITEID", "AGE", "AGEU", "SEX", "RACE",
@@ -132,19 +150,23 @@ def tables() -> dict[str, pa.Table]:
                      with_study(DS), {"DSSEQ": integer}),
         "sv": _table(["STUDYID", "USUBJID", "VISIT", "VISITNUM", "SVSTDTC"], with_study(SV),
                      {"VISITNUM": number}),
-        "vs": _table(["STUDYID", "USUBJID", "VSSEQ", "VSTESTCD", "VSTEST", "VSSTRESN",
-                      "VSSTRESU", "VSDTC", "VISIT", "VISITNUM", "VISITDY"], vs,
-                     {"VSSEQ": integer, "VSSTRESN": number, "VISITNUM": number,
-                      "VISITDY": number}),
+        "vs": _table(["STUDYID", "USUBJID", "VSSEQ", "VSTESTCD", "VSTEST", "VSPOS", "VSTPT",
+                      "VSTPTNUM", "VSSTRESN", "VSSTRESU", "VSDTC", "VISIT", "VISITNUM",
+                      "VISITDY"], vs,
+                     {"VSSEQ": integer, "VSTPTNUM": number, "VSSTRESN": number,
+                      "VISITNUM": number, "VISITDY": number}),
         "ae": _table(["STUDYID", "USUBJID", "AESEQ", "AETERM", "AEDECOD", "AEBODSYS", "AESOC",
                       "AESEV",
                       "AESER", "AEREL", "AEACN", "AEOUT", "AESDTH", "AESTDTC", "AEENDTC"], ae,
                      {"AESEQ": integer}),
+        "qs": _table(["STUDYID", "USUBJID", "QSSEQ", "QSCAT", "QSTESTCD", "QSSTRESN", "QSDTC",
+                      "VISIT", "VISITNUM"], with_study(QS),
+                     {"QSSEQ": integer, "QSSTRESN": number, "VISITNUM": number}),
     }
 
 
 def write(folder: Path) -> None:
-    """Write the six domains as parquet files into a folder."""
+    """Write the seven domains as parquet files into a folder."""
     folder.mkdir(parents=True, exist_ok=True)
     for name, table in tables().items():
         pq.write_table(table, folder / f"{name}.parquet")
