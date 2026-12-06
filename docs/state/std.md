@@ -314,23 +314,37 @@ section 13.4).
      (generator, catalog, house, the task's 92 files, the methods it
      reaches), so a change of a later step to any of them would ask for a
      second paid run.
-  9. Waits for the owner (asked through the base session on 2026-12-05):
-     version 1's `evidence.in` names `csr` and `adam` only, and 9 of the
-     11 conflicts of one place (the population, the formats of percents
-     and p-values, the quartiles, the rows of the AE summary, the age
-     groups and the decimals of the tables) and the asked
-     `ae.related.values` contradict CDISC's ARS example, the reference of
-     the pilot's safety tables, which neither the CSR nor the reference
-     ADaM shows; recommended: `ars` added to `evidence.in`, a widening
-     no record of version 3 uses yet. Then: the pilot's records to
-     version 1 (ADR-024, 2d: 11 of 22 conflicts
-     get their `evidence`), the kit's `standard` to version 3, and records
-     of the two decisions version 3 adds for the pilot's design:
-     `bds.timepoint.handling` (`per_timepoint`, the catalog's source for
-     it is Pilot 7's ADVS) and `ae.teae.no_start` (in place of
-     `custom:teae-no-start-date`); the text of the pilot's `age-groups`
-     edit then says that the demographics table is built and its age rows
-     change (step 11 builds it on version 3).
+  9. Done (this commit). The pilot's records on version 1 over the frozen
+     version 3 (kits/cdiscpilot01/kit.yaml, `standard`: catalog@3,
+     open-default@3; ADR-024, 2d), safety.jsonl and efficacy.jsonl moved by
+     `records.to_v1`. The owner answered on 2026-12-05, through the base
+     session: "approve adding ars (Recommended)" (in translation), so
+     `evidence.in` takes `ars` (`960efa4`). The 11 conflicts of one
+     citation get their `evidence`: 9 in CDISC's ARS example (the analysis
+     set of Out14-1-1, the result patterns of the percents, p-values and
+     continuous statistics, the quartiles, the rows of Out14-3-1-1, the age
+     grouping), 2 in the reference ADaM (ADVS.ABLFL and BASE; the 2,496
+     records of AVISITN 99). The two gold quirks are rule choices:
+     `ae.related.values` (ars: the data subsets Dss02, Dss04, Dss06) and
+     `trt.date.imputation` (adam: no exposure date of the pilot is
+     partial, so `not_completed` gives the same dates). Four custom records
+     become catalog records over version 3 (ADR-024, decision 7):
+     `trt.end.source` (`last_ex_record_end_else_disposition`),
+     `pop.efficacy.rule` (`post_baseline_records_of_scales`, the QSCAT
+     names of ADAS-Cog and CIBIC+), `demo.bmi.rule` (`derived_rounded`, 1
+     decimal), `ae.teae.no_start` (`not_emergent`), each on the line of the
+     custom record it replaces, with its status and citations; the three
+     ADVS records stay custom (`i17.eot-visit-number`, `i17.visit-subset`).
+     A new record, `bds.timepoint.handling` (`per_timepoint`, stated by the
+     Define-XML's ADVS.ATPT), is the last line of safety.jsonl, so that the
+     lines the SME list cites stay where they are (for base: the records of
+     SME-35, SME-38 and SME-41 now have catalog IDs on lines 4, 14 and 18;
+     `pop.efficacy.rule`, line 11, has no SME point; SME-40's
+     `per_timepoint` is line 56). No statement of a catalog record changed
+     with version 3's rendering. 56 safety records (20 stated, 12 default,
+     22 conflict, 2 asked), 18 efficacy records, 8 custom records in
+     safety.jsonl. The comments of `specfirst.machine.smefacts` name the
+     catalog records over the custom IDs it keeps for the SME list.
   10. The sockets amendment for `ae.teae.no_start` and the ADVS bridge;
       the pilot by result over version 3.
   11. Done (this commit). `i23.relative-decimals` in code only: the

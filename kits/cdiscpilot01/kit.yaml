@@ -51,11 +51,12 @@ build:
   sockets: gold/sockets.yaml
 
 # The catalog and house the kit's catalog records are written over (ADR-022, the owner's
-# answer of 2026-11-21). The build does not compile them: it is Pilot 7's specifications
+# answer of 2026-11-21), and the record schema they follow (version 1 from catalog@3,
+# std-2c2, ADR-024). The build does not compile them: it is Pilot 7's specifications
 # and the ARS files; the records are held against it by the decisions check.
 standard:
-  catalog: catalog@2
-  house: open-default@2
+  catalog: catalog@3
+  house: open-default@3
 
 # The ARS reporting events whose analyses the result engines run on the ADaM
 # datasets of the build (ADR-002).
