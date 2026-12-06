@@ -52,10 +52,15 @@ Commits on track/std, from main `130df0d` (the freeze merged):
 | `4545f1c` | gen-3a's planted default in the record schema of version 1 |
 | `e53b2b3` | step 8: the kept dry run of arm R made again |
 | `23e6db1` | real-3's planted defects check the records over the kit's standard |
+| `d881552` | this report, the eleven gate logs, docs/state/std.md, docs/lessons.md (docs only) |
+| `e0a6fce` | the review's F2, F3 and F7 (code); F1 and the notes (docs) |
+| `0529164` | the review's first pass (docs only) |
+| `135163d` | a kept run is made with a cap of USD 5 (the owner's answer to F1) |
 
-The gates ran on clean clones of `23e6db1`. The commits of documents
-after them: this report, its gate log, the review, docs/state/std.md,
-docs/lessons.md.
+Eleven gates ran on clean clones of `23e6db1`; after the review's fixes,
+fourteen on `0529164` and read-2a on `135163d` ("The review's first pass
+and the fixes", at the end). The commits of documents after them: this
+report, the logs, the review, docs/state/std.md.
 
 ## What changed
 
@@ -218,7 +223,8 @@ tests/byresult: B2, B3, B4 and B6 rework on the kit's sockets of version
 
 `i23.relative-decimals` in code only: the Python engine gives the
 decimals of the data of each continuous summary beside the ARD
-(`ard.Engine.data_decimals`), and the grid builder shows a part with
+(`ard.Engine.data_decimals`; bounded and by row since the review's F2,
+at the end), and the grid builder shows a part with
 `relative` by them, through `gen.display`, the kits' gold, the scorer's
 machine and the rebuild. No ARS template or layout of `open-default@3`
 changes. On version 3 the pilot's demographics table is built (age 75.2
@@ -472,3 +478,171 @@ cache USD 1.24. The approvals:
 | 2026-12-04 | each remake of the kept dry run | USD 5 a run, set in the run | 1 run, USD 0.80; its own cap was USD 10 (arm R's budget), not USD 5, and the owner was not asked first (F1); from the owner's answer of 2026-12-06 the tool sets USD 5 |
 
 Each spend was sent to the base session after its call or run.
+
+## The review's first pass and the fixes
+
+The review (docs/reports/std-2c2.review.md, pass 1, a fresh context) read
+`130df0d..d881552` and signed on two conditions: F1 said plainly and put
+to the owner, and F2 fixed (or `i23.relative-decimals` reopened) before
+std-2d builds on relative decimals; F3 to F7 notes. What was done:
+
+| Finding | What | Where |
+| --- | --- | --- |
+| F1 | the kept dry run's cap of USD 10 said plainly (step 8, "Model use", docs/state/std.md); sent to the base session; the owner's answer A carried out: a run made with `--keep` has a cap of USD 5, `keep` refuses a run of arm R made with more, the check takes a cap at or below arm R's | `e0a6fce` (docs), `135163d` (code) |
+| F2 | relative decimals bounded and by row; a pattern the rounding cannot take is refused | `e0a6fce` |
+| F3 | gold names a v0 layout's output in its error (`display.output_id`) | `e0a6fce` |
+| F4 | the rebuild's whole-output prediction: under "What it does not do"; std-3's | docs |
+| F5 | the cell of Out_DM: the command and its output below | docs |
+| F6 | issue-31, real-5a, real-5b and issue-29 run on a clean clone, with the gates the fixes reach | below |
+| F7 | the EPOCH and the decimals of a derived value marked pending SME review; the comment of reference.py on a partial end date corrected (the code follows the compiled fragment); `compiler.layout_output` is kept (tests/unit/test_pending_v0.py uses it); the anchors of `evidence`: under "What it does not do" | `e0a6fce`, docs |
+
+### F2: relative decimals
+
+1. The decimals of a value of the data are read after rounding it to
+   `ard.DATA_DECIMALS` = 9 places: the noise of binary floating point is
+   not a decimal of the data (0.1 + 0.2 gives 1, 98.6 - 97.9 gives 1),
+   and a value derived without rounding (70.3 / 1.651 ** 2) gives 9. With
+   `relative` at most 6 a pattern has at most 15 decimals. Per
+   recommendation, pending SME review: the decimals of a derived value are
+   those of its stored value read so, not those of its sources.
+2. `Engine.data_decimals` gives them per ARD row of a continuous summary
+   (the largest among the values of its cell), and the grid builder takes
+   for a row the largest among the results it shows with `relative`: "the
+   largest number of decimals among the values summarized in the row"
+   (catalog@3, `tfl.decimals.rule`). The groups of a row grouping (a
+   parameter, a visit) keep their own; the columns of one row share the
+   row's. The rebuild carries them by ARD row.
+3. `methods.MethodError` in the grid builder is a `GridError`, so the
+   output is not produced, as before std-2c2, and no traceback passes the
+   callers.
+
+The tests (tests/unit/test_layout_std2c.py): the decimals of a number
+(the float noise, a derived value, 1e-10), the data's decimals per cell
+and per row (`test_relative_decimals_follow_the_data`: arm B's cells take
+the row's 2 decimals; `test_relative_decimals_are_taken_by_row`;
+`test_relative_decimals_by_group_of_a_row_grouping`: AGE by arm and sex,
+one woman of arm A with two decimals), and a derived value with the
+planted decimals no pattern takes (`test_a_derived_value_shows_bounded_decimals`):
+
+```text
+$ python -m pytest -q tests/unit/test_layout_std2c.py
+44 passed in 8.98s
+```
+
+The unit tests that reach the changed code (21 files):
+
+```text
+$ python -m pytest -q tests/unit/test_cells_trace.py ... tests/unit/test_soc_pt_pairs.py
+524 passed in 1363.90s (0:22:43)
+```
+
+### F5: the pilot's demographics table on version 3
+
+The rebuild's old vector of the pilot, built over its kit's pair, after
+the fix of F2 (the same cells as before it):
+
+```text
+$ python -c "
+from pathlib import Path
+from specfirst.edit import rebuild as r
+s = r.study(Path('.'), 'cdiscpilot01')
+g = r.old_build(s).grids['Out_DM']
+print([c['label'] for c in g['columns']])
+for row in g['rows'][:12]:
+    print(row['label'], '|', ' | '.join(c['text'] for c in row['cells']))
+"
+['Placebo', 'Xanomeline Low Dose', 'Xanomeline High Dose', 'p-value']
+ | (N=86) | (N=84) | (N=84) |
+n | 86 | 84 | 84 | 0.5934
+Mean (SD) | 75.2 ( 8.59) | 75.7 ( 8.29) | 74.4 ( 7.89) |
+Median | 76.0 | 77.5 | 76.0 |
+Q1, Q3 | 69.0, 82.0 | 71.0, 82.0 | 70.5, 80.0 |
+Min, Max | 52, 89 | 51, 88 | 56, 88 |
+65-80 | 42 ( 48.8) | 47 ( 56.0) | 55 ( 65.5) | 0.1439
+<65 | 14 ( 16.3) | 8 (  9.5) | 11 ( 13.1) |
+>80 | 30 ( 34.9) | 29 ( 34.5) | 18 ( 21.4) |
+F | 53 ( 61.6) | 50 ( 59.5) | 40 ( 47.6) | 0.1409
+M | 33 ( 38.4) | 34 ( 40.5) | 44 ( 52.4) |
+HISPANIC OR LATINO | 3 (  3.5) | 6 (  7.1) | 3 (  3.6) | 0.4423
+```
+
+AGE in the pilot is whole years, so the mean and SD have 1 and 2
+decimals (`relative` 1 and 2).
+
+### The kept run's cap (the owner's answer A)
+
+`135163d`: `record.KEPT_USD` = 5 and `record.kept_budget(arm)` (arm R's
+turns and seconds, a cap of USD 5); `specfirst run arm ... --keep` makes
+the run with it; `runs.keep` refuses a run of arm R whose cap was above
+USD 5; `runs.kept_problems` takes arm R's budget with a cap in USD from 0
+to its USD 10 (turns and seconds equal; not a boolean) and holds the run
+to the cap it was given, its `--max-budget-usd` included. The gate's stub
+run and the unit tests that keep a run use the kept budget;
+`test_a_kept_run_has_the_owners_cap` holds the cap, the refusal of a run
+made with USD 10, the check's acceptance of USD 0.9, 5 and 10 and its
+refusal of USD 10.5, 101 turns, 3600 s and `true`:
+
+```text
+$ python -m pytest -q tests/unit/test_harness.py tests/unit/test_harness_pilot.py
+45 passed in 338.65s (0:05:38)
+```
+
+### The gates after the fixes
+
+Fourteen gates ran on clean clones of `0529164` (the fixes of F2, F3 and
+F7 and the docs of F1, with the review's first pass), on 2026-12-06,
+under the lock, one after the other: the gates the changed code reaches,
+and issue-31, real-5a, real-5b and issue-29 (F6). std-1, catalog-2b and
+gen-1a read none of the changed code but through the unit suite, which
+every gate runs. All fourteen passed:
+
+| Gate | Time (UTC) | Checks |
+| --- | --- | --- |
+| std-2b | 12:49 to 13:10 | 9 |
+| std-2c1 | 13:10 to 13:25 | 19 |
+| read-1a | 13:25 to 13:56 | 14 |
+| gen-2a | 13:56 to 14:16 | 13 |
+| real-3 | 14:16 to 14:35 | 19 |
+| issue-31 | 14:35 to 14:52 | 14 |
+| real-5a | 14:52 to 15:14 | 18 |
+| real-5b | 15:14 to 15:42 | 19 |
+| issue-29 | 15:42 to 16:01 | 12 |
+| real-2 | 16:01 to 16:23 | 15 |
+| real-3a | 16:23 to 16:47 | 16 |
+| std-2a | 16:47 to 17:56 | 11 |
+| read-2a | 17:56 to 18:14 | 19 |
+| gen-3a | 18:14 to 18:32 | 15 |
+
+The logs are docs/reports/std-2c2.<gate>.0529164.gate.log. The fix of F2
+changes no output the gates build: the 13 diffs of std-2b have the same
+SHA-256 on `23e6db1` and on `0529164`, and gen-2a's lines of its kits are
+the same.
+
+```text
+$ diff <(grep "^P1 " docs/reports/std-2c2.std-2b.gate.log) <(grep "^P1 " docs/reports/std-2c2.std-2b.0529164.gate.log) && echo "P1 hashes identical"
+P1 hashes identical
+```
+
+read-2a ran again on a clean clone of `135163d` (the cap), 18:32 to 18:53:
+PASS, 19 of 19 checks; its log is
+docs/reports/std-2c2.read-2a.135163d.gate.log. Its stub run of arm R is
+made with the kept budget and kept; the planted budget is refused by the
+check's new words; the kept run of std-2c2, with arm R's USD 10, passes:
+
+```text
+gate read-2a at commit 135163d41849cde8bd374ab44f5480101300e83f (clean)
+...
+  budget: {'turns': 100, 'seconds': 2700, 'usd': 5.0}: within
+...
+the stub run kept and checked again: no problem
+  planted, a kept record with its budget raised with its cost: found (budget: {'seconds': 2700, 'turns': 100, 'usd': 100.0} is not the budget of arm R, nor that budget with a lower cap in USD (ADR-010, decision 8))
+...
+  cost: 22 turns, 82.4 s, tokens {'cache_read': 484641, 'cache_write': 66627, 'input': 24, 'output': 8550}, USD 0.8010 (CLI 0.8010402); budget {'seconds': 2700, 'turns': 100, 'usd': 10.0}
+...
+PASS  unit tests         926.0 s
+GATE read-2a: PASS
+```
+
+No model was called after the kept dry run: the spend of std-2c2 stays
+USD 0.55 (1.24 at most) for the natural form and USD 0.80 for the dry
+run.

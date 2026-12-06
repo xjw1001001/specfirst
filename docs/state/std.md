@@ -153,8 +153,17 @@ section 13.4).
   (`record.KEPT_USD`, `kept_budget`); ADR-010 does not change.
   Gates on clean clones of `23e6db1` (2026-12-06): std-2c1, std-1,
   catalog-2b, gen-1a, gen-2a, gen-3a, read-1a, read-2a, real-3, std-2a,
-  std-2b; all PASS. Evidence: docs/reports/std-2c2.md and its eleven logs
-  (std-2c2.<gate>.gate.log). For base: the records of SME-35, SME-38 and
+  std-2b; all PASS. The review's first pass (docs/reports/std-2c2.review.md)
+  signed on conditions; fixed in `e0a6fce` (F2: the decimals of the data
+  read at 9 places at most, kept per ARD row and taken per row of the
+  grid, a pattern the rounding cannot take refused; F3; F7) and
+  `135163d` (F1, the owner's answer A, above). Gates on clean clones of
+  `0529164`: std-2b, std-2c1, read-1a, gen-2a, real-3, issue-31, real-5a,
+  real-5b, issue-29, real-2, real-3a, std-2a, read-2a, gen-3a; of
+  `135163d`: read-2a; all PASS (the 13 diffs of std-2b the same bytes as
+  on `23e6db1`). Evidence: docs/reports/std-2c2.md and its logs
+  (std-2c2.<gate>.gate.log, std-2c2.<gate>.0529164.gate.log,
+  std-2c2.read-2a.135163d.gate.log). For base: the records of SME-35, SME-38 and
   SME-41 now carry catalog IDs, on lines 4, 14 and 18 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl; `pop.efficacy.rule`
   (line 11) has no SME point; SME-40's `per_timepoint` is line 56.
