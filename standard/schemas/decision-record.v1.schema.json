@@ -54,7 +54,7 @@
       "uniqueItems": true
     },
     "evidence": {
-      "description": "Pointers into the reference (the CSR, the reference ADaM): what the reference does. Not a reader's input, so not a citation (ADR-024, decision 2c).",
+      "description": "Pointers into the reference (the CSR, the reference ADaM, the reporting event): what the reference does. Not a reader's input, so not a citation (ADR-024, decision 2c).",
       "type": "array",
       "items": { "$ref": "#/$defs/evidence" },
       "uniqueItems": true
