@@ -1,11 +1,11 @@
 ---
 name: mod-treatment
-description: Reading notes v0 for the unit mod-treatment (Treatment and exposure). For each of its 6 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 2 and the house standard open-default@2.
+description: Reading notes v0 for the unit mod-treatment (Treatment and exposure). For each of its 6 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 3 and the house standard open-default@3.
 ---
 
 # Treatment and exposure (mod-treatment): reading notes v0
 
-Rendered from the decision catalog `specfirst-m1` version 2 and the house standard `open-default@2` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
+Rendered from the decision catalog `specfirst-m1` version 3 and the house standard `open-default@3` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
 
 Questions of this unit: `trt.planned.source`, `trt.actual.source`, `trt.start.source`, `trt.end.source`, `trt.date.imputation`, `date.studyday.origin`.
 
@@ -143,6 +143,8 @@ Alternatives:
   Meaning: The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start.
 - `last_ex_record_end`: "The treatment end date is the latest end date of any exposure record."
   Meaning: Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG).
+- `last_ex_record_end_else_disposition`: "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date."
+  Meaning: The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start.
 
 House default: `last_ex_end_date`.
 
@@ -167,6 +169,10 @@ treatment emergence window that is counted from the last dose.
 - `last_ex_record_end`: "end date of the last exposure record", "the last entry of the drug
   administration log, whatever the dose"; the counterpart of `first_ex_record` of
   `trt.start.source`.
+- `last_ex_record_end_else_disposition`: "the date of final dose is EX.EXENDTC on the
+  subject's last EX record", with a fallback to "the date of discontinuation" when it is
+  missing; a specification that reads the last record by sequence (EXSEQ), not the latest
+  date.
 - A protocol written to ICH M11 says "participant" for subject and "study intervention" for
   study treatment; read them as the same words.
 
@@ -177,6 +183,11 @@ treatment emergence window that is counted from the last dose.
 - Except under `last_ex_record_end`, only exposure records with a dose count (a dose above
   zero, or a placebo record). The fallback of `ds_date_when_ex_missing` applies only when no such record of the subject has
   an end date, and it takes the date of the end-of-study record (`disp.status.record`).
+- `last_ex_record_end_else_disposition` reads one record, the last by sequence, whatever its
+  dose: when it has no end date the first disposition event's date is taken, even if an earlier
+  record has an end date. A fallback that holds only for some subjects (the pilot's
+  Define-XML: "and the subject discontinued after visit 3") matches no alternative as it
+  stands; report the condition.
 - A fallback to the last visit, the last contact or a data cut-off date matches no
   alternative. Report the passage instead of picking the nearest one.
 - The date of an "end of treatment visit" is a visit date, not the treatment end date.

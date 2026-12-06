@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
+from specfirst.compile import records as recordsmod
 from specfirst.gen import documents as gendocs
 from specfirst.gen import kits as genkits
 from specfirst.gen import natural
@@ -223,12 +224,16 @@ def own_records(catalog, written: list[dict], known: str = "") -> list[dict]:
             statement = form.render(str(item.get("id")), str(item.get("unit")), item["value"])
         except (StandardFormError, KeyError, TypeError, ValueError):
             continue
-        found.append({"id": item["id"], "unit": item["unit"], "value": item["value"],
-                      "status": item.get("status") if item.get("status") in (
-                          "stated", "default", "asked") else None,
-                      "class": item.get("class") if item.get("class") in (
-                          "document_rule", "house_default", "study_input") else None,
-                      "statement": statement})
+        own = {"id": item["id"], "unit": item["unit"], "value": item["value"],
+               "status": item.get("status") if item.get("status") in (
+                   "stated", "default", "asked") else None}
+        if "source" in item:  # a record of version 1 (ADR-024, decision 2)
+            own["source"] = item.get("source") if item.get("source") in (
+                "document_rule", "house_default", "study_input", "none") else None
+        else:
+            own["class"] = item.get("class") if item.get("class") in (
+                "document_rule", "house_default", "study_input") else None
+        found.append({**own, "statement": statement})
     return found
 
 
@@ -359,9 +364,12 @@ def _control(root: Path, kit_dir: Path, task: tasks.Task, run_dir: Path, catalog
     machine = kits.machine_of(root, kit)
     records, documents = scorer.control_records(machine, kits.case(kit, machine.catalog, stage))
     wanted = set(task.keys)
-    records = [r for r in records if (r["id"], r["unit"]) in wanted]
+    # Written as a reader writes them: without the fields the machine fills (`scoring` of
+    # version 1, ADR-024 decision 2), which only gold holds.
+    records = [{key: value for key, value in r.items() if key not in outputs.MACHINE_FIELDS_V1}
+               for r in records if (r["id"], r["unit"]) in wanted]
     for item in records:
-        if item.get("status") == "asked":
+        if item.get("status") == "asked" or recordsmod.answered(item):
             oracle.ask(catalog, run_dir, task.folder, item["id"],
                        f"What does the study decide for {item['id']}?", item["unit"])
     return records, documents
@@ -644,6 +652,14 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     """Copy a run into the store of kept runs: its record, task, ask log, transcript and
     workspace, in ASCII, with the local paths replaced; and beside them binding.json, the
     parts of the task and the kit the kept run is bound to (ADR-017, decision 4)."""
+    given = made.record.get("budget") or {}
+    usd = given.get("usd")
+    if made.record.get("arm") == "R" and not (
+            isinstance(usd, (int, float)) and not isinstance(usd, bool)
+            and usd <= record.KEPT_USD):
+        raise RunError(f"a run of arm R is kept only when its cap was at most USD "
+                       f"{record.KEPT_USD:g}, set in the run (the owner's answer of "
+                       f"2026-12-06); this one had {given.get('usd')!r}: make it with --keep")
     told = json.loads((made.folder / TASK_JSON).read_text(encoding="ascii"))
     registry = task_dir / binding.REGISTRY
     if not registry.is_file() or sha256_file(registry) != told["manifest"].get(
@@ -744,9 +760,19 @@ def kept_problems(made: dict, kept: Path) -> list[str]:
     found = []
     arm = made.get("arm")
     budget = record.BUDGETS.get(str(arm))
-    if budget is None or made.get("budget") != record.budget_dict(budget):
-        found.append(f"budget: {made.get('budget')} is not the budget of arm {arm} "
-                     "(ADR-010, decision 8)")
+    given = made.get("budget")
+    usd = given.get("usd") if isinstance(given, dict) else None
+    if (budget is not None and isinstance(given, dict)
+            and set(given) == set(record.budget_dict(budget))
+            and (given["turns"], given["seconds"]) == (budget.turns, budget.seconds)
+            and isinstance(usd, (int, float)) and not isinstance(usd, bool)
+            and 0 <= usd <= budget.usd):
+        # A cap in USD at or below the arm's (the owner's answer of 2026-12-06, F1 of the
+        # review of std-2c2); the run is held to the cap it was given.
+        budget = record.Budget(budget.turns, budget.seconds, float(usd))
+    else:
+        found.append(f"budget: {given} is not the budget of arm {arm}, nor that budget with "
+                     "a lower cap in USD (ADR-010, decision 8)")
     if (made.get("stage"), made.get("condition")) != ("C", "notes"):
         found.append(f"stage {made.get('stage')}, condition {made.get('condition')}: the dry "
                      "run is stage C, condition notes (ADR-010, decision 8)")

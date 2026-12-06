@@ -172,8 +172,10 @@ def _new_records(sdtm: dict[str, list[dict]], adam: dict[str, list[dict]],
     """The facts of the records std-2a added (ADR-025, decisions 6 and 7), by record ID."""
     lines: list[str] = []
 
-    # custom:trt-end-last-record: the Define-XML's rule against the build, and the catalog's
-    # fallback (the latest end date of any record) against Pilot 7's (the last record's).
+    # custom:trt-end-last-record, over catalog@3 trt.end.source/
+    # last_ex_record_end_else_disposition (std-2c2): the Define-XML's rule against the build,
+    # and the catalog's fallback (the latest end date of any record) against Pilot 7's (the
+    # last record's).
     by_subject: dict[str, list[dict]] = {}
     for row in sorted(sdtm["ex"], key=lambda r: (r["USUBJID"], r["EXSEQ"])):
         by_subject.setdefault(row["USUBJID"], []).append(row)
@@ -203,7 +205,7 @@ def _new_records(sdtm: dict[str, list[dict]], adam: dict[str, list[dict]],
                  f"discontinuation) against ADSL.TRTEDT: {len(differ)} of {len(adsl)} "
                  "subjects differ")
 
-    # custom:teae-no-start-date
+    # custom:teae-no-start-date, over catalog@3 ae.teae.no_start/not_emergent (std-2c2)
     without = [row for row in adam["ADAE"] if row["ASTDT"] is None]
     dosed = [row for row in without if row["TRTSDT"] is not None]
     started = {(row["USUBJID"], row["AESEQ"]): row["AESTDTC"] for row in sdtm["ae"]}
@@ -220,7 +222,8 @@ def _new_records(sdtm: dict[str, list[dict]], adam: dict[str, list[dict]],
                  + "; the start year against the treatment start year: "
                  + ", ".join(f"{name} {count}" for name, count in sorted(years.items())))
 
-    # custom:pop-efficacy-scales
+    # custom:pop-efficacy-scales, over catalog@3 pop.efficacy.rule/
+    # post_baseline_records_of_scales (std-2c2)
     scales = {"ALZHEIMER'S DISEASE ASSESSMENT SCALE": set(),
               "CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)": set()}
     for row in sdtm["qs"]:
@@ -234,7 +237,7 @@ def _new_records(sdtm: dict[str, list[dict]], adam: dict[str, list[dict]],
                  f"{len(built ^ stated)} subjects differ; SAFFL Y "
                  f"{sum(1 for row in adsl.values() if row['SAFFL'] == 'Y')} of {len(adsl)}")
 
-    # custom:demog-bmi-rounded
+    # custom:demog-bmi-rounded, over catalog@3 demo.bmi.rule/derived_rounded (std-2c2)
     away = even = ties = 0
     for row in adsl.values():
         if row["WEIGHTBL"] is None or not row["HEIGHTBL"]:
@@ -340,7 +343,11 @@ def eot_cells(root: Path, kit, work: Path, tables: dict) -> list[str]:
     lines = [f"SME-37: End of Treatment records {len(eot)}; the build's rule (the last analysis "
              f"visit after Week {AFTER}) gives the visit of {rebuilt}; {len(later)} repeat a "
              f"visit after Week {SAP_LAST}: under the SAP's reading {replaced} take an earlier "
-             f"visit and {dropped} have none on or before Week {SAP_LAST}"]
+             f"visit and {dropped} have none on or before Week {SAP_LAST}",
+             # The review of std-2c1, F11: had one record been picked wrong, AVAL or CHG
+             # would stand here, and the count would fall.
+             "SME-37: the columns an End of Treatment record keeps as its own (where it "
+             "differs from the record it repeats): " + (", ".join(sorted(own)) or "none")]
     built = _vs_grids(root, kit, work, tables)
     other = _vs_grids(root, kit, work, {**tables, "ADVS": pa.Table.from_pylist(
         rows, schema=tables["ADVS"].schema)})

@@ -1022,7 +1022,10 @@ def efficacy_problems(eff: Efficacy, rows: results.Rows, event: ars.Event | None
 def decision_problems(pilot: Pilot, records: list[dict],
                       pairs: list[tuple[ars.Event, kits.ResultSet]]) -> list[str]:
     """The gate's check `decisions` on events, each with its result set and the built
-    ADaM data, which the last visit of the mixed model is held on (review of real-5b, G2)."""
+    ADaM data, which the last visit of the mixed model is held on (review of real-5b, G2).
+    Over the standard the kit names, as the build checks it: the record schema of its
+    catalog (version 1 from catalog@3, std-2c2)."""
+    from specfirst.compile import house as houses
     from specfirst.machine import decisions
 
     events, engines = [], []
@@ -1031,7 +1034,10 @@ def decision_problems(pilot: Pilot, records: list[dict],
         tables = ard.load_tables(pilot.folder / build.ADAM, ars.columns(event, spec.subject_key))
         events.append((event, bound))
         engines.append(ard.Engine(event, pilot.registry, bound, tables, spec.subject_key))
-    return decisions.problems(pilot.root, records, events, pilot.registry, engines)[1]
+    kit = kits.load_kit(pilot.root, KIT)
+    standard = houses.load_pair(pilot.root, *kit.standard) if kit.standard else None
+    return decisions.problems(pilot.root, records, events, pilot.registry, engines,
+                              standard)[1]
 
 
 def _parameters(data: dict, suffixes: tuple[str, ...], change,

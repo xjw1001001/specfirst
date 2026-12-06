@@ -109,7 +109,8 @@ EVENTS = [
 
 # The adverse event summary of the gold decisions, by hand. The first row is the header
 # row: the subjects of the safety set in each column (by actual treatment: L4 is High Dose).
-# The house of the default pair (open-default@2): the standard rows of the ARS example,
+# The house of the default pair (open-default@3 from std-2c2, open-default@2 before it,
+# the same here): the standard rows of the ARS example,
 # no total column, a count of zero with its percentage. L1's nausea is serious and
 # possibly related; H2's cardiac arrest is serious and not related.
 _ROWS = ("Any adverse event", "Related adverse event", "Serious adverse event",
@@ -131,8 +132,9 @@ EXPECTED = {
 # three the study is made for are named in the docstring. The others, in short: the data
 # have one exposure record per subject with full dates and no times, every subject is
 # randomized, no percent lies on a half, the protocol order is the order of the dose, no
-# causality is PROBABLE, and the table counts the safety set by actual treatment. Under
-# open-default@2 the table has no total column, so every total column changes it
+# causality is PROBABLE, every event has a start date once imputed (ae.teae.no_start,
+# catalog@3), and the table counts the safety set by actual treatment. Under
+# open-default@2 and @3 the table has no total column, so every total column changes it
 # (tfl.columns.total was unseparated under open-default@1, whose default is the total
 # over all arms: the example "Active Control" names no arm of the study, and a total over
 # the arms but that control is that total).
@@ -151,6 +153,7 @@ CLASSES: dict[Key, str] = {
     ("ae.start.imputation", "mod-ae-emergence"): "separated_at_dataset_only",
     ("ae.teae.start", "mod-ae-emergence"): "unseparated",
     ("ae.teae.end", "mod-ae-emergence"): "unseparated",
+    ("ae.teae.no_start", "mod-ae-emergence"): "unseparated",
     ("ae.related.values", "mod-ae-emergence"): "unseparated",
     ("tfl.output.include", "tfl-ae-summary"): "separated",
     ("tfl.population", "tfl-ae-summary"): "separated",

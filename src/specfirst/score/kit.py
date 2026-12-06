@@ -289,7 +289,7 @@ OWNING_LAYER = {
                      "trt.end.source", "trt.date.imputation", "date.studyday.origin",
                      "pop.randomized.rule", "pop.safety.rule", "pop.efficacy.rule",
                      "disp.status.record", "ae.start.imputation", "ae.teae.start",
-                     "ae.teae.end", "ae.related.values"), "L4"),
+                     "ae.teae.end", "ae.teae.no_start", "ae.related.values"), "L4"),
     **dict.fromkeys(("pop.safety.grouping", "tfl.output.include", "tfl.population",
                      "tfl.columns.total", "tfl.ae.summary.rows"), "L5"),
     **dict.fromkeys(("tfl.columns.arms", "tfl.percent.format", "tfl.rounding.rule"), "L7"),

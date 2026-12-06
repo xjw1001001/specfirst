@@ -21,7 +21,7 @@ semantics:
   - >-
     A mask with a decimal point: the rounded number, without its sign, is
     padded with blanks on the left to the length of the mask. 9.52 under
-    "( XX.X)" is "(  9.5)". A number that is longer than the mask is not cut.
+    "(XX.X)" is "( 9.5)". A number that is longer than the mask is not cut.
   - >-
     A mask without a decimal point: the rounded number is not padded. 8 under
     "XXX" is "8".

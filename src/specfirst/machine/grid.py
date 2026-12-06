@@ -24,6 +24,7 @@ the section `@header`, which a renderer shows in the table header (ADR-003).
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
@@ -34,6 +35,8 @@ from specfirst.machine import layout as layouts
 
 SCHEMA = "specfirst/grid@0"
 Rows = results.Rows
+# ARD row ID -> the decimals of the data of its cell (ard.Engine.data_decimals)
+Decimals = Mapping[str, int]
 
 
 class GridError(ValueError):
@@ -100,6 +103,13 @@ class Plan:
 EXTRA = "extra"  # the kind of the group of an extra column: it is no group (real-5b)
 
 
+def a_to_z(text: str) -> tuple[str, str]:
+    """The key of "A to Z": the upper-cased text, then the text itself, as the catalog
+    defines alphabetical order (tfl.ae.socpt.sort; review of std-2c1, F3). Code points
+    alone would put "Fatigue" before "eGFR decreased"."""
+    return (text.upper(), text)
+
+
 def template_of(row: PlannedRow, cell: PlannedCell, rows: Rows | None = None) -> str:
     """The template a cell is filled by: its own, else its row's; the row's cell of a count
     of zero when the result of its part is 0 (amendment of std-2c)."""
@@ -135,8 +145,10 @@ def _columns(event: ars.Event, layout: layouts.Layout, rows: Rows | None,
 
 
 def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> Plan:
-    """Which results every cell of the output shows. `rows` is only read for the
-    groups of a data-driven column grouping that the layout does not list."""
+    """Which results every cell of the output shows. `rows` is read for the groups of
+    a data-driven column grouping that the layout does not list, for the values of a
+    terms block and of a groups block on a data-driven grouping, and for the order and
+    the threshold of terms (amendment of std-2c); without it a mock shell is planned."""
     found = layouts.problems(layout, event)
     if found:
         raise GridError("the layout does not fit the reporting event: " + "; ".join(found))
@@ -284,7 +296,7 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             picked = [groups.get(name) for name in names]
             if all(item is not None and item[0] == "value" for item in picked):
                 found.add(tuple(str(item[1]) for item in picked))
-        return sorted(found)
+        return sorted(found, key=lambda values: tuple(a_to_z(value) for value in values))
 
     def part_analysis(block: layouts.Block, part: layouts.Part, nested: bool) -> str:
         """The analysis of a part of a terms row: the row's, or the one the part names (in
@@ -329,7 +341,7 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
         if block.sort == "descending":
             return sorted(keyed, key=lambda item: (-sum(
                 result(block, block.sort_by, nested, group, item[1]) for group in groups),
-                item[0]))
+                a_to_z(item[0])))
         if block.sort == "descending_in_column" and level == 1:
             chosen = [group for _, group, label in columns if label == block.sort_column]
             if len(chosen) != 1:
@@ -337,8 +349,8 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
                                 f"'{block.sort_column}', which the grid has "
                                 f"{len(chosen)} times")
             return sorted(keyed, key=lambda item: (
-                -result(block, block.sort_by, nested, chosen[0], item[1]), item[0]))
-        return sorted(keyed, key=lambda item: item[0])
+                -result(block, block.sort_by, nested, chosen[0], item[1]), a_to_z(item[0])))
+        return sorted(keyed, key=lambda item: a_to_z(item[0]))
 
     def kept(block: layouts.Block, nested: bool, values: dict[str, results.Group]) -> bool:
         """A row of the last level is shown when it meets the threshold in one column of a
@@ -495,37 +507,69 @@ def _decimals(pattern: str) -> int:
     return len(methods.pattern_mask(pattern)[1].partition(".")[2])
 
 
-def _our_texts(planned: Plan, rows: Rows | None) -> tuple[Texts, list[str]]:
+def _row_decimals(row: PlannedRow, decimals: Decimals | None) -> int | None:
+    """The decimals of the data a row summarizes: the largest among the results it shows
+    with `relative` (tfl.decimals.rule, relative_to_data: "the largest number of decimals
+    among the values summarized in the row"; the review of std-2c2, F2); None when the
+    grid builder was given none of them."""
+    if decimals is None:
+        return None
+    return max((decimals[item.ard] for cell in row.cells for item in cell.shown
+                if item.relative is not None and item.ard in decimals), default=None)
+
+
+def _pattern(item: Shown, value: float | int | None, known: int | None) -> str:
+    """The pattern a result is shown by: its part's; for a part with `relative`, the
+    decimals of the data of its row (`known`) plus the part's number
+    (i23.relative-decimals)."""
+    if item.relative is None or value is None:
+        return item.pattern
+    if known is None:
+        raise GridError(
+            f"{item.ard}: the layout shows it with the decimals of the data plus "
+            f"{item.relative} (tfl.decimals.rule, relative_to_data), and the grid builder "
+            f"was not given the decimals of the data of {item.analysis} (backlog "
+            "i23.relative-decimals)")
+    return layouts.relative_pattern(known + item.relative)
+
+
+def _our_texts(planned: Plan, rows: Rows | None,
+               decimals: Decimals | None = None) -> tuple[Texts, list[str]]:
     """The text of every result of the plan by our display rule; and what is missing."""
     texts: Texts = {}
     absent = []
     for row in planned.rows:
+        known = None if rows is None else _row_decimals(row, decimals)
         for cell in row.cells:
             for item in cell.shown:
                 key = (item.ard, item.pattern)
                 if rows is None:
                     texts[key] = methods.pattern_text(None, item.pattern, mock=True)
-                elif item.relative is not None:
-                    raise GridError(
-                        f"{item.ard}: the layout shows it with the decimals of the data plus "
-                        f"{item.relative} (tfl.decimals.rule, relative_to_data), and the grid "
-                        "builder does not know the decimals of the data (backlog "
-                        "i23.relative-decimals)")
                 elif item.ard not in rows:
                     absent.append(item.ard)
                 else:
                     value = rows[item.ard]["raw_value"]
-                    text = methods.pattern_text(value, item.pattern, rounding=planned.rounding)
+                    pattern = _pattern(item, value, known)
+                    try:
+                        text = methods.pattern_text(value, pattern, rounding=planned.rounding)
+                    except methods.MethodError as error:
+                        # Refused, not raised past the grid (the review of std-2c2, F2).
+                        raise GridError(f"{item.ard}: the pattern {pattern}: {error}") from error
                     if text is not None and item.below is not None and (
                             value < 10.0 ** -_decimals(item.pattern)):
                         text = item.below  # a p-value below the smallest shown (std-2c)
-                    texts[key] = planned.missing if text is None else text
+                    text = planned.missing if text is None else text
+                    if texts.get(key, text) != text:
+                        raise GridError(f"{item.ard} stands in two rows whose data have other "
+                                        "decimals; its text would differ")
+                    texts[key] = text
     return texts, sorted(set(absent))
 
 
-def fill(planned: Plan, rows: Rows | None) -> dict:
-    """The grid of a plan. With `rows` None it is the mock shell."""
-    texts, absent = _our_texts(planned, rows)
+def fill(planned: Plan, rows: Rows | None, decimals: Decimals | None = None) -> dict:
+    """The grid of a plan. With `rows` None it is the mock shell. `decimals`: the decimals
+    of the data of each result of a continuous summary, for a part with `relative`."""
+    texts, absent = _our_texts(planned, rows, decimals)
     if absent:
         message = (f"{len(absent)} results of the layout are not in the ARD, for example "
                    f"{absent[0]}")
@@ -562,9 +606,12 @@ def fill(planned: Plan, rows: Rows | None) -> dict:
             "rows": made, "footnotes": list(planned.footnotes)}
 
 
-def build(event: ars.Event, layout: layouts.Layout, rows: Rows) -> dict:
-    """The grid of an output from its layout and the ARD rows."""
-    return fill(plan(event, layout, rows), rows)
+def build(event: ars.Event, layout: layouts.Layout, rows: Rows,
+          decimals: Decimals | None = None) -> dict:
+    """The grid of an output from its layout and the ARD rows; `decimals`, the decimals of
+    the data of each result of a continuous summary (`ard.Engine.data_decimals`), for a
+    part with `relative`, taken by row."""
+    return fill(plan(event, layout, rows), rows, decimals)
 
 
 def shell(event: ars.Event, layout: layouts.Layout) -> dict:

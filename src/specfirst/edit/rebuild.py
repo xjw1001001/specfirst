@@ -5,10 +5,12 @@ affected, and writes the diff: every changed cell, before and after, with its
 trace." It works on a compiled build (the owner's answer to question 4 of
 std-2, ADR-025): a decision vector built on the data of a study by the chain
 of the scorer (`specfirst.score.candidate.Machine`: the compiler, yamaa, the
-Python result engine, the grids of layout draft 0). The studies here are the
-pilot's own vector on its SDTM, the test study SEP01, and a generated kit
-(`study`). Nothing is kept between runs: a run builds the old vector in full
-once and rebuilds each edit from it (ADR-026).
+Python result engine, the grids of the house's layouts). The studies here are
+the pilot's own vector on its SDTM, over the pair its records are written over
+(the `standard` of kits/cdiscpilot01/kit.yaml), the test study SEP01, and a
+generated kit (`study`), both over the default pair. Nothing is kept between
+runs: a run builds the old vector in full once and rebuilds each edit from it
+(ADR-026).
 
 The steps, from an old build and an edited vector:
 
@@ -35,7 +37,10 @@ The steps, from an old build and an edited vector:
     outputs    an output whose layout or ARS element changed, that one build
                has and the other has not, or whose layout names an affected
                analysis or named one taken out: its grid is built again; every
-               other grid is the old build's
+               other grid is the old build's. An output whose analyses use a
+               grouping listed otherwise is predicted whole: its rows or
+               columns may move, and a cell is named by its place (the review
+               of std-2b, F4)
     cells      of an output built again, every cell whose results come from an
                affected analysis or one taken out (in the old or the new grid),
                or every cell of an output predicted whole
@@ -310,7 +315,7 @@ def layout_analyses(event: ars.Event, layout: dict) -> set[str]:
 
 
 def _output_of(layout: dict) -> str:
-    return str((layout.get("output") or {}).get("id"))
+    return display.output_id(layout)
 
 
 def _prefix(output: str) -> str:
@@ -500,6 +505,11 @@ class Rebuilder:
         rows += [dict(row) for row in self.old.ard.values()
                  if row["analysis_id"] in event.analyses and row["analysis_id"] not in affected]
         rows.sort(key=lambda row: row["id"])
+        kept = {row_id: row["analysis_id"] for row_id, row in self.old.ard.items()}
+        decimals = {row_id: number for row_id, number in self.old.decimals.items()
+                    if kept.get(row_id) in event.analyses and kept.get(row_id) not in affected}
+        decimals.update(engine.data_decimals())
+        built.decimals = dict(sorted(decimals.items()))
         built.groups = {
             (grouping["id"], group["id"]): {"name": group.get("name"),
                                             "condition": group.get("condition")}
@@ -513,7 +523,10 @@ class Rebuilder:
             output = _output_of(layout)
             if (old_units.get(output) != unit or EVENT in elements
                     or f"ars:{output}" in elements
-                    or any(element.startswith(f"layout:{unit}/") for element in elements)):
+                    or any(element.startswith(f"layout:{unit}/") for element in elements)
+                    or layout_groupings(event, layout) & groupings
+                    or (old_event is not None and output in old_units and layout_groupings(
+                        old_event, self.old.layouts[old_units[output]]) & groupings)):
                 whole.add(output)
             elif layout_analyses(event, layout) & affected:
                 reached.add(output)
@@ -531,7 +544,7 @@ class Rebuilder:
                 self._keep(built, output)
                 continue
             try:
-                made = display.build(event, layout, built.ard)
+                made = display.build(event, layout, built.ard, built.decimals)
             except display.DisplayError as error:
                 built.not_produced[output] = f"display: {error}"
                 continue
@@ -554,6 +567,13 @@ class Rebuilder:
                                 if cell.startswith(prefix)})
         elif output in self.old.not_produced and output not in built.not_produced:
             built.not_produced[output] = self.old.not_produced[output]
+
+
+def layout_groupings(event: ars.Event, layout: dict) -> set[str]:
+    """The groupings the analyses a layout names use: when one of them lists other groups,
+    the rows or the columns of the output may move."""
+    return {entry["groupingId"] for name in layout_analyses(event, layout)
+            for entry in event.groupings_of(event.analyses[name])}
 
 
 def predicted_cells(old: Build, new: Build, prediction: Prediction,
@@ -714,13 +734,14 @@ def _keyed(one: dict, two: dict) -> list[str]:
 def same(rebuilt: Build, full: Build) -> list[str]:
     """How a rebuild differs from the full build of the same vector; empty when it is the
     same: compiled files, ARS file, layouts, ADaM tables (Arrow IPC bytes, in run order),
-    results, groups, grids, outputs not produced, cell paths, trace, pending, warnings."""
+    results, the decimals of the data, groups, grids, outputs not produced, cell paths,
+    trace, pending, warnings."""
     found = []
     if unpath(rebuilt.failure) != unpath(full.failure):
         found.append(f"failure: {unpath(rebuilt.failure)!r} in the rebuild, "
                      f"{unpath(full.failure)!r} in full")
-    for name in ("files", "layouts", "ard", "grids", "not_produced", "outputs", "pending",
-                 "through"):
+    for name in ("files", "layouts", "ard", "decimals", "grids", "not_produced", "outputs",
+                 "pending", "through"):
         keys = _keyed(getattr(rebuilt, name), getattr(full, name))
         if keys:
             found.append(f"{name}: {len(keys)} differ, for example {', '.join(keys[:3])}")
@@ -986,7 +1007,8 @@ SEP01_EDITS = (
 def pilot_vector(machine: Machine, root: Path) -> list[dict]:
     """The pilot's own vector: every house default for the pilot's design, the values of
     the catalog records of kits/cdiscpilot01 (std-2a, ADR-025) where they have one, and
-    `not_included` for a table family the pilot has no record of."""
+    `not_included` for a table family the pilot has no record of. `machine` is of the
+    pair the records are written over (`study`)."""
     from specfirst.compile import checks
     from specfirst.score.pilot import PILOT_FEATURES
 
@@ -1016,7 +1038,11 @@ def study(root: Path, name: str, machine: Machine | None = None) -> Study:
     from specfirst.gen import separate
 
     if name == PILOT:
-        machine = machine or Machine(root)
+        from specfirst.kit import load_kit
+
+        # The pilot's records are written over the pair its manifest names (ADR-022): a
+        # decision that pair does not have takes no house default of another version.
+        machine = machine or Machine(root, pair=load_kit(root, PILOT).standard)
         data = separate.pilot_data(root)
         arms = separate.pilot_arms(data)
         return Study(PILOT, machine, data, pilot_vector(machine, root), lambda records: arms,

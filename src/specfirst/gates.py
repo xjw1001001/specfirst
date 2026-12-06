@@ -699,8 +699,9 @@ def _review_defects(ctx: Context) -> bool:
 # std-2a (PLAN.md section 13.4, ADR-025): the pilot's decision records over catalog@2, held by
 # result; the defects planted in the records and the sockets of the kit.
 BYRESULT_DEFECTS = ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding", "B5-missing",
-                    "B6-inert", "B7-outside", "B8-end-to-end")
-BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others")
+                    "B6-inert", "B7-outside", "B8-end-to-end", "B9-held")
+BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others",
+                 "held_by_others")
 
 
 def _by_result(ctx: Context) -> bool:
@@ -1162,10 +1163,11 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
-    # std-2c1 (PLAN.md section 13.4, ADR-024): version 3 as a draft. The checks of the
-    # standard on the pair (catalog@3, open-default@3), the migration from version 2, and
-    # decision 4: the AE summary of the layout template in layout spec v0 equals the grid
-    # of layout draft 0 on every kit of the gate gen-2a, cell by cell.
+    # std-2c1 (PLAN.md section 13.4, ADR-024): version 3, built as a draft and frozen on
+    # 2026-12-05. The checks of the standard on the pair (catalog@3, open-default@3), the
+    # migration from version 2, and decision 4: the AE summary of the layout template in
+    # layout spec v0 equals the grid of layout draft 0 on every kit of the gate gen-2a,
+    # cell by cell.
     "std-2c1": _catalog3(),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has

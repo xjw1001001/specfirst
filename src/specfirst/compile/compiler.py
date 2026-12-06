@@ -343,7 +343,9 @@ def absent_reason(variable: str) -> str:
 
 
 def _composed(parent: dict, bodies: list[dict], columns: list[str]) -> dict:
-    """The parent spec with the fragments included, as yamaa composes them: a fragment
+    """The parent spec with the fragments included, close to how yamaa composes them (a
+    later member here replaces a column whole, where yamaa composes a keyed member field by
+    field; with the one layer of the house there is, the lineage is the same): a fragment
     adds columns and intermediates (the compiler has made sure that no two decisions
     write the same one; a layer of the house for a variable the SDTM lacks replaces a
     column of the parent by name), and adds its derivations to a row template of the
@@ -971,7 +973,7 @@ def _kind(row: object) -> object:
     return row.get("kind") if isinstance(row, dict) else None
 
 
-def _rows_without(rows: list, dropped: set[str]) -> list:
+def rows_without(rows: list, dropped: set[str]) -> list:
     """The layout rows that name no dropped analysis. A block of layout spec v0 that lists
     analyses (`analyses`) keeps those it can still show (ADR-024, decision 4)."""
     kept = []
@@ -1029,7 +1031,7 @@ def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]
     if not dropped:
         return False
     headers = [row for row in layout.get("rows") or [] if _kind(row) == "header"]
-    rows = _rows_without(layout.get("rows") or [], set(dropped))
+    rows = rows_without(layout.get("rows") or [], set(dropped))
     bodies = [row for row in rows if _kind(row) != "header"]
     kept_headers = [row for row in rows if _kind(row) == "header"]
     if (_strings(layout.get("columns")) & set(dropped) or not bodies

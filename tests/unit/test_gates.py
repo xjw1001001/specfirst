@@ -409,7 +409,8 @@ def test_std2a_gate_has_the_checks_of_adr_025():
     assert names[0] == "environment"
     assert names.index("build") < names.index("decisions")
     assert gates.BYRESULT_DEFECTS == ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding",
-                                      "B5-missing", "B6-inert", "B7-outside", "B8-end-to-end")
+                                      "B5-missing", "B6-inert", "B7-outside", "B8-end-to-end",
+                                      "B9-held")
 
 
 def test_std2b_gate_has_the_checks_of_adr_026():
@@ -473,7 +474,8 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
         found = {"kit": "k", "standard": ["catalog@2", "open-default@2"], "passed": True,
                  "problems": [], "counts": {"records": 2, "adam_covered": 2},
                  "decisions": [], "groups": [], "joint": {"level": "same"},
-                 "others": [{"id": "x", "level": "changed", "cells": 3}]}
+                 "others": [{"id": "x", "level": "changed", "cells": 3}],
+                 "held_by_others": []}
         found.update(changes)
         return found
 
@@ -492,7 +494,9 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
                 (1, report(passed=False), report(passed=False), False),
                 (0, report(counts={"records": 2, "adam_covered": 1, "adam_not_covered": 1}),
                  report(counts={"records": 2, "adam_covered": 1, "adam_not_covered": 1}), False),
-                (0, report(), report(others=[{"id": "x", "level": "same", "cells": 0}]), False)):
+                (0, report(), report(others=[{"id": "x", "level": "same", "cells": 0}]), False),
+                # std-2c2: a record held by an other value in one check only.
+                (0, report(), report(held_by_others=[["x", "u"]]), False)):
             def run(root, kit, others=False, out_file=None, out=print, code=code, first=first):
                 assert others
                 out_file.parent.mkdir(parents=True, exist_ok=True)

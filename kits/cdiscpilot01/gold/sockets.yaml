@@ -1,10 +1,11 @@
 # The sockets of the pilot: how Pilot 7's specifications take what the compiled
 # fragment of a catalog record computes, for the check by result (std-2a,
 # ADR-025, specfirst.machine.byresult). A socket bridges a difference of form
-# (the empty text for a missing value, a working column under another name, the
-# reference's storage type); a socket or a given column that carries a rule of
-# Pilot 7's own names the custom record it stands for (`record`). Every one
-# gives its reason.
+# (the empty text for a missing value, a flag's N, a working column under another
+# name, the reference's storage type, a fixed rule of the house taken as it
+# stands); a socket or a given column that carries a rule of Pilot 7's own names
+# the custom record it stands for (`record`). Every one gives its reason. Over
+# catalog@3 and open-default@3 (std-2c2, ADR-025 amended).
 sockets: 0
 
 datasets:
@@ -14,38 +15,6 @@ datasets:
     bring:
       columns: [ARMCD, _RANDSEQ, _RANDSTUDYSEQ, RANDFL]
       intermediates: [DS_RAND, DS_RANDSTUDY]
-    # Working columns a catalog fragment reads, written by a custom record:
-    # Pilot 7's own rule, in its own terms (its intermediates LAST_EX and
-    # DS_DISP), fed to the imputation of trt.date.imputation: the date text
-    # when its month is known (the record's value reads it), and when it is
-    # complete (the other value not_completed reads it).
-    give:
-      _TRTEDTC:
-        type: str
-        derivation:
-          case:
-            - when: "(LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = '') AND DS_DISP.DSSTDTC LIKE '____-__-__%'"
-              then: DS_DISP.DSSTDTC
-            - when: "LAST_EX.EXENDTC LIKE '____-__-__%'"
-              then: LAST_EX.EXENDTC
-            - otherwise: null
-        record: custom:trt-end-last-record
-        why: >-
-          As _TRTEDTCM, kept to a complete date, as the fragments of
-          trt.end.source write it.
-      _TRTEDTCM:
-        type: str
-        derivation:
-          case:
-            - when: "LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = ''"
-              then: DS_DISP.DSSTDTC
-            - otherwise: LAST_EX.EXENDTC
-        record: custom:trt-end-last-record
-        why: >-
-          catalog@2 has no alternative of trt.end.source for Pilot 7's rule
-          (the end date of the last exposure record by sequence, else the
-          first disposition event); the date text it gives is what the
-          fragment of trt.date.imputation completes into TRTEDT.
     take:
       DCDECOD:
         from: _EOSDECOD
@@ -67,29 +36,36 @@ datasets:
           Pilot 7 writes an empty text where the start date was not imputed;
           the fragment of ae.start.imputation writes no value (null).
       TRTEMFL:
-        # The house's fixed rule (open-default@2, adam/adae.yaml), branch by
-        # branch, with N where it writes no value (form), and one branch
-        # changed: an event without an analysis start date.
+        house: true
+        missing: "'N'"
+        why: >-
+          The house's own rule (open-default@3, adam/adae.yaml), which reads
+          the fragments' window (_TESTART of ae.teae.start, _TEEND of
+          ae.teae.end) and, for an event without an analysis start date,
+          _TENOSTART of ae.teae.no_start. Pilot 7's flag is Y or N where the
+          house's is Y or no value: a difference of form.
+  ADVS:
+    # The house's lookup of the VS record of a row, which the fragment of
+    # bds.timepoint.handling reads its time point and position from.
+    bring:
+      intermediates: [VS_REC]
+    # The kind of a row (COLLECTED or EOT), which the fragment's check of the
+    # positions counts collected rows by: in the house a row template sets it;
+    # in Pilot 7's ADVS the end-of-treatment rows are those of its row template
+    # eot, the analysis visit number 99.
+    give:
+      _ROWKIND:
+        type: str
         derivation:
           case:
-            - when: "TRTSDT IS NULL"
-              then: "'N'"
-            - when: "AENDT < TRTSDT"
-              then: "'N'"
-            - when: "ASTDT IS NULL"
-              then: "'N'"
-            - when: "_TESTART = 'Y' AND _TEEND = 'Y'"
-              then: "'Y'"
-            - otherwise: "'N'"
-        record: custom:teae-no-start-date
+            - when: "_AVISITN_OUT = 99"
+              then: "'EOT'"
+            - otherwise: "'COLLECTED'"
+        record: custom:advs-eot-last-visit
         why: >-
-          Pilot 7's flag is Y or N where the house's is Y or no value, a
-          difference of form. The window is the fragments' own (_TESTART of
-          ae.teae.start, _TEEND of ae.teae.end). One branch is Pilot 7's own
-          rule: the house makes an event without an analysis start date
-          emergent (admiral's derive_var_trtemfl), Pilot 7 does not; that is
-          custom:teae-no-start-date.
-  ADVS:
+          Pilot 7's end-of-treatment rows are its own rule
+          (custom:advs-eot-last-visit); the fragment reads which rows are
+          collected.
     take:
       ADY:
         type: float

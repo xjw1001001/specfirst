@@ -169,11 +169,11 @@
       "additionalProperties": false,
       "properties": {
         "in": {
-          "description": "csr: the clinical study report of the reference. adam: the reference ADaM.",
-          "enum": ["csr", "adam"]
+          "description": "csr: the clinical study report of the reference. adam: the reference ADaM. ars: the reporting event of the reference and the results it embeds (ADR-024, the owner's answer of 2026-12-05).",
+          "enum": ["csr", "adam", "ars"]
         },
         "anchor": {
-          "description": "Where: a table and page of the CSR, or a dataset and column (ADSL.TRTEDT), with the subjects or records where it helps.",
+          "description": "Where: a table and page of the CSR, a dataset and column (ADSL.TRTEDT), or an output of the reporting event and what of it (Out14-1-1, the analysis set of its analyses), with the subjects or records where it helps.",
           "type": "string",
           "minLength": 1
         },

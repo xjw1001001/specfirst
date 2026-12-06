@@ -93,25 +93,23 @@ def test_a_record_that_does_not_map_is_refused(record, scoring):
         records.to_v1({"id": "x.y", "unit": "mod-x", "value": None, **record}, scoring=scoring)
 
 
-def test_the_pilot_moves_to_version_1_but_its_conflicts_of_one_place(root, catalogs):
-    """ADR-024, decision 2d: 11 of the pilot's 22 conflicts contradict the reference, not a
-    second document, and need its evidence; every other record moves as it is."""
+def test_the_pilot_is_on_version_1_and_its_conflicts_of_one_place_have_evidence(root,
+                                                                                  catalogs):
+    """ADR-024, decision 2d: the pilot's records are of version 1 over catalog@3 (std-2c2).
+    11 of its 22 conflicts contradict the reference, not a second document: without their
+    evidence they fail the schema, with it they hold; so do the two gold quirks."""
+    found = pilot_records(root)
+    assert [p for record in found for p in records.problems(catalogs["catalog@3"], record,
+                                                             root)] == []
     needs_evidence = []
-    conflicts = 0
-    for record in pilot_records(root):
-        assert records.statement_problems(catalogs["catalog@2"], record) == []
-        quirk = record.get("class") == "gold_quirk"
-        evidence = [{"in": "adam", "anchor": "ADSL.TRTSDT", "shows": "a probe"}] if quirk else None
-        moved = records.to_v1(record, scoring="rule_choice" if quirk else None,
-                              evidence=evidence)
-        conflicts += record["status"] == "conflict"
-        if schemas.problems(records.V1, moved, root=root):
+    for record in found:
+        bare = {key: value for key, value in record.items() if key != "evidence"}
+        if schemas.problems(records.V1, bare, root=root):
             needs_evidence.append(record["id"])
-            assert record["status"] == "conflict"
-            given = {**moved, "evidence": [{"in": "csr", "anchor": "a table", "shows": "x"}]}
-            assert schemas.problems(records.V1, given, root=root) == []
-    assert conflicts == 22
-    assert len(needs_evidence) == 11
+            assert record["evidence"] and (record["status"] == "conflict"
+                                           or record["scoring"] == "rule_choice")
+    assert sum(record["status"] == "conflict" for record in found) == 22
+    assert len(needs_evidence) == 13
 
 
 def test_a_statement_that_is_not_the_rendering_of_its_value_fails(catalogs):

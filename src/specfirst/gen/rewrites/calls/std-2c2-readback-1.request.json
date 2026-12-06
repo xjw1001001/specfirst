@@ -1,0 +1,170 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [
+  {
+   "item": "r7d9fee4c1bab",
+   "paragraph": "The total column of the adverse event summary table will combine all treatment arms except PLACEBO.",
+   "question": "Is there a total column? (for the adverse event summary table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the adverse event summary table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the adverse event summary table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the adverse event summary table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it."
+    }
+   ]
+  },
+  {
+   "item": "rb9aaf962b734",
+   "paragraph": "Any adverse event that lacks an analysis start date will not be classed as treatment-emergent.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "rbf6bf16508d9",
+   "paragraph": "The efficacy-evaluable set will include all subjects in the safety set who attended the visit WEEK 18.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it."
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it."
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for."
+    }
+   ]
+  },
+  {
+   "item": "rd860e41cc452",
+   "paragraph": "Any adverse event that lacks an analysis start date will be classed as treatment-emergent.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "rf7c1ab87eecf",
+   "paragraph": "Planned treatment will be derived from the planned arm code (DM.ARMCD) as follows: MVK50 corresponds to Active, and PBO corresponds to Placebo.",
+   "question": "Where does planned treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_arm",
+     "rule": "Planned treatment is the planned arm of the subject (DM.ARM)."
+    },
+    {
+     "id": "dm_armcd_map",
+     "rule": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: <map>.",
+     "meaning": "A code that the list does not name gives no planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "rfd3a6c19d3f0",
+   "paragraph": "The efficacy-evaluable set will include all subjects in the safety set who attended the visit WEEK 20.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it."
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it."
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for."
+    }
+   ]
+  }
+ ],
+ "filler": [],
+ "filler_questions": [
+  "Are race categories regrouped?",
+  "How are displayed numbers rounded? (for the adverse event summary table)",
+  "How are partial adverse event start dates completed?",
+  "How are partial exposure dates completed?",
+  "How are percentages displayed? (for the adverse event summary table)",
+  "How is baseline body mass index obtained?",
+  "In which order are the treatment columns? (for the adverse event summary table)",
+  "Is an adverse event without an analysis start date treatment-emergent?",
+  "Is the output part of the planned outputs of the study? (for the adverse event summary table)",
+  "Is the output part of the planned outputs of the study? (for the adverse event table by system organ class and preferred term)",
+  "Is the output part of the planned outputs of the study? (for the demographics table)",
+  "Is the output part of the planned outputs of the study? (for the vital signs table by visit)",
+  "Is there a total column? (for the adverse event summary table)",
+  "What is the treatment end date?",
+  "What is the treatment start date?",
+  "When does treatment emergence begin?",
+  "When does treatment emergence end?",
+  "Where does actual treatment come from?",
+  "Where does planned treatment come from?",
+  "Which age groups are used?",
+  "Which analysis set does the output use? (for the adverse event summary table)",
+  "Which causality values count as related to study treatment?",
+  "Which date is study day 1?",
+  "Which record gives baseline weight and height?",
+  "Which record gives the end-of-study status?",
+  "Which rows does the adverse event summary table have?",
+  "Which treatment groups the safety analyses?",
+  "Who is efficacy-evaluable?",
+  "Who is in the randomized set?",
+  "Who is in the safety set?"
+ ],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id or none>"
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}

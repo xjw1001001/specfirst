@@ -21,6 +21,7 @@ import itertools
 import math
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote
 
@@ -69,6 +70,26 @@ def _number_text(value: float) -> str:
         raise EngineError(f"the number {value!r} is not finite and cannot be a group value "
                           "(rule I9)")
     return str(int(value)) if value.is_integer() else repr(value)
+
+
+# The decimals of the data are read at this many places at most (the review of std-2c2,
+# F2): a value derived by arithmetic carries the noise of binary floating point
+# (98.6 - 97.9 is 0.6999999999999886), far below 1e-9 at the size of clinical data, and a
+# value derived without rounding (a BMI) has no decimals of its own. With `relative` at
+# most 6 (specfirst.machine.layout) the pattern then has at most 15 decimals, as
+# display.pattern takes. Per recommendation, pending SME review: the decimals of a
+# derived value are those of the stored value read so, not those of its sources.
+DATA_DECIMALS = 9
+
+
+def decimals_of(value: float) -> int:
+    """The decimals of a number of the data: none for a whole number; for any other, those
+    of the shortest decimal that reads back as the number rounded to DATA_DECIMALS places
+    (at most DATA_DECIMALS)."""
+    rounded = round(float(value), DATA_DECIMALS)
+    if rounded.is_integer():
+        return 0
+    return max(0, -int(Decimal(repr(rounded)).as_tuple().exponent))
 
 
 def condition_numbers(wanted: list) -> list[float]:
@@ -394,6 +415,31 @@ class Engine:
         values = self.numbers(analysis["dataset"], analysis["variable"])[cell].tolist()
         return (self.binding.operations[result.operation_id][1],
                 sorted(value for value in values if not math.isnan(value)))
+
+    def data_decimals(self) -> dict[str, int]:
+        """The decimals of the data of every result of a continuous summary that ran: ARD
+        row ID -> the largest number of decimals among the values of its cell (the
+        analysis in its groups). The ARD does not hold them; a grid builder is given them
+        beside it and takes, for a row, the largest among the results the row shows
+        (tfl.decimals.rule, relative_to_data: "the largest number of decimals among the
+        values summarized in the row"; backlog i23.relative-decimals; the review of
+        std-2c2, F2). A cell that holds no value gives its results none."""
+        found: dict[str, int] = {}
+        of_cell: dict[tuple, int | None] = {}
+        for analysis_id in sorted(self._results):
+            for result in self._results[analysis_id]:
+                if result.method_id != "summary.continuous":
+                    continue
+                key = (analysis_id, result.groups)
+                if key not in of_cell:
+                    analysis = self.event.analyses[analysis_id]
+                    values = self.numbers(analysis["dataset"],
+                                          analysis["variable"])[self._cells[key]].tolist()
+                    of_cell[key] = max((decimals_of(value) for value in values
+                                        if not math.isnan(value)), default=None)
+                if of_cell[key] is not None:
+                    found[result.row()["id"]] = of_cell[key]
+        return dict(sorted(found.items()))
 
     def counts(self, analysis: dict, rows: np.ndarray, compared: list[dict]) -> list[list[int]]:
         """The table of a chi-square or Fisher test on the records of one cell (rule I12)."""

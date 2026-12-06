@@ -31,7 +31,7 @@ from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import natural
-from specfirst.harness import adapter, knowledge, oracle, outputs, runs
+from specfirst.harness import adapter, knowledge, oracle, outputs, record, runs
 from specfirst.harness import task as tasks
 
 
@@ -187,8 +187,10 @@ def main(root: Path, argv: list[str]) -> int:
     if args.stub:
         reader = adapter.stub_reader()
         env = {"SPECFIRST_STUB_PLAN": str(Path(args.stub).resolve())}
+    # A run to be kept is made with the owner's cap of USD 5 (2026-12-06), set in the run.
     made = runs.run(root, Path(args.kit), args.arm, tasks_dir, runs_dir, args.stage,
-                    args.condition, reader, seed, seed_file, env=env)
+                    args.condition, reader, seed, seed_file,
+                    budget=record.kept_budget(args.arm) if args.keep else None, env=env)
     print("\n".join(runs.lines(made)))
     if args.keep:
         task_dir = tasks_dir / made.record["task"]["id"]

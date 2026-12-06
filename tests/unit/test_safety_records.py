@@ -25,7 +25,7 @@ SAFETY = "kits/cdiscpilot01/gold/decisions/safety.jsonl"
 
 @pytest.fixture(scope="module")
 def pair(root):
-    return houses.load_pair(root, "catalog@2", "open-default@2")
+    return houses.load_pair(root, "catalog@3", "open-default@3")
 
 
 @pytest.fixture(scope="module")
@@ -36,14 +36,14 @@ def records(root):
 
 def test_the_records_of_the_two_tables_fit_the_catalog_the_kit_names(root, pair, records):
     kit = kits.load_kit(root, "cdiscpilot01")
-    assert kit.standard == ("catalog@2", "open-default@2") and SAFETY.split("cdiscpilot01/")[
+    assert kit.standard == ("catalog@3", "open-default@3") and SAFETY.split("cdiscpilot01/")[
         1] in kit.decisions
     catalog_records = [r for r in records if not r["id"].startswith("custom:")]
     assert [p for r in catalog_records for p in decisions.catalog_problems(r, *pair)] == []
     units = {r["unit"] for r in records}
     assert units == {"mod-treatment", "mod-populations", "mod-demographics", "mod-ae-emergence",
                      "mod-bds-visits", "tfl-demographics", "tfl-ae-summary", "tfl-ae-soc-pt"}
-    assert len({(r["id"], r["unit"]) for r in records}) == len(records) == 55
+    assert len({(r["id"], r["unit"]) for r in records}) == len(records) == 56
     # The SAP's mock tables (section 13.2) count as what it states, their masks included
     # (ADR-022, decision 7). std-2a (ADR-025): the treatment end date leaves the catalog
     # (no alternative of catalog@2 gives Pilot 7's rule, the check by result shows) as a
@@ -51,29 +51,41 @@ def test_the_records_of_the_two_tables_fit_the_catalog_the_kit_names(root, pair,
     # and so does Pilot 7's rule for an event without a start date (the review, F1); the
     # analysis visits of ADVS are stated: the Define-XML's comment and its code lists AVISIT
     # and AVISITN give the build's names, numbers and visits left out (the review, F8 and
-    # pass 2, G1; per recommendation, pending SME review).
-    assert Counter(r["status"] for r in records) == {"stated": 19, "default": 12,
+    # pass 2, G1; per recommendation, pending SME review). std-2c2 (ADR-024, decisions 5
+    # and 7): over catalog@3 four of them are catalog records (trt.end.source,
+    # pop.efficacy.rule, demo.bmi.rule, ae.teae.no_start) and the time points of ADVS are
+    # stated (bds.timepoint.handling, the Define-XML's ADVS.ATPT); the three ADVS records
+    # stay custom (i17.eot-visit-number, i17.visit-subset).
+    assert Counter(r["status"] for r in records) == {"stated": 20, "default": 12,
                                                       "conflict": 22, "asked": 2}
-    # Every custom record is one the catalog has no alternative or no unit for, or one
-    # catalog@2's house cannot build (ADVS by time point, std-2a).
+    # Every custom record is one the catalog has no alternative or no unit for.
     assert sorted(r["id"] for r in records if r["id"].startswith("custom:")) == [
         "custom:advs-baseline-visit", "custom:advs-eot-last-visit",
         "custom:advs-nominal-visits", "custom:demog-age-display",
-        "custom:demog-baseline-visits", "custom:demog-bmi-rounded", "custom:demog-decimals",
-        "custom:pop-efficacy-scales", "custom:socpt-fisher", "custom:socpt-pvalue-format",
-        "custom:teae-no-start-date", "custom:trt-end-last-record"]
-    # A conflict keeps the build's value and cites the document that says otherwise.
-    assert all(r["citations"] and "class" not in r for r in records
-               if r["status"] == "conflict")
+        "custom:demog-baseline-visits", "custom:demog-decimals", "custom:socpt-fisher",
+        "custom:socpt-pvalue-format"]
+    # Version 1 (ADR-024, decision 2): a source in place of the class. A conflict keeps the
+    # build's value and cites the document that says otherwise; one of a single citation
+    # sets the document against the reference, and its evidence points there (2d): 9 into
+    # CDISC's ARS example, the reference of the safety tables (the owner's answer of
+    # 2026-12-05), 2 into the reference ADaM. The two gold quirks are rule choices.
+    assert all("class" not in r and r["source"] for r in records)
+    assert all(r["citations"] and r["source"] == "none" and "scoring" not in r
+               for r in records if r["status"] == "conflict")
+    one_place = [r for r in records if r["status"] == "conflict" and len(r["citations"]) == 1]
+    assert Counter(e["in"] for r in one_place for e in r["evidence"]) == {"ars": 9, "adam": 2}
+    assert {r["id"]: (r["scoring"], [e["in"] for e in r["evidence"]]) for r in records
+            if r["status"] == "asked"} == {"trt.date.imputation": ("rule_choice", ["adam"]),
+                                           "ae.related.values": ("rule_choice", ["ars"])}
 
 
 def test_a_default_cites_the_house_standard_by_its_statement(root, records):
-    """A record with the status default cites the statement of open-default@2's STANDARD.md
+    """A record with the status default cites the statement of open-default@3's STANDARD.md
     that sets the default, by its anchor, as house.default_decisions writes it."""
-    quotes = decisions.Quotes({"house": houses.default_dir(root, "open-default@2")
+    quotes = decisions.Quotes({"house": houses.default_dir(root, "open-default@3")
                                / "STANDARD.md"})
     defaults = [r for r in records if r["status"] == "default"]
-    assert defaults and all(r["class"] == "house_default" for r in defaults)
+    assert defaults and all(r["source"] == "house_default" for r in defaults)
     for record in defaults:
         assert [c["doc"] for c in record["citations"]] == ["house"]
         assert record["citations"][0]["quote"] == record["statement"]
@@ -92,7 +104,7 @@ def test_the_records_are_what_the_generator_writes(root, records):
     (lambda r: r.update(value={"rule": "every_record"}), "its value is not an alternative"),
     (lambda r: r.update(statement="Safety is everyone."), "is not the one the catalog renders"),
     (lambda r: r.update(status="default"), "the value is not the house's default"),
-    (lambda r: r.update(id="pop.nobody.rule"), "no entry of catalog@2"),
+    (lambda r: r.update(id="pop.nobody.rule"), "no entry of catalog@3"),
 ])
 def test_a_record_that_does_not_fit_its_entry_is_refused(pair, records, change, message):
     record = copy.deepcopy(next(r for r in records if r["id"] == "trt.actual.source"))

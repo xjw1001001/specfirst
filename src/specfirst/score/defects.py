@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from urllib.parse import quote
 
+from specfirst.gen import display
 from specfirst.score import report, scorer
 from specfirst.score.build import table_of
 from specfirst.score.candidate import Data, Hooks, Key, Machine
@@ -112,8 +113,10 @@ class Outcome:
 def _with_value(records: list[dict], key: Key, value: dict) -> list[dict]:
     """The records with one decision misread: its value is changed, the rest is kept."""
     if not any((r["id"], r["unit"]) == key for r in records):
+        v1 = any("source" in record for record in records)  # records of version 1
         return [*records, {"id": key[0], "unit": key[1], "value": value, "status": "stated",
-                           "class": "document_rule"}]
+                           **({"source": "document_rule", "scoring": "scored"} if v1
+                              else {"class": "document_rule"})}]
     return [{**r, "value": value} if (r["id"], r["unit"]) == key else r for r in records]
 
 
@@ -155,13 +158,35 @@ def _layout(machine: Machine, case: Case) -> dict:
     return compiled.layouts[TABLE_UNIT]
 
 
+Shown = tuple[str, "str | None"]  # an analysis of the arms, its twin of the total column
+
+
+def _shown(layout: dict) -> tuple[list[Shown], Shown]:
+    """What a layout of the table shows: of each row that shows one analysis, in order, and
+    of the count under the column labels, the analysis of the arms and the analysis of the
+    total column (None without one). A layout of draft 0 names both in each row and in
+    `columns`; a layout of layout spec v0 (from open-default@3; ADR-024, decision 4) lists
+    the analyses of the arms and gives the suffix of their twins of the total column."""
+    if not display.is_v0(layout):
+        columns = layout["columns"]
+        return ([(row["analysis"], row.get("total_analysis")) for row in layout["rows"]],
+                (columns["header_count"], (columns.get("total") or {}).get("header_count")))
+    suffix = (layout["columns"].get("total") or {}).get("suffix")
+
+    def twin(name: str) -> Shown:
+        return name, None if suffix is None else name + suffix
+
+    header = next(part["analysis"] for row in layout["rows"] if row.get("kind") == "header"
+                  for part in row["parts"].values() if part.get("analysis"))
+    return [twin(name) for name, _ in display.listed_rows(layout)], twin(header)
+
+
 # ---- the plants ------------------------------------------------------------------------
 
 
 def _arms(machine: Machine, case: Case, records: list[dict]) -> Planted | str:
-    layout = _layout(machine, case)
-    analyses = [row["analysis"] for row in layout["rows"]]
-    header = layout["columns"]["header_count"]
+    shown, (header, _) = _shown(_layout(machine, case))
+    analyses = [arms for arms, _ in shown]
 
     def exchange(rows: list[dict]) -> list[dict]:
         # A group of a result is named by its ID when the groups are listed, by its
@@ -192,26 +217,24 @@ def _arms(machine: Machine, case: Case, records: list[dict]) -> Planted | str:
 
 
 def _denominator(machine: Machine, case: Case, records: list[dict]) -> Planted | str:
-    if len(_layout(machine, case)["rows"]) < 2:
+    if len(_shown(_layout(machine, case))[0]) < 2:
         return "the gold table has one row: no count of another row to divide by"
 
     def plant(compiled) -> None:
-        layout = compiled.layouts[TABLE_UNIT]
-        first, second = layout["rows"][0], layout["rows"][1]
+        rows, header = _shown(compiled.layouts[TABLE_UNIT])
         analyses = {analysis["id"]: analysis for analysis in compiled.ars["analyses"]}
-        for name, columns in (("analysis", layout["columns"]),
-                              ("total_analysis", layout["columns"].get("total"))):
-            if not columns or not first.get(name) or not second.get(name):
+        for first, second, head in zip(rows[0], rows[1], header, strict=True):
+            if not first or not second or not head:
                 continue
             # The subjects with an event of the first row, counted as the header count
             # is counted: the same analysis set, the same grouping.
-            count = json.loads(json.dumps(analyses[first[name]]))
-            count["id"] = f"{first[name]}_PLANTED"
-            count["methodId"] = analyses[columns["header_count"]]["methodId"]
+            count = json.loads(json.dumps(analyses[first]))
+            count["id"] = f"{first}_PLANTED"
+            count["methodId"] = analyses[head]["methodId"]
             count.pop("referencedAnalysisOperations", None)
             compiled.ars["analyses"].append(count)
-            for reference in analyses[second[name]]["referencedAnalysisOperations"]:
-                if reference["analysisId"] == columns["header_count"]:
+            for reference in analyses[second]["referencedAnalysisOperations"]:
+                if reference["analysisId"] == head:
                     reference["analysisId"] = count["id"]
 
     return Planted("in the ARS file, the percent of the second row takes its denominator "
@@ -227,8 +250,9 @@ def _column(machine: Machine, case: Case, records: list[dict]) -> Planted | str:
     def plant(compiled) -> None:
         layout = compiled.layouts[TABLE_UNIT]
         layout["columns"]["total"] = None
-        for row in layout["rows"]:
-            row["total_analysis"] = None
+        if not display.is_v0(layout):
+            for row in layout["rows"]:
+                row["total_analysis"] = None
 
     return Planted("in the layout, the total column is left out; the ARS file still has its "
                    "analyses", records,

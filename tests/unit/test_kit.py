@@ -122,7 +122,7 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     # Issue #31: the records of the demographics and AE tables over the standard it names.
     assert kit.decisions == ("gold/decisions/efficacy.jsonl", "gold/decisions/safety.jsonl")
     assert set(kit.decisions) <= set(kit.own_files())
-    assert kit.standard == ("catalog@2", "open-default@2")
+    assert kit.standard == ("catalog@3", "open-default@3")
     assert all((root / "kits" / "cdiscpilot01" / name).is_file() for name in kit.own_files())
 
 

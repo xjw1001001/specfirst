@@ -223,6 +223,16 @@ the files of read that this needs. Report: docs/reports/gen-2b.md.
   (ADR-017). Its scores: 21 of 22 values (`disp.status.record` wrong, the
   same value and citation as the two runs of catalog-2c), 21 of 21 cells
   on the visible data and on the twin.
+- std-2c2 (2026-12-06): the kept dry run of arm R is now
+  `R-task-a740d454ba4c` (kit 4 of the gate seed on version 3, generator
+  `std-2c2.1`, 23 decisions), in place of `R-task-087cf121e580`. Its
+  scores: 22 of 23 values (`disp.status.record` wrong, the same value and
+  citation as before), 21 of 21 cells on the visible data and on the
+  twin; USD 0.80. Report: docs/reports/std-2c2.md. From the owner's answer
+  of 2026-12-06 (the review of std-2c2, F1) a run made with `specfirst run
+  arm ... --keep` has a cap of USD 5 (`record.kept_budget`), `runs.keep`
+  refuses a run of arm R made with more, and the check of a kept run takes
+  arm R's budget with a cap at or below its USD 10.
 - `score.kit` reads the parameters of a kit from its log of probes, as the
   matrix does, not from its design.
 - The decision vectors of 5 of the 10 kits of the gate seed changed

@@ -125,6 +125,54 @@ section 13.4).
   merge of the freeze. The known risks are version 4 candidates of
   standard/BACKLOG.yaml: `i17.eot-visit-number`, `i17.visit-subset`, and
   `i23.relative-decimals` if its fix needs the ARS or the layouts.
+- std-2c2 (2026-12-05 and 06; second half of std-2c): the slice on the
+  frozen version 3, on track/std from `4293907` to `23e6db1`. The readers
+  of compiled layouts take layout spec v0; decision records of version 1
+  throughout the slice (a reader's answered ask is `stated`,
+  `study_input`, citing the answer: doc `answers`, anchor `ask-<n>`); the
+  generator on version 3
+  (GENERATOR `std-2c2.1`; no generated study reads QS,
+  `probes.NOT_WRITTEN`, per recommendation, pending SME review); the
+  default pair is `catalog@3`, `open-default@3`; HAND01 and the pilot on
+  version 3; the natural form of the gate's kits; the pilot's records on
+  version 1 over version 3, with their `evidence` (the owner approved
+  `ars` in `evidence.in` on 2026-12-05, through the base session; recorded
+  in ADR-024); ADR-025's amendment of std-2c2 (a socket that takes the
+  house parent's rule, N as form for a flag, a record held by an other
+  value) and the pilot by result over version 3, PASS;
+  `i23.relative-decimals` in code only; the kept dry run of arm R made
+  again (`R-task-a740d454ba4c`). Model spend: the natural form USD 0.55
+  (1.24 at most) of the owner's cap of USD 3; the dry run USD 0.80, run
+  with arm R's own cap of USD 10, not the USD 5 its pre-approval asked to
+  be set in each run, without going back to the owner (the review's F1);
+  each spend reported to the base session. The owner's answer of
+  2026-12-06, through the base session: "change the check, cap USD 5
+  (Recommended)" (in translation): a run made with `--keep` has a cap of
+  USD 5, `keep` refuses a run of arm R made with more, and the check of a
+  kept run takes arm R's budget with a cap at or below its USD 10
+  (`record.KEPT_USD`, `kept_budget`); ADR-010 does not change.
+  Gates on clean clones of `23e6db1` (2026-12-06): std-2c1, std-1,
+  catalog-2b, gen-1a, gen-2a, gen-3a, read-1a, read-2a, real-3, std-2a,
+  std-2b; all PASS. The review's first pass (docs/reports/std-2c2.review.md)
+  signed on conditions; fixed in `e0a6fce` (F2: the decimals of the data
+  read at 9 places at most, kept per ARD row and taken per row of the
+  grid, a pattern the rounding cannot take refused; F3; F7) and
+  `135163d` (F1, the owner's answer A, above). Gates on clean clones of
+  `0529164`: std-2b, std-2c1, read-1a, gen-2a, real-3, issue-31, real-5a,
+  real-5b, issue-29, real-2, real-3a, std-2a, read-2a, gen-3a; of
+  `135163d` and of `9732322` (the review's pass 2: F8, F11): read-2a; all
+  PASS (the 13 diffs of std-2b the same bytes as on `23e6db1`). Evidence:
+  docs/reports/std-2c2.md and its logs (std-2c2.<gate>.gate.log,
+  std-2c2.<gate>.0529164.gate.log, std-2c2.read-2a.135163d.gate.log,
+  std-2c2.read-2a.9732322.gate.log). Review:
+  docs/reports/std-2c2.review.md (pass 1 signed on conditions, met; pass
+  2 signed; its F9 and F10, the decimals of the data on the pilot's
+  height and the row as the display row, are pending SME review, for the SME
+  list before real-4 or std-2d builds a table by relative decimals). For
+  base: the records of SME-35, SME-38 and
+  SME-41 now carry catalog IDs, on lines 4, 14 and 18 of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl; `pop.efficacy.rule`
+  (line 11) has no SME point; SME-40's `per_timepoint` is line 56.
 
 ## For other tracks (from std-issues)
 
@@ -160,7 +208,7 @@ section 13.4).
   aggregation.
 - The layout templates of `open-default@1` and `@2` are layout draft 0;
   those of `open-default@3` are layout v0 (ADR-003, amendment of std-2c).
-  The readers of compiled layouts move to them in std-2c2.
+  From std-2c2 the readers of compiled layouts read both forms.
 - `yamaa check` is the gate; yamaa's lint is not run on compiled files (its
   findings are spacing and line width, and `unused_input_key`).
 - The compiled specs are proven to run on a tiny hand-made study. For the
@@ -221,39 +269,17 @@ section 13.4).
 
 ## Next
 
-- std-2c2 (second half of std-2c), on frozen version 3, starts now.
-  Left for std-2c2: the pilot by result of `ae.teae.no_start` (needs a
-  sockets amendment: a derivation of the house's fixed rule that differs
-  only in form) and of the ADVS alternatives (the house's BDS chain
-  bridged to Pilot 7's ADVS); `i23.relative-decimals`; the readers of
-  compiled layouts move to version 3 with the default pair (score.pilot and
-  score.defects included); ADR-024 2d; the review's F3 (terms sorted by
-  the catalog's alphabetical order), F4 (planted defects of three checks of
-  `fc56396`), F5 (a unit test of the compiler's v0 pending mode), F8, F10
-  and F11 (docs/reports/std-2c1.review.md). Its model calls of the
-  natural form (the new choices of version 3, the generated kits'
-  natural-form texts, the four calls of version 2) are approved by the
-  owner on 2026-12-05, through the base session, with a cap of USD 3 in
-  all across std-2c2 and the spend reported to the base session after
-  each call; a call that would pass the cap stops and goes back to the
-  owner. The kept dry run's remake stays under its own pre-approval
-  (below: F7 first, USD 5 a run). Logging in the `claude` CLI stays the
-  owner's act.
-- std-2c: version 3 (ADR-024, accepted 2026-12-04; points A, B and C as
-  recommended, so the slice moves to version 3; std-2c1 built version 3,
-  std-2c2 moves the slice). The kept dry run with F7
-  (decision 8): the owner pre-approved its remakes on 2026-12-04, through
-  the base session, with no amount asked in advance: F7 first, a cap of
-  USD 5 set in each run (a run that would need more stops and goes back
-  to the owner), the actual spend and the result sent to the base session
-  after each run. Logging in the `claude` CLI stays the owner's act; a
-  reader not logged in is reported, not worked around. The approval
-  covers this remake only, no other model use. Version 3 took what
-  ADR-020 left waiting for std-2 (#16, #19, the record parts of #20,
-  schema point 3, `i17.positions-refused`, `i17.dtype-null`,
-  `i21.no-visitdy`), the layout templates to v0, and the gaps std-2a
-  found (ADR-025).
 - std-2d: the identifiability matrix on the frozen version 3.
+- Left by std-2c2: the record-level description of `evidence` in
+  standard/schemas/decision-record.v1.schema.json still says "the CSR,
+  the reference ADaM"; widening it to the reporting event needs the
+  owner's approval of the text (the owner's approval of 2026-12-05 covered
+  the enum value, its description and the anchor's description only).
+  The pilot's three ADVS records stay custom over version 3
+  (`i17.eot-visit-number`, `i17.visit-subset`, open in
+  standard/BACKLOG.yaml): version 4 candidates. A remake of the kept dry
+  run stays under its pre-approval: USD 5 a run, set in the run by the
+  tool (`--keep`), the spend reported to the base session after it.
 - The SME numbers of the new records of ADR-025 (point A: five conflicts,
   and `custom:advs-nominal-visits`, stated on the Define-XML's code lists)
   come from the base session (docs/state/sme-review.md): SME-35 to SME-38,
@@ -312,6 +338,17 @@ section 13.4).
   convention of the engines differs: the house templates follow.
 - read-1 and read-2: `specfirst parse` is the parser control of section
   9.3; `standard/catalog@1/knowledge/` holds reading notes v0.
+- From std-2c2: the slice works from `catalog@3` and `open-default@3`
+  (`versions.DEFAULT_CATALOG`, `DEFAULT_HOUSE`); a kit, task or run that
+  names version 2 keeps it. A catalog names its record schema: version 1
+  from `catalog@3` (`source` and `scoring` in place of `class`);
+  `specfirst.compile.records` reads both and the writers write the one
+  the catalog names. read: a reader's answered ask is `stated`,
+  `study_input`, cited to doc `answers`, anchor `ask-<n>` (TASK.md and
+  the core-reader skill say so); the kept dry run is
+  `R-task-a740d454ba4c`. gen: GENERATOR `std-2c2.1`; `probes.NOT_WRITTEN`
+  lists the alternatives no generated study can state (those that read
+  QS), and gen-2a's matrix leaves them out (`gate2.written_rules`).
 
 ## Handed over by base-0
 

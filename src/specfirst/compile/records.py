@@ -42,6 +42,45 @@ def make(parsed: dict, doc: str, status: str, source: str, schema: str = V0) -> 
     return decision_record(parsed, doc, status, source, schema)
 
 
+def provenance(schema: str, klass: str, status: str) -> dict:
+    """The fields that say where a record's value comes from, in the schema a catalog
+    names: `class` in version 0; `source` and `scoring` in version 1, as `to_v1` maps a
+    class that is scored (an asked or conflicting record has the source `none`)."""
+    if schema != V1:
+        return {"class": klass}
+    return {"source": "none" if status in ("asked", "conflict") else klass,
+            "scoring": "scored"}
+
+
+def class_of(record: dict) -> str | None:
+    """The class of version 0 that a record of either version stands for: the scorer's
+    reading (section 4.5). A record of version 1 gives its source when it is scored and
+    not asked, `study_input` when it is asked (an asked record of version 0 has that
+    class), `gold_quirk` for a rule choice or a reference error, `no_gold` when it is
+    excluded; a conflict has none."""
+    if "class" in record:
+        return record["class"]
+    scoring, status = record.get("scoring"), record.get("status")
+    if scoring in QUIRKS:
+        return "gold_quirk"
+    if scoring == "excluded":
+        return "no_gold"
+    if status == "conflict":
+        return None
+    if status == "asked":
+        return "study_input"
+    source = record.get("source")
+    return source if source in ("document_rule", "house_default", "study_input") else None
+
+
+def answered(record: dict) -> bool:
+    """A reader's record of a person's answer: `asked` with the class study_input in
+    version 0; `stated` with the source study_input in version 1 (ADR-024, 2b)."""
+    if "class" in record:
+        return record.get("status") == "asked" and record.get("class") == "study_input"
+    return record.get("status") == "stated" and record.get("source") == "study_input"
+
+
 def to_v1(record: dict, scoring: str | None = None, evidence: list | None = None) -> dict:
     """A record of version 0 as a record of version 1 (ADR-024, decision 2a).
 

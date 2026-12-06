@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from specfirst.compile import catalog as catalogs
+from specfirst.compile import records as recordsmod
 from specfirst.gen import kits as genkits
 from specfirst.gen import natural
 from specfirst.harness import (
@@ -190,7 +191,7 @@ def test_a_task_is_deterministic_and_holds_only_what_a_reader_may_see(root, kit_
                    for path in made.manifest)
     assert made.knowledge == sorted(f"knowledge/{name}/SKILL.md" for name in
                                     (tasks.CORE, *made.units))
-    assert len(made.keys) == 22
+    assert len(made.keys) == 23
     kit_id = genkits.read_manifest(kit_dir)["id"]
     assert kit_id not in (made.folder / tasks.TASK_FILE).read_text(encoding="ascii")
 
@@ -236,8 +237,7 @@ def test_the_oracle_answers_exactly_what_its_file_lists(root, kit_dir, tmp_path)
 def test_the_output_files_of_a_reader_that_reads_gold_right_are_valid(kit_dir, made, catalog,
                                                                        tmp_path):
     records = gate.reader_records(kit_dir, made.keys)
-    asks = [{"decision": r["id"], "unit": r["unit"], "question": "q"} for r in records
-            if r["status"] == "asked"]
+    asks = gate.asks_of(records, "q")
     for name, lines in (("decisions.jsonl", records), ("questions.jsonl", asks),
                         ("unmapped.jsonl", [])):
         (tmp_path / name).write_text("".join(json.dumps(r) + "\n" for r in lines),
@@ -289,13 +289,13 @@ def test_arm_r_with_the_stub_reader_and_its_kept_run(root, kit_dir, scratch):
     keys = tasks.build(root, kit_dir, scratch / "tasks").keys
     plan = gate.stub_plan(kit_dir, keys, scratch / "stub")
     made = runs.run(root, kit_dir, "R", scratch / "tasks", scratch / "runs",
-                    reader=adapter.stub_reader(), seed=seed,
+                    reader=adapter.stub_reader(), seed=seed, budget=record.kept_budget("R"),
                     env={"SPECFIRST_STUB_PLAN": str(plan)}, name="R-stub")
     assert made.passed, runs.lines(made)
     assert made.record["reader"]["adapter"] == "stub"
     assert made.record["cost"]["usd"] > 0
     asked = {(r["id"], r["unit"]) for r in gate.reader_records(kit_dir, keys)
-             if r["status"] == "asked"}
+             if recordsmod.answered(r)}
     assert asked and {(a["decision"], a["unit"]) for a in made.record["asks"]
                       if a["answered"]} == asked
     kept = runs.keep(made, scratch / "tasks" / made.record["task"]["id"], kit_dir, root,
@@ -462,7 +462,7 @@ def test_a_kept_run_is_held_against_its_transcript(root, kit_dir, scratch):
     keys = tasks.build(root, kit_dir, scratch / "tasks").keys
     plan = gate.stub_plan(kit_dir, keys, scratch / "stub-h5")
     made = runs.run(root, kit_dir, "R", scratch / "tasks", scratch / "runs",
-                    reader=adapter.stub_reader(), seed=seed,
+                    reader=adapter.stub_reader(), seed=seed, budget=record.kept_budget("R"),
                     env={"SPECFIRST_STUB_PLAN": str(plan)}, name="R-h5")
     kept = runs.keep(made, scratch / "tasks" / made.record["task"]["id"], kit_dir, root,
                      scratch / "kept-h5")
@@ -479,12 +479,61 @@ def test_a_kept_run_is_held_against_its_transcript(root, kit_dir, scratch):
         json.loads((kept / runs.RUN_JSON).read_text()), kept))
 
 
+def test_a_kept_run_has_the_owners_cap(root, kit_dir, scratch):
+    """The owner's answer of 2026-12-06 (the review of std-2c2, F1): a run to be kept is
+    made with a cap of USD 5, set in the run, and keep refuses one of arm R made with more;
+    the check of a kept run takes arm R's budget with a cap at or below its USD 10 (the run
+    kept by std-2c2 has USD 10), not one above it nor other turns or seconds."""
+    assert record.kept_budget("R") == record.Budget(100, 45 * 60, 5.0)
+    assert record.kept_budget("R") != record.BUDGETS["R"]
+    seed = genkits.kit_seed(SEED, NUMBER)
+    keys = tasks.build(root, kit_dir, scratch / "tasks").keys
+    plan = gate.stub_plan(kit_dir, keys, scratch / "stub-cap")
+    made = runs.run(root, kit_dir, "R", scratch / "tasks", scratch / "runs",
+                    reader=adapter.stub_reader(), seed=seed,
+                    env={"SPECFIRST_STUB_PLAN": str(plan)}, name="R-cap10")
+    assert made.passed and made.record["budget"]["usd"] == 10.0
+    with pytest.raises(runs.RunError, match="at most USD 5"):
+        runs.keep(made, scratch / "tasks" / made.record["task"]["id"], kit_dir, root,
+                  scratch / "kept-cap10")
+    kept, _ = _stub_kept(root, kit_dir, scratch, "cap")
+    told = json.loads((kept / runs.RUN_JSON).read_text())
+    assert told["budget"] == {"turns": 100, "seconds": 2700, "usd": 5.0}
+    argv = told["reader"]["argv"]
+    assert argv[argv.index("--max-budget-usd") + 1] == "5"
+    assert runs.kept_problems(told, kept) == []
+    for usd in (0.9, 10.0):
+        assert runs.kept_problems({**told, "budget": {**told["budget"], "usd": usd}},
+                                  kept) == [], usd
+    for changed in ({"usd": 10.5}, {"turns": 101}, {"seconds": 3600}, {"usd": True}):
+        found = runs.kept_problems({**told, "budget": {**told["budget"], **changed}}, kept)
+        assert any("not the budget of arm R" in problem for problem in found), changed
+    # keep refuses a cap that is not a number (F11 of the review's pass 2).
+    made.record["budget"]["usd"] = True
+    with pytest.raises(runs.RunError, match="at most USD 5"):
+        runs.keep(made, scratch / "tasks" / made.record["task"]["id"], kit_dir, root,
+                  scratch / "kept-cap-true")
+
+
+def test_a_kept_run_is_held_to_the_cap_it_was_given():
+    """The review of std-2c2, F8 (R5): the check of a kept run holds the reader's flags to
+    the cap its record names. The run kept by std-2c2 (claude-code, made with arm R's USD
+    10) passes; its record with a cap of USD 5 and the flags of USD 10 does not."""
+    kept = runs.STORE / "R-task-a740d454ba4c"
+    made = json.loads((kept / runs.RUN_JSON).read_text(encoding="ascii"))
+    assert made["reader"]["adapter"] == "claude-code" and made["budget"]["usd"] == 10.0
+    assert runs.kept_problems(made, kept) == []
+    lowered = {**made, "budget": {**made["budget"], "usd": 5.0}}
+    assert runs.kept_problems(lowered, kept) == [
+        "command: --max-budget-usd is '10', not '5'"]
+
+
 def _stub_kept(root, kit_dir, scratch, name):
     seed = genkits.kit_seed(SEED, NUMBER)
     keys = tasks.build(root, kit_dir, scratch / "tasks").keys
     plan = gate.stub_plan(kit_dir, keys, scratch / f"stub-{name}")
     made = runs.run(root, kit_dir, "R", scratch / "tasks", scratch / "runs",
-                    reader=adapter.stub_reader(), seed=seed,
+                    reader=adapter.stub_reader(), seed=seed, budget=record.kept_budget("R"),
                     env={"SPECFIRST_STUB_PLAN": str(plan)}, name=f"R-{name}")
     assert made.passed, runs.lines(made)
     return runs.keep(made, scratch / "tasks" / made.record["task"]["id"], kit_dir, root,

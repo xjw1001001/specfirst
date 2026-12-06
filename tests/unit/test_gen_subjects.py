@@ -195,8 +195,8 @@ def test_a_record_after_the_end_of_participation_is_in_follow_up(design, catalog
     late = set()
     for row in rows["AE"]:
         start, subject = row["AESTDTC"], row["USUBJID"]
-        if len(start) < 10:
-            continue  # a partial date falls in no element by itself
+        if not start or len(start) < 10:
+            continue  # a partial or missing date falls in no element by itself
         inside = [e["EPOCH"] for e in elements[subject]
                   if e["SESTDTC"] <= start and (start < e["SEENDTC"] or (
                       start == e["SEENDTC"] and e is elements[subject][-1]))]

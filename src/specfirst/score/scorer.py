@@ -32,6 +32,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from specfirst.compile import house as houses
+from specfirst.compile import records as recordsmod
 from specfirst.compile.standard_form import StandardForm, decision_record
 from specfirst.machine.canonical import content_hash
 from specfirst.score import attribute, build, reading
@@ -127,7 +128,7 @@ def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
     """
     if asked is None:
         asked = {(str(r.get("id")), str(r.get("unit"))) for r in candidate
-                 if r.get("status") == "asked"}
+                 if r.get("status") == "asked" or recordsmod.answered(r)}
     if case.stage not in STAGES:
         raise ScoreError(f"unknown stage '{case.stage}'")
     modules = [unit for unit in case.units
@@ -262,7 +263,8 @@ def control_records(machine: Machine, case: Case) -> tuple[list[dict], reading.D
     for text in texts.values():
         doc, parsed = form.parse_document(text)
         read[doc] = text
-        records += [decision_record(item, doc, "stated", "document_rule") for item in parsed]
+        records += [decision_record(item, doc, "stated", "document_rule",
+                                    machine.catalog.record_schema) for item in parsed]
     have = {(r["id"], r["unit"]) for r in records}
     wanted = {(r["id"], r["unit"]) for r in case.gold if r.get("status") == "default"}
     defaults = houses.default_decisions(machine.catalog, machine.house, case.features)
@@ -270,12 +272,24 @@ def control_records(machine: Machine, case: Case) -> tuple[list[dict], reading.D
     # What neither the documents nor the house standard decide is asked; the oracle
     # answers it, as the oracle file of the case holds the answer.
     known = have | {(r["id"], r["unit"]) for r in defaults}
+    asks = 0
     for key in sorted({(r["id"], r["unit"]) for r in case.gold} - known):
         if key in case.oracle:
+            asks += 1
             value = case.oracle[key]
-            records.append({"id": key[0], "unit": key[1], "value": value, "status": "asked",
-                            "class": "study_input",
-                            "statement": form.render(key[0], key[1], value)})
+            # The oracle's answer: asked (version 0) or stated from the person's answer
+            # (version 1, ADR-024, 2b and 2c: it cites the answer).
+            statement = form.render(key[0], key[1], value)
+            if machine.catalog.record_schema == recordsmod.V1:
+                records.append({"id": key[0], "unit": key[1], "value": value,
+                                "status": "stated", "source": "study_input",
+                                "scoring": "scored", "statement": statement,
+                                "citations": [{"doc": "answers", "anchor": f"ask-{asks}",
+                                               "quote": statement}]})
+            else:
+                records.append({"id": key[0], "unit": key[1], "value": value,
+                                "status": "asked", "class": "study_input",
+                                "statement": statement})
     documents = reading.Documents({
         houses.DOCUMENT_ID: houses.standards_document(machine.catalog, machine.house),
         **case.documents.texts, **read})

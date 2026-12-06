@@ -39,6 +39,9 @@ from specfirst.machine.canonical import read_jsonl
 
 Out = Callable[[str], None]
 PAIR = ("catalog@3", "open-default@3")
+# The pair the kits are built on: version 2, as at gen-2a, though the default pair is
+# version 3 from std-2c2 (a build of its own process takes it as its default).
+KIT_PAIR = ("catalog@2", "open-default@2")
 UNIT = "tfl-ae-summary"
 OUTPUT = "Out_AESUM"
 REFERENCE = "../house"
@@ -105,14 +108,30 @@ class Kit:
                 + [f"shell {line}" for line in
                    compare(self.shell, grid.shell(self.event, parsed))])
 
+    def keys(self) -> str:
+        """Which keys of the v0 layout the kit exercises (the review of std-2c1, F8): the
+        total column, the cell of a count of zero (the cells it shows), the rounding rule
+        and the decimals of the percentages."""
+        data = self.data
+        block = next((row for row in data["rows"] if row.get("kind") == "analyses"), {})
+        pattern = str(((block.get("parts") or {}).get("pct") or {}).get("pattern") or "")
+        decimals = len(pattern.strip("()").partition(".")[2])
+        made = grid.build(self.event, layout.parse(data, UNIT), self.rows)
+        zero = sum(1 for row in made["rows"] if row.get("section") != layout.HEADER_SECTION
+                   for cell in row["cells"] if len(cell["ard"]) == 1)
+        return (f"total column {'yes' if data['columns'].get('total') else 'no'}; "
+                + (f"zero cell {zero} shown" if block.get("zero") else "no zero cell")
+                + f"; rounding {data.get('rounding')}; percent decimals {decimals}")
+
 
 def write_kits(root: Path, folder: Path, numbers: list[int]) -> list[str]:
-    """The first build of the gate gen-2a's kits, each by a process of its own."""
+    """The first build of the gate gen-2a's kits, each by a process of its own, on the
+    pair of version 2 (`KIT_PAIR`)."""
     def run(number: int) -> str:
         try:
             kits.generate_apart(root, kits.kit_seed(gate2.SEED, number),
                                 gate2.kit_folder(folder, number), kits.split_of(number),
-                                number=number, hash_seed="1", zone=None)
+                                number=number, hash_seed="1", zone=None, pair=KIT_PAIR)
         except kits.KitError as error:
             return f"kit {number}: {error}"
         return ""
@@ -144,6 +163,7 @@ def check(root: Path, out: Out, folder: Path | None = None,
             out(f"kit {number}: {len(kit.grid['rows'])} rows, {count} cells, "
                 f"{len(kit.grid['columns'])} columns; {len(found)} differences of the grid "
                 f"and the shell; migration: {'; '.join(kit.said) or 'every record kept'}")
+            out(f"    keys: {kit.keys()}")
             for line in found[:20]:
                 out("    " + line)
         out(f"layout v0 against draft 0: {cells} cells of {len(numbers)} kits, "

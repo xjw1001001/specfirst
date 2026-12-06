@@ -23,6 +23,9 @@ from specfirst.harness import task as tasks
 ORACLE = "private/oracle.json"
 ASKS = "asks.jsonl"
 ANSWER = "Answer: {answer}"
+# Under record version 1 an answer is cited (ADR-024, 2c): the answer names its ask, and
+# the citation quotes the answer.
+CITE = " Cite it as doc answers, anchor ask-{n}, and quote the answer."
 NO_ANSWER = ("No answer. The person who knows the study answers only about a decision "
              "that has no house default and that the documents do not state.")
 UNKNOWN = "No answer. The catalog has no entry '{decision}'."
@@ -74,6 +77,8 @@ def ask(catalog: Catalog, run_dir: Path, task_dir: Path, decision: str, question
     else:
         text, answered = NO_ANSWER, False
     logged = read_asks(run_dir)
+    if answered and catalog.record_schema == "decision-record.v1":
+        text += CITE.format(n=len(logged) + 1)
     _append(run_dir / ASKS, {"n": len(logged) + 1, "decision": decision, "unit": unit,
                              "question": question, "answered": answered})
     _append(task_dir / tasks.OUT / "questions.jsonl",

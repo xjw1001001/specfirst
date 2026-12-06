@@ -40,10 +40,12 @@ Twin
     X1  dosed with High Dose from 01-16 to 02-14 without being randomized.
         Headache on 01-30.
 
-What the study cannot show is listed in `UNSEPARATED`: ten of the 21
-decisions of the slice change no cell of either table under any other value.
+What the study cannot show is listed in `UNSEPARATED`: eleven of the 22
+decisions of the slice change no cell of either table under any other value
+(ten of 21 under catalog@2, which has no ae.teae.no_start).
 
-Gold decisions: the house defaults of open-default@2 for a randomized
+Gold decisions: the house defaults of the default house (open-default@3
+from std-2c2, open-default@2 before it; the same values) for a randomized
 design (`FEATURES`), and two stated decisions of the slice. An adverse event
 is related when its causality is POSSIBLE or PROBABLE (ae.related.values
 has no default). The table has a total column over all arms
@@ -166,6 +168,13 @@ _COLUMNS = ("Placebo", "Low Dose", "High Dose", "Total")
 # Twin: X1 is dosed without being randomized and is not in the safety set; P2's rash
 # on the 31st day after the last dose is outside the window; L2's dizziness is
 # serious and possibly related.
+# Worked out again for version 3 (std-2c2): the same cells. The defaults of the slice
+# in open-default@3 are those of open-default@2, and ae.teae.no_start is `emergent`;
+# every event of either dataset has a full start date, so neither that entry nor the
+# new wording of ae.teae.start's alternatives (catalog@3, i04.no-start-choice) moves an
+# event; L2's visible dizziness still ends before its first dose, and an event that
+# ends before the treatment start is still not treatment-emergent. The title gains the
+# line of the population (ADR-024, decision 3), which is no cell.
 EXPECTED = {
     "visible": {
         "": ("(N=2)", "(N=2)", "(N=2)", "(N=6)"),
@@ -307,7 +316,8 @@ def gold_records(catalog: Catalog, house: houses.House) -> list[dict]:
     mutation on the two datasets finds it (`UNSEPARATED`)."""
     form = StandardForm(catalog)
     _, stated = form.parse_document(sap(catalog, house))
-    by_key = {(item["id"], item["unit"]): decision_record(item, "sap", "stated", "document_rule")
+    by_key = {(item["id"], item["unit"]): decision_record(item, "sap", "stated", "document_rule",
+                                                          catalog.record_schema)
               for item in stated}
     defaults = {(r["id"], r["unit"]): r
                 for r in houses.default_decisions(catalog, house, FEATURES)}
@@ -326,17 +336,18 @@ def gold_records(catalog: Catalog, house: houses.House) -> list[dict]:
 # The decisions of the scope that this study cannot show: under every other value
 # the catalog offers (each alternative with the examples of its slots), the gold
 # vector builds the gold table on the visible data and on the twin (section 9.3:
-# "If the twin cannot separate it either"). Ten of 21. The study has no partial
-# date, no dose time, one exposure record and one disposition event per subject,
-# no percent on a half, and its table is on the safety set by actual treatment; every
-# subject of that set (the randomized subjects who were dosed, open-default@2) is dosed
-# as planned, so the grouping of the safety set changes nothing.
+# "If the twin cannot separate it either"). Eleven of 22 (catalog@3). The study has no
+# partial date, no event without a start date (ae.teae.no_start), no dose time, one
+# exposure record and one disposition event per subject, no percent on a half, and its
+# table is on the safety set by actual treatment; every subject of that set (the
+# randomized subjects who were dosed, open-default@2 and @3) is dosed as planned, so
+# the grouping of the safety set changes nothing.
 # The list is what mutation gives (`scorer.separation`), not what the author
 # expected: tests/unit/test_score_hand.py builds every value and holds it.
 UNSEPARATED = (
     "trt.planned.source", "trt.start.source", "trt.date.imputation", "date.studyday.origin",
     "pop.randomized.rule", "pop.safety.grouping", "disp.status.record", "ae.start.imputation",
-    "ae.teae.start", "tfl.rounding.rule",
+    "ae.teae.start", "ae.teae.no_start", "tfl.rounding.rule",
 )
 
 
