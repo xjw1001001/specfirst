@@ -307,7 +307,25 @@ section 13.4).
      accepted). Priced as in docs/reports/catalog-2c.md: USD 0.28 with the
      context cached, 0.63 at most without; the store grew by 6 lines of
      paragraphs.jsonl and 2 of calls.jsonl, no line changed; the kits
-     state no statement without an accepted text.
+     state no statement without an accepted text. Those were not the
+     gate's kits: nine of the ten were one kit (sf9wvrn7, train). gen-2a's
+     check `kits_pass` found the gap (2026-12-05): kit 5 of the set
+     (sflnykvq, dev) states `trt.end.source`/
+     `last_ex_record_end_else_disposition` in its SAP, with no accepted
+     text. Written as the gates write them (`kits.kit_seed`,
+     `kits.split_of`, without R, in /root/scratch-std2c2/kits2a), the ten
+     kits state 71 statements, 1 without an accepted text; two more calls
+     under the same cap, each spend sent to the base session after the
+     call: `std-2c2-rewrite-2` (1 paragraph, 50,258 tokens, 2 tool uses,
+     5 s; slots ok) and `std-2c2-readback-2` (a fresh verifier, abstention
+     `(none)`, 51,092 tokens, 2 tool uses, 6 s; read back as its
+     alternative, accepted): USD 0.27 with the context cached, 0.61 at
+     most; the four calls of std-2c2 USD 0.55 (1.24). The same check of
+     gen-2a, `separation`, counted two holes: the pairs of
+     `pop.efficacy.rule`/`post_baseline_records_of_scales`, which no
+     generated study can choose (it reads QS; `probes.NOT_WRITTEN`, step
+     4). The matrix now leaves such an alternative out of its pairs and
+     names it (`gate2.written_rules`).
   8. The kept dry run made again (F7 is in): its own pre-approval, USD 5
      a run, the spend sent after. Made last, after steps 9 to 11 and just
      before the gates: the kept run is bound by bytes to kit 4 and its task

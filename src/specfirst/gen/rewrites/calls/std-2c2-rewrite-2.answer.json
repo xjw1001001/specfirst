@@ -1,0 +1,1 @@
+{"paragraphs": [{"key": "da00e8b84b64c9e4", "text": "The treatment end date will be taken from the end date of the last exposure record by sequence. If that record has no end date, the date of the first disposition event will be used instead."}], "filler": []}

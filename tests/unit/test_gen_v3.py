@@ -15,7 +15,7 @@ import copy
 import pytest
 
 from specfirst.compile import house as houses
-from specfirst.gen import decisions, pgfix, present, probes, reference, sdtm, study
+from specfirst.gen import decisions, gate2, pgfix, present, probes, reference, sdtm, study
 from specfirst.gen import design as designs
 from specfirst.gen.rng import Stream
 
@@ -66,6 +66,9 @@ def test_a_generated_study_states_no_alternative_that_reads_questionnaires(pair,
     entry = catalog.entry("pop.efficacy.rule")
     assert "post_baseline_records_of_scales" in [a.id for a in entry.alternatives]
     assert "post_baseline_records_of_scales" not in probes.alternatives_of(entry, design)
+    # The matrix of gen-2a asks no kit to separate it (std-2c2: it was 2 holes).
+    assert gate2.written_rules(entry) == ["baseline_and_postbaseline", "attended_visit"]
+    assert gate2.written_rules(catalog.entry("trt.end.source"))[-1] == NEW_END
     assert "postbaseline_record_of_one_questionnaire_only" not in probes.needed(catalog, design)
     assert {"ae_without_start_date", "last_record_without_end_date"} <= set(
         probes.needed(catalog, design))

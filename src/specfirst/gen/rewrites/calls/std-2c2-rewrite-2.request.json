@@ -1,0 +1,37 @@
+{
+ "rules": [
+  "Write one paragraph per statement, one to three sentences, in the plain voice of a clinical study protocol or statistical analysis plan, in the future or present tense.",
+  "Keep every number, unit, visit name, variable name (such as DM.ARMCD), quoted value and the name of the table exactly as the statement writes it, and in the same order as in the statement. Quotation marks may be dropped; the words inside them may not change.",
+  "Say the same rule and nothing else: add no rule, no example, no number, no value and no reason. Do not mention the standard form, a catalog or a template.",
+  "Reword freely: change the sentence structure and the ordinary words; the meaning must stay exactly the same.",
+  "One line of plain ASCII text: no line breaks, no Markdown, no brackets around numbers, no curly quotes, no dashes other than the ASCII hyphen."
+ ],
+ "paragraphs": [
+  {
+   "key": "da00e8b84b64c9e4",
+   "document": "sap",
+   "statement": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+   "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+  }
+ ],
+ "filler_rules": [
+  "Write one neutral paragraph of two to four sentences for the heading given, in the voice of a clinical study protocol or statistical analysis plan.",
+  "It must state no analysis rule at all: nothing about analysis sets or populations, treatment dates or groups, study days, disposition, adverse events, causality, imputation of dates, baseline values, age or race groups, body mass index, which tables are produced, table columns, rows, percentages, rounding or decimals.",
+  "No numbers, no dates, no names of variables or datasets. One line of plain ASCII text."
+ ],
+ "filler": [],
+ "answer": {
+  "paragraphs": [
+   {
+    "key": "<key>",
+    "text": "<paragraph>"
+   }
+  ],
+  "filler": [
+   {
+    "key": "<key>",
+    "text": "<paragraph>"
+   }
+  ]
+ }
+}
