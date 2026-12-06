@@ -233,6 +233,13 @@ the files of read that this needs. Report: docs/reports/gen-2b.md.
   arm ... --keep` has a cap of USD 5 (`record.kept_budget`), `runs.keep`
   refuses a run of arm R made with more, and the check of a kept run takes
   arm R's budget with a cap at or below its USD 10.
+- std-2d (2026-12-06): the kept dry run of arm R is now
+  `R-task-00509c1d51c5`, made with `--keep` (a cap of USD 5), in place of
+  `R-task-a740d454ba4c`: the owner approved on 2026-12-06 the record-level
+  description of `evidence` in standard/schemas/decision-record.v1.schema.json
+  (ADR-024), a file of every task folder that the run is bound to by bytes
+  (ADR-017). USD 0.8353, reported to the base session. Report:
+  docs/reports/std-2d.md.
 - `score.kit` reads the parameters of a kit from its log of probes, as the
   matrix does, not from its design.
 - The decision vectors of 5 of the 10 kits of the gate seed changed

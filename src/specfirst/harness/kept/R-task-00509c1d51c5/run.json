@@ -15,7 +15,7 @@
  "budget": {
   "seconds": 2700,
   "turns": 100,
-  "usd": 10.0
+  "usd": 5.0
  },
  "canary": {
   "count": 31380,
@@ -133,38 +133,38 @@
  },
  "condition": "notes",
  "cost": {
-  "api_seconds": 66.0,
+  "api_seconds": 66.3,
   "tokens": {
-   "cache_read": 484641,
-   "cache_write": 66627,
+   "cache_read": 504063,
+   "cache_write": 70603,
    "input": 24,
-   "output": 8550
+   "output": 8480
   },
   "tokens_by_model": {
    "claude-opus-5-5": {
-    "cache_read": 484641,
-    "cache_write": 66627,
+    "cache_read": 504063,
+    "cache_write": 70603,
     "input": 24,
-    "output": 8550
+    "output": 8480
    }
   },
-  "turns": 22,
+  "turns": 20,
   "unpriced_models": [],
-  "usd": 0.80104,
-  "usd_cli": 0.8010402,
+  "usd": 0.835333,
+  "usd_cli": 0.8353326,
   "wall_seconds": 82.4
  },
  "end": {
-  "events": 79,
+  "events": 78,
   "is_error": false,
   "message": "done",
   "permission_denials": [
    {
     "tool_input": {
-     "command": "cd \"<task>\"; find . -type f | grep -v parquet | head -100; for f in knowledge/core-reader/SKILL.md knowledge/mod-treatment/SKILL.md knowledge/mod-populations/SKILL.md knowledge/mod-ae-emergence/SKILL.md knowledge/tfl-ae-summary/SKILL.md; do echo \"=== $f\"; cat $f; done"
+     "command": "cd \"<task>\"; ls -R | head -80; cat knowledge/core-reader/SKILL.md knowledge/mod-treatment/SKILL.md knowledge/mod-populations/SKILL.md knowledge/mod-ae-emergence/SKILL.md knowledge/tfl-ae-summary/SKILL.md"
     },
     "tool_name": "Bash",
-    "tool_use_id": "toolu_01KeRum96Gd4CajV5vMU2sv8"
+    "tool_use_id": "toolu_01EmrpH7fRMazqWDDnjhdBoB"
    }
   ],
   "result": true,
@@ -182,11 +182,11 @@
  "outputs": {
   "decisions.jsonl": {
    "lines": 23,
-   "sha256": "9cea6376b461b9d65e255da50d31e86adbb2824e9e88226fc335fd6d355a6fdb"
+   "sha256": "efc1b0735c7ee46417d3f2b9accf094b030957507d912d3f42cd8b21466e8c2b"
   },
   "questions.jsonl": {
    "lines": 2,
-   "sha256": "70837591055c51eae14f5618307b600d061d74f6c18a9e34469a9ae10b057f0a"
+   "sha256": "924103cfca22eb46a95cb3371fbe72f0254ae6981510f7e5c850ea3d0c230f8e"
   },
   "unmapped.jsonl": {
    "lines": 0,
@@ -211,7 +211,7 @@
    "--max-turns",
    "100",
    "--max-budget-usd",
-   "10",
+   "5",
    "--permission-mode",
    "manual",
    "--permission-prompts",
@@ -234,23 +234,23 @@
   "command_problems": [],
   "deny": [
    "//<home>/.claude",
-   "//<home>/AppData/Local/Temp/claude/s/528375767849/scratchpad/dry/runs",
+   "//<home>/AppData/Local/Temp/claude/s/528375767849/scratchpad/dry2d/runs",
    "//<home>/Desktop",
    "//<home>/Documents",
    "//<home>/Downloads",
    "//D:/trial_work",
    "//<checkout>/src/specfirst/gen/rewrites",
    "/<home>/.claude",
-   "/<home>/AppData/Local/Temp/claude/s/528375767849/scratchpad/dry/runs",
+   "/<home>/AppData/Local/Temp/claude/s/528375767849/scratchpad/dry2d/runs",
    "/<home>/Desktop",
    "/<home>/Documents",
    "/<home>/Downloads",
    "//d/trial_work",
    "/<checkout>/src/specfirst/gen/rewrites",
    "//wsl$",
-   "//wsl$/Ubuntu-24.04/root/scratch-std2c2/dry",
+   "//wsl$/Ubuntu-24.04/root/scratch-std2d/dry",
    "//wsl.localhost",
-   "//wsl.localhost/Ubuntu-24.04/root/scratch-std2c2/dry"
+   "//wsl.localhost/Ubuntu-24.04/root/scratch-std2d/dry"
   ],
   "model": "claude-opus-5-5",
   "models_used": [
@@ -258,11 +258,11 @@
   ]
  },
  "record": 1,
- "run": "R-task-a740d454ba4c",
+ "run": "R-task-00509c1d51c5",
  "stage": "C",
  "task": {
   "decisions": 23,
-  "id": "task-a740d454ba4c",
+  "id": "task-00509c1d51c5",
   "knowledge": [
    "knowledge/core-reader/SKILL.md",
    "knowledge/mod-ae-emergence/SKILL.md",
@@ -270,7 +270,7 @@
    "knowledge/mod-treatment/SKILL.md",
    "knowledge/tfl-ae-summary/SKILL.md"
   ],
-  "manifest_sha256": "a740d454ba4cf43c7d1484e7476a5ce3a85f8970d59772ff7b4aa6400488ba94",
+  "manifest_sha256": "00509c1d51c5686b4aef4094703a017a181d118015744d10b02ede8d59580559",
   "units": [
    "mod-treatment",
    "mod-populations",
