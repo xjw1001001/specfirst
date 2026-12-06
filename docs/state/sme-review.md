@@ -11,13 +11,21 @@ Compiled on 2026-11-23 from the documents of `main` at `34bbc14`: the state
 files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
-SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04); SME-26's
+SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
+SME-48 (2026-12-06); SME-26's
 recommendation (the owner's answer of 2026-11-23) was recorded here on
 2026-11-27 and is still pending SME review. Checked against `main` at
 `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again at
 `dcc5757` (std-2a merged) the same day: the line numbers of
 safety.jsonl, SME-35 to SME-42, and the evidence std-2a gives for SME-01
-to SME-04, SME-18 and SME-19 (docs/reports/std-2a.md).
+to SME-04, SME-18 and SME-19 (docs/reports/std-2a.md). Checked again at
+`99b0584` (std-2c2 merged) on 2026-12-06: the pilot's records are of
+record schema version 1 over `catalog@3` and `open-default@3`, on the same
+lines; four custom records now name catalog entries (SME-35, SME-38,
+SME-41, and line 11 with no point of its own); line 56 is new (SME-40);
+SME-43 to SME-48 are std-2c2's choices per recommendation
+(docs/reports/std-2c2.md, "Choices per recommendation, pending SME
+review").
 
 The base session keeps this list. A session that takes a recommendation
 under the rule tells the base session the record or the decision, and the
@@ -25,9 +33,9 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-42 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
-gen 4 (SME-28, SME-29, SME-32 and SME-34), std 10 (SME-30, SME-31 and
-SME-35 to SME-42).
+48 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
+gen 4 (SME-28, SME-29, SME-32 and SME-34), std 16 (SME-30, SME-31 and
+SME-35 to SME-48).
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -91,8 +99,9 @@ record.
 - std-2 holds the file since std-2a (in `main` since `dcc5757`): where a
   point of this section says a change is work for track real, it is now
   std-2's.
-  The record schema version 0 has no field for the mark "pending SME
-  review"; docs/reports/std-2a.md and ADR-025 cite each point instead.
+  Neither record schema (version 0, nor version 1 since std-2c2) has a
+  field for the mark "pending SME review"; docs/reports/std-2a.md,
+  docs/reports/std-2c2.md and ADR-025 cite each point instead.
 - After std-2a every record keeps the build's value (the owner's answer
   to std-2's second question, 2026-12-04). std-2a gives the data's
   evidence for SME-01 to SME-04, SME-18 and SME-19; for the table records
@@ -742,7 +751,13 @@ recommendation, pending SME review: `trt.end.source` (SME-35),
 (SME-41). The fifth, `pop.efficacy.rule: post_baseline_records_of_scales`,
 holds no question of its own: the pilot's SAP (section 6) states it, and
 its record `custom:pop-efficacy-scales` (stated) gives the reference's
-EFFFL for every subject (0 of 254 differ; std-2a).
+EFFFL for every subject (0 of 254 differ; std-2a). Since std-2c2 (in
+`main` at `8a69dda`) the pilot's records name `catalog@3`: four custom
+records became the catalog records on their own lines, `trt.end.source`
+(line 4, SME-35), `pop.efficacy.rule` (line 11), `demo.bmi.rule` (line 14,
+SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
+(lines 20 to 22, SME-36, SME-42 and SME-37) stay custom until version 4
+(`i17.eot-visit-number`, `i17.visit-subset`).
 
 #### SME-35 `custom:trt-end-last-record`: the end of treatment
 
@@ -754,7 +769,9 @@ EFFFL for every subject (0 of 254 differ; std-2a).
   after visit 3"; the build always falls back. Which rule?
 - Where: std-2a: record `custom:trt-end-last-record`, line 4 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (ADR-022
-  decision 7); docs/reports/std-2a.md.
+  decision 7); docs/reports/std-2a.md. Since std-2c2 the line is
+  `trt.end.source: last_ex_record_end_else_disposition` of `catalog@3`,
+  still a `conflict` (docs/reports/std-2c2.md, step 9).
 - Options: A, the build's rule: always fall back. B, the Define-XML: fall
   back only for a subject who discontinued after visit 3.
 - Recommended: A, per recommendation, pending SME review (std-2a); the owner's
@@ -767,7 +784,9 @@ EFFFL for every subject (0 of 254 differ; std-2a).
 - Current state: follows A. The record replaces the record of `trt.end.source`:
   no alternative of catalog@2 gives the build's rule (the nearest,
   `ds_date_when_ex_missing`, changes TRTEDT for 4 subjects). Version 3 of the
-  standard takes it up (BACKLOG `i24.last-record-fallback`).
+  standard takes it up (BACKLOG `i24.last-record-fallback`): the alternative
+  `last_ex_record_end_else_disposition`, which the pilot's line 4 names
+  since std-2c2.
 - Numbers: none on the pilot. The 6 subjects who fall back all
   discontinued after visit 3 (their first disposition event is at visit
   4 or later), so A and B give the same dates for all 254 subjects; 4 of
@@ -840,7 +859,9 @@ EFFFL for every subject (0 of 254 differ; std-2a).
   rounding, and is half away from zero the rule for a tie?
 - Where: std-2a: record `custom:demog-bmi-rounded`, line 14 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict` (the
-  formula); docs/reports/std-2a.md.
+  formula); docs/reports/std-2a.md. Since std-2c2 the line is
+  `demo.bmi.rule: derived_rounded` with `decimals` 1, of `catalog@3`,
+  still a `conflict` (docs/reports/std-2c2.md, step 9).
 - Options: on the formula, A, the build's (the height divided by 100); B, the
   Define-XML's as written, which gives values 10^8 times smaller than A. On the
   storage, A, stored rounded to one decimal (the build; the Define-XML's one
@@ -853,7 +874,9 @@ EFFFL for every subject (0 of 254 differ; std-2a).
   precision. No document of the pilot states how a tie rounds: half away from
   zero rests on Pilot 7's specification alone.
 - Current state: follows A. ADR-024 (decision 7) gives `demo.bmi.rule` a
-  slot `decimals` for a value stored rounded.
+  slot `decimals` for a value stored rounded; the pilot's record takes it
+  (`derived_rounded`, 1). The house default of `open-default@3` is B of
+  the storage (`derived`, full precision).
 - Numbers: none in a grid of the kit while SME-09 keeps A: Out14-1-1 has no BMI
   row (docs/reports/issue-31.md). B of the formula changes ADSL.BMIBL of every
   subject with a height and a weight; under B of the storage ADSL holds the
@@ -861,7 +884,8 @@ EFFFL for every subject (0 of 254 differ; std-2a).
   zero and half to even give the same BMIBL for all 253 subjects that have one,
   and no value falls on a half (std-2a).
 - Take with SME-09: its B adds the rows of SAP 9.2, BMI among them, to
-  Out14-1-1.
+  Out14-1-1. Take with SME-43: a BMI kept at full precision shows its row
+  at 10 and 11 decimals under the house default's decimals.
 
 #### SME-39 The ARS terms "HOUSE DEFAULT" and "SAFETY"
 
@@ -879,7 +903,8 @@ EFFFL for every subject (0 of 254 differ; std-2a).
   marks the purpose term only; the list keeps the reason term under review too.
   Source of the form: the ARS model, which takes a sponsor's terms in
   `terminologyExtensions`.
-- Current state: accepted (ADR-024, 2026-12-04); nothing is built (std-2c).
+- Current state: accepted (ADR-024, 2026-12-04); built in version 3
+  (src/specfirst/compile/arstext.py, in `main` at `99b0584`).
 - Numbers: none: the text of the ARS file changes, no result.
 
 #### SME-40 `bds.timepoint.handling`: several time points in one visit
@@ -897,8 +922,13 @@ EFFFL for every subject (0 of 254 differ; std-2a).
 - Recommended: A, per recommendation, pending SME review (ADR-024). Source of
   A: none in the docs; the refusal is the house's own
   (`i17.positions-refused`). Source of B: admiral's ADVS template; Pilot 7.
-- Current state: accepted (ADR-024, 2026-12-04); nothing is built (std-2c). The
-  pilot's records are to take `per_timepoint` (ADR-024, decision 7).
+- Current state: accepted (ADR-024, 2026-12-04); built in version 3: the
+  house default of `open-default@3` is `one_per_visit`, refused, not
+  reduced (BACKLOG `i17.positions-refused`, done). The pilot takes B: since
+  std-2c2 its line 56 is `bds.timepoint.handling: per_timepoint`, status
+  `stated`, class `document_rule`, cited to the Define-XML's ADVS.ATPT
+  ("VS.VSTPT"); per recommendation, pending SME review
+  (docs/reports/std-2c2.md).
 - Numbers: none on the pilot. Under A a generated SDTM with several time
   points in one visit is refused; whether the design writes such an SDTM,
   the ADR does not say.
@@ -913,7 +943,10 @@ EFFFL for every subject (0 of 254 differ; std-2a).
   first dose, which makes the event emergent.
 - Where: std-2a: record `custom:teae-no-start-date`, line 18 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl, status `conflict`;
-  docs/reports/std-2a.md.
+  docs/reports/std-2a.md. Since std-2c2 the line is
+  `ae.teae.no_start: not_emergent` of `catalog@3`, still a `conflict`,
+  cited to the Define-XML's ADAE.TRTEMFL and SAP 11.2
+  (docs/reports/std-2c2.md, step 9).
 - Options: A, not emergent (as built; the Define-XML). B, SAP 11.2: a
   completely missing start date is the day of first dose, so the event is
   emergent; a partial one is compared by year and month. C, `emergent`, the
@@ -972,6 +1005,136 @@ EFFFL for every subject (0 of 254 differ; std-2a).
   lies before Week 2 and cannot become it. std-2a read this from the
   reference ADVS and counted no grid cells.
 
+SME-43 to SME-48 are the choices std-2c2 took per recommendation
+(docs/reports/std-2c2.md, "Choices per recommendation, pending SME
+review"; its review, docs/reports/std-2c2.review.md, F7, F9 and F10).
+The review asks that SME-43 and SME-44 be here before std-2d or real-4
+builds a table by relative decimals.
+
+#### SME-43 `tfl.decimals.rule: relative_to_data`: the decimals of the data
+
+- Question: Under the alternative `relative_to_data`, the mean and median
+  take one more decimal than the data and the SD two more (the catalog
+  cites the pilot's CSR, Table 14-2.01). What are "the decimals of the
+  data": those of the stored values (as built), those of the collected
+  value, or a number capped?
+- Where: std-2c2, step 11 (`i23.relative-decimals`; machine/ard.py,
+  `DATA_DECIMALS` and `decimals_of`); the house default of
+  `open-default@3` for the demographics and the vital signs tables;
+  catalog@3 entries/tfl.decimals.rule.yaml.
+- Options: A, the stored values, read to 9 decimals at most; the noise of
+  binary floating point (98.6 - 97.9) is not a decimal of the data (as
+  built). B, the decimals of the collected value. C, a cap on the data's
+  decimals.
+- Recommended: A, per recommendation, pending SME review (std-2c2). The
+  report names B and C as the other readings. Source of the rule: the
+  pilot's CSR, Table 14-2.01, which the catalog cites.
+- Current state: follows A; in code only, no ARS template or layout of
+  `open-default@3` changes. No gate builds a derived continuous row or
+  the vital signs output on version 3 (the review, F2); unit tests do.
+- Numbers: on the pilot under A (the review's F9): the stored heights
+  have 2 decimals (137.16 and 185.42 are 54 and 73 inches in
+  centimetres), so the height row of Out_DM is "162.571 (11.5231)" for
+  placebo, where the CSR prints the mean height with 1 decimal (163.4 and
+  165.8; kits/cdiscpilot01/gold/exceptions.yaml). Age is as the CSR (75.2
+  ( 8.59) for placebo). A value derived at full precision (a BMI under
+  the house default `derived`, SME-38) shows its whole row at 10 and 11
+  decimals, every arm included. real-4 builds Table 14-2.01.
+- Take with SME-44, SME-38, SME-12 and SME-33.
+
+#### SME-44 `tfl.decimals.rule`: "the row" is the display row
+
+- Question: The catalog takes the decimals of the data from "the values
+  summarized in the row". As built, the row is the display row, so in the
+  vital signs table by visit a parameter's decimals are taken visit by
+  visit. Should they be taken per parameter?
+- Where: std-2c2, step 11 and the review's F2 and F10 (machine/grid.py,
+  `_row_decimals`); `open-default@3` layout/vitals-by-visit.yaml (rows by
+  parameter and visit) and `tfl.vs.layout: side_by_side`.
+- Options: A, the display row (as built): each parameter and visit keeps
+  its own decimals; side by side, the observed and change columns of a
+  row share the larger. B, per parameter: a block of rows grouped by
+  parameter takes one number of decimals for all its visits.
+- Recommended: A, per recommendation, pending SME review (std-2c2); it
+  follows the catalog's word "row". The report notes that a common
+  convention takes the decimals per parameter (B). No public source is
+  named for either.
+- Current state: follows A; no gate builds the vital signs output on
+  version 3 (the review, F2).
+- Numbers: under A a visit whose stored values happen to be whole shows
+  fewer decimals than the parameter's other visits; the documents count
+  no cells.
+- Take with SME-43 and SME-33.
+
+#### SME-45 The `evidence` of the pilot's 11 conflicts and 2 quirks
+
+- Question: Record schema version 1 gives a conflict of one citation, and
+  a gold quirk, `evidence`: a pointer to what the reference does. Does
+  each pointer say rightly what the reference does?
+- Where: std-2c2, step 9 and "`evidence.in` takes `ars`"; the lines of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl. In the reporting event
+  (`ars`, CDISC's example): line 24 (SME-05), 28 (SME-07), 31 (SME-08), 33
+  (SME-10), 41 (SME-14), 46 (SME-15), 51 (SME-11), 53 (SME-12), 55
+  (SME-17), and the quirk on line 19 (SME-19). In the reference ADaM
+  (`adam`): line 20 (SME-36), 22 (SME-37), and the quirk on line 5
+  (SME-18).
+- Options: A, each pointer as written. B, a pointer corrected where the
+  SME reads the reference otherwise.
+- Recommended: A, per recommendation, pending SME review (std-2c2): each
+  pointer is the executor's reading of CDISC's example and the reference
+  ADaM.
+- Current state: follows A. The review checked by script that the `ars`
+  anchors exist (F7); no script checks the anchors.
+- Numbers: none: `evidence` is not a reader's input and changes no build.
+
+#### SME-46 A generated study holds no questionnaire
+
+- Question: The generator writes no QS domain, so a generated study
+  cannot state `pop.efficacy.rule: post_baseline_records_of_scales`, the
+  alternative the pilot's SAP states (line 11). Is it right that
+  generated kits never state it?
+- Where: std-2c2, step 4 (`probes.NOT_WRITTEN`).
+- Options: A, no generated study states the alternative (as built). B,
+  the generator writes questionnaires so that it can.
+- Recommended: A, per recommendation, pending SME review (std-2c2). No
+  source is named.
+- Current state: follows A.
+- Numbers: none on the pilot, whose record states it.
+
+#### SME-47 N for a flag, and a probe held by an other value
+
+- Question: In the check by result, Pilot 7 stores TRTEMFL Y or N and the
+  house (admiral's `derive_var_trtemfl`) Y or no value. Is N, for a flag
+  whose name ends in FL, a difference of form only? And where a record's
+  value means what a missing value means (an event without a start date
+  not emergent), its probe changes nothing; may an other value of the
+  record that changes a cell show that the fragment reaches the table?
+- Where: ADR-025, "Amendment of std-2c2 (2026-12-05)", items 2 and 3;
+  kits/cdiscpilot01/gold/sockets.yaml; docs/reports/std-2c2.md, step 10.
+- Options: on N, A, form (as built); B, a difference of value. On the
+  probe, A, held by an other value (`held_by_others`, with `--others`
+  only); B, the record stays `inert`, not covered.
+- Recommended: A on both, per recommendation, pending SME review
+  (std-2c2).
+- Current state: follows A: `ae.teae.no_start` is held by an other value
+  that changes 27 cells; the check by result passes on the pilot.
+- Numbers: none in a build. Under B of the probe the check would count
+  `ae.teae.no_start` inert, not held.
+- Take with SME-41.
+
+#### SME-48 The EPOCH of a generated adverse event without a start date
+
+- Question: A generated adverse event without a start date keeps its
+  EPOCH, taken from its true start. Would such data carry an EPOCH?
+- Where: std-2c2, the generator (gen/sdtm.py, `0d4fa12`); the review's
+  F7, item 1.
+- Options: A, keep EPOCH from the true start (as built). B, leave EPOCH
+  empty, which CDISC CORE's rule CORE-000701 flags.
+- Recommended: A, per recommendation, pending SME review (std-2c2); a
+  choice of the generator's realism.
+- Current state: follows A.
+- Numbers: none on the pilot; the SDTM of generated kits only.
+
 ## Answered by the owner before the rule (not counted above)
 
 These domain points were answered by the owner, each time with the
@@ -997,10 +1160,11 @@ recommendation"; the SME may want to confirm them.
 ## Not for the SME (stays with the owner)
 
 - Spending money: a probe step on a file beside the task (review of
-  read-2a, H6; model use); the amount of read-2a's kept dry run made again
-  with F7 (ADR-024, decision 8 and point A: estimated and capped first;
-  docs/state/std.md). (The second pilot task of ADR-016 was answered on
-  2026-11-19: no more runs.)
+  read-2a, H6; model use). (The second pilot task of ADR-016 was answered on
+  2026-11-19: no more runs. A remake of read-2a's kept dry run was
+  answered on 2026-12-04: it runs without asking, at most USD 5 a run, the
+  spend reported after; and on 2026-12-06, after std-2c2's review, F1:
+  each remake sets its own cap to USD 5 (`135163d`).)
 - Publishing: the draft issue for CDISC's ARS repository
   (docs/upstream/ars-issue-common-safety-displays.md); the whole grid of
   Out14-3-1-1 quoted in the report of real-3a; the typed-in CSR values of
@@ -1023,9 +1187,13 @@ recommendation"; the SME may want to confirm them.
   open points"); the sweep of matrices as a check the gate text does not
   ask for (ADR-008, item 2); the change of the gate real-5a (ADR-015,
   amendment of real-5b, item 4); ADR-000, a proposal until the owner has
-  read it. (ADR-024, accepted on 2026-12-04, settles the class in the
-  decision record, ADR-019's item 1, and who aligns the house layout
-  templates, ADR-007's item 2: std-2c. The owner's answer of 2026-12-04 to
+  read it; the record-level description of `evidence` in
+  decision-record.v1.schema.json, which still names the CSR and the
+  reference ADaM only (std-2c2, "What it does not do"; the owner's answer
+  of 2026-12-05 added `ars` to `evidence.in` alone). (ADR-024, accepted
+  on 2026-12-04, settles the class in the decision record, ADR-019's
+  item 1, and who aligns the house layout templates, ADR-007's item 2:
+  std-2c. The owner's answer of 2026-12-04 to
   std-2's third question settles ADR-019's items 2 and 3: "separated" is
   read at the printed outputs, and std-2's matrix of the pilot takes the
   four classes; ADR-025.)
