@@ -160,10 +160,16 @@ section 13.4).
   `135163d` (F1, the owner's answer A, above). Gates on clean clones of
   `0529164`: std-2b, std-2c1, read-1a, gen-2a, real-3, issue-31, real-5a,
   real-5b, issue-29, real-2, real-3a, std-2a, read-2a, gen-3a; of
-  `135163d`: read-2a; all PASS (the 13 diffs of std-2b the same bytes as
-  on `23e6db1`). Evidence: docs/reports/std-2c2.md and its logs
-  (std-2c2.<gate>.gate.log, std-2c2.<gate>.0529164.gate.log,
-  std-2c2.read-2a.135163d.gate.log). For base: the records of SME-35, SME-38 and
+  `135163d` and of `9732322` (the review's pass 2: F8, F11): read-2a; all
+  PASS (the 13 diffs of std-2b the same bytes as on `23e6db1`). Evidence:
+  docs/reports/std-2c2.md and its logs (std-2c2.<gate>.gate.log,
+  std-2c2.<gate>.0529164.gate.log, std-2c2.read-2a.135163d.gate.log,
+  std-2c2.read-2a.9732322.gate.log). Review:
+  docs/reports/std-2c2.review.md (pass 1 signed on conditions, met; pass
+  2 signed; its F9 and F10, the decisions' decimals on the pilot's height
+  and the row as the display row, are pending SME review, for the SME
+  list before real-4 or std-2d builds a table by relative decimals). For
+  base: the records of SME-35, SME-38 and
   SME-41 now carry catalog IDs, on lines 4, 14 and 18 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl; `pop.efficacy.rule`
   (line 11) has no SME point; SME-40's `per_timepoint` is line 56.

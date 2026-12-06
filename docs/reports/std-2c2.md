@@ -691,3 +691,15 @@ $ python -m pytest -q tests/unit/test_harness.py -k cap
 2 passed, 33 deselected in 102.22s (0:01:42)
 ```
 
+read-2a ran again on a clean clone of `9732322` (F8 and F11), 19:07 to
+19:25 UTC: PASS, 19 of 19 checks; its log is
+docs/reports/std-2c2.read-2a.9732322.gate.log. The other changes of
+`9732322` are documents.
+
+```text
+== read-2a start 19:07:06
+== read-2a exit 0 19:25:55
+PASS  unit tests         831.2 s
+GATE read-2a: PASS
+```
+
