@@ -271,13 +271,13 @@ section 13.4).
 
 ## Next
 
-- std-2d: the identifiability matrix on the frozen version 3.
-- Left by std-2c2: the record-level description of `evidence` in
-  standard/schemas/decision-record.v1.schema.json still says "the CSR,
-  the reference ADaM"; widening it to the reporting event needs the
-  owner's approval of the text (the owner's approval of 2026-12-05 covered
-  the enum value, its description and the anchor's description only).
-  The pilot's three ADVS records stay custom over version 3
+- std-2d (in progress, 2026-12-06): the identifiability matrix on the
+  frozen version 3 (ADR-027, docs/reports/std-2d.md). The gate std-2d
+  passed in place; the gates on clean clones, the review and the merge
+  are to come. The owner's sentence for the record-level description of
+  `evidence` (2026-12-06) is in the schema and ADR-024 (`aee12d5`), the
+  kept dry run made again for it (`69c8e8d`, USD 0.8353).
+- The pilot's three ADVS records stay custom over version 3
   (`i17.eot-visit-number`, `i17.visit-subset`, open in
   standard/BACKLOG.yaml): version 4 candidates. A remake of the kept dry
   run stays under its pre-approval: USD 5 a run, set in the run by the
