@@ -1001,3 +1001,152 @@ named". SME-48: "No source is named; CORE-000701 flags B (`0d4fa12`)".
   98.6 - 97.9, 9 decimals, 10 and 11 decimals, 27 cells.
 
 Verdict: NOT SIGNED (pass 7) of 07ef982; blocking: S29, S30
+
+# Pass 8
+
+Reviewer: as in pass 7, an agent with a fresh context, which wrote none
+of the list; same limits. Date: 2026-12-06.
+
+Under review: `git diff 07ef982 fc6b988 -- docs/state/sme-review.md`.
+`fc6b988`, the tip of `track/base`, also commits pass 7 as written (this
+file gains its lines 770 to 1003, nothing else); no other file changes,
+so the sources of pass 7 stand. A bare ":N" is a line of the list at
+`fc6b988` (1,342 lines; ASCII, LF, no line over 79).
+
+## The findings of pass 7 and the note of pass 6
+
+- S29, settled but for S38. SME-49 to 53 (:1169-1271) carry std-2c1's
+  choices: STUDY INPUT (std-2c1.md:377-380; arstext.py, the reasons);
+  the slot, order, bound and number of `last_analysis_visit`
+  (std-2c1.md:351-361, 381-384; catalog@3 bds.eot.record.yaml; BACKLOG
+  `i17.eot-visit-number`); the visit subset and naming (BACKLOG
+  `i17.visit-subset`); the labels and cells (std-2c1.md:385-390;
+  ADR-003's amendment of std-2c, point 9, which says the same); the
+  purpose and the population line (arstext.py:39-41). The other new
+  pending places (std-2c1.md:437-439, std-2c1.review.md:450,
+  BACKLOG.yaml:159-160) map to SME-50 and 51. SME-37 (:838-843) now says
+  catalog@3 has the alternative, citing admiral, and the record stays
+  custom (see S41).
+- S30, fixed. :951-957: under A the pilot's ADVS is refused, 26,650 rows
+  (std-2c2.std-2a.0529164.gate.log:147); line 56 passes.
+- S31, fixed. :931-932, 936-938 and 942-943 ask whether ADVS.ATPT states
+  `per_timepoint` for the pilot, with options and the mark (std-2c2);
+  see S40.
+- S32, fixed. :995-998 as log:146; :976-977 "version 2's fixed rule"
+  (std-2c2.md:88-92).
+- S33, fixed. :892-897 as log:137.
+- S34, fixed. The headings (:768, 860, 959) give the catalog IDs; the
+  "Where" lines keep std-2a's custom IDs; :790-791 "std-2a's custom
+  record replaced".
+- S35, fixed. :389-390, 415-416, 443-445 (efficacy.jsonl:7 is asked,
+  source none, scoring scored), 948, 1014.
+- S36, fixed. :1054-1057, 1148, 1164-1165.
+- S37, fixed: the three arms (:1065-1069, as std-2c2.review.md:337-339);
+  the unit tests (:1059-1062); "over version 3" and "not settled"
+  (:763-766, as BACKLOG.yaml:166); six of seven (:26-28, 1032-1035); the
+  anchor's description (:1328); "no script of the repository" (:1117).
+  The wrap of :14-15 is mended, but :17 and :27 are new short lines
+  (style).
+- Pass 6's note: fixed; :101 is 79 characters.
+- "Not for the SME" (:1325-1330): the line says the record-level
+  description "names the CSR and the reference ADaM only" and that the
+  owner approved its new text, "which std-2 makes". It does not claim
+  the change is made, and the schema at `fc6b988` still has the old
+  text. "is to make" would read plainer (style).
+
+## Findings
+
+### S38 (blocking) SME-53: the population line already follows the record
+
+Where: :1259-1266.
+
+What: SME-53 says the purpose and the Title line "depend on values only:
+the house's templates hold them, and no decision record binds them",
+and offers as B a line "bound to the record of the population, so that
+a change of that record changes the line". The line is that already:
+ADR-024, decision 3, gives "the population line in the Title section,
+from `tfl.population`", and each house ARS template defines it as the
+analysis set of `tfl.population`, written "Safety Population",
+"Intent-to-Treat Population" or "Efficacy Population"
+(open-default@3/ars/demographics.yaml:5-9; the same in ae-summary,
+ae-soc-pt and vitals-by-visit). arstext.py:39-41 says the two
+"depend on values only" as against the reason, the references and the
+descriptions, which take text of the records (arstext.py:11-26).
+"No decision record binds them" is not in the source.
+
+Why: the SME is asked a question on a premise the code and ADR-024
+contradict, and B is what A already does.
+
+Fix: say what A is: the purpose and the population line come from the
+values of the decisions through the house's templates (the line from
+`tfl.population`'s analysis set, in the house's fixed words), and take
+no text of the records or the study's documents. Give a B that differs,
+for instance the set's name as the study's documents write it (an
+option this list states), and cite ADR-024, decision 3.
+
+### S39 (does not block) SME-51: "Source" names B's sources
+
+Where: :1230-1233.
+
+What: "Recommended: A ... Source: admiral's ADVS template; Pilot 7's
+ADVS." Both leave out the retrieval and ambulatory ECG visits and name
+the visit in title case (BACKLOG.yaml:164-166), so they back B, as the
+point's own question says; std-2c1 reads that neither backs the catalog
+there (std-2c1.md:358-361). catalog@3 cites Pilot 7's ADVS for
+`nominal_visit` only for the collected visit (bds.window.table.yaml),
+and admiral not at all. SME-50 (:1211-1212) says "Source of the
+alternative", which is exact.
+
+Fix: "No public source is named for A; source of B: admiral's ADVS
+template and Pilot 7's ADVS (BACKLOG `i17.visit-subset`)".
+
+### S40 (does not block) SME-40: "The pilot takes B" now has two Bs
+
+Where: :946.
+
+What: since S31's fix the point has two sets of options. For the house
+default B is `per_timepoint`; for the pilot's record A is
+`per_timepoint` stated by ADVS.ATPT. "The pilot takes B" means the
+first.
+
+Fix: "The pilot takes `per_timepoint` (B of the house default; A of
+its own record)".
+
+### S41 (does not block) SME-37: why the record stays custom
+
+Where: :840-843.
+
+What: "The pilot's record stays custom over version 3: the pilot and
+admiral number the record AVISITN 99 where the catalog numbers it 9999,
+and admiral bounds the visits above and picks the record by date
+first." The second clause tells how admiral differs from the catalog,
+not why the pilot's record stays custom: the pilot's own rule takes
+Week 26 and has no upper bound (:826-827). std-2c1 gives two reasons:
+the fragments read the house's BDS chain, which Pilot 7's advs.yaml
+does not hold, and the number 99 (std-2c1.md:338-350); BACKLOG.yaml:163
+leaves form or rule unsettled.
+
+Fix: end the reason at 9999 and move admiral's bound and order to
+SME-50, which has them.
+
+## What holds
+
+- Counts: 53 headings, each once; 27 + 1 + 4 + 21; SME-49 to 53 each
+  with the six fields; the header (:14-15, 26-28) and the opening of
+  SME-49 to 53 (:1169-1173) name their sources.
+- SME-49: arstext.py gives STUDY INPUT to a stated record that cites
+  the answers and neither the protocol nor the SAP; ADR-024 names only
+  the protocol, the SAP and the house default (std-2c1.md:377-380).
+- SME-50: catalog@3's `last_analysis_visit` (AVISITN greater than
+  `after`, no upper bound, AVISITN 9999) and its admiral source (4 <
+  AVISITN <= 13, by ADT, AVISITN and AVAL, AVISITN 99, read at
+  `1a14e9e`); the order by number, date and VSSEQ (std-2c1.md:384);
+  BACKLOG `i17.eot-visit-number` open, a candidate for catalog@4.
+- SME-52: the labels and cells as std-2c1.md:385-390 and ADR-003's
+  amendment, point 9; each new key optional, the pilot's grids unchanged
+  (ADR-003).
+- SME-38, 40 and 41: the counts as the std-2a gate log of `0529164`
+  has them (:137, 146, 147).
+- Every "pending SME" place of std-2c1 and std-2c2 maps to a point.
+
+Verdict: NOT SIGNED (pass 8) of fc6b988; blocking: S38

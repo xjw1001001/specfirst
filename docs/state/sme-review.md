@@ -14,19 +14,17 @@ with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06); SME-26's recommendation (the owner's answer of
 2026-11-23) was recorded here on 2026-11-27 and is still pending SME
-review. Checked against `main` at
-`8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again at
-`dcc5757` (std-2a merged) the same day: the line numbers of
-safety.jsonl, SME-35 to SME-42, and the evidence std-2a gives for SME-01
-to SME-04, SME-18 and SME-19 (docs/reports/std-2a.md). Checked again at
-`99b0584` (std-2c2 merged) on 2026-12-06: the pilot's records are of
-record schema version 1 over `catalog@3` and `open-default@3`, on the same
-lines; four custom records now name catalog entries (SME-35, SME-38,
+review. Checked against `main` at `8cdb852` (gen-2b and real-3 merged) on
+2026-12-04, and again at `dcc5757` (std-2a merged) the same day: the line
+numbers of safety.jsonl, SME-35 to SME-42, and the evidence std-2a gives
+for SME-01 to SME-04, SME-18 and SME-19 (docs/reports/std-2a.md). Checked
+again at `99b0584` (std-2c2 merged) on 2026-12-06: the pilot's records are
+of record schema version 1 over `catalog@3` and `open-default@3`, on the
+same lines; four custom records now name catalog entries (SME-35, SME-38,
 SME-41, and line 11 with no point of its own); line 56 is new (SME-40);
 SME-43 to SME-48 and SME-40's pilot record are std-2c2's choices per
-recommendation, and SME-49 to SME-53 std-2c1's
-(docs/reports/std-2c2.md and std-2c1.md, "Choices per recommendation,
-pending SME review").
+recommendation, and SME-49 to SME-53 std-2c1's (docs/reports/std-2c2.md and
+std-2c1.md, "Choices per recommendation, pending SME review").
 
 The base session keeps this list. A session that takes a recommendation
 under the rule tells the base session the record or the decision, and the
@@ -837,10 +835,12 @@ takes them is not settled (SME-50, SME-51).
   on CDISC's example, whose End of Treatment results it reproduces, not on a
   document: by the general order B would be taken. catalog@3 has the
   alternative `bds.eot.record: last_analysis_visit`, citing admiral's ADVS
-  template (std-2c1). The pilot's record stays custom over version 3: the
-  pilot and admiral number the record AVISITN 99 where the catalog numbers
-  it 9999, and admiral bounds the visits above and picks the record by
-  date first (SME-50; BACKLOG `i17.eot-visit-number`).
+  template (std-2c1). The pilot's record stays custom over version 3:
+  the pilot numbers the record AVISITN 99 where the catalog numbers it
+  9999, and the catalog's fragments read the house's BDS chain, which
+  Pilot 7's advs.yaml does not hold (std-2c1; BACKLOG `i17.eot-visit-number`
+  leaves form or rule unsettled). How admiral differs from the catalog
+  is in SME-50.
 - Current state: follows A; the reference ADaM gives the same records.
 - Numbers: the End of Treatment rows of both vital signs grids
   (Out14-3-3-1a and 1b; CDISC's example groups AVISIT "End of Treatment"
@@ -943,7 +943,8 @@ takes them is not settled (SME-50, SME-51).
   pending SME review (std-2c2); source: the Define-XML, ADVS.ATPT.
 - Current state: accepted (ADR-024, 2026-12-04); built in version 3: the
   house default of `open-default@3` is `one_per_visit`, refused, not
-  reduced (BACKLOG `i17.positions-refused`, done). The pilot takes B: since
+  reduced (BACKLOG `i17.positions-refused`, done). The pilot takes
+  `per_timepoint` (B of the house default; A of its own record): since
   std-2c2 its line 56 is `bds.timepoint.handling: per_timepoint`, status
   `stated`, source `document_rule`, cited to the Define-XML's ADVS.ATPT
   ("VS.VSTPT"); per recommendation, pending SME review
@@ -1229,8 +1230,9 @@ of this list found them missing.
   the name and number of the analysis visit (a version 4).
 - Recommended: A for catalog@3, per recommendation, pending SME review
   (std-2c1), which reads that neither public source backs the catalog on
-  the visit subset or the visit's name and number. Source: admiral's ADVS
-  template; Pilot 7's ADVS.
+  the visit subset or the visit's name and number. No public source is
+  named for A; source of B: admiral's ADVS template and Pilot 7's ADVS
+  (BACKLOG `i17.visit-subset`).
 - Current state: follows A; the pilot's record (SME-42) stays custom over
   version 3.
 - Numbers: none on the pilot, whose record is custom; the documents count
@@ -1254,16 +1256,22 @@ of this list found them missing.
   (ADR-003: each new key of layout version 0 is optional).
 - Numbers: none: labels and the place of a value, no result.
 
-#### SME-53 The purpose and the population line held by the templates
+#### SME-53 The purpose and the population line in the house's words
 
 - Question: When the house writes the ARS text of an output, the purpose
   (SME-39's SAFETY for the safety tables) and the line of the Title
-  section that names the population depend on values only: the house's
-  templates hold them, and no decision record binds them. Is that right?
-- Where: std-2c1 (src/specfirst/compile/arstext.py, its opening note).
-- Options: A, held by the templates (as built). B, bound to the record
-  of the population, so that a change of that record changes the line
-  (an option this list states; the source names none).
+  section that names the population come from the values of the
+  decisions through the house's templates: the line from the analysis
+  set of `tfl.population`, in the house's fixed words ("Safety
+  Population", "Intent-to-Treat Population", "Efficacy Population").
+  They take no text of the records or of the study's documents, unlike
+  the reason, the references and the descriptions. Is that right?
+- Where: ADR-024, decision 3 (the population line from `tfl.population`);
+  std-2c1 (src/specfirst/compile/arstext.py, its opening note; the house
+  ARS templates of `open-default@3`, e.g. ars/demographics.yaml).
+- Options: A, the house's fixed words, by the value (as built). B, the
+  name of the analysis set as the study's documents write it (an option
+  this list states; the source names none).
 - Recommended: A, per recommendation, pending SME review (std-2c1). No
   source is named.
 - Current state: follows A.
@@ -1327,7 +1335,7 @@ recommendation"; the SME may want to confirm them.
   only (std-2c2, "What it does not do"); the owner's answer of
   2026-12-05 took `ars` in `evidence.in` and the anchor's description,
   and on 2026-12-06 the owner approved the new text of the record-level
-  description, which std-2 makes. ADR-024, accepted on 2026-12-04,
+  description, which std-2 is to make. ADR-024, accepted on 2026-12-04,
   settles the class in the decision record, ADR-019's item 1, and who
   aligns the house layout templates, ADR-007's item 2: std-2c. The
   owner's answer of 2026-12-04 to std-2's third question settles
