@@ -12,9 +12,9 @@ files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
-SME-48 (2026-12-06); SME-26's
-recommendation (the owner's answer of 2026-11-23) was recorded here on
-2026-11-27 and is still pending SME review. Checked against `main` at
+SME-53 (2026-12-06); SME-26's recommendation (the owner's answer of
+2026-11-23) was recorded here on 2026-11-27 and is still pending SME
+review. Checked against `main` at
 `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again at
 `dcc5757` (std-2a merged) the same day: the line numbers of
 safety.jsonl, SME-35 to SME-42, and the evidence std-2a gives for SME-01
@@ -23,9 +23,10 @@ to SME-04, SME-18 and SME-19 (docs/reports/std-2a.md). Checked again at
 record schema version 1 over `catalog@3` and `open-default@3`, on the same
 lines; four custom records now name catalog entries (SME-35, SME-38,
 SME-41, and line 11 with no point of its own); line 56 is new (SME-40);
-SME-43 to SME-48 are std-2c2's choices per recommendation
-(docs/reports/std-2c2.md, "Choices per recommendation, pending SME
-review").
+SME-43 to SME-48 and SME-40's pilot record are std-2c2's choices per
+recommendation, and SME-49 to SME-53 std-2c1's
+(docs/reports/std-2c2.md and std-2c1.md, "Choices per recommendation,
+pending SME review").
 
 The base session keeps this list. A session that takes a recommendation
 under the rule tells the base session the record or the decision, and the
@@ -33,9 +34,9 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-48 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
-gen 4 (SME-28, SME-29, SME-32 and SME-34), std 16 (SME-30, SME-31 and
-SME-35 to SME-48).
+53 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
+gen 4 (SME-28, SME-29, SME-32 and SME-34), std 21 (SME-30, SME-31 and
+SME-35 to SME-53).
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -98,8 +99,7 @@ record.
   efficacy tables.
 - std-2 holds the file since std-2a (in `main` since `dcc5757`): where a
   point of this section says a change is work for track real, it is now
-  std-2's.
-  Neither record schema (version 0, nor version 1 since std-2c2) has a
+  std-2's. Neither record schema (version 0, nor version 1 since std-2c2) has a
   field for the mark "pending SME review"; docs/reports/std-2a.md,
   docs/reports/std-2c2.md and ADR-025 cite each point instead.
 - After std-2a every record keeps the build's value (the owner's answer
@@ -386,7 +386,8 @@ record.
 - Question: How is a partial exposure date completed? No document of the
   kit says. CDISC's example completes it with the first day of the month
   (as built).
-- Where: line 5, status `asked`, class `gold_quirk`.
+- Where: line 5, status `asked`, scoring `rule_choice` (a gold quirk;
+  class `gold_quirk` in record schema version 0).
 - Options: A, the first day of the month (the build). B, not completed,
   and left out of the treatment dates (the house default of
   open-default@2).
@@ -411,7 +412,8 @@ record.
 - Question: Which causality values make an adverse event related to study
   treatment? No document of the kit says, and the house has no default.
   CDISC's example reads POSSIBLE and PROBABLE (as built).
-- Where: line 19, status `asked`, class `gold_quirk`.
+- Where: line 19, status `asked`, scoring `rule_choice` (a gold quirk;
+  class `gold_quirk` in record schema version 0).
 - Options: A, POSSIBLE and PROBABLE (the data subsets of CDISC's example).
   B, another list a person states (the documents name none).
 - Recommended: none for this record. General order: the documents, the
@@ -438,7 +440,9 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Question: Do the Baseline rows of the ANCOVA tables summarize BASE on
   the records of the week of the table (as built), or the records of the
   baseline visit?
-- Where: efficacy.jsonl line 7, status `asked`, class `study_input`;
+- Where: efficacy.jsonl line 7, status `asked` (class `study_input` in
+  record schema version 0; version 1 holds source `none`, scoring
+  `scored`);
   ADR-015, "For the owner (N2, not blocking real-5a)", item 3;
   docs/state/real.md, "Open".
 - Options: A, BASE on the week's records. B, the baseline visit.
@@ -756,10 +760,12 @@ EFFFL for every subject (0 of 254 differ; std-2a). Since std-2c2 (in
 records became the catalog records on their own lines, `trt.end.source`
 (line 4, SME-35), `pop.efficacy.rule` (line 11), `demo.bmi.rule` (line 14,
 SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
-(lines 20 to 22, SME-36, SME-42 and SME-37) stay custom until version 4
-(`i17.eot-visit-number`, `i17.visit-subset`).
+(lines 20 to 22, SME-36, SME-42 and SME-37) stay custom over version 3:
+BACKLOG lists `i17.eot-visit-number` and `i17.visit-subset` as candidates
+for catalog@4, and whether a sockets amendment (ADR-025) or a version 4
+takes them is not settled (SME-50, SME-51).
 
-#### SME-35 `custom:trt-end-last-record`: the end of treatment
+#### SME-35 `trt.end.source`: the end of treatment
 
 - Question: As built, ADSL.TRTEDT is the end date of the last exposure
   record by EXSEQ; when that record has no end date, it is the date of the
@@ -781,10 +787,11 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
   reference ADaM it builds (ADR-024, decision 7); no document of the kit
   states it, so by the general order (the documents decide) B would be
   taken.
-- Current state: follows A. The record replaces the record of `trt.end.source`:
-  no alternative of catalog@2 gives the build's rule (the nearest,
-  `ds_date_when_ex_missing`, changes TRTEDT for 4 subjects). Version 3 of the
-  standard takes it up (BACKLOG `i24.last-record-fallback`): the alternative
+- Current state: follows A. std-2a's custom record replaced the record of
+  `trt.end.source`: no alternative of catalog@2 gives the build's rule
+  (the nearest, `ds_date_when_ex_missing`, changes TRTEDT for 4
+  subjects). Version 3 of the standard takes it up (BACKLOG
+  `i24.last-record-fallback`): the alternative
   `last_ex_record_end_else_disposition`, which the pilot's line 4 names
   since std-2c2.
 - Numbers: none on the pilot. The 6 subjects who fall back all
@@ -828,10 +835,12 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
   answer to std-2's second question keeps the build's value. B is the SAP's
   reading. Source of the question: SAP 11.6. A rests on the reference ADaM and
   on CDISC's example, whose End of Treatment results it reproduces, not on a
-  document: by the general order B would be taken. ADR-024 (decision 7) makes A
-  a catalog alternative, `bds.eot.record: last_analysis_visit`, only if a
-  public source other than the pilot's own build states it; otherwise the
-  record stays custom.
+  document: by the general order B would be taken. catalog@3 has the
+  alternative `bds.eot.record: last_analysis_visit`, citing admiral's ADVS
+  template (std-2c1). The pilot's record stays custom over version 3: the
+  pilot and admiral number the record AVISITN 99 where the catalog numbers
+  it 9999, and admiral bounds the visits above and picks the record by
+  date first (SME-50; BACKLOG `i17.eot-visit-number`).
 - Current state: follows A; the reference ADaM gives the same records.
 - Numbers: the End of Treatment rows of both vital signs grids
   (Out14-3-3-1a and 1b; CDISC's example groups AVISIT "End of Treatment"
@@ -848,7 +857,7 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
   value. Each of the 69 cells per grid that B changes would need an entry
   `rule_choice` (the rule above, under "Issue #31").
 
-#### SME-38 `custom:demog-bmi-rounded`: the baseline BMI
+#### SME-38 `demo.bmi.rule`: the baseline BMI
 
 - Question: The Define-XML gives ADSL.BMIBL as
   WEIGHTBL/((HEIGHTBL*100)**2), and its ItemDef has
@@ -880,9 +889,12 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
 - Numbers: none in a grid of the kit while SME-09 keeps A: Out14-1-1 has no BMI
   row (docs/reports/issue-31.md). B of the formula changes ADSL.BMIBL of every
   subject with a height and a weight; under B of the storage ADSL holds the
-  unrounded value. The tie rule changes nothing on the pilot: half away from
-  zero and half to even give the same BMIBL for all 253 subjects that have one,
-  and no value falls on a half (std-2a).
+  unrounded value, and one subject's BMIBLGR1 changes (254 cells of ADSL:
+  BMIBL 253, BMIBLGR1 1; std-2c2's check by result,
+  docs/reports/std-2c2.std-2a.0529164.gate.log). The tie rule changes
+  nothing on the pilot: half away from zero and half to even give the same
+  BMIBL for all 253 subjects that have one, and no value falls on a half
+  (std-2a).
 - Take with SME-09: its B adds the rows of SAP 9.2, BMI among them, to
   Out14-1-1. Take with SME-43: a BMI kept at full precision shows its row
   at 10 and 11 decimals under the house default's decimals.
@@ -906,6 +918,7 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
 - Current state: accepted (ADR-024, 2026-12-04); built in version 3
   (src/specfirst/compile/arstext.py, in `main` at `99b0584`).
 - Numbers: none: the text of the ARS file changes, no result.
+- Take with SME-49 (a third sponsor term) and SME-53.
 
 #### SME-40 `bds.timepoint.handling`: several time points in one visit
 
@@ -915,25 +928,35 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
   other alternative, `per_timepoint`, carries ATPT and ATPTN and keeps the
   baseline, the analysis visits and the end-of-treatment record per
   parameter and time point, as admiral's ADVS template and Pilot 7 do.
+  And for the pilot: does the Define-XML's ADVS.ATPT (its comment
+  "VS.VSTPT") state `per_timepoint`?
 - Where: ADR-024, decision 5 (#17: `i17.positions-refused`,
-  `i17.dtype-null`); std-2c builds it.
-- Options: A, `one_per_visit` with the refusal, the house default. B,
-  `per_timepoint` as the default.
-- Recommended: A, per recommendation, pending SME review (ADR-024). Source of
-  A: none in the docs; the refusal is the house's own
-  (`i17.positions-refused`). Source of B: admiral's ADVS template; Pilot 7.
+  `i17.dtype-null`); std-2c1 built it. The pilot's record: line 56 of
+  kits/cdiscpilot01/gold/decisions/safety.jsonl (std-2c2, step 9).
+- Options: for the house default, A, `one_per_visit` with the refusal; B,
+  `per_timepoint`. For the pilot's record, A, `per_timepoint` stated by
+  ADVS.ATPT (as built); B, not stated by it (a conflict or a default).
+- Recommended: for the house default A, per recommendation, pending SME
+  review (ADR-024). Source of A: none in the docs; the refusal is the
+  house's own (`i17.positions-refused`). Source of B: admiral's ADVS
+  template; Pilot 7. For the pilot's record A, per recommendation,
+  pending SME review (std-2c2); source: the Define-XML, ADVS.ATPT.
 - Current state: accepted (ADR-024, 2026-12-04); built in version 3: the
   house default of `open-default@3` is `one_per_visit`, refused, not
   reduced (BACKLOG `i17.positions-refused`, done). The pilot takes B: since
   std-2c2 its line 56 is `bds.timepoint.handling: per_timepoint`, status
-  `stated`, class `document_rule`, cited to the Define-XML's ADVS.ATPT
+  `stated`, source `document_rule`, cited to the Define-XML's ADVS.ATPT
   ("VS.VSTPT"); per recommendation, pending SME review
   (docs/reports/std-2c2.md).
-- Numbers: none on the pilot. Under A a generated SDTM with several time
+- Numbers: the pilot is such an SDTM. Were its record `one_per_visit`
+  (the house default, A), its ADVS would be refused: the check of
+  positions per visit fails in 26,650 rows (std-2c2's check by result,
+  docs/reports/std-2c2.std-2a.0529164.gate.log); its line 56
+  (`per_timepoint`) passes. Under A a generated SDTM with several time
   points in one visit is refused; whether the design writes such an SDTM,
   the ADR does not say.
 
-#### SME-41 `custom:teae-no-start-date`: an AE without a start date
+#### SME-41 `ae.teae.no_start`: an AE without a start date
 
 - Question: Is an adverse event without an analysis start date (a start
   date that is missing, or a year alone, which is not imputed)
@@ -950,8 +973,8 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
 - Options: A, not emergent (as built; the Define-XML). B, SAP 11.2: a
   completely missing start date is the day of first dose, so the event is
   emergent; a partial one is compared by year and month. C, `emergent`, the
-  house default of ADR-024's new entry `ae.teae.no_start` and the house's fixed
-  rule today (admiral's `derive_var_trtemfl`): every event without an analysis
+  house default of ADR-024's new entry `ae.teae.no_start` and version 2's
+  fixed rule (admiral's `derive_var_trtemfl`): every event without an analysis
   start date is emergent unless it ended before the first dose, a year alone
   included. ADR-024 cites SAP 11.2 for C too; SAP 11.2 imputes only a
   completely missing date.
@@ -969,10 +992,11 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
   treatment start, and every one of those subjects has a TRTSDT, so SAP 11.2's
   rule for a partial date ("the year and/or the month is the same as the
   treatment start year and month") leaves them N too. The SAP's imputation to
-  the day of first dose meets no event of the pilot. Under C the 11 events are
-  emergent unless they ended before the first dose; std-2a does not count how
-  many did, so up to 11 values of TRTEMFL change.
-- Take with SME-02 and SME-03.
+  the day of first dose meets no event of the pilot. Under C all 11 are
+  emergent: 27 cells of ADAE change (TRTEMFL 11, AOCCFL 1, AOCCPFL 8,
+  AOCCSFL 7; std-2c2's check by result,
+  docs/reports/std-2c2.std-2a.0529164.gate.log).
+- Take with SME-02, SME-03 and SME-47.
 
 #### SME-42 `custom:advs-nominal-visits`: visits without an analysis visit
 
@@ -987,7 +1011,7 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
   records) or the retrieval visit (360). Does the closed code list state
   that those two visits have no analysis visit?
 - Where: std-2a: record `custom:advs-nominal-visits`, line 21 of
-  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `stated`, class
+  kits/cdiscpilot01/gold/decisions/safety.jsonl, status `stated`, source
   `document_rule` (a conflict before the second pass of std-2a's review);
   docs/reports/std-2a.md.
 - Options: A, yes: the code lists state it, and the record is `stated`
@@ -1005,9 +1029,10 @@ SME-38) and `ae.teae.no_start` (line 18, SME-41). The three ADVS records
   lies before Week 2 and cannot become it. std-2a read this from the
   reference ADVS and counted no grid cells.
 
-SME-43 to SME-48 are the choices std-2c2 took per recommendation
-(docs/reports/std-2c2.md, "Choices per recommendation, pending SME
-review"; its review, docs/reports/std-2c2.review.md, F7, F9 and F10).
+SME-43 to SME-48 are six of the seven choices std-2c2 took per
+recommendation (docs/reports/std-2c2.md, "Choices per recommendation,
+pending SME review"; its review, docs/reports/std-2c2.review.md, F7, F9
+and F10); the seventh, the pilot's `per_timepoint`, is in SME-40.
 The review asks that SME-43 and SME-44 be here before std-2d or real-4
 builds a table by relative decimals.
 
@@ -1027,16 +1052,21 @@ builds a table by relative decimals.
   built). B, the decimals of the collected value. C, a cap on the data's
   decimals.
 - Recommended: A, per recommendation, pending SME review (std-2c2). The
-  report names B and C as the other readings. Source of the rule: the
-  pilot's CSR, Table 14-2.01, which the catalog cites.
+  report names B and C as the other readings. No public source is named
+  for A; the CSR's Table 14-2.01, which the catalog cites for the rule,
+  prints the mean height with 1 decimal (the numbers below).
 - Current state: follows A; in code only, no ARS template or layout of
   `open-default@3` changes. No gate builds a derived continuous row or
-  the vital signs output on version 3 (the review, F2); unit tests do.
+  the vital signs output on version 3 (the review, F2);
+  tests/unit/test_layout_std2c.py holds a derived value and a row
+  grouping on small data.
 - Numbers: on the pilot under A (the review's F9): the stored heights
   have 2 decimals (137.16 and 185.42 are 54 and 73 inches in
-  centimetres), so the height row of Out_DM is "162.571 (11.5231)" for
-  placebo, where the CSR prints the mean height with 1 decimal (163.4 and
-  165.8; kits/cdiscpilot01/gold/exceptions.yaml). Age is as the CSR (75.2
+  centimetres), so the height row of Out_DM gives the mean and SD
+  "162.571 (11.5231)" for placebo, "163.425 (10.4216)" for low dose and
+  "165.819 (10.1308)" for high dose, where the CSR prints the mean height
+  of low and high dose with 1 decimal (163.4 and 165.8;
+  kits/cdiscpilot01/gold/exceptions.yaml). Age is as the CSR (75.2
   ( 8.59) for placebo). A value derived at full precision (a BMI under
   the house default `derived`, SME-38) shows its whole row at 10 and 11
   decimals, every arm included. real-4 builds Table 14-2.01.
@@ -1084,7 +1114,7 @@ builds a table by relative decimals.
   pointer is the executor's reading of CDISC's example and the reference
   ADaM.
 - Current state: follows A. The review checked by script that the `ars`
-  anchors exist (F7); no script checks the anchors.
+  anchors exist (F7); no script of the repository checks them.
 - Numbers: none: `evidence` is not a reader's input and changes no build.
 
 #### SME-46 A generated study holds no questionnaire
@@ -1115,7 +1145,7 @@ builds a table by relative decimals.
   probe, A, held by an other value (`held_by_others`, with `--others`
   only); B, the record stays `inert`, not covered.
 - Recommended: A on both, per recommendation, pending SME review
-  (std-2c2).
+  (std-2c2). No source is named.
 - Current state: follows A: `ae.teae.no_start` is held by an other value
   that changes 27 cells; the check by result passes on the pilot.
 - Numbers: none in a build. Under B of the probe the check would count
@@ -1131,9 +1161,114 @@ builds a table by relative decimals.
 - Options: A, keep EPOCH from the true start (as built). B, leave EPOCH
   empty, which CDISC CORE's rule CORE-000701 flags.
 - Recommended: A, per recommendation, pending SME review (std-2c2); a
-  choice of the generator's realism.
+  choice of the generator's realism. No source is named for A;
+  CORE-000701 flags B (`0d4fa12`).
 - Current state: follows A.
 - Numbers: none on the pilot; the SDTM of generated kits only.
+
+SME-49 to SME-53 are the choices std-2c1 took per recommendation
+(docs/reports/std-2c1.md, "Choices per recommendation, pending SME
+review" and "The freeze"; ADR-003, the amendment of std-2c, point 9;
+src/specfirst/compile/arstext.py). They were added after review pass 7
+of this list found them missing.
+
+#### SME-49 The sponsor term STUDY INPUT
+
+- Question: When the house writes the ARS text of an output, a record of
+  `tfl.output.include` stated by the study's answers to the asks
+  (`answers`) gets the reason "STUDY INPUT", a sponsor term beside
+  SME-39's two. Is that the right term?
+- Where: std-2c1 (src/specfirst/compile/arstext.py, the reasons);
+  docs/reports/std-2c1.md.
+- Options: A, the sponsor term STUDY INPUT (as built). B, one of the ARS
+  model's own reason terms.
+- Recommended: A, per recommendation, pending SME review (std-2c1): such a
+  record is neither SPECIFIED IN PROTOCOL nor SPECIFIED IN SAP, and
+  ADR-024 names only the protocol, the SAP and the house default. Source
+  of the form: the ARS model, which takes a sponsor's terms in
+  `terminologyExtensions`.
+- Current state: follows A.
+- Numbers: none: the text of the ARS file changes, no result.
+- Take with SME-39.
+
+#### SME-50 `bds.eot.record: last_analysis_visit`: its slot and its pick
+
+- Question: The catalog's alternative takes the last analysis visit after
+  a visit given by its number (`after: 2`, not the visit's name), orders
+  the analysis visits by number, then date, then VSSEQ, has no upper
+  bound, and numbers the record AVISITN 9999. admiral's ADVS template
+  reads 4 < AVISITN <= 13, picks the record by date first (ADT, then
+  AVISITN, then AVAL) and numbers it 99, as Pilot 7's ADVS does. Is the
+  catalog's alternative right?
+- Where: std-2c1 (catalog@3 entries/bds.eot.record.yaml); BACKLOG
+  `i17.eot-visit-number` (open, a candidate for catalog@4);
+  docs/reports/std-2c1.md.
+- Options: A, as in catalog@3. B, slots or alternatives for the number
+  of the record, an upper bound of the visits and the order of the pick
+  (a version 4).
+- Recommended: A for catalog@3, per recommendation, pending SME review
+  (std-2c1), which reads that neither public source backs the catalog on
+  the end-of-treatment number. Source of the alternative: admiral's ADVS
+  template (read at its commit `1a14e9e`); Pilot 7's ADVS.
+- Current state: follows A; the pilot's record (SME-37) stays custom over
+  version 3.
+- Numbers: none on the pilot, whose record is custom; the documents count
+  none for generated kits.
+- Take with SME-37 and SME-51.
+
+#### SME-51 `bds.window.table: nominal_visit`: which visits, named how
+
+- Question: The catalog's `nominal_visit` keeps every scheduled visit as
+  an analysis visit. admiral's ADVS template and Pilot 7's ADVS leave out
+  the retrieval and ambulatory ECG visits as well, and name the analysis
+  visit in title case with its week. Should the subset of visits, and the
+  name and number of the analysis visit, be slots?
+- Where: std-2c1, "The freeze"; BACKLOG `i17.visit-subset` (open, a
+  candidate for catalog@4); docs/reports/std-2c1.md.
+- Options: A, as in catalog@3. B, slots for the subset of visits and for
+  the name and number of the analysis visit (a version 4).
+- Recommended: A for catalog@3, per recommendation, pending SME review
+  (std-2c1), which reads that neither public source backs the catalog on
+  the visit subset or the visit's name and number. Source: admiral's ADVS
+  template; Pilot 7's ADVS.
+- Current state: follows A; the pilot's record (SME-42) stays custom over
+  version 3.
+- Numbers: none on the pilot, whose record is custom; the documents count
+  none for generated kits.
+- Take with SME-42 and SME-50.
+
+#### SME-52 The labels and cell templates of the house layout templates
+
+- Question: The four house layout templates of `open-default@3`
+  (demographics, AE summary, organ class and term, vital signs by visit)
+  choose their labels and cells: "Mean (SD)" as `{mean} ({sd})`; the vital
+  signs headings "<visit>: observed value" and "<visit>: change from
+  baseline" when stacked; the p-value in the first row of a
+  characteristic. Are these right?
+- Where: ADR-003, the amendment of std-2c, point 9; std-2c1, the house
+  layout templates; docs/reports/std-2c1.md.
+- Options: A, as built. B, other labels or cells an SME states.
+- Recommended: A, per recommendation, pending SME review (std-2c1,
+  ADR-003). No source is named.
+- Current state: follows A. The grids of the pilot kit are unchanged
+  (ADR-003: each new key of layout version 0 is optional).
+- Numbers: none: labels and the place of a value, no result.
+
+#### SME-53 The purpose and the population line held by the templates
+
+- Question: When the house writes the ARS text of an output, the purpose
+  (SME-39's SAFETY for the safety tables) and the line of the Title
+  section that names the population depend on values only: the house's
+  templates hold them, and no decision record binds them. Is that right?
+- Where: std-2c1 (src/specfirst/compile/arstext.py, its opening note).
+- Options: A, held by the templates (as built). B, bound to the record
+  of the population, so that a change of that record changes the line
+  (an option this list states; the source names none).
+- Recommended: A, per recommendation, pending SME review (std-2c1). No
+  source is named.
+- Current state: follows A.
+- Numbers: none: the text of the ARS file, no result.
+- Take with SME-39.
 
 ## Answered by the owner before the rule (not counted above)
 
@@ -1187,16 +1322,17 @@ recommendation"; the SME may want to confirm them.
   open points"); the sweep of matrices as a check the gate text does not
   ask for (ADR-008, item 2); the change of the gate real-5a (ADR-015,
   amendment of real-5b, item 4); ADR-000, a proposal until the owner has
-  read it; the record-level description of `evidence` in
-  decision-record.v1.schema.json, which still names the CSR and the
-  reference ADaM only (std-2c2, "What it does not do"; the owner's answer
-  of 2026-12-05 added `ars` to `evidence.in` alone). (ADR-024, accepted
-  on 2026-12-04, settles the class in the decision record, ADR-019's
-  item 1, and who aligns the house layout templates, ADR-007's item 2:
-  std-2c. The owner's answer of 2026-12-04 to
-  std-2's third question settles ADR-019's items 2 and 3: "separated" is
-  read at the printed outputs, and std-2's matrix of the pilot takes the
-  four classes; ADR-025.)
+  read it. (The record-level description of `evidence` in
+  decision-record.v1.schema.json names the CSR and the reference ADaM
+  only (std-2c2, "What it does not do"); the owner's answer of
+  2026-12-05 took `ars` in `evidence.in` and the anchor's description,
+  and on 2026-12-06 the owner approved the new text of the record-level
+  description, which std-2 makes. ADR-024, accepted on 2026-12-04,
+  settles the class in the decision record, ADR-019's item 1, and who
+  aligns the house layout templates, ADR-007's item 2: std-2c. The
+  owner's answer of 2026-12-04 to std-2's third question settles
+  ADR-019's items 2 and 3: "separated" is read at the printed outputs,
+  and std-2's matrix of the pilot takes the four classes; ADR-025.)
 - Technical choices without a domain question: listed groups or a change of
   rule I9 of the engines (ADR-007, item 1; ADR-011); `protocol_order` has
   no slot for the order of the arms (ADR-007, item 3; BACKLOG

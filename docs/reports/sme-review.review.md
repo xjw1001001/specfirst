@@ -767,3 +767,237 @@ Nothing that blocks. One wrap: :93 holds "std-2's." alone; the sentence
 after it could join it (style).
 
 Verdict: SIGNED (pass 6) of 271391d
+
+# Pass 7
+
+Reviewer: an agent with a fresh context, which wrote none of the list
+and none of passes 1 to 6; same limits. Date: 2026-12-06.
+
+Under review: `git diff e1f4a37 07ef982 -- docs/state/sme-review.md`.
+`07ef982`, the tip of `track/base`, merges `main` at `99b0584`
+(`ad83e10`; std-2c1 merged as `4d539f6`, the freeze as `130df0d`,
+std-2c2 as `8a69dda`) and then changes this one file (`git diff --stat
+ad83e10 07ef982`). A bare ":N" is a line of the list at `07ef982` (1,206
+lines; ASCII, LF, no line over 79).
+
+## What I checked
+
+1. Every changed or added statement against its source at `07ef982`:
+   docs/reports/std-2c2.md (steps 4, 9, 10, 11, "Choices per
+   recommendation, pending SME review", "What it does not do", F2) and
+   std-2c2.review.md (F2, F7, F9, F10); safety.jsonl and efficacy.jsonl
+   line by line (ID, status, source, scoring, citations, evidence), and
+   safety.jsonl at `130df0d` for "on the same lines"; record schema
+   version 1; open-default@3/defaults.yaml against @2; the catalog@3
+   entries the points name; standard/BACKLOG.yaml; ADR-024; ADR-025 and
+   its amendment of std-2c2; arstext.py; the code the new points name;
+   the std-2a gate logs of std-2c2.
+2. SME-45's map of lines to points against the "Where" of SME-05, 07,
+   08, 10, 11, 12, 14, 15, 17, 18, 19, 36 and 37.
+3. Counts, the six fields of SME-43 to 48, and text outside the diff
+   that std-2c1 or std-2c2 left stale.
+4. `git grep -n -i "pending SME"` outside the list and this file: 41
+   lines at `271391d`, 69 at `07ef982`; each new place against a point.
+
+## The note of pass 6
+
+:101 still holds "std-2's." alone (style).
+
+## Findings
+
+### S29 (blocking) std-2c1's choices pending SME review are not here
+
+Where: docs/reports/std-2c1.md:375-390 ("Choices per recommendation,
+pending SME review"), 359-361 and 437-439; ADR-003.md:732-733 (its
+amendment of std-2c, point 9); src/specfirst/compile/arstext.py:39-41;
+standard/BACKLOG.yaml:159-160. In `main` since `4d539f6`, which
+`ad83e10` brings to `track/base`.
+
+What: std-2c1 took, per recommendation, pending SME review: the sponsor
+term STUDY INPUT, a third reason term beside SME-39's two; the slot of
+`bds.eot.record/last_analysis_visit` as a visit number (`after: 2`) and
+its order of visits (number, date, VSSEQ); the labels and cell
+templates of the four house layout templates ("Mean (SD)" as
+`{mean} ({sd})`, the stacked vital signs headings, the p-value in the
+first row); the line of the Title section that names the population;
+and the reading that neither public source backs the catalog on the
+visit subset, the visit's name and number, or the end-of-treatment
+number. No point carries them. SME-37 (:831-834) still says ADR-024
+makes A a catalog alternative "only if a public source other than the
+pilot's own build states it; otherwise the record stays custom";
+catalog@3 has `last_analysis_visit`, citing admiral's ADVS template,
+and the record stays custom for other reasons (AVISITN 99 against 9999,
+no upper bound, the order; BACKLOG `i17.eot-visit-number`).
+
+Why: the list is the one list an SME goes through (:7-8), and its
+header (:21-28) says it was checked at `99b0584`, which holds std-2c1.
+
+Fix: add these choices as points (or under SME-39 and SME-37), each
+citing std-2c1.md; update SME-37's sentence on decision 7.
+
+### S30 (blocking) SME-40: A refuses the pilot's ADVS
+
+Where: :932-934, "Numbers: none on the pilot."
+
+What: std-2c2's check by result swaps in the house default on the
+pilot: "other value bds.timepoint.handling = {"rule": "one_per_visit"}:
+fails: ADVS: ... column _NPOSVIS holds a value outside its range in
+26650 of the rows" (docs/reports/std-2c2.std-2a.0529164.gate.log:147;
+the same at std-2c2.std-2a.gate.log:147). The pilot's B (line 56)
+passes.
+
+Why: the SME is asked whether the default should refuse an SDTM with
+several time points in one visit, and is told nothing changes on the
+pilot; the one real study of the repository is such an SDTM, and A
+refuses it.
+
+Fix: "Under A the pilot's ADVS is refused: the check of positions per
+visit fails in 26,650 rows (std-2c2's check by result); B, its line 56,
+passes."
+
+### S31 (does not block) SME-40: the pilot's own choice has no question
+
+Where: :912-921 and 927-931; safety.jsonl:56; std-2c2.md:310-312.
+
+What: the question and the options are about the house default. The
+pilot's record, which std-2c2 lists as a choice of its own, stands in
+Current state only: `stated`, `document_rule`, on one quote, the
+comment "VS.VSTPT" of ADVS.ATPT.
+
+Why: whether that comment states `per_timepoint` is what the SME is to
+confirm, and nothing asks it.
+
+Fix: ask it: does the Define-XML's ADVS.ATPT state `per_timepoint` for
+the pilot (A, stated by it, as built; B, it does not).
+
+### S32 (does not block) SME-41: the count under C is now known
+
+Where: :953-954 and 972-974.
+
+What: the same log, :146: "other value ae.teae.no_start = {"rule":
+"emergent"}: 27 cells changed: ADAE AOCCFL 1, AOCCPFL 8, AOCCSFL 7,
+TRTEMFL 11"; SME-47 (:1119-1120) gives the 27. SME-41 still says "up
+to 11 values of TRTEMFL change" and that std-2a does not count. Its
+option C also calls `emergent` "the house's fixed rule today"; since
+std-2c2 the house reads the entry `ae.teae.no_start` in place of
+version 2's fixed rule (std-2c2.md:88-92).
+
+Fix: "under C all 11 are emergent: 27 cells of ADAE change (TRTEMFL 11,
+AOCCFL 1, AOCCPFL 8, AOCCSFL 7)"; "version 2's fixed rule".
+
+### S33 (does not block) SME-38: storage B moves a BMI group
+
+Where: :881-883.
+
+What: the same log, :137: "other value demo.bmi.rule = {"rule":
+"derived"}: 254 cells changed: ADSL BMIBL 253, BMIBLGR1 1". The list
+says only that ADSL holds the unrounded value; SAP 9.2 names the BMI
+categories (:873-874).
+
+Fix: add "and one subject's BMIBLGR1 changes (std-2c2's check by
+result)".
+
+### S34 (does not block) Old record IDs
+
+Where: :762, 851 and 936 (the headings); :784-786.
+
+What: the headings of SME-35, 38 and 41 name
+`custom:trt-end-last-record`, `custom:demog-bmi-rounded` and
+`custom:teae-no-start-date`, which no line of safety.jsonl holds since
+std-2c2. SME-35's Current state says "The record replaces the record of
+`trt.end.source`"; line 4 is now that record. The "Where" lines explain
+the move, so a careful reader finds the line.
+
+Fix: head each point with the catalog ID ("`trt.end.source` (was
+`custom:trt-end-last-record`)"); "std-2a's record replaced".
+
+### S35 (does not block) Fields of record schema version 1
+
+Where: :389, 414, 928-929, 990-991.
+
+What: SME-40 gives line 56 "class `document_rule`", and SME-42 line 21
+the same; records of version 1 have `source` (safety.jsonl:21, 56).
+SME-18 and 19 give lines 5 and 19 "class `gold_quirk`"; the records hold
+`source` none and `scoring` `rule_choice` (std-2c2.md:164-167), from
+which `records.class_of` reads `gold_quirk` (compile/records.py:55-73).
+
+Fix: "source `document_rule`"; "scoring `rule_choice`, a gold quirk".
+
+### S36 (does not block) The source of A in SME-43, 47 and 48
+
+Where: :1029-1031, 1117-1118, 1133-1134.
+
+What: SME-43 names the CSR, Table 14-2.01, as "Source of the rule": the
+source of `relative_to_data`, not of A, and that table goes against A
+for height (F9; :1035-1039). SME-47 and SME-48 name no source and do not
+say none is named; SME-44 and 46 do.
+
+Fix: SME-43: "No public source is named for A; the CSR the catalog
+cites prints height with 1 decimal (F9)". SME-47: "No source is
+named". SME-48: "No source is named; CORE-000701 flags B (`0d4fa12`)".
+
+### S37 (does not block) Small things
+
+- :1037-1039: "162.571 (11.5231)" is placebo's; the CSR's 163.4 and
+  165.8 are low and high dose (gold/exceptions.yaml:248), where the
+  build gives 163.425 and 165.819 (std-2c2.review.md:337-339). Name the
+  arms.
+- :1033-1034 "unit tests do": tests/unit/test_layout_std2c.py builds a
+  derived value and a row grouping on toy data (AGE by arm and sex),
+  not the vital signs output.
+- :758-760 "stay custom until version 4": BACKLOG.yaml:161-166 has
+  `i17.eot-visit-number` and `i17.visit-subset` open, "a candidate for
+  catalog@4", and "whether a sockets amendment (ADR-025) or a version 4
+  takes them is not settled". "Stay custom over version 3" is exact.
+- :26-28 and :1008-1010: SME-43 to 48 are six of std-2c2's seven
+  choices; the seventh, the pilot's `per_timepoint`, is in SME-40
+  (:927-931). Say so.
+- :1193 "added `ars` to `evidence.in` alone": the approval also took
+  the anchor's description (std-2c2.md:27-30, 142-143).
+- :1086-1087 "no script checks the anchors": "no script of the
+  repository".
+- :14-15: "SME-48 (2026-12-06); SME-26's" is a ragged wrap.
+
+## What holds
+
+- Counts: 48 headings, each once; 27 + 1 + 4 + 16; SME-43 to 48 each
+  with the six fields.
+- Lines: safety.jsonl at `07ef982` has 56 lines; lines 1 to 55 hold the
+  IDs of `130df0d` but 4, 11, 14 and 18, now `trt.end.source`
+  (conflict), `pop.efficacy.rule` (stated), `demo.bmi.rule` (conflict,
+  `derived_rounded`, 1) and `ae.teae.no_start` (conflict, `not_emergent`,
+  cited to ADAE.TRTEMFL and SAP 11.2); line 56 is
+  `bds.timepoint.handling: per_timepoint`, stated, `document_rule`,
+  Comment="VS.VSTPT". 20 stated, 12 default, 22 conflict, 2 asked, 8
+  custom, as std-2c2.md:175-176. efficacy.jsonl keeps the IDs and
+  statuses SME-20 to 22 give.
+- SME-45: the 13 records with `evidence` are lines 24, 28, 31, 33, 41,
+  46, 51, 53, 55 and 19 (`ars`) and 20, 22 and 5 (`adam`); each
+  conflict among them has one citation; each SME number matches that
+  point's "Where".
+- Schema version 1 has no field for the mark (:102-104); `evidence` is
+  "Not a reader's input"; allOf 5 and 7 as SME-45 says; the
+  record-level description names the CSR and the reference ADaM only
+  (:1190-1193).
+- open-default@3: `derived`, `one_per_visit`, `emergent`,
+  `relative_to_data` for tfl-demographics and tfl-vitals-by-visit,
+  `side_by_side`. Its diff with @2 adds `ae.teae.no_start` and
+  `bds.timepoint.handling` only, so the house defaults SME-01, 02, 05,
+  06, 08, 10 and 18 name still hold. catalog@3: the rule SME-43 and 44
+  quote and its CSR source; the alternatives the points name;
+  `ae.related.values` still a list (SME-30 stands).
+- BACKLOG: `i24.last-record-fallback`, `i17.positions-refused` and
+  `i23.relative-decimals` done. The code the new points name exists
+  (ard.py:82-89, 419; grid.py:510; probes.py:1108; sockets.yaml, TRTEMFL
+  `house: true`, `missing: "'N'"`). ADR-025's amendment, items 2 and 3,
+  says what SME-47 says. `8a69dda` is std-2c2's merge, `99b0584` the
+  docs merge after it, `135163d` the cap of USD 5.
+- Every choice of std-2c2.md:305-337, and F2's reading of a derived
+  value (std-2c2.md:520-522), is in the list: SME-45, SME-40, SME-46,
+  SME-47, SME-48, SME-43, SME-44. The new "pending SME" places of
+  std-2c2 (its report and review, std.md:135 and 170, probes.py:1105,
+  ard.py:80) map to them; those of std-2c1 do not (S29).
+- Numbers quoted: 162.571 (11.5231), 75.2 ( 8.59), 137.16 and 185.42,
+  98.6 - 97.9, 9 decimals, 10 and 11 decimals, 27 cells.
+
+Verdict: NOT SIGNED (pass 7) of 07ef982; blocking: S29, S30
