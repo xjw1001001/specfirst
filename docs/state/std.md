@@ -168,8 +168,10 @@ section 13.4).
   docs/reports/std-2c2.review.md (pass 1 signed on conditions, met; pass
   2 signed; its F9 and F10, the decimals of the data on the pilot's
   height and the row as the display row, are pending SME review, for the SME
-  list before real-4 or std-2d builds a table by relative decimals). For
-  base: the records of SME-35, SME-38 and
+  list before real-4 or std-2d builds a table by relative decimals).
+  Merged into main as `8a69dda` (from `a221336`, track/std with main's
+  `130df0d` merged in, no file changed); CI on main, run 47691464967,
+  success. For base: the records of SME-35, SME-38 and
   SME-41 now carry catalog IDs, on lines 4, 14 and 18 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl; `pop.efficacy.rule`
   (line 11) has no SME point; SME-40's `per_timepoint` is line 56.
