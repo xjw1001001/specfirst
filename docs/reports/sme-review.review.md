@@ -1150,3 +1150,40 @@ SME-50, which has them.
 - Every "pending SME" place of std-2c1 and std-2c2 maps to a point.
 
 Verdict: NOT SIGNED (pass 8) of fc6b988; blocking: S38
+
+# Pass 9
+
+Reviewer: as in passes 7 and 8; same limits. Date: 2026-12-06.
+
+Under review: `git diff fc6b988 4e799e3 -- docs/state/sme-review.md`.
+`4e799e3`, the tip of `track/base`, also commits pass 8 as written (this
+file gains its lines 1004 to 1152, nothing removed); no other file
+changes, so the sources of passes 7 and 8 stand. A bare ":N" is a line
+of the list at `4e799e3` (1,350 lines; ASCII, LF, no line over 79; 53
+headings).
+
+## The findings of pass 8
+
+- S38, fixed. SME-53 (:1259-1279) now says what is built: the purpose
+  and the population line come from the values of the decisions through
+  the house's templates, the line from `tfl.population`'s analysis set
+  in the house's fixed words, as ADR-024, decision 3, and
+  open-default@3/ars/demographics.yaml:5-9 have it; they take no text of
+  the records, as arstext.py:1-26 and 39-41 say. B now differs from A
+  and is marked as the list's own option. The Where cites ADR-024.
+- S39, fixed. :1232-1235: no public source for A; admiral's template and
+  Pilot 7's ADVS as the source of B, as BACKLOG.yaml:164-166 has them.
+- S40, fixed. :946-947: "`per_timepoint` (B of the house default; A of
+  its own record)".
+- S41, fixed. :838-843: the record stays custom for the number 99 and the
+  house's BDS chain the fragments read (std-2c1.md:338-350), form or
+  rule unsettled (BACKLOG.yaml:163); admiral's differences go to SME-50.
+- Style notes: :1338 "is to make"; the header paragraph (:10-27) is
+  reflowed, and its words are those of `fc6b988`, word for word (194
+  words, compared by script); no short line is left.
+
+## New
+
+Nothing. The diff changes no other line.
+
+Verdict: SIGNED (pass 9) of 4e799e3
