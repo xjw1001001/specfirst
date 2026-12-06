@@ -699,8 +699,9 @@ def _review_defects(ctx: Context) -> bool:
 # std-2a (PLAN.md section 13.4, ADR-025): the pilot's decision records over catalog@2, held by
 # result; the defects planted in the records and the sockets of the kit.
 BYRESULT_DEFECTS = ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding", "B5-missing",
-                    "B6-inert", "B7-outside", "B8-end-to-end")
-BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others")
+                    "B6-inert", "B7-outside", "B8-end-to-end", "B9-held")
+BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others",
+                 "held_by_others")
 
 
 def _by_result(ctx: Context) -> bool:

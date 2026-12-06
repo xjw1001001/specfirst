@@ -332,7 +332,7 @@ section 13.4).
      (generator, catalog, house, the task's 92 files, the methods it
      reaches), so a change of a later step to any of them would ask for a
      second paid run.
-  9. Done (this commit). The pilot's records on version 1 over the frozen
+  9. Done (`7233275`). The pilot's records on version 1 over the frozen
      version 3 (kits/cdiscpilot01/kit.yaml, `standard`: catalog@3,
      open-default@3; ADR-024, 2d), safety.jsonl and efficacy.jsonl moved by
      `records.to_v1`. The owner answered on 2026-12-05, through the base
@@ -363,9 +363,21 @@ section 13.4).
      22 conflict, 2 asked), 18 efficacy records, 8 custom records in
      safety.jsonl. The comments of `specfirst.machine.smefacts` name the
      catalog records over the custom IDs it keeps for the SME list.
-  10. The sockets amendment for `ae.teae.no_start` and the ADVS bridge;
-      the pilot by result over version 3.
-  11. Done (this commit). `i23.relative-decimals` in code only: the
+  10. Done (this commit). The sockets amendment (ADR-025's amendment of
+      std-2c2): a socket may take the house parent's own rule
+      (`house: true`, under a working name with the house's type), N is a
+      text of a missing value that is form for a flag, and a record whose
+      probe changes nothing is held by an other value that changes a cell
+      (`held_by_others`, with `--others` only; the gate's check of R4
+      compares it too). The pilot's sockets over version 3: the given end
+      date texts go, TRTEMFL takes the house's rule with N, ADVS brings
+      VS_REC and gives `_ROWKIND` for `custom:advs-eot-last-visit`. The
+      pilot by result: 74 records, 17 of ADaM, all covered (16 by their
+      probe; `ae.teae.no_start` held by `emergent`, 27 cells); other
+      values 21 changed, 6 same, 12 fails; PASS. tests/byresult: B2, B3,
+      B4 and B6 rework on the kit's sockets of version 3; B9-held, the
+      control of B6-inert, is new (`gates.BYRESULT_DEFECTS`).
+  11. Done (`bd5ef1e`). `i23.relative-decimals` in code only: the
       Python engine gives the decimals of the data of each continuous
       summary beside the ARD (`ard.Engine.data_decimals`, the largest
       number of decimals among the values its cells summarize), and the

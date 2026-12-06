@@ -8,11 +8,11 @@ check must name it, by a problem (before any build) or by the cells that change:
 - B1-value: a record with another value whose fragment the data separate (ae.teae.end, 7
   days after the last dose where the pilot has none): TRTEMFL changes. Its control, the
   record's own value, changes nothing.
-- B2-catalog-gap: the treatment end date as catalog@2 has it (trt.end.source,
-  ds_date_when_ex_missing), where std-2a found that no alternative gives Pilot 7's rule:
-  ADSL.TRTEDT changes for 4 subjects. With the sockets that give Pilot 7's own end date to
-  the imputation, the plant is refused before any build (a given column would hide what a
-  fragment writes).
+- B2-catalog-gap: the treatment end date as catalog@2 had it (trt.end.source,
+  ds_date_when_ex_missing), where std-2a found that no alternative gave Pilot 7's rule:
+  ADSL.TRTEDT changes for 4 subjects. A socket that gives the end date text in Pilot 7's
+  own terms, as std-2a's sockets did, is refused before any build: a given column would
+  hide what a fragment writes.
 - B3-untaken: the sockets without the one of TRTEMFL: the fragments of the treatment
   emergence would be added and read by nothing, so the check would hold for any value; it
   is refused.
@@ -21,13 +21,20 @@ check must name it, by a problem (before any build) or by the cells that change:
 - B5-missing: the sockets without the empty text of ASTDTF: the fragment's null differs
   from Pilot 7's '' in every cell without an imputation, and the check counts them.
 - B6-inert: a socket of TRTEMFL that names the window's columns in dead branches only and
-  takes the flag by a rule of its own (review of std-2a, F2): no problem names it, but the
-  probes of ae.teae.start and ae.teae.end change no cell, so neither is covered.
+  takes the flag by a rule of its own (review of std-2a, F2), for a custom record that
+  binds the flag: no problem names it, but the probes of ae.teae.start, ae.teae.end and
+  ae.teae.no_start change no cell, and no other value of ae.teae.no_start changes one
+  either, so none is covered (std-2c2: a probe that changes nothing is held by an other
+  value that changes a cell, and only by one).
 - B7-outside: ae.teae.end, then trt.date.imputation, listed as taken outside ADaM (review
   F3): a socket or a checked fragment reads what each writes, or it reads what a checked
   fragment writes; the data subset named does not read what the fragment reads. Refused.
 - B8-end-to-end: the kit's records with ae.teae.end at 7 days, through `byresult.check`
   itself (review F5): the report does not pass and counts records of ADaM not covered.
+- B9-held: the control of B6 with the kit's own sockets (std-2c2): the probe of
+  ae.teae.no_start (not_emergent, what a missing value means) changes no cell, its other
+  value (emergent) changes TRTEMFL, so the record is held by that value and the report
+  passes.
 
 These tests need `specfirst fetch` and carry the marker `evidence`. Without the cache they
 are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
@@ -36,6 +43,7 @@ are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -115,8 +123,13 @@ def pilot(tmp_path_factory) -> Pilot:
 
 
 def emergence(pilot: Pilot, end: dict | None = None) -> list[byresult.Decision]:
+    """The records the house's TRTEMFL reads (open-default@3): the window and the event
+    without an analysis start date."""
     return [pilot.decision("ae.start.imputation"), pilot.decision("ae.teae.start"),
-            pilot.decision("ae.teae.end", end)]
+            pilot.decision("ae.teae.end", end), pilot.decision("ae.teae.no_start")]
+
+
+EMERGENCE = ("ae.teae.start", "ae.teae.end", "ae.teae.no_start")
 
 
 def b1_value(pilot: Pilot) -> None:
@@ -129,35 +142,57 @@ def b1_value(pilot: Pilot) -> None:
     assert outcome.level == byresult.CHANGED and outcome.changed["ADAE"]["TRTEMFL"] > 0
 
 
+# std-2a's given end date text, in Pilot 7's own terms (its intermediates LAST_EX, DS_DISP).
+GIVEN_END = {"_TRTEDTCM": {
+    "type": "str", "record": "custom:advs-eot-last-visit", "why": "planted",
+    "derivation": {"case": [{"when": "LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = ''",
+                             "then": "DS_DISP.DSSTDTC"},
+                            {"otherwise": "LAST_EX.EXENDTC"}]}}}
+
+
 def b2_catalog_gap(pilot: Pilot) -> None:
-    gap = pilot.decision("trt.end.source", {"rule": "ds_date_when_ex_missing"},
-                         "mod-treatment")
+    gap = pilot.decision("trt.end.source", {"rule": "ds_date_when_ex_missing"})
     group = [pilot.decision("trt.start.source"), gap, pilot.decision("trt.date.imputation"),
              pilot.decision("disp.status.record")]
-    found = pilot.problems(group, pilot.sockets_of())
-    assert any("give ADSL._TRTEDTCM: a fragment of the vector writes it" in p for p in found)
-    sockets = pilot.sockets_of(lambda d: d["datasets"]["ADSL"].pop("give"))
+    sockets = pilot.sockets_of()
     assert pilot.problems(group, sockets) == []
     outcome = pilot.build(group, sockets)
     assert outcome.level == byresult.CHANGED and outcome.changed["ADSL"]["TRTEDT"] == 4
+    given = pilot.sockets_of(lambda d: d["datasets"]["ADSL"].update(give=GIVEN_END))
+    found = pilot.problems(group, given)
+    assert any("give ADSL._TRTEDTCM: a fragment of the vector writes it" in p for p in found)
 
 
 def b3_untaken(pilot: Pilot) -> None:
     sockets = pilot.sockets_of(lambda d: d["datasets"]["ADAE"]["take"].pop("TRTEMFL"))
     found = pilot.problems(emergence(pilot), sockets)
-    for entry in ("ae.teae.start", "ae.teae.end"):
+    for entry in EMERGENCE:
         assert any(p.startswith(f"{entry} (mod-ae-emergence): its fragment writes into ADaM, "
                                 "and no variable of the reference takes it") for p in found)
 
 
+def own_rule(derivation: dict):
+    """The socket of TRTEMFL by a rule of its own, for a custom record that binds the flag."""
+    def change(data: dict) -> None:
+        data["datasets"]["ADAE"]["take"]["TRTEMFL"] = {
+            "derivation": derivation, "record": "custom:toy-flag", "why": "planted"}
+    return change
+
+
+TOY_FLAG = {"id": "custom:toy-flag", "unit": "mod-ae-emergence", "value": {"rule": "own"},
+            "status": "stated", "source": "document_rule", "scoring": "scored",
+            "statement": "A planted rule of the flag.", "binds": ["adam:ADAE.TRTEMFL"]}
+
+
 def b4_hiding(pilot: Pilot) -> None:
-    sockets = pilot.sockets_of(lambda d: d["datasets"]["ADAE"]["take"]["TRTEMFL"].update(
-        derivation={"case": [{"when": "AE.AESTDTC >= ADSL.TRTSDTC", "then": "'Y'"},
-                             {"otherwise": "'N'"}]}))
-    found = pilot.problems(emergence(pilot), sockets)
+    sockets = pilot.sockets_of(own_rule({"case": [
+        {"when": "AE.AESTDTC >= ADSL.TRTSDTC", "then": "'Y'"}, {"otherwise": "'N'"}]}))
+    found = dataclasses.replace(pilot, records=[*pilot.records, TOY_FLAG]).problems(
+        emergence(pilot), sockets)
     assert "socket ADAE.TRTEMFL: reads nothing a fragment of the vector writes" in found
-    # And the fragments of the window are left untaken.
-    assert sum("no variable of the reference takes it" in p for p in found) == 2
+    # And the fragments of the window and of the event without a start date are left
+    # untaken.
+    assert sum("no variable of the reference takes it" in p for p in found) == 3
 
 
 def b5_missing(pilot: Pilot) -> None:
@@ -167,26 +202,64 @@ def b5_missing(pilot: Pilot) -> None:
     assert outcome.level == byresult.CHANGED and outcome.changed["ADAE"]["ASTDTF"] > 0
 
 
-# The window's columns in dead branches: the socket names them, and they decide nothing.
+# The fragments' columns in dead branches: the socket names them, and they decide nothing.
 DEAD = {"case": [{"when": "_TESTART = 'never'", "then": "'N'"},
                  {"when": "_TEEND = 'never'", "then": "'N'"},
+                 {"when": "_TENOSTART = 'never'", "then": "'N'"},
                  {"when": "ASTDT >= TRTSDT AND TRTSDT IS NOT NULL", "then": "'Y'"},
                  {"otherwise": "'N'"}]}
 
 
 def b6_inert(pilot: Pilot) -> None:
-    sockets = pilot.sockets_of(lambda d: d["datasets"]["ADAE"]["take"]["TRTEMFL"].update(
-        derivation=DEAD))
+    sockets = pilot.sockets_of(own_rule(DEAD))
+    toy = dataclasses.replace(pilot, records=[*pilot.records, TOY_FLAG])
     group = emergence(pilot)
-    assert pilot.problems(group, sockets) == []
-    report = byresult.Report(KIT, ("catalog@2", "open-default@2"), group)
+    assert toy.problems(group, sockets) == []
+    report = byresult.Report(KIT, ("catalog@3", "open-default@3"), group)
     covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
                              lambda children: byresult.spliced(children, pilot.ref), print)
-    probes = report.groups[0]["probes"]
-    assert probes["ae.teae.start"]["level"] == probes["ae.teae.end"]["level"] == byresult.SAME
-    assert not covered[("ae.teae.start", "mod-ae-emergence")]
-    assert not covered[("ae.teae.end", "mod-ae-emergence")]
-    assert not report.passed
+    probes = next(g for g in report.groups
+                  if ["ae.teae.end", "mod-ae-emergence"] in g["decisions"])["probes"]
+    assert all(probes[entry]["level"] == byresult.SAME for entry in EMERGENCE)
+    # The other value of the event without a start date changes no cell either, so it does
+    # not hold the record.
+    report.others = [emergent(pilot, group, sockets)]
+    assert report.others[0]["level"] == byresult.SAME
+    covered = byresult.held_by_others(report, covered, print)
+    assert not any(covered[(entry, "mod-ae-emergence")] for entry in EMERGENCE)
+    assert report.held_by_others == [] and not report.passed
+
+
+def emergent(pilot: Pilot, group: list, sockets) -> dict:
+    """The other value of ae.teae.no_start swapped into the group, as other_values reports
+    it."""
+    value = {"rule": "emergent"}
+    other = pilot.decision("ae.teae.no_start", value)
+    outcome = pilot.build([other if d.key == other.key else d for d in group], sockets)
+    return {"id": other.key[0], "unit": other.key[1], "value": value, **outcome.as_dict(),
+            "cells": outcome.cells}
+
+
+def b9_held(pilot: Pilot) -> None:
+    """The kit's own sockets: the record's value of ae.teae.no_start (not_emergent) means
+    what a missing value means, so its probe changes nothing; its other value (emergent)
+    changes TRTEMFL, which shows that the fragment reaches a compared cell, so the record
+    is held (std-2c2). B6 is the defect: an other value that changes nothing holds
+    nothing."""
+    sockets = pilot.sockets_of()
+    group = emergence(pilot)
+    assert pilot.problems(group, sockets) == []
+    report = byresult.Report(KIT, ("catalog@3", "open-default@3"), group)
+    covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
+                             lambda children: byresult.spliced(children, pilot.ref), print)
+    key = ("ae.teae.no_start", "mod-ae-emergence")
+    probes = next(g for g in report.groups if list(key) in g["decisions"])["probes"]
+    assert probes["ae.teae.no_start"]["level"] == byresult.SAME and not covered[key]
+    report.others = [emergent(pilot, group, sockets)]
+    assert report.others[0]["level"] == byresult.CHANGED
+    assert report.others[0]["changed"]["ADAE"]["TRTEMFL"] > 0
+    covered = byresult.held_by_others(report, covered, print)
+    assert covered[key] and report.held_by_others == [list(key)] and report.passed
 
 
 def b7_outside(pilot: Pilot) -> None:
@@ -223,7 +296,7 @@ def b8_end_to_end(pilot: Pilot) -> None:
 
 CASES = {"B1-value": b1_value, "B2-catalog-gap": b2_catalog_gap, "B3-untaken": b3_untaken,
          "B4-hiding": b4_hiding, "B5-missing": b5_missing, "B6-inert": b6_inert,
-         "B7-outside": b7_outside, "B8-end-to-end": b8_end_to_end}
+         "B7-outside": b7_outside, "B8-end-to-end": b8_end_to_end, "B9-held": b9_held}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))
