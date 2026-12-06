@@ -98,3 +98,18 @@ def test_record_version_1_binds_every_element_of_the_graph_and_layout_parts(root
         assert new.fullmatch(element) and not old.fullmatch(element)
     for element in ("layout:rows", "layout:ae-summary/rows", "layout:tfl-ae-summary/"):
         assert not new.fullmatch(element)
+
+
+def test_evidence_of_record_version_1_points_into_the_reference_csr_adam_or_ars(root):
+    """The owner's answer of 2026-12-05 (ADR-024): `evidence.in` takes `ars`, the reporting
+    event of the reference; a document of the study is still cited, not evidence."""
+    quirk = {"id": "ae.related.values", "unit": "mod-ae-emergence",
+             "value": {"rule": "stated_list", "values": ["POSSIBLE", "PROBABLE"]},
+             "status": "asked", "source": "none", "scoring": "rule_choice", "citations": []}
+    for place, anchor in (("csr", "table 14-5.01, page 41"), ("adam", "ADAE.AEREL"),
+                          ("ars", "Out14-3-1-1, the data subset Dss02_Related_TEAE")):
+        record = {**quirk, "evidence": [{"in": place, "anchor": anchor, "shows": "x"}]}
+        assert schemas.problems("decision-record.v1", record, None, root) == [], place
+    for place in ("sap", "protocol", "ARS", ""):
+        record = {**quirk, "evidence": [{"in": place, "anchor": "9.2", "shows": "x"}]}
+        assert schemas.problems("decision-record.v1", record, None, root) != [], place
