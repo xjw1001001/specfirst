@@ -166,8 +166,8 @@ section 13.4).
   std-2c2.<gate>.0529164.gate.log, std-2c2.read-2a.135163d.gate.log,
   std-2c2.read-2a.9732322.gate.log). Review:
   docs/reports/std-2c2.review.md (pass 1 signed on conditions, met; pass
-  2 signed; its F9 and F10, the decisions' decimals on the pilot's height
-  and the row as the display row, are pending SME review, for the SME
+  2 signed; its F9 and F10, the decimals of the data on the pilot's
+  height and the row as the display row, are pending SME review, for the SME
   list before real-4 or std-2d builds a table by relative decimals). For
   base: the records of SME-35, SME-38 and
   SME-41 now carry catalog IDs, on lines 4, 14 and 18 of
