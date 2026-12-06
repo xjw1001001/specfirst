@@ -283,6 +283,18 @@ session for the owner on 2026-12-06, with two ways for later remakes:
 the check accepts a cap in USD at or below arm R's (recommended), or the
 pre-approval names arm R's cap.
 
+The owner's answer, asked through the question dialog on 2026-12-06 and
+relayed by the base session: "change the check, cap USD 5 (Recommended)"
+(in translation; option A). So the check of a kept run takes arm R's
+budget with a cap in USD at or below its USD 10, turns and seconds
+unchanged; every later remake is made with a cap of USD 5, set by the
+tool (`specfirst run arm ... --keep`, `record.kept_budget`), and `keep`
+refuses a run of arm R made with more; ADR-010 does not change. The
+pre-approval otherwise stands: USD 5 a run, the spend reported after
+the run. The kept run of std-2c2 (USD 10 in its record) stays valid
+under the check. The change is under "The review's first pass and the
+fixes", below.
+
 ## Choices per recommendation, pending SME review
 
 - The `evidence` of the 11 conflicts and 2 quirks: what each pointer says
@@ -457,6 +469,6 @@ cache USD 1.24. The approvals:
 | Approval | For | Limit | Spent |
 | --- | --- | --- | --- |
 | 2026-12-05 | the natural form's model calls | USD 3 in all | 4 calls, USD 0.55 (1.24 without cache) |
-| 2026-12-04 | each remake of the kept dry run | USD 5 a run, set in the run | 1 run, USD 0.80; its own cap was USD 10 (arm R's budget), not USD 5, and the owner was not asked first (F1) |
+| 2026-12-04 | each remake of the kept dry run | USD 5 a run, set in the run | 1 run, USD 0.80; its own cap was USD 10 (arm R's budget), not USD 5, and the owner was not asked first (F1); from the owner's answer of 2026-12-06 the tool sets USD 5 |
 
 Each spend was sent to the base session after its call or run.

@@ -144,9 +144,13 @@ section 13.4).
   again (`R-task-a740d454ba4c`). Model spend: the natural form USD 0.55
   (1.24 at most) of the owner's cap of USD 3; the dry run USD 0.80, run
   with arm R's own cap of USD 10, not the USD 5 its pre-approval asked to
-  be set in each run, without going back to the owner (the review's F1;
-  sent to the base session for the owner on 2026-12-06); each spend
-  reported to the base session.
+  be set in each run, without going back to the owner (the review's F1);
+  each spend reported to the base session. The owner's answer of
+  2026-12-06, through the base session: "change the check, cap USD 5
+  (Recommended)" (in translation): a run made with `--keep` has a cap of
+  USD 5, `keep` refuses a run of arm R made with more, and the check of a
+  kept run takes arm R's budget with a cap at or below its USD 10
+  (`record.KEPT_USD`, `kept_budget`); ADR-010 does not change.
   Gates on clean clones of `23e6db1` (2026-12-06): std-2c1, std-1,
   catalog-2b, gen-1a, gen-2a, gen-3a, read-1a, read-2a, real-3, std-2a,
   std-2b; all PASS. Evidence: docs/reports/std-2c2.md and its eleven logs
@@ -258,11 +262,9 @@ section 13.4).
   the enum value, its description and the anchor's description only).
   The pilot's three ADVS records stay custom over version 3
   (`i17.eot-visit-number`, `i17.visit-subset`, open in
-  standard/BACKLOG.yaml): version 4 candidates. The owner's answer on the
-  cap of a kept dry run (the review of std-2c2, F1): the check of a kept
-  run requires arm R's USD 10, the pre-approval asks USD 5 set in the run;
-  sent to the base session on 2026-12-06. Until it comes, a remake goes
-  back to the owner first.
+  standard/BACKLOG.yaml): version 4 candidates. A remake of the kept dry
+  run stays under its pre-approval: USD 5 a run, set in the run by the
+  tool (`--keep`), the spend reported to the base session after it.
 - The SME numbers of the new records of ADR-025 (point A: five conflicts,
   and `custom:advs-nominal-visits`, stated on the Define-XML's code lists)
   come from the base session (docs/state/sme-review.md): SME-35 to SME-38,

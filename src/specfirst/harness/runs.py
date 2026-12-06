@@ -652,6 +652,12 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     """Copy a run into the store of kept runs: its record, task, ask log, transcript and
     workspace, in ASCII, with the local paths replaced; and beside them binding.json, the
     parts of the task and the kit the kept run is bound to (ADR-017, decision 4)."""
+    given = made.record.get("budget") or {}
+    if made.record.get("arm") == "R" and not (
+            isinstance(given.get("usd"), (int, float)) and given["usd"] <= record.KEPT_USD):
+        raise RunError(f"a run of arm R is kept only when its cap was at most USD "
+                       f"{record.KEPT_USD:g}, set in the run (the owner's answer of "
+                       f"2026-12-06); this one had {given.get('usd')!r}: make it with --keep")
     told = json.loads((made.folder / TASK_JSON).read_text(encoding="ascii"))
     registry = task_dir / binding.REGISTRY
     if not registry.is_file() or sha256_file(registry) != told["manifest"].get(
@@ -752,9 +758,19 @@ def kept_problems(made: dict, kept: Path) -> list[str]:
     found = []
     arm = made.get("arm")
     budget = record.BUDGETS.get(str(arm))
-    if budget is None or made.get("budget") != record.budget_dict(budget):
-        found.append(f"budget: {made.get('budget')} is not the budget of arm {arm} "
-                     "(ADR-010, decision 8)")
+    given = made.get("budget")
+    usd = given.get("usd") if isinstance(given, dict) else None
+    if (budget is not None and isinstance(given, dict)
+            and set(given) == set(record.budget_dict(budget))
+            and (given["turns"], given["seconds"]) == (budget.turns, budget.seconds)
+            and isinstance(usd, (int, float)) and not isinstance(usd, bool)
+            and 0 <= usd <= budget.usd):
+        # A cap in USD at or below the arm's (the owner's answer of 2026-12-06, F1 of the
+        # review of std-2c2); the run is held to the cap it was given.
+        budget = record.Budget(budget.turns, budget.seconds, float(usd))
+    else:
+        found.append(f"budget: {given} is not the budget of arm {arm}, nor that budget with "
+                     "a lower cap in USD (ADR-010, decision 8)")
     if (made.get("stage"), made.get("condition")) != ("C", "notes"):
         found.append(f"stage {made.get('stage')}, condition {made.get('condition')}: the dry "
                      "run is stage C, condition notes (ADR-010, decision 8)")

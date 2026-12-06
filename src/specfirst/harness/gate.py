@@ -646,7 +646,7 @@ def arm_r_stub(root: Path, out: Out) -> bool:
     keys = tasks.build(root, folder, _scratch() / "tasks").keys
     plan = stub_plan(folder, keys, _scratch() / "stub")
     made = runs.run(root, folder, "R", _scratch() / "tasks", _scratch() / "runs",
-                    reader=adapter.stub_reader(), seed=SEED,
+                    reader=adapter.stub_reader(), seed=SEED, budget=record.kept_budget("R"),
                     env={"SPECFIRST_STUB_PLAN": str(plan)}, name="R-stub")
     _report(out, made, root, folder)
     wanted = {(r["id"], r["unit"]) for r in reader_records(folder, keys)
