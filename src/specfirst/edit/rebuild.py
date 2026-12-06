@@ -37,7 +37,10 @@ The steps, from an old build and an edited vector:
     outputs    an output whose layout or ARS element changed, that one build
                has and the other has not, or whose layout names an affected
                analysis or named one taken out: its grid is built again; every
-               other grid is the old build's
+               other grid is the old build's. An output whose analyses use a
+               grouping listed otherwise is predicted whole: its rows or
+               columns may move, and a cell is named by its place (the review
+               of std-2b, F4)
     cells      of an output built again, every cell whose results come from an
                affected analysis or one taken out (in the old or the new grid),
                or every cell of an output predicted whole
@@ -502,6 +505,10 @@ class Rebuilder:
         rows += [dict(row) for row in self.old.ard.values()
                  if row["analysis_id"] in event.analyses and row["analysis_id"] not in affected]
         rows.sort(key=lambda row: row["id"])
+        decimals = {name: number for name, number in self.old.decimals.items()
+                    if name in event.analyses and name not in affected}
+        decimals.update(engine.data_decimals())
+        built.decimals = dict(sorted(decimals.items()))
         built.groups = {
             (grouping["id"], group["id"]): {"name": group.get("name"),
                                             "condition": group.get("condition")}
@@ -515,7 +522,10 @@ class Rebuilder:
             output = _output_of(layout)
             if (old_units.get(output) != unit or EVENT in elements
                     or f"ars:{output}" in elements
-                    or any(element.startswith(f"layout:{unit}/") for element in elements)):
+                    or any(element.startswith(f"layout:{unit}/") for element in elements)
+                    or layout_groupings(event, layout) & groupings
+                    or (old_event is not None and output in old_units and layout_groupings(
+                        old_event, self.old.layouts[old_units[output]]) & groupings)):
                 whole.add(output)
             elif layout_analyses(event, layout) & affected:
                 reached.add(output)
@@ -533,7 +543,7 @@ class Rebuilder:
                 self._keep(built, output)
                 continue
             try:
-                made = display.build(event, layout, built.ard)
+                made = display.build(event, layout, built.ard, built.decimals)
             except display.DisplayError as error:
                 built.not_produced[output] = f"display: {error}"
                 continue
@@ -556,6 +566,13 @@ class Rebuilder:
                                 if cell.startswith(prefix)})
         elif output in self.old.not_produced and output not in built.not_produced:
             built.not_produced[output] = self.old.not_produced[output]
+
+
+def layout_groupings(event: ars.Event, layout: dict) -> set[str]:
+    """The groupings the analyses a layout names use: when one of them lists other groups,
+    the rows or the columns of the output may move."""
+    return {entry["groupingId"] for name in layout_analyses(event, layout)
+            for entry in event.groupings_of(event.analyses[name])}
 
 
 def predicted_cells(old: Build, new: Build, prediction: Prediction,
@@ -716,13 +733,14 @@ def _keyed(one: dict, two: dict) -> list[str]:
 def same(rebuilt: Build, full: Build) -> list[str]:
     """How a rebuild differs from the full build of the same vector; empty when it is the
     same: compiled files, ARS file, layouts, ADaM tables (Arrow IPC bytes, in run order),
-    results, groups, grids, outputs not produced, cell paths, trace, pending, warnings."""
+    results, the decimals of the data, groups, grids, outputs not produced, cell paths,
+    trace, pending, warnings."""
     found = []
     if unpath(rebuilt.failure) != unpath(full.failure):
         found.append(f"failure: {unpath(rebuilt.failure)!r} in the rebuild, "
                      f"{unpath(full.failure)!r} in full")
-    for name in ("files", "layouts", "ard", "grids", "not_produced", "outputs", "pending",
-                 "through"):
+    for name in ("files", "layouts", "ard", "decimals", "grids", "not_produced", "outputs",
+                 "pending", "through"):
         keys = _keyed(getattr(rebuilt, name), getattr(full, name))
         if keys:
             found.append(f"{name}: {len(keys)} differ, for example {', '.join(keys[:3])}")

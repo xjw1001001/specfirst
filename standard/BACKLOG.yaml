@@ -238,8 +238,8 @@ records:
      status: done, version: open-default@3, adr: ADR-024,
      reason: "the four house layout templates from draft 0 to layout spec v0 (ADR-003), so that specfirst.machine.grid builds the grids of a generated kit; layout spec v0 takes the total column, the column order, the rounding rule, the cell of a count of zero, the sorts and threshold of terms, a part of the same records, a groups block on a data-driven grouping, and the part keys below and relative (ADR-003, amendment of std-2c)"}
   - {id: i23.relative-decimals, issue: 23, layer: code, target: specfirst.machine.grid,
-     kind: change the grid builder, status: waits, for: std-2c2 and the generator (gen track), adr: ADR-024,
-     reason: "tfl.decimals.rule relative_to_data: the layout holds the decimals of the data plus k (part key relative); the grid refuses such a part until the builder is given the decimals of the data of each summarized row, which the ARD does not hold; a candidate for version 4 if the fix needs a change of the ARS templates or the layouts of open-default@3, frozen on 2026-12-05"}
+     kind: change the grid builder, status: done, version: catalog@3, adr: ADR-024,
+     reason: "tfl.decimals.rule relative_to_data: the layout holds the decimals of the data plus k (part key relative); done in std-2c2 in code only: the Python engine gives the decimals of the data of each continuous summary beside the ARD (ard.Engine.data_decimals), and the grid builder shows such a part by them; no ARS template or layout of open-default@3 changed"}
   - {id: i23c.output-inclusion, issue: 23, layer: code, target: scoring of tfl.output.include,
      kind: change the scorer, status: waits, for: read-3, adr: ADR-020,
      reason: "the comment of 2026-11-20: a missing planned output scored apart, plan what the SAP names, a person's list as input; its catalog part comes with the table variants"}

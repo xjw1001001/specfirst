@@ -294,7 +294,7 @@ section 13.4).
      with `per_timepoint` (a scratch run) all seven edits pass too, and
      the demographics table is still not built, for another reason:
      `i23.relative-decimals` (step 11), not layout draft 0.
-  7. Done (this commit). The ten kits of the gate seed, written on version
+  7. Done (`856f8cf`). The ten kits of the gate seed, written on version
      3 (without R, in /root/scratch-std2c2/kits), state 51 statements, 6
      without an accepted text: both alternatives of `ae.teae.no_start`, an
      arm code map, the efficacy set by the visits WEEK 20 and WEEK 18, and
@@ -309,18 +309,50 @@ section 13.4).
      paragraphs.jsonl and 2 of calls.jsonl, no line changed; the kits
      state no statement without an accepted text.
   8. The kept dry run made again (F7 is in): its own pre-approval, USD 5
-     a run, the spend sent after.
-  9. The pilot's records to version 1 (ADR-024, 2d: 11 of 22 conflicts
+     a run, the spend sent after. Made last, after steps 9 to 11 and just
+     before the gates: the kept run is bound by bytes to kit 4 and its task
+     (generator, catalog, house, the task's 92 files, the methods it
+     reaches), so a change of a later step to any of them would ask for a
+     second paid run.
+  9. Waits for the owner (asked through the base session on 2026-12-05):
+     version 1's `evidence.in` names `csr` and `adam` only, and 9 of the
+     11 conflicts of one place (the population, the formats of percents
+     and p-values, the quartiles, the rows of the AE summary, the age
+     groups and the decimals of the tables) and the asked
+     `ae.related.values` contradict CDISC's ARS example, the reference of
+     the pilot's safety tables, which neither the CSR nor the reference
+     ADaM shows; recommended: `ars` added to `evidence.in`, a widening
+     no record of version 3 uses yet. Then: the pilot's records to
+     version 1 (ADR-024, 2d: 11 of 22 conflicts
      get their `evidence`), the kit's `standard` to version 3, and records
      of the two decisions version 3 adds for the pilot's design:
      `bds.timepoint.handling` (`per_timepoint`, the catalog's source for
      it is Pilot 7's ADVS) and `ae.teae.no_start` (in place of
      `custom:teae-no-start-date`); the text of the pilot's `age-groups`
-     edit then names `i23.relative-decimals` as what keeps the
-     demographics table from being built.
+     edit then says that the demographics table is built and its age rows
+     change (step 11 builds it on version 3).
   10. The sockets amendment for `ae.teae.no_start` and the ADVS bridge;
       the pilot by result over version 3.
-  11. `i23.relative-decimals`; F8 and F11.
+  11. Done (this commit). `i23.relative-decimals` in code only: the
+      Python engine gives the decimals of the data of each continuous
+      summary beside the ARD (`ard.Engine.data_decimals`, the largest
+      number of decimals among the values its cells summarize), and the
+      grid builder shows a part with `relative` by them
+      (`grid.build(..., decimals)`, through `gen.display`, the kits' gold,
+      the scorer's machine and the rebuild, whose check holds them equal
+      to the full build's); no ARS template or layout of open-default@3
+      changes; BACKLOG done. On version 3 the pilot's demographics table
+      is now built (a scratch run with `per_timepoint`: age 75.2 ( 8.59)
+      for placebo, as the CSR). Its age-groups edit then moved every later
+      row and failed the prediction (the review of std-2b, F4: a cell is
+      named by its place), so an output whose analyses use a grouping
+      listed otherwise is predicted whole; all seven edits pass. F8: the
+      layout check prints per kit the total column, the cells of the zero
+      cell, the rounding and the decimals of percents; on the ten kits the
+      total column, both roundings and 0, 1 and 2 decimals occur, the zero
+      cell in none (held by `test_a_count_of_zero_shows_its_own_cell`).
+      F11: SME-37 prints the columns an End of Treatment record keeps:
+      AVISIT and AVISITN; 69 cells as before.
   12. Gates on clean clones (std-1, catalog-2b, std-2c1, gen-1a, gen-2a,
       gen-3a, read-1a, read-2a, real-3, std-2b), the report, a
       fresh-context review, the merge.

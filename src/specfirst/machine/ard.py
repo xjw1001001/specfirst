@@ -21,6 +21,7 @@ import itertools
 import math
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote
 
@@ -69,6 +70,14 @@ def _number_text(value: float) -> str:
         raise EngineError(f"the number {value!r} is not finite and cannot be a group value "
                           "(rule I9)")
     return str(int(value)) if value.is_integer() else repr(value)
+
+
+def decimals_of(value: float) -> int:
+    """The decimals of a number of the data: none for a whole number; for any other, those
+    of the shortest decimal that reads back as the same number (as `_number_text`)."""
+    if value.is_integer():
+        return 0
+    return max(0, -int(Decimal(repr(float(value))).as_tuple().exponent))
 
 
 def condition_numbers(wanted: list) -> list[float]:
@@ -394,6 +403,23 @@ class Engine:
         values = self.numbers(analysis["dataset"], analysis["variable"])[cell].tolist()
         return (self.binding.operations[result.operation_id][1],
                 sorted(value for value in values if not math.isnan(value)))
+
+    def data_decimals(self) -> dict[str, int]:
+        """The decimals of the data of every summary of a continuous variable that ran:
+        analysis ID -> the largest number of decimals among the values its cells summarize
+        (tfl.decimals.rule, relative_to_data: "the largest number of decimals among the
+        values summarized in the row"; backlog i23.relative-decimals). The ARD does not
+        hold them; a grid builder is given them beside it. An analysis whose cells hold
+        no value has none."""
+        found: dict[str, int] = {}
+        for (analysis_id, _), cell in sorted(self._cells.items(), key=lambda item: item[0]):
+            analysis = self.event.analyses[analysis_id]
+            values = self.numbers(analysis["dataset"], analysis["variable"])[cell].tolist()
+            most = max((decimals_of(value) for value in values if not math.isnan(value)),
+                       default=None)
+            if most is not None:
+                found[analysis_id] = max(found.get(analysis_id, 0), most)
+        return found
 
     def counts(self, analysis: dict, rows: np.ndarray, compared: list[dict]) -> list[list[int]]:
         """The table of a chi-square or Fisher test on the records of one cell (rule I12)."""

@@ -261,14 +261,18 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
 
 
 def python_results(root: Path, data: dict, tables: dict[str, ard.Table],
-                   ) -> tuple[ars.Event, ars.Binding, list[dict]]:
-    """Run the Python engine on a reporting event whose groupings list their groups."""
+                   ) -> tuple[ars.Event, ars.Binding, list[dict], dict[str, int]]:
+    """Run the Python engine on a reporting event whose groupings list their groups: the
+    event, its binding, the ARD rows and the decimals of the data of each continuous
+    summary (`ard.Engine.data_decimals`)."""
     event = ars.index(data)
     if event.problems:
         raise GoldError("the reporting event is not usable: " + "; ".join(event.problems[:5]))
     registry = registries.load(root)
     binding = ars.bind(event, registry, {})
-    return event, binding, ard.run(event, registry, binding, tables, SUBJECT_KEY)
+    engine = ard.Engine(event, registry, binding, tables, SUBJECT_KEY)
+    rows = engine.run()
+    return event, binding, rows, engine.data_decimals()
 
 
 @dataclass
@@ -278,6 +282,7 @@ class Shown:
     compiled: compiler.Compiled
     grids: dict[str, dict] = field(default_factory=dict)   # output ID -> grid
     rows: list[dict] = field(default_factory=list)          # the ARD of the Python engine
+    decimals: dict[str, int] = field(default_factory=dict)  # analysis -> decimals of the data
     event: ars.Event | None = None
     data: dict | None = None                                 # the reporting event, groups listed
     plans: list[runner.SpecPlan] = field(default_factory=list)
@@ -292,10 +297,10 @@ def show(root: Path, compiled: compiler.Compiled, plans: list[runner.SpecPlan],
     unresolved = ars.index(compiled.ars)
     tables = engine_tables(plans, unresolved)
     found.data = resolve_groupings(compiled.ars, tables, compiled.layouts, arms)
-    found.event, _, found.rows = python_results(root, found.data, tables)
+    found.event, _, found.rows, found.decimals = python_results(root, found.data, tables)
     by_id = results.by_id(found.rows)
     for layout in compiled.layouts.values():
-        made = display.build(found.event, layout, by_id)
+        made = display.build(found.event, layout, by_id, found.decimals)
         problems = grid.grid_problems(made, root)
         if problems:
             raise GoldError(f"the grid of {layout['output']['id']} is not valid: "

@@ -166,13 +166,16 @@ def drop_analyses(layout: dict, dropped: set[str]) -> None:
                           if row.get("analysis") not in dropped]
 
 
-def build(event: ars.Event, layout: dict, rows: dict[str, dict] | None) -> dict:
+def build(event: ars.Event, layout: dict, rows: dict[str, dict] | None,
+          decimals: dict[str, int] | None = None) -> dict:
     """The grid of a layout from the ARD rows by ID; the mock shell when `rows` is None.
-    A layout of layout spec v0 is built by specfirst.machine.grid."""
+    A layout of layout spec v0 is built by specfirst.machine.grid, with `decimals`, the
+    decimals of the data of each analysis, for a part with `relative`."""
     if is_v0(layout):
         try:
             parsed = layouts.parse(layout, output_id(layout))
-            return grid.shell(event, parsed) if rows is None else grid.build(event, parsed, rows)
+            return (grid.shell(event, parsed) if rows is None
+                    else grid.build(event, parsed, rows, decimals))
         except (layouts.LayoutError, grid.GridError) as error:
             raise DisplayError(str(error)) from error
     formats = layout.get("formats") or {}

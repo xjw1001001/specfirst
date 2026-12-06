@@ -22,7 +22,7 @@ import pytest
 import toy_displays as displays
 import toy_results as toy
 
-from specfirst.machine import ars, grid, layout
+from specfirst.machine import ard, ars, grid, layout
 
 TOTAL = {"grouping": "TOT", "label": "Total", "suffix": "_Tot"}
 CELL = {"cell": "{n} {pct}", "parts": {"n": {"operation": "M_CAT_n", "pattern": "XX"},
@@ -267,16 +267,52 @@ def test_below_shows_a_p_value_under_the_smallest_shown(root):
         assert made["rows"][0]["cells"][-1]["text"] == text, value
 
 
-def test_relative_decimals_are_refused_by_the_grid(event, rows):
-    data = {"layout": 0, "output": displays.OUTPUT, "columns": {"grouping": "ARM"},
+RELATIVE = {"layout": 0, "output": displays.OUTPUT, "columns": {"grouping": "ARM"},
             "rows": [{"kind": "statistics", "analysis": "A_AGE", "rows": [
-                {"label": "Mean", "cell": "{mean}",
-                 "parts": {"mean": {"operation": "M_CONT_mean", "relative": 1}}}]}]}
-    parsed = layout.parse(data)
+                {"label": "Mean, SD", "cell": "{mean} ({sd})",
+                 "parts": {"mean": {"operation": "M_CONT_mean", "relative": 1},
+                           "sd": {"operation": "M_CONT_sd", "relative": 2}}},
+                {"label": "Min, Max", "cell": "{min}, {max}",
+                 "parts": {"min": {"operation": "M_CONT_min", "relative": 0},
+                           "max": {"operation": "M_CONT_max", "relative": 0}}}]}]}
+
+
+def test_relative_decimals_need_the_decimals_of_the_data(event, rows):
+    parsed = layout.parse(copy.deepcopy(RELATIVE))
     assert layout.problems(parsed, event) == []
-    assert grid.shell(event, parsed)["rows"][0]["cells"][0]["text"] == "xx.x"
-    with pytest.raises(grid.GridError, match="i23.relative-decimals"):
+    assert grid.shell(event, parsed)["rows"][0]["cells"][0]["text"] == "xx.x (xx.xx)"
+    with pytest.raises(grid.GridError, match="not given the decimals of the data of A_AGE"):
         grid.build(event, parsed, rows)
+    with pytest.raises(grid.GridError, match="i23.relative-decimals"):
+        grid.build(event, parsed, rows, {"A_OTHER": 1})
+
+
+@pytest.mark.parametrize(("ages", "decimals", "first"), [
+    # Arm A in the safety set: S1 to S3 (S4 has no age). Whole ages: no decimals.
+    ((61.0, 70.0, 55.0), 0, ("62.0 ( 7.55)", "55, 70")),
+    # One age with two decimals: the mean 186.25 / 3 = 62.0833 with three, the SD
+    # sqrt(113.5417 / 2) = 7.5346 with four.
+    ((61.25, 70.0, 55.0), 2, ("62.083 ( 7.5346)", "55.00, 70.00")),
+])
+def test_relative_decimals_follow_the_data(root, ages, decimals, first):
+    """i23.relative-decimals: the engine gives the decimals of the data of each continuous
+    summary, the largest among the values its cells summarize; a part with `relative`
+    shows that many plus its own."""
+    adsl = copy.deepcopy(toy.ADSL)
+    adsl["AGE"][:3] = list(ages)
+    data = event_data()
+    engine = toy.engine(root, data, given=toy.tables(adsl))
+    found = {row["id"]: row for row in engine.run()}
+    known = engine.data_decimals()
+    assert known["A_AGE"] == decimals
+    made = grid.build(ars.index(data), layout.parse(copy.deepcopy(RELATIVE)), found, known)
+    assert tuple(row["cells"][0]["text"] for row in made["rows"]) == first
+
+
+@pytest.mark.parametrize(("value", "decimals"), [
+    (75.0, 0), (0.0, 0), (-3.0, 0), (160.3, 1), (24.75, 2), (1e-05, 5), (0.1 + 0.2, 17)])
+def test_the_decimals_of_a_number_of_the_data(value, decimals):
+    assert ard.decimals_of(value) == decimals
 
 
 @pytest.mark.parametrize(("planted", "message"), [

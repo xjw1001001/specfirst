@@ -167,9 +167,10 @@ of a part come with the amendment of std-2c: `below: "<0.001"`, the text of
 a result below the smallest number its pattern shows (a p-value,
 tfl.pvalue.format); and `relative: 1` in place of a pattern, the decimals of
 the data plus this number (tfl.decimals.rule, relative_to_data). The data
-are not in the ARD: a grid of a part with `relative` is refused (backlog
-i23.relative-decimals), and its mock shell shows the mask of data without
-decimals.
+are not in the ARD: the grid builder is given the decimals of the data of
+each analysis beside it (the engine's `data_decimals`, backlog
+i23.relative-decimals) and refuses such a part without them; its mock shell
+shows the mask of data without decimals.
 
 A statistic row (of a statistics or a by_groups block) names its statistics
 in its label: every label of an ARS operation of its method that stands in
@@ -874,8 +875,14 @@ def pattern_of(event: ars.Event, part: Part) -> str | None:
     if part.pattern is not None:
         return part.pattern
     if part.relative is not None:
-        return "XX" + ("." + "X" * part.relative if part.relative else "")
+        return relative_pattern(part.relative)
     return event.operations.get(part.operation, ("", {}))[1].get("resultPattern")
+
+
+def relative_pattern(decimals: int) -> str:
+    """The pattern of a number with these decimals, for a part with `relative`: the decimals
+    of the data plus the part's number."""
+    return "XX" + ("." + "X" * decimals if decimals else "")
 
 
 def analysis_label(event: ars.Event, analysis_id: str, label: str | None) -> str:

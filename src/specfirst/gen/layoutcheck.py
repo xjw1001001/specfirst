@@ -108,6 +108,21 @@ class Kit:
                 + [f"shell {line}" for line in
                    compare(self.shell, grid.shell(self.event, parsed))])
 
+    def keys(self) -> str:
+        """Which keys of the v0 layout the kit exercises (the review of std-2c1, F8): the
+        total column, the cell of a count of zero (the cells it shows), the rounding rule
+        and the decimals of the percentages."""
+        data = self.data
+        block = next((row for row in data["rows"] if row.get("kind") == "analyses"), {})
+        pattern = str(((block.get("parts") or {}).get("pct") or {}).get("pattern") or "")
+        decimals = len(pattern.strip("()").partition(".")[2])
+        made = grid.build(self.event, layout.parse(data, UNIT), self.rows)
+        zero = sum(1 for row in made["rows"] if row.get("section") != layout.HEADER_SECTION
+                   for cell in row["cells"] if len(cell["ard"]) == 1)
+        return (f"total column {'yes' if data['columns'].get('total') else 'no'}; "
+                + (f"zero cell {zero} shown" if block.get("zero") else "no zero cell")
+                + f"; rounding {data.get('rounding')}; percent decimals {decimals}")
+
 
 def write_kits(root: Path, folder: Path, numbers: list[int]) -> list[str]:
     """The first build of the gate gen-2a's kits, each by a process of its own, on the
@@ -148,6 +163,7 @@ def check(root: Path, out: Out, folder: Path | None = None,
             out(f"kit {number}: {len(kit.grid['rows'])} rows, {count} cells, "
                 f"{len(kit.grid['columns'])} columns; {len(found)} differences of the grid "
                 f"and the shell; migration: {'; '.join(kit.said) or 'every record kept'}")
+            out(f"    keys: {kit.keys()}")
             for line in found[:20]:
                 out("    " + line)
         out(f"layout v0 against draft 0: {cells} cells of {len(numbers)} kits, "

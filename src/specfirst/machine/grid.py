@@ -24,6 +24,7 @@ the section `@header`, which a renderer shows in the table header (ADR-003).
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
@@ -34,6 +35,7 @@ from specfirst.machine import layout as layouts
 
 SCHEMA = "specfirst/grid@0"
 Rows = results.Rows
+Decimals = Mapping[str, int]  # analysis ID -> the decimals of its data (ard.Engine.data_decimals)
 
 
 class GridError(ValueError):
@@ -504,7 +506,23 @@ def _decimals(pattern: str) -> int:
     return len(methods.pattern_mask(pattern)[1].partition(".")[2])
 
 
-def _our_texts(planned: Plan, rows: Rows | None) -> tuple[Texts, list[str]]:
+def _pattern(item: Shown, value: float | int | None, decimals: Decimals | None) -> str:
+    """The pattern a result is shown by: its part's; for a part with `relative`, the
+    decimals of the data of its analysis plus the part's number (i23.relative-decimals)."""
+    if item.relative is None or value is None:
+        return item.pattern
+    known = None if decimals is None else decimals.get(item.analysis)
+    if known is None:
+        raise GridError(
+            f"{item.ard}: the layout shows it with the decimals of the data plus "
+            f"{item.relative} (tfl.decimals.rule, relative_to_data), and the grid builder "
+            f"was not given the decimals of the data of {item.analysis} (backlog "
+            "i23.relative-decimals)")
+    return layouts.relative_pattern(known + item.relative)
+
+
+def _our_texts(planned: Plan, rows: Rows | None,
+               decimals: Decimals | None = None) -> tuple[Texts, list[str]]:
     """The text of every result of the plan by our display rule; and what is missing."""
     texts: Texts = {}
     absent = []
@@ -514,17 +532,12 @@ def _our_texts(planned: Plan, rows: Rows | None) -> tuple[Texts, list[str]]:
                 key = (item.ard, item.pattern)
                 if rows is None:
                     texts[key] = methods.pattern_text(None, item.pattern, mock=True)
-                elif item.relative is not None:
-                    raise GridError(
-                        f"{item.ard}: the layout shows it with the decimals of the data plus "
-                        f"{item.relative} (tfl.decimals.rule, relative_to_data), and the grid "
-                        "builder does not know the decimals of the data (backlog "
-                        "i23.relative-decimals)")
                 elif item.ard not in rows:
                     absent.append(item.ard)
                 else:
                     value = rows[item.ard]["raw_value"]
-                    text = methods.pattern_text(value, item.pattern, rounding=planned.rounding)
+                    text = methods.pattern_text(value, _pattern(item, value, decimals),
+                                                rounding=planned.rounding)
                     if text is not None and item.below is not None and (
                             value < 10.0 ** -_decimals(item.pattern)):
                         text = item.below  # a p-value below the smallest shown (std-2c)
@@ -532,9 +545,10 @@ def _our_texts(planned: Plan, rows: Rows | None) -> tuple[Texts, list[str]]:
     return texts, sorted(set(absent))
 
 
-def fill(planned: Plan, rows: Rows | None) -> dict:
-    """The grid of a plan. With `rows` None it is the mock shell."""
-    texts, absent = _our_texts(planned, rows)
+def fill(planned: Plan, rows: Rows | None, decimals: Decimals | None = None) -> dict:
+    """The grid of a plan. With `rows` None it is the mock shell. `decimals`: the decimals
+    of the data of each analysis, for a part with `relative`."""
+    texts, absent = _our_texts(planned, rows, decimals)
     if absent:
         message = (f"{len(absent)} results of the layout are not in the ARD, for example "
                    f"{absent[0]}")
@@ -571,9 +585,11 @@ def fill(planned: Plan, rows: Rows | None) -> dict:
             "rows": made, "footnotes": list(planned.footnotes)}
 
 
-def build(event: ars.Event, layout: layouts.Layout, rows: Rows) -> dict:
-    """The grid of an output from its layout and the ARD rows."""
-    return fill(plan(event, layout, rows), rows)
+def build(event: ars.Event, layout: layouts.Layout, rows: Rows,
+          decimals: Decimals | None = None) -> dict:
+    """The grid of an output from its layout and the ARD rows; `decimals`, the decimals of
+    the data of each analysis (`ard.Engine.data_decimals`), for a part with `relative`."""
+    return fill(plan(event, layout, rows), rows, decimals)
 
 
 def shell(event: ars.Event, layout: layouts.Layout) -> dict:

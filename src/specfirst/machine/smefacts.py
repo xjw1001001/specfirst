@@ -340,7 +340,11 @@ def eot_cells(root: Path, kit, work: Path, tables: dict) -> list[str]:
     lines = [f"SME-37: End of Treatment records {len(eot)}; the build's rule (the last analysis "
              f"visit after Week {AFTER}) gives the visit of {rebuilt}; {len(later)} repeat a "
              f"visit after Week {SAP_LAST}: under the SAP's reading {replaced} take an earlier "
-             f"visit and {dropped} have none on or before Week {SAP_LAST}"]
+             f"visit and {dropped} have none on or before Week {SAP_LAST}",
+             # The review of std-2c1, F11: had one record been picked wrong, AVAL or CHG
+             # would stand here, and the count would fall.
+             "SME-37: the columns an End of Treatment record keeps as its own (where it "
+             "differs from the record it repeats): " + (", ".join(sorted(own)) or "none")]
     built = _vs_grids(root, kit, work, tables)
     other = _vs_grids(root, kit, work, {**tables, "ADVS": pa.Table.from_pylist(
         rows, schema=tables["ADVS"].schema)})
