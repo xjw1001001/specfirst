@@ -946,14 +946,14 @@ containers (Docker, or Harbor as yamaa uses) where gold is not mounted.
 Three proofs do not rely on the reader (ADR-031). The task builder takes
 a file of the kit only through an allow list per stage and input set,
 and the run record counts what it took and refused. A task built from a
-scrambled copy of the kit has the same bytes: in the copy, each of gold's
-decisions and each of the oracle's answers keeps only which decision it
-is and has every other field changed, and every file the task does not
-take is replaced. A trace of the files that Python opens and the folders
-it lists before a run finds no twin, no seed, no other kit, and of gold
-only the listed files; it cannot see a read by a C library or a
-subprocess (ADR-031, decision 11), and a run with a problem starts no
-reader.
+scrambled copy of the kit has the same bytes: in the copy, each of
+gold's decisions and each of the oracle's answers keeps only which
+decision it is and has every other field changed, and every other file
+the task does not take is replaced. A trace of the files that Python
+opens and the folders it lists before a run finds no twin, no seed, no
+other kit, and of gold only the listed files; it cannot see a read by a
+C library or a subprocess (ADR-031, decision 11), and a run with a
+problem starts no reader.
 
 ### 11.3 Questions
 
