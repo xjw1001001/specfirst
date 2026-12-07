@@ -545,3 +545,192 @@ construct from the code; G2 to G7 are notes. This signature does not
 cover the clean-clone gates, which had not ended when it was written.
 
 2026-12-06, reviewer: a fresh context.
+
+## Third pass (the owner's sentence of 2026-12-07)
+
+- Commits reviewed: `6f390be` (the sentence in the record schema and
+  ADR-027) and `46194d7` (read-2a's kept dry run made again; the report
+  and the two state files), against `4c48f09`, main (`git log --oneline
+  4c48f09..46194d7` gives the two). The worktree is clean at `46194d7`.
+- Reviewer: a fresh context (not the first or second pass's)
+- Date: 2026-12-07
+
+### What I checked and how
+
+- Read CLAUDE.md, the two passes above, `git show 6f390be` and `git show
+  46194d7` in full, ADR-027 in full, the precedent `aee12d5` (ADR-024's
+  six lines) and `69c8e8d` (its remake), the report's sections "The
+  owner's sentence and the kept dry run", "The owner's second sentence",
+  "What it does not do", "The gate" and "The review and the fixes", and
+  the entries the diff touches in docs/state/std.md and read.md. I ran no
+  test and no gate (two clean-clone gates run on the machine).
+- The schema, byte level. The old blob with the one old sentence
+  replaced by the new one equals the new blob ("byte-equal after
+  replace: True"; 9708 and 9718 bytes; each sentence once); both parse as
+  JSON and are otherwise equal; the enum of `separation` is still
+  separated, unseparated, separated_at_dataset_only, inert. `git diff
+  --stat 4c48f09 46194d7 -- standard/ PLAN.md kits/ tests/` names the
+  schema alone, one line; `git rev-parse` of catalog@1 to @3 and
+  open-default@1 to @3 is the same at both commits; versions.yaml has no
+  diff. The new text equals ADR-019:102 and machine/separation.py:35
+  ("no value tried changes an element that an output reads"), so ADR-027's
+  "the sentence now says what ADR-019, this ADR and the code mean" holds.
+  No other file holds the old sentence or the schema's old SHA-256 (git
+  grep, outside docs/reports); nothing renders the schema's descriptions.
+- ADR-027. The new section quotes the old and new sentences exactly,
+  dates the answer 2026-12-07, says "through the base session" and gives
+  the answer in translation in the words of the precedent; it claims no
+  catalog, house or record change, which the diff bears out. The header
+  and the bullet of "What it does not do" now say the sentence went to
+  the owner and was approved: H1, H4 and H5 on the rest of their wording.
+- The kept run. At `46194d7` src/specfirst/harness/kept/ holds
+  R-task-aa55fc6174d0 and probe-task-50024a8d7ca2 only; the new run has
+  the same eight files as R-task-00509c1d51c5 had at `4c48f09`, and the
+  old folder is gone from the tree and the disk. Every SHA-256 of
+  binding.json's `files` matches its file; task.json's manifest gives the
+  new schema's SHA-256 (`d8e8f13e...`) and differs from the old one only
+  there and in its id; binding.json's `kit` and `registry` blocks are
+  unchanged. run.json: run R-task-aa55fc6174d0, task task-aa55fc6174d0
+  (task.json's id too), arm R, stage C, condition notes, kit sfrrl2uh
+  (train), budget `{turns 100, seconds 2700, usd 5.0}`, argv `--max-turns
+  100 --max-budget-usd 5`, cost 25 turns, 80.1 s wall, 63.7 s API, tokens
+  in 24 out 8683 cache write 67569 cache read 529207, usd 0.820149 (CLI
+  0.8201494), passed and valid, no problems, no canary hits, 88 events.
+  The transcript's result event agrees (25 turns, 63670 ms API,
+  total_cost_usd 0.8201494, the same tokens, CLI 2.1.327, model
+  claude-opus-5-5, apiKeySource none). run.json's SHA-256 of
+  decisions.jsonl is not the kept file's, as at `4c48f09` (the precedent;
+  binding.json's matches). No key, token, password, e-mail address or
+  unredacted user folder (a grep for the usual patterns); the deny list
+  names scratch folders, as before. No src or test file names a run id
+  (the gate and the test take `gate.kept_runs()`); the old id is left
+  only in docs/reports (history) and in the two state entries that say
+  what the new run replaces.
+- The figures. The report's quoted run and check, the commit message,
+  std.md and read.md agree with run.json on every figure (the name, USD
+  0.8201, 25 turns, 80.1 s, the tokens, the budget, kit and task). The
+  values: the 23 decisions of the new run have the same ids, values,
+  sources, statuses and statements as the old run's; only the quotes of
+  `tfl.output.include` and `tfl.percent.format` differ, and the kit's keys
+  are unchanged, so 22 of 23 values (`disp.status.record`, the same value
+  and citation as before) and 21 of 21 cells on both studies are what the
+  check must give. tests/unit/test_harness.py has 35 tests, two with
+  "cap" in the name: "2 passed, 33 deselected" fits.
+- ASCII and LF: the four docs, the schema and every file of the new run
+  have no byte above 127, no CR, and end in a newline (unmapped.jsonl is
+  empty).
+
+### Findings
+
+#### H1 (should fix; docs): ADR-027's header still says std-2d changed one sentence of the schema
+
+Where: docs/decisions/ADR-027.md:3-14.
+
+What: "Its decisions change neither PLAN.md, nor `standard/schemas/`,
+...; the part std-2d changed one sentence of the schema with the owner's
+approval (ADR-024, the answer of 2026-12-06)." With `6f390be` the part
+has changed two, and the second is recorded in this ADR, whose status
+still reads "decided ... by the executor" with no amendment.
+
+Why: CLAUDE.md says standard/schemas/ changes only through an ADR the
+owner approves; a reader of the header learns that ADR-027 does not touch
+the schema and that std-2d changed one sentence, and only the last
+section says otherwise.
+
+Fix: "the part std-2d changed two sentences of the schema, each with the
+owner's approval (ADR-024, the answer of 2026-12-06; below, the answer of
+2026-12-07)", and in the status a clause "amended on 2026-12-07 with the
+owner's answer (below)". The numbered decisions stay as they are.
+
+#### H2 (should fix; docs): the report still says the one change of the schema is the sentence of 2026-12-06
+
+Where: docs/reports/std-2d.md:12-13.
+
+What: "No frozen version changed. The one change of `standard/schemas/`
+is the sentence the owner approved on 2026-12-06 (below)." The section of
+2026-12-07 (320-331) adds a second.
+
+Why: the report's opening is what a reader takes as the part's scope; it
+now understates what std-2d changed in standard/schemas/.
+
+Fix: "The two changes of `standard/schemas/` are the sentences the owner
+approved on 2026-12-06 and 2026-12-07 (below)."
+
+#### H3 (should fix; the gates): the report sends the reader to a section that does not exist
+
+Where: docs/reports/std-2d.md:359-360; 498-573.
+
+What: "The gates on clean clones of the amendment are under "The gate",
+"The amendment on clean clones"." There is no such section; the gates
+are running.
+
+Why: a placeholder that reads as a finished reference; if the commit
+were merged as it is, the report would promise evidence it lacks (rule
+R8). Also, "On clean clones" (560-573) quotes
+docs/reports/std-2d.read-2a.gate.log for R-task-00509c1d51c5: a new log
+of read-2a written to the same name would contradict that quote.
+
+Fix: before the merge, the section "The amendment on clean clones" with
+the commit, the gates and their ends from clean clones that pass; for
+read-2a, "arm R, kept dry run" on R-task-aa55fc6174d0 with "the same on
+every bound part (ADR-017)" and the cost line above. Give the new logs
+names of their own (for example std-2d.amend.<gate>.gate.log) or say in
+"On clean clones" that its logs were replaced.
+
+#### H4 (note): "What it does not do" still says the schema says the old sentence
+
+Where: docs/reports/std-2d.md:411-421; docs/decisions/ADR-027.md:135-142.
+
+What: both bullets open with "The schema's description of `separation`
+says "inert: no value of the decision changes any element"", and the
+report's goes on "so it goes to the owner ... with a proposed text"
+before "The owner approved it on 2026-12-07". The schema no longer says
+it; the point is done, yet it stays under "What it does not do".
+
+Why: a reader who stops at the first sentence takes the old text as the
+schema's.
+
+Fix: "said" and "went"; or move the bullet's history to the sections of
+2026-12-07 and leave under "What it does not do" only what still holds
+(none of it does).
+
+#### H5 (note): one clause of ADR-027's new section reads both ways
+
+Where: docs/decisions/ADR-027.md:156-158.
+
+What: "the rest of the description, the enum and nothing else of the
+schema changes" can be read as the rest of the description and the enum
+changing. The report (328-329) says it plainly: "The rest of the
+description, the enum and the rest of the schema did not change".
+
+Fix: "neither the rest of the description, nor the enum, nor anything
+else of the schema changes".
+
+#### H6 (note; the handover): std.md puts the amendment under Passed before its gates and merge
+
+Where: docs/state/std.md:208-217 and 312-319.
+
+What: the entry sits under "Passed" and the Next says F3 "is in the
+schema, Passed above", but neither says that the gates on clean clones of
+the amendment and its merge into main are still to come (the std-2d entry
+above it names both).
+
+Fix: at the merge, the gates, the merge commit and its CI run in the
+entry, as for std-2d; until then a clause "gates on clean clones and the
+merge to come" (as G2 of the second pass).
+
+### Signature
+
+SIGNED on conditions: before the merge H1 and H2 are fixed in the docs,
+and H3's placeholder is filled from clean-clone gates of the amendment
+that pass (read-2a holding R-task-aa55fc6174d0 among them), without
+losing the logs "On clean clones" quotes. The change itself is right: the
+schema differs from main by exactly the approved sentence, nothing else
+of standard/, kits/ or PLAN.md changes, ADR-027 records the owner's answer
+of 2026-12-07 as given and claims no more, and the kept run is complete,
+self-consistent, within the owner's cap of USD 5 (USD 0.8201), free of
+credentials and referred to by no code or test by name. H4 to H6 are
+notes. This signature does not cover the clean-clone gates, which were
+running when it was written.
+
+2026-12-07, reviewer: a fresh context.

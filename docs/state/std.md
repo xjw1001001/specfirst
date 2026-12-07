@@ -214,7 +214,12 @@ section 13.4).
   owner's answer of 2026-12-07"; `6f390be`). No record and no frozen
   version changed. The kept dry run made again for it under its
   pre-approval: `R-task-aa55fc6174d0`, USD 0.8201, reported to the base
-  session. Report: docs/reports/std-2d.md, "The owner's second sentence".
+  session (`46194d7`). Gates on clean clones of `46194d7` (2026-12-07):
+  read-2a, std-2c1; both PASS (docs/reports/std-2d.read-2a.46194d7.gate.log,
+  std-2d.std-2c1.46194d7.gate.log). The review's third pass
+  (docs/reports/std-2d.review.md) signed on conditions H1 to H3, met in
+  the docs. Report: docs/reports/std-2d.md, "The owner's second sentence"
+  and "The amendment on clean clones".
 
 ## For other tracks (from std-issues)
 

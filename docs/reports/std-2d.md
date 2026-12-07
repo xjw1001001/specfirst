@@ -9,8 +9,11 @@ identifiability matrix of the pilot's own vector on its SDTM, writes the
 class of every catalog record into the record (`separation`, ADR-024
 decision 2g, with `identifiable`), and gives std-2 its gate.
 
-No frozen version changed. The one change of `standard/schemas/` is the
-sentence the owner approved on 2026-12-06 (below).
+No frozen version changed. The changes of `standard/schemas/` are two
+sentences of the record schema, each approved by the owner: the
+record-level description of `evidence` (2026-12-06, "The owner's sentence
+and the kept dry run") and, after the merge, the description of
+`separation` (2026-12-07, "The owner's second sentence").
 
 ## The gate statement of PLAN.md
 
@@ -357,7 +360,8 @@ $ pytest tests/unit/test_harness.py -k cap
 ```
 
 `R-task-00509c1d51c5` is removed. The gates on clean clones of the
-amendment are under "The gate", "The amendment on clean clones".
+amendment are under "The gate", "The amendment on clean clones"; the
+review's third pass is at the end.
 
 ## Planted defects (rule R5)
 
@@ -408,13 +412,13 @@ whose values change the table.
   the pending compile leaves the table out and nothing changes. That is a
   property of the vector, not of the data (review F6); it is one of the 12
   inert decisions of the vector and in none of the counts of records.
-- The schema's description of `separation` says "inert: no value of the
+- The schema's description of `separation` said "inert: no value of the
   decision changes any element". ADR-019 (and the code) mean "no element
   that an output reads": five of the six inert records have values that
   change ADaM (level adam; `trt.end.source`, `pop.randomized.rule`,
   `pop.efficacy.rule`, `disp.status.record`, `demo.bmi.rule`), as the
   table above says. The sentence predates std-2d; changing it is the
-  owner's (standard/schemas/), so it goes to the owner through the base
+  owner's (standard/schemas/), so it went to the owner through the base
   session with a proposed text: "inert: no value tried changes
   an element that an output reads." The owner approved it on 2026-12-07
   and it is in the schema ("The owner's second sentence", above); the
@@ -576,6 +580,44 @@ The SHA-256 is the
 one the review's second pass recomputed (below): F4 changed the reasons
 of the three decisions separated only by failing values, nothing else.
 
+### The amendment on clean clones
+
+The owner's second sentence (`6f390be`) and the kept dry run made again
+for it (`46194d7`) changed a schema sentence and the kept run, nothing
+the matrix reads: two gates ran on clean clones of `46194d7`, under the
+lock, on 2026-12-07, and both passed, each with the full unit suite
+(`1807 passed, 60 deselected`):
+
+| Gate | Time (UTC) | Checks | What it holds here |
+| --- | --- | --- | --- |
+| read-2a | 17:27 to 17:47 | 19 | arm R on the kept run `R-task-aa55fc6174d0`, bound to the new schema |
+| std-2c1 | 17:47 to 18:05 | 19 | version 3; "frozen": the six frozen versions unchanged |
+
+Their logs are docs/reports/std-2d.read-2a.46194d7.gate.log and
+docs/reports/std-2d.std-2c1.46194d7.gate.log (`gate <wp> at commit
+46194d705eb289ac1057172fc06fa43dd2e3bbbb (clean)` on the first line);
+docs/reports/std-2d.read-2a.gate.log stays the log of `7c9de22`, quoted
+above for `R-task-00509c1d51c5`. From them:
+
+```
+read-2a:
+== [16/19] arm R, kept dry run: specfirst run check src/specfirst/harness/kept/R-... --kit KIT --score
+kept run R-task-aa55fc6174d0: arm R, reader claude-code, model claude-opus-5-5, used ['claude-opus-5-5'], CLI 2.1.327
+  task task-aa55fc6174d0, built again now: task-aa55fc6174d0, the same on every bound part (ADR-017)
+  cost: 25 turns, 80.1 s, tokens {'cache_read': 529207, 'cache_write': 67569, 'input': 24, 'output': 8683}, USD 0.8201 (CLI 0.8201494); budget {'seconds': 2700, 'turns': 100, 'usd': 5.0}
+...
+-- PASS arm R, kept dry run (3.6 s)
+...
+GATE read-2a: PASS
+
+std-2c1:
+catalog@3: frozen 2026-12-05, tree 4e3a7bd1e61b2d0646d93b49d08093b985891832 (frozen as 4e3a7bd1e61b2d0646d93b49d08093b985891832)
+open-default@3: frozen 2026-12-05, tree c2f4f54558cf046792a3297e5f281f36360153bf (frozen as c2f4f54558cf046792a3297e5f281f36360153bf)
+frozen versions: 0 problems
+...
+GATE std-2c1: PASS
+```
+
 ## The review and the fixes
 
 docs/reports/std-2d.review.md (a fresh context, on `aee12d5`, `69c8e8d`
@@ -637,3 +679,15 @@ the one the second pass recomputed, and the ten gates on clean clones of
 after them: this report, the logs, the review's second pass, ADR-027's
 "tried", docs/state/std.md. The merge into main follows it;
 docs/state/std.md records the merge and its CI run.
+
+The review's third pass (the same file, a fresh context, on `6f390be` and
+`46194d7`, the owner's second sentence): SIGNED on conditions: H1 and H2,
+ADR-027's status and this report's opening still spoke of one change of
+the schema (fixed: both name the two sentences, each approved); H3, the
+gates of the amendment on clean clones, filled from gates that pass ("The
+amendment on clean clones", above, read-2a holding `R-task-aa55fc6174d0`).
+Its notes: H4, "says" and "goes" of the old sentence under "What it does
+not do" (now "said" and "went", here and in ADR-027); H5, an ambiguous
+"the rest of the description, the enum and nothing else" in ADR-027
+(reworded); H6, docs/state/std.md gave the amendment as passed before its
+gates and merge (it now names them).
