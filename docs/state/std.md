@@ -202,7 +202,9 @@ section 13.4).
   `7c9de22` (2026-12-07): std-2d, std-2b, std-2a, read-2a, read-1a,
   gen-2a, gen-3a, issue-31, issue-29, real-5b; all PASS. Evidence:
   docs/reports/std-2d.md and its logs (std-2d.<gate>.gate.log). Review:
-  docs/reports/std-2d.review.md.
+  docs/reports/std-2d.review.md. Merged into main as `2fb0bd2` (from
+  `1fe3239`; main's `970a039` was its ancestor, no file changed); CI on
+  main, run 47761124592, success.
 
 ## For other tracks (from std-issues)
 
