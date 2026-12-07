@@ -17,9 +17,11 @@ install:  ## create the Python environment and the R library from the lock files
 
 # The path is relative: each worktree of the repository runs the hooks of its
 # own branch, and one whose branch has no scripts/hooks/ runs none. The
-# setting is the repository's, so it reaches every worktree at once.
+# setting is the repository's, so it reaches every worktree at once. It needs
+# the environment, as the hook does: without one the target fails.
 hooks:  ## turn on the pre-push hook of this repository (scripts/hooks/pre-push, issue #49)
-	$(ENV) eval "$$(python -m specfirst.paths)" && git config core.hooksPath scripts/hooks \
+	$(ENV) git_of_the_checkout="$$(python -m specfirst.paths)" && eval "$$git_of_the_checkout" \
+	  && git config core.hooksPath scripts/hooks \
 	  && echo "core.hooksPath = $$(git config --get core.hooksPath): git push runs scripts/hooks/pre-push"
 
 doctor:  ## compare the environment with the lock files
