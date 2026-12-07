@@ -163,6 +163,10 @@ def test_patterns_match_as_github_reads_them():
     assert community.owners_of(rules, "kits/cdiscpilot01/kit.yaml") == ("@kits",)
     assert community.owners_of(rules, "kits/a/b/kit.yaml") == ()
     assert community.owners_of(rules, "src/specfirst/cli.py") == ()
+    # A wildcard at the end matches one level only.
+    one_level = community.parse_owners("/standard/* @owner\n")
+    assert community.owners_of(one_level, "standard/versions.yaml") == ("@owner",)
+    assert community.owners_of(one_level, "standard/schemas/ard.schema.json") == ()
 
 
 # ---- the policy texts ---------------------------------------------------------------------

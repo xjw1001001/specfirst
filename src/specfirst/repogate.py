@@ -36,9 +36,14 @@ def lessons_check(root: Path, out: Out) -> bool:
         f"| {last.number} |", f"| {last.number + 2} |", 1) + "\n")
     ok &= _planted(out, f"lesson {last.number + 2} after lesson {last.number}", len(gap) == 1)
     base = "\n".join(line for line in text.splitlines() if line != last.text) + "\n"
-    clash = lessons.against(text, base, text)
-    ok &= _planted(out, f"a branch and main that each add lesson {last.number}",
+    other = last.text.replace(f"| {last.found_in} |", "| planted |", 1)
+    main = text.replace(last.text, other, 1)
+    clash = lessons.against(text, base, main)
+    ok &= _planted(out, f"a branch and main that each add another lesson {last.number}",
                    len(clash) == 1 and f"renumber to {last.number + 1}" in clash[0])
+    moved = lessons.against(main, text, text)
+    ok &= _planted(out, f"a branch that gives lesson {last.number} of main another row",
+                   len(moved) == 1 and "keep the numbers" in moved[0])
     return ok
 
 
@@ -126,15 +131,26 @@ def tracked_check(root: Path, out: Out) -> bool:
 
 
 def manifest_check(root: Path, out: Out) -> bool:
-    """env/engines.json is the manifest of the checkout."""
+    """env/engines.json is the manifest of the checkout; on a copy of its files, a lock
+    changed without writing the manifest again makes it stale."""
     problems = engines.stale(root)
     for line in problems:
         out(f"engines: {line}")
-    if not problems:
-        data = engines.load(root)
-        out(f"engines: {len(data['entries'])} entries, {len(data['superseded'])} superseded; "
-            f"{engines.MANIFEST} is the manifest of the checkout")
-    return not problems
+    if problems:
+        return False
+    data = engines.load(root)
+    out(f"engines: {len(data['entries'])} entries, {len(data['superseded'])} superseded; "
+        f"{engines.MANIFEST} is the manifest of the checkout")
+    with tempfile.TemporaryDirectory(prefix="specfirst-repo1-") as scratch:
+        copy_root = Path(scratch)
+        for path in [path for path, _ in engines.FILES] + [engines.UPSTREAM, engines.MANIFEST]:
+            (copy_root / path).parent.mkdir(parents=True, exist_ok=True)
+            (copy_root / path).write_bytes((root / path).read_bytes())
+        changed = copy_root / "env" / "r-packages.lock"
+        changed.write_bytes(changed.read_bytes() + b"# planted\n")
+        stale = engines.stale(copy_root)
+        return _planted(out, "a lock changed and the manifest not written again",
+                        len(stale) >= 1 and any("env/r-packages.lock" in line for line in stale))
 
 
 def engines_check(root: Path, out: Out) -> bool:
@@ -183,18 +199,38 @@ def engines_check(root: Path, out: Out) -> bool:
 
 def release_check(root: Path, out: Out) -> bool:
     """`python -m specfirst.release check`: one version, the changelog and its decision
-    records against git, the engine manifest against the last release."""
+    records against git, the engine manifest against the last release.
+
+    Planted on the section this commit answers for (Unreleased, or the release this
+    commit is): a record git never added, and the changelog without the last record
+    the section lists. A section that lists none, after a release, gets the first only.
+    """
     ok = release.run(root, "check", out=out) == 0
     text = (root / release.CHANGELOG).read_text(encoding="ascii")
-    listed = release.listed_adrs(release.sections(text)[0][2])
-    if not listed:
+    tag = release.own_release(root, text)
+    name = tag.removeprefix("v") if tag else release.UNRELEASED
+    at = release.heading_line(text, name)
+    if at is None:
+        out(f"release: {release.CHANGELOG} has no section [{name}]")
         return False
-    line = next(row for row in text.splitlines() if row.startswith(f"- {listed[-1]}"))
+    lines = text.splitlines(keepends=True)
+    extra = ("".join(lines[:at + 1]) + "\n### Decision records\n\n- ADR-999: planted\n"
+             + "".join(lines[at + 1:]))
+    listed = release.listed_adrs({n: p for n, _, p in release.sections(text)}[name])
     try:
-        missing = release.adr_problems(root, text.replace(line + "\n", "", 1))
+        found = release.adr_problems(root, extra, tag)
+        ok &= _planted(out, f"[{name}] with a record git never added",
+                       len(found) == 1 and "lists ADR-999, which git did not add" in found[0])
+        if not listed:
+            out(f"planted: [{name}] without a record: not made, it lists none (git added "
+                "no record since the last release)")
+            return ok
+        line = next(row for row in lines[at:] if row.startswith(f"- {listed[-1]}"))
+        missing = release.adr_problems(root, text.replace(line, "", 1), tag)
     except release.GitError as error:
         out(f"release: {error}")
         return False
-    ok &= _planted(out, f"the changelog without {listed[-1]}",
-                   len(missing) == 1 and listed[-1] in missing[0])
+    ok &= _planted(out, f"[{name}] without {listed[-1]}",
+                   len(missing) == 1 and listed[-1] in missing[0]
+                   and "does not list" in missing[0])
     return ok

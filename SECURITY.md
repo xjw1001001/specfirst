@@ -7,7 +7,9 @@
   section 2.1, rule 4). The same holds for anything that comes from an
   employer's or a sponsor's work and is not public.
 - **A credential.** A password, a token, an API key, an e-mail address or a
-  personal path in a file, a log, a run record or the git history.
+  personal path in a file, a log, a run record or the git history. The
+  address of a `Signed-off-by` line or of a commit's author is given on
+  purpose and is not a leak.
 - **A leak towards a reader.** A way for a reader agent to see what it must
   not see: the gold of a kit, its twin, or the seeds of dev, test or sealed
   kits (PLAN.md sections 8 and 11.2).

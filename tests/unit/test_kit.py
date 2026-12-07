@@ -440,6 +440,23 @@ def test_study_data_under_another_name_or_suffix_is_found(toy, root):
     # A known limit: a document retyped or converted is not seen.
     (real / "docs/sap-retyped.txt").write_text("Subjects are grouped by age.\n", encoding="ascii")
     assert kits.tracked_data_problems(real, ["docs/sap-retyped.txt"]) == []
+    # A folder whose own manifest says tier A keeps its fixtures, but not a copy of a
+    # pinned file and not a Define-XML (issue #55: the tier is the folder's own word).
+    generated = real / "kits/gen01"
+    (generated / "data").mkdir(parents=True)
+    (generated / "kit.yaml").write_text(
+        (real / "kits/toy/kit.yaml").read_text("ascii").replace("id: toy", "id: gen01", 1)
+        .replace("tier: C", "tier: A", 1), encoding="ascii")
+    shutil.copyfile(cache / "docs/sap.md", generated / "data/sap.md")
+    (generated / "data/define.xml").write_text(define, encoding="ascii")
+    (generated / "data/dm.parquet").write_bytes(b"PAR1 of our own")
+    assert kits.tracked_data_problems(real, [
+        "kits/gen01/kit.yaml", "kits/gen01/data/sap.md", "kits/gen01/data/define.xml",
+        "kits/gen01/data/dm.parquet"]) == [
+        "kits/gen01/data/sap.md: byte for byte inputs/docs/sap.md of kit toy, which stays in "
+        "the fetch cache",
+        "kits/gen01/data/define.xml: a Define-XML or other ODM file in git",
+    ]
 
 
 def test_an_odm_file_is_found_by_its_root_element(toy, root):

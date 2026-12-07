@@ -174,7 +174,7 @@ def test_the_changelog_lists_what_git_added_in_the_range(checkout, git):
     assert release.adr_problems(repo, text, "v0.1.0") == []  # and on the tag, as the workflow
     assert release.adr_problems(repo, text) == []  # nothing unreleased
 
-    # After the release: one new record, one amended, one deleted and added again.
+    # After the release: one new record, and one amended.
     commit("ADR-002", **{"docs__decisions__ADR-002.md": "# ADR-002: third\n",
                          "docs__decisions__ADR-000.md": "# ADR-000: first, amended\n"})
     assert release.added_adrs(repo, "v0.1.0") == ["ADR-002"]
@@ -197,6 +197,95 @@ def test_the_changelog_lists_what_git_added_in_the_range(checkout, git):
     assert release.run(repo, "notes", "v0.1.0", out=said.append) == 0
     assert said[0].startswith("### Decision records\n\n- ADR-000")
     assert release.run(repo, "notes", "v0.9.0", out=said.append) == 1
+
+
+def test_a_renumbered_record_is_added_under_its_new_number(checkout, git):
+    """Review of repo-1, F2: a record renumbered with git mv is a rename to git's log, which
+    would leave it out of the range; the check reads adds without rename detection, under
+    any setting of diff.renames."""
+    repo, commit = checkout
+    body = "".join(f"Line {n} of the record, the same before and after.\n" for n in range(30))
+    commit("ADR-002", **{"docs__decisions__ADR-002.md": "# ADR-002: third\n" + body})
+    git(repo, "mv", "docs/decisions/ADR-002.md", "docs/decisions/ADR-003.md")
+    (repo / "docs/decisions/ADR-003.md").write_bytes(("# ADR-003: third\n" + body).encode("ascii"))
+    commit("renumber ADR-002 to ADR-003 after merging main")
+    for setting in ("true", "copies", "false"):
+        git(repo, "config", "diff.renames", setting)
+        assert release.added_adrs(repo, None) == ["ADR-000", "ADR-001", "ADR-003"], setting
+    assert release.adr_problems(repo, changelog((0, 1, 3))) == []
+    assert release.adr_problems(repo, changelog((0, 1))) == [
+        "[Unreleased]: git added ADR-003 in the history up to HEAD; the changelog does not "
+        "list them"]
+
+
+def test_the_gate_check_at_a_release_and_after_it(checkout, git, monkeypatch):
+    """Review of repo-1, F1: the check of the gate passes on the commit of a release, before
+    and after its tag, and on the commit after it, with its plants seen on each."""
+    from specfirst import repogate
+
+    monkeypatch.setattr(release, "engine_problems", lambda root, tag=None: [])
+    repo, commit = checkout
+
+    def gate() -> list[str]:
+        said: list[str] = []
+        assert repogate.release_check(repo, said.append), said
+        assert not [line for line in said if "NOT SEEN" in line]
+        return said
+
+    said = gate()  # records under [Unreleased]
+    assert said[0].startswith("release: the checkout holds")
+    assert len([line for line in said if line.startswith("planted:")]) == 2
+
+    commit("release 0.1.0", **{"CHANGELOG.md": changelog((), v0_1_0=(0, 1))})
+    assert release.own_release(repo, changelog((), v0_1_0=(0, 1))) == "v0.1.0"
+    said = gate()  # the commit of the release, before its tag
+    assert said[0].startswith("release: the checkout, the commit of the release v0.1.0, holds")
+    assert "planted: [0.1.0] without ADR-001: seen" in said
+    git(repo, "tag", "v0.1.0")
+    assert gate()[0].startswith("release: the checkout, the commit of the release v0.1.0,")
+
+    commit("after the release", **{"README.md": "more\n"})
+    assert release.own_release(repo, changelog((), v0_1_0=(0, 1))) is None
+    said = gate()  # an ordinary commit again, its range from the tag
+    assert said[0] == ("release: the checkout holds: one version (0.1.0), the changelog and "
+                       "its decision records, the engine manifest")
+    assert any(line.startswith("planted: [Unreleased] without a record: not made") for line in said)
+
+    # The check of a tag names the commit of that tag.
+    said = []
+    assert release.run(repo, "check", "v0.1.0", out=said.append) == 1
+    assert said[0].startswith("release: the tag v0.1.0 is on ")
+    assert release.run(repo, "check", "0.1.0", out=said.append) == 1
+    assert said[-2] == "release: 0.1.0: a release tag is v0.MINOR.PATCH"
+
+
+def test_a_heading_without_brackets_is_reported():
+    text = changelog((5,), v0_1_0=(0,)).replace("## [0.1.0] - ", "## 0.1.0 - ")
+    assert any(problem.startswith("line ") and "a section heading is" in problem
+               for problem in release.changelog_problems(text))
+
+
+def test_the_release_workflow_runs_on_a_tag_only_and_publishes_nothing(root):
+    """Review of repo-1, N3: what ADR-036 decision 4 says of release.yml, held."""
+    import re
+
+    import yaml
+
+    flow = yaml.safe_load((root / ".github/workflows/release.yml").read_text(encoding="ascii"))
+    assert flow[True] == {"push": {"tags": ["v[0-9]*"]}}  # YAML reads the key `on` as True
+    assert flow["permissions"] == {"contents": "read"}
+    (job,) = flow["jobs"].values()
+    assert job["if"] == "github.repository == 'xjw1001001/specfirst'"
+    assert job["permissions"] == {"contents": "write"}
+    checkout = job["steps"][0]
+    assert re.fullmatch(r"actions/checkout@[0-9a-f]{40}", checkout["uses"])
+    assert checkout["with"] == {"fetch-depth": 0, "persist-credentials": False}
+    assert [step["uses"] for step in job["steps"] if "uses" in step] == [checkout["uses"]]
+    scripts = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "specfirst.release check \"$GITHUB_REF_NAME\"" in scripts
+    assert "gh release create" in scripts and "--draft" in scripts and "--verify-tag" in scripts
+    assert "gh release edit" not in scripts and "upload" not in scripts
+    assert "secrets." not in (root / ".github/workflows/release.yml").read_text(encoding="ascii")
 
 
 def test_a_shallow_clone_cannot_tell_the_range(checkout, git, tmp_path):

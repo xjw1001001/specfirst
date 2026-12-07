@@ -354,6 +354,37 @@ def test_the_fetch_command(checkout, tmp_path, capsys):
     assert "engines: FAILED" in capsys.readouterr().out
 
 
+def test_fetch_from_assets_and_pin_rebuilt_through_the_command(checkout, tmp_path, capsys):
+    """Review of repo-1, N7: `--from`, `--all` and `pin --rebuilt` as a user types them."""
+    first = written(checkout)
+    assets = tmp_path / "release"
+    assets.mkdir()
+    for entry in first["entries"]:
+        if entry["kind"] == "file":
+            shutil.copyfile(checkout / entry["source"], assets / entry["asset"])
+    (assets / WHEEL).write_bytes(WHEEL_BYTES)
+    dest = tmp_path / "engines"
+    capsys.readouterr()
+    assert cli_in(checkout, "engines", "fetch", "--to", str(dest), "--from", str(assets)) == 0
+    assert "every SHA-256 as the manifest has it" in capsys.readouterr().out
+
+    kit = kit_dir(tmp_path)
+    assert cli_in(checkout, "engines", "pin", str(kit)) == 0
+    # The registry changes: the manifest moves its entry to superseded, and `--all` asks
+    # for the superseded file, which the assets of the release still hold.
+    (checkout / REGISTRY).write_bytes(b"a registry with a changed rounding rule\n")
+    capsys.readouterr()
+    assert cli_in(checkout, "engines", "manifest", "--write") == 0
+    assert "1 moved to superseded" in capsys.readouterr().out
+    assert cli_in(checkout, "engines", "pin", str(kit)) == 1
+    assert "is superseded" in capsys.readouterr().out
+    assert cli_in(checkout, "engines", "pin", str(kit), "--rebuilt") == 0
+    capsys.readouterr()
+    assert cli_in(checkout, "engines", "fetch", "--to", str(dest), "--verify", "--all") == 1
+    said = capsys.readouterr().out
+    assert said.count("FAIL") == 1 and "engines: FAILED" in said
+
+
 # ---- pin ----------------------------------------------------------------------------------
 
 HAND = """\
@@ -481,6 +512,22 @@ def test_pin_leaves_a_manifest_it_cannot_write_into(checkout, tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()
     assert run_pin(empty, data)[0] == 1
+
+
+def test_pin_refuses_what_it_cannot_edit_safely(checkout, tmp_path):
+    """Review of repo-1, N5: a set written in another form is not doubled, and a file that
+    is no YAML, or has CRLF line ends, is left as it is."""
+    data = written(checkout)
+    commented = HAND.replace("  sources:", "  engine_set:  # by hand\n    x: y\n  sources:")
+    kit = kit_dir(tmp_path, commented)
+    code, lines = run_pin(kit, data, rebuilt=True)
+    assert code == 1 and "written in a form this command does not edit" in lines[-1]
+    assert (kit / "kit.yaml").read_text(encoding="ascii") == commented
+    for bad in ("pins: [\n", HAND.replace("\n", "\r\n")):
+        kit = kit_dir(tmp_path, bad)
+        code, lines = run_pin(kit, data)
+        assert code == 1 and lines[0].startswith("engines pin: "), lines
+        assert (kit / "kit.yaml").read_bytes() == bad.encode("ascii")
 
 
 def test_pin_on_a_manifest_as_the_generator_writes_it(checkout, tmp_path):

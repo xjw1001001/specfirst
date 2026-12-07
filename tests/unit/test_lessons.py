@@ -125,6 +125,28 @@ def test_a_branch_without_new_lessons_and_an_old_row_edited_on_main_pass():
     assert lessons.against(behind, BASE, ON_MAIN) == []
 
 
+def test_a_row_of_main_renumbered_by_the_branch_fails():
+    """Review of repo-1, N1: after merging main, the branch keeps its own 93 and moves
+    main's 93 to 94. No number is new to the merge base but 94, which main lacks; the
+    number 93 would name two rows."""
+    merged = BASE + row(93, "read-2a") + "\n" + row(94, "gen-2b") + "\n"
+    assert lessons.problems(merged) == []
+    assert lessons.against(merged, ON_MAIN, ON_MAIN) == [
+        "lesson 93 was found in gen-2b at the merge base; here that number is a row found "
+        "in read-2a: keep the numbers of the rows the branch did not add"]
+
+
+def test_the_same_row_on_both_sides_is_no_clash():
+    """A cherry-pick of main's lesson 93 onto the branch is that lesson, not a second 93."""
+    assert lessons.against(ON_MAIN, BASE, ON_MAIN) == []
+
+
+def test_a_row_without_its_closing_bar_is_reported():
+    text = BASE + row(93, "read-2a").rstrip("|").rstrip() + "\n"
+    assert lessons.problems(text) == [
+        "line 97: a row begins and ends with |; this one does not end with it"]
+
+
 @pytest.fixture
 def checkout(repo, git):
     """A repository whose main holds 92 lessons; returns (path, write)."""

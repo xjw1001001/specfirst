@@ -100,7 +100,9 @@ def _environment(ctx: Context) -> bool:
 
 
 def _pins(ctx: Context) -> bool:
-    return fetch.run(ctx.root, verify_only=True, out=ctx.out) == 0
+    # Every pin, whatever the environment says: a gate verifies a source behind terms too
+    # (ADR-035, decision 5).
+    return fetch.run(ctx.root, verify_only=True, out=ctx.out, ci=False) == 0
 
 
 def _lint(ctx: Context) -> bool:

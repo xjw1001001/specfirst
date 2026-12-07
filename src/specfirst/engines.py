@@ -391,10 +391,15 @@ def fetch(data: dict, dest: Path, root: Path | None = None, base: str | None = N
             out(f"FAIL {label}  {source} has sha256 {actual}, the manifest has "
                 f"{entry['sha256']}; not kept")
             continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        part = target.with_name(target.name + ".part")
-        part.write_bytes(content)
-        os.replace(part, target)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            part = target.with_name(target.name + ".part")
+            part.write_bytes(content)
+            os.replace(part, target)
+        except OSError as error:
+            ok = False
+            out(f"FAIL {label}  cannot be written to {target}: {error}")
+            continue
         out(f"ok   {label}  fetched  sha256 {actual}")
     out(f"engines: {len(entries)} files, every SHA-256 as the manifest has it" if ok
         else "engines: FAILED")
@@ -464,6 +469,10 @@ def with_set(text: str, wanted: dict[str, str]) -> str:
             lines[i:_block(lines, i, 2)] = block
             break
     else:
+        if SET in ((yaml.safe_load(text) or {}).get("pins") or {}):
+            raise EngineError(f"kit.yaml: pins.{SET} is written in a form this command does "
+                              f"not edit (a comment on its line, or a flow mapping): write "
+                              f"it as a block, `  {SET}:` alone on its line")
         lines[end:end] = block
     new = "\n".join(lines)
     before, after = yaml.safe_load(text), yaml.safe_load(new)
@@ -533,9 +542,13 @@ def pin(kit_dir: Path, data: dict, rebuilt: bool = False, out: Out = print) -> i
         out(f"engines pin: no {KIT_FILE} in {kit_dir}")
         return 1
     text = path.read_bytes().decode("ascii")
-    kit = yaml.safe_load(text)
-    if not isinstance(kit, dict):
-        out(f"engines pin: {path} is no kit manifest")
+    try:
+        kit = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        out(f"engines pin: {path} is no YAML: {error}")
+        return 1
+    if not isinstance(kit, dict) or "\r" in text:
+        out(f"engines pin: {path} is no kit manifest with LF line ends")
         return 1
     built, pinned = refusals(kit, data)
     refused = built + ([] if rebuilt else pinned)

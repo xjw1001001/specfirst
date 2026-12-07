@@ -134,6 +134,10 @@ def changelog_problems(text: str, tag: str | None = None) -> list[str]:
     problems = []
     if not text.startswith("# Changelog\n"):
         problems.append("the first line must be '# Changelog'")
+    for number, line in enumerate(text.splitlines(), start=1):
+        if line.startswith("## ") and not _SECTION.match(line):
+            problems.append(f"line {number}: a section heading is '## [name]', with ' - "
+                            "YYYY-MM-DD' after the name of a release")
     found = sections(text)
     names = [name for name, _, _ in found]
     if not names or names[0] != UNRELEASED:
@@ -233,7 +237,10 @@ def added_adrs(root: Path, since: str | None) -> list[str]:
         raise GitError("the clone is shallow: the range of a release needs the history "
                        "(git fetch --unshallow, or fetch-depth: 0 in a workflow)")
     span = [f"{since}..HEAD"] if since else ["HEAD"]
-    names = _git(root, "log", "--diff-filter=A", "--name-only", "--format=", *span, "--", ADRS)
+    # --no-renames: a record renumbered with `git mv` is added under its new number, and the
+    # answer does not turn on the diff.renames setting of whoever runs it (rule R4).
+    names = _git(root, "log", "--no-renames", "--diff-filter=A", "--name-only", "--format=",
+                 *span, "--", ADRS)
     added = {match.group(1) for name in names.splitlines()
              if (match := _ADR_FILE.match(name.strip()))}
     return [f"ADR-{number}" for number in sorted(added)
@@ -278,14 +285,61 @@ def engine_problems(root: Path, tag: str | None = None) -> list[str]:
             for line in engines.history_problems(old, engines.load(root))]
 
 
+def heading_line(text: str, name: str) -> int | None:
+    """The index, among the lines of `text`, of the heading of the section `name`."""
+    for index, line in enumerate(text.splitlines()):
+        match = _SECTION.match(line)
+        if match and match.group(1) == name:
+            return index
+    return None
+
+
+def own_release(root: Path, text: str) -> str | None:
+    """The tag of the release this commit is, or None: the version the checkout states
+    has a section of its own in the changelog, and no tag of it lies on another commit.
+
+    The commit of a release moves "Unreleased" into the section of its version
+    (ADR-036, decision 3). Before and after its tag that commit is checked as the
+    release; the next commit is an ordinary one again, its range starting at the tag.
+    """
+    version = versions(root)["pyproject.toml"]
+    if not version or not _VERSION.match(version) or heading_line(text, version) is None:
+        return None
+    tag = f"v{version}"
+    try:
+        head = _git(root, "rev-parse", "HEAD").strip()
+    except GitError:
+        return None
+    try:
+        tagged = _git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}")
+    except GitError:
+        return tag  # not tagged yet
+    return tag if tagged.strip() == head else None
+
+
+def _tag_problems(root: Path, tag: str) -> list[str]:
+    """A tag that exists names the commit checked: HEAD."""
+    try:
+        head = _git(root, "rev-parse", "HEAD").strip()
+        tagged = _git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}")
+    except GitError:
+        return []  # no such tag yet: the commit that is to be tagged is checked
+    if tagged.strip() != head:
+        return [f"the tag {tag} is on {tagged.strip()[:12]}, not on HEAD {head[:12]}: check "
+                "out the tag first"]
+    return []
+
+
 def problems(root: Path, tag: str | None = None) -> list[str]:
-    if tag is not None and not _VERSION.match(tag.removeprefix("v")):
+    if tag is not None and not (tag.startswith("v") and _VERSION.match(tag[1:])):
         return [f"{tag}: a release tag is v0.MINOR.PATCH"]
     path = root / CHANGELOG
     if not path.is_file():
         return [f"{CHANGELOG} is missing"]
     text = path.read_text(encoding="ascii")
-    found = version_problems(root, tag) + changelog_problems(text, tag)
+    found = _tag_problems(root, tag) if tag is not None else []
+    tag = tag or own_release(root, text)
+    found += version_problems(root, tag) + changelog_problems(text, tag)
     try:
         found += adr_problems(root, text, tag) + engine_problems(root, tag)
     except GitError as error:
@@ -301,7 +355,10 @@ def run(root: Path, action: str, tag: str | None = None, out: Out = print) -> in
         found = problems(root, tag)
         for line in found:
             out(f"release: {line}")
-        what = f"the release {tag}" if tag else "the checkout"
+        own = None if tag or not (root / CHANGELOG).is_file() else own_release(
+            root, (root / CHANGELOG).read_text(encoding="ascii"))
+        what = (f"the release {tag}" if tag else
+                f"the checkout, the commit of the release {own}," if own else "the checkout")
         out("release: FAILED" if found else f"release: {what} holds: one version "
             f"({versions(root)['pyproject.toml']}), the changelog and its decision records, "
             "the engine manifest")

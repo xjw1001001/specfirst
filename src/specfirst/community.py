@@ -145,6 +145,10 @@ def _matches(pattern: str, path: str) -> bool:
                 fnmatchcase(have, wanted) for have, wanted in zip(chunk, want, strict=True)):
             continue
         below = parts[start + len(want):]
+        # A wildcard in the last part matches one level: /docs/* owns docs/a.md, not
+        # docs/sub/a.md (GitHub Docs, "About code owners").
+        if below and any(char in want[-1] for char in "*?["):
+            continue
         # A pattern that ends with / names a folder: the path is the folder or lies in it.
         if not pattern.endswith("/") or below or path.endswith("/"):
             return True

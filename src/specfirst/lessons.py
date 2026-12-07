@@ -37,6 +37,7 @@ HEADER = ("#", "Found in", "What went wrong, or would have", "The check that cat
 SPLITS = ("train", "dev", "test", "sealed", "real")
 _CELL = re.compile(r"(?<!\\)\|")
 _RULE = re.compile(r"^:?-{3,}:?$")
+_ROW_START = re.compile(r"^\s*\|\s*\d")  # a row of a lesson
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,9 @@ def parse(text: str) -> tuple[list[Lesson], list[str]]:
     for number, line in enumerate(text.splitlines(), start=1):
         cells = _cells(line)
         if cells is None:
+            if _ROW_START.match(line):
+                problems.append(f"line {number}: a row begins and ends with |; this one "
+                                "does not end with it")
             continue
         if not header:
             # The header without "Split" is the form before ADR-035: other refs still have it.
@@ -125,13 +129,20 @@ def against(text: str, base: str, main: str, name: str = "main") -> list[str]:
     its own lessons has main as its merge base, and nothing is reported.
     """
     here, _ = parse(text)
-    old = {lesson.number for lesson in parse(base)[0]}
+    old = {lesson.number: lesson for lesson in parse(base)[0]}
     there = {lesson.number: lesson for lesson in parse(main)[0]}
     last = max(there, default=0)
-    new = [lesson for lesson in here if lesson.number not in old]
+    # A row the merge base has keeps its number: a branch renumbers the rows it added.
+    found = [f"lesson {lesson.number} was found in {old[lesson.number].found_in} at the "
+             f"merge base; here that number is a row found in {lesson.found_in}: keep the "
+             "numbers of the rows the branch did not add"
+             for lesson in here
+             if lesson.number in old and old[lesson.number].found_in != lesson.found_in]
+    # The same row on both sides (a cherry-pick, a squashed merge) is one lesson.
+    new = [lesson for lesson in here if lesson.number not in old
+           and not (lesson.number in there and there[lesson.number].text == lesson.text)]
     if not any(lesson.number in there for lesson in new):
-        return []
-    found = []
+        return found
     for position, lesson in enumerate(new, start=1):
         target = last + position
         if lesson.number in there:

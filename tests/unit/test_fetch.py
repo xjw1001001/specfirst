@@ -212,7 +212,8 @@ def test_a_skip_hides_no_failure(tmp_path, origin):
     assert ok and len(skips(text)) == 1
 
 
-def test_the_environment_of_a_ci_service_is_recognised(tmp_path, origin, monkeypatch):
+def test_the_environment_of_a_ci_service_is_recognised(tmp_path, origin, monkeypatch,
+                                                       capsys):
     assert fetch.in_ci({"CI": "true"}) and fetch.in_ci({"CI": "1"}) and fetch.in_ci({"CI": "True"})
     assert not fetch.in_ci({}) and not fetch.in_ci({"CI": ""}) and not fetch.in_ci({"CI": "false"})
 
@@ -237,3 +238,17 @@ def test_the_environment_of_a_ci_service_is_recognised(tmp_path, origin, monkeyp
     lines.clear()
     assert fetch.run(checkout, out=lines.append, ci=True) == 0  # `specfirst fetch --ci`
     assert any(line.startswith("skip demo") for line in lines)
+
+    # The same through the command line; a gate verifies the pin whatever CI says.
+    from specfirst import gates
+    from specfirst.cli import main as cli
+
+    (checkout / "PLAN.md").write_text("plan\n", encoding="ascii")
+    monkeypatch.setenv("SPECFIRST_ROOT", str(checkout))
+    capsys.readouterr()
+    assert cli(["fetch", "--ci", "--verify"]) == 0
+    assert any(line.startswith("skip demo") for line in capsys.readouterr().out.splitlines())
+    monkeypatch.setenv("CI", "true")
+    said: list[str] = []
+    context = type("Ctx", (), {"root": checkout, "out": said.append})()
+    assert gates._pins(context) is True and not skips("\n".join(said))

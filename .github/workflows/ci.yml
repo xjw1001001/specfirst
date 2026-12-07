@@ -44,7 +44,9 @@ jobs:
         env:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          git fetch --quiet --unshallow origin \
+          deepen=""
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then deepen="--unshallow"; fi
+          git fetch --quiet $deepen origin \
             "+refs/heads/main:refs/remotes/origin/main" "$GITHUB_REF"
           if [ -n "$PR_HEAD" ]; then
             .venv/bin/python -m specfirst.lessons --against origin/main --head "$PR_HEAD"

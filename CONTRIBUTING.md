@@ -125,7 +125,7 @@ A failure that a check now catches is recorded once in
 [docs/lessons.md](docs/lessons.md), as a new row at the end with the next
 number. Merge `main` first: if `main` has gained lessons since you
 branched, give yours the numbers after its last one. A lesson found on a
-kit names the kit's split in the last column (`train`, `dev`, `test`,
+kit may name the kit's split in the last column (`train`, `dev`, `test`,
 `sealed`, or `real` for a study of real data).
 
 ## Security and conduct
