@@ -65,7 +65,12 @@ with ADR numbers reserved so that none collide:
 
 - Later, after the first wave: #47 and #52 (they need #46, #50, #51),
   #48 (needs #47), #57 (needs #53, #47 and a secret only the owner can
-  set), #40 (read-3; model spend), #37, #39 item 3.
+  set), #40 (read-3; model spend), #37, #39 item 3. For #47: report the
+  runs of the input sets `person` and `extra` apart, by selection, since
+  those sets give the value of some scored decisions by design
+  (tfl.output.include, the rows and columns of a shell; ADR-031, point D,
+  Q3). The round record can take score-parts' `part_counts`, `verdicts`
+  and `planning` as they are (ADR-033).
 - Shared formats go through the base session: run.json (harness-ids owns
   record version 2; api-prep adds its fields after that is on main),
   kit.yaml (catalog4's design record, score-parts' output IDs, refcheck's
