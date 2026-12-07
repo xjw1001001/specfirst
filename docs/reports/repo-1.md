@@ -249,7 +249,11 @@ notes. What changed after it:
   the folder's own word (ADR-035).
 - N10, the public texts: two edits (SECURITY.md, the address of a
   sign-off is no leak; CONTRIBUTING.md, the split "may" be named), sent to
-  the base session as exact text.
+  the base session as exact text and approved as written under the
+  owner's standing answer. SECURITY.md's "a first answer within a week"
+  and its removal from the history "where it is needed", and
+  CONTRIBUTING.md's formats under the decision-record rule, stay as
+  approved before.
 - N11: the changelog's line on repo-1 becomes true with this merge.
 - N12: the gate plants a changed lock and a renumbered row; CLAUDE.md
   names `engines manifest --write` next to `methods --write`; ADR-036

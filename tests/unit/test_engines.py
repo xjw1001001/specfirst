@@ -381,8 +381,9 @@ def test_fetch_from_assets_and_pin_rebuilt_through_the_command(checkout, tmp_pat
     assert cli_in(checkout, "engines", "pin", str(kit), "--rebuilt") == 0
     capsys.readouterr()
     assert cli_in(checkout, "engines", "fetch", "--to", str(dest), "--verify", "--all") == 1
-    said = capsys.readouterr().out
-    assert said.count("FAIL") == 1 and "engines: FAILED" in said
+    said = capsys.readouterr().out.splitlines()
+    (failed,) = [line for line in said if line.startswith("FAIL ")]
+    assert failed.startswith(f"FAIL {REGISTRY}") and said[-1] == "engines: FAILED"
 
 
 # ---- pin ----------------------------------------------------------------------------------
