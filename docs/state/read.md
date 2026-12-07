@@ -273,13 +273,22 @@ docs/reports/read-2b.md; gate `specfirst gate read-2b`.
 - The hash of a unit (`harness/units.py`; `specfirst unit hash
   UNIT|core|machine|all [--files]`): SHA-256 over a sorted manifest of
   (path, SHA-256) of its entries with their notes, phrasings and
-  templates, its probes rows, its house defaults, `skills/<unit>/`, and
-  the files `units.<unit>.code` of catalog.yaml names (no frozen version
-  names any: the key comes with the next draft version of the catalog).
-  CRLF is read as LF. `core` is skills/core-reader/, `machine` is
-  src/specfirst/compile/ and src/specfirst/machine/.
+  templates, its declaration and the catalog `terms` of its entries, its
+  probes rows, its house defaults, the house ARS and layout templates of
+  a table family (and `ars/common.yaml`), `skills/<unit>/`, and the files
+  `units.<unit>.code` of catalog.yaml names (no frozen version names any:
+  the key comes with the next draft version of the catalog). A file of a
+  version of the standard stands as `catalog/...` or `house/...`, and the
+  sentence of a rendered skill that names the versions is normalized: a
+  unit has the same hash in another version when its content is the same
+  (the gate copies the standard to `@99` and checks it). CRLF is read as
+  LF; dot files, Thumbs.db, desktop.ini, .pyc/.pyo/.orig/.rej/.swp and
+  names ending in `~` are skipped. `core` is skills/core-reader/,
+  `machine` is src/specfirst/compile/ and src/specfirst/machine/.
 - Two scores pair for a unit only when the unit hash, `core`, `machine`,
-  the input selection and the model are equal (`units.pairing`;
+  the input selection and the model are equal, and also the arm, the
+  stage, the condition and the reader adapter (`units.SAME`; a run of the
+  api reader never pairs with one of the CLI) (`units.pairing`;
   `specfirst unit pair RUN RUN --unit UNIT` says "not comparable" and
   why). A score is current when the hashes of its record are those of the
   checkout (`specfirst unit current RUN...`); a record of version 1 holds
@@ -304,13 +313,18 @@ docs/reports/read-2b.md; gate `specfirst gate read-2b`.
 - The builder takes a file of a kit only through the allow list
   (`task.considered`: every file kit.yaml lists, by kind, with its place
   in the task or refused). It lists no folder of the kit, so a file that
-  kit.yaml does not list is never taken.
+  kit.yaml does not list is never taken; a path not in normal form (`..`,
+  `.`, an empty part, a backslash) is of no kind and refused.
 - Leak proofs that do not rely on the reader: `harness/leak.py` (a
-  scrambled copy of a kit gives the same task bytes; `leaky_build` is the
-  plant) and `harness/trace.py` (an audit hook records what the steps
-  before a run open and list; twin/, the seed's folder, another kit beside
-  the kit and unlisted files of gold/ are problems of the run). A run with
-  a trace problem does not pass.
+  scrambled copy of a kit, every field of gold's decisions and of the
+  oracle's answers changed but which decision it is, gives the same task
+  bytes; `leaky_build` is the plant) and `harness/trace.py` (an audit hook
+  records what the steps before a run open and list; twin/, the seed's
+  folder, another kit beside the kit and unlisted files of gold/ are
+  problems of the run). A run with a trace problem starts no reader and
+  fails. The trace does not see reads by a C library or a subprocess, a
+  process cache filled earlier, `dir_fd` names, or case differences
+  (ADR-031, decision 11).
 - The kept dry run stays on the set `docs` (ADR-031, decision 8). Its
   binding.json is format 2 and holds the record's `units`, `core` and
   `machine`; when they are no longer those of the checkout the gate says
