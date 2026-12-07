@@ -14,6 +14,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import records as recordsmod
@@ -93,6 +94,28 @@ def test_what_a_reader_may_read_or_write_is_no_canary(tmp_path):
                          [("seed", "seed-1")])
     assert sorted(item.text for item in found.items.values()) == [
         "a line that only gold has, nowhere else", "seed-1"]
+
+
+def test_the_features_of_the_design_a_kit_states_are_no_canary(tmp_path):
+    # From read-1b (issue #38) the pilot's folder states the features of the design in its
+    # kit.yaml, and the task gives them to the reader: a reader that writes one leaks
+    # nothing (score-parts, its review's F10). A line of gold beside them stays a canary.
+    manifest = {"id": "cdiscpilot01",
+                "decisions": {"a.long.decision.name": "a value that only gold has"},
+                "design": {"features": {"multiple_arms": True,
+                                        "baseline_covariate_adjusted": False}}}
+    path = tmp_path / "kit.yaml"
+    path.write_text(yaml.safe_dump(manifest, default_flow_style=False), encoding="ascii")
+    written = ["design.multiple_arms: true", "baseline_covariate_adjusted: false",
+               "design.features.baseline_covariate_adjusted: False",
+               "    baseline_covariate_adjusted:   false"]
+    plain = canary.build([("kit:kit.yaml", path)], [], [], [])
+    assert [text for text in written if plain.find(text)] == [written[1], written[3]]  # plant
+    found = canary.build([("kit:kit.yaml", path)], runs.design_features(manifest), [], [])
+    assert [text for text in written if found.find(text)] == []
+    assert found.find("a.long.decision.name: a value that only gold has")
+    assert runs.design_features({"design": {"features": "none"}}) == []
+    assert runs.design_features({"design": "none"}) == runs.design_features({}) == []
 
 
 def test_the_scan_decodes_the_events_of_a_transcript(tmp_path):

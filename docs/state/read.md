@@ -288,7 +288,8 @@ docs/reports/read-2b.md; gate `specfirst gate read-2b`.
 - Two scores pair for a unit only when the unit hash, `core`, `machine`,
   the input selection and the model are equal, and also the arm, the
   stage, the condition and the reader adapter (`units.SAME`; a run of the
-  api reader never pairs with one of the CLI) (`units.pairing`;
+  api reader never pairs with one of the CLI; a record that names no
+  adapter counts as `claude-code`, the CLI's) (`units.pairing`;
   `specfirst unit pair RUN RUN --unit UNIT` says "not comparable" and
   why). A score is current when the hashes of its record are those of the
   checkout (`specfirst unit current RUN...`); a record of version 1 holds
@@ -325,6 +326,12 @@ docs/reports/read-2b.md; gate `specfirst gate read-2b`.
   fails. The trace does not see reads by a C library or a subprocess, a
   process cache filled earlier, `dir_fd` names, or case differences
   (ADR-031, decision 11).
+- The canary scan draws no canary from `design.features` of a kit's
+  kit.yaml (`runs.design_features`): the pilot's folder states the
+  features of the design from read-1b (issue #38), and the task gives
+  them to the reader (score-parts, its review's F10, through the base).
+- PLAN.md sections 8, 11.1 and 11.2 carry ADR-031's text (point B,
+  approved 2026-12-07 by the owner's standing answer, through the base).
 - The kept dry run stays on the set `docs` (ADR-031, decision 8). Its
   binding.json is format 2 and holds the record's `units`, `core` and
   `machine`; when they are no longer those of the checkout the gate says

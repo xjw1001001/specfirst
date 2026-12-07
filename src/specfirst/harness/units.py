@@ -266,8 +266,15 @@ def model_of(record: dict) -> object:
     return (record.get("reader") or {}).get("model")
 
 
+# The adapter a record that names none was read by: the CLI's, the only reader before
+# another adapter (api-prep's "api") came, so that the records of today keep pairing.
+DEFAULT_ADAPTER = "claude-code"
+
+
 def adapter_of(record: dict) -> object:
-    return (record.get("reader") or {}).get("adapter")
+    """The reader adapter of a run (`reader.adapter`): a run of the API and a run of the
+    CLI of the same model are different readers."""
+    return (record.get("reader") or {}).get("adapter") or DEFAULT_ADAPTER
 
 
 # What else two records share when their scores pair: the arm, the stage and the condition

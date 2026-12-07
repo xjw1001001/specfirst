@@ -39,6 +39,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import yaml
+
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import records as recordsmod
 from specfirst.gen import documents as gendocs
@@ -258,7 +260,7 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     store = natural.store_dir()
     sources += [(f"store:{path.relative_to(store).as_posix()}", path)
                 for path in sorted(store.rglob("*")) if path.is_file()]
-    allowed = list(texts)
+    allowed = list(texts) + design_features(genkits.read_manifest(kit_dir))
     answers = [item["answer"] for item in gendocs.read_oracle(kit_dir).get("answers") or []]
     allowed += [oracle.ANSWER.format(answer=answer) for answer in answers]
     allowed += [oracle.NO_ANSWER, oracle.UNKNOWN]
@@ -282,6 +284,22 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     if seed:
         always.append(("seed", seed))
     return canary.build(sources, allowed, atoms, always)
+
+
+def design_features(manifest: dict) -> list[str]:
+    """The lines of the features of the design a kit's kit.yaml states (`design.features`,
+    each true or false; the pilot's folder from read-1b, issue #38): facts the task gives
+    the reader, not gold, so never a canary, in every form a reader may write them in."""
+    design = manifest.get("design")
+    features = design.get("features") if isinstance(design, dict) else None
+    if not isinstance(features, dict):
+        return []
+    lines = [yaml.safe_dump({"design": {"features": features}}, default_flow_style=False)]
+    for name, value in sorted(features.items(), key=lambda item: str(item[0])):
+        shown = {json.dumps(value), str(value)}
+        lines += [f"{prefix}{name}: {text}" for prefix in ("", "design.", "design.features.")
+                  for text in sorted(shown)]
+    return lines
 
 
 def tool_hashes(task_dir: Path) -> dict[str, str]:

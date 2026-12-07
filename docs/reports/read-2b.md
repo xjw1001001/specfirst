@@ -44,7 +44,13 @@ was done (commits `00d076c`, `ed932cf`):
 | N1, N4, N10 | limits, below and in ADR-031 |
 
 Q1 to Q4 of the review went by recommendation under the owner's standing
-answer (ADR-031, point D).
+answer (ADR-031, point D). With them, by the base session: a record that
+names no reader adapter counts as one of the CLI (`claude-code`), so the
+records of today keep pairing while a run of the API never pairs with one
+of the CLI; the canary scan draws no canary from `design.features` of a
+kit's kit.yaml (the pilot's folder from read-1b states them, and the task
+gives them to the reader; score-parts, its review's F10); PLAN.md sections
+8, 11.1 and 11.2 take ADR-031's text (point B).
 
 ## Limits
 

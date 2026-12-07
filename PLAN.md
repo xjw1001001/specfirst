@@ -789,6 +789,9 @@ kits/<kit_id>/
     docs/             protocol and SAP in natural form, with anchors
     house/            the house standards: document, parent specs, templates
     data/sdtm/        the visible SDTM datasets and their Define-XML
+    person/           what a person states before the analysis: the planned
+                      outputs and the answers to the fixed start questions
+                      (generated from gold by a fixed rule; ADR-031)
   gold/               never placed in an agent's workspace
     docs/             protocol and SAP in standard form
     decisions.jsonl   the decision vector, with classes and citations
@@ -911,6 +914,16 @@ method registry, schemas), the reading knowledge under test, and a
 see what its own decisions build on the visible data. It writes
 `out/decisions.jsonl`, `out/questions.jsonl` and `out/unmapped.jsonl`.
 
+A task has an input set: `docs` (the documents, the data, the house
+standard, the catalog), `person` (docs and `inputs/person/`), or
+`extra:<names>` (person and named items of a registry, for example the
+blank shells). The run record names the set, its items and their hashes,
+and the hash of every unit in scope (by its content, the same across
+versions of the standard when the content is), of the core skill and of
+the machine. Two scores of a unit pair only when its hash, the core and
+machine hashes, the selection, the model, the arm, the stage, the
+condition and the reader are equal (ADR-031).
+
 The default adapter runs Claude Code non-interactively: `claude -p` with
 `--output-format json`, the model set to Opus 5.5 and tools limited with
 `--allowedTools`. The task prompt names the knowledge files to read, so the
@@ -929,6 +942,18 @@ temporary directory outside the repository with deny rules for the kit
 store, and every transcript and workspace is scanned for canary strings
 planted in gold files. State this limit in M1 reports. In M2, tasks run in
 containers (Docker, or Harbor as yamaa uses) where gold is not mounted.
+
+Three proofs do not rely on the reader (ADR-031). The task builder takes
+a file of the kit only through an allow list per stage and input set,
+and the run record counts what it took and refused. A task built from a
+scrambled copy of the kit has the same bytes: in the copy, each of gold's
+decisions and each of the oracle's answers keeps only which decision it
+is and has every other field changed, and every file the task does not
+take is replaced. A trace of the files that Python opens and the folders
+it lists before a run finds no twin, no seed, no other kit, and of gold
+only the listed files; it cannot see a read by a C library or a
+subprocess (ADR-031, decision 11), and a run with a problem starts no
+reader.
 
 ### 11.3 Questions
 

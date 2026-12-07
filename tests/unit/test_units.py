@@ -328,6 +328,8 @@ def test_two_records_pair_only_on_equal_hashes_selection_and_model(copy):
         "arm: R against S": {**test, "arm": "S"},
         "stage: C against T": {**test, "stage": "T"},
         "condition: notes against catalog": {**test, "condition": "catalog"},
+        "reader: claude-code against api": {**test, "reader": {**test["reader"],
+                                                               "adapter": "api"}},
     }
     for reason, other in cases.items():
         found = units.pairing(train, other, UNIT)
@@ -341,6 +343,10 @@ def test_two_records_pair_only_on_equal_hashes_selection_and_model(copy):
         f"the second record holds no hash of the unit {UNIT} (record version 1)"]
     assert units.pairing(train, test, "mod-treatment")[0].startswith(
         "the first record holds no hash of the unit mod-treatment")
+    # A record that names no adapter was read by the CLI: it pairs with one that does.
+    unnamed = {**test, "reader": {"model": test["reader"]["model"]}}
+    assert units.pairing(train, unnamed, UNIT) == []
+    assert units.pairing(train, {**test, "reader": None}, UNIT)[0].startswith("model: ")
     # Two records without a selection do not pair: nothing says what they were given.
     bare = {key: value for key, value in train.items() if key != "inputs"}
     assert units.pairing(bare, dict(bare), UNIT) == ["input selection: None against None"]
