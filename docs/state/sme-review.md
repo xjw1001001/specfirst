@@ -12,7 +12,7 @@ files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
-SME-53 (2026-12-06), SME-54 to SME-59 (2026-12-07); SME-26's
+SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07); SME-26's
 recommendation (the owner's answer of 2026-11-23) was recorded here on
 2026-11-27 and is still pending SME
 review. Checked against `main` at `8cdb852` (gen-2b and real-3 merged) on
@@ -33,9 +33,9 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-59 points: track real 30 (SME-01 to SME-26, SME-33, SME-57 to SME-59),
+74 points: track real 30 (SME-01 to SME-26, SME-33, SME-57 to SME-59),
 read 4 (SME-27, SME-54 to SME-56), gen 4 (SME-28, SME-29, SME-32 and
-SME-34), std 21 (SME-30, SME-31 and SME-35 to SME-53).
+SME-34), std 36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to SME-74).
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -1402,6 +1402,232 @@ of this list found them missing.
   places on 4 outputs change their wording.
 - Numbers: none. An SME should judge whether a delivered table would be
   expected to carry any of the left-out facts in its footnotes.
+
+### catalog@4 (track catalog4: ADR-029, ADR-030, the amendment of ADR-003)
+
+SME-60 to SME-74 are choices of the part catalog-4, per recommendation,
+pending SME review. "Read" means a public file opened on 2026-12-07;
+"cited" means named from the published document, not fetched. The pilot's
+numbers are from its SDTM: DM 306 subjects; arm code Scrnfail 52; DS
+SCREEN FAILURE 52; every subject has a DISPOSITION EVENT; 254 with an EX
+record; no RANDOMIZED record in DS; no ARMNRS in DM. No kit names
+catalog@4 yet: no output of any kit changes until version 4 is frozen and
+the slice moves to it (part catalog-4d).
+
+#### SME-60 `pop.adsl.subjects`: the four rules of which subjects ADSL holds
+
+- Question: Are these the rules a statistician meets for the subjects of
+  ADSL, and is one missing ("all who signed informed consent", "all
+  enrolled")?
+- Where: ADR-029; catalog@4 entry `pop.adsl.subjects` (draft).
+- Options: all_dm (admiral, inst/templates/ad_adsl.R, read);
+  exclude_screen_failures (CDISC Pilot 7, adsl_v1.yaml,
+  `DM.ACTARM <> 'Screen Failure'`, read); disposition_or_dosed (ICH E3,
+  section 10.1, cited); randomized_or_dosed (ICH E9, sections 5.2.1 and
+  6.3, cited). ADaMIG 1.3: one record per subject; which subjects is the
+  sponsor's choice (cited).
+- Recommended: the four as listed; no fifth until a source states one,
+  per recommendation, pending SME review (catalog-4).
+- Current state: the entry in catalog@4 (draft).
+- Numbers: the pilot's ADSL holds 306 / 254 / 306 / 306 subjects under
+  the four rules (randomized_or_dosed gives 254 once SME-61's finding is
+  fixed).
+
+#### SME-61 `pop.adsl.subjects`: what a screen failure is in data
+
+- Question: Is the third signal right, and is "then randomized" the right
+  exception?
+- Where: ADR-029; the entry's definition; the house layer
+  adam/adsl-without-armnrs.yaml.
+- Options: (a) DM.ARMNRS = SCREEN FAILURE (SDTMIG 3.4, DM, cited); (b) an
+  SDTM without ARMNRS: the planned arm code SCRNFAIL, Scrnfail or
+  scrnfail (the convention of SDTMIG 3.2; yamaa has no function that
+  changes case); (c) a DS record SCREEN FAILURE, and the subject not
+  randomized.
+- Recommended: any of the three, per recommendation, pending SME review
+  (catalog-4).
+- Current state: the entry's definition and the house layer above.
+- Numbers: on the pilot 52 by arm code and 52 by DS. Finding: the house's
+  fixed randomized rule (RANDFL) compares SCRNFAIL in capitals only, and
+  the pilot has no RANDOMIZED record, so its 52 screen failures count as
+  randomized (standard/BACKLOG.yaml, `i36.randfl-case`, open; frozen as
+  it is in version 3).
+
+#### SME-62 `pop.adsl.subjects`: a disposition event of the study
+
+- Question: Should a randomization (a protocol milestone) count as
+  entering the study for the rule disposition_or_dosed?
+- Where: ADR-029; the entry `pop.adsl.subjects`.
+- Options: A, a DS record of category DISPOSITION EVENT, the screen
+  failure's included. B, also the protocol milestones (RANDOMIZED,
+  INFORMED CONSENT).
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: SDTMIG, DS, DSCAT (cited).
+- Current state: follows A in catalog@4 (draft).
+- Numbers: none on the pilot (all 306 have an event). The options differ
+  only for a subject randomized, not yet dosed and without an event (the
+  test subject S10).
+
+#### SME-63 `pop.adsl.subjects`: an exposure record
+
+- Question: Is any EX record, whatever its dose, an exposure?
+- Where: ADR-029; the entry `pop.adsl.subjects`.
+- Options: A, any EX record (placebo with dose 0 included). B, only a
+  dose above 0 (this drops the placebo subjects).
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+- Current state: follows A in catalog@4 (draft).
+- Numbers: 254 subjects of the pilot have an EX record.
+
+#### SME-64 `pop.adsl.subjects`: the house default all_dm, provisional
+
+- Question: Is all_dm the right default, provisional, decided by the
+  study statistician?
+- Where: ADR-029 and ADR-030; open-default@4, defaults.yaml.
+- Options: all_dm (admiral, read); exclude_screen_failures (CDISC Pilot
+  7, read).
+- Recommended: all_dm, provisional, per recommendation, pending SME
+  review (catalog-4): it is today's ADSL, and the public sources split.
+- Current state: open-default@4 defaults.yaml (draft); it names this
+  point once this heading is on `main`.
+- Numbers: none (the rule of versions 1 to 3).
+
+#### SME-65 ADAE and ADVS hold only the subjects of ADSL (house rule of open-default@4)
+
+- Question: Should ADAE and ADVS drop the records of subjects that ADSL
+  does not hold?
+- Where: ADR-029 (its fourth addition, with the report of catalog-4a);
+  the parent specs adae.yaml and advs.yaml (a row filter); a conformance
+  line; standard/BACKLOG.yaml, `i36.later-datasets`.
+- Options: A, drop them. B, keep them with empty subject-level variables.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: ADaMIG 1.3: ADSL gives the subject-level variables of every
+  analysis dataset (cited).
+- Current state: follows A in open-default@4 (draft).
+- Numbers: none under all_dm. On the pilot, 0 of 1191 AE records and 0
+  of 29643 VS records belong to a screen failure.
+
+#### SME-66 `tfl.ae.socpt.threshold`: three readings of a threshold that names no arm
+
+- Question: Is "in at least X percent of subjects" or "in any treatment
+  group" ambiguous to a statistician, or does "in any treatment group"
+  plainly mean at least one arm?
+- Where: ADR-029, decision 6; the entry's `ambiguous` item and a reading
+  note.
+- Options: any arm (tern, has_fraction_in_any_col, read; FDA Standard
+  Safety Tables and Figures, Table 15, cited); all arms together
+  (cardinal, fda-table_15.R, `sum(n) / sum(N) >= 0.05`, read); per
+  comparison (tern, has_fractions_difference, read; no alternative, since
+  no table has one part per comparison).
+- Recommended: a known ambiguous wording: the study is asked and the
+  reader does not choose, per recommendation, pending SME review
+  (catalog-4).
+- Current state: the entry in catalog@4 (draft).
+- Numbers: none now.
+
+#### SME-67 `tfl.ae.socpt.threshold`: the alternative min_percent_overall
+
+- Question: Is the pooled percentage the subjects with the term in all
+  treatment columns over the subjects of those columns, the total column
+  excluded, at full precision, compared exactly?
+- Where: ADR-029; the amendment of ADR-003 (the layout key
+  `threshold.pooled`).
+- Options: A, as stated. B, another pooling an SME states.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: cardinal, fda-table_15.R (read).
+- Current state: a new alternative in catalog@4 (draft).
+- Numbers: none now.
+
+#### SME-68 `tfl.ae.socpt.threshold`: what settles the wording without a person
+
+- Question: Do a shell or title that names the arms, a worked example
+  with counts, or a sentence elsewhere in the words of one alternative
+  settle the wording?
+- Where: ADR-029; the entry's `settled_by`.
+- Options: A, those three. B, fewer or others.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+- Current state: the entry in catalog@4 (draft).
+- Numbers: none now.
+
+#### SME-69 Design features are stated by the protocol, never derived from records (`design_rule` of catalog@4)
+
+- Question: A design feature holds when the design section of the
+  protocol states it, cited there, and the data never decide it. Agreed?
+- Where: ADR-030, decision 5; catalog.yaml, `design_rule`; STANDARD.md,
+  "Design:".
+- Options: A, as stated; a check of consistency with the data only warns.
+  B, a feature may be derived from the records.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: ICH E3, section 9.1 (cited).
+- Current state: catalog@4 (draft).
+- Numbers: none.
+
+#### SME-70 `design.crossover`: its definition
+
+- Question: "The protocol assigns each subject a sequence of two or more
+  treatments in planned periods. A titration within one arm, a rescue
+  treatment and a switch after the planned treatment period are not
+  periods." Is that right?
+- Where: ADR-029 and ADR-030; catalog@4, the design features.
+- Options: A, as written. B, another definition an SME states.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: ICH E9, section 2.2.2 (cited).
+- Current state: catalog@4 (draft); no entry names it yet.
+- Numbers: none.
+
+#### SME-71 `design.ascending_dose_cohorts`: its definition
+
+- Question: "The protocol enrols cohorts one after another at ascending
+  dose levels. Several dose arms that are randomized together are not
+  cohorts." Is that right?
+- Where: ADR-029; catalog@4, the design features.
+- Options: A, as written. B, another definition an SME states.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: ICH E4 (cited).
+- Current state: catalog@4 (draft); no entry names it yet.
+- Numbers: none.
+
+#### SME-72 `tfl.columns.arms`: the columns are the planned arms
+
+- Question: Are the columns the planned arms of the stated design, headed
+  by the protocol's names, with an arm nobody entered still a column with
+  N = 0?
+- Where: ADR-029; the entry's two alternatives (their meaning changes:
+  migration lines; standard/BACKLOG.yaml, `i42.planned-arms`).
+- Options: A, as stated. B, the columns are the arms found in the data.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+- Current state: catalog@4 (draft).
+- Numbers: none on the pilot (every planned arm has subjects).
+
+#### SME-73 The roles of `review.by` and `decides`
+
+- Question: Are study-team, study-statistician, safety-physician,
+  clinical-sme and house the right roles? Is one missing (medical
+  monitor, data manager)?
+- Where: ADR-029; catalog.yaml, `roles`.
+- Options: A, as listed. B, more roles an SME states.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+- Current state: catalog@4 (draft).
+- Numbers: none.
+
+#### SME-74 Provisional defaults and who decides: `pop.safety.rule`, `tfl.ae.summary.rows`, `adae.population-flags`
+
+- Question: Are the roles right, and which other defaults should be
+  provisional?
+- Where: ADR-030, decision 1; open-default@4, defaults.yaml and
+  house.yaml.
+- Options: A, as listed, and no others yet:
+  `pop.safety.rule`, both cases by design: the study statistician (the
+  sentence of the FDA guide has two readings); `tfl.ae.summary.rows`
+  standard_rows: the safety physician (the fatal row counts events with
+  AESDTH = Y; the subject's death flag and AEOUT = FATAL are other
+  rules); the house rule `adae.population-flags` (ADAE carries SAFFL and
+  ITTFL): the study statistician. B, other roles, or more provisional
+  defaults.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+- Current state: open-default@4 (draft); it names this point once this
+  heading is on `main`.
+- Numbers: none changes; a build on catalog@4 lists these decisions as
+  unconfirmed (ADR-030).
 
 ## Answered by the owner before the rule (not counted above)
 
