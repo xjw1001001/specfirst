@@ -12,7 +12,7 @@ files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
-SME-53 (2026-12-06), SME-54 to SME-56 (2026-12-07); SME-26's
+SME-53 (2026-12-06), SME-54 to SME-59 (2026-12-07); SME-26's
 recommendation (the owner's answer of 2026-11-23) was recorded here on
 2026-11-27 and is still pending SME
 review. Checked against `main` at `8cdb852` (gen-2b and real-3 merged) on
@@ -33,9 +33,9 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-56 points: track real 27 (SME-01 to SME-26, SME-33), read 4 (SME-27,
-SME-54 to SME-56), gen 4 (SME-28, SME-29, SME-32 and SME-34), std 21
-(SME-30, SME-31 and SME-35 to SME-53).
+59 points: track real 30 (SME-01 to SME-26, SME-33, SME-57 to SME-59),
+read 4 (SME-27, SME-54 to SME-56), gen 4 (SME-28, SME-29, SME-32 and
+SME-34), std 21 (SME-30, SME-31 and SME-35 to SME-53).
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -1331,6 +1331,77 @@ of this list found them missing.
   ADR-033.
 - Numbers: the cells counted right for a candidate whose row label is
   reworded.
+
+#### SME-57 The wordings that name one analysis set or one method
+
+- Question: Which wordings name the same analysis set, or the same
+  method, so that two population lines or two footnotes "say the same"?
+- Where: ADR-032, decision 1 (issue #43); standard/accepted@1/accepted.yaml.
+- Options: A, the vocabularies as built: analysis sets safety (SAF),
+  intent-to-treat (ITT), full analysis (FAS), per protocol (PPS),
+  completers, randomized, enrolled, efficacy, where a qualifier in front
+  (modified, evaluable) makes another set that equals none; methods
+  ANCOVA, ANOVA, MMRM, CMH and its statistics (row mean scores, general
+  association, correlation), chi-square (also "Pearson chi-square"),
+  Fisher's exact, LS means, Kenward-Roger, Satterthwaite, LOCF, and the
+  terms of use pairwise, continuous variable, categorical variable,
+  adjusted or not adjusted for multiplicity. B, no vocabulary: every
+  population line or footnote not equal letter for letter needs its own
+  entry. C, a wider list that holds FAS and ITT, or "efficacy" and FAS,
+  to be one set.
+- Recommended: A, per recommendation, pending SME review (refcheck).
+  Sources: ICH E9, section 5.2, and ICH E3, section 11.1 (analysis sets);
+  the method registry's entries and their sources (methods).
+- Current state: follows A in accepted@1, frozen when it merges; a change
+  is accepted@2.
+- Numbers: no number of any output. On the pilot it decides 15 text
+  verdicts: 5 population lines and 10 footnotes. An SME should look for
+  two wordings held to be one set or one method that a study uses as two.
+
+#### SME-58 The class of footnote [1] of CSR Table 14-3.13
+
+- Question: Footnote [1] of CSR Table 14-3.13 names the CMH test and, in
+  brackets, a second statistic that is no CMH statistic. Gold's footnote
+  names the CMH test of row mean scores (`custom:eff-cmh`, the owner's
+  answer of 2026-11-20, ADR-015). Which class is the difference?
+- Where: ADR-032, decision 4; kits/cdiscpilot01/gold/exceptions.yaml,
+  section `texts`.
+- Options: A, `reference_error` with the proof `cells_reproduced`. B,
+  `rule_choice` (the CSR is free to name its test so). C, take the CSR's
+  wording into gold.
+- Recommended: A, per recommendation, pending SME review (refcheck). The
+  three p-values the footnote binds are the CSR's once shown with its 4
+  decimals, so the CSR's numbers are those of row mean scores and its
+  footnote says otherwise. Sources: PLAN.md section 4.8
+  (`reference_error`); SAS/STAT, PROC FREQ, the CMH statistics.
+- Current state: follows A: one entry in the section `texts`.
+- Numbers: none changes. One footnote, which binds 3 p-values; they are
+  compared as before.
+- Take with the owner's answer 2 of ADR-015 (below, "Answered by the
+  owner before the rule").
+
+#### SME-59 The efficacy footnotes say what the CSR's say, in our words
+
+- Question: May footnotes [2] and [3] of the three ANCOVA tables and the
+  note of Table 14-3.11 state what the CSR's footnotes state and nothing
+  more, in our own words?
+- Where: ADR-032, decision 4; kits/cdiscpilot01/gold/events/efficacy-adas.json
+  (Fn_ANCOVA_2, Fn_ANCOVA_3, Fn_MMRM_1).
+- Options: A, reword them so; what they leave out (the doses 0, 54 and
+  81; the weeks, covariance structure and degrees of freedom of the mixed
+  model; the visit of the LS means; that a comparison shows differences
+  of LS means with standard errors and 95% confidence intervals) stays in
+  the decision records, which the review page shows. B, keep the longer
+  wording and give each difference an entry. C, keep it and widen the
+  rule to accept a footnote that says more than the reference.
+- Recommended: A, per recommendation, pending SME review (refcheck).
+  Sources: the CSR's own footnotes of Tables 14-3.01, 14-3.03, 14-3.05 and
+  14-3.11 (CDISC pilot, public); ICH E3, section 11.4.2, for what a table
+  states of its method.
+- Current state: follows A: 3 footnote texts of the event; 7 footnote
+  places on 4 outputs change their wording.
+- Numbers: none. An SME should judge whether a delivered table would be
+  expected to carry any of the left-out facts in its footnotes.
 
 ## Answered by the owner before the rule (not counted above)
 
