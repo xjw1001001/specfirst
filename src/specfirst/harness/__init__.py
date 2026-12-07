@@ -14,6 +14,16 @@
     gate       `specfirst gate read-2a`
     command    `specfirst run ...` and `specfirst ask ...`
 
+read-2b (docs/decisions/ADR-031.md) adds:
+
+    units      the hash of a unit, of `core` and of `machine`; the pairing rule and
+               "current"; `specfirst unit ...`
+    trace      what the steps before a run open and list (a Python audit hook)
+    leak       the scrambled copy of a kit, and the proof that its task is the same
+    gate2b     `specfirst gate read-2b`
+
+and to `task` the input sets (docs, person, extra) and the allow list per stage.
+
 A reading task never holds gold, twins, seeds, the oracle file or the store
 of model text (section 11.2). The reader works in the task folder; the
 harness keeps what the reader must not see in the run folder, outside it.

@@ -257,6 +257,65 @@ the files of read that this needs. Report: docs/reports/gen-2b.md.
   names); every other read decision is separated, or the kit is not
   written.
 
+## read-2b: unit hashes, input sets, leak proofs (harness-ids, 2026-12-07)
+
+Issues #46, #51 and #44; docs/decisions/ADR-031.md; report
+docs/reports/read-2b.md; gate `specfirst gate read-2b`.
+
+- run.json is record version 2 (`record.RECORD`): the fields of version 1
+  and `units` ({unit: SHA-256}, the units in scope), `core`, `machine`,
+  `inputs`: {`set`, `items`: [{`name`, `sha256`}], `selection`,
+  `considered`: {`taken`, `refused`} by kind of kit file, `trace`: {`kit`,
+  `gold`, `sealed`, `problems`}}. task.json of a run has `inputs` too. A
+  field added later (api-prep's failure and refusal fields of #41 and #53,
+  `provenance` of #40) needs no new version as long as no reader of a
+  record depends on its absence; say so in docs/state when one is added.
+- The hash of a unit (`harness/units.py`; `specfirst unit hash
+  UNIT|core|machine|all [--files]`): SHA-256 over a sorted manifest of
+  (path, SHA-256) of its entries with their notes, phrasings and
+  templates, its probes rows, its house defaults, `skills/<unit>/`, and
+  the files `units.<unit>.code` of catalog.yaml names (no frozen version
+  names any: the key comes with the next draft version of the catalog).
+  CRLF is read as LF. `core` is skills/core-reader/, `machine` is
+  src/specfirst/compile/ and src/specfirst/machine/.
+- Two scores pair for a unit only when the unit hash, `core`, `machine`,
+  the input selection and the model are equal (`units.pairing`;
+  `specfirst unit pair RUN RUN --unit UNIT` says "not comparable" and
+  why). A score is current when the hashes of its record are those of the
+  checkout (`specfirst unit current RUN...`); a record of version 1 holds
+  no hash and is never current. The round record (#47) reads both.
+- Input sets (`harness/task.py`: `INPUT_SETS`, `Inputs`, `EXTRAS`):
+  `--inputs docs|person|extra:<names>` on `specfirst run task` and `run
+  arm`. `docs` is the task of before, byte for byte. `person` adds the
+  kit's inputs/person/outputs.yaml and start.yaml; `extra:shells` adds the
+  blank shells of gold (inputs/extra/shells/). `define` is in the registry
+  and no generated kit has the file: a run that names it is refused. The
+  selection is `<set>/<sorted names>` (`docs`, `person/outputs,start`,
+  `extra/outputs,shells,start`).
+- A generated kit holds inputs/person/ from generator `read-2b.1` on
+  (`gen/person.py`): the planned outputs (those gold includes) and the
+  answers to three questions asked before a run (comparator, analysis
+  sets, data cutoff), each a statement of the design. `specfirst gen verify`
+  refuses a derived value, another key, another question, another file.
+  A reader cites them as document `answers`, anchor `person/outputs` or
+  `person/start`. Limit, for #47: the reading score still counts a
+  `study_input` value that was not asked as a guess, so a score of the set
+  `person` on such a decision is not yet comparable with `docs`.
+- The builder takes a file of a kit only through the allow list
+  (`task.considered`: every file kit.yaml lists, by kind, with its place
+  in the task or refused). It lists no folder of the kit, so a file that
+  kit.yaml does not list is never taken.
+- Leak proofs that do not rely on the reader: `harness/leak.py` (a
+  scrambled copy of a kit gives the same task bytes; `leaky_build` is the
+  plant) and `harness/trace.py` (an audit hook records what the steps
+  before a run open and list; twin/, the seed's folder, another kit beside
+  the kit and unlisted files of gold/ are problems of the run). A run with
+  a trace problem does not pass.
+- The kept dry run stays on the set `docs` (ADR-031, decision 8). Its
+  binding.json is format 2 and holds the record's `units`, `core` and
+  `machine`; when they are no longer those of the checkout the gate says
+  `not current` and does not fail.
+
 ## Open
 
 For the read track, from the owner (2026-11-19, relayed by the base session

@@ -1,9 +1,11 @@
 """`specfirst run ...` and `specfirst ask ...`: the harness from the command line
 (PLAN.md sections 11.1 to 11.3 and 12; docs/decisions/ADR-010.md).
 
-    specfirst run task KIT [--stage C|T] [--condition notes|catalog] [--tasks DIR]
-    specfirst run arm KIT --arm S|R|C [--stage] [--condition] [--tasks DIR] [--runs DIR]
-                  [--seed TEXT | --seed-file FILE] [--stub PLAN] [--score] [--keep]
+    specfirst run task KIT [--stage C|T] [--condition notes|catalog] [--inputs SET]
+                  [--tasks DIR]
+    specfirst run arm KIT --arm S|R|C [--stage] [--condition] [--inputs SET] [--tasks DIR]
+                  [--runs DIR] [--seed TEXT | --seed-file FILE] [--stub PLAN] [--score]
+                  [--keep]
     specfirst run probe KIT [--tasks DIR] [--runs DIR]
     specfirst run check KEPT --kit KIT [--tasks DIR] [--seed TEXT] [--score]
     specfirst run bind KEPT --kit KIT [--tasks DIR]         (ADR-017, decision 6)
@@ -18,7 +20,9 @@ The folders of tasks and runs lie outside every checkout: `--tasks` and
 `--runs`, or SPECFIRST_TASKS and SPECFIRST_RUNS. The reader of arm R is the
 program SPECFIRST_READER names (default `claude`); `--stub PLAN` runs the
 stub reader with that plan instead. `--keep` copies the run into
-src/specfirst/harness/kept, as the gate reads it.
+src/specfirst/harness/kept, as the gate reads it. `--inputs` names the input
+set: `docs` (the default), `person`, or `extra:<name>[,<name>]` with items of
+the registry (`specfirst.harness.task.EXTRAS`; ADR-031).
 """
 
 from __future__ import annotations
@@ -54,6 +58,9 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--stage", choices=tasks.STAGES, default="C")
         sub.add_argument("--condition", choices=tasks.CONDITIONS, default="notes")
         sub.add_argument("--tasks", help="the folder of task folders (SPECFIRST_TASKS)")
+    for sub in (p_task, p_arm):
+        sub.add_argument("--inputs", default="docs", metavar="SET",
+                         help="the input set: docs, person, or extra:<name>[,<name>]")
     for sub in (p_arm, p_probe):
         sub.add_argument("--runs", help="the folder of run folders (SPECFIRST_RUNS)")
     p_arm.add_argument("--arm", choices=runs.ARMS, required=True)
@@ -108,7 +115,8 @@ def validate(root: Path, run_dir: Path, task_dir: Path) -> int:
     catalog = catalogs.load(catalogs.default_dir(root))
     found = outputs.problems(task_dir / tasks.OUT, catalog,
                              tuple(tuple(key) for key in told["keys"]),
-                             outputs.task_documents(task_dir), oracle.read_asks(run_dir))
+                             outputs.task_documents(task_dir), oracle.read_asks(run_dir),
+                             runs.kept_inputs(told).person)
     for problem in found:
         print(problem)
     print(f"out/: {len(found)} problems" if found else "out/: no problem")
@@ -127,12 +135,21 @@ def main(root: Path, argv: list[str]) -> int:
         return 1 if found else 0
     if args.what == "validate":
         return validate(root, Path(args.run), Path(args.task))
+    if args.what in ("task", "arm"):
+        try:
+            tasks.parse_inputs(args.inputs)
+        except tasks.TaskError as error:
+            print(f"specfirst run: {error}")
+            return 2
     if args.what == "task":
         made = tasks.build(root, Path(args.kit), _folder(args.tasks, "SPECFIRST_TASKS"),
-                           args.stage, args.condition)
+                           args.stage, args.condition, args.inputs)
+        kinds = tasks.counts(made.considered)
         print(f"task {made.id}: {made.folder}, {len(made.manifest)} files, "
-              f"{len(made.keys)} decisions of {', '.join(made.units)}")
-        problems = tasks.problems(made.folder, Path(args.kit))
+              f"{len(made.keys)} decisions of {', '.join(made.units)}; input set "
+              f"{made.inputs.selection}")
+        print(f"allow list: taken {kinds['taken']}, refused {kinds['refused']}")
+        problems = tasks.problems(made.folder, Path(args.kit), args.stage, args.inputs)
         print("\n".join(problems) if problems else "holds only what a reader may see")
         return 1 if problems else 0
     if args.what == "score":
@@ -190,7 +207,8 @@ def main(root: Path, argv: list[str]) -> int:
     # A run to be kept is made with the owner's cap of USD 5 (2026-12-06), set in the run.
     made = runs.run(root, Path(args.kit), args.arm, tasks_dir, runs_dir, args.stage,
                     args.condition, reader, seed, seed_file,
-                    budget=record.kept_budget(args.arm) if args.keep else None, env=env)
+                    budget=record.kept_budget(args.arm) if args.keep else None, env=env,
+                    inputs=args.inputs)
     print("\n".join(runs.lines(made)))
     if args.keep:
         task_dir = tasks_dir / made.record["task"]["id"]

@@ -961,6 +961,15 @@ def _harness(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _harness2b(name: str) -> Callable[[Context], bool]:
+    """A check of read-2b (specfirst.harness.gate2b), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.harness import gate2b
+
+        return getattr(gate2b, name)(ctx.root, ctx.out)
+    return run
+
+
 _REAL1_CHECK = f"specfirst check {PILOT} --build build/p1/{PILOT}/first"
 
 
@@ -1421,6 +1430,36 @@ GATES: dict[str, tuple[Check, ...]] = {
               "the run kept and checked", _harness("arm_r_stub")),
         Check("arm R, kept dry run", "specfirst run check src/specfirst/harness/kept/R-... "
               "--kit KIT --score", _harness("arm_r")),
+        Check("scratch removed", "the kit, tasks and runs of the gate", _harness("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # read-2b (issues #46, #51 and #44; docs/decisions/ADR-031.md): every run record
+    # names the exact units it was made with, the inputs it got and what its builder
+    # opened; a person's inputs come from gold by a fixed rule; gold has no influence on
+    # a task. The kit is that of read-2a. No check calls a model.
+    "read-2b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("unit hashes", "specfirst unit hash all; one line of a note, a line ending, a "
+              "stale record, the pairing rule", _harness2b("unit_hashes")),
+        Check("person inputs", "specfirst.gen.person: inputs/person/ of kit 4 of the gate "
+              "seed, and the check of the generator on planted ones",
+              _harness2b("person_inputs")),
+        Check("input sets", "specfirst run task KIT --inputs docs|person|extra:shells",
+              _harness2b("input_sets")),
+        Check("allow list", "specfirst.harness.task.considered: every file of the kit, by "
+              "kind, per stage and input set", _harness2b("allow_list")),
+        Check("scrambled gold", "specfirst.harness.leak: the task of the kit and of its "
+              "scrambled copy; the stub reader on both", _harness2b("scrambled")),
+        Check("trace", "specfirst.harness.trace: what the steps before a run open",
+              _harness2b("traced")),
+        Check("run record", "specfirst run arm KIT --arm S --inputs ...: record version 2",
+              _harness2b("records")),
+        Check("kept dry run", "specfirst unit current src/specfirst/harness/kept/R-...; its "
+              "task from the scrambled copy", _harness2b("kept")),
         Check("scratch removed", "the kit, tasks and runs of the gate", _harness("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),

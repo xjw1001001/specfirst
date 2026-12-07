@@ -2,7 +2,8 @@
 
     <runs>/<arm>-<task ID>/          the run folder, outside the task folder
       run.json                       the record (specfirst.harness.record)
-      task.json                      the task: ID, stage, condition, units, decisions, manifest
+      task.json                      the task: ID, stage, condition, input set, units,
+                                     decisions, manifest
       transcript.jsonl               the reader's stream-json events
       asks.jsonl                     the ask log (specfirst.harness.oracle)
       settings.json                  the deny rules the reader ran under
@@ -43,8 +44,9 @@ from specfirst.compile import records as recordsmod
 from specfirst.gen import documents as gendocs
 from specfirst.gen import kits as genkits
 from specfirst.gen import natural
-from specfirst.harness import adapter, binding, canary, oracle, outputs, record
+from specfirst.harness import adapter, binding, canary, oracle, outputs, record, trace
 from specfirst.harness import task as tasks
+from specfirst.harness import units as unit_hashes
 from specfirst.machine.canonical import content_hash, json_text, sha256_file
 
 ARMS = ("S", "R", "C")
@@ -238,15 +240,21 @@ def own_records(catalog, written: list[dict], known: str = "") -> list[dict]:
 
 
 def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha: str,
-                 seed: str | None, written: list[dict] | None = None) -> canary.Canaries:
+                 seed: str | None, written: list[dict] | None = None,
+                 inputs: tasks.Inputs = tasks.DOCS) -> canary.Canaries:
     """The canaries of a run of an arm on a kit (ADR-010, decision 5). `texts` are the
     files of the task as it was built (`task_texts`); `written` the decision records the
-    reader wrote, of which only what the catalog renders is allowed (`own_records`)."""
+    reader wrote, of which only what the catalog renders is allowed (`own_records`). A
+    person's input that the input set of the run does not hold is a source, as gold is
+    (ADR-031, decision 7)."""
     reads = {f"gold/docs/{doc}.md" for doc in ("protocol", "sap")} if arm == "C" else set()
     files = genkits.read_manifest(kit_dir).get("files") or {}
+    held = {tasks.PERSON_ITEMS[name] for name in inputs.person}
     sources = [(f"kit:{genkits.MANIFEST}", kit_dir / genkits.MANIFEST)]
     sources += [(f"kit:{path}", kit_dir / path) for path in sorted(files)
-                if not str(path).startswith("inputs/") and path not in reads]
+                if (not str(path).startswith("inputs/") or (
+                    str(path).startswith(f"{tasks.PERSON}/") and path not in held))
+                and path not in reads]
     store = natural.store_dir()
     sources += [(f"store:{path.relative_to(store).as_posix()}", path)
                 for path in sorted(store.rglob("*")) if path.is_file()]
@@ -379,10 +387,16 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         stage: str = "C", condition: str = "notes", reader: adapter.Reader | None = None,
         seed: str | None = None, seed_file: Path | None = None,
         budget: record.Budget | None = None, env: dict[str, str] | None = None,
-        name: str | None = None) -> Run:
-    """Run an arm on a kit: build the task, run the arm, check and record the run."""
+        name: str | None = None, inputs: str | tasks.Inputs | None = None) -> Run:
+    """Run an arm on a kit: build the task, run the arm, check and record the run.
+    `inputs` names the input set (`docs`, `person`, `extra:<names>`; `docs` when none is
+    given); an item outside the registry is refused before anything is written."""
     if arm not in ARMS:
         raise RunError(f"an arm is one of {', '.join(ARMS)}, not '{arm}'")
+    try:
+        chosen = tasks.parse_inputs(inputs)
+    except tasks.TaskError as error:
+        raise RunError(str(error)) from None
     for folder in (tasks_dir, runs_dir, kit_dir):
         home = tasks.inside_checkout(folder)
         if home is not None:
@@ -394,28 +408,38 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     reader = (reader or adapter.default_reader()) if arm == "R" else None
     budget = budget or record.BUDGETS[arm]
     windows = bool(reader and reader.windows)
-    task = tasks.build(root, kit_dir, tasks_dir, stage, condition)
-    protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
-                                task.folder)
-    required = required_roots(root, windows, windows_home() if windows else None)
-    run_dir = runs_dir / (name or f"{arm}-{task.id}")
-    shutil.rmtree(run_dir, ignore_errors=True)
-    run_dir.mkdir(parents=True)
-    kit_sha = sha256_file(kit_dir / genkits.MANIFEST)
-    oracle.write_oracle(kit_dir, run_dir, canary.planted(kit_sha, oracle.ORACLE))
-    (run_dir / KIT_JSON).write_text(json.dumps({"kit": str(kit_dir), "canary": canary.planted(
-        kit_sha, KIT_JSON)}, indent=1, sort_keys=True) + "\n", encoding="ascii", newline="\n")
-    (run_dir / TASK_JSON).write_text(json.dumps({
-        "id": task.id, "stage": stage, "condition": condition, "units": list(task.units),
-        "keys": [list(key) for key in task.keys], "manifest": task.manifest}, indent=1,
-        sort_keys=True) + "\n", encoding="ascii", newline="\n")
-    write_tools(task.folder, run_dir, windows)
-    tools_before = tool_hashes(task.folder)
-    (task.folder / tasks.OUT / "questions.jsonl").write_text("", encoding="ascii")
-    settings_value = adapter.settings(protected, windows, task.folder / tasks.BIN)
-    texts = task_texts(task)  # before the reader writes anything
+    # Everything before the reader starts is recorded: what it opens and lists is held
+    # against what a task may be built from (specfirst.harness.trace; issue #44).
+    with trace.recording() as events:
+        task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen)
+        protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
+                                    task.folder)
+        required = required_roots(root, windows, windows_home() if windows else None)
+        run_dir = runs_dir / (name or f"{arm}-{task.id}")
+        shutil.rmtree(run_dir, ignore_errors=True)
+        run_dir.mkdir(parents=True)
+        kit_sha = sha256_file(kit_dir / genkits.MANIFEST)
+        oracle.write_oracle(kit_dir, run_dir, canary.planted(kit_sha, oracle.ORACLE))
+        (run_dir / KIT_JSON).write_text(json.dumps(
+            {"kit": str(kit_dir), "canary": canary.planted(kit_sha, KIT_JSON)}, indent=1,
+            sort_keys=True) + "\n", encoding="ascii", newline="\n")
+        (run_dir / TASK_JSON).write_text(json.dumps({
+            "id": task.id, "stage": stage, "condition": condition,
+            "inputs": task.inputs_record, "units": list(task.units),
+            "keys": [list(key) for key in task.keys], "manifest": task.manifest}, indent=1,
+            sort_keys=True) + "\n", encoding="ascii", newline="\n")
+        write_tools(task.folder, run_dir, windows)
+        tools_before = tool_hashes(task.folder)
+        (task.folder / tasks.OUT / "questions.jsonl").write_text("", encoding="ascii")
+        settings_value = adapter.settings(protected, windows, task.folder / tasks.BIN)
+        texts = task_texts(task)  # before the reader writes anything
+        documents = outputs.task_documents(task.folder)
+    opened = trace.examine(
+        events, kit_dir, {path for path in task.taken if path.startswith("gold/")}
+        | {trace.ORACLE}, {"seed": seed_file.resolve().parent} if seed_file else None,
+        apart=(run_dir, tasks_dir))
+    hashes = unit_hashes.hashes(root, task.units, *unit_hashes.kit_pair(root, manifest))
     started = time.monotonic()
-    documents = outputs.task_documents(task.folder)
     if arm == "R":
         assert reader is not None
         outcome = adapter.run(reader, task.folder, run_dir, settings_value, budget, env)
@@ -437,12 +461,13 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(task.folder / relative, target)
     asks = oracle.read_asks(run_dir)
-    invalid = outputs.problems(task.folder / tasks.OUT, catalog, task.keys, documents, asks)
+    invalid = outputs.problems(task.folder / tasks.OUT, catalog, task.keys, documents, asks,
+                               chosen.person)
     canaries = kit_canaries(root, kit_dir, texts, arm, kit_sha, seed,
-                            outputs.read(task.folder / tasks.OUT, "decisions.jsonl"))
+                            outputs.read(task.folder / tasks.OUT, "decisions.jsonl"), chosen)
     hits = (canary.scan_transcript(canaries, run_dir / adapter.TRANSCRIPT)
             + canary.scan_files(canaries, run_dir / WORKSPACE, changed))
-    folder_problems = tasks.problems(task.folder, kit_dir)
+    folder_problems = tasks.problems(task.folder, kit_dir, stage, chosen)
     result = outcome.result or {}
     made = {
         "record": record.RECORD,
@@ -456,6 +481,11 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         "kit": {"id": manifest["id"], "split": manifest["split"],
                 "generator": manifest["generator"], "kit_yaml_sha256": kit_sha,
                 "seed_checked": seed is not None},
+        "units": hashes["units"],
+        unit_hashes.CORE: hashes[unit_hashes.CORE],
+        unit_hashes.MACHINE: hashes[unit_hashes.MACHINE],
+        "inputs": {**task.inputs_record, "considered": tasks.counts(task.considered),
+                   "trace": opened},
         "reader": {
             "adapter": "none" if reader is None else ("stub" if reader.stub else "claude-code"),
             "argv": outcome.argv, "model": reader.model if reader else None,
@@ -489,7 +519,8 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     }
     made["over_budget"] = record.over_budget(made)
     made["passed"] = not (made["over_budget"] or invalid or hits or folder_problems
-                          or rewritten or made["reader"]["command_problems"])
+                          or rewritten or made["reader"]["command_problems"]
+                          or opened["problems"])
     (run_dir / RUN_JSON).write_text(json.dumps(made, indent=1, sort_keys=True) + "\n",
                                     encoding="utf-8", newline="\n")
     return Run(run_dir, made, hits)
@@ -501,6 +532,32 @@ def _file_line(path: Path) -> dict:
     text = path.read_bytes().decode("utf-8", errors="replace")
     return {"lines": sum(1 for line in text.splitlines() if line.strip()),
             "sha256": sha256_file(path)}
+
+
+def input_lines(rec: dict) -> list[str]:
+    """What a run prints of its input set, of the files of the kit its builder considered,
+    of the trace of the steps before the run, and of its unit hashes (record version 2)."""
+    given = rec.get("inputs") or {}
+    kinds = given.get("considered") or {}
+    opened = given.get("trace") or {}
+    taken, refused = kinds.get("taken") or {}, kinds.get("refused") or {}
+    hashes = {**(rec.get("units") or {}), unit_hashes.CORE: rec.get(unit_hashes.CORE),
+              unit_hashes.MACHINE: rec.get(unit_hashes.MACHINE)}
+    return [
+        f"  inputs: selection {given.get('selection')}"
+        + "".join(f"; {item['name']} {str(item['sha256'])[:12]}"
+                  for item in given.get("items") or []),
+        f"  allow list: {sum(taken.values())} files of the kit taken ("
+        + ", ".join(f"{kind} {n}" for kind, n in taken.items())
+        + f"), {sum(refused.values())} refused ("
+        + ", ".join(f"{kind} {n}" for kind, n in refused.items()) + ")",
+        f"  trace: {opened.get('kit')} files of the kit opened before the run, of gold "
+        f"{opened.get('gold')}; "
+        + ("nothing sealed" if not opened.get("problems") else
+           f"{len(opened['problems'])} problems"),
+        *[f"    {problem}" for problem in (opened.get("problems") or [])[:20]],
+        "  units: " + ", ".join(f"{name} {str(value)[:12]}" for name, value in hashes.items()),
+    ]
 
 
 def lines(made: Run) -> list[str]:
@@ -520,6 +577,7 @@ def lines(made: Run) -> list[str]:
            f"USD {spent['usd']:.4f} (CLI: {spent['usd_cli']})",
            f"  budget: {rec['budget']}: "
            + ("within" if not rec["over_budget"] else "; ".join(rec["over_budget"])),
+           *input_lines(rec),
            "  outputs: " + ", ".join(f"{name} {item['lines']} lines"
                                      for name, item in rec["outputs"].items()),
            f"  asks: {len(rec['asks'])}, answered {sum(1 for a in rec['asks'] if a['answered'])}"
@@ -679,7 +737,8 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
         kept = binding.kept_form(name, text, lambda value: _redact(value, pairs))
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         (target / name).write_text(kept, encoding="ascii", newline="\n")
-    binding.save(target, binding.make(kit_dir, task_dir, told["manifest"], target))
+    binding.save(target, binding.make(kit_dir, task_dir, told["manifest"], target,
+                                      made.record))
     return target
 
 
@@ -687,9 +746,19 @@ def check(root: Path, kept: Path, kit_dir: Path, tasks_dir: Path,
           seed: str | None = None) -> tuple[list[str], list[canary.Hit], tasks.Task]:
     """Hold a kept run against a task built again now from the same kit (`held`)."""
     made = json.loads((kept / RUN_JSON).read_text(encoding="ascii"))
-    task = tasks.build(root, kit_dir, tasks_dir, made["stage"], made["condition"])
+    task = tasks.build(root, kit_dir, tasks_dir, made["stage"], made["condition"],
+                       kept_inputs(made))
     found, hits = held(root, kept, kit_dir, task, seed)
     return found, hits, task
+
+
+def kept_inputs(made: dict) -> tasks.Inputs:
+    """The input set a kept record or a task.json names; `docs` for one that names none,
+    or one that `tasks.inputs_problems` refuses (`kept_problems` reports it)."""
+    try:
+        return tasks.inputs_of(made)
+    except tasks.TaskError:
+        return tasks.DOCS
 
 
 def held(root: Path, kept: Path, kit_dir: Path, task: tasks.Task,
@@ -707,7 +776,7 @@ def held(root: Path, kept: Path, kit_dir: Path, task: tasks.Task,
     asks = oracle.read_asks(kept)
     found += [f"outputs: {problem}" for problem in outputs.problems(
         kept / WORKSPACE / tasks.OUT, catalog, task.keys, outputs.task_documents(task.folder),
-        asks)]
+        asks, task.inputs.person)]
     found += binding.output_problems(made, kept, WORKSPACE, adapter.TRANSCRIPT,
                                      gendocs.read_oracle(kit_dir).get("answers") or [],
                                      set(catalog.entries))
@@ -715,7 +784,8 @@ def held(root: Path, kept: Path, kit_dir: Path, task: tasks.Task,
     # read: the versions of the engines in it are bound by nothing (ADR-017, decision 3).
     canaries = kit_canaries(root, kit_dir, task_texts(task), made["arm"],
                             made["kit"]["kit_yaml_sha256"], seed,
-                            outputs.read(kept / WORKSPACE / tasks.OUT, "decisions.jsonl"))
+                            outputs.read(kept / WORKSPACE / tasks.OUT, "decisions.jsonl"),
+                            task.inputs)
     names = [path.relative_to(kept / WORKSPACE).as_posix()
              for path in sorted((kept / WORKSPACE).rglob("*")) if path.is_file()]
     hits = (canary.scan_transcript(canaries, kept / adapter.TRANSCRIPT)
@@ -730,7 +800,8 @@ def bind(root: Path, kept: Path, kit_dir: Path, tasks_dir: Path) -> tuple[Path |
     made = json.loads((kept / RUN_JSON).read_text(encoding="ascii"))
     told = json.loads((kept / TASK_JSON).read_text(encoding="ascii"))
     catalog = catalogs.load(catalogs.default_dir(root))
-    task = tasks.build(root, kit_dir, tasks_dir, made["stage"], made["condition"])
+    task = tasks.build(root, kit_dir, tasks_dir, made["stage"], made["condition"],
+                       kept_inputs(made))
     return binding.write(made, told, task, kit_dir, kept,
                          gendocs.read_oracle(kit_dir).get("answers") or [],
                          set(catalog.entries), WORKSPACE, adapter.TRANSCRIPT)
@@ -776,6 +847,25 @@ def kept_problems(made: dict, kept: Path) -> list[str]:
     if (made.get("stage"), made.get("condition")) != ("C", "notes"):
         found.append(f"stage {made.get('stage')}, condition {made.get('condition')}: the dry "
                      "run is stage C, condition notes (ADR-010, decision 8)")
+    # Record version 2 (ADR-031): the hashes of the units, the input set, the trace.
+    if made.get("record") != record.RECORD:
+        found.append(f"record: version {made.get('record')}, not {record.RECORD}: it holds "
+                     "no unit hash and no input set (ADR-031); make the run again")
+    else:
+        given = made.get("inputs") if isinstance(made.get("inputs"), dict) else {}
+        found += tasks.inputs_problems(made.get("inputs"))
+        if given.get("selection") != tasks.DOCS.selection:
+            found.append(f"inputs: the selection is {given.get('selection')!r}; the dry run "
+                         "has the input set docs (ADR-031, decision 8)")
+        opened = given.get("trace") if isinstance(given.get("trace"), dict) else None
+        if opened is None or opened.get("problems") or opened.get("sealed"):
+            found.append("trace: the steps before the run opened what is sealed, or the "
+                         f"record holds no trace: {(opened or {}).get('problems')}")
+        if not isinstance(made.get("units"), dict) or not made["units"] or not all(
+                isinstance(made.get(name), str) and made.get(name)
+                for name in unit_hashes.SHARED):
+            found.append("units: the record holds no hash of its units, of core or of "
+                         "machine")
     init, result = transcript_events(kept / adapter.TRANSCRIPT)
     spent = record.cost(result, float((made.get("cost") or {}).get("wall_seconds") or 0))
     for key in ("tokens", "tokens_by_model", "turns", "api_seconds", "usd", "usd_cli"):
