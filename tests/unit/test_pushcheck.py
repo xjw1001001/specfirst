@@ -64,7 +64,7 @@ def kinds(line: str, allow: Allow = NONE) -> list[str]:
 def test_a_home_folder_with_a_name_is_a_host_path(line):
     found = scan_line(line, NONE)
     assert [kind for kind, _ in found] == ["host path"], line
-    assert "alice" not in found[0][1] and found[0][1].endswith("<a name of 5 characters>")
+    assert "alice" not in found[0][1] and found[0][1].startswith("a name of 5 characters under ")
 
 
 @pytest.mark.parametrize("line", [
@@ -157,6 +157,21 @@ def test_each_token_shape_is_found_and_never_printed(name):
     assert secret not in found[0][1] and secret[-8:] not in found[0][1]
 
 
+def test_what_the_scan_prints_passes_the_scan():
+    """A report quotes the output of the scan, and the report is pushed too."""
+    lines = ["cd " + home(), "at " + windows(), "at " + windows(sep="/"),
+             "/mnt/c/" + "Users/" + "alice", "on " + unc("fileserver", "share"),
+             "to " + address(), *("key " + secret for secret in TOKENS.values())]
+    printed = 0
+    for line in lines:
+        found = scan_line(line, NONE)
+        assert found, line
+        for kind, text in found:
+            assert scan_line(f"0123456789ab notes.md:1: {kind}: {text}", NONE) == [], text
+            printed += 1
+    assert printed >= len(lines)
+
+
 def test_text_that_holds_no_secret_is_no_token():
     for line in ["--hash=sha256:" + "0123456789abcdef" * 4,
                  "the task-id sk-12 and the word risk-based",
@@ -218,9 +233,9 @@ def test_a_planted_host_path_in_a_new_commit_is_found(repo, git, remote):
     result = push_scan(repo, git, "main")
     assert result.commits == 1 and result.files == 1 and result.lines == 2
     assert result.findings == [Finding(new, "notes/run.md", 2, "host path",
-                                       "/" + "home/<a name of 5 characters>")]
+                                       "a name of 5 characters under /" + "home/")]
     assert result.findings[0].render() == (
-        f"{new[:12]} notes/run.md:2: host path: /" + "home/<a name of 5 characters>")
+        f"{new[:12]} notes/run.md:2: host path: a name of 5 characters under /" + "home/")
 
 
 def test_the_same_path_already_on_the_remote_does_not_fail_after_a_rebase(repo, git, remote):
@@ -360,6 +375,24 @@ def test_the_whole_tree_can_be_scanned(repo, git):
     assert sorted((f.commit, f.path, f.line, f.kind) for f in result.findings) == [
         ("", "a.md", 2, "host path"), ("", "b.log", 0, "log file")]
     assert result.files == 4
+
+
+def test_files_of_the_working_tree_are_scanned_before_a_commit(repo, capsys):
+    """A finding in a commit stays in it: the scan can run on what is not yet committed."""
+    clean, note, log = repo / "clean.md", repo / "notes" / "run.md", repo / "out" / "run.log"
+    clean.write_text("nothing here\n", encoding="ascii")
+    for path in (note, log):
+        path.parent.mkdir()
+    note.write_text("line one\nbuilt in " + PLANTED + "\n", encoding="ascii")
+    log.write_text("a log\n", encoding="ascii")
+    result = pushcheck.scan_files(repo, [clean, note, log], NONE)
+    assert sorted((f.path, f.line, f.kind) for f in result.findings) == [
+        ("notes/run.md", 2, "host path"), ("out/run.log", 0, "log file")]
+    assert (result.files, result.lines) == (3, 4)
+    assert pushcheck.main(["files", str(clean)], root=repo) == 0
+    assert pushcheck.main(["files", str(clean), str(note)], root=repo) == 1
+    assert "notes/run.md:2: host path: " in capsys.readouterr().out
+    assert pushcheck.main(["files", str(repo / "none.md")], root=repo) == 2
 
 
 def test_a_folder_about_to_leave_the_machine(tmp_path):

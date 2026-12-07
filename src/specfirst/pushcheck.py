@@ -29,7 +29,8 @@ not printed, since reports quote this output.
     specfirst pushcheck hook REMOTE [URL]   the pre-push hook: ref lines on standard input
     specfirst pushcheck commits REV...      the commits `git rev-list REV...` gives
     specfirst pushcheck tree [REV]          every file of a commit, as if all were new
-    specfirst pushcheck folder DIR          the files of a folder (an exported kit)
+    specfirst pushcheck files FILE...       files of the working tree, before a commit
+    specfirst pushcheck folder DIR         the files of a folder (an exported kit)
     specfirst pushcheck ci                  the event of a GitHub Actions run
 
 Exit 0: nothing found. Exit 1: findings. Exit 2: the scan could not run.
@@ -185,7 +186,9 @@ def scan_line(line: str, allow: Allow) -> list[tuple[str, str]]:
         if name in allow.user or _in_web_address(line, match.start()):
             continue
         start = line[match.start():match.start(1)]
-        found.append(("host path", f"{start}<a name of {_letters(len(name))}>"))
+        # The name comes first: the output of the scan is quoted in reports, and
+        # a folder followed by a placeholder of our own would be found again.
+        found.append(("host path", f"a name of {_letters(len(name))} under {start}"))
     for match in UNC_PATH.finditer(line):
         host = match.group(1) or match.group(2)
         if host not in allow.host:
@@ -527,6 +530,33 @@ def scan_folder(folder: Path, allow: Allow | None = None) -> Result:
     return result
 
 
+def scan_files(root: Path, paths: Sequence[Path], allow: Allow | None = None) -> Result:
+    """Files of the working tree, each line as if a commit added it: before the commit.
+
+    A finding in a commit stays in that commit; this is the scan to run on
+    what is about to be committed. The data check is left to the scans of
+    commits, which have the pins of the commit to read.
+    """
+    allow = load_allow(root) if allow is None else allow
+    result = Result([], notes=[])
+    names = []
+    for path in paths:
+        if not path.is_file():
+            raise PushcheckError(f"no file {path}")
+        try:
+            name = path.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            name = path.as_posix()
+        names.append(name)
+        data = path.read_bytes()
+        if not is_binary(data):
+            result.findings += scan_text("", name, _numbered(data), allow)
+            result.lines += data.count(b"\n")
+    result.files = len(names)
+    result.findings += name_findings("", names)
+    return result
+
+
 # -- the callers -------------------------------------------------------------------
 
 
@@ -645,6 +675,8 @@ def main(argv: Sequence[str] | None = None, root: Path | None = None) -> int:
     p_tree.add_argument("rev", nargs="?", default="HEAD")
     p_folder = commands.add_parser("folder", help="the files of a folder (an exported kit)")
     p_folder.add_argument("folder", type=Path)
+    p_files = commands.add_parser("files", help="files of the working tree, before a commit")
+    p_files.add_argument("paths", nargs="+", type=Path, metavar="FILE")
     commands.add_parser("ci", help="the commits of the GitHub Actions event")
     args = parser.parse_args(argv)
     try:
@@ -664,6 +696,8 @@ def main(argv: Sequence[str] | None = None, root: Path | None = None) -> int:
             if not args.folder.is_dir():
                 raise PushcheckError(f"no folder {args.folder}")
             return report(scan_folder(args.folder, load_allow(root)), "the folder")
+        if args.command == "files":
+            return report(scan_files(root, args.paths), "the named files")
         name = os.environ.get("GITHUB_EVENT_NAME", "")
         path = os.environ.get("GITHUB_EVENT_PATH", "")
         if not name or not path:

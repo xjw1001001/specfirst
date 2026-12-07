@@ -190,7 +190,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pushcheck = commands.add_parser(
         "pushcheck", add_help=False,
         help="scan what a push sends for host paths, secrets and data files: "
-             "`pushcheck hook|commits|tree|folder|ci` (see `pushcheck --help`)")
+             "`pushcheck hook|commits|tree|files|folder|ci` (see `pushcheck --help`)")
     p_pushcheck.add_argument("rest", nargs=argparse.REMAINDER)
     return parser
 
