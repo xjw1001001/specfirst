@@ -12,8 +12,9 @@ files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
-SME-53 (2026-12-06); SME-26's recommendation (the owner's answer of
-2026-11-23) was recorded here on 2026-11-27 and is still pending SME
+SME-53 (2026-12-06), SME-54 to SME-56 (2026-12-07); SME-26's
+recommendation (the owner's answer of 2026-11-23) was recorded here on
+2026-11-27 and is still pending SME
 review. Checked against `main` at `8cdb852` (gen-2b and real-3 merged) on
 2026-12-04, and again at `dcc5757` (std-2a merged) the same day: the line
 numbers of safety.jsonl, SME-35 to SME-42, and the evidence std-2a gives
@@ -32,9 +33,9 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-53 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
-gen 4 (SME-28, SME-29, SME-32 and SME-34), std 21 (SME-30, SME-31 and
-SME-35 to SME-53).
+56 points: track real 27 (SME-01 to SME-26, SME-33), read 4 (SME-27,
+SME-54 to SME-56), gen 4 (SME-28, SME-29, SME-32 and SME-34), std 21
+(SME-30, SME-31 and SME-35 to SME-53).
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -1277,6 +1278,59 @@ of this list found them missing.
 - Current state: follows A.
 - Numbers: none: the text of the ARS file, no result.
 - Take with SME-39.
+
+#### SME-54 The variant axes of an output and their order
+
+- Question: An output is named by its table family and a variant key.
+  The variant key takes values on five closed axes, in this order:
+  subset, population, period, cut, component. Are these the right axes?
+- Where: ADR-033 (read-1b, issue #38); kit.yaml,
+  `results[].outputs[].variant`; `specfirst.score` (output identity).
+- Options: A, the five axes as listed. B, other or more axes an SME
+  states.
+- Recommended: A, per recommendation, pending SME review (read-1b).
+  Sources: issue #38; CDISC ARS v1 (outputs and `mainListOfContents`).
+- Current state: follows A on track/score (not yet on `main`).
+- Numbers: none: the names of outputs, no result.
+
+#### SME-55 The family and variant of each of the pilot's 10 outputs
+
+- Question: The pilot kit names a family, and where needed a variant,
+  for each of its 10 outputs: tfl-demographics, tfl-ae-summary,
+  tfl-ae-soc-pt; tfl-vitals-by-visit with the components horizontal and
+  vertical; custom:efficacy-ancova with the periods week-24, week-8 and
+  week-16 (ADAS-Cog); custom:efficacy-mmrm; custom:efficacy-categorical.
+  The two vital signs outputs are read as two components of one table,
+  as CDISC's ARS example has them (Out14-3-3-1a and -1b), where the CSR
+  prints two tables. Are these right?
+- Where: ADR-033 (read-1b); kits/cdiscpilot01/kit.yaml.
+- Options: A, as listed. B, the vital signs as two families, as the CSR
+  prints them; or other families for the efficacy tables.
+- Recommended: A, per recommendation, pending SME review (read-1b).
+  Sources: CDISC ARS v1 example (Out14-3-3-1a, Out14-3-3-1b); ICH E3,
+  section 14.
+- Current state: follows A on track/score (not yet on `main`).
+- Numbers: the planning score counts outputs by these IDs; no cell.
+
+#### SME-56 A row with another label and the same cells is the same row
+
+- Question: The scorer pairs the rows of a made table with those of the
+  delivered table, first by section and label. Rows left over in one
+  section then pair by position when their cells agree, and such a pair
+  is scored "label differs", not as one missing and one extra row. Is
+  that right? Known limit: two different rows with equal cells (two rows
+  of zeros) can pair.
+- Where: ADR-033 (read-1c, issue #50, item 3); `specfirst.score` (parts
+  of a grid).
+- Options: A, as described. B, rows pair by label only, so a reworded
+  label costs every cell of its row.
+- Recommended: A, per recommendation, pending SME review (read-1c).
+  Source: issue #50, item 3.
+- Current state: follows A on track/score (not yet on `main`). Columns
+  still pair by header only; a second pass for columns is a follow-up of
+  ADR-033.
+- Numbers: the cells counted right for a candidate whose row label is
+  reworded.
 
 ## Answered by the owner before the rule (not counted above)
 
