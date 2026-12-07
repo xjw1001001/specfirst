@@ -5,15 +5,21 @@ A unit (PLAN.md section 10) owns catalog entries with their statement and
 compile templates, phrasings, reading notes and probes. Its hash is the
 SHA-256 of a sorted manifest of (path, SHA-256) over what makes it up:
 
-    its entries              standard/catalog@<n>/entries/<id>.yaml, each with the
-                             reading note, the phrasings and the compile template
-                             the entry names
+    its entries              catalog/entries/<id>.yaml, each with the reading note,
+                             the phrasings and the compile template the entry names
     its declaration          `units.<unit>` of catalog.yaml (kind, title, phrase)
     its probes               the rows of probes.yaml that name one of its entries
     its house defaults       the items of the house's defaults.yaml for its entries
     its skill                every file of skills/<unit>/
     its code                 every file `units.<unit>.code` of catalog.yaml names
                              (a file or a folder; no frozen version names any)
+
+A file of a version of the standard stands by its path inside the version's
+folder (`catalog/...`, `house/...`), not by the folder's name: a unit is the
+same unit in two versions when its parts have the same bytes, and a new
+version changes the hash of the units it changes, no other (review of
+read-2b, H1). For the same reason the sentence of a rendered skill that
+names the versions it was rendered from is no part of the hash of the skill.
 
 Two shared components have a hash of their own: `core` (skills/core-reader/)
 and `machine` (src/specfirst/compile/ and src/specfirst/machine/).
@@ -22,8 +28,11 @@ A part of a shared file (a row of probes.yaml, an item of defaults.yaml, a
 unit's declaration) stands in the manifest as `<file>#<key>` with the
 SHA-256 of its canonical JSON, so that a change of another unit's row
 changes nothing here. A file is hashed with CRLF read as LF, and paths are
-relative to the checkout, POSIX, sorted: the hash is the same on every
-clone, whatever its line endings or the order its file system lists in.
+relative to the checkout (or to the version folder), POSIX, sorted: the
+hash is the same on every clone, whatever its line endings or the order its
+file system lists in. What a system or a tool leaves in a folder is no part
+(a name that starts with a dot, Thumbs.db, desktop.ini, the interpreter's
+caches, the leftovers of a merge or an editor).
 
 `hashes` gives what a run record holds (record version 2: `units`, `core`,
 `machine`). `pairing` says why two records do not pair for a unit, and
@@ -39,6 +48,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
@@ -54,9 +64,19 @@ MACHINE = "machine"
 SHARED = {CORE: ("skills/core-reader",),
           MACHINE: ("src/specfirst/compile", "src/specfirst/machine")}
 SKILLS = "skills"
-# What a folder holds besides its files: the interpreter's caches.
+# The name a part of a version of the standard stands under, in place of its folder.
+CATALOG_PART = "catalog"
+HOUSE_PART = "house"
+# What a folder holds besides its own files: the interpreter's caches, what a system or a
+# tool leaves behind. A name that starts with a dot is skipped too, file or folder.
 SKIPPED_FOLDERS = ("__pycache__",)
-SKIPPED_SUFFIXES = (".pyc", ".pyo")
+SKIPPED_NAMES = ("Thumbs.db", "desktop.ini")
+SKIPPED_SUFFIXES = (".pyc", ".pyo", ".orig", ".rej", ".swp", "~")
+# The sentence of a rendered skill that names the versions it was rendered from
+# (specfirst.harness.knowledge): it stands as below in the hash of the skill.
+RENDERED = re.compile(rb"decision catalog `?[A-Za-z0-9_-]+`?(?: version)? [0-9]+ and the "
+                      rb"house standard `?[a-z0-9-]+@[0-9]+`?")
+RENDERED_AS = b"decision catalog <catalog> and the house standard <house>"
 CURRENT = "current"
 NOT_CURRENT = "not current"
 PAIRED = ("core", "machine")
@@ -73,19 +93,34 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
-def _tree(root: Path, relative: str) -> list[tuple[str, str]]:
-    """(path, SHA-256) of a file, or of every file of a folder, by path from the checkout."""
+def skill_sha256(path: Path) -> str:
+    """The SHA-256 of a file of a unit's skill, as `file_sha256`, with the sentence that
+    names the versions it was rendered from written as `RENDERED_AS`."""
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(RENDERED.sub(RENDERED_AS, data)).hexdigest()
+
+
+def _skipped(parts: tuple[str, ...]) -> bool:
+    name = parts[-1]
+    return (any(part.startswith(".") or part in SKIPPED_FOLDERS for part in parts)
+            or name in SKIPPED_NAMES or name.endswith(SKIPPED_SUFFIXES))
+
+
+def _tree(root: Path, relative: str, shown: str | None = None,
+          read=file_sha256) -> list[tuple[str, str]]:
+    """(path, SHA-256) of a file, or of every file of a folder, by path from the checkout;
+    `shown` is the path the manifest gives `relative` in its place."""
     start = root / relative
+    shown = Path(shown or relative).as_posix()
     if start.is_file():
-        return [(Path(relative).as_posix(), file_sha256(start))]
+        return [(shown, read(start))]
     if not start.is_dir():
         raise UnitError(f"{relative}: no such file or folder in the checkout")
     found = []
     for path in start.rglob("*"):
-        parts = path.relative_to(root).parts
-        if (path.is_file() and path.suffix not in SKIPPED_SUFFIXES
-                and not set(parts) & set(SKIPPED_FOLDERS)):
-            found.append(("/".join(parts), file_sha256(path)))
+        inner = path.relative_to(start).parts
+        if path.is_file() and not _skipped(inner):
+            found.append(("/".join((shown, *inner)), read(path)))
     return sorted(found)
 
 
@@ -110,32 +145,31 @@ def manifest(root: Path, unit: str, catalog: Catalog, house: House | None) -> li
     if unit not in catalog.units:
         raise UnitError(f"{catalog.label} has no unit '{unit}' (its units: "
                         f"{', '.join(catalog.units)})")
-    base = catalog.directory.relative_to(root).as_posix()
+    folder = catalog.directory
     found: dict[str, str] = {}
     declared = (catalog.raw.get("units") or {}).get(unit)
     declared = declared if isinstance(declared, dict) else {}
-    found.update([_part(f"{base}/catalog.yaml", f"units.{unit}",
+    found.update([_part(f"{CATALOG_PART}/catalog.yaml", f"units.{unit}",
                         {key: value for key, value in declared.items() if key != "code"})])
     for entry in catalog.entries.values():
         if unit not in entry.units:
             continue
-        found.update(_tree(root, f"{base}/entries/{entry.id}.yaml"))
-        for named in (entry.reading, entry.phrasings, entry.compile):
+        for named in (f"entries/{entry.id}.yaml", entry.reading, entry.phrasings,
+                      entry.compile):
             if named:
-                found.update(_tree(root, f"{base}/{named}"))
+                found.update(_tree(folder, str(named), f"{CATALOG_PART}/{named}"))
         for probe in _probes_of(catalog, entry.id, entry.probes):
             if probe not in catalog.probes:
                 raise UnitError(f"{entry.id} names the probe '{probe}', which probes.yaml of "
                                 f"{catalog.label} lacks")
-            found.update([_part(f"{base}/probes.yaml", probe, catalog.probes[probe])])
+            found.update([_part(f"{CATALOG_PART}/probes.yaml", probe, catalog.probes[probe])])
         if house is not None and house.defaults_file is not None:
             body = (house.defaults_file.get("defaults") or {}).get(entry.id)
             if entry.per_family and isinstance(body, dict) and "units" in body:
                 body = (body.get("units") or {}).get(unit)
-            found.update([_part(f"{versions.relative(house.label)}/defaults.yaml",
-                                entry.id, body)])
+            found.update([_part(f"{HOUSE_PART}/defaults.yaml", entry.id, body)])
     if (root / SKILLS / unit).is_dir():
-        found.update(_tree(root, f"{SKILLS}/{unit}"))
+        found.update(_tree(root, f"{SKILLS}/{unit}", read=skill_sha256))
     code = declared.get("code") or []
     if not isinstance(code, list):
         raise UnitError(f"{catalog.label}: units.{unit}.code is not a list of paths")
@@ -215,10 +249,24 @@ def model_of(record: dict) -> object:
     return (record.get("reader") or {}).get("model")
 
 
+def adapter_of(record: dict) -> object:
+    return (record.get("reader") or {}).get("adapter")
+
+
+# What else two records share when their scores pair: the arm, the stage and the condition
+# of the run, and the reader (a stub records the default model, and arms S and C none;
+# review of read-2b, H2).
+SAME = (("arm", lambda record: record.get("arm")),
+        ("stage", lambda record: record.get("stage")),
+        ("condition", lambda record: record.get("condition")),
+        ("reader", adapter_of))
+
+
 def pairing(first: dict, second: dict, unit: str) -> list[str]:
     """Why two run records do not pair for a unit (a train score with a test score, say):
     they pair only when the unit hash, the core and machine hashes, the input selection
-    and the model are equal. An empty list: comparable."""
+    and the model are equal, and the arm, the stage, the condition and the reader. An
+    empty list: comparable."""
     found = []
     for name, record in (("first", first), ("second", second)):
         if not isinstance(record.get("units"), dict) or unit not in record["units"]:
@@ -236,6 +284,9 @@ def pairing(first: dict, second: dict, unit: str) -> list[str]:
         found.append(f"input selection: {selection_of(first)} against {selection_of(second)}")
     if model_of(first) != model_of(second):
         found.append(f"model: {model_of(first)} against {model_of(second)}")
+    for name, value in SAME:
+        if value(first) != value(second) or value(first) is None:
+            found.append(f"{name}: {value(first)} against {value(second)}")
     return found
 
 

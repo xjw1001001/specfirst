@@ -936,13 +936,16 @@ def test_the_trace_finds_a_step_that_opens_what_is_sealed(root, kit_dir, scratch
             encoding="ascii"),
         "seed: opened seed.txt": lambda: (seed_dir / "seed.txt").read_text(encoding="ascii"),
     }
-    for words, step in plants.items():
-        with trace.recording() as events:
-            tasks.build(root, kit_dir, scratch / "tasks-trace")
-            step()
-        found = trace.examine(events, kit_dir, set(), {"seed": seed_dir}, apart=(scratch,))
-        assert any(problem.startswith(words) for problem in found["problems"]), (
-            words, found["problems"])
+    try:
+        for words, step in plants.items():
+            with trace.recording() as events:
+                tasks.build(root, kit_dir, scratch / "tasks-trace")
+                step()
+            found = trace.examine(events, kit_dir, set(), {"seed": seed_dir}, apart=(scratch,))
+            assert any(problem.startswith(words) for problem in found["problems"]), (
+                words, found["problems"])
+    finally:
+        shutil.rmtree(beside, ignore_errors=True)  # no other test may meet it as a kit
     assert trace.examine([("open", str(scratch / "runs" / "x"))], scratch / "kit", set(),
                          apart=(scratch / "runs",))["problems"] == []
     with trace.recording(), pytest.raises(RuntimeError), trace.recording():
@@ -959,6 +962,8 @@ def test_the_trace_finds_a_step_that_opens_what_is_sealed(root, kit_dir, scratch
     assert not made.passed
     assert made.record["inputs"]["trace"]["sealed"] == [f"twin: opened {twin}"]
     assert any("problems" in line for line in runs.lines(made))
+    # Known before the reader starts: no reader started (review of read-2b, N5).
+    assert made.record["end"]["message"].startswith("refused before the reader started")
 
 
 def test_gold_has_no_influence_on_a_task(root, kit_dir, scratch, tmp_path):

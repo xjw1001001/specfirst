@@ -308,7 +308,11 @@ OTHER = "other"
 
 
 def kind_of(path: str) -> str:
-    """The kind of a file of a kit (`KINDS`); `other` for a path no rule names."""
+    """The kind of a file of a kit (`KINDS`); `other` for a path no rule names, and for a
+    path that is not in normal form (`..`, `.`, an empty part, a backslash, a leading
+    slash), whatever it starts with (review of read-2b, N9)."""
+    if "\\" in path or any(part in ("", ".", "..") for part in path.split("/")):
+        return OTHER
     for kind, prefix, suffix in KINDS:
         if not prefix.endswith("/"):
             if path == prefix:

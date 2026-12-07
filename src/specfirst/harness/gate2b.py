@@ -103,6 +103,16 @@ def unit_hashes(root: Path, out: Out) -> bool:
     catalog = catalogs.load(catalogs.default_dir(copy_of))
     note = catalog.directory / str(catalog.entries[ENTRY].reading)
     planted = []
+    # The same units in another version of the standard (review of read-2b, H1).
+    nxt = _next_version(copy_of, before)
+    out("the same pair under other folder names, saying another version, its skills "
+        "rendered from it: " + ("the same hashes of every unit" if not nxt else
+                               f"OTHER hashes: {nxt}"))
+    with open(_next_note(copy_of), "a", encoding="ascii", newline="\n") as handle:
+        handle.write("One more line of the note.\n")
+    planted.append(_is(out, f"in that version, one line more in the reading note of {ENTRY}: "
+                       "hashes that change", _next_version(copy_of, before, again=True),
+                       [UNIT]))
     # Line endings: the hash is the same on every clone (acceptance 1).
     for path in sorted(copy_of.rglob("*")):
         if path.is_file() and path.suffix in (".yaml", ".md", ".py", ".json"):
@@ -127,9 +137,11 @@ def unit_hashes(root: Path, out: Out) -> bool:
     planted.append(_is(out, "one line more in a file of the machine: hashes that change",
                        _changed(before, copy_of), sorted([units.CORE, units.MACHINE, UNIT])))
     # A stale record (acceptance 3), and the pairing rule (item 4).
-    made = {"record": record.RECORD, "run": "planted", "units": {UNIT: before[UNIT]},
+    made = {"record": record.RECORD, "run": "planted", "arm": "R", "stage": "C",
+            "condition": "notes", "units": {UNIT: before[UNIT]},
             units.CORE: before[units.CORE], units.MACHINE: before[units.MACHINE],
-            "inputs": {"selection": tasks.DOCS.selection}, "reader": {"model": record.MODEL}}
+            "inputs": {"selection": tasks.DOCS.selection},
+            "reader": {"model": record.MODEL, "adapter": "claude-code"}}
     now = units.currency(root, made)
     out(f"a record made now: {now}")
     stale = {**made, "units": {UNIT: "0" * 64}}
@@ -144,12 +156,56 @@ def unit_hashes(root: Path, out: Out) -> bool:
             ("another unit hash", stale),
             ("another machine", {**made, units.MACHINE: "0" * 64}),
             ("another input selection", {**made, "inputs": {"selection": "person/outputs,start"}}),
-            ("another model", {**made, "reader": {"model": "claude-sonnet-5-5"}}),
+            ("another model", {**made, "reader": {**made["reader"],
+                                                  "model": "claude-sonnet-5-5"}}),
+            ("the stub reader", {**made, "reader": {**made["reader"], "adapter": "stub"}}),
+            ("another arm", {**made, "arm": "S"}),
             ("a record of version 1", {"record": 1})):
         found = units.pairing(made, other, UNIT)
         planted.append(gate._holds(out, f"a pair with {name}: not comparable", found))
-    return distinct and same and set(now.values()) == {units.CURRENT} and all(planted) and (
-        units.pairing(made, dict(made), UNIT) == [])
+    return distinct and same and not nxt and set(now.values()) == {units.CURRENT} and all(
+        planted) and units.pairing(made, dict(made), UNIT) == []
+
+
+NEXT = "99"  # the number of the version the copy says it is
+
+
+def _next_dirs(copy_of: Path) -> tuple[Path, Path, Path]:
+    return (copy_of / "next" / "standard" / f"catalog@{NEXT}",
+            copy_of / "next" / "standard" / "houses" / f"open-default@{NEXT}",
+            copy_of / "next" / "skills")
+
+
+def _next_note(copy_of: Path) -> Path:
+    catalog_dir, _, _ = _next_dirs(copy_of)
+    entry = catalogs.load(catalog_dir).entries[ENTRY]
+    return catalog_dir / str(entry.reading)
+
+
+def _next_version(copy_of: Path, before: dict[str, str], again: bool = False) -> list[str]:
+    """The units whose hash in a copy of the default pair under other folder names, that
+    says it is another version and whose skills name it, differs from `before`. The copy
+    is made from the checkout's pair (`copy_of` holds it) unless `again`."""
+    catalog_dir, house_dir, skills_dir = _next_dirs(copy_of)
+    if not again:
+        catalog, house = units.pair(copy_of)
+        shutil.rmtree(copy_of / "next", ignore_errors=True)
+        shutil.copytree(catalog.directory, catalog_dir)
+        shutil.copytree(house.directory, house_dir)
+        shutil.copytree(copy_of / tasks.SKILLS, skills_dir)
+        index = catalog_dir / "catalog.yaml"
+        index.write_text(index.read_text(encoding="ascii").replace(
+            f"version: {catalog.version}", f"version: {NEXT}", 1), encoding="ascii",
+            newline="\n")
+        for skill in sorted(skills_dir.glob("*/SKILL.md")):
+            skill.write_text(skill.read_text(encoding="ascii").replace(
+                f"{catalog.name} {catalog.version} and", f"{catalog.name} {NEXT} and").replace(
+                f"version {catalog.version} and", f"version {NEXT} and").replace(
+                house.label, f"open-default@{NEXT}"), encoding="ascii", newline="\n")
+    catalog = catalogs.load(catalog_dir)
+    house = houses.load(house_dir)
+    found = units.hashes(copy_of / "next", tuple(catalog.units), catalog, house)["units"]
+    return sorted(name for name in found if found[name] != before[name])
 
 
 # ---- a person's inputs (issue #51, item 2) ------------------------------------------------
@@ -329,6 +385,14 @@ def _build_problems(root: Path, kit_dir: Path, inputs: str) -> list[str]:
     return []
 
 
+# The kinds a task takes, by stage and input set (ADR-031, decision 9).
+TAKEN = {("C", "docs"): {"documents", "house", "sdtm"},
+         ("C", "person"): {"documents", "house", "sdtm", "person"},
+         ("C", "extra:shells"): {"documents", "house", "sdtm", "person", "shells"},
+         ("T", "docs"): {"documents", "house", "adam"}}
+NEVER = {"manifest", "twin", "gold_decisions", "answers", "specs", "design", "results"}
+
+
 def allow_list(root: Path, out: Out) -> bool:
     folder = gate._kit(root)
     files = genkits.read_manifest(folder)["files"]
@@ -338,10 +402,14 @@ def allow_list(root: Path, out: Out) -> bool:
         kinds = tasks.counts(plan)
         unknown = sorted(item.path for item in plan
                          if item.kind in (tasks.OTHER, "inputs_other"))
+        held = set(kinds["taken"]) == TAKEN[(stage, inputs)] and NEVER <= set(
+            kinds["refused"]) and kinds["taken"]["documents"] == 2
         out(f"stage {stage}, input set {inputs}: {len(plan)} files considered; taken "
             f"{kinds['taken']}; refused {kinds['refused']}"
-            + (f"; of no known kind: {unknown}" if unknown else ""))
-        passed = passed and not unknown and len(plan) == len(files) + 1
+            + (f"; of no known kind: {unknown}" if unknown else "")
+            + ("" if held else f"; NOT the kinds the list takes ({sorted(TAKEN[(stage, inputs)])})"
+               " or does not refuse all of {sorted(NEVER)}"))
+        passed = passed and not unknown and held and len(plan) == len(files) + 1
     planted_plan = tasks.considered([*files, "notes/todo.txt", "inputs/docs/extra.md",
                                      "gold/data/adam/work/adsl.parquet"], "T")
     refused = {item.path: item.kind for item in planted_plan if not item.target}
@@ -559,15 +627,19 @@ def kept(root: Path, out: Out) -> bool:
             made, path, runs.WORKSPACE, adapter.TRANSCRIPT,
             gendocs.read_oracle(folder).get("answers") or [],
             set(catalogs.load(catalogs.default_dir(root)).entries))
-        out(f"  its task built from the scrambled copy of the kit ({task.id}), and its out/ "
-            "written again from its transcript: "
-            + ("the task it read, the files it wrote" if not found else "; ".join(found[:3])))
+        out(f"  its task built from the scrambled copy of the kit ({task.id}): "
+            + ("the task it read" if not found[:1] or not found[0].startswith("task:")
+               else "NOT the task it read")
+            + "; its out/ written again from its transcript (with the kit's own oracle): "
+            + ("the files it wrote" if not found else "; ".join(found[:3])))
         passed = passed and same and not found and made.get("record") == record.RECORD
         leaky = leak.leaky_build(root, copy_of, gate._scratch() / "tasks-kept-leaky",
                                  made["stage"], made["condition"], runs.kept_inputs(made))
         planted.append(gate._holds(out, "the kept run against the task of a builder that "
-                                   "copies gold into TASK.md", binding.task_problems(
-                                       made, told, leaky.manifest, bound)))
+                                   "copies gold into TASK.md", [
+                                       problem for problem in binding.task_problems(
+                                           made, told, leaky.manifest, bound)
+                                       if tasks.TASK_FILE in problem]))
         planted.append(gate._holds(out, "a binding file whose machine hash is edited", [
             problem for problem in binding.problems(
                 {**bound, units.MACHINE: "0" * 64}, made, told, task, folder, path)

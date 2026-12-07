@@ -440,7 +440,12 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         apart=(run_dir, tasks_dir))
     hashes = unit_hashes.hashes(root, task.units, *unit_hashes.kit_pair(root, manifest))
     started = time.monotonic()
-    if arm == "R":
+    if opened["problems"]:
+        # Known before the reader starts: no reader starts, nothing is spent (review of
+        # read-2b, N5).
+        outcome = _no_reader(run_dir, "refused before the reader started: the steps "
+                             "before the run opened what is sealed (inputs.trace)", started)
+    elif arm == "R":
         assert reader is not None
         outcome = adapter.run(reader, task.folder, run_dir, settings_value, budget, env)
     elif arm == "S":
@@ -866,6 +871,9 @@ def kept_problems(made: dict, kept: Path) -> list[str]:
                 for name in unit_hashes.SHARED):
             found.append("units: the record holds no hash of its units, of core or of "
                          "machine")
+        elif sorted(made["units"]) != sorted((made.get("task") or {}).get("units") or []):
+            found.append(f"units: the record holds hashes of {sorted(made['units'])}, its "
+                         f"task scores {sorted((made.get('task') or {}).get('units') or [])}")
     init, result = transcript_events(kept / adapter.TRANSCRIPT)
     spent = record.cost(result, float((made.get("cost") or {}).get("wall_seconds") or 0))
     for key in ("tokens", "tokens_by_model", "turns", "api_seconds", "usd", "usd_cli"):

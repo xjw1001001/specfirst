@@ -8,10 +8,13 @@ proves the other direction without relying on the reader.
 
 `scramble` writes a copy of a kit whose answer side is scrambled:
 
-    gold/decisions.jsonl    the records permuted: each decision gets the value,
-                            the statement, the status and the citations of the
-                            next one
-    gold/oracle.yaml        every answer changed (its characters reversed)
+    gold/decisions.jsonl    the records permuted and every field changed: each
+                            decision gets the value, the statement, the status,
+                            the source and the citations of the next one, each
+                            changed (`changed`), so that no field keeps its bytes
+                            even where two records share it
+    gold/oracle.yaml        every field of every answer but the decision it is of
+                            changed: the answer, the value
     twin/ and the rest      every other file the stage and the input set do not
     of gold/                take is replaced by a line that names it
     kit.yaml                the hashes of the files as they are now; the keys that
@@ -33,6 +36,11 @@ The answers of the oracle reach a run by design, through `bin/ask`
 (PLAN.md section 11.3): a run that asks is told another answer on the
 scrambled copy. The proof is about the task and about what the harness
 writes, not about what the person who knows the study says.
+
+What stays the same is what the copy must keep to be a kit of the same
+study: which decisions there are (`id`, `unit`), how many, and the files
+the stage and the input set take. A builder whose output depends on those
+alone gives the same task from both, as it should.
 """
 
 from __future__ import annotations
@@ -62,25 +70,38 @@ class LeakError(RuntimeError):
     """A scrambled copy cannot be written here, or of this kit."""
 
 
+def changed(value: object) -> object:
+    """A value that is not the value given, whatever it is: a text reversed and marked
+    (so that one that reads the same both ways changes too), anything else marked."""
+    if isinstance(value, str):
+        return f"{value[::-1]} ({MARK})"
+    return {MARK: value}
+
+
 def permuted(text: str) -> str:
-    """The decision records of a kit with their answers permuted: each record keeps its
-    decision (`id`, `unit`) and takes every other field of the next record."""
+    """The decision records of a kit with their answers permuted and changed: each record
+    keeps its decision (`id`, `unit`) and takes every other field of the next record,
+    changed (review of read-2b, H3: two records may share a status or a value)."""
     records = [json.loads(line) for line in text.splitlines() if line.strip()]
     found = []
     for number, record in enumerate(records):
         other = records[(number + 1) % len(records)]
-        found.append({**{key: value for key, value in other.items() if key not in KEY_FIELDS},
+        found.append({**{key: changed(value) for key, value in other.items()
+                         if key not in KEY_FIELDS},
                       **{key: record[key] for key in KEY_FIELDS if key in record}})
     return "".join(json.dumps(record, sort_keys=True, ensure_ascii=True) + "\n"
                    for record in found)
 
 
+ORACLE_KEYS = ("decision", "unit")  # what an answer of the oracle keeps: what it answers
+
+
 def changed_oracle(text: str) -> str:
-    """The oracle file of a kit with every answer changed: its characters reversed, and
-    marked, so that an answer that reads the same both ways changes too."""
+    """The oracle file of a kit with every field of every answer changed but the decision
+    it answers: the answer text and the value (review of read-2b, H3)."""
     data = yaml.safe_load(text) or {}
-    answers = [{**item, "answer": f"{str(item.get('answer'))[::-1]} ({MARK})"}
-               for item in data.get("answers") or []]
+    answers = [{key: value if key in ORACLE_KEYS else changed(value)
+                for key, value in item.items()} for item in data.get("answers") or []]
     return yaml.safe_dump({**data, "answers": answers}, sort_keys=False,
                           default_flow_style=False, allow_unicode=False, width=10_000)
 
@@ -147,8 +168,7 @@ def _nothing(path: Path, kind: str) -> bool:
     """A file with nothing to scramble: no decision record to permute (a real study has
     no gold decisions), no answer to change."""
     if kind == "gold_decisions":
-        return len([line for line in path.read_text(encoding="ascii").splitlines()
-                    if line.strip()]) < 2
+        return not any(line.strip() for line in path.read_text(encoding="ascii").splitlines())
     if kind == "answers":
         text = path.read_text(encoding="ascii")
         return changed_oracle(text) == text

@@ -81,16 +81,58 @@ def test_the_manifest_names_what_makes_the_unit_up(base):
     catalog, house = units.pair(base)
     paths = [path for path, _ in units.manifest(base, UNIT, catalog, house)]
     assert paths == sorted(paths)
-    folder = versions.relative(versions.DEFAULT_CATALOG)
-    for wanted in (f"{folder}/entries/{ENTRY}.yaml", f"{folder}/knowledge/{ENTRY}.md",
-                   f"{folder}/phrasings/{ENTRY}.yaml", f"{folder}/templates/{ENTRY}.yaml",
-                   f"{folder}/probes.yaml#ae_starts_after_emergence_window",
-                   f"{folder}/catalog.yaml#units.{UNIT}",
-                   f"{versions.relative(versions.DEFAULT_HOUSE)}/defaults.yaml#{ENTRY}",
+    # The parts of a version of the standard stand by their path inside its folder.
+    for wanted in (f"catalog/entries/{ENTRY}.yaml", f"catalog/knowledge/{ENTRY}.md",
+                   f"catalog/phrasings/{ENTRY}.yaml", f"catalog/templates/{ENTRY}.yaml",
+                   "catalog/probes.yaml#ae_starts_after_emergence_window",
+                   f"catalog/catalog.yaml#units.{UNIT}", f"house/defaults.yaml#{ENTRY}",
                    f"skills/{UNIT}/SKILL.md"):
         assert wanted in paths, wanted
-    # Nothing of another unit, and no file of the machine.
-    assert not [path for path in paths if "trt.start.source" in path or path.startswith("src/")]
+    # Nothing of another unit, no file of the machine, no name of a version folder.
+    assert not [path for path in paths if "trt.start.source" in path or path.startswith("src/")
+                or "@" in path]
+
+
+def test_a_unit_is_the_same_unit_in_another_version_of_the_standard(base, before, tmp_path):
+    """Review of read-2b, H1: a new version that changes one unit changes the hash of that
+    unit, no other. The copy of the pair stands under other folder names and says another
+    version, and the rendered skills name the new version."""
+    catalog, house = units.pair(base)
+    other = tmp_path / "next"
+    shutil.copytree(catalog.directory, other / "standard" / "catalog@99")
+    shutil.copytree(house.directory, other / "standard" / "houses" / "open-default@99")
+    shutil.copytree(base / "skills", other / "skills")
+    index = other / "standard" / "catalog@99" / "catalog.yaml"
+    index.write_text(index.read_text(encoding="ascii").replace(
+        f"version: {catalog.version}", "version: 99", 1), encoding="ascii")
+    for skill in sorted((other / "skills").glob("*/SKILL.md")):
+        changed_text = skill.read_text(encoding="ascii").replace(
+            f"{catalog.name} {catalog.version} and", f"{catalog.name} 99 and").replace(
+            f"version {catalog.version} and", "version 99 and").replace(
+            house.label, "open-default@99")
+        skill.write_text(changed_text, encoding="ascii")
+    next_catalog = catalogs.load(other / "standard" / "catalog@99")
+    next_house = houses.load(other / "standard" / "houses" / "open-default@99")
+    assert next_catalog.version == "99" or str(next_catalog.version) == "99"
+    rendered = (other / "skills" / UNIT / "SKILL.md").read_text(encoding="ascii")
+    assert "version 99 and the house standard `open-default@99`" in rendered
+
+    def hashes_of() -> dict[str, str]:
+        return units.hashes(other, tuple(next_catalog.units), next_catalog,
+                            next_house)["units"]
+
+    assert hashes_of() == {name: before[name] for name in catalog.units}
+    note = other / "standard" / "catalog@99" / "knowledge" / f"{ENTRY}.md"
+    note.write_text(note.read_text(encoding="ascii") + "One more line.\n", encoding="ascii")
+    next_catalog = catalogs.load(other / "standard" / "catalog@99")
+    after = hashes_of()
+    assert sorted(name for name in after if after[name] != before[name]) == [UNIT]
+    # Planted: the sentence of a skill that names the versions is the only part left out.
+    skill = other / "skills" / "tfl-ae-summary" / "SKILL.md"
+    skill.write_text(skill.read_text(encoding="ascii").replace(
+        "the house standard `open-default@99`", "the house standard `open-default@99` (a "
+        "note)"), encoding="ascii")
+    assert hashes_of()["tfl-ae-summary"] != before["tfl-ae-summary"]
 
 
 def test_the_hash_is_the_same_with_crlf_and_another_file_order(base, before, tmp_path):
@@ -169,6 +211,14 @@ def test_the_caches_of_the_interpreter_are_no_part_of_a_hash(copy, before):
     (cache / "canonical.cpython-312.pyc").write_bytes(b"\x00planted")
     (copy / "skills" / UNIT / "x.pyc").write_bytes(b"\x00planted")
     assert changed(before, copy) == []
+    # Nor what a system, an editor or a merge leaves behind (review of read-2b, N3).
+    for name in (".DS_Store", "Thumbs.db", "desktop.ini", "SKILL.md.orig", "SKILL.md~",
+                 ".SKILL.md.swp"):
+        (copy / "skills" / UNIT / name).write_bytes(b"planted")
+    (copy / "skills" / UNIT / ".git").mkdir()
+    (copy / "skills" / UNIT / ".git" / "HEAD").write_bytes(b"planted")
+    (catalog_dir(copy) / "knowledge" / "._ae.teae.end.md").write_bytes(b"planted")
+    assert changed(before, copy) == []
     (copy / "skills" / UNIT / "extra.md").write_text("a file of the skill\n", encoding="ascii")
     assert changed(before, copy) == [UNIT]
 
@@ -207,9 +257,10 @@ def test_a_unit_the_catalog_lacks_has_no_hash(base):
 
 def record_of(root: Path, scope: tuple[str, ...] = (UNIT, "tfl-ae-summary"),
               selection: str = "docs", model: str = "claude-opus-5-5") -> dict:
-    return {"record": 2, "run": "R-task-0", **units.hashes(root, scope),
+    return {"record": 2, "run": "R-task-0", "arm": "R", "stage": "C", "condition": "notes",
+            **units.hashes(root, scope),
             "inputs": {"set": selection.split("/")[0], "items": [], "selection": selection},
-            "reader": {"model": model}}
+            "reader": {"model": model, "adapter": "claude-code"}}
 
 
 def test_a_record_made_now_is_current(base):
@@ -249,6 +300,12 @@ def test_two_records_pair_only_on_equal_hashes_selection_and_model(copy):
         "core: ": {**test, units.CORE: "1" * 64},
         "machine: ": {**test, units.MACHINE: "2" * 64},
         f"unit {UNIT}: ": {**test, "units": {**test["units"], UNIT: "3" * 64}},
+        # Review of read-2b, H2: a stub records the default model; arms S and C none.
+        "reader: claude-code against stub": {**test, "reader": {**test["reader"],
+                                                                "adapter": "stub"}},
+        "arm: R against S": {**test, "arm": "S"},
+        "stage: C against T": {**test, "stage": "T"},
+        "condition: notes against catalog": {**test, "condition": "catalog"},
     }
     for reason, other in cases.items():
         found = units.pairing(train, other, UNIT)
