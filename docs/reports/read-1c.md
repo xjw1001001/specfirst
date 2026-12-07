@@ -2,8 +2,8 @@
 
 Date: 2026-12-07. Branch: `track/score`, from `main` `ba9e1bb`. Issue #50.
 Decisions: docs/decisions/ADR-033.md, decisions 5 to 7 (decisions 1 to 4
-are read-1b's, issue #38, docs/reports/read-1b.md). ADR-033: PENDING-APPROVAL
-(sent to the base session under the owner's standing answer of 2026-12-07).
+are read-1b's, issue #38, docs/reports/read-1b.md). ADR-033 was approved
+2026-12-07 by the owner's standing answer, through the base session.
 
 ## Verdict
 
@@ -13,9 +13,15 @@ PENDING-VERDICT
 `footnotes`) and every frozen version of the standard are not changed; nor
 is `specfirst.machine.grid` or `specfirst.machine.csr` (the compare of a
 delivered reference is issue #43's). The four scores of ADR-005 and
-`perfect` do not read the parts, so the sweep of a generated kit's matrix,
-the planted defects of section 9.5 and the kept dry run of read-2a are
-read as before. No model was called and nothing was spent.
+`perfect` do not read the parts. They do read the second pass: a row of
+gold shown under another label with the same cells counts its cells as
+right (`correct`, denominator (a), `lenient`), while `strict`, `perfect`
+and the axes stay as they were. So a number of read-1a's sweep that counts
+wrong cells can fall where a decision of the rows leaves rows over on both
+sides with equal cells (below, "The second pass and the numbers of
+read-1a"); what the sweep holds (`perfect` against the matrix, the owner
+of every wrong cell and axis) does not move. No model was called and
+nothing was spent.
 
 ## What issue #50 asks for, and where it is
 
@@ -25,13 +31,15 @@ read as before. No model was called and nothing was spent.
 | 2. A verdict per part; the output takes the strictest | `identical`, `accepted`, `differs`; `accepted` is a plug (`Accept`) for the closed catalogue of #43, connected to nothing yet; an output not produced differs, one that waits as a whole has none | `src/specfirst/score/parts.py` (`Part.verdict`, `strictest`); `OutputScore.verdict`; `tests/unit/test_score_parts.py` |
 | 3. Row pairing in two passes | First by section, label and count; then the rows left over in one section, in order, when every counted cell of the gold row has the same text in the candidate's row in the columns both have, there is at least one, and the candidate shows no cell more there (SME-56). Such a pair is one label that differs; its cells count as shared and right. Columns: no second pass (a follow-up, ADR-033 decision 5, limit a) | `src/specfirst/score/build.py` (`second_pass`, `_in_order`); `tests/unit/test_score_parts.py` |
 | 4. The score keeps per-part counts | `BuildScore.part_counts()`, `verdicts()`, `part_lines()` in the lines of every build score; the round record (#47) is not this part | `src/specfirst/score/build.py` |
-| Acceptance: a changed footnote fails the footnote part only | W1-footnote | `src/specfirst/score/defects.py`; below |
+| Acceptance: a changed footnote fails the footnote part only | W1-footnote plants one footnote more (the house's table has no footnote to change); a changed footnote is held on a grid made by hand (`test_a_changed_footnote_fails_the_footnote_part_only`) | `src/specfirst/score/defects.py`; `tests/unit/test_score_parts.py`; below |
 | Acceptance: a renamed row label is one label error, not cell errors | W2-label | as above |
 | Acceptance: two swapped numbers are cell errors, labels right | W3-numbers | as above |
 | Acceptance: each case a planted defect of `score/defects.py` | `PART_DEFECTS`, with its own judge and suite, run by `specfirst score defects` after the twelve defects of section 9.5 | as above; `tests/unit/test_score_hand.py` |
 
 From catalog version 4 a build ends the footnotes of a grid with a stamp,
-"Unconfirmed decisions (N): ..." (catalog4, ADR-030 decision 1). It is
+"Unconfirmed decisions (N): ..." (ADR-030 decision 1, approved, on the
+branch of catalog4 and not yet on `main`; its words as the base session
+relayed them). It is
 left out on both sides when footnotes are compared (`parts.without_stamp`);
 the same line anywhere but last is a footnote like another. Nothing
 scored today has it.
@@ -62,13 +70,30 @@ PENDING-PILOT
 ## The second pass and the numbers of read-1a
 
 The second pass pairs only rows that are left over after the first, and
-only when their cells agree; a generated kit's gold and a candidate built
-by the same code name their rows alike, so the first pass pairs them. The
-full unit suite, with the hand-derived numbers of read-1a (21 wrong cells
-on an axis of columns owned by the data behind it; the sweep's counts),
-passed unchanged: `1877 passed, 60 deselected` in place
-(2026-12-07, before the commit). The gate read-1a on a clean clone of the
-final commit runs the ten kits of gen-2a and the sweep again (below).
+only when their cells agree. Where a candidate differs from gold by a
+decision of the rows (`tfl.ae.summary.rows`, `stated_rows` against
+`standard_rows`), each side can keep rows the other lacks, and two such
+rows whose cells are all zero pair (limit (b) of ADR-033 decision 5): the
+review's probe on such a pair counted 15 of 21 cells right where the first
+pass alone counted 12, and printed "'Discontinuation' is shown as 'Fatal
+related'". The output still differs by its row labels, is not strict, and
+its axis of rows is owned by that decision. So the sweep of read-1a holds
+what it held, and the counts it prints of wrong cells and axes may fall:
+the gate read-1a on a clean clone of the final commit prints them, set
+against the gate log of `main` before this change (below).
+
+The attribution proves a claim by building the candidate again with the
+claimed decisions at gold. It read a cell by the row key of gold, where
+the scorer now pairs a reworded row: in the sweep of pairs a cell could be
+owned by both decisions where the sweep wants one (the review, F2). The
+attribution now follows the row the second pass pairs
+(`attribute._Runs.cell`; `test_a_claim_of_the_attribution_holds_where_the_scorer_pairs_the_row`).
+
+The whole unit suite, with the hand-derived numbers of read-1a (21 wrong
+cells on an axis of columns owned by the data behind it), passed in place
+before the commit: `1877 passed, 60 deselected` (`python -m pytest -m "not
+evidence" -q -p no:cacheprovider` under the lock, 2026-12-07; 51 minutes
+on the shared machine).
 
 ## The gate
 
@@ -92,7 +117,8 @@ PENDING-REVIEW
 
 ## For the owner
 
-Nothing to approve beyond ADR-033. For the review of a subject matter
+Nothing to approve beyond ADR-033, approved 2026-12-07 by the owner's
+standing answer, through the base session. For the review of a subject matter
 expert, per recommendation until then: SME-56 (a row with another label
 and the same cells is the same row, with its limit (b) of ADR-033
 decision 5: two rows that are not the same row and have the same cells,
@@ -106,3 +132,9 @@ output still differs, by its row labels).
   and in the same order.
 - Titles and footnotes pair by position: a footnote inserted first makes
   every later footnote differ.
+- The sections Abbreviation and Footnote are one list: a text moved from
+  one to the other is not seen.
+- The header row of a grid (the counts under the column headers) is one
+  row label among the others.
+- A reworded row whose label stands twice in its section is not paired
+  (limit (d) of ADR-033 decision 5).

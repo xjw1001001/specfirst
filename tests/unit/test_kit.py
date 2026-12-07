@@ -500,7 +500,7 @@ def test_an_output_id_names_one_output_of_the_kit():
               "outputs": [{"id": "Out-AE", "layout": "gold/layout/second.yaml",
                            "family": "tfl-ae-soc-pt"}]}
     twice["results"].append(second)
-    with pytest.raises(kits.KitError, match="output 'Out-AE' is listed by two reporting"):
+    with pytest.raises(kits.KitError, match="output 'Out-AE' is listed twice"):
         kits.parse_kit(twice)
 
 
@@ -532,8 +532,10 @@ def test_the_features_of_the_design_are_facts_of_the_kit():
     record = {"model": "parallel", "features": stated, "arms": [{"code": "A"}]}
     assert kits.parse_kit(manifest(design=record)).features == stated
     assert kits.parse_kit(manifest(design={"arms": []})).features is None
-    # Planted: the features at the top of the manifest are not the features of the kit.
-    assert kits.parse_kit(manifest(features=stated)).features is None
+    # Planted: the features at the top of the manifest, where the issue's text put them.
+    with pytest.raises(kits.KitError, match="features: the features of the design stand "
+                                            "under design.features"):
+        kits.parse_kit(manifest(features=stated))
     for wrong in ({}, {"design.randomized": "yes"}, ["design.randomized"], {1: True}):
         with pytest.raises(kits.KitError,
                            match="design.features: must map each design feature"):
@@ -570,7 +572,13 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
     assert [d.output for d in kits.cut(kit, [pilot.OUTPUT])] == [pilot.OUTPUT]
     with pytest.raises(kits.KitError, match="leaves Out14-3-3-1b"):
         kits.cut(kit, ["Out14-3-3-1a"])
-    # Every design feature of the catalog is stated, and no other.
+    # Every design feature of the catalog is stated, and no other; the values are those
+    # `PILOT_FEATURES` held in code until read-1b (main ba9e1bb, score/pilot.py).
+    assert kit.features == dict.fromkeys((
+        "design.always", "design.collects_adverse_events", "design.collects_vital_signs",
+        "design.fixed_visits", "design.has_bds_parameters", "design.has_efficacy_set",
+        "design.has_exposure", "design.multiple_arms", "design.randomized",
+        "design.unscheduled_visits"), True)
     assert pilot.feature_problems(catalog, kit.features) == []
     assert pilot.features(root) == kit.features == dict(pilot.PILOT_FEATURES)
     assert pilot.feature_problems(catalog, {**kit.features, "design.crossover": False}) == [
@@ -589,5 +597,9 @@ def test_the_cut_command_prints_the_outputs_or_refuses(root):
         "takes"]
     said.clear()
     assert kits.run_cut(root, "cdiscpilot01", ["Out14-3-3-1a"], said.append) == 1
-    assert said[0].startswith("kit cdiscpilot01: cut refused: kit cdiscpilot01: "
-                              "tfl-vitals-by-visit is one table in 2 components")
+    assert said[0].startswith("kit cdiscpilot01: cut refused: tfl-vitals-by-visit is one "
+                              "table in 2 components")
+    said.clear()
+    assert kits.run_cut(root, "cdiscpilot01", [], said.append) == 1
+    assert said == ["kit cdiscpilot01: cut refused: name the outputs the cut takes "
+                    "(--outputs ID...)"]

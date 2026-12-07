@@ -238,7 +238,8 @@ def features_of(run_dir: Path, kit_yaml_sha256: object) -> dict[str, bool]:
     if not isinstance(stated, dict) or not stated or not all(
             isinstance(name, str) and isinstance(value, bool) for name, value in stated.items()):
         raise PilotTaskError(f"{run_dir.name}: the pilot folder the run read states no features "
-                             "of the design (written before pilot-2): make the run again")
+                             "of the design, each true or false, under design.features (a "
+                             "folder of pilot-1 states none): make the run again")
     return stated
 
 

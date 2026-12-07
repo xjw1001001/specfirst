@@ -559,6 +559,9 @@ def test_the_planned_outputs_are_read_from_the_compiled_layouts():
         "adam:ADVS.BASE": (("vs.baseline", "mod-vitals"),)})
     assert {name: one.id for name, one in scorer.planned(waits, known).items()} == {
         "Out_VS": "tfl-vitals-by-visit"}
+    # The limit of ADR-033, decision 4: an output that waits and that gold does not name
+    # is not counted, neither planned nor more (review of read-1b, F1).
+    assert scorer.planned(waits, {}) == {}
     broken = SimpleNamespace(failure="the decisions do not compile", files={}, layouts={},
                              pending={})
     assert scorer.planned(broken) is None
@@ -684,3 +687,37 @@ def test_the_parts_check_fails_when_a_defect_of_the_parts_cannot_be_planted(root
     lines: list[str] = []
     assert gate.part_defects(root, lines.append) is False
     assert "NO" in lines[-1]
+
+
+def test_the_identity_check_fails_on_a_family_the_catalog_does_not_have(root, monkeypatch):
+    """Review of read-1b, F5: a misspelt family passes the kit's parser and its cut; the
+    gate's check holds every family against the catalog."""
+    import yaml
+
+    from specfirst import kit as realkits
+
+    path = realkits.manifest_path(root, "cdiscpilot01")
+    text = path.read_text(encoding="ascii")
+    assert text.count("family: tfl-ae-summary\n") == 1
+    misspelt = realkits.parse_kit(yaml.safe_load(text.replace(
+        "family: tfl-ae-summary\n", "family: tfl-ae-sumary\n")))
+    monkeypatch.setattr(realkits, "load_kit", lambda root, kit_id: misspelt)
+    lines: list[str] = []
+    assert gate.identity(root, lines.append) is False
+    assert any(line.endswith("NO (unknown: tfl-ae-sumary)") for line in lines)
+
+
+def test_the_planning_check_fails_on_outputs_paired_by_their_family(root, monkeypatch):
+    """Review of read-1b, F5: the planted scorer of issue #38, which pairs outputs by
+    family: the issue's example then reads as a plan without an output more."""
+    from specfirst import outputid
+
+    by_id = outputid.plan
+
+    def by_family(gold, planned):
+        return by_id(list({outputid.variant(one.family): 0 for one in gold}),
+                     list({outputid.variant(one.family): 0 for one in planned}))
+
+    monkeypatch.setattr(outputid, "plan", by_family)
+    lines: list[str] = []
+    assert gate.planning(root, lines.append) is False

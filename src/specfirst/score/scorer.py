@@ -135,6 +135,12 @@ def planned(made: Build, known: dict[str, outputid.Variant] | None = None
     has no variants yet (standard/BACKLOG.yaml, i23.table-variants). `known` gives the
     variant of an output ID where a kit states it; an output it does not name is the one
     output of its family.
+
+    Limit (ADR-033, decision 4): an output that waits is planned only when `known` names
+    it. One that gold does not have has no layout yet, so neither its family nor its ID
+    can be read here (the compiler names a waiting output by its ID, or by its unit when
+    the ID waits too), and it is not counted as an output more. No scope scored today
+    reaches it: each holds one table family, and the catalog has no variants.
     """
     if made.failure is not None and not made.files:
         return None

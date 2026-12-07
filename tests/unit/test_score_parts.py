@@ -7,8 +7,10 @@ part does. The three cases of the issue come first.
 
 from __future__ import annotations
 
+from specfirst.score import attribute
 from specfirst.score import parts as partsmod
-from specfirst.score.build import compare_output, score
+from specfirst.score.build import WrongCell, _in_order, compare_output, score
+from specfirst.score.candidate import Build
 
 COLUMNS = ["Placebo", "Drug", "Total"]
 ANY = "Any treatment-emergent adverse event"
@@ -363,3 +365,41 @@ def test_outputs_are_paired_by_their_id_never_by_their_order():
     by_order = dict(zip(gold, shown.values(), strict=True))
     planted = score("visible", gold, by_order)
     assert planted.verdicts() == {"differs": 2} and planted.strict == 0
+
+
+def test_the_longest_pairing_is_taken_not_the_first_match():
+    """Review of read-1c, F4: of the rows left over, gold A, B, C against the candidate's
+    b, c, a, two pairs do not cross (B-b, C-c); walking the lists and taking the first row
+    that agrees pairs A-a and nothing more."""
+    def agree(one: str, two: str) -> bool:
+        return one.lower() == two
+
+    assert _in_order(["A", "B", "C"], ["b", "c", "a"], agree) == {"B": "b", "C": "c"}
+    rows = {"": ROWS[""], "Alpha": ["1", "2", "3"], "Beta": ["4", "5", "6"],
+            "Gamma": ["7", "8", "9"]}
+    shown = {"": ROWS[""], "beta": ["4", "5", "6"], "gamma": ["7", "8", "9"],
+             "alpha": ["1", "2", "3"]}
+    found = compare_output("Out_A", grid(rows), grid(shown))
+    assert found.relabelled_rows == [(("", "Beta", 1), ("", "beta", 1)),
+                                     (("", "Gamma", 1), ("", "gamma", 1))]
+    assert [cell.reason for cell in found.wrong] == ["no_row"] * 3
+    assert found.extra_rows == [("", "alpha", 1)]
+
+
+def test_a_claim_of_the_attribution_holds_where_the_scorer_pairs_the_row():
+    """Review of read-1c, F2: the attribution proves a claim by building the candidate
+    again with the claimed decisions at gold. Where that build shows a row of gold under
+    another label with the same cells, the scorer calls its cells right, and so does the
+    claim; a key lookup alone said they were still wrong."""
+    rows = {("Any TEAE" if label == ANY else label): texts for label, texts in ROWS.items()}
+    gold = Build("visible", [], grids={"Out_A": grid()})
+    built = {"relabelled": grid(rows),
+             "one number wrong": grid({**rows, "Any TEAE": ["1 ( 50.0)", "9", "3 ( 60.0)"]})}
+    wrong = WrongCell("Out_A", ("", ANY, 1), ("Drug", 1), "cell:Out_A/r2/c2", "2 ( 66.7)",
+                      None, "no_row")
+    for name, expected in (("relabelled", True), ("one number wrong", False)):
+        runs = attribute._Runs(gold, Build("visible", []),
+                               lambda records, name=name: Build("visible", records,
+                                                                grids={"Out_A": built[name]}))
+        assert runs.cell((("x", "y"),), wrong) is expected, name
+        assert runs.axis((("x", "y"),), "Out_A", "rows") is False

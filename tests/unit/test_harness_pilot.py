@@ -295,9 +295,14 @@ def test_a_run_on_the_pilot_is_scored_with_the_features_its_folder_states(real_d
     with pytest.raises(pilot.PilotTaskError, match="not the one the run read"):
         pilot.features_of(run, "0" * 64)
     # Planted: a folder written before the manifest stated the features (pilot-1).
-    old = _run_on(real_dir, tmp_path, "old")
+    first = tmp_path / "pilot-1"
+    shutil.copytree(real_dir, first)
+    written = yaml.safe_load((first / "kit.yaml").read_text(encoding="ascii"))
+    written.update({"kit": 1, "generator": "pilot-1"})
+    (first / "kit.yaml").write_text(yaml.safe_dump(written, sort_keys=False), encoding="ascii")
+    old = _run_on(first, tmp_path, "old")
     with pytest.raises(pilot.PilotTaskError, match="states no features"):
-        pilot.features_of(old, sha256_file(real_dir / "kit.yaml"))
+        pilot.features_of(old, sha256_file(first / "kit.yaml"))
     # Planted: a feature that is neither true nor false; the features at the top of the
     # manifest, where no reader looks for them; a design record that is no mapping.
     for wrong in ({"design": {"features": {"design.randomized": "yes"}}},
@@ -319,3 +324,17 @@ def test_a_run_on_the_pilot_is_scored_with_the_features_its_folder_states(real_d
 
 def test_the_pilot_folder_names_the_format_that_states_the_features():
     assert (pilot.FORMAT, pilot.GENERATOR) == (2, "pilot-2")
+
+
+def test_the_pilot_folder_is_refused_when_the_kit_cannot_be_cut_for_its_output(
+        root, tmp_path, monkeypatch):
+    """Review of read-1b, F5: the two refusals of `write` that come before anything is
+    read from the fetch cache. Planted: the task's output is one component of the vital
+    signs table, and the task's family is another than the output's."""
+    monkeypatch.setattr(scorepilot, "OUTPUT", "Out14-3-3-1a")
+    with pytest.raises(pilot.PilotTaskError, match="leaves Out14-3-3-1b"):
+        pilot.write(root, tmp_path / "one")
+    monkeypatch.setattr(scorepilot, "OUTPUT", "Out14-1-1")
+    with pytest.raises(pilot.PilotTaskError, match="Out14-1-1 tfl-demographics: the task of "
+                                                   "the pilot is the one output of"):
+        pilot.write(root, tmp_path / "two")

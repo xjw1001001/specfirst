@@ -1010,7 +1010,7 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
     `not_included` for a table family the pilot has no record of. `machine` is of the
     pair the records are written over (`study`)."""
     from specfirst.compile import checks
-    from specfirst.score.pilot import PILOT_FEATURES
+    from specfirst.score import pilot as scorepilot
 
     path = root / "kits" / PILOT / "gold" / "decisions" / "safety.jsonl"
     records = [json.loads(line) for line in path.read_text(encoding="ascii").splitlines()
@@ -1019,7 +1019,8 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
               if not r["id"].startswith("custom:") and r.get("value") is not None}
     units = {r["unit"] for r in records}
     found = []
-    for record in checks.base_vector(machine.catalog, machine.house, PILOT_FEATURES):
+    # The features of the design, as the kit of this root states them (issue #38).
+    for record in checks.base_vector(machine.catalog, machine.house, scorepilot.features(root)):
         key = (record["id"], record["unit"])
         value = record["value"]
         if machine.catalog.units[key[1]].kind == "table_family" and key[1] not in units:

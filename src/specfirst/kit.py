@@ -400,7 +400,8 @@ def parse_kit(data: object) -> Kit:
         if sum(1 for display in every if display.output == name) > 1:
             # An output ID names one output of the kit: a cut, a score and a reference
             # pair outputs by it.
-            problems.append(f"results: output '{name}' is listed by two reporting events")
+            problems.append(f"results: output '{name}' is listed twice (by two reporting "
+                            "events, or twice by one)")
     named = {display.output: display.variant for display in every
              if display.variant is not None}
     unnamed = sorted({display.output for display in every} - set(named))
@@ -409,6 +410,9 @@ def parse_kit(data: object) -> Kit:
                         f"{', '.join(unnamed)} names none")
     problems += [f"results: {problem}" for problem in outputid.identity_problems(named)]
 
+    if "features" in data:
+        problems.append("features: the features of the design stand under design.features "
+                        "(ADR-033, decision 3)")
     design = data.get("design")
     if design is not None and not isinstance(design, dict):
         problems.append("design: must be a mapping (the design record of the kit)")
@@ -443,6 +447,8 @@ def cut(kit: Kit, outputs: list[str]) -> list[Display]:
     of a table and not all: the components of a delivered table travel together."""
     displays = kit.displays()
     variants = kit.variants()
+    if not outputs:
+        raise KitError(f"kit {kit.id}: name the outputs the cut takes (--outputs ID...)")
     unknown = sorted(set(outputs) - set(displays))
     if unknown:
         raise KitError(f"kit {kit.id}: the kit has no output {', '.join(unknown)}")
@@ -705,7 +711,7 @@ def run_cut(root: Path, kit_id: str, outputs: list[str],
         kit = load_kit(root, kit_id)
         taken = cut(kit, outputs)
     except KitError as error:
-        out(f"kit {kit_id}: cut refused: {error}")
+        out(f"kit {kit_id}: cut refused: {str(error).removeprefix(f'kit {kit_id}: ')}")
         return 1
     for display in taken:
         out(f"kit {kit_id}: {display.output} = {display.variant.id}")

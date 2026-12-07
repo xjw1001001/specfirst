@@ -413,7 +413,11 @@ What exists now:
   headers, row labels, cells, footnotes) with a verdict each, the output
   taking the strictest; rows paired in two passes (SME-56); the stamp
   "Unconfirmed decisions (N): ..." of catalog version 4 left out of the
-  footnotes. The four scores and `perfect` do not read the parts.
+  footnotes. The four scores and `perfect` do not read the parts; a row
+  paired in the second pass counts its cells as right, so `correct` and
+  `lenient` can rise where rows of zeros pair (limit (b)), and the counts
+  of wrong cells the sweep prints can fall. The attribution follows the
+  same pairing.
 - `specfirst score defects` runs the twelve defects of section 9.5, then
   the three of the parts (`defects.PART_DEFECTS`: W1-footnote, W2-label,
   W3-numbers).

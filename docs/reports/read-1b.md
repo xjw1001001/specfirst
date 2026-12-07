@@ -2,8 +2,8 @@
 
 Date: 2026-12-07. Branch: `track/score`, from `main` `ba9e1bb`. Issue #38.
 Decisions: docs/decisions/ADR-033.md, decisions 1 to 4 (decisions 5 to 7
-are read-1c's, issue #50, docs/reports/read-1c.md). ADR-033: PENDING-APPROVAL
-(sent to the base session under the owner's standing answer of 2026-12-07).
+are read-1c's, issue #50, docs/reports/read-1c.md). ADR-033 was approved
+2026-12-07 by the owner's standing answer, through the base session.
 
 ## Verdict
 
@@ -94,11 +94,14 @@ The ten values `PILOT_FEATURES` held in `src/specfirst/score/pilot.py` on
 (`design.always`, `randomized`, `multiple_arms`, `has_exposure`,
 `has_efficacy_set`, `collects_adverse_events`, `collects_vital_signs`,
 `has_bds_parameters`, `fixed_visits`, `unscheduled_visits`).
-`PILOT_FEATURES` is now a view that reads them from the kit, for the three
-callers that import it (`score.pilot`, `edit.rebuild.pilot_vector`,
-`gen.separate.pilot_matrix`). `tests/unit/test_kit.py` asks that
-`pilot.features(root) == kit.features == dict(pilot.PILOT_FEATURES)` and
-that every design feature of catalog@3 is stated, and no other.
+`score.pilot.features(root)` reads them from the kit of a root, and
+`edit.rebuild.pilot_vector` and `gen.separate.pilot_matrix` call it with
+their own root (they imported `PILOT_FEATURES`). `PILOT_FEATURES` stays in
+`score.pilot` as a view of the kit of this checkout for a caller without a
+root; no module of `src/` reads it now. `tests/unit/test_kit.py` holds the
+ten values as written (all true), that `pilot.features(root) ==
+kit.features == dict(pilot.PILOT_FEATURES)`, and that every design feature
+of catalog@3 is stated, and no other. A top-level `features` is refused.
 
 The key is `design.features`, not a top-level `features` (the base
 session's answer, 2026-12-07): `design` is the record that catalog4's part
@@ -158,16 +161,19 @@ read that file:
 
 And the gates of this track that score the pilot or a generated kit with
 the changed scorer: read-1a, read-1b, read-1c, read-2a. Eight gates in
-all on clean clones of the final commit (below).
+all on clean clones of the final commit (below; the base session approved
+the list on 2026-12-07). The gates of the catalog (std-1, catalog-2a,
+catalog-2b, std-2c1) read only the labels a kit names (`catalog`,
+`standard`, `compile/versions.py`), which this change leaves as they are.
 
 The build reads none of the new keys. Every reader of a variant or of the
 features of a real kit, in place (`grep -rn "\.variant\b\|\.variants()\|kit\.features\|\.features\b" src/specfirst`,
 the generator's own `designs.features` of a sampled design left out):
 `kit.py` (the parser, the refusals, `cut`, `run_cut`), `score/gate.py`,
 `score/pilot.py`, `score/scorer.py`, `score/kit.py` and
-`harness/pilot.py`; and `PILOT_FEATURES` is imported by `score/pilot.py`,
-`edit/rebuild.py` and `gen/separate.py` only. No module of
-`src/specfirst/machine/`, `recompute/` or `viewer/` reads them.
+`harness/pilot.py`; `edit/rebuild.py` and `gen/separate.py` call
+`score.pilot.features(root)`. No module of `src/specfirst/machine/`,
+`recompute/` or `viewer/` reads them.
 
 Nothing binds the bytes of the pilot's kit.yaml:
 
@@ -198,8 +204,8 @@ PENDING-REVIEW
 
 ## For the owner
 
-Nothing to approve beyond ADR-033 (PENDING-APPROVAL: sent to the base session under the owner's
-standing answer of 2026-12-07). For the review of a subject
+Nothing to approve beyond ADR-033, approved 2026-12-07 by the owner's
+standing answer, through the base session. For the review of a subject
 matter expert, per recommendation until then: SME-54 (the five axes of a
 variant and their order) and SME-55 (the family and the variant of each of
 the ten outputs of the pilot kit, the custom efficacy families and the
@@ -211,6 +217,15 @@ vital signs as two components of one table).
   slice-ae-summary) cannot be scored again: its folder states no features.
   Its numbers stand in that report.
 - A generated kit's outputs carry no key: its variant ID is its family.
+- An output that waits for a decision without a value and that gold does
+  not have is not counted, neither planned nor more (ADR-033, decision 4;
+  held by `test_the_planned_outputs_are_read_from_the_compiled_layouts`).
+  No scope scored today reaches it.
+- The pilot folder's kit.yaml is a protected file of a run on the pilot,
+  and the canary scan takes its lines of 24 characters or more as canaries.
+  Its new lines (for example `design.multiple_arms: true`) are among them:
+  a reader of arm R on the pilot that writes such a line would be flagged.
+  To know before the next paid run on the pilot (review, F10).
 - The review page (`src/specfirst/viewer/model.py`, issue #31) still reads
   no features of the study ("no kit states them yet"), so its decision
   sheet lists every entry whatever its `applies_when`. Reading

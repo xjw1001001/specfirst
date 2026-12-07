@@ -346,6 +346,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "kit":
         from specfirst import kit
 
+        if args.outputs and args.action != "cut":
+            print(f"kit {args.action}: --outputs is an option of `kit cut` only")
+            return 2
         if args.action == "assemble":
             return kit.run_assemble(root, args.kit)
         if args.action == "cut":

@@ -247,9 +247,10 @@ def feature_problems(catalog, stated: dict[str, bool]) -> list[str]:
 
 
 class _KitFeatures(Mapping):
-    """The features of the kit of this checkout, read when first asked for: the name
-    `PILOT_FEATURES` for a caller that has no root at hand. It holds no value of its
-    own (until read-1b it was a table in this file; issue #38)."""
+    """The features of the kit of this checkout (`repo_root()`), read when first asked
+    for: the name `PILOT_FEATURES` for a caller that has no root at hand. It holds no
+    value of its own (until read-1b it was a table in this file; issue #38). A caller
+    with a root calls `features(root)`."""
 
     _stated: dict[str, bool] | None = None
 

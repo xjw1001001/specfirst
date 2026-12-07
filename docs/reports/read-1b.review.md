@@ -1,0 +1,411 @@
+# read-1b: review (rule R7)
+
+- Package: read-1b (issue #38, ADR-033 decisions 1 to 4), track score
+- Commits reviewed: `b339de6` against `ba9e1bb` (main). `git diff --stat
+  ba9e1bb b339de6`: 27 files, 3110 insertions, 67 deletions. The commit
+  also holds read-1c (issue #50, ADR-033 decisions 5 to 7), reviewed by
+  someone else: the parts of an output (score/parts.py, score/defects.py,
+  score/command.py, the parts and the second row pass of score/build.py,
+  tests/unit/test_score_parts.py but one test, docs/reports/read-1c.md)
+  are read here only where they meet decisions 1 to 4.
+- Reviewer: a fresh context
+- Date: 2026-12-07
+
+## What I checked and how
+
+- Read CLAUDE.md, docs/reports/read-1b.md, docs/decisions/ADR-033.md in
+  full, issue #38 (`gh issue view 38 --repo xjw1001001/specfirst`,
+  read-only), PLAN.md section 2, section 5.2 item 7 ("Output inclusion is
+  a decision too ... in which variants") and section 9.2 ("inclusion:
+  precision and recall"), ADR-005 decision 4, and the form of
+  docs/reports/std-2d.review.md.
+- Read line by line: src/specfirst/outputid.py; kit.py (`Display.variant`,
+  `Kit.displays`, `Kit.variants`, `Kit.features`, the additions to
+  `parse_kit`, `cut`, `run_cut`, and `lock`, `assemble` as they were);
+  cli.py; the diff of kits/cdiscpilot01/kit.yaml and kits/README.md;
+  score/pilot.py (`features`, `feature_problems`, `_KitFeatures`,
+  `standard_vector`, `given_vector`, `labels`, `run`); harness/pilot.py
+  (`write`, `features_of`, `score`); score/scorer.py (`Case.outputs`,
+  `planned`, `planning`, the call in `run`); score/kit.py (`outputs_of`,
+  `case`); score/build.py (the planning field, its lines, `perfect`);
+  score/gate.py (`identity`, `planning`); gates.py (the gate read-1b and
+  the eleven gates of the report's table); and the tests the brief names.
+  What they call: compiler.py `_output_id` (826-834) and the places that
+  append `output:<id>` to `pending` (880-890, 925-935, 1035-1040);
+  score/candidate.py `vector`, `Build`, `Machine.compile`; harness/task.py
+  on a pilot folder; harness/runs.py `kit_canaries` and harness/canary.py.
+- Hard rules. `git diff --stat ba9e1bb b339de6 -- PLAN.md standard/`
+  prints nothing. For each of the 27 files, `git show b339de6:<file> |
+  tr -d '\000-\177' | wc -c` and `tr -cd '\r' | wc -c` give 0: ASCII, no
+  CR ("scanned 27 files", no line flagged). A grep of the added lines of
+  the diff for e-mail addresses, Windows user folders, `C:/Users`,
+  `/mnt/c/Users`, `ghp_`, `github_pat`, `api key`, `password`, `bearer`
+  matches only three `@pytest.mark.parametrize` lines.
+- Issue #38 item by item, in the code:
+  1. `outputid.variant`, `Variant.id`, `parse` (the axes in the order of
+     `AXES`, each once; `one.id != text` refuses another order),
+     `identity_problems` (one variant ID twice; a table whole and in
+     components), `tables`. Every pilot output names `family`, the vital
+     signs `variant: {component: ...}`, the three ANCOVA tables
+     `variant: {period: week-N}`. `parse_kit` refuses an unknown axis, a
+     missing family, mixed named and unnamed outputs, two outputs with one
+     variant ID, an output ID in two events. Holds.
+  2. `kit.cut`/`run_cut` and `specfirst kit cut`; `harness.pilot.write`
+     cuts the kit for `Out14-3-1-1` (harness/pilot.py:153-158) and writes
+     `cut` and `design.features` into the folder manifest (`pilot-2`);
+     `score` reads the features through `features_of`, checked against the
+     SHA-256 of the folder's kit.yaml in run.json (`runs.py:457` writes
+     `sha256_file` of it; `features_of` compares the same). Holds.
+  3. `outputid.plan`, `Planning.lines`, `missing_by_axis`,
+     `extra_by_axis`; `scorer.planned`, `scorer.planning`;
+     `BuildScore.planning`, its lines and `perfect`. Holds, but for F1.
+  5. `build.score` pairs two maps by output ID (unchanged); the kit refuses
+     an ID in two events (kit.py:398-403). Holds; see F5 on its test.
+  Item 4 is out of scope as the brief says; the report and ADR-033 ("What
+  it does not do") say so.
+- Item 5 of the brief, the features. `git show
+  ba9e1bb:src/specfirst/score/pilot.py`: `PILOT_FEATURES` at lines 218 to
+  224, ten names, all true. A scratch script (probe.py, below) parses that
+  literal with `ast` and loads the kit at `b339de6`: "equal (names and
+  values): True"; catalog@3's `design_features` are the same ten names;
+  "PILOT_FEATURES view equals kit: True". `git grep` at `b339de6` for
+  `"features"` and `.get("features")` in src: kit.py:416 and
+  harness/pilot.py:209, 233, both under `design`; score/kit.py's
+  `designs.features(kit.design)` reads a generated kit's
+  gold/design.yaml, not kit.yaml. Nothing reads a top-level `features`
+  (but see F7).
+- Readers of the new keys: `grep -rln -E "\.variant\b|\.variants\(\)|
+  kit\.features|PILOT_FEATURES|outputid" src/specfirst` gives edit/rebuild,
+  gen/separate, harness/pilot, kit, score/build, score/gate, score/kit,
+  score/pilot, score/scorer; the same grep in machine/, recompute/,
+  viewer/ gives nothing. As the report says.
+- Item 4 of the brief, the gates and the bytes of kit.yaml. Of the 19
+  gates in `GATES`, those whose own checks load or build the pilot kit are
+  real-1, real-2, real-3a, real-3, real-5a, real-5b, issue-29, issue-31,
+  std-2a, std-2b, std-2d: the report's eleven; read-1a, read-1b and read-1c
+  read it through `score pilot`. Not in the table: the catalog gates read
+  every kits/*/kit.yaml through `compile.versions.kits_named`, for labels
+  only (`kit_labels` reads a top-level `catalog` and `house`, which the
+  pilot kit does not have), so they cannot change (F8). The bytes:
+  `kit_manifest_sha256` is written at machine/build.py:120 and read only
+  by `compare_builds` (build.py:723), two builds of one checkout;
+  tests/unit/test_build.py:209 uses a toy value; no file of the
+  repository holds the hash. `lock` (kit.py:668-697) keeps everything
+  before "\nfiles:\n", and `files:` is still the last top-level key
+  (kit.yaml:206; the keys are kit, id, title, tier, pins, build, standard,
+  design, results, documents, trace_gaps, files); the diff of kit.yaml
+  touches no line of `files:`. harness/binding.py binds the kit.yaml
+  (without `pins`) of the kept run's generated kit. The check "frozen"
+  compares trees under standard/. edit/rebuild.py and gen/separate.py
+  read `PILOT_FEATURES` and gold/decisions/, not the bytes; std-2d's
+  matrix SHA-256 is printed, never compared with a committed value.
+  recompute/static.py checks the direct imports of src/specfirst/recompute
+  only, so kit.py's new `import outputid` does not touch issue-29's
+  "independence". The claim that no gate binds kit.yaml's bytes holds.
+- Commands I ran (light, from PowerShell: `wsl -d Ubuntu-24.04 -- bash
+  .../review-1b/x.sh`, the script starting `cd
+  /mnt/d/trial_work/specfirst-score && . scripts/env.sh`):
+
+      $ specfirst kit cut cdiscpilot01 --outputs Out14-3-1-1
+      kit cdiscpilot01: Out14-3-1-1 = tfl-ae-summary
+      kit cdiscpilot01: the cut takes 1 of 10 outputs, every component of each table it takes
+      exit 0
+      $ specfirst kit cut cdiscpilot01 --outputs Out14-3-3-1b Out14-3-3-1a
+      ... Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]
+      ... Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]
+      ... the cut takes 2 of 10 outputs, ...
+      exit 0
+      $ specfirst kit cut cdiscpilot01 --outputs Out14-3-3-1a
+      kit cdiscpilot01: cut refused: kit cdiscpilot01: tfl-vitals-by-visit is one table in 2 components: the cut takes Out14-3-3-1a and leaves Out14-3-3-1b; take every component or none
+      exit 1
+      $ specfirst kit cut cdiscpilot01 --outputs Out14-3-01
+      ... Out14-3-01 = custom:efficacy-ancova[period=week-24] ... exit 0
+      $ specfirst kit cut cdiscpilot01 --outputs Out14-9-9
+      kit cdiscpilot01: cut refused: kit cdiscpilot01: the kit has no output Out14-9-9
+      exit 1
+      $ specfirst kit cut cdiscpilot01 --outputs Out14-3-1-1 Out14-3-1-1
+      kit cdiscpilot01: cut refused: kit cdiscpilot01: the output Out14-3-1-1 is taken twice
+      exit 1
+      $ specfirst kit cut cdiscpilot01
+      kit cdiscpilot01: the cut takes 0 of 10 outputs, every component of each table it takes
+      exit 0
+
+  The first five are the report's, line for line. probe.py (outputid, kit
+  and `scorer.planned` called directly): the two `parse` lines of the
+  report, character for character; `custom:`, `TFL-x`, `tfl-x[]`,
+  `tfl-x[subset=a=b]` and `tfl-x[subset=a]\n` refused; a kit table with a
+  single component gives no identity problem and can be cut; and
+
+      == 5. scorer.planned: a waiting output that gold does not name
+      planned: {'Out_AESUM': 'tfl-ae-summary'}
+      plan lines: ['planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned'] extra: () perfect: True
+
+  for a build with the compiled layout of Out_AESUM and
+  `pending = {"output:Out_AESOC": ...}` (F1). extra_waits.py (compile only,
+  no build): HAND01's control, and the control with
+  `tfl.output.include` of tfl-ae-soc-pt set to `included`, both compile to
+  the layout of tfl-ae-summary alone with no waiting output: outside
+  `case.units` the vector takes gold's value (candidate.vector), and every
+  scored scope holds one table family (hand.UNITS, probes.SLICE_UNITS). So
+  F1 is reached by no case today.
+- R5, what each new test matches. test_outputid: each refusal by its own
+  message; the issue's example by exact lines; the under-plan by
+  `missing_by_axis() == {"subset": [...]}` and `by_family` true. test_kit
+  (#38 section): five parser plants by distinct messages; the listed-twice
+  plant; the cut by message; the features (an empty map, "yes", a list, a
+  key 1, a design record that is a list) by message, and a top-level
+  `features` by `features is None`. test_harness_pilot: each refusal of
+  `features_of` by its message, one defect per plant. test_score_hand:
+  the control, the not_included plant (planning lines 1 and 2 by text),
+  `planned` on hand-made builds, `perfect` with and without an extra
+  plan. test_score_parts' pairing test: an order-paired map against the
+  same grids, `{"differs": 2}` and strict 0. The gate's checks carry
+  their plants inline (the first component alone; `design.always` left
+  out; not_included; the under-plan). See F2 and F5 for what no plant
+  reaches.
+- Not run: no pytest, no gate, no build, no `specfirst score`; I took no
+  heavy lock. I never ran `eval "$(python -m specfirst.paths)"`; git ran
+  only as Windows git from the Bash tool, and none of my git commands
+  failed. The four changed unit test files are queued by the coordinating
+  session; their result is not covered here.
+
+## Findings
+
+### F1 (blocking): a waiting output that gold does not name is never planned
+
+Where: src/specfirst/score/scorer.py:127-150 (`planned`, line 148: `and
+name in known`); its docstring (129-131); ADR-033 decision 4, "The
+outputs a candidate planned are those its decisions ask for: one per
+compiled layout, and each output left out only because a decision it
+needs has no value (ADR-014: it is planned, and waits)" and "A build whose
+plan has an output more than gold is not perfect"; the report's row for
+item 3.
+
+What: `planned` counts a waiting `output:<id>` only when gold's map
+already names that ID. A candidate that plans a table gold does not have
+and leaves one of its decisions without a value (for a family gold leaves
+out, `candidate.vector` gives its other decisions no value at all, since
+gold has no record of them) gets an output that waits: it is not built,
+so not in `extra_outputs`, and `planned` drops it, so not in
+`planning.extra`. Recall and precision read as if the table had never been
+planned, and `BuildScore.perfect` can be true. probe.py shows it on a
+hand-made build: "precision 1 of 1 ... extra: () perfect: True". The
+restriction is stated nowhere and no test holds it. Two related points:
+a waiting `tfl.output.include` (compiler.py:880-890, "whether the output
+is planned waits for the decision itself") counts as planned when gold
+has the output and is ignored when gold lacks it, so the rule is
+asymmetric either way; and `_output_id` returns the unit when the
+template's ID cannot be evaluated (compiler.py:826-834), a name no gold
+ID matches.
+
+Why it matters: item 3 of the issue is about over-planning ("a reader can
+over-plan as easily as it under-plans"); this is the over-plan a reader
+makes when it adds a table and does not settle all of its decisions. It is
+reached by no case today (every scored scope has one table family, the
+catalog has no variants: extra_waits.py above), which is why no gate sees
+it; it becomes live with the next catalog version and with wider scopes,
+exactly when the score starts to matter, and nothing would then fail.
+ADR-033 is about to be approved with the sentence that says otherwise.
+
+Fix, either: (a) count such an output with its family; the compiler has
+`unit` at each place it appends `output:<id>` and can hand it on (in
+`Build.outputs` or a map of waiting outputs to units), and decide in the
+ADR whether a waiting `tfl.output.include` is a plan; or (b) state the
+limit in ADR-033 decision 4, in `planned`'s docstring and in the report
+("What it does not do"): a waiting output that gold does not name is not
+counted, so an extra table that waits lowers neither precision nor
+`perfect`; with a unit test that holds the stated behaviour (a build
+like probe.py's). Either way the text the base session approves must be
+the corrected one.
+
+### F2 (note; R5): no check holds the ten values, only their names
+
+Where: tests/unit/test_kit.py:574-575; score/gate.py:238-250.
+
+What: `pilot.features(root) == kit.features == dict(pilot.PILOT_FEATURES)`
+reads one file three ways (`PILOT_FEATURES` is now a view of it), and
+`feature_problems` compares names only. A kit with
+`design.has_exposure: false` passes every unit test and the gate check
+"output identity"; it would show only as changed numbers in the heavy
+gates (pilot report, std-2b, std-2d). The move itself is right (probe.py,
+"equal (names and values): True"). Suggest: the clean-clone std-2d
+matrix SHA-256 equal to main's (below) as the evidence of the move, and a
+test that ties the values to something outside kit.yaml (for example the
+house default of `pop.safety.rule` the pilot's vector takes).
+
+### F3 (note): `PILOT_FEATURES` reads the checkout of the working directory, not the caller's root
+
+Where: src/specfirst/score/pilot.py:249-271 (`features(repo_root())`,
+cached per process); edit/rebuild.py:1013-1022 (`pilot_vector(machine,
+root)`); gen/separate.py:484-487 (`pilot_matrix(root, ...)`).
+
+What: `repo_root()` follows SPECFIRST_ROOT, then the working directory.
+Both callers have `root` (and `machine.root`) at hand, while the view's
+docstring says it is "for a caller that has no root at hand". A run on a
+copy of the kit in another root (a test that plants a feature there, or
+SPECFIRST_ROOT set to another checkout) reads the gold decisions from
+`root` and the features from elsewhere, silently. Fix: `pilot.features(root)`
+in both callers; keep the view only if something else needs it.
+
+### F4 (note): the features are held against the machine's default catalog, not the kit's
+
+Where: score/pilot.py:280 (`feature_problems(machine.catalog, ...)`),
+score/gate.py:238, tests/score/test_score_pilot.py:175 (`Machine(root)`
+default pair); tests/unit/test_kit.py:564 (the kit's `standard`).
+
+What: today both are catalog@3. When the default pair moves to catalog@4
+before the pilot kit does, `score pilot`, `run pilot`, the pilot tests and
+the gate check refuse ("the design feature design.crossover is not
+stated") while the kit still names catalog@3. ADR-033 decision 3 ties the
+refusal to "the part that moves the kit to the new catalog". docs/state/
+read.md names the catalog@4 point; it could add that moving the default
+pair breaks the pilot until `design.features` is extended, or the check
+could take the kit's own catalog.
+
+### F5 (note; R5): parts of the new checks are never seen failing
+
+Where: tests/unit/test_score_hand.py (`test_the_checks_of_read_1b_and_read_1c_hold`);
+score/gate.py:201-249; harness/pilot.py:153-158, 167;
+tests/unit/test_score_parts.py:355-365.
+
+What: no test makes `gate.identity` or `gate.planning` return False
+(read-1c has `test_the_parts_check_fails_when_...`). The in-check plants
+cover the partial cut, the left-out feature, not_included and the
+under-plan; the sub-condition `named` (every output named, every family a
+table family of the catalog or `custom:`) has no plant: a misspelt family
+(`tfl-ae-sumary`) passes `parse_kit` and `kit cut`, and only `unknown` and
+the unit test's family comparison would see it. The two new refusals of
+`harness.pilot.write` (the cut refused, caught as `KitError`; the output
+not of `tfl-ae-summary`) have no test. The pairing test of item 5 plants
+the defect in the input map, not in a code path that builds the map, so
+it shows that `build.score` is sensitive to the pairing rather than that
+any caller pairs by ID; item 5 holds by construction (both sides are
+`Build.grids`, keyed by output ID). Suggest a monkeypatched kit with one
+family misspelt for `gate.identity`, and a test of each refusal of
+`write`.
+
+### F6 (note): an empty cut is accepted
+
+Where: src/specfirst/cli.py:52-54 (`--outputs`, `default=[]`);
+kit.py:439-456 and 700-714.
+
+What: `specfirst kit cut cdiscpilot01` prints "the cut takes 0 of 10
+outputs, every component of each table it takes", exit 0 (run above). A
+task of no output is a mistake. `--outputs` given to `assemble` or `lock`
+is accepted and ignored. Fix: refuse an empty cut in `cut` (or make
+`--outputs` required for `cut`).
+
+### F7 (note): a top-level `features` is ignored without a word
+
+Where: src/specfirst/kit.py:173-418 (no check of unknown top-level keys);
+issue #38 ("Where it lands: ... a `features` field").
+
+What: the issue's own words put `features` at the top; a kit written that
+way parses with `features is None`. For the pilot `pilot.features` then
+fails loudly, but `parse_kit` and every other reader say nothing; the
+test asserts the silence (test_kit.py "Planted: the features at the top
+of the manifest are not the features of the kit"). Suggest refusing a
+top-level `features` with "use design.features (ADR-033)".
+
+### F8 (note; docs and words)
+
+1. kit.py:403 says "listed by two reporting events" also when one event
+   lists an ID twice (the count is over all displays).
+2. harness/pilot.py:241: a folder whose features hold "yes" is told it was
+   "written before pilot-2".
+3. tests/unit/test_harness_pilot.py:297-299 and the report's R5 row
+   ("a folder of `pilot-1`"): the planted folder is `real_dir`, whose
+   manifest says `generator: pilot-2` (it takes `pilot.GENERATOR`) and has
+   no `design`. The refusal is by the missing key, which is what a
+   pilot-1 folder lacks, so the test holds; the words overstate it.
+4. The report (98-99, 167-168): `PILOT_FEATURES` is defined in score/pilot
+   and no longer read there; its importers are edit/rebuild, gen/separate
+   and tests/unit/test_kit.py.
+5. The report's table of gates could add that the catalog gates read
+   every kits/*/kit.yaml for labels only, and that every gate's "unit
+   tests" reads the pilot kit through test_kit.py.
+6. "cut refused: kit cdiscpilot01: ..." names the kit twice (run_cut
+   prefixes what `cut` already prefixes).
+
+### F9 (note; for SME-54 and SME-55): what "component" means in the issue
+
+Where: issue #38, "Cutting" ("an exam that holds out a family ... must
+take every component of a family") and "Identity" (serious or not,
+horizontal or vertical, the data cut, all called "the component");
+ADR-033 decision 2 ("Two variants of a family are two tables: a cut may
+take one").
+
+What: the ADR reads "component" as the layout axis only, so a cut of
+`Out14-3-01` alone is accepted. The issue's title ("one ID per component
+or variant ... every component travels together") supports that reading,
+and the ADR records it as a decision. Worth one sentence in SME-55's
+framing: an exam that holds out a family must name all its variants
+itself; `kit cut` does not enforce it.
+
+### F10 (note): new canaries in the pilot folder
+
+Where: harness/runs.py:240-249 (`kit_canaries` draws every line of the
+folder's kit.yaml); harness/canary.py:37 (`MIN = 24`).
+
+What: lines such as "design.collects_adverse_events: true" (36
+characters) and "design.multiple_arms: true" (26) are now canaries of an
+arm R run on the pilot, while STANDARD.md shows the reader "design.randomized
+holds". A reader that writes a feature in that YAML form fails its canary
+scan. Low risk, and it errs on the safe side; worth knowing before the
+paid pilot runs.
+
+## For the pending sections
+
+- PENDING-PLANNING: the lines of the check "planning" from the gate log of
+  the final commit: for visible and twin, "HAND01, the control, ...:
+  planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1
+  outputs planned"; the not_included plant with "recall 0 of 1 ...;
+  precision none to judge (no output planned)", "missing: on the axis
+  family: tfl-ae-summary" and "produced 0 of 1"; the example "recall 4 of
+  4 ...; precision 4 of 6 outputs planned" with "extra: on the axis cut:
+  tfl-ae-soc-pt[cut=final], tfl-ae-soc-pt[subset=serious][cut=final]";
+  the under-plan "missing: on the axis subset: tfl-ae-soc-pt[subset=serious]";
+  and the summary line with "yes" twice. If F1 is fixed by (a), also one
+  case where an extra table waits and is counted.
+- PENDING-GATE: in place, `specfirst gate read-1b` at the final commit
+  (named, with or without uncommitted changes): GATE PASS, ten checks,
+  the "unit tests" count with its command; "output identity" with the ten
+  `name = variant ID` lines equal to the report's table, "10 of 10 outputs
+  say which output they are, in 9 tables ...: yes", the three cut runs,
+  "planted, a cut that takes the first alone is refused: yes", "the task of
+  the pilot, Out14-3-1-1, is a cut: yes", "states 10 features ...: yes;
+  planted, a kit that leaves out design.always: refused (...)"; "pilot"
+  and "pilot tests" (P1 to P4 passed, P3 holding `cut` and
+  `design.features`). Then the eight clean-clone gates the report names
+  (real-3, real-5b, std-2b, std-2d, read-1a, read-1b, read-1c, read-2a),
+  each with its commit, GATE PASS and log path. Specifically: std-2d's
+  "matrix" and "reproducible" with the same SHA-256 as the last std-2d
+  run on main (the strongest evidence that the features moved unchanged,
+  F2); std-2b "rebuild" and "P1 of the diff" PASS; read-1a's kits of gen-2a
+  with their planning lines (recall 1 of 1, precision 1 of 1 on each) and
+  `perfect` unchanged for every kit against read-1a's earlier log (the
+  rule of `perfect` changed); read-2a's "arm R, kept dry run" the same on
+  every bound part; real-3 and real-5b with P1, grids and efficacy PASS.
+  The report should also say whether the arm S pilot report differs from
+  main's other than by read-1c's lines of the parts.
+- PENDING-VERDICT: one paragraph that agrees with those ends, and the list
+  of what is not covered.
+- PENDING-REVIEW: this review, pass 1 not signed for F1, then the pass
+  that checks the fix, with the commits.
+- PENDING-APPROVAL: the base session's approval of ADR-033 with its date,
+  of the text as corrected for F1 (decision 4), and the ADR's status line
+  saying so.
+
+## Verdict
+
+Not signed (pass 1): F1 (a waiting output that gold does not name is never
+counted as planned; ADR-033 decision 4, `scorer.planned`'s docstring and
+the report say every waiting output is, and that a build whose plan has an
+output more than gold is not perfect). Fix the code or state the limit
+with a test, as F1 says. F2 to F10 are notes. Everything else I checked
+holds: items 1, 2, 3 and 5 of the issue are in the code; the ten features
+are main's ten, names and values; nothing binds kit.yaml's bytes;
+PLAN.md, standard/ and the frozen versions are unchanged; the changed
+files are ASCII with LF and hold no credential, address or user path.
+
+2026-12-07, reviewer: a fresh context.
