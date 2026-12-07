@@ -60,6 +60,12 @@ def kinds(line: str, allow: Allow = NONE) -> list[str]:
     "file://" + home() + "/notes.txt",
     "//wsl$/Ubuntu-24.04" + home() + "/x",
     "ends with a full stop: " + home() + ".",
+    # Windows and its drives under WSL and Git Bash ignore case (review F1 of ops-1).
+    "c:" + "\\" + "users" + "\\" + "alice",
+    "C:" + "\\" + "USERS" + "\\" + "alice" + "\\" + "x",
+    "c:/" + "uSeRs/" + "alice",
+    "/mnt/c/" + "users/" + "alice" + "/x",
+    "/c/" + "USERS/" + "alice",
 ])
 def test_a_home_folder_with_a_name_is_a_host_path(line):
     found = scan_line(line, NONE)
@@ -76,6 +82,18 @@ def test_a_home_folder_with_a_name_is_a_host_path(line):
 ])
 def test_paths_that_name_no_user_are_not_findings(line):
     assert scan_line(line, NONE) == []
+
+
+def test_a_linux_home_folder_behind_a_wsl_share_is_found(root):
+    """Review F6 of ops-1: the share's host is allowed, the name in its home folder is not."""
+    allow = pushcheck.load_allow(root)
+    for slash in ("\\", "\\\\"):
+        line = (unc("wsl.localhost", "Ubuntu-24.04", slash) + slash + "home" + slash + "alice"
+                + slash + "x")
+        found = scan_line(line, allow)
+        assert [kind for kind, _ in found] == ["host path"], line
+        assert found[0][1].startswith("a name of 5 characters under ")
+        assert scan_line(line.replace("alice", "<home>"), allow) == []
 
 
 def test_placeholders_pass_by_the_allow_list_only(root):
@@ -112,8 +130,10 @@ def test_what_only_looks_like_a_unc_path_is_not_one(root):
 
 
 def test_an_address_is_a_finding_unless_it_is_a_noreply_address(root):
+    # Neither the name nor the domain is printed (review F7 of ops-1: the domain can
+    # name an employer, and reports quote this output).
     assert scan_line("Reported by " + address() + ".", NONE) == [
-        ("e-mail address", "<8 characters>@example.org")]
+        ("e-mail address", "<8 characters>@<a domain of 11 characters>")]
     assert kinds("<" + address("a.b+c", "mail.example.co.uk") + ">") == ["e-mail address"]
     for line in ["Co-Authored-By: X <" + address("noreply", "anthropic.com") + ">",
                  address("no-reply", "example.org"),
@@ -305,6 +325,18 @@ def test_a_new_branch_with_no_remote_tip_scans_only_its_own_commits(repo, git, r
     result = push_scan(repo, git, "track/new", remote_sha=ZERO)
     assert result.commits == 2
     assert [(f.commit, f.path) for f in result.findings] == [(new, "b.md")]
+
+
+def test_a_push_to_an_address_is_bounded_by_every_remote_tracking_ref(repo, git, remote):
+    """Review F8 of ops-1: `git push <url>` names no remote, so no ref of its own bounds it."""
+    commit(git, repo, {"main.md": "public: " + PLANTED + "\n"}, "main")
+    git(repo, "push", "--quiet", "origin", "main")
+    git(repo, "checkout", "--quiet", "-b", "track/new")
+    new = commit(git, repo, {"a.md": "clean\n"}, "clean")
+    line = f"refs/heads/track/new {new} refs/heads/track/new {ZERO}\n"
+    assert [found for found, _ in pushcheck.hook_commits(repo, str(remote), line)] == [new]
+    # A remote that has refs of its own is still bounded by them only.
+    assert [found for found, _ in pushcheck.hook_commits(repo, "origin", line)] == [new]
 
 
 def test_a_first_push_scans_the_first_commit_too(repo, git, tmp_path):

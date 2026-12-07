@@ -11,7 +11,7 @@ import pytest
 
 from specfirst.paths import repo_root
 
-# Variables that tell git which repository to use. `eval "$(python -m
+# Variables that tell git which repository, or which config file, to use. `eval "$(python -m
 # specfirst.paths)"` exports GIT_DIR and GIT_WORK_TREE of the checkout; in a
 # test run that inherits them, a test's `git init` in a temporary folder
 # re-initialises the real repository and writes core.worktree into its
@@ -20,7 +20,7 @@ from specfirst.paths import repo_root
 # environment explicitly (specfirst.paths.git_env).
 GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
                 "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
-                "GIT_PREFIX")
+                "GIT_PREFIX", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS")
 for _name in GIT_LOCATION:
     os.environ.pop(_name, None)
 

@@ -12,7 +12,7 @@ set -u
 # exports them) would send every git command below to the caller's
 # repository (lesson 98).
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
-  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX GIT_CONFIG GIT_CONFIG_PARAMETERS
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 in_here() { (cd "$here" && . scripts/env.sh && eval "$(python -m specfirst.paths)" && "$@"); }
 W="$(mktemp -d "${TMPDIR:-/tmp}/ops-planted.XXXXXX")" || exit 1

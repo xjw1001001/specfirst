@@ -14,7 +14,7 @@ set -u
 # exports them) would send every git command below to the caller's
 # repository (lesson 98).
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
-  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX GIT_CONFIG GIT_CONFIG_PARAMETERS
 before="${1:-ba9e1bb}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/ops-n1.XXXXXX")" || exit 1

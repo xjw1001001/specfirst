@@ -104,11 +104,14 @@ _NAME = r"[A-Za-z0-9._<>{}$%-]+"
 _SEP = r"(?:\\{1,4}|/)"  # a path separator as Windows, JSON and source code spell it
 
 # A home folder with a name: the `Users` folder of a Windows drive, written
-# with backslashes, doubled backslashes or `/`; the same folder seen from WSL
-# (under `/mnt/<drive>`) or from Git Bash (under `/<drive>`); `/home` and
-# `/Users` of Linux and macOS.
+# with backslashes, doubled backslashes or `/`, in any case, as Windows ignores
+# it; the same folder seen from WSL (under `/mnt/<drive>`) or from Git Bash
+# (under `/<drive>`), in any case too; `/home` of Linux, also behind a share
+# of WSL written with backslashes; `/Users` of macOS. A bare `/users/` is not
+# a folder of a machine often enough (web paths) to be held to it.
 HOST_PATH = re.compile(
-    rf"(?:[A-Za-z]:{_SEP}Users{_SEP}|(?:(?:/mnt)?/[A-Za-z])?/(?:home|Users)/)({_NAME})")
+    rf"(?:[A-Za-z]:{_SEP}(?i:users){_SEP}|(?:/mnt)?/[A-Za-z]/(?i:users)/"
+    rf"|(?:(?:/mnt)?/[A-Za-z])?{_SEP}home{_SEP}|/Users/)({_NAME})")
 
 # A share of a host: two backslashes, the host, one backslash, the share; or
 # the same with every backslash doubled, as JSON and source code write it (no
@@ -149,7 +152,7 @@ TOKENS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 # A cheap test first: most lines hold none of these.
 _TRIGGER = re.compile(
-    r"Users|home/|@|\\\\|-----BEGIN|AKIA|ASIA|gh[pousr]_|github_pat_|sk-|xox|AIza|glpat-|hf_"
+    r"(?i:users)|home[/\\]|@|\\\\|-----BEGIN|AKIA|ASIA|gh[pousr]_|github_pat_|sk-|xox|AIza|glpat-|hf_"
     r"|npm_|pypi-|_live_|eyJ|[Bb]earer|BEARER")
 
 
@@ -199,7 +202,8 @@ def scan_line(line: str, allow: Allow) -> list[tuple[str, str]]:
         if (_NOREPLY.search(local) or domain.endswith("noreply.github.com")
                 or address in allow.email or domain.split(".")[0].isdigit()):
             continue
-        found.append(("e-mail address", f"<{_letters(len(local))}>@{domain}"))
+        found.append(("e-mail address",
+                      f"<{_letters(len(local))}>@<a domain of {_letters(len(domain))}>"))
     for name, pattern in TOKENS:
         for match in pattern.finditer(line):
             found.append(("token", f"{name}, {_letters(len(match.group(0)))}"))
@@ -394,12 +398,19 @@ def pushed_commits(git: Git, remote: str, local: str, remote_sha: str) -> list[t
     `git rev-list <local> --not <remote sha> --remotes=<remote>`; for a new
     branch there is no remote commit to leave out. A remote commit that this
     repository has not fetched cannot be named and is left out of the
-    command: the remote-tracking refs still bound the scan.
+    command: the remote-tracking refs still bound the scan. A remote with no
+    remote-tracking ref (a push to an address) is bounded by all of them.
     """
     if _ZERO.match(local):
         return []  # the push deletes the ref
     known = [] if _ZERO.match(remote_sha) or not git.has_commit(remote_sha) else [remote_sha]
-    return rev_list(git, local, "--not", *known, f"--remotes={remote}")
+    bound = f"--remotes={remote}"
+    if not git.run("for-each-ref", "--count=1", "--format=%(refname)",
+                   f"refs/remotes/{remote}/", check=False).strip():
+        # A push to an address, or to a remote never fetched, has no ref of its
+        # own: what any remote-tracking ref holds is published already.
+        bound = "--remotes"
+    return rev_list(git, local, "--not", *known, bound)
 
 
 # -- the scans ---------------------------------------------------------------------
