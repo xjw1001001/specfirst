@@ -1,0 +1,218 @@
+# read-1b Output identity, the cut of a kit, the facts of the design, and the plan as a score: report
+
+Date: 2026-12-07. Branch: `track/score`, from `main` `ba9e1bb`. Issue #38.
+Decisions: docs/decisions/ADR-033.md, decisions 1 to 4 (decisions 5 to 7
+are read-1c's, issue #50, docs/reports/read-1c.md). ADR-033: PENDING-APPROVAL
+(sent to the base session under the owner's standing answer of 2026-12-07).
+
+## Verdict
+
+PENDING-VERDICT
+
+`PLAN.md`, `standard/schemas/` and every frozen version of the standard
+are not changed; nor is the method registry, a byte of a generated kit, of
+a reader task or of the kept dry run of read-2a. No model was called and
+nothing was spent. Nothing was written into the fetch cache; no R package
+was installed.
+
+## What issue #38 asks for, and where it is
+
+| Item of the issue | State | Where |
+| --- | --- | --- |
+| 1. An output ID is the family plus a variant key (subset, population, period or data cut, layout component) | Five closed axes in a fixed order: `subset`, `population`, `period`, `cut`, `component`; the variant ID `tfl-ae-soc-pt[subset=serious][cut=final]`; a family of the catalog or `custom:<slug>`. `parse` reads an ID back and refuses one whose axes stand in another order or twice, so one output has one ID | `src/specfirst/outputid.py`; `tests/unit/test_outputid.py` |
+| 1. (cont.) Each is an output with its own layout | The pilot kit names the family and the variant of each of its ten outputs (below); a kit whose outputs share a variant ID, or that names a table both whole and in components, is refused; every output names a family, or none does | `kits/cdiscpilot01/kit.yaml`; `src/specfirst/kit.py` (`Display.variant`, `Kit.variants`); `tests/unit/test_kit.py` |
+| 2. `specfirst kit` refuses a cut that takes only some components | `specfirst kit cut <kit> --outputs ID...` gives the outputs a task takes, each with its variant ID, and refuses a cut that takes some components of a table and not all, an output the kit lacks, an output taken twice, and a kit that does not say which output each is | `src/specfirst/kit.py` (`cut`, `run_cut`); `src/specfirst/cli.py`; `tests/unit/test_kit.py`, `tests/unit/test_outputid.py` |
+| 2. (cont.) The pilot task reads its features from `kit.yaml` | `design.features` of the kit (the design record of ADR-030, of which this part writes the features only); `specfirst.harness.pilot.write` cuts the kit for its one output and copies the features into the manifest of the pilot folder (`pilot-2`); a run is scored with the features of the folder it read | `src/specfirst/score/pilot.py` (`features`, `feature_problems`); `src/specfirst/harness/pilot.py` (`write`, `features_of`); `tests/unit/test_harness_pilot.py`, `tests/score/test_score_pilot.py` (P3) |
+| 3. Precision and recall over variant IDs; missing and extra by axis | `outputid.plan`; the build score's `planning` and its lines: recall (outputs of gold that are planned) and precision (the same, of the outputs planned); what is missing or extra listed by the axis on which it differs from the nearest output of the other side, or by `family` | `src/specfirst/outputid.py` (`Planning`, `plan`); `src/specfirst/score/scorer.py` (`planned`, `planning`); `src/specfirst/score/build.py`; `tests/unit/test_outputid.py`, `tests/unit/test_score_hand.py` |
+| 4. The reading rule (plan a repeat at another data cut only when the documents name it) | Not in this part: a text of the reading notes and of the next catalog version (ADR-033, "What it does not do"; the base session's scope, 2026-12-07) | - |
+| 5. Pair made and delivered outputs by output ID, never by order | `build.score` takes two maps keyed by output ID; the kit refuses an ID listed by two reporting events | `src/specfirst/score/build.py`; `tests/unit/test_score_parts.py::test_outputs_are_paired_by_their_id_never_by_their_order`; `tests/unit/test_kit.py::test_an_output_id_names_one_output_of_the_kit` |
+
+Gate: `specfirst gate read-1b` (`src/specfirst/gates.py`): environment,
+pins, lint, unit tests, output identity, planning, pilot, pilot tests,
+cache untouched, ASCII.
+
+## The outputs of the pilot kit
+
+Per recommendation, pending SME review (SME-55):
+
+    Out14-1-1      tfl-demographics
+    Out14-3-1-1    tfl-ae-summary
+    Out14-3-2-1    tfl-ae-soc-pt
+    Out14-3-3-1a   tfl-vitals-by-visit[component=horizontal]
+    Out14-3-3-1b   tfl-vitals-by-visit[component=vertical]
+    Out14-3-01     custom:efficacy-ancova[period=week-24]
+    Out14-3-03     custom:efficacy-ancova[period=week-8]
+    Out14-3-05     custom:efficacy-ancova[period=week-16]
+    Out14-3-11     custom:efficacy-mmrm
+    Out14-3-13     custom:efficacy-categorical
+
+The four families that are not `custom:` are the four table families of
+catalog@3, the catalog the kit names; `tests/unit/test_kit.py` holds the
+two lists against each other. The axes and their order are SME-54.
+
+The cut, in place:
+
+```
+$ specfirst kit cut cdiscpilot01 --outputs Out14-3-1-1
+kit cdiscpilot01: Out14-3-1-1 = tfl-ae-summary
+kit cdiscpilot01: the cut takes 1 of 10 outputs, every component of each table it takes
+exit 0
+$ specfirst kit cut cdiscpilot01 --outputs Out14-3-3-1b Out14-3-3-1a
+kit cdiscpilot01: Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]
+kit cdiscpilot01: Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]
+kit cdiscpilot01: the cut takes 2 of 10 outputs, every component of each table it takes
+exit 0
+$ specfirst kit cut cdiscpilot01 --outputs Out14-3-3-1a
+kit cdiscpilot01: cut refused: kit cdiscpilot01: tfl-vitals-by-visit is one table in 2 components: the cut takes Out14-3-3-1a and leaves Out14-3-3-1b; take every component or none
+exit 1
+$ specfirst kit cut cdiscpilot01 --outputs Out14-3-01
+kit cdiscpilot01: Out14-3-01 = custom:efficacy-ancova[period=week-24]
+kit cdiscpilot01: the cut takes 1 of 10 outputs, every component of each table it takes
+exit 0
+$ specfirst kit cut cdiscpilot01 --outputs Out14-9-9
+kit cdiscpilot01: cut refused: kit cdiscpilot01: the kit has no output Out14-9-9
+exit 1
+```
+
+The three tables of the analysis of covariance are one family at three
+weeks: a cut may take one of them, as the fourth command shows. An ID read
+back:
+
+```
+parse('tfl-ae-soc-pt[subset=serious][cut=final]') -> Variant(family='tfl-ae-soc-pt', key=(('subset', 'serious'), ('cut', 'final')))
+parse('tfl-ae-soc-pt[cut=final][subset=serious]') refused: 'tfl-ae-soc-pt[cut=final][subset=serious]': each axis stands once, in the order subset, population, period, cut, component (this output is tfl-ae-soc-pt[subset=serious][cut=final])
+```
+
+The ID form was sent to the base session for issue #51 (the input sets of
+a kit list its planned outputs by variant ID).
+
+## The features of the design
+
+The ten values `PILOT_FEATURES` held in `src/specfirst/score/pilot.py` on
+`main` (`ba9e1bb`, lines 218 to 224) stand, unchanged, under
+`design.features` of `kits/cdiscpilot01/kit.yaml`: all ten true
+(`design.always`, `randomized`, `multiple_arms`, `has_exposure`,
+`has_efficacy_set`, `collects_adverse_events`, `collects_vital_signs`,
+`has_bds_parameters`, `fixed_visits`, `unscheduled_visits`).
+`PILOT_FEATURES` is now a view that reads them from the kit, for the three
+callers that import it (`score.pilot`, `edit.rebuild.pilot_vector`,
+`gen.separate.pilot_matrix`). `tests/unit/test_kit.py` asks that
+`pilot.features(root) == kit.features == dict(pilot.PILOT_FEATURES)` and
+that every design feature of catalog@3 is stated, and no other.
+
+The key is `design.features`, not a top-level `features` (the base
+session's answer, 2026-12-07): `design` is the record that catalog4's part
+4c fills with `model`, `cites`, `arms` and `periods`. `parse_kit` reads
+`design.features` only and leaves the other keys to that code. On
+catalog@4, which adds `design.crossover` and
+`design.ascending_dose_cohorts`, `feature_problems` refuses the kit until
+it states them: the part that moves the kit to that catalog states them.
+
+The manifest of the pilot folder carries the same key. A run on the pilot
+is scored with the features of the folder it read, checked by the SHA-256
+of its kit.yaml in the run record; a folder written before `pilot-2`, a
+folder that is gone, and a folder written again are refused, each with the
+advice to make the run again.
+
+## The plan, scored both ways
+
+The issue's invented example is held in `tests/unit/test_outputid.py` and
+in the gate's check "planning" on the hand-made study HAND01:
+
+PENDING-PLANNING
+
+## Planted defects (rule R5)
+
+Each check counts only after it fails on a plant:
+
+| Check | Planted | Seen |
+| --- | --- | --- |
+| A variant ID | an unknown axis, a value that is no slug, a family that is an output ID, a family or value with a line break, a key that is no mapping | `IdentityError`, each naming its problem |
+| Reading an ID back | axes in another order, one axis twice, a bracket left open, an axis without a value, a space, an empty text, no text | `IdentityError` |
+| The outputs of a kit | two outputs with one variant ID; a table named whole and in components; one output with a family and another without; an output ID listed by two reporting events | `KitError` |
+| The cut | a cut that takes `Out14-3-3-1a` alone; an output the kit lacks; an output taken twice; a kit whose outputs name no family | refused, exit 1 |
+| The features | the features at the top of the manifest (not read); an empty map; a value "yes"; a list; a key that is no text; a design record that is no mapping; a feature the catalog does not name; `design.randomized` left out | `KitError`, `feature_problems` |
+| The features a run takes | the folder written again (another SHA-256); a folder of `pilot-1`; a feature "yes"; the features at the top of the folder's manifest; a design record that is a list; the folder gone; a run that names no folder | `PilotTaskError` |
+| The plan | `tfl.output.include` = `not_included` planted in the control: the output is missing on the axis `family`, produced 0; an under-plan missing on the axis `subset`; the issue's over-plan extra on the axis `cut` | the planning lines (above) |
+| Pairing by ID | outputs paired by their order | two false differences, strict 0 of 2 |
+
+## The gates that read kit.yaml
+
+The change adds keys to `kits/cdiscpilot01/kit.yaml` (`family` and
+`variant` per output, `design.features`) and nothing else. Eleven gates
+read that file:
+
+| Gate | What it reads of the pilot kit | Run again on a clean clone? |
+| --- | --- | --- |
+| real-1 | kit, P1, P2, trace | No: real-3 runs these checks and more on the same kit and build |
+| real-2 | kit, P1, P2, trace, results, method vectors, defects | No: real-3 runs them |
+| real-3a | kit, P1, P2, trace, results, grids, defects | No: real-3 runs them |
+| real-3 | every check of the pilot's build: kit, P1, P2, trace of the grids, results, grids, recompute, review, decisions, pilot tests, planted defects | Yes |
+| real-5a | Tables 14-3.01, 14-3.03 and 14-3.05 against the CSR | No: the build reads none of the new keys (below), and real-3 and real-5b run the build of all ten outputs, P1 and P2 |
+| real-5b | the efficacy tables, E22, CMH | Yes |
+| issue-29 | recompute of the pilot's build | No: real-3 runs recompute; the other checks read the build, not kit.yaml |
+| issue-31 | the review page of the pilot's build | No: real-3 runs review |
+| std-2a | the check by result on the pilot | No: it reads the outputs and records of the kit, which keep their meaning; no feature |
+| std-2b | the rebuild of the pilot's vector | Yes: `pilot_vector` reads the features through `PILOT_FEATURES` |
+| std-2d | the pilot's own matrix | Yes: `own_matrix` reads `pilot_vector`, so the features |
+
+And the gates of this track that score the pilot or a generated kit with
+the changed scorer: read-1a, read-1b, read-1c, read-2a. Eight gates in
+all on clean clones of the final commit (below).
+
+The build reads none of the new keys. Every reader of a variant or of the
+features of a real kit, in place (`grep -rn "\.variant\b\|\.variants()\|kit\.features\|\.features\b" src/specfirst`,
+the generator's own `designs.features` of a sampled design left out):
+`kit.py` (the parser, the refusals, `cut`, `run_cut`), `score/gate.py`,
+`score/pilot.py`, `score/scorer.py`, `score/kit.py` and
+`harness/pilot.py`; and `PILOT_FEATURES` is imported by `score/pilot.py`,
+`edit/rebuild.py` and `gen/separate.py` only. No module of
+`src/specfirst/machine/`, `recompute/` or `viewer/` reads them.
+
+Nothing binds the bytes of the pilot's kit.yaml:
+
+- `specfirst kit lock` rewrites the `files:` block, which stays the last
+  key; nothing before it is touched and the change ran no lock.
+- `specfirst build` writes `kit_manifest_sha256` into build.json, and
+  `compare_builds` holds it only against another build of the same
+  checkout (P1); no file of the repository holds that hash.
+- The kept dry run of read-2a is bound to the kit.yaml of generated kit 4
+  of the seed of gen-2a (ADR-017), not to the pilot's.
+- The check "frozen" compares the git trees of `standard/` versions;
+  `kits/` is not among them.
+
+## The gate
+
+PENDING-GATE
+
+## What it does not do
+
+- No variant in the catalog, and no `tfl.output.include` per variant
+  (BACKLOG `i23.table-variants`, `i23c.output-inclusion`).
+- No reading rule for the reader (item 4 of the issue).
+- No round record (issue #47): it can take `planning` as it is.
+
+## The review
+
+PENDING-REVIEW
+
+## For the owner
+
+Nothing to approve beyond ADR-033 (PENDING-APPROVAL: sent to the base session under the owner's
+standing answer of 2026-12-07). For the review of a subject
+matter expert, per recommendation until then: SME-54 (the five axes of a
+variant and their order) and SME-55 (the family and the variant of each of
+the ten outputs of the pilot kit, the custom efficacy families and the
+vital signs as two components of one table).
+
+## Limits
+
+- A run of arm R on the pilot made before `pilot-2` (the one of the report
+  slice-ae-summary) cannot be scored again: its folder states no features.
+  Its numbers stand in that report.
+- A generated kit's outputs carry no key: its variant ID is its family.
+- The review page (`src/specfirst/viewer/model.py`, issue #31) still reads
+  no features of the study ("no kit states them yet"), so its decision
+  sheet lists every entry whatever its `applies_when`. Reading
+  `design.features` there would change the page and the gates issue-31
+  and real-3: a follow-up, not this part.

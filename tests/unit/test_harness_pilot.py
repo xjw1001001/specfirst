@@ -213,7 +213,7 @@ def test_only_a_pilot_folder_is_ever_replaced(root, real_dir, tmp_path):
     assert pilot.not_replaceable(tmp_path / "empty") is None
     written = tmp_path / "written"
     shutil.copytree(real_dir, written)
-    assert pilot.not_replaceable(written) is None  # its generator is pilot-1
+    assert pilot.not_replaceable(written) is None  # its generator is pilot-<n>
     # Planted: a folder of something else (the kits and the logs, say), and a file.
     other = tmp_path / "other"
     other.mkdir()
@@ -267,3 +267,55 @@ def test_arm_r_on_the_pilot_takes_the_readers_table_decisions_only(root):
                if a["value"] != b["value"]]
     assert changed == [("tfl.columns.total", {"rule": "all_arms"})]
     assert scorepilot.given_vector(machine, []) == standard
+
+
+def _run_on(folder, where, name: str):
+    """A run folder that names the pilot folder it read, as `runs.run` records it."""
+    run = where / name
+    (run / runs.KIT_JSON).parent.mkdir(parents=True)
+    (run / runs.KIT_JSON).write_text(json.dumps({"kit": str(folder)}), encoding="ascii")
+    return run
+
+
+def test_a_run_on_the_pilot_is_scored_with_the_features_its_folder_states(real_dir, tmp_path):
+    """The features of the design travel with the task (issue #38, ADR-033): a run is
+    scored with those the pilot folder it read states, never with what the kit of the
+    checkout states by then."""
+    folder = tmp_path / "pilot"
+    shutil.copytree(real_dir, folder)
+    manifest = yaml.safe_load((folder / "kit.yaml").read_text(encoding="ascii"))
+    stated = {"design.has_exposure": False, "design.randomized": True}
+    manifest["design"] = {"features": stated}
+    (folder / "kit.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False),
+                                     encoding="ascii")
+    sha = sha256_file(folder / "kit.yaml")
+    run = _run_on(folder, tmp_path, "run")
+    assert pilot.features_of(run, sha) == stated
+    # Planted: the folder was written again after the run read it.
+    with pytest.raises(pilot.PilotTaskError, match="not the one the run read"):
+        pilot.features_of(run, "0" * 64)
+    # Planted: a folder written before the manifest stated the features (pilot-1).
+    old = _run_on(real_dir, tmp_path, "old")
+    with pytest.raises(pilot.PilotTaskError, match="states no features"):
+        pilot.features_of(old, sha256_file(real_dir / "kit.yaml"))
+    # Planted: a feature that is neither true nor false; the features at the top of the
+    # manifest, where no reader looks for them; a design record that is no mapping.
+    for wrong in ({"design": {"features": {"design.randomized": "yes"}}},
+                  {"design": {}, "features": stated}, {"design": [stated]}):
+        changed = {key: value for key, value in manifest.items() if key != "design"}
+        changed.update(wrong)
+        (folder / "kit.yaml").write_text(yaml.safe_dump(changed, sort_keys=False),
+                                         encoding="ascii")
+        with pytest.raises(pilot.PilotTaskError, match="states no features"):
+            pilot.features_of(run, sha256_file(folder / "kit.yaml"))
+    # Planted: the folder is gone, and a run that names none.
+    gone = _run_on(tmp_path / "gone", tmp_path, "run-gone")
+    with pytest.raises(pilot.PilotTaskError, match="cannot be read"):
+        pilot.features_of(gone, sha)
+    (tmp_path / "bare").mkdir()
+    with pytest.raises(pilot.PilotTaskError, match="cannot be read"):
+        pilot.features_of(tmp_path / "bare", sha)
+
+
+def test_the_pilot_folder_names_the_format_that_states_the_features():
+    assert (pilot.FORMAT, pilot.GENERATOR) == (2, "pilot-2")

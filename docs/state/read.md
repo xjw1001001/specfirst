@@ -389,6 +389,51 @@ For other tracks:
 - gen: when `GENERATOR` changes, the unit tests of the scorer write their
   kit again and assert nothing that depends on its seed.
 
+## read-1b and read-1c (track score, issues #38 and #50, 2026-12-07)
+
+Branch `track/score`. ADR-033. Reports: docs/reports/read-1b.md,
+docs/reports/read-1c.md. Reviews: docs/reports/read-1b.review.md,
+docs/reports/read-1c.review.md. PENDING-STATE
+
+What exists now:
+
+- `src/specfirst/outputid.py`: an output is a table family and a variant
+  key on the axes `subset`, `population`, `period`, `cut`, `component`
+  (SME-54); `variant(...).id` writes the variant ID, `parse` reads one back
+  (issue #51 lists planned outputs by it); `plan` scores a plan both ways.
+- kit.yaml of a real kit: `family` and `variant` per output (the pilot's
+  ten: SME-55); `design.features` (the design record of ADR-030, of which
+  read-1b writes the features only). `specfirst kit cut <kit> --outputs
+  ID...` takes every component of a table or refuses.
+- The pilot folder (`specfirst run pilot`) is `pilot-2`: a cut of the kit
+  with `design.features` in its manifest; a run is scored with the
+  features of the folder it read. A folder or run of `pilot-1` is refused.
+- The build score: `planning` (recall and precision over variant IDs,
+  missing and extra by axis); the parts of each output (titles, column
+  headers, row labels, cells, footnotes) with a verdict each, the output
+  taking the strictest; rows paired in two passes (SME-56); the stamp
+  "Unconfirmed decisions (N): ..." of catalog version 4 left out of the
+  footnotes. The four scores and `perfect` do not read the parts.
+- `specfirst score defects` runs the twelve defects of section 9.5, then
+  the three of the parts (`defects.PART_DEFECTS`: W1-footnote, W2-label,
+  W3-numbers).
+
+Left for later (none is this part's):
+
+- A second pass for columns (ADR-033, decision 5, limit a).
+- The adapter of `Accept` over `specfirst.machine.accepted` (issue #43)
+  once that is on `main`: titles to `title`, footnotes to `footnote`,
+  column headers to `column` (which needs the column pass first); row
+  labels and cells have no kind there.
+- The review page (`viewer/model.py`) reads no features yet ("no kit
+  states them yet"): it could read `design.features`, which changes the
+  page.
+- On catalog@4 the pilot kit must state `design.crossover` and
+  `design.ascending_dose_cohorts` too (`feature_problems` refuses it
+  otherwise); catalog4's part 4c writes the rest of `design`.
+- The round record (issue #47) can take `part_counts()`, `verdicts()` and
+  `planning` as they are.
+
 ## Next
 
 - The rest of read-1 Scorer (needs real-3 for fixtures, then gen-2),

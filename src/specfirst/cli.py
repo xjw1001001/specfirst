@@ -45,9 +45,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--clean", action="store_true", help="fail when the tree has uncommitted changes"
     )
 
-    p_kit = commands.add_parser("kit", help="assemble a kit from the fetch cache, or pin its files")
-    p_kit.add_argument("action", choices=("assemble", "lock"))
+    p_kit = commands.add_parser("kit", help="assemble a kit from the fetch cache, pin its "
+                                "files, or cut it for some outputs")
+    p_kit.add_argument("action", choices=("assemble", "lock", "cut"))
     p_kit.add_argument("kit", help="kit ID, for example cdiscpilot01")
+    p_kit.add_argument("--outputs", nargs="+", default=[], metavar="ID",
+                       help="cut: the outputs the cut takes; every component of a table or "
+                       "none (issue #38)")
 
     p_build = commands.add_parser(
         "build", help="build a kit's resolved specs, ADaM datasets, results, grids and graph"
@@ -344,6 +348,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.action == "assemble":
             return kit.run_assemble(root, args.kit)
+        if args.action == "cut":
+            return kit.run_cut(root, args.kit, args.outputs)
         changed = kit.lock(root, args.kit)
         print(f"kit {args.kit}: SHA-256 rewritten from the fetch cache; {len(changed)} changed")
         return 0

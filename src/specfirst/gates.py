@@ -1356,6 +1356,46 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # read-1b (issue #38, docs/decisions/ADR-033.md): an output is a table family and a
+    # variant key; the pilot kit says which output each of its outputs is and states the
+    # features of its design; a cut takes every component of a table or none; the planned
+    # outputs are scored against those of gold both ways, by variant ID. Each check has
+    # its planted case. The pilot report runs with the features the kit states.
+    "read-1b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("output identity", "specfirst.score.gate.identity: specfirst kit cut "
+              "cdiscpilot01; the features of the design", _score("identity")),
+        Check("planning", "specfirst.score.gate.planning: recall and precision over variant "
+              "IDs, on HAND01 and on the example of the issue", _score("planning")),
+        Check("pilot", "specfirst score pilot (report only)", _score("pilot_report")),
+        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/score -s -q", _score_pilot_tests),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # read-1c (issue #50, docs/decisions/ADR-033.md): each part of an output is scored
+    # apart, and the output takes the strictest verdict of its parts; rows are paired in
+    # two passes. The three cases of the issue are planted defects on HAND01; the defects
+    # of section 9.5 are still each detected and attributed. The kits of gen-2a are held
+    # by the gate read-1a, which runs the same scorer.
+    "read-1c": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("hand-made study", "specfirst.score.gate.hand_table: HAND01 against the table "
+              "worked out by hand", _score("hand_table")),
+        Check("parser control", "specfirst score hand --arm C (both stages)", _score("control")),
+        Check("planted defects", "specfirst score defects", _score("planted_defects")),
+        Check("parts", "specfirst.score.gate.part_defects: the defects of the parts, and "
+              "the first pass alone", _score("part_defects")),
+        Check("pilot", "specfirst score pilot (report only)", _score("pilot_report")),
+        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/score -s -q", _score_pilot_tests),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # ADR-005, part gen-3a (PLAN.md section 13.5, gen-3 for the slice; ADR-009): the
     # parser recovers 100% of the decisions from every standard-form document; every
     # natural document passes the slot check and the read-back check; a planted bad

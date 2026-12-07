@@ -43,15 +43,25 @@ a stated value of tfl.ae.summary.rows: a row the house's standard rows leave
 out is then explained by that decision.
 Anything else is `unexplained`.
 
-Not compared: titles, footnotes and the header of the row labels. The house
-layout has no text for the latter; the key's header row takes an empty
-label so that the counts under the column headers are compared.
+The parts of the output (issue #50, docs/decisions/ADR-033.md;
+specfirst.score.parts). The report gives each part its count and its verdict.
+What each part of the key is: its titles and footnotes are those the kit's
+layout plans (its own, or the display sections of CDISC's example), its
+column headers and the indents of its rows those of that layout, its cells
+the example's formatted values. Its row labels are the house labels wherever
+the crosswalk pairs a row with a row code of the house table, so that part
+says which rows there are and in what order, and nothing about the wording
+of the example's labels. A row of the key that arm S shows under another
+label with every cell equal is one row (the second pass of the row pairing).
+Not compared: the header of the row labels; a grid has no place for it, and
+the key's header row takes an empty label so that the counts under the
+column headers are compared.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -62,7 +72,7 @@ from specfirst.machine import ars, results
 from specfirst.machine import grid as grids
 from specfirst.machine import layout as layouts
 from specfirst.machine.canonical import sha256_file
-from specfirst.paths import cache_dir
+from specfirst.paths import cache_dir, repo_root
 from specfirst.score import build
 from specfirst.score.candidate import SUBJECT_KEY, Arms, Build, Data, Hooks, Key, Machine
 
@@ -172,9 +182,9 @@ def arms(data: Data) -> Arms:
     return [{"code": label, "dose": float(dose), "names": [label]} for label, dose in ordered]
 
 
-def labels(machine: Machine) -> dict[str, str]:
+def labels(machine: Machine, stated: Mapping[str, bool] | None = None) -> dict[str, str]:
     """The label of every row code of the house table that the crosswalk names."""
-    compiled = machine.compile(_with(standard_vector(machine), ROWS_KEY, KEY_ROWS))
+    compiled = machine.compile(_with(standard_vector(machine, stated), ROWS_KEY, KEY_ROWS))
     if isinstance(compiled, str):
         raise PilotError(f"the house defaults do not compile: {compiled}")
     return {analysis.removeprefix("An_AESUM_"): label
@@ -200,36 +210,78 @@ def key_grid(event: ars.Event, layout: layouts.Layout, names: dict[str, str]) ->
                           "column": cell.column, "text": text, "ard": grids.cell_rows(cell.shown)})
         analysis = cell.shown[-1].analysis
         record = {"id": f"r{number}", "cells": cells}
+        if row.indent:
+            record["indent"] = row.indent
         if row.section == layouts.HEADER_SECTION:
             record.update(label="", section=row.section)
         else:
             code = ROWS.get(analysis)
             record["label"] = names[code] if code else row.label
         rows.append(record)
+    spanners = dict(planned.spanners)
     return {"schema": grids.SCHEMA, "output_id": OUR_OUTPUT, "titles": list(planned.titles),
-            "columns": [{"id": column, "label": label} for column, _, label in planned.columns],
+            "columns": [{"id": column, "label": label,
+                         **({"spanner": spanners[column]} if column in spanners else {})}
+                        for column, _, label in planned.columns],
             "rows": rows, "footnotes": list(planned.footnotes)}
 
 
-# The features of the pilot's design, as its protocol describes it: randomized, three arms,
-# exposure, adverse events and vital signs collected, an efficacy-evaluable set, visits on
-# target days and unscheduled visits. A default of the house may depend on them
-# (pop.safety.rule of open-default@2).
-PILOT_FEATURES = {
-    "design.always": True, "design.randomized": True, "design.multiple_arms": True,
-    "design.has_exposure": True, "design.has_efficacy_set": True,
-    "design.collects_adverse_events": True, "design.collects_vital_signs": True,
-    "design.has_bds_parameters": True, "design.fixed_visits": True,
-    "design.unscheduled_visits": True,
-}
+def features(root: Path) -> dict[str, bool]:
+    """The features of the pilot's design, as its kit states them (`design.features` of
+    kits/cdiscpilot01/kit.yaml; issue #38, ADR-033). A default of the house may depend
+    on them (pop.safety.rule). They are facts of the kit: no code holds them, and a task
+    cut from the kit takes them along (specfirst.harness.pilot)."""
+    stated = kits.load_kit(root, KIT).features
+    if stated is None:
+        raise PilotError(f"the kit {KIT} states no features of its design (kit.yaml, "
+                         "`design.features`)")
+    return dict(stated)
 
 
-def standard_vector(machine: Machine) -> list[dict]:
-    """Arm S for the one output: every house default, for the design of the pilot; the
-    first alternative of the catalog where a decision of another unit has none (the
-    tables read none of these); the three other table families left out."""
+def feature_problems(catalog, stated: dict[str, bool]) -> list[str]:
+    """Why a kit's features are not the design features of a catalog, each stated."""
+    known = set(catalog.design_features)
+    return ([f"{name} is no design feature of {catalog.name}@{catalog.version}"
+             for name in sorted(set(stated) - known)]
+            + [f"the design feature {name} is not stated" for name in sorted(known - set(stated))])
+
+
+class _KitFeatures(Mapping):
+    """The features of the kit of this checkout, read when first asked for: the name
+    `PILOT_FEATURES` for a caller that has no root at hand. It holds no value of its
+    own (until read-1b it was a table in this file; issue #38)."""
+
+    _stated: dict[str, bool] | None = None
+
+    def _read(self) -> dict[str, bool]:
+        if self._stated is None:
+            self._stated = features(repo_root())
+        return self._stated
+
+    def __getitem__(self, name: str) -> bool:
+        return self._read()[name]
+
+    def __iter__(self):
+        return iter(self._read())
+
+    def __len__(self) -> int:
+        return len(self._read())
+
+
+PILOT_FEATURES: Mapping[str, bool] = _KitFeatures()
+
+
+def standard_vector(machine: Machine, stated: Mapping[str, bool] | None = None) -> list[dict]:
+    """Arm S for the one output: every house default, for the design of the pilot (the
+    features its kit states, or those a task took along, `stated`); the first alternative
+    of the catalog where a decision of another unit has none (the tables read none of
+    these); the three other table families left out."""
+    design = dict(stated) if stated is not None else features(machine.root)
+    problems = feature_problems(machine.catalog, design)
+    if problems:
+        raise PilotError(f"the features of the design of {KIT}: " + "; ".join(problems))
     found = []
-    for record in checks.base_vector(machine.catalog, machine.house, PILOT_FEATURES):
+    for record in checks.base_vector(machine.catalog, machine.house, design):
         kind = machine.catalog.units[record["unit"]].kind
         if kind == "table_family" and record["unit"] != UNIT:
             if record["id"] == "tfl.output.include":
@@ -271,13 +323,14 @@ def _wrong(score: build.BuildScore) -> list[build.WrongCell]:
     return score.wrong()
 
 
-def given_vector(machine: Machine, records: list[dict]) -> list[dict]:
+def given_vector(machine: Machine, records: list[dict],
+                 stated: Mapping[str, bool] | None = None) -> list[dict]:
     """Arm R: the reader's value of each table decision of the unit, the vector of arm S
     for the rest. A record of another decision is not used (stage T asks only these)."""
     given = {(r.get("id"), r.get("unit")): r["value"] for r in records
              if r.get("unit") == UNIT and isinstance(r.get("value"), dict)}
     return [{**r, "value": given[(r["id"], r["unit"])]} if (r["id"], r["unit"]) in given
-            else r for r in standard_vector(machine)]
+            else r for r in standard_vector(machine, stated)]
 
 
 def _with(vector: list[dict], key_of: Key, value: dict) -> list[dict]:
@@ -292,15 +345,17 @@ def _codes(compiled) -> list[str]:
             for analysis, _ in display.listed_rows(compiled.layouts[UNIT])]
 
 
-def run(machine: Machine, records: list[dict] | None = None, arm: str = "S") -> Pilot:
+def run(machine: Machine, records: list[dict] | None = None, arm: str = "S",
+        stated: Mapping[str, bool] | None = None) -> Pilot:
     """Score an arm at stage T on the pilot and explain every difference: arm S, or the
     table decisions a reader wrote (`records`, arm R)."""
     data, event, layout = reference(machine.root)
-    names = labels(machine)
+    names = labels(machine, stated)
     key = key_grid(event, layout, names)
     design = arms(data)
     hooks = without_unbuildable(data)
-    vector = given_vector(machine, records) if records is not None else standard_vector(machine)
+    vector = (given_vector(machine, records, stated) if records is not None
+              else standard_vector(machine, stated))
 
     def made(records: list[dict]) -> Build:
         return machine.build(records, data, design, hooks)
@@ -431,17 +486,22 @@ def lines(pilot: Pilot) -> list[str]:
                     f"{_fits([first])} first and explains each cell against that build "
                     f"(the column '{lifted}')")
     explained = {(item.cell.row, item.cell.column): item for item in pilot.cells}
+    # A row of the key that a build shows under another label, every cell equal.
+    renamed = dict(pilot.score.outputs[0].relabelled_rows)
+    renamed_traced = dict((pilot.traced or pilot.score).outputs[0].relabelled_rows)
     said.append(f"  row | column | key | {arm} | " + (f"{lifted} | " if first else "")
                 + "state")
     for row in theirs.rows:
         for column in theirs.columns:
             want = theirs.cells[(row, column)]["text"]
-            got = ours.cells.get((row, column)) if ours else None
-            seen = traced.cells.get((row, column)) if traced else None
+            got = ours.cells.get((renamed.get(row, row), column)) if ours else None
+            seen = (traced.cells.get((renamed_traced.get(row, row), column)) if traced
+                    else None)
             item = explained.get((row, column))
             verb = "differs" if got is not None else "missing"
             if item is None:
-                state = "equal"
+                state = "equal" + (f", under the label '{renamed_traced[row][1]}'"
+                                   if row in renamed_traced else "")
             elif item.state == "decision":
                 state = (f"{verb}; explained by "
                          + (f"{_fits([item.first])} together with " if item.first else "")
@@ -461,7 +521,8 @@ def lines(pilot: Pilot) -> list[str]:
         who = f"{arm} {lifted}" if first else arm
         more = (f" ({who} has more: " + ", ".join(str(key[-2]) for key in extra) + ")"
                 if extra else "")
-        lacks = len([row for row in theirs.rows if traced and row not in traced.rows])
+        lacks = len([row for row in theirs.rows
+                     if traced and row not in traced.rows and row not in renamed_traced])
         less = f" (the key has {lacks} rows that {who} lacks)" if axis == "rows" and lacks else ""
         said.append(f"  the {axis} are not the key's{more}{less}: "
                     + ("explained by " + _fits(by) if by else

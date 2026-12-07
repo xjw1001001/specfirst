@@ -495,3 +495,192 @@ def test_the_hand_table_check_fails_on_another_table(root, monkeypatch):
     assert gate.hand_table(root, lines.append) is False
     assert any("problem: " in line and "'(N=9)'" in line for line in lines)
     assert "HAND01, twin: 27 of 28 cells are the cells worked out by hand" in lines
+
+
+# ---- the plan and the parts of an output (issues #38 and #50, ADR-033) --------------------
+
+
+def test_the_control_plans_the_one_output_of_gold(machine, case, control):
+    result = scorer.run(machine, case, control[0], arm="C", documents=control[1])
+    for dataset, score in result.builds.items():
+        plan = score.planning
+        assert [one.id for one in plan.gold] == [one.id for one in plan.planned] == [
+            "tfl-ae-summary"]
+        assert plan.perfect and score.perfect
+        assert (f"{dataset}: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 "
+                "outputs planned") in score.lines()
+        # Every part of the output is identical: 2 titles, 4 column headers, 7 row labels
+        # (the counts under the headers are a row), 28 cells, no footnote.
+        [output] = score.outputs
+        assert output.verdict == "identical" and output.differing == []
+        assert {name: (part.gold, part.identical) for name, part in output.parts.items()} == {
+            "titles": (2, 2), "column_headers": (4, 4), "row_labels": (7, 7),
+            "cells": (28, 28), "footnotes": (0, 0)}
+
+
+def test_an_output_that_is_not_planned_is_missing_and_not_only_not_produced(machine, case,
+                                                                           control):
+    """A reading that leaves the table out (tfl.output.include): the output is missing
+    from the plan, by its family, which is another finding than an output that was
+    planned and did not build."""
+    records = defects.with_value(control[0], ("tfl.output.include", "tfl-ae-summary"),
+                                 {"rule": "not_included"})
+    result = scorer.run(machine, case, records, documents=control[1])
+    for score in result.builds.values():
+        plan = score.planning
+        assert (len(plan.matched), len(plan.gold), len(plan.planned)) == (0, 1, 0)
+        assert plan.missing_by_axis() == {"family": ["tfl-ae-summary"]} and not plan.extra
+        assert (score.produced, score.in_gold) == (0, 1)
+        assert score.verdicts() == {"differs": 1}
+        lines = score.lines()
+        assert lines[1].endswith("planned outputs: recall 0 of 1 outputs in gold; precision "
+                                 "none to judge (no output planned)")
+        assert lines[2].endswith("planned outputs, missing: on the axis family: tfl-ae-summary")
+
+
+def test_the_planned_outputs_are_read_from_the_compiled_layouts():
+    """One output per compiled layout, named by a kit where it says which output an ID
+    is; an output that waits for a decision without a value is planned (ADR-014);
+    decisions that do not compile plan nothing that can be read."""
+    from types import SimpleNamespace
+
+    from specfirst import outputid
+
+    made = SimpleNamespace(failure=None, files={}, pending={}, layouts={
+        "tfl-ae-summary": {"layout": 0, "output": "Out_AESUM"},
+        "tfl-ae-soc-pt": {"output": {"id": "Out_AESOC"}}})
+    assert {name: one.id for name, one in scorer.planned(made).items()} == {
+        "Out_AESOC": "tfl-ae-soc-pt", "Out_AESUM": "tfl-ae-summary"}
+    known = {"Out_AESOC": outputid.variant("tfl-ae-soc-pt", {"subset": "serious"}),
+             "Out_VS": outputid.variant("tfl-vitals-by-visit")}
+    assert scorer.planned(made, known)["Out_AESOC"].id == "tfl-ae-soc-pt[subset=serious]"
+    waits = SimpleNamespace(failure=None, files={}, layouts={}, pending={
+        "output:Out_VS": (("vs.baseline", "mod-vitals"),),
+        "adam:ADVS.BASE": (("vs.baseline", "mod-vitals"),)})
+    assert {name: one.id for name, one in scorer.planned(waits, known).items()} == {
+        "Out_VS": "tfl-vitals-by-visit"}
+    broken = SimpleNamespace(failure="the decisions do not compile", files={}, layouts={},
+                             pending={})
+    assert scorer.planned(broken) is None
+    # The plan of a candidate with a table more than gold has: precision falls, the output
+    # is listed by its family, and a build with such a plan is not perfect.
+    plan = outputid.plan([outputid.variant("tfl-ae-summary")], scorer.planned(made).values())
+    assert plan.extra_by_axis() == {"family": ["tfl-ae-soc-pt"]}
+    assert not build.score("visible", {}, {}, planning=plan).perfect
+    assert build.score("visible", {}, {}).perfect
+
+
+PARTS = {  # defect -> (part, wrong cells, axes that are not the gold axes, strict)
+    "W1-footnote": ("footnotes", 0, 0, 1),
+    "W2-label": ("row_labels", 0, 1, 0),
+    "W3-numbers": ("cells", 2, 0, 0),
+}
+
+
+@pytest.mark.parametrize("name", list(PARTS))
+def test_a_defect_of_the_parts_shows_in_its_part_and_in_no_other(machine, case, control, name):
+    part, wrong, axes, strict = PARTS[name]
+    defect = next(one for one in defects.PART_DEFECTS if one.id == name)
+    outcome = defects.run_one(machine, case, defect, *control)
+    assert outcome.problems == [] and outcome.passed and defect.part == part
+    for dataset, score in outcome.result.builds.items():
+        [output] = score.outputs
+        assert (output.verdict, output.differing) == ("differs", [part])
+        assert (len(score.wrong()), score.strict) == (wrong, strict)
+        assert len(outcome.result.axes[dataset]) == axes
+        assert len(outcome.result.owners[dataset]) == wrong
+    visible = outcome.result.builds["visible"].outputs[0]
+    if name == "W1-footnote":
+        # The four scores do not see a footnote: the build is perfect, the verdict is not.
+        assert all(score.perfect for score in outcome.result.builds.values())
+        found = visible.parts["footnotes"]
+        assert (found.gold, found.identical, found.differs, found.extra) == (0, 0, 0, 1)
+    if name == "W2-label":
+        # One label of seven differs; its four cells are those of a row both tables have.
+        found = visible.parts["row_labels"]
+        assert (found.gold, found.identical, found.differs, found.extra) == (7, 6, 1, 0)
+        [(ours, theirs)] = visible.relabelled_rows
+        assert theirs[1] == ours[1] + defects.REWORDED
+        assert (visible.correct, visible.shared_row_cells, visible.gold_cells) == (28, 28, 28)
+        assert visible.lenient and not visible.rows_equal and visible.extra_rows == []
+        [axis] = outcome.result.axes["visible"]
+        assert (axis.axis, axis.layer, axis.decisions) == ("rows", "L7", ())
+        # Planted (rule R5): the scorer before the second pass reads the same candidate as
+        # a row that is missing, a row more and four wrong cells, on each dataset.
+        assert defects.first_pass_alone(machine, case, outcome.planted) == {
+            "visible": (4, 1, 1), "twin": (4, 1, 1)}
+    if name == "W3-numbers":
+        found = visible.parts["cells"]
+        assert (found.gold, found.identical, found.differs) == (28, 26, 2)
+        assert visible.parts["row_labels"].verdict == "identical"
+        assert visible.relabelled_rows == []
+
+
+def test_the_suite_of_the_parts_passes_and_stops_without_its_control(machine, case):
+    lines: list[str] = []
+    passed, outcomes = defects.part_suite(machine, case, lines.append)
+    assert passed and [outcome.defect.id for outcome in outcomes] == list(PARTS)
+    text = "\n".join(lines)
+    assert "every part of every output is identical" in text
+    assert "planted defects of the parts on hand01: 3 of 3 planted, detected in their " in text
+    # The defects of section 9.5 are counted apart, as before.
+    assert len(defects.DEFECTS) == 14 and not any(d.part for d in defects.DEFECTS)
+    broken = [dict(r) for r in case.gold]
+    for record in broken:
+        if record["id"] == "tfl.columns.total":
+            record["status"] = "default"
+    lines.clear()
+    passed, outcomes = defects.part_suite(
+        machine, dataclasses.replace(case, id="broken", gold=broken), lines.append)
+    assert not passed and outcomes == [] and "no planted defect counts" in lines[-1]
+
+
+def test_a_defect_of_the_parts_that_shows_in_another_part_fails(machine, case, control,
+                                                                 monkeypatch):
+    """Rule R5 for the judge of the parts: the plant of the label, judged as a defect of
+    the footnotes, is neither detected nor attributed."""
+    label = next(one for one in defects.PART_DEFECTS if one.id == "W2-label")
+    outcome = defects.run_one(machine, case, dataclasses.replace(label, part="footnotes"),
+                              *control)
+    assert not outcome.detected and not outcome.passed
+    assert any("the footnotes do not differ" in problem for problem in outcome.problems)
+    # And without the second pass of the row pairing the plant of the label fails its own
+    # judge: its cells are wrong.
+    from specfirst.score import build as buildmod
+
+    first = buildmod.compare_output
+    monkeypatch.setattr(buildmod, "compare_output",
+                        lambda *args, **more: first(*args, **{**more, "pair_again": False}))
+    outcome = defects.run_one(machine, case, label, *control)
+    assert not outcome.passed
+    assert any("a wording error reads as a number error" in p for p in outcome.problems)
+
+
+def test_the_checks_of_read_1b_and_read_1c_hold(root):
+    lines: list[str] = []
+    assert gate.identity(root, lines.append)
+    assert gate.planning(root, lines.append)
+    assert gate.part_defects(root, lines.append)
+    text = "\n".join(lines)
+    assert "Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]" in text
+    assert "planted, a cut that takes the first alone is refused: yes" in text
+    assert ("the example of the issue: planned outputs: recall 4 of 4 outputs in gold; "
+            "precision 4 of 6 outputs planned") in text
+    assert "is missing on the axis subset: yes" in text
+    assert ("W2-label by the first pass alone, twin: 4 gold cells wrong, 1 rows of gold not "
+            "shown, 1 rows more than gold has") in text
+    assert lines[-1].endswith("a row that is missing, a row more and wrong cells: yes")
+    for name, checks in (("read-1b", {"output identity", "planning", "pilot"}),
+                         ("read-1c", {"planted defects", "parts", "pilot", "parser control"})):
+        names = [check.name for check in gates.GATES[name]]
+        assert names[0] == "environment" and names[-1] == "ASCII" and checks <= set(names)
+
+
+def test_the_parts_check_fails_when_a_defect_of_the_parts_cannot_be_planted(root, monkeypatch):
+    unplanted = dataclasses.replace(defects.PART_DEFECTS[1],
+                                    plant=lambda machine, case, records: "nothing to plant in")
+    monkeypatch.setattr(defects, "PART_DEFECTS", (defects.PART_DEFECTS[0], unplanted,
+                                                  defects.PART_DEFECTS[2]))
+    lines: list[str] = []
+    assert gate.part_defects(root, lines.append) is False
+    assert "NO" in lines[-1]

@@ -21,6 +21,7 @@ from pathlib import Path
 
 import yaml
 
+from specfirst import outputid
 from specfirst import sources as pinned
 from specfirst.machine.canonical import sha256_bytes, sha256_file
 from specfirst.paths import build_dir, cache_dir
@@ -78,6 +79,9 @@ class Display:
     # The table shell its mock shell is held against: a pinned PDF of the kit
     # (specfirst.machine.shells; the review of real-3a, F1). None: no shell.
     shell: str | None = None
+    # Which output this is (issue #38, ADR-033; specfirst.outputid): its table family and
+    # its variant key. None: the kit does not say (`family` is left out).
+    variant: outputid.Variant | None = None
 
 
 @dataclass(frozen=True)
@@ -123,6 +127,12 @@ class Kit:
     # Our own file in the kit folder: how the reference takes what a compiled fragment
     # computes, for the check by result (std-2a, ADR-025; specfirst.machine.byresult).
     sockets: str | None = None
+    # The features of the study's design (issue #38, ADR-033): `design.features` of
+    # kit.yaml, a design feature of the catalog -> whether the study has it. A default of
+    # the house may depend on them. None: the kit does not state them. `design` is the
+    # design record of a kit (ADR-030, of the catalog track); its other keys are read by the
+    # code of that record, not here.
+    features: dict[str, bool] | None = None
 
     def paths(self) -> set[str]:
         return {entry.path for entry in self.files}
@@ -133,6 +143,15 @@ class Kit:
         events = [spec.ars for spec in self.results if spec.ars not in self.paths()]
         named = [name for name in (self.exceptions, *self.decisions, self.sockets) if name]
         return sorted({*layouts, *events, *named})
+
+    def displays(self) -> dict[str, Display]:
+        """Every output the kit builds as a grid, by its ID, in the order of the kit."""
+        return {display.output: display for spec in self.results for display in spec.displays}
+
+    def variants(self) -> dict[str, outputid.Variant]:
+        """Which output each output is (output ID -> variant), where the kit says."""
+        return {name: display.variant for name, display in self.displays().items()
+                if display.variant is not None}
 
     def document(self, cited_as: str) -> Document | None:
         for document in self.documents:
@@ -309,11 +328,19 @@ def parse_kit(data: object) -> Kit:
             problems.append(f"{where}: unknown key {', '.join(unknown)}")
         displays: list[Display] = []
         for item in entry.get("outputs") or []:
-            if not isinstance(item, dict) or set(item) - {"reference", "shell"} != {
+            if not isinstance(item, dict) or set(item) - {
+                    "reference", "shell", "family", "variant"} != {
                     "id", "layout"} or not isinstance(item["id"], str) or not item["id"]:
                 problems.append(f"{where}: an output needs exactly its 'id' and its 'layout', "
-                                "and may name its 'reference' and its 'shell'")
+                                "and may name its 'reference', its 'shell', its 'family' and "
+                                "its 'variant'")
                 continue
+            variant = None
+            if "family" in item or "variant" in item:
+                try:
+                    variant = outputid.variant(item.get("family"), item.get("variant"))
+                except outputid.IdentityError as error:
+                    problems.append(f"{where}, output '{item['id']}': {error}")
             shell = item.get("shell")
             if shell is not None and (shell not in seen or not str(shell).endswith(".pdf")):
                 problems.append(f"{where}, output '{item['id']}': its shell must be a listed "
@@ -336,7 +363,7 @@ def parse_kit(data: object) -> Kit:
                                     "'csr' (a listed file), its 'page' and its 'table'")
                 else:
                     csr_table = CsrTable(given["csr"], given["page"], given["table"])
-            displays.append(Display(item["id"], item["layout"], csr_table, shell))
+            displays.append(Display(item["id"], item["layout"], csr_table, shell, variant))
         set_id = text(entry, "id", where)
         ars_file = text(entry, "ars", where)
         schema = entry.get("schema")
@@ -366,6 +393,33 @@ def parse_kit(data: object) -> Kit:
         problems.append("results: two outputs name the same layout file")
     if set(layouts) & {spec.ars for spec in result_sets}:
         problems.append("results: a layout file is also a reporting event")
+    # Which output each output is (issue #38, ADR-033): every output says, or none does,
+    # and no two are the same output.
+    every = [display for spec in result_sets for display in spec.displays]
+    for name in sorted({display.output for display in every}):
+        if sum(1 for display in every if display.output == name) > 1:
+            # An output ID names one output of the kit: a cut, a score and a reference
+            # pair outputs by it.
+            problems.append(f"results: output '{name}' is listed by two reporting events")
+    named = {display.output: display.variant for display in every
+             if display.variant is not None}
+    unnamed = sorted({display.output for display in every} - set(named))
+    if named and unnamed:
+        problems.append("results: every output names its 'family', or none does: "
+                        f"{', '.join(unnamed)} names none")
+    problems += [f"results: {problem}" for problem in outputid.identity_problems(named)]
+
+    design = data.get("design")
+    if design is not None and not isinstance(design, dict):
+        problems.append("design: must be a mapping (the design record of the kit)")
+        design = None
+    features = (design or {}).get("features")
+    if features is not None and (not isinstance(features, dict) or not features or not all(
+            isinstance(name, str) and isinstance(value, bool)
+            for name, value in features.items())):
+        problems.append("design.features: must map each design feature of the study to "
+                        "true or false")
+        features = None
 
     if problems:
         raise KitError("; ".join(problems))
@@ -378,7 +432,27 @@ def parse_kit(data: object) -> Kit:
         documents=tuple(documents), files=tuple(files), trace_gaps=dict(gaps),
         results=tuple(result_sets), exceptions=exceptions, decisions=decisions,
         standard=standard, sockets=sockets,
+        features=None if features is None else dict(sorted(features.items())),
     )
+
+
+def cut(kit: Kit, outputs: list[str]) -> list[Display]:
+    """The outputs a task cut from a kit takes, in the order of the kit (issue #38,
+    ADR-033). Raises `KitError` for an output the kit does not have, for a kit that does
+    not say which output each of its outputs is, and for a cut that takes some components
+    of a table and not all: the components of a delivered table travel together."""
+    displays = kit.displays()
+    variants = kit.variants()
+    unknown = sorted(set(outputs) - set(displays))
+    if unknown:
+        raise KitError(f"kit {kit.id}: the kit has no output {', '.join(unknown)}")
+    if len(variants) < len(displays):
+        raise KitError(f"kit {kit.id}: its outputs name no 'family': a cut cannot tell the "
+                       "components of a table from its other outputs")
+    problems = outputid.cut_problems(variants, outputs)
+    if problems:
+        raise KitError(f"kit {kit.id}: " + "; ".join(problems))
+    return [display for name, display in displays.items() if name in set(outputs)]
 
 
 def manifest_path(root: Path, kit_id: str) -> Path:
@@ -621,6 +695,23 @@ def lock(root: Path, kit_id: str) -> list[str]:
     path.write_text(head + files_block(entries), encoding="ascii", newline="\n")
     parse_kit(yaml.safe_load(path.read_text(encoding="ascii")))
     return changed
+
+
+def run_cut(root: Path, kit_id: str, outputs: list[str],
+            out: Callable[[str], None] = print) -> int:
+    """`specfirst kit cut <id> --outputs ID...`: the outputs a task cut from the kit takes,
+    each with its variant ID, or why the cut is refused (issue #38, ADR-033)."""
+    try:
+        kit = load_kit(root, kit_id)
+        taken = cut(kit, outputs)
+    except KitError as error:
+        out(f"kit {kit_id}: cut refused: {error}")
+        return 1
+    for display in taken:
+        out(f"kit {kit_id}: {display.output} = {display.variant.id}")
+    out(f"kit {kit_id}: the cut takes {len(taken)} of {len(kit.displays())} outputs, every "
+        "component of each table it takes")
+    return 0
 
 
 def run_assemble(root: Path, kit_id: str, out: Callable[[str], None] = print) -> int:

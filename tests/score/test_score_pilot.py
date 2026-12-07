@@ -166,6 +166,14 @@ def pilot_folder() -> None:
         assert (manifest["tier"], manifest["split"]) == ("C", "pilot")
         assert all(sha256_file(folder / path) == sha for path, sha in manifest["files"].items())
         assert task_pilot.KEY in manifest["files"] and task_pilot.EXAMPLE in manifest["files"]
+        # The task is a cut of the kit for one output, and takes the features of the
+        # design along (issue #38, ADR-033).
+        assert (manifest["kit"], manifest["generator"]) == (2, "pilot-2")
+        assert manifest["cut"] == {"kit": pilot.KIT, "outputs": [
+            {"id": pilot.OUTPUT, "variant": pilot.UNIT}]}
+        assert manifest["design"] == {"features": pilot.features(root)}
+        assert pilot.feature_problems(Machine(root).catalog,
+                                      manifest["design"]["features"]) == []
         sap = (folder / tasks.DOCUMENTS["sap"]).read_text(encoding="ascii")
         # 51 pages; pdftotext ends the last with a form feed too, which starts no page.
         assert sap.startswith("[1/p1] ") and "[51/p" in sap and "[52/p" not in sap
