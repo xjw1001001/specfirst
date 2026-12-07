@@ -11,7 +11,8 @@ abstract: >-
   from them, and analysis datasets and tables are built and checked against
   public reference studies and generated studies.
 authors:
-  - name: "xjw1001001"
+  - given-names: "Jingwei"
+    family-names: "Xiong"
     website: "https://github.com/xjw1001001"
 version: "0.0.0"
 license: MIT

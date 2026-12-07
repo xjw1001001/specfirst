@@ -45,8 +45,8 @@ Maintained files are ASCII only and use LF line endings (`make ascii`).
 
 ## Sign-off
 
-Every commit of a pull request carries a `Signed-off-by` line with your
-name and an address at which you can be reached:
+Every commit of a pull request is asked to carry a `Signed-off-by` line
+with your name and an address at which you can be reached:
 
 ```text
 Signed-off-by: Your Name <your address>
@@ -56,7 +56,8 @@ Signed-off-by: Your Name <your address>
 Certificate of Origin 1.1 (https://developercertificate.org/): that you
 wrote the contribution or otherwise have the right to submit it under the
 license of this repository, and that you understand it is public and kept
-with your sign-off. A commit without the line is not merged.
+with your sign-off. The sign-off is asked of every commit of a pull
+request; nothing checks it.
 
 ## Run the checks
 
