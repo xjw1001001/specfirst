@@ -88,6 +88,14 @@ def test_the_manifest_names_what_makes_the_unit_up(base):
                    f"catalog/catalog.yaml#units.{UNIT}", f"house/defaults.yaml#{ENTRY}",
                    f"skills/{UNIT}/SKILL.md"):
         assert wanted in paths, wanted
+    # Review of read-2b, N2: the terms of its entries, and a family's house templates.
+    family = [path for path, _ in units.manifest(base, "tfl-ae-summary", catalog, house)]
+    for wanted in ("house/ars/ae-summary.yaml", "house/ars/common.yaml",
+                   "house/layout/ae-summary.yaml"):
+        assert wanted in family, wanted
+    assert "house/layout/ae-soc-pt.yaml" not in family
+    terms = [path for path, _ in units.manifest(base, "mod-populations", catalog, house)]
+    assert "catalog/catalog.yaml#terms.randomized subject" in terms
     # Nothing of another unit, no file of the machine, no name of a version folder.
     assert not [path for path in paths if "trt.start.source" in path or path.startswith("src/")
                 or "@" in path]
@@ -194,6 +202,20 @@ def test_a_row_of_a_shared_file_changes_only_the_units_it_names(copy, before):
     # A comment in the shared file is no change of any unit.
     defaults.write_text(text + "# a comment\n", encoding="ascii")
     assert changed(before, copy) == []
+    defaults.write_text(text, encoding="ascii")
+    # A term's text (review of read-2b, N2): the unit of its entry.
+    index = catalog_dir(copy) / "catalog.yaml"
+    text = index.read_text(encoding="ascii")
+    term = "    text: the subjects of the safety analyses, as the entry defines them\n"
+    assert text.count(term) == 1
+    index.write_text(text.replace(term, term.replace("them", "them, planted")),
+                     encoding="ascii")
+    assert changed(before, copy) == ["mod-populations"]
+    index.write_text(text, encoding="ascii")
+    # A house template of one family: that family.
+    layout = houses.default_dir(copy) / "layout" / "ae-soc-pt.yaml"
+    layout.write_text(layout.read_text(encoding="ascii") + "# planted\n", encoding="ascii")
+    assert changed(before, copy) == ["tfl-ae-soc-pt"]
 
 
 def test_the_shared_components_change_alone(copy, before):

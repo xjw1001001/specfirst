@@ -8,8 +8,12 @@ SHA-256 of a sorted manifest of (path, SHA-256) over what makes it up:
     its entries              catalog/entries/<id>.yaml, each with the reading note,
                              the phrasings and the compile template the entry names
     its declaration          `units.<unit>` of catalog.yaml (kind, title, phrase)
+    its terms                the items of `terms` of catalog.yaml whose entry is one
+                             of its entries (the house standard prints their text)
     its probes               the rows of probes.yaml that name one of its entries
     its house defaults       the items of the house's defaults.yaml for its entries
+    its house templates      a table family's ARS and layout templates of the house,
+                             with the ARS template common to every family
     its skill                every file of skills/<unit>/
     its code                 every file `units.<unit>.code` of catalog.yaml names
                              (a file or a folder; no frozen version names any)
@@ -151,6 +155,19 @@ def manifest(root: Path, unit: str, catalog: Catalog, house: House | None) -> li
     declared = declared if isinstance(declared, dict) else {}
     found.update([_part(f"{CATALOG_PART}/catalog.yaml", f"units.{unit}",
                         {key: value for key, value in declared.items() if key != "code"})])
+    own = {entry.id for entry in catalog.entries.values() if unit in entry.units}
+    terms = catalog.raw.get("terms") or {}
+    found.update([_part(f"{CATALOG_PART}/catalog.yaml", f"terms.{name}", body)
+                  for name, body in sorted(terms.items())
+                  if isinstance(body, dict) and body.get("entry") in own])
+    if house is not None:
+        templates = [(house.ars.get("families") or {}).get(unit),
+                     (house.layout.get("families") or {}).get(unit)]
+        if templates[0]:
+            templates.append(house.ars.get("common"))
+        for named in templates:
+            if named:
+                found.update(_tree(house.directory, str(named), f"{HOUSE_PART}/{named}"))
     for entry in catalog.entries.values():
         if unit not in entry.units:
             continue
