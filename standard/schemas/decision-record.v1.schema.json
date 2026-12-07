@@ -86,7 +86,7 @@
       "enum": ["separated", "unseparated"]
     },
     "separation": {
-      "description": "Filled by the machine, never by the agent: the class of ADR-019 (std-2d). inert: no value of the decision changes any element.",
+      "description": "Filled by the machine, never by the agent: the class of ADR-019 (std-2d). inert: no value tried changes an element that an output reads.",
       "enum": ["separated", "unseparated", "separated_at_dataset_only", "inert"]
     }
   },
