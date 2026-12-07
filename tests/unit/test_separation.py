@@ -86,6 +86,29 @@ def test_two_builds_are_compared_at_three_layers():
         sep.compare(_build(failure="compile: no"), gold)
 
 
+def test_the_changes_are_named_as_they_are_counted():
+    """std-2d (PLAN.md section 4.6, P4: "Save the changed cells in the identifiability
+    matrix"): the ADaM columns and the printed cells that differ, by name."""
+    table = pa.table({"USUBJID": ["1", "2"], "X": [1.0, math.nan], "Y": ["a", "b"]})
+    other = pa.table({"USUBJID": ["1", "2"], "X": [2.0, math.nan], "Y": ["a", "b"]})
+    extra = pa.table({"USUBJID": ["1"]})
+    assert sep.adam_columns({"ADSL": table}, {"ADSL": table}) == {}
+    assert sep.adam_columns({"ADSL": table}, {"ADSL": other, "ADAE": extra}) == {
+        "ADAE": 1, "ADSL.X": 1}
+    assert sep.adam_changes({"ADSL": table}, {"ADSL": other, "ADAE": extra}) == 2
+    assert sep.adam_columns({"ADSL": table}, {"ADSL": table.drop_columns(["Y"])}) == {
+        "ADSL.Y": 2}
+    gold = _build(adam={"ADSL": table}, ard={"a": {"value": 1}}, grids={"O": _grid("1", "2")})
+    found, named = sep.changes(gold, _build(adam={"ADSL": other}, ard={"a": {"value": 2}},
+                                            grids={"O": _grid("1", "3", label="Other"),
+                                                   "P": _grid("9")}))
+    assert found == sep.Comparison("outputs", 1, 1, 3)
+    assert named == {"adam": ["ADSL.X"], "cells": ["O/rows", "P", "cell:O/r1/c2"]}
+    assert sep.changes(gold, gold) == (sep.Comparison("none"), {"adam": [], "cells": []})
+    assert sep.changes(gold, _build(failure="ADaM: no")) == (
+        sep.Comparison("fails", failure="ADaM: no"), {})
+
+
 def test_the_interval_says_what_ends_it_on_each_side():
     levels = {34: "outputs", 36: "none", 37: "adam", 38: "none", 39: "fails"}
     span = sep.interval("days", 35, levels, 5, 65, 0, None)
@@ -217,6 +240,25 @@ def test_the_review_lists_the_unseparated_decisions_first(matrix):
     assert all(entry["asked"] == (entry["class"] in sep.ASKED) for entry in matrix["review"])
 
 
+def test_a_value_that_cannot_be_built_is_read_by_every_output(mutation, monkeypatch):
+    """std-2d (ADR-027, decision 3): a value whose build fails builds no output, so every
+    output of gold reads it (on the pilot, `bds.timepoint.handling` = one_per_visit stops
+    ADVS, which no output reads); its failure is kept without the build's temporary
+    folder, which differs in every run and between a rebuild and a full build."""
+    from specfirst.score.candidate import Build
+
+    def failed(records):
+        built = Build("sep01", records)
+        built.failure = "ADaM: ADVS: in /tmp/specfirst-rebuild-ab12_x/spec/advs.yaml: no"
+        return built
+
+    monkeypatch.setattr(mutation, "_build", failed)
+    found = mutation.tried(("date.studyday.origin", "mod-treatment"), {"rule": "dm_rfstdtc"})
+    assert found["level"] == "fails" and "changed" not in found
+    assert found["reads"] == sorted(mutation.gold.grids) == [sep01.OUTPUT]
+    assert found["failure"] == "ADaM: ADVS: in <work>/spec/advs.yaml: no"
+
+
 def test_a_new_mutation_gives_the_matrix_again(mutation, matrix):
     again = mutation.matrix(study="sep01")
     again["summary"]["builds"] = matrix["summary"]["builds"]
@@ -307,3 +349,15 @@ def test_the_arms_of_a_study_come_from_dm_and_ex_in_the_order_of_the_dose():
                      "EXDOSE": [54.0, 0.0, 54.0]})
     with pytest.raises(separate.SeparationError):
         separate.pilot_arms(SimpleNamespace(sdtm={"dm": dm, "ex": same}))
+
+
+def test_the_reason_of_a_separation_says_when_a_value_cannot_be_built():
+    """std-2d review F4: a decision separated by values that stop the build says so."""
+
+    def said(levels):
+        return separate.reason("separated", ["Out"], [], [], levels)
+
+    assert said(["outputs", "outputs"]) == "every value tried changes the outputs"
+    assert said(["fails", "outputs"]) == ("every value tried changes the outputs or "
+                                          "cannot be built")
+    assert said(["fails", "fails"]) == "no value tried can be built: each stops the build"

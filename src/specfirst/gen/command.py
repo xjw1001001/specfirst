@@ -7,7 +7,8 @@
     specfirst gen kits --seed S --count N --out DIR [--first K]
     specfirst gen verify DIR [--no-mutation]
     specfirst gen natural requests|propose|readback-requests|readback|status ...
-    specfirst gen separate sep01|cdiscpilot01 [--vector house] [--check FILE]
+    specfirst gen separate sep01|cdiscpilot01 [--vector house|own] [--full]
+                           [--write-records] [--check FILE]
 
 `gen kit` writes one kit of the slice "adverse event summary first" (data,
 decisions, gold on the visible data and on the twin) when it has the
@@ -18,7 +19,12 @@ kit again from its files. `gen natural` is the loop of the natural form
 (PLAN.md section 6.6, docs/decisions/ADR-009.md): it writes the request a
 rewriter or a verifier gets, and stores and checks what they write back.
 `gen separate` is P4 by class on a reference study (issue #30,
-docs/decisions/ADR-019.md): the test study SEP01 or the pilot's SDTM.
+docs/decisions/ADR-019.md): the test study SEP01 or the pilot's SDTM. On the
+pilot, `--vector own` is the identifiability matrix of std-2d
+(docs/decisions/ADR-027.md): the pilot's own vector over the kit's pair,
+every other value rebuilt from gold (`--full`: built in full), and the
+pilot's records held to it (`--write-records` writes their `separation` and
+`identifiable`).
 
 A seed is a text. `--seed-file` reads it from a file instead of the command
 line; such a file must lie outside every checkout, because the seeds of dev,
@@ -111,8 +117,13 @@ def _parser() -> argparse.ArgumentParser:
     p_separate.add_argument("study", choices=("sep01", "cdiscpilot01"),
                             help="the test study of issue #30, or the pilot's SDTM")
     p_separate.add_argument("--vector", default="house", help="cdiscpilot01: the decision "
-                            "vector, `house` (the house standard alone, with its window of "
-                            "30 days)")
+                            "vector, `house` (the house standard alone for the adverse event "
+                            "summary, with its window of 30 days) or `own` (the pilot's own "
+                            "vector, every decision, over the kit's pair; std-2d)")
+    p_separate.add_argument("--full", action="store_true", help="--vector own: build every "
+                            "other value in full, not rebuilt from gold")
+    p_separate.add_argument("--write-records", action="store_true", help="--vector own: "
+                            "write `separation` and `identifiable` into the pilot's records")
     p_separate.add_argument("--span", type=int, help="how far an integer slot is scanned from "
                             "gold on each side (default 30)")
     p_separate.add_argument("--out", help="the matrix to write; default "
@@ -250,6 +261,11 @@ def _separate(root: Path, args: argparse.Namespace) -> int:
     from specfirst.score.candidate import Machine
 
     span = separate.SPAN if args.span is None else args.span
+    own = args.study == "cdiscpilot01" and args.vector == separate.OWN
+    if (args.full or args.write_records) and not own:
+        print("--full and --write-records take the pilot's own vector: "
+              "cdiscpilot01 --vector own")
+        return 1
     try:
         if args.study == "sep01":
             machine = Machine(root)
@@ -257,6 +273,9 @@ def _separate(root: Path, args: argparse.Namespace) -> int:
             made = separate.Mutation(machine, sep01.data(), sep01.ARMS, records, span).matrix(
                 study="sep01")
             name = "sep01"
+        elif args.vector == separate.OWN:
+            made = separate.own_matrix(root, span, rebuilt=not args.full)
+            name = f"cdiscpilot01-{args.vector}"
         else:
             made = separate.pilot_matrix(root, args.vector, span)
             name = f"cdiscpilot01-{args.vector}"
@@ -265,6 +284,18 @@ def _separate(root: Path, args: argparse.Namespace) -> int:
         return 1
     for line in separate.lines(made):
         print(line)
+    held = True
+    if own:
+        if args.write_records and made["problems"]:
+            print(f"records not written: the matrix has {len(made['problems'])} problems")
+        elif args.write_records:
+            for path in separate.write_records(root, made):
+                print(f"records written: {path.relative_to(root).as_posix()}")
+        found = separate.record_problems(root, made)
+        for line in found:
+            print(f"  record: {line}")
+        print(f"the pilot's records against the matrix: {len(found)} problems")
+        held = not found
     if args.check:
         with open(args.check, encoding="ascii") as handle:
             written = json.load(handle)
@@ -272,11 +303,11 @@ def _separate(root: Path, args: argparse.Namespace) -> int:
         for line in found:
             print(f"  differs: {line}")
         print(f"the matrix {args.check} against a new mutation: {len(found)} differences")
-        return 0 if not found and not made["problems"] else 1
+        return 0 if not found and not made["problems"] and held else 1
     out = Path(args.out) if args.out else build_dir(root) / "separation" / f"{name}.json"
     separate.write(made, out)
     print(f"matrix written to {out}")
-    return 0 if not made["problems"] else 1
+    return 0 if not made["problems"] and held else 1
 
 
 def _kit_folders(folder: Path) -> list[Path]:

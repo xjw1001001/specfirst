@@ -2,12 +2,12 @@
  "adr": "ADR-017",
  "binding": 1,
  "files": {
-  "asks.jsonl": "84f8e89154b6f8e37a586930f7a99822de61a6b8e2367390e7db553a66d877f8",
-  "run.json": "5e3a3a8968645e36681c94a6020af7e27ce020ca06a6076c62440acda1737831",
-  "task.json": "e4177abc0bb0d6c68adb576f4d995d5cab8b806eb72b41d25a33da036460d552",
-  "transcript.jsonl": "0ec1d904c81bb03c8cbd0bbe04d19e07500e6d8a0500bd7972b31b521226b0ed",
-  "workspace/out/decisions.jsonl": "aceb85e1247877c0c5caf6c80c7204e9f93e77d4942d0194dfdcb029a927d3bb",
-  "workspace/out/questions.jsonl": "70837591055c51eae14f5618307b600d061d74f6c18a9e34469a9ae10b057f0a",
+  "asks.jsonl": "812528dfb7665aa49dd7b7ad557390d9850725153fef53fa889de86919659bb8",
+  "run.json": "aec8ba30a9b2dec7b022ef6ba423649396d6eb0520d3da258b38c394fa217600",
+  "task.json": "1871b6be65e07d2b238b600e43c88671d3f31e85dc884ef3aa112151ab04572f",
+  "transcript.jsonl": "532bd6986ad0e30060636bc8536e4f525f07563b3767a483d7db556692a6f8d9",
+  "workspace/out/decisions.jsonl": "3e2814fee94e2b6126cc1cf60e0f87e5be2975b4069b0976095e28c6b51c80d7",
+  "workspace/out/questions.jsonl": "924103cfca22eb46a95cb3371fbe72f0254ae6981510f7e5c850ea3d0c230f8e",
   "workspace/out/unmapped.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
  },
  "kit": {
@@ -52,6 +52,6 @@
  },
  "task": {
   "files": 95,
-  "manifest_sha256": "aa32a064c78251de57329d4fab6bb9816e5df79c44ac71cdacaa2ffb211e4e01"
+  "manifest_sha256": "3faf1226c6ae7a2bb9da03c3f243aff22cd1201f7336fa98d82af78c0af3c478"
  }
 }

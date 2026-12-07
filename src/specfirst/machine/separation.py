@@ -131,23 +131,36 @@ def adam_changes(one: dict, two: dict) -> int:
     column or a row that one side has and the other has not counts with all
     its cells.
     """
-    count = 0
+    return sum(adam_columns(one, two).values())
+
+
+def adam_columns(one: dict, two: dict) -> dict[str, int]:
+    """The ADaM cells that differ, by column (`<dataset>.<column>`, or `<dataset>` for a
+    dataset that one side has and the other has not), as `adam_changes` counts them; a
+    column without a difference is not named. A table that is the same object on both
+    sides (a rebuild keeps the tables it does not build again) has none."""
+    found = {}
     for name in sorted(set(one) | set(two)):
         first, second = one.get(name), two.get(name)
+        if first is second:
+            continue
         if first is None or second is None:
             table = first if second is None else second
-            count += table.num_rows * max(len(table.column_names), 1)
+            if table.num_rows:
+                found[name] = table.num_rows * max(len(table.column_names), 1)
             continue
         names = sorted(set(first.column_names) | set(second.column_names))
         rows = max(first.num_rows, second.num_rows)
         for column in names:
             if column not in first.column_names or column not in second.column_names:
-                count += rows
-                continue
-            a = [_canonical(v) for v in first.column(column).to_pylist()]
-            b = [_canonical(v) for v in second.column(column).to_pylist()]
-            count += sum(1 for x, y in zip(a, b, strict=False) if x != y) + abs(len(a) - len(b))
-    return count
+                count = rows
+            else:
+                a = [_canonical(v) for v in first.column(column).to_pylist()]
+                b = [_canonical(v) for v in second.column(column).to_pylist()]
+                count = sum(1 for x, y in zip(a, b, strict=False) if x != y) + abs(len(a) - len(b))
+            if count:
+                found[f"{name}.{column}"] = count
+    return found
 
 
 def result_changes(one: dict, two: dict) -> int:
@@ -187,14 +200,40 @@ def output_changes(one: dict, two: dict) -> int:
     return count
 
 
+def changed_cells(one: dict, two: dict) -> list[str]:
+    """What `output_changes` counts, by name (PLAN.md section 4.6, P4: "Save the changed
+    cells in the identifiability matrix"): the ID of every printed cell that differs or
+    that one side has and the other has not, `<output>/<part>` for a title, column axis,
+    row axis or footnote list that differs, and `<output>` for an output that one side
+    builds and the other does not. Sorted."""
+    found = []
+    for output in sorted(set(one) | set(two)):
+        if output not in one or output not in two:
+            found.append(output)
+            continue
+        a, b = printed(one[output]), printed(two[output])
+        found += [key for key in set(a["cells"]) | set(b["cells"])
+                  if a["cells"].get(key) != b["cells"].get(key)]
+        found += [f"{output}/{part}" for part in ("titles", "columns", "rows", "footnotes")
+                  if a[part] != b[part]]
+    return sorted(found)
+
+
 def compare(gold: object, other: object) -> Comparison:
     """What another value changes against gold. Each argument is a build with the
     attributes `failure`, `adam`, `ard` and `grids` (specfirst.score.candidate.Build)."""
+    return changes(gold, other)[0]
+
+
+def changes(gold: object, other: object) -> tuple[Comparison, dict[str, list[str]]]:
+    """`compare`, and what it counts by name: the ADaM columns (`adam_columns`) and the
+    printed cells (`changed_cells`) that differ; nothing named when `other` fails."""
     if gold.failure:
         raise ValueError(f"the gold value cannot be built: {gold.failure}")
     if other.failure:
-        return Comparison("fails", failure=other.failure)
-    adam = adam_changes(gold.adam, other.adam)
+        return Comparison("fails", failure=other.failure), {}
+    columns = adam_columns(gold.adam, other.adam)
+    adam = sum(columns.values())
     results = result_changes(gold.ard, other.ard)
     cells = output_changes(gold.grids, other.grids)
     if cells:
@@ -205,7 +244,8 @@ def compare(gold: object, other: object) -> Comparison:
         level = "adam"
     else:
         level = "none"
-    return Comparison(level, adam, results, cells)
+    return Comparison(level, adam, results, cells), {
+        "adam": sorted(columns), "cells": changed_cells(gold.grids, other.grids)}
 
 
 # ---- the class of a decision ------------------------------------------------------------

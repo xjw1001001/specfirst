@@ -55,6 +55,7 @@ from pathlib import Path
 from specfirst import kit as kits
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import checks, compiler
+from specfirst.edit import rebuild as rebuilds
 from specfirst.gen import probes
 from specfirst.machine import ars
 from specfirst.machine import separation as sep
@@ -174,11 +175,15 @@ def reach(build: Build) -> dict[str, set[str]]:
 class Mutation:
     """The builds of one decision vector on one dataset, and its matrix.
 
-    `reach_of` replaces `reach` (a planted defect of the static reach).
+    `reach_of` replaces `reach` (a planted defect of the static reach). With `rebuilt`
+    every other value is built from the gold build by `specfirst.edit.rebuild` (std-2d,
+    ADR-026, decision 2): what the graph says the edit reaches is built again, the rest is
+    the gold build's. The gate of std-2b holds such a rebuild to the full build, byte for
+    byte; std-2d holds the pilot's matrix made both ways to be the same.
     """
 
     def __init__(self, machine: Machine, data: Data, arms: Arms, records: list[dict],
-                 span: int = SPAN, reach_of: Reach | None = None):
+                 span: int = SPAN, reach_of: Reach | None = None, rebuilt: bool = False):
         self.machine = machine
         self.data = data
         self.arms = arms
@@ -194,28 +199,44 @@ class Mutation:
         self.gold_reach = self.reach_of(self.gold)
         self.gold_compiled = machine.compile(self.records, self.sdtm)
         self.builds = 1
+        self.rebuilder = None
+        if rebuilt:
+            self.rebuilder = rebuilds.Rebuilder(machine, data, self.gold, arms)
 
     def _changed(self, key: Key, value: dict) -> list[dict]:
         return [{**record, "value": value} if (record["id"], record["unit"]) == key else record
                 for record in self.records]
 
+    def _build(self, records: list[dict]) -> Build:
+        if self.rebuilder is not None:
+            return self.rebuilder.rebuild(records, self.arms)[0]
+        return self.machine.build(records, self.data, self.arms)
+
     def tried(self, key: Key, value: dict) -> dict:
         """What one other value of one decision changes: its level, its counts, and the
         outputs that read an element it changes."""
         changed = self._changed(key, value)
-        built = self.machine.build(changed, self.data, self.arms)
+        built = self._build(changed)
         self.builds += 1
-        compared = sep.compare(self.gold, built)
+        compared, named = sep.changes(self.gold, built)
         compiled = self.machine.compile(changed, self.sdtm)
         elements = element_changes(
             None if isinstance(self.gold_compiled, str) else self.gold_compiled,
             None if isinstance(compiled, str) else compiled)
         theirs = self.reach_of(built) if built.ok else {}
-        reads = sorted(output for output in set(self.gold_reach) | set(theirs)
-                       if elements & (self.gold_reach.get(output, set())
-                                      | theirs.get(output, set()))
-                       or (built.ok and (output in self.gold.grids) != (output in built.grids)))
-        return {"label": label(value), "value": value, **compared.as_dict(), "reads": reads}
+        reads = {output for output in set(self.gold_reach) | set(theirs)
+                 if elements & (self.gold_reach.get(output, set()) | theirs.get(output, set()))
+                 or (built.ok and (output in self.gold.grids) != (output in built.grids))}
+        if not built.ok:
+            # A value that cannot be built builds no output: it decides whether every output
+            # of gold is built at all (std-2d, ADR-027, decision 3).
+            reads |= set(self.gold.grids)
+        found = {"label": label(value), "value": value, **compared.as_dict(),
+                 "reads": sorted(reads), **({"changed": named} if named else {})}
+        if "failure" in found:
+            # Without the temporary folder of the build, which differs in every run.
+            found["failure"] = rebuilds.unpath(found["failure"])
+        return found
 
     def scan(self, key: Key, value: dict, slot: str, gold: int, minimum: float | None,
              maximum: float | None, seen: dict[str, dict]) -> tuple[dict, list[dict]]:
@@ -269,7 +290,9 @@ class Mutation:
                 "class": klass,
                 "identifiable": sep.identifiable(klass), "read": read, "outputs": outputs,
                 "reproduce": reproduce, "dataset_only": below, "intervals": intervals,
-                "reason": reason(klass, outputs, reproduce, below), "values": values}
+                "reason": reason(klass, outputs, reproduce, below,
+                                 [item["level"] for item in values]),
+                "values": values}
         return item
 
     def matrix(self, units: tuple[str, ...] = SLICE, study: str = "",
@@ -291,13 +314,19 @@ class Mutation:
         return made
 
 
-def reason(klass: str, outputs: list[str], reproduce: list[str], below: list[str]) -> str:
-    """The class of a decision in words."""
+def reason(klass: str, outputs: list[str], reproduce: list[str], below: list[str],
+           levels: list[str] = ()) -> str:
+    """The class of a decision in words. A value that cannot be built separates (ADR-019);
+    the words say when the class rests on such values (std-2d review, F4)."""
     if klass == "inert":
         return "no output reads what the decision sets, under any value tried"
     if klass == sep.NO_ALTERNATIVE:
         return "the decision has no other value to be changed to"
     if klass == "separated":
+        if levels and all(level == "fails" for level in levels):
+            return "no value tried can be built: each stops the build"
+        if "fails" in levels:
+            return "every value tried changes the outputs or cannot be built"
         return "every value tried changes the outputs"
     if klass == "unseparated":
         return ("the same ADaM datasets, results and outputs as gold under "
@@ -462,8 +491,120 @@ def pilot_matrix(root: Path, vector: str = "house", span: int = SPAN,
     return made
 
 
+# ---- the pilot's own vector (std-2d) -------------------------------------------------------
+
+OWN = "own"
+
+
+def own_matrix(root: Path, span: int = SPAN, machine: Machine | None = None,
+               rebuilt: bool = True) -> dict:
+    """The matrix of the pilot's own vector on its SDTM (std-2d, PLAN.md section 13.4):
+    every decision of `specfirst.edit.rebuild.pilot_vector` (every house default for the
+    pilot's design, the values of the catalog records of kits/cdiscpilot01 where they have
+    one, `not_included` for a table family without records), over the pair the kit's
+    manifest names, the frozen version 3. Every other value is rebuilt from the gold build
+    (`rebuilt`, ADR-026, decision 2) or built in full; the two give the same matrix."""
+    kit = kits.load_kit(root, PILOT)
+    if kit.standard is None:
+        raise SeparationError(f"the kit {PILOT} names no standard")
+    machine = machine or Machine(root, pair=kit.standard)
+    data = pilot_data(root)
+    try:
+        records = rebuilds.pilot_vector(machine, root)
+    except rebuilds.RebuildError as error:
+        raise SeparationError(str(error)) from error
+    units = tuple(dict.fromkeys(record["unit"] for record in records))
+    made = Mutation(machine, data, pilot_arms(data), records, span, rebuilt=rebuilt).matrix(
+        units, study=f"{PILOT}, its own vector over {kit.standard[0]} and {kit.standard[1]}")
+    made["vector"] = OWN
+    return made
+
+
+def record_files(root: Path) -> list[Path]:
+    """The files of the pilot's decision records, as its manifest names them."""
+    kit = kits.load_kit(root, PILOT)
+    return [kits.manifest_path(root, PILOT).parent / name for name in kit.decisions]
+
+
+def record_fields(matrix: dict) -> dict[Key, dict]:
+    """What the machine writes into the record of each decision of a matrix (ADR-024,
+    decision 2g; ADR-019, decision 4): `separation`, the class, and `identifiable`; neither
+    for a decision with no other value (`no_alternative`)."""
+    found = {}
+    for item in matrix["decisions"]:
+        fields = {}
+        if item["class"] in sep.CLASSES:
+            fields = {"identifiable": sep.identifiable(item["class"]),
+                      "separation": item["class"]}
+        found[(item["id"], item["unit"])] = fields
+    return found
+
+
+def _filled(record: dict, fields: dict[Key, dict]) -> dict:
+    """A record with the machine's fields of `fields`: none for a custom record, a record
+    without a value, or a decision the matrix does not hold."""
+    made = {name: part for name, part in record.items()
+            if name not in ("identifiable", "separation")}
+    key = (record.get("id"), record.get("unit"))
+    if not str(record.get("id")).startswith("custom:") and record.get("value") is not None:
+        made.update(fields.get(key) or {})
+    return made
+
+
+def record_problems(root: Path, matrix: dict) -> list[str]:
+    """Where the pilot's records do not hold a matrix: a catalog record with a value
+    carries the `separation` and `identifiable` of its decision (`record_fields`), any
+    other record neither; a catalog record whose decision the matrix lacks is named."""
+    fields = record_fields(matrix)
+    found = []
+    for path in record_files(root):
+        for number, line in enumerate(path.read_text(encoding="ascii").splitlines(), 1):
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            key = (record.get("id"), record.get("unit"))
+            where = f"{path.name}:{number} {key[0]} ({key[1]})"
+            if (not str(key[0]).startswith("custom:") and record.get("value") is not None
+                    and key not in fields):
+                found.append(f"{where}: no decision of the matrix")
+                continue
+            expected = _filled(record, fields)
+            for name in ("separation", "identifiable"):
+                if record.get(name) != expected.get(name):
+                    found.append(f"{where}: {name} is {json.dumps(record.get(name))}, the "
+                                 f"matrix gives {json.dumps(expected.get(name))}")
+    return found
+
+
+def write_records(root: Path, matrix: dict) -> list[Path]:
+    """Write the machine's fields of a matrix into the pilot's records (`record_fields`);
+    a line whose record does not change keeps its bytes. The files written."""
+    fields = record_fields(matrix)
+    written = []
+    for path in record_files(root):
+        text = path.read_text(encoding="ascii")
+        lines = []
+        for line in text.splitlines():
+            if not line.strip():
+                lines.append(line)
+                continue
+            record = json.loads(line)
+            filled = _filled(record, fields)
+            same = filled == record and list(filled) == list(record)
+            lines.append(line if same else json.dumps(filled))
+        new = "\n".join(lines) + "\n"
+        if new != text:
+            path.write_text(new, encoding="ascii", newline="\n")
+            written.append(path)
+    return written
+
+
+def dumps(matrix: dict) -> str:
+    """A matrix as canonical JSON text."""
+    return json.dumps(matrix, indent=1, sort_keys=True) + "\n"
+
+
 def write(matrix: dict, path: Path) -> None:
     """A matrix as canonical JSON."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(matrix, indent=1, sort_keys=True) + "\n", encoding="ascii",
-                    newline="\n")
+    path.write_text(dumps(matrix), encoding="ascii", newline="\n")

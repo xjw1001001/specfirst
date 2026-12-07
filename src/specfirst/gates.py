@@ -39,6 +39,8 @@ class Context:
         self.log_dir.mkdir(parents=True, exist_ok=True)
         self._log = open(self.log_dir / "gate.log", "w", encoding="utf-8", newline="\n")
         self._echo = echo
+        # What one check of this run hands to a later one (std-2d: the matrix's text).
+        self.made: dict[str, str] = {}
 
     def out(self, line: str = "") -> None:
         self._echo(line)
@@ -788,6 +790,83 @@ def _rebuild_defects(ctx: Context) -> bool:
     return _pytest(ctx, "tests/rebuild", "rebuild.xml", REBUILD_DEFECTS)
 
 
+# std-2d (PLAN.md section 13.4; ADR-025, decision 1; ADR-027): the identifiability matrix of
+# the pilot's own vector on the frozen version 3.
+SEPARATION_DEFECTS = ("C1-sep01", "S1-rebuild", "S2-record", "S3-reach")
+
+
+OWN_MATRIX = "own-matrix"
+
+
+def _own_matrix_path(root: Path) -> Path:
+    return build_dir(root) / "separation" / f"{PILOT}-own.json"
+
+
+def _own_matrix(ctx: Context) -> bool:
+    """The matrix of the pilot's own vector, every other value rebuilt from the gold build:
+    no problem in it, and the pilot's records carry its classes (`separation`,
+    `identifiable`). Written to build/separation/cdiscpilot01-own.json; its SHA-256 is
+    printed, so that two runs (a clean clone) can be compared from their logs."""
+    import hashlib
+
+    from specfirst.gen import separate
+
+    try:
+        made = separate.own_matrix(ctx.root)
+    except separate.SeparationError as error:
+        ctx.out(f"cannot make the matrix: {error}")
+        return False
+    for line in separate.lines(made):
+        ctx.out(line)
+    path = _own_matrix_path(ctx.root)
+    separate.write(made, path)
+    text = path.read_text(encoding="ascii")
+    ctx.made[OWN_MATRIX] = text
+    ctx.out(f"matrix written to {path.relative_to(ctx.root).as_posix()}, sha256 "
+            f"{hashlib.sha256(text.encode('ascii')).hexdigest()}")
+    found = separate.record_problems(ctx.root, made)
+    for line in found:
+        ctx.out(f"record: {line}")
+    ctx.out(f"the pilot's records against the matrix: {len(found)} problems")
+    return not made["problems"] and not found
+
+
+def _own_matrix_full(ctx: Context) -> bool:
+    """The matrix is reproducible: made again with a new machine and every other value
+    built in full, it is the same bytes as the rebuilt matrix the check "matrix" made in
+    this run, never a file an earlier run left (std-2d review, F8)."""
+    import hashlib
+    import json
+
+    from specfirst.gen import separate
+    from specfirst.machine import separation
+
+    path = _own_matrix_path(ctx.root)
+    written = ctx.made.get(OWN_MATRIX)
+    if written is None:
+        ctx.out("no matrix to compare with: the check 'matrix' made none in this run")
+        return False
+    try:
+        made = separate.own_matrix(ctx.root, rebuilt=False)
+    except separate.SeparationError as error:
+        ctx.out(f"cannot make the matrix: {error}")
+        return False
+    text = separate.dumps(made)
+    full = path.with_name(f"{PILOT}-own-full.json")
+    full.write_text(text, encoding="ascii", newline="\n")
+    for line in separation.differences(json.loads(written), made):
+        ctx.out(f"differs: {line}")
+    same = text == written
+    ctx.out(f"every value built in full: {made['summary']['builds']} builds, sha256 "
+            f"{hashlib.sha256(text.encode('ascii')).hexdigest()}; "
+            f"{'the same bytes as the rebuilt matrix' if same else 'NOT the same bytes'}")
+    return same
+
+
+def _separation_defects(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/separation", "separation.xml", SEPARATION_DEFECTS)
+
+
 # real-3 (PLAN.md section 13.3): the five outputs of CDISC's ARS example as grids. Every
 # numeric cell of each has a complete path to SDTM variables; the review page of issue #31
 # shows all five and opens with no network; the planted defects of the display, the trace,
@@ -1160,6 +1239,28 @@ GATES: dict[str, tuple[Check, ...]] = {
               _rebuild_again),
         Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/rebuild -s -q",
               _rebuild_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # std-2d (PLAN.md section 13.4; ADR-025, decision 1; ADR-027): the gate of std-2 on the
+    # frozen version 3. For every pilot decision the catalog covers, the compiled fragment
+    # leaves the ADaM unchanged (by result); the identifiability matrix of the pilot's own
+    # vector, every other value rebuilt from gold, has no problem and the pilot's records
+    # carry its classes (matrix); made again with every value built in full it is the same
+    # bytes (reproducible); the checks fail on defects planted for them.
+    "std-2d": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("kit", f"specfirst kit assemble {PILOT}", _kit),
+        Check("by result", f"specfirst check {PILOT} --by-result --others, twice",
+              _by_result),
+        Check("matrix", f"specfirst gen separate {PILOT} --vector own", _own_matrix),
+        Check("reproducible", f"specfirst gen separate {PILOT} --vector own --full: the same "
+              "bytes", _own_matrix_full),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/separation -s -q",
+              _separation_defects),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

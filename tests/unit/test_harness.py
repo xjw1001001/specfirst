@@ -517,15 +517,18 @@ def test_a_kept_run_has_the_owners_cap(root, kit_dir, scratch):
 
 def test_a_kept_run_is_held_to_the_cap_it_was_given():
     """The review of std-2c2, F8 (R5): the check of a kept run holds the reader's flags to
-    the cap its record names. The run kept by std-2c2 (claude-code, made with arm R's USD
-    10) passes; its record with a cap of USD 5 and the flags of USD 10 does not."""
-    kept = runs.STORE / "R-task-a740d454ba4c"
+    the cap its record names. The run kept by std-2d (claude-code, made by `--keep` with
+    the owner's cap of USD 5) passes; its record with a cap of USD 4 and the flags of USD 5
+    does not, nor with arm R's USD 10."""
+    (kept,) = gate.kept_runs()
     made = json.loads((kept / runs.RUN_JSON).read_text(encoding="ascii"))
-    assert made["reader"]["adapter"] == "claude-code" and made["budget"]["usd"] == 10.0
+    assert made["reader"]["adapter"] == "claude-code"
+    assert made["budget"]["usd"] == record.KEPT_USD == 5.0
     assert runs.kept_problems(made, kept) == []
-    lowered = {**made, "budget": {**made["budget"], "usd": 5.0}}
-    assert runs.kept_problems(lowered, kept) == [
-        "command: --max-budget-usd is '10', not '5'"]
+    for usd, flag in ((4.0, "4"), (10.0, "10")):
+        changed = {**made, "budget": {**made["budget"], "usd": usd}}
+        assert runs.kept_problems(changed, kept) == [
+            f"command: --max-budget-usd is '5', not '{flag}'"]
 
 
 def _stub_kept(root, kit_dir, scratch, name):

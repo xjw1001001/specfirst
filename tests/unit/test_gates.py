@@ -462,6 +462,56 @@ def test_the_rebuild_checks_of_the_gate_fail(tmp_path, monkeypatch):
     assert any("DIFFERENT" in line for line in said)
 
 
+def test_std2d_gate_has_the_checks_of_plan_13_4():
+    """PLAN.md section 13.4, std-2's gate on the frozen version 3 (ADR-027): by result, the
+    matrix and the records, the matrix made again in full, and the planted defects."""
+    names = [check.name for check in gates.GATES["std-2d"]]
+    for needed in ("by result", "matrix", "reproducible", "planted defects", "unit tests",
+                   "cache untouched", "ASCII"):
+        assert needed in names
+    assert names[0] == "environment"
+    assert names.index("matrix") < names.index("reproducible")
+    assert gates.SEPARATION_DEFECTS == ("C1-sep01", "S1-rebuild", "S2-record", "S3-reach")
+
+
+def test_the_matrix_checks_of_the_gate_fail(tmp_path, monkeypatch):
+    """std-2d (ADR-027): the check "matrix" fails on a problem of the matrix and on a record
+    that does not hold it; "reproducible" fails when the matrix built in full is not the
+    same bytes as the one the check "matrix" made in this run, or when it made none (a file
+    an earlier run left is not compared: review F8)."""
+    from specfirst.gen import separate
+
+    said: list[str] = []
+    ctx = gates.Context(tmp_path, "demo", said.append)
+
+    def matrix(problems=(), klass="separated") -> dict:
+        return {"study": "s", "data": "d", "units": ["u"], "span": 30, "outputs": [],
+                "decisions": [{"id": "x", "unit": "u", "class": klass}],
+                "summary": {"decisions": 1, "builds": 2}, "review": [],
+                "problems": list(problems), "vector": "own"}
+
+    monkeypatch.setattr(separate, "lines", lambda made: ["a line"])
+    try:
+        for made, found, expected in ((matrix(), [], True), (matrix(["p"]), [], False),
+                                      (matrix(), ["r"], False)):
+            monkeypatch.setattr(separate, "own_matrix", lambda root, made=made: made)
+            monkeypatch.setattr(separate, "record_problems", lambda root, m, found=found: found)
+            assert gates._own_matrix(ctx) is expected
+        assert ctx.made[gates.OWN_MATRIX] == separate.dumps(matrix())
+        for again, expected in ((matrix(), True), (matrix(klass="unseparated"), False)):
+            monkeypatch.setattr(separate, "own_matrix",
+                                lambda root, rebuilt=True, again=again: again)
+            assert gates._own_matrix_full(ctx) is expected
+        ctx.made.clear()
+        separate.write(matrix(), gates._own_matrix_path(tmp_path))
+        assert gates._own_matrix_full(ctx) is False
+    finally:
+        ctx.close()
+    assert any("NOT the same bytes" in line for line in said)
+    assert any(line.startswith("differs: x (u): class") for line in said)
+    assert said[-1] == "no matrix to compare with: the check 'matrix' made none in this run"
+
+
 def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch):
     """std-2a (ADR-025, review F13): the gate's check by result fails when the check fails,
     when a record of ADaM is not covered, and when a second check differs in any part of the
