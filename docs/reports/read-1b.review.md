@@ -409,3 +409,194 @@ PLAN.md, standard/ and the frozen versions are unchanged; the changed
 files are ASCII with LF and hold no credential, address or user path.
 
 2026-12-07, reviewer: a fresh context.
+
+## Pass 2
+
+- Commit reviewed: `c8f0ddd` ("read-1b, read-1c: the findings of review
+  pass 1; ADR-033 approved") against `b339de6`. `git diff --stat b339de6
+  c8f0ddd`: 18 files, 1058 insertions, 60 deletions, the two review files
+  among them. The worktree is at `c8f0ddd`; this file equals its committed
+  pass 1 before this section. score/attribute.py and
+  tests/unit/test_score_parts.py change for read-1c only (a grep of their
+  diff for plan, outputid, variant, features finds nothing).
+- Reviewer: a fresh context (the reviewer of pass 1)
+- Date: 2026-12-07
+
+### What I checked and how
+
+- Read `git diff b339de6 c8f0ddd` of every file but the two review files
+  and read-1c.md: cli.py, edit/rebuild.py, gen/separate.py,
+  harness/pilot.py, kit.py, score/pilot.py, score/scorer.py, ADR-033,
+  docs/reports/read-1b.md, docs/state/read.md, and the tests of
+  test_kit.py, test_harness_pilot.py, test_score_hand.py.
+- ADR-033's approval. The file at `c8f0ddd` has 346 lines, SHA-256
+  `1972cee3...`. With its two approval edits taken back (the two lines
+  "Approved 2026-12-07 ... base session." under the status, and "For the
+  owner" back to "Nothing to approve: ...") it has 343 lines and SHA-256
+  `433aab9164af1cbb0715349f92a852447e55aa81e0f13289db5991c480306ec9`, the
+  text the base session approved. So the committed ADR is the approved
+  text plus the approval lines, nothing else.
+- Hard rules on the fix: `git diff --stat b339de6 c8f0ddd -- PLAN.md
+  standard/ kits/` prints nothing; the 18 blobs at `c8f0ddd` have no byte
+  above 127 and no CR ("scanned 18 files", none flagged); a grep of the
+  added lines for addresses, user folders and token patterns matches only
+  the words of the two review files that describe such a grep.
+- `git grep PILOT_FEATURES c8f0ddd -- src tests`: score/pilot.py (the
+  view and its docstring) and tests/unit/test_kit.py only.
+- Light probes (probe2.py, from a fresh `wsl ... bash x.sh` that sources
+  only scripts/env.sh; no pytest, no build, no gate):
+
+      kit assemble: --outputs is an option of `kit cut` only
+      exit 2
+      kit lock: --outputs is an option of `kit cut` only
+      exit 2
+      kit cdiscpilot01: cut refused: name the outputs the cut takes (--outputs ID...)
+      exit 1
+      kit cdiscpilot01: cut refused: tfl-vitals-by-visit is one table in 2 components: the cut takes Out14-3-3-1a and leaves Out14-3-3-1b; take every component or none
+      exit 1
+      == F7: a top-level features
+      refused: ['features: the features of the design stand under design.features (ADR-033, decision 3)']
+      == F1: a waiting output gold does not name
+      planned: {'Out_AESUM': 'tfl-ae-summary'}
+      == F5: gate.identity on a misspelt family (as the new test plants it)
+      identity: False
+      ['kit cdiscpilot01: 10 of 10 outputs say which output they are, in 9 tables; no two are one output, and every family is a table family of specfirst-m1@3 or custom: NO (unknown: tfl-ae-sumary)']
+      identity on the real kit: True
+
+  (`assemble` and `lock` were given a kit that does not exist, so a
+  refusal that failed could not have touched the pilot kit.)
+- Not run: the changed unit test files, the suite and the gates; they are
+  the coordinating session's queued job (/root/scratch-score/check2.log)
+  and the clean-clone gates. I never ran `eval "$(python -m
+  specfirst.paths)"`; git ran as Windows git only.
+
+### The findings of pass 1
+
+- F1: resolved, by remedy (b). ADR-033 decision 4 states the limit ("an
+  output that waits (ADR-014) is planned when gold has it; one that gold
+  does not have is not counted at all, neither planned nor more"), which
+  also settles the waiting `tfl.output.include` and the unit-named ID;
+  `planned`'s docstring says the same; the report lists it under
+  "Limits"; `assert scorer.planned(waits, {}) == {}` holds it (a build
+  with a waiting `output:Out_VS` and no layout, nothing known). The
+  approved ADR text is the corrected one (above).
+- F2: resolved. test_kit.py holds `kit.features` equal to the ten names,
+  each true, as a literal beside the comparison with the view.
+- F3: resolved in the code: `pilot_vector` and `pilot_matrix` call
+  `scorepilot.features(root)`; no module of src reads `PILOT_FEATURES`.
+  Two docs still say the old thing (G1).
+- F4: resolved as a rule: ADR-033 decision 3 says the change that makes a
+  catalog with more features the default states them in the kit too.
+- F5: resolved. `test_the_identity_check_fails_on_a_family_the_catalog_does_not_have`
+  plants the misspelt family in the parsed kit, patches `load_kit` (which
+  `gate.identity`, `run_cut` and `pilot.features` all reach through the
+  module) and matches the line ending "NO (unknown: tfl-ae-sumary)": the
+  plant under test (probe above). `test_the_planning_check_fails_on_outputs_paired_by_their_family`
+  patches `outputid.plan` with a pairing by family; HAND01's control and
+  its not_included plant still pass under it (one family each side, or
+  none), so the False comes from the example and the under-plan (G5 on
+  how the test says so). `test_the_pilot_folder_is_refused_when_the_kit_cannot_be_cut_for_its_output`
+  plants `OUTPUT` as one vital signs component ("leaves Out14-3-3-1b") and
+  as Out14-1-1 ("Out14-1-1 tfl-demographics: the task of the pilot is the
+  one output of"); both refusals come before the fetch cache is read
+  (harness/pilot.py:138-158).
+- F6: resolved: `cut` refuses no outputs, the CLI refuses `--outputs` with
+  `assemble` and `lock` (exit 2), and the test holds the empty cut's line.
+- F7: resolved: `parse_kit` refuses a top-level `features`, and the test
+  now expects the refusal.
+- F8: items 1, 2, 3 and 4 resolved (kit.py's "listed twice (by two
+  reporting events, or twice by one)"; `features_of`'s message; the
+  pilot-1 plant is now a copy with `kit: 1`, `generator: pilot-1` and no
+  `design`; the report's paragraph on the callers). Item 5 is half done
+  (G4). Item 6 is fixed in the code, but the report still quotes the old
+  output (G2).
+- F9: resolved: SME-55 in ADR-033 "For the owner" carries the sentence on
+  `component`.
+- F10: resolved for this part: the report's "Limits" names it; the base
+  session passes it to issue #44.
+
+### New findings
+
+#### G1 (should fix; docs, the approved ADR): two sentences still say the rebuild and the matrix read `PILOT_FEATURES`
+
+Where: docs/decisions/ADR-033.md:125-127 ("`PILOT_FEATURES` stays as a view
+of the kit's file for the callers that import it (the pilot's vector of the
+rebuild, std-2b, and its matrices, issue #30 and std-2d): they read the same
+ten values from the kit") and 299-300 ("`std-2b` and `std-2d`, whose
+rebuild and matrix of the pilot read the features through
+`PILOT_FEATURES`"); docs/reports/read-1b.md:159 (std-2b: "`pilot_vector`
+reads the features through `PILOT_FEATURES`").
+
+What: since F3's fix both call `score.pilot.features(root)`, and nothing
+in src imports the view. The decision does not change, only its
+description. Fix: "they call `features(root)` with their own root;
+`PILOT_FEATURES` stays as a view of the kit of this checkout for a caller
+without a root" in the ADR, and the same in the report's row. The ADR's
+approved text changes by these words: tell the base session.
+
+#### G2 (should fix; R8): the report quotes output the code no longer prints
+
+Where: docs/reports/read-1b.md:66 and 73.
+
+What: "kit cdiscpilot01: cut refused: kit cdiscpilot01: ..." is the output
+of `b339de6`; at `c8f0ddd` the line is "kit cdiscpilot01: cut refused:
+tfl-vitals-by-visit is one table ..." (probe above), and likewise for
+Out14-9-9. Fix: run the five commands again and quote them, with the cut
+of no outputs and the refusal of `--outputs` with `lock` beside them.
+
+#### G3 (should fix; docs, R5): the report's table of planted defects is from pass 1
+
+Where: docs/reports/read-1b.md:131-140.
+
+What: the row "The features" says "the features at the top of the
+manifest (not read)"; they are now refused. The table has no row for the
+plants of the fixes: the cut of no outputs; `--outputs` with another
+action; the misspelt family that fails the gate's check "output
+identity"; the pairing by family that fails the check "planning"; the two
+refusals of `harness.pilot.write`; the limit of F1 held by
+`scorer.planned(waits, {}) == {}`. Fix: update the row and add those.
+
+#### G4 (should fix; docs): the sentence on the gates of the catalog
+
+Where: docs/reports/read-1b.md:164-166.
+
+What: the gates that read every kits/*/kit.yaml do so through the check
+"frozen" (`compile.gate.frozen_check` -> `versions.frozen_problems` ->
+`kits_named`), which catalog-2a, catalog-2b and std-2c1 have and std-1
+does not; and `versions.kit_labels` reads a top-level `catalog` and
+`house`, not `standard` (the pilot kit has neither, so it names no label
+there). Fix: "The gates catalog-2a, catalog-2b and std-2c1 (check
+"frozen") read only a top-level `catalog` and `house` of each kit.yaml
+(`compile/versions.py`, `kit_labels`), which the pilot kit does not have
+and this change does not add."
+
+#### G5 (note; R5): the planning plant is held by its result only
+
+Where: tests/unit/test_score_hand.py, `test_the_planning_check_fails_on_outputs_paired_by_their_family`.
+
+What: it asserts `gate.planning(...) is False` and nothing about which
+part said NO. By the reading above it is the example and the under-plan;
+asserting the last line ("...: NO; planted, ...: NO") would make the test
+say so, as the identity test does.
+
+### For the pending sections
+
+As pass 1 lists them, with two changes: PENDING-APPROVAL is filled (the
+approval lines of ADR-033 and the report's header); and the unit test
+count of PENDING-GATE must include the new and changed tests of this
+commit (the three plants of F5, the literal of F2, the limit of F1, the
+refusals of F6 and F7, the pilot-1 plant of F8), each passed.
+
+### Verdict, pass 2
+
+Signed on conditions: before the merge G1 to G4 are fixed in the docs
+(G1 in ADR-033 with the base session told, since it changes words of the
+approved text and no decision), and the pending sections are filled from
+the queued check job and the clean-clone gates as pass 1 and this pass
+list. The code is right: F1 to F10 are resolved as above, every fix I
+could construct a case for behaves as its test says, and PLAN.md,
+standard/ and kits/ are unchanged by the fix. G5 is a note. This signature
+does not cover the queued unit tests or the clean-clone gates, which had
+not run when it was written.
+
+2026-12-07, reviewer: a fresh context.

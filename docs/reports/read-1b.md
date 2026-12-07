@@ -63,16 +63,28 @@ kit cdiscpilot01: Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]
 kit cdiscpilot01: the cut takes 2 of 10 outputs, every component of each table it takes
 exit 0
 $ specfirst kit cut cdiscpilot01 --outputs Out14-3-3-1a
-kit cdiscpilot01: cut refused: kit cdiscpilot01: tfl-vitals-by-visit is one table in 2 components: the cut takes Out14-3-3-1a and leaves Out14-3-3-1b; take every component or none
+kit cdiscpilot01: cut refused: tfl-vitals-by-visit is one table in 2 components: the cut takes Out14-3-3-1a and leaves Out14-3-3-1b; take every component or none
 exit 1
 $ specfirst kit cut cdiscpilot01 --outputs Out14-3-01
 kit cdiscpilot01: Out14-3-01 = custom:efficacy-ancova[period=week-24]
 kit cdiscpilot01: the cut takes 1 of 10 outputs, every component of each table it takes
 exit 0
 $ specfirst kit cut cdiscpilot01 --outputs Out14-9-9
-kit cdiscpilot01: cut refused: kit cdiscpilot01: the kit has no output Out14-9-9
+kit cdiscpilot01: cut refused: the kit has no output Out14-9-9
 exit 1
+$ specfirst kit cut cdiscpilot01
+kit cdiscpilot01: cut refused: name the outputs the cut takes (--outputs ID...)
+exit 1
+$ specfirst kit assemble no-such-kit --outputs Out14-3-01
+kit assemble: --outputs is an option of `kit cut` only
+exit 2
+$ specfirst kit lock no-such-kit --outputs Out14-3-01
+kit lock: --outputs is an option of `kit cut` only
+exit 2
 ```
+
+The last two name a kit that does not exist: `--outputs` is refused
+before any kit is read, so neither command touches a kit.
 
 The three tables of the analysis of covariance are one family at three
 weeks: a cut may take one of them, as the fourth command shows. An ID read
@@ -133,11 +145,15 @@ Each check counts only after it fails on a plant:
 | A variant ID | an unknown axis, a value that is no slug, a family that is an output ID, a family or value with a line break, a key that is no mapping | `IdentityError`, each naming its problem |
 | Reading an ID back | axes in another order, one axis twice, a bracket left open, an axis without a value, a space, an empty text, no text | `IdentityError` |
 | The outputs of a kit | two outputs with one variant ID; a table named whole and in components; one output with a family and another without; an output ID listed by two reporting events | `KitError` |
-| The cut | a cut that takes `Out14-3-3-1a` alone; an output the kit lacks; an output taken twice; a kit whose outputs name no family | refused, exit 1 |
-| The features | the features at the top of the manifest (not read); an empty map; a value "yes"; a list; a key that is no text; a design record that is no mapping; a feature the catalog does not name; `design.randomized` left out | `KitError`, `feature_problems` |
-| The features a run takes | the folder written again (another SHA-256); a folder of `pilot-1`; a feature "yes"; the features at the top of the folder's manifest; a design record that is a list; the folder gone; a run that names no folder | `PilotTaskError` |
+| The cut | a cut that takes `Out14-3-3-1a` alone; an output the kit lacks; an output taken twice; a kit whose outputs name no family; a cut that names no output | refused, exit 1 |
+| The options of `kit` | `--outputs` with `kit assemble` or `kit lock` | refused, exit 2 |
+| The gate's check "identity" | a misspelt family (`tfl-ae-sumary`) in the pilot's kit.yaml, which the parser and the cut take | `NO (unknown: tfl-ae-sumary)`, the check fails |
+| The features | the features at the top of the manifest (refused: they stand under `design.features`); an empty map; a value "yes"; a list; a key that is no text; a design record that is no mapping; a feature the catalog does not name; `design.randomized` left out | `KitError`, `feature_problems` |
+| The features a run takes | the folder written again (another SHA-256); a folder of `pilot-1`; a feature "yes"; the features at the top of the folder's manifest; a design record that is a list; the folder gone; a run that names no folder; a folder written for a task whose output is one component of the vital signs table, or whose family is not its output's | `PilotTaskError` |
 | The plan | `tfl.output.include` = `not_included` planted in the control: the output is missing on the axis `family`, produced 0; an under-plan missing on the axis `subset`; the issue's over-plan extra on the axis `cut` | the planning lines (above) |
+| The gate's check "planning" | the scorer of the issue, which pairs outputs by family (`outputid.plan` replaced) | the issue's over-plan reads as a plan without an extra output, the check fails |
 | Pairing by ID | outputs paired by their order | two false differences, strict 0 of 2 |
+| The limit of decision 4 | a waiting output that gold lacks | not counted as planned (`planned(waits, {}) == {}`): held as a limit, not a plant |
 
 ## The gates that read kit.yaml
 
@@ -156,15 +172,16 @@ read that file:
 | issue-29 | recompute of the pilot's build | No: real-3 runs recompute; the other checks read the build, not kit.yaml |
 | issue-31 | the review page of the pilot's build | No: real-3 runs review |
 | std-2a | the check by result on the pilot | No: it reads the outputs and records of the kit, which keep their meaning; no feature |
-| std-2b | the rebuild of the pilot's vector | Yes: `pilot_vector` reads the features through `PILOT_FEATURES` |
+| std-2b | the rebuild of the pilot's vector | Yes: `pilot_vector` reads the features of the kit (`features(root)`) |
 | std-2d | the pilot's own matrix | Yes: `own_matrix` reads `pilot_vector`, so the features |
 
 And the gates of this track that score the pilot or a generated kit with
 the changed scorer: read-1a, read-1b, read-1c, read-2a. Eight gates in
 all on clean clones of the final commit (below; the base session approved
-the list on 2026-12-07). The gates of the catalog (std-1, catalog-2a,
-catalog-2b, std-2c1) read only the labels a kit names (`catalog`,
-`standard`, `compile/versions.py`), which this change leaves as they are.
+the list on 2026-12-07). The gates of the catalog catalog-2a,
+catalog-2b and std-2c1 read only the labels a kit names, in their check
+"frozen" (`catalog` and `house`, `kit_labels` of `compile/versions.py`),
+which this change leaves as they are; std-1 has no such check.
 
 The build reads none of the new keys. Every reader of a variant or of the
 features of a real kit, in place (`grep -rn "\.variant\b\|\.variants()\|kit\.features\|\.features\b" src/specfirst`,

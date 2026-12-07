@@ -371,3 +371,148 @@ of the issue are planted defects that fail where they should (R5), and
 PLAN.md, standard/ and the frozen versions are untouched.
 
 2026-12-07, reviewer: a fresh context.
+
+## Pass 2
+
+- Commit reviewed: `c8f0ddd` ("read-1b, read-1c: the findings of review
+  pass 1; ADR-033 approved"), against `b339de6`. `git diff --stat b339de6
+  c8f0ddd`: 18 files, 1058 insertions, 60 deletions, most of them the two
+  review files. Of read-1c: src/specfirst/score/attribute.py (28 lines),
+  tests/unit/test_score_parts.py (42), docs/decisions/ADR-033.md (32),
+  docs/reports/read-1c.md (62), docs/state/read.md (6). The rest is
+  read-1b's (cli.py, kit.py, edit/rebuild.py, gen/separate.py,
+  harness/pilot.py, score/pilot.py, score/scorer.py and their tests); I
+  read it for side effects on read-1c and found none: it touches no part of
+  the build score, the parts or the attribution. HEAD of the worktree is
+  `c8f0ddd`, `git status` clean (the pass-1 text above is the committed
+  one).
+- Reviewer: the same context as pass 1 (asked to check its own findings)
+- Date: 2026-12-07
+
+### What I checked and how
+
+- `git diff b339de6 c8f0ddd` in full for the read-1c files, and the
+  read-1b code files for side effects.
+- ADR-033 against the base session's approval. The approved text is said
+  to be SHA-256 `433aab9164af1cbb...`, 343 lines; the committed ADR is 346
+  lines. Taking out the two lines "Approved 2026-12-07 ... through the base
+  session." of the status and putting back the old first paragraph of "For
+  the owner" ("Nothing to approve: ...") gives 343 lines and SHA-256
+  `433aab9164af1cbb`. So the committed ADR is the approved text plus the
+  record of the approval, nothing else.
+- One light script, no pytest and no build (pass2.py in my scratch folder,
+  run in a fresh `wsl -d Ubuntu-24.04 -- bash x2.sh` shell with `.
+  scripts/env.sh` only; no `eval` of specfirst.paths). It loads
+  tests/unit/test_score_parts.py as a module and calls each test function
+  (none takes a fixture, so no conftest is needed); then it calls the F2
+  test again with `attribute` replaced by the attribute.py of `b339de6`
+  (`git show b339de6:src/specfirst/score/attribute.py` into the scratch
+  folder); then a greedy pairing on the F4 case. It printed:
+
+```text
+test_score_parts.py as plain functions: 24 of 24 passed
+on the attribute.py of b339de6 the F2 test: FAILS, as it should: relabelled
+greedy on [A,B,C] / [b,c,a]: {'A': 'a'}
+```
+
+- The baseline the report now names for the sweep:
+  `git show ba9e1bb:docs/reports/std-2d.read-1a.gate.log` (the gate
+  read-1a on a clean clone of `7c9de22`, "GATE read-1a: PASS"). Its ten
+  kits' sweep lines are at 401-591, and the totals at 611-612: "2506 wrong
+  cells and axes" for the single sweep, "3159" for the pairs, 0 problems.
+  That is a better baseline than read-1a.md:610-629, which pass 1 named:
+  the kits have changed since read-1a.
+- ADR-030's status. `git show track/catalog4:docs/decisions/ADR-030.md`
+  (`f7eb999`) and `origin/track/catalog4` (`a4c6033`) both still read
+  "proposed ... Not approved"; the stamp's words there match `BUILD_STAMP`.
+- Hard rules for the fix commit: the 18 files at `c8f0ddd` have no
+  non-ASCII byte and no CR (the same loop as in pass 1); `git diff --check
+  b339de6 c8f0ddd` is clean; the added lines hold no e-mail address, token,
+  password or Windows user path (the grep's only hits are review text that
+  names the patterns); `git diff --stat b339de6 c8f0ddd -- PLAN.md
+  standard/` is empty.
+- Not run: pytest, a gate, `specfirst score`. The author's check job and
+  the clean-clone gates are queued; I did not read their logs.
+
+### The findings of pass 1, one by one
+
+- F1: fixed in the text. read-1c.md's Verdict paragraph (12-24) now says
+  the four scores read the second pass (`correct`, denominator (a),
+  `lenient` can rise; `strict`, `perfect` and the axes do not move) and
+  that a printed count of wrong cells of read-1a's sweep can fall. "The
+  second pass and the numbers of read-1a" (70-96) names the path
+  (`tfl.ae.summary.rows`, `stated_rows` against `standard_rows`, rows of
+  zeros left on both sides, limit (b)) and quotes the probe of pass 1
+  rightly (15 of 21 against 12). docs/state/read.md:416-420 says the same.
+  No passage claims "read as before" any more (a grep). The evidence is
+  for PENDING-GATE (below).
+- F2: fixed. `_Runs._table` (attribute.py:396-422) runs `second_pass` on
+  each rebuild with the rebuild's own waiting cells taken out, as
+  `compare_output` does (`axes_without` for the held rows, the counted
+  cells), caches it, and `_Runs.cell` reads the wrong cell at
+  `paired.get(wrong.row, wrong.row)`; `_Runs.axis` stays key equality, as
+  `rows_equal` does. In the pair-sweep scenario of pass 1, (M,) now holds
+  (the rebuild with R still wrong pairs the row by its zeros), so the
+  owner is {M}, which is what the sweep wants for a cell marked by M alone.
+  In the single sweep and on HAND01 nothing changes: a rebuild with the
+  one wrong decision at gold is gold, and no plant of section 9.5 or of
+  the parts leaves a cell wrong in a relabelled row. The new test
+  (test_score_parts.py: test_a_claim_of_the_attribution_holds_where_the_
+  scorer_pairs_the_row) passes on the new code and fails on the old one
+  (above): R5 holds. ADR-033 decision 5 says how attribution reads a cell.
+- F3: fixed. The report's table says W1 plants one footnote more and
+  names the hand-grid test of the changed footnote.
+- F4: fixed. test_the_longest_pairing_is_taken_not_the_first_match holds
+  `_in_order` and `compare_output` to two pairs where a greedy walk gives
+  one (above).
+- F5: fixed. Limit (d) in ADR-033 decision 5 and in the report's Limits.
+- F6: partly. The report now cites ADR-030 as "approved, on the branch of
+  catalog4 and not yet on `main`; its words as the base session relayed
+  them". The ADR on that branch (both refs) still says "Not approved", so
+  the repository does not bear out "approved"; the words of the stamp
+  match. A note (G1), not a block.
+- F7: open as before, as expected: docs/state/read.md:396 still holds
+  `PENDING-STATE`, to be filled at the merge (below).
+- F8: done. The header row as a row label and the one list of Abbreviation
+  and Footnote are in the report's Limits; item 3 needed nothing.
+
+### New notes
+
+- G1 (note; docs): read-1c.md:39-42 says ADR-030 is approved; the ADR on
+  track/catalog4 says not. Either the catalog4 track records the approval
+  in its ADR, or the report says "approved per the base session; the ADR
+  on its branch still reads proposed".
+- G2 (note; R5): the waiting-cell branch of the new `_Runs._table` (a
+  rebuild in which some gold cells wait) has no test of its own; it copies
+  the scorer's lines, which tests/unit/test_score_parts.py holds
+  (test_a_cell_that_waits_is_left_out_of_the_second_pass). Fine to leave.
+
+### For the pending sections (pass 2)
+
+The list of pass 1 stands, with these changes:
+
+- PENDING-GATE: the sweep lines of the gate read-1a at the final commit
+  set against docs/reports/std-2d.read-1a.gate.log of `main` (lines
+  401-591; totals 2506 and 3159, "0 problems in both sweeps"): each kit's
+  two lines equal, or each difference traced to a relabelled row (kit, the
+  value of tfl.ae.summary.rows, the rows paired). The totals of the
+  shown, silent and counted values must not change at all (the second pass
+  moves no `perfect` and no axis). Any sweep problem, or a gate that does
+  not pass, voids this signature.
+- PENDING-APPROVAL: done (above).
+- PENDING-PARTS, PENDING-PILOT, PENDING-VERDICT, PENDING-REVIEW and
+  PENDING-STATE: as listed in pass 1; PENDING-REVIEW names this pass and
+  what changed for F1 to F8.
+
+### Verdict (pass 2)
+
+Signed. F1 and F2 are fixed: the report says what the second pass does to
+read-1a's numbers, and the attribution reads a cell as the scorer pairs
+it, with a test that fails on the old code. F3, F4, F5 and F8 are fixed.
+F6 is fixed in part (G1), F7 waits for the merge, and G1 and G2 are notes.
+This signature does not cover the pending sections. They are to be filled
+from the queued check job and the clean-clone gates as listed above, and
+the signature lapses if the gate read-1a shows a sweep difference that is
+not traced to a relabelled row, or any sweep problem.
+
+2026-12-07, reviewer: a fresh context (pass 1 and pass 2).

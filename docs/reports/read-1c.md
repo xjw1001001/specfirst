@@ -37,9 +37,9 @@ nothing was spent.
 | Acceptance: each case a planted defect of `score/defects.py` | `PART_DEFECTS`, with its own judge and suite, run by `specfirst score defects` after the twelve defects of section 9.5 | as above; `tests/unit/test_score_hand.py` |
 
 From catalog version 4 a build ends the footnotes of a grid with a stamp,
-"Unconfirmed decisions (N): ..." (ADR-030 decision 1, approved, on the
-branch of catalog4 and not yet on `main`; its words as the base session
-relayed them). It is
+"Unconfirmed decisions (N): ..." (ADR-030 decision 1, on the branch of
+catalog4 and not yet on `main`, where its file still reads "Not approved";
+its words as the base session relayed them). It is
 left out on both sides when footnotes are compared (`parts.without_stamp`);
 the same line anywhere but last is a footnote like another. Nothing
 scored today has it.
