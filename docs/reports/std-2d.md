@@ -317,6 +317,48 @@ $ pytest tests/unit/test_harness.py -k cap
 
 The gate read-2a holds the kept run on a clean clone (below).
 
+## The owner's second sentence (2026-12-07)
+
+After the merge (`2fb0bd2`), the owner's answer of 2026-12-07 to the
+review's F3, relayed by the base session ("approve this sentence
+(Recommended)", in translation): the last sentence of the description of
+`separation` in standard/schemas/decision-record.v1.schema.json, "inert:
+no value of the decision changes any element.", becomes "inert: no value
+tried changes an element that an output reads."; ADR-027 records it in
+its section "The owner's answer of 2026-12-07" (`6f390be`). The rest of
+the description, the enum and the rest of the schema did not change;
+`catalog@3` and `open-default@3` did not change; no record changed (the
+sentence now says what the matrix computes).
+
+The schema is a file of every task folder, so the kept dry run was made
+again under its pre-approval (USD 5 a run, set by `--keep`, the spend
+reported to the base session after it). The run and its check, in place,
+2026-12-07:
+
+```
+$ specfirst run arm <kit-4 of gen-2a> --arm R --seed gen-2a/kit-4 --tasks <scratch> --runs <scratch> --keep
+run R-task-aa55fc6174d0: arm R, stage C, condition notes, kit sfrrl2uh (train), task task-aa55fc6174d0 (23 decisions)
+  reader: claude-code, model claude-opus-5-5, used ['claude-opus-5-5'], CLI 2.1.327
+  cost: 25 turns, 80.1 s wall, 63.7 s API, tokens in 24 out 8683 cache write 67569 cache read 529207, USD 0.8201 (CLI: 0.8201494)
+  budget: {'turns': 100, 'seconds': 2700, 'usd': 5.0}: within
+  ...
+  RUN R-task-aa55fc6174d0: PASS
+
+$ specfirst run check src/specfirst/harness/kept/R-task-aa55fc6174d0 --kit <kit-4> --tasks <scratch> --seed gen-2a/kit-4 --score
+kept run R-task-aa55fc6174d0: PASS
+  ...
+  decisions a reviewer would have to change: 1
+    disp.status.record (mod-populations), house_default: gold {"rule": "disposition_event"}; ...
+  visible: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+  twin: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+
+$ pytest tests/unit/test_harness.py -k cap
+2 passed, 33 deselected in 105.66s (0:01:45)
+```
+
+`R-task-00509c1d51c5` is removed. The gates on clean clones of the
+amendment are under "The gate", "The amendment on clean clones".
+
 ## Planted defects (rule R5)
 
 tests/separation, run by the gate with `SPECFIRST_STRICT=1`, on SEP01 and
@@ -374,8 +416,9 @@ whose values change the table.
   table above says. The sentence predates std-2d; changing it is the
   owner's (standard/schemas/), so it goes to the owner through the base
   session with a proposed text: "inert: no value tried changes
-  an element that an output reads." Until then the schema and the
-  records stay as they are (review F3).
+  an element that an output reads." The owner approved it on 2026-12-07
+  and it is in the schema ("The owner's second sentence", above); the
+  records did not change (review F3).
 - A stored failure keeps the build's temporary folder out (`<work>`), but
   `rebuild.unpath` also takes the quote before the path:
   `'file': <work>/spec/...yaml'` (review F8). The same in every run;

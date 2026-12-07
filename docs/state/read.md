@@ -240,6 +240,14 @@ the files of read that this needs. Report: docs/reports/gen-2b.md.
   (ADR-024), a file of every task folder that the run is bound to by bytes
   (ADR-017). USD 0.8353, reported to the base session. Report:
   docs/reports/std-2d.md.
+- std-2d's amendment (2026-12-07): the kept dry run of arm R is now
+  `R-task-aa55fc6174d0`, made with `--keep` (a cap of USD 5), in place of
+  `R-task-00509c1d51c5`: the owner approved on 2026-12-07 the description
+  of `separation` in standard/schemas/decision-record.v1.schema.json
+  (ADR-027), a file of every task folder. 25 turns, 80.1 s, USD 0.8201,
+  reported to the base session; 22 of 23 values (`disp.status.record`
+  wrong, as in every run before), 21 of 21 cells on the visible data and
+  on the twin. Report: docs/reports/std-2d.md.
 - `score.kit` reads the parameters of a kit from its log of probes, as the
   matrix does, not from its design.
 - The decision vectors of 5 of the 10 kits of the gate seed changed

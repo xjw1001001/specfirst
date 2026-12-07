@@ -1,2 +1,0 @@
-{"answered": true, "decision": "pop.efficacy.rule", "n": 1, "question": "The documents name an efficacy-evaluable set but never define it. Who is in the efficacy-evaluable set?", "unit": "mod-populations"}
-{"answered": true, "decision": "ae.related.values", "n": 2, "question": "The protocol lists the causality scale NOT RELATED, UNLIKELY RELATED, POSSIBLY RELATED, PROBABLY RELATED, RELATED but no document says which values count as related to study treatment. Which collected causality values count as related?", "unit": "mod-ae-emergence"}
