@@ -213,7 +213,13 @@ def person_inputs(root: Path, out: Out) -> bool:
 
     def other_output(copy_of: Path) -> None:
         data = genperson.read(copy_of, "outputs")
-        data["outputs"].append({"id": "Out_AESOCPT", "unit": "tfl-ae-soc-pt"})
+        data["outputs"].append({"id": "tfl-ae-soc-pt", "unit": "tfl-ae-soc-pt"})
+        (copy_of / genperson.OUTPUTS).write_text(genperson.text_of("outputs", data),
+                                                 encoding="ascii", newline="\n")
+
+    def kit_id(copy_of: Path) -> None:
+        data = genperson.read(copy_of, "outputs")
+        data["outputs"][0]["id"] = "Out_AESUM"  # the kit's own name of the output
         (copy_of / genperson.OUTPUTS).write_text(genperson.text_of("outputs", data),
                                                  encoding="ascii", newline="\n")
 
@@ -241,6 +247,10 @@ def person_inputs(root: Path, out: Out) -> bool:
         gate._holds(out, "an outputs.yaml with an output that gold does not plan", [
             p for p in _person_problems(root, folder, "outputs", other_output)
             if "gold plans" in p]),
+        gate._holds(out, "an outputs.yaml that names an output by the kit's own name, not "
+                    "by its output ID (issue #38)", [
+                        p for p in _person_problems(root, folder, "outputid", kit_id)
+                        if "is not an output ID" in p]),
     ]
     return not found and manifest["generator"].startswith("read-2b") and all(planted)
 

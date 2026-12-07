@@ -1127,11 +1127,25 @@ def test_a_planted_start_file_with_a_derived_value_is_refused_by_the_generator_c
 
     def other_output(copy_of):
         data = genperson.read(copy_of, "outputs")
-        data["outputs"].append({"id": "Out_AESOCPT", "unit": "tfl-ae-soc-pt"})
+        data["outputs"].append({"id": "tfl-ae-soc-pt", "unit": "tfl-ae-soc-pt"})
         (copy_of / genperson.OUTPUTS).write_text(genperson.text_of("outputs", data),
                                               encoding="ascii", newline="\n")
 
     assert any("gold plans" in p for p in check("outputs", other_output))
+
+    def kit_name(copy_of):
+        data = genperson.read(copy_of, "outputs")
+        data["outputs"][0]["id"] = "Out_AESUM"
+        (copy_of / genperson.OUTPUTS).write_text(genperson.text_of("outputs", data),
+                                              encoding="ascii", newline="\n")
+
+    assert any("is not an output ID" in p for p in check("outputid", kit_name))
+    for good in ("tfl-ae-summary", "tfl-ae-soc-pt[subset=serious][cut=final]",
+                 "custom:efficacy-ancova[period=week-24]"):
+        assert genperson.output_id_problems(good) == [], good
+    for bad in ("Out_AESUM", "tfl-ae-soc-pt[cut=final][subset=serious]", "tfl-x[cut=a][cut=b]",
+                "tfl-x[color=red]", "tfl-x[cut=Final]", "tfl x", "tfl-x[cut=a]junk", "tfl-x[", 3):
+        assert genperson.output_id_problems(bad), bad
 
     def gone(copy_of):
         (copy_of / genperson.START).unlink()

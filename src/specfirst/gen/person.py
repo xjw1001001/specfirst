@@ -14,7 +14,10 @@ For a generated kit they come from gold by a fixed rule, and they may hold
 only what a person states before the analysis, never a derived value:
 
     outputs     the outputs of the kit whose gold decision `tfl.output.include`
-                is `included`, each with its ID and its table family
+                is `included`, each with its output ID and its table family. The
+                ID has the form of issue #38 (`specfirst.outputid` of the score
+                track): `<family>[<axis>=<value>]...`. A generated kit has no
+                variant key, so an ID is its family, the unit
     comparator  the code of the arm whose intervention is the placebo
                 comparator of the design, or `none`
     analysis_sets   the names of the analysis populations the design plans
@@ -48,6 +51,12 @@ INCLUDE = "tfl.output.include"
 INCLUDED = "included"
 NONE = "none"
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+# The output ID of issue #38: a family, then the axes of a variant that have a value, each
+# once, in this order. The module of the score track that owns the form is not on main
+# yet; this is its syntax, held here until it is.
+FAMILY = re.compile(r"^(custom:)?[a-z][a-z0-9-]*$")
+AXES = ("subset", "population", "period", "cut", "component")
+AXIS = re.compile(r"\[([a-z]+)=([a-z0-9][a-z0-9-]*)\]")
 HEADERS = {
     "outputs": ("# The outputs the study plans, as the person who runs the study lists them\n"
                 "# before the analysis (ICH E3, section 14; CDISC ARS, mainListOfContents).\n"),
@@ -74,13 +83,30 @@ QUESTIONS = (
 )
 
 
+def output_id_problems(text: object) -> list[str]:
+    """Why a text is not an output ID of the form of issue #38."""
+    if not isinstance(text, str) or " " in text:
+        return [f"{text!r} is not an output ID (<family>[<axis>=<value>]...)"]
+    family = text.split("[", 1)[0]
+    rest = text[len(family):]
+    axes = AXIS.findall(rest)
+    if not FAMILY.match(family) or "".join(f"[{a}={v}]" for a, v in axes) != rest:
+        return [f"{text!r} is not an output ID (<family>[<axis>=<value>]...)"]
+    named = [axis for axis, _ in axes]
+    if any(axis not in AXES for axis in named) or named != sorted(set(named), key=AXES.index):
+        return [f"{text!r}: the axes of a variant are {', '.join(AXES)}, each once, in "
+                "this order"]
+    return []
+
+
 def planned(outputs: list[dict], records: list[dict]) -> list[dict]:
     """The outputs a person lists as planned: those of the kit whose table family gold
-    includes, in the order of the kit."""
+    includes, in the order of the kit, each by its output ID (issue #38). A generated
+    kit has no variant key: the ID is the family."""
     included = {str(record.get("unit")) for record in records
                 if record.get("id") == INCLUDE
                 and (record.get("value") or {}).get("rule") == INCLUDED}
-    return [{"id": str(output["id"]), "unit": str(output["unit"])} for output in outputs
+    return [{"id": str(output["unit"]), "unit": str(output["unit"])} for output in outputs
             if str(output.get("unit")) in included]
 
 
@@ -162,6 +188,16 @@ def shape_problems(name: str, data: object, design: dict | None = None) -> list[
         found += [f"{path}: the item {item!r} has not exactly an `id` and a `unit`, both text"
                   for item in items if set(item) != {"id", "unit"}
                   or not all(isinstance(value, str) for value in item.values())]
+        if found:
+            return found
+        for item in items:
+            found += [f"{path}: {problem}" for problem in output_id_problems(item["id"])]
+            if not output_id_problems(item["id"]) and item["id"].split("[", 1)[0] != item["unit"]:
+                found.append(f"{path}: the output {item['id']} is not of the family "
+                             f"{item['unit']}")
+        ids = [item["id"] for item in items]
+        found += [f"{path}: the output ID {name} stands twice" for name in sorted(
+            {name for name in ids if ids.count(name) > 1})]
         return found
     asked = [item.get("question") for item in items]
     if asked != [question.id for question in QUESTIONS]:
