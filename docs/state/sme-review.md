@@ -1302,7 +1302,10 @@ of this list found them missing.
   week-16 (ADAS-Cog); custom:efficacy-mmrm; custom:efficacy-categorical.
   The two vital signs outputs are read as two components of one table,
   as CDISC's ARS example has them (Out14-3-3-1a and -1b), where the CSR
-  prints two tables. Are these right?
+  prints two tables. The axis `component` is read as the layouts of one
+  delivered table only; the other axes make other tables, so a task may
+  take one week of the analysis of covariance and leave the others. Are
+  these right?
 - Where: ADR-033 (read-1b); kits/cdiscpilot01/kit.yaml.
 - Options: A, as listed. B, the vital signs as two families, as the CSR
   prints them; or other families for the efficacy tables.
@@ -1318,8 +1321,10 @@ of this list found them missing.
   delivered table, first by section and label. Rows left over in one
   section then pair by position when their cells agree, and such a pair
   is scored "label differs", not as one missing and one extra row. Is
-  that right? Known limit: two different rows with equal cells (two rows
-  of zeros) can pair.
+  that right? Known limits: two different rows with equal cells (two rows
+  of zeros) can pair; a reworded row whose label stands twice in its
+  section moves the number of the other row of that label, so the first
+  pass pairs the wrong one (ADR-033, decision 5, limits b and d).
 - Where: ADR-033 (read-1c, issue #50, item 3); `specfirst.score` (parts
   of a grid).
 - Options: A, as described. B, rows pair by label only, so a reworded
