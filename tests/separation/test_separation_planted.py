@@ -74,14 +74,22 @@ def c1_sep01(request) -> None:
 def s1_rebuild(request) -> None:
     machine, records, full = (request.getfixturevalue(name)
                               for name in ("machine", "records", "full"))
-    mutation = separate.Mutation(machine, sep01.data(), sep01.ARMS, records, rebuilt=True)
-    mutation.rebuilder.plants = rebuild.Plants("S1-rebuild", elements=lambda found: set())
-    planted = mutation.matrix(study="sep01, planted rebuild", keys=[sep01.WINDOW])
+    def window(plants: rebuild.Plants | None) -> dict:
+        mutation = separate.Mutation(machine, sep01.data(), sep01.ARMS, records, rebuilt=True)
+        if plants is not None:
+            mutation.rebuilder.plants = plants
+        return mutation.matrix(study="sep01, the window", keys=[sep01.WINDOW])
+
+    planted = window(rebuild.Plants("S1-rebuild", elements=lambda found: set()))
     found = sep.differences({**full, "decisions": [_item(full, sep01.WINDOW)]}, planted)
     for line in found:
         print(line)
     assert found and all(line.startswith("ae.teae.end (mod-ae-emergence)") for line in found)
-    assert separate.dumps(planted) != separate.dumps(full)
+    # Like with like (review F5): the same decision and study text, rebuilt without the
+    # plant, is the full matrix's own decision byte for byte, and the planted one is not.
+    control = window(None)
+    assert control["decisions"] == [_item(full, sep01.WINDOW)]
+    assert separate.dumps(planted) != separate.dumps(control)
 
 
 def _pilot_copy(folder: Path) -> Path:

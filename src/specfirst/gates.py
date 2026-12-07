@@ -39,6 +39,8 @@ class Context:
         self.log_dir.mkdir(parents=True, exist_ok=True)
         self._log = open(self.log_dir / "gate.log", "w", encoding="utf-8", newline="\n")
         self._echo = echo
+        # What one check of this run hands to a later one (std-2d: the matrix's text).
+        self.made: dict[str, str] = {}
 
     def out(self, line: str = "") -> None:
         self._echo(line)
@@ -793,6 +795,9 @@ def _rebuild_defects(ctx: Context) -> bool:
 SEPARATION_DEFECTS = ("C1-sep01", "S1-rebuild", "S2-record", "S3-reach")
 
 
+OWN_MATRIX = "own-matrix"
+
+
 def _own_matrix_path(root: Path) -> Path:
     return build_dir(root) / "separation" / f"{PILOT}-own.json"
 
@@ -816,6 +821,7 @@ def _own_matrix(ctx: Context) -> bool:
     path = _own_matrix_path(ctx.root)
     separate.write(made, path)
     text = path.read_text(encoding="ascii")
+    ctx.made[OWN_MATRIX] = text
     ctx.out(f"matrix written to {path.relative_to(ctx.root).as_posix()}, sha256 "
             f"{hashlib.sha256(text.encode('ascii')).hexdigest()}")
     found = separate.record_problems(ctx.root, made)
@@ -827,7 +833,8 @@ def _own_matrix(ctx: Context) -> bool:
 
 def _own_matrix_full(ctx: Context) -> bool:
     """The matrix is reproducible: made again with a new machine and every other value
-    built in full, it is the same bytes as the rebuilt matrix of the check "matrix"."""
+    built in full, it is the same bytes as the rebuilt matrix the check "matrix" made in
+    this run, never a file an earlier run left (std-2d review, F8)."""
     import hashlib
     import json
 
@@ -835,9 +842,9 @@ def _own_matrix_full(ctx: Context) -> bool:
     from specfirst.machine import separation
 
     path = _own_matrix_path(ctx.root)
-    if not path.is_file():
-        ctx.out(f"no matrix at {path.relative_to(ctx.root).as_posix()}: the check 'matrix' "
-                "did not write it")
+    written = ctx.made.get(OWN_MATRIX)
+    if written is None:
+        ctx.out("no matrix to compare with: the check 'matrix' made none in this run")
         return False
     try:
         made = separate.own_matrix(ctx.root, rebuilt=False)
@@ -845,7 +852,6 @@ def _own_matrix_full(ctx: Context) -> bool:
         ctx.out(f"cannot make the matrix: {error}")
         return False
     text = separate.dumps(made)
-    written = path.read_text(encoding="ascii")
     full = path.with_name(f"{PILOT}-own-full.json")
     full.write_text(text, encoding="ascii", newline="\n")
     for line in separation.differences(json.loads(written), made):

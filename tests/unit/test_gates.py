@@ -477,7 +477,8 @@ def test_std2d_gate_has_the_checks_of_plan_13_4():
 def test_the_matrix_checks_of_the_gate_fail(tmp_path, monkeypatch):
     """std-2d (ADR-027): the check "matrix" fails on a problem of the matrix and on a record
     that does not hold it; "reproducible" fails when the matrix built in full is not the
-    same bytes as the one written, or when none was written."""
+    same bytes as the one the check "matrix" made in this run, or when it made none (a file
+    an earlier run left is not compared: review F8)."""
     from specfirst.gen import separate
 
     said: list[str] = []
@@ -496,18 +497,19 @@ def test_the_matrix_checks_of_the_gate_fail(tmp_path, monkeypatch):
             monkeypatch.setattr(separate, "own_matrix", lambda root, made=made: made)
             monkeypatch.setattr(separate, "record_problems", lambda root, m, found=found: found)
             assert gates._own_matrix(ctx) is expected
-        path = gates._own_matrix_path(tmp_path)
+        assert ctx.made[gates.OWN_MATRIX] == separate.dumps(matrix())
         for again, expected in ((matrix(), True), (matrix(klass="unseparated"), False)):
-            separate.write(matrix(), path)
             monkeypatch.setattr(separate, "own_matrix",
                                 lambda root, rebuilt=True, again=again: again)
             assert gates._own_matrix_full(ctx) is expected
-        path.unlink()
+        ctx.made.clear()
+        separate.write(matrix(), gates._own_matrix_path(tmp_path))
         assert gates._own_matrix_full(ctx) is False
     finally:
         ctx.close()
     assert any("NOT the same bytes" in line for line in said)
     assert any(line.startswith("differs: x (u): class") for line in said)
+    assert said[-1] == "no matrix to compare with: the check 'matrix' made none in this run"
 
 
 def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch):

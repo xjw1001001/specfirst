@@ -290,7 +290,9 @@ class Mutation:
                 "class": klass,
                 "identifiable": sep.identifiable(klass), "read": read, "outputs": outputs,
                 "reproduce": reproduce, "dataset_only": below, "intervals": intervals,
-                "reason": reason(klass, outputs, reproduce, below), "values": values}
+                "reason": reason(klass, outputs, reproduce, below,
+                                 [item["level"] for item in values]),
+                "values": values}
         return item
 
     def matrix(self, units: tuple[str, ...] = SLICE, study: str = "",
@@ -312,13 +314,19 @@ class Mutation:
         return made
 
 
-def reason(klass: str, outputs: list[str], reproduce: list[str], below: list[str]) -> str:
-    """The class of a decision in words."""
+def reason(klass: str, outputs: list[str], reproduce: list[str], below: list[str],
+           levels: list[str] = ()) -> str:
+    """The class of a decision in words. A value that cannot be built separates (ADR-019);
+    the words say when the class rests on such values (std-2d review, F4)."""
     if klass == "inert":
         return "no output reads what the decision sets, under any value tried"
     if klass == sep.NO_ALTERNATIVE:
         return "the decision has no other value to be changed to"
     if klass == "separated":
+        if levels and all(level == "fails" for level in levels):
+            return "no value tried can be built: each stops the build"
+        if "fails" in levels:
+            return "every value tried changes the outputs or cannot be built"
         return "every value tried changes the outputs"
     if klass == "unseparated":
         return ("the same ADaM datasets, results and outputs as gold under "

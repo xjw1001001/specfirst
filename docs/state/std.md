@@ -277,6 +277,22 @@ section 13.4).
   are to come. The owner's sentence for the record-level description of
   `evidence` (2026-12-06) is in the schema and ADR-024 (`aee12d5`), the
   kept dry run made again for it (`69c8e8d`, USD 0.8353).
+- Left by std-2d (docs/reports/std-2d.md, "What it does not do"):
+  - for the owner, through the base session: the schema's description of
+    `separation` says "inert: no value of the decision changes any
+    element", but ADR-019 and the code mean "an element that an output
+    reads" (five of the pilot's six inert records change ADaM); proposed
+    text "inert: no value of the decision changes an element that an
+    output reads." (review F3);
+  - the pilot's vector has no records for the vital signs tables, so its
+    ADVS decisions are inert (a scope for the owner);
+  - three records are `identifiable: separated` only by values that
+    cannot be built: `trt.planned.source` (the catalog's example ARMCD
+    maps; a value with the pilot's own codes was not tried),
+    `tfl.ae.socpt.counts` (`Mth_EventCount_n` is not bound in the method
+    registry) and `bds.timepoint.handling` (a fact of the data); whether a
+    scorer credits a separation by failing values alone is for std-3 and
+    the reader's track (review F4).
 - The pilot's three ADVS records stay custom over version 3
   (`i17.eot-visit-number`, `i17.visit-subset`, open in
   standard/BACKLOG.yaml): version 4 candidates. A remake of the kept dry
@@ -348,7 +364,8 @@ section 13.4).
   the catalog names. read: a reader's answered ask is `stated`,
   `study_input`, cited to doc `answers`, anchor `ask-<n>` (TASK.md and
   the core-reader skill say so); the kept dry run is
-  `R-task-a740d454ba4c`. gen: GENERATOR `std-2c2.1`; `probes.NOT_WRITTEN`
+  `R-task-00509c1d51c5` (from std-2d; `R-task-a740d454ba4c` before it).
+  gen: GENERATOR `std-2c2.1`; `probes.NOT_WRITTEN`
   lists the alternatives no generated study can state (those that read
   QS), and gen-2a's matrix leaves them out (`gate2.written_rules`).
 

@@ -261,6 +261,11 @@ def _separate(root: Path, args: argparse.Namespace) -> int:
     from specfirst.score.candidate import Machine
 
     span = separate.SPAN if args.span is None else args.span
+    own = args.study == "cdiscpilot01" and args.vector == separate.OWN
+    if (args.full or args.write_records) and not own:
+        print("--full and --write-records take the pilot's own vector: "
+              "cdiscpilot01 --vector own")
+        return 1
     try:
         if args.study == "sep01":
             machine = Machine(root)
@@ -280,8 +285,10 @@ def _separate(root: Path, args: argparse.Namespace) -> int:
     for line in separate.lines(made):
         print(line)
     held = True
-    if args.study == "cdiscpilot01" and args.vector == separate.OWN:
-        if args.write_records:
+    if own:
+        if args.write_records and made["problems"]:
+            print(f"records not written: the matrix has {len(made['problems'])} problems")
+        elif args.write_records:
             for path in separate.write_records(root, made):
                 print(f"records written: {path.relative_to(root).as_posix()}")
         found = separate.record_problems(root, made)

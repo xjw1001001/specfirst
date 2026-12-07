@@ -62,7 +62,8 @@ and, new in std-2d, the changed ADaM columns and printed cells by name
 | the vector | 29 | 12 | 3 | 12 | 56 |
 
 `identifiable` (ADR-019, decision 4): `separated` for 28 records,
-`unseparated` for 20. The values tried, 137 in all, by level: fails 4,
+`unseparated` for 20. The values tried, 136 in all (137 builds with
+gold), by level: fails 4,
 outputs 79, results 2, adam 31, none 20. Problems of the matrix: 0. The 8
 custom records of the pilot's safety records and the 18 of its efficacy
 records have no other value in the catalog and are not in the matrix; they
@@ -146,7 +147,14 @@ by such values:
   `Mth_EventCount_n`, which the method registry does not bind.
 
 The gate counts them as separated (ADR-019, unchanged); the count without
-them is 25. The follow-ups are under "What it does not do".
+them is 25. The matrix's reason says so (after the review, F4): "no value
+tried can be built: each stops the build" for these three, and "every
+value tried changes the outputs or cannot be built" for a decision where
+some values fail. For `bds.timepoint.handling` the failure is a fact of
+the data; for the other two it is the tool's (the catalog's example maps,
+a gap of the registry). Whether a scorer credits a separation by values
+that fail alone is a question for std-3 and the reader's track, not for
+this part. The follow-ups are under "What it does not do".
 
 ## Worked examples
 
@@ -241,11 +249,27 @@ moved.
 `specfirst gen separate cdiscpilot01 --vector own --write-records` wrote
 `separation` and `identifiable` into the 48 catalog records of
 kits/cdiscpilot01/gold/decisions/safety.jsonl (ADR-024 decision 2g;
-ADR-027 decision 4); the 8 custom records carry neither; no other field
-of a record changed (checked: each line read as JSON, the two fields taken
-out, equal to the line before). The efficacy records (18, all custom)
-did not change. The gate's check "matrix" holds every record to a new
-matrix: "the pilot's records against the matrix: 0 problems".
+ADR-027 decision 4). Its end (in place, 2026-12-06, on the tree of
+`06df926`):
+
+```
+$ specfirst gen separate cdiscpilot01 --vector own --write-records
+...
+  problems: 0
+records written: kits/cdiscpilot01/gold/decisions/safety.jsonl
+the pilot's records against the matrix: 0 problems
+matrix written to /mnt/d/trial_work/specfirst-std/build/separation/cdiscpilot01-own.json
+```
+
+The 8 custom records carry neither field; no other field of a record
+changed (checked: each line read as JSON, the two fields taken out, equal
+to the line before; the review found each changed line to be the old line
+with the two fields added before its closing brace). The efficacy records
+(18, all custom) did not change. The gate's check "matrix" holds every
+record to a new matrix: "the pilot's records against the matrix: 0
+problems". After the review (F8) `--write-records` writes nothing when
+the matrix has a problem, and `--full` and `--write-records` are refused
+for SEP01 and the house vector.
 
 ## The owner's sentence and the kept dry run
 
@@ -266,7 +290,31 @@ on 2026-12-06: `R-task-00509c1d51c5`, PASS, USD 0.8353 (budget: 100
 turns, 2700 seconds, USD 5.0); scored, 22 of 23 values (`disp.status.record`
 wrong, as before) and 21 of 21 cells on the visible study and on the twin
 (`69c8e8d`, which also holds the test of the cap to a run of arm R by
-`gate.kept_runs()`). The spend was reported to the base session.
+`gate.kept_runs()`). The spend was reported to the base session. The run
+and its check, in place:
+
+```
+$ specfirst run arm <kit-4 of gen-2a> --arm R --seed gen-2a/kit-4 --tasks <scratch> --runs <scratch> --keep
+run R-task-00509c1d51c5: arm R, stage C, condition notes, kit sfrrl2uh (train), task task-00509c1d51c5 (23 decisions)
+  reader: claude-code, model claude-opus-5-5, used ['claude-opus-5-5'], CLI 2.1.327
+  cost: 20 turns, 82.4 s wall, 66.3 s API, tokens in 24 out 8480 cache write 70603 cache read 504063, USD 0.8353 (CLI: 0.8353326)
+  budget: {'turns': 100, 'seconds': 2700, 'usd': 5.0}: within
+  ...
+  RUN R-task-00509c1d51c5: PASS
+
+$ specfirst run check src/specfirst/harness/kept/R-task-00509c1d51c5 --kit <kit-4> --tasks <scratch> --seed gen-2a/kit-4 --score
+kept run R-task-00509c1d51c5: PASS
+  ...
+  decisions a reviewer would have to change: 1
+    disp.status.record (mod-populations), house_default: gold {"rule": "disposition_event"}; ...
+  visible: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+  twin: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+
+$ pytest tests/unit/test_harness.py -k cap
+2 passed, 33 deselected in 97.43s (0:01:37)
+```
+
+The gate read-2a holds the kept run on a clean clone (below).
 
 ## Planted defects (rule R5)
 
@@ -311,6 +359,26 @@ whose values change the table.
   pilot (above). Follow-ups: a value of `trt.planned.source` with the
   pilot's own codes; `Mth_EventCount_n` bound in the registry (a change of
   standard/methods/, with its own gates).
+- The vector's decision `tfl.output.include` of the vital signs family
+  (`not_included`, a house default) is inert, and its value `included`
+  "reproduces" gold: the vector holds no other decision of that family, so
+  the pending compile leaves the table out and nothing changes. That is a
+  property of the vector, not of the data (review F6); it is one of the 12
+  inert decisions of the vector and in none of the counts of records.
+- The schema's description of `separation` says "inert: no value of the
+  decision changes any element". ADR-019 (and the code) mean "no element
+  that an output reads": five of the six inert records have values that
+  change ADaM (level adam; `trt.end.source`, `pop.randomized.rule`,
+  `pop.efficacy.rule`, `disp.status.record`, `demo.bmi.rule`), as the
+  table above says. The sentence predates std-2d; changing it is the
+  owner's (standard/schemas/), so it goes to the owner through the base
+  session with a proposed text: "inert: no value of the decision changes
+  an element that an output reads." Until then the schema and the
+  records stay as they are (review F3).
+- A stored failure keeps the build's temporary folder out (`<work>`), but
+  `rebuild.unpath` also takes the quote before the path:
+  `'file': <work>/spec/...yaml'` (review F8). The same in every run;
+  cosmetic; left as it is, since std-2b's diffs share the function.
 - The custom records are not mutated: they have no alternative.
 - Integer slots are scanned up to 30 steps from gold on each side, as in
   ADR-019. On the pilot two decisions have a gold value with an integer
@@ -381,4 +449,42 @@ the pilot's records against the matrix: 0 problems
 every value built in full: 137 builds, sha256 affdfd9ea328f0e698a4d77c81d2c76ff2374af5d6b123b4677590b0bec35fc2; the same bytes as the rebuilt matrix
 ```
 
-PENDING: the gates on clean clones, the review, the merge.
+## The review and the fixes
+
+docs/reports/std-2d.review.md (a fresh context, on `aee12d5`, `69c8e8d`
+and `06df926`): SIGNED on conditions: F1 and F2 fixed in the docs before
+the merge, F3 named here and handed to the base session for the owner;
+F4 to F8 notes. What changed after it (`FIXES`):
+
+- F1: "136 values tried (137 builds with gold)".
+- F2: docs/state/std.md names the kept run `R-task-00509c1d51c5` for other
+  tracks and carries std-2d's follow-ups in its Next.
+- F3: under "What it does not do" and in ADR-027; the proposed sentence
+  goes to the owner through the base session; schema and records
+  unchanged.
+- F4: the reason of a separated decision says when its values cannot be
+  built (`separate.reason`, a unit test); the matrix's bytes change for
+  the three decisions, so its SHA-256 is the clean clone's (below).
+- F5: S1 compares like with like: the planted rebuild against the same
+  decision and study text rebuilt without the plant.
+- F6: under "What it does not do" and in ADR-027.
+- F7: the commands and their output are shown above (the records, the
+  kept run); the full unit suite runs in every gate on a clean clone, and
+  ran in place on the fixed tree:
+
+```
+$ make test
+1807 passed, 60 deselected in 2843.50s (0:47:23)
+$ SPECFIRST_STRICT=1 pytest tests/separation -s -q
+4 passed in 302.39s (0:05:02)
+$ specfirst gen separate sep01 --full
+--full and --write-records take the pilot's own vector: cdiscpilot01 --vector own
+```
+- F8: "reproducible" compares with the matrix the check "matrix" made in
+  the same run (`Context.made`), never a file an earlier run left;
+  `--write-records` writes nothing when the matrix has a problem, and
+  `--full` and `--write-records` are refused outside the pilot's own
+  vector; ADR-027 says the part changed one schema sentence and that the
+  columns are named by position; the quote `unpath` takes is left (above).
+
+PENDING: the gates on clean clones, the merge.

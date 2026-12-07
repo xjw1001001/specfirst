@@ -349,3 +349,15 @@ def test_the_arms_of_a_study_come_from_dm_and_ex_in_the_order_of_the_dose():
                      "EXDOSE": [54.0, 0.0, 54.0]})
     with pytest.raises(separate.SeparationError):
         separate.pilot_arms(SimpleNamespace(sdtm={"dm": dm, "ex": same}))
+
+
+def test_the_reason_of_a_separation_says_when_a_value_cannot_be_built():
+    """std-2d review F4: a decision separated by values that stop the build says so."""
+
+    def said(levels):
+        return separate.reason("separated", ["Out"], [], [], levels)
+
+    assert said(["outputs", "outputs"]) == "every value tried changes the outputs"
+    assert said(["fails", "outputs"]) == ("every value tried changes the outputs or "
+                                          "cannot be built")
+    assert said(["fails", "fails"]) == "no value tried can be built: each stops the build"
