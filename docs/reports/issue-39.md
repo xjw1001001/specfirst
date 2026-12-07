@@ -1,0 +1,142 @@
+# Issue #39 A frozen record of each reference, append-only sign-offs, a cause for another method (items 1, 2 and 4): report
+
+Date: 2026-12-07. Branch: `track/real`. Issue #39 of `xjw1001001/specfirst`:
+"[kit] A frozen record of each reference: what it says, as read by a named
+parser version, with append-only sign-offs; engines kept apart from kits".
+This work covers items 1, 2 and 4; item 3 (engines in a content-addressed,
+write-once cache) is not part of it (BACKLOG `i39.engine-cache`, waits).
+Decisions: docs/decisions/ADR-032.md, decisions 5 to 8, approved
+2026-12-07 by the owner's standing answer, through the base session; the
+first sign-offs are the fresh-context reviewer's (the owner's answer of the
+same day).
+
+## Verdict
+
+- Item 1: each of the five reference outputs of the pilot has a record in
+  kit.yaml, as hashes only: the source (file, page, table, the PDF's
+  SHA-256), the parser (module, the SHA-256 of
+  src/specfirst/machine/csrparse.py, poppler's version) and the SHA-256 of
+  the parsed grid's canonical JSON. `specfirst check` parses again and
+  fails when the grid's hash is another, naming what moved; when only the
+  parser, poppler or the source moved and the grid is the same, it fails
+  too and says that the sign-offs stand. `specfirst kit lock <kit>
+  --references --reason TEXT` rewrites the block and appends one line per
+  changed record to gold/references.log.jsonl.
+- Item 2: gold/signoffs.jsonl, append-only, one line per sign-off (the
+  reference, the grid hash, a role, what was compared). The check holds
+  every version of the file in git history against the file, a line's
+  role (`owner`, `clinical-sme`, `reviewer`; never a person), its
+  reference, and that every record is signed at its present grid. A
+  shallow clone cannot show the history, and the check fails on one. The
+  log of re-pins is held the same way.
+- Item 4: `reference.produced_by` records the producing engine where the
+  reference says it (`{engine: SAS, release: not stated}` for the five
+  tables). The class `method_not_in_registry` (PLAN.md 4.8, amended) is
+  counted apart, and its proof `printed_counts` runs the registry's test on
+  the reference's own printed counts. The pilot has no difference of this
+  class; the class is held by unit tests.
+- The gate issue-39 holds all of it; the planted defect D17 fails on every
+  plant. The gate runs on clean clones are in "The gates".
+
+## What the issue asks for, and where it stands
+
+| The issue asks | Where |
+| --- | --- |
+| 1. A reference record per reference output in kit.yaml, as hashes only: source pin, parser (content hash and poppler's version), SHA-256 of the parsed grid's canonical JSON | the block `references` of kit.yaml (`kit.ReferenceRecord`); `references.record` (ADR-032, decision 5) |
+| `specfirst check` fails when a parse made now has another hash | `references.problems`, run by `specfirst check` and by the gate check "references" |
+| `specfirst kit lock --references` re-pins it, with a line in the kit's change log | `specfirst kit lock <kit> --references --reason TEXT`; `references.lock`; gold/references.log.jsonl (`build.reference_log`), held append-only like the sign-offs (decision 6) |
+| 2. Sign-offs in an append-only file: reference, grid hash, role, what was compared | gold/signoffs.jsonl (`build.signoffs`); `references.signoff_problems` (decision 7) |
+| A gate check holds that earlier lines never change in git history | `references.append_only_problems`: every version of the file in `git rev-list --full-history HEAD` is a subsequence of the file; a shallow clone fails |
+| A re-pin needs a new sign-off | a record without a sign-off of its present grid fails the check |
+| 4. Record the producing engine per reference output where it is known | `reference.produced_by` of an output in kit.yaml (decision 8) |
+| A class counted apart, not a miss of the reader and not a data difference; first test the method on the reference's own printed counts | `method_not_in_registry` with the proof `printed_counts` (`csr._printed_counts`); counted apart in the check's line; PLAN.md 4.8 (decision 8) |
+| The invented example: a parser fix moves "p-value [1]" from a row label into a cell | D17, "a cell of the parsed grid changed", on Table 14-3.13; `test_a_reference_that_moved_fails_and_says_what_moved` |
+| 3. Engines in a content-addressed cache | not in this work |
+
+## The records of the pilot
+
+The block of kit.yaml, written by `specfirst kit lock cdiscpilot01
+--references --reason "the first records: ..."` (the reason in full is in
+each line of the log):
+
+| Output | CSR table | Page | Grid (SHA-256, first 12) |
+| --- | --- | --- | --- |
+| Out14-3-01 | 14-3.01 | 49 | `bb796f877f7e` |
+| Out14-3-03 | 14-3.03 | 51 | `eab44485ab6d` |
+| Out14-3-05 | 14-3.05 | 53 | `3622626110ec` |
+| Out14-3-11 | 14-3.11 | 59 | `d08558c106ab` |
+| Out14-3-13 | 14-3.13 | 61 | `3417b204c4ce` |
+
+All five name the same source, the PDF of SHA-256 `0cab016c76ab...` the
+kit already pins, and the same parser: `specfirst.machine.csrparse`, file
+SHA-256 `86eb4387f744...`, poppler 24.02.0. gold/references.log.jsonl has
+five lines, one per record, each `{"output", "was": null, "now", "reason"}`.
+
+Any change of csrparse.py, a comment too, moves the parser's hash and
+fails the check until the lock is run again with its reason: the record
+says which parser read the reference, not only which parse it gave.
+
+## The check on the pilot
+
+`specfirst check cdiscpilot01` on the worktree at `34eda90`, before the
+reviewer's sign-offs (build/refcheck.check.log):
+
+```text
+references: Out14-3-01: no sign-off of its present grid bb796f877f7e; a re-pin needs a new sign-off: a line in signoffs.jsonl with the reference, the grid, a role and what was compared
+references: Out14-3-03: no sign-off of its present grid eab44485ab6d; a re-pin needs a new sign-off: a line in signoffs.jsonl with the reference, the grid, a role and what was compared
+references: Out14-3-05: no sign-off of its present grid 3622626110ec; a re-pin needs a new sign-off: a line in signoffs.jsonl with the reference, the grid, a role and what was compared
+references: Out14-3-11: no sign-off of its present grid d08558c106ab; a re-pin needs a new sign-off: a line in signoffs.jsonl with the reference, the grid, a role and what was compared
+references: Out14-3-13: no sign-off of its present grid 3417b204c4ce; a re-pin needs a new sign-off: a line in signoffs.jsonl with the reference, the grid, a role and what was compared
+references: 5 records for 5 outputs with a reference; 0 of them signed off at their present grid (sign-offs by role: none; by a person's role: 0); FAIL
+```
+
+The five parses made now are the records (no line says a grid moved); the
+check fails because nobody had signed them. The run after the sign-offs
+is added below.
+
+## The sign-offs
+
+The first five are the fresh-context reviewer's (role `reviewer`), each
+parsed grid held against an image of its page made with poppler's
+pdftoppm (not pdftotext): docs/reports/issue-39.review.md. No person has
+signed a grid; the check's line says so ("by a person's role: 0"), and a
+person's sign-off is one more line.
+
+## What git history can and cannot hold
+
+- It holds: a line changed, removed or moved after a commit that had it,
+  in the history of HEAD, merges included (`--full-history`); two branches
+  that both appended merge to a file that holds every earlier version.
+- It cannot hold: an edit made before the first commit of the line; a
+  history rewritten and force-pushed (the check sees only the new
+  history); a shallow clone, which has lost the earlier versions: the
+  check fails there, and the gates and CI run on full clones.
+
+## The class method_not_in_registry
+
+`tests/unit/test_csr_method.py`, on an invented 2 x 3 table of counts: the
+proof holds when our counts are the printed ones, the registry's test
+(`test.chisq` or `test.fisher.exact`) on the printed counts gives our text
+and not the reference's; it fails when a count differs ("the inputs
+differ, which is no difference of method"), when the test gives the
+reference's text ("the method is in the registry"), when it gives neither
+text, when the cell shows more than one result, and when the test cannot
+be run. The class and the proof go together both ways in the exceptions
+file. `test_the_proof_runs_every_value_of_every_option_the_registry_lists`
+holds that each of the two tests has one value per option in the
+registry: a new value fails it until the proof runs that value too.
+
+## Planted defects
+
+`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D15 or D16 or D17"`:
+the output is added when the run has the shared lock and the sign-offs
+exist.
+
+## The gates
+
+Added after the clean-clone gates of the final commit.
+
+## Not done here
+
+- Item 3 (engines in a content-addressed cache).
+- A person's sign-off of the five grids.
