@@ -415,3 +415,55 @@ section 13.4).
 - `standard/schemas/decision-record.schema.json` is version 0 of the
   decision record. std-1 added `catalog-entry.schema.json` and changed no
   version 0 schema. A change to one needs an ADR.
+
+## std-3 (the edit loop; issue #45)
+
+Status: built and tested in place on track/std; the gates on clean clones
+and the review follow (this line is filled at the merge).
+
+- What it gives (ADR-028; docs/reports/std-3.md):
+  - `specfirst edit <study>`: `--list [ID]`, `--set ID UNIT VALUE --show`,
+    `--set ... --reason TEXT [--full]`, a custom edit with `--statement
+    TEXT [--fragment FILE]`, `--page`. The folder build/edit/<study>/
+    holds `decisions.log.jsonl` (append only; each line names the SHA-256
+    of the line before it, and the Decisions view seals the whole log),
+    the records the edits wrote, the diffs and grids, the proposals, and
+    the page `index.html` (Decisions; Changes with the kinds changed,
+    predicted, not reached, missed).
+  - A diff of `specfirst rebuild` says `referee`, `surplus` (cells in all
+    and by output, results, ADaM columns) and `predicted.rerun`;
+    `rebuild.sound`, `rebuild.equal`, `problems(strict=True)`;
+    `--strict`, `--random N`, `--seed TEXT`.
+  - The skill `.claude/skills/edit-decision`, the demo
+    `scripts/edit_demo.sh`, the gate `std-3`.
+- The owner's decision: ADR-028, decision 1, how the gate reads "equal"
+  (soundness with the full build as referee and the surplus reported,
+  recommended; or the strict reading, which fails all three edits of the
+  plan on the pilot: 906 cells predicted, 64 changed). The owner approved
+  the recommended reading on 2026-12-07 (through the base session); the
+  gate runs it, PLAN.md is not changed.
+- For other tracks:
+  - A cell ID is a place (row and column number). After an edit that
+    changes the rows of a table the text "before" of a cell is another
+    row's: a changed cell carries `row_before` and `column_before` (std-2b)
+    and the lines and the page name them. Read a diff by them, not by the
+    new label alone.
+  - The bytes of a diff changed (new fields): the SHA-256 that std-2b's
+    report quotes are those of its commit.
+  - viewer: the edit loop has a page of its own, held by
+    `viewer.check.page_problems`; ADR-022's kit page is not changed.
+  - catalog: a custom edit files a proposal in the edit folder, in the
+    words of a backlog record. Nothing is added to standard/BACKLOG.yaml
+    and no issue is opened: the owner's acts.
+  - catalog (review states, ADR-029): the edit log is build output, not
+    committed, and its reader takes kinds `catalog` and `custom` only.
+    Answered through the base session (2026-12-07): commit review events
+    in an append-only file beside a kit's records, in the log's line form
+    with kind `review` (`n`, `previous`, `time`, `from`, `to`, `by`,
+    `reason`); the reader of that kind goes with the part that writes the
+    file, with its own planted defects.
+- Left (docs/reports/std-3.md, "What it does not do"): a custom edit is
+  not built and its fragment not checked; approvals by a named person are
+  not in the log; the skill was not run by a model; an edit on the pilot
+  takes about two minutes, most of it the cells each decision reaches in
+  the Decisions view.

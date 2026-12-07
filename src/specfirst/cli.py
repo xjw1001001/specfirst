@@ -98,6 +98,43 @@ def build_parser() -> argparse.ArgumentParser:
                            help="also build the edited vector in full and hold the rebuild to it")
     p_rebuild.add_argument("--out", type=Path, metavar="DIR",
                            help="the folder of the diffs; default build/rebuild/<study>")
+    p_rebuild.add_argument("--random", type=int, default=0, metavar="N",
+                           help="also N random edits of one to three decisions, seeded (std-3)")
+    p_rebuild.add_argument("--seed", default="std-3", metavar="TEXT",
+                           help="the seed of --random (default std-3)")
+    p_rebuild.add_argument("--strict", action="store_true",
+                           help="also fail on a predicted cell that did not change (the strict "
+                                "reading of PLAN.md 13.4, ADR-028)")
+
+    p_edit = commands.add_parser(
+        "edit", help="the edit loop: change one decision, log it, rebuild, diff, and write "
+                     "the page with the Decisions and Changes views (std-3)")
+    p_edit.add_argument("study", help="cdiscpilot01, sep01, or the folder of a generated kit")
+    p_edit.add_argument("--folder", type=Path, metavar="DIR",
+                        help="the folder of the log, the diffs and the page; default "
+                             "build/edit/<study>")
+    p_edit.add_argument("--list", nargs="?", const="", default=None, metavar="ID",
+                        help="print the vector in standard form; with an entry ID, its "
+                             "alternatives")
+    p_edit.add_argument("--set", nargs=3, metavar=("ID", "UNIT", "VALUE"),
+                        help="give a decision a value, as JSON")
+    p_edit.add_argument("--reason", help="why the decision changes: goes into the log")
+    p_edit.add_argument("--show", action="store_true",
+                        help="with --set: only show the old and the new statement")
+    p_edit.add_argument("--full", action="store_true",
+                        help="with --set: also build the edited vector in full, the referee "
+                             "of the prediction")
+    p_edit.add_argument("--statement",
+                        help="with --set: the statement of a custom edit, in words, when no "
+                             "catalog alternative fits")
+    p_edit.add_argument("--fragment", type=Path, metavar="FILE",
+                        help="with a custom edit: a hand-written fragment kept with its "
+                             "proposal (not built)")
+    p_edit.add_argument("--by", help="who makes the edit: goes into the log")
+    p_edit.add_argument("--time", help="the time of the log line (default: the clock, UTC); "
+                                       "a scripted demo fixes it")
+    p_edit.add_argument("--page", action="store_true",
+                        help="write the page again from the files of the folder")
 
     p_recompute = commands.add_parser(
         "recompute", help="write one standalone recomputation script per analysis of a built "
@@ -367,7 +404,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst.edit import rebuild
 
         return rebuild.main(root, args.study, args.edit, args.set, args.decisions, args.diff,
-                            args.full, args.out)
+                            args.full, args.out, random_edits=args.random, seed=args.seed,
+                            strict=args.strict)
+    if args.command == "edit":
+        from specfirst.edit import loop
+
+        return loop.main(root, args.study, args.folder, args.set, args.reason, args.statement,
+                         args.fragment, args.full, args.show,
+                         args.list or None, args.list is not None, args.page, args.time,
+                         args.by)
     if args.command == "recompute":
         from specfirst.recompute import run as recompute
 
