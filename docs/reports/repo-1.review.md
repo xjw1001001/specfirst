@@ -371,3 +371,203 @@ not signed: fix F1, F2. The unit tests and the light checks hold on
 `d1f31b2`, but the work package's own gate cannot pass on the release
 commit ADR-036 prescribes, and the changelog check gives the wrong list for
 a renumbered record.
+
+## Pass 2 (0c4b100)
+
+Reviewer: the reviewer of pass 1, continued, 2026-12-07. Subject: `git diff
+d1f31b2 0c4b100` on `track/repo` (commits `de23ddb` and `0c4b100`; 21 files,
+1117 insertions, 68 deletions; `ba9e1bb..0c4b100` is 43 files). File and
+line numbers in this section are those of `0c4b100`. Pass 1 above is as it
+was written.
+
+The pass began on `de23ddb`; `0c4b100` came while it ran and changes three
+files (tests/unit/test_engines.py, docs/decisions/ADR-035.md,
+docs/reports/repo-1.md). What follows on the code was taken on `de23ddb`,
+whose other files are the same blobs; the engines tests, lint, the ASCII
+check and the commands of the checkout were taken again on `0c4b100`.
+
+### What I checked
+
+Read: both diffs in full; release.py and lessons.py in full again;
+`tracked_data_problems` of kit.py; the three changed checks of repogate.py;
+the section "Review (rule R7)" of docs/reports/repo-1.md, point by point
+against the diff.
+
+```text
+$ git rev-parse --short HEAD; git rev-parse --short origin/track/repo; git status --short
+0c4b100; 0c4b100; clean
+$ for each of the 21 files: CR bytes, bytes above 0x7F, last byte of the blob
+all 21: cr=0 high=0, each ends with LF; no added line holds an address or a user path
+$ git diff --name-only d1f31b2 0c4b100 -- PLAN.md standard/ | wc -l; wc -l CLAUDE.md
+0; 59
+$ python -m specfirst.lessons --against origin/main
+lessons: 98 rows, numbered 1 to 98, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m specfirst.release adrs | wc -l      (ADR files under docs/decisions: 29)
+29
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ python -m ruff check .; python -m specfirst.asciicheck
+All checks passed!; ASCII check: 1301 files checked, 0 with non-ASCII bytes
+```
+
+Three checks of the gate module, called as functions on the worktree (they
+read the checkout and write into a temporary folder only):
+
+```text
+repogate.lessons_check   True   planted: lesson 98 a second time: seen
+                                planted: lesson 100 after lesson 98: seen
+                                planted: a branch and main that each add another lesson 98: seen
+                                planted: a branch that gives lesson 98 of main another row: seen
+repogate.manifest_check  True   planted: a lock changed and the manifest not written again: seen
+repogate.release_check   True   planted: [Unreleased] with a record git never added: seen
+                                planted: [Unreleased] without ADR-036: seen
+kit.tracked_data_problems on the 1301 maintained files: []
+```
+
+Test functions called as plain Python functions on the worktree, with a
+stub in place of pytest, as in pass 1: every test of test_release (12),
+test_lessons (20), test_engines (19), test_community (18), test_kit (36)
+and test_fetch (14), and the repo-1 test of test_gates. On `de23ddb`: 120
+calls, 119 passed, 1 failed (below). On `0c4b100` the 19 of test_engines
+again: 19 passed.
+
+No pytest, no gate and no clean-clone run was started by me, and nothing
+was read from the network. Two pytest runs of single test files were put
+into the queue of the heavy lock and taken out again before they started:
+the queue held a dozen jobs, four clean-clone gates among them.
+
+### The points of pass 1
+
+- F1: fixed. `release.own_release` (src/specfirst/release.py:297),
+  `_tag_problems` (:320), `repogate.release_check`
+  (src/specfirst/repogate.py:200). On my own scratch repository, with an
+  engine manifest in it (the unit test replaces `engine_problems`):
+
+  ```text
+  A  records under [Unreleased]            gate check True, 2 plants seen
+  B  release commit, no tag                release check 0: "the checkout, the commit of the
+                                           release v0.1.0, holds ..."; gate check True, the plants
+                                           made in [0.1.0] and seen
+  B  tagged (plain and annotated)          release check v0.1.0: 0; gate check True
+  C  a commit after the tag                gate check True; "planted: [Unreleased] without a
+                                           record: not made, it lists none ..."
+                                           release check v0.1.0: 1, "the tag v0.1.0 is on ...,
+                                           not on HEAD ...: check out the tag first"
+  D  a new record under [Unreleased]       gate check True, 2 plants seen
+  E  the next release commit, 0.2.0        own_release v0.2.0; gate check True, plants in [0.2.0]
+  ```
+
+  No state returns False without a line.
+  `test_the_gate_check_at_a_release_and_after_it` passes. One limit: N13.
+- F2: fixed. src/specfirst/release.py:242, `--no-renames`. A record
+  renamed from ADR-031 to ADR-033: `added_adrs` gives ADR-000, ADR-001,
+  ADR-033 under `diff.renames` true, copies and false; a changelog that
+  lists ADR-033 passes, one that leaves it out or lists ADR-031 fails.
+  `test_a_renumbered_record_is_added_under_its_new_number` passes.
+- N1: fixed for the case I gave, with limits (N14).
+  src/specfirst/lessons.py:122-153. A branch that keeps its own row 93 and
+  moves or drops main's row 93 is reported ("keep the numbers of the rows
+  the branch did not add"); the same row on both sides is no clash; a row
+  without its closing bar is a problem, and the real file has none.
+- N9: changed as far as it goes without a list. src/specfirst/kit.py:563,
+  :569: a folder that calls itself tier A is spared the suffixes only. The
+  test at tests/unit/test_kit.py:443 puts a copy of a pinned document and
+  a Define-XML there, and both are found. Study data that nothing pins, in
+  such a folder, still passes; docs/decisions/ADR-035.md says so now.
+- The new command-line test,
+  `test_fetch_from_assets_and_pin_rebuilt_through_the_command`
+  (tests/unit/test_engines.py:357): on `de23ddb` it failed. Its last line
+  counted the text "FAIL", which "engines: FAILED" holds too (2, not 1).
+  `0c4b100` takes the one line that starts with "FAIL " and holds it to the
+  registry; it passes. It holds `--from`, `pin` and `pin --rebuilt`. It
+  does not hold `--all`: N16.
+- The other notes: N2 (`--unshallow` only in a shallow clone; the conflict
+  is written into ADR-035), N3 (a unit test reads release.yml), N4 (a tag
+  is `v0.MINOR.PATCH` and on HEAD; a `## ` heading without brackets is
+  reported), N5 (six spellings of the set tried: the block form and one
+  with a trailing blank written once, four others refused; a file that is
+  no YAML and a CRLF file refused), N6 and N10 (texts), N7 (`gates._pins`
+  passes `ci=False`, held by a test under `CI=true`), N8 (one level for a
+  wildcard at the end), N11 (waits for the merge), N12 (the gate plants a
+  changed lock and a renumbered row): each is as the report says, read in
+  the diff.
+
+### Still open
+
+Nothing that must be fixed before the merge. Four notes:
+
+#### N13. Between the commit of a release and its tag, the check points the wrong way
+
+src/specfirst/release.py:297-317; docs/decisions/ADR-036.md:63-67. While
+the tag is absent, every commit after the release commit is taken for the
+release, not only that commit. On a scratch repository:
+
+```text
+ADR-002 added after the release commit, listed under [Unreleased], no tag yet
+    release check: 1  "[Unreleased]: lists decision records at the tag v0.1.0; they belong to [0.1.0]"
+                      "[0.1.0]: git added ADR-002 in the history up to HEAD; the changelog does not list them"
+the line moved into [0.1.0], as the message says      release check: 0
+then the tag is put on the release commit             release check: 1
+                      "[Unreleased]: git added ADR-002 in v0.1.0..HEAD; the changelog does not list them"
+```
+
+Each state fails with a line, and the workflow checks the commit of the
+tag, so nothing wrong can be released. But several worktrees push to main,
+tagging is the owner's act and may come later, and the message tells a
+session to move a line that must move back once the release commit is
+tagged. A sentence in ADR-036 would do (tag the release commit before the
+next record reaches main, or leave the line and let the check fail until
+the tag), or the message could say that the tag is missing.
+
+#### N14. The limits of the row comparison
+
+src/specfirst/lessons.py:135-140. Rows are compared by their `found_in`
+cell only. Three made-up cases:
+
+- the branch's row 93 and main's row 93 found in the same work package,
+  main's moved or dropped: `against` returns `[]`;
+- main's last row deleted on the branch: `[]`;
+- the `found_in` of an old row corrected on a branch: reported, so a pull
+  request cannot correct that cell. ADR-035 does not say so.
+
+The first needs two sessions of one work package, the second shows in the
+diff of the branch.
+
+#### N15. The report refers to a gate log it does not hold
+
+docs/reports/repo-1.md:31 and :208 say "the gate log below". The report has
+no such section and the worktree no build/gates/repo-1/; the section "CI on
+the branch" ends at `d1f31b2` and tells neither of the failure on `de23ddb`
+nor of a run on `0c4b100` (rule R8). My signature is of the diff. It does
+not stand for the gate: the clean-clone gate on the final commit, with its
+log in the report, is owed before the merge (CLAUDE.md), and CHANGELOG.md's
+line on `repo-1` is true only then.
+
+#### N16. No test holds `--all`
+
+tests/unit/test_engines.py:383-386; src/specfirst/engines.py:362. The last
+command of the test, `engines fetch --verify --all`, fails on the current
+registry, which is missing from the folder with or without the flag; the
+superseded entry that `--all` adds is there and prints an "ok" line that
+nothing asserts. With `engines.fetch` replaced in memory by one that
+ignores the flag, the test function still passes (the function was called
+with `superseded` False, then True, so the flag does arrive). No other test
+calls `fetch` with `superseded=True`. The report's "`--all` ... have tests
+through the command line" is true of the command line and not of the flag.
+One more assertion would do: the "ok ... present" line of the superseded
+entry is printed with `--all` and not without it. The release workflow and
+the gate do not use the flag.
+
+Smaller: a record deleted and added again after a release is still built by
+no test (the comment at tests/unit/test_release.py:177 was cut instead);
+git counts it in the new range, and the changelog can list it there only
+when it is taken out of the older section.
+
+### Verdict
+
+signed. F1 and F2 are fixed and shown on scratch repositories, the failing
+test of `de23ddb` is fixed in `0c4b100`, and what is left (N13 to N16) are
+limits and one weak test; the signature covers the diff, not the gate,
+which is still to be run on the final commit (N15).

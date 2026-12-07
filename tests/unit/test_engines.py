@@ -384,6 +384,13 @@ def test_fetch_from_assets_and_pin_rebuilt_through_the_command(checkout, tmp_pat
     said = capsys.readouterr().out.splitlines()
     (failed,) = [line for line in said if line.startswith("FAIL ")]
     assert failed.startswith(f"FAIL {REGISTRY}") and said[-1] == "engines: FAILED"
+    # `--all` is what lists the superseded registry, fetched from the release above.
+    old = next(entry for entry in first["entries"] if entry["name"] == REGISTRY)
+    (kept,) = [line for line in said if line.endswith(f"sha256 {old['sha256']}")]
+    assert kept.startswith(f"ok   {REGISTRY}") and " present " in kept
+    capsys.readouterr()
+    assert cli_in(checkout, "engines", "fetch", "--to", str(dest), "--verify") == 1
+    assert f"sha256 {old['sha256']}" not in capsys.readouterr().out
 
 
 # ---- pin ----------------------------------------------------------------------------------

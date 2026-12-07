@@ -259,6 +259,14 @@ notes. What changed after it:
   names `engines manifest --write` next to `methods --write`; ADR-036
   says CI does not warn of a stale manifest or changelog.
 
+Pass 2, on `d1f31b2..0c4b100`: signed, with four notes. N13 (between the
+commit of a release and its tag every commit counts as the release) and
+N14 (rows are told apart by number and `found_in` only) are now written
+in ADR-036 and ADR-035. N16 (no test held `--all`): the command-line test
+now asserts the superseded registry's "ok ... present" line with `--all`
+and its absence without. N15 (the gate log and the CI of the last commit)
+is the next two sections.
+
 ## Approval of the public texts
 
 CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, the three issue forms
