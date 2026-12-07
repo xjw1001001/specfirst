@@ -205,6 +205,21 @@ section 13.4).
   docs/reports/std-2d.review.md. Merged into main as `2fb0bd2` (from
   `1fe3239`; main's `970a039` was its ancestor, no file changed); CI on
   main, run 47761124592, success.
+- std-2d's amendment (2026-12-07): the owner approved, through the base
+  session ("approve this sentence (Recommended)", in translation), the
+  description of `separation` in
+  standard/schemas/decision-record.v1.schema.json: "inert: no value tried
+  changes an element that an output reads." in place of "inert: no value
+  of the decision changes any element." (the review's F3; ADR-027, "The
+  owner's answer of 2026-12-07"; `6f390be`). No record and no frozen
+  version changed. The kept dry run made again for it under its
+  pre-approval: `R-task-aa55fc6174d0`, USD 0.8201, reported to the base
+  session (`46194d7`). Gates on clean clones of `46194d7` (2026-12-07):
+  read-2a, std-2c1; both PASS (docs/reports/std-2d.read-2a.46194d7.gate.log,
+  std-2d.std-2c1.46194d7.gate.log). The review's third pass
+  (docs/reports/std-2d.review.md) signed on conditions H1 to H3, met in
+  the docs. Report: docs/reports/std-2d.md, "The owner's second sentence"
+  and "The amendment on clean clones".
 
 ## For other tracks (from std-issues)
 
@@ -304,13 +319,9 @@ section 13.4).
 - std-2 is done with std-2d (Passed, above). What comes next on the
   track is the base session's call (PLAN.md section 13.4: std-3, or the
   points below first).
-- Left by std-2d (docs/reports/std-2d.md, "What it does not do"):
-  - for the owner, through the base session: the schema's description of
-    `separation` says "inert: no value of the decision changes any
-    element", but ADR-019 and the code mean "an element that an output
-    reads" (five of the pilot's six inert records change ADaM); proposed
-    text "inert: no value tried changes an element that an
-    output reads." (review F3);
+- Left by std-2d (docs/reports/std-2d.md, "What it does not do"; its F3,
+  the schema's description of `inert`, was approved by the owner on
+  2026-12-07 and is in the schema, Passed above):
   - the pilot's vector has no records for the vital signs tables, so its
     ADVS decisions are inert (a scope for the owner);
   - three records are `identifiable: separated` only by values that
@@ -391,7 +402,8 @@ section 13.4).
   the catalog names. read: a reader's answered ask is `stated`,
   `study_input`, cited to doc `answers`, anchor `ask-<n>` (TASK.md and
   the core-reader skill say so); the kept dry run is
-  `R-task-00509c1d51c5` (from std-2d; `R-task-a740d454ba4c` before it).
+  `R-task-aa55fc6174d0` (from std-2d's amendment of 2026-12-07;
+  `R-task-00509c1d51c5` and `R-task-a740d454ba4c` before it).
   gen: GENERATOR `std-2c2.1`; `probes.NOT_WRITTEN`
   lists the alternatives no generated study can state (those that read
   QS), and gen-2a's matrix leaves them out (`gate2.written_rules`).
