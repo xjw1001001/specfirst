@@ -6,6 +6,9 @@ planted, with a test missing, skipped or failed (rule R5).
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from specfirst import gates
@@ -55,6 +58,24 @@ def test_a_skipped_or_failed_test_is_a_problem(tmp_path):
     inner = {names[1]: '<skipped message="not Linux" />', names[2]: '<failure message="no" />'}
     assert sorted(gates.ops_problems(report(tmp_path, names, inner))) == sorted(
         [f"{names[1]}: skipped", f"{names[2]}: failure"])
+
+
+def test_a_test_run_never_writes_into_the_repository_that_git_variables_name(
+        root, named_by_git_variables):
+    """Lesson 98: a run of the tests in a shell where `python -m specfirst.paths` was evaluated.
+
+    The test runs one test whose fixture makes a repository of its own with
+    `git init`, `git add` and `git commit`, with GIT_DIR and GIT_WORK_TREE of
+    another repository's worktree in its environment.
+    """
+    named = named_by_git_variables
+    before = named.state()
+    done = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "-q",
+                           "tests/unit/test_gates.py::test_gate_names_the_commit"],
+                          cwd=root, env={**os.environ, **named.env}, capture_output=True,
+                          text=True, timeout=300)
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
+    assert named.state() == before
 
 
 def test_no_report_is_a_problem(tmp_path):

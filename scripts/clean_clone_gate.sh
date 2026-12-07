@@ -39,6 +39,11 @@
 # and that keeps the output open does not keep the script. No step inherits
 # the lock, so such a process does not keep the lock either.
 set -uo pipefail
+# A caller's GIT_DIR or GIT_WORK_TREE (`eval "$(python -m specfirst.paths)"`
+# exports them) must not reach the clone, its install or its gate: a test's
+# `git init` there would write into the caller's repository (lesson 98).
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX
 
 wp="${1:-}"
 if [ -z "$wp" ]; then

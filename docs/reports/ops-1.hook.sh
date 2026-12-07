@@ -11,6 +11,11 @@
 # environment of this checkout: the hook is the clone's, the code that scans
 # is this checkout's, and they are the same commit.
 set -u
+# A caller's GIT_DIR or GIT_WORK_TREE (`eval "$(python -m specfirst.paths)"`
+# exports them) would send every git command below to the caller's
+# repository (lesson 98).
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 distro="${SPECFIRST_WSL_DISTRO:-Ubuntu-24.04}"
 # An environment that the calling shell has on its path would be found by the

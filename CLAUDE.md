@@ -41,7 +41,7 @@ Handover per track: docs/state/<track>.md. Failures seen once: docs/lessons.md.
 
 ## Gotchas
 
-- The checkout is on a Windows drive and Windows git owns it and its worktrees: commit, branch and merge with Windows git only. Under WSL plain `git` fails in a worktree (its link is a Windows path); specfirst's own git calls translate the link (`specfirst.paths.git_env`).
+- The checkout is on a Windows drive and Windows git owns it and its worktrees: commit, branch and merge with Windows git only. Under WSL plain `git` fails in a worktree (its link is a Windows path); specfirst's own git calls translate the link (`specfirst.paths.git_env`). By hand: `(eval "$(python -m specfirst.paths)" && git log -1)`, in a subshell that runs git itself and nothing else: exported, GIT_DIR and GIT_WORK_TREE send a test's `git init` to the real repository and break git in every checkout (lesson 98).
 - Under WSL the Python environment, R library and fetch cache are in ~/.local/share/specfirst, not in the checkout (scripts/env.sh). In a new worktree run `make install` once.
 - .gitattributes keeps every text file LF. A new script needs `git update-index --chmod=+x <file>`.
 - Git for Windows ships Xpdf's pdftotext. CSR text must come from poppler (24.02 in Ubuntu 24.04).

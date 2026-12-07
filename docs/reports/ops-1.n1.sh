@@ -10,6 +10,11 @@
 # print), so a run takes seconds and is no heavy job; the lock is a file of
 # this run, never the lock of the machine.
 set -u
+# A caller's GIT_DIR or GIT_WORK_TREE (`eval "$(python -m specfirst.paths)"`
+# exports them) would send every git command below to the caller's
+# repository (lesson 98).
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX
 before="${1:-ba9e1bb}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/ops-n1.XXXXXX")" || exit 1

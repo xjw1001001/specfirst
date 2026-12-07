@@ -8,6 +8,11 @@
 # with the Python environment of this checkout on the source of the clone;
 # nothing in this checkout is changed, and the clone is deleted at the end.
 set -u
+# A caller's GIT_DIR or GIT_WORK_TREE (`eval "$(python -m specfirst.paths)"`
+# exports them) would send every git command below to the caller's
+# repository (lesson 98).
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 in_here() { (cd "$here" && . scripts/env.sh && eval "$(python -m specfirst.paths)" && "$@"); }
 W="$(mktemp -d "${TMPDIR:-/tmp}/ops-planted.XXXXXX")" || exit 1

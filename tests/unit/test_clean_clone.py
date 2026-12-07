@@ -198,6 +198,16 @@ def test_a_process_left_behind_keeps_neither_the_script_nor_the_lock(clean_clone
         os.kill(left, signal.SIGKILL)
 
 
+def test_git_variables_of_the_caller_reach_no_repository(clean_clone, named_by_git_variables):
+    """Lesson 98: the script called from a shell where `python -m specfirst.paths` was evaluated."""
+    env, named = clean_clone, named_by_git_variables
+    before = named.state()
+    path, commit = env.repository()
+    code, log = env.run(path, commit, **named.env)
+    assert code == 0 and "clean clone gate demo: PASS" in log, log
+    assert named.state() == before
+
+
 def test_a_run_without_a_process_left_behind_does_not_wait(clean_clone):
     env = clean_clone
     path, commit = env.repository()
