@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # git's pre-push hook: scan only the commits this push sends (issue #49).
 #
-# `make hooks` (part of `make install`) turns it on for a repository:
+# `make hooks` turns it on for a repository, once:
 #   git config core.hooksPath scripts/hooks
 # The path is relative, so every worktree runs the hook of its own branch,
 # and a worktree whose branch has no such file runs none.

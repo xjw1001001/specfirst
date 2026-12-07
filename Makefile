@@ -11,14 +11,15 @@ WP ?= base-0
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## +/: /'
 
-install:  ## create the Python environment and the R library from the lock files; turn on the hooks
+install:  ## create the Python environment and the R library from the lock files
 	bash env/install.sh
-	$(MAKE) --no-print-directory hooks
 
 # The path is relative: each worktree of the repository runs the hooks of its
 # own branch, and one whose branch has no scripts/hooks/ runs none. The
-# setting is the repository's, so it reaches every worktree at once. It needs
-# the environment, as the hook does: without one the target fails.
+# setting is the repository's, so it reaches every worktree at once: that is
+# why `make install` does not call this target, and it is run once, when the
+# tracks are ready for it (docs/decisions/ADR-034.md). It needs the
+# environment, as the hook does: without one the target fails.
 hooks:  ## turn on the pre-push hook of this repository (scripts/hooks/pre-push, issue #49)
 	$(ENV) git_of_the_checkout="$$(python -m specfirst.paths)" && eval "$$git_of_the_checkout" \
 	  && git config core.hooksPath scripts/hooks \

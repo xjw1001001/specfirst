@@ -5,7 +5,7 @@ Handover per track: docs/state/<track>.md. Failures seen once: docs/lessons.md.
 
 ## Commands (Linux: WSL2 Ubuntu 24.04)
 
-- `sudo bash env/system.sh`, then `make install`: system packages, then the Python environment and R library from env/*.lock, then `make hooks` (the pre-push hook, below)
+- `sudo bash env/system.sh`, then `make install`: system packages, then the Python environment and R library from env/*.lock. `make hooks`, once for the repository and all its worktrees: turns on the pre-push hook (below)
 - `. scripts/env.sh`: once per shell; puts `specfirst` on the path and finds the cache
 - `make test`, `make lint`, `make ascii`: unit tests, ruff, ASCII check (what CI runs)
 - `specfirst fetch`: clone the pinned sources into the ignored cache; `--verify` downloads nothing
