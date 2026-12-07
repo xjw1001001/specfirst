@@ -435,3 +435,52 @@ How to run things:
 - The planted-defect pattern of rule R5 is in use already:
   `tests/unit/test_evidence_checks.py` and the invalid examples in
   `standard/schemas/examples/`.
+
+## read-2c: the reader through the public API (track api, issues #41 and #53)
+
+Worktree `specfirst-api`, branch `track/api`. ADR-037; report
+docs/reports/read-2c.md; review docs/reports/read-2c.review.md; gate
+`specfirst gate read-2c`; the guide for contributors and the owner's steps:
+docs/reader-api.md. No call to the API was made and no key exists: every
+answer of the tests and the gate is planted.
+
+What exists (`src/specfirst/harness/`, each module says what it does):
+
+- `answers.py` (#41): the answer form and its JSON schema (no union, no
+  optional parameter); `schema_problems` against the documented limits of
+  structured outputs; the read-back by slot type (`record_of`,
+  `read_reply`); the conversion check (`conversion`) and its probes.
+- `api.py` (#53): the request of a task (version `api-1`), its key, the
+  cache (append only), replay and live, the failure kinds, `api.json`,
+  `api.score` (a failed run has no score), the planted reader
+  (`planted_reply`) and planted transport (`Planted`).
+- `ledger.py`: the ledger of a round, its check against the run records,
+  the cap rule (ADR-016, decision 7, extended), a kept round and its
+  replay from the store.
+- `workflow.py`: the rules of `.github/workflows/reader.yml`.
+- `apicommand.py`: `specfirst run api|round|replay|workflow`.
+- `apigate.py`: the checks of the gate read-2c.
+- `replies/`: the store of answers on gate kits; empty (no live round).
+
+Left open, for whoever takes them up:
+
+- Record version 2 (read-2b, harness-ids): once it is on main, the keys of
+  `api.json` go into `run.json` at the top level (ADR-037, decision 13;
+  harness-ids saw no clash), `runs.score` reads an API run, and an API run
+  gets the canary scan, the check of the task folder, `inputs.trace`, and
+  the log of an `asked` answer as an ask. `reader.adapter: "api"` is
+  always written: version 2 pairs runs by it.
+- The owner's acts before any live round: the environment `reader-live`
+  with a required reviewer, the key as its secret, an amount
+  (docs/reader-api.md). The first live call may change the parameters of
+  ADR-037, decision 6, the bound of a request, or the transport: a new
+  adapter version.
+- `custom:` records (26 of the pilot's 74) have no answer form: no catalog
+  entry types their slots.
+- Found while building the conversion check, not fixed here (the compile
+  and harness checks are other parts'): `records.statement_problems`
+  compares a statement with its rendering after collapsing blanks, and
+  `outputs.problems` does not compare a reader's statement with its value
+  at all. Two of the 23 records of the kept dry run state a text slot
+  without its double quotes and pass today's checks.
+- Encrypting the answers on dev and test kits is issue #57.
