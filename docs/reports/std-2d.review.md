@@ -300,3 +300,248 @@ gives 28 separated and 20 not (12 unseparated), with the 3 separated by
 failing values named, and one worked example of each. The clean-clone
 gates are pending; this signature does not cover them, and F7 says what
 they must show.
+
+## The review's second pass
+
+- Commit reviewed: `7c9de22` ("std-2d: the review's first pass and its
+  fixes"), against `dde2d12` (`git diff --stat dde2d12 7c9de22`: 10
+  files, 520 insertions, 32 deletions, the first pass above among them).
+  The worktree is clean at `7c9de22`.
+- Reviewer: a fresh context (not the first pass's)
+- Date: 2026-12-06
+
+### What I checked and how
+
+- Read CLAUDE.md, the first pass above, `git show 7c9de22` and `git diff
+  dde2d12 7c9de22` in full, the parts of docs/reports/std-2d.md and
+  docs/decisions/ADR-027.md the diff touches, and docs/state/std.md's
+  Next (272-306) and "For other tracks" (307-370). The code the fixes
+  touch or rest on: gen/separate.py (`Mutation.decision`, `reason`,
+  `lines`, `record_fields`, `dumps`, `write`), machine/separation.py
+  (`classify`, `problems`, `differences`), gates.py (`Context`,
+  `_own_matrix`, `_own_matrix_full`, the gate std-2d's list, `run_gate`),
+  gen/command.py (`_separate` and its parser).
+- Out of bounds: `git diff --stat dde2d12 7c9de22 -- standard/ kits/
+  PLAN.md src/specfirst/harness/` is empty: the schema, the pilot's
+  records and the kept runs are the bytes the first pass checked.
+- F1: the report (65-66) reads "136 in all (137 builds with gold)"; 4 +
+  79 + 2 + 31 + 20 = 136; line 30's "137 builds" stays. Fixed.
+- F2: std.md:367 names `R-task-00509c1d51c5`, the one R-task in
+  src/specfirst/harness/kept/ and the one docs/state/read.md:237 names;
+  the Next (280-295) carries the owner's point (F3), the vital signs
+  records (a scope for the owner) and the three records separated only
+  by values that cannot be built, with their follow-ups. Fixed.
+- F3: named in the report ("What it does not do", 368-377), in ADR-027
+  (its status, 8-13, and "What it does not do", 134-140) and in the Next
+  of std.md; the schema text quoted equals
+  standard/schemas/decision-record.v1.schema.json:89; schema and records
+  unchanged. The condition holds in the docs; the hand-over itself
+  happens outside the repository (G6 on the proposed words).
+- F4: `separate.reason` (separate.py:317-336) and its one call (293-294,
+  the levels of the decision's values). `classify` gives `separated` only
+  when an output reads the decision and every level is `fails` or
+  `outputs`, with at least one value (none gives `no_alternative`). So:
+  all fail, "no value tried can be built: each stops the build"; some
+  fail, "every value tried changes the outputs or cannot be built"; none
+  fail, the old text; an empty list is never `separated`, and `reason`
+  then gives the old text. The other classes keep their texts. Readers of
+  the text, by a grep of src and tests: only `lines` (separate.py:368, the
+  printed matrix) and the new unit test; `differences`, `record_fields`,
+  `record_problems`, `sep01.check`, the viewer and score/ read no reason
+  (gen/verify.py's `reason` is its own). No test or committed file holds
+  the bytes of the pilot's matrix; the logs in docs/reports with the old
+  text are records of earlier runs. A scratch script (it reads
+  build/separation/cdiscpilot01-own.json, `affdfd9e...`, the in-place
+  matrix before the fix, whose JSON dumped again with `indent=1,
+  sort_keys=True` is the same text) applies the new rules: exactly three
+  reasons change, those of trt.planned.source, bds.timepoint.handling and
+  tfl.ae.socpt.counts, each to the all-fail text; no decision of another
+  class has a failing value; none takes the some-fail text. With the three
+  new reasons the matrix has SHA-256
+  `c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45`:
+  what the clean clone's checks "matrix" and "reproducible" should print
+  if nothing but the reasons changed. The report says the SHA changes
+  (466-467), but not everywhere (G1).
+- F5: tests/separation/test_separation_planted.py:74-92. `window(plants)`
+  makes a new rebuilt Mutation for the one decision with the study text
+  "sep01, the window"; `control` is the same without the plant. The
+  assertion `control["decisions"] == [_item(full, sep01.WINDOW)]` is
+  sound: an entry of `decision()` is made from the Mutation's records,
+  data, arms, span and gold build alone (`builds`, the study text and the
+  other decisions lie outside it), those are `full`'s, and C1 holds the
+  rebuilt matrix to the full one byte for byte. Without the plant
+  `planted` is made by the same code as `control`, so `dumps(planted) !=
+  dumps(control)` now holds through the plant only. The S1 lines of the
+  fix log equal the in-place ones. (G4: words.)
+- F8, gates.py: `_own_matrix` puts the text it wrote into `ctx.made`
+  (824), after the write; `_own_matrix_full` compares with `ctx.made`
+  only and reads no file. A `SeparationError`, or any other exception in
+  "matrix" before line 824 (`run_gate` catches it, 1478-1479), leaves
+  nothing there, and "reproducible" fails at once with "no matrix to
+  compare with". A run of some checks without "matrix" fails it the same
+  way. One `Context` per `run_gate`, and the checks run in its process
+  (`check.run(ctx)`), the clean clone's `specfirst gate std-2d --clean`
+  included, so nothing passes from one run to the next. When "matrix"
+  fails on a problem or a record problem its text is still handed on, and
+  the gate fails on "matrix". A stale file is no longer compared.
+  tests/unit/test_gates.py:477-512: the text made is in `ctx.made`; the
+  same and other bytes pass and fail; with `ctx.made` cleared and a file
+  planted at the path the check fails and its last line is the new
+  message. On the old code that last line would be "every value built in
+  full: ... NOT the same bytes", so the test fails there (G5).
+- F8, gen/command.py:263-305: the guard (264-268) refuses `--full` or
+  `--write-records` unless `cdiscpilot01 --vector own`, before anything is
+  built (`--vector` defaults to `house`). `gen separate sep01`, `sep01
+  --check FILE`, `cdiscpilot01 [--vector house|window] [--check FILE]`
+  and `cdiscpilot01 --vector own [--check FILE]` take the same path as
+  before (`own` is the old condition; `--check` runs after it as before).
+  With `--write-records` and a problem the records are not written, they
+  are still held to the matrix, and the exit is 1. No caller in src,
+  tests, the Makefile or scripts/ passes `--full` or `--write-records` (a
+  grep; the gate calls the functions): no regression found. (G3: no
+  test.)
+- The new unit test (tests/unit/test_separation.py:354-363): the three
+  cases of `reason` (none, some, all fail); the other classes and the
+  empty list are not tested (G7 on the default).
+- R10: a script over the blobs of the 10 files at `7c9de22`: no byte
+  above 127, no CR, each ends with LF; `git diff --check dde2d12 7c9de22`
+  is clean; no line over 100 characters in the changed code and tests. R4:
+  `reason` is a function of the levels; `ctx.made` holds the text the
+  check made; no clock, no randomness.
+- The report's section "The review and the fixes" against the session's
+  scratch log std2d_fix.log and its script std2d_fix.sh (the script
+  written at 18:09, every changed code and test file last changed at
+  18:09:12 or before, the log ending at 19:02, the commit at 19:02:19):
+  `specfirst gen separate sep01 --full` printed the quoted line and exit
+  1; `SPECFIRST_STRICT=1 python -m pytest -p no:cacheprovider
+  tests/separation -s -q` (under flock and taskset) "4 passed in 302.39s
+  (0:05:02)"; `make test` "1807 passed, 60 deselected in 2843.50s
+  (0:47:23)". All three as quoted. The outputs newly shown in the
+  sections "The records" and "The owner's sentence and the kept dry run"
+  equal the scratch logs of those runs (own_rebuilt2.log 258-261,
+  dryrun2d.log 2-5 and 12, std2d_step2.log 2, 17, 27, 34, 41). Lint ran
+  in neither; the clean-clone gate runs it.
+- The clean-clone gate std-2d under way: build/gates/std-2d/clean-clone.log
+  names commit `7c9de22`, install and fetch done, `specfirst gate std-2d
+  --clean` started; not ended when this pass was written.
+
+### Findings
+
+#### G1 (should fix; docs): the gate statement still gives the matrix's SHA-256 from before F4
+
+Where: docs/reports/std-2d.md:28-32; 398-401 with 447-449.
+
+What: F4 changes the reason of three decisions, so the matrix of
+`7c9de22` is not the bytes `affdfd9e...`. Line 31 still gives that
+SHA-256 as the matrix's ("on a clean clone, below"), and the in-place
+block at 447-449 is introduced (398) as "on the uncommitted tree before
+the report", without saying it is before the fixes. Only 466-467 says
+that the SHA changes. Scenario: after the merge a reader runs the gate,
+gets `c9de2262...` and finds the report's gate statement contradicted by
+it. Fix: at line 31 the clean clone's SHA-256 (expected `c9de2262...`,
+above); at 398 a clause that the SHA below is the matrix's before F4. If
+the clean clone prints another SHA, something besides the three reasons
+changed: compare its gate log's matrix lines with the in-place
+build/gates/std-2d/gate.log before the merge. The first pass's F7 asks
+for `affdfd9e...` on the clean clone; F4 made that obsolete.
+
+#### G2 (note; the handover): the Next of std.md still has the review to come
+
+Where: docs/state/std.md:274-279.
+
+What: "the gates on clean clones, the review and the merge are to come";
+the first pass signed on conditions and the fixes are `7c9de22`. Fix
+with the clean-clone results, at the merge.
+
+#### G3 (note; R5): the two new branches of `gen separate` have no test
+
+Where: src/specfirst/gen/command.py:264-268 and 289-290.
+
+What: the guard is shown once in the fix log; "records not written" is
+shown nowhere and no test reaches it. It is the branch that keeps the
+records of a matrix with a problem out of the committed file, and the
+write it prevents did happen once in place: the scratch log
+std2d_step1.log shows "problems: 1" and then "records written:
+kits/cdiscpilot01/gold/decisions/safety.jsonl", before the failing values
+were counted as read (the records were written again later from a
+matrix without problems, which the gate holds them to). The gate's
+check "matrix" is a backstop, but a regression (the `if` and the `elif`
+swapped) passes `make test`. Fix: a unit test of `_separate` with
+`own_matrix`, `write_records` and `record_problems` monkeypatched: a
+matrix with a problem and `--write-records` writes nothing and exits 1;
+`sep01 --full` exits 1 before any build.
+
+#### G4 (note): the comment of S1 says "byte for byte", the assertion compares dicts
+
+Where: tests/separation/test_separation_planted.py:88-91.
+
+What: `control["decisions"] == [...]` is dict equality, in which 1 ==
+1.0 and True == 1, unlike the bytes. Nothing of the kind happens here,
+and the next line compares bytes. Fix: compare `separate.dumps` of both,
+or say "equal".
+
+#### G5 (note; R5): the planted stale file of test_gates would also give False on the old code
+
+Where: tests/unit/test_gates.py:505-507.
+
+What: the file planted is `matrix()`, while `own_matrix` then returns
+`matrix(klass="unseparated")` (the loop's last lambda), so the old code
+returns False too ("NOT the same bytes"); only the last assertion (512)
+tells the new behaviour from the old. It does, so the test fails on the
+old code; planting the bytes the new matrix has (`own_matrix` patched to
+`matrix()` first) would make the check's result carry the plant as well.
+
+#### G6 (note; for the hand-over of F3): the proposed sentence drops ADR-019's "tried"
+
+Where: docs/reports/std-2d.md:375-376; docs/decisions/ADR-027.md:138-139;
+docs/state/std.md:285-286.
+
+What: ADR-019's table of classes (line 102) and machine/separation.py:35
+say "no value tried changes an element that an output reads", and the
+matrix's reason says "under any value tried". The proposed text, "no
+value of the decision changes an element that an output reads", still
+says more than a matrix shows when a decision's values are open (a slot
+scanned 30 steps, a list of cuts): a value not tried can fail, which
+makes the decision read. Scenario: the owner approves the proposed text
+and a later matrix marks inert a decision with an integer slot whose
+interval ends at `scan_limit`; the schema then claims every value.
+Fix: propose ADR-019's own words, "inert: no value tried changes an
+element that an output reads."
+
+#### G7 (note): the default of `reason`'s `levels`
+
+Where: src/specfirst/gen/separate.py:317-318.
+
+What: `levels: list[str] = ()` is a tuple for a list annotation, and a
+caller that leaves it out gets "every value tried changes the outputs"
+for a decision whose values all fail, the text F4 replaced. The one
+caller passes it. Fix: make it required.
+
+### What the placeholders must become
+
+- docs/reports/std-2d.md:457, "`FIXES`": `7c9de22`.
+- docs/reports/std-2d.md:490, "PENDING: the gates on clean clones, the
+  merge.": the ends of the clean-clone gate std-2d at `7c9de22` (GATE
+  PASS, 11 checks, "unit tests" included; "matrix" with `problems: 0`,
+  "the pilot's records against the matrix: 0 problems" and the SHA-256,
+  expected `c9de2262...`; "reproducible" the same SHA and "the same bytes
+  as the rebuilt matrix"; by result 17, 0, 2, 1, 28, 26 with the second
+  check the same; planted defects 4 passed), and of the gate read-2a on
+  a clean clone at `7c9de22` or later, which the report promises (317):
+  build/gates/read-2a/clean-clone.log is at `9732322`, before `69c8e8d`
+  made the kept run again; then the merge.
+- docs/reports/std-2d.md:31: G1.
+
+### Signature
+
+SIGNED on conditions: before the merge G1 is fixed (the report's SHA-256
+of the matrix is the clean clone's, and the in-place block says it is
+from before the fixes), and the placeholders are filled as listed above
+from clean-clone gates that pass. The first pass's conditions are met: F1
+and F2 are fixed, and F3 is named in the report, ADR-027 and the state
+file for the base session to put to the owner, with standard/ and kits/
+unchanged. The fixes of F4, F5 and F8 are right in every case I could
+construct from the code; G2 to G7 are notes. This signature does not
+cover the clean-clone gates, which had not ended when it was written.
+
+2026-12-06, reviewer: a fresh context.

@@ -28,8 +28,9 @@ many are unseparated on the pilot data, with one worked example of each."
 - Reproducible: the matrix made with every other value rebuilt from the
   gold build, and made again by a new machine with every value built in
   full (137 builds), are the same bytes: SHA-256
-  `affdfd9ea328f0e698a4d77c81d2c76ff2374af5d6b123b4677590b0bec35fc2`
-  (the checks "matrix" and "reproducible"; on a clean clone, below).
+  `c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45`
+  (the checks "matrix" and "reproducible" of the gate on a clean clone
+  of `7c9de22`, below).
 - How many: of the pilot's 48 catalog records, **28 are separated and 20
   are not** (PLAN.md section 4.7: a decision of any class other than
   separated is not counted as proven): 12 unseparated, 2 separated at
@@ -372,7 +373,7 @@ whose values change the table.
   `pop.efficacy.rule`, `disp.status.record`, `demo.bmi.rule`), as the
   table above says. The sentence predates std-2d; changing it is the
   owner's (standard/schemas/), so it goes to the owner through the base
-  session with a proposed text: "inert: no value of the decision changes
+  session with a proposed text: "inert: no value tried changes
   an element that an output reads." Until then the schema and the
   records stay as they are (review F3).
 - A stored failure keeps the build's temporary folder out (`<work>`), but
@@ -395,10 +396,12 @@ whose values change the table.
 pins, lint, unit tests, kit, by result, matrix, reproducible, planted
 defects, cache untouched, ASCII.
 
-In place, on the uncommitted tree before the report (2026-12-06), every
-check but the unit tests (those ran on their own: the separation and
-gate tests, 38 passed; then the planted defects with the unit files, 64
-passed):
+In place, on the uncommitted tree before the report and before the
+review's fixes (2026-12-06; the matrix's SHA-256 here is of the matrix
+before F4 changed three reasons, below; the gate on clean clones of the
+fixed commit is the next section), every check but the unit tests (those
+ran on their own: the separation and gate tests, 38 passed; then the
+planted defects with the unit files, 64 passed):
 
 ```
 PASS  environment          0.8 s
@@ -449,12 +452,93 @@ the pilot's records against the matrix: 0 problems
 every value built in full: 137 builds, sha256 affdfd9ea328f0e698a4d77c81d2c76ff2374af5d6b123b4677590b0bec35fc2; the same bytes as the rebuilt matrix
 ```
 
+### On clean clones
+
+Ten gates ran on clean clones of `7c9de22` (the review's fixes), one
+after the other under the lock (`flock /run/lock/specfirst-heavy.lock
+taskset -c 0-3 scripts/clean_clone_gate.sh <wp>`), on 2026-12-07: std-2d
+and the gates the part reaches (gen.separate, gates.py, the kept run, the
+records of the pilot, the schema's description). All ten passed; each
+ran the full unit suite, `1807 passed, 60 deselected`:
+
+| Gate | Time (UTC) | Checks | What it holds here |
+| --- | --- | --- | --- |
+| std-2d | 00:02 to 01:56 | 11 | by result, the matrix, reproducible, the planted defects |
+| std-2b | 01:56 to 02:19 | 9 | the rebuild of an edit; P1 of the diff |
+| std-2a | 02:19 to 03:23 | 11 | the pilot's records by result; its decisions |
+| read-2a | 03:23 to 03:40 | 19 | arm R on the kept run `R-task-00509c1d51c5` |
+| read-1a | 03:40 to 04:18 | 14 | the scorer, HAND01, the pilot report |
+| gen-2a | 04:18 to 04:42 | 13 | the ten kits; their separation matrix |
+| gen-3a | 04:42 to 05:00 | 15 | the natural form; the tiers |
+| issue-31 | 05:00 to 05:22 | 14 | the review page |
+| issue-29 | 05:22 to 05:41 | 12 | the recomputation scripts |
+| real-5b | 05:41 to 06:03 | 19 | the efficacy methods on the pilot |
+
+Their logs are docs/reports/std-2d.<gate>.gate.log, as each clean clone
+wrote them (`gate <wp> at commit
+7c9de22f7e887308a039ab431fa1783541f89c0f (clean)` on the first line).
+std-2d's, docs/reports/std-2d.std-2d.gate.log, ends:
+
+```
+P4 by class on cdiscpilot01/sdtm (cdiscpilot01, its own vector over catalog@3 and open-default@3): 56 decisions ...
+  unseparated: 12: ...
+  separated_at_dataset_only: 3: ...
+  separated: 29: ...
+  inert: 12: ...
+  no_alternative: 0
+  values tried, by level: fails 4, outputs 79, results 2, adam 31, none 20
+  ...
+    trt.planned.source (mod-treatment) = dm_arm: separated, identifiable separated; no value tried can be built: each stops the build
+  ...
+  problems: 0
+matrix written to build/separation/cdiscpilot01-own.json, sha256 c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45
+the pilot's records against the matrix: 0 problems
+...
+every value built in full: 137 builds, sha256 c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45; the same bytes as the rebuilt matrix
+...
+4 passed in 189.04s (0:03:09)
+...
+PASS  environment          0.4 s
+PASS  pins                 0.8 s
+PASS  lint                 0.1 s
+PASS  unit tests         689.3 s
+PASS  kit                  0.2 s
+PASS  by result         2014.9 s
+PASS  matrix             812.1 s
+PASS  reproducible      2891.2 s
+PASS  planted defects    189.3 s
+PASS  cache untouched      0.3 s
+PASS  ASCII                0.1 s
+GATE std-2d: PASS
+```
+
+The check "by result" gives the counts of the in-place run above (17
+`adam_covered`, 0 `adam_not_covered`, 2 `outside`, 1 `no_adam`, 28
+`table`, 26 `custom`), and a second check the same. The gate read-2a
+holds the kept run made again for the owner's sentence
+(docs/reports/std-2d.read-2a.gate.log):
+
+```
+== [16/19] arm R, kept dry run: specfirst run check src/specfirst/harness/kept/R-... --kit KIT --score
+kept run R-task-00509c1d51c5: arm R, reader claude-code, model claude-opus-5-5, used ['claude-opus-5-5'], CLI 2.1.327
+  task task-00509c1d51c5, built again now: task-00509c1d51c5, the same on every bound part (ADR-017)
+  cost: 20 turns, 82.4 s, tokens {'cache_read': 504063, 'cache_write': 70603, 'input': 24, 'output': 8480}, USD 0.8353 (CLI 0.8353326); budget {'seconds': 2700, 'turns': 100, 'usd': 5.0}
+...
+-- PASS arm R, kept dry run (3.5 s)
+...
+GATE read-2a: PASS
+```
+
+The SHA-256 is the
+one the review's second pass recomputed (below): F4 changed the reasons
+of the three decisions separated only by failing values, nothing else.
+
 ## The review and the fixes
 
 docs/reports/std-2d.review.md (a fresh context, on `aee12d5`, `69c8e8d`
 and `06df926`): SIGNED on conditions: F1 and F2 fixed in the docs before
 the merge, F3 named here and handed to the base session for the owner;
-F4 to F8 notes. What changed after it (`FIXES`):
+F4 to F8 notes. What changed after it (`7c9de22`):
 
 - F1: "136 values tried (137 builds with gold)".
 - F2: docs/state/std.md names the kept run `R-task-00509c1d51c5` for other
@@ -487,4 +571,26 @@ $ specfirst gen separate sep01 --full
   vector; ADR-027 says the part changed one schema sentence and that the
   columns are named by position; the quote `unpath` takes is left (above).
 
-PENDING: the gates on clean clones, the merge.
+The review's second pass (the same file, a fresh context, on `7c9de22`):
+SIGNED on conditions: G1, the SHA-256 of the gate statement is the clean
+clone's; the placeholders filled from clean-clone gates that pass. It
+recomputed the matrix of the first in-place run with the new reasons:
+exactly the three decisions change, SHA-256
+`c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45`,
+what the clean clone should print. Its notes: G2, the Next of
+docs/state/std.md (fixed with the merge); G6, the proposed sentence keeps
+ADR-019's "tried": "inert: no value tried changes an element that an
+output reads." (taken, here, in ADR-027, the state and the hand-over to
+the base session); G3 (the command's two new branches have no test), G4
+(a comment of S1 says "byte for byte" of a comparison of dicts), G5 (in
+the gate test only the last line tells the new code from the old) and G7
+(`reason`'s `levels` could be required): left, as notes; each is a change
+of code that would need the gates again, and none changes what the gate
+shows.
+
+G1 is met: the gate statement quotes the clean clone's SHA-256, which is
+the one the second pass recomputed, and the ten gates on clean clones of
+`7c9de22` passed ("On clean clones", above). The commit of documents
+after them: this report, the logs, the review's second pass, ADR-027's
+"tried", docs/state/std.md. The merge into main follows it;
+docs/state/std.md records the merge and its CI run.

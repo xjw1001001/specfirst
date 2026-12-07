@@ -175,6 +175,34 @@ section 13.4).
   SME-41 now carry catalog IDs, on lines 4, 14 and 18 of
   kits/cdiscpilot01/gold/decisions/safety.jsonl; `pop.efficacy.rule`
   (line 11) has no SME point; SME-40's `per_timepoint` is line 56.
+- std-2d (2026-12-06 and 07; the last part of std-2, its gate): the
+  identifiability matrix of the pilot's own vector on the frozen version
+  3 (ADR-027): `specfirst gen separate cdiscpilot01 --vector own`, every
+  other value rebuilt from gold (`--full`: built in full, the same bytes),
+  the changed ADaM columns and printed cells by name; the pilot's 48
+  catalog records carry `separation` and `identifiable`
+  (`--write-records`; kits/cdiscpilot01/gold/decisions/safety.jsonl):
+  28 separated (3 of them only by values that cannot be built), 12
+  unseparated, 2 separated at dataset level only, 6 inert; the vector of
+  56: 29, 12, 3, 12; 136 values tried, 137 builds. By result over
+  version 3: 17 `adam_covered`, 0 `adam_not_covered`, every ADaM dataset
+  unchanged. Worked examples: `demo.age.groups` (separated),
+  `ae.teae.end` (unseparated). The gate std-2d (11 checks; the matrix's
+  SHA-256 `c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45`
+  on a clean clone). The owner's sentence of 2026-12-06 for the
+  record-level description of `evidence` (through the base session) in
+  the schema and ADR-024 (`aee12d5`); the kept dry run made again for it,
+  `R-task-00509c1d51c5`, USD 0.8353 under the pre-approval of USD 5
+  (`69c8e8d`), reported to the base session. The review's first pass
+  signed on conditions (F1, F2 fixed in the docs; F3 to the owner; F4 to
+  F8 fixed in `7c9de22`: the reason of a decision separated only by
+  failing values, S1 against its own control, `Context.made`, the guards
+  of `--write-records` and `--full`); its second pass signed on
+  condition G1 (the clean clone's SHA-256), met. Gates on clean clones of
+  `7c9de22` (2026-12-07): std-2d, std-2b, std-2a, read-2a, read-1a,
+  gen-2a, gen-3a, issue-31, issue-29, real-5b; all PASS. Evidence:
+  docs/reports/std-2d.md and its logs (std-2d.<gate>.gate.log). Review:
+  docs/reports/std-2d.review.md.
 
 ## For other tracks (from std-issues)
 
@@ -271,18 +299,15 @@ section 13.4).
 
 ## Next
 
-- std-2d (in progress, 2026-12-06): the identifiability matrix on the
-  frozen version 3 (ADR-027, docs/reports/std-2d.md). The gate std-2d
-  passed in place; the gates on clean clones, the review and the merge
-  are to come. The owner's sentence for the record-level description of
-  `evidence` (2026-12-06) is in the schema and ADR-024 (`aee12d5`), the
-  kept dry run made again for it (`69c8e8d`, USD 0.8353).
+- std-2 is done with std-2d (Passed, above). What comes next on the
+  track is the base session's call (PLAN.md section 13.4: std-3, or the
+  points below first).
 - Left by std-2d (docs/reports/std-2d.md, "What it does not do"):
   - for the owner, through the base session: the schema's description of
     `separation` says "inert: no value of the decision changes any
     element", but ADR-019 and the code mean "an element that an output
     reads" (five of the pilot's six inert records change ADaM); proposed
-    text "inert: no value of the decision changes an element that an
+    text "inert: no value tried changes an element that an
     output reads." (review F3);
   - the pilot's vector has no records for the vital signs tables, so its
     ADVS decisions are inert (a scope for the owner);

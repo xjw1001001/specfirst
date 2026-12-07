@@ -1,0 +1,494 @@
+gate std-2d at commit 7c9de22f7e887308a039ab431fa1783541f89c0f (clean)
+
+== [1/11] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-lUytD9/env/venv-specfirst-3546939325/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+doctor: ok
+-- PASS environment (0.4 s)
+
+== [2/11] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-lUytD9/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (0.8 s)
+
+== [3/11] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/11] unit tests: pytest -m "not evidence" -q
+........................................................................ [  3%]
+........................................................................ [  7%]
+........................................................................ [ 11%]
+........................................................................ [ 15%]
+........................................................................ [ 19%]
+........................................................................ [ 23%]
+........................................................................ [ 27%]
+........................................................................ [ 31%]
+........................................................................ [ 35%]
+........................................................................ [ 39%]
+........................................................................ [ 43%]
+........................................................................ [ 47%]
+........................................................................ [ 51%]
+........................................................................ [ 55%]
+........................................................................ [ 59%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 71%]
+........................................................................ [ 75%]
+........................................................................ [ 79%]
+........................................................................ [ 83%]
+........................................................................ [ 87%]
+........................................................................ [ 91%]
+........................................................................ [ 95%]
+........................................................................ [ 99%]
+.......                                                                  [100%]
+1807 passed, 60 deselected in 688.46s (0:11:28)
+-- PASS unit tests (689.3 s)
+
+== [5/11] kit: specfirst kit assemble cdiscpilot01
+study data in git (E20): 1262 maintained files checked, 0 problems
+kit cdiscpilot01: 70 files match their pinned SHA-256 (26 inputs, 44 gold) in /tmp/specfirst-clean-lUytD9/specfirst/build/kits/cdiscpilot01
+-- PASS kit (0.2 s)
+
+== [6/11] by result: specfirst check cdiscpilot01 --by-result --others, twice
+by result: group 1 (trt.planned.source (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.planned.source (its columns missing): 211130 cells change
+by result: group 2 (trt.actual.source (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.actual.source (its columns missing): 167988 cells change
+by result: group 3 (trt.start.source (mod-treatment), trt.end.source (mod-treatment), trt.date.imputation (mod-treatment)): every cell of every dataset unchanged
+by result: probe trt.start.source (its columns missing): 2950200 cells change
+by result: probe trt.end.source (its columns missing): 213087 cells change
+by result: probe trt.date.imputation (its columns missing): 2950200 cells change
+by result: group 4 (date.studyday.origin (mod-treatment)): every cell of every dataset unchanged
+by result: probe date.studyday.origin (its columns missing): 34037 cells change
+by result: group 5 (pop.randomized.rule (mod-populations)): every cell of every dataset unchanged
+by result: probe pop.randomized.rule (its columns missing): 256088 cells change
+by result: group 6 (pop.safety.rule (mod-populations)): every cell of every dataset unchanged
+by result: probe pop.safety.rule (its columns missing): 211501 cells change
+by result: group 7 (disp.status.record (mod-populations)): every cell of every dataset unchanged
+by result: probe disp.status.record (its columns missing): 36730 cells change
+by result: group 8 (pop.efficacy.rule (mod-populations)): every cell of every dataset unchanged
+by result: probe pop.efficacy.rule (its columns missing): 44587 cells change
+by result: group 9 (demo.age.groups (mod-demographics)): every cell of every dataset unchanged
+by result: probe demo.age.groups (its columns missing): 424642 cells change
+by result: group 10 (demo.bmi.rule (mod-demographics)): every cell of every dataset unchanged
+by result: probe demo.bmi.rule (its columns missing): 357 cells change
+by result: group 11 (ae.start.imputation (mod-ae-emergence), ae.teae.start (mod-ae-emergence), ae.teae.end (mod-ae-emergence), ae.teae.no_start (mod-ae-emergence)): every cell of every dataset unchanged
+by result: probe ae.start.imputation (its columns missing): 7701 cells change
+by result: probe ae.teae.start (its columns missing): 3898 cells change
+by result: probe ae.teae.end (its columns missing): 3898 cells change
+by result: probe ae.teae.no_start (its columns missing): no cell changes: inert, not held
+by result: group 12 (bds.timepoint.handling (mod-bds-visits)): every cell of every dataset unchanged
+by result: probe bds.timepoint.handling (its columns missing): 351034 cells change
+by result: all 17 decisions at once: every cell of every dataset unchanged
+by result: other value trt.planned.source = {"map": [{"code": "PBO", "label": "Placebo"}, {"code": "LOW", "label": "Low Dose"}, {"code": "HIGH", "label": "High Dose"}], "rule": "dm_armcd_map"}: 211130 cells changed: ADSL TRT01P 254; ADLBC TRTP 74264; ADLBH TRTP 49932; ADLBHY TRTP 9954; ADQSADAS TRTP 12463; ADQSCIBC TRTP 730; ADQSNPIX TRTP 31140; ADTTE TRTP 254; ADVS TRTP 32139
+by result: other value trt.planned.source = {"map": [{"code": "A", "label": "Drug X, 10 mg"}, {"code": "B", "label": "Placebo"}], "rule": "dm_armcd_map"}: 211130 cells changed: ADSL TRT01P 254; ADLBC TRTP 74264; ADLBH TRTP 49932; ADLBHY TRTP 9954; ADQSADAS TRTP 12463; ADQSCIBC TRTP 730; ADQSNPIX TRTP 31140; ADTTE TRTP 254; ADVS TRTP 32139
+by result: other value trt.actual.source = {"rule": "dm_actarm"}: 2521 cells changed: ADSL TRT01A 12; ADAE TRTA 19; ADLBC TRTA 1068; ADLBH TRTA 746; ADLBHY TRTA 120; ADTTE TRTA 12; ADVS TRTA 544
+by result: other value trt.actual.source = {"rule": "first_ex_treatment"}: 167988 cells changed: ADSL TRT01A 254; ADAE TRTA 1191; ADLBC TRTA 74264; ADLBH TRTA 49932; ADLBHY TRTA 9954; ADTTE TRTA 254; ADVS TRTA 32139
+by result: other value trt.start.source = {"rule": "first_ex_with_dose"}: every cell of every dataset unchanged
+by result: other value trt.start.source = {"rule": "dm_rfxstdtc"}: every cell of every dataset unchanged
+by result: other value trt.end.source = {"rule": "last_ex_end_date"}: 3373 cells changed: ADSL AVGDD 5, CUMDOSE 4, TRTDUR 6, TRTEDT 6; ADAE TRTEDT 5; ADLBC TRTEDT 1152; ADLBH TRTEDT 760; ADLBHY TRTEDT 168; ADQSADAS TRTEDT 206; ADQSCIBC TRTEDT 8; ADQSNPIX TRTEDT 477; ADTTE TRTDUR 6, TRTEDT 6; ADVS TRTEDT 564
+by result: other value trt.end.source = {"rule": "last_ex_start_date"}: 212671 cells changed: ADSL AVGDD 165, CUMDOSE 3, TRTDUR 252, TRTEDT 252; ADAE TRTEDT 1191; ADLBC TRTEDT 74162; ADLBH TRTEDT 49858; ADLBHY TRTEDT 9942; ADQSADAS TRTEDT 12427; ADQSCIBC TRTEDT 730; ADQSNPIX TRTEDT 31112; ADTTE TRTDUR 252, TRTEDT 252; ADVS TRTEDT 32073
+by result: other value trt.end.source = {"rule": "ds_date_when_ex_missing"}: fails: gold/spec/cdiscpilot01/spec/yamaa/adsl.byresult.yaml:91:3: _TRTEDTCM reads _EOSDTC, which no input or earlier column declares [unknown_reference, COLUMN-5] (ADAE: input ADSL (gold/spec/cdiscpilot01/data/adam/adsl-yamaa.parquet) is neither the output of a specification of the project nor a file in inputs/data/sdtm)
+by result: other value trt.end.source = {"rule": "last_ex_record_end"}: 3373 cells changed: ADSL AVGDD 5, CUMDOSE 4, TRTDUR 6, TRTEDT 6; ADAE TRTEDT 5; ADLBC TRTEDT 1152; ADLBH TRTEDT 760; ADLBHY TRTEDT 168; ADQSADAS TRTEDT 206; ADQSCIBC TRTEDT 8; ADQSNPIX TRTEDT 477; ADTTE TRTDUR 6, TRTEDT 6; ADVS TRTEDT 564
+by result: other value trt.date.imputation = {"rule": "not_completed"}: every cell of every dataset unchanged
+by result: other value date.studyday.origin = {"rule": "dm_rfstdtc"}: fails: gold/spec/cdiscpilot01/spec/yamaa/adae.byresult.yaml:8:3: ASTDY reads _RFSTDT, which no input or earlier column declares [unknown_reference, COLUMN-5] (ADTTE: input ADAE (gold/spec/cdiscpilot01/data/adam/adae-yamaa.parquet) is neither the output of a specification of the project nor a file in inputs/data/sdtm)
+by result: other value pop.randomized.rule = {"rule": "randomized_with_postbaseline", "test": "SYSBP"}: 591 cells changed: ADSL ITTFL 4, SAFFL 4; ADAE SAFFL 1; ADLBC SAFFL 174; ADLBH SAFFL 120; ADLBHY SAFFL 24; ADQSADAS ITTFL 72; ADQSNPIX ITTFL 56; ADTTE SAFFL 4; ADVS SAFFL 132
+by result: other value pop.randomized.rule = {"rule": "randomized_with_postbaseline", "test": "WEIGHT"}: 749 cells changed: ADSL ITTFL 5, SAFFL 5; ADAE SAFFL 2; ADLBC SAFFL 210; ADLBH SAFFL 144; ADLBHY SAFFL 30; ADQSADAS ITTFL 90; ADQSNPIX ITTFL 83; ADTTE SAFFL 5; ADVS SAFFL 175
+by result: other value pop.safety.rule = {"rule": "at_least_one_dose"}: every cell of every dataset unchanged
+by result: other value disp.status.record = {"rule": "disposition_event_by_subcategory", "subcategory": "STUDY PARTICIPATION"}: fails: ADSL: the run failed with 2 issues; first issue: {'severity': 'error', 'phase': 'validation', 'condition': 'unknown_field', 'rule': 'LOOKUP-7', 'spec_paths': ['intermediates.DS_EOS.filter'], 'file': 'gold/spec/cdiscpilot01/spec/yamaa/adsl.byresult.yaml', 'line': 28, 'column': 3, 'message': 'DS.DSSCAT is not a known field or reference at intermediates.DS_EOS.filter', 'context': '{"identifier":"DS.DSSCAT","intermediate":"DS_EOS"}', 'source_span': None, 'operand_route': None}
+by result: other value disp.status.record = {"rule": "disposition_event_by_subcategory", "subcategory": "END OF STUDY"}: fails: ADSL: the run failed with 2 issues; first issue: {'severity': 'error', 'phase': 'validation', 'condition': 'unknown_field', 'rule': 'LOOKUP-7', 'spec_paths': ['intermediates.DS_EOS.filter'], 'file': 'gold/spec/cdiscpilot01/spec/yamaa/adsl.byresult.yaml', 'line': 28, 'column': 3, 'message': 'DS.DSSCAT is not a known field or reference at intermediates.DS_EOS.filter', 'context': '{"identifier":"DS.DSSCAT","intermediate":"DS_EOS"}', 'source_span': None, 'operand_route': None}
+by result: other value pop.efficacy.rule = {"rule": "baseline_and_postbaseline", "test": "SYSBP"}: 942 cells changed: ADSL EFFFL 16; ADQSADAS EFFFL 302; ADQSCIBC EFFFL 6; ADQSNPIX EFFFL 618
+by result: other value pop.efficacy.rule = {"rule": "baseline_and_postbaseline", "test": "WEIGHT"}: 896 cells changed: ADSL EFFFL 15; ADQSADAS EFFFL 284; ADQSCIBC EFFFL 6; ADQSNPIX EFFFL 591
+by result: other value pop.efficacy.rule = {"rule": "attended_visit", "visit": "WEEK 24"}: 14684 cells changed: ADSL EFFFL 116; ADQSADAS EFFFL 5052; ADQSCIBC EFFFL 370; ADQSNPIX EFFFL 9146
+by result: other value pop.efficacy.rule = {"rule": "attended_visit", "visit": "Week 8"}: 43513 cells changed: ADSL EFFFL 234; ADQSADAS EFFFL 12089; ADQSCIBC EFFFL 724; ADQSNPIX EFFFL 30466
+by result: other value pop.efficacy.rule = {"rule": "post_baseline_records_of_scales", "scales": ["MINI-MENTAL STATE"]}: 43513 cells changed: ADSL EFFFL 234; ADQSADAS EFFFL 12089; ADQSCIBC EFFFL 724; ADQSNPIX EFFFL 30466
+by result: other value pop.efficacy.rule = {"rule": "post_baseline_records_of_scales", "scales": ["CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)"]}: 124 cells changed: ADSL EFFFL 2; ADQSADAS EFFFL 36; ADQSCIBC EFFFL 6; ADQSNPIX EFFFL 80
+by result: other value pop.efficacy.rule = {"rule": "post_baseline_records_of_scales", "scales": ["ALZHEIMER'S DISEASE ASSESSMENT SCALE"]}: 73 cells changed: ADSL EFFFL 1; ADQSADAS EFFFL 32; ADQSNPIX EFFFL 40
+by result: other value demo.age.groups = {"rule": "lt65_ge65"}: fails: ADSL: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'mapping', 'condition': 'unmapped_value', 'rule': 'COLUMN-10', 'spec_paths': ['columns.AGEGR1N.derivation.mapping'], 'file': 'gold/spec/spec/yamaa/pilot-program/adsl_v1.yaml', 'line': 456, 'column': 7, 'message': "the value '>=65' of AGEGR1 has no mapping", 'context': '{"keys":[{"STUDYID":"CDISCPILOT01","USUBJID":"01-701-1028"}],"source":"AGEGR1","value":">=65"}', 'source_span': None, 'operand_route': None}
+by result: other value demo.age.groups = {"cuts": [18, 65], "rule": "stated_cuts"}: fails: ADSL: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'mapping', 'condition': 'unmapped_value', 'rule': 'COLUMN-10', 'spec_paths': ['columns.AGEGR1N.derivation.mapping'], 'file': 'gold/spec/spec/yamaa/pilot-program/adsl_v1.yaml', 'line': 456, 'column': 7, 'message': "the value '18-<65' of AGEGR1 has no mapping", 'context': '{"keys":[{"STUDYID":"CDISCPILOT01","USUBJID":"01-701-1015"}],"source":"AGEGR1","value":"18-<65"}', 'source_span': None, 'operand_route': None}
+by result: other value demo.age.groups = {"cuts": [40], "rule": "stated_cuts"}: fails: ADSL: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'mapping', 'condition': 'unmapped_value', 'rule': 'COLUMN-10', 'spec_paths': ['columns.AGEGR1N.derivation.mapping'], 'file': 'gold/spec/spec/yamaa/pilot-program/adsl_v1.yaml', 'line': 456, 'column': 7, 'message': "the value '>=40' of AGEGR1 has no mapping", 'context': '{"keys":[{"STUDYID":"CDISCPILOT01","USUBJID":"01-701-1015"}],"source":"AGEGR1","value":">=40"}', 'source_span': None, 'operand_route': None}
+by result: other value demo.age.groups = {"cuts": [18, 65, 75], "rule": "stated_cuts"}: fails: ADSL: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'mapping', 'condition': 'unmapped_value', 'rule': 'COLUMN-10', 'spec_paths': ['columns.AGEGR1N.derivation.mapping'], 'file': 'gold/spec/spec/yamaa/pilot-program/adsl_v1.yaml', 'line': 456, 'column': 7, 'message': "the value '18-<65' of AGEGR1 has no mapping", 'context': '{"keys":[{"STUDYID":"CDISCPILOT01","USUBJID":"01-701-1015"}],"source":"AGEGR1","value":"18-<65"}', 'source_span': None, 'operand_route': None}
+by result: other value demo.bmi.rule = {"rule": "derived"}: 254 cells changed: ADSL BMIBL 253, BMIBLGR1 1
+by result: other value demo.bmi.rule = {"rule": "as_collected"}: fails: gold/spec/cdiscpilot01/spec/yamaa/adsl.byresult.yaml:51:3: BMIBL reads _BMICOL, which no input or earlier column declares [unknown_reference, COLUMN-5] (ADAE: input ADSL (gold/spec/cdiscpilot01/data/adam/adsl-yamaa.parquet) is neither the output of a specification of the project nor a file in inputs/data/sdtm)
+by result: other value demo.bmi.rule = {"decimals": 2, "rule": "derived_rounded"}: 220 cells changed: ADSL BMIBL 219, BMIBLGR1 1
+by result: other value ae.start.imputation = {"rule": "first_of_month_not_before_first_dose"}: every cell of every dataset unchanged
+by result: other value ae.start.imputation = {"rule": "not_completed"}: 59 cells changed: ADAE AOCCPFL 5, AOCCSFL 3, ASTDT 15, ASTDTF 15, ASTDY 15, TRTEMFL 6
+by result: other value ae.teae.start = {"rule": "at_or_after_first_dose_time"}: fails: gold/spec/cdiscpilot01/spec/yamaa/adae.byresult.yaml:33:3: _TRTSSEC reads TRTSDTM, which no input or earlier column declares [unknown_reference, COLUMN-5] (ADTTE: input ADAE (gold/spec/cdiscpilot01/data/adam/adae-yamaa.parquet) is neither the output of a specification of the project nor a file in inputs/data/sdtm)
+by result: other value ae.teae.start = {"rule": "by_time_when_collected"}: fails: gold/spec/cdiscpilot01/spec/yamaa/adae.byresult.yaml:41:3: ADSL.TRTSTMF is not a known field or reference at columns._TRTSTMF.derivation.source [unknown_field, NAME-3] (ADAE: the run failed with 2 issues; first issue: {'severity': 'error', 'phase': 'validation', 'condition': 'unknown_field', 'rule': 'NAME-3', 'spec_paths': ['columns._TRTSTMF.derivation.source'], 'file': 'gold/spec/cdiscpilot01/spec/yamaa/adae.byresult.yaml', 'line': 41, 'column': 3, 'message': 'ADSL.TRTSTMF is not a known field 
+by result: other value ae.teae.end = {"days": 30, "rule": "last_dose_plus_days"}: every cell of every dataset unchanged
+by result: other value ae.teae.end = {"days": 7, "rule": "last_dose_plus_days"}: 11 cells changed: ADAE AOCCFL 1, AOCCPFL 3, AOCCSFL 3, TRTEMFL 4
+by result: other value ae.teae.no_start = {"rule": "emergent"}: 27 cells changed: ADAE AOCCFL 1, AOCCPFL 8, AOCCSFL 7, TRTEMFL 11
+by result: other value bds.timepoint.handling = {"rule": "one_per_visit"}: fails: ADVS: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'verification', 'condition': 'range_failed', 'rule': 'CHECK-7', 'spec_paths': ['columns._NPOSVIS.verifications[0].range'], 'file': 'gold/spec/cdiscpilot01/spec/yamaa/advs.byresult.yaml', 'line': 62, 'column': 5, 'message': 'column _NPOSVIS holds a value outside its range in 26650 of the rows', 'context': '{"column":"_NPOSVIS","failure_count":26650,"keys":[{"AVISIT":"","STUDYID":"CDISCPILOT01","USUBJID":"01-701-1015",
+by result: ae.teae.no_start: the probe changes nothing; held by an other value that changes 27 cells
+by result on cdiscpilot01 (catalog@3, open-default@3): 74 records
+  adam_covered       17
+  adam_not_covered   0
+  outside            2
+  no_adam            1
+  table              28
+  custom             26
+  datasets no record reaches: ADLBC, ADLBH, ADLBHY, ADQSADAS, ADQSCIBC, ADQSNPIX, ADTTE
+  probes             17: 16 changed, 1 same, 0 fails
+  held by an other value 1: ae.teae.no_start
+  other values       39: 21 changed, 6 same, 12 fails
+by result: PASS (report: /tmp/specfirst-clean-lUytD9/specfirst/build/byresult/cdiscpilot01.json)
+by result: a second check gives the same problems, counts, decisions, groups, joint, others, held_by_others: yes
+-- PASS by result (2014.9 s)
+
+== [7/11] matrix: specfirst gen separate cdiscpilot01 --vector own
+P4 by class on cdiscpilot01/sdtm (cdiscpilot01, its own vector over catalog@3 and open-default@3): 56 decisions of the units mod-treatment, mod-populations, mod-demographics, mod-ae-emergence, mod-bds-visits, tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit; outputs Out_AESOCPT, Out_AESUM, Out_DM; 137 builds; integer slots scanned up to 30 steps from gold
+  unseparated: 12: ae.start.imputation (mod-ae-emergence), ae.teae.end (mod-ae-emergence), ae.teae.start (mod-ae-emergence), pop.safety.rule (mod-populations), tfl.columns.arms (tfl-ae-soc-pt), tfl.columns.arms (tfl-ae-summary), tfl.columns.arms (tfl-demographics), tfl.rounding.rule (tfl-ae-soc-pt), tfl.rounding.rule (tfl-ae-summary), tfl.rounding.rule (tfl-demographics), trt.date.imputation (mod-treatment), trt.start.source (mod-treatment)
+  separated_at_dataset_only: 3: demo.baseline.record (mod-demographics), pop.safety.grouping (mod-populations), tfl.denominator (tfl-demographics)
+  separated: 29: ae.related.values (mod-ae-emergence), ae.teae.no_start (mod-ae-emergence), bds.timepoint.handling (mod-bds-visits), demo.age.groups (mod-demographics), demo.race.pooling (mod-demographics), tfl.ae.socpt.counts (tfl-ae-soc-pt), tfl.ae.socpt.sort (tfl-ae-soc-pt), tfl.ae.socpt.threshold (tfl-ae-soc-pt), tfl.ae.summary.rows (tfl-ae-summary), tfl.columns.total (tfl-ae-soc-pt), tfl.columns.total (tfl-ae-summary), tfl.columns.total (tfl-demographics), tfl.decimals.rule (tfl-demographics), tfl.demog.rows (tfl-demographics), tfl.demog.stats (tfl-demographics), tfl.output.include (tfl-ae-soc-pt), tfl.output.include (tfl-ae-summary), tfl.output.include (tfl-demographics), tfl.percent.format (tfl-ae-soc-pt), tfl.percent.format (tfl-ae-summary), tfl.percent.format (tfl-demographics), tfl.population (tfl-ae-soc-pt), tfl.population (tfl-ae-summary), tfl.population (tfl-demographics), tfl.pvalue.format (tfl-demographics), tfl.quantile.definition (tfl-demographics), tfl.tests.include (tfl-demographics), trt.actual.source (mod-treatment), trt.planned.source (mod-treatment)
+  inert: 12: bds.baseline.rule (mod-bds-visits), bds.eot.record (mod-bds-visits), bds.unscheduled.use (mod-bds-visits), bds.window.table (mod-bds-visits), bds.window.tiebreak (mod-bds-visits), date.studyday.origin (mod-treatment), demo.bmi.rule (mod-demographics), disp.status.record (mod-populations), pop.efficacy.rule (mod-populations), pop.randomized.rule (mod-populations), tfl.output.include (tfl-vitals-by-visit), trt.end.source (mod-treatment)
+  no_alternative: 0
+  values tried, by level: fails 4, outputs 79, results 2, adam 31, none 20
+  review (unseparated first):
+    unseparated: ae.start.imputation (mod-ae-emergence); reproduce: first_of_month_not_before_first_dose
+    unseparated: ae.teae.end (mod-ae-emergence); reproduce: last_dose_plus_days(days=30)
+    unseparated: ae.teae.start (mod-ae-emergence); reproduce: at_or_after_first_dose_time, by_time_when_collected
+    unseparated: pop.safety.rule (mod-populations); reproduce: at_least_one_dose
+    unseparated: tfl.columns.arms (tfl-ae-soc-pt); reproduce: protocol_order
+    unseparated: tfl.columns.arms (tfl-ae-summary); reproduce: protocol_order
+    unseparated: tfl.columns.arms (tfl-demographics); reproduce: protocol_order
+    unseparated: tfl.rounding.rule (tfl-ae-soc-pt); reproduce: half_even
+    unseparated: tfl.rounding.rule (tfl-ae-summary); reproduce: half_even
+    unseparated: tfl.rounding.rule (tfl-demographics); reproduce: half_even
+    unseparated: trt.date.imputation (mod-treatment); reproduce: not_completed
+    unseparated: trt.start.source (mod-treatment); reproduce: dm_rfxstdtc, first_ex_with_dose
+    separated_at_dataset_only: demo.baseline.record (mod-demographics); outputs: Out_DM
+    separated_at_dataset_only: pop.safety.grouping (mod-populations); outputs: Out_AESOCPT, Out_AESUM, Out_DM
+    separated_at_dataset_only: tfl.denominator (tfl-demographics); outputs: Out_DM
+    separated (not asked): ae.related.values (mod-ae-emergence)
+    separated (not asked): ae.teae.no_start (mod-ae-emergence)
+    separated (not asked): bds.timepoint.handling (mod-bds-visits)
+    separated (not asked): demo.age.groups (mod-demographics)
+    separated (not asked): demo.race.pooling (mod-demographics)
+    separated (not asked): tfl.ae.socpt.counts (tfl-ae-soc-pt)
+    separated (not asked): tfl.ae.socpt.sort (tfl-ae-soc-pt)
+    separated (not asked): tfl.ae.socpt.threshold (tfl-ae-soc-pt)
+    separated (not asked): tfl.ae.summary.rows (tfl-ae-summary)
+    separated (not asked): tfl.columns.total (tfl-ae-soc-pt)
+    separated (not asked): tfl.columns.total (tfl-ae-summary)
+    separated (not asked): tfl.columns.total (tfl-demographics)
+    separated (not asked): tfl.decimals.rule (tfl-demographics)
+    separated (not asked): tfl.demog.rows (tfl-demographics)
+    separated (not asked): tfl.demog.stats (tfl-demographics)
+    separated (not asked): tfl.output.include (tfl-ae-soc-pt)
+    separated (not asked): tfl.output.include (tfl-ae-summary)
+    separated (not asked): tfl.output.include (tfl-demographics)
+    separated (not asked): tfl.percent.format (tfl-ae-soc-pt); decimals from 1 (separated) to 1 (separated)
+    separated (not asked): tfl.percent.format (tfl-ae-summary); decimals from 1 (separated) to 1 (separated)
+    separated (not asked): tfl.percent.format (tfl-demographics); decimals from 1 (separated) to 1 (separated)
+    separated (not asked): tfl.population (tfl-ae-soc-pt)
+    separated (not asked): tfl.population (tfl-ae-summary)
+    separated (not asked): tfl.population (tfl-demographics)
+    separated (not asked): tfl.pvalue.format (tfl-demographics)
+    separated (not asked): tfl.quantile.definition (tfl-demographics)
+    separated (not asked): tfl.tests.include (tfl-demographics)
+    separated (not asked): trt.actual.source (mod-treatment)
+    separated (not asked): trt.planned.source (mod-treatment)
+    inert (not asked): bds.baseline.rule (mod-bds-visits)
+    inert (not asked): bds.eot.record (mod-bds-visits)
+    inert (not asked): bds.unscheduled.use (mod-bds-visits)
+    inert (not asked): bds.window.table (mod-bds-visits)
+    inert (not asked): bds.window.tiebreak (mod-bds-visits)
+    inert (not asked): date.studyday.origin (mod-treatment)
+    inert (not asked): demo.bmi.rule (mod-demographics); decimals from 0 (slot_minimum) to 4 (slot_maximum)
+    inert (not asked): disp.status.record (mod-populations)
+    inert (not asked): pop.efficacy.rule (mod-populations)
+    inert (not asked): pop.randomized.rule (mod-populations)
+    inert (not asked): tfl.output.include (tfl-vitals-by-visit)
+    inert (not asked): trt.end.source (mod-treatment)
+  decisions:
+    trt.planned.source (mod-treatment) = dm_arm: separated, identifiable separated; no value tried can be built: each stops the build
+      dm_armcd_map(map=[{"code": "A", "label": "Drug X, 10 mg"}, {"code": "B", "label": "Placebo"}]): fails (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM, Out_DM; results: grouping 'Grp_TRT01A': no record of ADSL in the analysis set has a value
+      dm_armcd_map(map=[{"code": "PBO", "label": "Placebo"}, {"code": "LOW", "label": "Low Dose"}, {"code": "HIGH", "label": "High Dose"}]): fails (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM, Out_DM; results: grouping 'Grp_TRT01A': no record of ADSL in the analysis set has a value
+    trt.actual.source (mod-treatment) = same_as_planned: separated, identifiable separated; every value tried changes the outputs
+      dm_actarm: outputs (adam 575, results 400, cells 336); read by Out_AESOCPT, Out_AESUM, Out_DM
+      first_ex_treatment: outputs (adam 33680, results 924, cells 536); read by Out_AESOCPT, Out_AESUM, Out_DM
+    trt.start.source (mod-treatment) = first_ex_record: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under dm_rfxstdtc, first_ex_with_dose: the data cannot tell them apart
+      dm_rfxstdtc: none (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM, Out_DM
+      first_ex_with_dose: none (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM, Out_DM
+    trt.end.source (mod-treatment) = last_ex_record_end_else_disposition: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      ds_date_when_ex_missing: adam (adam 3130, results 0, cells 0)
+      last_ex_end_date: adam (adam 3198, results 0, cells 0)
+      last_ex_record_end: adam (adam 3198, results 0, cells 0)
+      last_ex_start_date: adam (adam 529352, results 0, cells 0)
+    trt.date.imputation (mod-treatment) = first_day_of_month: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under not_completed: the data cannot tell them apart
+      not_completed: none (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM, Out_DM
+    date.studyday.origin (mod-treatment) = treatment_start: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      dm_rfstdtc: none (adam 0, results 0, cells 0)
+    pop.randomized.rule (mod-populations) = all_randomized: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      randomized_with_postbaseline(test="SYSBP"): adam (adam 189, results 0, cells 0)
+      randomized_with_postbaseline(test="WEIGHT"): adam (adam 234, results 0, cells 0)
+    pop.safety.rule (mod-populations) = randomized_and_dosed: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under at_least_one_dose: the data cannot tell them apart
+      at_least_one_dose: none (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM, Out_DM
+    pop.safety.grouping (mod-populations) = actual: separated_at_dataset_only, identifiable unseparated; the outputs that read it (Out_AESOCPT, Out_AESUM, Out_DM) are the same as gold under planned; the ADaM datasets or the results differ
+      planned: results (adam 0, results 3384, cells 0); read by Out_AESOCPT, Out_AESUM, Out_DM
+    pop.efficacy.rule (mod-populations) = post_baseline_records_of_scales(scales=["ALZHEIMER'S DISEASE ASSESSMENT SCALE", "CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)"]): inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      attended_visit(visit="WEEK 24"): adam (adam 116, results 0, cells 0)
+      attended_visit(visit="Week 8"): adam (adam 234, results 0, cells 0)
+      baseline_and_postbaseline(test="SYSBP"): adam (adam 16, results 0, cells 0)
+      baseline_and_postbaseline(test="WEIGHT"): adam (adam 15, results 0, cells 0)
+      post_baseline_records_of_scales(scales=["ALZHEIMER'S DISEASE ASSESSMENT SCALE"]): adam (adam 1, results 0, cells 0)
+      post_baseline_records_of_scales(scales=["CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)"]): adam (adam 2, results 0, cells 0)
+      post_baseline_records_of_scales(scales=["MINI-MENTAL STATE"]): adam (adam 234, results 0, cells 0)
+    disp.status.record (mod-populations) = disposition_event: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      disposition_event_by_subcategory(subcategory="END OF STUDY"): adam (adam 918, results 0, cells 0)
+      disposition_event_by_subcategory(subcategory="STUDY PARTICIPATION"): adam (adam 918, results 0, cells 0)
+    demo.age.groups (mod-demographics) = lt65_65to80_gt80: separated, identifiable separated; every value tried changes the outputs
+      lt65_ge65: outputs (adam 264, results 19, cells 56); read by Out_DM
+      stated_cuts(cuts=[18, 65, 75]): outputs (adam 306, results 19, cells 11); read by Out_DM
+      stated_cuts(cuts=[18, 65]): outputs (adam 306, results 19, cells 56); read by Out_DM
+      stated_cuts(cuts=[40]): outputs (adam 306, results 19, cells 55); read by Out_DM
+    demo.race.pooling (mod-demographics) = not_pooled: separated, identifiable separated; every value tried changes the outputs
+      fixed_groups(map=[{"group": "White", "race": "WHITE"}, {"group": "Black", "race": "BLACK OR AFRICAN AMERICAN"}], other="Other"): outputs (adam 306, results 12, cells 7); read by Out_DM
+      fixed_groups(map=[{"group": "White", "race": "WHITE"}], other="Non-white"): outputs (adam 306, results 19, cells 29); read by Out_DM
+    demo.baseline.record (mod-demographics) = last_on_or_before_first_dose: separated_at_dataset_only, identifiable unseparated; the outputs that read it (Out_DM) are the same as gold under at_visit(visit="SCREENING 1"); the ADaM datasets or the results differ
+      at_visit(visit="SCREENING 1"): adam (adam 369, results 0, cells 0); read by Out_DM
+      at_visit(visit="Screening"): outputs (adam 762, results 25, cells 16); read by Out_DM
+    demo.bmi.rule (mod-demographics) = derived_rounded(decimals=1): inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      as_collected: adam (adam 254, results 0, cells 0)
+      derived: adam (adam 254, results 0, cells 0)
+      derived_rounded(decimals=0): adam (adam 227, results 0, cells 0)
+      derived_rounded(decimals=2): adam (adam 223, results 0, cells 0)
+      derived_rounded(decimals=3): adam (adam 252, results 0, cells 0)
+      derived_rounded(decimals=4): adam (adam 254, results 0, cells 0)
+    ae.start.imputation (mod-ae-emergence) = first_of_month: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under first_of_month_not_before_first_dose: the data cannot tell them apart
+      first_of_month_not_before_first_dose: none (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM
+      not_completed: outputs (adam 59, results 12, cells 335); read by Out_AESOCPT, Out_AESUM
+    ae.teae.start (mod-ae-emergence) = on_or_after_first_dose_date: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under at_or_after_first_dose_time, by_time_when_collected: the data cannot tell them apart
+      at_or_after_first_dose_time: none (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM
+      by_time_when_collected: none (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM
+    ae.teae.end (mod-ae-emergence) = no_end: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under last_dose_plus_days(days=30): the data cannot tell them apart
+      last_dose_plus_days(days=30): none (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM
+      last_dose_plus_days(days=7): outputs (adam 11, results 24, cells 419); read by Out_AESOCPT, Out_AESUM
+    ae.teae.no_start (mod-ae-emergence) = not_emergent: separated, identifiable separated; every value tried changes the outputs
+      emergent: outputs (adam 43, results 44, cells 460); read by Out_AESOCPT, Out_AESUM
+    ae.related.values (mod-ae-emergence) = stated_list(values=["POSSIBLE", "PROBABLE"]): separated, identifiable separated; every value tried changes the outputs
+      stated_list(values=["POSSIBLE"]): outputs (adam 361, results 8, cells 4); read by Out_AESUM
+      stated_list(values=["POSSIBLY RELATED", "PROBABLY RELATED", "DEFINITELY RELATED"]): outputs (adam 704, results 12, cells 6); read by Out_AESUM
+      stated_list(values=["PROBABLE"]): outputs (adam 343, results 10, cells 5); read by Out_AESUM
+      stated_list(values=["RELATED"]): outputs (adam 704, results 12, cells 6); read by Out_AESUM
+    bds.timepoint.handling (mod-bds-visits) = per_timepoint: separated, identifiable separated; no value tried can be built: each stops the build
+      one_per_visit: fails (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM, Out_DM; ADaM: ADVS: the run failed with 1 issues; first issue: {'severity': 'error', 'phase': 'verification', 'condition': 'range_failed', 'rule': 'CHECK-7', 'spec_path
+    bds.baseline.rule (mod-bds-visits) = last_on_or_before_first_dose_date: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      last_before_first_dose: none (adam 0, results 0, cells 0)
+      scheduled_baseline_visit(visit="BASELINE"): adam (adam 1570, results 0, cells 0)
+      scheduled_baseline_visit(visit="Screening"): adam (adam 68230, results 0, cells 0)
+    bds.window.table (mod-bds-visits) = nominal_visit: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      midpoint_windows(visits=[{"target": 15, "visit": "Week 2"}, {"target": 29, "visit": "Week 4"}, {"target": 57, "visit": "Week 8"}]): adam (adam 56439, results 0, cells 0)
+      midpoint_windows(visits=[{"target": 85, "visit": "Week 12"}]): adam (adam 61202, results 0, cells 0)
+      protocol_windows(windows=[{"high": 21, "low": 8, "target": 15, "visit": "Week 2"}, {"high": 42, "low": 22, "target": 29, "visit": "Week 4"}]): adam (adam 58789, results 0, cells 0)
+      protocol_windows(windows=[{"high": 64, "low": 50, "target": 57, "visit": "Week 8"}]): adam (adam 61937, results 0, cells 0)
+    bds.window.tiebreak (mod-bds-visits) = last_record: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      closest_then_earlier: none (adam 0, results 0, cells 0)
+      closest_then_later: none (adam 0, results 0, cells 0)
+    bds.unscheduled.use (mod-bds-visits) = compete: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      excluded: none (adam 0, results 0, cells 0)
+    bds.eot.record (mod-bds-visits) = last_on_treatment_value: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      last_analysis_visit(after=2): adam (adam 570420, results 0, cells 0)
+      last_analysis_visit(after=4): adam (adam 464291, results 0, cells 0)
+      none: adam (adam 621885, results 0, cells 0)
+    tfl.output.include (tfl-demographics) = included: separated, identifiable separated; every value tried changes the outputs
+      not_included: outputs (adam 0, results 117, cells 84); read by Out_DM
+    tfl.output.include (tfl-ae-summary) = included: separated, identifiable separated; every value tried changes the outputs
+      not_included: outputs (adam 0, results 51, cells 27); read by Out_AESUM
+    tfl.output.include (tfl-ae-soc-pt) = included: separated, identifiable separated; every value tried changes the outputs
+      not_included: outputs (adam 0, results 1527, cells 765); read by Out_AESOCPT
+    tfl.output.include (tfl-vitals-by-visit) = not_included: inert, identifiable unseparated; no output reads what the decision sets, under any value tried
+      included: none (adam 0, results 0, cells 0)
+    tfl.population (tfl-demographics) = safety: separated, identifiable separated; every value tried changes the outputs
+      efficacy: outputs (adam 0, results 228, cells 59); read by Out_DM
+      randomized: outputs (adam 0, results 273, cells 70); read by Out_DM
+    tfl.population (tfl-ae-summary) = safety: separated, identifiable separated; every value tried changes the outputs
+      efficacy: outputs (adam 0, results 102, cells 14); read by Out_AESUM
+      randomized: outputs (adam 0, results 119, cells 11); read by Out_AESUM
+    tfl.population (tfl-ae-soc-pt) = safety: separated, identifiable separated; every value tried changes the outputs
+      efficacy: outputs (adam 0, results 3012, cells 570); read by Out_AESOCPT
+      randomized: outputs (adam 0, results 3563, cells 257); read by Out_AESOCPT
+    tfl.columns.arms (tfl-demographics) = ascending_dose_placebo_first: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under protocol_order: the data cannot tell them apart
+      protocol_order: none (adam 0, results 0, cells 0); read by Out_DM
+    tfl.columns.arms (tfl-ae-summary) = ascending_dose_placebo_first: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under protocol_order: the data cannot tell them apart
+      protocol_order: none (adam 0, results 0, cells 0); read by Out_AESUM
+    tfl.columns.arms (tfl-ae-soc-pt) = ascending_dose_placebo_first: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under protocol_order: the data cannot tell them apart
+      protocol_order: none (adam 0, results 0, cells 0); read by Out_AESOCPT
+    tfl.columns.total (tfl-demographics) = none: separated, identifiable separated; every value tried changes the outputs
+      active_arms(control="Active Control"): outputs (adam 0, results 37, cells 43); read by Out_DM
+      active_arms(control="Placebo"): outputs (adam 0, results 37, cells 43); read by Out_DM
+      all_arms: outputs (adam 0, results 37, cells 43); read by Out_DM
+    tfl.columns.total (tfl-ae-summary) = none: separated, identifiable separated; every value tried changes the outputs
+      active_arms(control="Active Control"): outputs (adam 0, results 17, cells 10); read by Out_AESUM
+      active_arms(control="Placebo"): outputs (adam 0, results 17, cells 10); read by Out_AESUM
+      all_arms: outputs (adam 0, results 17, cells 10); read by Out_AESUM
+    tfl.columns.total (tfl-ae-soc-pt) = none: separated, identifiable separated; every value tried changes the outputs
+      active_arms(control="Active Control"): outputs (adam 0, results 509, cells 256); read by Out_AESOCPT
+      active_arms(control="Placebo"): outputs (adam 0, results 509, cells 256); read by Out_AESOCPT
+      all_arms: outputs (adam 0, results 509, cells 256); read by Out_AESOCPT
+    tfl.denominator (tfl-demographics) = analysis_set_per_column: separated_at_dataset_only, identifiable unseparated; the outputs that read it (Out_DM) are the same as gold under subjects_with_data; the ADaM datasets or the results differ
+      subjects_with_data: results (adam 0, results 12, cells 0); read by Out_DM
+    tfl.percent.format (tfl-demographics) = one_decimal_always(decimals=1): separated, identifiable separated; every value tried changes the outputs
+      one_decimal_always(decimals=0): outputs (adam 0, results 0, cells 30); read by Out_DM
+      one_decimal_always(decimals=2): outputs (adam 0, results 0, cells 30); read by Out_DM
+      one_decimal_zero_blank(decimals=0): outputs (adam 0, results 0, cells 30); read by Out_DM
+      one_decimal_zero_blank(decimals=1): outputs (adam 0, results 0, cells 2); read by Out_DM
+    tfl.percent.format (tfl-ae-summary) = one_decimal_always(decimals=1): separated, identifiable separated; every value tried changes the outputs
+      one_decimal_always(decimals=0): outputs (adam 0, results 0, cells 24); read by Out_AESUM
+      one_decimal_always(decimals=2): outputs (adam 0, results 0, cells 24); read by Out_AESUM
+      one_decimal_zero_blank(decimals=0): outputs (adam 0, results 0, cells 24); read by Out_AESUM
+      one_decimal_zero_blank(decimals=1): outputs (adam 0, results 0, cells 11); read by Out_AESUM
+    tfl.percent.format (tfl-ae-soc-pt) = one_decimal_always(decimals=1): separated, identifiable separated; every value tried changes the outputs
+      one_decimal_always(decimals=0): outputs (adam 0, results 0, cells 762); read by Out_AESOCPT
+      one_decimal_always(decimals=2): outputs (adam 0, results 0, cells 762); read by Out_AESOCPT
+      one_decimal_zero_blank(decimals=0): outputs (adam 0, results 0, cells 762); read by Out_AESOCPT
+      one_decimal_zero_blank(decimals=1): outputs (adam 0, results 0, cells 345); read by Out_AESOCPT
+    tfl.quantile.definition (tfl-demographics) = sas5: separated, identifiable separated; every value tried changes the outputs
+      r7: outputs (adam 0, results 48, cells 4); read by Out_DM
+    tfl.rounding.rule (tfl-demographics) = half_away_from_zero: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under half_even: the data cannot tell them apart
+      half_even: none (adam 0, results 0, cells 0); read by Out_DM
+    tfl.rounding.rule (tfl-ae-summary) = half_away_from_zero: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under half_even: the data cannot tell them apart
+      half_even: none (adam 0, results 0, cells 0); read by Out_AESUM
+    tfl.rounding.rule (tfl-ae-soc-pt) = half_away_from_zero: unseparated, identifiable unseparated; the same ADaM datasets, results and outputs as gold under half_even: the data cannot tell them apart
+      half_even: none (adam 0, results 0, cells 0); read by Out_AESOCPT
+    tfl.decimals.rule (tfl-demographics) = relative_to_data: separated, identifiable separated; every value tried changes the outputs
+      stated_decimals(mean=1, median=1, range=0, sd=2): outputs (adam 0, results 0, cells 12); read by Out_DM
+      stated_decimals(mean=2, median=2, range=1, sd=3): outputs (adam 0, results 0, cells 24); read by Out_DM
+    tfl.pvalue.format (tfl-demographics) = four_decimals: separated, identifiable separated; every value tried changes the outputs
+      three_decimals: outputs (adam 0, results 0, cells 6); read by Out_DM
+    tfl.demog.rows (tfl-demographics) = stated_list(rows=["AGE", "AGEGR1", "SEX", "ETHNIC", "RACEGR1", "HEIGHTBL"]): separated, identifiable separated; every value tried changes the outputs
+      stated_list(rows=["AGE", "AGEGR1", "ETHNIC", "RACEGR1", "HEIGHTBL"]): outputs (adam 0, results 13, cells 44); read by Out_DM
+      stated_list(rows=["AGE", "AGEGR1", "SEX", "ETHNIC", "HEIGHTBL"]): outputs (adam 0, results 19, cells 30); read by Out_DM
+      stated_list(rows=["AGE", "AGEGR1", "SEX", "ETHNIC", "RACEGR1"]): outputs (adam 0, results 25, cells 21); read by Out_DM
+      stated_list(rows=["AGE", "AGEGR1", "SEX", "RACEGR1", "ETHNIC", "HEIGHTBL", "WEIGHTBL", "BMIBL"]): outputs (adam 0, results 50, cells 57); read by Out_DM
+      stated_list(rows=["AGE", "AGEGR1", "SEX", "RACEGR1", "HEIGHTBL"]): outputs (adam 0, results 13, cells 37); read by Out_DM
+      stated_list(rows=["AGE", "AGEGR1", "SEX", "RACEGR1"]): outputs (adam 0, results 38, cells 40); read by Out_DM
+      stated_list(rows=["AGE", "SEX", "ETHNIC", "RACEGR1", "HEIGHTBL"]): outputs (adam 0, results 19, cells 54); read by Out_DM
+      stated_list(rows=["AGEGR1", "SEX", "ETHNIC", "RACEGR1", "HEIGHTBL"]): outputs (adam 0, results 25, cells 73); read by Out_DM
+      stated_list(rows=["SEX", "AGE"]): outputs (adam 0, results 76, cells 77); read by Out_DM
+    tfl.demog.stats (tfl-demographics) = with_quartiles: separated, identifiable separated; every value tried changes the outputs
+      n_mean_sd_median_min_max: outputs (adam 0, results 84, cells 64); read by Out_DM
+    tfl.tests.include (tfl-demographics) = anova_chisq: separated, identifiable separated; every value tried changes the outputs
+      anova_fisher: outputs (adam 0, results 8, cells 4); read by Out_DM
+      none: outputs (adam 0, results 6, cells 22); read by Out_DM
+    tfl.ae.summary.rows (tfl-ae-summary) = stated_rows(rows=["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"]): separated, identifiable separated; every value tried changes the outputs
+      standard_rows: outputs (adam 0, results 12, cells 8); read by Out_AESUM
+      stated_rows(rows=["ANY", "RELATED", "SERIOUS", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"]): outputs (adam 0, results 6, cells 9); read by Out_AESUM
+      stated_rows(rows=["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "DOSE_MODIFIED", "DISCONTINUATION"]): outputs (adam 0, results 6, cells 5); read by Out_AESUM
+      stated_rows(rows=["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DISCONTINUATION"]): outputs (adam 0, results 6, cells 4); read by Out_AESUM
+      stated_rows(rows=["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED"]): outputs (adam 0, results 6, cells 4); read by Out_AESUM
+      stated_rows(rows=["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"]): outputs (adam 0, results 6, cells 7); read by Out_AESUM
+      stated_rows(rows=["ANY", "RELATED", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"]): outputs (adam 0, results 6, cells 10); read by Out_AESUM
+      stated_rows(rows=["ANY", "SERIOUS", "FATAL"]): outputs (adam 0, results 30, cells 21); read by Out_AESUM
+      stated_rows(rows=["ANY", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"]): outputs (adam 0, results 6, cells 13); read by Out_AESUM
+      stated_rows(rows=["ANY"]): outputs (adam 0, results 42, cells 22); read by Out_AESUM
+      stated_rows(rows=["RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"]): outputs (adam 0, results 6, cells 16); read by Out_AESUM
+      stated_rows(rows=["SERIOUS", "RELATED", "ANY"]): outputs (adam 0, results 30, cells 22); read by Out_AESUM
+    tfl.ae.socpt.sort (tfl-ae-soc-pt) = alphabetical: separated, identifiable separated; every value tried changes the outputs
+      descending_frequency_total: outputs (adam 0, results 0, cells 512); read by Out_AESOCPT
+      soc_alpha_pt_descending_in_column(column="Total"): outputs (adam 0, results 0, cells 765); read by Out_AESOCPT
+      soc_alpha_pt_descending_in_column(column="Xanomeline High Dose"): outputs (adam 0, results 0, cells 387); read by Out_AESOCPT
+    tfl.ae.socpt.threshold (tfl-ae-soc-pt) = none: separated, identifiable separated; every value tried changes the outputs
+      min_percent_any_arm(percent=2.5): outputs (adam 0, results 0, cells 744); read by Out_AESOCPT
+      min_percent_any_arm(percent=5): outputs (adam 0, results 0, cells 754); read by Out_AESOCPT
+    tfl.ae.socpt.counts (tfl-ae-soc-pt) = subjects: separated, identifiable separated; no value tried can be built: each stops the build
+      subjects_and_events: fails (adam 0, results 0, cells 0); read by Out_AESOCPT, Out_AESUM, Out_DM; results: operation 'Mth_EventCount_n' ('Count of records') of method 'Mth_EventCount' is not bound to the method registry
+  problems: 0
+matrix written to build/separation/cdiscpilot01-own.json, sha256 c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45
+the pilot's records against the matrix: 0 problems
+-- PASS matrix (812.1 s)
+
+== [8/11] reproducible: specfirst gen separate cdiscpilot01 --vector own --full: the same bytes
+every value built in full: 137 builds, sha256 c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45; the same bytes as the rebuilt matrix
+-- PASS reproducible (2891.2 s)
+
+== [9/11] planted defects: SPECFIRST_STRICT=1 pytest tests/separation -s -q
+
+--- C1-sep01
+window of 34 days: {'adam': ['ADAE.AOCCFL', 'ADAE.AOCCPFL', 'ADAE.AOCCSFL', 'ADAE.TRTEMFL'], 'cells': ['cell:Out_AESUM/r2/c1']}
+.
+--- S1-rebuild
+ae.teae.end (mod-ae-emergence): reproduce is ["last_dose_plus_days(days=36)", "last_dose_plus_days(days=37)", "last_dose_plus_days(days=38)"] in the written matrix and ["last_dose_plus_days(days=10)", "last_dose_plus_days(days=11)", "last_dose_plus_days(days=12)", "last_dose_plus_days(days=13)", "last_dose_plus_days(days=14)", "last_dose_plus_days(days=15)", "last_dose_plus_days(days=16)", "last_dose_plus_days(days=17)", "last_dose_plus_days(days=18)", "last_dose_plus_days(days=19)", "last_dose_plus_days(days=20)", "last_dose_plus_days(days=21)", "last_dose_plus_days(days=22)", "last_dose_plus_days(days=23)", "last_dose_plus_days(days=24)", "last_dose_plus_days(days=25)", "last_dose_plus_days(days=26)", "last_dose_plus_days(days=27)", "last_dose_plus_days(days=28)", "last_dose_plus_days(days=29)", "last_dose_plus_days(days=30)", "last_dose_plus_days(days=31)", "last_dose_plus_days(days=32)", "last_dose_plus_days(days=33)", "last_dose_plus_days(days=34)", "last_dose_plus_days(days=36)", "last_dose_plus_days(days=37)", "last_dose_plus_days(days=38)", "last_dose_plus_days(days=39)", "last_dose_plus_days(days=40)", "last_dose_plus_days(days=41)", "last_dose_plus_days(days=42)", "last_dose_plus_days(days=43)", "last_dose_plus_days(days=44)", "last_dose_plus_days(days=45)", "last_dose_plus_days(days=46)", "last_dose_plus_days(days=47)", "last_dose_plus_days(days=48)", "last_dose_plus_days(days=49)", "last_dose_plus_days(days=5)", "last_dose_plus_days(days=50)", "last_dose_plus_days(days=51)", "last_dose_plus_days(days=52)", "last_dose_plus_days(days=53)", "last_dose_plus_days(days=54)", "last_dose_plus_days(days=55)", "last_dose_plus_days(days=56)", "last_dose_plus_days(days=57)", "last_dose_plus_days(days=58)", "last_dose_plus_days(days=59)", "last_dose_plus_days(days=6)", "last_dose_plus_days(days=60)", "last_dose_plus_days(days=61)", "last_dose_plus_days(days=62)", "last_dose_plus_days(days=63)", "last_dose_plus_days(days=64)", "last_dose_plus_days(days=65)", "last_dose_plus_days(days=7)", "last_dose_plus_days(days=8)", "last_dose_plus_days(days=9)", "no_end"] in a new mutation
+ae.teae.end (mod-ae-emergence): intervals is [{"above": "separated", "below": "separated", "dataset_only": [], "gold": 35, "high": 38, "low": 35, "same": [36, 37, 38], "slot": "days"}] in the written matrix and [{"above": "scan_limit", "below": "scan_limit", "dataset_only": [], "gold": 35, "high": 65, "low": 5, "same": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65], "slot": "days"}] in a new mutation
+ae.teae.end (mod-ae-emergence): the levels of its values differ: written {"last_dose_plus_days(days=30)": "outputs", "last_dose_plus_days(days=34)": "outputs", "last_dose_plus_days(days=36)": "none", "last_dose_plus_days(days=37)": "none", "last_dose_plus_days(days=38)": "none", "last_dose_plus_days(days=39)": "outputs", "last_dose_plus_days(days=7)": "outputs", "no_end": "outputs"}, new {"last_dose_plus_days(days=10)": "none", "last_dose_plus_days(days=11)": "none", "last_dose_plus_days(days=12)": "none", "last_dose_plus_days(days=13)": "none", "last_dose_plus_days(days=14)": "none", "last_dose_plus_days(days=15)": "none", "last_dose_plus_days(days=16)": "none", "last_dose_plus_days(days=17)": "none", "last_dose_plus_days(days=18)": "none", "last_dose_plus_days(days=19)": "none", "last_dose_plus_days(days=20)": "none", "last_dose_plus_days(days=21)": "none", "last_dose_plus_days(days=22)": "none", "last_dose_plus_days(days=23)": "none", "last_dose_plus_days(days=24)": "none", "last_dose_plus_days(days=25)": "none", "last_dose_plus_days(days=26)": "none", "last_dose_plus_days(days=27)": "none", "last_dose_plus_days(days=28)": "none", "last_dose_plus_days(days=29)": "none", "last_dose_plus_days(days=30)": "none", "last_dose_plus_days(days=31)": "none", "last_dose_plus_days(days=32)": "none", "last_dose_plus_days(days=33)": "none", "last_dose_plus_days(days=34)": "none", "last_dose_plus_days(days=36)": "none", "last_dose_plus_days(days=37)": "none", "last_dose_plus_days(days=38)": "none", "last_dose_plus_days(days=39)": "none", "last_dose_plus_days(days=40)": "none", "last_dose_plus_days(days=41)": "none", "last_dose_plus_days(days=42)": "none", "last_dose_plus_days(days=43)": "none", "last_dose_plus_days(days=44)": "none", "last_dose_plus_days(days=45)": "none", "last_dose_plus_days(days=46)": "none", "last_dose_plus_days(days=47)": "none", "last_dose_plus_days(days=48)": "none", "last_dose_plus_days(days=49)": "none", "last_dose_plus_days(days=5)": "none", "last_dose_plus_days(days=50)": "none", "last_dose_plus_days(days=51)": "none", "last_dose_plus_days(days=52)": "none", "last_dose_plus_days(days=53)": "none", "last_dose_plus_days(days=54)": "none", "last_dose_plus_days(days=55)": "none", "last_dose_plus_days(days=56)": "none", "last_dose_plus_days(days=57)": "none", "last_dose_plus_days(days=58)": "none", "last_dose_plus_days(days=59)": "none", "last_dose_plus_days(days=6)": "none", "last_dose_plus_days(days=60)": "none", "last_dose_plus_days(days=61)": "none", "last_dose_plus_days(days=62)": "none", "last_dose_plus_days(days=63)": "none", "last_dose_plus_days(days=64)": "none", "last_dose_plus_days(days=65)": "none", "last_dose_plus_days(days=7)": "none", "last_dose_plus_days(days=8)": "none", "last_dose_plus_days(days=9)": "none", "no_end": "none"}
+.
+--- S2-record
+safety.jsonl:1 trt.planned.source (mod-treatment): separation is "unseparated", the matrix gives "separated"
+safety.jsonl:2 trt.actual.source (mod-treatment): identifiable is null, the matrix gives "unseparated"
+safety.jsonl:20 custom:advs-baseline-visit (mod-bds-visits): separation is "separated", the matrix gives null
+safety.jsonl:56 bds.timepoint.handling (mod-bds-visits): no decision of the matrix
+.
+--- S3-reach
+ae.teae.end (mod-ae-emergence): inert, yet last_dose_plus_days(days=30) changes the outputs
+ae.teae.end (mod-ae-emergence): inert, yet last_dose_plus_days(days=34) changes the outputs
+ae.teae.end (mod-ae-emergence): inert, yet last_dose_plus_days(days=39) changes the outputs
+ae.teae.end (mod-ae-emergence): inert, yet last_dose_plus_days(days=7) changes the outputs
+ae.teae.end (mod-ae-emergence): inert, yet no_end changes the outputs
+.
+4 passed in 189.04s (0:03:09)
+-- PASS planted defects (189.3 s)
+
+== [10/11] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-lUytD9/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.3 s)
+
+== [11/11] ASCII: python -m specfirst.asciicheck
+ASCII check: 1262 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.1 s)
+
+PASS  environment          0.4 s
+PASS  pins                 0.8 s
+PASS  lint                 0.1 s
+PASS  unit tests         689.3 s
+PASS  kit                  0.2 s
+PASS  by result         2014.9 s
+PASS  matrix             812.1 s
+PASS  reproducible      2891.2 s
+PASS  planted defects    189.3 s
+PASS  cache untouched      0.3 s
+PASS  ASCII                0.1 s
+GATE std-2d: PASS
