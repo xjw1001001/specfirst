@@ -219,7 +219,9 @@ section 13.4).
   std-2d.std-2c1.46194d7.gate.log). The review's third pass
   (docs/reports/std-2d.review.md) signed on conditions H1 to H3, met in
   the docs. Report: docs/reports/std-2d.md, "The owner's second sentence"
-  and "The amendment on clean clones".
+  and "The amendment on clean clones". Merged into main as `9a442e8`
+  (from `4f1271f`, track/std with main's `4c48f09` merged in, no file
+  changed); CI on main, run 47886734595, success.
 
 ## For other tracks (from std-issues)
 
