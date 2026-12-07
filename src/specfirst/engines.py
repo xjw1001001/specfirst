@@ -58,6 +58,8 @@ FILES = (
 KIT_FILE = "kit.yaml"
 SET = "engine_set"  # the key under `pins` of a kit.yaml that `pin` writes
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+# A file name inside a fetch folder or on a release: no separator, no leading dot.
+_FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.+~-]*$")
 _PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*)==([^\s\\;]+)")
 _HASH = re.compile(r"--hash=sha256:([0-9a-f]{64})")
 _ENTRY_KEYS = ("name", "kind", "version", "sha256", "source", "license", "asset")
@@ -188,9 +190,15 @@ def manifest_problems(data: object) -> list[str]:
             if not isinstance(entry["sha256"], str) or not _SHA256.match(entry["sha256"]):
                 problems.append(f"{where}: 'sha256' must be 64 lower-case hex digits")
                 continue
-            if entry["asset"] is not None and (not isinstance(entry["asset"], str)
-                                               or "/" in entry["asset"] or not entry["asset"]):
+            if entry["asset"] is not None and not (
+                    isinstance(entry["asset"], str) and _FILE_NAME.match(entry["asset"])):
                 problems.append(f"{where}: 'asset' is a file name or null")
+            source = entry["source"] if isinstance(entry["source"], str) else ""
+            parts = source.removeprefix("https://").split("/")
+            if ("://" in source.removeprefix("https://") or source.startswith("/")
+                    or not all(_FILE_NAME.match(part) for part in parts)):
+                problems.append(f"{where}: 'source' is an https URL or a path of the "
+                                "repository, each part a plain name")
             key = f"{entry['name']} {entry['sha256']}"
             if key in seen:
                 problems.append(f"{where}: {entry['name']} at {entry['sha256'][:12]} is "
@@ -503,8 +511,11 @@ def refusals(kit: dict, data: dict) -> tuple[list[str], list[str]]:
     pins = _pins(kit)
     built: list[str] = []
     registry = pins.get("registry_sha256")
-    if isinstance(registry, str):
-        built.append(judge(REGISTRY, "sha256", registry))
+    if registry is not None:
+        # An unquoted SHA-256 of decimal digits only is a number to YAML.
+        built.append(judge(REGISTRY, "sha256", registry) if isinstance(registry, str)
+                     else f"{REGISTRY}: pins.registry_sha256 is not a text; write the "
+                          "SHA-256 in quotes")
     engines = pins.get("engines") if isinstance(pins.get("engines"), dict) else {}
     named = set(now) | {entry["name"] for entry in past}
     for name, version in sorted(engines.items()):

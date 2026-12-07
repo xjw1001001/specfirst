@@ -199,6 +199,11 @@ def test_a_manifest_of_another_shape_is_refused(checkout):
             (lambda d: d["entries"][0].pop("license"), "the keys must be"),
             (lambda d: d["entries"].append(dict(d["entries"][0])), "is listed twice"),
             (lambda d: d["entries"][0].update(asset="a/b"), "'asset' is a file name or null"),
+            (lambda d: d["entries"][0].update(asset=".."), "'asset' is a file name or null"),
+            (lambda d: d["entries"][0].update(source="../outside.txt"), "'source' is an https"),
+            (lambda d: d["entries"][0].update(source="/etc/hostname"), "'source' is an https"),
+            (lambda d: d["entries"][0].update(source="file:///etc/hostname"),
+             "'source' is an https"),
             (lambda d: d["superseded"].append({**d["entries"][0], "by": "x"}), "'by' is the"),
             (lambda d: d.update(repository="https://example.org"), "'repository' must be")):
         bad = copy.deepcopy(data)
@@ -454,9 +459,13 @@ def test_pin_refuses_what_the_kits_own_build_recorded(checkout, tmp_path):
         assert lines[0].startswith(f"refused: {REGISTRY} at {old['sha256'][:12]} is superseded")
         assert lines[0].endswith("(the kit's own record of its build)")
 
-    never = kit_dir(tmp_path, generated.replace(old["sha256"], "9" * 64))
+    never = kit_dir(tmp_path, generated.replace(old["sha256"], "f" * 64))
     code, lines = run_pin(never, first)
-    assert code == 1 and f"{REGISTRY} at 999999999999 is no entry of env/engines.json" in lines[0]
+    assert code == 1 and f"{REGISTRY} at ffffffffffff is no entry of env/engines.json" in lines[0]
+    # Digits only and no quotes: YAML reads a number, and the pin does not pass it over.
+    number = kit_dir(tmp_path, generated.replace(old["sha256"], "9" * 64))
+    code, lines = run_pin(number, first)
+    assert code == 1 and "pins.registry_sha256 is not a text" in lines[0]
 
     other_engine = kit_dir(tmp_path, HAND.replace("9.9.9", "9.9.8"))
     code, lines = run_pin(other_engine, first)

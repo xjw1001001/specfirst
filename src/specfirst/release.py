@@ -48,7 +48,8 @@ TAGS = "v[0-9]*"
 # Semantic Versioning 2.0.0 without pre-release and build parts; major 0 while the
 # project is a prototype (ADR-036, decision 2).
 _VERSION = re.compile(r"^0\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
-_SECTION = re.compile(r"^## \[([^\]]+)\](?: - (\S+))?\s*$")
+# A release section: "## [name]" and whatever follows the name on the line.
+_SECTION = re.compile(r"^## \[([^\]]+)\](.*)$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _ADR = re.compile(r"^- ADR-(\d{3})\b")  # a list item of the part "Decision records"
 _ADR_FILE = re.compile(r"^docs/decisions/ADR-(\d{3})\.md$")
@@ -95,6 +96,15 @@ def version_problems(root: Path, tag: str | None = None) -> list[str]:
 # ---- the changelog ------------------------------------------------------------------------
 
 
+def _date(rest: str) -> str | None:
+    """What a section heading says after its name: nothing (None), the date after " - ",
+    or the rest as written when it has another form, so that it is held to the form."""
+    rest = rest.rstrip()
+    if not rest:
+        return None
+    return rest[3:].strip() if rest.startswith(" - ") else rest
+
+
 def sections(text: str) -> list[tuple[str, str | None, dict[str, list[str]]]]:
     """The release sections of a changelog: (name, date, {part heading: its lines})."""
     found: list[tuple[str, str | None, dict[str, list[str]]]] = []
@@ -102,7 +112,7 @@ def sections(text: str) -> list[tuple[str, str | None, dict[str, list[str]]]]:
     for line in text.splitlines():
         match = _SECTION.match(line)
         if match:
-            found.append((match.group(1), match.group(2), {}))
+            found.append((match.group(1), _date(match.group(2)), {}))
             part = None
         elif line.startswith("### ") and found:
             part = found[-1][2].setdefault(line[4:].strip(), [])
