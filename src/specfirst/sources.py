@@ -31,6 +31,10 @@ class Source:
     license: str
     used_for: str
     url: str  # what git clones from
+    # False for a source behind terms, a login or a registration: `specfirst fetch --ci`
+    # skips it and says so (issue #55, docs/decisions/ADR-035.md). The manifest must say
+    # which; the default is for a Source built in code.
+    ci_fetchable: bool = True
 
     @property
     def web_url(self) -> str:
@@ -85,6 +89,10 @@ def parse_manifest(data: object) -> Manifest:
         if not _COMMIT.match(commit):
             raise ManifestError(f"{where}: 'commit' must be 40 lower-case hex digits")
         url = entry.get("url") or f"https://github.com/{repository}.git"
+        ci_fetchable = entry.get("ci_fetchable")
+        if not isinstance(ci_fetchable, bool):
+            raise ManifestError(f"{where}: 'ci_fetchable' must be true or false: false for a "
+                                "source behind terms, a login or a registration")
         sources.append(
             Source(
                 name=name,
@@ -94,6 +102,7 @@ def parse_manifest(data: object) -> Manifest:
                 license=_text(entry, "license", where),
                 used_for=_text(entry, "used_for", where),
                 url=str(url),
+                ci_fetchable=ci_fetchable,
             )
         )
     files: list[PinnedFile] = []

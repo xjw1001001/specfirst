@@ -9,9 +9,10 @@ SHA-256. With verify_only nothing is downloaded.
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +21,9 @@ from specfirst.sources import Manifest, PinnedFile, Source, load_manifest, manif
 
 # Settings that keep the clone byte-identical on every platform.
 _GIT = ["git", "-c", "core.autocrlf=false", "-c", "advice.detachedHead=false"]
+# What a run in CI prints for a source it may not fetch there.
+SKIP = ("skip {name:15s} not fetched in CI: ci_fetchable is false (terms, a login or a "
+        "registration)  ({repository})")
 
 
 class GitError(RuntimeError):
@@ -130,8 +134,14 @@ def fetch_all(
     only: Iterable[str] | None = None,
     verify_only: bool = False,
     out: Callable[[str], None] = print,
+    ci: bool = False,
 ) -> bool:
-    """Fetch and verify. Returns True when every source and file is as pinned."""
+    """Fetch and verify. Returns True when every source and file is as pinned.
+
+    With `ci`, a source with `ci_fetchable: false` (one behind terms, a login
+    or a registration) and its pinned files are skipped and named: they are
+    neither fetched nor verified, and they do not fail the run (issue #55).
+    """
     wanted = set(only) if only else None
     if wanted:
         unknown = sorted(wanted - {s.name for s in manifest.sources})
@@ -140,8 +150,12 @@ def fetch_all(
             return False
     out(f"cache: {cache}")
     ok = True
+    skipped = [src.name for src in manifest.sources if ci and not src.ci_fetchable]
     for src in manifest.sources:
         if wanted and src.name not in wanted:
+            continue
+        if src.name in skipped:
+            out(SKIP.format(name=src.name, repository=src.repository))
             continue
         result = fetch_source(src, cache, verify_only)
         ok = ok and result.ok
@@ -150,12 +164,28 @@ def fetch_all(
     for pin in manifest.files:
         if wanted and pin.source not in wanted:
             continue
+        if pin.source in skipped:
+            out(f"skip {pin.source}:{pin.path}  its source is skipped")
+            continue
         result = verify_file(pin, cache)
         ok = ok and result.ok
         mark = "ok  " if result.ok else "FAIL"
         out(f"{mark} {result.name}  sha256 {result.detail}")
-    out("fetch: every pin verified" if ok else "fetch: FAILED")
+    named = [name for name in skipped if not wanted or name in wanted]
+    if not ok:
+        out("fetch: FAILED")
+    elif named:
+        out(f"fetch: every pin verified but those of {len(named)} skipped source(s): "
+            f"{', '.join(named)}")
+    else:
+        out("fetch: every pin verified")
     return ok
+
+
+def in_ci(environ: Mapping[str, str] | None = None) -> bool:
+    """Whether the run is one of a CI service: GitHub Actions and others set CI=true."""
+    value = (os.environ if environ is None else environ).get("CI", "")
+    return value.strip().lower() in ("true", "1")
 
 
 def run(
@@ -163,6 +193,9 @@ def run(
     only: Iterable[str] | None = None,
     verify_only: bool = False,
     out: Callable[[str], None] = print,
+    ci: bool | None = None,
 ) -> int:
+    """`specfirst fetch`. `ci` None: as the environment says (`in_ci`)."""
     manifest = load_manifest(manifest_path(root))
-    return 0 if fetch_all(manifest, cache_dir(root), only, verify_only, out) else 1
+    ci = in_ci() if ci is None else ci
+    return 0 if fetch_all(manifest, cache_dir(root), only, verify_only, out, ci) else 1

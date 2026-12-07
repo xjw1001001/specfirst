@@ -33,7 +33,7 @@ def origin(tmp_path, git):
     return path, commits[0], commits[1]
 
 
-def manifest(origin_path, commit, files=()):
+def manifest(origin_path, commit, files=(), ci_fetchable=True):
     return parse_manifest(
         {
             "sources": [
@@ -45,6 +45,7 @@ def manifest(origin_path, commit, files=()):
                     "license": "MIT",
                     "used_for": "tests",
                     "url": str(origin_path),
+                    "ci_fetchable": ci_fetchable,
                 }
             ],
             "files": list(files),
@@ -162,3 +163,77 @@ def test_folder_that_is_not_a_clone_is_left_alone(tmp_path, origin):
     ok, text = run(manifest(path, first), cache)
     assert not ok and "not a git clone" in text
     assert (cache / "demo" / "keep.txt").read_bytes() == b"mine"
+
+
+# ---- a source that CI may not fetch (issue #55, ADR-035) ---------------------------------
+
+
+def skips(text: str) -> list[str]:
+    """The lines that say a source or a file was skipped (a folder name may hold the word)."""
+    return [line for line in text.splitlines() if line.startswith("skip ")]
+
+
+def test_ci_skips_a_source_behind_terms_and_says_so(tmp_path, origin):
+    path, first, _ = origin
+    cache = tmp_path / "cache"
+    good = hashlib.sha256(b"first\n").hexdigest()
+    pin = {"source": "demo", "path": "data.txt", "sha256": good}
+    behind_terms = manifest(path, first, [pin], ci_fetchable=False)
+
+    ok, text = run(behind_terms, cache, ci=True)
+    assert ok, text
+    assert not (cache / "demo").exists()  # nothing was fetched
+    lines = text.splitlines()
+    assert lines[1] == fetch.SKIP.format(name="demo", repository="example/demo")
+    assert "ci_fetchable is false (terms, a login or a registration)" in lines[1]
+    assert lines[2] == "skip demo:data.txt  its source is skipped"
+    assert lines[3] == "fetch: every pin verified but those of 1 skipped source(s): demo"
+
+    # Outside CI the same source is fetched and verified like any other.
+    ok, text = run(behind_terms, cache)
+    assert ok and "fetched" in text and not skips(text)
+    assert text.splitlines()[-1] == "fetch: every pin verified"
+
+
+def test_a_skip_hides_no_failure(tmp_path, origin):
+    """The planted defects: a fetchable source is never skipped, in CI or not; and a source
+    that CI skips still fails on the owner's machine when its cache is wrong."""
+    path, first, _ = origin
+    fetchable = manifest(path, "0" * 40)
+    ok, text = run(fetchable, tmp_path / "a", ci=True)
+    assert not ok and not skips(text) and text.splitlines()[-1] == "fetch: FAILED"
+
+    behind_terms = manifest(path, "0" * 40, ci_fetchable=False)
+    ok, text = run(behind_terms, tmp_path / "b")
+    assert not ok and not skips(text)
+    ok, text = run(behind_terms, tmp_path / "c", verify_only=True)
+    assert not ok and "missing" in text
+    ok, text = run(behind_terms, tmp_path / "d", verify_only=True, ci=True)
+    assert ok and len(skips(text)) == 1
+
+
+def test_the_environment_of_a_ci_service_is_recognised(tmp_path, origin, monkeypatch):
+    assert fetch.in_ci({"CI": "true"}) and fetch.in_ci({"CI": "1"}) and fetch.in_ci({"CI": "True"})
+    assert not fetch.in_ci({}) and not fetch.in_ci({"CI": ""}) and not fetch.in_ci({"CI": "false"})
+
+    # `specfirst fetch` in CI: a checkout whose manifest has one source behind terms.
+    path, first, _ = origin
+    checkout = tmp_path / "checkout"
+    (checkout / "third_party").mkdir(parents=True)
+    (checkout / "third_party" / "sources.yaml").write_text(
+        "sources:\n  - name: demo\n    title: Demo\n    repository: example/demo\n"
+        f"    commit: {first}\n    license: terms of use\n    used_for: tests\n"
+        f"    url: {path.as_posix()}\n    ci_fetchable: false\n", encoding="ascii")
+    monkeypatch.setenv("SPECFIRST_CACHE", str(tmp_path / "cache"))
+    lines: list[str] = []
+    monkeypatch.setenv("CI", "true")
+    assert fetch.run(checkout, out=lines.append) == 0
+    assert any(line.startswith("skip demo") for line in lines)
+    assert not (tmp_path / "cache" / "demo").exists()
+    lines.clear()
+    monkeypatch.delenv("CI")
+    assert fetch.run(checkout, out=lines.append) == 0
+    assert any("fetched" in line for line in lines)
+    lines.clear()
+    assert fetch.run(checkout, out=lines.append, ci=True) == 0  # `specfirst fetch --ci`
+    assert any(line.startswith("skip demo") for line in lines)
