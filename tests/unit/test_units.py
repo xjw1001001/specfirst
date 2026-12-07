@@ -126,8 +126,10 @@ def test_a_unit_is_the_same_unit_in_another_version_of_the_standard(base, before
     assert "version 99 and the house standard `open-default@99`" in rendered
 
     def hashes_of() -> dict[str, str]:
-        return units.hashes(other, tuple(next_catalog.units), next_catalog,
-                            next_house)["units"]
+        # The units alone: the copy holds the standard and the skills, not the machine
+        # (review of read-2b, pass 2, P2-H1).
+        return {name: units.unit_hash(other, name, next_catalog, next_house)
+                for name in next_catalog.units}
 
     assert hashes_of() == {name: before[name] for name in catalog.units}
     note = other / "standard" / "catalog@99" / "knowledge" / f"{ENTRY}.md"
@@ -347,6 +349,9 @@ def test_two_records_pair_only_on_equal_hashes_selection_and_model(copy):
     unnamed = {**test, "reader": {"model": test["reader"]["model"]}}
     assert units.pairing(train, unnamed, UNIT) == []
     assert units.pairing(train, {**test, "reader": None}, UNIT)[0].startswith("model: ")
+    # Two records that name no reader at all do not pair (review of read-2b, P2-N2).
+    readerless = {key: value for key, value in test.items() if key != "reader"}
+    assert units.pairing(readerless, dict(readerless), UNIT) == ["reader: None against None"]
     # Two records without a selection do not pair: nothing says what they were given.
     bare = {key: value for key, value in train.items() if key != "inputs"}
     assert units.pairing(bare, dict(bare), UNIT) == ["input selection: None against None"]

@@ -52,6 +52,15 @@ kit's kit.yaml (the pilot's folder from read-1b states them, and the task
 gives them to the reader; score-parts, its review's F10); PLAN.md sections
 8, 11.1 and 11.2 take ADR-031's text (point B).
 
+The review's pass 2, part 1 (at `8b55e5c`) found the evidence of H1 did
+not run: the copy of the standard at `@99` holds no `src/`, and
+`units.hashes` hashes the machine too; the test and the gate's check now
+hash the units alone there (P2-H1). With it: every field of the answer
+side is held changed field by field, with the first version's rotation as
+the plant (P2-N1); a record that names no reader at all pairs with nothing
+(P2-N2); two lines of the gate's log (P2-N3, P2-N4); the limit of what the
+house states for every unit (P2-N5); planted tests of N8 and N9 (P2-N6).
+
 ## Limits
 
 - "Current" compares with the checkout the command runs in. On a checkout
@@ -82,6 +91,10 @@ gives them to the reader; score-parts, its review's F10); PLAN.md sections
   The oracle's answers reach a run by design (`bin/ask`), and a run that
   asks is told another answer on the scrambled copy. Which decisions a
   kit has, and how many, stay the same in the copy.
+- What the house states for every unit (STANDARD.md, the parent specs of
+  ADaM, the `adam` section of house.yaml) is in no unit hash, only in the
+  task ID, which pairing does not compare: two scores across a version of
+  the house that changes only those still pair (review pass 2, P2-N5).
 - A row of probes.yaml that names entries of several units
   (`output_shape`) is a part of each of them whole: a change of one
   family's line changes every family the row names (review N1).

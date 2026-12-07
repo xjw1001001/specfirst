@@ -273,8 +273,13 @@ DEFAULT_ADAPTER = "claude-code"
 
 def adapter_of(record: dict) -> object:
     """The reader adapter of a run (`reader.adapter`): a run of the API and a run of the
-    CLI of the same model are different readers."""
-    return (record.get("reader") or {}).get("adapter") or DEFAULT_ADAPTER
+    CLI of the same model are different readers. A record that names a model and no
+    adapter was read by the CLI; one that names neither names no reader (review of
+    read-2b, pass 2, P2-N2)."""
+    reader = record.get("reader") if isinstance(record.get("reader"), dict) else {}
+    if reader.get("adapter"):
+        return reader["adapter"]
+    return DEFAULT_ADAPTER if reader.get("model") else None
 
 
 # What else two records share when their scores pair: the arm, the stage and the condition

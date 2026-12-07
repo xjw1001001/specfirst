@@ -18,6 +18,7 @@ import yaml
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import records as recordsmod
+from specfirst.gen import documents as gendocs
 from specfirst.gen import kits as genkits
 from specfirst.gen import natural
 from specfirst.gen import person as genperson
@@ -876,6 +877,13 @@ def test_the_allow_list_gives_every_file_of_a_kit_a_kind_and_counts_it(root, kit
     assert refused["inputs/docs/extra.md"] == refused["inputs/person/more.yaml"] == (
         "inputs_other")
     assert refused["gold/data/adam/work/adsl.parquet"] == "gold_other"
+    # A path not in normal form is of no kind, whatever it starts with (review of read-2b,
+    # N9; its plant in pass 2, P2-N6): each of these would be taken by its first part.
+    odd = ["inputs/house/../../gold/decisions.jsonl", "inputs\\docs\\protocol.md",
+           "/inputs/docs/protocol.md", "inputs/./docs/protocol.md", "inputs//docs/sap.md"]
+    assert [tasks.kind_of(path) for path in odd] == [tasks.OTHER] * len(odd)
+    assert tasks.kind_of("inputs/docs/protocol.md") != tasks.OTHER
+    assert not any(item.target for item in tasks.considered(odd, "C"))
     with pytest.raises(tasks.TaskError):
         tasks.considered(files, "X")
 
@@ -1013,6 +1021,27 @@ def test_gold_has_no_influence_on_a_task(root, kit_dir, scratch, tmp_path):
     assert [(r["id"], r["unit"]) for r in first] == [(r["id"], r["unit"]) for r in second]
     assert all(one["statement"] != two["statement"]
                for one, two in zip(first, second, strict=True))
+
+    def kept(before: list[dict], after: list[dict], keys: tuple[str, ...]) -> list[str]:
+        """The fields of the answer side that a copy left as they were."""
+        return [f"{one.get(keys[0])}.{field}" for one, two in zip(before, after, strict=True)
+                for field in sorted(set(one) | set(two))
+                if field not in keys and one.get(field) == two.get(field)]
+
+    # Review of read-2b, pass 2, P2-N1: every field but the key changed, in gold's
+    # decisions and in the oracle's answers.
+    assert kept(first, second, leak.KEY_FIELDS) == []
+    answers = gendocs.read_oracle(kit_dir).get("answers") or []
+    scrambled_answers = gendocs.read_oracle(tmp_path / "kits-0" / "scrambled").get(
+        "answers") or []
+    assert answers and kept(answers, scrambled_answers, leak.ORACLE_KEYS) == []
+    # The plant: the rotation of the first version keeps what two records share, and an
+    # oracle left alone keeps every answer.
+    rotated = [{**{key: one[key] for key in leak.KEY_FIELDS},
+                **{key: value for key, value in two.items() if key not in leak.KEY_FIELDS}}
+               for one, two in zip(first, first[1:] + first[:1], strict=True)]
+    assert kept(first, rotated, leak.KEY_FIELDS) != []
+    assert len(kept(answers, answers, leak.ORACLE_KEYS)) >= len(answers)
     # A copy that scrambles nothing proves nothing: it is refused as a scrambled copy.
     plain = tmp_path / "kits-plain" / "scrambled"
     shutil.copytree(kit_dir, plain)
@@ -1091,8 +1120,13 @@ def test_a_kept_run_holds_the_hashes_of_its_units_in_its_binding(root, kit_dir, 
     assert runs.check(root, stale, kit_dir, scratch / "tasks-units", seed)[:2] == ([], [])
     assert f"run {told['run']}: {unit}: not current (older code)" in units.currency_lines(
         root, changed)
-    # A record of version 1, or one without a part of version 2, is not a kept run.
+    # A record of version 1, or one without a part of version 2, is not a kept run; nor
+    # one that holds the hash of only some of its task's units (review of read-2b, N8; its
+    # plant in pass 2, P2-N6).
+    assert len(told["task"]["units"]) > 1
+    some = {unit: told["units"][unit]}
     for change, words in (({"record": 1}, "record: version 1"), ({"units": {}}, "units:"),
+                          ({"units": some}, "units: the record holds hashes of"),
                           ({"core": None}, "units:"),
                           ({"inputs": {**told["inputs"], "selection": "person/outputs,start"}},
                            "inputs:"),

@@ -442,3 +442,142 @@ test.
   read from the code only.
 - The scorer's treatment of a record cited `person/<item>` (ADR-031
   decision 7, issue #47) is outside this part.
+
+## Pass 2, part 1: the fixes (not signed yet)
+
+Reviewed: `git diff b7a5e59..8b55e5c` on `track/read`: `00d076c` (H1 to
+H3, N3, N5 to N9, N11 in code), `ed932cf` (N2), `456ffb4` (ADR-031,
+state, report, lessons 93 to 95) and `8b55e5c` (PLAN.md sections 8, 11.1
+and 11.2 take ADR-031's text; a record without `reader.adapter` counts as
+`claude-code`; `runs.design_features`). Date: 2026-12-07. The gate logs of
+the clean clones and the remade kept dry run come in part 2; this part
+does not sign.
+
+How: read from the diff and the files at `8b55e5c`, as in pass 1. One
+targeted run was queued, under `flock /run/lock/specfirst-heavy.lock
+taskset -c 0-3` from a script outside the worktree, with no bytecode or
+pytest cache written: five tests of `tests/unit/test_units.py` (the new
+test of H1, the manifest, the shared rows with N2, the skipped files of
+N3, the pairing). It had not reached the lock when this part was written;
+nothing here rests on it (P2-H1 is read from the code, and the gate log
+of part 2 will show it). No gate, no suite, no model; no shell of mine
+ran `python -m specfirst.paths`.
+
+Result of part 1: every finding of pass 1 is settled in code or as a
+stated limit, but the evidence of H1 does not run: the new unit test and
+the gate's copy of the standard as `@99` both stop on a `UnitError`
+(P2-H1, blocking; a small fix). Six new points do not block (P2-N1 to
+P2-N6). Not signed: part 2 (the gate logs, the remade kept dry run)
+follows.
+
+### Finding by finding
+
+| Pass 1 | Now | Where |
+| --- | --- | --- |
+| H1 | settled in design, NOT yet in evidence (P2-H1): catalog and house files stand as `catalog/...` and `house/...`; `RENDERED` matches both forms of the version sentence in all four rendered skills (line 3 plain, line 8 with backticks and "version"), each on one line; core-reader has no such sentence; the test's plant (a note after the house label) shows the pattern hides nothing else | `units.CATALOG_PART`, `HOUSE_PART`, `RENDERED`, `skill_sha256`; `test_a_unit_is_the_same_unit_in_another_version_of_the_standard`; `gate2b._next_version` |
+| H2 | settled: pairing also needs equal arm, stage, condition and `reader.adapter` (`units.SAME`); `runs.run` writes `none`, `stub` or `claude-code`, so stub against model and S against C no longer pair; tests and gate plants for each; see P2-N2 for the default of `8b55e5c` | `units.py` 266-314 |
+| H3 | settled in code: `leak.changed` changes every non-key field of every record (a text reversed and marked, anything else wrapped), `changed_oracle` every field of an answer but `decision` and `unit`, `_nothing` only for an empty file. The scrambled run still runs: `canary.reader_views` skips citations that are not a list of dicts, `oracle.write_oracle` takes the changed `answer`. No check fails if the change is undone (P2-N1) | `leak.py` 73-106, 167-175 |
+| N1 | settled as a limit: ADR-031 decision 1 ("Two limits"), report | |
+| N2 | settled: terms by entry (`catalog/catalog.yaml#terms.<name>`), a family's ARS and layout templates by `house.yaml` (`ars.families`, `layout.families`, keyed by unit) and `ars/common.yaml` with an ARS template; tests plant a term and one family's layout. STANDARD.md and the ADaM parent specs are a stated limit; see P2-N5 for its wording | `units.py` 158-169 |
+| N3 | settled: dot names (file or folder), `Thumbs.db`, `desktop.ini`, `.pyc`, `.pyo`, `.orig`, `.rej`, `.swp`, `~`, tested; `git ls-files` of every hashed folder (skills, catalog@3, open-default@3, compile, machine) holds no file the list skips | `units.py` 76-79, 107-128 |
+| N4 | settled: ADR-031 decision 11, the report's limits and PLAN.md 11.2 (C library, subprocess, with a pointer to decision 11) | |
+| N5 | settled: `runs.run` takes `_no_reader` when `inputs.trace` has problems, before any arm; the test holds the message | `runs.py` 461-471 |
+| N6 | settled: `TAKEN` by (stage, set), `NEVER`, two documents; the unit test holds the same kinds (test_harness 859-869). See P2-N3 | `gate2b.py` 389-412 |
+| N7 | settled: the log line and ADR-031 decision 10 say the out/ half uses the kit's own oracle. See P2-N4 | `gate2b.py` 630-634 |
+| N8 | settled in code: a v2 kept record's `units` must be its task's units. No plant (P2-N6) | `runs.py` 887-894 |
+| N9 | settled in code: a backslash, an empty, `.` or `..` part gives `other`; a real path of kit 4 has none. No plant (P2-N6) | `task.py` 310-326 |
+| N10 | settled as a limit: ADR-031 decision 7, report | |
+| N11 | settled: `finally` in the test (the gate had one already) | test_harness 958-972 |
+| Pass-1 caveat (`gate2b.kept` leaky plant) | settled: filtered to problems that name `TASK.md`; with a current kept run that file is the only one that differs | `gate2b.py` 638-642 |
+| Q1 to Q4 | settled by ADR-031 point D (owner's standing answer through the base session); Q4: PLAN.md 8, 11.1, 11.2 now carry the text, and it says what the code does (11.1's "the same across versions" holds once H1's evidence runs) | ADR-031, PLAN.md |
+
+### New in pass 2
+
+**P2-H1 (blocks). The evidence of H1 stops on a `UnitError`.**
+`units.hashes(root, ...)` always hashes `core` and `machine` under the
+`root` it is given (units.py 244-251: `shared_hash(root, MACHINE)` ->
+`_tree(root, "src/specfirst/compile")`, which raises "no such file or
+folder in the checkout" when the folder is missing). The copy of the
+standard as the next version holds `standard/` and `skills/` only: in
+`test_a_unit_is_the_same_unit_in_another_version_of_the_standard` the
+copy is `tmp_path/next` and `hashes_of()` calls
+`units.hashes(other, ...)["units"]`; in the gate, `gate2b._next_version`
+calls `units.hashes(copy_of / "next", ...)` on a folder it fills with the
+catalog, the house and `skills/` only. So the test fails with an error
+at its first `hashes_of()`, and the gate's check "unit hashes" raises
+before it prints the line of the next version. Fix: take the unit hashes
+alone there (`units.unit_hash(root, unit, catalog, house)` for each
+unit), or copy `src/specfirst/compile` and `src/specfirst/machine` into
+the copy too. The design under test is right (table above); only the
+proof does not run. I read this from the code; the targeted run above was
+still queued.
+
+**P2-N1. H3's fix has no check that fails when it is undone (rule R5).**
+`test_gold_has_no_influence_on_a_task` and the gate's check "scrambled
+gold" count the records whose `statement` differs and the answers whose
+`answer` differs. The rotation of pass 1 passes both (statements are one
+per record, the answers were reversed already), so going back to it, or
+a `changed` that returns a non-text value as it is, fails nothing. Add,
+record by record, that every field but `id` and `unit` differs, and for
+every answer every field but `decision` and `unit`; the gate can print
+that count by field.
+
+**P2-N2. A record without a reader pairs again (8b55e5c).**
+`units.adapter_of` now gives `claude-code` for a record without
+`reader.adapter`. Two records with neither a model nor an adapter (no
+`reader` at all) then pair: `model_of` is None on both sides, and the
+`is None` test of `SAME` no longer fires for the reader. `runs.run` always
+writes the adapter (`none`, `stub`, `claude-code`), so no record of this
+harness is touched; a hand-made or foreign record is. The new test holds
+only `reader: None` against a full record. Suggest: default the adapter
+only when the record names a model, or make a missing model not
+comparable unless the adapter is `none`.
+
+**P2-N3. The failure line of `gate2b.allow_list` prints braces.**
+`" or does not refuse all of {sorted(NEVER)}"` is a plain string joined
+to an f-string (gate2b.py 410-411), so the log shows the braces, not the
+kinds. Seen only when the check fails.
+
+**P2-N4. The kept check's label looks at the first problem only.**
+`gate2b.kept` says "the task it read" unless `found[0]` starts with
+`task:` (gate2b.py 630-634). `binding.task_problems` can put `binding: no
+binding.json ...` first and a `task:` problem after it; the line then
+says "the task it read" beside a failing check. Log only: `passed` uses
+every problem. Test for any problem that starts with `task:`.
+
+**P2-N5. The limit of decision 1 does not say what it means for
+pairing.** ADR-031 decision 1 says the house's STANDARD.md and the ADaM
+parent specs are in no unit hash, but "in the task, so in the task ID".
+True (a kit copies the whole house into `inputs/house/`, and the task
+takes it), but the pairing rule compares no task ID (a train task and a
+test task always differ). So a new house version that changes only
+`adam/adae.yaml`, or the `adam:` section of `house.yaml` (columns,
+`optional`, `without`), changes no unit hash, no machine hash, and two
+scores across it pair. Say so in the limit, and name `house.yaml`'s own
+sections with it.
+
+**P2-N6. N8 and N9 have no planted test (rule R5).** One assertion
+each: a v2 kept record whose `units` hold one of its task's two units is
+refused by `runs.kept_problems`; `kind_of` gives `other` for
+`inputs/house/../../gold/x`, for a backslash path and for `/kit.yaml`.
+
+**8b55e5c otherwise.** PLAN.md sections 8, 11.1 and 11.2 carry ADR-031's
+closing text, with the base session's one edit of 11.2, and say what the
+code does; no file of `standard/` or `env/` changed in
+`b7a5e59..8b55e5c`. `runs.design_features` changes nothing on the slice:
+no generator on this branch writes `design.features` into kit.yaml. For
+the pilot's folder it allows only `name: value` lines of the stated
+features, and its test plants a gold line beside them that stays a
+canary. That the pilot's task gives those features to the reader is a
+claim of read-1b and score-parts; I did not check it.
+
+### For part 2
+
+- P2-H1 fixed, and the new test and the gate's check "unit hashes"
+  shown passing (the line of the next version: "the same hashes of every
+  unit", then the plant `[mod-ae-emergence]`).
+- The gate logs of read-2b, read-2a, read-1a, gen-2a, gen-3a from clean
+  clones, and the remade kept dry run (record version 2, binding format
+  2, its units current, the check "kept dry run" of read-2b and "arm R"
+  of read-2a passing).
+- P2-N1 to P2-N6 at the authors' choice; none blocks.

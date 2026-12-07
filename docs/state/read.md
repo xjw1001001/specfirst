@@ -288,8 +288,9 @@ docs/reports/read-2b.md; gate `specfirst gate read-2b`.
 - Two scores pair for a unit only when the unit hash, `core`, `machine`,
   the input selection and the model are equal, and also the arm, the
   stage, the condition and the reader adapter (`units.SAME`; a run of the
-  api reader never pairs with one of the CLI; a record that names no
-  adapter counts as `claude-code`, the CLI's) (`units.pairing`;
+  api reader never pairs with one of the CLI; a record that names a model
+  and no adapter counts as `claude-code`, the CLI's; one that names no
+  reader at all pairs with nothing) (`units.pairing`;
   `specfirst unit pair RUN RUN --unit UNIT` says "not comparable" and
   why). A score is current when the hashes of its record are those of the
   checkout (`specfirst unit current RUN...`); a record of version 1 holds

@@ -204,7 +204,10 @@ def _next_version(copy_of: Path, before: dict[str, str], again: bool = False) ->
                 house.label, f"open-default@{NEXT}"), encoding="ascii", newline="\n")
     catalog = catalogs.load(catalog_dir)
     house = houses.load(house_dir)
-    found = units.hashes(copy_of / "next", tuple(catalog.units), catalog, house)["units"]
+    # The units alone: the copy holds the standard and the skills, not the machine (review
+    # of read-2b, pass 2, P2-H1).
+    found = {name: units.unit_hash(copy_of / "next", name, catalog, house)
+             for name in catalog.units}
     return sorted(name for name in found if found[name] != before[name])
 
 
@@ -408,7 +411,7 @@ def allow_list(root: Path, out: Out) -> bool:
             f"{kinds['taken']}; refused {kinds['refused']}"
             + (f"; of no known kind: {unknown}" if unknown else "")
             + ("" if held else f"; NOT the kinds the list takes ({sorted(TAKEN[(stage, inputs)])})"
-               " or does not refuse all of {sorted(NEVER)}"))
+               f" or does not refuse all of {sorted(NEVER)}"))
         passed = passed and not unknown and held and len(plan) == len(files) + 1
     planted_plan = tasks.considered([*files, "notes/todo.txt", "inputs/docs/extra.md",
                                      "gold/data/adam/work/adsl.parquet"], "T")
@@ -628,8 +631,8 @@ def kept(root: Path, out: Out) -> bool:
             gendocs.read_oracle(folder).get("answers") or [],
             set(catalogs.load(catalogs.default_dir(root)).entries))
         out(f"  its task built from the scrambled copy of the kit ({task.id}): "
-            + ("the task it read" if not found[:1] or not found[0].startswith("task:")
-               else "NOT the task it read")
+            + ("NOT the task it read" if any(problem.startswith(("task:", "binding:"))
+                                             for problem in found) else "the task it read")
             + "; its out/ written again from its transcript (with the kit's own oracle): "
             + ("the files it wrote" if not found else "; ".join(found[:3])))
         passed = passed and same and not found and made.get("record") == record.RECORD
