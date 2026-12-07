@@ -186,6 +186,12 @@ def build_parser() -> argparse.ArgumentParser:
         "ask", add_help=False,
         help='ask about one decision: `ask "<question>" --decision ID --run RUN --task TASK`')
     p_ask.add_argument("rest", nargs=argparse.REMAINDER)
+
+    p_pushcheck = commands.add_parser(
+        "pushcheck", add_help=False,
+        help="scan what a push sends for host paths, secrets and data files: "
+             "`pushcheck hook|commits|tree|folder|ci` (see `pushcheck --help`)")
+    p_pushcheck.add_argument("rest", nargs=argparse.REMAINDER)
     return parser
 
 
@@ -351,6 +357,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if given[0] == "ask":
             return harness_command.ask_main(repo_root(), given[1:])
         return harness_command.main(repo_root(), given[1:])
+    if given and given[0] == "pushcheck":
+        from specfirst import pushcheck
+
+        return pushcheck.main(given[1:])
     args = build_parser().parse_args(given)
     root = repo_root()
     if args.command == "doctor":

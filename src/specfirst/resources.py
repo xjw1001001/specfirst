@@ -229,6 +229,7 @@ def require(
     job: str,
     paths: Sequence[tuple[str, Path]] = (),
     workers: int = 1,
+    environ: dict[str, str] | None = None,
 ) -> list[str]:
     """Hold the machine to the floor of `job`; the lines of what was measured.
 
@@ -237,7 +238,7 @@ def require(
     disk is also held to the floor of the host drive that holds the disk.
     Memory is the floor times `workers`. Raises Refused under a floor.
     """
-    found, changed = floor(job)
+    found, changed = floor(job, environ)
     note = " (from SPECFIRST_FLOORS)" if changed else ""
     lines: list[str] = []
     problems: list[str] = []
@@ -594,6 +595,39 @@ def report(root: Path | None = None) -> list[str]:
     else:
         state = "free"
     return ["; ".join(parts), f"heavy lock {lock}: {state}"]
+
+
+def gate_check(root: Path, out: Callable[[str], None] = print) -> bool:
+    """The check `resources` of the gate ops-1, on the machine as it is.
+
+    Every job of the table can start here; a planted floor that no disk
+    meets is refused; and the run itself is under the heavy-job lock.
+    """
+    places = [("the build path", root / "build"),
+              ("the temporary folder", Path(tempfile.gettempdir()))]
+    ok = True
+    for job in sorted(FLOORS):
+        try:
+            out(f"{job}: " + "; ".join(require(job, places)))
+        except Refused as error:
+            out(str(error))
+            ok = False
+    planted = {"SPECFIRST_FLOORS": "gate.disk=99999999"}
+    try:
+        require("gate", places, environ=planted)
+    except Refused as error:
+        out(f"planted floor ({planted['SPECFIRST_FLOORS']}): {error}")
+    else:
+        out("planted floor: the job was NOT refused")
+        ok = False
+    lock = lock_file()
+    holder = holding_ancestor(lock)
+    if holder is None:
+        out(f"heavy lock {lock}: NOT held for this run; `specfirst gate` takes it")
+        ok = False
+    else:
+        out(f"heavy lock {lock}: held for this run by pid {holder}")
+    return ok
 
 
 def _paths(entries: list[str]) -> list[tuple[str, Path]]:

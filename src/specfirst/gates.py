@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from specfirst import asciicheck, doctor, fetch
+from specfirst import asciicheck, doctor, fetch, pushcheck, resources
 from specfirst.compile import gate as std1
 from specfirst.paths import build_dir, git_env
 
@@ -158,6 +158,59 @@ def _ascii(ctx: Context) -> bool:
 def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[[Context], bool]:
     """A check that takes the checkout and a line printer."""
     return lambda ctx: run(ctx.root, ctx.out)
+
+
+# ops-1 (issues #49 and #54, review finding N1 of clone-cleanup): the tests that
+# plant a defect for each acceptance point. The gate holds them to have run and
+# passed, none skipped.
+OPS_TEST_FILES = ("tests/unit/test_resources.py", "tests/unit/test_gate_progress.py",
+                  "tests/unit/test_clean_clone.py", "tests/unit/test_pushcheck.py")
+OPS_ACCEPTANCE = (
+    # issue #54
+    "test_a_planted_small_statvfs_refuses_the_job",
+    "test_a_refused_job_does_no_work",
+    "test_under_the_floor_nothing_is_cloned",
+    "test_of_two_heavy_jobs_the_second_waits_then_runs",
+    "test_a_second_job_waits_for_the_lock_then_runs",
+    "test_the_lock_is_freed_when_its_holder_is_killed",
+    "test_a_run_that_is_killed_names_the_check_it_stopped_in",
+    # review finding N1 of clone-cleanup
+    "test_a_process_left_behind_keeps_neither_the_script_nor_the_lock",
+    # issue #49
+    "test_a_planted_host_path_in_a_new_commit_is_found",
+    "test_the_hook_stops_a_push_with_a_planted_path_and_lets_a_clean_one_through",
+    "test_the_same_path_already_on_the_remote_does_not_fail_after_a_rebase",
+    "test_a_new_branch_with_no_remote_tip_scans_only_its_own_commits",
+    "test_ci_fails_on_the_planted_path_when_the_hook_was_skipped",
+)
+
+
+def ops_problems(xml: Path) -> list[str]:
+    """Why a JUnit report of the ops tests does not show that the acceptance points hold.
+
+    A test that failed or was skipped is a problem, and so is an acceptance
+    test that the report does not name: a test that was renamed or deleted
+    would otherwise leave the gate green.
+    """
+    problems = junit_problems(xml, ())
+    if xml.is_file():
+        ran = {case.get("name", "").split("[")[0]
+               for case in ET.parse(xml).getroot().iter("testcase")}
+        problems += [f"the acceptance test {name} did not run"
+                     for name in OPS_ACCEPTANCE if name not in ran]
+    return problems
+
+
+def _ops_tests(ctx: Context) -> bool:
+    xml = ctx.log_dir / "ops-tests.xml"
+    xml.unlink(missing_ok=True)
+    code = ctx.command([sys.executable, "-m", "pytest", *OPS_TEST_FILES, "-q",
+                        f"--junitxml={xml}"])
+    problems = ops_problems(xml)
+    ctx.out(f"{len(OPS_ACCEPTANCE)} acceptance tests named, {len(problems)} problems")
+    for problem in problems:
+        ctx.out(f"ops tests: {problem}")
+    return code == 0 and not problems
 
 
 def _pair_check(run: Callable[..., bool], pair: tuple[str, str] = std1.NEXT
@@ -1018,6 +1071,23 @@ GATES: dict[str, tuple[Check, ...]] = {
               _evidence),
         Check("R packages", "Rscript --vanilla env/check_r.R $(cat env/r-packages.txt)",
               _r_packages),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # ops-1 (track base; docs/decisions/ADR-034.md): resource gates in code (issue #54),
+    # the scan of what a push sends (issue #49), the bounded end of the clean-clone
+    # script (review finding N1 of clone-cleanup). No check reads the fetch cache.
+    "ops-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("resources", "specfirst.resources.gate_check: every job above its floor here, a "
+              "planted floor refused, this run under the heavy lock",
+              _root_check(resources.gate_check)),
+        Check("planted defects", "pytest " + " ".join(OPS_TEST_FILES) + ": none skipped, the "
+              "acceptance tests ran", _ops_tests),
+        Check("hook", "specfirst.pushcheck.hook_check: scripts/hooks/pre-push runs, the "
+              "allow-list reads, make and CI name it", _root_check(pushcheck.hook_check)),
+        Check("pushed tree", "specfirst pushcheck tree HEAD", _root_check(pushcheck.tree_check)),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
     "real-1": (

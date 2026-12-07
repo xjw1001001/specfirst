@@ -471,3 +471,41 @@ def test_the_wait_in_the_main_thread_ends_by_an_alarm_and_restores_the_handler(l
         assert resources._flock_within(second, 5) is True
     finally:
         os.close(second)
+
+
+# -- the check `resources` of the gate ops-1 ---------------------------------------
+
+
+def test_the_gate_check_passes_under_the_lock_and_fails_outside_it(machine, monkeypatch, lock):
+    monkeypatch.setattr(resources.os, "statvfs", fake_statvfs({}, default_gb=912.7))
+    said: list[str] = []
+    assert resources.gate_check(machine.tmp, said.append) is False
+    assert said[-1] == f"heavy lock {lock}: NOT held for this run; `specfirst gate` takes it"
+    assert not any(line.startswith("refused") for line in said)
+
+    said.clear()
+    with resources.heavy("gate demo", lambda line: None):
+        assert resources.gate_check(machine.tmp, said.append) is True
+    assert [line.split(":")[0] for line in said[:4]] == ["build", "clean-clone", "core", "gate"]
+    assert said[4].startswith("planted floor (gate.disk=99999999): refused: gate: 912.7 GB free "
+                              "on the build path, 99999999 GB needed (from SPECFIRST_FLOORS)")
+    assert said[5] == f"heavy lock {lock}: held for this run by pid {os.getpid()}"
+
+
+def test_the_gate_check_fails_on_a_machine_under_a_floor(machine, monkeypatch, lock):
+    monkeypatch.setattr(resources.os, "statvfs", fake_statvfs({}, default_gb=5.1))
+    said: list[str] = []
+    with resources.heavy("gate demo", lambda line: None):
+        assert resources.gate_check(machine.tmp, said.append) is False
+    assert any(line.startswith("refused: clean-clone: 5.1 GB free on the build path, 8 GB needed")
+               for line in said)
+    assert said[0].startswith("build: 5.1 GB free on the build path, floor 2 GB")
+
+
+def test_the_gate_check_fails_when_the_planted_floor_is_not_refused(machine, monkeypatch, lock):
+    # A disk larger than the planted floor stands for a `require` that compares nothing.
+    monkeypatch.setattr(resources.os, "statvfs", fake_statvfs({}, default_gb=1e9))
+    said: list[str] = []
+    with resources.heavy("gate demo", lambda line: None):
+        assert resources.gate_check(machine.tmp, said.append) is False
+    assert "planted floor: the job was NOT refused" in said

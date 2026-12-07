@@ -6,13 +6,21 @@ SHELL := /bin/bash
 ENV := . scripts/env.sh &&
 WP ?= base-0
 
-.PHONY: help install doctor fetch test evidence pilot methods defects lint ascii gate lock
+.PHONY: help install hooks doctor fetch test evidence pilot methods defects lint ascii gate lock
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## +/: /'
 
-install:  ## create the Python environment and the R library from the lock files
+install:  ## create the Python environment and the R library from the lock files; turn on the hooks
 	bash env/install.sh
+	$(MAKE) --no-print-directory hooks
+
+# The path is relative: each worktree of the repository runs the hooks of its
+# own branch, and one whose branch has no scripts/hooks/ runs none. The
+# setting is the repository's, so it reaches every worktree at once.
+hooks:  ## turn on the pre-push hook of this repository (scripts/hooks/pre-push, issue #49)
+	$(ENV) eval "$$(python -m specfirst.paths)" && git config core.hooksPath scripts/hooks \
+	  && echo "core.hooksPath = $$(git config --get core.hooksPath): git push runs scripts/hooks/pre-push"
 
 doctor:  ## compare the environment with the lock files
 	$(ENV) specfirst doctor

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# git's pre-push hook: scan only the commits this push sends (issue #49).
+#
+# `make hooks` (part of `make install`) turns it on for a repository:
+#   git config core.hooksPath scripts/hooks
+# The path is relative, so every worktree runs the hook of its own branch,
+# and a worktree whose branch has no such file runs none.
+#
+# git gives the remote's name and address as arguments and one line per ref
+# on standard input: <local ref> <local id> <remote ref> <remote id>
+# (githooks(5), pre-push). `specfirst pushcheck hook` reads them and scans
+# `git rev-list <local id> --not <remote id> --remotes=<remote>`.
+#
+# The scan needs the environment of the checkout (`make install`). Windows
+# git has none: there the hook runs itself again in WSL, in the distribution
+# SPECFIRST_WSL_DISTRO (default Ubuntu-24.04). wsl.exe hands its command
+# line to a shell, which would read a `$` or a quote in it a second time: the
+# command it gets holds neither, and the remote's name travels in the
+# environment (WSLENV). Without an environment the push is stopped.
+# `git push --no-verify` skips the hook; CI then runs the same scan
+# (.github/workflows/ci.yml, job pushcheck).
+
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    if ! command -v wsl.exe >/dev/null 2>&1; then
+      echo "pre-push: Windows git without WSL: no specfirst environment, the push is stopped" >&2
+      exit 2
+    fi
+    root="$(git rev-parse --show-toplevel)" || exit 2
+    # git set these for the hook; inside WSL the checkout is found from this file.
+    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+    export SPECFIRST_PUSH_REMOTE="${1:-}"
+    export WSLENV="SPECFIRST_PUSH_REMOTE${WSLENV:+:$WSLENV}"
+    export MSYS2_ENV_CONV_EXCL="SPECFIRST_PUSH_REMOTE${MSYS2_ENV_CONV_EXCL:+;$MSYS2_ENV_CONV_EXCL}"
+    export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
+    exec wsl.exe -d "${SPECFIRST_WSL_DISTRO:-Ubuntu-24.04}" --cd "$root" -- \
+      bash scripts/hooks/pre-push
+    ;;
+esac
+
+# Called by Windows git through WSL: no arguments, the name is in the environment.
+[ "$#" -gt 0 ] || set -- "${SPECFIRST_PUSH_REMOTE:-}"
+# The checkout is where this file is: under WSL plain git cannot read the
+# link of a worktree that Windows git made.
+cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
+. scripts/env.sh
+if ! python -c "import yaml, specfirst.pushcheck" 2>/dev/null; then
+  echo "pre-push: no specfirst environment for this checkout (run make install): the push is stopped" >&2
+  echo "pre-push: git push --no-verify skips this hook; CI runs the same scan" >&2
+  exit 2
+fi
+exec python -m specfirst.pushcheck hook "$@"
