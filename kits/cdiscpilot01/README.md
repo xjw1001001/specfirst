@@ -7,7 +7,9 @@ This folder holds `kit.yaml`, this file and the files of our own that the
 manifest names: `gold/exceptions.yaml`, one layout per output in
 `gold/layout/`, the reporting events of the efficacy tables in
 `gold/events/` and their decision records in `gold/decisions/` (real-5a,
-ADR-015; real-5b, its amendment). It holds nothing else. The study data and documents are not
+ADR-015; real-5b, its amendment), and the sign-offs and the change log of
+the reference records, `gold/signoffs.jsonl` and `gold/references.log.jsonl`
+(issue #39, ADR-032). It holds nothing else. The study data and documents are not
 ours to redistribute
 (rule 4 of PLAN.md section 2.1, E20). They are fetched at pinned commits and
 assembled on demand:
@@ -90,6 +92,39 @@ reference ADaM and never the fetch cache. The results the example embeds
 are a reference: both engines reproduce 3,711 of 3,735 as printed, and
 `gold/exceptions.yaml` gives a class and a proof to the 25 that differ (the
 24 of evidence E3 and one first quartile; ADR-002).
+
+## The CSR references: texts, records and sign-offs (issues #43 and #39, ADR-032)
+
+Five outputs have a CSR table as their reference (`reference` in
+`kit.yaml`, with `produced_by`, the engine the page's source line names).
+`specfirst check` compares the whole output with it:
+
+- every cell (real-5a, real-5b), and every text: the titles, the column
+  labels, the population line and the footnotes. A text is the CSR's
+  without its blanks, or differs from it by entries of the catalogue of
+  accepted differences that `standard.accepted` names
+  (`standard/accepted@1/`), or needs one entry in the `texts` section of
+  `gold/exceptions.yaml`. Another arm, dose, N, analysis set, method or
+  number is never accepted. Our footnotes are in our own words; the CSR's
+  are not in git, and an entry names one by its SHA-256;
+- the parsed grid against its page: every word of the page stands in
+  exactly one field of the grid, or the parse fails.
+
+`kit.yaml` ends with one reference record per output, hashes only: the
+source pin, the parser that read the page (its file's SHA-256 and poppler's
+version) and the SHA-256 of the parsed grid. The check fails when a parse
+made now gives another hash. After a change made on purpose:
+
+```bash
+specfirst kit lock cdiscpilot01 --references --reason "why the record moves"
+```
+
+That rewrites the block and appends one line per changed record to
+`gold/references.log.jsonl`. A record whose grid changed then needs a new
+line in `gold/signoffs.jsonl`: `{"reference": <output>, "grid": <the
+record's grid>, "role": owner | clinical-sme | reviewer, "compared": <what with
+what>}`. A role, never a person's name. Both files are append-only: the
+check holds every earlier version in git history against the file.
 
 ## What is not here yet
 

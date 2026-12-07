@@ -1,0 +1,178 @@
+# The catalogue of accepted text differences, version 1 (issue #43, ADR-032).
+#
+# A text of an output (a title, a column label, a population line, a footnote)
+# may be worded otherwise in a build than in the delivered output and still
+# say the same. This file is the closed list of the kinds of such a difference
+# that are accepted. Each entry has a rule a script decides
+# (specfirst.machine.accepted, the rule of the entry's ID); a difference no
+# entry decides is a difference of PLAN.md section 4.8.
+#
+# Never accepted, whatever the entry (the header rule and its like for
+# footnotes and population lines; ADR-032, decision 2): another arm, another
+# dose, another N in a column label; another analysis set, another method or
+# another number in a footnote or a population line.
+#
+# Adding an entry, a unit or a wording is a new version of this catalogue, with
+# a record in standard/BACKLOG.yaml and an ADR (ADR-020, decision 4).
+accepted: 1
+
+# The kinds of part of an output a text belongs to.
+kinds: [title, column, population, footnote]
+
+entries:
+  - id: arm_code_vs_name
+    kinds: [column]
+    statement: >-
+      The two labels name the same arm, one by its code and one by its name:
+      with every arm code replaced by the name of its arm, as the arm map of
+      the study gives them, the labels are equal.
+    sources:
+      - "SDTMIG v3.4, DM: ARMCD (planned arm code) and ARM (description of planned arm) name one arm"
+      - "FDA Standard Safety Tables and Figures Integrated Guide 2.0: the shells put the arm name and N in each column header"
+  - id: same_dose_and_n
+    kinds: [column]
+    statement: >-
+      The two labels state the same doses and the same N and are equal once
+      every dose is written as a number, a blank and its unit, and every count
+      as (N=number).
+    sources:
+      - "FDA Standard Safety Tables and Figures Integrated Guide 2.0: the shells put the arm name and N in each column header"
+      - "ICH E3, section 14: the tables of the report"
+  - id: case_and_punctuation
+    kinds: [title]
+    statement: >-
+      The two titles are equal without case, blanks and punctuation that
+      carries no value (. , ; : ! ? ' " ( ) [ ] { } - _ / and the backslash).
+      A number is compared as it is written, with the marks inside it, and a
+      mark that carries a value (+ % < > = & * #) is kept.
+    sources:
+      - "ICH E3, section 14: the tables of the report"
+  - id: same_analysis_set
+    kinds: [population]
+    statement: >-
+      Each of the two texts names exactly one analysis set of the vocabulary
+      below, the same one, and no number.
+    sources:
+      - "ICH E3, section 11.1: data sets analysed"
+      - "ICH E9, section 5.2: analysis sets"
+  - id: footnote_reworded
+    kinds: [footnote]
+    statement: >-
+      The two footnotes hold the same numbers (the set of them, the
+      footnote's own marker apart), name the same analysis sets and the same
+      methods of the vocabularies below, and hold at least one of those.
+    sources:
+      - "ICH E3, section 14: the tables of the report"
+
+# The units a dose is written with in a column label. Longer units are read
+# first; case is not held.
+units: [mg/kg, mg/m2, mg/mL, mg/day, mcg/kg, mcg, mg, ug, kg, g, mL, L, IU]
+
+# The analysis sets. A text names a set by one of its names alone on a
+# population line (the words of `set_words` taken away), by a name followed by
+# a set word elsewhere, and by an abbreviation anywhere (as written, case
+# held). A qualifier in front of a name makes another set, which no term
+# names. Hyphens are read as blanks; case is not held for names.
+analysis_sets:
+  set_words: [population, analysis set, set]
+  qualifiers: [modified, evaluable, extended, restricted, primary, secondary]
+  terms:
+    safety:
+      names: [safety]
+      abbreviations: [SAF]
+      source: "ADaMIG v1.3, section 3.2.4: SAFFL, Safety Population Flag"
+    intent_to_treat:
+      names: [intent to treat, intention to treat]
+      abbreviations: [ITT]
+      source: "ADaMIG v1.3, section 3.2.4: ITTFL, Intent-To-Treat Population Flag"
+    full_analysis:
+      names: [full analysis]
+      abbreviations: [FAS]
+      source: "ICH E9, section 5.2.1; ADaMIG v1.3, section 3.2.4: FASFL, Full Analysis Set Population Flag"
+    per_protocol:
+      names: [per protocol]
+      abbreviations: [PPS]
+      source: "ICH E9, section 5.2.2; ADaMIG v1.3, section 3.2.4: PPROTFL, Per-Protocol Population Flag"
+    completers:
+      names: [completers, completer]
+      abbreviations: []
+      source: "ADaMIG v1.3, section 3.2.4: COMPLFL, Completers Population Flag"
+    randomized:
+      names: [randomized, randomised, all randomized, all randomised]
+      abbreviations: []
+      source: "ADaMIG v1.3, section 3.2.4: RANDFL, Randomized Population Flag"
+    enrolled:
+      names: [enrolled, all enrolled]
+      abbreviations: []
+      source: "ADaMIG v1.3, section 3.2.4: ENRLFL, Enrolled Population Flag"
+    efficacy:
+      names: [efficacy]
+      abbreviations: []
+      source: "CDISCPILOT01, the Define-XML of the ADaM data: ADSL.EFFFL, Efficacy Population Flag"
+
+# The methods, and the words that say how a method is used (a variable taken
+# as continuous or as categorical, comparisons in pairs, p-values adjusted for
+# multiplicity or not). A text names a term by one of its wordings. Hyphens are
+# read as blanks and case is not held; a longer wording is read before a
+# shorter one, so "not adjusted for multiplicity" is never read as "adjusted
+# for multiplicity".
+methods:
+  ancova:
+    wordings: [ANCOVA, analysis of covariance]
+    source: "standard/methods: model.ancova.lsmeans, model.ancova.pairwise, model.ancova.dose_response"
+  anova:
+    wordings: [ANOVA, analysis of variance]
+    source: "standard/methods: test.anova.oneway"
+  mmrm:
+    wordings: [MMRM, mixed model for repeated measures, mixed effects model for repeated measures,
+               mixed model repeated measures]
+    source: "standard/methods: model.mmrm.lsmeans, model.mmrm.pairwise"
+  cmh:
+    wordings: [CMH, Cochran Mantel Haenszel]
+    source: "standard/methods: test.cmh"
+  cmh_row_mean_scores:
+    wordings: [row mean scores, row mean score]
+    source: "standard/methods: test.cmh, option statistic; SAS/STAT, the FREQ procedure, Cochran-Mantel-Haenszel statistics"
+  cmh_general_association:
+    wordings: [general association]
+    source: "standard/methods: test.cmh, option statistic; SAS/STAT, the FREQ procedure, Cochran-Mantel-Haenszel statistics"
+  cmh_correlation:
+    wordings: [nonzero correlation, non zero correlation]
+    source: "SAS/STAT, the FREQ procedure, Cochran-Mantel-Haenszel statistics (the registry has no such option)"
+  chi_square:
+    wordings: [chi square, chi squared, Pearson chi square, Pearson's chi square, Pearson chi squared]
+    source: "standard/methods: test.chisq"
+  fisher_exact:
+    wordings: [Fisher exact, Fisher's exact, Fishers exact]
+    source: "standard/methods: test.fisher.exact"
+  ls_means:
+    wordings: [LS means, LS mean, least squares means, least squares mean, LSMeans]
+    source: "standard/methods: model.ancova.lsmeans, model.mmrm.lsmeans"
+  kenward_roger:
+    wordings: [Kenward Roger]
+    source: "standard/methods: model.mmrm.lsmeans, option df"
+  satterthwaite:
+    wordings: [Satterthwaite]
+    source: "standard/methods: model.mmrm.lsmeans, option df"
+  locf:
+    wordings: [LOCF, last observation carried forward]
+    source: "CDISCPILOT01, the statistical analysis plan: the imputation of the efficacy tables"
+  pairwise:
+    wordings: [pairwise, pairwise comparison, pairwise comparisons]
+    source: "standard/methods: model.ancova.pairwise, model.mmrm.pairwise"
+  continuous_variable:
+    wordings: [continuous variable, as continuous]
+    source: "standard/methods: model.ancova.dose_response (the dose as a continuous variable)"
+  categorical_variable:
+    wordings: [categorical variable, as categorical]
+    source: "standard/methods: model.ancova.pairwise (the treatment as a categorical variable)"
+  multiplicity_unadjusted:
+    wordings: [not adjusted for multiplicity, not adjusted for multiple comparisons,
+               without adjustment for multiplicity, without adjustment for multiple comparisons,
+               unadjusted for multiplicity, no adjustment for multiplicity,
+               no adjustment for multiple comparisons]
+    source: "ICH E9, section 5.6: adjustment for multiplicity; CDISCPILOT01, the statistical analysis plan"
+  multiplicity_adjusted:
+    wordings: [adjusted for multiplicity, adjusted for multiple comparisons,
+               adjustment for multiplicity, adjustment for multiple comparisons]
+    source: "ICH E9, section 5.6: adjustment for multiplicity"

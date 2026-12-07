@@ -6,6 +6,8 @@ answer that froze it, and, when frozen, the git tree hash of its folder:
 
     standard/catalog@<n>/                  a catalog version
     standard/houses/<house>@<n>/           a house version
+    standard/accepted@<n>/                 a version of the catalogue of accepted
+                                           text differences (ADR-032, decision 1)
 
 A catalog version names the schema of its decision records (`record`,
 ADR-024, decision 1): `decision-record` (version 0) for `catalog@1` and
@@ -57,8 +59,10 @@ PINNED = {
     "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601",
     "catalog@3": "4e3a7bd1e61b2d0646d93b49d08093b985891832",
     "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf",
+    "accepted@1": "9da4c739c0263deb601116626f8f25bc569ce599",
 }
 _CATALOG = re.compile(r"^catalog@([1-9][0-9]*)$")
+_ACCEPTED = re.compile(r"^accepted@([1-9][0-9]*)$")
 _HOUSE = re.compile(r"^([a-z][a-z0-9-]*)@([1-9][0-9]*)$")
 
 
@@ -69,7 +73,7 @@ class VersionError(ValueError):
 @dataclass(frozen=True)
 class Version:
     label: str
-    kind: str  # catalog | house
+    kind: str  # catalog | house | accepted
     status: str  # draft | frozen
     date: str
     by: str
@@ -92,11 +96,11 @@ def catalog_number(label: str) -> int:
 def folder(root: Path | None, label: str) -> Path:
     """The folder of a version, from its label alone."""
     base = (root or repo_root()) / "standard"
-    if _CATALOG.match(label):
+    if _CATALOG.match(label) or _ACCEPTED.match(label):
         return base / label
     if _HOUSE.match(label):
         return base / "houses" / label
-    raise VersionError(f"'{label}' is not a label (catalog@<n> or <house>@<n>)")
+    raise VersionError(f"'{label}' is not a label (catalog@<n>, accepted@<n> or <house>@<n>)")
 
 
 def relative(label: str) -> str:
@@ -109,7 +113,7 @@ def load(root: Path | None = None) -> dict[str, Version]:
     with open(path, encoding="ascii") as handle:
         raw = yaml.safe_load(handle) or {}
     found: dict[str, Version] = {}
-    for kind, key in (("catalog", "catalogs"), ("house", "houses")):
+    for kind, key in (("catalog", "catalogs"), ("house", "houses"), ("accepted", "accepted")):
         for label, body in (raw.get(key) or {}).items():
             body = body if isinstance(body, dict) else {}
             found[str(label)] = Version(
@@ -170,6 +174,10 @@ def frozen_problems(root: Path) -> list[str]:
             continue
         if version.kind == "catalog" and not _CATALOG.match(label):
             problems.append(f"{VERSIONS}: '{label}' is listed as a catalog")
+        if (version.kind == "accepted") != bool(_ACCEPTED.match(label)):
+            problems.append(f"{VERSIONS}: '{label}' is listed under "
+                            f"{'accepted' if version.kind == 'accepted' else 'another key'}; "
+                            "accepted@<n> names a catalogue of accepted differences")
         if version.status not in STATUSES:
             problems.append(f"{label}: the status '{version.status}' is not one of "
                             f"{', '.join(STATUSES)}")
@@ -211,6 +219,7 @@ def frozen_problems(root: Path) -> list[str]:
     base = root / "standard"
     on_disk = sorted(p.name for p in base.glob("catalog@*") if p.is_dir())
     on_disk += sorted(p.name for p in (base / "houses").glob("*@*") if p.is_dir())
+    on_disk += sorted(p.name for p in base.glob("accepted@*") if p.is_dir())
     for label in on_disk:
         if label not in versions:
             problems.append(f"{label}: a folder that {VERSIONS} does not list")
@@ -255,6 +264,11 @@ def _label_problems(label: str, version: Version, path: Path) -> list[str]:
         found = f"catalog@{index.get('version')}"
         return [] if found == label else [
             f"{label}: its catalog.yaml says version {index.get('version')}, not {label}"]
+    if version.kind == "accepted":
+        index = _read(path / "accepted.yaml")
+        found = f"accepted@{index.get('accepted')}"
+        return [] if found == label else [
+            f"{label}: its accepted.yaml says version {index.get('accepted')}, not {label}"]
     manifest = _read(path / "house.yaml")
     problems = []
     found = f"{manifest.get('house')}@{manifest.get('version')}"
@@ -295,8 +309,14 @@ def named_problems(versions: dict[str, Version],
 
 
 def kit_labels(manifest: dict) -> list[tuple[str, str]]:
-    """The labels a kit's kit.yaml names: the catalog (name and version) and the house."""
+    """The labels a kit's kit.yaml names: the catalog (name and version) and the house of a
+    generated kit; the catalog, the house and the catalogue of accepted differences that a
+    kit of real data names under `standard` (ADR-022, ADR-032)."""
     found = []
+    standard = manifest.get("standard")
+    if isinstance(standard, dict):
+        found += [(kind, str(standard[kind])) for kind in ("catalog", "house", "accepted")
+                  if standard.get(kind)]
     catalog = manifest.get("catalog")
     if isinstance(catalog, dict) and catalog.get("version") not in (None, ""):
         found.append(("catalog", f"catalog@{catalog['version']}"))

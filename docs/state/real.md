@@ -360,6 +360,84 @@ Other open points:
   rows other than A to Z. Display rules that are not registry entries yet:
   p-value formats and the truncation of long terms (E25).
 
+## Handed over by issue #43
+
+- The whole delivered output is compared (ADR-032). `specfirst.machine.csr`
+  holds the titles, the column labels, the population line and the
+  footnotes of a grid against the CSR's under the catalogue of accepted
+  text differences, `standard/accepted@1/accepted.yaml` (a version of the
+  standard, frozen; kit.yaml names it under `standard.accepted`). Each
+  text gets a verdict: `identical`, `accepted` with the entries it needed,
+  or `differs` with the fact that differs. The verdict is computed
+  (`accepted.verdict(catalogue, kind, delivered, built, arms)`), never
+  written by hand. Another arm, dose, N, analysis set, method or number is
+  never accepted.
+- A text that differs needs one entry in the section `texts` of
+  gold/exceptions.yaml: `part`, `csr_sha256` (the CSR's text by its hash,
+  never its words: rule 4), one class, the decision and the proof. The
+  pilot has one: footnote [1] of Table 14-3.13, `reference_error`, proof
+  `cells_reproduced` (SME-58).
+- A new entry, unit or wording of the catalogue is `accepted@2`, with a
+  BACKLOG record and an ADR. `footnote_reworded` asks for at least one
+  fact (a number, an analysis set or a method of the vocabularies); a
+  footnote without one is accepted only when it is the reference's.
+- `specfirst.machine.csrparse` is the parser (format 1): header, titles,
+  population, stub, columns, lines, footnotes, source. Completeness:
+  every word of the page stands in exactly one field, and the check fails
+  on a word in none or in two. The source line of the page is a field of
+  its own and is not compared.
+- The arm map of `arm_code_vs_name` is an argument (`arms`);
+  `build.csr_against` passes none yet. It is read from `design.arms` of
+  kit.yaml once catalog-4's part 4c writes that record for the pilot
+  (ADR-030): `arms: [{code, name, dose, unit}]` in protocol order, `code`
+  as DM.ARMCD and `name` as DM.ARM; the map is {code: name}. The pilot's
+  five column headers are identical to the CSR's, so nothing waits on it
+  today.
+- Three footnotes of gold/events/efficacy-adas.json are reworded
+  (Fn_ANCOVA_2, Fn_ANCOVA_3, Fn_MMRM_1; SME-59): they state what the
+  CSR's state. What the old wording added stands in the decision records.
+- The gate issue-43 (`gates.GATES["issue-43"]`): "catalogue",
+  "completeness", "texts" and the planted defects D15 and D16 beside the
+  checks of real-5b. `gates.TEXTS` pins, per output, the texts compared,
+  those identical, those accepted by entry, those classified and the words
+  of the page: a change of the event's titles or footnotes, of a layout's
+  column labels or of the parser moves them.
+
+## Handed over by issue #39
+
+- A reference has a record (ADR-032, decisions 5 and 6): the block
+  `references` of kit.yaml holds, per output with a reference, the source
+  pin, the parser (module, SHA-256 of csrparse.py, format, poppler's
+  version) and the SHA-256 of the parsed grid. `specfirst check` parses
+  again and fails when the hash is another, naming what moved. The block is
+  written by `specfirst kit lock <kit> --references --reason TEXT`, never by
+  hand; each change is one line of gold/references.log.jsonl.
+- Any change of src/specfirst/machine/csrparse.py, a comment too, moves the
+  parser's hash: run the lock again with the reason. When the grid's hash
+  is the same the sign-offs stand; when it is another, every changed record
+  needs a new line in gold/signoffs.jsonl.
+- gold/signoffs.jsonl is append-only: the check holds every version of the
+  file in git history against the file (a clone needs its history: a
+  shallow clone fails the check). Roles: `owner`, `clinical-sme`,
+  `reviewer`; a role, never a person. The first five are the reviewer's
+  (each parsed grid held against an image of its page, made with pdftoppm
+  into build/). No person has signed one yet; the check's line says how
+  many sign-offs are by a person's role.
+- The class `method_not_in_registry` and its proof `printed_counts`
+  (PLAN.md 4.8): the test run on the reference's own printed counts gives
+  our text and not the reference's, and our counts are the printed ones.
+  The proof runs `test.chisq` and `test.fisher.exact` (`csr.TABLE_TESTS`);
+  a new value of an option of either fails tests/unit/test_csr_method.py
+  until the proof runs it. The pilot has no difference of this class; the
+  class is held by unit tests.
+- `reference.produced_by` of an output in kit.yaml says which engine made
+  the reference where the reference says it (`{engine: SAS, release: not
+  stated}` for the five tables).
+- Item 3 of issue #39, the engines in a content-addressed cache, is not
+  done here (BACKLOG `i39.engine-cache`, waits).
+- The gate issue-39 (`gates.GATES["issue-39"]`): "references", "method
+  class" and the planted defect D17.
+
 ## Handed over by real-3
 
 - `specfirst.machine.shells` holds a mock shell against an example's table
@@ -636,6 +714,17 @@ For the owner, from issue #31 (none blocks; docs/reports/issue-31.md has each):
 
 ## For other tracks
 
+- Every track with a delivered reference (issues #43 and #39): a text of an
+  output is compared under `standard/accepted@<n>/`; a kit names the
+  version under `standard.accepted` and may name only a frozen one. The
+  sign-off roles are `owner`, `clinical-sme` (written as ADR-029 writes its
+  decision-review role) and `reviewer`.
+- catalog-4: `arm_code_vs_name` takes its arm map (code, name) as the
+  argument `arms` of `csr.compare`; wiring `design.arms` of kit.yaml into
+  `build.csr_against` is one line once part 4c has put the record into the
+  pilot's kit.yaml (BACKLOG `i43.arm-map`).
+- score: elements behind a `method_not_in_registry` are `no_gold` and are
+  counted apart (PLAN.md 4.8); no kit has one yet.
 - std-2: ADR-003 has a table "from layout draft 0 to version 0" for the four
   house layout templates. A compiled ARS file has no result pattern, so a
   compiled layout names a pattern for every part; a data-driven treatment

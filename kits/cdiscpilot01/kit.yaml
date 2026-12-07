@@ -49,6 +49,11 @@ build:
   # compiled fragment of a catalog record computes (the check by result, std-2a,
   # ADR-025: `specfirst check cdiscpilot01 --by-result`).
   sockets: gold/sockets.yaml
+  # Our own files, in this folder, for the reference records at the end of this file
+  # (issue #39, ADR-032): the sign-offs of the parsed grids, append-only, each by a role
+  # and never by a person; and the log of the re-pins, one line per changed record.
+  signoffs: gold/signoffs.jsonl
+  reference_log: gold/references.log.jsonl
 
 # The catalog and house the kit's catalog records are written over (ADR-022, the owner's
 # answer of 2026-11-21), and the record schema they follow (version 1 from catalog@3,
@@ -57,6 +62,9 @@ build:
 standard:
   catalog: catalog@3
   house: open-default@3
+  # The catalogue of accepted text differences the titles, column labels, population
+  # lines and footnotes of the grids are compared under (issue #43, ADR-032).
+  accepted: accepted@1
 
 # The ARS reporting events whose analyses the result engines run on the ADaM
 # datasets of the build (ADR-002).
@@ -106,7 +114,10 @@ results:
   # and 16, LOCF, by ANCOVA. The reporting event is our own file, written from the
   # SAP, the analysis results metadata of the Define-XML and the CSR's shells; it
   # embeds no result. The reference of each grid is its table in the CSR, parsed
-  # from its page on every check (specfirst.machine.csr), never kept in git.
+  # from its page on every check (specfirst.machine.csrparse), never kept in git; the
+  # block `references` at the end pins what each parse gives, by hash. `produced_by` is
+  # what made the reference, where it says so: the source line of each of the five pages
+  # names a .sas program and no release (issue #39, item 4).
   - id: efficacy-adas
     ars: gold/events/efficacy-adas.json
     schema: gold/spec/ars/ars_ldm.schema.json
@@ -114,18 +125,22 @@ results:
     outputs:
       - id: Out14-3-01
         layout: gold/layout/Out14-3-01.yaml
-        reference: {csr: gold/reference/csr/CSR.pdf, page: 49, table: "14-3.01"}
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 49, table: "14-3.01",
+                    produced_by: {engine: SAS, release: not stated}}
       - id: Out14-3-03
         layout: gold/layout/Out14-3-03.yaml
-        reference: {csr: gold/reference/csr/CSR.pdf, page: 51, table: "14-3.03"}
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 51, table: "14-3.03",
+                    produced_by: {engine: SAS, release: not stated}}
       - id: Out14-3-05
         layout: gold/layout/Out14-3-05.yaml
-        reference: {csr: gold/reference/csr/CSR.pdf, page: 53, table: "14-3.05"}
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 53, table: "14-3.05",
+                    produced_by: {engine: SAS, release: not stated}}
       # real-5b: the mixed model for repeated measures, weeks 8, 16 and 24 (ADR-015,
       # amendment of real-5b).
       - id: Out14-3-11
         layout: gold/layout/Out14-3-11.yaml
-        reference: {csr: gold/reference/csr/CSR.pdf, page: 59, table: "14-3.11"}
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 59, table: "14-3.11",
+                    produced_by: {engine: SAS, release: not stated}}
   # real-5b (ADR-012, ADR-015 and its amendment of real-5b): CIBIC+ by category at weeks
   # 8, 16 and 24, LOCF, with the CMH test controlling for the pooled site group. Our own
   # event, written from the SAP and the CSR's shell; it embeds no result.
@@ -136,7 +151,8 @@ results:
     outputs:
       - id: Out14-3-13
         layout: gold/layout/Out14-3-13.yaml
-        reference: {csr: gold/reference/csr/CSR.pdf, page: 61, table: "14-3.13"}
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 61, table: "14-3.13",
+                    produced_by: {engine: SAS, release: not stated}}
 
 # The documents of the kit. `cited_as` is how Pilot 7's claims name them, and how the
 # `referenceDocuments` of an ARS file do (issue #31): CDISC's example names the SAP
@@ -157,6 +173,32 @@ documents:
 
 # ADaM output columns without a complete trace, each with its reason.
 trace_gaps: {}
+
+# The reference records (issue #39, ADR-032): what each reference output says, as
+# hashes only: the source pin, the parser that read it and the parsed grid.
+# `specfirst check` fails when a parse made now has another hash; this block is
+# written by `specfirst kit lock <kit> --references --reason TEXT`, never by hand.
+references:
+  - output: Out14-3-01
+    source: {"file":"gold/reference/csr/CSR.pdf","page":49,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.01"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    grid: bb796f877f7ea1434f02e7c086cf5b3f2fa35f625cc8ad5404b68d7f6d333a09
+  - output: Out14-3-03
+    source: {"file":"gold/reference/csr/CSR.pdf","page":51,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.03"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    grid: eab44485ab6d1e50d4b83a6485008c703f86639daffcbdd6e0691cf69b14b50c
+  - output: Out14-3-05
+    source: {"file":"gold/reference/csr/CSR.pdf","page":53,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.05"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    grid: 3622626110eced57a5f8cfc32d97933cd3e1055ec3db537bd572716603eab5af
+  - output: Out14-3-11
+    source: {"file":"gold/reference/csr/CSR.pdf","page":59,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.11"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    grid: d08558c106ab4f94fd6ebd090b95a62731d1aec7089d7b3bb4427d1021af8659
+  - output: Out14-3-13
+    source: {"file":"gold/reference/csr/CSR.pdf","page":61,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.13"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    grid: 3417b204c4ce11e45645b674ab7faf28d51589b8f87128368ea735082a0e7b84
 
 files:
   - path: gold/claims/adae-claims.json

@@ -28,6 +28,7 @@ from pathlib import Path
 
 from specfirst import kit as kits
 from specfirst.machine import (
+    accepted,
     ard,
     ars,
     compare,
@@ -35,6 +36,7 @@ from specfirst.machine import (
     graph,
     grid,
     methods,
+    references,
     render,
     rengine,
     results,
@@ -499,32 +501,49 @@ def csr_reference_dir(root: Path, kit_id: str) -> Path:
 
 def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Display,
                    event: ars.Event, layout: layouts.Layout, made: dict, rows: results.Rows,
-                   entries: list[dict]) -> csr.Comparison:
+                   entries: list[dict], texts: list[dict] | None = None,
+                   catalogue: accepted.Catalogue | None = None) -> csr.Comparison:
     """P2 for a grid whose reference is a CSR table: parse the page again, compare every
-    cell, and hold each difference against its one entry (specfirst.machine.csr)."""
+    cell and every text, and hold each difference against its one entry
+    (specfirst.machine.csr)."""
     reference = display.reference
     table = csr.read_table(folder / reference.file, reference.page, reference.table)
     write_json(csr_reference_dir(root, kit.id) / f"{reference.table}.json", table)
     decisions: dict[str, dict] = {}
     for name in kit.decisions:
         decisions.update({record["id"]: record for record in read_jsonl(folder / name)})
-    return csr_against(made, table, event, layout, rows, entries, decisions)
+    compared = csr_against(made, table, event, layout, rows, entries, decisions, texts,
+                           catalogue)
+    # The parse made now against the kit's record of the reference (issue #39, ADR-032):
+    # a reference that moved with the parser fails here, before its cells count.
+    compared.problems[:0] = references.problems(kit, display, table)
+    return compared
 
 
 def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layout,
                 rows: results.Rows, entries: list[dict],
-                decisions: set[str] | dict[str, dict]) -> csr.Comparison:
+                decisions: set[str] | dict[str, dict], texts: list[dict] | None = None,
+                catalogue: accepted.Catalogue | None = None) -> csr.Comparison:
     """A grid against a parsed CSR table, each difference held against its entry.
 
     `decisions`: the kit's decision records by ID (or their IDs alone, which
-    holds neither what a record binds nor an other analysis of a proof)."""
-    compared = csr.compare(made, table)
+    holds neither what a record binds nor an other analysis of a proof);
+    `texts`: the entries of the output's texts (the `texts` section of the
+    exceptions file); `catalogue`: the catalogue of accepted text differences
+    (ADR-032; the default version when none is given)."""
     planned = grid.plan(event, layout, rows)
     cells = {f"cell:{made['output_id']}/r{number}/{cell.column}":
              (grid.template_of(row, cell, rows), cell.shown)
              for number, row in enumerate(planned.rows, start=1) for cell in row.cells}
+    shown = {item.analysis for _, parts in cells.values() for item in parts}
+    population = csr.population_of(event.sets, event.analyses, shown)
+    compared = csr.compare(made, table, catalogue, population)
+    if population is None and table.get("population") is not None:
+        compared.problems.append("the CSR prints a population line, and the analyses the "
+                                 "grid shows name no analysis set")
     csr.judge(compared, entries, cells, {key: row["raw_value"] for key, row in rows.items()},
               decisions, event.analyses)
+    csr.judge_texts(compared, texts or [], cells, entries, decisions, event.analyses)
     return compared
 
 
@@ -547,11 +566,16 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
     try:
         listed = results.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
         cell_entries = csr.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
+        text_entries = csr.load_text_exceptions(
+            folder / kit.exceptions) if kit.exceptions else {}
+        # The catalogue of accepted text differences the kit names (ADR-032).
+        catalogue = accepted.load(root, kit.accepted or accepted.DEFAULT)
         formats = results.load_formats(folder / kit.exceptions) if kit.exceptions else {}
         outputs = {display.output for spec in kit.results for display in spec.displays
                    if display.reference is not None}
-        for output in sorted(set(cell_entries) - outputs):
-            out(f"grids: the exceptions name cells of {output}, which has no CSR reference")
+        for output in sorted((set(cell_entries) | set(text_entries)) - outputs):
+            out(f"grids: the exceptions name cells or texts of {output}, which has no CSR "
+                "reference")
             passed = False
         # A difference of display is read for the result sets with grids only: an entry of
         # any other key would be read by nothing (the review of issue #31, F5).
@@ -592,7 +616,9 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                     # The reference is a CSR table: the event embeds no formatted value.
                     against = csr_comparison(root, kit, folder, display, inputs.event, layout,
                                              made, rows["Python"],
-                                             cell_entries.get(display.output, []))
+                                             cell_entries.get(display.output, []),
+                                             text_entries.get(display.output, []),
+                                             catalogue)
                     problems += against.problems
                     for line in against.lines():
                         out(line)
@@ -608,6 +634,8 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                         "equal": against.equal, "differing": len(against.differing),
                         "classified": len(against.classified),
                         "classes": dict(Counter(against.classified.values())),
+                        "texts": {**against.by_status(), "entries": against.by_entry(),
+                                  "classified": len(against.texts_classified)},
                         "problems": len(problems)})
                     continue
                 for line in compared.lines():
@@ -636,8 +664,8 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                     "of a built grid of the result set differs by it")
                 passed = False
     except (ars.ArsError, ard.EngineError, results.ResultsError, registries.RegistryError,
-            layouts.LayoutError, csr.CsrError, grid.GridError, shells.ShellError, OSError,
-            ValueError) as error:
+            layouts.LayoutError, csr.CsrError, grid.GridError, shells.ShellError,
+            accepted.AcceptedError, OSError, ValueError) as error:
         out(f"grids: {error}")
         passed = False
     out(f"grids: {len(counts)} outputs, {'pass' if passed else 'FAIL'}")
@@ -887,4 +915,5 @@ def check(root: Path, kit_id: str, folder: Path | None = None, twice: bool = Fal
     passed.append(trace(root, kit_id, folder, out))
     passed.append(result_checks(root, kit_id, folder, out)[0])
     passed.append(display_checks(root, kit_id, folder, out)[0])
+    passed.append(references.checks(root, kit_id, out))
     return 0 if all(passed) else 1

@@ -609,3 +609,68 @@ def test_junit_required_test_that_did_not_run_is_a_problem(tmp_path):
 
 def test_junit_missing_report_is_a_problem(tmp_path):
     assert junit_problems(tmp_path / "absent.xml", ("E1",)) != []
+
+
+def test_issue43_gate_holds_the_texts(tmp_path, monkeypatch):
+    """Issue #43 (ADR-032): the gate pins, per output with a CSR reference, how many texts
+    are the CSR's, how many the catalogue accepts by entry, and how many are classified."""
+    names = [check.name for check in gates.GATES["issue-43"]]
+    assert names[0] == "environment" and names[-2:] == ["cache untouched", "ASCII"]
+    assert {"frozen", "catalogue", "completeness", "efficacy", "efficacy 5b", "texts",
+            "planted defects"} <= set(names)
+    assert names.index("P1 determinism") < names.index("completeness") < names.index(
+        "texts") < names.index("planted defects")
+    assert {"D15-texts", "D16-completeness"} <= set(gates.ISSUE43_DEFECTS)
+    assert set(gates.TEXTS) == {*gates.EFFICACY_GRIDS, *gates.REAL5B_GRIDS}
+
+    from specfirst.machine import build
+
+    def count(output: str, **changed) -> dict:
+        number, identical, entries, classified, _ = gates.TEXTS[output]
+        accepted = sum(entries.values())
+        texts = {"identical": identical, "accepted": accepted,
+                 "differs": number - identical - accepted, "entries": dict(entries),
+                 "classified": classified}
+        return {"output": output, "reference": "csr", "problems": 0,
+                "texts": {**texts, **changed.pop("texts", {})}, **changed}
+
+    every = [count(name) for name in sorted(gates.TEXTS)]
+    said: list[str] = []
+    ctx = gates.Context(tmp_path, "demo", said.append)
+    try:
+        for given, passes, expected in (
+            (every, True, True),
+            (every, False, False),  # the check of the build itself failed
+            # A footnote that differs and has no class.
+            ([*every[:4], count("Out14-3-13", texts={"classified": 0})], True, False),
+            # A footnote of 14-3.01 that the catalogue no longer accepts.
+            ([count("Out14-3-01", texts={"accepted": 3, "differs": 1, "entries": {
+                "same_analysis_set": 1, "footnote_reworded": 2}}), *every[1:]], True, False),
+            # Accepted by another entry than the gate pins.
+            ([count("Out14-3-01", texts={"entries": {"same_analysis_set": 1,
+                                                     "case_and_punctuation": 3}}), *every[1:]],
+             True, False),
+            ([count("Out14-3-01", problems=1), *every[1:]], True, False),
+            (every[:4], True, False),  # an output is not compared
+            # An output without a CSR reference is no text of this gate.
+            ([*every, {"output": "Out14-1-1", "reference": "ars", "problems": 0}], True, True),
+        ):
+            monkeypatch.setattr(build, "display_checks",
+                                lambda *args, g=given, p=passes, **kwargs: (p, g))
+            assert gates._texts(ctx) is expected, given
+    finally:
+        ctx.close()
+    assert any("texts: 5 outputs, 42 texts; accepted by entry: footnote_reworded 10, "
+               "same_analysis_set 5" in line for line in said)
+    assert any("texts: Out14-3-13: 8 texts, 6 identical, 1 accepted (same_analysis_set 1), "
+               "1 differ, 1 of them with one class and a proof" in line for line in said)
+
+
+def test_issue39_gate_holds_the_reference_records():
+    """Issue #39, items 1, 2 and 4 (ADR-032): the records and the sign-offs, the class of
+    a reference made by another method, and their planted defects."""
+    names = [check.name for check in gates.GATES["issue-39"]]
+    assert names[0] == "environment" and names[-2:] == ["cache untouched", "ASCII"]
+    assert names.index("P1 determinism") < names.index("references") < names.index(
+        "method class") < names.index("planted defects")
+    assert gates.ISSUE39_DEFECTS == ("D17-references",)

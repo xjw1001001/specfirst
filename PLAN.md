@@ -403,6 +403,7 @@ the CSR tables. P2 compares our build with each one. A difference is kept in
 | `rule_choice` | The reference follows another alternative of a decision than our gold does. | A build with that alternative, in which the cells equal the reference (E25, E26). |
 | `reference_error` | The reference contradicts its own data or documents. | The contradiction, shown from public sources (E3). |
 | `data_difference` | The public data are not the data behind the reference. No alternative of any decision gives the value. | Record-level evidence, and the owner's approval. |
+| `method_not_in_registry` | The reference is made by a method, or a release of one, that the registry has no option for. | The method run on the reference's own printed counts gives our value and not the reference's under every option of the registry, and our counts equal the printed ones. |
 
 - A difference with no class blocks the gate.
 - Two references can follow different rules. In E26 the CSR counts two
@@ -415,8 +416,16 @@ the CSR tables. P2 compares our build with each one. A difference is kept in
 - When gold reproduces a rule of the reference that no source supports,
   that decision has the class `gold_quirk` (section 4.5).
 - Elements behind a `data_difference` are `no_gold` for scoring.
+- Elements behind a `method_not_in_registry` are `no_gold` for scoring
+  and are counted apart.
 - Before blaming a method, test it on the reference's own printed counts
   (E26, E27).
+- A text of an output (a title, a column label, a population line, a
+  footnote) that differs from the reference only by an entry of the
+  catalogue of accepted differences (`standard/accepted@<n>/`) is no
+  difference: the check names the entry and counts by entry. Another
+  arm, another dose, another N, another analysis set, another method or
+  another number is never accepted.
 
 ## 5. Decision catalog: the unit of standardization
 
@@ -796,8 +805,18 @@ kits/<kit_id>/
     data/adam/  ard/  grid/  out/
     graph/            nodes and edges
     identifiability.json  probes.jsonl  oracle.yaml  exceptions.yaml
+    signoffs.jsonl  references.log.jsonl
   twin/               the hidden second dataset and its gold results
 ```
+
+A kit with a delivered reference (ADR-032) holds one record per reference
+output under `references` of kit.yaml: the source pin, the parser and the
+parsed grid, as hashes. `gold/signoffs.jsonl` (`build.signoffs`) holds who
+held a parsed grid against the source, by role; `gold/references.log.jsonl`
+(`build.reference_log`) holds each change of a record with its reason. Both
+are append-only. `standard.accepted` names the catalogue of accepted text
+differences (section 4.8), and `reference.produced_by` of an output the
+engine that made the reference, where the reference says it.
 
 `specfirst kit export --layout pilot7` projects a kit into Pilot 7's study
 folder layout (`data/`, `program/`, `spec/`, `tlf/`, `log/`) for upstream

@@ -1096,3 +1096,42 @@ cells:
       class: rule_choice
       decision: custom:eff-cibic-display
       proof: {kind: other_build, template: "{n}"}
+
+# texts (issue #43, ADR-032): differences between a text of an output (a title,
+# a column label, the population line, a footnote) and the same text of its
+# table in the CSR, one list per output. A text that is the CSR's without its
+# blanks, or that differs from it by an entry of the catalogue of accepted
+# differences (`standard/accepted@1/`, the version `standard.accepted` of
+# kit.yaml names), is no difference and has no entry here; the check names the
+# entry of the catalogue and counts by it. Any other text needs one entry:
+#   part        the text: population, or title, column or footnote with its
+#               number on the page ("footnote 1")
+#   csr_sha256  the SHA-256 of the CSR's text of the part without its blanks
+#               (specfirst.machine.csr.text_sha256). The CSR's own words are not
+#               written here (rule 4 of PLAN.md section 2.1)
+#   class       rule_choice, reference_error or data_difference
+#   decision    the decision record the difference is about (gold/decisions/)
+#   proof       a kind the check knows:
+#                 cells_reproduced  the footnote names another method than the
+#                                   decision record does, and every cell of
+#                                   the analyses that record binds is the
+#                                   CSR's, or differs from it by its display
+#                                   only (the proof of a reference_error: the
+#                                   CSR's numbers are those of gold's method,
+#                                   and its footnote says otherwise)
+#
+# Out14-3-13, footnote [1]: the CSR's footnote names the CMH test and, in
+# brackets, a second statistic that is no CMH statistic; gold's names the CMH
+# test of row mean scores (custom:eff-cmh, the owner's answer of 2026-11-20,
+# ADR-015). The three p-values the record binds are the CSR's once they are
+# shown with the CSR's 4 decimals (their cells are rule_choice differences of
+# display, custom:eff-cibic-display). Per recommendation, pending SME review
+# (docs/state/sme-review.md, SME-58): that a footnote whose method its own
+# numbers are not made by is a reference_error.
+texts:
+  Out14-3-13:
+    - part: footnote 1
+      csr_sha256: 72254dbe295900ef5613fe638098c230c49f74120fa672d48e65765406353515
+      class: reference_error
+      decision: custom:eff-cmh
+      proof: {kind: cells_reproduced}

@@ -1,0 +1,464 @@
+"""Accepted text differences: a verdict for a text of an output against the delivered one.
+
+Issue #43, ADR-032 (decisions 1 and 2). A build names things its own way: an
+arm by its code where the delivered table has its name, "10mg" where it has
+"10 mg", a footnote in other words. The catalogue of accepted text
+differences (`standard/accepted@<n>/accepted.yaml`, a version of the
+standard) is the closed list of the kinds of such a difference that are
+accepted; the rule of each entry is a function of this module, named by the
+entry's ID (`RULES`). `load` refuses a catalogue and a code that do not list
+the same entries, so no entry can be named that the catalogue does not hold.
+
+`verdict(catalogue, kind, delivered, built, arms)` gives one of
+
+    identical   the texts are equal without their blanks (how labels, titles
+                and cells have been compared since real-5a);
+    accepted    they are equal under the entries the verdict names: one entry,
+                or the fewest in the catalogue's order when one is not enough;
+    differs     anything else, with the reason.
+
+Before any entry is tried the facts of the two texts are read (`facts`), and a
+fact that differs is never accepted (the header rule of the issue, and its
+like for footnotes and population lines):
+
+    column      the arms named (by the arm map: code and name), the doses (a
+                number with a unit of the catalogue) and N;
+    footnote    the numbers, the analysis sets and the methods, by the
+                vocabularies of the catalogue; the footnote's own marker
+                ("[1]", "Note:") must be the same and is no number;
+    population  the same three; an analysis set is named by its name alone.
+
+What the rules do not see: a statement of a footnote that is neither a number,
+an analysis set nor a method of the vocabulary (the terms of a model, say),
+and a qualifier of an analysis set that the catalogue does not list. A
+footnote without any fact is never accepted as reworded: a script cannot
+decide it.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+from itertools import combinations
+from pathlib import Path
+
+DEFAULT = "accepted@1"
+FILE = "accepted.yaml"
+KINDS = ("title", "column", "population", "footnote")
+IDENTICAL, ACCEPTED, DIFFERS = "identical", "accepted", "differs"
+STATUSES = (IDENTICAL, ACCEPTED, DIFFERS)
+# The reasons of a `differs`: a fact that is never accepted, or the text itself.
+REASONS = ("arm", "dose", "n", "analysis_set", "method", "number", "marker", "text")
+_LABEL = re.compile(r"^accepted@([1-9][0-9]*)$")
+# Punctuation that carries no value in a title. The dashes and quotes a PDF may hold
+# are written by code point (R10; lesson 25).
+_SOFT = frozenset(".,;:!?'\"()[]{}-_/\\" + "".join(
+    chr(point) for point in (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2018, 0x2019,
+                             0x201C, 0x201D)))
+_TITLE_NUMBER = re.compile(r"\d+(?:[.,:/-]\d+)*")
+_NUMBER = re.compile(r"(?<![A-Za-z0-9.])\d+(?:\.\d+)?")
+_COUNT = re.compile(r"\(?\s*(?<![A-Za-z0-9])[Nn]\s*=\s*(\d+)\s*\)?")
+_MARKER = re.compile(r"^\s*(\[\d+\]|Note:)\s*")
+
+
+class AcceptedError(ValueError):
+    """The catalogue cannot be read, or a text is asked about that it has no kind for."""
+
+
+@dataclass(frozen=True)
+class Arm:
+    """One arm of a study, as its design names it: the code and the name."""
+
+    code: str
+    name: str
+
+
+@dataclass(frozen=True)
+class Verdict:
+    status: str  # identical | accepted | differs
+    entries: tuple[str, ...] = ()  # accepted: the entries it needed, in the catalogue's order
+    reason: str = ""  # differs: one of REASONS
+
+
+@dataclass(frozen=True)
+class Entry:
+    id: str
+    kinds: tuple[str, ...]
+    statement: str
+    sources: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Catalogue:
+    label: str
+    entries: tuple[Entry, ...]
+    units: tuple[str, ...]  # as the catalogue writes them, the longest first
+    set_words: tuple[tuple[str, ...], ...]  # each the words of one set word
+    qualifiers: tuple[str, ...]
+    # (term, the names as words, the abbreviations as written)
+    sets: tuple[tuple[str, tuple[tuple[str, ...], ...], tuple[str, ...]], ...]
+    methods: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...]  # (term, wordings as words)
+
+    def entry_ids(self, kind: str) -> list[str]:
+        return [entry.id for entry in self.entries if kind in entry.kinds]
+
+
+# ---- reading a text ---------------------------------------------------------------------
+
+
+def squeeze(text: str) -> str:
+    """A text without blanks."""
+    return "".join(text.split())
+
+
+def _words(text: str) -> list[str]:
+    """The words of a text for the vocabularies: no case, an apostrophe dropped, every
+    other mark a blank ("Pearson's Chi-Square" is pearsons chi square)."""
+    plain = text.casefold().replace("'", "").replace(chr(0x2019), "")
+    return re.sub(r"[^a-z0-9+%]+", " ", plain).split()
+
+
+def _number(text: str) -> str:
+    value = Decimal(text).normalize()
+    return format(value, "f") if value != 0 else "0"
+
+
+def numbers_of(text: str) -> frozenset[str]:
+    """The numbers of a text, each as its value: "0.50" is "0.5". A minus counts when it
+    stands before the number and after a blank, a bracket or the start."""
+    found = set()
+    for match in _NUMBER.finditer(text):
+        at = match.start()
+        signed = at > 0 and text[at - 1] == "-" and (at == 1 or text[at - 2] in " \t([;,")
+        found.add(("-" if signed and Decimal(match.group()) != 0 else "")
+                  + _number(match.group()))
+    return frozenset(found)
+
+
+def _phrases(words: list[str], wordings: Iterable[tuple[str, tuple[str, ...]]]
+             ) -> list[tuple[int, int, str]]:
+    """Where the wordings stand in the words: (start, end, term), a longer wording first,
+    and no word read twice."""
+    taken = [False] * len(words)
+    found = []
+    for term, wording in sorted(wordings, key=lambda item: (-len(item[1]), item[1], item[0])):
+        size = len(wording)
+        for start in range(len(words) - size + 1):
+            if tuple(words[start:start + size]) == wording and not any(
+                    taken[start:start + size]):
+                taken[start:start + size] = [True] * size
+                found.append((start, start + size, term))
+    return sorted(found)
+
+
+def methods_of(catalogue: Catalogue, text: str) -> frozenset[str]:
+    """The methods of the vocabulary a text names."""
+    wordings = [(term, wording) for term, group in catalogue.methods for wording in group]
+    return frozenset(term for _, _, term in _phrases(_words(text), wordings))
+
+
+def sets_of(catalogue: Catalogue, text: str, alone: bool = False) -> frozenset[str]:
+    """The analysis sets a text names.
+
+    `alone` (a population line): the whole text, its set words taken away, is
+    one name. Otherwise a name counts when a set word follows it. An
+    abbreviation counts anywhere, as written. A qualifier in front of a name
+    makes another set, named with its qualifier, which equals no term.
+    """
+    words = _words(text)
+    found = set()
+    for term, _, abbreviations in catalogue.sets:
+        for abbreviation in abbreviations:
+            if re.search(rf"(?<![A-Za-z0-9]){re.escape(abbreviation)}(?![A-Za-z0-9])", text):
+                found.add(term)
+    names = [(term, name) for term, group, _ in catalogue.sets for name in group]
+    if alone:
+        # The whole line, or the line without the set word it ends with ("Full Analysis
+        # Set" is the name "full analysis" and the set word "set").
+        whole = [tuple(words)] + [tuple(words[:-len(set_word)]) for set_word in
+                                  catalogue.set_words
+                                  if tuple(words[-len(set_word):]) == set_word]
+        found |= {term for term, name in names if name in whole}
+        return frozenset(found)
+    for start, end, term in _phrases(words, names):
+        if not any(tuple(words[end:end + len(set_word)]) == set_word
+                   for set_word in catalogue.set_words):
+            continue
+        qualified = start > 0 and words[start - 1] in catalogue.qualifiers
+        found.add(f"{words[start - 1]} {term}" if qualified else term)
+    return frozenset(found)
+
+
+def _dose_pattern(catalogue: Catalogue) -> re.Pattern:
+    units = "|".join(re.escape(unit) for unit in catalogue.units)
+    return re.compile(rf"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*({units})(?![A-Za-z0-9/])",
+                      re.IGNORECASE)
+
+
+def _unit(catalogue: Catalogue, written: str) -> str:
+    return next(unit for unit in catalogue.units if unit.casefold() == written.casefold())
+
+
+def doses_of(catalogue: Catalogue, text: str) -> frozenset[str]:
+    """The doses of a column label, each "<number> <unit>"."""
+    return frozenset(f"{_number(number)} {_unit(catalogue, unit)}"
+                     for number, unit in _dose_pattern(catalogue).findall(text))
+
+
+def counts_of(text: str) -> frozenset[int]:
+    """The counts N a column label states."""
+    return frozenset(int(number) for number in _COUNT.findall(text))
+
+
+def _code_pattern(code: str) -> re.Pattern:
+    return re.compile(rf"(?<![A-Za-z0-9_]){re.escape(code)}(?![A-Za-z0-9_])")
+
+
+def with_names(text: str, arms: Sequence[Arm]) -> str:
+    """A column label with every arm code replaced by its arm's name (a longer code first)."""
+    for arm in sorted(arms, key=lambda arm: (-len(arm.code), arm.code)):
+        if arm.code and arm.code != arm.name:
+            text = _code_pattern(arm.code).sub(lambda _, name=arm.name: name, text)
+    return text
+
+
+def _dosed(catalogue: Catalogue, text: str) -> str:
+    """A text with every dose written "<number> <unit>"."""
+    return _dose_pattern(catalogue).sub(
+        lambda match: f"{_number(match.group(1))} {_unit(catalogue, match.group(2))}", text)
+
+
+def arms_of(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> frozenset[str]:
+    """The arms a column label names, by code or by name: their names. A name that holds
+    a dose is found however the dose is written ("Drug X 10mg")."""
+    named = _dosed(catalogue, with_names(text, arms))
+    names = [(arm.name, tuple(_words(_dosed(catalogue, arm.name)))) for arm in arms if arm.name]
+    return frozenset(term for _, _, term in _phrases(_words(named), names))
+
+
+def facts(catalogue: Catalogue, kind: str, text: str, arms: Sequence[Arm] = ()) -> dict:
+    """What a text states that may never differ (module docstring)."""
+    if kind == "column":
+        named = with_names(text, arms)
+        return {"arm": arms_of(catalogue, text, arms), "dose": doses_of(catalogue, named),
+                "n": counts_of(named)}
+    if kind in ("footnote", "population"):
+        marker = _MARKER.match(text) if kind == "footnote" else None
+        body = text[marker.end():] if marker else text
+        return {"marker": marker.group(1) if marker else "",
+                "analysis_set": sets_of(catalogue, body, alone=kind == "population"),
+                "method": methods_of(catalogue, body), "number": numbers_of(body)}
+    if kind == "title":
+        return {"number": tuple(_TITLE_NUMBER.findall(text))}
+    raise AcceptedError(f"'{kind}' is no kind of part ({', '.join(KINDS)})")
+
+
+# ---- the rules of the entries -----------------------------------------------------------
+#
+# A rule turns a text into the form under which two texts that the entry accepts are
+# equal without their blanks. Rules are applied in the catalogue's order.
+
+Rule = Callable[[Catalogue, str, Sequence[Arm]], str]
+
+
+def _arm_code_vs_name(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
+    return with_names(text, arms)
+
+
+def _same_dose_and_n(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
+    return _COUNT.sub(lambda match: f" (N={int(match.group(1))}) ", _dosed(catalogue, text))
+
+
+def _case_and_punctuation(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
+    def plain(part: str) -> str:
+        return "".join(c for c in part.casefold() if c not in _SOFT and not c.isspace())
+
+    made, at = [], 0
+    for match in _TITLE_NUMBER.finditer(text):
+        start = match.start()
+        # A minus before a number, after a blank, a bracket or the start, is its sign.
+        if start > 0 and text[start - 1] == "-" and (start == 1 or text[start - 2] in " \t(["):
+            start -= 1
+        made += [plain(text[at:start]), "<" + text[start:match.end()] + ">"]
+        at = match.end()
+    return "".join([*made, plain(text[at:])])
+
+
+def _fact_form(found: dict) -> str:
+    return "|".join(f"{key}={','.join(sorted(found[key]))}"
+                    for key in ("analysis_set", "method", "number"))
+
+
+def _same_analysis_set(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
+    found = facts(catalogue, "population", text)
+    if len(found["analysis_set"]) == 1 and not found["number"] and not found["method"]:
+        return _fact_form(found)
+    return text  # names no set, or more than a set: equal to nothing but itself
+
+
+def _footnote_reworded(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
+    found = facts(catalogue, "footnote", text)
+    if found["analysis_set"] or found["method"] or found["number"]:
+        return found["marker"] + "|" + _fact_form(found)
+    return text  # no fact a script can hold: never accepted as reworded
+
+
+RULES: dict[str, Rule] = {
+    "arm_code_vs_name": _arm_code_vs_name,
+    "same_dose_and_n": _same_dose_and_n,
+    "case_and_punctuation": _case_and_punctuation,
+    "same_analysis_set": _same_analysis_set,
+    "footnote_reworded": _footnote_reworded,
+}
+# The facts of a kind, in the order a difference is reported.
+_NEVER = {"column": ("arm", "dose", "n"),
+          "footnote": ("marker", "analysis_set", "method", "number"),
+          "population": ("analysis_set", "method", "number"),
+          "title": ("number",)}
+
+
+def verdict(catalogue: Catalogue, kind: str, delivered: str, built: str,
+            arms: Sequence[Arm] = ()) -> Verdict:
+    """The verdict for a built text against the delivered one (module docstring)."""
+    if kind not in KINDS:
+        raise AcceptedError(f"'{kind}' is no kind of part ({', '.join(KINDS)})")
+    if squeeze(delivered) == squeeze(built):
+        return Verdict(IDENTICAL)
+    theirs, ours = facts(catalogue, kind, delivered, arms), facts(catalogue, kind, built, arms)
+    for fact in _NEVER[kind]:
+        if theirs[fact] != ours[fact]:
+            return Verdict(DIFFERS, reason=fact)
+    applicable = catalogue.entry_ids(kind)
+    for size in range(1, len(applicable) + 1):
+        for chosen in combinations(applicable, size):
+            one, other = delivered, built
+            for entry in chosen:
+                one = RULES[entry](catalogue, one, arms)
+                other = RULES[entry](catalogue, other, arms)
+            if squeeze(one) == squeeze(other):
+                return Verdict(ACCEPTED, entries=chosen)
+    return Verdict(DIFFERS, reason="text")
+
+
+def counts(verdicts: Iterable[Verdict]) -> dict[str, int]:
+    """How many accepted verdicts name each entry, by entry."""
+    found: Counter = Counter()
+    for item in verdicts:
+        if item.status == ACCEPTED:
+            found.update(item.entries)
+    return dict(sorted(found.items()))
+
+
+# ---- loading ----------------------------------------------------------------------------
+
+
+def folder(root: Path | None, label: str) -> Path:
+    from specfirst.paths import repo_root
+
+    if not _LABEL.match(label):
+        raise AcceptedError(f"'{label}' is not a label of the catalogue (accepted@<n>)")
+    return (root or repo_root()) / "standard" / label
+
+
+def _texts(value: object, where: str, problems: list[str], empty: bool = False) -> tuple:
+    if not isinstance(value, list) or not all(isinstance(item, str) and item.strip()
+                                              for item in value) or not (value or empty):
+        problems.append(f"{where}: expected a list of texts")
+        return ()
+    return tuple(item.strip() for item in value)
+
+
+def parse(data: object, label: str) -> Catalogue:
+    """A catalogue from the content of its file. Every problem is reported at once."""
+    if not isinstance(data, dict):
+        raise AcceptedError(f"{label}: expected a mapping")
+    problems: list[str] = []
+    unknown = sorted(set(data) - {"accepted", "kinds", "entries", "units", "analysis_sets",
+                                  "methods"})
+    if unknown:
+        problems.append(f"unknown key {', '.join(unknown)}")
+    if f"accepted@{data.get('accepted')}" != label:
+        problems.append(f"the file says version {data.get('accepted')}, not {label}")
+    if tuple(data.get("kinds") or ()) != KINDS:
+        problems.append(f"'kinds' must be {', '.join(KINDS)}")
+    entries = []
+    for number, item in enumerate(data.get("entries") or []):
+        where = f"entries[{number}]"
+        if not isinstance(item, dict) or set(item) != {"id", "kinds", "statement", "sources"}:
+            problems.append(f"{where}: an entry has exactly id, kinds, statement and sources")
+            continue
+        kinds = _texts(item["kinds"], f"{where}.kinds", problems)
+        if set(kinds) - set(KINDS):
+            problems.append(f"{where}: a kind is one of {', '.join(KINDS)}")
+        if not isinstance(item["statement"], str) or not item["statement"].strip():
+            problems.append(f"{where}: no statement")
+        entries.append(Entry(str(item["id"]), kinds, " ".join(str(item["statement"]).split()),
+                             _texts(item["sources"], f"{where}.sources", problems)))
+    ids = [entry.id for entry in entries]
+    if len(set(ids)) != len(ids):
+        problems.append("an entry is listed twice")
+    if set(ids) != set(RULES):
+        missing, extra = sorted(set(RULES) - set(ids)), sorted(set(ids) - set(RULES))
+        problems += [f"the code has a rule for {name}, which the catalogue does not list"
+                     for name in missing]
+        problems += [f"the entry {name} has no rule in specfirst.machine.accepted"
+                     for name in extra]
+    units = _texts(data.get("units"), "units", problems)
+    sets = data.get("analysis_sets") if isinstance(data.get("analysis_sets"), dict) else {}
+    if set(sets) != {"set_words", "qualifiers", "terms"} or not isinstance(sets.get("terms"),
+                                                                           dict):
+        problems.append("'analysis_sets' has exactly set_words, qualifiers and terms")
+        sets = {"terms": {}}
+    set_words = tuple(tuple(_words(word)) for word in _texts(
+        sets.get("set_words"), "analysis_sets.set_words", problems))
+    qualifiers = tuple(word.casefold() for word in _texts(
+        sets.get("qualifiers"), "analysis_sets.qualifiers", problems, empty=True))
+    terms = []
+    for term, body in sets["terms"].items():
+        where = f"analysis_sets.terms.{term}"
+        if not isinstance(body, dict) or set(body) != {"names", "abbreviations", "source"}:
+            problems.append(f"{where}: a term has exactly names, abbreviations and source")
+            continue
+        names = tuple(tuple(_words(name)) for name in _texts(body["names"], where, problems))
+        terms.append((str(term), names, _texts(body["abbreviations"], where, problems,
+                                               empty=True)))
+    methods = []
+    listed = data.get("methods") if isinstance(data.get("methods"), dict) else {}
+    if not listed:
+        problems.append("'methods' maps a term to its wordings and its source")
+    for term, body in listed.items():
+        where = f"methods.{term}"
+        if not isinstance(body, dict) or set(body) != {"wordings", "source"}:
+            problems.append(f"{where}: a term has exactly wordings and source")
+            continue
+        methods.append((str(term), tuple(dict.fromkeys(
+            tuple(_words(wording)) for wording in _texts(body["wordings"], where, problems)))))
+    for what, groups in (("analysis set", [(term, names) for term, names, _ in terms]),
+                         ("method", methods)):
+        seen: dict[tuple[str, ...], str] = {}
+        for term, wordings in groups:
+            for wording in wordings:
+                if seen.setdefault(wording, term) != term:
+                    problems.append(f"the wording '{' '.join(wording)}' names the {what} "
+                                    f"{seen[wording]} and {term}")
+    if problems:
+        raise AcceptedError(f"{label}: " + "; ".join(problems))
+    return Catalogue(label, tuple(entries),
+                     tuple(sorted(units, key=lambda unit: (-len(unit), unit))), set_words,
+                     qualifiers, tuple(terms), tuple(methods))
+
+
+def load(root: Path | None = None, label: str = DEFAULT) -> Catalogue:
+    """The catalogue of a version, read from `standard/<label>/accepted.yaml`."""
+    import yaml
+
+    path = folder(root, label) / FILE
+    try:
+        with open(path, encoding="ascii") as handle:
+            data = yaml.safe_load(handle)
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+        raise AcceptedError(f"{label}: {error}") from error
+    return parse(data, label)

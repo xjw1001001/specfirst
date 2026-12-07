@@ -552,6 +552,184 @@ def _defects_5b(ctx: Context) -> bool:
     return _pytest(ctx, "tests/defects", "defects.xml", REAL5B_DEFECTS)
 
 
+# Issue #43 (ADR-032): the whole delivered output is compared. For each output with a CSR
+# reference: its texts (titles, column labels, the population line, footnotes), how many
+# of them are the CSR's without their blanks, how many the catalogue of accepted
+# differences accepts and by which entries, and how many differ with one class and a
+# proof; and the words of its CSR page, each in exactly one field of the parsed grid.
+TEXTS = {
+    "Out14-3-01": (9, 5, {"same_analysis_set": 1, "footnote_reworded": 3}, 0, 196),
+    "Out14-3-03": (9, 5, {"same_analysis_set": 1, "footnote_reworded": 3}, 0, 194),
+    "Out14-3-05": (9, 5, {"same_analysis_set": 1, "footnote_reworded": 3}, 0, 194),
+    "Out14-3-11": (7, 5, {"same_analysis_set": 1, "footnote_reworded": 1}, 0, 128),
+    "Out14-3-13": (8, 6, {"same_analysis_set": 1}, 1, 260),
+}
+ISSUE43_DEFECTS = ("D9-efficacy", "D11-efficacy-5b", "D15-texts", "D16-completeness")
+# Issue #39, items 1, 2 and 4 (ADR-032): a record per reference output, the sign-offs.
+ISSUE39_DEFECTS = ("D17-references",)
+
+
+def _accepted(ctx: Context) -> bool:
+    """The catalogue of accepted text differences the pilot names: it loads, every entry
+    has its rule in the code and every rule its entry, and its version is frozen."""
+    from specfirst import kit as kits
+    from specfirst.compile import versions
+    from specfirst.machine import accepted
+
+    try:
+        label = kits.load_kit(ctx.root, PILOT).accepted
+        if label is None:
+            ctx.out(f"catalogue: {PILOT} names no catalogue of accepted differences "
+                    "(`standard.accepted`)")
+            return False
+        catalogue = accepted.load(ctx.root, label)
+    except (kits.KitError, accepted.AcceptedError, OSError) as error:
+        ctx.out(f"catalogue: {error}")
+        return False
+    version = versions.load(ctx.root).get(label)
+    frozen = version is not None and version.status == "frozen"
+    ctx.out(f"catalogue: {label} ({'frozen' if frozen else 'not frozen'}): "
+            f"{len(catalogue.entries)} entries, each with its rule ("
+            + ", ".join(f"{entry.id} for {'/'.join(entry.kinds)}"
+                        for entry in catalogue.entries)
+            + f"); {len(catalogue.sets)} analysis sets and {len(catalogue.methods)} methods "
+            "in its vocabularies")
+    return frozen
+
+
+def _texts(ctx: Context) -> bool:
+    """Every text of the outputs with a CSR reference is the CSR's, differs from it by
+    entries of the catalogue only, or has exactly one class with a proof that holds."""
+    from specfirst.machine import build
+
+    passed, counts = build.display_checks(ctx.root, PILOT, _first_build(ctx),
+                                          lambda line: None)
+    found = {count["output"]: count for count in counts if count.get("reference") == "csr"}
+    if set(found) != set(TEXTS):
+        ctx.out(f"texts: the kit compares {sorted(found)} with the CSR, the gate asks for "
+                f"{sorted(TEXTS)}")
+        return False
+    entries: dict[str, int] = {}
+    for output, count in sorted(found.items()):
+        texts = count["texts"]
+        number, identical, accepted_by, classified, _ = TEXTS[output]
+        got = (texts["identical"] + texts["accepted"] + texts["differs"], texts["identical"],
+               texts["entries"], texts["classified"])
+        ctx.out(f"texts: {output}: {got[0]} texts, {got[1]} identical, {texts['accepted']} "
+                "accepted (" + (", ".join(f"{name} {n}" for name, n in texts["entries"].items())
+                                or "none")
+                + f"), {texts['differs']} differ, {got[3]} of them with one class and a proof")
+        if got != (number, identical, accepted_by, classified) or texts["differs"] != texts[
+                "classified"] or count["problems"]:
+            ctx.out(f"texts: {output}: the gate asks for {number} texts, {identical} "
+                    f"identical, accepted {accepted_by}, {classified} classified and no "
+                    f"other difference, and no problem ({count['problems']} problems)")
+            passed = False
+        for name, n in texts["entries"].items():
+            entries[name] = entries.get(name, 0) + n
+    ctx.out(f"texts: {len(found)} outputs, "
+            f"{sum(TEXTS[output][0] for output in found)} texts; accepted by entry: "
+            + (", ".join(f"{name} {n}" for name, n in sorted(entries.items())) or "none"))
+    return passed
+
+
+def _completeness(ctx: Context) -> bool:
+    """The parsed grid of every CSR page is the whole page: every word of the page stands
+    in exactly one field of the grid."""
+    from specfirst import kit as kits
+    from specfirst.machine import csrparse
+
+    kit = kits.load_kit(ctx.root, PILOT)
+    passed, seen = True, set()
+    for spec in kit.results:
+        for display in spec.displays:
+            reference = display.reference
+            if reference is None:
+                continue
+            seen.add(display.output)
+            try:
+                text = csrparse.page_text(_first_build(ctx) / reference.file, reference.page)
+                made = csrparse.parse(text, reference.table)
+            except csrparse.CsrError as error:
+                ctx.out(f"completeness: {display.output}: {error}")
+                passed = False
+                continue
+            problems = csrparse.completeness(text, made)
+            words = sum(len(line.split()) for line in text.splitlines())
+            ctx.out(f"completeness: {display.output}: CSR Table {reference.table} (page "
+                    f"{reference.page}): {words} words on the page, "
+                    f"{sum(csrparse.grid_words(made).values())} in the fields of the parsed "
+                    f"grid; {len(problems)} problems")
+            for problem in problems:
+                ctx.out(f"completeness: {display.output}: {problem}")
+            if problems or words != TEXTS.get(display.output, (0, 0, {}, 0, -1))[4]:
+                ctx.out(f"completeness: {display.output}: the gate asks for "
+                        f"{TEXTS.get(display.output, (0, 0, {}, 0, 'no'))[4]} words, each in "
+                        "exactly one field")
+                passed = False
+    if seen != set(TEXTS):
+        ctx.out(f"completeness: the kit has the references {sorted(seen)}, the gate asks for "
+                f"{sorted(TEXTS)}")
+        passed = False
+    return passed
+
+
+def _defects_43(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/defects", "defects.xml", ISSUE43_DEFECTS)
+
+
+def _references(ctx: Context) -> bool:
+    """Every reference output has its record, the parse made now is the record's, every
+    record is signed off at its present grid, and the sign-offs and the log of re-pins
+    are append-only in git history."""
+    from specfirst import kit as kits
+    from specfirst.machine import csrparse, references
+
+    kit = kits.load_kit(ctx.root, PILOT)
+    passed = True
+    for spec in kit.results:
+        for display in spec.displays:
+            reference = display.reference
+            if reference is None:
+                continue
+            try:
+                table = csrparse.read_table(_first_build(ctx) / reference.file, reference.page,
+                                            reference.table)
+            except csrparse.CsrError as error:
+                ctx.out(f"references: {display.output}: {error}")
+                passed = False
+                continue
+            problems = references.problems(kit, display, table)
+            ctx.out(f"references: {display.output}: grid "
+                    f"{csrparse.grid_sha256(table)[:12]}, parser "
+                    f"{csrparse.parser_sha256()[:12]}, poppler {csrparse.poppler_version()}, "
+                    f"made by {reference.engine or 'an engine not on record'}"
+                    + (f" (release {reference.release})" if reference.engine else "")
+                    + f"; {len(problems)} problems")
+            for problem in problems:
+                ctx.out(f"references: {problem}")
+            passed = passed and not problems
+    return references.checks(ctx.root, PILOT, ctx.out) and passed and len(
+        kit.references) == len(TEXTS)
+
+
+def _defects_39(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/defects", "defects.xml", ISSUE39_DEFECTS)
+
+
+def _method_class(ctx: Context) -> bool:
+    """The class method_not_in_registry and its proof on printed counts: its planted cases,
+    and the count of the pilot's cells of that class (none today)."""
+    from specfirst.machine import build, csr
+
+    code = ctx.command([sys.executable, "-m", "pytest", "tests/unit/test_csr_method.py", "-q"])
+    _, counts = build.display_checks(ctx.root, PILOT, _first_build(ctx), lambda line: None)
+    cells = sum(count.get("classes", {}).get(csr.OTHER_METHOD, 0) for count in counts)
+    ctx.out(f"method class: {cells} cells of the pilot are of the class {csr.OTHER_METHOD}, "
+            "counted apart from the classes of section 4.8")
+    return code == 0
+
+
 # Issue #29 (ADR-021): one standalone recomputation script per analysis of the pilot's three
 # reporting events, run sealed on the reference ADaM and compared with the gold ARD.
 RECOMPUTE_ANALYSES = 69
@@ -1261,6 +1439,55 @@ GATES: dict[str, tuple[Check, ...]] = {
               "bytes", _own_matrix_full),
         Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/separation -s -q",
               _separation_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #43 (ADR-032), track real: the whole delivered output is compared. The
+    # catalogue of accepted text differences loads, is closed both ways and is frozen
+    # (frozen, catalogue); every title, column label, population line and footnote of the
+    # five outputs with a CSR reference is the CSR's, differs by entries of the catalogue
+    # only, or has one class with a proof, with the counts by entry the gate pins (texts);
+    # the parsed grid of every CSR page is the whole page (completeness); the cells still
+    # hold (efficacy); each check fails on defects planted for it (planted defects).
+    "issue-43": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
+        Check("catalogue", f"specfirst.machine.accepted.load: the version {PILOT} names",
+              _accepted),
+        Check("kit", f"specfirst kit assemble {PILOT}", _kit),
+        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("completeness", "the words of each CSR page against its parsed grid",
+              _completeness),
+        Check("efficacy", f"{_REAL1_CHECK} (its last part), CSR Tables 14-3.01 to 14-3.05",
+              _efficacy),
+        Check("efficacy 5b", f"{_REAL1_CHECK} (its last part), CSR Tables 14-3.11 and 14-3.13",
+              _efficacy_5b),
+        Check("texts", f"{_REAL1_CHECK} (its last part), the texts of the CSR tables", _texts),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/defects -s -q", _defects_43),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #39, items 1, 2 and 4 (ADR-032), track real: a frozen record of each reference.
+    # Every output with a reference has its record in kit.yaml, as hashes only, and the
+    # parse made now is the record's; every record is signed off at its present grid by a
+    # role, and the sign-offs and the log of re-pins are append-only in git history
+    # (references); the class method_not_in_registry is held by its planted cases and
+    # counted apart (method class); each check fails on defects planted for it.
+    "issue-39": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("kit", f"specfirst kit assemble {PILOT}", _kit),
+        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("references", f"{_REAL1_CHECK} (its reference records and sign-offs)",
+              _references),
+        Check("method class", "pytest tests/unit/test_csr_method.py -q; the pilot's cells of "
+              "the class", _method_class),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/defects -s -q", _defects_39),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

@@ -45,10 +45,56 @@ def _drafted(root: Path, tmp_path: Path, version: int = 2) -> Path:
 def test_the_frozen_folders_have_their_trees(root):
     known = versions.load(root)
     for label in ("catalog@1", "open-default@1", "catalog@2", "open-default@2",
-                  "catalog@3", "open-default@3"):
+                  "catalog@3", "open-default@3", "accepted@1"):
         assert known[label].status == "frozen"
         assert versions.tree_hash(versions.folder(root, label)) == known[label].tree
     assert versions.frozen_problems(root) == []
+
+
+def test_the_catalogue_of_accepted_differences_is_a_version(root, tmp_path):
+    """ADR-032, decision 1: a third kind of version, in a folder of its own, frozen by
+    its tree; a kit of real data names it under `standard` and may not name a draft."""
+    known = versions.load(root)
+    assert known["accepted@1"].kind == "accepted"
+    assert versions.folder(root, "accepted@1") == root / "standard" / "accepted@1"
+    assert ("kits/cdiscpilot01/kit.yaml (accepted)", "accepted@1") in versions.kits_named(root)
+    assert versions.kit_labels({"standard": {"catalog": "catalog@3", "house": "open-default@3",
+                                             "accepted": "accepted@1"}}) == [
+        ("catalog", "catalog@3"), ("house", "open-default@3"), ("accepted", "accepted@1")]
+    copy = tmp_path / "copy"
+    shutil.copytree(root / "standard", copy / "standard")
+    shutil.copytree(root / "kits", copy / "kits")
+    assert versions.frozen_problems(copy) == []
+    path = copy / "standard" / "versions.yaml"
+    data = yaml.safe_load(path.read_text(encoding="ascii"))
+
+    def problems(change) -> list[str]:
+        changed = yaml.safe_load(yaml.safe_dump(data))
+        change(changed)
+        path.write_text(yaml.safe_dump(changed, sort_keys=False), encoding="ascii",
+                        newline="\n")
+        return versions.frozen_problems(copy)
+
+    def draft(changed: dict) -> None:
+        changed["accepted"]["accepted@1"]["status"] = "draft"
+
+    found = problems(draft)
+    assert any("accepted@1: pinned as frozen" in problem for problem in found)
+    assert any("kits/cdiscpilot01/kit.yaml (accepted): names 'accepted@1', a draft version"
+               in problem for problem in found)
+
+    def misfiled(changed: dict) -> None:
+        changed["catalogs"]["accepted@1"] = changed["accepted"].pop("accepted@1")
+
+    assert any("'accepted@1' is listed under another key" in problem
+               for problem in problems(misfiled))
+    problems(lambda changed: None)
+    # A frozen catalogue does not change: one more wording is another tree.
+    file = copy / "standard" / "accepted@1" / "accepted.yaml"
+    file.write_text(file.read_text(encoding="ascii") + "# one more line\n", encoding="ascii",
+                    newline="\n")
+    assert any("accepted@1" in problem and "a frozen version does not change" in problem
+               for problem in versions.frozen_problems(copy))
 
 
 def test_version_3_says_it_is_frozen(root):
@@ -190,14 +236,16 @@ def test_the_pinned_trees_are_those_of_the_tag():
     catalog@2 and open-default@2 at the tag catalog@2 (catalog@2:standard/catalog@2 and
     catalog@2:standard/houses/open-default@2); those of catalog@3 and open-default@3 at
     the tag catalog@3 (catalog@3:standard/catalog@3 and
-    catalog@3:standard/houses/open-default@3)."""
+    catalog@3:standard/houses/open-default@3); that of accepted@1 as issue #43 merged it
+    (ADR-032; no tag of its own)."""
     assert versions.PINNED == {
         "catalog@1": "a25d42c08d37352131b9320a62c7fa2ce266cb9b",
         "open-default@1": "7ac0f4fc4d76333817b6e3edf21e156afec38ef4",
         "catalog@2": "1a3dcc6575849a57f47257b8daaf5eb30d995be9",
         "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601",
         "catalog@3": "4e3a7bd1e61b2d0646d93b49d08093b985891832",
-        "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf"}
+        "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf",
+        "accepted@1": "9da4c739c0263deb601116626f8f25bc569ce599"}
 
 
 def test_scores_are_comparable_only_over_kept_decisions(house2):

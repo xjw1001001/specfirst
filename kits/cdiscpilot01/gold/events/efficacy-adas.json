@@ -2002,15 +2002,15 @@
         },
         {
           "id": "Fn_ANCOVA_2",
-          "text": "[2] Dose response: the test that the coefficient of the planned dose (0, 54, 81), taken as a continuous variable in the same model, is 0."
+          "text": "[2] The test that the coefficient of treatment is not zero, the planned dose taken as a continuous variable in the same model."
         },
         {
           "id": "Fn_ANCOVA_3",
-          "text": "[3] Pairwise: treatment as a categorical variable; differences of LS means with their standard errors and 95% confidence intervals; p-values not adjusted for multiplicity."
+          "text": "[3] Pairwise comparisons, treatment taken as a categorical variable; the p-values are not adjusted for multiplicity."
         },
         {
           "id": "Fn_MMRM_1",
-          "text": "[1] Mixed model for repeated measures of the change from baseline at weeks 8, 16 and 24, observed records: treatment, pooled site group, week and treatment by week as factors; the baseline value and baseline by week as covariates; unstructured covariance; Kenward-Roger standard errors and degrees of freedom. LS means and their differences at Week 24; p-values not adjusted for multiplicity."
+          "text": "Note: The change from baseline is the post-baseline score less the baseline score. The MMRM has as covariates treatment, pooled site group, time, treatment by time, the baseline ADAS-Cog (11) score and that score by time."
         }
       ]
     }

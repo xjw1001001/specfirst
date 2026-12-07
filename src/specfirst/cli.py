@@ -48,6 +48,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_kit = commands.add_parser("kit", help="assemble a kit from the fetch cache, or pin its files")
     p_kit.add_argument("action", choices=("assemble", "lock"))
     p_kit.add_argument("kit", help="kit ID, for example cdiscpilot01")
+    p_kit.add_argument("--references", action="store_true",
+                       help="lock: re-pin the reference records (the parsed grids of the "
+                            "kit's reference outputs, by hash; issue #39) instead of the files")
+    p_kit.add_argument("--reason", help="lock --references: why the pin moves, one line; it "
+                                        "goes into the kit's change log")
 
     p_build = commands.add_parser(
         "build", help="build a kit's resolved specs, ADaM datasets, results, grids and graph"
@@ -344,6 +349,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.action == "assemble":
             return kit.run_assemble(root, args.kit)
+        if args.references:
+            from specfirst.machine import references
+
+            try:
+                moved = references.lock(root, args.kit, args.reason or "")
+            except (references.ReferencesError, kit.KitError) as error:
+                print(f"kit {args.kit}: {error}")
+                return 1
+            for line in moved:
+                print(f"kit {args.kit}: {line}")
+            print(f"kit {args.kit}: reference records rewritten from a parse of the fetch "
+                  f"cache; {len(moved)} changed" + (
+                      "; a changed grid needs a new sign-off" if moved else ""))
+            return 0
         changed = kit.lock(root, args.kit)
         print(f"kit {args.kit}: SHA-256 rewritten from the fetch cache; {len(changed)} changed")
         return 0

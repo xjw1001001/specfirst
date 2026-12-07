@@ -48,6 +48,28 @@ the kit's exceptions, `results.agreement` for rule R11).
                  the medians at a half; the rounding rule half_even; judged by
                  the formatted values, the table shells, the layout and the
                  counts of the gate
+    D15-texts    the titles, the column labels, the population line and the
+                 footnotes of the five outputs against the CSR (issue #43,
+                 ADR-032): in our event, a footnote that names another method,
+                 another analysis set or another number, a footnote left out,
+                 another word in a title, another analysis set behind the
+                 cells, a dose in a column label; in the reference, another
+                 population line, another method in a footnote, a dose in a
+                 column label; in the exceptions, the one entry of `texts`
+                 left out, for another text, for another decision, of another
+                 class, without the cells its proof rests on, and an entry
+                 for a text that does not differ
+    D16-completeness  the parsed grid of each of the five CSR pages against
+                 the words of its page (issue #43): a column, a line, a
+                 footnote, the population line and the source line dropped
+                 from the grid, a title read twice
+    D17-references  the reference records and the sign-offs of the five
+                 outputs (issue #39, ADR-032): a cell of a parsed grid
+                 changed, another parser, another poppler and another source
+                 behind the same grid, a record left out; a sign-off of
+                 another grid, by a person's name, for no reference, and an
+                 earlier line of the file changed or removed in a checkout
+                 with history
 
 Every case first shows that the unchanged inputs pass. A defect that the
 pilot data cannot show is reported as such, not counted as caught: on these
@@ -957,6 +979,7 @@ class Efficacy:
     entries: dict[str, list[dict]]  # output -> the kit's exceptions for its cells
     decisions: dict[str, dict]  # the kit's decision records by ID
     gold: results.Rows  # the gold ARD of the build
+    texts: dict[str, list[dict]] | None = None  # output -> the exceptions for its texts
 
 
 def efficacy(pilot: Pilot) -> Efficacy:
@@ -977,7 +1000,8 @@ def efficacy(pilot: Pilot) -> Efficacy:
             csr.load_exceptions(pilot.folder / kit.exceptions),
             {record["id"]: record for name in kit.decisions
              for record in results_jsonl(pilot.folder / name)},
-            results.by_id(results_jsonl(pilot.folder / build.ARD / f"{EFFICACY}.jsonl")))
+            results.by_id(results_jsonl(pilot.folder / build.ARD / f"{EFFICACY}.jsonl")),
+            csr.load_text_exceptions(pilot.folder / kit.exceptions))
     return _EFFICACY[id(pilot)]
 
 
@@ -1014,7 +1038,7 @@ def efficacy_problems(eff: Efficacy, rows: results.Rows, event: ars.Event | None
             continue
         compared = build.csr_against(made, (tables or eff.tables)[output], event or eff.event,
                                      layout, rows, (entries or eff.entries).get(output, []),
-                                     eff.decisions)
+                                     eff.decisions, (eff.texts or {}).get(output, []))
         problems += [f"{output}: {problem}" for problem in compared.problems]
     return problems
 
@@ -1298,7 +1322,8 @@ def efficacy_5b(pilot: Pilot) -> dict[str, Efficacy]:
                 csr.load_exceptions(pilot.folder / kit.exceptions),
                 {record["id"]: record for name in kit.decisions
              for record in results_jsonl(pilot.folder / name)},
-                results.by_id(results_jsonl(pilot.folder / build.ARD / f"{set_id}.jsonl")))
+                results.by_id(results_jsonl(pilot.folder / build.ARD / f"{set_id}.jsonl")),
+                csr.load_text_exceptions(pilot.folder / kit.exceptions))
         _EFFICACY_5B[id(pilot)] = made
     return _EFFICACY_5B[id(pilot)]
 
@@ -1950,6 +1975,323 @@ def d14_vital_signs(pilot: Pilot, tmp_path) -> list[str]:
     return problems
 
 
+# ---- issue #43 (ADR-032): the texts of the five outputs, and the whole page -------------
+
+ANCOVA_OUTPUT, CIBIC_OUTPUT = "Out14-3-01", "Out14-3-13"
+
+
+def _compared(eff: Efficacy, output: str, data: dict | None = None, table: dict | None = None,
+              texts: list[dict] | None = None, entries: list[dict] | None = None):
+    """One output against its CSR table, as the gate compares it: cells and texts."""
+    event = eff.event if data is None else ars.index(data)
+    assert event.problems == []
+    layout = eff.layouts[output]
+    made = grid.build(event, layout, eff.gold)
+    return build.csr_against(
+        made, eff.tables[output] if table is None else table, event, layout, eff.gold,
+        eff.entries.get(output, []) if entries is None else entries, eff.decisions,
+        (eff.texts or {}).get(output, []) if texts is None else texts)
+
+
+def _footnote(data: dict, name: str, change) -> dict:
+    for section in data["globalDisplaySections"]:
+        for part in section["subSections"]:
+            if part["id"] == name:
+                part["text"] = change(part["text"])
+                return data
+    raise AssertionError(f"no footnote {name}")
+
+
+def _sections(data: dict, output: str, kind: str) -> list[dict]:
+    display = next(o for o in data["outputs"] if o["id"] == output)["displays"][0]["display"]
+    return next(s for s in display["displaySections"]
+                if s["sectionType"] == kind)["orderedSubSections"]
+
+
+def d15_texts(pilot: Pilot, tmp_path) -> list[str]:
+    """Defects planted in the texts of the outputs with a CSR reference (issue #43): each
+    must fail the comparison the gate makes, with the part and the fact that differs."""
+    from specfirst.machine import csr
+
+    first, second = efficacy(pilot), efficacy_5b(pilot)[CIBIC]
+    five = {**dict.fromkeys(first.layouts, first), CIBIC_OUTPUT: second}
+    problems: list[str] = []
+    for output, eff in sorted(five.items()):
+        compared = _compared(eff, output)
+        status = compared.by_status()
+        print(f"unchanged, {output}: {len(compared.texts)} texts, {status['identical']} "
+              f"identical, {status['accepted']} accepted {compared.by_entry()}, "
+              f"{status['differs']} differ, {len(compared.texts_classified)} classified; "
+              f"{len(compared.problems)} problems")
+        problems += [f"unchanged, {output}: {problem}" for problem in compared.problems]
+        if status["differs"] != len(compared.texts_classified):
+            problems.append(f"unchanged, {output}: a text differs without a class")
+    if problems:
+        return problems
+
+    def planted(name: str, wanted: str, eff: Efficacy = first, output: str = ANCOVA_OUTPUT,
+                **changes) -> None:
+        found = [p for p in _compared(eff, output, **changes).problems if wanted in p]
+        _seen(name, found, problems)
+
+    def event(change) -> dict:
+        data = copy.deepcopy(first.event.data)
+        change(data)
+        return data
+
+    # In our reporting event: what the output says, changed in one fact.
+    planted("a footnote that names another method", "footnote 1: differs from the CSR (method)",
+            data=event(lambda d: _footnote(d, "Fn_ANCOVA_1",
+                                           lambda text: text.replace("ANCOVA", "ANOVA"))))
+    planted("a footnote that names another analysis set",
+            "footnote 1: differs from the CSR (analysis_set)",
+            data=event(lambda d: _footnote(d, "Fn_ANCOVA_1",
+                                           lambda text: text + " Safety population.")))
+    planted("a footnote with another number", "footnote 3: differs from the CSR (number)",
+            data=event(lambda d: _footnote(d, "Fn_ANCOVA_3",
+                                           lambda text: text + " The level is 0.05.")))
+    planted("a footnote left out", "the grid has 2 footnotes, the CSR 3",
+            data=event(lambda d: _sections(d, ANCOVA_OUTPUT, "Footnote").pop()))
+
+    def title(data: dict) -> None:
+        part = _sections(data, ANCOVA_OUTPUT, "Title")[1]["subSection"]
+        assert "Week 24" in part["text"]
+        part["text"] = part["text"].replace("Week 24", "Week 16")
+
+    planted("another week in a title", "title 2: differs from the CSR", data=event(title))
+
+    def other_set(data: dict) -> None:
+        data["analysisSets"][0]["name"] = "Safety population"
+
+    planted("another analysis set behind the cells",
+            "population: differs from the CSR (analysis_set)", data=event(other_set))
+
+    def dose(data: dict) -> None:
+        grouping = next(g for g in data["analysisGroupings"]
+                        if g["id"] == first.layouts[ANCOVA_OUTPUT].grouping)
+        grouping["groups"][1]["name"] += " 54 mg"
+
+    planted("a dose in a column label", "column 2: differs from the CSR (dose)",
+            data=event(dose))
+
+    # In the reference: what the CSR says, changed in one fact.
+    def table(change) -> dict:
+        made = copy.deepcopy(first.tables[ANCOVA_OUTPUT])
+        change(made)
+        return made
+
+    planted("another population line in the CSR",
+            "population: differs from the CSR (analysis_set)",
+            table=table(lambda made: made.update(population="Safety")))
+
+    def other_method(made: dict) -> None:
+        assert "ANCOVA" in made["footnotes"][0]
+        made["footnotes"][0] = made["footnotes"][0].replace("ANCOVA", "ANOVA").replace(
+            "covariance", "variance")
+
+    planted("another method in a footnote of the CSR",
+            "footnote 1: differs from the CSR (method)", table=table(other_method))
+
+    def other_dose(made: dict) -> None:
+        made["columns"][0]["label"] += " 5 mg"
+
+    planted("a dose in a column label of the CSR", "column 1: differs from the CSR (dose)",
+            table=table(other_dose))
+
+    # In the exceptions: the one entry of `texts`, for footnote [1] of Table 14-3.13.
+    [entry] = second.texts[CIBIC_OUTPUT]
+    no_class = "footnote 1: differs from the CSR (method): a difference with no class"
+    does_not_hold = "footnote 1: differs from the CSR (method): the proof does not hold: "
+    other = next(name for name, record in sorted(second.decisions.items())
+                 if not set(record.get("binds") or []) & set(
+                     second.decisions[entry["decision"]]["binds"])
+                 and str(name).startswith("custom:eff-mmrm"))
+    for name, wanted, changes in (
+            ("the entry left out", no_class, {"texts": []}),
+            ("the entry for another text of the CSR",
+             does_not_hold + "the entry is for another text of the CSR (csr_sha256)",
+             {"texts": [{**entry, "csr_sha256": csr.text_sha256("another footnote")}]}),
+            ("the entry for a decision that binds no cell of the grid",
+             f"{other} binds no analysis of a cell of the grid nor its method",
+             {"texts": [{**entry, "decision": other}]}),
+            ("the entry for a decision that is no record", "no decision record custom:none",
+             {"texts": [{**entry, "decision": "custom:none"}]}),
+            ("the entry of another class", "cells_reproduced proves a reference_error",
+             {"texts": [{**entry, "class": "rule_choice"}]}),
+            ("the p-values of the footnote without their entries",
+             "differs from the CSR by more than its display",
+             {"entries": [item for item in second.entries[CIBIC_OUTPUT]
+                          if not item["cell"].endswith("/c4")]}),
+            ("an entry for a text that does not differ",
+             "title 1: an exception for a text that does not differ",
+             {"texts": [entry, {**entry, "part": "title 1"}]})):
+        planted(name, wanted, second, CIBIC_OUTPUT, **changes)
+    planted("an entry for a footnote the catalogue accepts",
+            "footnote 2: an exception for a text that does not differ",
+            texts=[{**entry, "part": "footnote 2"}])
+    return problems
+
+
+def _references(pilot: Pilot) -> list[tuple[kits.Display, Path]]:
+    kit = kits.load_kit(pilot.root, KIT)
+    return [(display, pilot.folder / display.reference.file)
+            for spec in kit.results for display in spec.displays if display.reference is not None]
+
+
+def d16_completeness(pilot: Pilot, tmp_path) -> list[str]:
+    """What a parser could drop, dropped from the parsed grid of each CSR page (issue #43):
+    the completeness check must say that the grid is not the whole page."""
+    from specfirst.machine import csrparse
+
+    problems: list[str] = []
+    found: dict[str, list[str]] = {}
+
+    def planted(name: str, text: str, made: dict, wanted: str) -> None:
+        seen = [p for p in csrparse.completeness(text, made) if wanted in p]
+        found.setdefault(name, [])
+        found[name] += seen
+        if not seen:
+            problems.append(f"{name}: not seen on CSR Table {made['table']}")
+
+    missing, twice = "are in no field of the parsed grid", "or stand in two fields"
+    for display, pdf in _references(pilot):
+        reference = display.reference
+        text = csrparse.page_text(pdf, reference.page)
+        made = csrparse.parse(text, reference.table)
+        words = sum(csrparse.grid_words(made).values())
+        left = csrparse.completeness(text, made)
+        print(f"unchanged, CSR Table {reference.table} (page {reference.page}): {words} "
+              f"words in the fields of the parsed grid, {len(left)} problems")
+        if left or {**made, "page": reference.page} != csrparse.read_table(
+                pdf, reference.page, reference.table):
+            problems.append(f"unchanged, CSR Table {reference.table}: the parsed grid is not "
+                            "the whole page, or not the grid the check reads")
+            continue
+
+        def changed(change, made=made) -> dict:
+            other = copy.deepcopy(made)
+            change(other)
+            return other
+
+        def column(other: dict) -> None:
+            other["columns"].pop()
+            for line in other["lines"]:
+                if line["cells"] is not None:
+                    line["cells"].pop()
+
+        planted("the last column dropped", text, changed(column), missing)
+        planted("a line of the body dropped", text,
+                changed(lambda other: other["lines"].pop(len(other["lines"]) // 2)), missing)
+        planted("a footnote dropped", text, changed(lambda other: other["footnotes"].pop()),
+                missing)
+        planted("the population line dropped", text,
+                changed(lambda other: other.update(population=None)), missing)
+        planted("the source line dropped", text,
+                changed(lambda other: other.update(source=None)), missing)
+        planted("a title read twice", text,
+                changed(lambda other: other["titles"].append(other["titles"][-1])), twice)
+    for name, seen in found.items():
+        print(f"planted, {name}: seen on {len(seen)} of {len(_references(pilot))} pages")
+    return problems
+
+
+# ---- issue #39 (ADR-032): the reference records and the sign-offs ------------------------
+
+
+def d17_references(pilot: Pilot, tmp_path) -> list[str]:
+    """Defects planted in the parsed grids, the records and the sign-offs of the five
+    reference outputs (issue #39): each must fail the check of the gate."""
+    import dataclasses
+    import subprocess
+
+    from specfirst.machine import csrparse, references
+
+    kit = kits.load_kit(pilot.root, KIT)
+    problems: list[str] = []
+    tables = {display.output: csrparse.read_table(pdf, display.reference.page,
+                                                  display.reference.table)
+              for display, pdf in _references(pilot)}
+    displays = {display.output: display for display, _ in _references(pilot)}
+    for output, table in sorted(tables.items()):
+        left = references.problems(kit, displays[output], table)
+        print(f"unchanged, {output}: grid {csrparse.grid_sha256(table)[:12]}, "
+              f"{len(left)} problems")
+        problems += [f"unchanged: {problem}" for problem in left]
+    signed, by_role, count = references.signoff_problems(pilot.root, kit)
+    print(f"unchanged: {len(kit.references)} records, {count} signed off at their present "
+          f"grid, by role {by_role}; {len(signed)} problems")
+    problems += [f"unchanged: {problem}" for problem in signed]
+    if problems:
+        return problems
+
+    def record_of(output: str, **changes) -> kits.Kit:
+        return dataclasses.replace(kit, references=tuple(
+            dataclasses.replace(item, **changes) if item.output == output else item
+            for item in kit.references))
+
+    output = CIBIC_OUTPUT
+    display, table = displays[output], tables[output]
+    # The example of the issue: the parser reads a cell where it read none.
+    moved = copy.deepcopy(table)
+    line = next(line for line in moved["lines"] if line["cells"] and None in line["cells"])
+    line["cells"][line["cells"].index(None)] = "0.1234"
+    for name, wanted, arguments in (
+            ("a cell of the parsed grid changed",
+             f"reference grid of {output} changed (grid ", (kit, display, moved)),
+            ("another parser behind the same grid", "the grid is unchanged",
+             (record_of(output, parser_sha256="0" * 64), display, table)),
+            ("another poppler behind the same grid", "poppler 0.0.0 -> ",
+             (record_of(output, poppler="0.0.0"), display, table)),
+            ("another source behind the same grid", "the grid is unchanged",
+             (record_of(output, sha256="0" * 64), display, table)),
+            ("a record of another page", "the grid is unchanged",
+             (record_of(output, page=1), display, table)),
+            ("the record left out", f"{output} has no reference record",
+             (dataclasses.replace(kit, references=tuple(
+                 item for item in kit.references if item.output != output)), display, table))):
+        _seen(name, [p for p in references.problems(*arguments) if wanted in p], problems)
+
+    # The sign-offs, in a checkout of their own with a history of one commit.
+    root = tmp_path / "checkout"
+    shutil.copytree(pilot.root / "kits" / KIT, root / "kits" / KIT)
+    path = root / "kits" / KIT / kit.signoffs
+
+    def git(*arguments: str) -> None:
+        subprocess.run(["git", "-C", str(root), "-c", "user.name=test", "-c",
+                        "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+                        *arguments], check=True, capture_output=True)
+
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the kit")
+    committed = path.read_text(encoding="ascii")
+    lines = committed.splitlines()
+    left, _, _ = references.signoff_problems(root, kit)
+    if left:
+        return [f"unchanged, in a checkout of its own: {problem}" for problem in left]
+    first = json.loads(lines[0])
+    for name, wanted, text in (
+            ("an earlier sign-off changed", "is append-only",
+             "".join(json.dumps({**first, "compared": "nothing"}, sort_keys=True) + "\n"
+                     if number == 0 else line + "\n" for number, line in enumerate(lines))),
+            ("an earlier sign-off removed", "is append-only",
+             "".join(line + "\n" for line in lines[1:])),
+            ("a sign-off by a person's name", "never a person",
+             committed + json.dumps({**first, "role": "Jane Doe"}, sort_keys=True) + "\n"),
+            ("a sign-off for no reference", "is no output with a reference",
+             committed + json.dumps({**first, "reference": "Out0"}, sort_keys=True) + "\n")):
+        path.write_text(text, encoding="ascii", newline="\n")
+        _seen(name, [p for p in references.signoff_problems(root, kit)[0] if wanted in p],
+              problems)
+    path.write_text(committed, encoding="ascii", newline="\n")
+    # A re-pin that changes a grid: the old sign-off does not sign the new grid.
+    repinned = record_of(first["reference"], grid="1" * 64)
+    _seen("a re-pinned grid without a new sign-off",
+          [p for p in references.signoff_problems(root, repinned)[0]
+           if f"{first['reference']}: no sign-off of its present grid" in p], problems)
+    return problems
+
+
 def _gate_counts(output: str) -> tuple[int, int]:
     from specfirst import gates
 
@@ -1962,7 +2304,8 @@ CASES = {"D1-arms": d1_arms, "D2-set": d2_set, "D3-quantile": d3_quantile,
          "D7-display": d7_display, "D8-trace": d8_trace, "D9-efficacy": d9_efficacy,
          "D10-trace-model": d10_trace_model, "D11-efficacy-5b": d11_efficacy_5b,
          "D12-cmh-engines": d12_cmh_engines, "D13-review": d13_review,
-         "D14-vital-signs": d14_vital_signs}
+         "D14-vital-signs": d14_vital_signs, "D15-texts": d15_texts,
+         "D16-completeness": d16_completeness, "D17-references": d17_references}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))

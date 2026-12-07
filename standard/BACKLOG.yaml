@@ -287,3 +287,25 @@ records:
   - {id: i33.compare-check, issue: 33, layer: code, target: a comparison with a reference,
      kind: add a check, status: done, version: open-default@2, adr: ADR-020,
      reason: "names, types and labels of a built dataset against a reference, a label-only difference classified"}
+  # #43 the whole delivered output is compared; #39 a frozen record of each reference
+  - {id: i43.accepted-catalogue, issue: 43, layer: catalog, target: standard/accepted@1/accepted.yaml,
+     kind: add a catalogue, status: done, version: accepted@1, adr: ADR-032,
+     reason: "the closed list of accepted text differences, five entries, with the vocabularies of analysis sets and methods its rules read"}
+  - {id: i43.header-rule, issue: 43, layer: code, target: specfirst.machine.accepted,
+     kind: add a check, status: done, version: accepted@1, adr: ADR-032,
+     reason: "another arm, dose, N, analysis set, method or number is never accepted; titles, column labels, population lines and footnotes get a verdict"}
+  - {id: i43.completeness, issue: 43, layer: code, target: specfirst.machine.csrparse,
+     kind: add a check, status: done, version: accepted@1, adr: ADR-032,
+     reason: "every word of a CSR page stands in exactly one field of its parsed grid"}
+  - {id: i43.arm-map, issue: 43, layer: code, target: the arm map of arm_code_vs_name,
+     kind: read the stated design, status: waits, for: "catalog-4: the design record of kit.yaml (ADR-030)", adr: ADR-032,
+     reason: "a kit check gives the entry no arm map until kit.yaml states the planned arms; the entry then accepts nothing there"}
+  - {id: i39.reference-records, issue: 39, layer: code, target: kit.yaml (references) and specfirst.machine.references,
+     kind: add a check, status: done, version: accepted@1, adr: ADR-032,
+     reason: "a record per reference output, hashes only; a re-pin with a line in the kit's change log; append-only sign-offs by role"}
+  - {id: i39.other-method, issue: 39, layer: code, target: specfirst.machine.csr (method_not_in_registry),
+     kind: add a class, status: done, version: accepted@1, adr: ADR-032,
+     reason: "a reference made by a method the registry has no option for, proved on its own printed counts and counted apart"}
+  - {id: i39.engine-cache, issue: 39, layer: code, target: engines in a content-addressed cache,
+     kind: bind by hash, status: waits, for: the session of issue 39 item 3, adr: ADR-032,
+     reason: "item 3 of the issue is not part of ADR-032"}
