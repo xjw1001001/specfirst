@@ -23,6 +23,21 @@
 # of the WSL instance, leaves the folder until /tmp is cleared at the next
 # start. Under WSL that start can be days away while sessions keep the
 # instance running (docs/lessons.md, lessons 39 and 73).
+#
+# Before the clone is made the script takes the heavy-job lock of the machine
+# and holds the machine to the floor of a clean-clone gate: free disk in the
+# folder of the clone and on the host drive of the WSL disk, and available
+# memory (specfirst.resources, issue #54). A caller that wraps the script in
+# `flock /run/lock/specfirst-heavy.lock` already holds the lock: it is not
+# taken twice. Under a floor, or when the lock is not free within
+# SPECFIRST_HEAVY_WAIT seconds (default 6 hours), the script exits 75 and
+# has cloned nothing. SPECFIRST_HEAVY_LOCK names another lock file and
+# SPECFIRST_FLOORS other floors; both also reach the gate in the clone.
+#
+# When it ends the script waits for its log writer for at most
+# SPECFIRST_TEE_WAIT seconds (default 10): a process that a step left behind
+# and that keeps the output open does not keep the script. No step inherits
+# the lock, so such a process does not keep the lock either.
 set -uo pipefail
 
 wp="${1:-}"
@@ -66,12 +81,45 @@ base="$(cd "${TMPDIR:-/tmp}" 2>/dev/null && pwd -P)" || {
 }
 readonly base
 
+# How long the end of the script waits for its log writer, in seconds.
+tee_wait="${SPECFIRST_TEE_WAIT:-10}"
+case "$tee_wait" in
+  "" | *[!0-9]*)
+    echo "SPECFIRST_TEE_WAIT is not a number of seconds: $tee_wait" >&2
+    exit 2
+    ;;
+esac
+readonly tee_wait
+
+# specfirst.resources of this checkout, with the system Python: the floors and
+# the heavy-job lock are asked before any environment exists.
+resources() {
+  PYTHONPATH="$here/src" PYTHONDONTWRITEBYTECODE=1 python3 -m specfirst.resources "$@"
+}
+lockfile="$(resources lock-path)" || {
+  echo "cannot find the heavy-job lock (python3 -m specfirst.resources lock-path)" >&2
+  exit 2
+}
+readonly lockfile
+# A caller that wrapped this script in flock(1) handed down its open lock
+# file. Close it here: the wrapper keeps the lock until this script ends, and
+# no process a step leaves behind can keep the lock after that.
+for link in /proc/$$/fd/*; do
+  number="${link##*/}"
+  if [ "$number" -gt 2 ] 2>/dev/null && [ "$link" -ef "$lockfile" ]; then
+    eval "exec ${number}>&-"
+  fi
+done
+unset link number
+
 mkdir -p "$here/build/gates/$wp"
 rm -rf "$here/build/gates/$wp/clone"
 log="$here/build/gates/$wp/clean-clone.log"
 # tee ignores the signals that stop the script, and with -p it keeps writing
 # the log when the caller's output closes: the lines of finish reach the log.
-exec > >(trap '' HUP INT TERM; exec tee -p "$log") 2>&1
+# It appends to a log made empty here, so that finish can add a line itself.
+: >"$log"
+exec > >(trap '' HUP INT TERM; exec tee -p -a "$log") 2>&1
 teepid=$!
 readonly teepid
 
@@ -79,6 +127,7 @@ keep="${SPECFIRST_KEEP_CLONE:-0}"
 readonly keep
 work=""
 clone=""
+lockfd=""
 
 # Runs once, however the script ends. A signal ends the script through exit,
 # so that this runs then too: bash runs it after the command in progress.
@@ -112,15 +161,48 @@ finish() {
         ;;
     esac
   fi
-  # tee writes the last lines before the caller can read the log.
+  # The lock goes back before the wait for tee.
+  if [ -n "$lockfd" ]; then
+    resources release --pid $$
+    eval "exec ${lockfd}>&-"
+  fi
+  # tee writes the last lines before the caller can read the log. It ends
+  # when every writer has closed the output. A process that a step left
+  # behind can keep it open: wait for tee for tee_wait seconds, not longer
+  # (review N1 of clone-cleanup). bash has taken tee's exit when kill -0 fails.
+  # After the wait tee is stopped: it alone holds the caller's output, and a
+  # caller that reads this script through a pipe would wait for it.
   exec >&- 2>&-
-  wait "$teepid" 2>/dev/null
+  local tenths=$((tee_wait * 10))
+  while kill -0 "$teepid" 2>/dev/null && [ "$tenths" -gt 0 ]; do
+    sleep 0.1
+    tenths=$((tenths - 1))
+  done
+  if kill -0 "$teepid" 2>/dev/null; then
+    kill -KILL "$teepid" 2>/dev/null
+    echo "log writer stopped after $tee_wait s: a process that a step left" \
+      "behind keeps the output open" >>"$log"
+  fi
   exit "$code"
 }
 trap finish EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+echo "clean clone gate $wp"
+# The lock first, then the floors: what is free is measured when the job can
+# start, not while another heavy job runs.
+: >>"$lockfile" 2>/dev/null
+exec {lockfd}<"$lockfile" || {
+  echo "cannot open the heavy-job lock $lockfile"
+  lockfd=""
+  exit 2
+}
+readonly lockfd
+resources lock --fd "$lockfd" --job "clean-clone $wp" --pid $$ \
+  --checkout "$(basename "$here")" || exit $?
+resources require clean-clone --path "the folder of the clone ($base)=$base" || exit $?
 
 work="$(mktemp -d "$base/specfirst-clean-XXXXXX")" || exit 2
 clone="$work/specfirst"
@@ -136,10 +218,11 @@ unset R_LIBS_USER VIRTUAL_ENV PYTHONPATH PYTHONHOME GIT_DIR GIT_WORK_TREE
 unset SPECFIRST_KEEP_CLONE
 export SPECFIRST_HOME="$work/env"
 
+# A step does not inherit the open lock file.
 step() {
   echo
   echo "\$ $*"
-  "$@"
+  "$@" {lockfd}>&-
   local code=$?
   if [ "$code" -ne 0 ]; then
     echo "clean clone gate $wp: FAIL ('$*' exited $code; clone: $clone)"
@@ -147,7 +230,6 @@ step() {
   fi
 }
 
-echo "clean clone gate $wp"
 echo "repository: $repository"
 echo "commit:     $ref"
 echo "clone:      $clone"

@@ -7,6 +7,7 @@ which the report of the work package quotes (rule R8).
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -31,6 +32,13 @@ PILOT_P2 = "TOTAL cells=9119605 mismatched=0"
 REAL1_PILOT_TESTS = ("A1-resolve", "A2-runner", "A3-lineage", "A4-unread", "A5-adapted")
 
 
+# build/gates/<wp>/progress.jsonl: the resume points of a gate run (issue #54). One
+# line when the run starts, one when a check starts and one when it ends, one when the
+# run ends. A fresh agent reads the last lines to see where a run stopped. It is for
+# diagnosis only: the gate of record still runs whole (docs/decisions/ADR-034.md).
+PROGRESS = "progress.jsonl"
+
+
 class Context:
     def __init__(self, root: Path, wp: str, echo: Callable[[str], None] = print):
         self.root = root
@@ -41,6 +49,20 @@ class Context:
         self._echo = echo
         # What one check of this run hands to a later one (std-2d: the matrix's text).
         self.made: dict[str, str] = {}
+        # A new progress file for each run, as for gate.log.
+        self.progress_path = self.log_dir / PROGRESS
+        self.progress_path.write_bytes(b"")
+        self.commit = "unknown"
+
+    def progress(self, **fields: object) -> None:
+        """Append one line to progress.jsonl.
+
+        The file is opened, written and closed for each line: the line of a
+        check that was started is on disk when the run is killed inside it.
+        """
+        line = json.dumps({"wp": self.wp, "commit": self.commit, **fields}, sort_keys=True)
+        with open(self.progress_path, "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(line + "\n")
 
     def out(self, line: str = "") -> None:
         self._echo(line)
@@ -1456,23 +1478,31 @@ def run_gate(
     commit, clean = head(root)  # before the log folder appears in the tree
     state = {True: "clean", False: "with uncommitted changes", None: "state unknown"}[clean]
     ctx = Context(root, wp, echo)
+    ctx.commit = commit
+
+    def end(ok: bool) -> int:
+        ctx.out(f"GATE {wp}: {'PASS' if ok else 'FAIL'}")
+        ctx.progress(event="end", result="PASS" if ok else "FAIL")
+        return 0 if ok else 1
+
     try:
         ctx.out(f"gate {wp} at commit {commit} ({state})")
+        ctx.progress(event="start", checks=len(checks))
         if require_clean and clean is not True:
             ctx.out("--clean: the gate counts only on a tree without uncommitted changes")
-            ctx.out(f"GATE {wp}: FAIL")
-            return 1
+            return end(False)
         if os.environ.get("SPECFIRST_REWRITES"):
             # The kits of a gate take their natural form from the store of the repository
             # (docs/decisions/ADR-009.md, decision 5); another store gives other kits.
             ctx.out("SPECFIRST_REWRITES is set: a gate writes and judges kits from the store "
                     "of the repository only; unset it")
-            ctx.out(f"GATE {wp}: FAIL")
-            return 1
+            return end(False)
         results: list[tuple[str, bool, float]] = []
         for number, check in enumerate(checks, start=1):
             ctx.out("")
             ctx.out(f"== [{number}/{len(checks)}] {check.name}: {check.shows}")
+            at = {"check": check.name, "number": number, "of": len(checks)}
+            ctx.progress(**at, result="started")
             started = time.monotonic()
             try:
                 passed = bool(check.run(ctx))
@@ -1481,12 +1511,11 @@ def run_gate(
                 passed = False
             seconds = time.monotonic() - started
             ctx.out(f"-- {'PASS' if passed else 'FAIL'} {check.name} ({seconds:.1f} s)")
+            ctx.progress(**at, result="PASS" if passed else "FAIL", seconds=round(seconds, 1))
             results.append((check.name, passed, seconds))
         ctx.out("")
         for name, passed, seconds in results:
             ctx.out(f"{'PASS' if passed else 'FAIL'}  {name:15s} {seconds:8.1f} s")
-        ok = all(passed for _, passed, _ in results)
-        ctx.out(f"GATE {wp}: {'PASS' if ok else 'FAIL'}")
-        return 0 if ok else 1
+        return end(all(passed for _, passed, _ in results))
     finally:
         ctx.close()

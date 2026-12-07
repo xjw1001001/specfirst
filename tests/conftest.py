@@ -15,6 +15,17 @@ def root() -> Path:
     return repo_root(Path(__file__).resolve().parent)
 
 
+@pytest.fixture(autouse=True)
+def _a_heavy_lock_of_the_tests(tmp_path_factory, monkeypatch):
+    """No test takes the heavy-job lock of the machine (specfirst.resources).
+
+    Code under test that takes the lock, in this process or in one it starts,
+    gets a file of this test session. A suite that runs under the machine's
+    lock therefore never waits for it a second time.
+    """
+    monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(tmp_path_factory.getbasetemp() / "heavy.lock"))
+
+
 @pytest.fixture
 def git(tmp_path, monkeypatch):
     """Run git in a sandbox: no user or system configuration, a fixed identity.
