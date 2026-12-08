@@ -1350,13 +1350,21 @@ of this list found them missing.
   association, correlation), chi-square (also "Pearson chi-square"),
   Fisher's exact, LS means, Kenward-Roger, Satterthwaite, LOCF, and the
   terms of use pairwise, continuous variable, categorical variable,
-  adjusted or not adjusted for multiplicity. B, no vocabulary: every
-  population line or footnote not equal letter for letter needs its own
-  entry. C, a wider list that holds FAS and ITT, or "efficacy" and FAS,
-  to be one set.
+  adjusted or not adjusted for multiplicity. Widened before the freeze,
+  after the review of #43: about 35 more method terms (among them t-test,
+  Wilcoxon, Kruskal-Wallis, log-rank, Kaplan-Meier, Cox, logistic,
+  Poisson, GEE, McNemar, Clopper-Pearson, multiple imputation, Dunnett,
+  Tukey, Bonferroni, Holm, Hochberg, Benjamini-Hochberg), the set
+  "treated", the dose levels (placebo, low, medium, high dose) and the
+  negation words; each is a fact of a footnote that is never accepted
+  when it differs. A word outside the vocabularies is not read (PLAN.md
+  section 4.8, as amended). B, no vocabulary: every population line or
+  footnote not equal letter for letter needs its own entry. C, a wider
+  list that holds FAS and ITT, or "efficacy" and FAS, to be one set.
 - Recommended: A, per recommendation, pending SME review (refcheck).
-  Sources: ICH E9, section 5.2, and ICH E3, section 11.1 (analysis sets);
-  the method registry's entries and their sources (methods).
+  Sources: ICH E9, section 5.2, and ICH E3, section 11.1 (analysis sets,
+  "treated"); the method registry's entries and their sources, SAS/STAT
+  and the EMA guidelines (methods); ICH E4 and E10 (dose levels).
 - Current state: follows A in accepted@1, frozen when it merges; a change
   is accepted@2.
 - Numbers: no number of any output. On the pilot it decides 15 text
