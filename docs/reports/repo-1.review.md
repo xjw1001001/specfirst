@@ -641,3 +641,111 @@ by two changed copies of `fetch` that it now fails on; N13 and N14 are
 written where a reader of the checks will look; the signature covers the
 diff `ba9e1bb..fcda446`, not the gate, which is still to be run on the
 final commit (N15).
+
+## Pass 4 (e300810, the merge of main)
+
+Reviewer: the reviewer of passes 1 to 3, continued, 2026-12-08. Subject: the
+merge commit `e300810` on `track/repo`: its parents are `ecf5643` (which
+commits pass 3 above as I wrote it, compared line by line, and 19 lines of
+CI runs in the report) and `e432f91`, `origin/main` with the work package
+ops-1. This pass is of what the merge itself decided: the resolutions of
+the conflicts and the lines it wrote. The change of ops-1 has its own
+review. File and line numbers are those of `e300810`.
+
+### What I checked
+
+Read: `git show --cc e300810`; `git diff ecf5643 e300810 -- CHANGELOG.md
+docs/lessons.md docs/reports/repo-1.md`; `git diff fcda446 ecf5643`.
+
+```text
+$ git rev-parse --short HEAD; git rev-parse --short origin/track/repo; git rev-parse --short origin/main; git status --short
+e300810; e300810; e432f91; clean
+$ files of e300810 that differ from both parents
+.github/workflows/ci.yml CHANGELOG.md CLAUDE.md docs/lessons.md docs/reports/repo-1.md
+src/specfirst/cli.py src/specfirst/gates.py     (7; every other file is one parent's blob)
+$ git merge-file -p ours base theirs, in a scratch folder, for the five files both sides changed
+one conflict each; the committed file differs from that merge inside the conflict only
+$ for each of the 7 files: CR bytes, bytes above 0x7F, last byte of the blob
+all 7: cr=0 high=0, each ends with LF
+$ python -m specfirst.lessons --against origin/main
+lessons: 104 rows, numbered 1 to 104, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m specfirst.release adrs | wc -l      (ADR files under docs/decisions: 30)
+30
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ python -m ruff check .; python -m specfirst.asciicheck
+All checks passed!; ASCII check: 1319 files checked, 0 with non-ASCII bytes
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 11 commits, 87 files, 5675 lines scanned; 0 findings
+$ specfirst pushcheck tree HEAD
+pushcheck: the tree of HEAD: 1 commit, 1319 files, 273143 lines scanned; 0 findings
+```
+
+The resolutions, each against both sides:
+
+- .github/workflows/ci.yml: both sides whole. The step "Lesson numbers
+  against main" stays the last step of the job `checks`, and main's job
+  `pushcheck` follows it. The file reads as YAML with the two jobs, and
+  main's check of the hook (`pushcheck.hook_check`, called as a function)
+  finds its job: True, 0 problems.
+- CLAUDE.md: line 18 holds main's sentence on `specfirst pushcheck` and
+  then this track's sentences, each as its side wrote it. 59 lines.
+- src/specfirst/cli.py and src/specfirst/gates.py: the import lines of both
+  sides. `gates._pins` keeps `ci=False` (:127), the gate repo-1 keeps its
+  twelve checks, the gate ops-1 its eight.
+- docs/lessons.md: the header with "Split"; rows 1 to 92 as on main; rows
+  93 to 98 are main's rows of ops-1, byte for byte; this track's six rows
+  follow as 99 to 104, their text unchanged but for the number. That is
+  what ADR-035 asks of the branch that merges main.
+- CHANGELOG.md, written by the merge: ADR-034 in its place in the list
+  (git added it on main; `release check` holds it), `ops-1` among the gates
+  (the code defines 24 gates and the list names the same 24), and one line
+  under "Added".
+- docs/reports/repo-1.md:312-313: "lessons 97 and 98" became "lessons 103
+  and 104 (97 and 98 before the merge ...)".
+
+Checks of the gate module called as functions on the worktree, six of its
+seven (not "engines fetch", which reads the wheel from the network):
+lessons 4 plants, forms and owners 6, sources in CI 2, study data in git 1,
+engine manifest 1, release 2; each returned True and every plant was seen.
+
+Test functions called as plain Python functions, as before, with
+`SPECFIRST_HEAVY_LOCK` set to a scratch file as the fixture that came with
+main does: every test of test_release, test_lessons, test_engines,
+test_community, test_fetch and test_kit, and the repo-1 test of test_gates.
+120 calls, 120 passed. No pytest, no gate and no clean-clone run was
+started by me, and nothing was read from the network.
+
+### Notes
+
+#### N17. The lesson numbers in passes 1 to 3 are those before the merge
+
+This file names lessons of this track by the numbers they had then: 93 to
+98. Since the merge those numbers are rows of ops-1, and this track's rows
+are 99 to 104. So "lesson 96" in N2 is lesson 102, "lessons 97 and 98" in
+pass 1 are 103 and 104, and "lesson 98" in N4 is 104. The quoted outputs
+("98 rows", "lesson 98 a second time") are of their commits and stand. No
+other file of this change refers to one of this track's lessons by an old
+number (searched in the tree of `e300810`; ADR-035 and test_lessons.py use
+"lesson 93" as a made-up example), and no row of 99 to 104 names another
+lesson.
+
+#### N15, still open, and now of this commit
+
+The report holds no gate log (lines 31 and 208 point at one, line 268 at
+"the next two sections"). The merge brings the heavy lock and the resource
+floors into the code every gate runs through, and the unit tests of both
+work packages into one suite. The clean-clone gate that counts is therefore
+the one on the merge result, with its log in the report, before `main`
+moves.
+
+Nothing else was found.
+
+### Verdict
+
+signed. The merge keeps both sides whole in each of the five conflicts,
+renumbers this track's lessons after main's as ADR-035 asks, and brings the
+changelog to what git and the code hold; the signature covers the diff, not
+the gate, which is owed on the merge result (N15).

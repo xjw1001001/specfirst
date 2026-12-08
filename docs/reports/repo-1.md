@@ -265,7 +265,16 @@ N14 (rows are told apart by number and `found_in` only) are now written
 in ADR-036 and ADR-035. N16 (no test held `--all`): the command-line test
 now asserts the superseded registry's "ok ... present" line with `--all`
 and its absence without. N15 (the gate log and the CI of the last commit)
-is the next two sections.
+is the sections "Gates on a clean clone" and "CI on the branch".
+
+Pass 3, on `fcda446` alone: signed. Pass 4, on the merge of main
+(`e300810`, ops-1): signed; N17 notes that passes 1 to 3 name this
+track's lessons by their numbers before the merges of main.
+
+This track's six lessons were written as 93 to 98. The merge of ops-1
+(`e300810`) made them 99 to 104, after ops-1's 93 to 98; the merge of
+std-3 made them 104 to 109, after std-3's 99 to 103. The review's passes
+name them by the numbers of their day; this report by the last.
 
 ## Approval of the public texts
 
@@ -309,8 +318,8 @@ The first push, `f054215` (run 47914684362): ASCII, lint passed; unit
 tests 2 failed, 1851 passed, both failures in tests of this work package
 (a SHA-256 of digits only that YAML reads as a number, and a release
 heading with its date in another form). The step of the lesson numbers
-was skipped after them. Fixed in `d1f31b2`; lessons 103 and 104 (97 and 98
-before the merge of main, whose rows of ops-1 took 93 to 98).
+was skipped after them. Fixed in `d1f31b2`; lessons 108 and 109 (97 and 98
+when they were written).
 
 `d1f31b2` (run 47941288334): every step passed.
 
@@ -341,4 +350,20 @@ checks  Lesson numbers against main  lessons: 98 rows, numbered 1 to 98, and non
 
 Locally, the tests of the changed modules on `fcda446` (inside the lock):
 `166 passed in 47.47s`; ruff: `All checks passed!`.
+
+`e300810` (run 47997968243), the merge of main (ops-1), with its job
+`pushcheck`:
+
+```text
+pushcheck  The commits of this push  pushcheck: the event 'push': 2 commits, 9 files, 105 lines scanned; 0 findings
+pushcheck  The whole tree            pushcheck: the tree of HEAD: 1 commit, 1319 files, 273143 lines scanned; 0 findings
+checks     ASCII check               ASCII check: 1319 files checked, 0 with non-ASCII bytes
+checks     Lint                      All checks passed!
+checks     Unit tests                1988 passed, 23 skipped, 60 deselected in 1026.95s (0:17:06)
+checks     Lesson numbers            lessons: 104 rows, numbered 1 to 104, and none of the new ones is on origin/main
+```
+
+Before the push: `specfirst pushcheck commits origin/main..HEAD` gave
+`pushcheck: origin/main..HEAD: 11 commits, 87 files, 5675 lines scanned;
+0 findings`.
 
