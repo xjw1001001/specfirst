@@ -658,6 +658,13 @@ standard, some combinations of alternatives, and one design variation per
 archetype. The first-contact score of a new archetype is its score before
 any development on it. Record it before starting.
 
+A dev or test kit whose failure a person or the improver read beyond the
+aggregate scores is seen for that unit. `kits/seen.yaml` names it by its
+split and the SHA-256 of its seed; its number and ID stay beside its seed
+file. Later scores of that unit on it are reported as seen, not blind, and
+each score line of a unit says how many of its kits are seen. A row is
+never removed (ADR-041).
+
 ### 6.8 Limits
 
 Tier A is built for decision coverage, not clinical realism. Its outcome
@@ -973,9 +980,18 @@ two kits.
 4. Write the lesson in `docs/lessons.md` with the check that proves it.
 5. Repeat until dev scores stop moving. Freeze. Run the sealed exam once.
 
+Every paragraph and bullet of the reading notes records where it was
+learned, in `standard/provenance/catalog@<n>.yaml`, outside every version
+folder and every task folder: a public source, the catalog entry, or a
+kit by its split (a held-out kit by a hash only). A new item whose only
+evidence is a dev, test or sealed kit or a study of Tier B or C is
+refused: the generator plants the pattern in a train kit first, and the
+item cites that kit. Pruning is one way: an item with train or public
+evidence is removed only on train or public evidence (ADR-041).
+
 Leak checks before each exam: no kit IDs, subject IDs, seeds or literal gold
-values in skills or knowledge; a canary scan; and the sealed kits come from
-the frozen generator version.
+values in skills or knowledge; a canary scan; the provenance of the notes
+(ADR-041); and the sealed kits come from the frozen generator version.
 
 ## 12. Repository layout
 
