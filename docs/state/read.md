@@ -516,6 +516,12 @@ notes G1 to G6 are open (the report, "Found, not fixed here"):
   for the CLI reader. Today every problem voids the run (`api.run`, the
   `invalid` branch, and `api.no_score`). Plant "one citation of an anchor
   the document lacks" in the gate check "failures" and in test_api.py.
+  The review's addendum (docs/reports/read-2c.review.md) adds two points:
+  "any other" problem covers more than anchors (an answer read back
+  cleanly can still break the record schema, such as "stated" with
+  `source: house_default` or "stated" with no citation), so decision 15
+  should say which are meant, with a plant; and decisions 2 and 10,
+  `api.no_score` and `ledger.entry` change in the same commit.
 - G2: hold the key step whole in `workflow.problems` (its keys, its `env`
   names, no `shell`, no `defaults`); plant `BASH_ENV` and `shell`.
 - G3: send a request only while a floor of time is left; say what the
