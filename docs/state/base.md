@@ -96,3 +96,39 @@ the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
   the shared formats go through an ADR.
 - Other tracks start from `main`: `scripts/worktree.sh <track>` with
   Windows git, then `make install` in the new worktree under WSL.
+
+## Parallel sessions (2026-12-07)
+
+The owner asked for several sessions at once on the issues #34 to #58.
+Eight started from main `ba9e1bb`, each in its own worktree and branch,
+with ADR numbers reserved so that none collide:
+
+| Session | Issues | Worktree, branch | ADR | State file |
+| --- | --- | --- | --- | --- |
+| std-3 | std-3 (PLAN.md 13.4) with #45 | specfirst-std, track/std | ADR-028 | std.md |
+| catalog4 | #35, #36, #34, #42 | specfirst-catalog4, track/catalog4 | ADR-029, ADR-030 | std.md |
+| harness-ids | #46, #51, #44 | specfirst-read, track/read | ADR-031 | read.md |
+| refcheck | #43; #39 items 1, 2, 4 | specfirst-real, track/real | ADR-032 | real.md |
+| score-parts | #38, then #50 | specfirst-score, track/score | ADR-033 | read.md |
+| ops | #49, #54; N1 of the clone-cleanup review | specfirst-ops, track/ops | ADR-034 | base.md |
+| repo | #58, #55, #56 | specfirst-repo, track/repo | ADR-035, ADR-036 | base.md |
+| api-prep | #41, #53 | specfirst-api, track/api | ADR-037 | read.md |
+
+- Later, after the first wave: #47 and #52 (they need #46, #50, #51),
+  #48 (needs #47), #57 (needs #53, #47 and a secret only the owner can
+  set), #40 (read-3; model spend), #37, #39 item 3. For #47: report the
+  runs of the input sets `person` and `extra` apart, by selection, since
+  those sets give the value of some scored decisions by design
+  (tfl.output.include, the rows and columns of a shell; ADR-031, point D,
+  Q3). The round record can take score-parts' `part_counts`, `verdicts`
+  and `planning` as they are (ADR-033).
+- Shared formats go through the base session: run.json (harness-ids owns
+  record version 2; api-prep adds its fields after that is on main),
+  kit.yaml (catalog4's design record, score-parts' output IDs, refcheck's
+  reference records), ci.yml (ops and repo, separate jobs), read-2a's kept
+  dry run (one remake at a time, announced first). Each session renumbers
+  its lessons after main's last before it merges.
+- Owner points these may raise: ADR-028's reading of "equal" in 13.4;
+  catalog4's schema changes; the public texts of #58; settings (ruleset,
+  Pages, secrets, private vulnerability reporting); tags and releases;
+  each new source of #55.
