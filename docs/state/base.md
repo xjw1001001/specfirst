@@ -56,6 +56,18 @@ docs/reports/ops-1.md. Review: docs/reports/ops-1.review.md.
   (`pushcheck.scan_folder` is ready for it); commit messages are not
   scanned; test suites and generator runs take the lock by hand or with
   `python -m specfirst.resources hold JOB -- CMD`.
+- Git variables (lesson 98): tests/conftest.py removes GIT_DIR,
+  GIT_WORK_TREE and the other variables that name a repository from every
+  test run, and the scripts of ops-1 unset them. Evaluate
+  `python -m specfirst.paths` only in a subshell that runs git itself.
+- For the owner (review finding F10): the commits carry a personal address
+  as author and committer, not a noreply one; the scan does not read them,
+  and `user.email` is the owner's setting.
+- For other tracks (review finding F11): the scan reads a kit.yaml with the
+  code of the checkout that runs it. Scanned from main's code, the pushed
+  commits of track/real and track/score gave 5 and 1 "data file" findings,
+  their own code 0. The hook and CI of those tracks run their own code,
+  and a merge runs code that reads both.
 
 ## Open
 

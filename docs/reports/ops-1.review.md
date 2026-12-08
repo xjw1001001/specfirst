@@ -488,3 +488,190 @@ is run:
 - F11: a kit.yaml of a newer track reads as study data to an older scan.
 
 Verdict: NOT SIGNED (pass 1): blocking findings F1, F3
+
+## Pass 2
+
+Reviewer: the same agent, 2026-12-07.
+
+Part 1: subject `git diff b13f0ca 10b20ad` on `track/ops`. That covers
+`cd6d85c`, which is pass 1 of this file, committed as written, and
+`10b20ad`, the answers to pass 1. Part 1 checks F1, F2 and F6 to F8, as the
+coordinator asked. F3 waits for the clean-clone gates of 10b20ad, now queued,
+and part 2 reads them. No verdict is written in part 1. File and line
+numbers are those of `10b20ad`.
+
+### Scope and method (part 1)
+
+Read: the whole diff. It touches ten files: ADR-034, lesson 98, the four
+scripts that unset the git variables, src/specfirst/pushcheck.py,
+tests/conftest.py, tests/unit/test_pushcheck.py and this file.
+
+Commands. Windows git, reading only:
+
+```text
+$ git diff --stat b13f0ca 10b20ad
+10 files changed, 574 insertions(+), 25 deletions(-)
+$ git show cd6d85c:docs/reports/ops-1.review.md | diff - docs/reports/ops-1.review.md
+(no output: pass 1 is committed as written)
+$ for each of the 10 files: CR bytes, bytes above 0x7F, last byte of the blob at 10b20ad
+checked 10 files; none with a CR, a high byte or a missing final LF
+```
+
+Under WSL. These are script files in `<scratch>`, with `. scripts/env.sh`,
+`taskset -c 0-3` and no eval of `python -m specfirst.paths`. Each script
+removes the git location variables first and prints that none is left.
+
+`r11.sh` runs the tests of the scan in the worktree. It then runs the four
+new or changed tests on two copies of 10b20ad, made with
+`git archive 10b20ad` into `<scratch>`. In the planted copy,
+src/specfirst/pushcheck.py is that of b13f0ca, the code before the fixes.
+It also scans the push and the trees.
+
+```text
+== worktree at 10b20ad: tests/unit/test_pushcheck.py
+71 passed in 6.65s
+== copy of 10b20ad, as committed
+18 passed in 1.57s
+== copy of 10b20ad, planted (pushcheck.py of b13f0ca)
+FAILED ...test_a_home_folder_with_a_name_is_a_host_path[c:\\users\\<name>]
+FAILED ...test_a_home_folder_with_a_name_is_a_host_path[C:\\USERS\\<name>\\x]
+FAILED ...test_a_home_folder_with_a_name_is_a_host_path[c:/uSeRs/<name>]
+FAILED ...test_a_home_folder_with_a_name_is_a_host_path[/mnt/c/users/<name>/x]
+FAILED ...test_a_home_folder_with_a_name_is_a_host_path[/c/USERS/<name>]
+FAILED ...test_a_linux_home_folder_behind_a_wsl_share_is_found
+FAILED ...test_an_address_is_a_finding_unless_it_is_a_noreply_address
+FAILED ...test_a_push_to_an_address_is_bounded_by_every_remote_tracking_ref
+8 failed, 10 passed in 1.88s
+$ python -m specfirst.pushcheck commits ba9e1bb..10b20ad
+note: 859570afcc4f changes scripts/pushcheck-allow.txt: read what it allows
+pushcheck: ba9e1bb..10b20ad: 9 commits, 56 files, 5056 lines scanned; 0 findings
+$ python -m specfirst.pushcheck tree 10b20ad
+pushcheck: the tree of 10b20ad: 1 commit, 1289 files, 266341 lines scanned; 0 findings
+$ python -m specfirst.pushcheck tree ba9e1bb      (main, under the wider rules)
+pushcheck: the tree of ba9e1bb: 1 commit, 1274 files, 261359 lines scanned; 0 findings
+$ python -m specfirst.asciicheck
+ASCII check: 1289 files checked, 0 with non-ASCII bytes
+```
+
+(The test names in the FAILED lines are cut at `...`; each is in
+tests/unit/test_pushcheck.py. `<name>` stands for the test's planted
+name, so that this file passes the scan.)
+
+`exp_scan2.py` probes the rules of 10b20ad on lines built at run time.
+`<name>` stands for the planted name, which is not on the allow-list.
+
+```text
+c:\users\<name>, C:\USERS\<name>, /mnt/c/users/<name>  -> host path
+the long-path form of C:\Users\<name> (with its \\?\ prefix) -> host path
+file:///C:/Users/<name>                               -> host path
+file:///c%3A/Users/<name> (the form of a VS Code link)  -> host path (by /Users/)
+the WSL share forms with \home\<name>, single and doubled backslashes
+                                                      -> host path (with the allow-list too)
+//wsl.localhost/<distro>/home/<name>                  -> host path
+a bare lowercase /users/<name>; //<host>/<share>      -> (nothing; out by decision)
+D:\data\home\x                                        -> host path (x is on the allow-list)
+a web route in code: a one-letter segment, then `users`,
+then a number of 3 digits                             -> host path, a name of 3 characters
+an address at a company domain                        -> <5 characters>@<a domain of 16 characters>
+```
+
+`r12.sh` scans, with the code of 10b20ad, the whole history of `origin/main`
+and the commits of every other track on origin
+(`origin/main..origin/track/<t>`). "Data findings" counts the findings that
+are about data files, which are those of F11.
+
+```text
+== the history of origin/main
+1ad238eb06ad docs/reports/read-2a.review.md:32: host path: a name of 5 characters under C:\Users\
+1ad238eb06ad docs/reports/read-2a.review.md:51: host path: a name of 5 characters under C:\Users\
+pushcheck: origin/main: 342 commits, 3227 files, 282790 lines scanned; 2 findings
+api: 1 commit, 21 files, 4792 lines scanned; 0 findings; data findings 0
+base: 6 commits, 6 files, 408 lines scanned; 0 findings; data findings 0
+catalog4: 1 commit, 2 files, 475 lines scanned; 0 findings; data findings 0
+gen: 0 commits, 0 files, 0 lines scanned; 0 findings; data findings 0
+read: 5 commits, 40 files, 4419 lines scanned; 0 findings; data findings 0
+real: 2 commits, 37 files, 4561 lines scanned; 5 findings; data findings 5
+repo: 7 commits, 70 files, 5331 lines scanned; 0 findings; data findings 0
+score: 2 commits, 45 files, 4168 lines scanned; 1 finding; data findings 1
+std: 1 commit, 17 files, 3620 lines scanned; 0 findings; data findings 0
+```
+
+The wider rules find nothing new. The history of main gives the two
+findings of `1ad238e` that pass 1 saw. On the other tracks, every finding is
+a data finding of F11. No other session's next push is refused by the
+changes of 10b20ad.
+
+### The findings of pass 1, after 10b20ad
+
+- **F1: resolved.**
+  - `HOST_PATH` (pushcheck.py:112-114) now reads the `Users` folder of a
+    drive in any case. That covers the drive letter, a `/mnt/<drive>` and a
+    Git Bash `/<drive>` form. `_TRIGGER` (line 154) matches it in any case
+    too.
+  - The five spellings of the parametrized test (test_pushcheck.py:63-68)
+    pass on 10b20ad and fail on the code of b13f0ca (above), so rule R5
+    holds.
+  - ADR-034.md:127-129 now says "with any separator and in any case".
+  - The wider rule finds nothing on the tree of main or of 10b20ad.
+  - One side effect, not blocking. The WSL and Git Bash form
+    `(?:/mnt)?/[A-Za-z]/(?i:users)/` is not anchored, so any one-letter
+    path segment before `users` counts (the web route above).
+    The same goes for a `home` folder behind any separator (`D:\data\home\x`).
+    Neither occurs in any tree scanned. A placeholder in the allow-list, or
+    other wording, settles one if it comes.
+- **F2: resolved by b13f0ca (pass 1); 10b20ad completes it.**
+  - GIT_CONFIG and GIT_CONFIG_PARAMETERS are now removed in
+    tests/conftest.py:23 and unset in the four scripts.
+  - GIT_CONFIG_COUNT, with its GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n>,
+    is still not removed. `specfirst.paths` does not export it, so this is
+    only for completeness.
+  - Lesson 98 now gives the failure in the worktrees as the base session's
+    account. That agrees with what each of us saw.
+  - The report is to call the clean-clone test a guard, not a planted
+    check. Part 2 reads that with F3.
+- **F6: resolved for the WSL share.**
+  - The alternative `{_SEP}home{_SEP}` reads a home folder behind a share
+    written with backslashes, single or doubled.
+  - `test_a_linux_home_folder_behind_a_wsl_share_is_found`
+    (test_pushcheck.py:87-96) fails on the old code. The share's host is
+    still allowed, and `<home>` still passes.
+  - A UNC path with forward slashes and a bare lowercase `/users/` are left
+    out by decision, with the reason, in ADR-034.md:182-184. Accepted.
+- **F7: resolved.** An address prints as
+  `<N characters>@<a domain of M characters>` (pushcheck.py:205-206). The
+  changed test fails on the old output, and ADR-034.md:132-134 says why.
+- **F8: the first case is resolved, the second is documented.**
+  - `pushed_commits` (pushcheck.py:395-413) bounds a push whose remote has
+    no remote-tracking ref by every remote-tracking ref (`--remotes`).
+  - `test_a_push_to_an_address_is_bounded_by_every_remote_tracking_ref`
+    (test_pushcheck.py:330-340) fails on the old code. The forced push to
+    main on CI is in "Not covered" (ADR-034.md:185-187). Accepted.
+  - Two small points, not blocking:
+    - (a) The code applies `--remotes` to any remote without a ref of its
+      own, so a named remote that was never fetched is covered too.
+      ADR-034.md:121-123 speaks only of a push to an address. For such a
+      remote, a commit that only another remote holds is no longer scanned
+      before it goes there, which is the reason the ADR gives for
+      `--remotes=<remote>` (lines 119-120). With one remote here, nothing
+      changes. One sentence in the ADR would make it exact.
+    - (b) The test's second assertion, "a remote that has refs of its own
+      is still bounded by them only", would also pass with `--remotes`.
+      Only a second remote that holds a commit origin lacks would show
+      "only".
+- **F4 and F5: stated as decisions.** ADR-034.md:135-139 says that a
+  commit adding a real name to the allow-list passes with a note. Lines
+  178-181 say that the lock in code is not handed down to children, unlike
+  flock(1). Both are now true descriptions of the design.
+  - F4's residual risk stands as written: a green CI job is seldom read.
+    That is a choice for the base session and the owner.
+- **F9 to F11: unchanged.** F10 and F11 go to the base session, as the
+  coordinator wrote.
+- **F3: open.** Part 2 reads the gates and the CI runs.
+
+### Summary of part 1
+
+10b20ad answers F1 and F6 to F8, and completes F2. Each new test fails on
+the code before the fix and passes after it. The wider host-path rule finds
+nothing on main, on this branch or on its push. F4 and F5 are now stated in
+the ADR. Of the blocking findings, F3 remains, and part 2 decides the
+verdict.

@@ -25,7 +25,7 @@ the frozen versions are not changed.
 | The hook | `scripts/hooks/pre-push`; `make hooks` |
 | CI | the job `pushcheck` in .github/workflows/ci.yml, beside the job `checks` |
 | The gate | `ops-1` in `gates.GATES`: environment, lint, unit tests, resources, planted defects, hook, pushed tree, ASCII |
-| Tests | tests/unit/test_resources.py, test_gate_progress.py, test_clean_clone.py, test_pushcheck.py, test_ops_gate.py: 117 tests |
+| Tests | tests/unit/test_resources.py, test_gate_progress.py, test_clean_clone.py, test_pushcheck.py, test_ops_gate.py: 126 tests |
 | Scripts of this report | docs/reports/ops-1.planted.sh, ops-1.hook.sh, ops-1.n1.sh |
 
 ## The acceptance points
@@ -51,49 +51,62 @@ missing from the test report, fails or is skipped
 
 `docs/reports/ops-1.planted.sh` clones the HEAD of the checkout into a
 folder under /tmp, breaks one thing at a time there, and runs the tests
-that must then fail. Run under WSL at commit `f10dfaa`:
+that must then fail. Run under WSL at commit `10b20ad`, the code of
+record, under the heavy lock:
 
 ```
-$ taskset -c 0-3 bash docs/reports/ops-1.planted.sh
-clone at f10dfaa; python: Python 3.12.3
+$ flock /run/lock/specfirst-heavy.lock taskset -c 0-3 bash docs/reports/ops-1.planted.sh
+clone at 10b20ad; python: Python 3.12.3
 
 == nothing planted: tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_ops_gate.py
-117 passed in 16.41s
+126 passed in 17.24s
 
 == planted: a job under its floor is not refused (issue #54)
-4 failed in 0.97s
+4 failed in 3.00s
 caught
 
 == planted: the heavy lock is reported as taken and never taken (issue #54)
-4 failed in 22.47s
+4 failed in 22.40s
 caught
 
 == planted: no line when a check starts (issue #54)
-1 failed in 0.93s
+1 failed in 0.62s
 caught
 
 == planted: the scan reads every commit of the branch, not only what the push sends (issue #49)
-3 failed in 0.55s
+3 failed in 0.44s
+caught
+
+== planted: a push to an address is bounded by no remote-tracking ref (review finding F8)
+1 failed in 0.18s
 caught
 
 == planted: a home folder with a name is no finding (issue #49)
 2 failed in 0.73s
 caught
 
+== planted: the user folder is found in one spelling of its case only (review finding F1)
+5 failed, 10 passed in 0.15s
+caught
+
+== planted: the tests keep the git variables of their caller (lesson 98)
+1 failed in 0.81s
+caught
+
 == planted: the hook lets every push through (issue #49)
-1 failed in 0.26s
+1 failed in 0.22s
 caught
 
 == planted: the CI job reads no commits of a push (issue #49)
-1 failed in 0.19s
+1 failed in 0.15s
 caught
 
 == planted: the log writer is not ended after the wait (review finding N1)
-2 failed in 60.71s (0:01:00)
+2 failed in 60.62s (0:01:00)
 caught
 
 == planted: a step keeps the descriptor of the lock (review finding N1, the lock)
-1 failed, 1 passed in 3.27s
+1 failed, 1 passed in 2.63s
 caught
 
 planted defects not caught: 0
@@ -101,7 +114,9 @@ planted defects not caught: 0
 
 The point "the lock is freed when its holder is killed" has no planted
 defect of the code: the kernel frees a `flock` lock when the last
-descriptor of its holder closes, and the test observes that.
+descriptor of its holder closes, and the test observes that. Three of the
+planted defects were added after pass 1 of the review: those of findings
+F8 and F1 and of lesson 98 (section 5).
 
 ## 2. This machine against the floors
 
@@ -367,6 +382,40 @@ And a fifth, in N1 itself: bounding the wait was not enough, because the
 caller's pipe is held by `tee`, which the process left behind keeps alive.
 The script now ends its log writer after the wait (lesson 95).
 
+Pass 1 of the review (docs/reports/ops-1.review.md) found more. Each was
+fixed in `b13f0ca` or `10b20ad`, with a test that fails on the code before
+the fix:
+
+- **F2, and an incident.** The reviewer ran the unit tests under WSL in a
+  shell where `eval "$(python -m specfirst.paths)"` had exported GIT_DIR
+  and GIT_WORK_TREE, as my brief to it had suggested. A test's `git init`
+  then went to the shared repository and set `core.worktree` there. Windows
+  git failed in the shared checkout and, by the base session's account, in
+  the worktrees, until the base session took the line out three minutes
+  later (lesson 98). Now tests/conftest.py removes the git location
+  variables for every test, and the scripts of this change unset them.
+  `test_ops_gate.py::test_a_test_run_never_writes_into_the_repository_that_git_variables_name`
+  runs a test of the suite with those variables naming a throwaway
+  repository and its worktree; it failed on the old conftest. The test
+  `test_clean_clone.py::test_git_variables_of_the_caller_reach_no_repository`
+  is a guard, not a planted check: it passed before the fix too, because
+  the script's git calls name their own repository. CLAUDE.md now says to
+  run that `eval` only in a subshell that runs git and nothing else.
+- **F1.** A Windows user folder written in another case passed the scan.
+  The `Users` folder of a drive is now read in any case, as Windows reads
+  it.
+- **F6.** A Linux home folder behind the WSL share, written with
+  backslashes, passed the scan. It is now a finding; the share's host is
+  still allowed.
+- **F7.** A finding printed the domain of an address. It now prints the
+  number of characters of each part.
+- **F8.** A push to an address, with no remote name, was scanned down to the
+  root of the branch. A push to a remote with no remote-tracking ref of its
+  own is now bounded by all of them.
+
+Findings F4, F5, F9 and F11 are stated in ADR-034, and F10 is for the
+owner (the last section).
+
 ## 6. The scan on what is already there
 
 On the tree of main, as the task asked, before the merge. The first scan
@@ -421,11 +470,94 @@ on a clean clone of the commit of record, each as its own background job:
 The script itself changed, so every run of it also runs the new code of
 the lock, the floor and the end.
 
-(The runs are listed here when they have ended.)
+All three ran on `10b20ad`, the code of record, under
+`flock /run/lock/specfirst-heavy.lock taskset -c 0-3`, queued at
+2026-12-07T23:40Z one after another behind other sessions' jobs:
+
+| Gate | Commit | Unit tests | Result | Ended (UTC) | Log |
+| --- | --- | --- | --- | --- | --- |
+| ops-1 | `10b20ad` | 1933 passed, 60 deselected | GATE ops-1: PASS (8 checks) | 2026-12-08T02:14 | docs/reports/ops-1.ops-1.gate.log |
+| base-0 | `10b20ad` | 1933 passed, 60 deselected; evidence 8 passed | GATE base-0: PASS (7 checks) | 2026-12-08T02:36 | docs/reports/ops-1.base-0.gate.log |
+| gen-1a | `10b20ad` | 1933 passed, 60 deselected | GATE gen-1a: PASS (8 checks) | 2026-12-08T01:57 | docs/reports/ops-1.gen-1a.gate.log |
+
+```
+$ flock /run/lock/specfirst-heavy.lock taskset -c 0-3 bash scripts/clean_clone_gate.sh ops-1
+clean clone gate ops-1
+heavy lock /run/lock/specfirst-heavy.lock: held by the caller (pid 56357); not taken again
+resources: 1004.1 GB free on the folder of the clone (/tmp), floor 8 GB
+resources: 494.6 GB free on the host drive C: that holds the WSL disk (registry), floor 8 GB
+resources: 15.7 GB of memory available, floor 2 GB
+repository: /mnt/d/trial_work/specfirst/.git
+commit:     10b20ad9c6c9e1c0b466901ca0391cc1d8fe9d31
+...
+== [4/8] resources: specfirst.resources.gate_check: every job above its floor here, a planted floor refused, this run under the heavy lock
+...
+planted floor (gate.disk=99999999): refused: gate: 999.8 GB free on the build path, 99999999 GB needed (from SPECFIRST_FLOORS); 999.8 GB free on the temporary folder, 99999999 GB needed (from SPECFIRST_FLOORS)
+heavy lock /run/lock/specfirst-heavy.lock: held for this run by pid 56357
+-- PASS resources (0.0 s)
+
+== [5/8] planted defects: pytest tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py: none skipped, the acceptance tests ran
+...
+119 passed in 14.28s
+13 acceptance tests named, 0 problems
+-- PASS planted defects (14.5 s)
+...
+PASS  environment          0.4 s
+PASS  lint                 0.1 s
+PASS  unit tests         861.0 s
+PASS  resources            0.0 s
+PASS  planted defects     14.5 s
+PASS  hook                 0.0 s
+PASS  pushed tree          1.7 s
+PASS  ASCII                0.0 s
+GATE ops-1: PASS
+```
+
+Each run shows the new code at work. The script found the lock held by
+the `flock` that started it and did not take it again (it would otherwise
+have waited for itself). It printed every floor against what this machine
+had, and the gate's own commands, which take the lock in code, found it
+held by an ancestor too (line 62 of each log). No test was skipped in any
+of the three. The logs hold the clone's paths under /tmp and the
+repository's path on drive D, nothing else of this machine; they were
+scanned with `specfirst pushcheck files` before they were committed.
 
 ## 8. CI
 
-(The runs of the job `pushcheck` are listed here when they have ended.)
+Every push of `track/ops` ran both jobs of .github/workflows/ci.yml on
+GitHub Actions, and both passed:
+
+| Commit | Run | `checks` | `pushcheck` |
+| --- | --- | --- | --- |
+| `6af2f83` (first push) | 47941507516 | success | success |
+| `b13f0ca` | 47944915087 | success | success |
+| `10b20ad` (code of record) | 47946594418 | success | success |
+
+```
+$ gh run view 47941507516 --log | grep "pushcheck: "
+pushcheck: the event 'push': 6 commits, 37 files, 4385 lines scanned; 0 findings
+pushcheck: the tree of HEAD: 1 commit, 1288 files, 265696 lines scanned; 0 findings
+$ gh run view 47946594418 --json jobs --jq '.jobs[] | .name+": "+.conclusion'
+checks: success
+pushcheck: success
+$ gh run view 47946594418 --log | grep -E "pushcheck: |passed|ASCII check"
+ASCII check: 1289 files checked, 0 with non-ASCII bytes
+All checks passed!
+1910 passed, 23 skipped, 60 deselected in 797.63s (0:13:17)
+pushcheck: the event 'push': 2 commits, 10 files, 574 lines scanned; 0 findings
+pushcheck: the tree of HEAD: 1 commit, 1289 files, 266341 lines scanned; 0 findings
+```
+
+The first push read the six commits of the branch that main does not hold,
+as the hook did by hand before it (section 5, "4 commits" then, 6 now).
+Each later push read only the commits it sent: `cd6d85c` and `10b20ad` in
+the last. The 23 tests skipped on GitHub need R or the fetch cache, which
+the runner does not have (the log gives "Rscript is not installed" and "no
+fetch cache" as the reasons); in the clean-clone gates of section 7 none is
+skipped.
+
+The run of CI on main after the merge is recorded in docs/state/base.md,
+under ops-1.
 
 ## Not done, and limits
 
@@ -442,6 +574,16 @@ the lock, the floor and the end.
 - Commit messages are not scanned. Test suites and generator runs do not
   take the lock in code (`python -m specfirst.resources hold JOB -- CMD`).
 - The floors are low guards, not measurements of what each gate needs.
+- From the review: GIT_CONFIG_COUNT and its GIT_CONFIG_KEY_<n> and
+  GIT_CONFIG_VALUE_<n> are not removed for the tests (`specfirst.paths`
+  does not export them). The WSL and Git Bash form of a drive's `Users`
+  folder, and a `home` folder, are not anchored to the start of a path, so
+  a one-letter folder before `users` counts too; no tree scanned holds one.
+  A commit that adds a real name to the allow-list passes with a note
+  (F4). A gate that is refused or waits for the lock writes no line in
+  progress.jsonl (F9). A scan run from a checkout older than the commits it
+  reads may report the files of a kit folder whose kit.yaml it cannot parse
+  (F11).
 
 ## For the owner
 
@@ -454,3 +596,7 @@ the lock, the floor and the end.
    lines of docs/reports/read-2a.review.md. The tree no longer does. To
    remove it from the history, main would have to be rewritten and pushed
    by force, which changes every later commit ID that reports cite.
+4. (Review finding F10.) Every commit of main and of this branch carries
+   as author and committer a personal address, not a noreply one, and
+   issue #49 asks for noreply only. The scan does not read author and
+   committer. A noreply address in `user.email` is the owner's setting.
