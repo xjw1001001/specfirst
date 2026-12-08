@@ -243,6 +243,12 @@ a unit test; the gate's plants cover the entry rules and the frozen draft.
   stand in the new one (ADR-041, decision 1).
 - The listing "to prune" is not enforced: a draft may carry a listed item
   until it is dropped (point D).
+- The pilot's scores of the display units (TFL) are not blind to CDISC's
+  ARS example "Common Safety Displays", which holds the pilot's displays
+  and results: the entries that cite `ars` stay public (the ARS model is
+  CDISC's standard), so what those entries took from the example stays in
+  the catalog and the notes. Only an alternative, or an item, that rests on
+  the example alone counts as learned on the pilot (ADR-041, decision 3).
 - A held-out kit read by a person who does not record it on the seen list
   is reported as blind. The list is a record of what people say they read;
   nothing measures a read.
