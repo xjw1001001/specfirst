@@ -230,6 +230,15 @@ the entries that cite only `ars` and `p6` stay public through the entry
 version of catalog@2 and @3). Extending the rule to them would be the base
 session's choice.
 
+Pass 3, on `3907340` (the four PHMPT studies of ADR-043 in
+`provenance.STUDIES`): signed. Two notes, not blocking: N3, ADR-043 stands
+on track/phmpt only, and ADR-041 and ADR-043 cite each other, so the two
+references hold once both tracks are on main, in either order; N4, when
+the PHMPT release or Pilot 7's PHMPT folder becomes a source of the
+catalog (ADR-043, points B and decision 8), its source name must join
+`provenance.STUDY_SOURCES`, or a `{source}` piece citing it counts as
+public. That belongs to the work package that adds the source.
+
 ## Limits
 
 - The provenance of catalog@1 to @3 is a reconstruction from the history,

@@ -565,7 +565,9 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   catalog entry, a kit by split (a gate kit by number; any other kit by its
   `seed_sha256` only), or a study of tier B or C (`provenance.STUDIES`:
   the pilot, kn189, kn564, and the four PHMPT studies of ADR-043, with
-  BNT162-01 reserved for its reading exam). Outside every version
+  BNT162-01 reserved for its reading exam; a catalog source that holds
+  PHMPT documents must join `provenance.STUDY_SOURCES` when it is added,
+  review N4). Outside every version
   folder and every task folder; catalog@1 to @3 backfilled from the history
   (ADR-041, decision 5).
 - `specfirst run provenance [--stub LABEL]` (`specfirst.harness.provenance`):

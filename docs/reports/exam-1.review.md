@@ -534,3 +534,75 @@ prune that follows. Either is the base session's to choose.
   fixed or recorded later.
 
 Verdict (pass 2): signed
+
+## Pass 3
+
+Reviewer: the same agent as passes 1 and 2, asked again by the base
+session. Date: 2026-12-08. Commit reviewed: `3907340` ("exam-1: the four
+PHMPT studies of ADR-043 are of tier C; BNT162-01 reserved"), range
+`042b944..3907340` on `track/exam`, 5 files. `042b944` (docs only, with
+the text of pass 2) is outside the range. Everything was run from an
+export of `3907340` (`git archive 3907340`) in a scratch folder outside
+every checkout; no gate was run, no seed file was opened, no model was
+called. The other part's uncommitted and untracked files in the worktree
+are not reviewed.
+
+### Files read, SHA-256 at 3907340
+
+    928b3961a1115cfa636ec6fa6cf02620b5df4fae0342063dd1d40441bbfac3e4  docs/decisions/ADR-041.md
+    ddd03a4a8652acafe01e3c6df7052ee13e7ed909aa5234066f7ca947bfefe2cf  docs/reports/exam-1.md
+    1bda6edda7b2ad5c3643dc270c561f2d5f7d871909416bf90682d5bc212c14e6  docs/state/gen.md
+    c07326781f616fafd7623391edd14add21a2a8e9239dc900c08d03f83b2d50b0  src/specfirst/harness/provenance.py
+    7e645a68890bd84cd14fa580ec9d77c0f9433f1767de76bac4c5babc76db4e9f  tests/unit/test_provenance.py
+
+Also read: the whole diff `042b944..3907340`, and decisions 6 and 7 of
+ADR-043 as committed on `track/phmpt` (`828b474`, status accepted
+2026-12-08), with `git show`, since ADR-043 is not on `track/exam`.
+
+### What was run (under WSL, from the export of 3907340)
+
+1. `pytest -q -p no:cacheprovider tests/unit/test_provenance.py
+   tests/unit/test_seen.py`: `62 passed in 16.69s`.
+2. Plant (rule R5): the four IDs removed from `STUDIES`, the file restored
+   after the run. `test_provenance.py`: `5 failed, 42 passed`; the failures
+   are the four new cases (`phmpt-p201`, `phmpt-p301`, `phmpt-bnt162-01`,
+   `phmpt-c4591001`) of
+   `test_a_new_item_of_a_draft_learned_only_from_held_out_fails` and
+   `test_evidence_that_names_nothing_known_fails[study]`, whose message
+   lists the sorted IDs.
+3. `provenance.check` on the export: `provenance: ok`; catalog@1 to @3
+   give 479, 494 and 522 items and 9 items to prune, as in pass 2. No
+   provenance file names a PHMPT study.
+4. The five files at `3907340`: ASCII only, LF, no user path, no key.
+
+### Checks
+
+- The four IDs are those of ADR-043 decision 7, spelled the same way, all
+  of tier C. `STUDIES` is read only by `classify`, by its keys (the tier
+  letter is not used), so a new item learned on any of them alone is
+  refused like one learned on the pilot; an ID spelled otherwise (for
+  example in capitals) is refused as unknown, never taken as public.
+- ADR-041 decision 3, docs/reports/exam-1.md and docs/state/gen.md say
+  what the code does and agree with ADR-043 decisions 6 and 7 (BNT162-01
+  reserved: not read before its exam, for a note or for anything else).
+
+### Notes (not blocking)
+
+- N3. ADR-043 is on `track/phmpt` only, not on `track/exam` or main;
+  ADR-041 and `provenance.py` cite it, and ADR-043 in turn cites ADR-041
+  as "track exam, not on main". Each citation holds once both tracks are
+  merged, in either order; until then each points to a file the other
+  branch lacks. Proposed: name the pair in the merge notes of both tracks.
+- N4. Only `{study: ID}` covers PHMPT. No PHMPT source is in
+  `third_party/sources.yaml` yet; when the work package of ADR-043 point B
+  adds the release, and decision 8 adds Pilot 7's `phmpt/` pin under a new
+  source name, those names must join `STUDY_SOURCES` (its keys are what
+  count), or a `{source, where}` citing them counts as public. Not a
+  defect of this commit; for that work package.
+
+### What the signature covers
+
+- `3907340` as code, tests and text. The pass-2 signature and what it
+  excludes are otherwise unchanged.
+
+Verdict (pass 3): signed
