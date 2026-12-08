@@ -115,6 +115,36 @@ ten values as written (all true), that `pilot.features(root) ==
 kit.features == dict(pilot.PILOT_FEATURES)`, and that every design feature
 of catalog@3 is stated, and no other. A top-level `features` is refused.
 
+A change of std's file. std-3 (the edit loop, merged into this branch with
+main `d386251`) added a third caller: `edit.loop.known_records` read
+`PILOT_FEATURES` for the house defaults of the pilot. It now calls
+`score.pilot.features(root)` with its own root, two lines and a comment
+(the base session's answer, 2026-12-08; the rest of `edit/loop.py` is
+std's, and catalog-4d changes `edited_record` and `custom_record` there).
+The test that holds decision 3 was written first: `test_kit.py` lists the
+modules of `src/specfirst/` other than `score/pilot.py` that name
+`PILOT_FEATURES`, and asserts none. On std-3's `loop.py` it failed:
+
+```
+$ python -m pytest -q -p no:cacheprovider --tb=line     "tests/unit/test_kit.py::test_the_pilot_kit_says_which_output_each_is_and_states_its_design"
+      Left contains one more item: 'edit/loop.py'
+/mnt/d/trial_work/specfirst-score/tests/unit/test_kit.py:590: AssertionError: assert ['edit/loop.py'] == []
+FAILED tests/unit/test_kit.py::test_the_pilot_kit_says_which_output_each_is_and_states_its_design
+1 failed in 7.99s
+```
+
+With `known_records` calling `features(root)`, the tests of the files this
+change and std-3 touch pass, in place, on the merge `790cfc5` with the
+change:
+
+```
+$ python -m pytest -q -p no:cacheprovider --tb=short tests/unit/test_kit.py     tests/unit/test_edit.py tests/unit/test_outputid.py     tests/unit/test_score_parts.py tests/unit/test_score_hand.py
+175 passed in 283.23s (0:04:43)
+```
+
+The gate std-3, which runs the edit loop on the pilot, is in the list of
+gates below for that change.
+
 The key is `design.features`, not a top-level `features` (the base
 session's answer, 2026-12-07): `design` is the record that catalog4's part
 4c fills with `model`, `cites`, `arms` and `periods`. `parse_kit` reads
@@ -158,7 +188,7 @@ Each check counts only after it fails on a plant:
 ## The gates that read kit.yaml
 
 The change adds keys to `kits/cdiscpilot01/kit.yaml` (`family` and
-`variant` per output, `design.features`) and nothing else. Eleven gates
+`variant` per output, `design.features`) and nothing else. Twelve gates
 read that file:
 
 | Gate | What it reads of the pilot kit | Run again on a clean clone? |
@@ -174,11 +204,12 @@ read that file:
 | std-2a | the check by result on the pilot | No: it reads the outputs and records of the kit, which keep their meaning; no feature |
 | std-2b | the rebuild of the pilot's vector | Yes: `pilot_vector` reads the features of the kit (`features(root)`) |
 | std-2d | the pilot's own matrix | Yes: `own_matrix` reads `pilot_vector`, so the features |
+| std-3 | the edit loop on the pilot | Yes: `known_records` reads the features of the kit (`features(root)`), and the loop rebuilds `pilot_vector` (merged with main `d386251`) |
 
 And the gates of this track that score the pilot or a generated kit with
-the changed scorer: read-1a, read-1b, read-1c, read-2a. Eight gates in
+the changed scorer: read-1a, read-1b, read-1c, read-2a. Nine gates in
 all on clean clones of the final commit (below; the base session approved
-the list on 2026-12-07). The gates of the catalog catalog-2a,
+the list on 2026-12-07, and std-3 in it on 2026-12-08). The gates of the catalog catalog-2a,
 catalog-2b and std-2c1 read only the labels a kit names, in their check
 "frozen" (`catalog` and `house`, `kit_labels` of `compile/versions.py`),
 which this change leaves as they are; std-1 has no such check.
@@ -188,8 +219,8 @@ features of a real kit, in place (`grep -rn "\.variant\b\|\.variants()\|kit\.fea
 the generator's own `designs.features` of a sampled design left out):
 `kit.py` (the parser, the refusals, `cut`, `run_cut`), `score/gate.py`,
 `score/pilot.py`, `score/scorer.py`, `score/kit.py` and
-`harness/pilot.py`; `edit/rebuild.py` and `gen/separate.py` call
-`score.pilot.features(root)`. No module of `src/specfirst/machine/`,
+`harness/pilot.py`; `edit/rebuild.py`, `edit/loop.py` and
+`gen/separate.py` call `score.pilot.features(root)`. No module of `src/specfirst/machine/`,
 `recompute/` or `viewer/` reads them.
 
 Nothing binds the bytes of the pilot's kit.yaml:

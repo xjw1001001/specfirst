@@ -581,6 +581,13 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
         "design.unscheduled_visits"), True)
     assert pilot.feature_problems(catalog, kit.features) == []
     assert pilot.features(root) == kit.features == dict(pilot.PILOT_FEATURES)
+    # No module of src/ reads `PILOT_FEATURES`: each caller reads the kit of its own root,
+    # `features(root)` (ADR-033 decision 3; std-3's loop read it until the merge of main).
+    source = root / "src" / "specfirst"
+    readers = sorted(path.relative_to(source).as_posix() for path in source.rglob("*.py")
+                     if path.relative_to(source).as_posix() != "score/pilot.py"
+                     and "PILOT_FEATURES" in path.read_text(encoding="utf-8"))
+    assert readers == []
     assert pilot.feature_problems(catalog, {**kit.features, "design.crossover": False}) == [
         "design.crossover is no design feature of " + f"{catalog.name}@{catalog.version}"]
     assert "the design feature design.randomized is not stated" in pilot.feature_problems(
