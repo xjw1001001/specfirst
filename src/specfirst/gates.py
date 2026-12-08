@@ -1043,6 +1043,115 @@ def _rebuild_defects(ctx: Context) -> bool:
     return _pytest(ctx, "tests/rebuild", "rebuild.xml", REBUILD_DEFECTS)
 
 
+# std-3 (PLAN.md section 13.4; ADR-028; issue #45): the edit loop. The demo script on the
+# pilot; its three scripted edits by decision; the random edits held to full builds; the
+# defects planted for the reading of "equal", the log, the custom flag and the page.
+EDIT_DEMO = "scripts/edit_demo.sh"
+EDIT_THREE = (("ae.teae.end", "mod-ae-emergence"), ("demo.age.groups", "mod-demographics"),
+              ("tfl.columns.total", "tfl-ae-summary"))
+EDIT_RANDOM = ((PILOT, 8), ("sep01", 12))
+EDIT_DEFECTS = ("E1-pilot", "E2-wide", "E3-missing", "E4-strict", "E5-random", "L1-loop",
+                "L2-line", "L3-last", "L4-removed", "L5-diff", "L6-old", "L7-unflagged",
+                "L8-no-statement", "L9-page", "L10-missed", "L11-again", "L12-folder")
+
+
+def _edit_demo_run(ctx: Context, number: int) -> tuple[int, Path]:
+    """The demo script in a new folder of the gate's own."""
+    import shutil
+
+    folder = ctx.log_dir / f"demo-{number}"
+    shutil.rmtree(folder, ignore_errors=True)
+    path = f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}"
+    return ctx.command(["bash", EDIT_DEMO, str(folder)], env={"PATH": path}), folder
+
+
+def _edit_demo(ctx: Context) -> bool:
+    """The gate text of std-3, on the folder the demo script writes. For the three scripted
+    edits every observed change is predicted, the observed diff being the full build of
+    the edited vector, which the rebuild equals byte for byte; the surplus (predicted,
+    unchanged) is printed by output and fails nothing (ADR-028, decision 1). The edit with
+    no catalog alternative is flagged as custom, keeps its hand-written fragment (section
+    7.6, step 2) and files a proposal. The log is written,
+    and the folder has no problem (`loop.folder_problems`: the log, the records, the
+    page)."""
+    import json
+
+    from specfirst.edit import loop, rebuild
+
+    code, folder = _edit_demo_run(ctx, 1)
+    if code != 0:
+        ctx.out(f"{EDIT_DEMO}: exit {code}")
+        return False
+    problems = loop.folder_problems(ctx.root, PILOT, folder)
+    entries = loop.read_log(folder)
+    ctx.out(f"the log: {len(entries)} lines, {folder / loop.LOG}")
+    scripted = entries[:len(EDIT_THREE)]
+    if [(e.get("id"), e.get("unit")) for e in scripted] != list(EDIT_THREE):
+        problems.append("the first three lines of the log are not the three scripted edits")
+    for entry in scripted:
+        made = json.loads((folder / entry["diff"]).read_text(encoding="ascii"))
+        cells = made["surplus"]["cells"]
+        ctx.out(f"edit {entry['n']} {entry['id']}: observed by the "
+                f"{'full build' if made.get('referee') == 'full' else 'rebuild'}; "
+                f"{cells['caught']} of {cells['changed']} changed cells predicted"
+                f"{rebuild.places_text(rebuild.place_counts(made))}; "
+                f"{cells['surplus']} of {cells['predicted']} predicted cells unchanged; "
+                f"equal (the strict reading): {'yes' if rebuild.equal(made) else 'no'}")
+        for line in rebuild.surplus_lines(made)[3:]:
+            ctx.out(line)
+        if made.get("referee") != "full" or made.get("full") != []:
+            problems.append(f"edit {entry['n']}: not held to a full build that it equals")
+        problems += [f"edit {entry['n']}: {problem}" for problem in rebuild.problems(made)]
+    customs = [e for e in entries[len(EDIT_THREE):] if e.get("kind") == "custom"]
+    if len(customs) != 1 or len(entries) != len(EDIT_THREE) + 1:
+        problems.append("the log does not end with the one custom edit of the demo")
+    for entry in customs:
+        ctx.out(f"edit {entry['n']} {entry['id']}: flagged as custom ({entry['why']}); "
+                f"proposal {entry['proposal']}; fragment {entry.get('fragment', 'none')}")
+        if "fragment" not in entry:
+            problems.append("the custom edit of the demo does not keep its fragment")
+    for problem in problems:
+        ctx.out(f"problem: {problem}")
+    return not problems
+
+
+def _edit_demo_again(ctx: Context) -> bool:
+    """P1 of the loop (rule R4): the demo again, by other processes, in another folder:
+    the log, the records, the diffs, the views, the proposal and the page are the same
+    bytes. The SHA-256 of each file is printed, so that two runs can be compared."""
+    import hashlib
+
+    first = ctx.log_dir / "demo-1"
+    code, second = _edit_demo_run(ctx, 2)
+    if code != 0 or not first.is_dir():
+        ctx.out(f"{EDIT_DEMO}: exit {code}")
+        return False
+    names = sorted({path.relative_to(folder).as_posix() for folder in (first, second)
+                    for path in folder.rglob("*") if path.is_file()})
+    same = bool(names)
+    for name in names:
+        one, two = first / name, second / name
+        equal = one.is_file() and two.is_file() and one.read_bytes() == two.read_bytes()
+        digest = hashlib.sha256(two.read_bytes()).hexdigest() if two.is_file() else "-"
+        ctx.out(f"P1 {name}: {'the same bytes' if equal else 'DIFFERENT'}, sha256 {digest}")
+        same = same and equal
+    return same
+
+
+def _edit_random(ctx: Context) -> bool:
+    """Issue #45, item 4: a seeded sample of random edits of one to three decisions, each
+    rebuilt from what the graph reaches and held to the full build of its vector."""
+    from specfirst.edit import rebuild
+
+    codes = [rebuild.main(ctx.root, name, None, None, None, False, True, None, out=ctx.out,
+                          random_edits=count) for name, count in EDIT_RANDOM]
+    return all(code == 0 for code in codes)
+
+
+def _edit_defects(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/edit", "edit.xml", EDIT_DEFECTS)
+
+
 # std-2d (PLAN.md section 13.4; ADR-025, decision 1; ADR-027): the identifiability matrix of
 # the pilot's own vector on the frozen version 3.
 SEPARATION_DEFECTS = ("C1-sep01", "S1-rebuild", "S2-record", "S3-reach")
@@ -1509,6 +1618,29 @@ GATES: dict[str, tuple[Check, ...]] = {
               _rebuild_again),
         Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/rebuild -s -q",
               _rebuild_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # std-3 (PLAN.md section 13.4; ADR-028; issue #45): the edit loop. "For the three
+    # scripted edits, the changed cells predicted from the graph equal the observed diff"
+    # is read as ADR-028, decision 1, reads it: every observed change is predicted, the
+    # observed diff is the full build of the edited vector, and the predicted cells that do
+    # not change are printed by output (three edits). "An edit with no catalog alternative
+    # is flagged as custom and files a proposal. The log is written": the fourth edit of
+    # the demo and the log of its folder (three edits). The demo again gives the same bytes
+    # (P1); random edits of one to three decisions are held to their full builds; the
+    # checks fail on the defects planted for them.
+    "std-3": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("three edits", f"bash {EDIT_DEMO} build/gates/std-3/demo-1", _edit_demo),
+        Check("P1 of the loop", f"bash {EDIT_DEMO} build/gates/std-3/demo-2: the same bytes",
+              _edit_demo_again),
+        Check("random edits", f"specfirst rebuild {PILOT}|sep01 --random N --full",
+              _edit_random),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/edit -s -q", _edit_defects),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
