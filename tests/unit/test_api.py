@@ -806,8 +806,8 @@ def test_an_api_run_is_a_run_record_of_version_2_and_scored_as_one(root, kit_dir
     assert (made.folder / runs.TASK_JSON).is_file()
     assert not (made.folder / api.WORKSPACE / "api.json").exists()
     said = runs.score(root, kit_dir, made.folder)
-    assert said[0].startswith("case ") and said[0].endswith(", provenance fresh")
-    assert said[-1].endswith(", provenance fresh")
+    assert said[0].startswith("case ") and said[0].endswith(", provenance fresh; a single run")
+    assert said[-1].endswith(", provenance fresh; a single run")
     assert api.score(root, kit_dir, made.folder) == said
     again, _, _ = run(root, kit_dir, scratch, "record-2-again", cache)
     assert runs.score(root, kit_dir, again.folder)[0].endswith(

@@ -264,7 +264,7 @@ def provenance(root: Path, out: Out) -> bool:
             and again.record["usd_recorded"] == made.record["usd_recorded"])
     said = runs.score(root, _kits(root)[0], again.folder)
     out(f"  run score of the stored run: {said[0]}")
-    good = good and said[0].endswith(f"provenance stored {cache.keys()[0][:12]}")
+    good = good and said[0].endswith(f"provenance stored {cache.keys()[0][:12]}{record.SINGLE}")
     # Planted: the stored run's record says fresh; the ledger made from the true records
     # finds it, and the spread would count it.
     lied = copy.deepcopy(again.record)

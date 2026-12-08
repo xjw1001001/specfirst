@@ -684,8 +684,9 @@ every answer is planted. What it adds:
 - The gate `read-3a` (src/specfirst/harness/gate3a.py).
 
 Left for read-3 itself: the first live round. Its amount is the owner's
-(ADR-038, "The cost of the first live round": 4 dev kits x 2 conditions
-x 3 repeats = 24 runs, USD 18.72 at the kept dry run's USD 0.78, a cap of
-USD 20 recommended), and so is the path (the API with a key, or the CLI
-reader on the subscription). Then the real SAP report and the ask demo
+(ADR-038, "The cost of the first live round": the next five dev kits of
+the split plan, not yet seen, x 2 conditions x 3 repeats = 30 runs, USD
+23.40 at the kept dry run's USD 0.78, a cap of USD 25 recommended, USD 30
+with room), and so is the path (the CLI reader on the subscription,
+recommended, no key; or the API with a key). Then the real SAP report and the ask demo
 of PLAN.md 13.6.

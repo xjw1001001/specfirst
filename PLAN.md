@@ -926,8 +926,9 @@ condition and the reader are equal (ADR-031). The record also names where
 its answers came from: `fresh` (a model answered for the run), `replayed`
 (a kept run read again), `stored` (an answer from a cache of answers) or
 `none`, and every report line carries it. Only fresh runs measure a
-reader: a score is the mean and the range of three fresh runs or more of
-each kit and condition (ADR-038).
+reader. A score compared or claimed between conditions is the mean and
+the range of three fresh runs or more of each kit and condition, and a
+single run's score says that it is one (ADR-038).
 
 The default adapter runs Claude Code non-interactively: `claude -p` with
 `--output-format json`, the model set to Opus 5.5 and tools limited with

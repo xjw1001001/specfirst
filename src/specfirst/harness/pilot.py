@@ -241,5 +241,5 @@ def score(root: Path, run_dir: Path) -> list[str]:
     # Where the answers came from, on the first and the last line (issue #40, ADR-038).
     kept = run_dir.name if (run_dir / binding.BINDING).is_file() else None
     given = record.provenance_text(record.provenance_of(told, kept))
-    named = f"run {run_dir.name}, arm {arm}, provenance {given}"
+    named = f"run {run_dir.name}, arm {arm}, provenance {given}{record.SINGLE}"
     return [named, *said, *scorepilot.lines(found), named]

@@ -204,6 +204,11 @@ def provenance_of(made: dict, kept: str | None = None) -> dict:
     return {"source": UNKNOWN, "id": None}
 
 
+# What a score of one run says after its provenance (PLAN.md 11.1, ADR-038): it is one
+# draw, not the mean and the range of fresh runs that a claim between conditions reads.
+SINGLE = "; a single run"
+
+
 def provenance_text(given: dict) -> str:
     """A provenance in words, for a report line: `fresh`, `replayed R-task-...`, `stored
     <the first 12 characters of the call's key>`, `none`, `unknown`."""

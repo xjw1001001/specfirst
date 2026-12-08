@@ -1055,5 +1055,7 @@ def score(root: Path, kit_dir: Path, folder: Path) -> list[str]:
     if problems:
         return [f"problem: {problem}" for problem in problems] + [
             "the scorer's build of the gold decisions is not the gold of the kit: no score"]
+    # A single run's score says it is one: a claim between conditions reads the mean and
+    # the range of three fresh runs or more (PLAN.md 11.1, ADR-038; `specfirst run repeats`).
     return report.lines(result_of(folder, made, kit, machine),
-                        record.provenance_text(provenance(folder, made)))
+                        record.provenance_text(provenance(folder, made)) + record.SINGLE)
