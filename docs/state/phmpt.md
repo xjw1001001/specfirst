@@ -19,7 +19,7 @@ Result: the FOIA releases on phmpt.org as a test source of specfirst
 - BNT162-01, from 2026-12-08 (ADR-043, decision 6): nobody reads its
   documents, defines, data, or Pilot 7's specs or study page for it, for
   any purpose, until its exam. What this track read of it before then
-  (docs/reports/phmpt-assess.md, 2.2, 2.3 and 3.2): the file list (member
+  (docs/reports/phmpt-assess.md, 2.1 to 2.4 and 3.2): the file list (member
   names and sizes), the document listings by file name, and Pilot 7's
   overview and analysis-set pages for its counts and the AAGE redaction.
   Not read: its study page, documents, defines, data or specs.

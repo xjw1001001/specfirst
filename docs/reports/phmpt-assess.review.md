@@ -442,3 +442,71 @@ repository itself contradicts: the report's preface, a clause of its 4.2
 and the state file's account of what was read of the held-out study.
 Each fix is a few words. The signature, when given, covers the text of
 the four files, not a gate: the change is docs only.
+
+## Pass 3 (ceb0901)
+
+Reviewer: the reviewer of passes 1 and 2, continued, 2026-12-08.
+Subject: `git diff 849b180 ceb0901` on `track/phmpt` (one commit; 3
+files: phmpt-assess.md, docs/state/phmpt.md, and this file with pass 2 as
+written). PLAN.md and docs/decisions/ are not changed. File and line
+numbers in this section are those of `ceb0901`. Passes 1 and 2 above are
+as they were written.
+
+### What I checked
+
+Read: the diff in full, and the changed passages with their context.
+Nothing was requested from the network, and nothing of BNT162-01 was
+opened.
+
+```text
+$ git rev-parse --short HEAD; git status --short
+ceb0901; clean before this section was added
+$ git diff --stat 849b180 ceb0901
+3 files changed, 134 insertions(+), 7 deletions(-)
+$ git diff --quiet 849b180 ceb0901 -- PLAN.md docs/decisions
+no change
+$ each of the 3 blobs at ceb0901: CR bytes, bytes above 0x7F, last byte
+cr 0, high 0, ends with LF (all three)
+$ the added lines: an address or a user path; lines over 80 characters
+none; none
+$ git show ceb0901:docs/reports/phmpt-assess.review.md | cmp - <pass 2 file>
+identical
+```
+
+### The points of pass 2
+
+- F6a: fixed. phmpt-assess.md:7-9 now says the text is as written before
+  the approval "with the corrections of the review's pass 1" and names
+  F3, F4, N1, N3, N5 and N6, which are the findings whose fixes changed
+  the report (the summary, 1.4, 1.5, 2.4, 3.1 to 3.4, 4.2, 5 and 6). The
+  later edits of pass 2 (F6b, N9) only reword the corrections of N6 and
+  F3a.
+- F6b: fixed. phmpt-assess.md:497-498, "no program of specfirst requested
+  phmpt.org", no longer denies the page script the sentence reports.
+- F6c: fixed. docs/state/phmpt.md:21-25 lists what was read of BNT162-01
+  (the file list, the document listings by name, Pilot 7's overview and
+  analysis-set pages for its counts and the AAGE redaction) and what was
+  not (its study page, documents, defines, data and specs), in agreement
+  with the report.
+- N9: the bullet of phmpt-assess.md:205-212 is wrapped again. The state
+  file keeps phmpt-assess under "Passed" until the merge, which follows
+  this signature: that holds.
+
+### Still open
+
+Nothing that must be fixed before the merge. One note:
+
+#### N10. The state file's section numbers
+
+docs/state/phmpt.md:22 cites the report's 2.2, 2.3 and 3.2 for what was
+read of BNT162-01; its module 5 counts stand in 2.1 (line 242) and the
+AAGE cells in 2.4 (line 302) as well. The list of what was read is
+complete; only the pointer is short. "2.1 to 2.4 and 3.2" would say it.
+
+### Verdict
+
+signed. F1 to F6 are fixed; the PLAN.md paragraph is still point C of
+ADR-043 word for word; what is left (N3's merge order, N4 with the owner,
+N10) needs no change before the merge. The signature covers the text of
+ADR-043.md, phmpt-assess.md, docs/state/phmpt.md and the PLAN.md
+paragraph at `ceb0901`, not a gate: the change is docs only.
