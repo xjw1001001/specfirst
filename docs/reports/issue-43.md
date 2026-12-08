@@ -20,10 +20,13 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
   gold/exceptions.yaml, with one class of PLAN.md 4.8 and a proof that holds.
 - The catalogue is `standard/accepted@1/`: five entries (`arm_code_vs_name`,
   `same_dose_and_n`, `case_and_punctuation`, `same_analysis_set`,
-  `footnote_reworded`), 13 dose units, 8 analysis sets and 18 methods in its
-  vocabularies. It is a version of the standard (ADR-020): frozen, git tree
-  `9da4c739c0263deb601116626f8f25bc569ce599`. Another arm, dose, N,
-  analysis set, method or number is never accepted.
+  `footnote_reworded`), 13 dose units, 9 analysis sets, 51 methods, 4 dose
+  levels and 9 negation words in its vocabularies. It is a version of the
+  standard (ADR-020): frozen, git tree
+  `4ddaefd9a00c26238c971853604c6caa97dea2b9`. Another arm, dose, N or
+  number, another analysis set or method of the vocabularies, and a
+  negation more or less, are never accepted. The limit: a word outside the
+  vocabularies is not read (ADR-032, decision 1; the catalogue's header).
 - On the pilot's five efficacy outputs: 42 texts, 26 identical, 15 accepted
   (`footnote_reworded` 10, `same_analysis_set` 5), 1 differs, with its
   class: footnote [1] of Table 14-3.13, `reference_error`, proof
@@ -42,7 +45,7 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
 | --- | --- |
 | A closed catalogue of accepted text differences, versioned with the standard, one rule a script decides per entry | `standard/accepted@1/accepted.yaml`, frozen (ADR-032, decision 1; `standard/versions.yaml`, `versions.PINNED`); the rules are `specfirst.machine.accepted.RULES`, one per entry, and `accepted.load` refuses an entry without its rule and a rule without its entry |
 | First entries `arm_code_vs_name`, `same_dose_and_n`, `case_and_punctuation`, `footnote_reworded` | all four, and a fifth, `same_analysis_set`, for the population line (ADR-032, decision 1) |
-| The header rule: another dose, N or arm is never accepted | `accepted._NEVER`: per kind, the facts that no entry may change (column: arm, dose, n; footnote: marker, analysis set, method, number; population: analysis set, method, number; title: number) (decision 2) |
+| The header rule: another dose, N or arm is never accepted | `accepted._NEVER`: per kind, the facts that no entry may change (column: arm, dose, n with its letter; footnote: marker, analysis set, method, arm, dose, number, negation; population: analysis set, method, number, negation; title: number) (decision 2) |
 | Each accepted difference names its entry and is counted by entry; an entry not in the catalogue fails | the verdict names its entries; `Comparison.by_entry()`; the check's line counts by entry; an entry cannot be written by hand: the verdict is computed (decision 3) |
 | Footnotes and population lines compared; the CSR's text stays in the cache | `csr.compare` (titles, footnotes, columns, population); the section `texts` names the CSR's text by its SHA-256, never by its words; the check prints verdicts and reasons, never a CSR footnote (decision 3, rule 4) |
 | Completeness of the reference | `csrparse.completeness`: every word of the page in exactly one field (decision 5) |
@@ -128,7 +131,10 @@ Out14-3-13 14-3.13 page 61 words 260 in fields 260 problems 0 fields: {'titles':
 ```
 
 The parser keeps the page's header lines and its source line as fields of
-their own (format 1): they are counted, and not compared. The check holds
+their own (format 1): they are counted for the completeness, and not
+compared with any text of ours. A message of the check names the words
+with a digit and only counts the others, so no word of a footnote reaches
+a log (review, F7). The check holds
 words, not places: a word put into the wrong field of the grid is not
 caught by it, but by the comparison of that field (a cell, a label, a
 text). The issue's example, a Total column dropped, fails it: D16 drops the
@@ -160,8 +166,52 @@ not found in the arm map; doses are now read in one form on both sides.
 
 ## Planted defects
 
-`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D15 or D16 or D17"`:
-the output is added when the run has the shared lock.
+`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D15 or D16 or D17"`
+on the worktree (2026-12-07, lock taken 18:58:27): `3 passed, 113
+deselected in 48.28s`. D15 and D16, as printed (each "planted" line ends
+with the first of its problems; long lines cut here at the proof):
+
+```text
+--- D15-texts
+unchanged, Out14-3-01: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-03: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-05: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-11: 7 texts, 5 identical, 2 accepted {'footnote_reworded': 1, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-13: 8 texts, 6 identical, 1 accepted {'same_analysis_set': 1}, 1 differ, 1 classified; 0 problems
+planted, a footnote that names another method: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
+planted, a footnote that names another analysis set: 1 problems, for example: footnote 1: differs from the CSR (analysis_set): a difference with no class
+planted, a footnote with another number: 1 problems, for example: footnote 3: differs from the CSR (number): a difference with no class
+planted, a footnote left out: 1 problems, for example: the grid has 2 footnotes, the CSR 3
+planted, another week in a title: 1 problems, for example: title 2: differs from the CSR (number): a difference with no class
+planted, another analysis set behind the cells: 1 problems, for example: population: differs from the CSR (analysis_set): a difference with no class
+planted, a dose in a column label: 1 problems, for example: column 2: differs from the CSR (dose): a difference with no class
+planted, another population line in the CSR: 1 problems, for example: population: differs from the CSR (analysis_set): a difference with no class
+planted, another method in a footnote of the CSR: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
+planted, a dose in a column label of the CSR: 1 problems, for example: column 1: differs from the CSR (dose): a difference with no class
+planted, the entry left out: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
+planted, the entry for another text of the CSR: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of the CSR (csr_sha256)
+planted, the entry for a decision that binds no cell of the grid: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: custom:eff-mmrm-covariance binds no analysis of a cell of the grid nor ...
+planted, the entry for a decision that is no record: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: no decision record custom:none
+planted, the entry of another class: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: cells_reproduced proves a reference_error
+planted, the p-values of the footnote without their entries: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: cell:Out14-3-13/r10/c4 differs from the CSR by more than its display; ...
+planted, an entry for a text that does not differ: 1 problems, for example: title 1: an exception for a text that does not differ from the CSR by more than the catalogue of accepted differences accepts
+planted, an entry for a footnote the catalogue accepts: 1 problems, for example: footnote 2: an exception for a text that does not differ from the CSR by more than the catalogue of accepted differences accepts
+--- D16-completeness
+unchanged, CSR Table 14-3.01 (page 49): 196 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-3.03 (page 51): 194 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-3.05 (page 53): 194 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-3.11 (page 59): 128 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-3.13 (page 61): 260 words in the fields of the parsed grid, 0 problems
+planted, the last column dropped: seen on 5 of 5 pages
+planted, a line of the body dropped: seen on 5 of 5 pages
+planted, a footnote dropped: seen on 5 of 5 pages
+planted, the population line dropped: seen on 5 of 5 pages
+planted, the source line dropped: seen on 5 of 5 pages
+planted, a title read twice: seen on 5 of 5 pages
+```
+
+D9 and D11 (the cells of the five tables, real-5a and real-5b) are in the
+gate too and are unchanged by this work.
 
 ## The gates
 

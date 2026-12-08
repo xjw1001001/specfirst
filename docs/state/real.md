@@ -370,11 +370,22 @@ Other open points:
   text gets a verdict: `identical`, `accepted` with the entries it needed,
   or `differs` with the fact that differs. The verdict is computed
   (`accepted.verdict(catalogue, kind, delivered, built, arms)`), never
-  written by hand. Another arm, dose, N, analysis set, method or number is
-  never accepted.
+  written by hand. Another arm, dose, N or number, another analysis set or
+  method the vocabularies name, and a negation more or less, are never
+  accepted. The limit: a word outside the vocabularies is not read (the
+  catalogue's header and ADR-032, decision 1, say so); a footnote that
+  needs one is a wording of `accepted@2`.
+- The facts (after the review, F2 to F5): a number of a footnote or a
+  population line by its value, a dotted identifier as written, a number
+  joined to a word; a count with its letter (N is not n); an abbreviation
+  of a set with a qualifier or another set after it is another set; a
+  footnote's arms (dose levels of the vocabulary, arms of the map), doses
+  and negations.
 - A text that differs needs one entry in the section `texts` of
   gold/exceptions.yaml: `part`, `csr_sha256` (the CSR's text by its hash,
-  never its words: rule 4), one class, the decision and the proof. The
+  never its words: rule 4), `ours_sha256` (our text by its hash: when our
+  text changes the entry is made again), one class, the decision and the
+  proof. The
   pilot has one: footnote [1] of Table 14-3.13, `reference_error`, proof
   `cells_reproduced` (SME-58).
 - A new entry, unit or wording of the catalogue is `accepted@2`, with a
@@ -385,7 +396,10 @@ Other open points:
   population, stub, columns, lines, footnotes, source. Completeness:
   every word of the page stands in exactly one field, and the check fails
   on a word in none or in two. The source line of the page is a field of
-  its own and is not compared.
+  its own and is not compared. A message of the check names only the
+  words with a digit and counts the others (rule 4). Any change of
+  csrparse.py moves the parser's hash: `specfirst kit lock cdiscpilot01
+  --references --reason TEXT`.
 - The arm map of `arm_code_vs_name` is an argument (`arms`);
   `build.csr_against` passes none yet. It is read from `design.arms` of
   kit.yaml once catalog-4's part 4c writes that record for the pilot
@@ -405,27 +419,38 @@ Other open points:
 
 ## Handed over by issue #39
 
-- A reference has a record (ADR-032, decisions 5 and 6): the block
-  `references` of kit.yaml holds, per output with a reference, the source
-  pin, the parser (module, SHA-256 of csrparse.py, format, poppler's
-  version) and the SHA-256 of the parsed grid. `specfirst check` parses
-  again and fails when the hash is another, naming what moved. The block is
-  written by `specfirst kit lock <kit> --references --reason TEXT`, never by
-  hand; each change is one line of gold/references.log.jsonl.
+- A reference has a record (ADR-032, decision 6): the block `references`
+  of kit.yaml holds, per output with a reference, the source pin, the
+  parser (module, SHA-256 of csrparse.py, poppler's upstream version) and
+  the SHA-256 of the parsed grid (whose format is a field of the grid).
+  `specfirst check` parses again and fails when the hash is another,
+  naming what moved. The block is written by `specfirst kit lock <kit>
+  --references --reason TEXT`, never by hand; each change is one line of
+  gold/references.log.jsonl, written before kit.yaml (a stop between the
+  two is mended by the lock run again); a record of an output without a
+  reference is dropped by the lock, with a line whose `now` is null.
 - Any change of src/specfirst/machine/csrparse.py, a comment too, moves the
   parser's hash: run the lock again with the reason. When the grid's hash
   is the same the sign-offs stand; when it is another, every changed record
   needs a new line in gold/signoffs.jsonl.
 - gold/signoffs.jsonl is append-only: the check holds every version of the
   file in git history against the file (a clone needs its history: a
-  shallow clone fails the check). Roles: `owner`, `clinical-sme`,
+  shallow clone fails the check). No earlier line changes, goes or moves;
+  a new line may stand anywhere (a merge puts it there). Neither file
+  moves: every committed kit.yaml must name it where kit.yaml names it
+  now. Roles: `owner`, `clinical-sme`,
   `reviewer`; a role, never a person. The first five are the reviewer's
   (each parsed grid held against an image of its page, made with pdftoppm
   into build/). No person has signed one yet; the check's line says how
   many sign-offs are by a person's role.
 - The class `method_not_in_registry` and its proof `printed_counts`
-  (PLAN.md 4.8): the test run on the reference's own printed counts gives
-  our text and not the reference's, and our counts are the printed ones.
+  (PLAN.md 4.8): the test is the registry method of the cell's analysis
+  (B2), our counts are the printed ones, the test on them is our raw
+  result (to 1e-9) and our text, and no test of `csr.TABLE_TESTS` on them
+  is the reference's value at its own decimals. `judge` takes the event's
+  methods (`ars_methods`) for that. Elements of the class are `no_gold`
+  for scoring (PLAN.md 4.8): no code reads the classes of CSR cells for
+  scoring yet, as for `data_difference`; that is the track score's.
   The proof runs `test.chisq` and `test.fisher.exact` (`csr.TABLE_TESTS`);
   a new value of an option of either fails tests/unit/test_csr_method.py
   until the proof runs it. The pilot has no difference of this class; the

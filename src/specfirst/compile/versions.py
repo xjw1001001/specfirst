@@ -59,7 +59,7 @@ PINNED = {
     "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601",
     "catalog@3": "4e3a7bd1e61b2d0646d93b49d08093b985891832",
     "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf",
-    "accepted@1": "9da4c739c0263deb601116626f8f25bc569ce599",
+    "accepted@1": "4ddaefd9a00c26238c971853604c6caa97dea2b9",
 }
 _CATALOG = re.compile(r"^catalog@([1-9][0-9]*)$")
 _ACCEPTED = re.compile(r"^accepted@([1-9][0-9]*)$")

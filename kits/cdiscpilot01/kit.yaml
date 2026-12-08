@@ -181,23 +181,23 @@ trace_gaps: {}
 references:
   - output: Out14-3-01
     source: {"file":"gold/reference/csr/CSR.pdf","page":49,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.01"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"d15e7bab7c46708eb15abd4364643c6596cb1c27025be91ce088a2d110d9ae2a"}
     grid: bb796f877f7ea1434f02e7c086cf5b3f2fa35f625cc8ad5404b68d7f6d333a09
   - output: Out14-3-03
     source: {"file":"gold/reference/csr/CSR.pdf","page":51,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.03"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"d15e7bab7c46708eb15abd4364643c6596cb1c27025be91ce088a2d110d9ae2a"}
     grid: eab44485ab6d1e50d4b83a6485008c703f86639daffcbdd6e0691cf69b14b50c
   - output: Out14-3-05
     source: {"file":"gold/reference/csr/CSR.pdf","page":53,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.05"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"d15e7bab7c46708eb15abd4364643c6596cb1c27025be91ce088a2d110d9ae2a"}
     grid: 3622626110eced57a5f8cfc32d97933cd3e1055ec3db537bd572716603eab5af
   - output: Out14-3-11
     source: {"file":"gold/reference/csr/CSR.pdf","page":59,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.11"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"d15e7bab7c46708eb15abd4364643c6596cb1c27025be91ce088a2d110d9ae2a"}
     grid: d08558c106ab4f94fd6ebd090b95a62731d1aec7089d7b3bb4427d1021af8659
   - output: Out14-3-13
     source: {"file":"gold/reference/csr/CSR.pdf","page":61,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.13"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"86eb4387f74474018c58278b76d21c686ce4d21c58a131d5d6901f089f66d84e"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"d15e7bab7c46708eb15abd4364643c6596cb1c27025be91ce088a2d110d9ae2a"}
     grid: 3417b204c4ce11e45645b674ab7faf28d51589b8f87128368ea735082a0e7b84
 
 files:

@@ -263,13 +263,15 @@ def names_of(entry: dict) -> list[str]:
 
 def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, tuple]],
           ours: dict[str, float | int | None], decisions: set[str] | dict[str, dict],
-          analyses: dict[str, dict] | None = None) -> None:
+          analyses: dict[str, dict] | None = None,
+          ars_methods: dict[str, dict] | None = None) -> None:
     """Hold every differing cell of a comparison against its one entry; record the classes.
 
     `planned`: cell ID -> (template, shown parts), from the plan of the grid;
     `ours`: ARD row ID -> raw value; `decisions`: the IDs of the kit's
     decision records, or the records by ID; `analyses`: the analyses of the
-    event by ID. With records and analyses, every decision an entry names must
+    event by ID; `ars_methods`: its methods by ID, which a printed_counts proof
+    ties its method to. With records and analyses, every decision an entry names must
     bind an analysis of the cell or its method, and an other_build may name
     other analyses. A differing cell without an entry, an entry whose proof
     does not hold, and an entry for a cell that does not differ are problems.
@@ -329,7 +331,8 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
                                     decisions if isinstance(decisions, dict) else None,
                                     analyses)
         elif proof["kind"] == "printed_counts":
-            reasons += _printed_counts(entry, proof, shown, found, text, theirs)
+            reasons += _printed_counts(entry, proof, shown, found, text, theirs, ours,
+                                       analyses, ars_methods)
         if (entry["class"] == OTHER_METHOD) != (proof["kind"] == "printed_counts"):
             reasons.append(f"printed_counts is the proof of a {OTHER_METHOD}, and its only one")
         if reasons:
@@ -339,18 +342,29 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
 
 
 def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, text: str,
-                    theirs: str) -> list[str]:
+                    theirs: str, ours: dict, analyses: dict | None,
+                    ars_methods: dict | None) -> list[str]:
     """Why a printed_counts proof does not hold (ADR-032, decision 8; section 4.8: before
     blaming a method, test it on the reference's own printed counts).
 
     The proof names a test of the registry on a table of counts (`method`) and the cells
     of the table it reads (`rows` and `columns`, as the IDs of cells write them: "r3",
-    "c1"). It holds when the grid's count in every one of those cells is the CSR's, the
-    test on the CSR's printed counts, shown by the cell's pattern, is the grid's text
-    under every value of every option the registry lists, and that text is not the
-    CSR's: the inputs are the printed ones, the registry's method gives ours, and the
-    CSR prints another value.
+    "c1"). It holds when all of these hold (review of issue #39, F1):
+
+    - the method is the registry method of the cell's own analysis (its ARS method's
+      description "Method registry: <id>", binding B2);
+    - the grid's count in every one of those cells is the CSR's;
+    - the method on those counts is our raw value of the cell, to 1e-9: the counts are
+      the ones the analysis reads;
+    - the method on those counts, shown by the cell's pattern, is the grid's text;
+    - no test of TABLE_TESTS on those counts is the CSR's printed value, at the CSR's own
+      decimals: neither the same method printed with fewer decimals nor another method
+      the registry has gives the CSR's text.
+
+    Each test runs once: the registry lists one value for each of its options.
     """
+    import math
+
     from specfirst.machine import methods
 
     def cells(value: object) -> bool:
@@ -366,7 +380,13 @@ def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, t
     if len(shown) != 1:
         return [f"the cell shows {len(shown)} results; printed_counts is the proof of a cell "
                 "with one p-value"]
-    reasons, table = [], []
+    name = proof["method"]
+    reasons = []
+    bound = _registry_method(shown[0].analysis, analyses, ars_methods)
+    if bound != name:
+        reasons.append(f"the cell's analysis {shown[0].analysis} is made by "
+                       f"{bound or 'no method the registry names (B2)'}, not {name}")
+    table = []
     for row in proof["rows"]:
         counts = []
         for column in proof["columns"]:
@@ -387,20 +407,69 @@ def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, t
         table.append(counts)
     if reasons:
         return reasons
-    name = proof["method"]
-    test = {"test.chisq": methods.chisq_p, "test.fisher.exact": methods.fisher_exact_p}[name]
-    try:
-        # One run: the registry lists one value for each option of these tests (TABLE_TESTS).
-        made = methods.pattern_text(test(table), shown[0].pattern) or ""
-    except methods.MethodError as error:
-        return [f"{name} cannot be run on the CSR's printed counts: {error}"]
-    if squeeze(made) == squeeze(theirs):
-        reasons.append(f"{name} on the CSR's own printed counts gives the CSR's text: the "
-                       "method is in the registry, and the difference is not one of method")
+    tests = {"test.chisq": methods.chisq_p, "test.fisher.exact": methods.fisher_exact_p}
+    values = {}
+    for other, test in tests.items():
+        try:
+            values[other] = test(table)
+        except methods.MethodError as error:
+            if other == name:
+                return [f"{name} cannot be run on the CSR's printed counts: {error}"]
+            values[other] = None
+    raw = ours.get(shown[0].ard)
+    if not isinstance(raw, (int, float)) or not math.isclose(values[name], raw, rel_tol=1e-9,
+                                                             abs_tol=1e-12):
+        reasons.append(f"{name} on the counts of rows {', '.join(proof['rows'])} and columns "
+                       f"{', '.join(proof['columns'])} gives {values[name]!r}, the cell's "
+                       f"result {raw!r}: those are not the counts the analysis reads")
+    made = methods.pattern_text(values[name], shown[0].pattern) or ""
     if squeeze(made) != squeeze(text):
         reasons.append(f"{name} on the CSR's own printed counts gives {made!r}, the grid "
                        f"{text!r}: the cell is not that method on those counts")
+    printed = _printed_value(theirs)
+    if printed is None:
+        reasons.append(f"the CSR's text {theirs!r} holds no p-value")
+        return reasons
+    for other, value in values.items():
+        if value is not None and _prints(printed, value):
+            reasons.append(f"{other} on the CSR's own printed counts gives {value!r}, which "
+                           f"the CSR prints as {theirs!r}: the method is in the registry, "
+                           "and the difference is not one of method")
     return reasons
+
+
+_PRINTED = re.compile(r"(<|>)?\s*(\d*\.\d+|\d+)")
+
+
+def _printed_value(text: str) -> tuple[str, str] | None:
+    """The value a CSR's p-value text prints, and its bound: ("", "0.013"), ("<", ".001")."""
+    found = _PRINTED.search(squeeze(text))
+    return None if found is None else (found.group(1) or "", found.group(2))
+
+
+def _prints(printed: tuple[str, str], value: float) -> bool:
+    """Whether the CSR's text is `value` printed at the CSR's own decimals (lesson 23:
+    compare with specfirst.machine.results, never by the text)."""
+    from specfirst.machine import results
+
+    bound, number = printed
+    if bound == "<":
+        return value < float(number)
+    if bound == ">":
+        return value > float(number)
+    return results.state(number, value) != "differ"
+
+
+def _registry_method(analysis: str, analyses: dict | None,
+                     ars_methods: dict | None) -> str | None:
+    """The registry method an analysis's ARS method names (binding B2), or None."""
+    from specfirst.machine import ars
+
+    method = (ars_methods or {}).get(((analyses or {}).get(analysis) or {}).get("methodId"))
+    description = str((method or {}).get("description") or "")
+    if not description.startswith(ars.DESCRIPTION_PREFIX):
+        return None
+    return description[len(ars.DESCRIPTION_PREFIX):].strip() or None
 
 
 def _pattern_problems(patterns: dict, shown: tuple) -> list[str]:
@@ -676,9 +745,10 @@ def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
     """The `texts` section of a kit's exceptions file: output -> entries.
 
     An entry: `part` (the text of the output: "footnote 1", "title 2", "column
-    3", "population"), `csr_sha256` (the SHA-256 of the CSR's text of the part,
-    without blanks), `class`, `decision` and `proof`. Every problem of the
-    shape is reported.
+    3", "population"), `csr_sha256` and `ours_sha256` (the SHA-256 of the CSR's
+    text of the part and of ours, without blanks: the entry is for that pair of
+    texts and no other; review of issue #43, F1), `class`, `decision` and
+    `proof`. Every problem of the shape is reported.
     """
     import yaml
 
@@ -695,10 +765,10 @@ def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
         seen = set()
         for number, entry in enumerate(entries):
             where = f"texts of {output}[{number}]"
-            if not isinstance(entry, dict) or set(entry) != {"part", "csr_sha256", "class",
-                                                              "decision", "proof"}:
-                problems.append(f"{where}: an entry has exactly part, csr_sha256, class, "
-                                "decision and proof")
+            if not isinstance(entry, dict) or set(entry) != {
+                    "part", "csr_sha256", "ours_sha256", "class", "decision", "proof"}:
+                problems.append(f"{where}: an entry has exactly part, csr_sha256, ours_sha256, "
+                                "class, decision and proof")
                 continue
             if not isinstance(entry["part"], str) or not re.fullmatch(
                     r"population|(title|column|footnote) [1-9][0-9]*", entry["part"]):
@@ -707,9 +777,10 @@ def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
             elif entry["part"] in seen:
                 problems.append(f"{where}: {entry['part']} is listed twice")
             seen.add(entry["part"])
-            if not isinstance(entry["csr_sha256"], str) or not re.fullmatch(
-                    r"[0-9a-f]{64}", entry["csr_sha256"]):
-                problems.append(f"{where}: 'csr_sha256' is a SHA-256, 64 lower-case hex digits")
+            for key in ("csr_sha256", "ours_sha256"):
+                if not isinstance(entry[key], str) or not re.fullmatch(r"[0-9a-f]{64}",
+                                                                       entry[key]):
+                    problems.append(f"{where}: '{key}' is a SHA-256, 64 lower-case hex digits")
             if not isinstance(entry["decision"], str) or not entry["decision"]:
                 problems.append(f"{where}: 'decision' is a record's ID")
             if entry["class"] not in CLASSES:
@@ -760,6 +831,9 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
         reasons = []
         if entry["csr_sha256"] != text_sha256(text.theirs):
             reasons.append("the entry is for another text of the CSR (csr_sha256)")
+        if entry["ours_sha256"] != text_sha256(text.ours):
+            reasons.append("the entry is for another text of ours (ours_sha256): our text "
+                           "changed, and the entry is made again for the new one")
         name = entry["decision"]
         if name not in decisions:
             reasons.append(f"no decision record {name}")

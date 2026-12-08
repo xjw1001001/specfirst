@@ -22,16 +22,28 @@ fact that differs is never accepted (the header rule of the issue, and its
 like for footnotes and population lines):
 
     column      the arms named (by the arm map: code and name), the doses (a
-                number with a unit of the catalogue) and N;
-    footnote    the numbers, the analysis sets and the methods, by the
-                vocabularies of the catalogue; the footnote's own marker
-                ("[1]", "Note:") must be the same and is no number;
-    population  the same three; an analysis set is named by its name alone.
+                number with a unit of the catalogue) and the count with its
+                letter ("N=86" and "n=86" are two facts);
+    footnote    the analysis sets, the methods, the arms (the dose levels of
+                the vocabulary, and the arms of the map), the doses, the
+                numbers and how many negations stand outside the wordings of
+                the vocabularies; the footnote's own marker ("[1]", "Note:")
+                must be the same and is no number;
+    population  the analysis sets, the methods, the numbers and the
+                negations; an analysis set is named by its name alone.
 
-What the rules do not see: a statement of a footnote that is neither a number,
-an analysis set nor a method of the vocabulary (the terms of a model, say),
-and a qualifier of an analysis set that the catalogue does not list. A
-footnote without any fact is never accepted as reworded: a script cannot
+A number is read where it touches letters ("Week24" holds 24), with a point
+before its first digit (".05" is 0.05), with commas between groups of three
+digits ("1,000" is 1000), and as written when it has two points or more
+("14.3.01"). An abbreviation of an analysis set with a qualifier before it,
+or with the name of another set after it, names another set ("modified ITT",
+"ITT completers").
+
+What the rules do not see (the limit of the catalogue; ADR-032, decision 1):
+a word that no vocabulary names. The terms of a model, a method or an
+analysis set the vocabularies do not list, and a qualifier they do not list,
+are not read, so two footnotes that differ only by such words are accepted.
+A footnote without any fact is never accepted as reworded: a script cannot
 decide it.
 """
 
@@ -51,16 +63,23 @@ KINDS = ("title", "column", "population", "footnote")
 IDENTICAL, ACCEPTED, DIFFERS = "identical", "accepted", "differs"
 STATUSES = (IDENTICAL, ACCEPTED, DIFFERS)
 # The reasons of a `differs`: a fact that is never accepted, or the text itself.
-REASONS = ("arm", "dose", "n", "analysis_set", "method", "number", "marker", "text")
+REASONS = ("arm", "dose", "n", "analysis_set", "method", "number", "negation", "marker",
+           "text")
 _LABEL = re.compile(r"^accepted@([1-9][0-9]*)$")
 # Punctuation that carries no value in a title. The dashes and quotes a PDF may hold
 # are written by code point (R10; lesson 25).
 _SOFT = frozenset(".,;:!?'\"()[]{}-_/\\" + "".join(
     chr(point) for point in (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2018, 0x2019,
                              0x201C, 0x201D)))
-_TITLE_NUMBER = re.compile(r"\d+(?:[.,:/-]\d+)*")
-_NUMBER = re.compile(r"(?<![A-Za-z0-9.])\d+(?:\.\d+)?")
-_COUNT = re.compile(r"\(?\s*(?<![A-Za-z0-9])[Nn]\s*=\s*(\d+)\s*\)?")
+# A number of a title, as written: with the marks between its digits, and a point before
+# its first digit (".05" is not "05"; review of issue #43, F2).
+_TITLE_NUMBER = re.compile(r"(?<![0-9])\.?\d+(?:[.,:/-]\d+)*")
+# A number of a footnote or a population line (module docstring): groups of three digits
+# joined by commas, a dotted identifier (two points or more), a decimal (also without a
+# digit before its point), an integer. A letter before or after it does not hide it.
+_NUMBER = re.compile(r"(?<![0-9.])(?:(?P<grouped>\d{1,3}(?:,\d{3})+(?:\.\d+)?)(?![0-9])"
+                     r"|(?P<dotted>\d+(?:\.\d+){2,})|(?P<value>\d*\.\d+|\d+))")
+_COUNT = re.compile(r"\(?\s*(?<![A-Za-z0-9])([Nn])\s*=\s*(\d+)\s*\)?")
 _MARKER = re.compile(r"^\s*(\[\d+\]|Note:)\s*")
 
 
@@ -101,6 +120,8 @@ class Catalogue:
     # (term, the names as words, the abbreviations as written)
     sets: tuple[tuple[str, tuple[tuple[str, ...], ...], tuple[str, ...]], ...]
     methods: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...]  # (term, wordings as words)
+    levels: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = ()  # the dose levels
+    negations: tuple[str, ...] = ()  # the words that turn a statement round
 
     def entry_ids(self, kind: str) -> list[str]:
         return [entry.id for entry in self.entries if kind in entry.kinds]
@@ -127,14 +148,18 @@ def _number(text: str) -> str:
 
 
 def numbers_of(text: str) -> frozenset[str]:
-    """The numbers of a text, each as its value: "0.50" is "0.5". A minus counts when it
+    """The numbers of a text (`_NUMBER`), each as its value: "0.50" and ".5" are "0.5",
+    "1,000" is "1000"; a dotted identifier ("14.3.01") as written. A minus counts when it
     stands before the number and after a blank, a bracket or the start."""
     found = set()
     for match in _NUMBER.finditer(text):
+        if match.group("dotted"):
+            found.add(match.group("dotted"))
+            continue
+        written = (match.group("grouped") or match.group("value")).replace(",", "")
         at = match.start()
         signed = at > 0 and text[at - 1] == "-" and (at == 1 or text[at - 2] in " \t([;,")
-        found.add(("-" if signed and Decimal(match.group()) != 0 else "")
-                  + _number(match.group()))
+        found.add(("-" if signed and Decimal(written) != 0 else "") + _number(written))
     return frozenset(found)
 
 
@@ -160,28 +185,75 @@ def methods_of(catalogue: Catalogue, text: str) -> frozenset[str]:
     return frozenset(term for _, _, term in _phrases(_words(text), wordings))
 
 
+def levels_of(catalogue: Catalogue, text: str) -> frozenset[str]:
+    """The dose levels of the vocabulary a text names ("high dose", "placebo")."""
+    wordings = [(term, wording) for term, group in catalogue.levels for wording in group]
+    return frozenset(term for _, _, term in _phrases(_words(text), wordings))
+
+
+def negations_of(catalogue: Catalogue, text: str) -> int:
+    """How many negations a text holds outside the wordings of the vocabularies ("not
+    adjusted for multiplicity" is a method, and its "not" is not counted again)."""
+    words = _words(text)
+    wordings = [(term, wording) for term, group in catalogue.methods for wording in group]
+    wordings += [(term, name) for term, group, _ in catalogue.sets for name in group]
+    wordings += [(term, wording) for term, group in catalogue.levels for wording in group]
+    taken = {at for start, end, _ in _phrases(words, wordings) for at in range(start, end)}
+    return sum(1 for at, word in enumerate(words)
+               if at not in taken and word in catalogue.negations)
+
+
+def _without_set_words(catalogue: Catalogue, words: list[str]) -> list[str]:
+    """The words, every set word ("population", "analysis set") taken out."""
+    left, at = [], 0
+    ordered = sorted(catalogue.set_words, key=lambda word: -len(word))
+    while at < len(words):
+        size = next((len(word) for word in ordered if tuple(words[at:at + len(word)]) == word),
+                    0)
+        if size:
+            at += size
+        else:
+            left.append(words[at])
+            at += 1
+    return left
+
+
 def sets_of(catalogue: Catalogue, text: str, alone: bool = False) -> frozenset[str]:
     """The analysis sets a text names.
 
-    `alone` (a population line): the whole text, its set words taken away, is
-    one name. Otherwise a name counts when a set word follows it. An
-    abbreviation counts anywhere, as written. A qualifier in front of a name
-    makes another set, named with its qualifier, which equals no term.
+    An abbreviation counts anywhere, as written; a qualifier before it, or the
+    name of another set after it, makes another set ("modified ITT", "ITT
+    completers"), which equals no term (review of issue #43, F3). `alone` (a
+    population line): what is left of the line, its abbreviations and its set
+    words taken away, is one name or nothing; any other word makes another set.
+    Otherwise a name counts when a set word follows it, and a qualifier in front
+    of a name makes another set too.
     """
-    words = _words(text)
-    found = set()
-    for term, _, abbreviations in catalogue.sets:
-        for abbreviation in abbreviations:
-            if re.search(rf"(?<![A-Za-z0-9]){re.escape(abbreviation)}(?![A-Za-z0-9])", text):
-                found.add(term)
     names = [(term, name) for term, group, _ in catalogue.sets for name in group]
+    found = set()
+    rest = text
+    places = sorted((match.start(), match.end(), term)
+                    for term, _, abbreviations in catalogue.sets
+                    for abbreviation in abbreviations
+                    for match in re.finditer(
+                        rf"(?<![A-Za-z0-9]){re.escape(abbreviation)}(?![A-Za-z0-9])", text))
+    for start, end, term in reversed(places):
+        before, after = _words(text[:start]), _words(text[end:])
+        label = term
+        if before and before[-1] in catalogue.qualifiers:
+            label = f"{before[-1]} {label}"
+        following = [other for other, name in sorted(names, key=lambda item: -len(item[1]))
+                     if tuple(after[:len(name)]) == name]
+        if following and following[0] != term:
+            label = f"{label} {following[0]}"
+        found.add(label)
+        rest = rest[:start] + " " + rest[end:]
+    words = _words(rest)
     if alone:
-        # The whole line, or the line without the set word it ends with ("Full Analysis
-        # Set" is the name "full analysis" and the set word "set").
-        whole = [tuple(words)] + [tuple(words[:-len(set_word)]) for set_word in
-                                  catalogue.set_words
-                                  if tuple(words[-len(set_word):]) == set_word]
-        found |= {term for term, name in names if name in whole}
+        left = _without_set_words(catalogue, words)
+        if left:
+            named = {term for term, name in names if name == tuple(left)}
+            found |= named or {" ".join(left)}  # another set, which equals no term
         return frozenset(found)
     for start, end, term in _phrases(words, names):
         if not any(tuple(words[end:end + len(set_word)]) == set_word
@@ -208,9 +280,10 @@ def doses_of(catalogue: Catalogue, text: str) -> frozenset[str]:
                      for number, unit in _dose_pattern(catalogue).findall(text))
 
 
-def counts_of(text: str) -> frozenset[int]:
-    """The counts N a column label states."""
-    return frozenset(int(number) for number in _COUNT.findall(text))
+def counts_of(text: str) -> frozenset[str]:
+    """The counts a column label states, each with its letter: "N=86" (the number of
+    subjects of the column) is not "n=86" (review of issue #43, F5)."""
+    return frozenset(f"{letter}={int(number)}" for letter, number in _COUNT.findall(text))
 
 
 def _code_pattern(code: str) -> re.Pattern:
@@ -248,9 +321,14 @@ def facts(catalogue: Catalogue, kind: str, text: str, arms: Sequence[Arm] = ()) 
     if kind in ("footnote", "population"):
         marker = _MARKER.match(text) if kind == "footnote" else None
         body = text[marker.end():] if marker else text
-        return {"marker": marker.group(1) if marker else "",
-                "analysis_set": sets_of(catalogue, body, alone=kind == "population"),
-                "method": methods_of(catalogue, body), "number": numbers_of(body)}
+        found = {"marker": marker.group(1) if marker else "",
+                 "analysis_set": sets_of(catalogue, body, alone=kind == "population"),
+                 "method": methods_of(catalogue, body), "number": numbers_of(body),
+                 "negation": negations_of(catalogue, body)}
+        if kind == "footnote":
+            found["arm"] = levels_of(catalogue, body) | arms_of(catalogue, body, arms)
+            found["dose"] = doses_of(catalogue, body)
+        return found
     if kind == "title":
         return {"number": tuple(_TITLE_NUMBER.findall(text))}
     raise AcceptedError(f"'{kind}' is no kind of part ({', '.join(KINDS)})")
@@ -269,7 +347,8 @@ def _arm_code_vs_name(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> s
 
 
 def _same_dose_and_n(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
-    return _COUNT.sub(lambda match: f" (N={int(match.group(1))}) ", _dosed(catalogue, text))
+    return _COUNT.sub(lambda match: f" ({match.group(1)}={int(match.group(2))}) ",
+                      _dosed(catalogue, text))
 
 
 def _case_and_punctuation(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
@@ -289,7 +368,8 @@ def _case_and_punctuation(catalogue: Catalogue, text: str, arms: Sequence[Arm]) 
 
 def _fact_form(found: dict) -> str:
     return "|".join(f"{key}={','.join(sorted(found[key]))}"
-                    for key in ("analysis_set", "method", "number"))
+                    for key in ("analysis_set", "method", "arm", "dose", "number")
+                    if key in found) + f"|negation={found['negation']}"
 
 
 def _same_analysis_set(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
@@ -300,8 +380,8 @@ def _same_analysis_set(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> 
 
 
 def _footnote_reworded(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
-    found = facts(catalogue, "footnote", text)
-    if found["analysis_set"] or found["method"] or found["number"]:
+    found = facts(catalogue, "footnote", text, arms)
+    if any(found[key] for key in ("analysis_set", "method", "arm", "dose", "number")):
         return found["marker"] + "|" + _fact_form(found)
     return text  # no fact a script can hold: never accepted as reworded
 
@@ -315,8 +395,8 @@ RULES: dict[str, Rule] = {
 }
 # The facts of a kind, in the order a difference is reported.
 _NEVER = {"column": ("arm", "dose", "n"),
-          "footnote": ("marker", "analysis_set", "method", "number"),
-          "population": ("analysis_set", "method", "number"),
+          "footnote": ("marker", "analysis_set", "method", "arm", "dose", "number", "negation"),
+          "population": ("analysis_set", "method", "number", "negation"),
           "title": ("number",)}
 
 
@@ -377,7 +457,7 @@ def parse(data: object, label: str) -> Catalogue:
         raise AcceptedError(f"{label}: expected a mapping")
     problems: list[str] = []
     unknown = sorted(set(data) - {"accepted", "kinds", "entries", "units", "analysis_sets",
-                                  "methods"})
+                                  "methods", "dose_levels", "negations"})
     if unknown:
         problems.append(f"unknown key {', '.join(unknown)}")
     if f"accepted@{data.get('accepted')}" != label:
@@ -425,19 +505,26 @@ def parse(data: object, label: str) -> Catalogue:
         names = tuple(tuple(_words(name)) for name in _texts(body["names"], where, problems))
         terms.append((str(term), names, _texts(body["abbreviations"], where, problems,
                                                empty=True)))
-    methods = []
-    listed = data.get("methods") if isinstance(data.get("methods"), dict) else {}
-    if not listed:
-        problems.append("'methods' maps a term to its wordings and its source")
-    for term, body in listed.items():
-        where = f"methods.{term}"
-        if not isinstance(body, dict) or set(body) != {"wordings", "source"}:
-            problems.append(f"{where}: a term has exactly wordings and source")
-            continue
-        methods.append((str(term), tuple(dict.fromkeys(
-            tuple(_words(wording)) for wording in _texts(body["wordings"], where, problems)))))
+    def worded(key: str) -> list[tuple[str, tuple[tuple[str, ...], ...]]]:
+        found = []
+        listed = data.get(key) if isinstance(data.get(key), dict) else {}
+        if not listed:
+            problems.append(f"'{key}' maps a term to its wordings and its source")
+        for term, body in listed.items():
+            where = f"{key}.{term}"
+            if not isinstance(body, dict) or set(body) != {"wordings", "source"}:
+                problems.append(f"{where}: a term has exactly wordings and source")
+                continue
+            found.append((str(term), tuple(dict.fromkeys(tuple(_words(wording)) for wording in
+                                                         _texts(body["wordings"], where,
+                                                                problems)))))
+        return found
+
+    methods, levels = worded("methods"), worded("dose_levels")
+    negations = tuple(word.casefold() for word in _texts(data.get("negations"), "negations",
+                                                         problems))
     for what, groups in (("analysis set", [(term, names) for term, names, _ in terms]),
-                         ("method", methods)):
+                         ("method", methods), ("dose level", levels)):
         seen: dict[tuple[str, ...], str] = {}
         for term, wordings in groups:
             for wording in wordings:
@@ -448,7 +535,7 @@ def parse(data: object, label: str) -> Catalogue:
         raise AcceptedError(f"{label}: " + "; ".join(problems))
     return Catalogue(label, tuple(entries),
                      tuple(sorted(units, key=lambda unit: (-len(unit), unit))), set_words,
-                     qualifiers, tuple(terms), tuple(methods))
+                     qualifiers, tuple(terms), tuple(methods), tuple(levels), negations)
 
 
 def load(root: Path | None = None, label: str = DEFAULT) -> Catalogue:

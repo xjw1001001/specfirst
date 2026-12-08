@@ -93,8 +93,9 @@ def problems(kit: kits.Kit, display: kits.Display, table: dict) -> list[str]:
             ("poppler", kept.poppler, now.poppler), ("source", kept.sha256, now.sha256))
             if old != new]
         return [f"reference grid of {display.output} changed (grid {_short(kept.grid)} -> "
-                f"{_short(now.grid)}; " + ("; ".join(moved) or "the parser, poppler and the "
-                                           "source are those of the record")
+                f"{_short(now.grid)}; " + ("; ".join(moved) or "nothing the record names "
+                                           "moved: the parser's file, poppler's version and "
+                                           "the source are the record's")
                 + f"); re-pin with {again} and sign off"]
     stale = [f"{name} {_short(old)} -> {_short(new)}" for name, old, new in (
         ("parser", kept.parser_sha256, now.parser_sha256), ("poppler", kept.poppler, now.poppler),
@@ -126,9 +127,16 @@ def block(records: list[kits.ReferenceRecord]) -> str:
 def lock(root: Path, kit_id: str, reason: str) -> list[str]:
     """Rewrite the block `references` of kit.yaml from a parse of the fetch cache made now.
 
-    Appends one line per changed record to the kit's change log. Returns what
-    changed, one line per output. `reason` says why the pin moves.
+    Appends one line per changed record to the kit's change log, then writes
+    kit.yaml (review of issue #39, F4): the new text is parsed before either is
+    written, and a write that stops between the two leaves a log whose last line
+    kit.yaml does not hold, which the check names and a lock run again mends;
+    never a record that no line of the log gives. A record of an output that has
+    no reference any more is dropped, with a line of the log (`now` null). Returns
+    what changed, one line per output. `reason` says why the pin moves.
     """
+    import yaml
+
     from specfirst.paths import cache_dir
 
     if not reason or not reason.strip():
@@ -136,7 +144,7 @@ def lock(root: Path, kit_id: str, reason: str) -> list[str]:
     if not reason.isascii() or "\n" in reason:
         raise ReferencesError("the reason is one line of ASCII")
     path = kits.manifest_path(root, kit_id)
-    kit = kits.load_kit(root, kit_id)
+    kit, stale = _for_lock(path, kit_id)
     if not kit.reference_log:
         raise ReferencesError(f"{path.name} names no change log (build.reference_log)")
     by_path = {entry.path: entry for entry in kit.files}
@@ -170,28 +178,54 @@ def lock(root: Path, kit_id: str, reason: str) -> list[str]:
                 logged.append({"output": display.output,
                                "was": before.as_dict() if before else None,
                                "now": now.as_dict(), "reason": " ".join(reason.split())})
+    for entry in stale:
+        changed.append(f"{entry.get('output')}: the record is dropped; the output has no "
+                       "reference")
+        logged.append({"output": entry.get("output"), "was": entry, "now": None,
+                       "reason": " ".join(reason.split())})
     text = path.read_text(encoding="ascii")
     if FILES not in text:
         raise ReferencesError(f"{path}: no 'files:' key")
     cut = text.index(BLOCK) + 1 if BLOCK in text else text.index(FILES) + 1
     head = text[:cut] if BLOCK in text else text[:cut] + _HEADER
     files = text[text.index(FILES) + 1:]
-    path.write_text(head + block(made) + "\n" + files, encoding="ascii", newline="\n")
-    kits.parse_kit(_yaml(path))
+    new = head + block(made) + "\n" + files
+    if new == text:
+        return changed
+    kits.parse_kit(yaml.safe_load(new))
     if logged:
         log = kits.manifest_path(root, kit_id).parent / kit.reference_log
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "a", encoding="ascii", newline="\n") as handle:
             for line in logged:
                 handle.write(json_text(line) + "\n")
+    path.write_text(new, encoding="ascii", newline="\n")
     return changed
 
 
-def _yaml(path: Path) -> object:
+def _for_lock(path: Path, kit_id: str) -> tuple[kits.Kit, list[dict]]:
+    """The kit a re-pin starts from, and the records of outputs that have no reference
+    any more (review of issue #39, F4): `load_kit` refuses such a record, and the
+    re-pin is what drops it."""
     import yaml
 
-    with open(path, encoding="ascii") as handle:
-        return yaml.safe_load(handle)
+    if not path.is_file():
+        raise ReferencesError(f"no kit '{kit_id}': {path} does not exist")
+    data = yaml.safe_load(path.read_text(encoding="ascii"))
+    listed = data.get("references") if isinstance(data, dict) else None
+    stale: list[dict] = []
+    if isinstance(listed, list):
+        bare = kits.parse_kit({key: value for key, value in data.items()
+                               if key != "references"})
+        outputs = {display.output for spec in bare.results for display in spec.displays
+                   if display.reference is not None}
+        stale = [entry for entry in listed
+                 if isinstance(entry, dict) and entry.get("output") not in outputs]
+        data = {**data, "references": [entry for entry in listed if entry not in stale]}
+    kit = kits.parse_kit(data)
+    if kit.id != kit_id:
+        raise ReferencesError(f"{path}: the manifest names kit '{kit.id}'")
+    return kit, stale
 
 
 # ---- append-only files ------------------------------------------------------------------
@@ -207,11 +241,30 @@ def is_subsequence(earlier: list[str], later: list[str]) -> bool:
     return all(line in rest for line in earlier)
 
 
+# The variables that point git at a repository other than the one of its folder. A
+# shell that exported them (`eval "$(python -m specfirst.paths)"`) would make the
+# history below the history of another checkout.
+GIT_PLACE = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+             "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE")
+
+
+def git_environment(root: Path) -> dict[str, str]:
+    """The environment for git on the checkout `root`, and on no other repository."""
+    return {**{key: value for key, value in os.environ.items() if key not in GIT_PLACE},
+            **git_env(root)}
+
+
 def history(root: Path, relative: str) -> list[tuple[str, list[str]]] | None:
     """Every version of a file in the history of HEAD: (commit, its lines), the oldest
     first. None when git cannot say (no repository, or a shallow clone, which has
     lost the earlier versions); [] for a file never committed."""
-    env = {**os.environ, **git_env(root)}
+    versions = _versions(root, relative)
+    return None if versions is None else [(commit, _lines(text)) for commit, text in versions]
+
+
+def _versions(root: Path, relative: str) -> list[tuple[str, str]] | None:
+    """`history`, each version as its text ("" in a commit that deleted it)."""
+    env = git_environment(root)
     shallow = subprocess.run(["git", "-C", str(root), "rev-parse", "--is-shallow-repository"],
                              capture_output=True, text=True, env=env)
     if shallow.returncode != 0 or shallow.stdout.strip() != "false":
@@ -226,10 +279,37 @@ def history(root: Path, relative: str) -> list[tuple[str, list[str]]] | None:
         shown = subprocess.run(["git", "-C", str(root), "show", f"{commit}:{relative}"],
                                capture_output=True, env=env)
         if shown.returncode == 0:  # not a commit that deleted it
-            found.append((commit, _lines(shown.stdout.decode("utf-8", errors="replace"))))
+            found.append((commit, shown.stdout.decode("utf-8", errors="replace")))
         else:
-            found.append((commit, []))
+            found.append((commit, ""))
     return found
+
+
+# The keys of kit.yaml's `build` that name an append-only file. A file under another
+# name has a history of its own: a path that moved would start the history again
+# (review of issue #39, F2), so it never moves.
+FIXED = {"signoffs": "the sign-offs", "reference_log": "the change log"}
+
+
+def moved_problems(root: Path, kit: kits.Kit, key: str) -> list[str]:
+    """Why an append-only file of a kit is not where every committed kit.yaml names it."""
+    import yaml
+
+    now = getattr(kit, key)
+    relative = kits.manifest_path(root, kit.id).relative_to(root).as_posix()
+    versions = _versions(root, relative)
+    for commit, text in versions or []:  # None: the history check of the file says so
+        try:
+            data = yaml.safe_load(text) if text else None
+        except yaml.YAMLError:
+            continue
+        build = data.get("build") if isinstance(data, dict) else None
+        named = build.get(key) if isinstance(build, dict) else None
+        if named is not None and named != now:
+            return [f"kit.yaml of commit {commit[:10]} names {named} as {FIXED[key]} "
+                    f"(build.{key}), kit.yaml now {now}: an append-only file never moves, "
+                    "which would start its history again"]
+    return []
 
 
 def append_only_problems(root: Path, relative: str, lines: list[str]) -> list[str]:
@@ -300,6 +380,7 @@ def signoff_problems(root: Path, kit: kits.Kit) -> tuple[list[str], dict[str, in
     if (folder / kit.signoffs).is_file():
         wrong += append_only_problems(root, relative, _lines(
             (folder / kit.signoffs).read_text(encoding="ascii", errors="replace")))
+    wrong += moved_problems(root, kit, "signoffs")
     for output in with_reference:
         if output in present and output not in signed:
             wrong.append(f"{output}: no sign-off of its present grid {_short(present[output])}; "
@@ -330,6 +411,7 @@ def log_problems(root: Path, kit: kits.Kit) -> list[str]:
     if (folder / kit.reference_log).is_file():
         wrong += append_only_problems(root, relative, _lines(
             (folder / kit.reference_log).read_text(encoding="ascii", errors="replace")))
+    wrong += moved_problems(root, kit, "reference_log")
     return wrong
 
 

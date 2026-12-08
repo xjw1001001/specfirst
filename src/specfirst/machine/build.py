@@ -542,9 +542,20 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
         compared.problems.append("the CSR prints a population line, and the analyses the "
                                  "grid shows name no analysis set")
     csr.judge(compared, entries, cells, {key: row["raw_value"] for key, row in rows.items()},
-              decisions, event.analyses)
+              decisions, event.analyses, event.methods)
     csr.judge_texts(compared, texts or [], cells, entries, decisions, event.analyses)
     return compared
+
+
+def catalogue_problem(kit: kits.Kit) -> str | None:
+    """Why a kit's texts have no catalogue of accepted text differences, or None. A kit
+    with no CSR reference compares no text and needs none; one with a CSR reference
+    names it (`standard.accepted`; review of issue #43, F10)."""
+    if kit.accepted is None and any(display.reference is not None for spec in kit.results
+                                    for display in spec.displays):
+        return ("kit.yaml names no catalogue of accepted text differences "
+                "(standard.accepted), and the kit has CSR references")
+    return None
 
 
 def display_checks(root: Path, kit_id: str, folder: Path | None = None,
@@ -568,11 +579,15 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
         cell_entries = csr.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
         text_entries = csr.load_text_exceptions(
             folder / kit.exceptions) if kit.exceptions else {}
-        # The catalogue of accepted text differences the kit names (ADR-032).
-        catalogue = accepted.load(root, kit.accepted or accepted.DEFAULT)
         formats = results.load_formats(folder / kit.exceptions) if kit.exceptions else {}
         outputs = {display.output for spec in kit.results for display in spec.displays
                    if display.reference is not None}
+        # The catalogue of accepted text differences the kit names (ADR-032): the default
+        # is read only to go on with the check.
+        if (unnamed := catalogue_problem(kit)) is not None:
+            out(f"grids: {unnamed}")
+            passed = False
+        catalogue = accepted.load(root, kit.accepted or accepted.DEFAULT) if outputs else None
         for output in sorted((set(cell_entries) | set(text_entries)) - outputs):
             out(f"grids: the exceptions name cells or texts of {output}, which has no CSR "
                 "reference")

@@ -121,3 +121,17 @@ def test_the_hashes_a_reference_record_names():
     assert csrparse.grid_sha256(other) != csrparse.grid_sha256(grid)
     source = Path(csrparse.__file__).read_bytes().replace(b"\r\n", b"\n")
     assert csrparse.parser_sha256() == hashlib.sha256(source).hexdigest()
+
+
+def test_a_message_never_shows_a_word_of_a_footnote():
+    """Review of issue #43, F7: a message of the check names the words with a digit, and
+    only counts the others (rule 4: a footnote's words stay out of every log)."""
+    grid = copy.deepcopy(csrparse.parse(PAGE, TABLE))
+    dropped = list(grid["footnotes"])
+    grid["footnotes"].clear()
+    [problem] = csrparse.completeness(PAGE, grid)
+    listed, _, others = problem.partition(": ")[2].partition("; ")
+    words = {word for text in dropped for word in text.split()
+             if not any(c.isdigit() for c in word)}
+    assert words and not words & set(listed.replace(",", " ").split())
+    assert others.endswith("other words, not shown")

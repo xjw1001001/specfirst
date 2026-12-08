@@ -153,7 +153,8 @@ PLANNED = {P_CELL: ("{p}", SHOWN), "cell:Out1/r2/c1": ("{n}", (
     grid.Shown("n", "ard:B/n", "XX", "B"),))}
 RECORDS = {"custom:cmh": {"binds": ["ars:A"]}, "custom:other": {"binds": ["ars:Z"]}}
 ANALYSES = {"A": {"methodId": "M_Cmh"}, "B": {"methodId": "M_Count"}}
-ENTRY = {"part": "footnote 1", "csr_sha256": csr.text_sha256(THEIRS), "class": "reference_error",
+ENTRY = {"part": "footnote 1", "csr_sha256": csr.text_sha256(THEIRS),
+         "ours_sha256": csr.text_sha256(ROW_MEAN), "class": "reference_error",
          "decision": "custom:cmh", "proof": {"kind": "cells_reproduced"}}
 CELL_ENTRY = {"cell": P_CELL, "csr": "0.1234", "class": "rule_choice", "decision": "custom:d",
               "proof": {"kind": "other_pattern", "patterns": {"p": "X.XXXX"}}}
@@ -188,6 +189,10 @@ def test_a_footnote_that_names_another_method_than_reproduces_its_cells():
                                                "analyses": {"A": "A_Other"}})]},
      "differs from the CSR by more than its display"),
     ({"entry": dict(ENTRY, csr_sha256="0" * 64)}, "another text of the CSR"),
+    # our footnote changed after the entry was made: the entry holds no more (review of
+    # issue #43, F1)
+    ({"entry": dict(ENTRY, ours_sha256=csr.text_sha256(OURS))},
+     "the entry is for another text of ours (ours_sha256)"),
     ({"entry": dict(ENTRY, **{"class": "rule_choice"})}, "proves a reference_error"),
     ({"reason": "number"}, "a footnote that names another method"),
     ({"entry": dict(ENTRY, decision="custom:other")}, "binds no analysis of a cell"),
@@ -214,7 +219,11 @@ def test_the_texts_section_of_an_exceptions_file(tmp_path):
     path.write_text(yaml.safe_dump({"cells": {}}), encoding="ascii")
     assert csr.load_text_exceptions(path) == {}
     for entries, message in (
-        ([dict(ENTRY, note="x")], "exactly part, csr_sha256, class, decision and proof"),
+        ([dict(ENTRY, note="x")], "exactly part, csr_sha256, ours_sha256, class, decision "
+                                   "and proof"),
+        ([{key: value for key, value in ENTRY.items() if key != "ours_sha256"}],
+         "exactly part, csr_sha256, ours_sha256"),
+        ([dict(ENTRY, ours_sha256="our text")], "'ours_sha256' is a SHA-256"),
         ([dict(ENTRY, part="row 2")], "'part' is population"),
         ([ENTRY, copy.deepcopy(ENTRY)], "footnote 1 is listed twice"),
         ([dict(ENTRY, csr_sha256="the text itself")], "'csr_sha256' is a SHA-256"),

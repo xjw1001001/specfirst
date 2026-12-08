@@ -228,9 +228,11 @@ def test_a_source_that_is_not_the_pinned_file_is_not_parsed(tmp_path, monkeypatc
 
 
 def git(root: Path, *arguments: str) -> None:
+    # Never another repository: a GIT_DIR of the shell would make `git init` re-initialise it.
     subprocess.run(["git", "-C", str(root), "-c", "user.name=test", "-c",
                     "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
-                    *arguments], check=True, capture_output=True)
+                    *arguments], check=True, capture_output=True,
+                   env=references.git_environment(root))
 
 
 def root_with_git(root: Path) -> Path:
@@ -337,7 +339,108 @@ def test_a_shallow_clone_cannot_hold_the_history(tmp_path):
                for problem in references.signoff_problems(root, kit)[0])
     clone = tmp_path / "shallow"
     subprocess.run(["git", "clone", "-q", "--depth", "1", root.as_uri(), str(clone)],
-                   check=True, capture_output=True)
+                   check=True, capture_output=True, env=references.git_environment(root))
     problems = references.signoff_problems(clone, kits.load_kit(clone, "demo"))[0]
     assert any("shallow" in problem for problem in problems), problems
     assert not any("is append-only" in problem for problem in problems)
+
+
+@pytest.mark.parametrize("key", ["signoffs", "reference_log"])
+def test_an_append_only_file_never_moves(tmp_path, key):
+    # Review of issue #39, F2: under a new name the file would have a history of its
+    # own, and its earlier lines could be rewritten unseen.
+    root, _, path = signed(tmp_path, signoff())
+    folder = root / "kits" / "demo"
+    log = folder / "gold" / "references.log.jsonl"
+    log.write_text(json.dumps({"output": "Out1", "was": None, "now": record_now(),
+                               "reason": "the first record"}) + "\n", encoding="ascii")
+    root_with_git(root)
+    kit = kits.load_kit(root, "demo")
+    assert references.signoff_problems(root, kit)[0] == []
+    assert references.log_problems(root, kit) == []
+    moved = {"signoffs": path, "reference_log": log}[key]
+    renamed = moved.with_name("renamed.jsonl")
+    renamed.write_text(moved.read_text(encoding="ascii"), encoding="ascii", newline="\n")
+    moved.unlink()
+    data = manifest([record_now()])
+    data["build"][key] = "gold/renamed.jsonl"
+    (folder / "kit.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="ascii",
+                                     newline="\n")
+    root_with_git(root)
+    kit = kits.load_kit(root, "demo")
+    problems = (references.signoff_problems(root, kit)[0] if key == "signoffs"
+                else references.log_problems(root, kit))
+    assert any(f"names gold/{moved.name} as" in problem and "never moves" in problem
+               for problem in problems), problems
+
+
+def test_a_re_pin_logs_first_and_a_lock_run_again_mends_a_stop(tmp_path, monkeypatch):
+    # Review of issue #39, F4: a stop between the two writes leaves a log line that
+    # kit.yaml does not hold yet, never a record that no line of the log gives.
+    root = checkout(tmp_path, manifest())
+    monkeypatch.setattr("specfirst.paths.cache_dir", lambda _: tmp_path / "cache")
+    monkeypatch.setattr(csrparse, "read_table", lambda pdf, page, name: copy.deepcopy(TABLE))
+    manifest_path = root / "kits" / "demo" / "kit.yaml"
+    before = manifest_path.read_text(encoding="ascii")
+    # A new text that does not parse writes nothing.
+    with monkeypatch.context() as patched:
+        patched.setattr(kits, "parse_kit", lambda data: (_ for _ in ()).throw(
+            kits.KitError("planted")))
+        with pytest.raises(kits.KitError, match="planted"):
+            references.lock(root, "demo", "the first record")
+    assert manifest_path.read_text(encoding="ascii") == before
+    assert not (root / "kits" / "demo" / "gold" / "references.log.jsonl").exists()
+    # A stop after the log: kit.yaml is not written.
+    write_text = Path.write_text
+
+    def stopped(self, *arguments, **options):
+        if self.name == "kit.yaml":
+            raise OSError("planted stop")
+        return write_text(self, *arguments, **options)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(Path, "write_text", stopped)
+        with pytest.raises(OSError, match="planted stop"):
+            references.lock(root, "demo", "the first record")
+    assert manifest_path.read_text(encoding="ascii") == before
+    assert len(log_lines(root)) == 1
+    said: list[str] = []
+    assert references.checks(root_with_git(root), "demo", said.append) is False
+    assert "references: Out1 has no reference record in kit.yaml" in said
+    # Run again, it writes the record; the log holds it as its last line.
+    assert len(references.lock(root, "demo", "the first record, again")) == 1
+    assert len(log_lines(root)) == 2
+    assert references.log_problems(root_with_git(root), kits.load_kit(root, "demo")) == []
+
+
+def test_a_re_pin_drops_the_record_of_an_output_without_a_reference(tmp_path, monkeypatch):
+    # Review of issue #39, F4: the kit with such a record does not load, and the re-pin
+    # is the way to take the record out, never an edit by hand.
+    stale = {**record_now(), "output": "Out2"}
+    root = checkout(tmp_path, manifest([record_now(), stale]))
+    monkeypatch.setattr("specfirst.paths.cache_dir", lambda _: tmp_path / "cache")
+    monkeypatch.setattr(csrparse, "read_table", lambda pdf, page, name: copy.deepcopy(TABLE))
+    with pytest.raises(kits.KitError, match="'Out2' is no output with a reference"):
+        kits.load_kit(root, "demo")
+    assert references.lock(root, "demo", "Out2 has no reference") == [
+        "Out2: the record is dropped; the output has no reference"]
+    assert [item.as_dict() for item in kits.load_kit(root, "demo").references] == [
+        record_now()]
+    assert log_lines(root) == [{"output": "Out2", "was": stale, "now": None,
+                                "reason": "Out2 has no reference"}]
+
+
+def test_a_kit_with_a_csr_reference_names_its_catalogue():
+    # Review of issue #43, F10: without `standard.accepted` the check would compare the
+    # texts under a default the kit never named.
+    from specfirst.machine import build
+
+    assert build.catalogue_problem(kits.parse_kit(manifest())) is None
+    unnamed = manifest(standard={"catalog": "catalog@3", "house": "open-default@3"})
+    assert "names no catalogue of accepted text differences" in build.catalogue_problem(
+        kits.parse_kit(unnamed))
+    without = manifest(standard={"catalog": "catalog@3", "house": "open-default@3"})
+    without["results"][0]["outputs"][0].pop("reference")
+    without["build"] = {key: value for key, value in without["build"].items()
+                        if key not in ("signoffs", "reference_log")}
+    assert build.catalogue_problem(kits.parse_kit(without)) is None

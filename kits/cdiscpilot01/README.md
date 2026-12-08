@@ -104,13 +104,16 @@ Five outputs have a CSR table as their reference (`reference` in
   without its blanks, or differs from it by entries of the catalogue of
   accepted differences that `standard.accepted` names
   (`standard/accepted@1/`), or needs one entry in the `texts` section of
-  `gold/exceptions.yaml`. Another arm, dose, N, analysis set, method or
-  number is never accepted. Our footnotes are in our own words; the CSR's
+  `gold/exceptions.yaml`. Another arm, dose, N or number, another
+  analysis set or method of the catalogue's vocabularies, and a negation
+  more or less, are never accepted; a word outside the vocabularies is not
+  read (the catalogue says so). Our footnotes are in our own words; the CSR's
   are not in git, and an entry names one by its SHA-256;
 - the parsed grid against its page: every word of the page stands in
   exactly one field of the grid, or the parse fails.
 
-`kit.yaml` ends with one reference record per output, hashes only: the
+`kit.yaml` holds one reference record per output, before `files:` (which
+stays the last key), hashes only: the
 source pin, the parser that read the page (its file's SHA-256 and poppler's
 version) and the SHA-256 of the parsed grid. The check fails when a parse
 made now gives another hash. After a change made on purpose:
@@ -123,8 +126,10 @@ That rewrites the block and appends one line per changed record to
 `gold/references.log.jsonl`. A record whose grid changed then needs a new
 line in `gold/signoffs.jsonl`: `{"reference": <output>, "grid": <the
 record's grid>, "role": owner | clinical-sme | reviewer, "compared": <what with
-what>}`. A role, never a person's name. Both files are append-only: the
-check holds every earlier version in git history against the file.
+what>}`. A role, never a person's name. Both files are append-only: no
+earlier line changes, goes or moves (a new line may stand anywhere, as a
+merge puts it), and neither file moves to another name; the check holds
+every earlier version in git history against the file.
 
 ## What is not here yet
 

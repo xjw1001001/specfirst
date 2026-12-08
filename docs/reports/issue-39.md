@@ -42,7 +42,7 @@ same day).
 
 | The issue asks | Where |
 | --- | --- |
-| 1. A reference record per reference output in kit.yaml, as hashes only: source pin, parser (content hash and poppler's version), SHA-256 of the parsed grid's canonical JSON | the block `references` of kit.yaml (`kit.ReferenceRecord`); `references.record` (ADR-032, decision 5) |
+| 1. A reference record per reference output in kit.yaml, as hashes only: source pin, parser (content hash and poppler's version), SHA-256 of the parsed grid's canonical JSON | the block `references` of kit.yaml (`kit.ReferenceRecord`); `references.record` (ADR-032, decision 6) |
 | `specfirst check` fails when a parse made now has another hash | `references.problems`, run by `specfirst check` and by the gate check "references" |
 | `specfirst kit lock --references` re-pins it, with a line in the kit's change log | `specfirst kit lock <kit> --references --reason TEXT`; `references.lock`; gold/references.log.jsonl (`build.reference_log`), held append-only like the sign-offs (decision 6) |
 | 2. Sign-offs in an append-only file: reference, grid hash, role, what was compared | gold/signoffs.jsonl (`build.signoffs`); `references.signoff_problems` (decision 7) |
@@ -106,7 +106,14 @@ person's sign-off is one more line.
 
 - It holds: a line changed, removed or moved after a commit that had it,
   in the history of HEAD, merges included (`--full-history`); two branches
-  that both appended merge to a file that holds every earlier version.
+  that both appended merge to a file that holds every earlier version. It
+  holds the path too: every committed kit.yaml must name the file where
+  kit.yaml names it now, so a file moved to another name (which would have
+  a history of its own) fails (review, F2; planted in D17 and in
+  `test_an_append_only_file_never_moves`).
+- "Append-only" means that no earlier line changes, goes or moves. A new
+  line may stand anywhere, not only at the end: a merge puts one branch's
+  lines among the other's (review, F3).
 - It cannot hold: an edit made before the first commit of the line; a
   history rewritten and force-pushed (the check sees only the new
   history); a shallow clone, which has lost the earlier versions: the
@@ -115,22 +122,56 @@ person's sign-off is one more line.
 ## The class method_not_in_registry
 
 `tests/unit/test_csr_method.py`, on an invented 2 x 3 table of counts: the
-proof holds when our counts are the printed ones, the registry's test
-(`test.chisq` or `test.fisher.exact`) on the printed counts gives our text
-and not the reference's; it fails when a count differs ("the inputs
-differ, which is no difference of method"), when the test gives the
-reference's text ("the method is in the registry"), when it gives neither
-text, when the cell shows more than one result, and when the test cannot
-be run. The class and the proof go together both ways in the exceptions
+proof holds when the test is the registry method of the cell's own
+analysis, our counts are the printed ones, the test on them is our raw
+result and our text, and no test of the proof (`test.chisq`,
+`test.fisher.exact`) gives the reference's value at the reference's own
+decimals. It fails when a count differs ("the inputs differ, which is no
+difference of method"), when the cell's analysis is made by another
+method (a CMH test) or by no method the registry names, when the named
+cells are not the counts the analysis reads, when the reference prints
+our value with fewer decimals, when another test of the registry gives
+the reference's value (Fisher's exact), when the test gives neither text,
+when the cell shows more than one result, and when the test cannot be
+run (the three cases of the review, F1, are among them). The class and the proof go together both ways in the exceptions
 file. `test_the_proof_runs_every_value_of_every_option_the_registry_lists`
 holds that each of the two tests has one value per option in the
 registry: a new value fails it until the proof runs that value too.
 
 ## Planted defects
 
-`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D15 or D16 or D17"`:
-the output is added when the run has the shared lock and the sign-offs
-exist.
+`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D15 or D16 or D17"`
+on the worktree, after the reviewer's five sign-offs (2026-12-07, lock
+taken 18:58:27): `3 passed, 113 deselected in 48.28s`. D17, as printed
+(long lines cut here):
+
+```text
+--- D17-references
+unchanged, Out14-3-01: grid bb796f877f7e, 0 problems
+unchanged, Out14-3-03: grid eab44485ab6d, 0 problems
+unchanged, Out14-3-05: grid 3622626110ec, 0 problems
+unchanged, Out14-3-11: grid d08558c106ab, 0 problems
+unchanged, Out14-3-13: grid 3417b204c4ce, 0 problems
+unchanged: 5 records, 5 signed off at their present grid, by role {'reviewer': 5}; 0 problems
+planted, a cell of the parsed grid changed: 1 problems, for example: reference grid of Out14-3-13 changed (grid 3417b204c4ce -> 4a490df4eeba; the parser, poppler and the source are those of the record); re-pin with ...
+planted, another parser behind the same grid: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (parser 000000000000 -> 86eb4387f744); the grid is unchanged: re-pin with ...
+planted, another poppler behind the same grid: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (poppler 0.0.0 -> 24.02.0); the grid is unchanged: re-pin with ...
+planted, another source behind the same grid: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (source 000000000000 -> 0cab016c76ab); the grid is unchanged: re-pin with ...
+planted, a record of another page: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (page 1 -> 61); the grid is unchanged: re-pin with ...
+planted, the record left out: 1 problems, for example: Out14-3-13 has no reference record in kit.yaml; write it with `specfirst kit lock cdiscpilot01 --references --reason ...`
+planted, an earlier sign-off changed: 1 problems, for example: kits/cdiscpilot01/gold/signoffs.jsonl: a line of commit 3f0f11f462 is changed or removed (...); the file is append-only
+planted, an earlier sign-off removed: 1 problems, for example: kits/cdiscpilot01/gold/signoffs.jsonl: a line of commit 3f0f11f462 is changed or removed (...); the file is append-only
+planted, a sign-off by a person's name: 1 problems, for example: signoffs.jsonl, sign-off 6: the role is one of owner, clinical-sme, reviewer, never a person
+planted, a sign-off for no reference: 1 problems, for example: signoffs.jsonl, sign-off 6: 'Out0' is no output with a reference
+planted, a re-pinned grid without a new sign-off: 1 problems, for example: Out14-3-01: no sign-off of its present grid 111111111111; a re-pin needs a new sign-off: ...
+```
+
+The first plant is the issue's invented example on Table 14-3.13: a cell
+the parser read as empty now holds a p-value, and the check says which
+grid moved and that the parser, poppler and the source are the record's.
+The sign-off plants run in a checkout of their own (a temporary git
+repository with the kit in one commit; commit `3f0f11f462` is that
+temporary commit).
 
 ## The gates
 

@@ -238,12 +238,16 @@ def grid_words(grid: dict) -> Counter:
 
 
 def _said(words: Counter) -> str:
-    """Words with their number, those with a digit first: a dropped column shows as numbers."""
-    ordered = sorted(words, key=lambda word: (not any(c.isdigit() for c in word), word))
+    """The words with a digit, with their number (a dropped column shows as numbers), and
+    how many others: a word of the page may be a word of a footnote, which a message never
+    shows (rule 4; review of issue #43, F7)."""
+    numbers = sorted(word for word in words if any(c.isdigit() for c in word))
     shown = [word if words[word] == 1 else f"{word} (x{words[word]})"
-             for word in ordered[:_SHOWN]]
-    more = len(ordered) - len(shown)
-    return ", ".join(shown) + (f" and {more} more" if more else "")
+             for word in numbers[:_SHOWN]]
+    more = len(numbers) - len(shown)
+    others = sum(count for word, count in words.items() if word not in numbers)
+    return (", ".join(shown) + (f" and {more} more" if more else "")
+            + (f"; {others} other words, not shown" if others else "")).lstrip("; ")
 
 
 def completeness(text: str, grid: dict) -> list[str]:

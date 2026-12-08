@@ -424,8 +424,11 @@ the CSR tables. P2 compares our build with each one. A difference is kept in
   footnote) that differs from the reference only by an entry of the
   catalogue of accepted differences (`standard/accepted@<n>/`) is no
   difference: the check names the entry and counts by entry. Another
-  arm, another dose, another N, another analysis set, another method or
-  another number is never accepted.
+  arm, dose, N or number, another analysis set or method the
+  catalogue's vocabularies name, and a negation more or less, are never
+  accepted. A word the vocabularies do not name is not read: the
+  catalogue says so, and a wording it lacks is added in a new version of
+  it.
 
 ## 5. Decision catalog: the unit of standardization
 

@@ -1109,6 +1109,8 @@ cells:
 #   csr_sha256  the SHA-256 of the CSR's text of the part without its blanks
 #               (specfirst.machine.csr.text_sha256). The CSR's own words are not
 #               written here (rule 4 of PLAN.md section 2.1)
+#   ours_sha256 the SHA-256 of our text of the part, the same way: the entry
+#               holds for that text only, and is made again when ours changes
 #   class       rule_choice, reference_error or data_difference
 #   decision    the decision record the difference is about (gold/decisions/)
 #   proof       a kind the check knows:
@@ -1132,6 +1134,7 @@ texts:
   Out14-3-13:
     - part: footnote 1
       csr_sha256: 72254dbe295900ef5613fe638098c230c49f74120fa672d48e65765406353515
+      ours_sha256: a9cd6d40ad50e099ddbcb446ed68c6c52931db7e80b7a7ddd113aefcf28df891
       class: reference_error
       decision: custom:eff-cmh
       proof: {kind: cells_reproduced}

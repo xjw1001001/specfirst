@@ -2129,6 +2129,24 @@ def d15_texts(pilot: Pilot, tmp_path) -> list[str]:
     planted("an entry for a footnote the catalogue accepts",
             "footnote 2: an exception for a text that does not differ",
             texts=[{**entry, "part": "footnote 2"}])
+
+    # Our footnote changed under the entry (review of issue #43, F1): the entry was made
+    # for our text as it was, and holds no more, whatever the new text says.
+    def ours(change) -> dict:
+        data = copy.deepcopy(second.event.data)
+        _footnote(data, "Fn_CIBIC_1", change)
+        return data
+
+    for name, change in (
+            ("our footnote naming Fisher's exact test",
+             lambda text: text.replace("Cochran-Mantel-Haenszel test of row mean scores",
+                                       "Fisher's exact test")),
+            ("our footnote naming the CMH test of general association",
+             lambda text: text.replace("row mean scores", "general association")),
+            ("our footnote with a level", lambda text: text + " The level is 0.01."),
+            ("our footnote with a week", lambda text: text + " At Week 8.")):
+        planted(name, "the entry is for another text of ours (ours_sha256)", second,
+                CIBIC_OUTPUT, data=ours(change))
     return problems
 
 
@@ -2259,7 +2277,8 @@ def d17_references(pilot: Pilot, tmp_path) -> list[str]:
     def git(*arguments: str) -> None:
         subprocess.run(["git", "-C", str(root), "-c", "user.name=test", "-c",
                         "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
-                        *arguments], check=True, capture_output=True)
+                        *arguments], check=True, capture_output=True,
+                       env=references.git_environment(root))
 
     git("init", "-q")
     git("add", "-A")
@@ -2289,6 +2308,21 @@ def d17_references(pilot: Pilot, tmp_path) -> list[str]:
     _seen("a re-pinned grid without a new sign-off",
           [p for p in references.signoff_problems(root, repinned)[0]
            if f"{first['reference']}: no sign-off of its present grid" in p], problems)
+    # The file moved, with kit.yaml naming the new path, and committed: under another name
+    # it would have a history of its own (review of issue #39, F2).
+    manifest = root / "kits" / KIT / "kit.yaml"
+    text = manifest.read_text(encoding="ascii")
+    assert text.count(f"signoffs: {kit.signoffs}\n") == 1
+    manifest.write_text(text.replace(f"signoffs: {kit.signoffs}\n",
+                                     "signoffs: gold/signed.jsonl\n"),
+                        encoding="ascii", newline="\n")
+    path.rename(path.with_name("signed.jsonl"))
+    git("add", "-A")
+    git("commit", "-q", "-m", "the sign-offs under another name")
+    _seen("the sign-offs moved to another file",
+          [p for p in references.signoff_problems(
+              root, dataclasses.replace(kit, signoffs="gold/signed.jsonl"))[0]
+           if "never moves" in p], problems)
     return problems
 
 
