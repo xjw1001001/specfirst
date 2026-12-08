@@ -415,3 +415,38 @@ section 13.4).
 - `standard/schemas/decision-record.schema.json` is version 0 of the
   decision record. std-1 added `catalog-entry.schema.json` and changed no
   version 0 schema. A change to one needs an ADR.
+
+## catalog-4 (track catalog4)
+
+Issues #35, #36, #34 and #42: version 4 of the standard (ADR-029,
+ADR-030, approved 2026-12-07 by the owner's standing answer, through the
+base session). Worktree ../specfirst-catalog4, branch track/catalog4.
+
+- catalog-4a, version 4 as a draft: the review state of a record
+  (decision-record.v2), provisional house defaults and rules
+  (house-defaults.v1), known ambiguous wording (catalog-entry.v2), the
+  subjects of ADSL as the decision `pop.adsl.subjects`, ADAE and ADVS on
+  the subjects of ADSL, the threshold over all arms together (layout v0,
+  amendment of ADR-003), the design features by definition, the review
+  list (`specfirst status --review`), the gate catalog-4a. Report:
+  docs/reports/catalog-4a.md.
+- The default pair stays version 3 until catalog-4d: no kit, task, kept
+  run or score names version 4.
+- Next: catalog-4b (the compile refuses what nobody reviewed,
+  `--allow-proposed`, the stamp "Unconfirmed decisions (N): ...", two
+  scores; its pieces in machine/build.py, score/, edit/rebuild.py,
+  gen/kits.py and machine/csr.py wait for the sessions that own those
+  files to merge), catalog-4c (core-reader sections 4 and 5 with #38's
+  reading rule of the data cut, the scoring of asks, the stated design in
+  kit.yaml), the owner's freeze, catalog-4d (the slice on version 4; the
+  pilot's kit.yaml states design.crossover and
+  design.ascending_dose_cohorts, both false, cited).
+- Before the freeze: the points SME-60 to SME-74 into defaults.yaml and
+  house.yaml of open-default@4 once docs/state/sme-review.md holds them on
+  main (`point: SME-64` for pop.adsl.subjects; `SME-74` for
+  pop.safety.rule, tfl.ae.summary.rows and adae.population-flags).
+- For other tracks: a record of `catalog@4` without `review` counts as
+  proposed; `compile.unconfirmed.is_stamp` is the one test of the stamp
+  (score/parts.py and machine/csr.py use it once catalog-4b merges). The
+  review lines of a kit go to kits/<kit>/gold/decisions/reviews.log.jsonl
+  in std-3's line form (ADR-030, "What does not change").

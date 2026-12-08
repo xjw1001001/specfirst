@@ -167,8 +167,8 @@ def render(found: list[Item]) -> str:
              "Written by `specfirst status --review` from the data (ADR-029, ADR-030): the "
              "provisional defaults and rules of the newest house version and the decision "
              "records of the kits that nobody confirmed. Do not edit it: change the data.", "",
-             f"{len(found)} items: " + ", ".join(
-                 f"{sum(1 for item in found if item.kind == kind)} {title.lower()}"
+             f"Items: {len(found)}; " + "; ".join(
+                 f"{title.lower()}: {sum(1 for item in found if item.kind == kind)}"
                  for kind, title in titles.items()) + "."]
     for kind, title in titles.items():
         group = [item for item in found if item.kind == kind]
@@ -225,11 +225,11 @@ def check(root: Path, out: Out) -> bool:
     """The gate check "review list"."""
     found, unread = items(root)
     wrong, unnumbered = problems(found, headings(root))
-    out(f"review list: {len(found)} items from the data "
-        f"({sum(1 for item in found if item.kind == 'default')} provisional defaults, "
-        f"{sum(1 for item in found if item.kind == 'rule')} provisional rules, "
-        f"{sum(1 for item in found if item.kind == 'record')} records nobody confirmed); "
-        f"{len(found) - len(unnumbered)} with a point of {FILE}")
+    out(f"review list: items from the data {len(found)} "
+        f"(provisional defaults {sum(1 for item in found if item.kind == 'default')}, "
+        f"provisional rules {sum(1 for item in found if item.kind == 'rule')}, "
+        f"records nobody confirmed {sum(1 for item in found if item.kind == 'record')}); "
+        f"with a point of {FILE}: {len(found) - len(unnumbered)}")
     for said in unnumbered:
         out(f"  no number yet: {said}")
     for problem in unread + wrong:

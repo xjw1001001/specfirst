@@ -100,8 +100,8 @@ def test_the_list_is_written_as_markdown(root):
     found, _ = reviewlist.items(root)
     text = reviewlist.render(found)
     assert text.isascii() and text.endswith("\n") and "\n\n\n" not in text
-    assert "5 items: 4 provisional defaults, 1 provisional rules of the parent specs, " \
-           "0 decision records nobody confirmed." in text
+    assert "Items: 5; provisional defaults: 4; provisional rules of the parent specs: 1; " \
+           "decision records nobody confirmed: 0." in text
     assert "## Provisional defaults\n" in text and "## Decision records" not in text
     assert "### no number yet: `pop.adsl.subjects` (mod-populations)\n" in text
     assert "- Decides: study statistician\n" in text
@@ -116,8 +116,9 @@ def test_an_item_without_a_number_is_printed_and_is_no_problem(root):
     assert wrong == [] and len(unnumbered) == len(found) == 5
     lines: list[str] = []
     assert reviewlist.check(root, lines.append)
-    assert lines[0].startswith("review list: 5 items from the data (4 provisional defaults, "
-                               "1 provisional rules, 0 records nobody confirmed); 0 with a point")
+    assert lines[0] == ("review list: items from the data 5 (provisional defaults 4, "
+                        "provisional rules 1, records nobody confirmed 0); "
+                        "with a point of docs/state/sme-review.md: 0")
     assert "  no number yet: open-default@4: `pop.adsl.subjects` (mod-populations)" in lines
     assert lines[-1] == "review list: 0 problems"
 
@@ -138,7 +139,7 @@ def test_a_point_is_a_heading_that_names_the_same_decision(copy):
     assert wrong == [] and len(unnumbered) == 4
     lines: list[str] = []
     assert reviewlist.check(copy, lines.append)
-    assert "1 with a point of docs/state/sme-review.md" in lines[0]
+    assert lines[0].endswith("with a point of docs/state/sme-review.md: 1")
     assert "### SME-54: `pop.adsl.subjects` (mod-populations)" in reviewlist.render(found)
 
 
