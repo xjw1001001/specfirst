@@ -1,0 +1,95 @@
+# The reader through the public API (issue #53; docs/decisions/ADR-037.md).
+#
+# replay: every push to main or a track branch, and every pull request. It gives
+#   the outputs of the kept rounds again from the cache in
+#   src/specfirst/harness/replies/, byte for byte. It needs no key and sends
+#   nothing: an answer that is missing fails the job.
+# live: by hand only (workflow_dispatch, on main). It runs one round on kits of
+#   the gate seed with the key of the API, on a copy of that store: an answer
+#   kept there is not paid for again, and a kept round name is refused. The key
+#   is a secret of the environment `reader-live`, which the owner creates with
+#   themself as required reviewer: the job waits for that review, and a job
+#   started from a fork never gets the key. See docs/reader-api.md before the
+#   first run.
+#
+# `specfirst run workflow` holds this file to its rules (specfirst.harness.workflow).
+name: reader
+
+on:
+  push:
+    branches: [main, "track/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      round:
+        description: "The name of the round (a new name: a kept round is never written again)"
+        required: true
+        type: string
+      kits:
+        description: "Kits of the gate seed, by number, for example: 1 2 3"
+        required: true
+        type: string
+      cap_usd:
+        description: "The cap of the round in US dollars (the owner's approved amount)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Python environment from the lock file
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --require-hashes --only-binary=:all: -r env/requirements.lock
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --no-build-isolation -e .
+      - name: The shape of this workflow
+        run: .venv/bin/python -m specfirst run workflow
+      - name: Replay the kept rounds from the cache
+        run: .venv/bin/python -m specfirst run replay
+
+  live:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: replay
+    runs-on: ubuntu-24.04
+    environment: reader-live
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Python environment from the lock file
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --require-hashes --only-binary=:all: -r env/requirements.lock
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --no-build-isolation -e .
+      - name: A live round on kits of the gate seed
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ROUND: ${{ inputs.round }}
+          KITS: ${{ inputs.kits }}
+          CAP_USD: ${{ inputs.cap_usd }}
+        run: |
+          cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies"
+          .venv/bin/python -m specfirst run round "$ROUND" --gate-kits "$KITS" --live \
+            --cap "$CAP_USD" --tasks "$RUNNER_TEMP/tasks" --runs "$RUNNER_TEMP/runs" \
+            --cache "$RUNNER_TEMP/replies" --keep
+      - name: The answers and the ledger of the round, to be committed by hand
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reader-round
+          path: ${{ runner.temp }}/replies
+          if-no-files-found: ignore
