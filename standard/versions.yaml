@@ -8,7 +8,8 @@
 # version may change and may not be named by a kit, a task, a run or a
 # score. A house names the catalog version it needs; a catalog names the
 # schema of its decision records (`record`, ADR-024, decision 1): version 0,
-# decision-record, or version 1, decision-record.v1.
+# decision-record, version 1, decision-record.v1, or version 2,
+# decision-record.v2 (ADR-029, decision 2).
 catalogs:
   catalog@1:
     status: frozen
@@ -31,7 +32,7 @@ catalogs:
   catalog@4:
     status: draft
     by: catalog-4 (ADR-029); frozen only on the owner's answer
-    record: decision-record.v1
+    record: decision-record.v2
 houses:
   open-default@1:
     status: frozen

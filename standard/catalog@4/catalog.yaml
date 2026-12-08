@@ -7,7 +7,18 @@
 catalog: specfirst-m1
 version: 4
 # The schema of the entry files (standard/schemas/).
-entry_schema: catalog-entry.v1
+entry_schema: catalog-entry.v2
+
+# The roles a review names (ADR-029, decision 2): the `review` of a decision
+# record says which role decides it or has confirmed it, and a provisional
+# default of a house says which role decides it. A role is never a person's
+# name. A record or a default that names another role fails the check.
+roles:
+  study-team: The authors of the study's protocol and statistical analysis plan; what they state or answer, they have confirmed.
+  study-statistician: The statistician responsible for the analyses of the study.
+  safety-physician: The physician responsible for the safety evaluation of the study.
+  clinical-sme: A subject-matter expert of clinical data standards who reviews a point of the standard itself.
+  house: The keeper of the house standard; confirms a default that is not provisional, and nothing else.
 
 # The defined terms of the statements (ADR-020, #18): each word has the
 # meaning the named entry gives it, in every statement. The house standard
@@ -21,7 +32,7 @@ terms:
     text: the date study treatment ends, from the exposure records as the entry says
   randomized subject:
     entry: pop.randomized.rule
-    text: a subject with a disposition record whose standardized term is RANDOMIZED, or, when the disposition data of the study hold no such record, with a planned arm code that is neither SCRNFAIL nor NOTASSGN
+    text: a subject with a disposition record whose standardized term is RANDOMIZED, or, when the disposition data of the study hold no such record, with a planned arm code that is neither SCRNFAIL nor NOTASSGN, each also written with a capital first letter only or in small letters
   safety set:
     entry: pop.safety.rule
     text: the subjects of the safety analyses, as the entry defines them
@@ -74,8 +85,18 @@ units:
     title: Table of vital signs by visit
     phrase: the vital signs table by visit
 
+# How a design feature is known (ADR-029, decision 7; #42). The house
+# standard prints the sentence; a kit records the stated design and cites it
+# (kit.yaml, ADR-030).
+design_rule: >-
+  Whether a design feature holds is what the design section of the study's
+  protocol states, and it is cited there. It is never derived from the
+  records: a study whose data look like another design keeps the design its
+  protocol states.
+
 # What `applies_when` may name (PLAN.md section 6.2). A predicate joins
-# these names with `and`, `or`, `not` and parentheses.
+# these names with `and`, `or`, `not` and parentheses. The last two are
+# defined for the designs of M3 and no entry of this version names them.
 design_features:
   design.always: True for every study.
   design.randomized: Subjects are allocated to arms by randomization.
@@ -87,6 +108,13 @@ design_features:
   design.has_bds_parameters: Repeated measurements are analyzed by parameter and visit.
   design.fixed_visits: Visits are scheduled on target study days.
   design.unscheduled_visits: Unscheduled visits can occur.
+  design.crossover: >-
+    The protocol assigns each subject a sequence of two or more treatments
+    in planned periods. A titration within one arm, a rescue treatment and a
+    switch after the planned treatment period are not periods.
+  design.ascending_dose_cohorts: >-
+    The protocol enrols cohorts one after another at ascending dose levels.
+    Several dose arms that are randomized together are not cohorts.
 
 # The entries, in the order of the standard form. One file each in entries/.
 entries:
@@ -96,6 +124,7 @@ entries:
   - trt.end.source
   - trt.date.imputation
   - date.studyday.origin
+  - pop.adsl.subjects
   - pop.randomized.rule
   - pop.safety.rule
   - pop.safety.grouping

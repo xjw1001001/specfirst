@@ -7,7 +7,11 @@
 # has one item per unit under `units`. In place of `rule`, `cases` lists
 # choices by design: each but the last has `when`, a predicate over the
 # design features of the catalog; the first that holds is the default.
-# Schema: standard/schemas/house-defaults.schema.json.
+# A default or a case that the house proposes and a role of the catalog
+# still decides for a study is marked `provisional: true`, with `decides`
+# (the role), `reason` (one sentence) and, when the review list has it,
+# `point` (ADR-029, decision 3).
+# Schema: standard/schemas/house-defaults.v1.schema.json.
 house: open-default@4
 catalog: catalog@4
 defaults:
@@ -17,15 +21,28 @@ defaults:
   trt.end.source: {rule: last_ex_end_date}
   trt.date.imputation: {rule: not_completed}
   date.studyday.origin: {rule: treatment_start}
+  pop.adsl.subjects:  # #36: every subject of DM, as before; the study statistician decides
+    rule: all_dm
+    provisional: true
+    decides: study-statistician
+    reason: Public sources keep every subject of DM (the admiral template) and leave out screen failures (Pilot 7), so which subjects the analysis data hold is the study's choice.
+    sources:
+      - {ref: admiral, where: "inst/templates/ad_adsl.R: adsl starts from dm and no step removes a subject", evidence: read}
   pop.randomized.rule: {rule: all_randomized}
-  pop.safety.rule:  # #2: randomized and dosed when the study randomizes
+  pop.safety.rule:  # #2: randomized and dosed when the study randomizes; #35: provisional
     cases:
       - when: design.randomized
         rule: randomized_and_dosed
+        provisional: true
+        decides: study-statistician
+        reason: The sentence of the FDA guide on the safety population has two readings, with and without a test of randomization, and public sources follow each.
         sources:
           - {ref: p7, path: cdiscpilot01/spec/yamaa/adsl.yaml, find: "Y if ITTFL='Y' and TRTSDT ne missing", where: "SAFFL of the pilot ADSL: randomized and dosed"}
           - {ref: fda-stf, where: "section 2.1.1, page 5: all subjects exposed to at least one dose of randomized treatment, one reading of an ambiguous sentence (the review of #2, 2026-11-11)", evidence: cited}
       - rule: at_least_one_dose
+        provisional: true
+        decides: study-statistician
+        reason: The default by design is the house's reading of the sentence of the FDA guide on the safety population, which has two readings; the study statistician confirms the set for the study.
         sources:
           - {ref: ich-e9, where: "section 6.3: the safety set, subjects who received at least one dose"}
   pop.safety.grouping: {rule: actual}
@@ -113,7 +130,11 @@ defaults:
   tfl.demog.rows: {rule: null}
   tfl.demog.stats: {rule: n_mean_sd_median_min_max}
   tfl.tests.include: {rule: none}
-  tfl.ae.summary.rows: {rule: standard_rows}
+  tfl.ae.summary.rows:  # #35: the fatal row is the safety physician's
+    rule: standard_rows
+    provisional: true
+    decides: safety-physician
+    reason: The fatal row counts the events whose death flag (AESDTH) is Y; the death flag of the subject and an event outcome of FATAL are other rules, and this standard states none for the outcome.
   tfl.ae.socpt.sort: {rule: alphabetical}
   tfl.ae.socpt.threshold: {rule: none}
   tfl.ae.socpt.counts: {rule: subjects}

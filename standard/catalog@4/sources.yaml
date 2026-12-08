@@ -82,7 +82,23 @@ sources:
       inst/templates/ad_advs.R, last changed in commit
       69e7e5867946635bf2737954db2a4622432fed7a, SHA-256
       371b4645875bf7baa4582761d37935d8ffbb45330455c26e6135b78005e0a7a8
-      (bds.eot.record, bds.timepoint.handling); other functions cited
+      (bds.eot.record, bds.timepoint.handling); read 2026-12-07 on the main
+      branch: inst/templates/ad_adsl.R, last changed in commit
+      69e7e5867946635bf2737954db2a4622432fed7a (pop.adsl.subjects); other
+      functions cited
+  cardinal:
+    kind: pinned
+    title: cardinal (pharmaverse), templates of the FDA standard safety tables and figures
+    source: cardinal
+    license: Apache-2.0
+  tern:
+    kind: document
+    title: tern (insightsengineering), function reference and source
+    version: main branch
+    url: https://github.com/insightsengineering/tern
+    confirmed: >-
+      read 2026-12-07 on the main branch: R/prune_occurrences.R
+      (has_fraction_in_any_col, has_fraction_in_cols, has_fractions_difference)
   r-quantile:
     kind: document
     title: "R documentation, stats::quantile (types 1 to 9, after Hyndman and Fan 1996)"

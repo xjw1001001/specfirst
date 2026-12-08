@@ -8,7 +8,11 @@
 # order of the rows is tfl.ae.socpt.sort (descending_frequency_total: by the
 # subjects summed over the columns of the arms, which is the count of the
 # total; soc_alpha_pt_descending_in_column: the terms by the subjects of the
-# column the decision names), the rows shown tfl.ae.socpt.threshold.
+# column the decision names), the rows shown tfl.ae.socpt.threshold
+# (min_percent_any_arm: the percent of one column of an arm;
+# min_percent_overall, from open-default@4: the subjects with the term summed
+# over the columns of the arms, as a percentage of the subjects of those
+# columns, the counts under the column labels).
 layout: 0
 output: Out_AESOCPT
 missing: ""
@@ -68,6 +72,12 @@ rows:
     threshold:
       $if: {get: term_threshold.rule, eq: min_percent_any_arm}
       then: {part: pct, at_least: {$get: term_threshold.percent}}
+      else:
+        $if: {get: term_threshold.rule, eq: min_percent_overall}
+        then:
+          part: n
+          at_least: {$get: term_threshold.percent}
+          pooled: {analysis: An_AESOCPT_N, operation: Mth_Count_n}
     cell:
       $if: {get: term_counts, eq: subjects_and_events}
       then: "{n} {pct} {e}"

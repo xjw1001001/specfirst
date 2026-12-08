@@ -5,9 +5,21 @@ question: In which order are the treatment columns?
 alternatives:
   - id: ascending_dose_placebo_first
     statement: "The treatment columns of {output} are in ascending order of dose, with placebo first."
+    definition: >-
+      The columns are the planned arms of the design the protocol states,
+      not the arms found in the data: placebo first, then the active arms
+      by their planned dose level, the lowest first. A planned arm that no
+      subject entered is still a column, with a count of 0.
   - id: protocol_order
     statement: "The treatment columns of {output} are in the order in which the protocol lists the arms."
-notes: Each column is headed by the treatment and the number of subjects of the analysis set in it.
+    definition: >-
+      The columns are the planned arms of the design the protocol states,
+      not the arms found in the data, in the order in which its design
+      section lists them. A planned arm that no subject entered is still a
+      column, with a count of 0.
+notes: >-
+  Each column is headed by the protocol's name of the treatment and the
+  number of subjects of the analysis set in it.
 compile: templates/tfl.columns.arms.yaml
 phrasings: phrasings/tfl.columns.arms.yaml
 reading: knowledge/tfl.columns.arms.md

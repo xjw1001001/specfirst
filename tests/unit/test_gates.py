@@ -399,6 +399,20 @@ def test_std1_gate_has_the_checks_of_the_plan():
     assert names.index("pins") < names.index("public sources")  # the cache is verified first
 
 
+def test_catalog4a_gate_has_the_checks_of_the_standard_on_version_4():
+    """ADR-029: the gate of the draft version 4 runs the checks of std-2c1 on its pair,
+    but for the grids of the slice, which stays on version 3 until the freeze."""
+    names = [check.name for check in gates.GATES["catalog-4a"]]
+    before = [check.name for check in gates.GATES["std-2c1"]]
+    assert names == [name for name in before if name != "layout v0"]
+    commands = {check.name: check.shows for check in gates.GATES["catalog-4a"]}
+    for name in ("catalog", "public sources", "round trip", "yamaa check", "yamaa run",
+                 "ARS schema", "house standard"):
+        assert commands[name].endswith("--catalog catalog@4 --house open-default@4")
+    assert commands["migration"].endswith("catalog@3 to catalog@4")
+    assert "open-default@4" in commands["defaults"] and "catalog@4" in commands["templates"]
+
+
 def test_std2a_gate_has_the_checks_of_adr_025():
     """PLAN.md section 13.4 and ADR-025: the check by result on the pilot, the records against
     the build, and the planted defects of the check."""

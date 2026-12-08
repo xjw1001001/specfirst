@@ -9,3 +9,7 @@ alternatives:
     plain: "A preferred term appears only if {percent} percent or more of the subjects of an arm have it."
     formal: "A preferred term shall be presented only if at least {percent} percent of the subjects of an arm have it."
     brief: "Preferred terms shown: only those that at least {percent} percent of the subjects of an arm have."
+  min_percent_overall:
+    plain: "A preferred term appears only if {percent} percent or more of all subjects, the arms taken together, have it."
+    formal: "A preferred term shall be presented only if at least {percent} percent of the subjects of all arms combined have it."
+    brief: "Preferred terms shown: only those that at least {percent} percent of the subjects of all arms combined have."

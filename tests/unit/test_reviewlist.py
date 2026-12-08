@@ -1,0 +1,236 @@
+"""The review list from the data (ADR-030, decision 3; issue #35, item 5): what the list
+holds, how it is written, and the check that holds its points to docs/state/sme-review.md.
+
+Each check is shown on the repository as it stands and then on a planted defect (rule R5),
+in a copy of standard/ with a kit of its own.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+
+import pytest
+import yaml
+
+from specfirst.compile import house as houses
+from specfirst.compile import reviewlist
+
+PAIR = ("catalog@4", "open-default@4")
+DECISIONS = "gold/decisions/safety.jsonl"
+
+
+@pytest.fixture
+def copy(root, tmp_path):
+    """A repository of its own: the standard, no kit, no review file."""
+    shutil.copytree(root / "standard", tmp_path / "standard")
+    (tmp_path / "kits").mkdir()
+    return tmp_path
+
+
+def change_defaults(copy, change) -> None:
+    path = copy / "standard" / "houses" / PAIR[1] / "defaults.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="ascii"))
+    change(raw["defaults"])
+    path.write_text(yaml.safe_dump(raw, sort_keys=False, width=1000), encoding="ascii")
+
+
+def review_file(copy, *headings: str) -> None:
+    path = copy / reviewlist.FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# SME review\n\n" + "".join(f"#### {line}\n\n- Question: ...\n\n"
+                                                for line in headings), encoding="ascii")
+
+
+def kit(copy, name: str, catalog: str, records: list[dict]) -> None:
+    folder = copy / "kits" / name
+    (folder / "gold" / "decisions").mkdir(parents=True)
+    (folder / "kit.yaml").write_text(yaml.safe_dump({
+        "id": name, "build": {"decisions": [DECISIONS]},
+        "standard": {"catalog": catalog, "house": catalog.replace("catalog", "open-default")},
+    }), encoding="ascii")
+    (folder / DECISIONS).write_text("".join(json.dumps(r) + "\n" for r in records),
+                                    encoding="ascii")
+
+
+def record(entry_id: str, unit: str, review: dict | None = None) -> dict:
+    found = {"id": entry_id, "unit": unit, "value": {"rule": "x"}, "status": "stated",
+             "source": "document_rule", "scoring": "scored", "statement": f"About {entry_id}.",
+             "citations": [{"doc": "sap", "anchor": "9.2", "quote": "..."}]}
+    return {**found, "review": review} if review is not None else found
+
+
+def test_the_list_of_the_repository_holds_the_provisional_defaults_and_rules(root):
+    found, unread = reviewlist.items(root)
+    assert unread == []
+    assert [(item.kind, item.name, item.decides) for item in found] == [
+        ("default", "pop.adsl.subjects", "study-statistician"),
+        ("default", "pop.safety.rule", "study-statistician"),
+        ("default", "pop.safety.rule", "study-statistician"),
+        ("default", "tfl.ae.summary.rows", "safety-physician"),
+        ("rule", "adae.population-flags", "study-statistician"),
+    ]
+    assert all(item.where == PAIR[1] and item.state == "proposed" and item.reason
+               for item in found)
+    subjects, randomized, other, rows, rule = found
+    assert subjects.text == "ADSL holds every subject in DM." and subjects.unit == "mod-populations"
+    assert "admiral" in subjects.sources and "the choice of this house, " in subjects.sources
+    assert randomized.text.startswith("when design.randomized: ")
+    assert not other.text.startswith("when ")
+    assert rows.unit == "tfl-ae-summary" and rule.unit == "" and rule.sources == ""
+    assert rule.text.startswith("ADAE carries the safety flag")
+    # The pilot's records are of version 1 (catalog@3): none is listed.
+    assert reviewlist.kit_items(root) == ([], [])
+
+
+def test_the_newest_version_of_a_house_is_the_one_listed(root, copy):
+    (catalog, house), = reviewlist.newest_houses(root)
+    assert (catalog.label, house.label) == PAIR
+    # Planted: without version 4 the newest house marks nothing provisional, and the
+    # list is empty.
+    path = copy / "standard" / "versions.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="ascii"))
+    del raw["catalogs"]["catalog@4"], raw["houses"]["open-default@4"]
+    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="ascii")
+    assert reviewlist.newest_houses(copy) == []
+    assert reviewlist.items(copy) == ([], [])
+
+
+def test_the_list_is_written_as_markdown(root):
+    found, _ = reviewlist.items(root)
+    text = reviewlist.render(found)
+    assert text.isascii() and text.endswith("\n") and "\n\n\n" not in text
+    assert "5 items: 4 provisional defaults, 1 provisional rules of the parent specs, " \
+           "0 decision records nobody confirmed." in text
+    assert "## Provisional defaults\n" in text and "## Decision records" not in text
+    assert "### no number yet: `pop.adsl.subjects` (mod-populations)\n" in text
+    assert "- Decides: study statistician\n" in text
+    assert "- Stated: ADSL holds every subject in DM.\n" in text
+    assert "### no number yet: `adae.population-flags`\n" in text
+    assert reviewlist.render([]).count("\n## ") == 0
+
+
+def test_an_item_without_a_number_is_printed_and_is_no_problem(root):
+    found, _ = reviewlist.items(root)
+    wrong, unnumbered = reviewlist.problems(found, reviewlist.headings(root))
+    assert wrong == [] and len(unnumbered) == len(found) == 5
+    lines: list[str] = []
+    assert reviewlist.check(root, lines.append)
+    assert lines[0].startswith("review list: 5 items from the data (4 provisional defaults, "
+                               "1 provisional rules, 0 records nobody confirmed); 0 with a point")
+    assert "  no number yet: open-default@4: `pop.adsl.subjects` (mod-populations)" in lines
+    assert lines[-1] == "review list: 0 problems"
+
+
+def test_the_review_file_of_the_repository_has_its_points(root):
+    points = reviewlist.headings(root)
+    assert len(points) >= 53 and points["SME-01"].startswith("`trt.start.source`")
+    assert reviewlist.headings(root / "tests") == {}  # no file: no point
+
+
+def test_a_point_is_a_heading_that_names_the_same_decision(copy):
+    change_defaults(copy, lambda defaults: defaults["pop.adsl.subjects"].update(point="SME-54"))
+    review_file(copy, "SME-54 `pop.adsl.subjects`: which subjects ADSL holds",
+                "SME-55 `pop.safety.rule`: the safety set")
+    found, _ = reviewlist.items(copy)
+    assert found[0].point == "SME-54"
+    wrong, unnumbered = reviewlist.problems(found, reviewlist.headings(copy))
+    assert wrong == [] and len(unnumbered) == 4
+    lines: list[str] = []
+    assert reviewlist.check(copy, lines.append)
+    assert "1 with a point of docs/state/sme-review.md" in lines[0]
+    assert "### SME-54: `pop.adsl.subjects` (mod-populations)" in reviewlist.render(found)
+
+
+@pytest.mark.parametrize(("point", "headings", "words"), [
+    ("SME-54", ["SME-53 `pop.adsl.subjects`: which subjects"],
+     "the point SME-54 is no heading of docs/state/sme-review.md"),
+    ("SME-54", ["SME-54 `pop.safety.rule`: the safety set"],
+     "which does not name `pop.adsl.subjects`"),
+    ("SME-54", [], "the point SME-54 is no heading"),
+    ("54", ["SME-54 `pop.adsl.subjects`: which subjects"], "is not written SME-<n>"),
+])
+def test_a_planted_point_fails_the_check(copy, point, headings, words):
+    # The schema of defaults.yaml refuses a point not written SME-<n>; the list still says so.
+    change_defaults(copy, lambda defaults: defaults["pop.adsl.subjects"].update(point=point))
+    if headings:
+        review_file(copy, *headings)
+    lines: list[str] = []
+    assert not reviewlist.check(copy, lines.append)
+    assert any(words in line for line in lines), lines
+    assert lines[-1] == "review list: 1 problems"
+
+
+def test_a_point_of_a_provisional_rule_is_held_too(copy):
+    path = copy / "standard" / "houses" / PAIR[1] / "house.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="ascii"))
+    raw["provisional_rules"][0]["point"] = "SME-60"
+    path.write_text(yaml.safe_dump(raw, sort_keys=False, width=1000), encoding="ascii")
+    review_file(copy, "SME-60 `adae.population-flags`: the flags ADAE carries")
+    assert reviewlist.check(copy, lambda line: None)
+    review_file(copy, "SME-60 ADAE: the flags it carries")
+    lines: list[str] = []
+    assert not reviewlist.check(copy, lines.append)
+    assert any("does not name `adae.population-flags`" in line for line in lines)
+
+
+def test_the_records_of_a_kit_that_nobody_confirmed_are_listed(copy):
+    kit(copy, "demo", "catalog@4", [
+        record("trt.start.source", "mod-treatment", {"state": "confirmed", "by": "study-team"}),
+        record("pop.safety.rule", "mod-populations"),
+        record("custom:visit-windows", "mod-bds-visits",
+               {"state": "rejected", "by": "study-statistician", "point": "SME-61"}),
+        record("tfl.population", "tfl-demographics",
+               {"state": "proposed", "by": "clinical-sme"}),
+    ])
+    # A kit over a catalog of record version 1 has no review to read.
+    kit(copy, "older", "catalog@3", [record("pop.safety.rule", "mod-populations")])
+    found, unread = reviewlist.kit_items(copy)
+    assert unread == []
+    assert [(item.where, item.name, item.state, item.decides, item.point) for item in found] == [
+        (f"kits/demo/{DECISIONS}:2", "pop.safety.rule", "proposed", "", ""),
+        (f"kits/demo/{DECISIONS}:3", "custom:visit-windows", "rejected", "study-statistician",
+         "SME-61"),
+        (f"kits/demo/{DECISIONS}:4", "tfl.population", "proposed", "clinical-sme", ""),
+    ]
+    assert found[0].sources == "sap#9.2" and found[0].text == "About pop.safety.rule."
+    text = reviewlist.render(reviewlist.items(copy)[0])
+    assert "## Decision records nobody confirmed\n" in text
+    assert "### SME-61: `custom:visit-windows` (mod-bds-visits)\n" in text
+    assert "- Decides: no role named\n" in text and "- State: rejected\n" in text
+    # The point of the record is held like any other.
+    lines: list[str] = []
+    assert not reviewlist.check(copy, lines.append)
+    assert any("the point SME-61 is no heading" in line for line in lines)
+    review_file(copy, "SME-61 `custom:visit-windows`: the analysis windows")
+    assert reviewlist.check(copy, lambda line: None)
+
+
+def test_a_decisions_file_that_cannot_be_read_is_a_problem(copy):
+    kit(copy, "demo", "catalog@4", [record("pop.safety.rule", "mod-populations")])
+    file = copy / "kits" / "demo" / DECISIONS
+    file.write_text(file.read_text(encoding="ascii") + "{not json\n", encoding="ascii")
+    found, unread = reviewlist.kit_items(copy)
+    assert len(found) == 1 and len(unread) == 1 and f"{DECISIONS}:2: not JSON" in unread[0]
+    assert not reviewlist.check(copy, lambda line: None)
+    file.unlink()
+    assert reviewlist.kit_items(copy) == ([], [f"kits/demo/{DECISIONS}: named by kit.yaml "
+                                               "and missing"])
+
+
+def test_the_command_prints_or_writes_the_list(root, tmp_path):
+    lines: list[str] = []
+    assert reviewlist.run(root, lines.append) == 0
+    assert lines[0].startswith("# Review list") and lines[-1] == "review list: 0 problems"
+    target = tmp_path / "out" / "review.md"
+    assert reviewlist.run(root, lambda line: None, target) == 0
+    found, _ = reviewlist.items(root)
+    assert target.read_bytes() == reviewlist.render(found).encode("ascii")
+
+
+def test_the_list_follows_the_house(root):
+    catalog, house = houses.load_pair(root, *PAIR)
+    assert len(reviewlist.house_items(catalog, house)) == \
+        len(houses.provisional(catalog, house)) + len(house.provisional_rules)
+    old = houses.load_pair(root, "catalog@3", "open-default@3")
+    assert reviewlist.house_items(*old) == []

@@ -25,5 +25,9 @@ once per table family; the counts do not change.
   same order. Pick the one the text states.
 - An active comparator has no place in a dose order. If the study has one and the text does
   not say where its column goes, report that.
+- The columns are the planned arms of the design the protocol states, headed by its names
+  of the treatments. They are not read from the data: an arm that no subject entered is
+  still a column with a count of 0, and a subject who was titrated or switched treatment
+  does not make a new column.
 - The total column is `tfl.columns.total`, not this entry.
 - Silent documents: use the house default and cite the house standard.

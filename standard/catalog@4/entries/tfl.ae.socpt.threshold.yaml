@@ -13,6 +13,71 @@ alternatives:
       row still counts every subject with an event in the class.
     slots:
       percent: {type: number, min: 0, max: 100, examples: [5, 2.5]}
+  - id: min_percent_overall
+    statement: "A preferred term is shown only when at least {percent} percent of the subjects of all arms together have it."
+    definition: >-
+      The percentage is the subjects with the term in all treatment columns
+      together over the subjects of those columns, at full precision. A
+      total column does not enter: it may leave out an arm. A system organ
+      class is shown when one of its terms is shown; its own row still
+      counts every subject with an event in the class.
+    slots:
+      percent: {type: number, min: 0, max: 100, examples: [5, 2.5]}
+    sources:
+      - ref: cardinal
+        path: inst/templates/fda-table_15.R
+        find: "filter_hierarchical(sum(n) / sum(N) >= 0.05)"
+        where: "the template of FDA Table 15: the table is split by the actual arm, and a term is kept when the subjects with it, summed over the arms, are at least 5 percent of the subjects of the arms"
+# Known ambiguous wording (ADR-029, decisions 4 and 6; #34). The readings and
+# their sources are per recommendation, pending SME review.
+ambiguous:
+  - id: threshold_without_arm
+    wording: >-
+      A threshold for common adverse events that names no arm, or says "in
+      any treatment group", in a display that compares arms. The sentence
+      does not say whether the percentage is taken in each arm, in all arms
+      together, or in the two arms of each comparison, and public sources
+      read it in each of these ways.
+    examples:
+      - "Adverse events reported by at least {percent} percent of subjects in any treatment group are shown."
+      - "The table shows common adverse events, those occurring at a frequency of at least {percent} percent."
+      - "Preferred terms with an incidence of {percent} percent or more are presented."
+    readings:
+      - alternative: min_percent_any_arm
+        text: >-
+          In any arm: the term is shown when the percentage of one arm
+          reaches the threshold.
+        sources:
+          - ref: tern
+            where: "R/prune_occurrences.R: has_fraction_in_any_col(atleast = ...) keeps a row when the fraction of one column reaches the threshold"
+          - ref: fda-stf
+            where: "Table 15, page 27, Common Adverse Events Occurring at >=X% Frequency: this catalog's reading since catalog@1 (the review of #14, 2026-11-11)"
+            evidence: cited
+      - alternative: min_percent_overall
+        text: >-
+          All arms together: the term is shown when the percentage of the
+          subjects of all arms together reaches the threshold.
+        sources:
+          - ref: cardinal
+            path: inst/templates/fda-table_15.R
+            find: "filter_hierarchical(sum(n) / sum(N) >= 0.05)"
+            where: "the template of FDA Table 15 sums the subjects with the term and the subjects over the arms"
+      - text: >-
+          Per comparison: in a display with one part per comparison of an
+          arm with the control, the term is shown in a part when the
+          percentage of one of its two arms reaches the threshold. This
+          version of the catalog has no table family with such parts; in a
+          table whose rows all arms share, this reading shows the rows of
+          the reading "in any arm".
+        sources:
+          - ref: tern
+            where: "R/prune_occurrences.R: has_fraction_in_cols(atleast = ..., col_names = ...) keeps a row by the fraction of the named columns, and has_fractions_difference by the difference of two columns"
+    statement: "The documents give a display threshold for preferred terms and do not say in which subjects the percentage is taken, and the study is asked."
+    settled_by: >-
+      A table shell or a title that names the arms ("in either treatment
+      group", "in the total column", "in all subjects combined"), a worked
+      example with counts, or a sentence elsewhere in the documents that
+      states the rule in the words of one alternative.
 compile: templates/tfl.ae.socpt.threshold.yaml
 phrasings: phrasings/tfl.ae.socpt.threshold.yaml
 reading: knowledge/tfl.ae.socpt.threshold.md

@@ -37,7 +37,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_fetch.add_argument("--only", nargs="+", metavar="NAME", help="only these sources")
     p_fetch.add_argument("--verify", action="store_true", help="verify the cache, download nothing")
 
-    commands.add_parser("status", help="print the handover file of every track")
+    p_status = commands.add_parser(
+        "status", help="print the handover file of every track, or the review list")
+    p_status.add_argument(
+        "--review", action="store_true",
+        help="the review list from the data: provisional defaults and rules of the newest "
+             "house version and the records of the kits nobody confirmed (ADR-030)")
+    p_status.add_argument("--out", type=Path, metavar="FILE",
+                          help="with --review: write the list to this file")
 
     p_gate = commands.add_parser("gate", help="run the gate of a work package")
     p_gate.add_argument("wp", help="work package, for example base-0")
@@ -251,7 +258,7 @@ def _house(root: Path, args: argparse.Namespace) -> int:
 
 def _compile(root: Path, args: argparse.Namespace) -> int:
     from specfirst.compile import arstext, compiler, house
-    from specfirst.compile.records import V1
+    from specfirst.compile.records import split
 
     known, standard = _pair(root, args)
     records = _read_jsonl(args.decisions)
@@ -260,7 +267,7 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
         # Records of version 1 carry their text into the ARS (ADR-024, decision 3): a
         # default is read back from the house's standards document, with its citation.
         found = house.default_records(known, standard) \
-            if known.record_schema == V1 else house.defaults(known, standard)
+            if split(known.record_schema) else house.defaults(known, standard)
         records += [r for r in found if (r["id"], r["unit"]) not in have]
     out = Path(args.out).resolve()
     reference = compiler.relative_reference(standard.directory, out / "adam")
@@ -336,6 +343,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "fetch":
         return fetch.run(root, only=args.only, verify_only=args.verify)
     if args.command == "status":
+        if args.review:
+            from specfirst.compile import reviewlist
+
+            return reviewlist.run(root, target=args.out)
         return status.run(root)
     if args.command == "gate":
         return gates.run_gate(root, args.wp, require_clean=args.clean)

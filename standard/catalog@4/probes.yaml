@@ -185,6 +185,42 @@ probes:
     recipe: A subject with exposure records whose DM.ARMCD is NOTASSGN.
     separates:
       pop.safety.rule: all
+  # catalog@4 (ADR-029, decision 5; #36). The two are read as the subjects of
+  # ADSL, never as their count: two rules can hold the same number of other
+  # subjects. A subject dosed without a randomization is a record of ADSL
+  # under every alternative, and so is a randomized subject who is never
+  # dosed once the subject has a disposition event (before it,
+  # disposition_or_dosed does not hold the subject).
+  screen_failure_never_dosed:
+    kind: record
+    domains: [DM, DS]
+    recipe: >-
+      A subject in DM who failed screening: the reason for having no arm is
+      SCREEN FAILURE (DM.ARMNRS), the subject has a disposition event SCREEN
+      FAILURE, no randomization and no exposure record. ADSL holds the
+      subject under all_dm and under disposition_or_dosed, and not under
+      exclude_screen_failures and randomized_or_dosed.
+    separates:
+      pop.adsl.subjects:
+        - [all_dm, exclude_screen_failures]
+        - [all_dm, randomized_or_dosed]
+        - [exclude_screen_failures, disposition_or_dosed]
+        - [disposition_or_dosed, randomized_or_dosed]
+  subject_without_disposition_or_dose:
+    kind: record
+    domains: [DM, DS, EX]
+    recipe: >-
+      A subject in DM who is not a screen failure and has no disposition
+      event, no randomization and no exposure record (a subject still in
+      screening at the data cut). ADSL holds the subject under all_dm and
+      under exclude_screen_failures, and not under disposition_or_dosed and
+      randomized_or_dosed.
+    separates:
+      pop.adsl.subjects:
+        - [all_dm, disposition_or_dosed]
+        - [all_dm, randomized_or_dosed]
+        - [exclude_screen_failures, disposition_or_dosed]
+        - [exclude_screen_failures, randomized_or_dosed]
   postbaseline_value_but_visit_missed:
     kind: record
     domains: [VS, SV]
@@ -489,7 +525,12 @@ probes:
     domains: [AE]
     recipe: >-
       One preferred term exactly at the threshold percentage in its most
-      frequent arm and one just below it.
+      frequent arm and one just below it; and, from catalog@4 (ADR-029,
+      decision 6), one term at or above the threshold in one arm and below
+      it in all arms together (6, 4 and 3 subjects of three arms of 100 at a
+      threshold of 5: 6 percent in one arm, 13 of 300 together). The first
+      two separate none from the rules with a threshold; the third separates
+      min_percent_any_arm from min_percent_overall.
     separates:
       tfl.ae.socpt.threshold: all
     varies:

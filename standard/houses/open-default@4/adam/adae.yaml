@@ -1,5 +1,10 @@
-# House standard open-default@2: parent spec of ADAE, one record per
-# adverse event.
+# House standard open-default@4: parent spec of ADAE, one record per
+# adverse event of a subject that ADSL holds.
+#
+# Rows. The template `events` gives one row per record of AE whose subject
+# ADSL holds (_ADSLSUBJ): which subjects that is, the decision
+# pop.adsl.subjects says (ADR-029; #36). ADaM's subject-level variables come
+# from ADSL, so a record of a subject outside it is not an analysis record.
 #
 # This layer holds what no decision changes. It reads columns that decisions
 # own (ASTDT, ASTDY, RELGR1 and the working values _TESTART and _TEEND); the
@@ -48,6 +53,11 @@ columns:
     type: int
     label: Sequence Number
     derivation: AE.AESEQ
+
+  - name: _ADSLSUBJ
+    type: str
+    label: "Working value: the subject's record in ADSL"
+    derivation: ADSL.USUBJID
 
   - name: TRTP
     type: str
@@ -227,3 +237,8 @@ columns:
     label: 1st Occurrence of Preferred Term Flag
     derivation:
       flag: "_TEPTRN = 1"
+
+rows:
+  - id: events
+    dataset: AE
+    filter: "_ADSLSUBJ IS NOT NULL"

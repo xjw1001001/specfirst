@@ -6,7 +6,11 @@ catalog-entry (ADR-004). ADR-020 adds catalog-entry.v1, the entry of
 `catalog@2` (version 1 of that schema), and house-defaults, the defaults of a
 house. ADR-024 adds decision-record.v1, the record of `catalog@3`;
 standard/versions.yaml names the record schema of each catalog version
-(`record_schema`). Changing a schema needs an ADR (PLAN.md section 13.2).
+(`record_schema`). ADR-029 adds the three schemas of version 4:
+decision-record.v2 (the review state), catalog-entry.v2 (known ambiguous
+wording) and house-defaults.v1 (provisional defaults); `catalog.yaml` names
+the entry schema and `house.yaml` the defaults schema. Changing a schema
+needs an ADR (PLAN.md section 13.2).
 """
 
 from __future__ import annotations
@@ -19,7 +23,8 @@ from jsonschema import Draft202012Validator
 from specfirst.paths import repo_root
 
 NAMES = ("decision-record", "ard", "grid", "graph", "catalog-entry", "catalog-entry.v1",
-         "house-defaults", "decision-record.v1")
+         "house-defaults", "decision-record.v1", "decision-record.v2", "catalog-entry.v2",
+         "house-defaults.v1")
 
 
 def schema_id(name: str) -> str:

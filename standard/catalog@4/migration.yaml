@@ -11,4 +11,23 @@
 # a record of standard/BACKLOG.yaml accepted for catalog@4.
 from: catalog@3
 to: catalog@4
-changes: []
+changes:
+  - {alternative: pop.adsl.subjects/all_dm, change: added, backlog: i36.adsl-subjects}
+  - {alternative: pop.adsl.subjects/exclude_screen_failures, change: added,
+     backlog: i36.adsl-subjects}
+  - {alternative: pop.adsl.subjects/disposition_or_dosed, change: added,
+     backlog: i36.adsl-subjects}
+  - {alternative: pop.adsl.subjects/randomized_or_dosed, change: added,
+     backlog: i36.adsl-subjects}
+  - {unit: pop.adsl.subjects@mod-populations, change: added, backlog: i36.adsl-subjects}
+  - {alternative: tfl.ae.socpt.threshold/min_percent_overall, change: added,
+     backlog: i34.threshold-overall}
+  - {alternative: tfl.columns.arms/ascending_dose_placebo_first, change: changed,
+     backlog: i42.planned-arms}
+  - {alternative: tfl.columns.arms/protocol_order, change: changed, backlog: i42.planned-arms}
+  # The fixed rule randomized_subject reads the arm codes SCRNFAIL and NOTASSGN also with a
+  # capital first letter only or in small letters (the CDISC pilot writes Scrnfail).
+  - {alternative: pop.randomized.rule/all_randomized, change: changed, backlog: i36.randfl-case}
+  - {alternative: pop.randomized.rule/randomized_with_postbaseline, change: changed,
+     backlog: i36.randfl-case}
+  - {term: randomized subject, change: changed, backlog: i36.randfl-case}

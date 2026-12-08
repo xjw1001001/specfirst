@@ -11,7 +11,10 @@
 # collected record per subject and parameter as the end-of-treatment record.
 # _ROWKIND tells the two kinds of rows apart. ASEQ numbers the rows of a
 # subject by parameter, sequence number and kind, and is the key with STUDYID
-# and USUBJID; DTYPE is null on a collected row (ADR-024, decision 5).
+# and USUBJID; DTYPE is null on a collected row (ADR-024, decision 5). A
+# collected row is one of a subject that ADSL holds (_ADSLSUBJ; the decision
+# pop.adsl.subjects, ADR-029); an end-of-treatment row needs a treatment
+# start date, which only ADSL gives.
 #
 # Within a parameter the rows are grouped by _TPKEY, which the decision
 # bds.timepoint.handling writes: one group, or one per time point.
@@ -70,6 +73,11 @@ columns:
   - name: _ROWKIND
     type: str
     label: "Working value: COLLECTED or EOT"
+
+  - name: _ADSLSUBJ
+    type: str
+    label: "Working value: the subject's record in ADSL"
+    derivation: ADSL.USUBJID
 
   - name: STUDYID
     type: str
@@ -379,5 +387,6 @@ columns:
 rows:
   - id: collected
     dataset: VS
+    filter: "_ADSLSUBJ IS NOT NULL"
     derivations:
       _ROWKIND: "'COLLECTED'"

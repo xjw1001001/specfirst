@@ -1,0 +1,70 @@
+id: pop.adsl.subjects
+unit: mod-populations
+applies_when: design.always
+question: Which subjects does ADSL hold?
+# The four rules, their definitions and the house default are per
+# recommendation, pending SME review (ADR-029, decision 5; #36).
+alternatives:
+  - id: all_dm
+    statement: "ADSL holds every subject in DM."
+    definition: >-
+      One record per subject of the demographics domain: a screen failure
+      and a subject who was never assigned to an arm are records of ADSL
+      too.
+    sources:
+      - ref: admiral
+        where: "inst/templates/ad_adsl.R: adsl starts from dm and no step removes a subject; a screen failure keeps its record and gets a screen failure date"
+        evidence: read
+  - id: exclude_screen_failures
+    statement: "ADSL holds every subject in DM except screen failures."
+    definition: >-
+      A screen failure is a subject whose reason for having no arm
+      (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject
+      whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a
+      subject who has a disposition record whose standardized term is
+      SCREEN FAILURE and who is not randomized.
+    sources:
+      - ref: p7
+        path: spec/yamaa/pilot-program/adsl_v1.yaml
+        find: "DM.ACTARM <> 'Screen Failure'"
+        where: "the row template of the pilot program's ADSL keeps the subjects of DM whose actual arm is not Screen Failure"
+      - ref: sdtmig
+        where: "DM: ARMNRS, the reason a subject has no arm, with the value SCREEN FAILURE; SCRNFAIL as arm code is the convention of version 3.2"
+        evidence: cited
+  - id: disposition_or_dosed
+    statement: "ADSL holds every subject with a disposition event of the study and every subject with an exposure record."
+    definition: >-
+      A disposition event of the study is a disposition record of the
+      category DISPOSITION EVENT, the one of a screen failure included. An
+      exposure record is any record of the subject in EX.
+    sources:
+      - ref: ich-e3
+        where: "section 10.1, disposition of patients: a clear accounting of all patients who entered the study"
+        evidence: cited
+  - id: randomized_or_dosed
+    statement: "ADSL holds every randomized subject and every subject with an exposure record."
+    definition: >-
+      A subject is randomized as the fixed rule of pop.randomized.rule
+      says. An exposure record is any record of the subject in EX.
+    sources:
+      - ref: ich-e9
+        where: "sections 5.2.1 and 6.3: the full analysis set starts from all randomised subjects, the safety set from the subjects who received at least one dose"
+notes: >-
+  The decision fixes the records of ADSL, and with them the subjects that
+  any flag, any later dataset and any table can count. It sets no
+  population flag: who is randomized, in the safety set or in the efficacy
+  set stays with the entries of those sets. Two rules can give the same
+  number of records with other subjects, so the rule is checked by the
+  subjects of ADSL, not by their count.
+compile: templates/pop.adsl.subjects.yaml
+phrasings: phrasings/pop.adsl.subjects.yaml
+reading: knowledge/pop.adsl.subjects.md
+probes: [screen_failure_never_dosed, subject_without_disposition_or_dose]
+sources:
+  - ref: adamig
+    where: "ADSL: one record per subject, whatever the design of the study; whether screen failures are records of it is the sponsor's choice"
+    evidence: cited
+  - ref: p7
+    path: spec/yamaa/pilot-program/adsl_v1.yaml
+    find: "DM.ACTARM <> 'Screen Failure'"
+    where: "the pilot program's ADSL leaves out the screen failures of DM"
