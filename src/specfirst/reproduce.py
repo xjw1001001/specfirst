@@ -70,13 +70,18 @@ KEYS = {
 
 
 def _record(row: dict) -> object:
-    """ADVS: the collected record a row is, by VSSEQ, ADT and VISITNUM. An end-of-treatment
-    record (DTYPE LOV) is one per subject, parameter and timepoint on both sides, whichever
-    record it repeats: it has no record part, and the record it repeats is compared as its
-    values (VSSEQ, ADT, VISITNUM, AVAL) are (ADR-042, decision 9)."""
+    """ADVS: the collected record a row is, by VSSEQ, ADT and VISITNUM. A row that no
+    collected record makes (no VSSEQ: an average, a derived parameter) is its date, visit
+    number and analysis visit: the template averages by analysis visit and date, and two
+    averages may share a date. An end-of-treatment record (DTYPE LOV) is one per subject,
+    parameter and timepoint on both sides, whichever record it repeats: it has no record
+    part, and the record it repeats is compared as its values (VSSEQ, ADT, VISITNUM, AVAL)
+    are (ADR-042, decision 9)."""
     if row.get("DTYPE") == "LOV":
         return None
-    return "|".join(str(row.get(name)) for name in ("VSSEQ", "ADT", "VISITNUM"))
+    names = ("VSSEQ", "ADT", "VISITNUM") if row.get("VSSEQ") is not None else \
+        ("VSSEQ", "ADT", "VISITNUM", "AVISIT")
+    return "|".join(str(row.get(name)) for name in names)
 
 
 DERIVED: dict[str, Callable[[dict], object]] = {"_RECORD": _record}

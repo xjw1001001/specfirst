@@ -9,11 +9,15 @@ into Arrow tables. Nothing is lost on the way: a double travels as the
 hexadecimal text of its bits, and each column keeps its R type and label.
 
     character  string             factor   string (the text of its level)
-    integer    int32              logical  bool
+    integer    int64              logical  bool
     double     float64            Date     date32 (whole days only)
     POSIXct    timestamp[us] in the column's time zone, UTC when it names none
                (R prints a POSIXct without a zone in the session's zone; the
                export runs with TZ=UTC)
+
+An R integer has 32 bits and is widened to int64, which holds it exactly:
+yamaa refuses an input column of int32 (pharmaversesdtm's DSSEQ is the one
+integer column of the kit's SDTM), and the pilot's SDTM has int64 columns.
 
 The label of a column is kept as the field's metadata `label`, the label of a
 data frame as the schema's.
@@ -76,7 +80,7 @@ def _array(column: dict, where: str):
     if kind in ("character", "factor"):
         return pa.array(values, pa.string())
     if kind == "integer":
-        return pa.array(values, pa.int32())
+        return pa.array(values, pa.int64())
     if kind == "logical":
         return pa.array(values, pa.bool_())
     numbers = [number(value) for value in values]

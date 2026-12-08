@@ -140,6 +140,18 @@ def test_an_end_of_treatment_record_is_matched_whichever_record_it_repeats():
     assert diff.variables["AVAL"].differ == []
 
 
+def test_two_averages_on_one_date_are_two_rows_by_their_analysis_visit():
+    day = dt.date(2013, 5, 23)
+    ref = table(USUBJID=["01", "01"], PARAMCD=["DIABP", "DIABP"],
+                DTYPE=["AVERAGE", "AVERAGE"], ATPTN=[None, None], VSSEQ=[None, None],
+                ADT=[day, day], VISITNUM=[None, None], AVISIT=["Week 2", None],
+                AVAL=[70.0, 72.0])
+    diff = rp.compare("ADVS", ref, ref.slice(0, 1))
+    assert [key[4] for key in diff.only_reference] == ["None|2013-05-23|None|None"]
+    with pytest.raises(rp.ReproduceError, match="twice"):
+        rp.compare("ADVS", ref.set_column(7, "AVISIT", pa.array(["Week 2"] * 2)), ref)
+
+
 # ---- the exceptions ------------------------------------------------------------------------
 
 
@@ -368,7 +380,7 @@ def test_an_export_becomes_arrow_tables_with_types_labels_and_missing_values():
     assert made.column("USUBJID").to_pylist() == ["a", "", None]
     ages = made.column("AGE").to_pylist()
     assert ages[0] == 63.5 and math.isnan(ages[1]) and ages[2] is None
-    assert made.column("N").type == pa.int32()
+    assert made.column("N").type == pa.int64()
     assert made.column("D").to_pylist() == [dt.date(2020, 1, 1), None, None]
     assert made.column("T").type == pa.timestamp("us", tz="UTC")
     assert made.column("T").to_pylist()[0].replace(tzinfo=None) == dt.datetime(2020, 1, 2)
