@@ -559,6 +559,7 @@ def folder_problems(root: Path, name: str, folder: Path,
     except json.JSONDecodeError:
         return found
     found += seal_problems(folder, entries)
+    found += view_problems(folder, study, entries)
     written = {}
     if (folder / RECORDS).is_file():
         for line in (folder / RECORDS).read_text(encoding="ascii").splitlines():
@@ -580,6 +581,7 @@ def folder_problems(root: Path, name: str, folder: Path,
                 found.append(f"edit {number}: " + "; ".join(entry["problems"][:3]))
             if "diff" not in entry:
                 found.append(f"edit {number}: no diff")
+            found += _bound(folder, entry)
         elif entry.get("kind") == "custom":
             if not _CUSTOM.match(key[0]):
                 found.append(f"edit {number}: a custom edit with the ID {key[0]!r}")
@@ -597,6 +599,52 @@ def folder_problems(root: Path, name: str, folder: Path,
             found.append(f"{RECORDS}: no record of {key[0]} ({key[1]}) with the value of "
                          f"edit {entry['n']}")
     found += page.problems(folder)
+    return found
+
+
+def view_problems(folder: Path, study: rebuild.Study, entries: list[dict]) -> list[str]:
+    """The Decisions view is the vector of the log: every decision of the study's vector
+    with the catalog edits of the log applied, with its value, no more and no fewer, and
+    the custom edits of the log."""
+    path = folder / DECISIONS_VIEW
+    if not path.is_file():
+        return []
+    view = json.loads(path.read_text(encoding="ascii"))
+    drawn = {(item.get("id"), item.get("unit")): sep._canonical(item.get("value"))
+             for item in view.get("decisions") or []}
+    vector = {(record["id"], record["unit"]): sep._canonical(record["value"])
+              for record in current(study.records, entries,
+                                    list(study.machine.catalog.keys()))}
+    found = []
+    differ = sorted({key for key in set(drawn) | set(vector) if drawn.get(key) != vector.get(
+        key)}, key=str)
+    if differ:
+        found.append(f"{DECISIONS_VIEW}: not the vector of the log: {len(differ)} decisions "
+                     f"differ, the first {differ[0][0]} ({differ[0][1]})")
+    customs = [(item.get("n"), item.get("id")) for item in view.get("custom") or []]
+    if customs != [(e["n"], e["id"]) for e in entries if e.get("kind") == "custom"]:
+        found.append(f"{DECISIONS_VIEW}: not the custom edits of the log")
+    return found
+
+
+def _bound(folder: Path, entry: dict) -> list[str]:
+    """A catalog line and the files it names belong together: its diff and grids are the
+    files of its number (which the page reads), and the diff changes the line's decision
+    from its old to its new value. The SHA-256 of a line binds the bytes, not this."""
+    number, found = entry.get("n"), []
+    for field, name in (("diff", f"{CHANGES}/{number:04d}.json"),
+                        ("view", f"{CHANGES}/{number:04d}.view.json")):
+        if field in entry and entry[field] != name:
+            found.append(f"edit {number}: names the {field} {entry[field]}, not {name}")
+    path = folder / str(entry.get("diff"))
+    if "diff" in entry and path.is_file():
+        decisions = json.loads(path.read_text(encoding="ascii")).get("decisions") or []
+        if not any((item.get("id"), item.get("unit")) == (entry.get("id"), entry.get("unit"))
+                   and sep._canonical(item.get("old")) == sep._canonical(entry.get("old"))
+                   and sep._canonical(item.get("new")) == sep._canonical(entry.get("new"))
+                   for item in decisions):
+            found.append(f"edit {number}: its diff does not change {entry.get('id')} "
+                         f"({entry.get('unit')}) from the line's old value to its new one")
     return found
 
 
@@ -689,8 +737,9 @@ def _catalog(root: Path, folder: Path, study: rebuild.Study, entries: list[dict]
              "diff_sha256": hashlib.sha256((folder / name).read_bytes()).hexdigest(),
              "view": view, "view_sha256": view_sha,
              "referee": made["referee"], "sound": rebuild.sound(made),
-             "cells": {k: made["surplus"]["cells"][k] for k in ("predicted", "changed",
-                                                                "surplus")}}
+             "cells": {**{k: made["surplus"]["cells"][k] for k in ("predicted", "changed",
+                                                                   "surplus")},
+                       **rebuild.place_counts(made)}}
     if problems:
         entry["problems"] = problems
     _append(folder, entry)

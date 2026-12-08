@@ -54,8 +54,11 @@ Run every command under WSL, from the checkout, after `. scripts/env.sh`.
    - the changed cells, before and after. A cell is a place in the table
      (row number, column number). When a line says `(before: [row |
      column])`, another row or column stood at that place before the edit:
-     the text before belongs to it, not to the row the cell has now. Say
-     which rows went and which came, not "this row changed";
+     the text before belongs to it, not to the row the cell has now. The
+     line `changed:` counts such cells apart ("51 at a place another row
+     or column held before"). Say which rows went and which came, not
+     "this row changed", and do not give the count of changed cells as a
+     count of numbers that changed;
    - the line `surplus:`: cells the decision reaches that did not change.
      Say that unchanged is a fact about these data, not about the rule;
    - the page: `build/edit/<study>/index.html` (Decisions and Changes).

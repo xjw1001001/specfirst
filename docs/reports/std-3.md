@@ -35,13 +35,19 @@ run are not changed. No model was called and nothing was spent.
     set of changed elements reaches by the graph alone (an output whole
     when one of its groupings may list other groups);
   - the lines of a diff name, for a changed cell, the row and column that
-    stood at its place before when they differ (`cell_line`).
+    stood at its place before when they differ (`cell_line`), and count
+    the changed cells that are moved, gone or new places
+    (`place_counts`);
+  - a sample of random edits fails when fewer than half of its edits
+    build or none changes a printed cell (`random_problems`).
 - `src/specfirst/edit/loop.py` (new): `specfirst edit <study>`, the edit
-  folder, the decision log and its checks, the custom edit and its
-  proposal, the decision records an edit writes, the views.
+  folder, the decision log and its checks (the chain, the seal, each line
+  bound to the diff and grids of its number, the Decisions view held to
+  the vector of the log), the custom edit and its proposal, the decision
+  records an edit writes, the views.
 - `src/specfirst/edit/page.py` (new): the page of an edit folder, with the
-  Decisions view and the Changes view, and the check that reads the kinds
-  of the cells back from the page.
+  Decisions view and the Changes view, and the check that reads the kind
+  and the printed text of every cell back from the page.
 - `src/specfirst/cli.py`: the subcommand `edit`; the three new flags of
   `rebuild`.
 - `src/specfirst/gates.py`: the gate `std-3`.
@@ -49,10 +55,10 @@ run are not changed. No model was called and nothing was spent.
 - `scripts/edit_demo.sh` (new): the demo.
 - `scripts/edit_demo.fragment.yaml` (new): the hand-written fragment of
   the demo's custom edit.
-- Tests: tests/unit/test_edit.py (22, no build), tests/edit/ (16 cases
+- Tests: tests/unit/test_edit.py (24, no build), tests/edit/ (17 cases
   with builds, marker `evidence`, run by the gate).
 - Documents: ADR-028, this report, CLAUDE.md (the commands), lessons 93
-  to 95, docs/state/std.md.
+  to 97, docs/state/std.md.
 
 ## The reading of "equal" (ADR-028, decision 1; issue #45, item 1)
 
@@ -65,52 +71,33 @@ cells that do not change (the surplus) are reported by output and fail
 nothing.
 
 What the strict reading (predicted cells = changed cells) would mean on
-the pilot was measured before anything was built on either reading:
-`specfirst rebuild cdiscpilot01 --edit all --full --diff --strict`. The
-three edits of the plan (the case E1-pilot prints the same lines):
+the pilot was measured before any of this part's code was written: std-2b's
+`specfirst rebuild cdiscpilot01 --edit all --full --diff --out
+build/std3-measure/cdiscpilot01` wrote one diff per scripted edit (not in
+git), and the table below counts their `predicted.cells` and
+`changed.cells`. The same edits, on the code of this part, are the case
+E1-pilot of the gate (docs/reports/std-3.gate.log, the clean clone of the
+commit the gate names), which prints:
 
 ```
-rebuild --diff teae-window on cdiscpilot01/sdtm:
-  ae.teae.end (mod-ae-emergence): 'Treatment emergence has no end date.' -> 'Treatment emergence ends 30 days after the treatment end date, that day included.'
-  predicted: 2 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 11 analyses; outputs Out_AESOCPT, Out_AESUM; 786 cells
-  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 11 analyses run again
-  changed: ADaM none; 0 results; 0 cells
-  the full build of the edited vector: the same, byte for byte
-  run again: datasets 1 of 3, analyses 11 of 26, outputs 2 of 3
-  sound: yes, observed by the full build: 0 of 0 changed cells predicted, 0 of 0 results, 0 of 0 ADaM columns
-  surplus: 786 of 786 predicted cells unchanged (100.0%); results 1572 of 1572; ADaM columns 4 of 4; equal (the strict reading): no
-    Out_AESOCPT: predicted 762, changed 0, surplus 762 (100.0%)
-    Out_AESUM: predicted 24, changed 0, surplus 24 (100.0%)
-rebuild --diff age-groups on cdiscpilot01/sdtm:
-  demo.age.groups (mod-demographics): 'Age groups are below 65, 65 to 80 (80 included), and above 80 years.' -> 'Age groups are below 65 years, and 65 years and above.'
-  predicted: 1 spec elements; 1 ADaM columns (ADSL.AGEGR1); 2 analyses; outputs Out_DM (whole: Out_DM); 84 cells
-  rebuilt: ADaM ADSL (kept: ADAE, ADVS); 2 analyses run again; groupings listed otherwise: Grp_AGEGR1
-  changed: ADaM ADSL.AGEGR1 264; 19 results; 55 cells; output parts {'Out_DM': ['rows']}
-  ...
-  the full build of the edited vector: the same, byte for byte
-  run again: datasets 1 of 3, analyses 2 of 26, outputs 1 of 3
-  sound: yes, observed by the full build: 55 of 55 changed cells predicted, 19 of 19 results, 1 of 1 ADaM columns
-  surplus: 29 of 84 predicted cells unchanged (34.5%); results 0 of 19; ADaM columns 0 of 1; equal (the strict reading): no
-    Out_DM: predicted 84, changed 55, surplus 29 (34.5%)
-rebuild --diff total-column on cdiscpilot01/sdtm:
-  tfl.columns.total (tfl-ae-summary): 'There is no total column in the adverse event summary table.' -> 'A total column of the adverse event summary table pools all treatment arms.'
-  predicted: 12 spec elements; 0 ADaM columns; 9 analyses; outputs Out_AESUM (whole: Out_AESUM); 36 cells
-  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 9 analyses run again; groupings listed otherwise: Grp_Total_AESUM
-  changed: ADaM none; 17 results; 9 cells; output parts {'Out_AESUM': ['columns']}
-  ...
-  the full build of the edited vector: the same, byte for byte
-  run again: datasets 0 of 3, analyses 9 of 35, outputs 1 of 3
-  sound: yes, observed by the full build: 9 of 9 changed cells predicted, 17 of 17 results, 0 of 0 ADaM columns
-  surplus: 27 of 36 predicted cells unchanged (75.0%); results 0 of 17; ADaM columns 0 of 0; equal (the strict reading): no
-    Out_AESUM: predicted 36, changed 9, surplus 27 (75.0%)
+E1-GATE
 ```
 
 | Scripted edit | Predicted cells | Changed cells | Predicted, unchanged | Sound | Strict |
 | --- | --- | --- | --- | --- | --- |
 | teae-window | 786 | 0 | 786 | yes | fails |
-| age-groups | 84 | 55 | 29 | yes | fails |
-| total-column | 36 | 9 | 27 | yes | fails |
+| age-groups | 84 | 55 (51 moved, 4 gone) | 29 | yes | fails |
+| total-column | 36 | 9 (9 new) | 27 | yes | fails |
 | the three | 906 | 64 | 842 (93%) | yes | fails |
+
+A cell is a place: the number of its row and of its column (std-2b,
+`rebuild.cell_changes`). The age groups have one row fewer, so every row
+below them moves up one place: 51 of the 55 changed cells stand where
+another row stood before (moved), and 4 are the places of the last row,
+which the table no longer has (gone). Read by row label, the edit changes
+the rows of the age groups and their p-value; the rows of sex, ethnicity,
+race and height print the same. The lines, the log and the page say so
+(`rebuild.place_counts`).
 
 All three are sound, each rebuild is its full build byte for byte, and
 the strict reading fails all three. It cannot pass with a static graph:
@@ -118,7 +105,7 @@ the pilot's data do not tell "no end" from an end 30 days after the
 treatment end (the same ADAE, the same results, the same tables: std-2d
 classes `ae.teae.end` unseparated, ADR-027), and only the data say so.
 The demographics table is predicted whole, because its rows change
-(`whole: Out_DM`): 29 of its cells print the same text. The 27 of the
+(`whole: Out_DM`): 29 of its places print the same text. The 27 of the
 summary are the cells of the three arms' columns, which a Total column
 does not change.
 
@@ -154,13 +141,11 @@ nothing.
 
 The edge that is too wide (case E2-wide): the pilot's age groups, with
 one `derives_from` edge added to the graph, from `adam:ADAE.TRTEMFL` to
-`adam:ADSL.AGEGR1` (`Plants.extra_edges`). The control and the plant:
+`adam:ADSL.AGEGR1` (`Plants.extra_edges`). The control and the plant
+(docs/reports/std-3.gate.log):
 
 ```
-  run again: datasets 1 of 3, analyses 2 of 26, outputs 1 of 3
-  sound: yes, observed by the full build: 55 of 55 changed cells predicted, 19 of 19 results, 1 of 1 ADaM columns
-  surplus: 29 of 84 predicted cells unchanged (34.5%); results 0 of 19; ADaM columns 0 of 1; equal (the strict reading): no
-    Out_DM: predicted 84, changed 55, surplus 29 (34.5%)
+E2-GATE
 ```
 
 ```
@@ -188,34 +173,10 @@ changed column itself), so an edge removed there fails nothing (lesson
 95). It is planted on SEP01's edit `actual-arm` (subject L4 counted in
 its planned arm), where `ADVS.TRTA` takes the arm from `ADSL.TRT01A`:
 that one edge is dropped from the graph (`Plants.edges`). The control
-runs ADVS again; the plant keeps the old ADVS:
+runs ADVS again; the plant keeps the old ADVS (docs/reports/std-3.gate.log):
 
 ```
-rebuild --diff actual-arm on sep01/reference:
-  trt.actual.source (mod-treatment): 'Actual treatment is the actual arm of the subject (DM.ACTARM).' -> 'Actual treatment is the same as planned treatment.'
-  predicted: 1 spec elements; 3 ADaM columns (ADAE.TRTA, ADSL.TRT01A, ADVS.TRTA); 7 analyses; outputs Out_AESUM; 21 cells
-  rebuilt: ADaM ADSL, ADAE, ADVS; 7 analyses run again
-  changed: ADaM ADSL.TRT01A 1, ADVS.TRTA 2; 11 results; 11 cells
-  ...
-  the full build of the edited vector: the same, byte for byte
-  run again: datasets 3 of 3, analyses 7 of 7, outputs 1 of 1
-  sound: yes, observed by the full build: 11 of 11 changed cells predicted, 11 of 11 results, 2 of 2 ADaM columns
-  surplus: 10 of 21 predicted cells unchanged (47.6%); results 28 of 39; ADaM columns 1 of 3; equal (the strict reading): no
-    Out_AESUM: predicted 21, changed 11, surplus 10 (47.6%)
-```
-
-```
-  predicted: 1 spec elements; 2 ADaM columns (ADAE.TRTA, ADSL.TRT01A); 7 analyses; outputs Out_AESUM; 21 cells
-  rebuilt: ADaM ADSL, ADAE (kept: ADVS); 7 analyses run again
-  changed: ADaM ADSL.TRT01A 1, ADVS.TRTA 2; 11 results; 11 cells
-  ...
-  the full build of the edited vector: 1 differences
-  run again: datasets 2 of 3, analyses 7 of 7, outputs 1 of 1
-  sound: NO, observed by the full build: 11 of 11 changed cells predicted, 11 of 11 results, 1 of 2 ADaM columns
-  surplus: 10 of 21 predicted cells unchanged (47.6%); results 28 of 39; ADaM columns 1 of 2; equal (the strict reading): no
-    Out_AESUM: predicted 21, changed 11, surplus 10 (47.6%)
-  problem: not predicted: columns adam:ADVS.TRTA
-  problem: the rebuild and the full build: ADaM ADVS: the tables differ in adam:ADVS.TRTA
+E3-GATE
 ```
 
 Both arms of the referee fail the plant: the change of `ADVS.TRTA` was
@@ -247,45 +208,30 @@ grids of the outputs that name one. The diff now counts it
 (`predicted.rerun`; the lines "run again:" above: for the window 1 of 3
 datasets, 11 of 26 analyses, 2 of 3 grids). The full build checks it on
 the scripted edits (the gates std-2b and std-3), on every single-decision
-edit of the pilot (std-2d's matrix is made both ways) and on seeded
+edit of the pilot (std-2d's matrix: rebuilt from what the graph reaches
+and built in full, the two matrices are the same bytes; each rebuild is
+not held to its own full build there) and on seeded
 random edits of one to three decisions at once: `specfirst rebuild
-<study> --random N --full`, in the gate 8 on the pilot and 12 on SEP01:
+<study> --random N --full`, in the gate 8 on the pilot and 12 on SEP01
+(docs/reports/std-3.gate.log, the check "random edits"):
 
 ```
-rebuild cdiscpilot01: the old vector (56 decisions) built in full on cdiscpilot01/sdtm in 27.9 seconds
-rebuild --diff random-1 on cdiscpilot01/sdtm:
-  date.studyday.origin (mod-treatment): 'Study day 1 is the treatment start date.' -> 'Study day 1 is the reference start date of the subject (DM.RFSTDTC).'
-  ...
-  the full build of the edited vector: the same, byte for byte
-  run again: datasets 2 of 3, analyses 0 of 26, outputs 0 of 3
-  sound: yes, observed by the full build: 0 of 0 changed cells predicted, 0 of 0 results, 0 of 0 ADaM columns
-  ...
-rebuild --diff random-8 on cdiscpilot01/sdtm:
-  pop.randomized.rule (mod-populations): 'The randomized set holds every randomized subject.' -> 'The randomized set holds every randomized subject with at least one post-baseline value of the vital sign SYSBP.'
-  tfl.percent.format (tfl-demographics): ...
-  tfl.rounding.rule (tfl-ae-summary): ...
-  predicted: 5 spec elements; 3 ADaM columns (ADAE.ITTFL, ADSL.ITTFL, ADVS.ITTFL); 0 analyses; outputs Out_AESUM, Out_DM (whole: Out_AESUM, Out_DM); 111 cells
-  rebuilt: ADaM ADSL, ADAE, ADVS; 0 analyses run again
-  changed: ADaM ADAE.ITTFL 1, ADSL.ITTFL 56, ADVS.ITTFL 132; 0 results; 30 cells
-  ...
-  the full build of the edited vector: the same, byte for byte
-  run again: datasets 3 of 3, analyses 0 of 26, outputs 2 of 3
-  sound: yes, observed by the full build: 30 of 30 changed cells predicted, 0 of 0 results, 3 of 3 ADaM columns
-  surplus: 81 of 111 predicted cells unchanged (73.0%); results 0 of 0; ADaM columns 0 of 3; equal (the strict reading): no
-    Out_AESUM: predicted 27, changed 0, surplus 27 (100.0%)
-    Out_DM: predicted 84, changed 30, surplus 54 (64.3%)
-rebuild: PASS
+RANDOM-GATE
 ```
 
 | Study | Random edits | Of one, two, three decisions | Change a printed cell | Do not build | Sound, the rebuild its full build |
 | --- | --- | --- | --- | --- | --- |
-| cdiscpilot01 | 8 | 5, 1, 2 | 5 | 1 | 8 |
-| sep01 | 12 | 3, 7, 2 | 3 | 0 | 12 |
+| cdiscpilot01 | 8 | 5, 1, 2 | 5 | 1 | 7 sound; 8 their full builds |
+| sep01 | 12 | 3, 7, 2 | 3 | 0 | 12 sound; 12 their full builds |
 
 The pilot's `random-7` is a vector that does not build (it asks the table
 by organ class and term for event counts, whose operation is not bound in
-the method registry: std-2d's review, F4); the rebuild fails as the full
-build does, and nothing is predicted beyond the ADSL column. A sample of
+the method registry: std-2d's review, F4): it is not sound (`rebuild.sound`
+is false on a failure), and the rebuild fails as the full build does. Such
+an edit holds nothing about the prediction, so the sample fails when
+fewer than half of its edits build or none changes a printed cell
+(`rebuild.random_problems`, from the review's F4; the line "random
+edits:" of the output). A sample of
 20 says little about what it did not draw: std-2d's matrix (136 values,
 each rebuilt and built in full) is the wider check of single decisions.
 
@@ -344,10 +290,14 @@ PAGE-OUTPUT
 
 ## Planted defects (rule R5)
 
-Every check was seen failing before it was let count. The cases with
-builds are tests/edit/ (marker `evidence`; the gate's check "planted
-defects" runs the 16 and fails when one is missing from its report); the
-checks of the gate itself are planted in tests/unit/test_edit.py.
+Every check of the gate, of the diff, of the log, of the folder and of
+the page was seen failing on a plant of its own; the review found seven
+branches of the folder check that were not (F2), and they are now
+planted (L12-folder and the unit tests below). The cases with builds are
+tests/edit/ (marker `evidence`; the gate's check "planted defects" runs
+the 17 and fails when one is missing from its report); the checks that
+need no build are planted in tests/unit/test_edit.py (24 tests, run by
+`make test` and CI).
 
 The reading (tests/edit/test_edit_reading.py; the pilot and SEP01):
 
@@ -357,7 +307,7 @@ The reading (tests/edit/test_edit_reading.py; the pilot and SEP01):
 | E2-wide | one edge too wide: `ADAE.TRTEMFL` said to derive from `ADSL.AGEGR1` | nothing fails; ADAE is run again; the surplus rises from 29 to 815 cells and the lines name `Out_AESOCPT` and `Out_AESUM` |
 | E3-missing | SEP01, `actual-arm`: the edge `ADVS.TRTA` to `ADSL.TRT01A` dropped | `not predicted: columns adam:ADVS.TRTA`; `the rebuild and the full build: ADaM ADVS: the tables differ in adam:ADVS.TRTA` |
 | E4-strict | the strict reading asked of the Total column | `predicted and unchanged: 27 of 36 cells of Out_AESUM` |
-| E5-random | nothing: six seeded random edits of SEP01 | the sample is the same twice, one of its edits changes more than one decision, each is sound and its full build |
+| E5-random | nothing: six seeded random edits of SEP01 | the sample is the same twice, one of its edits changes more than one decision, each builds, is sound (`rebuild.sound`) and is its full build |
 
 The loop (tests/edit/test_edit_loop.py; one folder of three edits written
 on SEP01, each plant on a copy of it):
@@ -375,6 +325,7 @@ on SEP01, each plant on a copy of it):
 | L9-page | a changed cell drawn as predicted; a predicted cell drawn as not reached; a script; an edit's section gone; a decision's row gone | `is drawn predicted, and is changed`; `is drawn not-reached, and is predicted`; `the page has a <script>`; `edit 3 has no section`; `the decision ae.teae.end (mod-ae-emergence) has no row` |
 | L10-missed | an edit rebuilt with no cell predicted | the edit exits 1 (`edit: FAIL`); the log line says `sound: false` and `not predicted: cells cell:Out_AESUM/r2/c1`; the page draws that cell `missed` |
 | L11-again | nothing: the page written again; the three edits again in another folder | the same bytes: the page, and each of the 10 files of the folder |
+| L12-folder | each on its own copy: a line not in the canonical form; a sound line with a problem; a line without its diff; a line naming edit 1's diff; edit 1's diff in edit 2's file; a custom line with another ID; a custom line without its proposal; the custom record `stated`; the record of an edited decision removed; the grids of edit 2 removed; a changed cell's row removed from the grids; a decision removed from the Decisions view; its custom edits removed; a printed number changed | `line 1: not in the canonical form`; `edit 1: the rebuild and the full build: planted`; `edit 2: no diff`; `edit 2: names the diff changes/0001.json, not changes/0002.json`; `edit 2: its diff does not change tfl.columns.total ...`; `a custom edit with the ID ...`; `a custom edit that files no proposal`; `the custom record ... is not in decisions.jsonl as asked`; `no record of tfl.columns.total ...`; `its diff or its grids are not in the folder`; `1 changed cells of the diff are in no grid of the page`; `not the vector of the log`; `not the custom edits of the log`; `the cell cell:Out_AESUM/r2/c1 prints ...` |
 
 The checks of the gate (tests/unit/test_edit.py,
 `test_the_checks_of_the_std3_gate_fail`: the gate's own functions on
@@ -386,6 +337,16 @@ predicted, when there is no custom edit, when there are two, and when the
 custom edit keeps no fragment. "P1 of the loop" fails when a file
 differs, when one is missing, when the demo exits 1 and when the first
 folder is not there. "random edits" fails when either study's run does.
+
+Without a build (tests/unit/test_edit.py): a log line written otherwise
+than in the canonical form; the records an edit and a custom edit write,
+as `loop.edited_record` and `loop.custom_record` write them, without
+`scoring` (the schema says `'scoring' is a required property`); a sample
+of random edits where fewer than half build, or none changes a printed
+cell (`random_problems`, and `rebuild.main` exits 1 on it); a page whose
+predicted cell prints another number, or whose changed cell has its
+before and after swapped (`the cell ... prints ..., and its grids say
+...`); the place counts of moved, gone and new cells.
 
 ### Before and after
 
@@ -399,12 +360,15 @@ wrong.
   version 1) had no `scoring`. It now has `scoring: excluded` (nothing is
   built from it), and the unit test
   `test_the_records_of_the_loop_fit_the_record_schema` holds the records
-  of both kinds of edit to the schema itself (lesson 94).
+  both kinds of edit write, as `loop.edited_record` and
+  `loop.custom_record` write them, to the schema itself (lesson 94; the
+  first version of the test held a hand-written copy of the catalog
+  edit's record, the review's F5).
 - The cells the Decisions view gives a decision. The view is written
   before an edit, from the graph alone (`rebuild.static_cells`). E1 now
   asserts that it covers every cell of the tables as they stand that the
-  edit then changed. Written before its fix and run on the tree of this
-  commit (build/std3-try/e1-before.log), it failed on the age groups:
+  edit then changed. Written before its fix and run on the code without
+  it (build/std3-try/e1-before.log), it failed on the age groups:
 
   ```
   --- E1-pilot
@@ -419,7 +383,9 @@ wrong.
   place: every cell of it changes place. `static_cells` now counts an
   output whole when one of its groupings may list other groups (its ARS
   element changed, or it is data-driven and its variable is reached), as
-  the rebuild's prediction does. After the fix (build/std3-try/e1-after.log):
+  the rebuild's prediction does. After the fix (build/std3-try/e1-after.log,
+  on the code of `5d23e1f`; the gate's log of the final commit prints the
+  same three lines):
 
   ```
   --- E1-pilot
@@ -433,7 +399,8 @@ wrong.
   (The Total column changes no standing cell: its nine cells are new.)
 
 - The plant of E3 (lesson 95). The first plant dropped every edge from
-  `ADVS.TRTA` to ADSL (five, the arm and four keys) and the test, which
+  `ADVS.TRTA` to ADSL (five: to `STUDYID`, `USUBJID`, `TRT01A`, `TRTSDTM`
+  and `TRTSTMF`) and the test, which
   asks for the one edge that carries the arm, failed on its own plant
   (`assert 5 == 1`). It now drops `ADVS.TRTA` to `ADSL.TRT01A` alone; the
   output under item 2 is that plant's.
@@ -460,7 +427,13 @@ GATE
   seen without the edited build.
 - Rows are not aligned by label. A cell is a place, so an edit that
   changes the number of rows of a table (the age groups) shows every
-  later row as changed, each with the row that stood at its place named.
+  later row as changed, each with the row that stood at its place named,
+  and counts them apart (moved, gone, new) in the lines, the log and the
+  page.
+- A proposal does not name the records of standard/BACKLOG.yaml that
+  have its target. The demo's custom edit proposes `end_of_study`, which
+  catalog@2 removed on the owner's answer (i03.end-of-study-removed); its
+  fragment's comment says so, the proposal does not.
 - The log is sealed against accident, not against intent: who rewrites
   the log, the diffs and the views together is not seen. A folder without
   its Decisions view has no seal on its last line. Approvals by a named

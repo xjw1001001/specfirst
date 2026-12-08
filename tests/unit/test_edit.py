@@ -184,6 +184,12 @@ def test_a_changed_removed_or_foreign_line_shows(tmp_path):
     assert any("line 1: the old value of ae.teae.end" in p for p in other)
     assert any("line 1: no reason" in p for p in planted([{**entries[0], "reason": " "}]))
     assert any("kind 'other'" in p for p in planted([{**entries[0], "kind": "other"}]))
+    # A line with the same fields, written otherwise than `_line` writes it.
+    (tmp_path / loop.LOG).write_text(json.dumps(entries[0], sort_keys=True,
+                                                separators=(",", ":")) + "\n",
+                                     encoding="ascii", newline="\n")
+    assert loop.log_problems(tmp_path, VECTOR) == [
+        "decisions.log.jsonl line 1: not in the canonical form"]
     (tmp_path / loop.LOG).write_text("{not json\n", encoding="ascii")
     assert loop.log_problems(tmp_path, VECTOR)[0].startswith("decisions.log.jsonl line 1: not JSON")
 
@@ -221,22 +227,25 @@ def test_the_record_of_a_custom_edit_keeps_only_a_value_that_has_the_form_of_one
 
 
 def test_the_records_of_the_loop_fit_the_record_schema():
-    """The custom record went out without `scoring` once (lesson of std-3): both shapes of
-    record are held to the schema here, without a build."""
+    """The custom record went out without `scoring` once (lesson 94): the records both kinds
+    of edit write, as `loop` writes them, are held to the schema here. `rebuild.study`
+    compiles SEP01's vector and builds nothing."""
     root = repo_root()
+    study = rebuild.study(root, "sep01")
+    assert study.machine.catalog.record_schema == "decision-record.v1"
     custom = loop.custom_record(3, "custom:x", "mod-ae-emergence", {"rule": "x"}, "X holds.",
                                 "why", "decision-record.v1")
     words = loop.custom_record(4, "custom:y", "mod-ae-emergence", "words", "Y holds.", "why",
                                "decision-record.v1")
-    edited = {"id": "demo.age.groups", "unit": "mod-demographics",
-              "value": {"rule": "lt65_ge65"}, "status": "stated", "source": "study_input",
-              "scoring": "scored", "statement": "Age groups are two.",
-              "citations": [{"doc": "answers", "anchor": "edit-1", "quote": "why"}]}
+    edited = loop.edited_record(study, 1, ("tfl.columns.total", "tfl-ae-summary"),
+                                {"rule": "all_arms"}, "why")
+    assert edited["status"] == "stated" and edited["scoring"] == "scored"
     for record in (custom, words, edited):
         assert schemas.problems("decision-record.v1", record, root=root) == []
-    assert schemas.problems("decision-record.v1", {k: v for k, v in custom.items()
-                                                    if k != "scoring"}, root=root) == [
-        "<root>: 'scoring' is a required property"]
+    for record in (custom, edited):
+        assert schemas.problems("decision-record.v1", {k: v for k, v in record.items()
+                                                        if k != "scoring"}, root=root) == [
+            "<root>: 'scoring' is a required property"]
 
 
 # ---- the page --------------------------------------------------------------------------------
@@ -317,6 +326,24 @@ def test_the_page_draws_a_missed_cell_and_holds_its_kinds_against_the_diff(tmp_p
         f"edit 1: the cell {A} is drawn changed, and is missed"]
 
 
+def test_the_page_holds_what_each_cell_prints(tmp_path):
+    """Every kind right and a text wrong: a predicted cell printing another number, a
+    changed cell with its before and after swapped, a cell of the table before printing
+    the text after. `page.problems` names the first cell that does not print its grid."""
+    folder = folder_with_a_page(tmp_path)
+    text = page.render(folder)
+    assert page.problems(folder, text) == []
+    five = f'data-key="{B}">5</td>'
+    swapped = '<span class="before">2</span> <span class="after">1</span>'
+    for old, new, message in (
+            (five, f'data-key="{B}">6</td>', f"the cell {B} prints '6', and its grids say '5'"),
+            ('<span class="before">1</span> <span class="after">2</span>', swapped,
+             f"the cell {A} prints '{swapped}'")):
+        assert text.count(old) == 1, old
+        found = page.problems(folder, text.replace(old, new))
+        assert len(found) == 1 and found[0].startswith(f"edit 1: {message}"), found
+
+
 def test_a_changed_cell_names_the_row_that_stood_at_its_place_before(tmp_path):
     """A cell ID is a place. After an edit that changes the rows of a table (the age
     groups: the row 65-80 gone, the row <65 at its place), the text before a cell is
@@ -334,11 +361,21 @@ def test_a_changed_cell_names_the_row_that_stood_at_its_place_before(tmp_path):
     made["changed"]["cells"][0] |= {"row": "one", "row_before": "zero", "column": "Arm",
                                     "column_before": "Arm"}
     assert page.moved_labels(made) == {A: "zero"}
+    assert rebuild.place_counts(made) == {"moved": 1, "gone": 0, "new": 0}
+    gone = {**made["changed"]["cells"][0], "cell": B, "after": None}
+    new = {**made["changed"]["cells"][0], "cell": C, "before": None}
+    assert rebuild.places_text(rebuild.place_counts({"changed": {"cells": [
+        made["changed"]["cells"][0], gone, new]}})) == (
+        " (1 at a place another row or column held before; 1 at a place the table no longer "
+        "has; 1 at a new place)")
+    assert rebuild.places_text(rebuild.place_counts(diff([A], [A]))) == ""
     rebuild.write(made, folder / loop.CHANGES / "0001.json")
     text = page.render(folder)
     assert ('<span class="before">1</span> <span class="was">(before: zero)</span> '
             '<span class="after">2</span>') in text
     assert page.PLACES in text and text.count(page.PLACES) == 1
+    assert ("<code>Out_X</code>: 1 changed (1 at a place another row or column held before); "
+            "2 predicted, unchanged; 1 not reached") in text
     assert '<td>one <span class="was">(before: zero)</span></td><td>Arm</td>' in text
     assert page.problems(folder, text) == []
 
@@ -405,6 +442,42 @@ def test_a_fragment_is_an_ascii_yaml_mapping(tmp_path):
             raise AssertionError(text)
     path.write_text("adam: {ADAE: {columns: []}}\n", encoding="ascii")
     assert loop.fragment_text(path) == "adam: {ADAE: {columns: []}}\n"
+
+
+def test_a_sample_of_random_edits_that_holds_little_fails(monkeypatch):
+    """Issue #45, item 4 (the review of std-3, F4). An edit whose vector does not build
+    passes `problems` when its full build fails alike: a sample where fewer than half
+    build, or where none changes a printed cell, fails; and `rebuild.main` fails on it."""
+    from types import SimpleNamespace
+
+    built, unbuilt, quiet = diff([A], [A], full=[]), {**diff([], [], full=[]), "failure": "x"}, (
+        diff([A], [], full=[]))
+    said: list[str] = []
+    assert rebuild.random_problems([built, unbuilt], 2, said.append) == []
+    assert said == ["random edits: 2; 1 build, 1 of them sound; 1 change a printed cell; "
+                    "1 do not build"]
+    assert rebuild.random_problems([built, unbuilt, unbuilt], 3, said.append) == [
+        "random edits: 1 of 3 build, fewer than half"]
+    assert rebuild.random_problems([quiet, quiet], 2, said.append) == [
+        "random edits: none changes a printed cell"]
+
+    def run_edit(made, old, name, changes, full, seconds):
+        seconds["rebuild"] = 0.0
+        return dict(unbuilt)
+
+    monkeypatch.setattr(rebuild, "study", lambda root, name: SimpleNamespace(
+        name="x", records=[], data=SimpleNamespace(name="x/data"), edits=()))
+    monkeypatch.setattr(rebuild, "old_build", lambda made: None)
+    monkeypatch.setattr(rebuild, "sample_edits", lambda made, count, seed: [
+        (f"random-{n}", {}) for n in range(1, count + 1)])
+    monkeypatch.setattr(rebuild, "run_edit", run_edit)
+    monkeypatch.setattr(rebuild, "lines", lambda made: [])
+    said.clear()
+    assert rebuild.main(Path("."), "x", None, None, None, False, True, None, out=said.append,
+                        random_edits=4) == 1
+    assert said[-3:] == ["  problem: random edits: 0 of 4 build, fewer than half",
+                         "  problem: random edits: none changes a printed cell",
+                         "rebuild: FAIL"]
 
 
 def test_std3_gate_has_the_checks_of_the_plan():

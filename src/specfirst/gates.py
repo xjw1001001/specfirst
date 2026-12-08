@@ -799,7 +799,7 @@ EDIT_THREE = (("ae.teae.end", "mod-ae-emergence"), ("demo.age.groups", "mod-demo
 EDIT_RANDOM = ((PILOT, 8), ("sep01", 12))
 EDIT_DEFECTS = ("E1-pilot", "E2-wide", "E3-missing", "E4-strict", "E5-random", "L1-loop",
                 "L2-line", "L3-last", "L4-removed", "L5-diff", "L6-old", "L7-unflagged",
-                "L8-no-statement", "L9-page", "L10-missed", "L11-again")
+                "L8-no-statement", "L9-page", "L10-missed", "L11-again", "L12-folder")
 
 
 def _edit_demo_run(ctx: Context, number: int) -> tuple[int, Path]:
@@ -840,7 +840,8 @@ def _edit_demo(ctx: Context) -> bool:
         cells = made["surplus"]["cells"]
         ctx.out(f"edit {entry['n']} {entry['id']}: observed by the "
                 f"{'full build' if made.get('referee') == 'full' else 'rebuild'}; "
-                f"{cells['caught']} of {cells['changed']} changed cells predicted; "
+                f"{cells['caught']} of {cells['changed']} changed cells predicted"
+                f"{rebuild.places_text(rebuild.place_counts(made))}; "
                 f"{cells['surplus']} of {cells['predicted']} predicted cells unchanged; "
                 f"equal (the strict reading): {'yes' if rebuild.equal(made) else 'no'}")
         for line in rebuild.surplus_lines(made)[3:]:

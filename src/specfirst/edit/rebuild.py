@@ -965,6 +965,7 @@ def lines(made: dict) -> list[str]:
             f"{c[len('adam:'):]} {v['cells']}" for c, v in list(columns.items())[:8])
             + (", ..." if len(columns) > 8 else "") if columns else "none")
             + f"; {len(changed['results'])} results; {len(changed['cells'])} cells"
+            + places_text(place_counts(made))
             + (f"; output parts {changed['outputs']}" if changed["outputs"] else "")
             + (f"; pending {len(changed['pending'])}" if changed["pending"] else "")
             + (f"; warnings {len(changed['warnings']['before'])} gone, "
@@ -1016,6 +1017,32 @@ def surplus_lines(made: dict) -> list[str]:
         said.append(f"    {output}: predicted {item['predicted']}, changed {item['changed']}, "
                     f"surplus {item['surplus']} ({_percent(item['share'])})")
     return said
+
+
+def place_counts(made: dict) -> dict[str, int]:
+    """How the changed cells of a diff stand, a cell being a place (`cell_changes`):
+    `moved`, another row or column stood at the place before the edit (its text before is
+    that row's); `gone`, the table no longer has the place; `new`, the table had no such
+    place. A table whose rows move (the age groups) changes most of its cells by place
+    while the rows that stay print the same: these counts say so."""
+    cells = (made.get("changed") or {}).get("cells") or []
+    return {
+        "moved": sum(1 for item in cells if item.get("before") is not None
+                     and item.get("after") is not None
+                     and any(f"{part}_before" in item and item[f"{part}_before"] != item[part]
+                             for part in ("row", "column"))),
+        "gone": sum(1 for item in cells if item.get("after") is None),
+        "new": sum(1 for item in cells if item.get("before") is None)}
+
+
+def places_text(counts: dict[str, int]) -> str:
+    """The counts of `place_counts` in words, or nothing when every changed cell stays
+    in its row and column."""
+    said = [text for key, text in (
+        ("moved", "at a place another row or column held before"),
+        ("gone", "at a place the table no longer has"),
+        ("new", "at a new place")) if counts.get(key) for text in [f"{counts[key]} {text}"]]
+    return f" ({'; '.join(said)})" if said else ""
 
 
 def cell_line(item: dict) -> str:
@@ -1327,8 +1354,8 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
             changes[(entry, unit)] = json.loads(value)
         if changes:
             runs.append(("edit", changes))
-        if random_edits:
-            runs += sample_edits(made, random_edits, seed)
+        sampled = sample_edits(made, random_edits, seed) if random_edits else []
+        runs += sampled
         if not runs:
             raise RebuildError("say what to change: --edit, --set, --decisions or --random")
         import time
@@ -1341,6 +1368,7 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
         out(f"rebuild: FAIL ({error})")
         return 1
     failed = False
+    randoms: list[dict] = []
     for edit_name, edit_changes in runs:
         seconds: dict[str, float] = {}
         try:
@@ -1349,6 +1377,8 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
             out(f"rebuild --diff {edit_name}: FAIL ({error})")
             failed = True
             continue
+        if any(edit_name == name for name, _ in sampled):
+            randoms.append(result)
         for line in lines(result):
             out(line)
         for problem in problems(result, strict)[len(problems(result)):]:
@@ -1360,5 +1390,26 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
             write(result, path)
             out(f"  diff: {path}")
         failed = failed or bool(problems(result, strict))
+    if sampled:
+        for problem in random_problems(randoms, len(sampled), out):
+            out(f"  problem: {problem}")
+            failed = True
     out(f"rebuild: {'FAIL' if failed else 'PASS'}")
     return 1 if failed else 0
+
+
+def random_problems(made: list[dict], count: int, out: Out = print) -> list[str]:
+    """What a sample of random edits holds (issue #45, item 4). An edit whose vector does
+    not build passes `problems` when its full build fails alike, and holds nothing about
+    the prediction; so at least half of the sample must build, and one must change a
+    printed cell, or the sample fails."""
+    built = [diff_ for diff_ in made if not diff_.get("failure")]
+    changing = [diff_ for diff_ in built if (diff_.get("changed") or {}).get("cells")]
+    out(f"random edits: {count}; {len(built)} build, {sum(map(sound, built))} of them sound; "
+        f"{len(changing)} change a printed cell; {count - len(built)} do not build")
+    found = []
+    if 2 * len(built) < count:
+        found.append(f"random edits: {len(built)} of {count} build, fewer than half")
+    if not changing:
+        found.append("random edits: none changes a printed cell")
+    return found

@@ -19,7 +19,8 @@ kinds (issue #45, item 3), and a fourth that fails:
     missed        changed and not predicted: a defect of the graph or of the rebuild
 
 `drawn` reads the kinds back from the page, cell by cell; `problems` holds them against
-the diff (the planted defects of tests/rebuild/test_edit_loop.py).
+the diff, and what each cell prints against the grids (the planted defects of
+tests/edit/test_edit_loop.py and tests/unit/test_edit.py).
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ from pathlib import Path
 from specfirst.viewer import check as page_check
 
 KINDS = ("changed", "predicted", "not-reached", "missed")
+WORDS = {"changed": "changed", "predicted": "predicted, unchanged",
+         "not-reached": "not reached", "missed": "missed"}
 STYLE = """
 body { font-family: Georgia, serif; margin: 1.5em; color: #111; }
 h1 { font-size: 1.4em; } h2 { font-size: 1.2em; margin-top: 2em; } h3 { font-size: 1em; }
@@ -281,14 +284,15 @@ PLACES = ("<p>The rows or columns of this table differ after the edit. A cell is
 
 
 def _output(number: int, output: str, grids: dict, kinds: dict[str, str],
-            parts: list[str], moved: dict[str, str] | None = None) -> list[str]:
+            parts: list[str], moved: dict[str, str] | None = None,
+            places: str = "") -> list[str]:
     before, after = grids.get("before"), grids.get("after")
     ids = {cell["id"] for grid in (before, after) for row in (grid or {}).get("rows") or []
            for cell in row["cells"]}
     tally = {kind: sum(1 for name in ids if kinds[name] == kind) for kind in KINDS}
-    head = (f"<code>{_e(output)}</code>: " + ", ".join(
-        f"{tally[kind]} {kind.replace('-', ' ')}" for kind in KINDS if tally[kind] or (
-            kind != "missed")))
+    head = (f"<code>{_e(output)}</code>: " + "; ".join(
+        f"{tally[kind]} {WORDS[kind]}" + (_e(places) if kind == "changed" else "")
+        for kind in KINDS if tally[kind] or kind != "missed"))
     if parts:
         head += "; other parts that differ: " + ", ".join(parts)
     said = []
@@ -377,10 +381,13 @@ def change_section(entry: dict, diff: dict | None, view: dict | None) -> list[st
                if diff.get("referee") == "full" else
                "the rebuild itself (no full build was made: a miss in what the rebuild kept "
                "from the old build would not be seen)")
+    from specfirst.edit import rebuild
+
     cells = surplus["cells"]
     said.append(
         f"<p>Every observed change predicted: <b>{'yes' if entry.get('sound') else 'NO'}</b>"
-        f", observed by {referee}. Cells: {cells['changed']} changed, {cells['predicted']} "
+        f", observed by {referee}. Cells: {cells['changed']} changed"
+        f"{_e(rebuild.places_text(rebuild.place_counts(diff)))}, {cells['predicted']} "
         f"predicted, {cells['surplus']} predicted and unchanged. Results: "
         f"{surplus['results']['changed']} changed of {surplus['results']['predicted']} "
         f"predicted. ADaM columns: {surplus['columns']['changed']} changed of "
@@ -399,8 +406,11 @@ def change_section(entry: dict, diff: dict | None, view: dict | None) -> list[st
     kinds = cell_kinds(diff, view)
     moved = moved_labels(diff)
     parts = (diff.get("changed") or {}).get("outputs") or {}
+    changed = (diff.get("changed") or {}).get("cells") or []
     for output, grids in view["outputs"].items():
-        said += _output(number, output, grids, kinds, parts.get(output) or [], moved)
+        places = rebuild.places_text(rebuild.place_counts({"changed": {"cells": [
+            item for item in changed if item["output"] == output]}}))
+        said += _output(number, output, grids, kinds, parts.get(output) or [], moved, places)
     for output, why in (view.get("not_produced") or {}).items():
         said.append(f"<p>Not produced after the edit: <code>{_e(output)}</code>: {_e(why)}</p>")
     said += _trace(number, diff)
@@ -413,6 +423,16 @@ def change_section(entry: dict, diff: dict | None, view: dict | None) -> list[st
 
 def _load(path: Path) -> dict | None:
     return json.loads(path.read_text(encoding="ascii")) if path.is_file() else None
+
+
+def _files(folder: Path, entry: dict) -> tuple[dict | None, dict | None]:
+    """The diff and the grids of a logged edit: the files its line names (the folder
+    check holds that they are the files of its number)."""
+    from specfirst.edit import loop
+
+    stem = f"{loop.CHANGES}/{entry['n']:04d}"
+    return (_load(folder / str(entry.get("diff") or f"{stem}.json")),
+            _load(folder / str(entry.get("view") or f"{stem}.view.json")))
 
 
 def render(folder: Path) -> str:
@@ -441,14 +461,14 @@ def render(folder: Path) -> str:
         + "</ul>")
     said.append("</section>")
     for entry in reversed(entries):
-        stem = f"{entry['n']:04d}"
-        said += change_section(entry, _load(folder / loop.CHANGES / f"{stem}.json"),
-                               _load(folder / loop.CHANGES / f"{stem}.view.json"))
+        said += change_section(entry, *_files(folder, entry))
     said += ["</body></html>"]
     return "\n".join(said) + "\n"
 
 
 _CELL = re.compile(r'<td class="([a-z-]+)" id="e(\d+)([ab])-[^"]*" data-key="([^"]*)">')
+_TD = re.compile(r'<td class="([a-z-]+)" id="e(\d+)([ab])-[^"]*" data-key="([^"]*)">(.*?)</td>')
+_SPAN = re.compile(r'<span class="(before|was|after)">(.*?)</span>')
 
 
 def drawn(text: str) -> dict[int, dict[str, str]]:
@@ -492,9 +512,7 @@ def problems(folder: Path, text: str | None = None) -> list[str]:
             found.append(f"edit {number} has no section")
         if entry["kind"] != "catalog":
             continue
-        stem = f"{number:04d}"
-        diff = _load(folder / loop.CHANGES / f"{stem}.json")
-        view_ = _load(folder / loop.CHANGES / f"{stem}.view.json")
+        diff, view_ = _files(folder, entry)
         if diff is None or view_ is None:
             found.append(f"edit {number}: its diff or its grids are not in the folder")
             continue
@@ -509,7 +527,46 @@ def problems(folder: Path, text: str | None = None) -> list[str]:
         if changed - set(wanted):
             found.append(f"edit {number}: {len(changed - set(wanted))} changed cells of the "
                          "diff are in no grid of the page")
+        found += printed_problems(text, number, diff, view_)
     return found
+
+
+def printed_problems(text: str, number: int, diff: dict, view: dict) -> list[str]:
+    """What the cells of an edit print, against its grids: a cell of the table after
+    prints its text after; a changed (or missed) cell prints its text before struck
+    through, the labels that stood at its place before where they differ, and its text
+    after; a cell of the table before prints its text before. The first cell that does
+    not is named."""
+    before, after = {}, {}
+    for grids in view["outputs"].values():
+        was = grids.get("before") if grids.get("before") is not None else (
+            grids.get("after") if grids.get("same") else None)
+        for found, grid in ((before, was), (after, grids.get("after"))):
+            for row in (grid or {}).get("rows") or []:
+                for cell in row["cells"]:
+                    found[cell["id"]] = cell.get("text")
+    from html import unescape
+
+    moved = moved_labels(diff)
+    for kind, drawn_number, side, key, body in _TD.findall(text):
+        if int(drawn_number) != number:
+            continue
+        name = unescape(key)
+        if side == "b":
+            want = _e(before.get(name))
+        elif kind in ("changed", "missed"):
+            want = (f'<span class="before">{_e(before[name])}</span> '
+                    if before.get(name) is not None
+                    else '<span class="before">(no cell)</span> ') + (
+                f'<span class="was">(before: {_e(moved[name])})</span> '
+                if name in moved else "") + f'<span class="after">{_e(after.get(name))}</span>'
+        else:
+            want = _e(after.get(name))
+        known = name in (before if side == "b" else after)
+        if body != want or not known:
+            return [f"edit {number}: the cell {name} prints {unescape(body)!r}, and its grids "
+                    f"say {unescape(want) if known else 'it is not there'!r}"]
+    return []
 
 
 def write(folder: Path) -> list[str]:

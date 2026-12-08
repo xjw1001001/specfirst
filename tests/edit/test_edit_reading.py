@@ -161,6 +161,7 @@ def e5_random(request) -> None:
         for line in rebuild.lines(made):
             print(line)
         assert made["full"] == [] and rebuild.problems(made) == [], name
+        assert rebuild.sound(made), name  # it builds: no failure, nothing missed
 
 
 CASES = {"E1-pilot": e1_pilot, "E2-wide": e2_wide, "E3-missing": e3_missing,

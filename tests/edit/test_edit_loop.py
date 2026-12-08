@@ -26,6 +26,13 @@ Total column, and an edit no alternative fits. Each plant works on a copy of tha
   edit fails, the log says not sound, and the page draws the cell as missed.
 - L11-again: the page written again from the files is the same bytes; the same three
   edits in another folder give the same log, diffs, views and page.
+- L12-folder: the other branches of the folder check, each on its own copy (the review of
+  std-3, F2, F6, F10): a line not in the canonical form; a sound line with problems; a
+  line with no diff, or naming another edit's diff, or whose diff changes another
+  decision; a custom line with another ID or no proposal; the custom record not asked;
+  an edited decision without its record; the grids gone; a changed cell in no grid; a
+  Decisions view that is not the vector or the custom edits of the log; a cell printing
+  another text.
 
 These tests carry the marker `evidence` and are run by the gate std-3.
 """
@@ -288,10 +295,99 @@ def l11_again(request, tmp_path) -> None:
         assert (made / name).read_bytes() == (again / name).read_bytes(), name
 
 
+def l12_folder(request, tmp_path) -> None:
+    """The branches of the folder check that L1 to L11 leave alone, each planted on its own
+    copy of the folder, each with its message."""
+    made, study = request.getfixturevalue("made"), request.getfixturevalue("study")
+
+    def planted(name: str, change) -> list[str]:
+        folder = tmp_path / name
+        shutil.copytree(made, folder)
+        print(f"  plant {name}")
+        change(folder)
+        return _problems(folder, study)
+
+    def lines(change):
+        def plant(folder: Path) -> None:
+            entries = _lines(folder)
+            change(entries)
+            _rewrite(folder, entries)
+        return plant
+
+    def records(change):
+        def plant(folder: Path) -> None:
+            path = folder / loop.RECORDS
+            kept = [json.loads(line) for line in path.read_text(encoding="ascii").splitlines()]
+            path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in change(kept)),
+                            encoding="ascii", newline="\n")
+        return plant
+
+    def edit_json(name: str, change):
+        def plant(folder: Path) -> None:
+            path = folder / name
+            value = json.loads(path.read_text(encoding="ascii"))
+            change(value)
+            path.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n",
+                            encoding="ascii", newline="\n")
+        return plant
+
+    def gone_row(view: dict) -> None:
+        for grid in (view["outputs"]["Out_AESUM"]["before"],
+                     view["outputs"]["Out_AESUM"]["after"]):
+            grid["rows"] = [row for row in grid["rows"] if not any(
+                cell["id"] == "cell:Out_AESUM/r2/c1" for cell in row["cells"])]
+
+    cases = [
+        ("canonical", lambda folder: (folder / loop.LOG).write_text(
+            "".join(json.dumps(e, sort_keys=True, separators=(",", ":")) + "\n"
+                    for e in _lines(folder)), encoding="ascii", newline="\n"),
+         "decisions.log.jsonl line 1: not in the canonical form"),
+        ("sound-with-problems", lines(lambda e: e[0].update(
+            problems=["the rebuild and the full build: planted"])),
+         "edit 1: the rebuild and the full build: planted"),
+        ("no-diff", lines(lambda e: [e[1].pop(k) for k in ("diff", "diff_sha256")]),
+         "edit 2: no diff"),
+        ("another-diff", lines(lambda e: e[1].update(diff=e[0]["diff"],
+                                                       diff_sha256=e[0]["diff_sha256"])),
+         "edit 2: names the diff changes/0001.json, not changes/0002.json"),
+        ("diff-of-another-edit", lambda folder: shutil.copyfile(
+            folder / "changes/0001.json", folder / "changes/0002.json"),
+         "edit 2: its diff does not change tfl.columns.total (tfl-ae-summary) from the line's "
+         "old value to its new one"),
+        ("custom-id", lines(lambda e: e[2].update(id="ae.teae.end.custom")),
+         "edit 3: a custom edit with the ID 'ae.teae.end.custom'"),
+        ("no-proposal-field", lines(lambda e: [e[2].pop(k) for k in (
+            "proposal", "proposal_sha256")]), "edit 3: a custom edit that files no proposal"),
+        ("custom-stated", records(lambda kept: [
+            {**r, "status": "stated"} if r["id"].startswith("custom:") else r for r in kept]),
+         "edit 3: the custom record custom:ae-teae-end-end_of_study is not in "
+         "decisions.jsonl as asked"),
+        ("no-record", records(lambda kept: [r for r in kept if r["id"] != "tfl.columns.total"]),
+         "decisions.jsonl: no record of tfl.columns.total (tfl-ae-summary) with the value of "
+         "edit 2"),
+        ("no-grids", lambda folder: (folder / "changes/0002.view.json").unlink(),
+         "edit 2: its diff or its grids are not in the folder"),
+        ("cell-in-no-grid", edit_json("changes/0001.view.json", gone_row),
+         "edit 1: 1 changed cells of the diff are in no grid of the page"),
+        ("view-vector", edit_json(loop.DECISIONS_VIEW, lambda view: view["decisions"].pop(0)),
+         "decisions.view.json: not the vector of the log: 1 decisions differ"),
+        ("view-custom", edit_json(loop.DECISIONS_VIEW, lambda view: view["custom"].clear()),
+         "decisions.view.json: not the custom edits of the log"),
+        ("printed", lambda folder: (folder / loop.PAGE).write_text(
+            (folder / loop.PAGE).read_text(encoding="ascii").replace(
+                'data-key="cell:Out_AESUM/r2/c1"><span class="before">', 'data-key="cell:'
+                'Out_AESUM/r2/c1"><span class="before">9', 1), encoding="ascii", newline="\n"),
+         "edit 1: the cell cell:Out_AESUM/r2/c1 prints"),
+    ]
+    for name, change, message in cases:
+        found = planted(name, change)
+        assert any(problem.startswith(message) for problem in found), (name, found)
+
+
 CASES = {"L1-loop": l1_loop, "L2-line": l2_line, "L3-last": l3_last, "L4-removed": l4_removed,
          "L5-diff": l5_diff, "L6-old": l6_old, "L7-unflagged": l7_unflagged,
          "L8-no-statement": l8_no_statement, "L9-page": l9_page, "L10-missed": l10_missed,
-         "L11-again": l11_again}
+         "L11-again": l11_again, "L12-folder": l12_folder}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))
