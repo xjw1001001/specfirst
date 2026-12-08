@@ -362,3 +362,175 @@ that. Signing needs F1 fixed (data, ADR-041 decision 5 and point D, the
 report, lesson 110, docs/state/gen.md) and the base session's answer on the
 new list to prune. F2 to F9 may be fixed with it or recorded for a later
 part; F3 needs the base session's decision either way.
+
+## Pass 2
+
+Reviewer: the same agent as pass 1, asked again by the base session.
+Date: 2026-12-08. Commits reviewed: `6d6f2d8..bb9bf49` on `track/exam`:
+`930c35c` ("the review's findings: the pilot's items, the entry rule, the
+ARS example"; 13 files) and `bb9bf49` (one Limits bullet of
+docs/reports/exam-1.md, docs only). The code at `bb9bf49` is that of
+`930c35c`. The worktree still held the other part's uncommitted and
+untracked files; they are not reviewed. Everything was run from an export
+of `bb9bf49` (`git archive bb9bf49`) in a scratch folder outside every
+checkout, as in pass 1.
+
+### Files read, SHA-256 at bb9bf49
+
+    02bdb0ec53340633edb8b344a85828f810802300efa6bbabe2ba9989802d7e5c  docs/decisions/ADR-041.md
+    e20b953dc168b87d4ab1365291a78ed29bd258c44ccb118274bd7059c381ca7a  docs/reports/exam-1.md
+    16146bc853d2147a828aca85ac8d8fc4238bcefaad85f836ee6b97f20afe01d2  docs/lessons.md
+    876479a2cff32c123fb727d5df764d77431a21b446a0fb21500c9c1bfa5d39fd  docs/state/gen.md
+    b96701eedaa9d8f31e1c1c063d1b2d7459cd1a123b2214f55ab718441d63d378  src/specfirst/harness/provenance.py
+    48947ca27fb14ab4fc333e9c2746155c2f3241adde81ac320c93a09709f308f3  src/specfirst/gen/splits.py
+    96778b922f9e67b48abd837f3a71347da885f60fa211d214ebf07b85fa4a74cc  src/specfirst/exam/gate1.py
+    2e96b5c50a0ba1506b51714baee1a6c8a6df7b15f24dd69b5817b00ea18e828b  standard/provenance/catalog@1.yaml
+    ef4e931eb625ca9affb3beb0782b3716c37a8ddfffa600db6f060db762658e50  standard/provenance/catalog@2.yaml
+    a8a33581b4160927d3ddcf8a4ba8ccf166176df7be8268d6b1ea7e533e432545  standard/provenance/catalog@3.yaml
+    fde5321eaa1b3d7cba8bae409312fceda733601cc893937e7154d5036ae72ac9  tests/unit/test_provenance.py
+    f67adf95b8ea98c86e1287be8d9296398a35cb3d1c245c95e7b857491631d502  tests/unit/test_seen.py
+
+Also read: the whole diff `6d6f2d8..bb9bf49`; the catalog@1 and @3 entries
+of `tfl.population` and `tfl.ae.socpt.counts`.
+
+### What was run (under WSL, from the export of bb9bf49)
+
+1. `pytest -q -p no:cacheprovider tests/unit/test_provenance.py
+   tests/unit/test_seen.py`: `58 passed in 16.59s`.
+2. Plants of the new rules (rule R5), one at a time, each file restored:
+
+       own entry not checked                       1 failed (test_an_entry_counts_for_its_own_items_and_for_a_new_one_only_when_it_changed)
+       unchanged entry counted                     2 failed (the same; test_a_removal_on_an_unchanged_entry_and_a_dev_kit_fails)
+       every frozen version taken as reconstructed 2 failed (test_a_reconstructed_version_lists_..., test_any_other_version_fails_on_them_frozen_or_not)
+       ars counted public                          1 failed ([study-example])
+       removal on an unchanged entry allowed       1 failed (test_a_removal_on_an_unchanged_entry_and_a_dev_kit_fails)
+       row written before the reference            1 failed (test_no_row_is_written_when_the_reference_cannot_be)
+       data: 6e37299ba6ed without the study        1 failed (test_an_item_that_names_an_alternative_learned_on_a_study_cites_the_study)
+       data: 95a2101919fb with its entry beside    1 failed (the same)
+
+3. The probes g1 to g8 of pass 1 again, with a ninth (a probe file of the
+   reviewer's outside the checkout; made-up standards in tmp_path whose
+   entries keep their bytes from version to version unless a probe changes
+   one; `check(..., reconstructed=())` where the made-up labels would
+   otherwise be taken for catalog@1 to @3). 9 passed:
+
+       g1  dev kit plus an unchanged own entry, new item      refused ("did not change since")   closed
+       g2  another note's entry                               refused ("not the item's own entry") closed
+       g3  {source: ars}                                      held out, refused                    closed
+       g4  a dev kit's hash called train                      passes                               stated (decision 3, Limits)
+       g5  a draft marked frozen with a held-out-only item    refused, nothing listed              closed
+       g6  public item removed on dev kit plus unchanged entry refused                             closed
+       g7  an edit drops train evidence (entry changed)       passes                               stated (decision 1, Limits)
+       g8  a draft carries a listed item                      passes                               stated (decision 4, Limits)
+       g9  dev kit plus own entry, entry changed by a comment passes                               new: N1
+
+4. Read-only scripts: `provenance.check` gives the report's output
+   (479/494/522 items; public 478/489/513, held out 1/7/16; 9 to prune;
+   `provenance: ok`); every item that names (in backquotes) an alternative
+   whose own sources are only p6, p7 or ars: 5 in catalog@2 and 13 in
+   catalog@3, each with the study; records with the study: 1, 7 and 16
+   (sixteen items, as decision 5 says); the five items of pass-1 F1 each
+   carry the study; no YAML anchor or alias left in the three files; in
+   catalog@1, every alternative whose naming sources are only p6, p7 or ars
+   (a heuristic over `where` and `find`).
+5. Scans of `git diff 6d6f2d8..bb9bf49`: no byte outside printable ASCII and
+   tab, no carriage return, no home folder, user path or key. The diff
+   touches no path under `standard/catalog@*`, `standard/houses`,
+   `standard/versions.yaml`, `standard/schemas`, `skills`,
+   `src/specfirst/compile`, `src/specfirst/machine` or `.github`.
+
+Not run: the gate exam-1 or any of its check functions, the whole suite.
+The report's gate section still reads GATES-PENDING; the clean-clone gates
+were running on `930c35c` and their logs are not reviewed here.
+
+### Verdict per finding of pass 1
+
+- F1 (was blocking): resolved. Decision 5 now has a rule (an item naming an
+  alternative whose only sources are p6, p7 or ars gets the study: alone
+  under "Words to look for", with the entry elsewhere; rule 3 for an item
+  carried from a version where the alternative had other support), a
+  phrase search of every file of p7, and a unit test that holds every
+  version to the rule (it fails on both data plants above). Sixteen items
+  carry the study; nine are listed to prune, the same nine in ADR-041
+  point D, docs/state/gen.md and the report. Lesson 110 is corrected.
+- F2: resolved. `{entry}` must be the item's own entry, and for a new item
+  or a removal it counts only when the entry's file differs
+  (provenance.py, `classify`, kind UNCHANGED); g1, g2 and g6 are closed and
+  both plants are caught. Decision 4 and the Limits say a record is held to
+  what it declares. Residual: N1.
+- F3: decided by the base session (option a, with entries that cite ars
+  staying public): `{source: ars}` is held out (g3; plant caught); items on
+  alternatives whose own sources are only ars carry the study; `bb9bf49`
+  states in the Limits that the pilot's TFL scores are not blind to the
+  example. Residual: N2.
+- F4: resolved. Only `provenance.RECONSTRUCTED` (catalog@1 to @3) lists;
+  any other version fails, frozen or not (g5; plant caught). The
+  Consequences and the Limits now agree on catalog@4. That the listing is
+  not enforced (g8) is stated in decision 4 and the Limits.
+- F5: resolved as documentation: decision 1 and the Limits say an edited
+  item's record starts afresh (g7); the successor link is left for later.
+- F6: resolved as documentation: decision 3 and the Limits say the split
+  of a kit by hash is taken as written unless the seen list has it (g4).
+- F7: resolved. The reference is written before the row (splits.py); the
+  new test fails when the order is reversed.
+- F8: resolved. Decision 7 (the gate seed's dev and test kits count as held
+  out; the seed itself is tried; the reference holds the split), decision
+  8 (the pilot has no lines by unit; a sealed kit shows `0 of 1`) and
+  lesson 110 now say what the code does.
+- F9: resolved for an interrupted run (`atexit.register(cleanup)` in
+  gate1's `_scratch`); a killed run still leaves the folder, and decision 9
+  says so.
+
+### New findings
+
+#### N1. Any byte of an entry's file counts as a change, a comment line included (not blocking)
+
+`classify` compares the bytes of the entry's file in the two versions
+(`Context.entry_bytes`). A comment line added to the entry makes `{entry}`
+count for any new item of its note, beside a dev kit (probe g9). The gate's
+own plant "bullet B on its entry once the entry changed" changes the entry
+by a comment line (gate1.py, `Copy.change_entry`). Such an edit does show
+in the diff and changes the unit's hash, so the review of the provenance
+diff (decision 4) can see it.
+
+Proposed fix: compare the parsed entries (`yaml.safe_load` of both files),
+so that a comment or a change of layout is no change, and let the gate's
+plant change a statement or a source; or say in decision 3 that a change of
+the file's bytes is what counts.
+
+#### N2. The ARS carve-out covers more than "the example alone" (not blocking)
+
+The mechanical rule and its test read an alternative's own `sources` only;
+an alternative without sources of its own is judged by its entry, and an
+entry that cites ars is public (the base session's F3 decision). In
+catalog@2 and @3, eight of the nine entries whose sources are only ars, or
+ars and p6, have 17 alternatives without sources of their own, and 24 items in each
+version name them with `{entry}` alone: for example
+`tfl.tests.include` `anova_chisq` and `anova_fisher`,
+`tfl.pvalue.format` `three_decimals` and `four_decimals`,
+`tfl.ae.socpt.counts` `subjects` and `subjects_and_events`. Nothing but the
+pilot's CSR and the ARS example of its displays supports them. In
+catalog@1, where decision 5 read the entry's sources that name each
+alternative, `tfl.ae.socpt.sort` `alphabetical` (named by p6 alone) got
+the study but `tfl.ae.socpt.counts` `subjects` (named by p6 and ars only)
+did not. The Limits bullet of `bb9bf49` states the residual in kind ("only
+an alternative, or an item, that rests on the example alone counts as
+learned on the pilot"), but not that it reaches alternatives that rest on
+the pilot's CSR and the example together, nor how many.
+
+Proposed fix: make the Limits bullet and decision 5 exact (an alternative
+without sources of its own, of an entry whose sources are only p6, p7 and
+ars, counts as public through the entry: 17 alternatives, 24 items per
+version), so that the base session's decision on F3 stands on the real
+number; or extend the rule to such alternatives, with the longer list to
+prune that follows. Either is the base session's to choose.
+
+### What the signature covers
+
+- `930c35c` and `bb9bf49`, with `d71c64e`, `17962f5` and `6d6f2d8` of pass 1,
+  as code, data and text.
+- It does not cover the clean-clone gate logs (GATES-PENDING), catalog@4
+  and its provenance file at the merge of main, or N1 and N2, which may be
+  fixed or recorded later.
+
+Verdict (pass 2): signed

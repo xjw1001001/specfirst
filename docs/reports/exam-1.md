@@ -220,6 +220,16 @@ item of decision 5 without the study, the row before the reference, `ars`
 counted public, and an ARS item with its entry beside the study each fail
 a unit test; the gate's plants cover the entry rules and the frozen draft.
 
+Pass 2, on `bb9bf49` (`930c35c` and the Limits line): signed. Every
+finding of pass 1 fixed, decided by the base session (F3) or stated (F5,
+F6). Two new findings, not blocking, recorded in docs only: N1, `{entry}`
+counts as changed on any byte change of the entry file (stated in decision
+3 and the Limits); N2, the alternatives without sources of their own of
+the entries that cite only `ars` and `p6` stay public through the entry
+(counted in decision 5 and the Limits: 17 alternatives, 24 items per
+version of catalog@2 and @3). Extending the rule to them would be the base
+session's choice.
+
 ## Limits
 
 - The provenance of catalog@1 to @3 is a reconstruction from the history,
@@ -247,8 +257,15 @@ a unit test; the gate's plants cover the entry rules and the frozen draft.
   ARS example "Common Safety Displays", which holds the pilot's displays
   and results: the entries that cite `ars` stay public (the ARS model is
   CDISC's standard), so what those entries took from the example stays in
-  the catalog and the notes. Only an alternative, or an item, that rests on
-  the example alone counts as learned on the pilot (ADR-041, decision 3).
+  the catalog and the notes. Only an alternative whose own sources are the
+  example and the pilot's documents, or an item that cites the example as
+  its source, counts as learned on the pilot (ADR-041, decision 3). An
+  alternative without sources of its own is public through its entry: in
+  the nine entries whose top-level sources are only `ars` and `p6`, 17 such
+  alternatives are named by 24 items of catalog@2 and of @3 (19 and 35 in
+  catalog@1) that cite the entry alone (review pass 2, N2).
+- `{entry}` counts as changed on any change of the entry file's bytes, a
+  comment line included (review pass 2, N1; ADR-041, decision 3).
 - A held-out kit read by a person who does not record it on the seen list
   is reported as blind. The list is a record of what people say they read;
   nothing measures a read.
