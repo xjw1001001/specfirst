@@ -287,3 +287,30 @@ records:
   - {id: i33.compare-check, issue: 33, layer: code, target: a comparison with a reference,
      kind: add a check, status: done, version: open-default@2, adr: ADR-020,
      reason: "names, types and labels of a built dataset against a reference, a label-only difference classified"}
+  # ADR-042 (real-6): what the catalog lacks, found with the reproduction kit
+  # pharmaverse-generic. pharmaverseadam 1.4.0 (commit c7d3881) holds datasets of
+  # therapeutic groups no entry of catalog@3 reaches; each record names the
+  # files that document them, whose @source line names the template. No issue
+  # (pv.<slug>, the base session's answer of 2026-12-08); per recommendation,
+  # pending SME review.
+  - {id: pv.oncology, layer: catalog, target: "units of response, tumor measurement and time to event (ADRS, ADTR, ADTTE)",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "pharmaverseadam 1.4.0 R/adrs_onco.R L110, R/adtr_onco.R L128, R/adtte_onco.R L40 (admiralonco templates): response by criteria (RECIST, iRECIST, IMWG, lymphoma, CA-125, PCWG3 and 4), the nadir and the change from it, time to event with its start and censoring"}
+  - {id: pv.vaccine, layer: catalog, target: "units of vaccination periods, solicited events and immunogenicity (ADSL, ADCE, ADFACE, ADIS)",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "pharmaverseadam 1.4.0 R/adsl_vaccine.R L61, R/adce_vaccine.R L69, R/adface_vaccine.R L108, R/adis_vaccine.R L136 (admiralvaccine templates): vaccination dates and periods, solicited events and their findings, immunogenicity with the ratio to baseline and criteria, the per-protocol set"}
+  - {id: pv.ophthalmology, layer: catalog, target: "units of the study eye, visual acuity and the visual function questionnaire (ADBCVA, ADOE, ADVFQ)",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "pharmaverseadam 1.4.0 R/adbcva_ophtha.R L92, R/adoe_ophtha.R L128, R/advfq_ophtha.R L191 (admiralophtha templates): the study eye and the affected eye, visual acuity categories and criteria, the questionnaire's scores"}
+  - {id: pv.pediatrics, layer: catalog, target: "the age at each assessment and the pediatric vital signs parameters (ADVS)",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "pharmaverseadam 1.4.0 R/advs_peds.R L111 (admiralpeds template ad_advs.R): the age at each assessment and the height carried to each record (AAGECUR, HGTTMP), from which the pediatric parameters are derived"}
+  - {id: pv.metabolism, layer: catalog, target: "categories and criteria of metabolic parameters and the control of eating questionnaire (ADVS, ADLB, ADCOEQ)",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "pharmaverseadam 1.4.0 R/advs_metabolic.R L128, R/adlb_metabolic.R L71, R/adcoeq_metabolic.R L127 (admiralmetabolic templates): categories and criteria (AVALCAT1, BASECAT1, CRIT1FL, CRIT2FL), waist circumference and BMI on laboratory records, the questionnaire"}
+  - {id: pv.neurology, layer: catalog, target: "units of amyloid and tau PET and nervous system findings (ADAPET, ADTPET, ADNV, ADLB)",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "pharmaverseadam 1.4.0 R/adapet_neuro.R L73, R/adtpet_neuro.R L65, R/adnv_neuro.R L62, R/adlb_neuro.R L71 (admiralneuro templates): PET by reference region (REFREG) with criteria, nervous system findings"}
+  - {id: pv.generic-other, layer: catalog, target: "units of laboratory, ECG, medications, medical history, exposure, pharmacokinetics and anti-drug antibodies",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "pharmaverseadam 1.4.0 R/adlb.R L179, R/adlbhy.R L35, R/adeg.R L133, R/adcm.R L108, R/admh.R L127, R/adex.R L128, R/adpc.R L147, R/adpp.R L92, R/adppk.R L80, R/adab.R L111 (admiral templates): the Generic datasets beyond ADSL, ADAE and ADVS"}

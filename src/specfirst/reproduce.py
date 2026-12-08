@@ -672,10 +672,24 @@ class Outcome:
     warnings: list[str] = field(default_factory=list)
     diffs: dict[str, DatasetDiff] = field(default_factory=dict)
     explanation: Explanation = field(default_factory=Explanation)
+    backlog_problems: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
-        return not (self.record_problems or self.pending_problems or self.explanation.problems)
+        return not (self.record_problems or self.pending_problems or self.explanation.problems
+                    or self.backlog_problems)
+
+
+def backlog_problems(root: Path, entries: list[Entry]) -> list[str]:
+    """Every backlog record an entry names is a record of standard/BACKLOG.yaml."""
+    from specfirst.compile import backlog
+
+    try:
+        known = {str(record.get("id")) for record in backlog.load(root)}
+    except (OSError, yaml.YAMLError) as error:
+        return [f"{backlog.FILE}: {error}"]
+    return [f"{entry.where}: the backlog record {entry.backlog} is not in {backlog.FILE}"
+            for entry in entries if entry.backlog and entry.backlog not in known]
 
 
 def reference_name(dataset: str) -> str:
@@ -703,6 +717,7 @@ def check(root: Path, kit: kits.Kit, folder: Path, sdtm: dict[str, object],
     if entries is None:
         entries = load_exceptions(folder / kit.exceptions) if kit.exceptions else []
     outcome.explanation = explain(outcome.diffs, entries, {**sdtm, **reference})
+    outcome.backlog_problems = backlog_problems(root, entries)
     return outcome
 
 
@@ -775,6 +790,7 @@ def report_data(outcome: Outcome) -> dict:
                 "problems": item.problems} for item in outcome.explanation.explained]
     return {"kit": outcome.kit, "records": outcome.records, "ok": outcome.ok,
             "record_problems": outcome.record_problems,
+            "backlog_problems": outcome.backlog_problems,
             "pending": {k: [list(key) for key in v] for k, v in sorted(outcome.pending.items())},
             "pending_problems": outcome.pending_problems, "warnings": outcome.warnings,
             "datasets": datasets, "entries": entries,
@@ -790,6 +806,7 @@ def report_lines(outcome: Outcome) -> list[str]:
     lines.append(f"left out (a record that does not apply): {len(left)} elements"
                  + (f": {', '.join(left)}" if left else ""))
     lines += [f"  pending: {problem}" for problem in outcome.pending_problems]
+    lines += [f"BACKLOG {problem}" for problem in outcome.backlog_problems]
     for name, made in data["datasets"].items():
         states = made["variables"]
         lines.append(

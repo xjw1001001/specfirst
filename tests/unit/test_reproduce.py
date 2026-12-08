@@ -173,6 +173,22 @@ def test_variables_of_one_side_are_explained_and_an_entry_without_a_difference_f
                              "adam.ADSL[1]: ADSL has no variable RANDFL"]
 
 
+def test_a_gap_names_a_record_the_backlog_holds(tmp_path):
+    root = Path(__file__).resolve().parents[2]
+    entries = write_exceptions(tmp_path, {"ADSL": [
+        {"variable": "DTHFL", "class": "catalog_gap", "backlog": "i60.death",
+         "proof": {"kind": "not_built"}},
+        {"variable": "RANDFL", "class": "catalog_gap", "backlog": "pv.oncology",
+         "proof": {"kind": "not_reference"}}]})
+    assert rp.backlog_problems(root, entries) == [
+        "adam.ADSL[0]: the backlog record i60.death is not in standard/BACKLOG.yaml"]
+    outcome = rp.Outcome("pv", backlog_problems=rp.backlog_problems(root, entries))
+    assert not outcome.ok
+    assert "BACKLOG adam.ADSL[0]: the backlog record i60.death is not in " \
+        "standard/BACKLOG.yaml" in rp.report_lines(outcome)
+    assert rp.backlog_problems(root, entries[1:]) == []
+
+
 def test_a_cells_proof_selects_exactly_the_cells_that_differ(tmp_path):
     ref = adsl(AGEGR1=["18-64", "Missing", "18-64"])
     ours = adsl(AGEGR1=["18-64", None, "18-64"])
