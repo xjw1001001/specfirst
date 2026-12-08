@@ -1323,6 +1323,15 @@ def _harness(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _api(name: str) -> Callable[[Context], bool]:
+    """A check of the reader through the API (specfirst.harness.apigate), by its name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.harness import apigate
+
+        return getattr(apigate, name)(ctx.root, ctx.out)
+    return run
+
+
 _REAL1_CHECK = f"specfirst check {PILOT} --build build/p1/{PILOT}/first"
 
 
@@ -1873,6 +1882,43 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("arm R, kept dry run", "specfirst run check src/specfirst/harness/kept/R-... "
               "--kit KIT --score", _harness("arm_r")),
         Check("scratch removed", "the kit, tasks and runs of the gate", _harness("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # The reader through the public API (issues #41 and #53; docs/decisions/ADR-037.md):
+    # answers in name/value text read back by slot type; a cache by request hash and a
+    # replay that sends nothing; a stop on a rate limit, a refusal or a schema error
+    # recorded as a failure, never scored as empty output; a cost ledger per round. No
+    # check calls the API: every answer is planted, on the ten kits of the gate seed.
+    "read-2c": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("answer schema", "specfirst.harness.answers: the reply schema against the "
+              "documented limits of structured outputs", _api("schema")),
+        Check("conversion", "specfirst.harness.answers.conversion: the gold of the ten gate "
+              "kits, the kept dry run, the pilot's records, a probe of every slot",
+              _api("conversion")),
+        Check("read back", "specfirst.harness.answers.record_of: the examples of issue #41",
+              _api("read_back")),
+        Check("request", "specfirst.harness.api.build_request: the request of kit 4 and "
+              "its key", _api("request")),
+        Check("cache", "specfirst.harness.api.Cache: written once; what it refuses",
+              _api("cache")),
+        Check("round", "specfirst run round 6: six kits, five answered, one stopped on a "
+              "rate limit after five retries (planted answers)", _api("round_")),
+        Check("replay", "specfirst run round 6-replay; specfirst run replay: from the "
+              "cache, byte for byte, nothing sent", _api("replay")),
+        Check("failures", "specfirst run api: a planted refusal, max_tokens stop, HTTP 400 "
+              "and spend limit; the settings `fallback` and `stop`", _api("failures")),
+        Check("ledger", "specfirst.harness.ledger.problems: the sums against the run "
+              "records; the cap", _api("ledger_check")),
+        Check("workflow", "specfirst run workflow: .github/workflows/reader.yml",
+              _api("workflow_check")),
+        Check("no key", "a live run with a planted key: the files it wrote",
+              _api("no_key")),
+        Check("scratch removed", "the kits, tasks, runs and caches of the gate", _api("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
