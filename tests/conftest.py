@@ -2,17 +2,43 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from specfirst.paths import repo_root
 
+# Variables that tell git which repository, or which config file, to use. `eval "$(python -m
+# specfirst.paths)"` exports GIT_DIR and GIT_WORK_TREE of the checkout; in a
+# test run that inherits them, a test's `git init` in a temporary folder
+# re-initialises the real repository and writes core.worktree into its
+# config, and its `git add` and `git commit` act on the real worktree
+# (lesson 98). No test needs them: specfirst's own git calls pass their
+# environment explicitly (specfirst.paths.git_env).
+GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+                "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
+                "GIT_PREFIX", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS")
+for _name in GIT_LOCATION:
+    os.environ.pop(_name, None)
+
 
 @pytest.fixture(scope="session")
 def root() -> Path:
     return repo_root(Path(__file__).resolve().parent)
+
+
+@pytest.fixture(autouse=True)
+def _a_heavy_lock_of_the_tests(tmp_path_factory, monkeypatch):
+    """No test takes the heavy-job lock of the machine (specfirst.resources).
+
+    Code under test that takes the lock, in this process or in one it starts,
+    gets a file of this test session. A suite that runs under the machine's
+    lock therefore never waits for it a second time.
+    """
+    monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(tmp_path_factory.getbasetemp() / "heavy.lock"))
 
 
 @pytest.fixture
@@ -49,3 +75,32 @@ def repo(tmp_path, git) -> Path:
     git(path, "add", "README.md")
     git(path, "commit", "--quiet", "-m", "first")
     return path
+
+
+@pytest.fixture
+def named_by_git_variables(tmp_path, git) -> SimpleNamespace:
+    """A repository with a linked worktree, and the variables that name it.
+
+    `eval "$(python -m specfirst.paths)"` exports GIT_DIR and GIT_WORK_TREE
+    of a worktree like these. A test or a script run in that shell must not
+    write into it (lesson 98). `state()` is what such a write would change:
+    the common config, the worktree's commit, its index and the refs.
+    """
+    main = tmp_path / "named"
+    main.mkdir()
+    git(main, "init", "--quiet", "-b", "main")
+    (main / "a.md").write_bytes(b"a\n")
+    git(main, "add", "a.md")
+    git(main, "commit", "--quiet", "-m", "named")
+    worktree = tmp_path / "named-worktree"
+    git(main, "worktree", "add", "--quiet", "-b", "track/named", str(worktree))
+    env = {"GIT_DIR": str(main / ".git" / "worktrees" / worktree.name),
+           "GIT_WORK_TREE": str(worktree)}
+
+    def state() -> tuple:
+        index = main / ".git" / "worktrees" / worktree.name / "index"
+        return ((main / ".git" / "config").read_bytes(), index.read_bytes(),
+                git(worktree, "rev-parse", "HEAD"), git(main, "for-each-ref"),
+                git(worktree, "status", "--porcelain"))
+
+    return SimpleNamespace(main=main, worktree=worktree, env=env, state=state)

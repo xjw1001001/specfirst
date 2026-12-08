@@ -1,0 +1,29 @@
+# The allow-list of `specfirst pushcheck` (issue #49, docs/decisions/ADR-034.md).
+#
+# One entry per line: <kind> <value>. A match of the scan whose name, host or
+# address is listed here is not a finding. Only placeholders belong here:
+# words that name no person and no machine. A commit that changes this file
+# is named by the scan, so that a reviewer reads what it allows.
+#
+# user:  the name in a home folder (the part after /home/, /Users/ or the
+#        Users folder of a Windows drive)
+# host:  the host of a UNC path
+# email: a whole address
+#
+# The placeholders the harness writes in a kept run record (ADR-010).
+user <home>
+user <task>
+# Placeholders of documents and of tests.
+user <name>
+user <user>
+user x
+# The home of a GitHub Actions runner: a public name, the same for everyone.
+user runner
+# WSL's own names for a distribution's file system: no machine is named.
+host wsl.localhost
+host wsl$
+# The address of the tests' git identity (tests/conftest.py); .invalid is a
+# reserved top-level domain (RFC 2606).
+email test@example.invalid
+# The login of git over SSH at GitHub: it is no one's mailbox.
+email git@github.com
