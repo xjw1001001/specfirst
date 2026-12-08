@@ -126,8 +126,13 @@ def test_no_provenance_file_fails(tmp_path: Path) -> None:
     [{"source": "ars", "where": "Common Safety Displays"}],
     [{"kit": "dev", "seed": "gate", "number": 5}],
     [{"kit": "dev", "sha256": DEV}, {"study": "kn564"}],
+    [{"study": "mrna-1273-p201"}],
+    [{"study": "mrna-1273-p301"}],
+    [{"study": "bnt162-01"}],
+    [{"study": "c4591001"}],
 ], ids=["dev", "test", "sealed", "tier-C", "tier-B", "study-source", "study-example",
-        "gate-dev", "two-held-out"])
+        "gate-dev", "two-held-out", "phmpt-p201", "phmpt-p301", "phmpt-bnt162-01",
+        "phmpt-c4591001"])
 def test_a_new_item_of_a_draft_learned_only_from_held_out_fails(tmp_path: Path,
                                                                  evidence: list) -> None:
     root = standard(tmp_path, {"catalog@1": {"e.one": NOTE},
@@ -171,7 +176,7 @@ def test_a_new_item_with_train_or_public_evidence_passes(tmp_path: Path,
     ([{"source": "nowhere", "where": "x"}], "not in the catalog's sources.yaml"),
     ([{"source": "pub"}], "needs `where`"),
     ([{"entry": "e.none"}], "not in the catalog"),
-    ([{"study": "mystudy"}], "is not one of cdiscpilot01"),
+    ([{"study": "mystudy"}], "is not one of bnt162-01, c4591001, cdiscpilot01"),
     ([{"entry": "e.one", "study": "kn189"}], "not exactly one of"),
     ([], "no evidence"),
 ], ids=["gate-split-lie", "gate-number", "secret-seed", "kit-id", "short-hash", "split",

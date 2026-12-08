@@ -76,8 +76,11 @@ TEXT = 60  # the characters of an item that its record repeats, for the person w
 SPLITS = ("train", "dev", "test", "sealed")
 HELD_OUT_SPLITS = ("dev", "test", "sealed")
 # The studies of tiers B and C (PLAN.md section 6.1), and the sources of the catalog
-# that hold a study's own documents: its SAP, CSR, specifications and reviews.
-STUDIES = {"cdiscpilot01": "C", "kn189": "B", "kn564": "B"}
+# that hold a study's own documents: its SAP, CSR, specifications and reviews. The four
+# studies of the FOIA releases on phmpt.org are of tier C (ADR-043); BNT162-01 is also
+# reserved for its reading exam: nobody reads it before then.
+STUDIES = {"cdiscpilot01": "C", "kn189": "B", "kn564": "B",
+           "mrna-1273-p201": "C", "mrna-1273-p301": "C", "bnt162-01": "C", "c4591001": "C"}
 STUDY_SOURCES = {"p6": "cdiscpilot01", "p7": "cdiscpilot01"}
 # A public source whose example holds a study's displays and results: CDISC's ARS example
 # "Common Safety Displays" is the pilot's (ADR-041, decision 3). Cited as a source it is

@@ -563,7 +563,9 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   reading notes of a catalog version, by its entry and anchor (12 hex
   digits of the SHA-256 of its text), with its evidence: a source, the
   catalog entry, a kit by split (a gate kit by number; any other kit by its
-  `seed_sha256` only), or a study of tier B or C. Outside every version
+  `seed_sha256` only), or a study of tier B or C (`provenance.STUDIES`:
+  the pilot, kn189, kn564, and the four PHMPT studies of ADR-043, with
+  BNT162-01 reserved for its reading exam). Outside every version
   folder and every task folder; catalog@1 to @3 backfilled from the history
   (ADR-041, decision 5).
 - `specfirst run provenance [--stub LABEL]` (`specfirst.harness.provenance`):
