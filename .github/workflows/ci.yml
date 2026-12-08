@@ -53,3 +53,26 @@ jobs:
           else
             .venv/bin/python -m specfirst.lessons --against origin/main --warn-only
           fi
+
+  # The scan of scripts/hooks/pre-push once more (issue #49): a push that
+  # skipped the hook is caught here. It reads the commits of the event: of a
+  # pull request its head, not its base; of a push the new tip, not the old
+  # one and, off main, not main. The second step holds the whole tree to the
+  # same rules. The history is needed, so the checkout is a full one.
+  pushcheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - name: Python environment from the lock file
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --require-hashes --only-binary=:all: -r env/requirements.lock
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --no-build-isolation -e .
+      - name: The commits of this push or pull request
+        run: .venv/bin/python -m specfirst.pushcheck ci
+      - name: The whole tree
+        run: .venv/bin/python -m specfirst.pushcheck tree HEAD

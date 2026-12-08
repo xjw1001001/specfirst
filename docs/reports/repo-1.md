@@ -309,7 +309,8 @@ The first push, `f054215` (run 47914684362): ASCII, lint passed; unit
 tests 2 failed, 1851 passed, both failures in tests of this work package
 (a SHA-256 of digits only that YAML reads as a number, and a release
 heading with its date in another form). The step of the lesson numbers
-was skipped after them. Fixed in `d1f31b2`; lessons 97 and 98.
+was skipped after them. Fixed in `d1f31b2`; lessons 103 and 104 (97 and 98
+before the merge of main, whose rows of ops-1 took 93 to 98).
 
 `d1f31b2` (run 47941288334): every step passed.
 
