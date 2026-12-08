@@ -205,3 +205,256 @@ stale rule without node, the stub's module name); the clean-clone gate run
 (another session runs it).
 
 Verdict: NOT SIGNED (pass 1)
+
+## Pass 2
+
+Delta reviewed: 53ad271..0938356 (track/site). Read: the diff of
+roundfiles.py, progress.py, progressgate.py, pages.yml, gates.py,
+test_progress.py, the fixtures and ADR-040; on origin/track/rounds 123d7de
+standard/schemas/round.schema.json, standard/schemas/examples/round.examples.json,
+src/specfirst/score/rounds.py (`content_problems`),
+src/specfirst/score/roundcheck.py (`problems`, `committed_problems`) and
+docs/rounds/README.md. The report docs/reports/site-1.md is not written
+yet; this pass covers the code delta only.
+
+### Commands and output
+
+Under WSL after `. scripts/env.sh`, output under /tmp/rv2, /tmp/rv3 and
+/tmp/rv4 only; probes in <scratch>/review/probe2.py, probe3.py, probe4.py.
+
+```text
+$ python -m pytest tests/unit/test_progress.py -q -p no:cacheprovider
+47 passed in 29.40s
+$ ruff check .
+All checks passed!
+$ python -m specfirst.asciicheck
+ASCII check: 1354 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.progressgate workflow rounds page twice
+== workflow
+.github/workflows/pages.yml: 0 problems
+  planted: ... (the six of pass 1): found
+  planted: no stale rule by node: found
+== rounds
+  the content check: specfirst.roundfiles.kit_id_problems (until specfirst.score.rounds is on main)
+  the dev example of round@0 committed, with a README beside it: exit 0;
+    tfl-ae-summary train 77.5%, state scored on train or dev, records read 1
+  planted: a sealed round with a kit ID as its freeze tag, committed: exit 1:
+    progress: docs/rounds/tfl-ae-summary/round-001.json: the content check
+    refuses it: conditions/freeze (value): a kit ID; files written: none
+== page
+  scripts off: 9 rows, 0 problems
+  planted: rows written by a script: 9 problems (found)
+  the script is the template's: 0 problems; planted: 1 found
+  the label: 0 problems; planted: 1 found
+  the rule at 0 h, 25 h, 26 h, 26 h 1 s, 27 h, 30 d: 0 problems; planted: 2 found
+  pushcheck folder: 2 files, 0 findings
+  planted: an e-mail address in the page: 1 findings
+  kit IDs on the page: 0; planted: 1 found
+== twice
+  planted: a connection under the cut: refused (socket.gaierror: ...)
+  first build: exit 0 ...; second build: exit 0 ...
+  index.html and progress.json of the two builds: DIFFERENT
+  planted: other API answers: progress.json differs
+exit 1
+```
+
+The "DIFFERENT" above is not a fault of the build (finding P2-2): the
+reflog shows a push from another session moving
+refs/remotes/origin/track/real from bcc2e6e to 319dcae at 21:03:11 UTC,
+while the check ran. Run again (probe3, the same three run_build calls):
+
+```text
+exits 0 0 0
+== progress.json one vs two: 0 diff lines
+== progress.json one vs three: 0 diff lines
+== index.html one vs two: 0 diff lines
+== index.html one vs three: 0 diff lines
+```
+
+Probes:
+
+```text
+P1 freshness_check passes on a template whose script never says stale: False
+    the script is the template's: 0 problems; planted: 0 found
+P1b freshness_check passes on a template whose script says Fresh when stale: True
+    the script is the template's: 0 problems; planted: 1 found
+    the label: 0 problems; planted: 1 found
+    the rule at 0 h, 25 h, 26 h, 26 h 1 s, 27 h, 30 d: 0 problems; planted: 2 found
+P2 [{'name': 'track/old', 'commit': '10eaa5d...', 'merged': False,
+     'problem': 'standard/versions.yaml cannot be read (FileNotFoundError)'}] same bytes: True
+P3 valid[0].instance of round.examples.json at 123d7de == dev-table-family.json: True
+P3 round.schema.json (jsonschema, draft 2020-12), errors: dev 0, sealed 0, train 0
+```
+
+- P1 and P1b: a repository of HEAD's committed files with a changed
+  viewer/progress.html committed, built, and `progressgate.freshness_check`
+  run on its page and its template, as page_check does. P1 (`var stale =
+  false;`) fails only because the plant `never_stale` then finds nothing to
+  replace; P1b swaps the two words in the script's text and passes.
+- P2: pass 1's probe A again: an unmerged branch without
+  standard/versions.yaml, two builds: the same bytes, no folder named.
+
+### Pass 1 findings
+
+1. Fixed. `read_tree` keeps only the error's type in `problems`
+   (progress.py:163-168, 181-182); the text goes to `details`, used only in
+   the error of a build that stops. The twice check and
+   `test_a_branch_whose_standard_cannot_be_read_gives_the_same_bytes`
+   build such a branch twice (probe P2 agrees).
+2. Fixed. `roundfiles.pairing` puts each round's conditions and scored
+   line into the shape of a run record (`as_run`) and calls
+   `units.pairing` itself, with arm, stage, condition, adapter and model
+   from the line.
+3. Fixed. A file directly in docs/rounds/ is skipped (`is_note`), as the
+   round session's `committed_problems` reads `docs/rounds/*/*`; any other
+   file must be a round file; ADR-040 decision 4 says so. The rounds check
+   commits a README beside the record.
+4. Fixed. A round of a unit without a row, or of another kind than its
+   unit, stops the build (progress.py:512-521; test).
+5. Fixed. `test_scored_on_test_with_a_change_and_train_minus_test`.
+6. Fixed in ADR-040 decision 5 (checkout uses the token as its default
+   input and keeps none; the check counts the one step that names it).
+7. Fixed. Only a ModuleNotFoundError of `specfirst.score.rounds` or
+   `specfirst.score` falls back (roundfiles.py:106-119); the kit-ID check
+   always runs beside the round session's.
+
+Also checked: the fixtures are the round session's valid examples
+(P3); the scored line is arm R on `docs` with the most kits; Test takes
+test or sealed; problems name the place and not the refused string (the
+rounds check holds `sf4k7mzq` out of the output); the Python rule
+`progress.freshness` is the script's arithmetic (strictly more than 26 h;
+whole hours floored; 0 for a negative age); pages.yml runs
+`progressgate stale` between the page and the push scan, and a failure
+there fails the build job, so deploy (needs build) does not run.
+
+### New findings
+
+P2-1. Blocking. The gate's check of acceptance 4 does not fail on the real
+defect, a changed script in the committed template. `script_problems`
+compares the page's script with the template of the same commit
+(progressgate.py:458-467), so a change of the template changes both sides;
+`label_problems` and `rule_problems` hold the label and the Python
+function, not the script. Its plant, `never_stale(page)`, edits the
+rendered page, which the build never does: a simpler cousin of the
+defect (rule R5). Failing case: probe P1b, viewer/progress.html with
+`(stale ? "Fresh: " : "Stale: ")` committed: `freshness_check` passes,
+and the page says "Fresh" 27 hours after its build. A change of the
+`var stale` line itself is caught only by accident (P1: the plant finds
+nothing to replace). ADR-040 "Not covered" says "a change of the script is
+seen by the gate as a change of the template only"; the gate does not see
+it at all. The published page is protected (pages.yml runs the script
+under node before the upload, and deploy needs build), but the gate
+counts a check that cannot fail on the defect it names. Fix within the
+coordinator's rule (no node in the gate): pin the SHA-256 of the
+template's script beside `progress.freshness` (for example
+`progress.SCRIPT_SHA256`) and hold the page's script to it in
+`script_problems`, so a changed script fails the gate until the pin and
+the rule are changed together; make the plant a committed template whose
+script differs (P1b is one); and correct the sentence in "Not covered".
+
+P2-2. Non-blocking. The twice check builds the live checkout twice and
+compares the bytes, but the build reads the remote-tracking refs, which
+other sessions on this machine move by push (one moved during my run:
+origin/track/real bcc2e6e to 319dcae at 21:03:11 UTC); the check then
+says "DIFFERENT" and fails (progressgate.py:236-264). It is a false fail,
+never a false pass, and the clean-clone gate is not exposed to it in the
+same way. Compare `inputs.branches` of the two builds first and say "the
+branch tips moved between the builds" (or build both from a snapshot of
+the refs), so a failure of this check means the build.
+
+P2-3. Non-blocking now, to settle before #47's module is on main. The
+round session's `specfirst.score.rounds.content_problems(record)` at
+123d7de calls `roundcheck.problems(repo_root(), record, strict=False)`,
+which reads standard/versions.yaml, every catalog, the schema and the
+default pair of the checkout's working tree (`labels`, `decision_ids`,
+`unit_hashes.pair`), not the commit that `specfirst progress` exports.
+Once it is imported (roundfiles.py:106-119), whether a build stops will
+depend on uncommitted files and, with `--rev`, on another commit than the
+one read; that contradicts ADR-040 decision 1 ("committed files only").
+Ask the round session for a root argument and pass the export, or call
+`roundcheck.problems(export, record, strict=False)`; until then ADR-040
+"Not covered" should say it.
+
+### Verdict on the code delta
+
+One blocking finding (P2-1); pass 1's findings are all fixed.
+
+Verdict on the code delta (pass 2): NOT SIGNED, pending P2-1 and the report
+
+### Pass 2, second delta: 0938356..19c631b
+
+Read: the diff of progress.py, progressgate.py, roundfiles.py,
+test_progress.py and ADR-040 (decisions 6, 7 and "Not covered").
+
+```text
+$ python -m pytest tests/unit/test_progress.py -q -p no:cacheprovider
+48 passed in 39.12s
+$ ruff check .
+All checks passed!
+$ python -m specfirst.asciicheck
+ASCII check: 1354 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.progressgate workflow rounds page twice
+== workflow
+.github/workflows/pages.yml: 0 problems   (seven plants: found)
+== rounds
+  the dev example of round@0 committed, with a README beside it: exit 0;
+    tfl-ae-summary train 77.5% ...
+  planted: a sealed round with a kit ID as its freeze tag, committed: exit 1:
+    ... conditions/freeze (value): a kit ID; files written: none
+== page
+  planted: a committed template whose script says Fresh when stale: build exit 0
+  the script is the pinned one: 0 problems; planted: 1 found
+  the label: 0 problems; planted: 1 found
+  the rule at 0 h, 25 h, 26 h, 26 h 1 s, 27 h, 30 d: 0 problems; planted: 2 found
+  pushcheck folder: 2 files, 0 findings
+== twice
+  index.html and progress.json of the two builds: the same bytes
+  planted: other API answers: progress.json differs
+  track/unreadable, a standard that cannot be read: problem 'standard/versions.yaml
+    cannot be read (FileNotFoundError)'; two builds: the same bytes; a folder of
+    the build named: no
+exit 0
+$ python (the script of viewer/progress.html at 19c631b, by git show)
+scripts 1 committed template hash == pin: True
+```
+
+P2-1. Resolved. `progress.SCRIPT_SHA256` (progress.py:139) pins the
+template's one script beside `progress.freshness`; `script_problems(page)`
+(progressgate.py:486) holds the page's one script to the pin, so a changed
+template fails the gate whatever the line changed. The plant is
+`with_template_script_changed` (progressgate.py:501): the template with the
+words swapped, committed in a repository of its own and built, which is
+my case P1b and the real defect. `test_the_pages_script_is_the_pinned_one_...`
+holds the template's script to the pin in main's ci, and
+`test_a_committed_template_whose_script_changed_is_found` the plant. What
+the gate still cannot hold, that the pinned script and `freshness` say the
+same, is the node run of pages.yml before the upload; ADR-040 "Not
+covered" now says exactly that.
+
+P2-2. Resolved. `twice_check` (progressgate.py:247) compares the bytes
+only when the three builds list the same `inputs.branches`, and builds
+again otherwise, at most ATTEMPTS (3) times, then fails without comparing;
+a difference with the same tips still fails. A flaky pass is not possible:
+nothing is compared across different tips.
+
+P2-3. Resolved as far as this branch can. `content_check(root)`
+(roundfiles.py:109) gives the round session's check the exported tree as
+`root=` when its signature takes one, and `_rounds` passes the export
+(progress.py:371); with 123d7de's `content_problems(record)` it reads the
+checkout and the name says "(on the checkout)". ADR-040 "Not covered"
+states what it reads until then and that in pages.yml the checkout is the
+commit. The unit test covers both shapes.
+
+New in this delta, non-blocking:
+
+P2-4. `parse(path, data)` with no `check` calls `content_check()` without
+a root (roundfiles.py, `parse`), and when the round session's function
+takes `root` the name would say "(on the commit)" while that call reads
+the checkout. The build never takes that path (`_rounds` passes the check
+of `content_check(export)`, and the name it prints, progress.py:617, is
+right for it); only other callers of `parse` would. Let the name depend on
+whether a root was given, or make `check` required.
+
+Verdict on the code delta 0938356..19c631b: P2-1 to P2-3 resolved, no
+blocking finding open in the code. Not signed: the report
+docs/reports/site-1.md is still to be read.
