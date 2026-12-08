@@ -37,7 +37,8 @@ subjects in DM who never entered the study.
   passage.
 - A screen failure is known by the reason for having no arm (DM.ARMNRS = SCREEN FAILURE),
   in an older SDTM by the arm code SCRNFAIL (also written Scrnfail or scrnfail), or by a disposition
-  record SCREEN FAILURE without a randomization. Do not decide it from the absence of a
+  event SCREEN FAILURE (a disposition record of the category DISPOSITION EVENT) without a
+  randomization. Do not decide it from the absence of a
   dose.
 - Do not decide the rule from the number of records of a reference dataset: two rules can
   give the same count with other subjects.

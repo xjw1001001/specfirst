@@ -141,7 +141,7 @@ def test_a_record_of_version_2_is_one_of_version_1_with_a_review(root, pair):
     assert records.problems(catalog, stated, root, house) == []
     assert records.review_state(stated) == "proposed"       # no review: a proposal
     confirmed = {**stated, "review": {"state": "confirmed", "by": "study-team",
-                                      "point": "SME-12"}}
+                                      "point": "SME-01"}}
     assert records.problems(catalog, confirmed, root, house) == []
     assert records.review_state(confirmed) == "confirmed"
     assert records.review_state({**stated, "review": {"state": "rejected",

@@ -20,8 +20,11 @@ so no kit, task, kept run or score changes.
 Commits: `ba054f6` (the part), `ab9c58a` (merges main: ops-1, ADR-034),
 `e26bf70` (the review list's counts; this report, the state, the
 lessons), `38df336` (merges main: the SME review list), `b2bff06` (the
-review's fixes, pass 1, and the SME points), then a commit of documents
-only: this report's facts, tests, gate and review, the gate logs, the
+review's fixes, pass 1, and the SME points), `4519a55` (the plants of a
+version nobody has; found by the gate on a clean clone, lesson 110),
+`3467677` (the pilot's facts and their script), `277106f` (merges main:
+std-3; the lessons of catalog-4a are now 104 to 110), then a commit of
+documents only: this report's tests, gate and review, the gate logs, the
 review's second pass.
 
 ## What the part makes
@@ -179,9 +182,9 @@ reference ADaM) holds the 254, so the house default `all_dm` is not the
 pilot's rule (SME-64; which rule the pilot's vector takes at catalog-4d
 is reported with catalog-4c). The fixed rule `randomized_subject` of
 version 3 counts all 306 as randomized, that of version 4 the 254 with
-an arm. ADAE and ADVS hold no record of a screen failure, so their
-restriction to the subjects of ADSL moves no number of the pilot
-(SME-65). The script:
+an arm. The SDTM's AE and VS, from which ADAE and ADVS are built, hold
+no record of a screen failure, so the restriction of ADAE and ADVS to
+the subjects of ADSL moves no number of the pilot (SME-65). The script:
 
 ```python
 """The pilot's subjects under the four rules of pop.adsl.subjects (catalog@4), from its SDTM."""
@@ -378,11 +381,13 @@ Each check of the part was first run on a planted defect and failed on it:
   `i42.kit-design`).
 - Six readers of `record_schema` compare it with version 1 alone
   (score/scorer.py, harness/oracle.py, harness/outputs.py,
-  harness/task.py, harness/gate.py, machine/decisions.py), so they would
-  take a catalog of record version 2 as version 0, and the reader's
-  output check would not refuse a reader's `review`. No kit, task or run
-  names version 4 before catalog-4d, which moves them (`records.split`
-  tells the versions apart).
+  harness/task.py, harness/gate.py, and edit/loop.py's `edited_record`
+  and `custom_record`, from std-3), so they would take a catalog of
+  record version 2 as version 0: the reader's output check would not
+  refuse a reader's `review`, and the edit loop would write records of
+  version 0 that its own `folder_problems` refuses. No kit, task, run or
+  edited study names version 4 before catalog-4d, which moves them
+  (`records.split` tells the versions apart).
 - The checks of a review beyond the schema (`records.review_problems`:
   the role is listed, the house confirms only its own default) run on the
   house's default records and in the tests; the records of a kit are held
@@ -405,10 +410,67 @@ Each check of the part was first run on a planted defect and failed on it:
 
 - catalog-4b, catalog-4c, then the freeze (the owner's act), then
   catalog-4d.
+- `specfirst edit` (std-3, merged after ADR-030) compiles through the
+  scorer's machine, as `specfirst rebuild` does, so the refusal of
+  ADR-030, decision 1 reaches it; catalog-4b tests it there too (review
+  G1).
 
 ## The tests of the review's fixes
 
-TESTS
+One run under the heavy lock, on the worktree at `277106f` (the merge of
+main), 2026-12-08. First a plant: in a temporary copy of the standard the
+filter of `DS_HELDSF` loses its DSCAT (the filter before review F10), and
+the test of a screen failure as a disposition event runs on that copy;
+then the targeted files, on the worktree. The scratch script, with its
+folder cut:
+
+```
+copy="$(mktemp -d /tmp/specfirst-cat4plant-XXXXXX)"
+cp -r standard "$copy/standard"
+mkdir "$copy/third_party" && cp third_party/sources.yaml "$copy/third_party/"
+python plant_dscat.py "$copy/standard/catalog@4/templates/pop.adsl.subjects.yaml"
+SPECFIRST_ROOT="$copy" python -m pytest -q -p no:cacheprovider \
+  tests/unit/test_catalog4_on_tiny.py -k disposition_event 2>&1 | tail -6
+rm -rf "$copy"
+python -m pytest -q -p no:cacheprovider tests/unit/test_catalog4.py \
+  tests/unit/test_catalog4_on_tiny.py tests/unit/test_layout_catalog4.py \
+  tests/unit/test_reviewlist.py tests/unit/test_schemas.py tests/unit/test_versions.py \
+  tests/unit/test_gates.py tests/defects/test_versions_checkers.py tests/unit/test_edit.py \
+  2>&1 | tail -15
+```
+
+plant_dscat.py replaces, once,
+`filter: "DS.DSCAT = 'DISPOSITION EVENT' AND DS.DSDECOD = 'SCREEN FAILURE'"`
+by `filter: "DS.DSDECOD = 'SCREEN FAILURE'"` and prints the new line.
+Its output:
+
+```
+== lock taken 11:08:23
+planted: filter: "DS.DSDECOD = 'SCREEN FAILURE'"
+== planted: the filter without DSCAT (expect 1 failed)
+E         Use -v to get more diff
+
+tests/unit/test_catalog4_on_tiny.py:229: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_catalog4_on_tiny.py::test_a_screen_failure_is_a_disposition_event
+1 failed, 23 deselected in 3.63s
+== the targeted files on the worktree (expect all passed)
+........................................................................ [ 18%]
+........................................................................ [ 37%]
+........................................................................ [ 55%]
+........................................................................ [ 74%]
+........................................................................ [ 92%]
+............................                                             [100%]
+388 passed in 354.19s (0:05:54)
+== done 11:14:33
+```
+
+Line 229 is the assertion that S9, whose SCREEN FAILURE record is of
+another category, stays in ADSL under `exclude_screen_failures`: with the
+old filter it is taken out. tests/defects/test_versions_checkers.py and
+tests/unit/test_edit.py (std-3, from main) are in the run because the
+gate on a clean clone of `b2bff06` failed in the first (lesson 110) and
+the second reads the records this part changed.
 
 ## The gate
 

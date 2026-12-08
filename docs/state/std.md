@@ -458,9 +458,12 @@ base session). Worktree ../specfirst-catalog4, branch track/catalog4.
   F10).
 - Readers of `record_schema` that compare it with version 1 alone
   (score/scorer.py, harness/oracle.py, harness/outputs.py, harness/task.py,
-  harness/gate.py, machine/decisions.py) take a catalog of record version 2
-  as version 0: they learn version 2 in catalog-4d, when the slice moves
-  (`records.split` tells both apart). No kit names version 4 before then.
+  harness/gate.py, edit/loop.py's `edited_record` and `custom_record`) take
+  a catalog of record version 2 as version 0: they learn version 2 in
+  catalog-4d, when the slice moves (`records.split` tells both apart). No
+  kit or edited study names version 4 before then. `specfirst edit`
+  compiles as `specfirst rebuild` does, so catalog-4b's refusal of an
+  unconfirmed vector reaches it.
 
 ## std-3 (the edit loop; issue #45)
 
