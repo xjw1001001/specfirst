@@ -29,7 +29,7 @@
         "scoring": "scored",
         "statement": "The safety set holds every randomized subject who received at least one dose of study treatment.",
         "citations": [{ "doc": "house", "anchor": "pop.safety.rule/1", "quote": "The safety set holds every randomized subject who received at least one dose of study treatment." }],
-        "review": { "state": "proposed", "by": "study-statistician", "point": "SME-54" }
+        "review": { "state": "proposed", "by": "study-statistician", "point": "SME-74" }
       }
     },
     {

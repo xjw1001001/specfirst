@@ -10,7 +10,9 @@
 # A default or a case that the house proposes and a role of the catalog
 # still decides for a study is marked `provisional: true`, with `decides`
 # (the role), `reason` (one sentence) and, when the review list has it,
-# `point` (ADR-029, decision 3).
+# `point` (ADR-029, decision 3). Which defaults are provisional and which
+# role decides each are per recommendation, pending SME review (SME-73,
+# SME-74).
 # Schema: standard/schemas/house-defaults.v1.schema.json.
 house: open-default@4
 catalog: catalog@4
@@ -26,6 +28,7 @@ defaults:
     provisional: true
     decides: study-statistician
     reason: Public sources keep every subject of DM (the admiral template) and leave out screen failures (Pilot 7), so which subjects the analysis data hold is the study's choice.
+    point: SME-64
     sources:
       - {ref: admiral, where: "inst/templates/ad_adsl.R: adsl starts from dm and no step removes a subject", evidence: read}
   pop.randomized.rule: {rule: all_randomized}
@@ -36,6 +39,7 @@ defaults:
         provisional: true
         decides: study-statistician
         reason: The sentence of the FDA guide on the safety population has two readings, with and without a test of randomization, and public sources follow each.
+        point: SME-74
         sources:
           - {ref: p7, path: cdiscpilot01/spec/yamaa/adsl.yaml, find: "Y if ITTFL='Y' and TRTSDT ne missing", where: "SAFFL of the pilot ADSL: randomized and dosed"}
           - {ref: fda-stf, where: "section 2.1.1, page 5: all subjects exposed to at least one dose of randomized treatment, one reading of an ambiguous sentence (the review of #2, 2026-11-11)", evidence: cited}
@@ -43,6 +47,7 @@ defaults:
         provisional: true
         decides: study-statistician
         reason: The default by design is the house's reading of the sentence of the FDA guide on the safety population, which has two readings; the study statistician confirms the set for the study.
+        point: SME-74
         sources:
           - {ref: ich-e9, where: "section 6.3: the safety set, subjects who received at least one dose"}
   pop.safety.grouping: {rule: actual}
@@ -135,6 +140,7 @@ defaults:
     provisional: true
     decides: safety-physician
     reason: The fatal row counts the events whose death flag (AESDTH) is Y; the death flag of the subject and an event outcome of FATAL are other rules, and this standard states none for the outcome.
+    point: SME-74
   tfl.ae.socpt.sort: {rule: alphabetical}
   tfl.ae.socpt.threshold: {rule: none}
   tfl.ae.socpt.counts: {rule: subjects}

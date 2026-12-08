@@ -302,8 +302,11 @@ records:
      kind: add a check, status: waits, for: catalog-4b (ADR-030), adr: ADR-030,
      reason: "a build refuses a rejected record and, without a flag, an unconfirmed one; the stamp of what is unconfirmed; the two scores"}
   - {id: i35.review-list, issue: 35, layer: code, target: specfirst status --review,
-     kind: add a generator, status: waits, for: catalog-4b (ADR-030), adr: ADR-030,
-     reason: "the review list from the records and the defaults, held against docs/state/sme-review.md"}
+     kind: add a generator, status: accepted, version: catalog@4, adr: ADR-030,
+     reason: "the review list from the records and the defaults, and its check against docs/state/sme-review.md (catalog-4a)"}
+  - {id: i35.review-list-gate, issue: 35, layer: code, target: the gate check review list,
+     kind: add a gate check, status: waits, for: catalog-4b (ADR-030), adr: ADR-030,
+     reason: "a gate holds the points of the data to docs/state/sme-review.md"}
   # #36 which subjects ADSL holds (ADR-029; catalog-4)
   - {id: i36.adsl-subjects, issue: 36, layer: catalog, target: pop.adsl.subjects,
      kind: add an entry, status: accepted, version: catalog@4, adr: ADR-029,
@@ -356,7 +359,7 @@ records:
      reason: "strict definitions for the designs of M3, named by no entry yet; per recommendation, pending SME review"}
   - {id: i42.planned-arms, issue: 42, layer: catalog, target: tfl.columns.arms,
      kind: fix a definition, status: accepted, version: catalog@4, adr: ADR-029,
-     reason: "the columns are the planned arms of the stated design, headed by the protocol's names; an arm nobody entered is a column with a count of 0"}
+     reason: "the columns are the planned arms of the stated design, headed by the protocol's names; an arm nobody entered is a column with a count of 0; per recommendation, pending SME review"}
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
      kind: add a record, status: waits, for: catalog-4c (ADR-030), adr: ADR-030,
      reason: "the stated design of a kit with its citations; the pilot's features leave the code; a consistency check that warns and never triggers"}

@@ -21,8 +21,9 @@ alternatives:
       A screen failure is a subject whose reason for having no arm
       (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject
       whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a
-      subject who has a disposition record whose standardized term is
-      SCREEN FAILURE and who is not randomized.
+      subject who has a disposition event (a disposition record of the
+      category DISPOSITION EVENT) whose standardized term is SCREEN
+      FAILURE and who is not randomized.
     sources:
       - ref: p7
         path: spec/yamaa/pilot-program/adsl_v1.yaml

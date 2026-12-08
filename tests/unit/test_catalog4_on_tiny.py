@@ -1,10 +1,10 @@
-"""Version 4 (catalog@4, open-default@4) on the tiny study with six more subjects: which
+"""Version 4 (catalog@4, open-default@4) on the tiny study with seven more subjects: which
 subjects ADSL holds (pop.adsl.subjects, ADR-029, decision 5; issue #36).
 
 The gate check "yamaa run" shows that every alternative runs on the tiny study, where the
 four rules hold nearly the same subjects. These cases show that each rule holds the subjects
 its statement names, and they compare the subjects, never their count: two of the rules hold
-seven subjects here, and not the same seven.
+eight subjects here, and not the same eight.
 
     S1  randomized, dosed, a disposition event
     S2  dosed, a disposition event; no record RANDOMIZED
@@ -16,10 +16,11 @@ seven subjects here, and not the same seven.
     S8  failed screening once (a disposition event), then randomized; not dosed yet
     S9  a screen failure by the disposition event alone (DM gives no reason)
     S10 randomized, nothing else yet: no disposition event and no dose
+    S11 a screen failure by the disposition event alone, as S9
 
 S5 is the probe screen_failure_never_dosed and S6 the probe
 subject_without_disposition_or_dose of the catalog: together they separate every pair of the
-four rules.
+four rules. S11 makes exclude_screen_failures and disposition_or_dosed hold as many subjects.
 """
 
 from __future__ import annotations
@@ -35,17 +36,20 @@ from specfirst.compile.compiler import compile_decisions, relative_reference
 PAIR = ("catalog@4", "open-default@4")
 ENTRY = "pop.adsl.subjects"
 EVENT, MILESTONE = "DISPOSITION EVENT", "PROTOCOL MILESTONE"
-EVERYONE = {f"S{number}" for number in range(1, 11)}
+EVERYONE = {f"S{number}" for number in range(1, 12)}
 HELD = {
     "all_dm": EVERYONE,
-    "exclude_screen_failures": EVERYONE - {"S5", "S9"},
+    "exclude_screen_failures": EVERYONE - {"S5", "S9", "S11"},
     "disposition_or_dosed": EVERYONE - {"S3", "S6", "S10"},
-    "randomized_or_dosed": EVERYONE - {"S3", "S5", "S6", "S9"},
+    "randomized_or_dosed": EVERYONE - {"S3", "S5", "S6", "S9", "S11"},
 }
+# The arm codes that are no planned arm, each in the three spellings the house reads.
+SCREEN_FAILURE_CODES = ("SCRNFAIL", "Scrnfail", "scrnfail")
+NO_ARM_CODES = SCREEN_FAILURE_CODES + ("NOTASSGN", "Notassgn", "notassgn")
 
 
 def more_subjects() -> dict[str, pa.Table]:
-    """The tiny study with S5 to S10."""
+    """The tiny study with S5 to S11."""
     tables = tiny.tables()
     dm = tables["dm"].to_pylist()
 
@@ -56,7 +60,7 @@ def more_subjects() -> dict[str, pa.Table]:
     no_arm = {"ARM": None, "ARMCD": None, "ACTARM": None}
     dm += [subject(5, **no_arm, ARMNRS="SCREEN FAILURE"), subject(6, **no_arm), subject(7),
            subject(8), subject(9, **no_arm),
-           subject(10, ARM="Placebo", ARMCD="PBO", ACTARM=None)]
+           subject(10, ARM="Placebo", ARMCD="PBO", ACTARM=None), subject(11, **no_arm)]
     ds = tables["ds"].to_pylist()
 
     def record(usubjid: str, seq: int, category: str, term: str, date: str) -> dict:
@@ -70,7 +74,8 @@ def more_subjects() -> dict[str, pa.Table]:
            record("S8", 1, EVENT, "SCREEN FAILURE", "2024-02-01"),
            record("S8", 2, MILESTONE, "RANDOMIZED", "2024-03-11"),
            record("S9", 1, EVENT, "SCREEN FAILURE", "2024-03-03"),
-           record("S10", 1, MILESTONE, "RANDOMIZED", "2024-03-12")]
+           record("S10", 1, MILESTONE, "RANDOMIZED", "2024-03-12"),
+           record("S11", 1, EVENT, "SCREEN FAILURE", "2024-03-04")]
     vs = tables["vs"].to_pylist()
     vs += [{**vs[0], "USUBJID": "S5", "VSSEQ": 1}, {**vs[0], "USUBJID": "S6", "VSSEQ": 1}]
     return {**tables,
@@ -79,22 +84,41 @@ def more_subjects() -> dict[str, pa.Table]:
             "vs": pa.Table.from_pylist(vs, schema=tables["vs"].schema)}
 
 
-def before_armnrs(tables: dict) -> dict:
-    """The same study in an SDTM without ARMNRS: S5 is a screen failure by its arm code,
-    written as the CDISC pilot writes it, and has no disposition record."""
-    dm = [{**row, **({"ARMCD": "Scrnfail", "ARM": "Screen Failure"}
-                     if row["USUBJID"] == "S5" else {})} for row in tables["dm"].to_pylist()]
-    ds = [row for row in tables["ds"].to_pylist() if row["USUBJID"] != "S5"]
-    return {**tables,
-            "dm": pa.Table.from_pylist(dm, schema=tables["dm"].schema).drop_columns(["ARMNRS"]),
-            "ds": pa.Table.from_pylist(ds, schema=tables["ds"].schema)}
+def before_armnrs(code: str = "Scrnfail"):
+    """The same study in an SDTM without ARMNRS: S5 has the planned arm code `code` (the
+    CDISC pilot writes Scrnfail) and no disposition record. A change of the tables, named
+    for the build's cache."""
+    def change(tables: dict) -> dict:
+        dm = [{**row, **({"ARMCD": code, "ARM": "Screen Failure"}
+                         if row["USUBJID"] == "S5" else {})}
+              for row in tables["dm"].to_pylist()]
+        ds = [row for row in tables["ds"].to_pylist() if row["USUBJID"] != "S5"]
+        return {**tables,
+                "dm": pa.Table.from_pylist(dm, schema=tables["dm"].schema).drop_columns(
+                    ["ARMNRS"]),
+                "ds": pa.Table.from_pylist(ds, schema=tables["ds"].schema)}
+
+    change.__name__ = f"before_armnrs_{code}"
+    return change
 
 
-def without_randomization(tables: dict) -> dict:
+def without_randomization(code: str = "Scrnfail"):
     """The study without ARMNRS and without any record RANDOMIZED, as the CDISC pilot is: the
-    fixed rule randomized_subject then reads the planned arm code, Scrnfail for S5."""
-    tables = before_armnrs(tables)
-    ds = [row for row in tables["ds"].to_pylist() if row["DSDECOD"] != "RANDOMIZED"]
+    fixed rule randomized_subject then reads the planned arm code, `code` for S5."""
+    def change(tables: dict) -> dict:
+        tables = before_armnrs(code)(tables)
+        ds = [row for row in tables["ds"].to_pylist() if row["DSDECOD"] != "RANDOMIZED"]
+        return {**tables, "ds": pa.Table.from_pylist(ds, schema=tables["ds"].schema)}
+
+    change.__name__ = f"without_randomization_{code}"
+    return change
+
+
+def screen_failure_of_another_category(tables: dict) -> dict:
+    """A plant: the SCREEN FAILURE record of S9 in the category OTHER EVENT, which is no
+    disposition event."""
+    ds = [{**row, **({"DSCAT": "OTHER EVENT", "DSSCAT": None} if row["USUBJID"] == "S9"
+                     else {})} for row in tables["ds"].to_pylist()]
     return {**tables, "ds": pa.Table.from_pylist(ds, schema=tables["ds"].schema)}
 
 
@@ -166,8 +190,8 @@ def test_adsl_holds_the_subjects_its_rule_names(build, rule):
 def test_two_rules_hold_the_same_number_of_other_subjects():
     """Why the probes are read as subjects: a count cannot tell these two rules apart."""
     one, other = HELD["exclude_screen_failures"], HELD["disposition_or_dosed"]
-    assert len(one) == len(other) + 1 and one != other
-    assert len(HELD["disposition_or_dosed"]) == len(HELD["all_dm"] - {"S3", "S6", "S10"})
+    assert len(one) == len(other) == 8 and one != other
+    assert [len(HELD[rule]) for rule in HELD] == [11, 8, 8, 6]
     # The two probe subjects separate every pair of the four rules between them.
     for first in HELD:
         for second in HELD:
@@ -196,12 +220,15 @@ def test_a_subject_who_failed_screening_once_and_was_randomized_is_no_screen_fai
     assert "S9" not in subjects(build("exclude_screen_failures")["ADSL"])
 
 
-def test_a_planted_other_rule_gives_other_subjects(build):
-    """Rule R5: the comparison of subject sets fails for a rule that is not the one named."""
-    for rule in HELD:
-        for other, other_held in HELD.items():
-            if rule != other:
-                assert subjects(build(rule)["ADSL"]) != other_held
+def test_a_screen_failure_is_a_disposition_event(build):
+    """The record SCREEN FAILURE that makes a screen failure is a disposition event (DSCAT
+    DISPOSITION EVENT). Planted: the record of S9 in another category; S9 is then no screen
+    failure, and has no disposition event of the study either."""
+    found = build("exclude_screen_failures", screen_failure_of_another_category)
+    assert "problems" not in found, found.get("problems")
+    assert subjects(found["ADSL"]) == HELD["exclude_screen_failures"] | {"S9"}
+    found = build("disposition_or_dosed", screen_failure_of_another_category)
+    assert subjects(found["ADSL"]) == HELD["disposition_or_dosed"] - {"S9"}
 
 
 @pytest.mark.parametrize("rule", sorted(HELD))
@@ -215,13 +242,14 @@ def test_the_later_datasets_hold_only_subjects_of_adsl(build, rule):
     assert subjects(found["ADVS"]) == {"S1", "S2", "S5", "S6"} & held
 
 
-def test_without_armnrs_a_screen_failure_is_known_by_its_arm_code(build, standard):
+@pytest.mark.parametrize("code", SCREEN_FAILURE_CODES)
+def test_without_armnrs_a_screen_failure_is_known_by_its_arm_code(build, standard, code):
     """An SDTM before ARMNRS: the layer of the house reads the arm code, written SCRNFAIL,
     Scrnfail or scrnfail. The compile must know the columns of the SDTM to include the layer."""
     _, house, _ = standard
-    found = build("exclude_screen_failures", before_armnrs, known=True)
+    found = build("exclude_screen_failures", before_armnrs(code), known=True)
     assert "problems" not in found, found.get("problems")
-    assert subjects(found["ADSL"]) == EVERYONE - {"S5", "S9"}
+    assert subjects(found["ADSL"]) == HELD["exclude_screen_failures"]
     entry = found["compiled"].files["adam/adsl.yaml"]
     assert "adsl-without-armnrs.yaml" in entry
     assert house.adam["ADSL"]["without"] == {"DM.ARMNRS": "adam/adsl-without-armnrs.yaml"}
@@ -231,11 +259,19 @@ def test_without_armnrs_a_screen_failure_is_known_by_its_arm_code(build, standar
     assert subjects(with_reason["ADSL"]) == HELD["exclude_screen_failures"]
 
 
-def test_a_screen_failure_by_its_arm_code_is_not_randomized(build):
+def test_the_arm_code_not_assigned_is_no_screen_failure(build):
+    """Without ARMNRS, NOTASSGN says the subject has no arm, not that it failed screening."""
+    found = build("exclude_screen_failures", before_armnrs("NOTASSGN"), known=True)
+    assert subjects(found["ADSL"]) == HELD["exclude_screen_failures"] | {"S5"}
+
+
+@pytest.mark.parametrize("code", NO_ARM_CODES)
+def test_an_arm_code_that_is_no_arm_is_no_randomization(build, code):
     """pop.randomized.rule, randomized_subject: in a study without a record RANDOMIZED, an
-    arm code SCRNFAIL in any of its three spellings is no randomization (#36; the CDISC
-    pilot writes Scrnfail, and version 3 counts its 52 screen failures as randomized)."""
-    found = build("all_dm", without_randomization, known=True)
+    arm code SCRNFAIL or NOTASSGN in any of its three spellings is no randomization (#36; the
+    CDISC pilot writes Scrnfail, and version 3 counts its 52 screen failures as randomized).
+    Each spelling is planted, so a spelling left out of the rule fails."""
+    found = build("all_dm", without_randomization(code), known=True)
     assert "problems" not in found, found.get("problems")
     randfl = {row["USUBJID"]: row["RANDFL"] for row in found["ADSL"]}
     assert randfl["S5"] == "N"

@@ -532,6 +532,9 @@ probes:
       two separate none from the rules with a threshold; the third separates
       min_percent_any_arm from min_percent_overall.
     separates:
-      tfl.ae.socpt.threshold: all
+      tfl.ae.socpt.threshold:
+        - [none, min_percent_any_arm]
+        - [none, min_percent_overall]
+        - [min_percent_any_arm, min_percent_overall]
     varies:
       tfl.ae.socpt.threshold: [percent]

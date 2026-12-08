@@ -27,12 +27,12 @@ alternatives:
     adam:
       ADSL:
         intermediates:
-          # A disposition record SCREEN FAILURE of the subject. With a
+          # A disposition event SCREEN FAILURE of the subject. With a
           # randomization it is the record of an earlier screening.
           - id: DS_HELDSF
             dataset: DS
             key: [STUDYID, USUBJID]
-            filter: "DS.DSDECOD = 'SCREEN FAILURE'"
+            filter: "DS.DSCAT = 'DISPOSITION EVENT' AND DS.DSDECOD = 'SCREEN FAILURE'"
             order_by: [DS.DSSEQ]
             keep: first
         columns:
@@ -41,7 +41,7 @@ alternatives:
             label: "Working value: ADSL holds the subject"
           - name: _ADSLSFSEQ
             type: int
-            label: "Working value: sequence number of a disposition record SCREEN FAILURE of the subject"
+            label: "Working value: sequence number of a disposition event SCREEN FAILURE of the subject"
             derivation: DS_HELDSF.DSSEQ
         rows:
           - id: subjects

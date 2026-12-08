@@ -22,10 +22,25 @@ DECISIONS = "gold/decisions/safety.jsonl"
 
 @pytest.fixture
 def copy(root, tmp_path):
-    """A repository of its own: the standard, no kit, no review file."""
+    """A repository of its own: the standard, no kit, no review file. The points of the
+    repository's house name headings of its review file, which the copy does not have: the
+    copy's house names none, and each test plants its own."""
     shutil.copytree(root / "standard", tmp_path / "standard")
     (tmp_path / "kits").mkdir()
+    for name in ("defaults.yaml", "house.yaml"):
+        path = tmp_path / "standard" / "houses" / PAIR[1] / name
+        raw = yaml.safe_load(path.read_text(encoding="ascii"))
+        path.write_text(yaml.safe_dump(without_points(raw), sort_keys=False, width=1000),
+                        encoding="ascii")
     return tmp_path
+
+
+def without_points(node: object) -> object:
+    if isinstance(node, dict):
+        return {key: without_points(value) for key, value in node.items() if key != "point"}
+    if isinstance(node, list):
+        return [without_points(value) for value in node]
+    return node
 
 
 def change_defaults(copy, change) -> None:
@@ -103,24 +118,40 @@ def test_the_list_is_written_as_markdown(root):
     assert "Items: 5; provisional defaults: 4; provisional rules of the parent specs: 1; " \
            "decision records nobody confirmed: 0." in text
     assert "## Provisional defaults\n" in text and "## Decision records" not in text
-    assert "### no number yet: `pop.adsl.subjects` (mod-populations)\n" in text
+    assert "### SME-64: `pop.adsl.subjects` (mod-populations)\n" in text
     assert "- Decides: study statistician\n" in text
     assert "- Stated: ADSL holds every subject in DM.\n" in text
-    assert "### no number yet: `adae.population-flags`\n" in text
+    assert "### SME-74: `adae.population-flags`\n" in text
     assert reviewlist.render([]).count("\n## ") == 0
 
 
-def test_an_item_without_a_number_is_printed_and_is_no_problem(root):
+def test_every_point_of_the_repository_is_a_heading_of_its_review_file(root):
     found, _ = reviewlist.items(root)
-    wrong, unnumbered = reviewlist.problems(found, reviewlist.headings(root))
-    assert wrong == [] and len(unnumbered) == len(found) == 5
+    assert [(item.name, item.point) for item in found] == [
+        ("pop.adsl.subjects", "SME-64"), ("pop.safety.rule", "SME-74"),
+        ("pop.safety.rule", "SME-74"), ("tfl.ae.summary.rows", "SME-74"),
+        ("adae.population-flags", "SME-74")]
+    assert reviewlist.problems(found, reviewlist.headings(root)) == ([], [])
     lines: list[str] = []
     assert reviewlist.check(root, lines.append)
+    assert lines == ["review list: items from the data 5 (provisional defaults 4, "
+                     "provisional rules 1, records nobody confirmed 0); "
+                     "with a point of docs/state/sme-review.md: 5",
+                     "review list: 0 problems"]
+
+
+def test_an_item_without_a_number_is_printed_and_is_no_problem(copy):
+    found, _ = reviewlist.items(copy)
+    wrong, unnumbered = reviewlist.problems(found, reviewlist.headings(copy))
+    assert wrong == [] and len(unnumbered) == len(found) == 5
+    lines: list[str] = []
+    assert reviewlist.check(copy, lines.append)
     assert lines[0] == ("review list: items from the data 5 (provisional defaults 4, "
                         "provisional rules 1, records nobody confirmed 0); "
                         "with a point of docs/state/sme-review.md: 0")
     assert "  no number yet: open-default@4: `pop.adsl.subjects` (mod-populations)" in lines
     assert lines[-1] == "review list: 0 problems"
+    assert "### no number yet: `adae.population-flags`\n" in reviewlist.render(found)
 
 
 def test_the_review_file_of_the_repository_has_its_points(root):

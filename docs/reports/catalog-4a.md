@@ -18,7 +18,7 @@ are amended as ADR-029, decision 8 says. The default pair stays version 3,
 so no kit, task, kept run or score changes.
 
 Commits: `ba054f6` (the part), `ab9c58a` (merges main: ops-1, ADR-034),
-FIXCOMMIT (the review list's counts; this report, the state, the
+`e26bf70` (the review list's counts; this report, the state, the
 lessons).
 
 ## What the part makes
@@ -55,35 +55,30 @@ $ specfirst status --review   (the headings, the statements and roles, and the
 # Review list
 Items: 5; provisional defaults: 4; provisional rules of the parent specs: 1; decision records nobody confirmed: 0.
 ## Provisional defaults
-### no number yet: `pop.adsl.subjects` (mod-populations)
+### SME-64: `pop.adsl.subjects` (mod-populations)
 - Stated: ADSL holds every subject in DM.
 - Decides: study statistician
-### no number yet: `pop.safety.rule` (mod-populations)
+### SME-74: `pop.safety.rule` (mod-populations)
 - Stated: when design.randomized: The safety set holds every randomized subject who received at least one dose of study treatment.
 - Decides: study statistician
-### no number yet: `pop.safety.rule` (mod-populations)
+### SME-74: `pop.safety.rule` (mod-populations)
 - Stated: The safety set holds every subject who received at least one dose of study treatment.
 - Decides: study statistician
-### no number yet: `tfl.ae.summary.rows` (tfl-ae-summary)
+### SME-74: `tfl.ae.summary.rows` (tfl-ae-summary)
 - Stated: The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.
 - Decides: safety physician
 ## Provisional rules of the parent specs
-### no number yet: `adae.population-flags`
+### SME-74: `adae.population-flags`
 - Stated: ADAE carries the safety flag (SAFFL) and the randomized flag (ITTFL) of ADSL on every record.
 - Decides: study statistician
-review list: items from the data 5 (provisional defaults 4, provisional rules 1, records nobody confirmed 0); with a point of docs/state/sme-review.md: 0
-  no number yet: open-default@4: `pop.adsl.subjects` (mod-populations)
-  no number yet: open-default@4: `pop.safety.rule` (mod-populations)
-  no number yet: open-default@4: `pop.safety.rule` (mod-populations)
-  no number yet: open-default@4: `tfl.ae.summary.rows` (tfl-ae-summary)
-  no number yet: open-default@4: `adae.population-flags`
+review list: items from the data 5 (provisional defaults 4, provisional rules 1, records nobody confirmed 0); with a point of docs/state/sme-review.md: 5
 review list: 0 problems
 ```
 
-  None of the five has a point yet: the numbers SME-60 to SME-74 stand in
-  docs/state/sme-review.md on track/base (`a83a058`), not yet on main.
-  The points are written into `defaults.yaml` and `house.yaml` once they
-  are, before the freeze ("What is left").
+  Each of the five names its point of docs/state/sme-review.md (SME-64,
+  and SME-74 for the other four), written after the base session merged
+  the list into main (`bda8b88`, merged here as `38df336`); a default
+  record of a provisional default carries the point in its `review`.
 
 ### Which subjects ADSL holds (#36; ADR-029, decision 5)
 
@@ -98,15 +93,16 @@ review list: 0 problems
   so a working column copies the sequence number of the intermediate's
   record and the flag reads it (the form of `pop.randomized.rule`).
 - **A screen failure in data.** DM.ARMNRS is SCREEN FAILURE, or a
-  disposition event SCREEN FAILURE without a randomization. For an SDTM
+  disposition event SCREEN FAILURE (a record of the category DISPOSITION
+  EVENT) without a randomization. For an SDTM
   without ARMNRS the house has a layer, `adam/adsl-without-armnrs.yaml`:
   the planned arm code SCRNFAIL, Scrnfail or scrnfail (the pilot writes
   `Scrnfail`; yamaa has no function that changes the case).
 - **ADAE and ADVS keep the subjects of ADSL** (the fourth addition of
-  catalog-4a to ADR-029, decision 5; recommended, sent to the base
-  session with this report): a record of a subject that ADSL does not
-  hold is not an analysis record. With the default `all_dm` nothing
-  changes.
+  catalog-4a to ADR-029, decision 5; approved 2026-12-08 by the owner's
+  standing answer, through the base session; SME-65, per recommendation,
+  pending SME review): a record of a subject that ADSL does not hold is
+  not an analysis record. With the default `all_dm` nothing changes.
 - **The fixed rule `randomized_subject`** of `pop.randomized.rule` reads
   the arm codes SCRNFAIL and NOTASSGN also as Scrnfail, scrnfail,
   Notassgn and notassgn: version 3 counts the 52 screen failures of the
@@ -118,25 +114,28 @@ review list: 0 problems
   separate four pairs each and every one of the six pairs together; the
   check of the probes fails when a pair has no probe (planted below).
 
-On the tiny study with six more subjects
+On the tiny study with seven more subjects
 (tests/unit/test_catalog4_on_tiny.py), each rule holds the subjects its
 statement names, one record each:
 
 | Rule | ADSL holds | N |
 | --- | --- | --- |
-| `all_dm` | S1 to S10 | 10 |
-| `exclude_screen_failures` | all but S5, S9 | 8 |
-| `disposition_or_dosed` | all but S3, S6, S10 | 7 |
-| `randomized_or_dosed` | all but S3, S5, S6, S9 | 6 |
+| `all_dm` | S1 to S11 | 11 |
+| `exclude_screen_failures` | all but S5, S9, S11 | 8 |
+| `disposition_or_dosed` | all but S3, S6, S10 | 8 |
+| `randomized_or_dosed` | all but S3, S5, S6, S9, S11 | 6 |
 
-S5 is a screen failure by DM.ARMNRS and its disposition event, S9 by the
-disposition event alone, S8 failed screening once and was then randomized
-(no screen failure), S6 has nothing yet, S10 is randomized and nothing
-else, S3 has an adverse event only. The tests also hold: the later
-datasets keep only subjects of ADSL; without ARMNRS a screen failure is
-known by its arm code; a screen failure by its arm code is not
-randomized (RANDFL of S5 is N, of S10 Y); a planted other rule gives
-other subjects.
+Two rules hold eight subjects each, and not the same eight: the probes
+are read as subjects. S5 is a screen failure by DM.ARMNRS and its
+disposition event, S9 and S11 by the disposition event alone, S8 failed
+screening once and was then randomized (no screen failure), S6 has
+nothing yet, S10 is randomized and nothing else, S3 has an adverse event
+only. The tests also hold: the later datasets keep only subjects of
+ADSL; a SCREEN FAILURE record of another category is no screen failure
+and no disposition event; without ARMNRS a screen failure is known by
+its arm code in each of its three spellings, and NOTASSGN is no screen
+failure; an arm code SCRNFAIL or NOTASSGN in any of its six spellings is
+no randomization (RANDFL of S5 is N, of S10 Y).
 
 **The CDISC pilot** (its SDTM, read by a scratch script, below, through
 `specfirst kit assemble`'s copy of the pinned files; nothing written to
@@ -170,9 +169,11 @@ SCRIPT
   note names the wording under "Known ambiguous wording".
 - **One probe separates every pair** of the three thresholded readings the
   M1 table shows (none, any arm, all arms together):
-  `term_at_display_threshold` now also plants one term at the threshold in
-  one arm and below it in all arms together (6, 4 and 3 subjects of three
-  arms of 100 at 5 percent).
+  `term_at_display_threshold` now also plants one term above the
+  threshold in one arm and below it in all arms together (6, 4 and 3
+  subjects of three arms of 100 at 5 percent), and names the three pairs
+  it separates. tests/unit/test_layout_catalog4.py shows the two readings
+  differ on the same counts.
 - **Layout v0 takes the columns together** (the amendment of catalog-4 to
   ADR-003): the threshold of a terms block may carry `pooled: {analysis,
   operation}`; the row is shown when 100 times the sum of the counts over
@@ -195,6 +196,12 @@ SCRIPT
 - `tfl.columns.arms`: both alternatives get a definition: the columns are
   the planned arms of the stated design, headed by the protocol's names; a
   planned arm that no subject entered is still a column, with N = 0.
+- The definitions are per recommendation, pending SME review (SME-69 to
+  SME-72). `design.crossover` follows ICH E9, section 3.1.2 ("each subject
+  is randomised to a sequence of two or more treatments"); no public
+  source is named yet for `design.ascending_dose_cohorts` (ICH E4
+  describes parallel, crossover and titration designs, not cohorts one
+  after another) nor for an arm with N = 0.
 
 ## The acceptance points of the issues, by part
 
@@ -246,10 +253,15 @@ Each check of the part was first run on a planted defect and failed on it:
   entry.
 - **The probes of ADSL** (`test_a_planted_gap_between_the_probes_of_adsl_fails`):
   one pair taken out of a probe, and the check names the pair.
-- **The subjects of ADSL on data** (`test_a_planted_other_rule_gives_other_subjects`),
-  and the planted RANDFL case: before the fix of `randomized_subject`
-  the new test `test_a_screen_failure_by_its_arm_code_is_not_randomized`
-  failed (RANDFL of S5 was Y).
+- **The subjects of ADSL on data**: the planted RANDFL case (before the
+  fix of `randomized_subject` the test of the arm codes failed: RANDFL of
+  S5 was Y); each spelling of SCRNFAIL and NOTASSGN planted on its own
+  (`test_an_arm_code_that_is_no_arm_is_no_randomization`,
+  `test_without_armnrs_a_screen_failure_is_known_by_its_arm_code`), so a
+  spelling left out of the rule or the layer fails; NOTASSGN planted where
+  the layer reads screen failures; a SCREEN FAILURE record planted in
+  another category (`test_a_screen_failure_is_a_disposition_event`: it
+  failed before the template's filter read DSCAT).
 - **The pooled threshold** (tests/unit/test_layout_catalog4.py): keys
   of `pooled` that are not `analysis` and `operation`; an analysis or an
   operation that the reporting event does not hold; the comparison at
@@ -264,8 +276,29 @@ Each check of the part was first run on a planted defect and failed on it:
 ## What it does not do
 
 - The compile does not refuse yet, no output is stamped, and the scores
-  are not split: catalog-4b. `src/specfirst/compile/unconfirmed.py`, its
-  first piece, is not in this part.
+  are not split: catalog-4b. Its first piece,
+  `src/specfirst/compile/unconfirmed.py`, is not in this part; the gate
+  check "review list" comes with it (BACKLOG `i35.review-list-gate`).
+- The planned arms are a definition only: the house ARS templates still
+  group the treatment columns by the data (ADR-007, decision 1), so an arm
+  without subjects has no column yet. The stated design of a kit (arms in
+  the protocol's order, N = 0) is catalog-4c and catalog-4d (BACKLOG
+  `i42.kit-design`).
+- Six readers of `record_schema` compare it with version 1 alone
+  (score/scorer.py, harness/oracle.py, harness/outputs.py,
+  harness/task.py, harness/gate.py, machine/decisions.py), so they would
+  take a catalog of record version 2 as version 0, and the reader's
+  output check would not refuse a reader's `review`. No kit, task or run
+  names version 4 before catalog-4d, which moves them (`records.split`
+  tells the versions apart).
+- The checks of a review beyond the schema (`records.review_problems`:
+  the role is listed, the house confirms only its own default) run on the
+  house's default records and in the tests; the records of a kit are held
+  to the schema, and meet these checks when a kit names version 4
+  (catalog-4d).
+- With `pooled`, the layout check holds the subjects' analysis and
+  operation; it does not check that the part of the threshold is a count
+  (the house layout's part `n` is).
 - A compile without the known SDTM columns takes every variable as
   present; `exclude_screen_failures` compiled so for an SDTM without
   ARMNRS fails when run. The generator writes ARMNRS and the scorer passes
@@ -278,12 +311,12 @@ Each check of the part was first run on a planted defect and failed on it:
 
 ## What is left
 
-- The points SME-60 to SME-74 in `defaults.yaml` and `house.yaml` of
-  `open-default@4` (`point: SME-64` for `pop.adsl.subjects`, `SME-74` for
-  `pop.safety.rule`, `tfl.ae.summary.rows` and `adae.population-flags`),
-  once docs/state/sme-review.md with them is on main: before the freeze.
 - catalog-4b, catalog-4c, then the freeze (the owner's act), then
   catalog-4d.
+
+## The tests of the review's fixes
+
+TESTS
 
 ## The gate
 

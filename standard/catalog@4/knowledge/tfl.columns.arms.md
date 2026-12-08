@@ -28,6 +28,7 @@ once per table family; the counts do not change.
 - The columns are the planned arms of the design the protocol states, headed by its names
   of the treatments. They are not read from the data: an arm that no subject entered is
   still a column with a count of 0, and a subject who was titrated or switched treatment
-  does not make a new column.
+  does not make a new column. This definition is per recommendation, pending SME review
+  (SME-72); no public source names a column for an arm that no subject entered.
 - The total column is `tfl.columns.total`, not this entry.
 - Silent documents: use the house default and cite the house standard.

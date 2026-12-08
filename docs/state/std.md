@@ -441,12 +441,19 @@ base session). Worktree ../specfirst-catalog4, branch track/catalog4.
   kit.yaml), the owner's freeze, catalog-4d (the slice on version 4; the
   pilot's kit.yaml states design.crossover and
   design.ascending_dose_cohorts, both false, cited).
-- Before the freeze: the points SME-60 to SME-74 into defaults.yaml and
-  house.yaml of open-default@4 once docs/state/sme-review.md holds them on
-  main (`point: SME-64` for pop.adsl.subjects; `SME-74` for
-  pop.safety.rule, tfl.ae.summary.rows and adae.population-flags).
+- The provisional defaults and the provisional rule of open-default@4
+  name their points of docs/state/sme-review.md (`SME-64` for
+  pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and
+  adae.population-flags); the domain points of catalog-4 are SME-60 to
+  SME-74, per recommendation, pending SME review.
 - For other tracks: a record of `catalog@4` without `review` counts as
-  proposed; `compile.unconfirmed.is_stamp` is the one test of the stamp
-  (score/parts.py and machine/csr.py use it once catalog-4b merges). The
-  review lines of a kit go to kits/<kit>/gold/decisions/reviews.log.jsonl
-  in std-3's line form (ADR-030, "What does not change").
+  proposed. catalog-4b adds `compile.unconfirmed.is_stamp`, the one test
+  of the stamp, which score/parts.py (its BUILD_STAMP) and machine/csr.py
+  then use. The review lines of a kit go
+  to kits/<kit>/gold/decisions/reviews.log.jsonl in std-3's line form
+  (ADR-030, "What does not change").
+- Readers of `record_schema` that compare it with version 1 alone
+  (score/scorer.py, harness/oracle.py, harness/outputs.py, harness/task.py,
+  harness/gate.py, machine/decisions.py) take a catalog of record version 2
+  as version 0: they learn version 2 in catalog-4d, when the slice moves
+  (`records.split` tells both apart). No kit names version 4 before then.

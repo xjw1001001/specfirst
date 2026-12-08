@@ -186,10 +186,11 @@ def test_a_default_record_carries_the_review_its_default_gives(root, pair):
     found = {(r["id"], r["unit"]): r for r in houses.default_records(catalog, house)}
     assert found[("trt.start.source", "mod-treatment")]["review"] == \
         {"state": "confirmed", "by": "house"}
+    # A provisional default gives its point of docs/state/sme-review.md too.
     assert found[("pop.adsl.subjects", "mod-populations")]["review"] == \
-        {"state": "proposed", "by": "study-statistician"}
+        {"state": "proposed", "by": "study-statistician", "point": "SME-64"}
     assert found[("tfl.ae.summary.rows", "tfl-ae-summary")]["review"] == \
-        {"state": "proposed", "by": "safety-physician"}
+        {"state": "proposed", "by": "safety-physician", "point": "SME-74"}
     for record in found.values():
         assert records.problems(catalog, record, root, house) == []
     # A default by design: the case of the design, each case provisional.
@@ -199,7 +200,8 @@ def test_a_default_record_carries_the_review_its_default_gives(root, pair):
         safety = next(r for r in houses.default_decisions(catalog, house, features)
                       if r["id"] == "pop.safety.rule")
         assert safety["value"] == {"rule": rule}
-        assert safety["review"] == {"state": "proposed", "by": "study-statistician"}
+        assert safety["review"] == {"state": "proposed", "by": "study-statistician",
+                                    "point": "SME-74"}
         assert records.problems(catalog, safety, root, house, features) == []
     proposed = [(item["id"], item["decides"]) for item in houses.provisional(catalog, house)]
     assert proposed == [("pop.adsl.subjects", "study-statistician"),
@@ -259,8 +261,8 @@ def test_the_house_document_prints_what_is_provisional(pair):
     _, parsed, cases, _ = form.parse_full(text)
     assert ("pop.adsl.subjects", "mod-populations") in {(r["id"], r["unit"]) for r in parsed}
     assert len(cases[("pop.safety.rule", "mod-populations")]) == 2
-    # Planted: the same line without its prefix is no longer a note, and a statement of
-    # the catalog without an anchor is refused.
+    # Planted: the statement of pop.adsl.subjects without its anchor. Only a line with
+    # the prefix of a note is skipped, so the parser refuses it.
     with pytest.raises(StandardFormError, match="a statement without its anchor"):
         form.parse_full(text.replace("[pop.adsl.subjects] ADSL holds", "ADSL holds"))
 

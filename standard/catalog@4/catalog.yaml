@@ -96,7 +96,12 @@ design_rule: >-
 
 # What `applies_when` may name (PLAN.md section 6.2). A predicate joins
 # these names with `and`, `or`, `not` and parentheses. The last two are
-# defined for the designs of M3 and no entry of this version names them.
+# defined for the designs of M3 and no entry of this version names them;
+# their definitions are per recommendation, pending SME review (SME-70,
+# SME-71). design.crossover follows ICH E9, section 3.1.2 (each subject is
+# randomised to a sequence of two or more treatments); no public source is
+# named yet for design.ascending_dose_cohorts (ICH E4 describes parallel,
+# crossover and titration designs, not sequential cohorts).
 design_features:
   design.always: True for every study.
   design.randomized: Subjects are allocated to arms by randomization.
