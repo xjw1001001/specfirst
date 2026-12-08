@@ -76,8 +76,13 @@ def entry(**changes):
         "commit": "a" * 40,
         "license": "MIT",
         "used_for": "tests",
+        "ci_fetchable": True,
     }
     return {**base, **changes}
+
+
+def without(key):
+    return {name: value for name, value in entry().items() if name != key}
 
 
 def test_default_url_is_github():
@@ -95,6 +100,9 @@ def test_default_url_is_github():
         ([entry(name="Bad Name")], []),
         ([entry(repository="not-a-repository")], []),
         ([entry(license="")], []),
+        ([without("ci_fetchable")], []),  # every source says whether CI may fetch it
+        ([entry(ci_fetchable="no")], []),  # a text is not a truth value
+        ([entry(ci_fetchable=None)], []),
         ([entry()], [{"source": "other", "path": "a.txt", "sha256": "b" * 64}]),
         ([entry()], [{"source": "demo", "path": "../a.txt", "sha256": "b" * 64}]),
         ([entry()], [{"source": "demo", "path": "/etc/passwd", "sha256": "b" * 64}]),
@@ -109,3 +117,14 @@ def test_bad_manifests_are_rejected(sources, files):
 def test_manifest_must_be_a_mapping():
     with pytest.raises(ManifestError):
         parse_manifest([])
+
+
+def test_every_pinned_source_says_whether_ci_may_fetch_it(root, manifest):
+    """Issue #55: the flag is written out for each source, and the 13 of appendix A are
+    public repositories that need no terms accepted, no login and no registration."""
+    with open(manifest_path(root), encoding="ascii") as handle:
+        text = handle.read()
+    assert text.count("\n    ci_fetchable: ") == len(manifest.sources)
+    assert all(src.ci_fetchable for src in manifest.sources)
+    (src,) = parse_manifest({"sources": [entry(ci_fetchable=False)]}).sources
+    assert src.ci_fetchable is False

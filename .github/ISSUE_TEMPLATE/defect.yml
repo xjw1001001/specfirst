@@ -1,0 +1,62 @@
+name: Defect
+description: Something gives a wrong result or fails. Show the command and its output.
+title: "[defect] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A report shows evidence: the command and its output, not a summary (rule
+        R8 of PLAN.md section 2.2).
+
+        Never report a leak of data or a credential here: see SECURITY.md. Before
+        you paste output, remove tokens, e-mail addresses and personal paths.
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The exact command, as run from the checkout.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: >-
+        What it printed, as text. For a gate, the lines of the failing check from
+        build/gates/<wp>/gate.log.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: The result you expected and why, with the public source if it is a number or a rule.
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: The output of `git rev-parse HEAD`.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: The output of `specfirst doctor`, or the operating system and the versions of Python and R.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean-room
+    attributes:
+      label: Clean room
+      options:
+        - label: >-
+            The report holds public or invented data only, and no credential,
+            token, e-mail address or personal path.
+          required: true
