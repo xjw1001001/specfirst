@@ -425,6 +425,9 @@ What exists now:
 Left for later (none is this part's):
 
 - A second pass for columns (ADR-033, decision 5, limit a).
+- Titles and footnotes go by position (decision 6): on the pilot all three
+  titles of arm S differ because the key's first is the output number.
+  Pairing lines in order, as rows pair, would find "Safety Population".
 - The adapter of `Accept` over `specfirst.machine.accepted` (issue #43)
   once that is on `main`: titles to `title`, footnotes to `footnote`,
   column headers to `column` (which needs the column pass first); row

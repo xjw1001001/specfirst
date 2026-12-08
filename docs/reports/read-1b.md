@@ -217,7 +217,18 @@ PENDING-GATE
 
 ## The review
 
-PENDING-REVIEW
+docs/reports/read-1b.review.md, by a fresh context. Pass 1 (on `b339de6`)
+did not sign: F1, a waiting output that gold does not name is never
+counted as planned, with nine notes (F2 to F10). The fixes are `c8f0ddd`:
+F1 stated as a limit of ADR-033 decision 4 and held by a test, F2 to F9
+fixed, F10 passed by the base session to issue #44. Pass 2 (on `c8f0ddd`)
+signed on four conditions of the documents, G1 to G4, met in `14b22e0`:
+ADR-033 and this report say the rebuild and the matrix of the pilot call
+`features(root)` (G1; the base session took the new wording under the same
+approval), the cut's output quoted again (G2), the table of plants of
+pass 2 (G3), the gates of the catalog that read a kit's labels (G4). G5,
+that the planning plant holds only that the check fails, is a note. The
+signature does not cover the gates; they follow.
 
 ## For the owner
 

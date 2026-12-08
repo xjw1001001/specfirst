@@ -61,11 +61,85 @@ cells count as right in `correct` and `lenient`.
 
 ## The planted defects of the parts on HAND01
 
-PENDING-PARTS
+`specfirst score defects`, in place on `c8f0ddd` under the lock
+(2026-12-07), after the twelve defects of section 9.5 ("12 of 12 planted
+here; 12 of 12 detected and attributed; 0 silent on these data", as on
+`main`). The lines of the twin are those of the visible data but for the
+cells of W3, and the line of each plant that says how it is planted is
+left out here; the gate log has both:
+
+```
+planted defects of the parts on the case hand01, stage C
+  control: the gold decisions, through the parser, score 100%, and every part of every output is identical
+  W1-footnote: a changed footnote fails the footnote part only
+    visible: parts that differ: footnotes; footnotes: differs (0 of 0 identical, 1 more than gold has); 0 of 28 gold cells wrong, strict 1 of 1
+    visible: Out_AESUM: footnote 1: 'Percentages are of the subjects of each column.' is shown, and gold does not have it
+    detected in the footnotes: yes; in no other part, and attributed to its layer: yes
+  W2-label: a renamed row label is one label error, not cell errors
+    visible: parts that differ: row labels; row labels: differs (6 of 7 identical, 1 differs); 0 of 28 gold cells wrong, strict 0 of 1
+    visible: Out_AESUM: row 2: 'Any adverse event' is shown as 'Any adverse event (reworded)'
+    visible: the axis rows owned by layer L7, unit -, decision -
+    detected in the row labels: yes; in no other part, and attributed to its layer: yes
+  W3-numbers: two swapped numbers are cell errors, with the labels right
+    visible: parts that differ: cells; cells: differs (26 of 28 identical, 2 differ); 2 of 28 gold cells wrong, strict 0 of 1
+    visible: Out_AESUM: cell cell:Out_AESUM/r2/c2: '1 ( 50.0)' is shown as '2 (100.0)'
+    visible: Out_AESUM: cell cell:Out_AESUM/r2/c3: '2 (100.0)' is shown as '1 ( 50.0)'
+    visible: 2 cells owned by layer L6, unit -, decision -
+    detected in the cells: yes; in no other part, and attributed to its layer: yes
+planted defects of the parts on hand01: 3 of 3 planted, detected in their part and in no other
+```
+
+W1 is a footnote more: the house table of open-default@3 has no footnote
+to change, so a changed footnote is held on a grid made by hand
+(`tests/unit/test_score_parts.py`). Its output stays strict (1 of 1): the
+four scores do not read the parts (ADR-033, decision 6). W2 pairs the
+reworded row in the second pass, so no cell is wrong; the output is not
+strict, because the axis of rows is still compared by key, and that axis
+is owned by the layout (L7). The gate's check "parts" runs the three and
+holds that each is seen in its part and in no other.
 
 ## The pilot, report only
 
-PENDING-PILOT
+`specfirst score pilot`, in place on `c8f0ddd` under the lock
+(2026-12-07): arm S (the house standard alone) on the reference ADaM of
+CDISCPILOT01, against the results CDISC's ARS example embeds for its
+adverse event summary. The lines of the cells and of the trace are those of
+`main`; the parts are new:
+
+```
+  reference ADaM: cells correct: 15 of 15 gold cells of the rows that gold and the candidate both have
+  reference ADaM: cells correct: 15 of 27 gold cells of the outputs produced
+  reference ADaM: whole output, strict: 0 of 1 outputs in gold (both axes equal and every cell equal)
+  reference ADaM: parts: titles: differs (0 of 3 identical, 3 differ); column headers: identical (3 of 3 identical); row labels: differs (1 of 9 identical, 8 differ); cells: differs (15 of 27 identical, 12 differ); footnotes: differs (0 of 2 identical, 2 differ)
+  reference ADaM: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its titles, row labels, cells, footnotes
+  reference ADaM: Out_AESUM, titles: title 1: 'Table 14.3.1.<x>.<y>' is shown as 'Summary of Treatment-Emergent Adverse Events'
+  reference ADaM: Out_AESUM, titles: title 2: 'Overall Summary of Treatment-Emergent Adverse Events' is shown as 'Safety Population'
+  reference ADaM: Out_AESUM, titles: title 3: 'Safety Population' is not shown
+  reference ADaM: Out_AESUM, row labels: row 2: 'Any adverse event' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, row labels: row 3: 'Related adverse event' is not shown
+  reference ADaM: Out_AESUM, row labels: row 4: 'Serious adverse event' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, row labels: row 5: 'Serious related adverse event' is not shown
+  reference ADaM: Out_AESUM, row labels: row 6: 'Fatal adverse event' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, row labels: row 7: 'Fatal related adverse event' is not shown
+  reference ADaM: Out_AESUM, row labels: row 8: 'Adverse event leading to dose modification' is not shown
+  reference ADaM: Out_AESUM, row labels: row 9: 'Adverse event leading to discontinuation of study treatment' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, footnotes: footnote 1: 'Note: TEAE=Treatment-Emergent Adverse Events.' is not shown
+  reference ADaM: Out_AESUM, footnotes: footnote 2: '[a] Dose Modification includes Dose Reduced; Drug Interrupted in the AE action taken with study treatment.' is not shown
+  reference ADaM: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+```
+
+How to read it. The key takes its titles, footnotes and indents from the
+kit's layout (ADR-033, Consequences), and arm S shows the house's. The
+column headers are the key's. Of the row labels only the header row is
+identical: four rows arm S does not build (three read ADAE.RELGR1, which
+the reference ADaM lacks; one the house's standard rows leave out), and
+four that the layout indents and the house does not. The cells are those
+of read-1a: 15 of 27, every cell of the rows both have right. The
+footnotes of the layout are not shown: the house table has none. Titles go
+by position (decision 6): the key's first title is the number of the
+output, so each title of arm S stands one place up and all three differ,
+though arm S shows "Safety Population". Case P1 of
+`tests/score/test_score_pilot.py` holds these counts.
 
 ## The second pass and the numbers of read-1a
 
@@ -91,9 +165,11 @@ attribution now follows the row the second pass pairs
 
 The whole unit suite, with the hand-derived numbers of read-1a (21 wrong
 cells on an axis of columns owned by the data behind it), passed in place
-before the commit: `1877 passed, 60 deselected` (`python -m pytest -m "not
-evidence" -q -p no:cacheprovider` under the lock, 2026-12-07; 51 minutes
-on the shared machine).
+on `c8f0ddd`, the fixes of the review's pass 1: `1883 passed, 60
+deselected in 3152.25s` (`python -m pytest -m "not evidence" -q -p
+no:cacheprovider` under the lock, 2026-12-07); the evidence tests of the
+scorer, `SPECFIRST_STRICT=1 pytest tests/score -m evidence -s -q`: `4
+passed`.
 
 ## The gate
 
@@ -107,13 +183,26 @@ PENDING-GATE
 - No catalogue of accepted differences: issue #43 builds it; an adapter
   maps titles to its kind `title`, footnotes to `footnote` and column
   headers to `column` once it is on `main`.
+- Titles and footnotes go by position (ADR-033, decision 6): a candidate
+  that leaves out one line differs at every line after it. On the pilot
+  all three titles differ, though arm S shows the key's third. Pairing
+  lines in order, as the second pass pairs rows, is a follow-up.
 - No change of the grid schema for Header, Footer, Rowlabel Header,
   Legend.
 - No round record (issue #47).
 
 ## The review
 
-PENDING-REVIEW
+docs/reports/read-1c.review.md, by a fresh context. Pass 1 (on `b339de6`)
+did not sign: F1, the report said the sweep of a generated kit reads as
+before, where rows of zeros left on both sides may pair; F2, the
+attribution read a cell by the row key of gold where the scorer pairs a
+reworded row; and six notes (F3 to F8). The fixes are `c8f0ddd`. Pass 2
+(on `c8f0ddd`) signed: F1 to F5 and F8 fixed, F6 fixed in part (ADR-030's
+status, then mended in `14b22e0`), F7 (the state file) at the merge. It
+does not cover the pending sections, and it lapses if the gate read-1a
+shows a difference of the sweep that is not traced to a relabelled row, or
+any problem of the sweep (below, the gate).
 
 ## For the owner
 
