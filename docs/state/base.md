@@ -29,7 +29,11 @@ branch `track/ops`. Decisions: docs/decisions/ADR-034.md. Evidence:
 docs/reports/ops-1.md. Review: docs/reports/ops-1.review.md.
 Status: the clean-clone gates ops-1, base-0 and gen-1a PASS on `10b20ad`,
 the code of record; 12 planted defects, 12 caught; the review is signed
-(pass 2, of `a177040`); CI passed on every push of the branch.
+(pass 2, of `a177040`); CI passed on every push of the branch. Merged
+into main as `69c3edc` (2026-12-08). CI on main, run 47991973203: `checks`
+and `pushcheck` success (1910 passed, 23 skipped for R or the fetch cache;
+the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
+1292 files, 0 findings).
 
 - Resources (#54): `specfirst.resources` holds the floors of disk and
   memory (`FLOORS`; `SPECFIRST_FLOORS` for one run) and the heavy lock
