@@ -863,6 +863,16 @@ in the docs commit after the gates):
   `true` is no longer read as 1 (`type(n) is int`); its plant fails on
   the code before the fix ("Before and after", above).
 
-The second part of the second pass reads the docs commit: the
-placeholders filled from the clean-clone logs of `156596f`, the logs of
-`--list` and `--show`, the three gate logs, and docs/state/std.md.
+The second part of the second pass, on the docs commit `32cd878`: SIGNED
+(code `156596f`, 2026-12-08). Every condition of the first pass and F14
+are met; the quoted blocks were checked line by line against the logs
+they name, and the three committed gate logs are those of the clean
+clones byte for byte. Its notes, left as the report states them: the page
+check does not hold where a cell stands or the counts of its headings
+(F13), rows are not aligned by label, and the floor of the random sample
+is low. One corner it found, not fixed before the merge: `specfirst edit
+--page` on a log line with `"n": null` raises a TypeError in
+`page._files` instead of naming the line; it writes nothing and exits
+non-zero (`specfirst edit --set` refuses such a folder first). It agreed
+to merge into main without a new gate: main's commits since the merge
+`b20a0af` change three documents track/std does not touch, and no code.

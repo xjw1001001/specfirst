@@ -421,9 +421,9 @@ section 13.4).
 Status: the gates std-3, std-2b and std-2d pass on clean clones of
 `156596f` (2026-12-08; docs/reports/std-3.gate.log, std-3.std-2b.gate.log,
 std-3.std-2d.gate.log; std-2d's matrix keeps its SHA-256 `c9de2262...`).
-The review's second pass (docs/reports/std-3.review.md) reads the docs
-commit after them; the merge into main follows its signature (this line
-names the merge then).
+The review (docs/reports/std-3.review.md) is SIGNED of the docs commit
+`32cd878` (code `156596f`, 2026-12-08); the merge into main follows it
+(this line names the merge and its CI run then).
 
 - What it gives (ADR-028; docs/reports/std-3.md):
   - `specfirst edit <study>`: `--list [ID]`, `--set ID UNIT VALUE --show`,
