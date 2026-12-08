@@ -7,6 +7,7 @@ which the report of the work package quotes (rule R8).
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -17,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from specfirst import asciicheck, doctor, fetch
+from specfirst import asciicheck, doctor, fetch, pushcheck, resources
 from specfirst.compile import gate as std1
 from specfirst.paths import build_dir, git_env
 
@@ -31,6 +32,13 @@ PILOT_P2 = "TOTAL cells=9119605 mismatched=0"
 REAL1_PILOT_TESTS = ("A1-resolve", "A2-runner", "A3-lineage", "A4-unread", "A5-adapted")
 
 
+# build/gates/<wp>/progress.jsonl: the resume points of a gate run (issue #54). One
+# line when the run starts, one when a check starts and one when it ends, one when the
+# run ends. A fresh agent reads the last lines to see where a run stopped. It is for
+# diagnosis only: the gate of record still runs whole (docs/decisions/ADR-034.md).
+PROGRESS = "progress.jsonl"
+
+
 class Context:
     def __init__(self, root: Path, wp: str, echo: Callable[[str], None] = print):
         self.root = root
@@ -41,6 +49,20 @@ class Context:
         self._echo = echo
         # What one check of this run hands to a later one (std-2d: the matrix's text).
         self.made: dict[str, str] = {}
+        # A new progress file for each run, as for gate.log.
+        self.progress_path = self.log_dir / PROGRESS
+        self.progress_path.write_bytes(b"")
+        self.commit = "unknown"
+
+    def progress(self, **fields: object) -> None:
+        """Append one line to progress.jsonl.
+
+        The file is opened, written and closed for each line: the line of a
+        check that was started is on disk when the run is killed inside it.
+        """
+        line = json.dumps({"wp": self.wp, "commit": self.commit, **fields}, sort_keys=True)
+        with open(self.progress_path, "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(line + "\n")
 
     def out(self, line: str = "") -> None:
         self._echo(line)
@@ -136,6 +158,59 @@ def _ascii(ctx: Context) -> bool:
 def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[[Context], bool]:
     """A check that takes the checkout and a line printer."""
     return lambda ctx: run(ctx.root, ctx.out)
+
+
+# ops-1 (issues #49 and #54, review finding N1 of clone-cleanup): the tests that
+# plant a defect for each acceptance point. The gate holds them to have run and
+# passed, none skipped.
+OPS_TEST_FILES = ("tests/unit/test_resources.py", "tests/unit/test_gate_progress.py",
+                  "tests/unit/test_clean_clone.py", "tests/unit/test_pushcheck.py")
+OPS_ACCEPTANCE = (
+    # issue #54
+    "test_a_planted_small_statvfs_refuses_the_job",
+    "test_a_refused_job_does_no_work",
+    "test_under_the_floor_nothing_is_cloned",
+    "test_of_two_heavy_jobs_the_second_waits_then_runs",
+    "test_a_second_job_waits_for_the_lock_then_runs",
+    "test_the_lock_is_freed_when_its_holder_is_killed",
+    "test_a_run_that_is_killed_names_the_check_it_stopped_in",
+    # review finding N1 of clone-cleanup
+    "test_a_process_left_behind_keeps_neither_the_script_nor_the_lock",
+    # issue #49
+    "test_a_planted_host_path_in_a_new_commit_is_found",
+    "test_the_hook_stops_a_push_with_a_planted_path_and_lets_a_clean_one_through",
+    "test_the_same_path_already_on_the_remote_does_not_fail_after_a_rebase",
+    "test_a_new_branch_with_no_remote_tip_scans_only_its_own_commits",
+    "test_ci_fails_on_the_planted_path_when_the_hook_was_skipped",
+)
+
+
+def ops_problems(xml: Path) -> list[str]:
+    """Why a JUnit report of the ops tests does not show that the acceptance points hold.
+
+    A test that failed or was skipped is a problem, and so is an acceptance
+    test that the report does not name: a test that was renamed or deleted
+    would otherwise leave the gate green.
+    """
+    problems = junit_problems(xml, ())
+    if xml.is_file():
+        ran = {case.get("name", "").split("[")[0]
+               for case in ET.parse(xml).getroot().iter("testcase")}
+        problems += [f"the acceptance test {name} did not run"
+                     for name in OPS_ACCEPTANCE if name not in ran]
+    return problems
+
+
+def _ops_tests(ctx: Context) -> bool:
+    xml = ctx.log_dir / "ops-tests.xml"
+    xml.unlink(missing_ok=True)
+    code = ctx.command([sys.executable, "-m", "pytest", *OPS_TEST_FILES, "-q",
+                        f"--junitxml={xml}"])
+    problems = ops_problems(xml)
+    ctx.out(f"{len(OPS_ACCEPTANCE)} acceptance tests named, {len(problems)} problems")
+    for problem in problems:
+        ctx.out(f"ops tests: {problem}")
+    return code == 0 and not problems
 
 
 def _pair_check(run: Callable[..., bool], pair: tuple[str, str] = std1.NEXT
@@ -998,6 +1073,23 @@ GATES: dict[str, tuple[Check, ...]] = {
               _r_packages),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # ops-1 (track base; docs/decisions/ADR-034.md): resource gates in code (issue #54),
+    # the scan of what a push sends (issue #49), the bounded end of the clean-clone
+    # script (review finding N1 of clone-cleanup). No check reads the fetch cache.
+    "ops-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("resources", "specfirst.resources.gate_check: every job above its floor here, a "
+              "planted floor refused, this run under the heavy lock",
+              _root_check(resources.gate_check)),
+        Check("planted defects", "pytest " + " ".join(OPS_TEST_FILES) + ": none skipped, the "
+              "acceptance tests ran", _ops_tests),
+        Check("hook", "specfirst.pushcheck.hook_check: scripts/hooks/pre-push runs, the "
+              "allow-list reads, make and CI name it", _root_check(pushcheck.hook_check)),
+        Check("pushed tree", "specfirst pushcheck tree HEAD", _root_check(pushcheck.tree_check)),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     "real-1": (
         Check("environment", "specfirst doctor", _environment),
         Check("pins", "specfirst fetch --verify", _pins),
@@ -1496,23 +1588,31 @@ def run_gate(
     commit, clean = head(root)  # before the log folder appears in the tree
     state = {True: "clean", False: "with uncommitted changes", None: "state unknown"}[clean]
     ctx = Context(root, wp, echo)
+    ctx.commit = commit
+
+    def end(ok: bool) -> int:
+        ctx.out(f"GATE {wp}: {'PASS' if ok else 'FAIL'}")
+        ctx.progress(event="end", result="PASS" if ok else "FAIL")
+        return 0 if ok else 1
+
     try:
         ctx.out(f"gate {wp} at commit {commit} ({state})")
+        ctx.progress(event="start", checks=len(checks))
         if require_clean and clean is not True:
             ctx.out("--clean: the gate counts only on a tree without uncommitted changes")
-            ctx.out(f"GATE {wp}: FAIL")
-            return 1
+            return end(False)
         if os.environ.get("SPECFIRST_REWRITES"):
             # The kits of a gate take their natural form from the store of the repository
             # (docs/decisions/ADR-009.md, decision 5); another store gives other kits.
             ctx.out("SPECFIRST_REWRITES is set: a gate writes and judges kits from the store "
                     "of the repository only; unset it")
-            ctx.out(f"GATE {wp}: FAIL")
-            return 1
+            return end(False)
         results: list[tuple[str, bool, float]] = []
         for number, check in enumerate(checks, start=1):
             ctx.out("")
             ctx.out(f"== [{number}/{len(checks)}] {check.name}: {check.shows}")
+            at = {"check": check.name, "number": number, "of": len(checks)}
+            ctx.progress(**at, result="started")
             started = time.monotonic()
             try:
                 passed = bool(check.run(ctx))
@@ -1521,12 +1621,11 @@ def run_gate(
                 passed = False
             seconds = time.monotonic() - started
             ctx.out(f"-- {'PASS' if passed else 'FAIL'} {check.name} ({seconds:.1f} s)")
+            ctx.progress(**at, result="PASS" if passed else "FAIL", seconds=round(seconds, 1))
             results.append((check.name, passed, seconds))
         ctx.out("")
         for name, passed, seconds in results:
             ctx.out(f"{'PASS' if passed else 'FAIL'}  {name:15s} {seconds:8.1f} s")
-        ok = all(passed for _, passed, _ in results)
-        ctx.out(f"GATE {wp}: {'PASS' if ok else 'FAIL'}")
-        return 0 if ok else 1
+        return end(all(passed for _, passed, _ in results))
     finally:
         ctx.close()
