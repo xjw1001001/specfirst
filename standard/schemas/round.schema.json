@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specfirst:schemas/0/round",
+  "title": "Round record",
+  "description": "What one round of runs scored for one unit, as counts (issue #47; docs/decisions/ADR-039.md). The one committed form of the scores of runs on dev kits (ADR-016, decision 4): integers, shares in whole percent, dollars, booleans, hashes of the checkout and labels from closed lists; never a kit ID, a seed, a decision ID or a value. Written once to docs/rounds/<unit>/round-<NNN>.json by `specfirst round record`. The labels of a unit, a selection, a model, an archetype, a failure kind and a version of the standard are held to their closed lists by specfirst.score.roundcheck, not here. Version 0; a change needs an ADR.",
+  "type": "object",
+  "required": ["schema", "unit", "kind", "round", "conditions", "kits", "lines", "ceiling",
+               "left_out", "cost", "replay_only"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "specfirst/round@0" },
+    "unit": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "kind": { "enum": ["module", "table_family"] },
+    "round": { "type": "integer", "minimum": 0, "maximum": 999 },
+    "conditions": {
+      "description": "What every scored run shares: the hashes of the unit, of core and of the machine in the checkout that wrote the record (ADR-031), its commit, the version of specfirst and the default pair of the standard; the one split of its kits, and for a sealed round its freeze tag (null otherwise).",
+      "type": "object",
+      "required": ["unit", "core", "machine", "commit", "specfirst", "catalog", "house", "split",
+                   "freeze"],
+      "additionalProperties": false,
+      "properties": {
+        "split": { "enum": ["train", "dev", "test", "sealed"] },
+        "freeze": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9._-]{0,63}$" },
+        "unit": { "$ref": "#/$defs/sha256" },
+        "core": { "$ref": "#/$defs/sha256" },
+        "machine": { "$ref": "#/$defs/sha256" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "specfirst": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "catalog": { "type": "string", "pattern": "^catalog@[0-9]+$" },
+        "house": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9-]*@[0-9]+$" }
+      }
+    },
+    "kits": {
+      "description": "The kits with a scored run: how many, by split and by archetype. Never an ID.",
+      "type": "object",
+      "required": ["count", "by_split", "by_archetype"],
+      "additionalProperties": false,
+      "properties": {
+        "count": { "$ref": "#/$defs/count" },
+        "by_split": {
+          "type": "object",
+          "propertyNames": { "enum": ["train", "dev", "test", "sealed"] },
+          "additionalProperties": { "$ref": "#/$defs/count" }
+        },
+        "by_archetype": { "$ref": "#/$defs/counts" }
+      }
+    },
+    "lines": {
+      "description": "One line per set of runs that pair (ADR-031, decision 3): the same selection, arm, stage, condition, adapter and model.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/line" }
+    },
+    "ceiling": {
+      "description": "Per stage: arm C on the input set docs, the parser on the standard form, which must score 100%. pilot_p2: the gold decisions' own reproduction share on the pilot; named, and empty until a round holds the pilot.",
+      "type": "object",
+      "propertyNames": { "enum": ["C", "T"] },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["kits", "values", "cells_twin", "pilot_p2"],
+        "additionalProperties": false,
+        "properties": {
+          "kits": { "$ref": "#/$defs/count" },
+          "values": { "$ref": "#/$defs/ratio" },
+          "cells_twin": { "$ref": "#/$defs/ratio" },
+          "pilot_p2": { "type": ["null", "object"] }
+        }
+      }
+    },
+    "left_out": {
+      "description": "Runs of the unit that are not scored, by reason; kits_without_run is null when no folder of kits was given.",
+      "type": "object",
+      "required": ["kit_missing", "kit_differs", "set_unknown", "not_current", "failed",
+                   "kits_without_run"],
+      "additionalProperties": false,
+      "properties": {
+        "kit_missing": { "$ref": "#/$defs/count" },
+        "kit_differs": { "$ref": "#/$defs/count" },
+        "set_unknown": { "$ref": "#/$defs/count" },
+        "not_current": { "$ref": "#/$defs/count" },
+        "failed": { "$ref": "#/$defs/counts" },
+        "kits_without_run": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "cost": { "$ref": "#/$defs/cost" },
+    "replay_only": {
+      "description": "No scored run of arm R is fresh (issue #40, ADR-038): replayed, stored, none or unknown only; no spread between calls can show.",
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "count": { "type": "integer", "minimum": 0 },
+    "counts": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/count" }
+    },
+    "ratio": {
+      "type": "object",
+      "required": ["right", "of"],
+      "additionalProperties": false,
+      "properties": { "right": { "$ref": "#/$defs/count" }, "of": { "$ref": "#/$defs/count" } }
+    },
+    "rate": {
+      "description": "A list against the gold list: precision is hits of given, recall hits of gold.",
+      "type": "object",
+      "required": ["given", "gold", "hits"],
+      "additionalProperties": false,
+      "properties": {
+        "given": { "$ref": "#/$defs/count" },
+        "gold": { "$ref": "#/$defs/count" },
+        "hits": { "$ref": "#/$defs/count" }
+      }
+    },
+    "percents": {
+      "type": ["object", "null"],
+      "required": ["min", "median", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "min": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "median": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "max": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "line": {
+      "type": "object",
+      "required": ["selection", "arm", "stage", "condition", "adapter", "model", "runs", "kits",
+                   "failed", "reading", "build", "not_scored", "given", "module", "spread",
+                   "gap", "cost", "seen"],
+      "additionalProperties": false,
+      "properties": {
+        "selection": { "type": "string", "pattern": "^(docs|person|extra)(/[a-z,]+)?$" },
+        "arm": { "enum": ["S", "R", "C"] },
+        "stage": { "enum": ["C", "T"] },
+        "condition": { "enum": ["catalog", "notes"] },
+        "adapter": { "enum": ["none", "stub", "claude-code", "api"] },
+        "model": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9-]*$" },
+        "runs": { "$ref": "#/$defs/count" },
+        "kits": { "$ref": "#/$defs/count" },
+        "failed": { "$ref": "#/$defs/counts" },
+        "reading": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/reading" }] },
+        "build": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["visible", "twin"],
+              "additionalProperties": false,
+              "properties": {
+                "visible": { "$ref": "#/$defs/build" },
+                "twin": { "$ref": "#/$defs/build" }
+              }
+            }
+          ]
+        },
+        "not_scored": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "description": "pending: gold cells that wait for a decision without a value; waiting: outputs that wait as a whole (ADR-014); gold_quirk, no_gold: decisions never rewarded (PLAN.md 9.3); uncompared and reference: named, empty until a producer is on main.",
+              "type": "object",
+              "required": ["pending", "waiting", "gold_quirk", "no_gold", "uncompared",
+                           "reference"],
+              "additionalProperties": false,
+              "properties": {
+                "pending": { "$ref": "#/$defs/count" },
+                "waiting": { "$ref": "#/$defs/count" },
+                "gold_quirk": { "$ref": "#/$defs/count" },
+                "no_gold": { "$ref": "#/$defs/count" },
+                "uncompared": { "type": ["integer", "null"], "minimum": 0 },
+                "reference": { "type": ["integer", "null"], "minimum": 0 }
+              }
+            }
+          ]
+        },
+        "given": {
+          "description": "The decisions a person's inputs give by design (ADR-031, point D, Q3), kept out of the reading of the line; null for docs.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["decisions", "value"],
+              "additionalProperties": false,
+              "properties": {
+                "decisions": { "$ref": "#/$defs/count" },
+                "value": { "$ref": "#/$defs/ratio" }
+              }
+            }
+          ]
+        },
+        "module": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["visible", "twin"],
+              "additionalProperties": false,
+              "properties": {
+                "visible": { "$ref": "#/$defs/module" },
+                "twin": { "$ref": "#/$defs/module" }
+              }
+            }
+          ]
+        },
+        "spread": {
+          "description": "Over the kits of the line, from five kits on; whole percent; never a count of one kit.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["kits", "cells_twin_pct", "values_pct"],
+              "additionalProperties": false,
+              "properties": {
+                "kits": { "$ref": "#/$defs/count" },
+                "cells_twin_pct": { "$ref": "#/$defs/percents" },
+                "values_pct": { "$ref": "#/$defs/percents" }
+              }
+            }
+          ]
+        },
+        "gap": {
+          "description": "The ceiling of the stage on the same kits minus the line, in whole percentage points.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["values_pts", "cells_twin_pts"],
+              "additionalProperties": false,
+              "properties": {
+                "values_pts": { "type": ["integer", "null"], "minimum": -100, "maximum": 100 },
+                "cells_twin_pts": { "type": ["integer", "null"], "minimum": -100, "maximum": 100 }
+              }
+            }
+          ]
+        },
+        "cost": { "$ref": "#/$defs/cost" },
+        "seen": {
+          "description": "Issue #37: of the kits of the line, how many exam's seen list marks for this unit (specfirst.gen.splits.seen_count); never a hash. Null until that is on main.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["seen", "of"],
+              "additionalProperties": false,
+              "properties": {
+                "seen": { "$ref": "#/$defs/count" },
+                "of": { "$ref": "#/$defs/count" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "reading": {
+      "type": "object",
+      "required": ["decisions", "by_class", "asks", "unmapped", "to_change", "review"],
+      "additionalProperties": false,
+      "properties": {
+        "decisions": { "$ref": "#/$defs/count" },
+        "by_class": {
+          "type": "object",
+          "propertyNames": { "enum": ["document_rule", "house_default", "study_input",
+                                      "gold_quirk", "no_gold", "unknown"] },
+          "additionalProperties": {
+            "type": "object",
+            "required": ["decisions", "value", "status", "quote", "span"],
+            "additionalProperties": false,
+            "properties": {
+              "decisions": { "$ref": "#/$defs/count" },
+              "value": { "$ref": "#/$defs/ratio" },
+              "status": { "$ref": "#/$defs/ratio" },
+              "quote": { "$ref": "#/$defs/ratio" },
+              "span": { "$ref": "#/$defs/ratio" }
+            }
+          }
+        },
+        "asks": { "$ref": "#/$defs/rate" },
+        "unmapped": { "$ref": "#/$defs/rate" },
+        "to_change": { "$ref": "#/$defs/count" },
+        "review": {
+          "description": "Decisions confirmed and unconfirmed by a person (ADR-029); named, empty until it is on main.",
+          "type": "object",
+          "required": ["confirmed", "unconfirmed"],
+          "additionalProperties": false,
+          "properties": {
+            "confirmed": { "type": ["integer", "null"], "minimum": 0 },
+            "unconfirmed": { "type": ["integer", "null"], "minimum": 0 }
+          }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "required": ["outputs", "cells", "parts", "verdicts", "planning"],
+      "additionalProperties": false,
+      "properties": {
+        "outputs": {
+          "type": "object",
+          "required": ["gold", "produced", "strict", "lenient", "waiting", "extra"],
+          "additionalProperties": false,
+          "properties": {
+            "gold": { "$ref": "#/$defs/count" },
+            "produced": { "$ref": "#/$defs/count" },
+            "strict": { "$ref": "#/$defs/count" },
+            "lenient": { "$ref": "#/$defs/count" },
+            "waiting": { "$ref": "#/$defs/count" },
+            "extra": { "$ref": "#/$defs/count" }
+          }
+        },
+        "cells": {
+          "description": "Gold cells right, of the three denominators of ADR-005, decision 4: the rows both have, the outputs produced, and all (of).",
+          "type": "object",
+          "required": ["right", "shared_rows", "produced", "of"],
+          "additionalProperties": false,
+          "properties": {
+            "right": { "$ref": "#/$defs/count" },
+            "shared_rows": { "$ref": "#/$defs/count" },
+            "produced": { "$ref": "#/$defs/count" },
+            "of": { "$ref": "#/$defs/count" }
+          }
+        },
+        "parts": {
+          "description": "ADR-033, decision 6: per part of the outputs produced, its items of gold and what the candidate shows of them.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "propertyNames": { "enum": ["titles", "column_headers", "row_labels", "cells",
+                                          "footnotes"] },
+              "additionalProperties": {
+                "type": "object",
+                "required": ["gold", "identical", "accepted", "differs", "extra"],
+                "additionalProperties": false,
+                "properties": {
+                  "gold": { "$ref": "#/$defs/count" },
+                  "identical": { "$ref": "#/$defs/count" },
+                  "accepted": { "$ref": "#/$defs/count" },
+                  "differs": { "$ref": "#/$defs/count" },
+                  "extra": { "$ref": "#/$defs/count" }
+                }
+              }
+            }
+          ]
+        },
+        "verdicts": {
+          "description": "ADR-033, decision 6: the outputs by verdict.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["identical", "accepted", "differs"],
+              "additionalProperties": false,
+              "properties": {
+                "identical": { "$ref": "#/$defs/count" },
+                "accepted": { "$ref": "#/$defs/count" },
+                "differs": { "$ref": "#/$defs/count" }
+              }
+            }
+          ]
+        },
+        "planning": {
+          "description": "ADR-033, decision 4: the planned outputs against gold by variant ID, as counts; missing and extra by the axis they differ on.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["gold", "planned", "matched", "missing_by_axis", "extra_by_axis"],
+              "additionalProperties": false,
+              "properties": {
+                "gold": { "$ref": "#/$defs/count" },
+                "planned": { "$ref": "#/$defs/count" },
+                "matched": { "$ref": "#/$defs/count" },
+                "missing_by_axis": { "$ref": "#/$defs/axes" },
+                "extra_by_axis": { "$ref": "#/$defs/axes" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "axes": {
+      "type": "object",
+      "propertyNames": { "enum": ["family", "subset", "population", "period", "cut",
+                                  "component"] },
+      "additionalProperties": { "$ref": "#/$defs/count" }
+    },
+    "module": {
+      "description": "For a module: the outputs its decisions reach, their gold cells, and the wrong cells a confirmed owner of its decisions holds.",
+      "type": "object",
+      "required": ["outputs", "cells", "owned"],
+      "additionalProperties": false,
+      "properties": {
+        "outputs": { "$ref": "#/$defs/count" },
+        "cells": { "$ref": "#/$defs/count" },
+        "owned": { "$ref": "#/$defs/count" }
+      }
+    },
+    "cost": {
+      "type": "object",
+      "required": ["runs", "usd", "usd_recorded", "tokens", "turns", "calls", "refusals",
+                   "provenance"],
+      "additionalProperties": false,
+      "properties": {
+        "runs": { "$ref": "#/$defs/count" },
+        "usd": { "type": "number", "minimum": 0 },
+        "usd_recorded": { "type": "number", "minimum": 0 },
+        "tokens": {
+          "type": "object",
+          "required": ["input", "output", "cache_write", "cache_read"],
+          "additionalProperties": false,
+          "properties": {
+            "input": { "$ref": "#/$defs/count" },
+            "output": { "$ref": "#/$defs/count" },
+            "cache_write": { "$ref": "#/$defs/count" },
+            "cache_read": { "$ref": "#/$defs/count" }
+          }
+        },
+        "turns": { "$ref": "#/$defs/count" },
+        "calls": {
+          "description": "As read-3's ledger (LEDGER 2): calls sent, answers taken from the store of calls, retries.",
+          "type": "object",
+          "required": ["live", "stored", "retries"],
+          "additionalProperties": false,
+          "properties": {
+            "live": { "$ref": "#/$defs/count" },
+            "stored": { "$ref": "#/$defs/count" },
+            "retries": { "$ref": "#/$defs/count" }
+          }
+        },
+        "refusals": { "$ref": "#/$defs/count" },
+        "provenance": {
+          "description": "Runs by where their answers came from (issue #40, ADR-038, provenance.source): fresh, replayed, stored; none: no model text (arms S and C, the stub, an API run with no answer); unknown: a record made before read-3, never counted fresh.",
+          "type": "object",
+          "required": ["fresh", "replayed", "stored", "none", "unknown"],
+          "additionalProperties": false,
+          "properties": {
+            "fresh": { "$ref": "#/$defs/count" },
+            "replayed": { "$ref": "#/$defs/count" },
+            "stored": { "$ref": "#/$defs/count" },
+            "none": { "$ref": "#/$defs/count" },
+            "unknown": { "$ref": "#/$defs/count" }
+          }
+        }
+      }
+    }
+  }
+}

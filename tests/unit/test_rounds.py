@@ -1,0 +1,439 @@
+"""The round record (issue #47; docs/decisions/ADR-039.md): a counts-only record of what one
+round of runs scored for one unit, written once, held by a content check first.
+
+One kit is written for the module, without the R engine, and the arms S and C and the stub
+reader (sets docs and person) run on it. Every kind the content check refuses is planted
+first (rule R5): in the record, and where the writer takes a label from its input.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import shutil
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+
+from specfirst.gen import kits as genkits
+from specfirst.harness import adapter, canary, gate, record, runs
+from specfirst.harness import task as tasks
+from specfirst.machine.canonical import sha256_file
+from specfirst.score import roundcheck, rounds
+
+SEED = "unit-rounds"
+NUMBER = 4  # a train kit of the set (genkits.SPLIT_PLAN): a round may score it alone
+UNIT = "tfl-ae-summary"
+MODULE = "mod-ae-emergence"
+
+
+@pytest.fixture(scope="module")
+def kits_dir(root, tmp_path_factory) -> Path:
+    folder = tmp_path_factory.mktemp("rounds-kits")
+    genkits.generate(root, genkits.kit_seed(SEED, NUMBER), folder / f"kit-{NUMBER:03d}",
+                     genkits.split_of(NUMBER), with_r=False, number=NUMBER)
+    return folder
+
+
+@pytest.fixture(scope="module")
+def kit_dir(kits_dir) -> Path:
+    return kits_dir / f"kit-{NUMBER:03d}"
+
+
+@pytest.fixture(scope="module")
+def runs_dir(root, kit_dir, tmp_path_factory) -> Path:
+    scratch = tmp_path_factory.mktemp("rounds-scratch")
+    folder = scratch / "runs"
+    seed = genkits.kit_seed(SEED, NUMBER)
+    for arm in ("S", "C"):
+        made = runs.run(root, kit_dir, arm, scratch / "tasks", folder, seed=seed)
+        assert made.passed, runs.lines(made)
+    keys = tasks.build(root, kit_dir, scratch / "tasks").keys
+    plan = gate.stub_plan(kit_dir, keys, scratch / "stub")
+    for inputs in ("docs", "person"):
+        made = runs.run(root, kit_dir, "R", scratch / "tasks", folder,
+                        reader=adapter.stub_reader(), seed=seed,
+                        budget=record.kept_budget("R"), inputs=inputs,
+                        env={"SPECFIRST_STUB_PLAN": str(plan)}, name=f"R-stub-{inputs}")
+        assert made.passed, runs.lines(made)
+    return folder
+
+
+@pytest.fixture(scope="module")
+def made(root, runs_dir, kits_dir) -> rounds.Made:
+    return rounds.make(root, UNIT, 1, [runs_dir], kits_dir)
+
+
+def _line(record: dict, arm: str, selection: str = "docs") -> dict:
+    return next(line for line in record["lines"]
+                if line["arm"] == arm and line["selection"] == selection)
+
+
+def test_the_record_of_the_four_runs(root, made):
+    record = made.record
+    assert roundcheck.problems(root, record, roundcheck.secrets_of(root, made.kit_folders)) == []
+    assert record["schema"] == "specfirst/round@0" and record["unit"] == UNIT
+    assert record["kind"] == "table_family" and record["round"] == 1
+    assert record["conditions"]["split"] == "train" and record["conditions"]["freeze"] is None
+    assert record["kits"] == {"count": 1, "by_split": {"train": 1},
+                              "by_archetype": {"PG-FIX": 1}}
+    assert sorted((line["selection"], line["arm"], line["adapter"])
+                  for line in record["lines"]) == [
+        ("docs", "C", "none"), ("docs", "R", "stub"), ("docs", "S", "none"),
+        ("person/outputs,start", "R", "stub")]
+    control, reader, alone = (_line(record, arm) for arm in ("C", "R", "S"))
+    for line in (control, reader):  # arm C and a reader that reads gold right
+        values = [row["value"] for row in line["reading"]["by_class"].values()]
+        assert sum(item["right"] for item in values) == sum(item["of"] for item in values) > 0
+        cells = line["build"]["twin"]["cells"]
+        assert cells["right"] == cells["of"] > 0
+        assert line["reading"]["to_change"] == 0
+    assert alone["reading"]["to_change"] > 0  # the house standard alone
+    assert control["gap"] is None and reader["gap"] == {"values_pts": 0, "cells_twin_pts": 0}
+    assert record["ceiling"]["C"]["kits"] == 1
+    assert record["left_out"] == {"kit_missing": 0, "kit_differs": 0, "set_unknown": 0,
+                                  "not_current": 0, "failed": {}, "kits_without_run": 0}
+    assert all(line["spread"] is None for line in record["lines"])  # one kit, under five
+    # No scored run of arm R is fresh: the stub writes no model text, and a record made
+    # before read-3 says nothing of where its answers came from (unknown, never fresh).
+    assert record["replay_only"] is True
+    assert record["cost"]["runs"] == 4 and record["cost"]["provenance"]["unknown"] == 4
+    assert record["cost"]["calls"] == {"live": 0, "stored": 0, "retries": 0}
+    assert all(line["seen"] is None for line in record["lines"])
+    assert rounds.content_problems(record) == []
+
+
+def test_the_set_person_counts_what_it_gives_apart(made):
+    """ADR-031, point D, Q3: outputs.yaml gives tfl.output.include; it is counted apart and
+    not in the reading of its line."""
+    docs, person = _line(made.record, "R"), _line(made.record, "R", "person/outputs,start")
+    assert docs["given"] is None
+    assert person["given"] == {"decisions": 1, "value": {"right": 1, "of": 1}}
+    assert person["reading"]["decisions"] == docs["reading"]["decisions"] - 1
+
+
+def test_a_record_is_written_once_and_made_again_byte_for_byte(root, made, runs_dir,
+                                                               kits_dir, tmp_path):
+    written = rounds.write(root, made, tmp_path)
+    assert written == tmp_path / UNIT / "round-001.json"
+    with pytest.raises(rounds.RoundError, match="written once"):
+        rounds.write(root, made, tmp_path)
+    again = rounds.make(root, UNIT, 1, [runs_dir], kits_dir)
+    assert rounds.text_of(again.record) == written.read_text(encoding="ascii")
+    assert roundcheck.name_problems(f"docs/rounds/{UNIT}/round-001.json", made.record) == []
+    assert roundcheck.name_problems(f"docs/rounds/{UNIT}/round-002.json", made.record)
+    assert roundcheck.name_problems(f"docs/rounds/{MODULE}/round-001.json", made.record)
+
+
+def test_a_module_has_the_outputs_it_reaches_and_the_cells_its_decisions_own(root, runs_dir,
+                                                                             kits_dir):
+    record = rounds.make(root, MODULE, 1, [runs_dir], kits_dir).record
+    assert record["kind"] == "module"
+    alone = _line(record, "S")
+    twin = alone["module"]["twin"]
+    assert twin["outputs"] == 1 and twin["cells"] == alone["build"]["twin"]["cells"]["of"]
+    assert 0 <= twin["owned"] <= twin["cells"] - alone["build"]["twin"]["cells"]["right"]
+    assert _line(record, "C")["module"]["twin"]["owned"] == 0
+
+
+# ---- the content check: every refused kind, planted (rule R5) ------------------------------
+
+
+def _secrets(root, made):
+    return roundcheck.secrets_of(root, made.kit_folders)
+
+
+def _canary(root, kit_dir) -> str:
+    """A canary drawn from a gold file of the kit."""
+    canaries = runs.kit_canaries(root, kit_dir, [], "R", sha256_file(kit_dir / "kit.yaml"),
+                                 None)
+    return next(text for text, item in sorted(canaries.items.items())
+                if item.source.startswith("kit:gold/") and len(text) >= 40)
+
+
+def _decision_id(kit_dir) -> str:
+    return str(genkits.read_decisions(kit_dir)[0]["id"])
+
+
+def _gold_value(kit_dir) -> str:
+    return next(text for item in genkits.read_decisions(kit_dir)
+                for text in roundcheck._texts(item.get("value"))
+                if len(text) > 3 and text not in ("included",))
+
+
+def test_every_kind_the_check_refuses_is_planted_in_the_record(root, made, kit_dir):
+    secrets = _secrets(root, made)
+    manifest = genkits.read_manifest(kit_dir)
+    honest = made.record
+    assert roundcheck.problems(root, honest, secrets) == []
+    cases = {
+        "a kit ID": lambda r: r["kits"]["by_archetype"].update({manifest["id"]: 1}),
+        "the SHA-256 of a kit.yaml": lambda r: r["conditions"].update(
+            {"unit": sha256_file(kit_dir / "kit.yaml")}),
+        "a seed": lambda r: r["kits"]["by_split"].update({SEED: 1}),
+        "a decision ID": lambda r: r["lines"][0]["reading"]["by_class"].update(
+            {_decision_id(kit_dir): r["lines"][0]["reading"]["by_class"]["house_default"]}),
+        "a string of a gold decision value": lambda r: r["lines"][0].update(
+            {"model": _gold_value(kit_dir)}),
+        "a string of a run's canary list": lambda r: r["lines"][0].update(
+            {"model": _canary(root, kit_dir)}),
+        "a SHA-256 that is no hash of this checkout": lambda r: r["conditions"].update(
+            {"machine": "0" * 64}),
+    }
+    for reason, plant in cases.items():
+        planted = copy.deepcopy(honest)
+        plant(planted)
+        found = roundcheck.problems(root, planted, secrets)
+        assert any(reason in problem for problem in found), (reason, found)
+    # The counts of one kit outside train (ADR-016, decision 4): every line and the
+    # ceiling.
+    for split in ("dev", "test", "sealed"):
+        planted = copy.deepcopy(honest)
+        planted["conditions"].update({"split": split, "freeze": "freeze-1"
+                                      if split == "sealed" else None})
+        planted["kits"]["by_split"] = {split: 1}
+        found = roundcheck.problems(root, planted, secrets)
+        assert len([p for p in found if "fewer than 5 kits" in p]) == len(
+            honest["lines"]) + 1, (split, found)
+    # One split per round; a freeze tag only for a sealed round, and no secret in it.
+    planted = copy.deepcopy(honest)
+    planted["kits"]["by_split"] = {"train": 1, "dev": 0}
+    assert any("another split" in p for p in roundcheck.problems(root, planted, secrets))
+    planted = copy.deepcopy(honest)
+    planted["conditions"]["freeze"] = "freeze-1"
+    assert any("freeze tag" in p for p in roundcheck.problems(root, planted, secrets))
+    planted["conditions"]["split"], planted["kits"]["by_split"] = "sealed", {"sealed": 1}
+    found = roundcheck.problems(root, planted, secrets)
+    assert not any("freeze" in p for p in found) and any("fewer than 5" in p for p in found)
+    planted["conditions"]["freeze"] = manifest["id"].lower()
+    assert any("conditions/freeze (value): refused, a kit ID" in p
+               for p in roundcheck.problems(root, planted, secrets))
+    planted["conditions"]["freeze"] = None
+    assert any("freeze tag" in p for p in roundcheck.problems(root, planted, secrets))
+    # A number that is not an integer, outside the dollars.
+    planted = copy.deepcopy(honest)
+    planted["lines"][0]["runs"] = 1.5
+    assert any("not an integer" in p for p in roundcheck.problems(root, planted, secrets))
+    # A kit ID by_kit, as a writer that kept the lines of one kit would write it.
+    planted = copy.deepcopy(honest)
+    planted["by_kit"] = {manifest["id"]: {"cells": 21}}
+    found = roundcheck.problems(root, planted, secrets)
+    assert any("a kit ID" in p for p in found) and any("additionalProperties" in p for p in found)
+
+
+def test_no_problem_repeats_what_it_refuses(root, made, kit_dir):
+    """The reasons are printed and may be pasted into a report: they name what a string
+    is, never the string; a refused key in a path is shown as `?`."""
+    texts = [genkits.read_manifest(kit_dir)["id"], _gold_value(kit_dir),
+             _canary(root, kit_dir), _decision_id(kit_dir)]
+    planted = copy.deepcopy(made.record)
+    planted["kits"]["by_archetype"] = {text: 1 for text in texts}
+    planted["lines"][0]["model"] = texts[1]
+    planted["lines"][0]["failed"] = {texts[3]: 1}
+    planted["by_kit"] = {texts[0]: {texts[2]: texts[3]}}
+    found = "\n".join(roundcheck.problems(root, planted, _secrets(root, made)))
+    for reason in ("a kit ID", "a decision ID", "a string of a gold decision value",
+                   "canary list", "schema: ", "no archetype", "no failure kind"):
+        assert reason in found, reason
+    assert not any(text in found for text in texts)
+
+
+def _copy_run(runs_dir: Path, name: str, into: Path, change) -> Path:
+    target = into / name
+    shutil.copytree(runs_dir / name, target)
+    made = json.loads((target / runs.RUN_JSON).read_text(encoding="utf-8"))
+    change(made)
+    (target / runs.RUN_JSON).write_text(json.dumps(made, indent=1, sort_keys=True) + "\n",
+                                        encoding="utf-8")
+    return target
+
+
+def test_a_planted_label_of_the_input_is_refused_before_the_write(root, runs_dir, kits_dir,
+                                                                  kit_dir, tmp_path):
+    """Issue #47, acceptance 2: a kit ID or a decision value in the input. The writer takes
+    the selection, the model and the archetype of a kit from its input as they are; the
+    content check is what keeps them out."""
+    manifest = genkits.read_manifest(kit_dir)
+    name = "R-stub-docs"
+    plants = {
+        "a kit ID": ("model", manifest["id"]),
+        "a seed": ("selection", genkits.kit_seed(SEED, NUMBER)),
+        "a string of a gold decision value": ("model", _gold_value(kit_dir)),
+        "a decision ID": ("model", _decision_id(kit_dir)),
+    }
+    for number, (reason, (where, text)) in enumerate(plants.items()):
+        def plant(made, where=where, text=text):
+            (made["reader"] if where == "model" else made["inputs"])[where] = text
+        folder = _copy_run(runs_dir, name, tmp_path / f"in-{number}", plant)
+        made = rounds.make(root, UNIT, 2, [folder], kits_dir)
+        assert json.dumps(text) in rounds.text_of(made.record)  # the writer copied it
+        with pytest.raises(rounds.RoundError, match=reason):
+            rounds.write(root, made, tmp_path / f"out-{number}")
+        assert not (tmp_path / f"out-{number}").exists()
+    # The archetype of a kit, planted in a copy of its kit.yaml: a canary string (every
+    # planted canary begins with canary.PREFIX).
+    kit_copy = tmp_path / "kits" / kit_dir.name
+    shutil.copytree(kit_dir, kit_copy)
+    text = (kit_copy / "kit.yaml").read_text(encoding="ascii")
+    planted = text.replace("archetype: PG-FIX", f"archetype: {canary.PREFIX}0")
+    assert planted != text
+    (kit_copy / "kit.yaml").write_text(planted, encoding="ascii")
+    folder = _copy_run(runs_dir, name, tmp_path / "in-kit", lambda m: m["kit"].update(
+        {"kit_yaml_sha256": sha256_file(kit_copy / "kit.yaml")}))
+    made = rounds.make(root, UNIT, 2, [folder], kit_copy.parent)
+    with pytest.raises(rounds.RoundError, match="canary list"):
+        rounds.write(root, made, tmp_path / "out-kit")
+
+
+def test_runs_left_out_are_counted_by_reason(root, runs_dir, kits_dir, tmp_path):
+    name = "R-stub-docs"
+    _copy_run(runs_dir, name, tmp_path / "in", lambda m: m.pop("inputs"))
+    (tmp_path / "in" / name).rename(tmp_path / "in" / "v1")
+    _copy_run(runs_dir, name, tmp_path / "in", lambda m: m["units"].update({UNIT: "0" * 64}))
+    (tmp_path / "in" / name).rename(tmp_path / "in" / "old")
+    _copy_run(runs_dir, name, tmp_path / "in", lambda m: m["kit"].update(
+        {"kit_yaml_sha256": "1" * 64}))
+    (tmp_path / "in" / name).rename(tmp_path / "in" / "other-kit")
+    _copy_run(runs_dir, name, tmp_path / "in", lambda m: m.update(
+        {"passed": False, "canary": {**m["canary"], "hits": ["planted"]}}))
+    (tmp_path / "in" / name).rename(tmp_path / "in" / "leaked")
+    _copy_run(runs_dir, name, tmp_path / "in", lambda m: m["task"].update({"units": []}))
+    record = rounds.make(root, UNIT, 3, [tmp_path / "in"], kits_dir).record
+    assert record["left_out"] == {"kit_missing": 0, "kit_differs": 1, "set_unknown": 1,
+                                  "not_current": 1, "failed": {"canary": 1},
+                                  "kits_without_run": 1}
+    assert [line["runs"] for line in record["lines"]] == [0]
+    assert record["lines"][0]["failed"] == {"canary": 1}
+    assert record["cost"]["runs"] == 4  # the run of another unit is not this unit's
+    named = rounds.make(root, UNIT, 3, [tmp_path / "in" / "old"]).record
+    assert named["left_out"]["not_current"] == 1  # its private/kit.json names the kit
+    assert named["left_out"]["kits_without_run"] is None
+    (tmp_path / "in" / "old" / runs.KIT_JSON).unlink()
+    with pytest.raises(rounds.RoundError, match="no run of tfl-ae-summary has its kit"):
+        rounds.make(root, UNIT, 3, [tmp_path / "in" / "old"])
+
+
+def test_a_round_holds_the_runs_of_one_split(root, runs_dir, kits_dir, kit_dir, tmp_path):
+    """A copy of the kit that says it is a dev kit, with another ID: a run on it and the
+    runs on the train kit are refused together; a sealed round needs its freeze tag."""
+    manifest = genkits.read_manifest(kit_dir)
+    other = tmp_path / "kits" / "kit-dev"
+    shutil.copytree(kit_dir, other)
+    text = (other / "kit.yaml").read_text(encoding="ascii")
+    changed = text.replace("split: train", "split: dev").replace(
+        f"id: {manifest['id']}", f"id: {manifest['id']}x")
+    assert changed.count("split: dev") == 1 and changed != text
+    (other / "kit.yaml").write_text(changed, encoding="ascii")
+    shutil.copytree(kit_dir, tmp_path / "kits" / kit_dir.name)
+    _copy_run(runs_dir, "S-" + _task_id(runs_dir, "S"), tmp_path / "dev", lambda m: m[
+        "kit"].update({"id": f"{manifest['id']}x",
+                       "kit_yaml_sha256": sha256_file(other / "kit.yaml")}))
+    with pytest.raises(rounds.RoundError, match="splits dev, train: a round holds"):
+        rounds.make(root, UNIT, 4, [runs_dir, tmp_path / "dev"], tmp_path / "kits")
+    with pytest.raises(rounds.RoundError, match="freeze"):
+        rounds.make(root, UNIT, 4, [runs_dir], kits_dir, freeze="freeze-1")
+
+
+def _task_id(runs_dir: Path, arm: str) -> str:
+    return next(path.name for path in sorted(runs_dir.iterdir())
+                if path.name.startswith(f"{arm}-"))[2:]
+
+
+def test_where_answers_came_from_and_what_calls_were_made():
+    """read-3 (ADR-038): `provenance.source`; a record before it is unknown, never fresh.
+    Calls as read-3's LEDGER 2; read-2c's `replayed` calls are stored ones."""
+    cli = {"reader": {"model": "claude-opus-5-5"}, "cost": {"usd": 1.25}}
+    assert rounds.provenance_of(cli) == "unknown"
+    assert rounds.cost_counts(cli, api=False)["calls"] == {"live": 1, "stored": 0,
+                                                          "retries": 0}
+    kept = {**cli, "provenance": {"source": "replayed", "id": "R-task-0"}}
+    assert rounds.provenance_of(kept) == "replayed"
+    assert rounds.cost_counts(kept, api=False)["calls"]["live"] == 0
+    assert rounds.provenance_of({"provenance": {"source": "guessed"}}) == "unknown"
+    api = {"reader": {"adapter": "api", "model": "claude-opus-5-5"},
+           "provenance": {"source": "stored", "id": "0" * 64},
+           "calls": {"live": 1, "replayed": 2, "retries": 3}, "usd_recorded": 0.5,
+           "failure": {"kind": "refusal"}}
+    counted = rounds.cost_counts(api, api=True)
+    assert counted["calls"] == {"live": 1, "stored": 2, "retries": 3}
+    assert counted["provenance"]["stored"] == 1 and counted["refusals"] == 1
+    assert counted["usd_recorded"] == 0.5
+    assert rounds.cost_counts({**api, "calls": {"live": 0, "stored": 4, "retries": 0}},
+                              api=True)["calls"]["stored"] == 4
+
+
+def test_a_cli_run_that_did_not_pass_has_the_first_kind_that_holds():
+    honest = {"passed": True}
+    assert rounds.cli_failure(honest) is None
+    assert rounds.cli_failure({"passed": False, "over_budget": ["usd"]}) == "over_budget"
+    assert rounds.cli_failure({"passed": False, "over_budget": ["usd"],
+                               "canary": {"hits": ["x"]}}) == "canary"
+    assert rounds.cli_failure({"passed": False, "inputs": {"trace": {"problems": ["x"]}},
+                               "canary": {"hits": ["x"]}}) == "trace"
+
+
+# ---- counting ------------------------------------------------------------------------------
+
+
+def test_a_spread_needs_five_kits_and_is_in_whole_percent():
+    assert rounds.spread_of([Fraction(1, 2)] * 4) is None
+    shares = [Fraction(1, 3), Fraction(1, 2), Fraction(2, 3), Fraction(199, 200), Fraction(1)]
+    assert rounds.spread_of(shares) == {"min": 33, "median": 67, "max": 100}
+    assert rounds.spread_of(shares + [Fraction(0)])["median"] == 58  # (1/2 + 2/3) / 2
+    assert rounds.whole_percent(Fraction(1, 200)) == 1  # half up
+    assert rounds.whole_percent(Fraction(199, 200)) == 100
+
+
+def test_what_a_selection_gives_by_design():
+    shells = {"tfl.ae.summary.rows"}
+    assert rounds.given_of("docs", lambda: shells) == set()
+    assert rounds.given_of("person/outputs,start", lambda: shells) == {"tfl.output.include"}
+    assert rounds.given_of("extra/outputs,shells,start", lambda: shells) == {
+        "tfl.output.include", "tfl.ae.summary.rows"}
+    assert roundcheck.selections() == {"docs", "person/outputs,start",
+                                       "extra/define,outputs,start",
+                                       "extra/outputs,shells,start",
+                                       "extra/define,outputs,shells,start"}
+
+
+# ---- committed records ---------------------------------------------------------------------
+
+
+def _round(repo: Path, git, text: str, message: str, name: str = "round-001.json") -> None:
+    path = repo / "docs" / "rounds" / UNIT / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="ascii")
+    git(repo, "add", "-A")
+    git(repo, "commit", "--quiet", "-m", message)
+
+
+def test_the_history_holds_every_round_file_written_once(repo, git):
+    assert roundcheck.history_problems(repo) == []
+    _round(repo, git, "{}\n", "round 1")
+    _round(repo, git, "{}\n", "round 2", "round-002.json")
+    assert roundcheck.history_problems(repo) == []
+    git(repo, "branch", "side")
+    _round(repo, git, '{"changed": 1}\n', "change round 1")  # planted: a change
+    found = roundcheck.history_problems(repo)
+    assert len(found) == 1 and "round-001.json: changed in" in found[0]
+    git(repo, "reset", "--quiet", "--hard", "HEAD~1")
+    git(repo, "mv", f"docs/rounds/{UNIT}/round-002.json", f"docs/rounds/{UNIT}/round-003.json")
+    git(repo, "commit", "--quiet", "-m", "rename")  # planted: a rename
+    assert any("round-002.json: deleted" in p for p in roundcheck.history_problems(repo))
+    git(repo, "reset", "--quiet", "--hard", "HEAD~1")
+    git(repo, "rm", "--quiet", f"docs/rounds/{UNIT}/round-001.json")
+    git(repo, "commit", "--quiet", "-m", "delete")  # planted: a deletion
+    assert any("round-001.json: deleted" in p for p in roundcheck.history_problems(repo))
+    git(repo, "reset", "--quiet", "--hard", "HEAD~1")
+    # Planted: the same file added on two branches with two contents, a merge keeps one.
+    git(repo, "checkout", "--quiet", "side")
+    _round(repo, git, '{"side": 1}\n', "round 4 on a side", "round-004.json")
+    git(repo, "checkout", "--quiet", "main")
+    _round(repo, git, '{"main": 1}\n', "round 4 on main", "round-004.json")
+    git(repo, "merge", "--quiet", "-s", "ours", "-m", "merge", "side")
+    assert any("round-004.json" in p for p in roundcheck.history_problems(repo))
+
+
+def test_the_checkout_holds_no_round_file_that_fails(root):
+    assert roundcheck.committed_problems(root) == []

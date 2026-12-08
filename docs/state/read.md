@@ -643,3 +643,36 @@ notes G1 to G6 are open (the report, "Found, not fixed here"):
 - G4: a unit test of the early `run round --keep` refusal.
 - G5: refuse a round name that is not a plain file name.
 - G6: wording in ledger.py and decision 10.
+
+## rounds: the round record (track rounds, issues #47 and #52)
+
+Worktree `specfirst-rounds`, branch `track/rounds`. ADR-039; report
+docs/reports/read-1d.md; review docs/reports/read-1d.review.md; gate
+`specfirst gate read-1d`. Read docs/rounds/README.md first.
+
+What exists:
+
+- `src/specfirst/score/rounds.py`: `specfirst round record|check`; the
+  runs of a round found, left out by reason, scored on their kits, summed
+  by line (ADR-031, decision 3); the sets person and extra apart
+  (`given`); spread from five kits; gap to arm C; the record written once.
+- `src/specfirst/score/roundcheck.py`: the content check (closed lists,
+  refused kinds with their reason, five kits outside train) and the check
+  of committed round files and of git history.
+- `src/specfirst/score/roundgate.py`: the checks of the gate read-1d, on
+  kits 1 to 5 of the gate seed (25 runs, no model).
+- `standard/schemas/round.schema.json` (`specfirst/round@0`) and its
+  examples.
+
+Left open, for whoever takes them up:
+
+- score-parts (ADR-033) on main: fill `build.parts`, `build.verdicts` and
+  `build.planning` from `BuildScore` (they are typed in round@0).
+- catalog4 (ADR-029) on main: fill `reading.review`.
+- read-3 (issue #40): `provenance` in run.json or api.json; the writer
+  reads a string or a dict with `kind`.
+- exam (issue #37): fill `seen` per line.
+- API runs are `set_unknown` until ADR-037, decision 13 gives api.json
+  the keys of record version 2.
+- read-1e (issue #52): ADaM's three layers from the gold graph and one
+  end-to-end row per round and input set, after score-parts is on main.
