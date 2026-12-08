@@ -2,8 +2,9 @@
 
 A desk assessment for the owner, 2026-12-08, by the session phmpt (track
 phmpt, branch `track/phmpt` cut from `origin/main` c523570). Its proposal
-is docs/decisions/ADR-043.md (status `proposed`). Adoption is the owner's
-decision.
+is docs/decisions/ADR-043.md, written as `proposed`; the owner approved
+its points A to E as recommended on 2026-12-08, and it is now `accepted`.
+The text below is the assessment as it was written before that approval.
 
 What was done: index pages, listings, licence and notice files, and the
 HTTP headers of the 78 zip archives were read. No data file and no
