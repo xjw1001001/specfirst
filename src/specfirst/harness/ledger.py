@@ -2,14 +2,22 @@
 ADR-016, decision 7, extended).
 
 A round is a named list of runs of the API reader (specfirst.harness.api) under one
-cap in US dollars. Its ledger is a function of the records of its runs:
+cap in US dollars: each kit under each condition, as many fresh repeats as asked,
+repeat by repeat (every kit and condition has its repeat r before any has its repeat
+r + 1, so a cap that stops the round leaves whole repeats; ADR-038). Its ledger
+(version 2) is a function of the records of its runs:
 
-    answered    runs that gave records: live (the API answered now) and replayed (the
-                cache answered)
-    failed      runs that gave none, by kind; a refusal is one of the kinds
-    scored      the runs that can be scored: the answered ones, k of the n planned
+    answered    the runs that are scored, by the provenance of their answer (issue #40):
+                fresh (the API answered now) and stored (the cache answered)
+    failed      the runs that are not scored, by kind of failure; a refusal is one of the
+                kinds. A record that names no failure and does not show every answer read
+                back (only a record not written by `api.run`) counts as `not_read_back`
+    scored      the runs `api.no_score` gives no reason for, k of the n planned; a run
+                whose output files have a problem other than a second record of a key or
+                a key the task does not ask is scored (ADR-037, decision 15)
     not_started the runs the round did not start, each with its reason
-    calls       HTTP requests sent, answers taken from the cache, retries
+    calls       HTTP requests sent (live), answers taken from the cache (stored),
+                retries
     tokens, usd what the round spent now; `usd_recorded` is what its answers cost
                 when they were made, so a replay shows 0 spent and the same recorded
 
@@ -19,9 +27,10 @@ against the run records: every figure is computed again and compared.
 
 A live round has a cap, and there is no default. A run that would call the API
 starts only while what the round spent, plus the largest of twice its dearest run,
-the bound of the request and USD 1, stays at or below the cap.
+the bound of the request and USD 1, stays at or below the cap: ADR-016's rule, for
+every repeat (ADR-038).
 
-    <runs>/<round>/<kit>-r<repeat>/     the runs (specfirst.harness.api.run)
+    <runs>/<round>/<kit>-<condition>-r<repeat>/     the runs (specfirst.harness.api.run)
     <runs>/<round>/ledger.json          the ledger
 
 A round on kits of the gate seed may be kept: `keep` copies its ledger to
@@ -33,6 +42,7 @@ and without a call; an answer missing from the cache is a failure.
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable
@@ -43,11 +53,11 @@ from specfirst.gen import kits as genkits
 from specfirst.harness import api, record
 from specfirst.machine.canonical import content_hash, sha256_bytes
 
-LEDGER = 1
+LEDGER = 2  # 2: answered {fresh, stored}, calls {live, stored, retries}, provenance (ADR-038)
 LEDGER_JSON = "ledger.json"
 ROUNDS = "rounds"
 TOKENS = ("input", "output", "cache_write", "cache_read")
-CALLS = ("live", "replayed", "retries")
+CALLS = ("live", "stored", "retries")
 FLOOR_USD = 1.0
 # After one of these every later run of the round fails the same way: the round stops.
 STOPS = ("spend_limit", "no_key", "authentication", "billing", "permission")
@@ -58,10 +68,25 @@ REPEATED = "invalid_request"
 IN_A_ROW = 2
 SUMS = ("label", "planned", "runs", "answered", "failed", "failures", "refusals", "scored",
         "calls", "tokens", "usd", "usd_recorded", "over_cap")
+# A run not scored whose record names no failure: only a record that `api.run` did not
+# write gets there (`api.no_score`: an answer not read back without a failure).
+NOT_READ_BACK = "not_read_back"
+# A round's name is a plain file name: a slash would keep it where the replay does not
+# look, and `..` outside `rounds/` (the second review of read-2c, G5).
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
 class LedgerError(RuntimeError):
     """A round cannot start as asked, or a kept round is not what it must be."""
+
+
+def name_problem(name: object) -> str | None:
+    """Why a round may not have this name."""
+    if not isinstance(name, str) or not NAME.fullmatch(name):
+        return (f"the round name {name!r} is not a plain file name (a letter or a digit, then "
+                "letters, digits, '.', '_' or '-'): a round kept under it would not be "
+                "where the replay looks")
+    return None
 
 
 def entry(made: dict) -> dict:
@@ -74,7 +99,9 @@ def entry(made: dict) -> dict:
         "kit": (made.get("kit") or {}).get("id"),
         "catalog": (made.get("kit") or {}).get("catalog"),
         "documents": list((made.get("task") or {}).get("documents") or []),
-        "provenance": made.get("provenance"),
+        "condition": made.get("condition"),
+        "repeat": made.get("repeat"),
+        "provenance": record.provenance_of(made),
         "answer_mode": api_block.get("answer_mode"),
         "requests": list(api_block.get("request_sha256") or []),
         "failure": failure["kind"] if failure else None,
@@ -94,18 +121,18 @@ def _sums(cap_usd: float | None, entries: list[dict], skipped: list[dict]) -> di
     calls = {kind: sum(item["calls"][kind] for item in entries) for kind in CALLS}
     usd = round(sum(item["usd"] for item in entries), 6)
     if calls["live"] == 0:
-        label = "replay_only"
-    elif calls["replayed"] == 0:
+        label = "stored_only"
+    elif calls["stored"] == 0:
         label = "live"
     else:
         label = "mixed"
-    failures = Counter(item["failure"] or "not_valid" for item in failed)
+    sources = Counter((item.get("provenance") or {}).get("source") for item in answered)
+    failures = Counter(item["failure"] or NOT_READ_BACK for item in failed)
     return {
         "label": label,
         "planned": len(entries) + len(skipped),
         "runs": len(entries),
-        "answered": {"live": sum(1 for item in answered if item["provenance"] == "fresh"),
-                     "replayed": sum(1 for item in answered if item["provenance"] == "replayed")},
+        "answered": {"fresh": sources.get("fresh", 0), "stored": sources.get("stored", 0)},
         "failed": len(failed),
         "failures": dict(sorted(failures.items())),
         "refusals": failures.get("refusal", 0),
@@ -178,32 +205,50 @@ def run_round(root: Path, kit_dirs: Iterable[Path], tasks_dir: Path, runs_dir: P
               stage: str = "C", condition: str = "notes", model: str = record.MODEL,
               repeat: int = 0, env: dict[str, str] | None = None,
               sleep: Callable[[float], None] = time.sleep,
-              clock: Callable[[], float] = time.monotonic) -> tuple[dict, list[api.ApiRun]]:
-    """Run a round: one run of the API reader per kit, in order, and its ledger."""
+              clock: Callable[[], float] = time.monotonic,
+              conditions: Iterable[str] | None = None,
+              repeats: int = 1) -> tuple[dict, list[api.ApiRun]]:
+    """Run a round: one run of the API reader per kit, condition (`conditions`, else
+    `condition`) and repeat (`repeats` of them, numbered from `repeat`), repeat by
+    repeat, and its ledger."""
+    refused = name_problem(name)
+    if refused:
+        raise LedgerError(refused)
     if mode == "live" and cap_usd is None:
         raise LedgerError("a live round needs a cap in US dollars: there is no default")
+    conditions = list(conditions) if conditions is not None else [condition]
+    if not conditions or len(set(conditions)) != len(conditions):
+        raise LedgerError(f"the conditions of a round are named once each, not {conditions}")
+    if repeats < 1 or repeat < 0:
+        raise LedgerError(f"a round has one repeat or more, numbered from 0 or more, not "
+                          f"{repeats} from {repeat}")
     policy = policy or api.Policy()
     folder = runs_dir / name
+    kit_dirs = list(kit_dirs)
+    kit_ids = [genkits.read_manifest(kit_dir)["id"] for kit_dir in kit_dirs]
     made: list[api.ApiRun] = []
     skipped: list[dict] = []
     stopped = None
-    for kit_dir in kit_dirs:
-        kit_id = genkits.read_manifest(kit_dir)["id"]
+    plan = [(number, named, kit_dir, kit_id) for number in range(repeat, repeat + repeats)
+            for named in conditions for kit_dir, kit_id in zip(kit_dirs, kit_ids, strict=True)]
+    for number, named, kit_dir, kit_id in plan:
+        place = {"kit": kit_id, "condition": named, "repeat": number}
         if stopped is None and mode == "live":
-            look = api.preview(root, kit_dir, tasks_dir, cache, stage, condition, model, repeat)
+            look = api.preview(root, kit_dir, tasks_dir, cache, stage, named, model, number)
             if not look["cached"]:
                 assert cap_usd is not None
                 spent = sum(run.record["cost"]["usd"] for run in made)
                 dearest = max((run.record["usd_recorded"] for run in made), default=0.0)
                 refused = may_start(cap_usd, spent, dearest, look["bound_usd"])
                 if refused:
-                    skipped.append({"kit": kit_id, "reason": refused})
+                    skipped.append({**place, "reason": refused})
                     continue
         if stopped is not None:
-            skipped.append({"kit": kit_id, "reason": stopped})
+            skipped.append({**place, "reason": stopped})
             continue
-        run = api.run(root, kit_dir, tasks_dir, folder, cache, mode, stage, condition, model,
-                      repeat, policy, transport, None, env, f"{kit_id}-r{repeat}", sleep, clock)
+        run = api.run(root, kit_dir, tasks_dir, folder, cache, mode, stage, named, model,
+                      number, policy, transport, None, env, f"{kit_id}-{named}-r{number}",
+                      sleep, clock)
         made.append(run)
         if run.failure in STOPS:
             stopped = (f"the round stopped at {run.record['run']}: {run.failure} holds for "
@@ -248,19 +293,24 @@ def lines(ledger: dict) -> list[str]:
     cap = (f" of a cap of USD {ledger['cap_usd']:.2f}" if ledger["cap_usd"] is not None
            else ", no cap")
     found = [
-        f"round {ledger['round']} ({ledger['label']}): live {ledger['answered']['live']}, "
-        f"replayed {ledger['answered']['replayed']}, failed {ledger['failed']}"
+        f"round {ledger['round']} ({ledger['label']}): fresh {ledger['answered']['fresh']}, "
+        f"stored {ledger['answered']['stored']}, failed {ledger['failed']}"
         + (f" ({kinds})" if kinds else "")
-        + f", scored {ledger['scored']} of {ledger['planned']} kits, USD {ledger['usd']:.2f}"
+        + f", scored {ledger['scored']} of {ledger['planned']} runs, USD {ledger['usd']:.2f}"
         + cap,
-        f"calls: {ledger['calls']['live']} live, {ledger['calls']['replayed']} replayed, "
+        f"calls: {ledger['calls']['live']} live, {ledger['calls']['stored']} stored, "
         f"{ledger['calls']['retries']} retries; refusals {ledger['refusals']}; USD "
         f"{ledger['usd_recorded']:.2f} recorded for the answers",
         "tokens: " + ", ".join(f"{kind} {ledger['tokens'][kind]}" for kind in TOKENS),
     ]
     found += [f"failed: {item['run']}: {item['failure']} (no score)"
               for item in ledger["entries"] if item["failure"]]
-    found += [f"not started: {item['kit']}: {item['reason']}" for item in ledger["not_started"]]
+    found += [f"not scored: {item['run']}: {NOT_READ_BACK} (its record names no failure and "
+              "does not show every answer read back)"
+              for item in ledger["entries"] if not item["failure"] and not item["scored"]]
+    found += [f"not started: {item['kit']}"
+              + (f" ({item['condition']}, repeat {item['repeat']})" if "condition" in item else "")
+              + f": {item['reason']}" for item in ledger["not_started"]]
     return found
 
 
@@ -270,6 +320,9 @@ def lines(ledger: dict) -> list[str]:
 def keep(ledger: dict, store: Path, kit_dirs: Iterable[Path]) -> Path:
     """Copy the ledger of a round to the store that holds the cache of its answers. Only
     a round on kits whose answers may be public, and never a second round of a name."""
+    named = name_problem(ledger.get("round"))
+    if named:
+        raise LedgerError(named)
     refused = [reason for reason in (api.Cache(store).refused(kit) for kit in kit_dirs)
                if reason]
     if refused:
@@ -291,6 +344,8 @@ def _kept_problems(ledger: dict) -> list[str]:
     failure or not scored without one, or sums that are not the sums of its entries."""
     entries = [item for item in ledger.get("entries") or [] if isinstance(item, dict)]
     found = []
+    if ledger.get("ledger") != LEDGER:
+        found.append(f"a ledger of version {ledger.get('ledger')}, not {LEDGER}")
     if len(entries) != ledger.get("runs"):
         found.append(f"{len(entries)} entries, and the ledger says {ledger.get('runs')} runs")
     for item in entries:

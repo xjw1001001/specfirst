@@ -405,12 +405,17 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         stage: str = "C", condition: str = "notes", reader: adapter.Reader | None = None,
         seed: str | None = None, seed_file: Path | None = None,
         budget: record.Budget | None = None, env: dict[str, str] | None = None,
-        name: str | None = None, inputs: str | tasks.Inputs | None = None) -> Run:
+        name: str | None = None, inputs: str | tasks.Inputs | None = None,
+        repeat: int = 0) -> Run:
     """Run an arm on a kit: build the task, run the arm, check and record the run.
     `inputs` names the input set (`docs`, `person`, `extra:<names>`; `docs` when none is
-    given); an item outside the registry is refused before anything is written."""
+    given); an item outside the registry is refused before anything is written.
+    `repeat` numbers a fresh run of the same kit and condition (issue #40, ADR-038): its
+    folder is <arm>-<task>-r<repeat> from repeat 1 on."""
     if arm not in ARMS:
         raise RunError(f"an arm is one of {', '.join(ARMS)}, not '{arm}'")
+    if repeat < 0:
+        raise RunError(f"a repeat is a number from 0, not {repeat}")
     try:
         chosen = tasks.parse_inputs(inputs)
     except tasks.TaskError as error:
@@ -433,7 +438,7 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
                                     task.folder)
         required = required_roots(root, windows, windows_home() if windows else None)
-        run_dir = runs_dir / (name or f"{arm}-{task.id}")
+        run_dir = runs_dir / (name or f"{arm}-{task.id}" + (f"-r{repeat}" if repeat else ""))
         shutil.rmtree(run_dir, ignore_errors=True)
         run_dir.mkdir(parents=True)
         kit_sha = sha256_file(kit_dir / genkits.MANIFEST)
@@ -498,6 +503,12 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         "arm": arm,
         "stage": stage,
         "condition": condition,
+        "repeat": repeat,
+        # Where the answers came from (issue #40): a model read the task now, or no model
+        # did (arm S, arm C, a stub's plan). A kept run is `replayed` when it is read
+        # (`provenance`): its record stays as it was made.
+        "provenance": record.provenance(
+            "fresh" if reader is not None and not reader.stub else "none"),
         "task": {"id": task.id, "manifest_sha256": content_hash(task.manifest),
                  "units": list(task.units), "decisions": len(task.keys),
                  "knowledge": task.knowledge},
@@ -922,23 +933,127 @@ def kept_problems(made: dict, kept: Path) -> list[str]:
     return found
 
 
-def score(root: Path, kit_dir: Path, folder: Path) -> list[str]:
-    """The score of a run (kept or not) on its kit, with the questions it asked."""
-    from specfirst.score import kit as kits
-    from specfirst.score import report, scorer
-    from specfirst.score.reading import ask_keys, unmapped_keys
+def kept_name(folder: Path) -> str | None:
+    """The name of a kept run (a folder with its binding file, ADR-017): its score is a
+    replay of what the reader wrote when it was made."""
+    return folder.name if (folder / binding.BINDING).is_file() else None
 
-    made = json.loads((folder / RUN_JSON).read_text(encoding="utf-8"))
+
+def provenance(folder: Path, made: dict | None = None) -> dict:
+    """Where the answers of the run in `folder` came from (issue #40, ADR-038)."""
+    if made is None:
+        made = json.loads((folder / RUN_JSON).read_text(encoding="utf-8"))
+    return record.provenance_of(made, kept_name(folder))
+
+
+def machine_for(root: Path, kit_dir: Path) -> tuple[object, object, list[str]]:
+    """The kit as the scorer reads it, the scorer's build of its gold, and why that build
+    is not the gold of the kit (no score then). Built once per kit by a caller that scores
+    many runs of it (specfirst.harness.repeats)."""
+    from specfirst.score import kit as kits
+
     kit = kits.load(kit_dir)
     machine = kits.machine_of(root, kit)
-    problems = kits.gold_problems(machine, kit)
-    if problems:
-        return [f"problem: {problem}" for problem in problems] + [
-            "the scorer's build of the gold decisions is not the gold of the kit: no score"]
+    return kit, machine, kits.gold_problems(machine, kit)
+
+
+def _candidate(folder: Path, made: dict, kit: object, machine: object) -> tuple:
+    """What the scorer reads of a run: its case, its decision records, the questions it
+    asked and what it listed as unmapped."""
+    from specfirst.score import kit as kits
+    from specfirst.score.reading import ask_keys, unmapped_keys
+
     case = kits.case(kit, machine.catalog, made["stage"])
     out = folder / WORKSPACE / tasks.OUT
     units = {entry.id: entry.units for entry in machine.catalog.entries.values()}
-    result = scorer.run(machine, case, outputs.read(out, "decisions.jsonl"), arm=made["arm"],
-                        asked=ask_keys(oracle.read_asks(folder), units),
-                        unmapped=unmapped_keys(outputs.read(out, "unmapped.jsonl")))
-    return report.lines(result)
+    return (case, outputs.read(out, "decisions.jsonl"),
+            ask_keys(oracle.read_asks(folder), units),
+            unmapped_keys(outputs.read(out, "unmapped.jsonl")))
+
+
+def result_of(folder: Path, made: dict, kit: object, machine: object):
+    """The score of a run on its kit (a `specfirst.score.scorer.Result`), with the
+    questions it asked."""
+    from specfirst.score import scorer
+
+    case, candidate, asked, unmapped = _candidate(folder, made, kit, machine)
+    return scorer.run(machine, case, candidate, arm=made["arm"], asked=asked,
+                      unmapped=unmapped)
+
+
+def reading_of(folder: Path, made: dict, kit: object, machine: object):
+    """The reading score of a run on its kit (a `specfirst.score.reading.Reading`), as
+    `result_of` gives it, without the builds: what the spread of fresh runs reads
+    (specfirst.harness.repeats)."""
+    from specfirst.compile import house as houses
+    from specfirst.score import reading
+
+    case, candidate, asked, unmapped = _candidate(folder, made, kit, machine)
+    defaults = {(item["id"], item["unit"]): item for item in houses.default_decisions(
+        machine.catalog, machine.house, case.features)}
+    return reading.score(case.gold, candidate, defaults, case.units, case.documents, asked,
+                         unmapped, set())
+
+
+def spent(runs_dir: Path) -> tuple[float, float, int]:
+    """What the fresh runs of arm R in a folder of runs cost, by their records: the sum,
+    the dearest, and how many (ADR-016, decision 7; a replayed or stored run costs
+    nothing now)."""
+    costs = []
+    for path in sorted(runs_dir.glob(f"*/{RUN_JSON}")) if runs_dir.is_dir() else []:
+        made = json.loads(path.read_text(encoding="utf-8"))
+        if made.get("arm") == "R" and record.provenance_of(made)["source"] == "fresh":
+            costs.append(float((made.get("cost") or {}).get("usd") or 0.0))
+    return round(sum(costs), 6), max(costs, default=0.0), len(costs)
+
+
+def cap_problem(cap_usd: float, spent_usd: float, dearest: float) -> str | None:
+    """Why a fresh run of arm R may not start under a cap: ADR-016's rule (decision 7),
+    for every repeat (ADR-038). The run's own cap is then what is left of it."""
+    reserve = max(2 * dearest, record.FLOOR_USD)
+    if spent_usd + reserve > cap_usd:
+        return (f"USD {spent_usd:.2f} spent, and USD {reserve:.2f} held for the next run (the "
+                f"larger of twice the dearest run and USD {record.FLOOR_USD:.0f}), would pass "
+                f"the cap of USD {cap_usd:.2f}")
+    return None
+
+
+def no_score(made: dict) -> str | None:
+    """Why a run has no score: it failed, or it is a run of the API reader whose record
+    does not show every answer read back into output files. A failed run is counted among
+    the failures of its round and holds its place in every count of runs; it is never
+    scored as a run that wrote no decision, or fewer than it answered, which would give
+    it the score of the house defaults in their place. A problem of the output files
+    other than a second record of a key or a key the task does not ask (those are the
+    failure `invalid_output`) leaves the run scored: the scorer grades citations itself
+    (ADR-037, decision 15). The ledger of a round counts a run scored exactly when this
+    is None (specfirst.harness.ledger.entry); a run of the CLI reader names no failure."""
+    failed = made.get("failure")
+    if failed:
+        kind = failed.get("kind") if isinstance(failed, dict) else failed
+        return (f"failed: {kind}: no score (a failed run is counted, never scored as empty "
+                "output)")
+    if (made.get("reader") or {}).get("adapter") == "api" or "answers" in made:
+        held = made.get("answers") or {}
+        if held.get("problems") or held.get("unreadable") or not held.get("records"):
+            return ("not read back: no score (the record does not show every answer read "
+                    "back into output files)")
+    return None
+
+
+def score(root: Path, kit_dir: Path, folder: Path) -> list[str]:
+    """The score of a run (kept or not, of either reader) on its kit, with the questions
+    it asked; its first and last lines name its provenance (issue #40). A failed run has
+    none (`no_score`)."""
+    from specfirst.score import report
+
+    made = json.loads((folder / RUN_JSON).read_text(encoding="utf-8"))
+    refused = no_score(made)
+    if refused:
+        return [refused]
+    kit, machine, problems = machine_for(root, kit_dir)
+    if problems:
+        return [f"problem: {problem}" for problem in problems] + [
+            "the scorer's build of the gold decisions is not the gold of the kit: no score"]
+    return report.lines(result_of(folder, made, kit, machine),
+                        record.provenance_text(provenance(folder, made)))

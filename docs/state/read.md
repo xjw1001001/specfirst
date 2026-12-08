@@ -643,3 +643,49 @@ notes G1 to G6 are open (the report, "Found, not fixed here"):
 - G4: a unit test of the early `run round --keep` refusal.
 - G5: refuse a round name that is not a plain file name.
 - G6: wording in ledger.py and decision 10.
+
+All of them, G1 to G6, are done by read-3a (below; ADR-038, decisions 1
+and 2), and so is the step "record version 2" of the list above
+(decision 3).
+
+## read-3: fresh runs, provenance and spread; the API reader in run.json (read-3a)
+
+Part read-3a (track read, session read-3, 2026-12-08; issue #40 and the
+open notes of read-2c; ADR-038). No model was called and no key exists:
+every answer is planted. What it adds:
+
+- ADR-037, decision 15: only a second record of a key or a key the task
+  does not ask voids an API run (`outputs.key_problems`); any other
+  problem of its output files is recorded and the run is scored.
+- G2 to G6 of read-2c: the key step of reader.yml held whole; a floor of
+  60 s of time before a request (`no_time`); the early refusals of `run
+  round` tested; a round name is a plain file name; wording.
+- An API run writes run.json, record version 2 (units, core, machine,
+  inputs and trace, task_problems, canary): `sealed` and `task_folder`
+  stop it before anything is sent, a canary hit is the failure `canary`,
+  an `asked` answer is logged as an ask. `runs.score` (and `specfirst run
+  score`) reads an API run; `runs.no_score` refuses a failed one for
+  either reader. `api.json` is gone.
+- `provenance: {source, id}` on every run record: `fresh`, `stored`
+  (request key), `replayed` (kept run's name, given when a kept run is
+  read: its run.json is unchanged), `none`; `unknown` for an older record.
+  The first and last line of every score name it, and the pilot report's.
+  Ledger version 2: `answered {fresh, stored}`, `calls {live, stored,
+  retries}`, label `live | stored_only | mixed`.
+- `specfirst.harness.repeats`, `specfirst run repeats --runs DIR...
+  --kits DIR`: three fresh runs or more a kit and condition; the mean and
+  range per dimension (total, class, unit); a difference only where the
+  ranges do not overlap; the decisions that change, by unit and class.
+  `run round --conditions notes,catalog --repeats N` (repeat by repeat,
+  folders `<kit>-<condition>-r<n>`); `run arm --repeat N --cap USD`.
+- reader.yml takes `conditions` and `repeats` (closed choices).
+- PLAN.md 11.1, 11.4 step 3, 13.6 (read-3's gate) and 16 question 2, by
+  ADR-038, decision 7.
+- The gate `read-3a` (src/specfirst/harness/gate3a.py).
+
+Left for read-3 itself: the first live round. Its amount is the owner's
+(ADR-038, "The cost of the first live round": 4 dev kits x 2 conditions
+x 3 repeats = 24 runs, USD 18.72 at the kept dry run's USD 0.78, a cap of
+USD 20 recommended), and so is the path (the API with a key, or the CLI
+reader on the subscription). Then the real SAP report and the ask demo
+of PLAN.md 13.6.

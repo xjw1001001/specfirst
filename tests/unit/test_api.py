@@ -20,8 +20,9 @@ import pytest
 
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import kits as genkits
-from specfirst.harness import answers, api, ledger, record
+from specfirst.harness import answers, api, canary, ledger, record, runs, trace
 from specfirst.harness import task as tasks
+from specfirst.harness import units as unit_hashes
 from specfirst.machine.canonical import json_text
 
 SEED = "unit-api"
@@ -326,7 +327,7 @@ def test_a_refusal_and_a_cut_answer_are_failures_and_replay_as_failures(
     assert made.failure["stop_details"] == {"type": "planted"}
     assert made.response == message and made.provenance == "fresh"
     again = api.call(request_, cache, "replay", never)
-    assert again.failure["kind"] == stop and again.provenance == "replayed"
+    assert again.failure["kind"] == stop and again.provenance == "stored"
     assert again.attempts == 0
 
 
@@ -463,8 +464,8 @@ def test_one_deadline_holds_for_the_run_and_a_request_gets_the_time_left(
     clock = Clock()
     planted = api.Planted([limited("100"), limited("60")])
     made = api.call(request_, api.Cache(tmp_path / "cut"), "live", planted, clock.sleep, clock,
-                    150)
-    assert planted.timeouts == [150.0, 50.0] and clock.slept == [100.0]
+                    200)
+    assert planted.timeouts == [200.0, 100.0] and clock.slept == [100.0]
     assert made.failure["kind"] == "rate_limited" and "time budget" in made.events[-1]["stopped"]
     # The fallback's request is given what the first call left, not a new budget.
     clock = Clock()
@@ -473,9 +474,41 @@ def test_one_deadline_holds_for_the_run_and_a_request_gets_the_time_left(
                            good(reply)])
     called, read, failure, block = api.answer(
         task, catalog, api.Cache(tmp_path / "fallback"), "live", planted,
-        policy=api.Policy("free_text"), sleep=clock.sleep, clock=clock, seconds=150)
+        policy=api.Policy("free_text"), sleep=clock.sleep, clock=clock, seconds=200)
     assert failure is None and block["answer_mode"] == api.FREE_TEXT
-    assert planted.timeouts == [150.0, 50.0, 50.0]
+    assert planted.timeouts == [200.0, 100.0, 100.0]
+
+
+def test_no_request_is_sent_under_the_floor_of_time(tmp_path, request_, task, catalog):
+    """The second review of read-2c, G3: a request sent with seconds left may time out
+    while the API still makes, and bills, its answer. No wait leaves less than the floor
+    for the next request, and no first request is sent under it."""
+    clock = Clock()
+    planted = api.Planted([limited("100")])
+    made = api.call(request_, api.Cache(tmp_path / "wait"), "live", planted, clock.sleep, clock,
+                    150)  # 100 s of wait would leave 50 s: under the floor of 60 s
+    assert planted.timeouts == [150.0] and clock.slept == []
+    assert made.failure["kind"] == "rate_limited" and "floor of 60 s" in made.events[-1]["stopped"]
+    clock = Clock()
+    planted = api.Planted([])
+    made = api.call(request_, api.Cache(tmp_path / "late"), "live", planted, clock.sleep, clock,
+                    api.FLOOR_SECONDS - 1)
+    assert made.failure["kind"] == "no_time" and planted.bodies == [] and made.attempts == 0
+    assert "nothing sent" in made.failure["error"]
+    # The fallback after a 400 is not sent under the floor either: the run says so.
+    clock = Clock()
+
+    class Slow(api.Planted):  # each request takes 150 s of the clock
+        def __call__(self, body, timeout=None):
+            clock.now += 150
+            return super().__call__(body, timeout)
+
+    planted = Slow([api.planted_error(400, "invalid_request_error", TOO_COMPLEX)])
+    called, read, failure, block = api.answer(
+        task, catalog, api.Cache(tmp_path / "fallback-late"), "live", planted,
+        policy=api.Policy("free_text"), sleep=clock.sleep, clock=clock, seconds=200)
+    assert failure["kind"] == "no_time" and len(planted.bodies) == 1
+    assert called[0].failure["kind"] == "invalid_request" and len(called) == 2
 
 
 # ---- a run ---------------------------------------------------------------------------------
@@ -492,20 +525,22 @@ def test_a_live_run_writes_the_outputs_and_a_replay_gives_them_byte_for_byte(
     live, planted, _ = run(root, kit_dir, scratch, "live", cache, "live", [good(reply)])
     assert live.passed and live.failure is None and planted.replies == []
     rec = live.record
-    assert rec["provenance"] == "fresh" and rec["valid"] and rec["problems"] == []
+    assert rec["provenance"] == {"source": "fresh", "id": None}
+    assert rec["valid"] and rec["problems"] == [] and rec["record"] == 2
     assert rec["answers"] == {"decisions": len(reply["decisions"]),
                               "records": len(reply["decisions"]), "unreadable": 0,
                               "notes": 0, "problems": 0}
     assert rec["cost"]["usd"] == rec["usd_recorded"] == 0.78
-    assert rec["calls"] == {"live": 1, "replayed": 0, "retries": 0}
+    assert rec["calls"] == {"live": 1, "stored": 0, "retries": 0}
     assert rec["api"]["answer_mode"] == api.SCHEMA
     assert rec["api"]["request_sha256"] == cache.keys()
     assert rec["outputs"]["questions.jsonl"]["lines"] == 0
     assert rec["outputs"]["decisions.jsonl"]["lines"] == len(reply["decisions"])
     again, _, _ = run(root, kit_dir, scratch, "replay", cache)
-    assert again.passed and again.record["provenance"] == "replayed"
+    assert again.passed and again.record["provenance"] == {"source": "stored",
+                                                            "id": cache.keys()[0]}
     assert again.record["cost"]["usd"] == 0.0 and again.record["usd_recorded"] == 0.78
-    assert again.record["calls"] == {"live": 0, "replayed": 1, "retries": 0}
+    assert again.record["calls"] == {"live": 0, "stored": 1, "retries": 0}
     out = Path(api.WORKSPACE) / tasks.OUT
     assert files_of(again.folder / out) == files_of(live.folder / out)
     assert sorted(files_of(live.folder / out)) == sorted(tasks.OUTPUTS)
@@ -517,7 +552,7 @@ def test_a_replay_of_a_request_the_cache_does_not_hold_fails_as_a_cache_miss(
     made, _, _ = run(root, kit_dir, scratch, "miss", api.Cache(scratch / "cache-empty"))
     assert made.failure == "cache_miss" and not made.passed
     assert not (made.folder / api.WORKSPACE).exists()
-    assert made.record["calls"] == {"live": 0, "replayed": 0, "retries": 0}
+    assert made.record["calls"] == {"live": 0, "stored": 0, "retries": 0}
 
 
 def test_a_planted_429_after_the_last_retry_is_a_recorded_failure_and_no_score(
@@ -529,7 +564,7 @@ def test_a_planted_429_after_the_last_retry_is_a_recorded_failure_and_no_score(
     assert made.failure == "rate_limited" and not made.passed and planted.replies == []
     assert failed["attempts"] == 6 and failed["status"] == 429
     assert failed["error"]["error"]["type"] == "rate_limit_error"
-    assert made.record["calls"] == {"live": 6, "replayed": 0, "retries": 5}
+    assert made.record["calls"] == {"live": 6, "stored": 0, "retries": 5}
     assert not (made.folder / api.WORKSPACE).exists()
     assert made.record["outputs"]["decisions.jsonl"] == {"lines": None, "sha256": None}
     assert made.record["valid"] is False and cache.keys() == []
@@ -649,22 +684,77 @@ def test_an_answer_that_cannot_be_read_back_is_named_and_never_replaced(
     assert api.no_score(made.record) is None and ledger.entry(made.record)["scored"]
 
 
-def test_output_files_the_harness_refuses_are_a_failure_and_no_score(
-        root, kit_dir, scratch, reply):
+def test_a_second_record_or_a_key_not_asked_is_a_failure_and_no_score(
+        root, kit_dir, scratch, reply, catalog):
     twice = json.loads(json.dumps(reply))
     twice["decisions"].append(twice["decisions"][0])  # read back, then refused as output
-    made, _, _ = run(root, kit_dir, scratch, "twice", api.Cache(scratch / "cache-twice"),
-                     "live", [good(twice)])
-    assert made.failure == "invalid_output" and not made.passed
-    assert made.record["answers"]["problems"] == 0 and made.record["valid"] is False
-    assert any("a second record of" in problem for problem in made.record["failure"]["error"])
-    assert made.record["problems"] == made.record["failure"]["error"]
-    assert not (made.folder / api.WORKSPACE / tasks.OUT).exists()
-    assert ledger.entry(made.record)["scored"] is False
-    # A record that says it is not valid is not scored, whatever its failure says.
-    hand = {**made.record, "failure": None}
-    assert api.no_score(hand).startswith("not valid")
-    assert ledger.entry(hand)["scored"] is False
+    asked = {item["entry"] for item in reply["decisions"]}
+    # An entry of the catalog the task does not ask, with an alternative without slots: it
+    # reads back (the read-back knows the catalog), and the output check refuses it.
+    entry, rule = next((entry.id, alternative.id)
+                       for entry in sorted(catalog.entries.values(), key=lambda e: e.id)
+                       if entry.id not in asked for alternative in entry.alternatives
+                       if not alternative.slots)
+    other = json.loads(json.dumps(reply))
+    other["decisions"].append({"entry": entry, "unit": catalog.entries[entry].units[0],
+                               "rule": rule, "status": "default", "source": "house_default",
+                               "slots": [], "citations": []})
+    for name, given, words in (("twice", twice, "a second record of"),
+                               ("not-asked", other, "is not a decision this task asks for")):
+        made, _, _ = run(root, kit_dir, scratch, name, api.Cache(scratch / f"cache-{name}"),
+                         "live", [good(given)])
+        assert made.record["answers"]["problems"] == 0, name
+        assert made.failure == "invalid_output" and not made.passed, name
+        assert made.record["valid"] is False, name
+        assert made.record["failure"]["error"] and all(
+            words in problem for problem in made.record["failure"]["error"]), name
+        assert not (made.folder / api.WORKSPACE / tasks.OUT).exists(), name
+        assert ledger.entry(made.record)["scored"] is False, name
+        assert api.score(root, kit_dir, made.folder)[0].startswith("failed: invalid_output")
+
+
+@pytest.mark.parametrize("plant", ["anchor", "unmapped", "stated-house", "stated-uncited"])
+def test_any_other_problem_of_the_output_files_leaves_the_run_scored(
+        root, kit_dir, scratch, reply, plant):
+    """ADR-037, decision 15: one citation of an anchor the document lacks, an unmapped line
+    of such an anchor, or a record the record schema refuses although its answer was read
+    back is recorded and graded by the scorer, as for the CLI reader; the run is scored."""
+    changed = json.loads(json.dumps(reply))
+    cited = next(item for item in changed["decisions"] if item["citations"])
+    stated = next(item for item in changed["decisions"]
+                  if item["status"] == "stated" and item["citations"])
+    if plant == "anchor":
+        cited["citations"][0]["anchor"] = "99.9/p9"
+        words = "has no anchor '99.9/p9'"
+    elif plant == "unmapped":
+        changed["unmapped"] = [{"doc": cited["citations"][0]["doc"], "anchor": "99.9/p9",
+                                "quote": "planted", "note": "planted"}]
+        words = "unmapped.jsonl:1"
+    elif plant == "stated-house":
+        stated["source"] = "house_default"
+        words = "house_default"
+    else:
+        stated["citations"] = []
+        words = "should be non-empty"
+    made, _, _ = run(root, kit_dir, scratch, f"other-{plant}",
+                     api.Cache(scratch / f"cache-other-{plant}"), "live", [good(changed)])
+    assert made.failure is None and made.record["answers"]["problems"] == 0, plant
+    assert made.record["valid"] is False and not made.passed, plant
+    assert any(words in problem for problem in made.record["problems"]), plant
+    assert (made.folder / api.WORKSPACE / tasks.OUT / "decisions.jsonl").is_file(), plant
+    assert api.no_score(made.record) is None and ledger.entry(made.record)["scored"], plant
+    assert api.score(root, kit_dir, made.folder)[0].startswith("case "), plant
+
+
+def test_a_record_that_does_not_show_every_answer_read_back_is_not_scored(
+        root, kit_dir, scratch, reply):
+    made, _, _ = run(root, kit_dir, scratch, "read-all", api.Cache(scratch / "cache-read-all"),
+                     "live", [good(reply)])
+    assert api.no_score(made.record) is None
+    for change in ({"unreadable": 1}, {"problems": 1}, {"records": 0}):
+        hand = {**made.record, "answers": {**made.record["answers"], **change}}
+        assert api.no_score(hand).startswith("not read back"), change
+        assert ledger.entry(hand)["scored"] is False, change
 
 
 def test_the_key_is_read_in_live_mode_only_and_written_nowhere(
@@ -696,6 +786,89 @@ def test_a_run_inside_a_checkout_is_refused(root, kit_dir, scratch):
                 api.Cache(scratch / "cache-x"))
 
 
+
+# ---- record version 2 (ADR-038) ------------------------------------------------------------
+
+
+def test_an_api_run_is_a_run_record_of_version_2_and_scored_as_one(root, kit_dir, scratch,
+                                                                   reply):
+    cache = api.Cache(scratch / "cache-record-2")
+    made, _, _ = run(root, kit_dir, scratch, "record-2", cache, "live", [good(reply)])
+    rec = made.record
+    assert made.passed and rec["record"] == record.RECORD == 2
+    assert sorted(rec["units"]) == sorted(rec["task"]["units"])
+    assert rec[unit_hashes.CORE] and rec[unit_hashes.MACHINE]
+    assert rec["inputs"]["selection"] == "docs" and rec["inputs"]["trace"]["problems"] == []
+    assert rec["canary"]["count"] > 0 and rec["canary"]["hits"] == []
+    assert rec["task_problems"] == [] and rec["repeat"] == 0
+    assert rec["reader"]["adapter"] == "api"
+    assert all(unit_hashes.pairing(rec, rec, unit) == [] for unit in rec["units"])
+    assert (made.folder / runs.TASK_JSON).is_file()
+    assert not (made.folder / api.WORKSPACE / "api.json").exists()
+    said = runs.score(root, kit_dir, made.folder)
+    assert said[0].startswith("case ") and said[0].endswith(", provenance fresh")
+    assert said[-1].endswith(", provenance fresh")
+    assert api.score(root, kit_dir, made.folder) == said
+    again, _, _ = run(root, kit_dir, scratch, "record-2-again", cache)
+    assert runs.score(root, kit_dir, again.folder)[0].endswith(
+        f", provenance stored {cache.keys()[0][:12]}")
+    assert any("provenance stored" in line for line in api.lines(again))
+
+
+def test_an_asked_answer_is_logged_as_an_ask(root, kit_dir, scratch, reply):
+    changed = json.loads(json.dumps(reply))
+    item = changed["decisions"][0]
+    item.update(rule="", status="asked", source="none", slots=[], citations=[])
+    made, _, _ = run(root, kit_dir, scratch, "asked", api.Cache(scratch / "cache-asked"),
+                     "live", [good(changed)])
+    assert made.failure is None and made.record["answers"]["problems"] == 0
+    assert [(ask["decision"], ask["unit"]) for ask in made.record["asks"]] == [
+        (item["entry"], item["unit"])]
+    assert made.record["outputs"]["questions.jsonl"]["lines"] == 1
+    held = (made.folder / api.WORKSPACE / tasks.OUT / "questions.jsonl").read_text(
+        encoding="ascii")
+    assert json.loads(held)["question"] == api.QUESTION.format(entry=item["entry"])
+    # Planted: without the log, the scorer would read no ask (runs.score reads the log).
+    assert runs.score(root, kit_dir, made.folder)[0].startswith("case ")
+
+
+def test_a_canary_in_the_answer_voids_the_run(root, kit_dir, scratch, reply):
+    changed = json.loads(json.dumps(reply))
+    cited = next(item for item in changed["decisions"] if item["citations"])
+    changed["unmapped"] = [{"doc": cited["citations"][0]["doc"], "anchor": "1/p1",
+                            "quote": "planted", "note": canary.PREFIX + "0" * 32}]
+    made, _, _ = run(root, kit_dir, scratch, "canary", api.Cache(scratch / "cache-canary"),
+                     "live", [good(changed)])
+    assert made.failure == "canary" and not made.passed
+    assert made.record["canary"]["hits"] and made.record["failure"]["error"]
+    assert not (made.folder / api.WORKSPACE / tasks.OUT).exists()
+    assert ledger.entry(made.record)["scored"] is False
+    assert api.score(root, kit_dir, made.folder)[0].startswith("failed: canary")
+
+
+def test_a_task_built_from_what_it_may_not_open_sends_nothing(root, kit_dir, scratch, reply,
+                                                              monkeypatch):
+    real = trace.examine
+
+    def sealed(*args, **kwargs):
+        found = real(*args, **kwargs)
+        return {**found, "problems": [*found["problems"], "planted: gold/decisions opened"]}
+
+    monkeypatch.setattr(api.trace, "examine", sealed)
+    made, planted, _ = run(root, kit_dir, scratch, "sealed", api.Cache(scratch / "cache-sealed"),
+                           "live", [good(reply)])
+    assert made.failure == "sealed" and len(planted.replies) == 1  # nothing sent
+    assert made.record["inputs"]["trace"]["problems"][-1].startswith("planted")
+    assert made.record["calls"] == {"live": 0, "stored": 0, "retries": 0}
+    monkeypatch.setattr(api.trace, "examine", real)
+    monkeypatch.setattr(api.tasks, "problems", lambda *args: ["planted: a file of gold"])
+    made, planted, _ = run(root, kit_dir, scratch, "folder", api.Cache(scratch / "cache-folder"),
+                           "live", [good(reply)])
+    assert made.failure == "task_folder" and len(planted.replies) == 1
+    assert made.record["task_problems"] == ["planted: a file of gold"]
+    assert ledger.entry(made.record)["scored"] is False
+
+
 # ---- a round -------------------------------------------------------------------------------
 
 
@@ -717,21 +890,48 @@ def test_a_round_counts_a_failed_run_and_its_replay_costs_nothing(
     book, made, planted = round_(root, kit_dirs, scratch, "round-1", cache, "live", replies,
                                  cap_usd=10.0)
     assert planted.replies == [] and [run.failure for run in made] == [None, "rate_limited"]
-    assert book["answered"] == {"live": 1, "replayed": 0} and book["failed"] == 1
+    assert book["answered"] == {"fresh": 1, "stored": 0} and book["failed"] == 1
     assert book["failures"] == {"rate_limited": 1} and book["scored"] == 1
     assert book["planned"] == book["runs"] == 2 and book["usd"] == 0.78
-    assert book["calls"] == {"live": 7, "replayed": 0, "retries": 5} and book["label"] == "live"
+    assert book["calls"] == {"live": 7, "stored": 0, "retries": 5} and book["label"] == "live"
     assert ledger.problems(book, [run.record for run in made]) == []
-    assert "failed 1 (rate_limited 1), scored 1 of 2 kits, USD 0.78" in ledger.lines(book)[0]
+    assert "failed 1 (rate_limited 1), scored 1 of 2 runs, USD 0.78" in ledger.lines(book)[0]
     folder = scratch / "rounds" / "round-1"
     assert ledger.read(folder / ledger.LEDGER_JSON) == book
     assert ledger.problems(book, ledger.records_of(folder)) == []
     # The replay of the round: the answered run from the cache, the failed one a miss.
     again, runs, _ = round_(root, kit_dirs, scratch, "round-1-replay", cache)
-    assert again["label"] == "replay_only" and again["usd"] == 0.0
-    assert again["usd_recorded"] == 0.78 and again["answered"] == {"live": 0, "replayed": 1}
+    assert again["label"] == "stored_only" and again["usd"] == 0.0
+    assert again["usd_recorded"] == 0.78 and again["answered"] == {"fresh": 0, "stored": 1}
     assert again["failures"] == {"cache_miss": 1}
     assert runs[0].record["outputs"] == made[0].record["outputs"]
+
+
+
+def test_a_round_runs_every_kit_and_condition_repeat_by_repeat(root, kit_dirs, scratch):
+    ids = [genkits.read_manifest(kit)["id"] for kit in kit_dirs]
+    book, made, _ = round_(root, kit_dirs, scratch, "repeats", api.Cache(scratch / "none"),
+                           conditions=["notes", "catalog"], repeats=2)
+    order = [(number, named, kit) for number in (0, 1) for named in ("notes", "catalog")
+             for kit in ids]
+    assert [(item["repeat"], item["condition"], item["kit"]) for item in book["entries"]] == order
+    assert [run.record["run"] for run in made] == [f"{kit}-{named}-r{number}"
+                                                   for number, named, kit in order]
+    assert book["planned"] == book["runs"] == 8 and book["failures"] == {"cache_miss": 8}
+    for given in ({"conditions": ["notes", "notes"]}, {"conditions": []}, {"repeats": 0}):
+        with pytest.raises(ledger.LedgerError):
+            round_(root, kit_dirs, scratch, "bad", api.Cache(scratch / "none"), **given)
+    # A stop names the kit, the condition and the repeat of every run it leaves.
+    stopped, made = ledger.run_round(root, kit_dirs, scratch / "tasks", scratch / "rounds",
+                                     api.Cache(scratch / "none-live"), "stopped", "live", 10.0,
+                                     env={}, conditions=["notes"], repeats=2)
+    assert [run.failure for run in made] == ["no_key"]
+    assert [(item["kit"], item["condition"], item["repeat"])
+            for item in stopped["not_started"]] == [(ids[1], "notes", 0), (ids[0], "notes", 1),
+                                                     (ids[1], "notes", 1)]
+    assert stopped["planned"] == 4
+    assert any(line.startswith(f"not started: {ids[0]} (notes, repeat 1): the round stopped")
+               for line in ledger.lines(stopped))
 
 
 def test_a_kept_round_replays_from_the_store_without_a_kit(root, kit_dirs, scratch, catalog):

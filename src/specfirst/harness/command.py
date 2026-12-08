@@ -5,7 +5,7 @@
                   [--tasks DIR]
     specfirst run arm KIT --arm S|R|C [--stage] [--condition] [--inputs SET] [--tasks DIR]
                   [--runs DIR] [--seed TEXT | --seed-file FILE] [--stub PLAN] [--score]
-                  [--keep]
+                  [--keep] [--repeat N] [--cap USD]
     specfirst run probe KIT [--tasks DIR] [--runs DIR]
     specfirst run check KEPT --kit KIT [--tasks DIR] [--seed TEXT] [--score]
     specfirst run bind KEPT --kit KIT [--tasks DIR]         (ADR-017, decision 6)
@@ -16,6 +16,8 @@
                   [--score]                                 (CDISCPILOT01, stage T)
     specfirst run api|round|replay|workflow ...             (the reader through the API:
                                                             specfirst.harness.apicommand)
+    specfirst run repeats --runs DIR... --kits DIR          (the spread of fresh runs:
+                                                            specfirst.harness.repeats)
     specfirst ask "<question>" --decision ID [--unit UNIT] --run RUN --task TASK
 
 The folders of tasks and runs lie outside every checkout: `--tasks` and
@@ -24,7 +26,10 @@ program SPECFIRST_READER names (default `claude`); `--stub PLAN` runs the
 stub reader with that plan instead. `--keep` copies the run into
 src/specfirst/harness/kept, as the gate reads it. `--inputs` names the input
 set: `docs` (the default), `person`, or `extra:<name>[,<name>]` with items of
-the registry (`specfirst.harness.task.EXTRAS`; ADR-031).
+the registry (`specfirst.harness.task.EXTRAS`; ADR-031). `--repeat N` numbers a
+fresh run of the same kit and condition (folder <arm>-<task>-r<N>); `--cap USD` starts
+a run of arm R only under ADR-016's rule over the fresh runs of arm R in the folder of
+runs, and gives it what is left of the cap as its own (ADR-038).
 """
 
 from __future__ import annotations
@@ -72,6 +77,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_arm.add_argument("--score", action="store_true", help="score the run on its kit")
     p_arm.add_argument("--keep", action="store_true",
                        help="copy the run into src/specfirst/harness/kept")
+    p_arm.add_argument("--repeat", type=int, default=0,
+                       help="the number of a fresh repeat of the kit and condition")
+    p_arm.add_argument("--cap", type=float,
+                       help="a cap in US dollars over the fresh runs of arm R in --runs")
     p_check = commands.add_parser("check", help="check a kept run against its kit")
     p_check.add_argument("kept", help="a folder of src/specfirst/harness/kept")
     p_check.add_argument("--kit", required=True)
@@ -101,6 +110,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_pilot.add_argument("--runs", help="the folder of run folders (SPECFIRST_RUNS)")
     p_pilot.add_argument("--score", action="store_true", help="the pilot report of the run")
     apicommand.add(commands)
+    p_repeats = commands.add_parser("repeats", help="the spread of fresh runs, and the "
+                                    "differences between conditions it shows")
+    p_repeats.add_argument("--runs", required=True, nargs="+",
+                           help="folders of run folders (a round's folder is one)")
+    p_repeats.add_argument("--kits", required=True, help="a folder of kit folders")
     return parser
 
 
@@ -160,6 +174,12 @@ def main(root: Path, argv: list[str]) -> int:
     if args.what == "score":
         print("\n".join(runs.score(root, Path(args.kit), Path(args.folder))))
         return 0
+    if args.what == "repeats":
+        from specfirst.harness import repeats
+
+        found = repeats.collect(root, [Path(folder) for folder in args.runs], Path(args.kits))
+        print("\n".join(repeats.lines(repeats.summary(found))))
+        return 0
     if args.what == "check":
         found, hits, _ = runs.check(root, Path(args.kept), Path(args.kit),
                                     _folder(args.tasks, "SPECFIRST_TASKS"), args.seed)
@@ -210,10 +230,18 @@ def main(root: Path, argv: list[str]) -> int:
         reader = adapter.stub_reader()
         env = {"SPECFIRST_STUB_PLAN": str(Path(args.stub).resolve())}
     # A run to be kept is made with the owner's cap of USD 5 (2026-12-06), set in the run.
+    budget = record.kept_budget(args.arm) if args.keep else record.BUDGETS[args.arm]
+    if args.cap is not None and args.arm == "R" and reader is None:
+        spent_usd, dearest, count = runs.spent(runs_dir)
+        refused = runs.cap_problem(args.cap, spent_usd, dearest)
+        if refused:
+            print(f"refused: {refused} ({count} fresh runs of arm R in {runs_dir})")
+            return 2
+        budget = record.Budget(budget.turns, budget.seconds,
+                               round(min(budget.usd, args.cap - spent_usd), 2))
     made = runs.run(root, Path(args.kit), args.arm, tasks_dir, runs_dir, args.stage,
-                    args.condition, reader, seed, seed_file,
-                    budget=record.kept_budget(args.arm) if args.keep else None, env=env,
-                    inputs=args.inputs)
+                    args.condition, reader, seed, seed_file, budget=budget, env=env,
+                    inputs=args.inputs, repeat=args.repeat)
     print("\n".join(runs.lines(made)))
     if args.keep:
         task_dir = tasks_dir / made.record["task"]["id"]

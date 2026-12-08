@@ -5,7 +5,8 @@
 #   src/specfirst/harness/replies/, byte for byte. It needs no key and sends
 #   nothing: an answer that is missing fails the job.
 # live: by hand only (workflow_dispatch, on main). It runs one round on kits of
-#   the gate seed with the key of the API, on a copy of that store: an answer
+#   the gate seed with the key of the API, under each condition chosen, as many
+#   fresh repeats as chosen (ADR-038), on a copy of that store: an answer
 #   kept there is not paid for again, and a kept round name is refused. The key
 #   is a secret of the environment `reader-live`, which the owner creates with
 #   themself as required reviewer: the job waits for that review, and a job
@@ -33,6 +34,18 @@ on:
         description: "The cap of the round in US dollars (the owner's approved amount)"
         required: true
         type: string
+      conditions:
+        description: "The conditions: the reading notes, the catalog alone, or both"
+        required: true
+        type: choice
+        options: ["notes", "catalog", "notes,catalog"]
+        default: "notes"
+      repeats:
+        description: "Fresh repeats of each kit and condition (three give a range: ADR-038)"
+        required: true
+        type: choice
+        options: ["1", "2", "3", "4", "5"]
+        default: "1"
 
 permissions:
   contents: read
@@ -81,10 +94,13 @@ jobs:
           ROUND: ${{ inputs.round }}
           KITS: ${{ inputs.kits }}
           CAP_USD: ${{ inputs.cap_usd }}
+          CONDITIONS: ${{ inputs.conditions }}
+          REPEATS: ${{ inputs.repeats }}
         run: |
           cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies"
           .venv/bin/python -m specfirst run round "$ROUND" --gate-kits "$KITS" --live \
-            --cap "$CAP_USD" --tasks "$RUNNER_TEMP/tasks" --runs "$RUNNER_TEMP/runs" \
+            --cap "$CAP_USD" --conditions "$CONDITIONS" --repeats "$REPEATS" \
+            --tasks "$RUNNER_TEMP/tasks" --runs "$RUNNER_TEMP/runs" \
             --cache "$RUNNER_TEMP/replies" --keep
       - name: The answers and the ledger of the round, to be committed by hand
         if: always()

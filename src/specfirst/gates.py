@@ -1163,6 +1163,15 @@ def _api(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _read3a(name: str) -> Callable[[Context], bool]:
+    """A check of read-3a (specfirst.harness.gate3a), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.harness import gate3a
+
+        return getattr(gate3a, name)(ctx.root, ctx.out)
+    return run
+
+
 _REAL1_CHECK = f"specfirst check {PILOT} --build build/p1/{PILOT}/first"
 
 
@@ -1731,6 +1740,30 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("no key", "a live run with a planted key: the files it wrote",
               _api("no_key")),
         Check("scratch removed", "the kits, tasks, runs and caches of the gate", _api("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    "read-3a": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("record 2", "specfirst run api; specfirst run score: an API run's run.json, "
+              "record version 2, scored with its provenance", _read3a("record_2")),
+        Check("asks", "specfirst run api: an `asked` answer logged as an ask",
+              _read3a("asks")),
+        Check("failures", "specfirst run api: a canary in the answer, a build that opened "
+              "gold, a task folder with gold: failures, never scored", _read3a("failures")),
+        Check("provenance", "fresh, stored, replayed (the kept dry run), none, unknown",
+              _read3a("provenance")),
+        Check("repeats", "specfirst run round --conditions notes,catalog --repeats 3; "
+              "specfirst run repeats; the example of issue #40", _read3a("repeats_check")),
+        Check("budget", "ADR-016's rule for every repeat: a round under a cap; run arm --cap",
+              _read3a("budget")),
+        Check("workflow", "specfirst run workflow: the conditions and the repeats",
+              _read3a("workflow_check")),
+        Check("scratch removed", "the kits, tasks, runs and caches of the gate",
+              _read3a("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

@@ -13,6 +13,11 @@ the file to the rules that keep the key from a job a fork can start:
   `workflow_dispatch` of main (LIVE_IF);
 - that step runs the one script LIVE_SCRIPT: the store copied into the round's cache
   (a kept answer is not paid for again, a kept round name is refused), then the round;
+- what runs that script is fixed too (the second review of read-2c, G2): the step has
+  the keys `name`, `env` and `run` and no other (no `shell`, no `working-directory`),
+  its `env` is LIVE_ENV word for word (no `BASH_ENV` beside the key), neither its job
+  nor the workflow has an `env` or `defaults`, and no action but the checkout runs
+  before it in its job;
 - a `run` script holds no expression: an input reaches it through `env`; no script
   names the key's variable or writes `GITHUB_ENV`, `GITHUB_OUTPUT` or `GITHUB_PATH`,
   through which a value reaches later steps;
@@ -48,8 +53,19 @@ LIVE_IF = f"{DISPATCH} && {MAIN}"
 LIVE_SCRIPT = (
     'cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies"\n'
     '.venv/bin/python -m specfirst run round "$ROUND" --gate-kits "$KITS" --live '
-    '--cap "$CAP_USD" --tasks "$RUNNER_TEMP/tasks" --runs "$RUNNER_TEMP/runs" '
+    '--cap "$CAP_USD" --conditions "$CONDITIONS" --repeats "$REPEATS" '
+    '--tasks "$RUNNER_TEMP/tasks" --runs "$RUNNER_TEMP/runs" '
     '--cache "$RUNNER_TEMP/replies" --keep\n')
+# The step that holds the key, whole (the second review of read-2c, G2): what runs its
+# script is fixed too. Its keys, its `env` word for word (a `BASH_ENV` or another name
+# beside them would run a file of an earlier step with the key), no `shell`, no
+# `working-directory`; no `env` or `defaults` of its job or of the workflow, which
+# would reach it; and no action before it in its job but the checkout (an action can
+# write GITHUB_ENV or GITHUB_PATH, which reach every later step).
+LIVE_STEP_KEYS = ("env", "name", "run")
+LIVE_ENV = {SECRET: KEY_VALUE, "ROUND": "${{ inputs.round }}", "KITS": "${{ inputs.kits }}",
+            "CAP_USD": "${{ inputs.cap_usd }}", "CONDITIONS": "${{ inputs.conditions }}",
+            "REPEATS": "${{ inputs.repeats }}"}
 UPLOAD = "actions/upload-artifact@"
 CHECKOUT = "actions/checkout@"
 KITS_FLAG = re.compile(r"(?<![\w-])--kits(?![\w-])")
@@ -98,6 +114,10 @@ def problems(text: str) -> list[str]:
                      f"{flow.get('permissions')!r}")
     if flow.get("env") and SECRETS.search(str(flow["env"])):
         found.append("a secret in the `env` of the workflow: every job would get it")
+    for name in ("env", "defaults"):
+        if name in flow:
+            found.append(f"the workflow has `{name}`, which reaches the step that holds the "
+                         "key: the workflow has none")
     allowed = 0
     for job_id, job in flow["jobs"].items():
         if not isinstance(job, dict):
@@ -119,12 +139,27 @@ def problems(text: str) -> list[str]:
                          "self-hosted one")
         if SECRETS.search(str(job.get("env") or "")):
             found.append(f"{where}: a secret in the `env` of the job: every step would get it")
+        holds_key = _protected(job) and any(
+            isinstance(step, dict) and SECRETS.search(str(step.get("env") or ""))
+            for step in job.get("steps") or [])
+        if holds_key:
+            found += [f"{where}: has `{name}`, which reaches the step that holds the key: the "
+                      "job of the key has none" for name in ("env", "defaults") if name in job]
         holders = 0
+        before_key = True
         for number, step in enumerate(job.get("steps") or [], start=1):
             if not isinstance(step, dict):
                 continue
             at = f"{where}, step {number}"
             uses = step.get("uses")
+            if (holds_key and before_key and uses is not None
+                    and not str(uses).startswith(CHECKOUT)
+                    and not SECRETS.search(str(step.get("env") or ""))):
+                found.append(f"{at}: the action {uses} runs before the step that holds the "
+                             "key; an action may write GITHUB_ENV or GITHUB_PATH, which reach "
+                             "it: only the checkout runs before it")
+            if SECRETS.search(str(step.get("env") or "")):
+                before_key = False
             if uses is not None and not PINNED.match(str(uses)):
                 found.append(f"{at}: the action {uses} is not pinned by a commit SHA")
             if str(uses or "").startswith(CHECKOUT) and (
@@ -164,6 +199,18 @@ def problems(text: str) -> list[str]:
                 elif _words(script) != _words(LIVE_SCRIPT):
                     found.append(f"{at}: the step that holds the key runs this script and "
                                  f"no other: {_words(LIVE_SCRIPT)}")
+                elif sorted(step) != sorted(LIVE_STEP_KEYS):
+                    found.append(f"{at}: the step that holds the key has the keys "
+                                 f"{', '.join(LIVE_STEP_KEYS)} and no other (not "
+                                 f"{', '.join(sorted(set(step) - set(LIVE_STEP_KEYS)))}): "
+                                 "a `shell` or a `working-directory` changes what runs its "
+                                 "script")
+                elif step.get("env") != LIVE_ENV:
+                    found.append(f"{at}: the `env` of the step that holds the key is "
+                                 + ", ".join(f"{key}: {value}" for key, value in
+                                             LIVE_ENV.items())
+                                 + ", word for word, and no other name (a `BASH_ENV` runs a "
+                                 "file of an earlier step with the key)")
                 else:
                     allowed += 1
                     holders += 1
