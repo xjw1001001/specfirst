@@ -76,7 +76,8 @@ planted "a job under its floor is not refused (issue #54)" \
   "$T/test_clean_clone.py::test_under_the_floor_nothing_is_cloned"
 
 planted "the heavy lock is reported as taken and never taken (issue #54)" \
-  src/specfirst/resources.py $'        if not _flock_now(fd):\n' $'        if False:\n' \
+  src/specfirst/resources.py $'            if not _flock_now(fd):\n                continue\n' \
+  $'            if False:\n                continue\n' \
   "$T/test_resources.py::test_of_two_heavy_jobs_the_second_waits_then_runs" \
   "$T/test_clean_clone.py::test_a_second_job_waits_for_the_lock_then_runs"
 
