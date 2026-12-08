@@ -28,8 +28,9 @@ test suite and gate inside `flock /run/lock/specfirst-heavy.lock taskset -c
 
 Each check failed on its defect before it counted. The gate plants them
 again on every run (`specfirst.repogate`); the lines "planted: ...: seen"
-of the gate log (`docs/reports/repo-1.gate.log`, "Gates on a clean
-clone" below) are those runs.
+of the gate logs (`docs/reports/repo-1.gate.log` and
+`docs/reports/repo-1.merged.gate.log`, "Gates on a clean clone" below)
+are those runs.
 
 | Check | Planted | Where |
 | --- | --- | --- |
@@ -274,8 +275,10 @@ track's lessons by their numbers before the merges of main.
 
 This track's six lessons were written as 93 to 98. The merge of ops-1
 (`e300810`) made them 99 to 104, after ops-1's 93 to 98; the merge of
-std-3 made them 104 to 109, after std-3's 99 to 103. The review's passes
-name them by the numbers of their day; this report by the last.
+std-3 made them 104 to 109, after std-3's 99 to 103; the merge of read-2c
+(`043b22c`) made them 107 to 112, after read-2c's 104 to 106. The
+review's passes name them by the numbers of their day; this report by the
+last.
 
 ## Approval of the public texts
 
@@ -296,16 +299,99 @@ The code of conduct is adopted by a link only, as drafted.
 
 ## Gates on a clean clone
 
-`scripts/clean_clone_gate.sh <wp> <repository> e300810`: a fresh clone,
-a fresh install and fetch, then `specfirst gate <wp> --clean`. `e300810`
-is the merge of main with ops-1 and holds every change of this work
-package; the later merge of std-3 (`6feac4f`) changes no file of this
-work package's code and not ci.yml (`git diff --stat e300810 6feac4f`
-over them is empty), so the gates stand for it, and CI and the gate's
-own checks were run on it again (below). The script takes the heavy lock
-itself since ops-1; the repo-1 run waited 296 minutes for it.
+`scripts/clean_clone_gate.sh <wp> <repository> <commit>`: a fresh clone,
+a fresh install and fetch, then `specfirst gate <wp> --clean`. The script
+takes the heavy lock itself since ops-1.
 
-repo-1, the whole log in `docs/reports/repo-1.gate.log`:
+The gates ran first on `e300810`, the merge of main with ops-1, which
+holds every change of this work package; the later merge of std-3
+(`6feac4f`) changes no file of this work package's code and not ci.yml
+(`git diff --stat e300810 6feac4f` over them is empty). The repo-1 run
+waited 296 minutes for the lock and passed. The base-0 run on `e300810`
+was still waiting for the lock when read-2c reached main; it was stopped
+before it started.
+
+The merge of read-2c (`043b22c`) had a conflict in src/specfirst/gates.py:
+both branches added their gate at the end of the table of gates, read-2c's
+first, then repo-1's. By the base session's rule (a conflict in src/ or
+tests/ runs the clean-clone gate again; a base-0 run not yet started runs
+on the merge), repo-1 and base-0 ran on `043b22c`. That commit holds
+CHANGELOG.md with ADR-037 and the gate read-2c; the commits after it
+change only this report and the state file.
+
+repo-1 on `043b22c`, the whole log in `docs/reports/repo-1.merged.gate.log`:
+
+```text
+heavy lock /run/lock/specfirst-heavy.lock: taken after 173 min
+...
+gate repo-1 at commit 043b22c5579a22a285310394628aac17bb2de862 (clean)
+== [4/12] unit tests: pytest -m "not evidence" -q
+2197 passed, 77 deselected in 880.18s (0:14:40)
+...
+PASS  environment          0.4 s
+PASS  pins                 1.7 s
+PASS  lint                 0.1 s
+PASS  unit tests         881.2 s
+PASS  lessons              0.0 s
+PASS  issue forms and owners      0.0 s
+PASS  sources in CI        0.0 s
+PASS  study data in git      0.1 s
+PASS  engine manifest      0.0 s
+PASS  engines fetch        0.2 s
+PASS  release              0.0 s
+PASS  ASCII                0.0 s
+GATE repo-1: PASS
+
+clean clone gate repo-1: PASS (clone: /tmp/specfirst-clean-7o5I6z/specfirst)
+```
+
+base-0 on `043b22c`, the whole log in
+`docs/reports/repo-1.merged.base-0.gate.log`:
+
+```text
+heavy lock /run/lock/specfirst-heavy.lock: taken after 187 min
+...
+gate base-0 at commit 043b22c5579a22a285310394628aac17bb2de862 (clean)
+2197 passed, 77 deselected in 911.26s (0:15:11)
+...
+8 passed in 305.03s (0:05:05)
+...
+PASS  environment          0.4 s
+PASS  pins                 0.9 s
+PASS  lint                 0.1 s
+PASS  unit tests         912.2 s
+PASS  evidence tests     305.2 s
+PASS  R packages           1.8 s
+PASS  ASCII                0.0 s
+GATE base-0: PASS
+
+clean clone gate base-0: PASS (clone: /tmp/specfirst-clean-gCztxh/specfirst)
+```
+
+On `043b22c`, in the worktree, before the push (the unit tests on that
+commit are the gate's, above, and CI's, below):
+
+```text
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m specfirst.lessons --against origin/main
+lessons: 112 rows, numbered 1 to 112, and none of the new ones is on origin/main
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1353 files checked, 0 with non-ASCII bytes
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 15 commits, 100 files, 6140 lines scanned; 0 findings
+```
+
+The seven checks of `specfirst.repogate` run one by one on the merge in
+the worktree before it was committed: six passed with every plant seen;
+`release` failed only because ADR-037 was not yet in the history of HEAD,
+and passes on the commit (above).
+
+repo-1 on `e300810`, the whole log in `docs/reports/repo-1.gate.log`:
 
 ```text
 gate repo-1 at commit e3008103e4e2e7824b2be6a84903d5e4e47ad7bd (clean)
@@ -327,12 +413,6 @@ PASS  ASCII                0.0 s
 GATE repo-1: PASS
 
 clean clone gate repo-1: PASS (clone: /tmp/specfirst-clean-3fXlJm/specfirst)
-```
-
-base-0, the whole log in `docs/reports/repo-1.base-0.gate.log`:
-
-```text
-BASE0_SUMMARY
 ```
 
 On `6feac4f`, the merge of std-3, in the worktree: the seven checks of
@@ -366,7 +446,7 @@ The first push, `f054215` (run 47914684362): ASCII, lint passed; unit
 tests 2 failed, 1851 passed, both failures in tests of this work package
 (a SHA-256 of digits only that YAML reads as a number, and a release
 heading with its date in another form). The step of the lesson numbers
-was skipped after them. Fixed in `d1f31b2`; lessons 108 and 109 (97 and 98
+was skipped after them. Fixed in `d1f31b2`; lessons 111 and 112 (97 and 98
 when they were written).
 
 `d1f31b2` (run 47941288334): every step passed.
@@ -425,4 +505,17 @@ checks     Lint                      All checks passed!
 checks     Unit tests                2014 passed, 23 skipped, 77 deselected in 687.96s (0:11:27)
 checks     Lesson numbers            lessons: 109 rows, numbered 1 to 109, and none of the new ones is on origin/main
 ```
+
+`043b22c` (run 48061428170), the merge of main with read-2c:
+
+```text
+pushcheck  The commits of this push  pushcheck: the event 'push': 2 commits, 6 files, 319 lines scanned; 0 findings
+pushcheck  The whole tree            pushcheck: the tree of HEAD: 1 commit, 1353 files, 289905 lines scanned; 0 findings
+checks     ASCII check               ASCII check: 1353 files checked, 0 with non-ASCII bytes
+checks     Lint                      All checks passed!
+checks     Unit tests                2174 passed, 23 skipped, 77 deselected in 1076.96s (0:17:56)
+checks     Lesson numbers            lessons: 112 rows, numbered 1 to 112, and none of the new ones is on origin/main
+```
+
+read-2c's workflow `reader` (run 48061428217) passed on the same commit.
 
