@@ -124,6 +124,82 @@ Its binding.json is format 2 (ADR-017) and holds the record's `units`,
 `core` and `machine`; run.json is record version 2, selection `docs`.
 Model use of the part: USD 0.7842, reported to the base session.
 
+## On clean clones
+
+track/read took main four times after the kept run was made:
+`13681a1` (ops-1, ADR-034, and the list of SME points) in `dbab21f`,
+`d386251` (std-3) in `e5bb6db`, `3c4ef98` (std-3's state) in `fdcf341`,
+and `9d41fad` (read-2c, ADR-037) in `e6a98d1`. read-2c overlaps
+`harness/__init__.py`, `harness/command.py`, `gates.py` and CLAUDE.md;
+both sides are kept (the gate read-2b beside read-2c's, the commands
+`unit` and `run api|round|replay|workflow`). An API run writes `api.json`
+(ADR-037, decision 13), so no record of it meets `run.json` (Limits).
+The lessons of this part are 107 to 109, after main's last.
+
+Six gates ran on clean clones of `e6a98d1`, each under its own hold of
+the lock, one after the other, on 2026-12-08 (times EST): read-2b;
+read-2a, whose harness this part changes and whose kept dry run it made
+again; read-1a and gen-2a, whose kits the generator `read-2b.1` changes
+(inputs/person/); gen-3a, the natural form of those kits; and read-2c,
+whose reader takes the same task. Each ran the full unit suite with
+main's tests, `2145 passed, 77 deselected`.
+
+```
+flock /run/lock/specfirst-heavy.lock taskset -c 0-3 \
+  bash scripts/clean_clone_gate.sh <gate> <repo>/.git e6a98d1
+```
+
+| Gate | Time | Checks | Result | Log |
+| --- | --- | --- | --- | --- |
+| read-2b | 11:30 to 11:49 | 15 | GATE read-2b: PASS | docs/reports/read-2b.gate.log |
+| read-2a | 11:49 to 12:09 | 19 | GATE read-2a: PASS (the kept dry run `R-task-65d0aae26078` checks) | docs/reports/read-2b.read-2a.gate.log |
+| read-1a | 12:09 to 12:48 | 14 | GATE read-1a: PASS | docs/reports/read-2b.read-1a.gate.log |
+| gen-2a | 12:48 to 13:15 | 13 | GATE gen-2a: PASS | docs/reports/read-2b.gen-2a.gate.log |
+| gen-3a | 13:15 to 13:34 | 15 | GATE gen-3a: PASS | docs/reports/read-2b.gen-3a.gate.log |
+| read-2c | 13:34 to 13:54 | 18 | GATE read-2c: PASS | docs/reports/read-2b.read-2c.gate.log |
+
+The gate read-2b:
+
+```
+PASS  environment          0.5 s
+PASS  pins                 1.3 s
+PASS  lint                 0.1 s
+PASS  unit tests         965.7 s
+PASS  unit hashes          0.9 s
+PASS  person inputs       20.9 s
+PASS  input sets           0.5 s
+PASS  allow list           0.0 s
+PASS  scrambled gold       6.7 s
+PASS  trace                2.2 s
+PASS  run record           4.8 s
+PASS  kept dry run         0.2 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE read-2b: PASS
+```
+
+52 lines of its log say `planted, ...`, each `found` or `as it must be`;
+none says `NOT FOUND`. Its check "kept dry run":
+
+```
+kept run R-task-65d0aae26078: record version 2, binding format 2, selection docs
+  the hashes of its units, of core and of machine in binding.json are those of its record: yes
+  run R-task-65d0aae26078: mod-ae-emergence: current
+  run R-task-65d0aae26078: mod-populations: current
+  run R-task-65d0aae26078: mod-treatment: current
+  run R-task-65d0aae26078: tfl-ae-summary: current
+  run R-task-65d0aae26078: core: current
+  run R-task-65d0aae26078: machine: current
+  its task built from the scrambled copy of the kit (task-65d0aae26078): the task it read; its out/ written again from its transcript (with the kit's own oracle): the files it wrote
+  planted, the kept run against the task of a builder that copies gold into TASK.md: found (task: built again, 1 files differ from the task the run read, for example TASK.md)
+  planted, a binding file whose machine hash is edited: found (binding: `machine` of binding.json is not that of the record, or is missing (the hashes of the units, ADR-031))
+  planted, its record with a stale hash of mod-ae-emergence: as it must be (not current)
+```
+
+The gate read-2a holds the same kept run to its task, built again, and
+to its binding; its three plants of a kept run are found.
+
 ## Limits
 
 - "Current" compares with the checkout the command runs in. On a checkout
@@ -172,3 +248,11 @@ Model use of the part: USD 0.7842, reported to the base session.
 - The three questions of `start.yaml` and the rule of each answer are per
   recommendation, pending SME review (ADR-031, decision 6; SME-75 in
   docs/state/sme-review.md).
+- A run of the API reader (read-2c) still writes `api.json`, record 1 of
+  ADR-037, not `run.json` of record version 2: it names no unit hash,
+  `core`, `machine` or input set, and gets neither the canary scan nor
+  the check of its task folder (ADR-037, decision 13). It writes
+  `reader.adapter: "api"`, so once its keys are in `run.json` it pairs
+  only with runs of the API. Moving them there is a later step, left open
+  in docs/state/read.md (section "read-2c") and reported to the base
+  session.

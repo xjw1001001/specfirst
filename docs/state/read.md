@@ -5,6 +5,24 @@ first for the slice "adverse event summary first" (ADR-005).
 
 ## Passed
 
+- read-2b (2026-12-08): the hash of a unit, the input set of a run, leak
+  proofs that do not rely on the reader (issues #46, #51 and #44,
+  ADR-031; section "read-2b" below). run.json is record version 2
+  (`units`, `core`, `machine`, `inputs`), binding.json of a kept run
+  format 2; `specfirst unit hash|current|pair`; `--inputs
+  docs|person|extra:<names>`; a generated kit holds inputs/person/
+  (generator `read-2b.1`); the builder takes a file of a kit only through
+  the allow list; a scrambled copy of gold gives the same task bytes; a
+  trace of what the steps before a run open. The kept dry run is
+  `R-task-65d0aae26078` (below). Report: docs/reports/read-2b.md. Review:
+  docs/reports/read-2b.review.md (pass 1 of `b7a5e59` not signed, H1 to
+  H3; pass 2, part 1 of `8b55e5c`, P2-H1; REVIEW_VERDICT). The gates
+  read-2b (15 of 15), read-2a (19 of 19), read-1a (14 of 14), gen-2a (13
+  of 13), gen-3a (15 of 15) and read-2c (18 of 18) passed on clean clones
+  of `e6a98d1`, the merge of main `9d41fad`. Model use: the kept dry run
+  made again once, USD 0.7842. With record version 2 on main, read-2c's
+  open step (an API run's keys into run.json) can be taken up.
+
 - read-2c (2026-12-08): the reader through the public API (issues #41 and
   #53, ADR-037; section "read-2c" below). Answers come back as name/value
   text, are read back by slot type and converted without loss (393
