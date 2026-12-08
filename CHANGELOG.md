@@ -33,8 +33,8 @@ first commit.
 - The scorer (reading, build, attribution), the reader harness with its
   isolation checks, and a kept dry run.
 - Review tools: a standalone recomputation script per analysis, the
-  calculation-first review page, the check by result, and
-  `specfirst rebuild --diff`.
+  calculation-first review page, the check by result,
+  `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
 - For the shared machine: floors of free disk and memory for the heavy
   commands, the heavy lock taken by the gate, the build and the
   clean-clone script, and the scan of what a push sends (a pre-push hook
@@ -73,6 +73,7 @@ first commit.
 - ADR-025: The check by result on the pilot (std-2a)
 - ADR-026: `specfirst rebuild --diff` on compiled builds (std-2b)
 - ADR-027: The identifiability matrix of the pilot (std-2d)
+- ADR-028: The edit loop (std-3) and how its gate reads "equal" (issue #45)
 - ADR-034: Resource gates in code, a scan of what a push sends, a bounded end of the clean-clone script (issues #49 and #54, review finding N1 of clone-cleanup)
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
@@ -92,7 +93,7 @@ docs/reports/:
 - real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
   `issue-29`, `issue-31`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
-  `std-2d`
+  `std-2d`, `std-3`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
 - read: `read-1a`, `read-2a`
 - ops: `ops-1`
