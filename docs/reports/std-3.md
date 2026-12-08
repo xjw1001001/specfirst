@@ -55,10 +55,10 @@ run are not changed. No model was called and nothing was spent.
 - `scripts/edit_demo.sh` (new): the demo.
 - `scripts/edit_demo.fragment.yaml` (new): the hand-written fragment of
   the demo's custom edit.
-- Tests: tests/unit/test_edit.py (24, no build), tests/edit/ (17 cases
+- Tests: tests/unit/test_edit.py (26, no build), tests/edit/ (17 cases
   with builds, marker `evidence`, run by the gate).
-- Documents: ADR-028, this report, CLAUDE.md (the commands), lessons 93
-  to 97, docs/state/std.md.
+- Documents: ADR-028, this report, CLAUDE.md (the commands), lessons 99
+  to 103, docs/state/std.md.
 
 ## The reading of "equal" (ADR-028, decision 1; issue #45, item 1)
 
@@ -80,7 +80,39 @@ E1-pilot of the gate (docs/reports/std-3.gate.log, the clean clone of the
 commit the gate names), which prints:
 
 ```
-E1-GATE
+--- E1-pilot
+rebuild --diff teae-window on cdiscpilot01/sdtm:
+  ...
+  predicted: 2 spec elements; 4 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL); 11 analyses; outputs Out_AESOCPT, Out_AESUM; 786 cells
+  rebuilt: ADaM ADAE (kept: ADSL, ADVS); 11 analyses run again
+  changed: ADaM none; 0 results; 0 cells
+  the full build of the edited vector: the same, byte for byte
+  run again: datasets 1 of 3, analyses 11 of 26, outputs 2 of 3
+  sound: yes, observed by the full build: 0 of 0 changed cells predicted, 0 of 0 results, 0 of 0 ADaM columns
+  surplus: 786 of 786 predicted cells unchanged (100.0%); results 1572 of 1572; ADaM columns 4 of 4; equal (the strict reading): no
+  ...
+rebuild --diff age-groups on cdiscpilot01/sdtm:
+  ...
+  predicted: 1 spec elements; 1 ADaM columns (ADSL.AGEGR1); 2 analyses; outputs Out_DM (whole: Out_DM); 84 cells
+  rebuilt: ADaM ADSL (kept: ADAE, ADVS); 2 analyses run again; groupings listed otherwise: Grp_AGEGR1
+  changed: ADaM ADSL.AGEGR1 264; 19 results; 55 cells (51 at a place another row or column held before; 4 at a place the table no longer has); output parts {'Out_DM': ['rows']}
+  ...
+  the full build of the edited vector: the same, byte for byte
+  run again: datasets 1 of 3, analyses 2 of 26, outputs 1 of 3
+  sound: yes, observed by the full build: 55 of 55 changed cells predicted, 19 of 19 results, 1 of 1 ADaM columns
+  surplus: 29 of 84 predicted cells unchanged (34.5%); results 0 of 19; ADaM columns 0 of 1; equal (the strict reading): no
+  ...
+rebuild --diff total-column on cdiscpilot01/sdtm:
+  ...
+  predicted: 12 spec elements; 0 ADaM columns; 9 analyses; outputs Out_AESUM (whole: Out_AESUM); 36 cells
+  rebuilt: ADaM none (kept: ADSL, ADAE, ADVS); 9 analyses run again; groupings listed otherwise: Grp_Total_AESUM
+  changed: ADaM none; 17 results; 9 cells (9 at a new place); output parts {'Out_AESUM': ['columns']}
+  ...
+  the full build of the edited vector: the same, byte for byte
+  run again: datasets 0 of 3, analyses 9 of 35, outputs 1 of 3
+  sound: yes, observed by the full build: 9 of 9 changed cells predicted, 17 of 17 results, 0 of 0 ADaM columns
+  surplus: 27 of 36 predicted cells unchanged (75.0%); results 0 of 17; ADaM columns 0 of 0; equal (the strict reading): no
+  ...
 ```
 
 | Scripted edit | Predicted cells | Changed cells | Predicted, unchanged | Sound | Strict |
@@ -145,10 +177,22 @@ one `derives_from` edge added to the graph, from `adam:ADAE.TRTEMFL` to
 (docs/reports/std-3.gate.log):
 
 ```
-E2-GATE
+--- E2-wide
+rebuild --diff age-groups on cdiscpilot01/sdtm:
+  ...
+  predicted: 1 spec elements; 1 ADaM columns (ADSL.AGEGR1); 2 analyses; outputs Out_DM (whole: Out_DM); 84 cells
+  rebuilt: ADaM ADSL (kept: ADAE, ADVS); 2 analyses run again; groupings listed otherwise: Grp_AGEGR1
+  ...
+  the full build of the edited vector: the same, byte for byte
+  run again: datasets 1 of 3, analyses 2 of 26, outputs 1 of 3
+  sound: yes, observed by the full build: 55 of 55 changed cells predicted, 19 of 19 results, 1 of 1 ADaM columns
+  surplus: 29 of 84 predicted cells unchanged (34.5%); results 0 of 19; ADaM columns 0 of 1; equal (the strict reading): no
+    Out_DM: predicted 84, changed 55, surplus 29 (34.5%)
 ```
 
 ```
+rebuild --diff age-groups on cdiscpilot01/sdtm:
+  ...
   predicted: 1 spec elements; 5 ADaM columns (ADAE.AOCCFL, ADAE.AOCCPFL, ADAE.AOCCSFL, ADAE.TRTEMFL, ADSL.AGEGR1); 13 analyses; outputs Out_AESOCPT, Out_AESUM, Out_DM (whole: Out_DM); 870 cells
   rebuilt: ADaM ADSL, ADAE (kept: ADVS); 13 analyses run again; groupings listed otherwise: Grp_AGEGR1
   ...
@@ -170,13 +214,36 @@ The missing edge (case E3-missing). On the pilot's three edits no
 observed change crosses a `derives_from` edge between datasets (the
 window changes nothing; the age groups are read by the table from the
 changed column itself), so an edge removed there fails nothing (lesson
-95). It is planted on SEP01's edit `actual-arm` (subject L4 counted in
+101). It is planted on SEP01's edit `actual-arm` (subject L4 counted in
 its planned arm), where `ADVS.TRTA` takes the arm from `ADSL.TRT01A`:
 that one edge is dropped from the graph (`Plants.edges`). The control
 runs ADVS again; the plant keeps the old ADVS (docs/reports/std-3.gate.log):
 
 ```
-E3-GATE
+--- E3-missing
+rebuild --diff actual-arm on sep01/reference:
+  trt.actual.source (mod-treatment): 'Actual treatment is the actual arm of the subject (DM.ACTARM).' -> 'Actual treatment is the same as planned treatment.'
+  predicted: 1 spec elements; 3 ADaM columns (ADAE.TRTA, ADSL.TRT01A, ADVS.TRTA); 7 analyses; outputs Out_AESUM; 21 cells
+  rebuilt: ADaM ADSL, ADAE, ADVS; 7 analyses run again
+  changed: ADaM ADSL.TRT01A 1, ADVS.TRTA 2; 11 results; 11 cells
+  ...
+  the full build of the edited vector: the same, byte for byte
+  run again: datasets 3 of 3, analyses 7 of 7, outputs 1 of 1
+  sound: yes, observed by the full build: 11 of 11 changed cells predicted, 11 of 11 results, 2 of 2 ADaM columns
+  ...
+rebuild --diff actual-arm on sep01/reference:
+  trt.actual.source (mod-treatment): 'Actual treatment is the actual arm of the subject (DM.ACTARM).' -> 'Actual treatment is the same as planned treatment.'
+  predicted: 1 spec elements; 2 ADaM columns (ADAE.TRTA, ADSL.TRT01A); 7 analyses; outputs Out_AESUM; 21 cells
+  rebuilt: ADaM ADSL, ADAE (kept: ADVS); 7 analyses run again
+  changed: ADaM ADSL.TRT01A 1, ADVS.TRTA 2; 11 results; 11 cells
+  ...
+  the full build of the edited vector: 1 differences
+  run again: datasets 2 of 3, analyses 7 of 7, outputs 1 of 1
+  sound: NO, observed by the full build: 11 of 11 changed cells predicted, 11 of 11 results, 1 of 2 ADaM columns
+  surplus: 10 of 21 predicted cells unchanged (47.6%); results 28 of 39; ADaM columns 1 of 2; equal (the strict reading): no
+    Out_AESUM: predicted 21, changed 11, surplus 10 (47.6%)
+  problem: not predicted: columns adam:ADVS.TRTA
+  problem: the rebuild and the full build: ADaM ADVS: the tables differ in adam:ADVS.TRTA
 ```
 
 Both arms of the referee fail the plant: the change of `ADVS.TRTA` was
@@ -216,7 +283,26 @@ random edits of one to three decisions at once: `specfirst rebuild
 (docs/reports/std-3.gate.log, the check "random edits"):
 
 ```
-RANDOM-GATE
+rebuild cdiscpilot01: the old vector (56 decisions) built in full on cdiscpilot01/sdtm in 20.2 seconds
+...
+rebuild --diff random-7 on cdiscpilot01/sdtm:
+  demo.age.groups (mod-demographics): 'Age groups are below 65, 65 to 80 (80 included), and above 80 years.' -> 'Age groups are below 65 years, and 65 years and above.'
+  tfl.ae.socpt.counts (tfl-ae-soc-pt): 'The adverse event table by system organ class and preferred term counts subjects.' -> 'The adverse event table by system organ class and preferred term counts subjects and events.'
+  tfl.quantile.definition (tfl-demographics): 'Quantiles in the demographics table follow SAS definition 5 (R type 2), the empirical distribution function with averaging.' -> 'Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics.'
+  predicted: 9 spec elements; 1 ADaM columns (ADSL.AGEGR1); 0 analyses; outputs none; 0 cells
+  rebuilt: ADaM ADSL (kept: ADAE, ADVS); 0 analyses run again; groupings listed otherwise: Grp_AGEGR1
+  the edited vector fails: results: operation 'Mth_EventCount_n' ('Count of records') of method 'Mth_EventCount' is not bound to the method registry
+  the full build of the edited vector: the same, byte for byte
+  run again: datasets 1 of 3, analyses 0 of 0, outputs 0 of 0
+  seconds: rebuild 2.3, full build 23.8
+...
+random edits: 8; 7 build, 7 of them sound; 5 change a printed cell; 1 do not build
+rebuild: PASS
+rebuild sep01: the old vector (36 decisions) built in full on sep01/reference in 0.9 seconds
+...
+random edits: 12; 12 build, 12 of them sound; 3 change a printed cell; 0 do not build
+rebuild: PASS
+-- PASS random edits (310.1 s)
 ```
 
 | Study | Random edits | Of one, two, three decisions | Change a printed cell | Do not build | Sound, the rebuild its full build |
@@ -243,14 +329,32 @@ run when (ADR-028, decisions 4 to 8).
 
 Step 1, the decision is found (`--list`, `--list ID`) and the edit shown
 as two statements (`--set ID UNIT VALUE --show`; nothing is built or
-logged):
+logged). Run in this worktree at `156596f` (its code unchanged; under
+WSL, `. scripts/env.sh`), each into its own log (build/std3-fix/list.log
+and show.log, not in git); the folder `build/std3-fix/empty` was removed
+before and does not exist after them:
 
 ```
-LIST-OUTPUT
+$ specfirst edit cdiscpilot01 --folder build/std3-fix/empty --list ae.teae.end > build/std3-fix/list.log 2>&1; echo "list=$?"
+list=0
+$ cat build/std3-fix/list.log
+ae.teae.end: When does treatment emergence end?
+  units: mod-ae-emergence
+  no_end
+    {"rule": "no_end"}: Treatment emergence has no end date.
+  last_dose_plus_days: slots days (int; for example 30)
+    {"days": 30, "rule": "last_dose_plus_days"}: Treatment emergence ends 30 days after the treatment end date, that day included.
 ```
 
 ```
-SHOW-OUTPUT
+$ specfirst edit cdiscpilot01 --folder build/std3-fix/empty --set ae.teae.end mod-ae-emergence '{"rule": "last_dose_plus_days", "days": 30}' --show > build/std3-fix/show.log 2>&1; echo "show=$?"
+show=0
+$ cat build/std3-fix/show.log
+edit ae.teae.end (mod-ae-emergence) of cdiscpilot01:
+  old: Treatment emergence has no end date.
+  new: Treatment emergence ends 30 days after the treatment end date, that day included.
+$ ls build/std3-fix/empty
+ls: cannot access 'build/std3-fix/empty': No such file or directory
 ```
 
 Steps 2 to 4, the edit is made (`--set ID UNIT VALUE --reason TEXT
@@ -260,44 +364,139 @@ full build of the edited vector), the line is appended to the log, and
 the records, the views and the page are written. `scripts/edit_demo.sh
 FOLDER` makes the three edits of the plan on the pilot and one edit no
 catalog alternative fits. The gate's checks "three edits" and "P1 of the
-loop", run in place with the gate's own functions on the tree of this
-commit:
+loop" run it twice, into build/gates/std-3/demo-1 and demo-2 of the
+clean clone, and end (docs/reports/std-3.gate.log):
 
 ```
-DEMO-OUTPUT
+edit_demo: the page is /tmp/specfirst-clean-ALSZBZ/specfirst/build/gates/std-3/demo-1/index.html
+the log: 4 lines, /tmp/specfirst-clean-ALSZBZ/specfirst/build/gates/std-3/demo-1/decisions.log.jsonl
+edit 1 ae.teae.end: observed by the full build; 0 of 0 changed cells predicted; 786 of 786 predicted cells unchanged; equal (the strict reading): no
+    Out_AESOCPT: predicted 762, changed 0, surplus 762 (100.0%)
+    Out_AESUM: predicted 24, changed 0, surplus 24 (100.0%)
+edit 2 demo.age.groups: observed by the full build; 55 of 55 changed cells predicted (51 at a place another row or column held before; 4 at a place the table no longer has); 29 of 84 predicted cells unchanged; equal (the strict reading): no
+    Out_DM: predicted 84, changed 55, surplus 29 (34.5%)
+edit 3 tfl.columns.total: observed by the full build; 9 of 9 changed cells predicted (9 at a new place); 27 of 36 predicted cells unchanged; equal (the strict reading): no
+    Out_AESUM: predicted 36, changed 9, surplus 27 (75.0%)
+edit 4 custom:ae-teae-end-end_of_study: flagged as custom (entry ae.teae.end has no alternative 'end_of_study'); proposal proposals/0004-ae-teae-end-end_of_study.yaml; fragment proposals/0004-ae-teae-end-end_of_study.fragment.yaml
+-- PASS three edits (182.9 s)
+...
+P1 changes/0001.json: the same bytes, sha256 b62a6d5c5b4cb432b849e39e1042b624dbec4f7e2da1744316ee5990d9023e6f
+P1 changes/0001.view.json: the same bytes, sha256 6870481605ec45d0fde50a563b63f07bc6a0ec4baa9fc5ec24e4b709c83b65cc
+P1 changes/0002.json: the same bytes, sha256 8118bfdfe90aeb3a3c812b2aaab4202b3b3d1c2c80dd6a7f369d249c98c44f18
+P1 changes/0002.view.json: the same bytes, sha256 2c352c32ba0ff99f64090c6cef35d696eadf334f4a467906d54359d52723e266
+P1 changes/0003.json: the same bytes, sha256 2a6076347a972958741b607eef5052f4bacd27f46238e2a0cf471e06729ed761
+P1 changes/0003.view.json: the same bytes, sha256 9751c8d1a1f385a872988e4fd3d15131e4acb0c5090f33efe7af98658a0b800e
+P1 decisions.jsonl: the same bytes, sha256 3e4b4c993d70a608fcc12842b59b15ff881db535e66070c00f15c6f559a833f3
+P1 decisions.log.jsonl: the same bytes, sha256 5718e7374da12adc79e2ef90416ecd3f8ef5290f31425b6b2896bf2e66bb1a63
+P1 decisions.view.json: the same bytes, sha256 39afd4f87daad4f2489d560d4bf0d643c3aff9adfc97a25ee447ae5ff1c06d4e
+P1 index.html: the same bytes, sha256 cf9cd8ed92249a4b0ff1f58091790e893c3faa99c27a0a397a0600e7f8adbad6
+P1 proposals/0004-ae-teae-end-end_of_study.fragment.yaml: the same bytes, sha256 0301c49741054be89b4c58c7a57396682730426c66e5b907473f3242b189cb31
+P1 proposals/0004-ae-teae-end-end_of_study.yaml: the same bytes, sha256 af6d6b0f99e432635998037c6d2423368c87cc77027de3aee8e06a88c77e6787
+-- PASS P1 of the loop (197.4 s)
 ```
 
-The folder the demo writes:
+The folder the demo writes, as the clean-clone script copied it back
+(build/gates/std-3/clone/demo-1, not in git): its SHA-256, the bytes, the
+file. The hashes are those of the P1 lines above.
 
 ```
-FOLDER-OUTPUT
+$ cd build/gates/std-3/clone/demo-1
+$ find . -type f | sort | sed 's|^\./||' | while read f; do printf '%s  %s  %s\n' "$(sha256sum "$f" | cut -c1-64)" "$(wc -c < "$f")" "$f"; done
+b62a6d5c5b4cb432b849e39e1042b624dbec4f7e2da1744316ee5990d9023e6f  26365  changes/0001.json
+6870481605ec45d0fde50a563b63f07bc6a0ec4baa9fc5ec24e4b709c83b65cc  120759  changes/0001.view.json
+8118bfdfe90aeb3a3c812b2aaab4202b3b3d1c2c80dd6a7f369d249c98c44f18  38497  changes/0002.json
+2c352c32ba0ff99f64090c6cef35d696eadf334f4a467906d54359d52723e266  130898  changes/0002.view.json
+2a6076347a972958741b607eef5052f4bacd27f46238e2a0cf471e06729ed761  13235  changes/0003.json
+9751c8d1a1f385a872988e4fd3d15131e4acb0c5090f33efe7af98658a0b800e  125377  changes/0003.view.json
+3e4b4c993d70a608fcc12842b59b15ff881db535e66070c00f15c6f559a833f3  1462  decisions.jsonl
+5718e7374da12adc79e2ef90416ecd3f8ef5290f31425b6b2896bf2e66bb1a63  3417  decisions.log.jsonl
+39afd4f87daad4f2489d560d4bf0d643c3aff9adfc97a25ee447ae5ff1c06d4e  130049  decisions.view.json
+cf9cd8ed92249a4b0ff1f58091790e893c3faa99c27a0a397a0600e7f8adbad6  473465  index.html
+0301c49741054be89b4c58c7a57396682730426c66e5b907473f3242b189cb31  773  proposals/0004-ae-teae-end-end_of_study.fragment.yaml
+af6d6b0f99e432635998037c6d2423368c87cc77027de3aee8e06a88c77e6787  612  proposals/0004-ae-teae-end-end_of_study.yaml
 ```
 
-A line of the log (the second edit), and the proposal of the custom
-edit:
+A line of the log (the second edit; `time` is the demo's fixed clock),
+and the proposal of the custom edit:
 
 ```
-LINE-OUTPUT
+$ sed -n 2p decisions.log.jsonl
+{"cells": {"changed": 55, "gone": 4, "moved": 51, "new": 0, "predicted": 84, "surplus": 29}, "diff": "changes/0002.json", "diff_sha256": "8118bfdfe90aeb3a3c812b2aaab4202b3b3d1c2c80dd6a7f369d249c98c44f18", "id": "demo.age.groups", "kind": "catalog", "n": 2, "new": {"rule": "lt65_ge65"}, "new_statement": "Age groups are below 65 years, and 65 years and above.", "old": {"rule": "lt65_65to80_gt80"}, "old_statement": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.", "previous": "dc2d8c1daaa46144c6f8408fcf206731d35d2e9f405d5129e810887b96ca21a6", "reason": "Two age groups: below 65, and 65 and above.", "referee": "full", "sound": true, "study": "cdiscpilot01", "time": "2026-12-07T00:00:02Z", "unit": "mod-demographics", "view": "changes/0002.view.json", "view_sha256": "2c352c32ba0ff99f64090c6cef35d696eadf334f4a467906d54359d52723e266"}
 ```
 
 ```
-PROPOSAL-OUTPUT
+$ cat proposals/0004-ae-teae-end-end_of_study.yaml
+proposal:
+  alternatives:
+  - no_end
+  - last_dose_plus_days
+  catalog: catalog@3
+  fragment: proposals/0004-ae-teae-end-end_of_study.fragment.yaml
+  id: p0004.ae-teae-end-end_of_study
+  kind: add an alternative
+  layer: catalog
+  log_line: 4
+  no_alternative_fits: entry ae.teae.end has no alternative 'end_of_study'
+  reason: Count events up to the end of the study as treatment-emergent.
+  record: custom:ae-teae-end-end_of_study
+  statement: Treatment emergence ends at the end of the study.
+  status: open
+  study: cdiscpilot01
+  target: ae.teae.end
+  unit: mod-ae-emergence
+  value:
+    rule: end_of_study
 ```
 
 ### The page
 
-PAGE-OUTPUT
+index.html of that folder: the Decisions view (the vector after the four
+edits, the custom edit apart, each decision with its record, its status,
+its P4 class from std-2d where the record has one, and the cells another
+value of its entry reaches), then the Changes view, the last edit first.
+Each edit has its section: the reason, the old and new statements,
+whether every observed change was predicted and by whom it was observed,
+the counts of cells, results and ADaM columns, what was run again, then
+one grid per output, drawn whole, under a heading that counts its kinds;
+an output no cell of which is reached is folded. The headings of the four
+sections:
+
+```
+$ perl -0ne 'while (/(<h2>Edit .*?<\/h2>|<h3><code>Out_\w+<\/code>.*?<\/h3>|<summary><code>Out_\w+<\/code>: \d+ changed.*?<\/summary>)/g) { my $s=$1; $s =~ s/<[^>]*>//g; print "$s\n"; }' index.html
+Edit 4: custom:ae-teae-end-end_of_study (mod-ae-emergence)
+Edit 3: tfl.columns.total (tfl-ae-summary)
+Out_AESOCPT: 0 changed; 0 predicted, unchanged; 765 not reached
+Out_AESUM: 9 changed (9 at a new place); 27 predicted, unchanged; 0 not reached; other parts that differ: columns
+Out_DM: 0 changed; 0 predicted, unchanged; 80 not reached
+Edit 2: demo.age.groups (mod-demographics)
+Out_AESOCPT: 0 changed; 0 predicted, unchanged; 765 not reached
+Out_AESUM: 0 changed; 0 predicted, unchanged; 27 not reached
+Out_DM: 55 changed (51 at a place another row or column held before; 4 at a place the table no longer has); 29 predicted, unchanged; 0 not reached; other parts that differ: rows
+Edit 1: ae.teae.end (mod-ae-emergence)
+Out_AESOCPT: 0 changed; 762 predicted, unchanged; 3 not reached
+Out_AESUM: 0 changed; 24 predicted, unchanged; 3 not reached
+Out_DM: 0 changed; 0 predicted, unchanged; 84 not reached
+```
+
+The kinds of an edit count the cells of the table after it and those it
+no longer has: the summary has 27 cells before the Total column and 36
+after it (9 new); the demographics table has 84 before the age groups and
+80 after them, and edit 2 counts 84 (4 gone). The page is one file with
+no script, no `src` and no link out (`grep` finds none); the page check
+(`page.problems`) reads the kind and the printed text of each of these
+cells back from it.
 
 ## Planted defects (rule R5)
 
 Every check of the gate, of the diff, of the log, of the folder and of
-the page was seen failing on a plant of its own; the review found seven
-branches of the folder check that were not (F2), and they are now
-planted (L12-folder and the unit tests below). The cases with builds are
-tests/edit/ (marker `evidence`; the gate's check "planted defects" runs
-the 17 and fails when one is missing from its report); the checks that
-need no build are planted in tests/unit/test_edit.py (24 tests, run by
-`make test` and CI).
+the page was seen failing on a plant of its own. The review found seven
+branches of the folder check that were not (F2) and, in its second pass,
+two more (F14: a line that names the grids of another edit, a folder
+without its page); all are now planted (L12-folder and the unit tests
+below). The cases with builds are tests/edit/ (marker `evidence`; the
+gate's check "planted defects" runs the 17 and fails when one is missing
+from its report); the checks that need no build are planted in
+tests/unit/test_edit.py (26 tests, run by `make test` and CI).
 
 The reading (tests/edit/test_edit_reading.py; the pilot and SEP01):
 
@@ -346,12 +545,19 @@ of random edits where fewer than half build, or none changes a printed
 cell (`random_problems`, and `rebuild.main` exits 1 on it); a page whose
 predicted cell prints another number, or whose changed cell has its
 before and after swapped (`the cell ... prints ..., and its grids say
-...`); the place counts of moved, gone and new cells.
+...`); the place counts of moved, gone and new cells; a catalog line that
+names the diff or the grids of another number (`edit 2: names the view
+changes/0001.view.json, not changes/0002.view.json`) and a folder without
+its page (`index.html: not written`; F14); a line whose number is no
+integer: none, a text, or `true`, which Python counts equal to 1
+(`decisions.log.jsonl line 1: numbered None`; F17: the folder check
+raised on it before, see "Before and after").
 
 ### Before and after
 
-Two checks were met by a defect that was really there, and one plant was
-wrong.
+Two checks were met by a defect that was really there, one plant was
+wrong, and the review's second pass found a defect of the folder check
+itself.
 
 - The records of a custom edit. The first run of tests/edit
   (build/std3-edit-tests.log, before the fix: 14 of 16 passed) failed
@@ -361,20 +567,27 @@ wrong.
   built from it), and the unit test
   `test_the_records_of_the_loop_fit_the_record_schema` holds the records
   both kinds of edit write, as `loop.edited_record` and
-  `loop.custom_record` write them, to the schema itself (lesson 94; the
+  `loop.custom_record` write them, to the schema itself (lesson 100; the
   first version of the test held a hand-written copy of the catalog
   edit's record, the review's F5).
 - The cells the Decisions view gives a decision. The view is written
   before an edit, from the graph alone (`rebuild.static_cells`). E1 now
   asserts that it covers every cell of the tables as they stand that the
   edit then changed. Written before its fix and run on the code without
-  it (build/std3-try/e1-before.log), it failed on the age groups:
+  it, it failed on the age groups (`SPECFIRST_STRICT=1 python -m pytest
+  tests/edit/test_edit_reading.py -s -q -m evidence -k E1`, into
+  build/std3-try/e1-before.log; lines 2, 14, 32, 78 and 93 of its 93, the
+  rest left out at each "..."):
 
   ```
   --- E1-pilot
+  ...
     the Decisions view before the edit: 786 cells reached by 2 other values; 0 standing cells changed, 0 of them not reached
+  ...
     the Decisions view before the edit: 10 cells reached by 4 other values; 55 standing cells changed, 45 of them not reached
+  ...
   E           AssertionError: ('age-groups', ['cell:Out_DM/r10/c1', 'cell:Out_DM/r10/c2', 'cell:Out_DM/r10/c3', 'cell:Out_DM/r10/c4', 'cell:Out_DM/r11/c1'])
+  ...
   1 failed, 4 deselected in 89.33s (0:01:29)
   ```
 
@@ -383,31 +596,168 @@ wrong.
   place: every cell of it changes place. `static_cells` now counts an
   output whole when one of its groupings may list other groups (its ARS
   element changed, or it is data-driven and its variable is reached), as
-  the rebuild's prediction does. After the fix (build/std3-try/e1-after.log,
-  on the code of `5d23e1f`; the gate's log of the final commit prints the
-  same three lines):
+  the rebuild's prediction does. After the fix (the same command with
+  `-k "E1 or E3"`, into build/std3-try/e1-after.log, on the code of
+  `5d23e1f`; lines 2, 14, 32, 50, 52 and 90 of its 90; the gate's log of
+  the final commit prints the same three lines):
 
   ```
   --- E1-pilot
+  ...
     the Decisions view before the edit: 786 cells reached by 2 other values; 0 standing cells changed, 0 of them not reached
+  ...
     the Decisions view before the edit: 84 cells reached by 4 other values; 55 standing cells changed, 0 of them not reached
+  ...
     the Decisions view before the edit: 27 cells reached by 3 other values; 0 standing cells changed, 0 of them not reached
+  ...
   --- E3-missing
+  ...
   2 passed, 3 deselected in 137.05s (0:02:17)
   ```
 
   (The Total column changes no standing cell: its nine cells are new.)
 
-- The plant of E3 (lesson 95). The first plant dropped every edge from
+- The plant of E3 (lesson 101). The first plant dropped every edge from
   `ADVS.TRTA` to ADSL (five: to `STUDYID`, `USUBJID`, `TRT01A`, `TRTSDTM`
   and `TRTSTMF`) and the test, which
   asks for the one edge that carries the arm, failed on its own plant
   (`assert 5 == 1`). It now drops `ADVS.TRTA` to `ADSL.TRT01A` alone; the
   output under item 2 is that plant's.
+- A log line whose number is no integer (the review's second pass, F17,
+  found by reading the code). The folder check found an edit's files by
+  its number and raised on a line without one, and `log_problems` let a
+  line numbered `true` pass, since Python counts `True` equal to 1. The
+  edit command refuses such a folder first and the gate counts a crash as
+  a failure, so nothing passed wrongly. The unit test
+  `test_a_line_whose_number_is_not_an_integer_is_named_not_raised`, run
+  on the code before the fix (`loop.py` of `b20a0af` put in place for one
+  run: `python -m pytest tests/unit/test_edit.py -q -p no:cacheprovider
+  -k "not_an_integer or another_edit"`, into
+  build/std3-fix/f14-f17-before.log; lines 1, 20, 28, 29, 41, 44, 46, 48
+  and 49 of its 49, the rest left out at each "..."), and on the code of
+  `156596f` (the whole file, the same command without `-k`, into
+  f14-f17-after.log, both of its 2 lines):
+
+  ```
+  .F                                                                       [100%]
+  ...
+  >       none = planted([{k: v for k, v in entries[0].items() if k != "n"}, entries[1]])
+  ...
+  src/specfirst/edit/loop.py:584: in folder_problems
+      found += _bound(folder, entry)
+  ...
+  >       for field, name in (("diff", f"{CHANGES}/{number:04d}.json"),
+  ...
+  E                           TypeError: unsupported format string passed to NoneType.__format__
+  ...
+  src/specfirst/edit/loop.py:635: TypeError
+  ...
+  FAILED tests/unit/test_edit.py::test_a_line_whose_number_is_not_an_integer_is_named_not_raised
+  1 failed, 1 passed, 24 deselected in 8.91s
+  ```
+
+  ```
+  ..........................                                               [100%]
+  26 passed in 7.91s
+  ```
+
+  The test of F14 (`another_edit`) passes on both: its checks were there,
+  and it is the plant that shows them failing. The full unit suite on
+  `156596f` (`python -m pytest -m "not evidence" -q`, lesson 58; into
+  build/std3-fix/unit-all.log): `1959 passed, 77 deselected`.
 
 ## The gate
 
-GATE
+`specfirst gate std-3` (gates.py, ADR-028): environment, pins, lint, unit
+tests, three edits, P1 of the loop, random edits, planted defects, cache
+untouched, ASCII. Against PLAN.md's gate: the three scripted edits are
+sound, each observed by the full build of its edited vector and each
+rebuild that build byte for byte (the check "three edits"; the reading of
+"equal" above); the custom edit is flagged and files its proposal (edit 4
+of the demo); the log is written, four lines, and a second run of the demo
+writes the same bytes (the check "P1 of the loop").
+
+### On clean clones
+
+The gates first ran on clean clones of `61a1446` (the review's first
+fixes): std-3 passed there. While std-2b ran, main moved (ops-1, ADR-034),
+so that run was stopped and main was merged into track/std (`b20a0af`).
+The review's second pass gave `156596f`, and the gates that count ran on
+clean clones of it, one after the other under the lock, on 2026-12-08:
+std-3, and the gates its code reaches, std-2b (the diff, the check and
+the command of `rebuild`, which this part changes) and std-2d (its matrix
+is rebuilt by the same `rebuild`). The command, per gate (the script sees
+the lock held by its caller and does not take it again):
+
+```
+flock /run/lock/specfirst-heavy.lock taskset -c 0-3 bash scripts/clean_clone_gate.sh <wp> /mnt/d/trial_work/specfirst/.git 156596f80bb0b18e4db8fc8bc561967f06e0aaf8
+```
+
+All three passed; each ran the full unit suite, `1959 passed, 77
+deselected`:
+
+| Gate | Time (EST, 2026-12-08) | Checks | What it holds here |
+| --- | --- | --- | --- |
+| std-3 | 02:55 to 03:25 | 10 | the three edits and the custom one; P1 of the loop; 20 random edits; the planted defects (17 cases) |
+| std-2b | 03:25 to 03:49 | 9 | the rebuild of 13 edits on the pilot and SEP01, each sound and its full build; P1 of the diff; the planted defects |
+| std-2d | 03:49 to 05:51 | 11 | by result; the matrix, rebuilt and built in full, the same bytes |
+
+Their logs are docs/reports/std-3.gate.log, std-3.std-2b.gate.log and
+std-3.std-2d.gate.log, as each clean clone wrote them (`gate <wp> at
+commit 156596f80bb0b18e4db8fc8bc561967f06e0aaf8 (clean)` on the first
+line). The blocks quoted above from docs/reports/std-3.gate.log are of
+that log (the demo folder listed under "The edit loop" is the copy of its
+clean clone). std-3's ends:
+
+```
+PASS  environment          0.4 s
+PASS  pins                 1.6 s
+PASS  lint                 0.1 s
+PASS  unit tests         825.7 s
+PASS  three edits        182.9 s
+PASS  P1 of the loop     197.4 s
+PASS  random edits       310.1 s
+PASS  planted defects    166.5 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE std-3: PASS
+```
+
+std-2b's (docs/reports/std-3.std-2b.gate.log; its P1 lines are the
+SHA-256 of the diffs of this part, with their new fields):
+
+```
+...
+rebuild: PASS
+-- PASS rebuild (225.1 s)
+...
+-- PASS P1 of the diff (207.2 s)
+...
+9 passed in 38.14s
+...
+GATE std-2b: PASS
+```
+
+std-2d's (docs/reports/std-3.std-2d.gate.log): the matrix has the SHA-256
+of std-2d's report, `c9de2262...`, so the rebuild of this part gives the
+same matrix:
+
+```
+...
+by result: a second check gives the same problems, counts, decisions, groups, joint, others, held_by_others: yes
+...
+  problems: 0
+matrix written to build/separation/cdiscpilot01-own.json, sha256 c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45
+the pilot's records against the matrix: 0 problems
+-- PASS matrix (888.0 s)
+...
+every value built in full: 137 builds, sha256 c9de2262198d600eeafc215e7058e2b27df712765d4622732934f15d98db6b45; the same bytes as the rebuilt matrix
+-- PASS reproducible (3084.7 s)
+...
+4 passed in 190.11s (0:03:10)
+...
+GATE std-2d: PASS
+```
 
 ## What it does not do
 
@@ -430,6 +780,13 @@ GATE
   later row as changed, each with the row that stood at its place named,
   and counts them apart (moved, gone, new) in the lines, the log and the
   page.
+- The page check (`page.problems`) holds the kind and the printed text of
+  every cell, every edit's section and every decision's row. It does not
+  hold where a cell stands (its row and column, their labels), the counts
+  in the headings and in the paragraph of an edit, or the values in the
+  rows of the Decisions view (review F13). The place counts in a heading
+  are those of all the output's changed cells, the missed ones included,
+  while the heading counts the missed cells apart.
 - A proposal does not name the records of standard/BACKLOG.yaml that
   have its target. The demo's custom edit proposes `end_of_study`, which
   catalog@2 removed on the owner's answer (i03.end-of-study-removed); its
@@ -446,6 +803,66 @@ GATE
   commit: a diff now has more fields, so its bytes differ. std-2b's gate
   compares a diff with its own second run and passes.
 
-## Review
+## The review and the fixes
 
-REVIEW
+docs/reports/std-3.review.md (a fresh context). The first pass, on
+`5d23e1f`: SIGNED on conditions: F1, F3 and F5 fixed, F2 planted or the
+sentence narrowed; F8, each quoted block names its log and code, and the
+gate std-2b is shown on the commit; the clean-clone gate std-3 passes on
+the commit of the fixes and fills the placeholders. F4, F6 and F7 were
+recommended before the merge; F9 to F12 were notes. What changed after
+it (`61a1446`):
+
+- F1: the block of the strict reading is the output of the case E1-pilot
+  of the gate, quoted above from its log.
+- F2: the branches of the folder check that had no plant are planted (the
+  case L12-folder; a line not in the canonical form, in the unit tests).
+- F3: the pilot's row of the random edits counts 7 sound of 8, and says
+  why `random-7` is not (`rebuild.sound` is false on a failure).
+- F4: a sample of random edits fails when fewer than half of its edits
+  build or none changes a printed cell (`rebuild.random_problems`); E5
+  asserts soundness.
+- F5: the unit test holds the records of both kinds of edit, as
+  `loop.edited_record` and `loop.custom_record` write them, to the schema
+  (lesson 100).
+- F6, F10: `page.problems` holds what each cell prints; the folder check
+  holds each line to the diff and grids of its number, the diff to the
+  line's decision, and the Decisions view to the vector of the log.
+- F7: the changed cells that are moved, gone or new places are counted
+  apart (`rebuild.place_counts`) in the lines, the log, the page and the
+  gate.
+- F8: each quoted block names its log and its code; the gates std-2b and
+  std-2d run on clean clones of the final commit ("The gate", above).
+- F9: ADR-028, decision 5, says the record's scoring is `scored`, as
+  compile/records.py writes a person's answer, although the study's
+  reference does not follow an edit and nothing scores an edit folder.
+- F11: ADR-028 names the middle reading (an early cutoff on what the
+  rebuild observes) and says std-2d's two matrices are the same bytes,
+  not each rebuild its own full build.
+- F12: the test path in page.py; the five edges of E3's first plant named
+  (lesson 101); the demo's proposal of `end_of_study` under "What it does
+  not do".
+
+The second pass (the same reviewer, on `61a1446` and the merge of main
+`b20a0af`), its first part: not signed yet, as agreed; conditions 1 and
+3 of the first pass met on `61a1446`, the merge clean. New: F14
+(blocking: two branches of the folder check without a plant), F15 (the
+lesson numbers after the merge), F13, F16 and F17 (notes). What changed
+after it (`156596f`, code and tests; this report and docs/state/std.md
+in the docs commit after the gates):
+
+- F13: a cell the page draws in no grid is named "in no grid", not
+  "None"; what the page check does not hold is under "What it does not
+  do".
+- F14: planted in the unit tests: a line that names the diff or the grids
+  of another number, and a folder without its page.
+- F15: lessons 99 to 103 here, after ops-1's 93 to 98.
+- F16: the two cut logs of "Before and after" name their command and the
+  lines kept, and mark each cut.
+- F17: a line whose number is no integer is named, not raised on, and
+  `true` is no longer read as 1 (`type(n) is int`); its plant fails on
+  the code before the fix ("Before and after", above).
+
+The second part of the second pass reads the docs commit: the
+placeholders filled from the clean-clone logs of `156596f`, the logs of
+`--list` and `--show`, the three gate logs, and docs/state/std.md.

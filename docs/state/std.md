@@ -418,8 +418,12 @@ section 13.4).
 
 ## std-3 (the edit loop; issue #45)
 
-Status: built and tested in place on track/std; the gates on clean clones
-and the review follow (this line is filled at the merge).
+Status: the gates std-3, std-2b and std-2d pass on clean clones of
+`156596f` (2026-12-08; docs/reports/std-3.gate.log, std-3.std-2b.gate.log,
+std-3.std-2d.gate.log; std-2d's matrix keeps its SHA-256 `c9de2262...`).
+The review's second pass (docs/reports/std-3.review.md) reads the docs
+commit after them; the merge into main follows its signature (this line
+names the merge then).
 
 - What it gives (ADR-028; docs/reports/std-3.md):
   - `specfirst edit <study>`: `--list [ID]`, `--set ID UNIT VALUE --show`,
@@ -457,13 +461,26 @@ and the review follow (this line is filled at the merge).
     and no issue is opened: the owner's acts.
   - catalog (review states, ADR-029): the edit log is build output, not
     committed, and its reader takes kinds `catalog` and `custom` only.
-    Answered through the base session (2026-12-07): commit review events
-    in an append-only file beside a kit's records, in the log's line form
-    with kind `review` (`n`, `previous`, `time`, `from`, `to`, `by`,
-    `reason`); the reader of that kind goes with the part that writes the
-    file, with its own planted defects.
+    Agreed through the base session (2026-12-07; catalog4 has it): review
+    events go in kits/<kit>/gold/decisions/reviews.log.jsonl, committed
+    and append-only, in the edit log's line form with kind `review` (`n`,
+    `previous`, `time`, `from`, `to`, `by`, `reason`). catalog4 adds the
+    `review` branch to `loop.log_problems`, with its own planted defects,
+    once std-3 is on main. `loop.log_problems` and `loop._line` (the
+    canonical form and the chain by `previous`) are the points it extends:
+    keep them stable.
 - Left (docs/reports/std-3.md, "What it does not do"): a custom edit is
   not built and its fragment not checked; approvals by a named person are
   not in the log; the skill was not run by a model; an edit on the pilot
   takes about two minutes, most of it the cells each decision reaches in
-  the Decisions view.
+  the Decisions view; rows are not aligned by label (an edit that changes
+  the number of rows shows every later row as changed, counted apart as
+  moved, gone or new); the page check holds each cell's kind and printed
+  text, not where it stands, the counts of the headings or the values of
+  the Decisions rows (review F13).
+- The review's fixes: the first pass (F1 to F12) in `61a1446`, the second
+  (F13 to F17) in `156596f`; each finding and its fix are in the report,
+  "The review and the fixes". Lessons 99 to 103.
+- Next: a Changes view that aligns rows by label (a follow-up, not
+  planned in PLAN.md); catalog4's `review` branch of `loop.log_problems`
+  (above).
