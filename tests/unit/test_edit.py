@@ -227,7 +227,7 @@ def test_the_record_of_a_custom_edit_keeps_only_a_value_that_has_the_form_of_one
 
 
 def test_the_records_of_the_loop_fit_the_record_schema():
-    """The custom record went out without `scoring` once (lesson 94): the records both kinds
+    """The custom record went out without `scoring` once (lesson 100): the records both kinds
     of edit write, as `loop` writes them, are held to the schema here. `rebuild.study`
     compiles SEP01's vector and builds nothing."""
     root = repo_root()

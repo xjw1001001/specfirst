@@ -17,11 +17,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from specfirst import __version__, doctor, fetch, gates, status
-from specfirst.paths import repo_root
+from specfirst.paths import build_dir, repo_root
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -223,6 +223,12 @@ def build_parser() -> argparse.ArgumentParser:
         "ask", add_help=False,
         help='ask about one decision: `ask "<question>" --decision ID --run RUN --task TASK`')
     p_ask.add_argument("rest", nargs=argparse.REMAINDER)
+
+    p_pushcheck = commands.add_parser(
+        "pushcheck", add_help=False,
+        help="scan what a push sends for host paths, secrets and data files: "
+             "`pushcheck hook|commits|tree|files|folder|ci` (see `pushcheck --help`)")
+    p_pushcheck.add_argument("rest", nargs=argparse.REMAINDER)
     return parser
 
 
@@ -356,6 +362,28 @@ def _parse(root: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+def _heavy(root: Path, job: str, name: str, writes: Path, run: Callable[[], int]) -> int:
+    """Run a heavy job: under the heavy-job lock, and only above its floor (issue #54).
+
+    A caller that already holds the lock (`flock /run/lock/specfirst-heavy.lock ...`)
+    is seen and the lock is not taken twice. A job that is refused starts nothing.
+    """
+    import tempfile
+
+    from specfirst import resources
+
+    places = [("the build path", writes), ("the temporary folder", Path(tempfile.gettempdir()))]
+    try:
+        with resources.heavy(f"{job} {name}", checkout=root.name):
+            for line in resources.require(job, places):
+                print(f"resources: {line}")
+            sys.stdout.flush()
+            return run()
+    except resources.Refused as error:
+        print(error)
+        return resources.REFUSED
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     given = list(sys.argv[1:] if argv is None else argv)
     if given and given[0] in ("run", "ask"):
@@ -366,6 +394,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if given[0] == "ask":
             return harness_command.ask_main(repo_root(), given[1:])
         return harness_command.main(repo_root(), given[1:])
+    if given and given[0] == "pushcheck":
+        from specfirst import pushcheck
+
+        return pushcheck.main(given[1:])
     args = build_parser().parse_args(given)
     root = repo_root()
     if args.command == "doctor":
@@ -375,7 +407,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "status":
         return status.run(root)
     if args.command == "gate":
-        return gates.run_gate(root, args.wp, require_clean=args.clean)
+        if args.wp not in gates.GATES:
+            return gates.run_gate(root, args.wp, require_clean=args.clean)
+        return _heavy(root, "gate", args.wp, build_dir(root),
+                      lambda: gates.run_gate(root, args.wp, require_clean=args.clean))
     if args.command == "kit":
         from specfirst import kit
 
@@ -391,7 +426,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "build":
         from specfirst.machine import build
 
-        return build.build(root, args.kit, into=args.into)
+        return _heavy(root, "build", args.kit, args.into or build_dir(root),
+                      lambda: build.build(root, args.kit, into=args.into))
     if args.command == "check":
         if args.by_result:
             from specfirst.machine import byresult

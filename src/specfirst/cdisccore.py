@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from specfirst import fetch
+from specfirst import fetch, resources
 from specfirst.sources import Source
 
 SOURCE_FILE = "env/core-source.txt"
@@ -421,6 +421,12 @@ def validate(
     source = source_dir(root)
     if not python.is_file() or not (source / "core.py").is_file():
         raise CoreError("CDISC CORE is not installed; run make install")
+    try:
+        # A run that starts without the memory for its workers takes other jobs of the
+        # machine down with it (docs/lessons.md, lesson 32): refuse it instead.
+        resources.require("core", [("the folder of the report", out.parent)], workers=POOL_SIZE)
+    except resources.Refused as error:
+        raise CoreError(str(error)) from None
     out.parent.mkdir(parents=True, exist_ok=True)
     report = out.with_name(out.name + ".json")
     report.unlink(missing_ok=True)
