@@ -27,6 +27,9 @@ Result: repository, environment, pins, shared formats (PLAN.md section 13.2).
 Issues #49 and #54 and review finding N1 of clone-cleanup (2026-12-07),
 branch `track/ops`. Decisions: docs/decisions/ADR-034.md. Evidence:
 docs/reports/ops-1.md. Review: docs/reports/ops-1.review.md.
+Status: the clean-clone gates ops-1, base-0 and gen-1a PASS on `10b20ad`,
+the code of record; 12 planted defects, 12 caught; the review is signed
+(pass 2, of `a177040`); CI passed on every push of the branch.
 
 - Resources (#54): `specfirst.resources` holds the floors of disk and
   memory (`FLOORS`; `SPECFIRST_FLOORS` for one run) and the heavy lock

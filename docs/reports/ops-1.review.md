@@ -675,3 +675,174 @@ the code before the fix and passes after it. The wider host-path rule finds
 nothing on main, on this branch or on its push. F4 and F5 are now stated in
 the ADR. Of the blocking findings, F3 remains, and part 2 decides the
 verdict.
+
+### Part 2
+
+Subject: `git diff 10b20ad a177040` on `track/ops`. a177040 changes
+documents only: the report's sections 1, 5, 7 and 8, the three gate logs,
+ops-1.planted.sh, ADR-034, docs/state/base.md and part 1 of this pass as
+written. Part 2 reads them for F3. The code of record is still 10b20ad.
+
+#### Scope and method (part 2)
+
+Windows git, reading only:
+
+```text
+$ git diff --stat 10b20ad a177040 -- src tests scripts .github Makefile CLAUDE.md
+(no output: no code, test, script, CI or Makefile change)
+$ git diff --stat 10b20ad a177040
+ 8 files changed, 1085 insertions(+), 20 deletions(-)
+$ git status --short
+(no output: part 1 of this pass is committed as written)
+$ for each of the 8 files: CR bytes, bytes above 0x7F, last byte of the blob at a177040
+none with a CR, a high byte or a missing final LF
+$ git show a177040:docs/reports/ops-1.<wp>.gate.log | cmp - build/gates/<wp>/clean-clone.log
+ops-1 (166 lines), base-0 (302 lines), gen-1a (231 lines): identical
+$ tail -n 1 build/gates/<wp>/clone/progress.jsonl      (each of the three)
+{"commit": "10b20ad9c6c9e1c0b466901ca0391cc1d8fe9d31", "event": "end", "result": "PASS", "wp": "<wp>"}
+```
+
+The lines of record in the three logs (`grep`, cut to the point):
+
+```text
+ops-1   commit: 10b20ad9...  1933 passed, 60 deselected  planted defects: 119 passed  GATE ops-1: PASS (8 checks)
+base-0  commit: 10b20ad9...  1933 passed, 60 deselected  evidence: 8 passed           GATE base-0: PASS (7 checks)
+gen-1a  commit: 10b20ad9...  1933 passed, 60 deselected  CORE: 20 runs, 0 unexplained GATE gen-1a: PASS (8 checks)
+$ grep -iE "skipped|SKIP" on the three logs
+(no line)
+```
+
+Each log begins with the lock held by the `flock` that started it ("not
+taken again") and the floors against this machine. Line 62 of each shows the
+gate's own command finding the lock held by its caller. The paths in the
+logs are the clone's under /tmp, the repository's on drive D and the
+package manager's address. There is no home folder and no user name.
+
+The CI runs, with the portable gh, reading only:
+
+```text
+$ gh run list --branch track/ops
+47989499685 a177040 push completed success   (ended 05:07Z, after this was first read)
+47946594418 10b20ad push completed success
+47944915087 b13f0ca push completed success
+47941507516 6af2f83 push completed success
+$ gh run view <id> --json jobs     (each)
+47941507516 6af2f83: pushcheck success; checks success
+47944915087 b13f0ca: checks success; pushcheck success
+47946594418 10b20ad: checks success; pushcheck success
+47989499685 a177040: pushcheck success; checks success
+$ gh run view <id> --log | grep -E "pushcheck: |note: |passed|ASCII check"
+47941507516  note: 859570afcc4f changes scripts/pushcheck-allow.txt: read what it allows
+             pushcheck: the event 'push': 6 commits, 37 files, 4385 lines scanned; 0 findings
+             pushcheck: the tree of HEAD: 1 commit, 1288 files, 265696 lines scanned; 0 findings
+             1901 passed, 23 skipped, 60 deselected in 632.91s (0:10:32)
+47944915087  pushcheck: the event 'push': 1 commit, 9 files, 97 lines scanned; 0 findings
+             pushcheck: the tree of HEAD: 1 commit, 1288 files, 265792 lines scanned; 0 findings
+             1903 passed, 23 skipped, 60 deselected in 679.98s (0:11:19)
+47946594418  pushcheck: the event 'push': 2 commits, 10 files, 574 lines scanned; 0 findings
+             pushcheck: the tree of HEAD: 1 commit, 1289 files, 266341 lines scanned; 0 findings
+             ASCII check: 1289 files checked, 0 with non-ASCII bytes
+             1910 passed, 23 skipped, 60 deselected in 797.63s (0:13:17)
+47989499685  pushcheck: the event 'push': 1 commit, 8 files, 1085 lines scanned; 0 findings
+             pushcheck: the tree of HEAD: 1 commit, 1292 files, 267406 lines scanned; 0 findings
+             ASCII check: 1292 files checked, 0 with non-ASCII bytes
+             1910 passed, 23 skipped, 60 deselected in 1011.39s (0:16:51)
+$ gh run view 47946594418 --log | grep SKIPPED      (the reasons, counted)
+12 lines; every reason is "Rscript is not installed" or "no fetch cache";
+none is in a test file of ops-1
+```
+
+Under WSL, `r13.sh` in `<scratch>` runs the same way as r11. Each of the
+three planted defects that a177040 adds to ops-1.planted.sh goes into its
+own copy of 10b20ad (`git archive`), with the same replacement as the script.
+The text must be found once. The script then runs the tests that the
+planted script names. Last, it scans the push and the tree of a177040.
+
+```text
+== copy of 10b20ad, nothing planted
+17 passed in 4.99s
+== planted: a push to an address is bounded by no remote-tracking ref (F8)
+pushcheck.py: planted (text found once)
+FAILED tests/unit/test_pushcheck.py::test_a_push_to_an_address_is_bounded_by_every_remote_tracking_ref
+1 failed in 1.23s
+== planted: the user folder in one spelling of its case only (F1)
+pushcheck.py: planted (text found once)
+FAILED ...test_a_home_folder_with_a_name_is_a_host_path   (the five spellings of part 1)
+5 failed, 10 passed in 1.26s
+== planted: the tests keep the git variables of their caller (lesson 98)
+conftest.py: planted (text found once)
+FAILED tests/unit/test_ops_gate.py::test_a_test_run_never_writes_into_the_repository_that_git_variables_name
+1 failed in 5.49s
+$ python -m specfirst.pushcheck commits 10b20ad..a177040
+pushcheck: 10b20ad..a177040: 1 commit, 8 files, 1085 lines scanned; 0 findings
+$ python -m specfirst.pushcheck tree a177040
+pushcheck: the tree of a177040: 1 commit, 1292 files, 267406 lines scanned; 0 findings
+$ python -m specfirst.asciicheck
+ASCII check: 1292 files checked, 0 with non-ASCII bytes
+```
+
+`r14.sh` runs the lesson 98 plant again to read the cause. The child run
+of the test stops in its fixture with `git add README.md: fatal: pathspec
+'README.md' did not match any files`. Its `git` acts on the worktree that
+the variables name. So the first assertion of the test (the child's exit
+code) catches the defect, and the state comparison is not reached. That is
+enough for R5.
+
+#### The findings after a177040
+
+- **F3: resolved.**
+  - Section 7 of the report now holds the gates ops-1, base-0 and gen-1a on
+    a clean clone of 10b20ad. All three PASS and no test is skipped.
+  - 10b20ad is the commit that holds the fix of F1, as F3 asked. a177040
+    changes no code, test, script, CI file or Makefile, so 10b20ad stays
+    the code of record.
+  - The committed logs are byte for byte the logs in the build folder. Each
+    clone's progress.jsonl ends with PASS for 10b20ad.
+  - Section 8 holds the CI runs of every push, with their commits. Both
+    jobs passed each time, and the run of a177040 itself passed too (above).
+  - The first run of the new job on a real push (47941507516) read the six
+    commits that main does not hold, with 0 findings. Each later push read
+    only the commits it sent.
+  - "The CI job on GitHub is shown passing" (report, "Not done") now has
+    its evidence.
+- **R5 on the new planted defects: holds.** Section 1 reruns
+  ops-1.planted.sh at 10b20ad: 12 planted, 12 caught. I applied the three
+  added defects myself on copies of 10b20ad. Each text is found once and
+  each named test fails (r13, above).
+- **F2: closed.** Report section 5 calls
+  `test_clean_clone.py::test_git_variables_of_the_caller_reach_no_repository`
+  a guard, not a planted check, and says why. The lesson 98 defect has its
+  own planted check now.
+- **F8, F9 and F11: stated.**
+  - ADR-034 now covers F8 point (a): a remote never fetched is bounded like
+    a push to an address. That agrees with the code (pushcheck.py:395-413).
+  - ADR-034 decision 3 says progress.jsonl describes the last run that
+    started (F9).
+  - "Not covered" in ADR-034 explains F11. docs/state/base.md gives it to
+    the other tracks.
+  - Report "Not done" and "For the owner" list the residual points:
+    GIT_CONFIG_COUNT, the unanchored form, F4, F9, F11 and F10.
+- **Left as recommendations, not blocking:**
+  - F8 point (b): the "only" assertion of
+    `test_a_push_to_an_address_is_bounded_by_every_remote_tracking_ref`
+    would also pass with `--remotes`.
+  - Report sections 3 and 4 (the hook on a throwaway clone, and N1) show
+    runs at f10dfaa, before b13f0ca and 10b20ad. They are demonstrations.
+    For the code of record, the gate's hook check, the unit tests and the
+    planted defects rerun at 10b20ad cover the same points.
+- **The 8 sessions.** ci.yml and the Makefile are unchanged since pass 1.
+  The job `checks` passed on every push. Under the rules of 10b20ad, no
+  other track's commits give a finding except the data findings of F11
+  (r12 in part 1). Those do not arise in a track's own hook or CI, or after
+  a merge.
+
+#### Summary of pass 2
+
+The fixes of 10b20ad answer F1 and F6 to F8 and complete F2. Each new test
+fails on the code before its fix. a177040 adds the evidence that F3 asked
+for: the clean-clone gates ops-1, base-0 and gen-1a, all PASS on 10b20ad,
+and CI success for both jobs on every push of the branch, a177040 included.
+F4, F5, F9 and F11 are stated in ADR-034. F10 is with the owner. No
+blocking finding remains.
+
+Verdict: SIGNED (pass 2) of a177040
