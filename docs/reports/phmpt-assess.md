@@ -31,8 +31,10 @@ section 5 lists every URL.
 - **Inventory.** 22 studies released; 4 have ADaM: mRNA-1273-P201,
   mRNA-1273-P301, BNT162-01 and C4591001, in 15 cuts, 166 ADaM datasets and
   7.35 billion ADaM cells. The release is 78 zips, 20.23 GB, on three
-  Amazon S3 hosts; the 15 cuts touch 43 of them (12.19 GB). SAPs and CSRs
-  are listed for all four studies. Gaps: no WHODrug (C4591001 ADCM), no
+  Amazon S3 hosts; the 15 cuts touch 43 of them (12.19 GB). CSRs are
+  listed for all four studies; SAPs by name for BNT162-01 and C4591001,
+  and for P201 and P301 probably in CSR appendix 16.1.9 (not confirmed).
+  Gaps: no WHODrug (C4591001 ADCM), no
   MedDRA file (coded terms are in SDTM), values redacted under FOIA
   exemption (b)(6) (all C4591001 birth dates, some ages, dates and free
   text), 40 input files only as JMP tables (P301 and C4591001), and inputs
@@ -159,8 +161,9 @@ names)", and never "subject identifiers"
 - A single value of a sponsor's table, a table title or a variable label,
   where a difference must be named: proposed yes, a few words at a time,
   as SOURCES.md already allows for the ARS example. The sponsors' text is
-  theirs; there is no licence; short quotation for comment and research is
-  the case DOJ's guidance calls fair use for an agency, not a grant to us.
+  theirs; there is no licence. DOJ's guidance (1.2) speaks of the
+  agency's release; a short quotation by us would rest on a fair use of
+  its own, which no source here settles.
   **Unclear; proposed as the owner's point A in ADR-043.**
 - Participant-level values and subject identifiers: never.
 
@@ -199,8 +202,8 @@ Reuse, R2:
   our catalog's decisions and compares with the sponsor's submitted ADaM.
 - Reusable as is, under MIT: `phmpt/inputs/sources.csv` (832 rows: study,
   cut, path, format, zip, member, rows, columns), `programs.csv` (186
-  sponsor programs by zip, member and bytes) and `zips.txt` (43 zips): the
-  map from each cut to its members. `results/differences.yaml` and the
+  sponsor programs by zip, member and bytes) and `zips.txt` (all 78 zips;
+  `sources.csv` cites 43 of them): the map from each cut to its members. `results/differences.yaml` and the
   analysis set: the starting list of a kit's exceptions (absent inputs,
   redactions). The range reader `phmpt/scripts/site/httpzip.py` (1.5 KB) and
   `phmpt/scripts/fetch_phmpt.py`: the model for our fetch.
@@ -312,7 +315,9 @@ From Pilot 7's analysis set page (section 1.5 commit, results of
   (301 x 126), ADVS, ADLB, ADCM, ADMH, ADEX, ADDV, ADSLSF and the vaccine
   datasets ADAR, ADARP7D, ADARSUM (reactogenicity), ADIS (immunogenicity),
   ADMB, ADCOV. catalog@3 has decisions for ADSL, ADAE and the BDS datasets
-  (baseline, windows, time points); the vaccine datasets have none. The
+  (baseline, windows, time points), but the house open-default@3 has
+  parent specs for ADSL, ADAE and ADVS only (review F4); the vaccine
+  datasets have no decisions. The
   method registry (16 methods) has no geometric mean, exact binomial
   interval or vaccine efficacy estimate, so the immunogenicity and efficacy
   tables of these CSRs are out of reach for now.
@@ -349,7 +354,8 @@ table", whose gold is a decision vector over a frozen catalog and house,
 each record citing the line of the public program that built the
 reference, and which compares each built dataset with the reference by
 keys and explains every difference in `gold/exceptions.yaml`. (The brief
-calls the tier D; the draft calls it tier R.)
+calls the tier D; the draft calls it tier R. Later that day ADR-042 was
+committed on track/pvkit, `8afa911`: its text says R, its code D.)
 
 PHMPT fits it closely: the released SDTM is the input, the sponsor's
 submitted ADaM is a reference made "by another method" (the sponsor's SAS),
@@ -384,7 +390,7 @@ is the least useful for reproduction kits, whose gold cites program lines;
 it has what a reading test needs (SAP, CSR, protocol, define, ADaM: 7
 datasets, 14.7 M cells in the BLA cut, 1.23 GB of zips); its only absent
 input is AAGE, redacted. The alternative is C4591001's adolescent 6-month
-cut (named SAP, smallest download, 0.29 GB), but holding it out removes
+cut (a named SAP, a small download of 0.29 GB), but holding it out removes
 the largest study (8 cuts) from reproduction, and its age groups cannot be
 derived (birth dates redacted). This session read only Pilot 7's overview
 and analysis-set pages about BNT162-01 (counts and the AAGE redaction), not
@@ -406,8 +412,10 @@ reproduction kit.**
 4. Pilot 7 reproduces all 15 datasets and reruns this study's datasets on
    each pull request that changes its reproduction (`ci: true`, and a
    weekly rerun of every cut): a maintained cross-check.
-5. ADSL, ADAE, ADVS and ADLB are families catalog@3 has. The vaccine
-   datasets go to standard/BACKLOG.yaml as gaps, not built.
+5. ADSL, ADAE and ADVS are the datasets the house open-default@3 has
+   parent specs for. The other twelve (ADLB, ADCM, ADMH, ADEX, ADDV,
+   ADSLSF and the six vaccine datasets) go to standard/BACKLOG.yaml as
+   gaps, not built.
 6. Addendum 1 of the same study is a later cut over it (14 of 15 specs are
    layers in Pilot 7): a ready second step.
 
@@ -421,7 +429,7 @@ disk file) 466.4 GB free; drive D (the checkouts) 947.7 GB free.
 | --- | --- | --- |
 | members as released | 70.4 MB | the listing: 49 SDTM and other XPT files 42.2 MB, 6 SDTM zips 6.1 MB, 9 ADaM XPT 14.0 MB, 6 ADaM zips 8.1 MB (zipped ones compressed) |
 | transfer, members by range | about 0.1 GB | the compressed members in the production zips |
-| as XPT, uncompressed | about 0.5 GB (0.3 to 1 GB) | 9 unzipped ADaM files: 1.33 M cells in 14.0 MB, 10.6 bytes a cell; 26.3 M ADaM cells is about 0.28 GB; SDTM 15.3 M cells, at 10 to 20 bytes a cell 0.15 to 0.3 GB |
+| as XPT, uncompressed | about 0.5 GB (0.4 to 0.6 GB) | 9 unzipped ADaM files: 1.33 M cells in 14.0 MB, 10.6 bytes a cell; 26.3 M ADaM cells is about 0.28 GB; SDTM 15.3 M cells, at 10 to 20 bytes a cell 0.15 to 0.3 GB |
 | documents | 0 for a reproduction kit; about 41 MB for a reading test | body 16, 16.1.1 10, 16.1.9 5, synopsis 3, ADRG 2, cSDRG 1, aCRF 1, define 1, key tables 2 (MB) |
 | whole zips instead | 2.62 GB | `md-production-040125`, `-050125`, `-060225` |
 | build outputs | under 1 GB | our ADaM and the comparison under build/ |
@@ -431,7 +439,8 @@ free on each path they write and 2 GB on the host drive; `clean-clone` 8
 GB, sized on a clone with its environment, cache and CORE of about 5 GB.
 By members the cut adds at most about 0.6 GB to the cache: no floor
 moves. By whole zips it adds 2.6 GB, so a clean clone would take about 7.6
-GB, inside the 8 GB floor with no margin: the floor would have to rise.
+GB, inside the 8 GB floor with 0.4 GB to spare: the floor would have to
+rise.
 Members only is recommended.
 
 For scale: all 15 cuts touch 12.19 GB of zips; their ADaM alone, at 10.6
@@ -481,7 +490,9 @@ resolved specs (12,820,502 bytes); `git/trees` was not truncated.
 
 ### 4.2 phmpt.org has no terms page
 
-In the browser on https://phmpt.org/privacy-policy/ (same origin):
+In the browser, on https://phmpt.org/privacy-policy/ after the page had
+passed the site's browser check, a page script run once by hand (same
+origin; no client of ours requested phmpt.org):
 
 ```
 for p in /terms-of-use/ /terms/ /terms-and-conditions/ /terms-of-service/ /legal/ /disclaimer/ /about/ /robots.txt: fetch(p)
@@ -609,8 +620,9 @@ S3 (HEAD only): https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/<nam
 https://pdata0916.s3.us-east-2.amazonaws.com/pdocs/multiple/<name>.zip (and
 `pdocs/060123/`, `pdocs/080122/`, `pdocs/110123/` for three of them),
 https://p1215data0612.s3.us-east-2.amazonaws.com/pdocs/multiple/<name>.zip;
-the 78 names are those of the listing; the 43 of the 15 cuts are in
-Pilot 7's `phmpt/inputs/zips.txt`. The first cut's three:
+the 78 names are those of the listing and of Pilot 7's
+`phmpt/inputs/zips.txt`; the 43 of the 15 cuts are those that
+`phmpt/inputs/sources.csv` cites. The first cut's three:
 https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/md-production-040125.zip,
 https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/md-production-050125.zip,
 https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/md-production-060225.zip.
@@ -645,5 +657,6 @@ https://pypi.org/pypi/pyreadstat/json.
 - Whether any member of the first cut is Deflate64.
 - Whether the content of the 45 late-modified objects changed.
 - The legal points marked unclear in section 1: the owner's check.
-- ADR-042 is not yet committed; section 3.1 rests on pvkit's uncommitted
-  draft and on the brief.
+- ADR-042 was not yet committed when this was written; section 3.1 rests
+  on pvkit's uncommitted draft and on the brief (committed on track/pvkit
+  as `8afa911` later that day).

@@ -1,0 +1,323 @@
+# phmpt-assess: review (rule R7), pass 1
+
+Reviewer: a fresh-context agent, 2026-12-08. Subject: `git diff e0ff2ab
+828b474` on `track/phmpt` (commits `e4a1122`, `e9ca1b1`, the merge of
+main, and `828b474`): docs/decisions/ADR-043.md (new),
+docs/reports/phmpt-assess.md (new) and one paragraph of PLAN.md 6.1. File
+and line numbers are those of `828b474`.
+
+## Scope and method
+
+Read in full: the three files of the diff; CLAUDE.md; PLAN.md sections
+2.1 to 2.4, 6.1, 6.7 and appendix A; ADR-034; ADR-035;
+third_party/SOURCES.md; ADR-041 as it stands on `origin/track/exam`
+(`3907340`); ADR-042 as it stands on `track/pvkit` (`f4d0d4b`, the record
+from `8afa911`). Read in part: the form of docs/reports/repo-1.review.md;
+the header and first entries of third_party/sources.yaml;
+tests/unit/test_sources.py; the citation and source definitions of
+standard/schemas/decision-record.v1.schema.json and
+catalog-entry.v1.schema.json; the units of standard/catalog@3/catalog.yaml,
+the file names of catalog@3/templates/ and houses/open-default@3/adam/;
+the method names of standard/methods/registry.json; the cache lines of
+scripts/clean_clone_gate.sh; the first record of
+kits/cdiscpilot01/gold/decisions/efficacy.jsonl; on `track/pvkit`, the
+first records of kits/pharmaverse-generic/gold/decisions/generic.jsonl,
+the record check and proofs of src/specfirst/reproduce.py and `TIERS` of
+src/specfirst/kit.py.
+
+The held-out study: nothing of BNT162-01 was opened beyond names and
+sizes. Its 99 rows of Pilot 7's sources.csv were counted, and its two cuts
+were summed by script against the report and printed as "match" only; its
+block of Pilot 7's studies.yaml was filtered out; no Pilot 7 page was
+opened. phmpt.org was not requested. No data file and no document was
+downloaded: S3 objects by HEAD only. Nothing was spent.
+
+Commands (Windows git, reading only; curl and Windows Python; scratch
+files outside the checkout):
+
+```text
+$ git diff --stat e0ff2ab 828b474
+3 files changed, 843 insertions(+)
+(PLAN.md 6, ADR-043.md 188, phmpt-assess.md 649)
+$ each blob at 828b474: CR bytes, bytes above 0x7F, tabs, last byte
+cr 0, high 0, tabs 0, ends with LF (all three)
+$ python: specfirst.asciicheck main() in the checkout
+ASCII check: 1372 files checked, 0 with non-ASCII bytes
+$ the added lines against a pattern of an address, a user path, a UNC path
+no match
+$ PLAN.md:513-517 against ADR-043.md:170-174 ("> " dropped), blanks collapsed
+identical
+$ git show <each remote branch>:env/requirements.lock | grep -n ^yamaa==
+509:yamaa==0.7.0 on origin/main and on all 15 track branches
+$ curl api.github.com/repos/RConsortium/submissions-pilot7-synthetic-data
+main NOASSERTION 2026-12-01T16:13:09Z 48377
+$ curl .../commits/main
+99050b9c5123c6aafa24f3947dba8dd652c6fe1d 2026-12-01T16:13:08Z
+$ curl .../contents/phmpt?ref=213cb6ab3adc51abe4295cbbc546c0e6d46c3df8
+404
+$ curl .../git/trees/99050b9...?recursive=1      truncated: false
+phmpt/: 606 files, 20452324 bytes; resolved YAML specs 186, 12820502 bytes;
+phmpt/scripts/site/httpzip.py 1535 bytes
+$ raw LICENSE, LICENSING.md, phmpt/NOTICE.md, phmpt/yamaa.lock at 99050b9
+every quote of report 1.5 and of the Pilot 7 candidate row found word
+for word; yamaa.lock: version 0.9.0, commit d8c6947b...; LICENSING.md names
+JMPReader.jl as the source of convert_jmp.py
+$ phmpt/DECISIONS.md at 99050b9: searched for the quoted phrases only
+"the citations of every input", "aggregate results (counts, verdicts,
+column names)", "subject identifiers", "no XPT version": each found
+$ phmpt/scripts/fetch_phmpt.py:31, phmpt/requirements.txt
+"Needs pyreadstat and zipfile-deflate64 (several zips use Deflate64)."
+$ pypi.org/pypi/<name>/json
+zipfile-deflate64 0.2.0 "Apache 2.0"; pyreadstat 1.3.8 "Apache-2.0"
+$ phmpt/inputs/zips.txt at 99050b9
+78 lines, 78 distinct URLs: mdata0612 37, pdata0916 29, p1215data0612 12
+$ phmpt/inputs/sources.csv, programs.csv at 99050b9: rows by study
+sources 832 (bnt162-01 99, c4591001 367, mrna-1273-p201 141,
+mrna-1273-p301 225); programs 186 (c4591001 25, mrna-1273-p201 61,
+mrna-1273-p301 100); distinct zips cited: 43 (programs.csv adds none)
+$ the 17 rows of report 4.5 recomputed (path /adam/ or /sdtm/, format,
+  rows x columns, zips, programs and bytes)
+17 of 17 match in every column; ADaM cells 7349288659 in 15 cuts
+$ mrna-1273-p201 s3-d57 in sources.csv and studies.yaml (its block only)
+55 SDTM and 15 ADaM members, 1 define; ADSL 600 x 94, ADAE 301 x 126,
+largest ADAR 110009 x 97; 3 zips; 35 programs; 600 participants, placebo
+or 50 or 100 micrograms; ci: true
+$ curl -sI on each of the 78 URLs of zips.txt
+78 x 200, none with x-amz-version-id; 20.23 GB; 66 multipart ETags;
+largest pd-production-100123.zip 1.40 GB; the three zips of s3-d57 as in
+report 4.4 (length, ETag, Last-Modified); the 43 cited zips 12.19 GB;
+zips by cut equal to the last column of the 2.2 table in all 17 folders
+(C4591001 s6 0.26, s211-6mth 0.29); Last-Modified more than 14 days after
+the MMDDYY date in the name: 45; md-eua-090126.zip 2026-10-08; the ten
+pd-production zips 111721 to 040122 all 2022-05-06
+$ eCFR versioner API, 21 CFR 601.51(e)
+"... the following data and information in the biological product file
+are immediately available for public disclosure unless extraordinary
+circumstances are shown: (1) All safety and effectiveness data and
+information." as the report quotes it
+$ justice.gov, the FOIA Update page (curl, then a web fetch)
+an interstitial bot check both times; not worked around
+$ a web search for the quoted sentence
+hits the same page and justice.gov/oip/foia_updates/Vol_IV_4/page3.htm;
+the search's summary gives both quoted sentences
+$ fda.gov website policies (a web fetch)
+the sentence of report 1.2 is there, with dashes where the report has " - "
+```
+
+Not checked: phmpt.org itself (the 404s, the sitemap, the footer, the
+privacy policy, the listings, their document counts and listed sizes, the
+court filings); DOJ's summary of No. 22-0915; the FOIA Update page itself
+(only through a search engine's summary); Pilot 7's pages (22 studies,
+158 of 166, 3,298 redacted cells, the module 5 counts other than the
+programs); the document names and sizes of 2.3, 3.4 and 4.7; the disk
+and cache figures of 4.6; the 10.6 bytes a cell. No gate, test or WSL
+command was run: the change is docs only.
+
+## Findings
+
+### F1. Decision 1 forbids what the gold of decision 5 must hold
+
+docs/decisions/ADR-043.md:53-56 and 88-90. Decision 1 never commits "a
+sponsor program's text"; decision 5 has gold decisions "citing the
+sponsor's programs by member and line (the text stays in the cache)". A
+gold record cannot do that under the schema it is written in:
+standard/schemas/decision-record.v1.schema.json:110-114 makes a `stated`
+or `default` record cite at least one place, and :151-158 makes every
+citation carry `quote`, a string of at least one character. ADR-042's
+draft says the same for its tier (decision 5: a stated record cites a
+program's lines "and a quote that stands in those lines"), and its record
+check fails a quote it does not find there (`reproduce.record_problems`;
+the first record of kits/pharmaverse-generic quotes `TRT01P = ARM`). So
+each stated record of the P201 kit would commit a few words of a sponsor
+program, which decision 1 forbids, and ADR-043 changes no schema
+(line 17). The pilot's kit already commits short quotes of the pilot's
+SAP, a source without a licence (kits/cdiscpilot01/gold/decisions/
+efficacy.jsonl, line 1): a precedent for either answer, but the ADR must
+not promise both.
+
+Fix: either (a) decision 1 allows, in a gold citation, the few words of a
+program line that `quote` needs, as the pilot's kit does with its SAP,
+and the candidate row's last column says so; or (b) decision 5 says that
+its stated records need a quote that decision 1 forbids and leaves the
+form (a schema change by an ADR the owner approves, or (a)) to the work
+package of point B, before any record is written. (a) changes point A,
+which the owner approved: it goes back to the owner, or to the base
+session under the wave's delegation.
+
+### F2. The pins need PLAN.md appendix A, and the ADR does not say so
+
+ADR-043.md:14-17, 75-79, 121-123 and 136-137. Decisions 3 and 8 add two
+sources to third_party/sources.yaml: the zips (by URL, Content-Length and
+ETag) and a second pin of Pilot 7 at another commit.
+tests/unit/test_sources.py:26-29 holds the (repository, commit) pairs of
+sources.yaml equal to the rows of PLAN.md appendix A (13 asserted), and an
+entry of sources.yaml is a git repository at a commit (its header: "clones
+each source at exactly its commit"); the table "Pinned sources" of
+SOURCES.md has the same columns. Point B cannot pin without a change of
+PLAN.md (appendix A) and a new kind of entry, while the status names 6.1
+as the only change of PLAN.md. ADR-042's draft puts its rows of appendix A
+before the owner (its decision 4 and "For the owner").
+
+Fix: one sentence in the status and one under Consequences: the pins of
+decisions 3 and 8 need rows in PLAN.md appendix A and an entry shape for
+a source that is not a git repository; the work package of point B
+proposes both to the owner before it pins.
+
+### F3. Three statements that the sources or the report's own tables contradict
+
+a. docs/reports/phmpt-assess.md:202, "`zips.txt` (43 zips)", and
+   :612-613, "the 43 of the 15 cuts are in Pilot 7's
+   `phmpt/inputs/zips.txt`". At 99050b9 zips.txt holds 78 URLs, every zip
+   of the release; the 43 are the zips sources.csv cites. Fix:
+   "`zips.txt` (all 78 zips; sources.csv cites 43 of them)", and in
+   section 5 "the 43 are those that `sources.csv` cites".
+b. ADR-043.md:177, "(smallest download, named SAP)", and
+   phmpt-assess.md:387, "(named SAP, smallest download, 0.29 GB)". The
+   report's own table (line 262) gives C4591001 s6 at 0.26 GB in one zip,
+   and HEAD confirms 0.26 against 0.29. Fix: "a small download (0.29
+   GB)", or "the smallest download of the cuts with a named SAP" if that
+   was meant (2.3 does not match s6's documents, so say that too).
+c. phmpt-assess.md:34-35, "SAPs and CSRs are listed for all four
+   studies". Section 2.3 (lines 279-280) says P201 and P301 have "no file
+   named SAP" and that 16.1.9 holds one is "not confirmed", and so does
+   section 6 (lines 642-644). Fix: "CSRs are listed for all four studies;
+   SAPs by name for BNT162-01 and C4591001, and for P201 and P301
+   probably in appendix 16.1.9 (not confirmed)".
+
+### F4. Decision 5 builds ADLB, which the standard cannot build, and leaves five datasets out
+
+ADR-043.md:90-93; phmpt-assess.md:409-410 and 311-314. "Built: the
+datasets whose families the catalog has (ADSL, ADAE, ADVS, ADLB, more as
+the catalog grows)." The house open-default@3 has ADaM parent specs for
+ADSL, ADAE and ADVS only (houses/open-default@3/adam/: adae, adsl, advs,
+advs-without-visitdy); no entry or template of catalog@3 is about
+laboratory data (its BDS entries cite yamaa's ADLB benchmarks as
+sources, nothing more); ADR-042's draft builds ADSL, ADAE and ADVS and
+lists ADLB among what "no entry covers" (its decision 10, row "Generic,
+other"). And five datasets of the cut, ADCM, ADMH, ADEX, ADDV and
+ADSLSF, are in neither list of decision 5, so nothing records them as
+gaps.
+
+Fix: "Built: ADSL, ADAE and ADVS, the datasets the house has parent specs
+for, more as the standard grows. Not built, recorded as gaps in
+standard/BACKLOG.yaml: ADLB, ADCM, ADMH, ADEX, ADDV, ADSLSF, ADAR,
+ADARP7D, ADARSUM, ADIS, ADMB, ADCOV." The same in report 3.3, item 5,
+and 2.4.
+
+### F5. Who may not read BNT162-01: decision 6 is narrower than PLAN.md 6.1 and ADR-041
+
+ADR-043.md:107-109, "Nobody working on the reader, the catalog or the
+notes reads its documents, defines, Pilot 7's BNT162-01 specs or study
+page, until its exam." PLAN.md:516-517, point C's text: "nobody reads it
+before its exam"; ADR-041 decision 3 on track/exam: nobody reads its
+documents before then, "for a note or for anything else". Under decision
+6 a person outside those three groups may read the SAP before the exam,
+for example to make the exam's gold; under PLAN.md and ADR-041 nobody
+may. The decision does not say when or by whom the gold of the reading
+test is made, which is the case that tells the two readings apart.
+
+Fix: decision 6 says "Nobody reads ..., for any purpose, until its exam
+(PLAN.md 6.1; ADR-041, decision 3)" and adds one sentence on the exam's
+gold: made at the exam, after the reader's first run, or left to the
+exam's work package to propose to the owner.
+
+### N1. The disk estimate of 3.4 gives two upper bounds
+
+phmpt-assess.md:424, "about 0.5 GB (0.3 to 1 GB)". Its own reasoning
+gives 0.28 GB of ADaM and 0.15 to 0.3 GB of SDTM, 0.43 to 0.59 GB, and
+line 432 says "at most about 0.6 GB". Fix: "(0.4 to 0.6 GB)", or say
+where 1 GB comes from. Line 434 and ADR-043.md:99, "with no margin":
+7.6 GB against 8 GB leaves 0.4 GB; "with 0.4 GB to spare" says it. The
+rest of the arithmetic holds: 42.2 + 6.1 + 14.0 + 8.1 = 70.4 MB; 41 MB of
+documents; 5 + 2.62 = 7.6 GB; 7,349 M cells x 10.6 bytes = 78 GB;
+14.0 MB / 1.33 M cells = 10.5 bytes (10.6 if the inputs were rounded).
+
+### N2. `ci_fetchable: false` and what the flag means
+
+third_party/sources.yaml (header): the flag is "true for a source that
+anyone can fetch without accepting terms, logging in or registering;
+false otherwise". PHMPT is such a source, as ADR-043.md:81-82 says, so
+`false` departs from the file's definition. Of the two reasons, the
+second (a cut's zips are gigabytes) is weak under decision 2 (members by
+range, about 0.1 GB), and the condition of line 84, "until the owner has
+looked at decision 1", was met when point A was approved. Fix: keep the
+reason that stands (the status for reuse), say what turns the flag
+`true` (a later decision of the owner), and let point B's work package
+widen the header of sources.yaml so that `false` also covers unclear
+terms.
+
+### N3. Cross-references that moved during the day
+
+- ADR-043.md:11-13: ADR-041 on track/exam (`3907340`) now names all four
+  IDs and cites ADR-043; "decision 7 below names the other three IDs" is
+  history.
+- ADR-042 is committed on track/pvkit (`8afa911`). The report's "no
+  commit beyond main" (line 345) and "ADR-042 is not yet committed" (line
+  648) describe the time of writing, which the report's preface admits.
+  The tier's letter is not settled there: its ADR says R, its code says D
+  (`kit.TIERS` is A, B, C, D; reproduce.py line 4, "A kit of tier D").
+  ADR-043 rightly names no letter; the report's line 352 can go.
+- PLAN.md:516 cites ADR-042, which is not on main. If phmpt merges before
+  pvkit, main's PLAN.md and ADR-043 cite a record main does not hold:
+  merge after pvkit, or the base session accepts the forward reference.
+
+### N4. PLAN.md 6.1: the row of tier C and the word "SAPs"
+
+PLAN.md:506 still gives tier C as CDISCPILOT01, "one study"; beside the
+new paragraph the row reads stale. The paragraph's "SAPs" (line 514)
+holds by name for two of the four trials (F3c). Both are owner-approved
+text; an amendment is the owner's, and the merge does not need one.
+
+### N5. Report 1.4 reads more into DOJ's guidance than 1.2 does
+
+phmpt-assess.md:161-163: "short quotation for comment and research is
+the case DOJ's guidance calls fair use for an agency". As 1.2 quotes it
+(and as the search summary gives it), the guidance calls the agency's
+release under the FOIA a defensible fair use; it says nothing of short
+quotation. Fix: "DOJ's guidance speaks of the agency's release; a short
+quotation by us would rest on a fair use of its own, which no source here
+settles."
+
+### N6. A script in a browser page on phmpt.org
+
+Section 4.2 (line 487) shows a loop of `fetch(p)` over eight paths, run
+in the browser on phmpt.org in a page that had passed the check; 4.4 and
+4.7 do not say how the listing tables were read. Decision 2
+(ADR-043.md:62-64) says "no script reads phmpt.org". Same-origin requests
+from a page that passed the check do not get around it, but the sentence
+reads as if they were excluded too. Fix: decision 2 says it binds our
+clients (the fetch never requests phmpt.org), and 4.2 says that the eight
+requests came from a page script, run once by hand.
+
+### N7. Decision 1 and what a reproduction kit writes besides its records
+
+Under ADR-042's draft, gold/exceptions.yaml holds row conditions and
+`relabel` maps of the reference's values, and the comparison's problem
+lines print up to three row keys (`_keys_text` in
+src/specfirst/reproduce.py on track/pvkit; for ADSL the key is USUBJID)
+into the gate log, which is committed. Decision 1 forbids subject
+identifiers and lists what may be committed without naming exceptions
+or logs. No fix here: the kit's work package masks keys in its output
+and says, citing decision 1, which values of the reference its exceptions
+may hold.
+
+### N8. The second pin of Pilot 7 brings BNT162-01's specs into the cache
+
+Decision 8 pins Pilot 7 at 99050b9 for `phmpt/`; a clone at that commit
+holds BNT162-01's specs and study page (`phmpt/` and `docs/phmpt/`),
+which decision 6 forbids reading, and any search over the cache reaches
+them. Fix: decision 8 says the fetch leaves BNT162-01's files out (a
+sparse checkout or a filter), or that sessions are told; the work package
+of point B decides.
+
+## Verdict
+
+not signed: fix F1 to F5. What could be checked without phmpt.org holds:
+the 78 objects and their headers, the 43 zips and their sums by cut, every
+column of the output in 4.5 and the columns of the 2.2 table taken from
+it, the Pilot 7 licence and notice quotes and tree counts, the eCFR quote,
+and the PLAN.md paragraph is point C word for word. But two decisions
+cannot be carried out as written (F1, F2), one contradicts the house and
+ADR-042 (F4), one is narrower than the PLAN.md text it brings (F5), and
+three facts are wrong (F3). The signature, when given, covers the text of
+the three files, not a gate: the change is docs only.
