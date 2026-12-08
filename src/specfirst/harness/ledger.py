@@ -51,6 +51,11 @@ CALLS = ("live", "replayed", "retries")
 FLOOR_USD = 1.0
 # After one of these every later run of the round fails the same way: the round stops.
 STOPS = ("spend_limit", "no_key", "authentication", "billing", "permission")
+# A spend limit of the organization or the workspace arrives as an HTTP 400 with no
+# code of its own (the provider's "Claude API errors"): `invalid_request`, which one
+# kit's request may also get. Two in a row stop the round.
+REPEATED = "invalid_request"
+IN_A_ROW = 2
 SUMS = ("label", "planned", "runs", "answered", "failed", "failures", "refusals", "scored",
         "calls", "tokens", "usd", "usd_recorded", "over_cap")
 
@@ -73,7 +78,7 @@ def entry(made: dict) -> dict:
         "answer_mode": api_block.get("answer_mode"),
         "requests": list(api_block.get("request_sha256") or []),
         "failure": failure["kind"] if failure else None,
-        "scored": failure is None,
+        "scored": api.no_score(made) is None,  # never a run the scorer would fill with defaults
         "usd": cost.get("usd", 0.0),
         "usd_recorded": made.get("usd_recorded", 0.0),
         "tokens": {kind: int((cost.get("tokens") or {}).get(kind, 0)) for kind in TOKENS},
@@ -94,7 +99,7 @@ def _sums(cap_usd: float | None, entries: list[dict], skipped: list[dict]) -> di
         label = "live"
     else:
         label = "mixed"
-    failures = Counter(item["failure"] for item in failed)
+    failures = Counter(item["failure"] or "not_valid" for item in failed)
     return {
         "label": label,
         "planned": len(entries) + len(skipped),
@@ -203,6 +208,10 @@ def run_round(root: Path, kit_dirs: Iterable[Path], tasks_dir: Path, runs_dir: P
         if run.failure in STOPS:
             stopped = (f"the round stopped at {run.record['run']}: {run.failure} holds for "
                        "every later run")
+        elif len(made) >= IN_A_ROW and all(m.failure == REPEATED for m in made[-IN_A_ROW:]):
+            stopped = (f"the round stopped at {run.record['run']}: {IN_A_ROW} runs in a row "
+                       f"failed with {REPEATED}, which a spend limit of the organization or "
+                       "the workspace also gives")
         elif run.failure and policy.stop:
             stopped = (f"the round stopped at its first failed run, {run.record['run']} "
                        f"({run.failure}), as its setting says")
@@ -265,11 +274,36 @@ def keep(ledger: dict, store: Path, kit_dirs: Iterable[Path]) -> Path:
                if reason]
     if refused:
         raise LedgerError(refused[0])
-    path = store / ROUNDS / f"{ledger['round']}.json"
+    path = kept_path(store, ledger["round"])
     if path.exists():
         raise LedgerError(f"{path}: a kept round is never written again")
     write(path, ledger)
     return path
+
+
+def kept_path(store: Path, name: str) -> Path:
+    """Where the ledger of a kept round of this name is, or would be."""
+    return store / ROUNDS / f"{name}.json"
+
+
+def _kept_problems(ledger: dict) -> list[str]:
+    """Why a kept ledger is not whole: entries missing, a run marked scored with a
+    failure or not scored without one, or sums that are not the sums of its entries."""
+    entries = [item for item in ledger.get("entries") or [] if isinstance(item, dict)]
+    found = []
+    if len(entries) != ledger.get("runs"):
+        found.append(f"{len(entries)} entries, and the ledger says {ledger.get('runs')} runs")
+    for item in entries:
+        if bool(item.get("scored")) == bool(item.get("failure")):
+            found.append(f"{item.get('run')}: scored {item.get('scored')} with the failure "
+                         f"{item.get('failure')}")
+    try:
+        sums = _sums(ledger.get("cap_usd"), entries, list(ledger.get("not_started") or []))
+    except (KeyError, TypeError) as error:
+        return [*found, f"an entry is not an entry of a ledger: {error!r}"]
+    found += [f"{key}: the ledger says {json.dumps(ledger.get(key))}, its entries give "
+              f"{json.dumps(value)}" for key, value in sums.items() if ledger.get(key) != value]
+    return found
 
 
 def replay_store(root: Path, store: Path) -> tuple[list[str], bool]:
@@ -284,6 +318,10 @@ def replay_store(root: Path, store: Path) -> tuple[list[str], bool]:
     for path in paths:
         ledger = read(path)
         same = 0
+        whole = _kept_problems(ledger)
+        if whole:
+            found += [f"{path.name}: not whole: {problem}" for problem in whole]
+            good = False
         for item in ledger.get("entries") or []:
             if not item.get("scored"):
                 continue
@@ -311,6 +349,11 @@ def replay_store(root: Path, store: Path) -> tuple[list[str], bool]:
                 good = False
             else:
                 same += 1
+        marked = sum(1 for item in ledger.get("entries") or [] if item.get("scored"))
+        if not same == marked == ledger.get("scored"):
+            found.append(f"{path.name}: {same} outputs given again, {marked} entries marked "
+                         f"scored, and the ledger says {ledger.get('scored')} scored")
+            good = False
         found.append(f"{path.name}: {same} of {ledger.get('scored')} outputs byte-identical, "
                      f"{ledger.get('failed')} failed runs kept as failures, nothing sent")
     return found, good

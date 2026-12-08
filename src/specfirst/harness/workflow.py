@@ -9,9 +9,16 @@ the file to the rules that keep the key from a job a fork can start:
 - the workflow's permissions are `contents: read`, and no job widens them;
 - every action is pinned by a commit SHA, and a checkout keeps no credentials;
 - a secret is named in one place only: the `env` of one `run` step of a job that
-  names the protected environment and runs only on a `workflow_dispatch` of main;
-- a `run` script holds no expression: an input reaches it through `env`;
-- only that job uploads an artifact, and no script names a kit folder (`--kits`):
+  names the protected environment and whose `if` is, word for word, a
+  `workflow_dispatch` of main (LIVE_IF);
+- that step runs the one script LIVE_SCRIPT: the store copied into the round's cache
+  (a kept answer is not paid for again, a kept round name is refused), then the round;
+- a `run` script holds no expression: an input reaches it through `env`; no script
+  names the key's variable or writes `GITHUB_ENV`, `GITHUB_OUTPUT` or `GITHUB_PATH`,
+  through which a value reaches later steps;
+- every job runs on a GitHub-hosted runner, never on a self-hosted one that a fork's
+  pull request could reach;
+- only the live job uploads an artifact, and no script names a kit folder (`--kits`):
   a workflow makes its kits from the gate seed (`--gate-kits`), whose answers may be
   public. Answers on dev or test kits are never a workflow artifact.
 
@@ -37,9 +44,22 @@ EXPRESSION = "${{"
 KEY_VALUE = "${{ secrets." + SECRET + " }}"
 DISPATCH = "github.event_name == 'workflow_dispatch'"
 MAIN = "github.ref == 'refs/heads/main'"
+LIVE_IF = f"{DISPATCH} && {MAIN}"
+LIVE_SCRIPT = (
+    'cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies"\n'
+    '.venv/bin/python -m specfirst run round "$ROUND" --gate-kits "$KITS" --live '
+    '--cap "$CAP_USD" --tasks "$RUNNER_TEMP/tasks" --runs "$RUNNER_TEMP/runs" '
+    '--cache "$RUNNER_TEMP/replies" --keep\n')
 UPLOAD = "actions/upload-artifact@"
 CHECKOUT = "actions/checkout@"
 KITS_FLAG = re.compile(r"(?<![\w-])--kits(?![\w-])")
+HANDED_ON = re.compile(r"\bGITHUB_(ENV|OUTPUT|PATH)\b")
+HOSTED = re.compile(r"^(ubuntu|windows|macos)-(latest|[0-9][0-9.]*)(-arm)?$")
+
+
+def _words(text: str) -> str:
+    """A condition or a script as its words: line continuations and blanks folded."""
+    return " ".join(text.replace("\\\n", " ").split())
 
 
 def _environment(job: dict) -> str | None:
@@ -50,10 +70,9 @@ def _environment(job: dict) -> str | None:
 
 
 def _protected(job: dict) -> bool:
-    """Whether a job names the protected environment and runs only on a dispatch of main."""
-    condition = str(job.get("if") or "")
-    return (_environment(job) == ENVIRONMENT and DISPATCH in condition and MAIN in condition
-            and "||" not in condition)
+    """Whether a job names the protected environment and its `if` is LIVE_IF, word for
+    word: no other condition can be read for it here."""
+    return _environment(job) == ENVIRONMENT and _words(str(job.get("if") or "")) == LIVE_IF
 
 
 def problems(text: str) -> list[str]:
@@ -93,7 +112,11 @@ def problems(text: str) -> list[str]:
         named = _environment(job)
         if named is not None and not _protected(job):
             found.append(f"{where}: names the environment {named} and is not held to a "
-                         f"`workflow_dispatch` of main (`if: {DISPATCH} && {MAIN}`)")
+                         f"`workflow_dispatch` of main (`if: {LIVE_IF}`, word for word)")
+        if not HOSTED.match(str(job.get("runs-on"))):
+            found.append(f"{where}: runs on {job.get('runs-on')!r}; a job runs on a "
+                         "GitHub-hosted runner (for example ubuntu-24.04), never a "
+                         "self-hosted one")
         if SECRETS.search(str(job.get("env") or "")):
             found.append(f"{where}: a secret in the `env` of the job: every step would get it")
         holders = 0
@@ -119,6 +142,12 @@ def problems(text: str) -> list[str]:
             if KITS_FLAG.search(script):
                 found.append(f"{at}: `--kits` names a kit folder; a workflow runs kits of "
                              "the gate seed only (`--gate-kits`)")
+            if SECRET in script:
+                found.append(f"{at}: a script names {SECRET}; the key is read by the "
+                             "round itself and is never handled by a script")
+            if HANDED_ON.search(script):
+                found.append(f"{at}: a script writes {HANDED_ON.search(script).group(0)}, "
+                             "which hands a value to every later step of the job")
             if SECRETS.search(str(step.get("with") or "")):
                 found.append(f"{at}: a secret handed to an action (`with`)")
             for name, value in (step.get("env") or {}).items():
@@ -132,6 +161,9 @@ def problems(text: str) -> list[str]:
                                  f"environment {ENVIRONMENT} on a `workflow_dispatch` of main")
                 elif "run" not in step or uses is not None:
                     found.append(f"{at}: the key goes to a `run` step, never to an action")
+                elif _words(script) != _words(LIVE_SCRIPT):
+                    found.append(f"{at}: the step that holds the key runs this script and "
+                                 f"no other: {_words(LIVE_SCRIPT)}")
                 else:
                     allowed += 1
                     holders += 1

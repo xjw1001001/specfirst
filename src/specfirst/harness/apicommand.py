@@ -14,8 +14,9 @@ calls the API with the key in ANTHROPIC_API_KEY; a live round needs `--cap`. The
 is `--cache`, SPECFIRST_API_CACHE, or the store of the repository,
 src/specfirst/harness/replies, which takes the answers on train kits and on kits of
 the gate seed only. `--gate-kits` writes those kits itself, without R. `--keep` copies
-the round's ledger into the cache's `rounds/`; `replay` gives every kept round's
-outputs again; `workflow` holds .github/workflows/reader.yml to its rules.
+the round's ledger into the cache's `rounds/`, and refuses a name kept there before the
+round starts; `replay` gives every kept round's outputs again; `workflow` holds
+.github/workflows/reader.yml to its rules.
 """
 
 from __future__ import annotations
@@ -111,6 +112,10 @@ def main(root: Path, args: argparse.Namespace) -> int:
             return 0 if made.passed else 1
         if bool(args.kits) == bool(args.gate_kits):
             print("give one of --kits and --gate-kits")
+            return 2
+        if args.keep and ledger.kept_path(cache.folder, args.name).exists():
+            print(f"refused: {ledger.kept_path(cache.folder, args.name)}: a kept round is "
+                  "never written again; give the round a new name")
             return 2
         if args.gate_kits:
             kit_dirs = gate_kits(root, [int(n) for n in args.gate_kits.replace(",", " ").split()],

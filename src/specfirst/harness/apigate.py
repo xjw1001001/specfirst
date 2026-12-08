@@ -120,7 +120,7 @@ class _Clock:
         return self.now
 
 
-def _never(body: dict) -> api.Reply:
+def _never(body: dict, timeout: float | None = None) -> api.Reply:
     raise AssertionError("the transport was called in replay mode")
 
 
@@ -418,10 +418,16 @@ def round_(root: Path, out: Out) -> bool:
             and not (failed.folder / api.WORKSPACE).exists()
             and score_failed[0].startswith("failed: rate_limited: no score")
             and not scored[0].startswith(("failed", "problem")))
-    empty = dict(failed.record, failure=None)
-    planted = [_holds(out, "the failure taken out of the record of the stopped run: it "
-                      "would be scored as empty output",
-                      [] if api.no_score(empty) else ["a score would be given"])]
+    planted = []
+    for name, empty in (
+            ("the failure taken out of the record of the stopped run",
+             dict(failed.record, failure=None)),
+            ("the failure taken out and the record marked valid",
+             dict(failed.record, failure=None, valid=True))):
+        refused = api.no_score(empty)
+        planted.append(_holds(out, f"{name}: never scored as empty output",
+                              [refused] if refused and not ledger.entry(empty)["scored"]
+                              else []))
     return good and all(planted)
 
 
@@ -468,8 +474,30 @@ def replay(root: Path, out: Out) -> bool:
     other = [line for line in ledger.replay_store(root, store.folder)[0]
              if "not the bytes" in line]
     ledger.write(kept, book)
+
+    def not_whole(change: Callable[[dict], None]) -> list[str]:
+        other_ = copy.deepcopy(book)
+        change(other_)
+        ledger.write(kept, other_)
+        found_, good_ = ledger.replay_store(root, store.folder)
+        ledger.write(kept, book)
+        return [] if good_ else [line for line in found_ if "not whole" in line
+                                 or "outputs given again" in line]
+
+    def removed(other_: dict) -> None:
+        other_["entries"] = other_["entries"][:-2]
+
+    def unscored(other_: dict) -> None:
+        other_["entries"][0]["scored"] = False
+
+    def summed(other_: dict) -> None:
+        other_["usd"] = 0.0
+
     planted = [_holds(out, "an answer of the kept round taken out of the cache", missing),
-               _holds(out, "a kept ledger that names other bytes", other)]
+               _holds(out, "a kept ledger that names other bytes", other),
+               _holds(out, "two entries taken out of the kept ledger", not_whole(removed)),
+               _holds(out, "a kept entry turned to not scored", not_whole(unscored)),
+               _holds(out, "a sum of the kept ledger changed", not_whole(summed))]
     try:
         ledger.keep(book, store.folder, kits)
         planted.append(_holds(out, "a kept round written again", []))
@@ -546,15 +574,32 @@ def failures(root: Path, out: Out) -> bool:
     out(f"with the setting `stop`: {book['runs']} run, {len(book['not_started'])} not started "
         f"({book['not_started'][0]['reason']}); scored {book['scored']} of {book['planned']}")
     good = good and book["runs"] == 1 and len(book["not_started"]) == 2 and book["scored"] == 0
+    # A reply that does not give a record for every answer is a failure: never scored
+    # with the house default in the place of what it lacks (ADR-037, decisions 2, 10).
     unread = json.loads(json.dumps(reply))
     index = next(n for n, item in enumerate(unread["decisions"]) if item["slots"])
     unread["decisions"][index]["slots"][0]["value"] = "about thirty"
-    made, _, _ = _run(root, kit, "unreadable", api.Cache(_scratch() / "c-unread"), "live",
-                      (_good(unread),))
-    notes = json.loads((made.folder / api.ANSWERS_JSON).read_text(encoding="ascii"))
-    planted_ = [_holds(out, "one answer whose slot text is not its type: no record of it, "
-                       "the run not passed", [] if made.passed else notes["problems"])]
-    good = good and made.record["answers"]["unreadable"] == 1 and made.failure is None
+    twice = json.loads(json.dumps(reply))
+    twice["decisions"].append(twice["decisions"][0])
+    planted_ = []
+    for number, (name, given) in enumerate((
+            ("one answer of many whose slot text is not its type", unread),
+            ("a reply with no decision", {"decisions": [], "unmapped": []}),
+            ("an answer given twice (read back, refused as output)", twice)), start=1):
+        made, _, _ = _run(root, kit, f"partial-{number}",
+                          api.Cache(_scratch() / f"c-part-{number}"), "live", (_good(given),))
+        refused = api.score(root, kit, made.folder)
+        scored = ledger.entry(made.record)["scored"]
+        out(f"{name}: failed: {made.failure}; out/ written: "
+            f"{(made.folder / api.WORKSPACE / tasks.OUT).exists()}; the ledger counts it "
+            f"scored: {scored}; {refused[0][:40]}")
+        caught = (made.failure == "invalid_output" and not scored
+                  and not (made.folder / api.WORKSPACE / tasks.OUT).exists()
+                  and refused[0].startswith("failed: invalid_output: no score"))
+        planted_.append(_holds(out, name, [str(item) for item in
+                                           made.record["failure"]["error"]] if caught else []))
+        if number == 1:
+            good = good and made.record["answers"]["unreadable"] == 1
     return good and all(planted_)
 
 
@@ -638,6 +683,7 @@ def workflow_check(root: Path, out: Out) -> bool:
                "'refs/heads/main'\n")
     key_line = "          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}\n"
     replay_step = "        run: .venv/bin/python -m specfirst run replay\n"
+    copy_line = '          cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies"\n'
     upload = text[text.index("      - name: The answers and the ledger"):]
     plants = (
         ("the trigger pull_request_target", "  pull_request:\n", "  pull_request_target:\n"),
@@ -658,6 +704,18 @@ def workflow_check(root: Path, out: Out) -> bool:
         ("a kit folder in the live job", '--gate-kits "$KITS"', '--kits "$KITS"'),
         ("an input written into a script", '"$ROUND"', "${{ inputs.round }}"),
         ("the answers uploaded by the replay job", "\n  live:\n", "\n" + upload + "\n  live:\n"),
+        ("the live job's condition negated", live_if,
+         "    if: \"!(github.event_name == 'workflow_dispatch' && "
+         "github.ref == 'refs/heads/main')\"\n"),
+        ("the key handed to every later step", copy_line,
+         '          echo "KEY=$ANTHROPIC_API_KEY" >> "$GITHUB_ENV"\n' + copy_line),
+        ("the key written into the uploaded folder", copy_line,
+         copy_line + '          printenv ANTHROPIC_API_KEY > "$RUNNER_TEMP/replies/k"\n'),
+        ("the environment written into the uploaded folder", copy_line,
+         copy_line + '          env > "$RUNNER_TEMP/replies/env.txt"\n'),
+        ("the live round without the store", copy_line, ""),
+        ("the replay job on a self-hosted runner", "    runs-on: ubuntu-24.04\n    steps:\n",
+         "    runs-on: self-hosted\n    steps:\n"),
     )
     planted = []
     for name, old, new in plants:

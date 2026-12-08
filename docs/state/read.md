@@ -484,3 +484,11 @@ Left open, for whoever takes them up:
   at all. Two of the 23 records of the kept dry run state a text slot
   without its double quotes and pass today's checks.
 - Encrypting the answers on dev and test kits is issue #57.
+
+The first review of commit `3db80fe` was not signed (F1 to F3 blocking): a reply
+with no decision, or with an answer not read back, could be scored with the
+house defaults. Fixed with plants for each finding F1 to F10 (the report's
+table); a run is now scored only when every answer of its reply was read back
+into valid output files (`api.no_score`, and `ledger.entry` by it). The live
+job starts its cache from a copy of the store, and its step's script is held
+word for word by `specfirst run workflow`.

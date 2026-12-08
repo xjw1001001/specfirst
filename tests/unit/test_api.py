@@ -8,8 +8,11 @@ planted reader answers what gold says, as answers of the answer form.
 
 from __future__ import annotations
 
+import http.client
+import http.server
 import io
 import json
+import threading
 import urllib.error
 from pathlib import Path
 
@@ -99,7 +102,7 @@ class Clock:
         return self.now
 
 
-def never(body: dict) -> api.Reply:
+def never(body: dict, timeout: float | None = None) -> api.Reply:
     raise AssertionError("the transport was called")
 
 
@@ -176,6 +179,26 @@ def test_the_cache_is_written_once(tmp_path, request_):
     with pytest.raises(api.ApiError, match="never written again"):
         cache.put(request_, {**message, "stop_reason": "refusal"})
     assert cache.get(request_) == message
+
+
+def test_a_second_writer_never_writes_over_an_entry(tmp_path, request_, monkeypatch):
+    cache = api.Cache(tmp_path / "cache")
+    message = api.planted_message({"decisions": [], "unmapped": []})
+    cache.put(request_, message)
+    # Another process looked before this one wrote: the entry is created, never opened
+    # for writing, so the second response is compared and refused.
+    real, looked = api.Cache.get, []
+
+    def late(self, request):
+        looked.append(request.key)
+        return None if len(looked) == 1 else real(self, request)
+
+    monkeypatch.setattr(api.Cache, "get", late)
+    with pytest.raises(api.ApiError, match="never written again"):
+        cache.put(request_, {**message, "stop_reason": "refusal"})
+    assert real(cache, request_) == message
+    looked.clear()
+    assert cache.put(request_, message) is False
 
 
 def test_a_changed_cache_entry_is_an_error_not_a_miss(tmp_path, request_):
@@ -373,6 +396,88 @@ def test_the_transport_gives_an_http_error_as_a_reply_and_no_answer_as_status_0(
     assert reply.status == 0 and "connection refused" in reply.text and KEY not in reply.text
 
 
+@pytest.mark.parametrize("broken", [http.client.IncompleteRead(b'{"type": "mess', 900),
+                                    http.client.BadStatusLine("HTTP/1.1 2")])
+def test_an_answer_cut_in_its_middle_is_a_connection_failure(broken):
+    def cut(request, timeout):
+        raise broken
+
+    reply = api.http(KEY, opener=cut)({})
+    assert reply.status == 0 and api.classify(reply)[0] == "connection"
+
+
+def test_the_transport_follows_no_redirect(monkeypatch):
+    for name in ("http_proxy", "https_proxy", "all_proxy"):  # the request stays on this host
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.upper(), raising=False)
+    seen = []
+
+    class Moved(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802
+            seen.append((self.command, self.path, self.headers.get("x-api-key")))
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{port}/elsewhere")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_POST  # noqa: N815
+
+        def log_message(self, *args) -> None:
+            return None
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Moved)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        reply = api.http(KEY, timeout=10, url=f"http://127.0.0.1:{port}/v1/messages")({})
+    finally:
+        server.shutdown()
+        server.server_close()
+    # The key went to the URL of the request only; a 3xx is an HTTP error of its own.
+    assert seen == [("POST", "/v1/messages", KEY)]
+    assert reply.status == 302 and api.classify(reply)[0] == "http_error"
+
+
+def test_x_should_retry_overrides_the_kind(tmp_path, request_, reply):
+    def told(planted: api.Reply, value: str) -> api.Reply:
+        return api.Reply(planted.status, planted.text, {**planted.headers,
+                                                         "x-should-retry": value})
+
+    clock = Clock()
+    made = api.call(request_, api.Cache(tmp_path / "no"), "live",
+                    api.Planted([told(api.planted_error(500, "api_error", "broken"), "false")]),
+                    clock.sleep, clock, 3600)
+    assert made.failure["kind"] == "api_error" and made.attempts == 1 and clock.slept == []
+    assert made.events[-1]["x-should-retry"] == "false"
+    assert "x-should-retry" in made.events[-1]["stopped"]
+    planted = api.Planted([told(api.planted_error(409, "conflict_error", "again"), "true"),
+                           good(reply)])
+    made = api.call(request_, api.Cache(tmp_path / "yes"), "live", planted, clock.sleep, clock,
+                    3600)
+    assert made.failure is None and made.retries == 1 and clock.slept == [1.0]
+
+
+def test_one_deadline_holds_for_the_run_and_a_request_gets_the_time_left(
+        tmp_path, request_, task, catalog, reply):
+    clock = Clock()
+    planted = api.Planted([limited("100"), limited("60")])
+    made = api.call(request_, api.Cache(tmp_path / "cut"), "live", planted, clock.sleep, clock,
+                    150)
+    assert planted.timeouts == [150.0, 50.0] and clock.slept == [100.0]
+    assert made.failure["kind"] == "rate_limited" and "time budget" in made.events[-1]["stopped"]
+    # The fallback's request is given what the first call left, not a new budget.
+    clock = Clock()
+    planted = api.Planted([limited("100"),
+                           api.planted_error(400, "invalid_request_error", TOO_COMPLEX),
+                           good(reply)])
+    called, read, failure, block = api.answer(
+        task, catalog, api.Cache(tmp_path / "fallback"), "live", planted,
+        policy=api.Policy("free_text"), sleep=clock.sleep, clock=clock, seconds=150)
+    assert failure is None and block["answer_mode"] == api.FREE_TEXT
+    assert planted.timeouts == [150.0, 50.0, 50.0]
+
+
 # ---- a run ---------------------------------------------------------------------------------
 
 
@@ -482,20 +587,36 @@ def test_a_refused_and_a_cut_run_write_no_output(root, kit_dir, scratch, stop):
     assert made.record["failure"]["error"] == {
         "id": api.PLANTED_ID, "type": "message", "role": "assistant", "model": record.MODEL,
         "stop_reason": stop, "stop_sequence": None, "usage": USAGE, "text_chars": 0}
-    assert made.record["cost"]["usd"] == 0.78  # the API answered: it is billed
+    assert made.record["cost"]["usd"] == 0.78  # what its usage says, not its stop reason
+
+
+def test_what_an_answer_costs_is_what_its_usage_says():
+    zero = dict.fromkeys(api.TOKENS, 0)
+    refused = api.planted_message("", stop_reason="refusal", usage=zero)
+    assert api.usage_of(refused) == zero
+    steps = {**USAGE, "iterations": [
+        {"type": "message", "input_tokens": 100, "output_tokens": 0},
+        {"type": "message", **USAGE}]}
+    assert api.usage_of(api.planted_message("{}", usage=steps)) == {
+        **USAGE, "input_tokens": USAGE["input_tokens"] + 100}
+    assert api.usage_of({"type": "message"}) == zero
 
 
 def test_an_answer_that_is_no_reply_is_a_failure(root, kit_dir, scratch):
     for name, text in (("prose", "Here are the decisions."),
                        ("shape", '{"decisions": {}, "unmapped": []}'),
-                       # No answer can be read back: an empty decisions file would be
-                       # scored as the house defaults.
+                       # No decision at all, or none read back: an empty decisions file
+                       # would be scored as the house defaults.
+                       ("empty", '{"decisions": [], "unmapped": []}'),
                        ("unread", '{"decisions": [{"entry": "x"}], "unmapped": []}')):
         made, _, _ = run(root, kit_dir, scratch, name,
                          api.Cache(scratch / f"cache-no-reply-{name}"), "live",
                          [api.planted_ok(api.planted_message(text))])
         assert made.failure == "invalid_output", name
         assert not (made.folder / api.WORKSPACE).exists()
+        assert api.no_score(made.record).startswith("failed: invalid_output"), name
+        assert ledger.entry(made.record)["scored"] is False, name
+    assert made.record["failure"]["error"]  # the problems of the read-back, in full
 
 
 def test_an_answer_that_cannot_be_read_back_is_named_and_never_replaced(
@@ -506,17 +627,44 @@ def test_an_answer_that_cannot_be_read_back_is_named_and_never_replaced(
     changed["decisions"][0]["status"] = changed["decisions"][0]["status"].upper()
     made, _, _ = run(root, kit_dir, scratch, "unreadable", api.Cache(scratch / "cache-unread"),
                      "live", [good(changed)])
-    assert made.failure is None and not made.passed
+    # One answer of many cannot be read back: the run is a failure and has no output file,
+    # so the scorer never puts the house default in its place.
+    assert made.failure == "invalid_output" and not made.passed
+    assert made.record["failure"]["error"][0].startswith(f"decisions[{index}] (")
+    assert not (made.folder / api.WORKSPACE).exists()
+    assert api.score(root, kit_dir, made.folder)[0].startswith("failed: invalid_output")
+    assert ledger.entry(made.record)["scored"] is False
     counts = made.record["answers"]
     assert counts["unreadable"] == 1 and counts["records"] == counts["decisions"] - 1
     assert counts["notes"] == 1
     notes = json.loads((made.folder / api.ANSWERS_JSON).read_text(encoding="ascii"))
     assert notes["problems"][0].startswith(f"decisions[{index}] (")
     assert notes["notes"][0]["field"] == "status"
-    lost = (changed["decisions"][index]["entry"], changed["decisions"][index]["unit"])
-    written = [json.loads(line) for line in (made.folder / api.WORKSPACE / tasks.OUT
-                                             / "decisions.jsonl").read_text().splitlines()]
-    assert lost not in {(item["id"], item["unit"]) for item in written}
+    # Capitalization alone is read back and noted: the run is scored.
+    cased = json.loads(json.dumps(reply))
+    cased["decisions"][0]["status"] = cased["decisions"][0]["status"].upper()
+    made, _, _ = run(root, kit_dir, scratch, "cased", api.Cache(scratch / "cache-cased"),
+                     "live", [good(cased)])
+    assert made.passed and made.record["answers"]["notes"] == 1
+    assert api.no_score(made.record) is None and ledger.entry(made.record)["scored"]
+
+
+def test_output_files_the_harness_refuses_are_a_failure_and_no_score(
+        root, kit_dir, scratch, reply):
+    twice = json.loads(json.dumps(reply))
+    twice["decisions"].append(twice["decisions"][0])  # read back, then refused as output
+    made, _, _ = run(root, kit_dir, scratch, "twice", api.Cache(scratch / "cache-twice"),
+                     "live", [good(twice)])
+    assert made.failure == "invalid_output" and not made.passed
+    assert made.record["answers"]["problems"] == 0 and made.record["valid"] is False
+    assert any("a second record of" in problem for problem in made.record["failure"]["error"])
+    assert made.record["problems"] == made.record["failure"]["error"]
+    assert not (made.folder / api.WORKSPACE / tasks.OUT).exists()
+    assert ledger.entry(made.record)["scored"] is False
+    # A record that says it is not valid is not scored, whatever its failure says.
+    hand = {**made.record, "failure": None}
+    assert api.no_score(hand).startswith("not valid")
+    assert ledger.entry(hand)["scored"] is False
 
 
 def test_the_key_is_read_in_live_mode_only_and_written_nowhere(
@@ -606,6 +754,15 @@ def test_a_kept_round_replays_from_the_store_without_a_kit(root, kit_dirs, scrat
     ledger.write(path, kept)
     found, good_ = ledger.replay_store(root, store)
     assert not good_ and "not the bytes the ledger names: decisions.jsonl" in found[0]
+    # Planted: the entry removed; turned to not scored; a sum changed. Nothing is
+    # replayed for them, and the round is not good.
+    for changed, words in (({**book, "entries": []}, "0 entries, and the ledger says 1 runs"),
+                           ({**book, "entries": [{**book["entries"][0], "scored": False}]},
+                            "scored False with the failure None"),
+                           ({**book, "usd": 0.0}, "usd: the ledger says 0.0")):
+        ledger.write(path, changed)
+        found, good_ = ledger.replay_store(root, store)
+        assert not good_ and any(words in line for line in found), found
     ledger.write(path, book)
     text = entry.read_text(encoding="ascii")
     entry.write_text(text.replace("document_rule", "house_default", 1), encoding="ascii")
@@ -646,3 +803,10 @@ def test_a_round_stops_when_every_later_run_would_fail_the_same_way(root, kit_di
                            [refused, refused], cap_usd=10.0)
     assert [run.failure for run in made] == ["invalid_request"] * 2
     assert book["not_started"] == []
+    # Two in a row stop it: a spend limit of the workspace arrives as an HTTP 400 too.
+    book, made, planted = round_(root, [*kit_dirs, kit_dirs[0]], scratch, "in-a-row",
+                                 api.Cache(scratch / "s4"), "live", [refused, refused],
+                                 cap_usd=10.0)
+    assert [run.failure for run in made] == ["invalid_request"] * 2
+    assert len(planted.bodies) == 2 and book["planned"] == 3
+    assert "2 runs in a row failed with invalid_request" in book["not_started"][0]["reason"]

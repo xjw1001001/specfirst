@@ -34,6 +34,10 @@ def made(run: str, provenance: str = "fresh", failure: str | None = None, usd: f
                             "cache_read": 0}},
         "outputs": {"decisions.jsonl": {"lines": None if failure else 30,
                                         "sha256": None if failure else run * 64}},
+        "answers": {"decisions": 0 if failure else 30, "records": 0 if failure else 30,
+                    "unreadable": 0, "notes": 0, "problems": 0},
+        "valid": failure is None,
+        "problems": [],
     }
 
 
@@ -70,7 +74,7 @@ def test_a_replay_of_the_round_costs_nothing_and_says_what_the_answers_cost(roun
         ledger.entry(item)["outputs"] for item in round_six[:5]]
 
 
-def test_a_refusal_is_a_failure_that_is_billed(round_six):
+def test_a_refusal_is_a_failure_and_costs_what_its_usage_says(round_six):
     round_six[0] = made("1", failure="refusal")
     book = ledger.summary("6", 10.0, round_six)
     assert book["refusals"] == 1 and book["failures"] == {"rate_limited": 1, "refusal": 1}
@@ -162,6 +166,7 @@ def test_the_reader_workflow_keeps_its_rules(root, flow):
 LIVE_IF = "    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'\n"
 KEY_LINE = "          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}\n"
 REPLAY_STEP = "        run: .venv/bin/python -m specfirst run replay\n"
+COPY_LINE = '          cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies"\n'
 
 
 @pytest.mark.parametrize("old, new, words", [
@@ -194,6 +199,22 @@ REPLAY_STEP = "        run: .venv/bin/python -m specfirst run replay\n"
     ("    runs-on: ubuntu-24.04\n    steps:\n",
      "    runs-on: ubuntu-24.04\n    permissions:\n      contents: write\n    steps:\n",
      "job replay: its permissions"),
+    # The live job's condition negated: it would run on every push and pull request.
+    (LIVE_IF, "    if: \"!(github.event_name == 'workflow_dispatch' && "
+              "github.ref == 'refs/heads/main')\"\n",
+     "is not held to a `workflow_dispatch` of main"),
+    # The key handed to every later step, or written into the uploaded folder.
+    (COPY_LINE, '          echo "KEY=$ANTHROPIC_API_KEY" >> "$GITHUB_ENV"\n' + COPY_LINE,
+     "a script writes GITHUB_ENV"),
+    (COPY_LINE, COPY_LINE + '          printenv ANTHROPIC_API_KEY > "$RUNNER_TEMP/replies/k"\n',
+     "a script names ANTHROPIC_API_KEY"),
+    (COPY_LINE, COPY_LINE + '          env > "$RUNNER_TEMP/replies/env.txt"\n',
+     "runs this script and no other"),
+    (COPY_LINE, "", "runs this script and no other"),
+    ("    runs-on: ubuntu-24.04\n    steps:\n", "    runs-on: self-hosted\n    steps:\n",
+     "a job runs on a GitHub-hosted runner"),
+    ("    runs-on: ubuntu-24.04\n    steps:\n", "    runs-on: [self-hosted, linux]\n    steps:\n",
+     "a job runs on a GitHub-hosted runner"),
 ])
 def test_a_planted_defect_of_the_workflow_is_caught(flow, old, new, words):
     assert flow.count(old) >= 1, old

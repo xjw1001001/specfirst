@@ -13,18 +13,23 @@ cannot open the data, run `bin/check` or ask. Its reply is held to the answer sc
 of specfirst.harness.answers and read back by slot type; a decision it would have to
 ask about is recorded as `asked`.
 
-A run that gave no records is a failure with a kind, never an empty output:
+A run that did not give a record for every answer of its reply, read back, is a
+failure with a kind, never an empty or a partial output:
 
     schema_limits, cache_miss, no_key                    nothing was sent
     rate_limited, overloaded, api_error, connection      after the last retry
     spend_limit, invalid_request, authentication, billing, permission, not_found,
     request_too_large, http_error                        not retried
     refusal, max_tokens, unexpected_stop, invalid_response      the API answered
-    invalid_output                                       the answer's text is no reply
+    invalid_output                                       the answer's text is no reply,
+                                                         holds no decision or an answer
+                                                         that cannot be read back, or its
+                                                         output files fail their check
 
-The full error is in the record. Nothing falls back on its own: `Policy.fallback`
-`free_text` allows one more request without the schema after an HTTP 400 on the
-request with it, and the run is then labelled `free_text_fallback`.
+A failed run is never scored: the scorer would put the house default in the place of
+every decision it lacks. The full error is in the record. Nothing falls back on its
+own: `Policy.fallback` `free_text` allows one more request without the schema after
+an HTTP 400 on the request with it, and the run is then labelled `free_text_fallback`.
 
     <runs>/<name>/api.json          the record of the run: the fields of run.json, and at
                                     the top level `api`, `provenance`, `failure`,
@@ -50,6 +55,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from http.client import HTTPException
 from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
@@ -84,7 +90,9 @@ NOT_SENT = ("schema_limits", "cache_miss", "no_key")
 BY_STATUS = {400: "invalid_request", 401: "authentication", 402: "billing", 403: "permission",
              404: "not_found", 413: "request_too_large"}
 BY_STOP = {"end_turn": "ok", "refusal": "refusal", "max_tokens": "max_tokens"}
-KEPT_HEADERS = ("request-id", "retry-after")  # no other header of an answer is written
+# No other header of an answer is written. `x-should-retry` overrides the kind: `false`
+# is not retried, `true` is (the provider's "Handle errors", without the SDK).
+KEPT_HEADERS = ("request-id", "retry-after", "x-should-retry")
 
 SYSTEM = """\
 You read the protocol and the statistical analysis plan of one clinical study and record, \
@@ -325,7 +333,14 @@ class Cache:
         self.folder.mkdir(parents=True, exist_ok=True)
         entry = {"cache": CACHE, "key": request.key, "request": request.canonical,
                  "response": response, "response_sha256": content_hash(response)}
-        self.path(request.key).write_bytes((json_text(entry) + "\n").encode("ascii"))
+        try:  # created, never opened for writing: two processes cannot both write it
+            with self.path(request.key).open("xb") as file:
+                file.write((json_text(entry) + "\n").encode("ascii"))
+        except FileExistsError:
+            if self.get(request) != response:
+                raise ApiError(f"{self.path(request.key)}: the cache holds another response "
+                               "to this request, and an entry is never written again") from None
+            return False
         return True
 
     def keys(self) -> list[str]:
@@ -346,15 +361,31 @@ class Reply:
     headers: dict[str, str] = field(default_factory=dict)  # lower-case names
 
 
-Transport = Callable[[dict], Reply]
+# A transport sends a body and gives the reply; `timeout`, when given, is the most
+# seconds the request may take (what is left of the time budget of the run).
+Transport = Callable[..., Reply]
 
 
-def http(key: str, timeout: float = TIMEOUT, opener: Callable = urllib.request.urlopen,
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Follow no redirect: the request, and the key in its header, go to the URL of the
+    API and nowhere else. A 3xx answer is then an HTTP error of its status."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, ARG002
+        return None
+
+
+def open_url(request: urllib.request.Request, timeout: float) -> object:
+    """`urlopen` without redirects: the opener of the live transport."""
+    return urllib.request.build_opener(_NoRedirect()).open(request, timeout=timeout)
+
+
+def http(key: str, timeout: float = TIMEOUT, opener: Callable = open_url,
          url: str = URL) -> Transport:
-    """The transport of a live run: the standard library, no retry of its own. The key is
-    held here and in the request's header only."""
+    """The transport of a live run: the standard library, no retry and no redirect of its
+    own. The key is held here and in the request's header only. Whatever breaks the
+    connection, an answer cut in its middle included, is a reply of status 0."""
 
-    def send(body: dict) -> Reply:
+    def send(body: dict, timeout: float | None = timeout) -> Reply:
         request = urllib.request.Request(
             url, data=json_text(body).encode("ascii"), method="POST",
             headers={"content-type": "application/json", "x-api-key": key,
@@ -366,7 +397,7 @@ def http(key: str, timeout: float = TIMEOUT, opener: Callable = urllib.request.u
         except urllib.error.HTTPError as error:
             return Reply(int(error.code), error.read().decode("utf-8", "replace"),
                          {name.lower(): value for name, value in (error.headers or {}).items()})
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
+        except (urllib.error.URLError, TimeoutError, OSError, HTTPException) as error:
             return Reply(0, f"{type(error).__name__}: {getattr(error, 'reason', error)}")
 
     return send
@@ -380,9 +411,11 @@ class Planted:
     def __init__(self, replies: Iterable[Reply]) -> None:
         self.replies = list(replies)
         self.bodies: list[dict] = []
+        self.timeouts: list[float | None] = []
 
-    def __call__(self, body: dict) -> Reply:
+    def __call__(self, body: dict, timeout: float | None = None) -> Reply:
         self.bodies.append(body)
+        self.timeouts.append(timeout)
         if not self.replies:
             raise AssertionError(f"request {len(self.bodies)}: no reply planted for it")
         return self.replies.pop(0)
@@ -459,7 +492,8 @@ def retry_after(reply: Reply) -> float | None:
 @dataclass
 class Called:
     """What a call gave: the message of the API, or the failure, or both (a refusal and a
-    stop at `max_tokens` are answers of the API, cached and billed, and failures)."""
+    stop at `max_tokens` are answers of the API: cached, failures, and costed by their
+    `usage`)."""
 
     request: Request
     response: dict | None = None
@@ -487,12 +521,23 @@ def _stop_failure(kind: str, response: dict, attempts: int, waits: list) -> dict
                     retry_after=waits)
 
 
+def _retried(kind: str, reply: Reply) -> bool:
+    """Whether an answer is sent again: by its kind, unless its `x-should-retry` header
+    says otherwise (an HTTP error only: a message is never sent again)."""
+    told = reply.headers.get("x-should-retry", "").strip().lower()
+    if reply.status in (0, 200) or told not in ("true", "false"):
+        return kind in RETRIED
+    return told == "true"
+
+
 def call(request: Request, cache: Cache, mode: str, transport: Transport | None = None,
          sleep: Callable[[float], None] = time.sleep,
-         clock: Callable[[], float] = time.monotonic, seconds: float | None = None) -> Called:
+         clock: Callable[[], float] = time.monotonic, deadline: float | None = None) -> Called:
     """Answer a request from the cache, or in live mode from the API. A retried kind is
-    sent again after its wait, at most RETRIES times and never past `seconds`; then it is
-    the failure. In replay mode the transport is never called."""
+    sent again after its wait, at most RETRIES times; then it is the failure. `deadline`
+    is the `clock` time the run must end by: no wait passes it, and a request is given
+    at most the time left (TIMEOUT at most). In replay mode the transport is never
+    called."""
     if mode not in MODES:
         raise ApiError(f"a mode is one of {', '.join(MODES)}, not '{mode}'")
     made = Called(request)
@@ -514,25 +559,31 @@ def call(request: Request, cache: Cache, mode: str, transport: Transport | None 
         made.failure = _failure("no_key", error=f"live mode needs the key of the API in the "
                                 f"environment variable {KEY_VARIABLE}")
         return made
-    started = clock()
     waits: list[float | None] = []
     while True:
-        reply = transport(request.body)
+        left = None if deadline is None else deadline - clock()
+        if left is None:
+            reply = transport(request.body)
+        else:
+            reply = transport(request.body, timeout=min(float(TIMEOUT), max(left, 0.0)))
         made.attempts += 1
         kind, body = classify(reply)
         asked = retry_after(reply)
         event = {"type": "attempt", "n": made.attempts, "status": reply.status, "kind": kind,
                  **{name: reply.headers[name] for name in KEPT_HEADERS if name in reply.headers}}
         made.events.append(event)
-        if kind not in RETRIED:
+        if not _retried(kind, reply):
+            if kind in RETRIED:
+                event["stopped"] = "the answer's x-should-retry is false"
             break
         waits.append(asked)
         if made.retries == RETRIES:
             event["stopped"] = "the last retry"
             break
         wait = max(BACKOFF[made.retries], asked or 0.0)
-        if seconds is not None and clock() - started + wait > seconds:
-            event["stopped"] = f"a wait of {wait:g} s would pass the time budget of {seconds:g} s"
+        if deadline is not None and clock() + wait >= deadline:
+            event["stopped"] = (f"a wait of {wait:g} s would leave no time of the time budget "
+                                f"of the run ({deadline - clock():g} s left)")
             break
         event["wait"] = wait
         sleep(wait)
@@ -579,16 +630,30 @@ class ApiRun:
         return failed["kind"] if failed else None
 
 
+TOKENS = ("input_tokens", "output_tokens", "cache_creation_input_tokens",
+          "cache_read_input_tokens")
+
+
+def usage_of(response: dict) -> dict[str, int]:
+    """The tokens an answer reports, whatever its stop reason: what it costs is what its
+    `usage` says, never assumed from the stop (a refusal before any output may cost
+    nothing). Where `usage.iterations` lists the attempts of the request, their sum is
+    taken: the top-level `usage` covers only the attempt that gave the message."""
+    usage = response.get("usage") if isinstance(response.get("usage"), dict) else {}
+    steps = usage.get("iterations")
+    parts = ([step for step in steps if isinstance(step, dict)]
+             if isinstance(steps, list) and steps else [usage])
+    return {name: sum(int(part[name]) for part in parts
+                      if isinstance(part.get(name), (int, float))) for name in TOKENS}
+
+
 def _usage(called: list[Called]) -> tuple[dict, str | None]:
     """The usage of the answers of a run, summed, and the model that answered."""
-    total = {"input_tokens": 0, "output_tokens": 0, "cache_creation_input_tokens": 0,
-             "cache_read_input_tokens": 0}
+    total = dict.fromkeys(TOKENS, 0)
     model = None
     for made in called:
-        usage = (made.response or {}).get("usage") or {}
-        for name in total:
-            if isinstance(usage.get(name), (int, float)):
-                total[name] += int(usage[name])
+        for name, count in usage_of(made.response or {}).items():
+            total[name] += count
         model = (made.response or {}).get("model") or model
     return total, model
 
@@ -606,9 +671,11 @@ def answer(task: tasks.Task, catalog: Catalog, cache: Cache, mode: str,
            seconds: float | None = None) -> tuple[list[Called], answers.ReplyRead | None,
                                                   dict | None, dict]:
     """Ask for the decisions of a task and read the reply back: the calls made, the reply
-    read (None when there is none), the failure (None when the run gave records), and the
-    `reader.api` block of the record."""
+    read (None when there is none), the failure (None when every answer of the reply was
+    read back into a record, and there is one at least), and the `reader.api` block of
+    the record. `seconds` is the time budget of the run: one deadline for every call."""
     policy = policy or Policy()
+    deadline = None if seconds is None else clock() + seconds
     docs = [doc for doc, path in tasks.DOCUMENTS.items() if (task.folder / path).is_file()]
     schema = answers.reply_schema(catalog, task.keys, docs)
     block = {"adapter_version": ADAPTER, "anthropic_version": API_VERSION,
@@ -620,14 +687,15 @@ def answer(task: tasks.Task, catalog: Catalog, cache: Cache, mode: str,
         return [], None, _failure("schema_limits", error=limits), block
     request = build_request(task.folder, catalog, task.keys, schema, model, repeat)
     block["bound_usd"] = bound_usd(request)
-    called = [call(request, cache, mode, transport, sleep, clock, seconds)]
+    called = [call(request, cache, mode, transport, sleep, clock, deadline)]
     first = called[0].failure
-    if first and policy.fallback == "free_text" and first["kind"] in ("invalid_request",
-                                                                      "cache_miss"):
+    if (first and policy.fallback == "free_text"
+            and first["kind"] in ("invalid_request", "cache_miss")
+            and (deadline is None or clock() < deadline)):
         # One labelled request without the schema. In replay, an HTTP 400 was never
         # cached: the cache is asked for the fallback's answer after the miss.
         second = call(build_request(task.folder, catalog, task.keys, schema, model, repeat,
-                                    FREE_TEXT), cache, mode, transport, sleep, clock, seconds)
+                                    FREE_TEXT), cache, mode, transport, sleep, clock, deadline)
         if first["kind"] == "invalid_request" or second.response is not None:
             called.append(second)
             block["answer_mode"] = FREE_TEXT
@@ -643,9 +711,14 @@ def answer(task: tasks.Task, catalog: Catalog, cache: Cache, mode: str,
             "invalid_output", status=200, error=f"the text of the answer is not JSON: {error}",
             stop_reason=last.response.get("stop_reason"), attempts=last.attempts), block
     read = answers.read_reply(reply, catalog, docs)
-    if read.problems and not read.records:  # nothing could be read back: no output at all
+    if read.problems or not read.records:
+        # An answer that cannot be read back is never replaced, and a reply without a
+        # record is never an empty output: the scorer would put the house default in the
+        # place of each (ADR-037, decisions 2 and 10). The run is a failure.
         return called, read, _failure(
-            "invalid_output", status=200, error=read.problems,
+            "invalid_output", status=200,
+            error=read.problems or ["the reply holds no decision: an empty output would be "
+                                    "scored as the house defaults"],
             stop_reason=last.response.get("stop_reason"), attempts=last.attempts), block
     return called, read, None, block
 
@@ -723,6 +796,11 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
             (out / file).write_bytes(data)
         invalid = outputs.problems(out, catalog, task.keys,
                                    outputs.task_documents(task.folder), [])
+        if invalid:  # output files the harness refuses are no output: never scored
+            shutil.rmtree(out)
+            failure = _failure("invalid_output", status=200, error=invalid,
+                               stop_reason=(called[-1].response or {}).get("stop_reason"),
+                               attempts=called[-1].attempts)
     usage, answered = _usage(called)
     provenance = called[-1].provenance if called else "none"
     result = {"type": "result", "subtype": "error" if failure else "success",
@@ -800,13 +878,21 @@ def read_record(folder: Path) -> dict:
 
 
 def no_score(made: dict) -> str | None:
-    """Why a run has no score: it failed. A failed run is counted among the failures of
-    its round and holds its place in every count of runs; it is never scored as a run
-    that wrote no decision, which would give it the score of the house defaults."""
+    """Why a run has no score: it failed, or its record does not show every answer read
+    back into valid output files. A failed run is counted among the failures of its
+    round and holds its place in every count of runs; it is never scored as a run that
+    wrote no decision, or fewer than it answered, which would give it the score of the
+    house defaults in their place. The ledger counts a run scored exactly when this is
+    None (specfirst.harness.ledger.entry)."""
     failed = made.get("failure")
     if failed:
         return (f"failed: {failed['kind']}: no score (a failed run is counted, never scored "
                 "as empty output)")
+    held = made.get("answers") or {}
+    if (not made.get("valid") or made.get("problems") or held.get("problems")
+            or held.get("unreadable") or not held.get("records")):
+        return ("not valid: no score (the record does not show every answer read back into "
+                "valid output files)")
     return None
 
 
