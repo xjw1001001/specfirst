@@ -12,11 +12,12 @@ files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
-SME-53 (2026-12-06); SME-26's recommendation (the owner's answer of
-2026-11-23) was recorded here on 2026-11-27 and is still pending SME
-review. Checked against `main` at `8cdb852` (gen-2b and real-3 merged) on
-2026-12-04, and again at `dcc5757` (std-2a merged) the same day: the line
-numbers of safety.jsonl, SME-35 to SME-42, and the evidence std-2a gives
+SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 (2026-12-08);
+SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
+here on 2026-11-27 and is still pending SME review. Checked against
+`main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
+at `dcc5757` (std-2a merged) the same day: the line numbers of
+safety.jsonl, SME-35 to SME-42, and the evidence std-2a gives
 for SME-01 to SME-04, SME-18 and SME-19 (docs/reports/std-2a.md). Checked
 again at `99b0584` (std-2c2 merged) on 2026-12-06: the pilot's records are
 of record schema version 1 over `catalog@3` and `open-default@3`, on the
@@ -32,9 +33,12 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-53 points: track real 27 (SME-01 to SME-26, SME-33), read 1 (SME-27),
-gen 4 (SME-28, SME-29, SME-32 and SME-34), std 21 (SME-30, SME-31 and
-SME-35 to SME-53).
+75 points: track real 30 (SME-01 to SME-26, SME-33, SME-57 to SME-59),
+read 5 (SME-27, SME-54 to SME-56, SME-75), gen 4 (SME-28, SME-29, SME-32
+and SME-34), std 36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to
+SME-74). SME-54 to SME-75 come from branches not yet on `main`
+(track/score, track/real, track/catalog4, track/read): each section says
+which, and at which commit the point was checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -599,6 +603,94 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Take with SME-12: there the documents ask for a fixed decimal and the
   build shows the data's decimals, the other way round.
 
+### Issues #43 and #39 (track real, ADR-032; at `52548be`)
+
+#### SME-57 The wordings that name one analysis set or one method
+
+- Question: Which wordings name the same analysis set, or the same
+  method, so that two population lines or two footnotes "say the same"?
+- Where: ADR-032, decision 1 (issue #43); standard/accepted@1/accepted.yaml
+  on track/real at `52548be`.
+- Options: A, the vocabularies of accepted@1 at `52548be`: 8 analysis
+  sets, safety (SAF), intent-to-treat (ITT), full analysis (FAS), per
+  protocol (PPS), completers, randomized, enrolled, efficacy, where a
+  qualifier in front (modified, evaluable, extended, restricted, primary,
+  secondary) makes another set that equals none; 18 methods and terms of
+  use, ANCOVA, ANOVA, MMRM, CMH and its statistics (row mean scores,
+  general association, nonzero correlation), chi-square (also "Pearson
+  chi-square"), Fisher's exact, LS means, Kenward-Roger, Satterthwaite,
+  LOCF, pairwise, continuous variable, categorical variable, adjusted or
+  not adjusted for multiplicity. Each is a fact of a footnote or
+  population line that is never accepted when it differs. B, no
+  vocabulary: every population line or footnote not equal letter for
+  letter needs its own entry. C, a wider list that holds FAS and ITT, or
+  "efficacy" and FAS, to be one set.
+- Recommended: A, per recommendation, pending SME review (refcheck).
+  Sources, as accepted.yaml names them: ADaMIG v1.3, section 3.2.4 (the
+  population flags of the sets); ICH E9, sections 5.2 and 5.6, and ICH
+  E3, sections 11.1 and 14; the method registry's entries and SAS/STAT,
+  the FREQ procedure (the CMH statistics); the pilot's Define-XML (EFFFL)
+  and statistical analysis plan (LOCF, multiplicity).
+- Current state: follows A in accepted@1 on track/real (not yet on
+  `main`), frozen when it merges; a change is accepted@2. Planned before
+  the freeze, approved on 2026-12-07 through the base session, and not
+  committed at `52548be`: more method terms (among them t-test,
+  Wilcoxon, log-rank, Kaplan-Meier, Cox, Holm), the set "treated", dose
+  levels, negation words, and a sentence of PLAN.md section 4.8 that a
+  word the vocabularies do not name is not read. This point is brought up
+  to date when they are committed.
+- Numbers: no number of any output. On the pilot it decides 16 text
+  verdicts: 5 population lines and 10 footnotes accepted, and the one
+  footnote that differs by its method (SME-58). An SME should look for
+  two wordings held to be one set or one method that a study uses as two.
+
+#### SME-58 The class of footnote [1] of CSR Table 14-3.13
+
+- Question: Footnote [1] of CSR Table 14-3.13 names the CMH test and, in
+  brackets, a second statistic that is no CMH statistic. Gold's footnote
+  names the CMH test of row mean scores (`custom:eff-cmh`, the owner's
+  answer of 2026-11-20, ADR-015). Which class is the difference?
+- Where: ADR-032, decision 4; kits/cdiscpilot01/gold/exceptions.yaml,
+  section `texts`.
+- Options: A, `reference_error` with the proof `cells_reproduced`. B,
+  `rule_choice` (the CSR is free to name its test so). C, take the CSR's
+  wording into gold.
+- Recommended: A, per recommendation, pending SME review (refcheck). The
+  three p-values the footnote binds are the CSR's once shown with its 4
+  decimals, so the CSR's numbers are those of row mean scores and its
+  footnote says otherwise. Sources: PLAN.md section 4.8
+  (`reference_error`); SAS/STAT, PROC FREQ, the CMH statistics.
+- Current state: follows A on track/real (not yet on `main`): one entry
+  in the section `texts`.
+- Numbers: none changes. One footnote, which binds 3 p-values; they are
+  compared as before.
+- Take with the owner's answer 2 of ADR-015 (below, "Answered by the
+  owner before the rule").
+
+#### SME-59 The efficacy footnotes say what the CSR's say, in our words
+
+- Question: May footnotes [2] and [3] of the three ANCOVA tables and the
+  note of Table 14-3.11 state what the CSR's footnotes state and nothing
+  more, in our own words?
+- Where: ADR-032, decision 4; kits/cdiscpilot01/gold/events/efficacy-adas.json
+  (Fn_ANCOVA_2, Fn_ANCOVA_3, Fn_MMRM_1).
+- Options: A, reword them so; what they leave out (the doses 0, 54 and
+  81; the weeks, covariance structure and degrees of freedom of the mixed
+  model; the visit of the LS means; that a comparison shows differences
+  of LS means with standard errors and 95% confidence intervals) stays in
+  the decision records, which the review page shows. B, keep the longer
+  wording and give each difference an entry. C, keep it and widen the
+  rule to accept a footnote that says more than the reference.
+- Recommended: A, per recommendation, pending SME review (refcheck).
+  Sources: the CSR's own footnotes of Tables 14-3.01, 14-3.03, 14-3.05 and
+  14-3.11 (CDISC pilot, public); ICH E3, section 11.4.2, for what a table
+  states of its method (named by this list, not by ADR-032).
+- Current state: follows A on track/real (not yet on `main`): 3 footnote
+  texts of the event; 7 footnote places on 4 outputs change their
+  wording.
+- Numbers: none. An SME should judge whether a delivered table would be
+  expected to carry any of the left-out facts in its footnotes.
+
 ## Track read
 
 #### SME-27 The crosswalk of the pilot's AE summary rows
@@ -619,6 +711,96 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Current state: follows the recommendation.
 - Numbers: none in a gate; the pilot is a report. Another mapping changes
   how the pilot report classes its cells.
+
+### read-1b and read-1c (track score, ADR-033; at `7a5a9ce`)
+
+#### SME-54 The variant axes of an output and their order
+
+- Question: An output is named by its table family and a variant key.
+  The variant key takes values on five closed axes, in this order:
+  subset, population, period, cut, component. Are these the right axes?
+- Where: ADR-033 (read-1b, issue #38); kit.yaml,
+  `results[].outputs[].variant`; `specfirst.outputid` (ADR-033, decision
+  1).
+- Options: A, the five axes as listed. B, other or more axes an SME
+  states.
+- Recommended: A, per recommendation, pending SME review (read-1b). No
+  outside source states the five axes: issue #38 is this project's own
+  request, and CDISC ARS v1 has outputs and `mainListOfContents`, not
+  these axes.
+- Current state: follows A on track/score (not yet on `main`).
+- Numbers: none: the names of outputs, no result.
+
+#### SME-55 The family and variant of each of the pilot's 10 outputs
+
+- Question: The pilot kit names a family, and where needed a variant,
+  for each of its 10 outputs: tfl-demographics, tfl-ae-summary,
+  tfl-ae-soc-pt; tfl-vitals-by-visit with the components horizontal and
+  vertical; custom:efficacy-ancova with the periods week-24, week-8 and
+  week-16 (ADAS-Cog); custom:efficacy-mmrm; custom:efficacy-categorical.
+  The two vital signs outputs are read as two components of one table,
+  as CDISC's ARS example has them (Out14-3-3-1a and -1b), where the CSR
+  prints two tables. The axis `component` is read as the layouts of one
+  delivered table only; the other axes make other tables, so a task may
+  take one week of the analysis of covariance and leave the others. Are
+  these right?
+- Where: ADR-033 (read-1b); kits/cdiscpilot01/kit.yaml.
+- Options: A, as listed. B, the vital signs as two families, as the CSR
+  prints them; or other families for the efficacy tables.
+- Recommended: A, per recommendation, pending SME review (read-1b).
+  Sources: CDISC ARS v1 example (Out14-3-3-1a, Out14-3-3-1b); ICH E3,
+  section 14.
+- Current state: follows A on track/score (not yet on `main`).
+- Numbers: the planning score counts outputs by these IDs; no cell.
+
+#### SME-56 A row with another label and the same cells is the same row
+
+- Question: The scorer pairs the rows of a made table with those of the
+  delivered table, first by section and label. Rows left over in one
+  section then pair in order when their cells agree (of all pairings,
+  the longest in which no two pairs cross), and such a pair is scored as
+  one row whose part `row_labels` differs, its cells counted right, not
+  as one missing and one extra row. Is that right? Known limits: two
+  different rows with equal cells (two rows of zeros) can pair; a
+  reworded row whose label stands twice in its
+  section moves the number of the other row of that label, so the first
+  pass pairs the wrong one (ADR-033, decision 5, limits b and d).
+- Where: ADR-033 (read-1c, issue #50, item 3); `specfirst.score` (parts
+  of a grid).
+- Options: A, as described. B, rows pair by label only, so a reworded
+  label costs every cell of its row.
+- Recommended: A, per recommendation, pending SME review (read-1c). No
+  outside source states the rule: issue #50, item 3, is this project's
+  own request.
+- Current state: follows A on track/score (not yet on `main`). Columns
+  still pair by header only; a second pass for columns is a follow-up of
+  ADR-033.
+- Numbers: the cells counted right for a candidate whose row label is
+  reworded.
+
+### read-2b (track read, ADR-031; at `f44c176`)
+
+#### SME-75 The three questions a person answers before the analysis
+
+- Question: A person's standard inputs to a reader hold a file
+  start.yaml with the answers to three fixed questions, each from the
+  design of the study and never from data: the comparator (the arm whose
+  intervention is the placebo comparator, or `none`); the analysis sets
+  the design plans (names only, of the closed list RANDOMIZED, SAFETY,
+  EFFICACY, no definitions); the data cut date (`none` for a study
+  analysed at its end). Are these the questions a statistician answers
+  before the analysis, and is one missing?
+- Where: ADR-031, decision 6, and the owner's answer A of 2026-12-07
+  (read-2b); `specfirst.gen.person`.
+- Options: A, the three questions with closed answers, as listed. B,
+  other or more questions an SME states.
+- Recommended: A, per recommendation, pending SME review (read-2b); the
+  list is also the owner's scope choice. Sources, as ADR-031 names them:
+  ICH E9, section 5.1 (the analysis is specified before the data are
+  seen); ICH E3, section 14; CDISC ARS v1, `mainListOfContents`.
+- Current state: follows A on track/read (not yet on `main`): every
+  generated kit holds the file.
+- Numbers: none; the answers name, they compute nothing.
 
 ## Track gen
 
@@ -1277,6 +1459,262 @@ of this list found them missing.
 - Current state: follows A.
 - Numbers: none: the text of the ARS file, no result.
 - Take with SME-39.
+
+### catalog@4 (track catalog4: ADR-029, ADR-030, the amendment of ADR-003)
+
+SME-60 to SME-74 are choices of the part catalog-4, per recommendation,
+pending SME review, checked on track/catalog4 at `e26bf70` (not yet on
+`main`). "Read" means a public file opened, as catalog@4's sources.yaml
+records it; "cited" means named from the published document, not
+fetched. The pilot's numbers are from its SDTM: DM 306 subjects; arm code
+Scrnfail 52; DS SCREEN FAILURE 52; every subject has a DISPOSITION EVENT;
+254 with an EX record; no RANDOMIZED record in DS; no ARMNRS in DM. The
+report of catalog-4a (docs/reports/catalog-4a.md) is to hold them with
+the script that counts them. No kit names catalog@4 yet: no output of any
+kit changes until version 4 is frozen and the slice moves to it (part
+catalog-4d).
+
+#### SME-60 `pop.adsl.subjects`: the four rules of which subjects ADSL holds
+
+- Question: Are these the rules a statistician meets for the subjects of
+  ADSL, and is one missing ("all who signed informed consent", "all
+  enrolled")?
+- Where: ADR-029; catalog@4 entry `pop.adsl.subjects` (draft).
+- Options: all_dm (admiral, inst/templates/ad_adsl.R, read);
+  exclude_screen_failures (CDISC Pilot 7, adsl_v1.yaml,
+  `DM.ACTARM <> 'Screen Failure'`, read); disposition_or_dosed (ICH E3,
+  section 10.1, cited); randomized_or_dosed (ICH E9, sections 5.2.1 and
+  6.3, read). ADaMIG 1.3: one record per subject; which subjects is the
+  sponsor's choice (cited).
+- Recommended: the four as listed; no fifth until a source states one,
+  per recommendation, pending SME review (catalog-4).
+- Current state: the entry in catalog@4 (draft).
+- Numbers: the pilot's ADSL holds 306 / 254 / 306 / 254 subjects under
+  the four rules of catalog@4, in the order above (with catalog@4's
+  randomized rule; SME-61).
+
+#### SME-61 `pop.adsl.subjects`: what a screen failure is in data
+
+- Question: A subject is a screen failure when any one of the three
+  signals below holds. Are these the right signals, and is the exception
+  in (c) right: a subject with a DS record SCREEN FAILURE who was
+  randomized later is not a screen failure?
+- Where: ADR-029; the entry's definition; the house layer
+  adam/adsl-without-armnrs.yaml.
+- Options: (a) DM.ARMNRS = SCREEN FAILURE (SDTMIG 3.4, DM, cited); (b) an
+  SDTM without ARMNRS: the planned arm code SCRNFAIL, Scrnfail or
+  scrnfail (the convention of SDTMIG 3.2; yamaa has no function that
+  changes case); (c) a DS record SCREEN FAILURE, and the subject not
+  randomized.
+- Recommended: the three signals, any one of them enough, per
+  recommendation, pending SME review (catalog-4).
+- Current state: the entry's definition and the house layer above.
+- Numbers: on the pilot 52 by arm code and 52 by DS. Version 3's fixed
+  randomized rule (RANDFL) compares SCRNFAIL in capitals only, and the
+  pilot has no RANDOMIZED record, so there its 52 screen failures count
+  as randomized. catalog@4 reads SCRNFAIL and NOTASSGN in three spellings
+  (standard/BACKLOG.yaml, `i36.randfl-case`, accepted for catalog@4;
+  approved 2026-12-07 through the base session). Version 3 stays frozen,
+  so the pilot, on version 3 until part catalog-4d, still counts them as
+  randomized.
+
+#### SME-62 `pop.adsl.subjects`: a disposition event of the study
+
+- Question: Should a randomization (a protocol milestone) count as
+  entering the study for the rule disposition_or_dosed?
+- Where: ADR-029; the entry `pop.adsl.subjects`.
+- Options: A, a DS record of category DISPOSITION EVENT, the screen
+  failure's included. B, also the protocol milestones (RANDOMIZED,
+  INFORMED CONSENT).
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: SDTMIG, DS, DSCAT (cited; named by this list, not by ADR-029).
+- Current state: follows A in catalog@4 (draft).
+- Numbers: none on the pilot (all 306 have an event). The options differ
+  only for a subject randomized, not yet dosed and without an event.
+
+#### SME-63 `pop.adsl.subjects`: an exposure record
+
+- Question: Is any EX record, whatever its dose, an exposure?
+- Where: ADR-029; the entry `pop.adsl.subjects`.
+- Options: A, any EX record (placebo with dose 0 included). B, only a
+  dose above 0 (this drops the placebo subjects). C, a record with a
+  dose as the alternative `first_ex_with_dose` of `trt.start.source`
+  (the house default) defines it: EXDOSE above 0, or 0 with PLACEBO in
+  EXTRT (admiral, the ADSL vignette, as that entry cites it). Under A a
+  subject whose EX records all have dose 0 and no placebo is in ADSL
+  with no treatment start date.
+- Recommended: A, per recommendation, pending SME review (catalog-4). No
+  public source is named.
+- Current state: follows A in catalog@4 (draft).
+- Numbers: 254 subjects of the pilot have an EX record.
+
+#### SME-64 `pop.adsl.subjects`: the house default all_dm, provisional
+
+- Question: Is all_dm the right default, provisional, decided by the
+  study statistician?
+- Where: ADR-029 and ADR-030; open-default@4, defaults.yaml.
+- Options: all_dm (admiral, read); exclude_screen_failures (CDISC Pilot
+  7, read).
+- Recommended: all_dm, provisional, per recommendation, pending SME
+  review (catalog-4): it is today's ADSL, and the public sources split.
+- Current state: open-default@4 defaults.yaml (draft); it names this
+  point once this heading is on `main`.
+- Numbers: none (the rule of versions 1 to 3).
+
+#### SME-65 ADAE and ADVS hold only the subjects of ADSL (a house rule)
+
+- Question: Should ADAE and ADVS drop the records of subjects that ADSL
+  does not hold?
+- Where: ADR-029 (its fourth addition, with the report of catalog-4a);
+  the parent specs adae.yaml and advs.yaml (a row filter); a conformance
+  line; standard/BACKLOG.yaml, `i36.later-datasets`.
+- Options: A, drop them. B, keep them with empty subject-level variables.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: ADaMIG 1.3: ADSL gives the subject-level variables of every
+  analysis dataset (cited).
+- Current state: follows A in open-default@4 (draft).
+- Numbers: none under all_dm. On the pilot, 0 of 1191 AE records and 0
+  of 29643 VS records belong to a screen failure.
+
+#### SME-66 `tfl.ae.socpt.threshold`: three readings of a threshold that names no arm
+
+- Question: Is "in at least X percent of subjects" or "in any treatment
+  group" ambiguous to a statistician, or does "in any treatment group"
+  plainly mean at least one arm?
+- Where: ADR-029, decision 6; the entry's `ambiguous` item and a reading
+  note.
+- Options: any arm (tern, has_fraction_in_any_col, read; FDA Standard
+  Safety Tables and Figures, Table 15, cited); all arms together
+  (cardinal, fda-table_15.R, `sum(n) / sum(N) >= 0.05`, read); per
+  comparison (tern, read: has_fraction_in_cols, by the fraction of the
+  named columns, and has_fractions_difference, by the difference of two
+  columns; no alternative, since no table has one part per comparison).
+- Recommended: a known ambiguous wording: the study is asked and the
+  reader does not choose, per recommendation, pending SME review
+  (catalog-4).
+- Current state: the entry in catalog@4 (draft).
+- Numbers: none now.
+
+#### SME-67 `tfl.ae.socpt.threshold`: the alternative min_percent_overall
+
+- Question: Is the pooled percentage the subjects with the term in all
+  treatment columns over the subjects of those columns, the total column
+  excluded, at full precision, compared exactly?
+- Where: ADR-029; the amendment of ADR-003 (the layout key
+  `threshold.pooled`).
+- Options: A, as stated. B, another pooling an SME states.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: cardinal, fda-table_15.R (read).
+- Current state: a new alternative in catalog@4 (draft).
+- Numbers: none now.
+
+#### SME-68 `tfl.ae.socpt.threshold`: what settles the wording without a person
+
+- Question: Do a shell or title that names the arms, a worked example
+  with counts, or a sentence elsewhere in the words of one alternative
+  settle the wording?
+- Where: ADR-029; the entry's `settled_by`.
+- Options: A, those three. B, fewer or others.
+- Recommended: A, per recommendation, pending SME review (catalog-4). No
+  public source is named.
+- Current state: the entry in catalog@4 (draft).
+- Numbers: none now.
+
+#### SME-69 Design features come from the protocol, never from the records
+
+- Question: A design feature holds when the design section of the
+  protocol states it, cited there, and the data never decide it. Agreed?
+- Where: ADR-029, decision 7 (the rule); ADR-030, decision 5 (the kit's
+  record, and a check of the data that only warns); catalog.yaml,
+  `design_rule`; STANDARD.md, "Design:".
+- Options: A, as stated; a check of consistency with the data only warns.
+  B, a feature may be derived from the records.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: ICH E3, section 9.1 (cited; named by this list, not by ADR-029
+  or catalog@4).
+- Current state: catalog@4 (draft).
+- Numbers: none.
+
+#### SME-70 `design.crossover`: its definition
+
+- Question: "The protocol assigns each subject a sequence of two or more
+  treatments in planned periods. A titration within one arm, a rescue
+  treatment and a switch after the planned treatment period are not
+  periods." Is that right?
+- Where: ADR-029 and ADR-030; catalog@4, the design features.
+- Options: A, as written. B, another definition an SME states.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Source: ICH E9, section 3.1.2, Crossover Design (each subject is
+  randomised to a sequence of two or more treatments), as catalog.yaml
+  of catalog@4 cites it from `b2bff06` on (track/catalog4). Until then
+  this list named section 2.2.2, which is Primary and Secondary
+  Variables.
+- Current state: catalog@4 (draft); no entry names it yet.
+- Numbers: none.
+
+#### SME-71 `design.ascending_dose_cohorts`: its definition
+
+- Question: "The protocol enrols cohorts one after another at ascending
+  dose levels. Several dose arms that are randomized together are not
+  cohorts." Is that right?
+- Where: ADR-029; catalog@4, the design features.
+- Options: A, as written. B, another definition an SME states.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  No public source is named, as catalog.yaml of catalog@4 says from
+  `b2bff06` on (track/catalog4). ICH E4, which this list named before,
+  describes parallel, crossover and titration designs of dose response,
+  not cohorts enrolled one after another.
+- Current state: catalog@4 (draft); no entry names it yet.
+- Numbers: none.
+
+#### SME-72 `tfl.columns.arms`: the columns are the planned arms
+
+- Question: Are the columns the planned arms of the stated design, headed
+  by the protocol's names, with an arm nobody entered still a column with
+  N = 0?
+- Where: ADR-029; the entry's two alternatives (their meaning changes:
+  migration lines; standard/BACKLOG.yaml, `i42.planned-arms`).
+- Options: A, as stated. B, the columns are the arms found in the data.
+- Recommended: A, per recommendation, pending SME review (catalog-4). No
+  public source is named for an arm with N = 0; the entry's sources back
+  the order of the arms (the ARS grouping, the CSR's column order).
+- Current state: catalog@4 (draft).
+- Numbers: none on the pilot (every planned arm has subjects).
+
+#### SME-73 The roles of `review.by` and `decides`
+
+- Question: Are study-team, study-statistician, safety-physician,
+  clinical-sme and house the right roles? Is one missing (medical
+  monitor, data manager)?
+- Where: ADR-029; catalog.yaml, `roles`.
+- Options: A, as listed. B, more roles an SME states.
+- Recommended: A, per recommendation, pending SME review (catalog-4). No
+  public source is named.
+- Current state: catalog@4 (draft).
+- Numbers: none.
+
+#### SME-74 Provisional defaults and who decides: `pop.safety.rule`, `tfl.ae.summary.rows`, `adae.population-flags`
+
+- Question: Are the roles right, and which other defaults should be
+  provisional?
+- Where: ADR-029, decision 3; ADR-030, decision 1 (what a build does
+  with them); open-default@4, defaults.yaml and house.yaml.
+- Options: A, as listed, and no others yet:
+  `pop.safety.rule`, both cases by design: the study statistician (the
+  sentence of the FDA guide has two readings); `tfl.ae.summary.rows`
+  standard_rows: the safety physician (the fatal row counts events with
+  AESDTH = Y; the subject's death flag and AEOUT = FATAL are other
+  rules); the house rule `adae.population-flags` (ADAE carries SAFFL and
+  ITTFL): the study statistician. B, other roles, or more provisional
+  defaults.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Sources, as defaults.yaml names them for `pop.safety.rule`: FDA
+  Standard Safety Tables and Figures, section 2.1.1 (one reading of an
+  ambiguous sentence), and ICH E9, section 6.3; none for the other two.
+- Current state: open-default@4 (draft); it names this point once this
+  heading is on `main`.
+- Numbers: none changes; a build on catalog@4 lists these decisions as
+  unconfirmed (ADR-030).
 
 ## Answered by the owner before the rule (not counted above)
 

@@ -1187,3 +1187,488 @@ headings).
 Nothing. The diff changes no other line.
 
 Verdict: SIGNED (pass 9) of 4e799e3
+
+# Pass 10
+
+Reviewer: as in passes 7 to 9, an agent with a fresh context, which wrote
+none of the list; same limits. Date: 2026-12-08.
+
+Under review: `git diff 4e799e3 d5627f9 -- docs/state/sme-review.md` (369
+lines added, 5 removed: the header and SME-54 to SME-74), and, for facts
+only, the section "Parallel sessions (2026-12-07)" of docs/state/base.md
+(`git diff origin/main d5627f9`, 36 lines added). `4e799e3` equals the
+list on `origin/main` (`e432f91`); the working tree equals `d5627f9`. A
+bare ":N" is a line of the list at `d5627f9` (1,714 lines). The sources
+are read at the commits named: `track/score` at `7a5a9ce`, `track/real`
+at `52548be`, `track/catalog4` at `e26bf70`; each is still the tip of its
+branch.
+
+## What I checked, and how
+
+1. Facts and citations, all 21 new points, each "Where" and "Source"
+   opened at its commit with `git show`:
+   - score: ADR-033; kits/cdiscpilot01/kit.yaml; src/specfirst/outputid.py
+     and score/build.py; read-1b.md, read-1b.review.md (F9), read-1c.md,
+     read.md.
+   - real: ADR-032; standard/accepted@1/accepted.yaml and README.md;
+     PLAN.md against `ba9e1bb`; issue-43.md; real.md; gold/exceptions.yaml
+     (`texts`); the diff of gold/events/efficacy-adas.json.
+   - catalog4: ADR-029, ADR-030, ADR-003's amendment of catalog-4;
+     catalog@4 (catalog.yaml, sources.yaml, migration.yaml; the entries
+     pop.adsl.subjects, pop.randomized.rule, tfl.ae.socpt.threshold,
+     tfl.columns.arms, trt.start.source; templates/pop.adsl.subjects.yaml);
+     open-default@4 (defaults.yaml, house.yaml, STANDARD.md, adam/adsl.yaml,
+     adsl-without-armnrs.yaml, adae.yaml, advs.yaml); standard/BACKLOG.yaml;
+     catalog-4a.md; std.md; src/specfirst/compile/reviewlist.py.
+   ICH, SDTMIG, ADaMIG and EMA texts were not opened (no network).
+2. The six fields and the mark of SME-54 to 74, by script.
+3. Completeness: on each of the three commits, every line added since its
+   fork point (`ba9e1bb` for score and real; `e432f91` for catalog4, which
+   merged main) that holds "pending SME", "per recommendation", "SME-<n>"
+   or ends in "pending"; every `point:` of open-default@4; and
+   `reviewlist.problems`, which holds a point to a heading that names the
+   decision in backticks.
+4. Headings, numbering and the header's counts, by script.
+5. A cold reading of each point.
+6. ASCII, LF, line length, by script; the added lines searched for e-mail
+   addresses, user paths and company names.
+7. base.md: `git branch --list 'track/*'`; the parent of each branch's
+   first own commit; docs/decisions/ of each branch; the state files each
+   changes; ADR-031 (point D), ADR-033 (Consequences), ADR-037; the
+   branches that change ci.yml.
+
+## Findings
+
+### S42 (blocking) SME-57: the widened vocabularies stand in no source
+
+Where: :1353-1373.
+
+What: "Widened before the freeze, after the review of #43: about 35 more
+method terms (...), the set 'treated', the dose levels (...) and the
+negation words". At `52548be`, the tip of track/real (its only commits
+since `ba9e1bb` are `34eda90` and `52548be`, "before the review"),
+accepted.yaml holds 8 analysis sets and 18 methods (accepted.yaml:76-178;
+issue-43.md:23-24): no t-test, Kruskal-Wallis or Clopper-Pearson, no
+"treated", no dose levels, no negation words. No ref of the repository
+holds "Kruskal" or "Clopper" but this list. The sources named for the
+widening, "the EMA guidelines" and "ICH E4 and E10" (:1366-1367), stand
+nowhere on track/real; accepted.yaml cites ADaMIG v1.3, section 3.2.4,
+for most sets, which the point does not name. "A word outside the
+vocabularies is not read (PLAN.md section 4.8, as amended)" (:1360-1361):
+the amendment (`git diff ba9e1bb 52548be -- PLAN.md`) says that another
+analysis set, method or number is never accepted, and nothing of words
+outside. So "Current state: follows A in accepted@1" (:1368) is not true
+of A as written. Minor: the vocabularies also give the one text that
+differs, by its method (issue-43.md:79), so they decide 16 verdicts, not
+15 (:1370).
+
+Fix: describe A as accepted@1 is at the commit cited, with the sources it
+names (ADaMIG v1.3; ICH E9, 5.2 and 5.6; ICH E3, 11.1; SAS/STAT FREQ;
+the registry; the pilot's Define-XML and SAP), and the widening as planned
+and not yet made; or commit the widening on track/real first and cite
+that commit. Cite the sentence on unread words where a file says it, or
+drop it.
+
+### S43 (blocking) SME-60 and SME-61: the RANDFL finding is fixed in version 4
+
+Where: :1445-1447, 1463-1467.
+
+What: SME-61 calls `i36.randfl-case` "open" and says the house's fixed
+rule "compares SCRNFAIL in capitals only"; SME-60 gives 306 under
+randomized_or_dosed, "254 once SME-61's finding is fixed". At `e26bf70`
+the record is `status: accepted, version: catalog@4`, approved 2026-12-07
+(BACKLOG.yaml:323-325; ADR-029:173-179). catalog.yaml:35,
+pop.randomized.rule.yaml:26-28 and open-default@4 adam/adsl.yaml:146 read
+SCRNFAIL and NOTASSGN in three spellings; migration.yaml:28-31 has the
+lines. Only version 3 reads capitals only, and pop.adsl.subjects exists
+only in catalog@4, whose template reads that RANDFL
+(templates/pop.adsl.subjects.yaml:13, 111). Under catalog@4 the four
+rules give 306 / 254 / 306 / 254.
+
+Fix: SME-60, "306 / 254 / 306 / 254"; SME-61, the finding as fixed in
+version 4 (`i36.randfl-case`, accepted); version 3 stays frozen, so the
+pilot, on version 3 until catalog-4d, still counts its 52 screen failures
+as randomized (catalog-4a.md:274-277).
+
+### S44 (blocking) SME-74: "Where" names a decision that does not decide it
+
+Where: :1629-1630.
+
+What: "Where: ADR-030, decision 1". That decision says what a build does
+with an unconfirmed decision. Which defaults are provisional and which
+role decides each is ADR-029, decision 3 (ADR-029:101-121), sent to this
+list in its "Domain points".
+
+Fix: "ADR-029, decision 3; ADR-030, decision 1 (what a build does with
+them)".
+
+### S45 (does not block) The pilot's numbers of SME-60 to 65 have no record
+
+Where: :1424-1427, 1445-1447, 1463, 1480, 1492, 1519-1520.
+
+What: DM 306, Scrnfail 52, DS SCREEN FAILURE 52, an event for all 306,
+254 with EX, 0 of 1191 AE and 0 of 29643 VS records. No file at `e26bf70`
+or `d5627f9` states them but 1191 (the ADAE rows of
+base-0.gate.log:100). catalog-4a.md:145-153 holds the placeholders
+"FACTS" and "SCRIPT" where the scratch script and its output are to stand
+(rule R8). I could not read the SDTM (no build).
+
+Fix: cite catalog-4a.md once that block is filled; the next pass holds the
+numbers to it.
+
+### S46 (does not block) Five points give no source and do not say so
+
+Where: SME-63 (:1484-1492), SME-68 (:1553-1563), SME-72 (:1602-1613),
+SME-73 (:1614-1624), SME-74 (:1625-1644).
+
+What: the header promises each point "the recommended option with its
+public source" (:40-41); earlier points say "No source is named" where
+there is none. These five do neither. The repository has some: for
+SME-74, the defaults' own (fda-stf, section 2.1.1, "one reading of an
+ambiguous sentence"; ich-e9, section 6.3: defaults.yaml:39-47); for
+SME-72, the entry's sources back the order of the arms (the ARS grouping,
+the CSR's column order), not planned arms with N = 0.
+
+Fix: name the source, or "No public source is named".
+
+### S47 (does not block) Sources this list adds, and their marks
+
+- SME-59 (:1412, ICH E3, 11.4.2), SME-62 (:1478, SDTMIG, DS, DSCAT),
+  SME-69 (:1573, ICH E3, 9.1), SME-70 (:1586, ICH E9, 2.2.2) and SME-71
+  (:1598, ICH E4) are named neither by ADR-032 or ADR-029 nor by
+  catalog@4, whose design features and `design_rule` carry no source.
+  SME-53 marks its own option "an option this list states; the source
+  names none" (:1274-1275); these sources carry no such mark.
+- SME-54 (:1292) and SME-56 (:1333) cite issues #38 and #50, this
+  project's own requests; ARS v1 has outputs, not the five axes. Say that
+  no outside source states the axes or the row rule.
+- SME-60 (:1439-1440): catalog@4 sources.yaml has ICH E9 "read 2026-11-11
+  (sections 5.2.1 to 5.2.3 and 6.3 ...)", not "cited"; the marks of
+  :1422-1423 know "read" on 2026-12-07 only.
+- SME-66 (:1532-1533) backs "per comparison" with has_fractions_difference.
+  The entry names has_fraction_in_cols first, "by the fraction of the
+  named columns", and has_fractions_difference "by the difference of two
+  columns" (tfl.ae.socpt.threshold.yaml:73-74); a difference of two
+  columns is not the reading "the percentage of one of its two arms
+  reaches the threshold". Name both, as the entry does.
+
+### S48 (does not block) Two "Where" lines are imprecise
+
+- SME-54 (:1288): "`specfirst.score` (output identity)"; the module is
+  `specfirst.outputid` (ADR-033, decision 1).
+- SME-69 (:1568): the rule is ADR-029, decision 7; ADR-030, decision 5,
+  has the kit's record and the check that only warns. Name both.
+
+### S49 (does not block) SME-63: the catalog already defines a dose
+
+Where: :1488-1489.
+
+What: B is "only a dose above 0 (this drops the placebo subjects)".
+catalog@4 trt.start.source counts a record with a dose: EXDOSE above 0,
+or 0 with PLACEBO in EXTRT (trt.start.source.yaml:10, 24; admiral's ADSL
+vignette). Under A a subject whose EX records all have dose 0 and no
+placebo is in ADSL with no treatment start date. The SME should see that
+third reading.
+
+Fix: add C, a record with a dose as trt.start.source says, with its
+source.
+
+### S50 (does not block) Where the points stand, and on which branch
+
+SME-54 to 59 stand under "## Track std" (:720), after SME-53, while the
+header counts them under real and read (:36-38); SME-54 to 56 come from
+track/score, whose state file is read.md. The header calls SME-60 to 74
+"std", their subsection "track catalog4" (:1419). SME-58 and 59 (:1390,
+1414) say "follows A" without "on track/real (not yet on `main`)", as
+SME-54 to 56 do.
+
+Fix: subsections for score-parts and refcheck under their tracks, or one
+line in the header on where they stand; the branch in SME-58 and 59.
+
+### S51 (does not block) A cold reading
+
+- SME-56 (:1321-1323): "pair by position" reads as row i with row i;
+  ADR-033, decision 5, pairs in order, the longest pairing in which no two
+  pairs cross. "label differs" is no verdict: the part `row_labels`
+  differs and the cells count right.
+- SME-61 (:1451-1460): "the third signal" and "then randomized" come
+  before the options that explain them, and "Recommended: any of the
+  three" means that a subject is a screen failure when any of them holds.
+  Say so, and name the case: a subject who failed screening and was
+  randomized later.
+- SME-62 (:1480-1482): "the test subject S10" is this project's tiny
+  study; "a randomized subject, not yet dosed, without a disposition
+  event" says it.
+
+### S52 (does not block) Long headings
+
+:1507 (SME-65, 87 characters), :1522 (SME-66, 85), :1564 (SME-69, 111)
+and :1625 (SME-74, 115) are over 79. SME-74 must keep its three IDs
+(`reviewlist.problems` holds three `point: SME-74` to them) and SME-66 its
+entry ID; SME-65 names no ID, and `design_rule` of SME-69 is none the
+check reads: both can be shorter. :17 is a short line of the header.
+
+### S53 (does not block this pass) A pending place on track/read
+
+Where: track/read at `f44c176`: ADR-031, decision 6 (:193) and the
+owner's answer A (:344); read-2b.md:100.
+
+What: the three questions of a person's start.yaml (comparator, analysis
+sets, data cut), "per recommendation, pending SME review". The list has no
+point for them. The brief of this pass held completeness to the three
+branches above, so it does not block here.
+
+Fix: a point for them (track read), or a line in the list on why not.
+
+### S54 (does not block) Examples that name SME-54
+
+Where: track/catalog4 at `e26bf70`:
+standard/schemas/examples/decision-record.v2.examples.json:32 and
+house-defaults.v1.examples.json:21.
+
+What: they give `point: SME-54` to `pop.safety.rule` and
+`pop.adsl.subjects`. In this list SME-54 is the axes of a variant; the two
+decisions are SME-74 and SME-64. The check reads no example, so nothing
+fails, but a reader of the schema is sent to the wrong point. (PLAN.md
+4.3's example gives SME-35, `trt.end.source`, to a record of
+`ae.teae.end`.)
+
+Fix (track catalog4): SME-74 and SME-64 in the examples.
+
+## What holds
+
+- Counts: 74 headings, each once, SME-01 to SME-74 without a gap;
+  30 + 4 + 4 + 36 as the header says (:36-38); each of SME-54 to 74 has
+  the six fields and the mark.
+- `point:`: open-default@4 at `e26bf70` has none yet (defaults.yaml:10-13
+  describes the field). The planned ones (catalog-4a.md:281-284;
+  std.md:441-443) are SME-64 and SME-74, whose headings (:1494, :1625)
+  hold `pop.adsl.subjects`, and `pop.safety.rule`,
+  `tfl.ae.summary.rows` and `adae.population-flags`, in backticks, as
+  `reviewlist.problems` asks (reviewlist.py:203-221); the IDs are those of
+  defaults.yaml and house.yaml.
+- Completeness on the three branches: track/score (ADR-033:69-70, 101,
+  335-348; read-1b.md, read-1c.md, read.md; kit.yaml:120; outputid.py:15-16;
+  score/build.py:36-37; read-1b.review.md, F9) maps to SME-54 to 56;
+  track/real (ADR-032:138-140, 276-281, 318-320; issue-43.md:9-11; real.md;
+  exceptions.yaml:1128-1130; accepted@1/README.md:15-16) to SME-57 to 59;
+  track/catalog4 (ADR-029, decisions 3, 5, 6 and 7 and "Domain points";
+  BACKLOG `i35.first-marks`, `i36.adsl-subjects`, `i36.later-datasets`,
+  `i34.threshold-wording`, `i42.design-definitions`; the entries
+  pop.adsl.subjects and tfl.ae.socpt.threshold) to SME-60 to 74. The other
+  hits are copies of version 3 (ars/common.yaml:22; SME-35, 38 and 41 in
+  entries of catalog@4), examples (S54) or tests.
+- SME-54 to 56 as ADR-033 has them: the five axes in order (:51-70); the
+  ten outputs and their variants (:84-101; kit.yaml:116-184); `component`
+  as the layouts of one table (:338-346, the review's F9); the second pass
+  with limits b and d (:184-216); item 3 of #50 (read-1c.md:26).
+- SME-57's sets, qualifiers and methods before "Widened"
+  (accepted.yaml:76-178) and its 10 + 5 accepted texts
+  (issue-43.md:27-28); SME-58 as ADR-032:134-140, exceptions.yaml:1123-1137
+  and issue-43.md:106-114 (3 p-values, 4 decimals); SME-59's three IDs,
+  what the old wording added (the diff of efficacy-adas.json), and 7
+  places on 4 outputs.
+- SME-60 to 74 otherwise as their sources: the four alternatives with
+  their sources and marks (pop.adsl.subjects.yaml; sources.yaml: admiral's
+  ad_adsl.R and tern read 2026-12-07); the three signals and the layer;
+  DISPOSITION EVENT and S10 (catalog-4a.md:132-135); the provisional
+  defaults, roles and reasons (defaults.yaml:24-47, 133-137;
+  house.yaml:107-111); the row templates of ADAE and ADVS and the
+  conformance line (house.yaml:101); the readings, `settled_by` and the
+  pooled threshold (the entry; ADR-003's amendment of catalog-4);
+  `design_rule` and STANDARD.md:14; the two definitions word for word
+  (catalog.yaml:111-117); the planned arms (tfl.columns.arms.yaml;
+  migration.yaml:25-27); the five roles (catalog.yaml:16-21).
+- ASCII, LF, a final newline; no e-mail address, user path, company,
+  compound, study ID of a company or person in the added lines.
+- base.md: each of the eight branches starts from `ba9e1bb` (the parent
+  of its first own commit); ADR-028 to ADR-037 and the issues as the ADRs'
+  titles and status lines give them; the state files the branches change
+  (track/repo changes none yet: base.md is its assignment); #47 as
+  ADR-031, point D, Q3; `part_counts`, `verdicts` and `planning` (ADR-033,
+  Consequences); ci.yml changed by ops and repo only (ADR-037:7 leaves it).
+  The dependencies of the later issues stand in no file I may read: they
+  are the base session's plan. The table rows run over 79 (a table).
+
+Verdict: NOT SIGNED (pass 10) of d5627f9; blocking: S42, S43, S44
+
+# Pass 11
+
+Reviewer: as in passes 7 to 10, an agent with a fresh context, which
+wrote none of the list; same limits. Date: 2026-12-08.
+
+Under review: `git diff d5627f9 1c3698b -- docs/state/sme-review.md`.
+`1c3698b`, the tip of `track/base`, also commits pass 10 as written (this
+file gains its lines 1190 to 1493, nothing removed: compared with the
+text I appended); the working tree equals `1c3698b`. A bare ":N" is a
+line of the list at `1c3698b` (1,782 lines; ASCII, LF, a final newline).
+The sources are read at the commits of pass 10, and `track/read` at
+`f44c176` for SME-75; no branch has moved.
+
+How: each fix held to its source with `git show`; each point extracted
+by script at `d5627f9` and `1c3698b` and compared word by word, so that
+a point that moved and was not meant to change is the same text; the
+header and the subsection of catalog@4 compared the same way; headings,
+counts, the six fields and the mark, widths and bytes by script.
+
+## The findings of pass 10
+
+- S42, fixed. SME-57 (:608-645): A is accepted@1 as committed at
+  `52548be`: 8 sets with the six qualifiers, 18 methods and terms of use
+  (accepted.yaml:76-178); the sources are those accepted.yaml names
+  (ADaMIG v1.3, 3.2.4; ICH E9, 5.2 and 5.6; ICH E3, 11.1 and 14; the
+  registry; SAS/STAT FREQ; the pilot's Define-XML and SAP); the widening
+  and the sentence of PLAN.md 4.8 are planned, "not committed at
+  `52548be`" (:634-641); 16 verdicts, the one that differs included
+  (issue-43.md:27-30, 79). See S56.
+- S43, fixed. SME-60 (:1492-1494): 306 / 254 / 306 / 254 under catalog@4,
+  in the order of the alternatives. SME-61 (:1512-1519): version 3 reads
+  capitals only; catalog@4 three spellings, `i36.randfl-case` accepted
+  (BACKLOG.yaml:323-325); the pilot on version 3 until catalog-4d
+  (catalog-4a.md:274-277).
+- S44, fixed. SME-74 (:1694-1695): ADR-029, decision 3, then ADR-030,
+  decision 1.
+- S45, open; does not block. The intro (:1469-1473) now says that the
+  report of catalog-4a is to hold the pilot's numbers with the script;
+  at `e26bf70` it holds the placeholder. The next pass holds them to it.
+- S46, fixed. "No public source is named" in SME-63, 68, 72 (for N = 0;
+  the order's sources named) and 73 (:1545-1546, 1617-1618, 1672-1674,
+  1685-1686); SME-74 names defaults.yaml's sources for `pop.safety.rule`
+  (:1705-1707; defaults.yaml:41, 47) and none for the other two.
+- S47, fixed. SME-59, 62, 69, 70 and 71 mark their sources "named by this
+  list" (:687, 1530, 1632-1633, 1646-1647, 1659-1660); SME-54 and 56 say
+  no outside source states the axes or the rule (:727-730, 772-774);
+  SME-60, ICH E9 "read" (:1486-1487), and the intro's "read" follows
+  sources.yaml (:1467-1468); SME-66 names both tern functions as the
+  entry does (:1588-1590; tfl.ae.socpt.threshold.yaml:73-74).
+- S48, fixed. SME-54, `specfirst.outputid` (:723-724); SME-69, ADR-029,
+  decision 7, and ADR-030, decision 5 (:1626-1628).
+- S49, fixed, with S55. SME-63 has C (:1540-1544).
+- S50, fixed. SME-57 to 59 stand under "## Track real" (:606), SME-54 to
+  56 under "## Track read" (:715), each subsection with its track, ADR
+  and commit; the catalog@4 intro names `e26bf70` (:1466); the header
+  says which branches are not on `main` (:39-41); SME-58 and 59 say
+  track/real (:663, 688).
+- S51, fixed. SME-56 pairs "in order", the longest pairing without a
+  crossing, and names the part `row_labels` (:760-763); SME-61's question
+  states the rule and the exception (:1498-1501); SME-62 has no S10.
+- S52, fixed. SME-65 and 69 are under 79; SME-66 (:1578) and SME-74
+  (:1690) keep their IDs and run over, as they must.
+- S53, fixed: SME-75, below.
+- S54: for track catalog4, not this list.
+- The move: SME-54 to 59 at `1c3698b` differ from their text at
+  `d5627f9` only by the fixes above (SME-55 not at all); SME-01 to 53,
+  64 and 67 are unchanged; the header differs by ", SME-75 (2026-12-08)"
+  and the new sentence of :39-41, the catalog@4 intro by the commit, the
+  mark of "read" and the sentence on the report. "below" in SME-58 still
+  points to the owner's answers; no other text refers to a place.
+
+## New
+
+- SME-75 (:783-803), checked in full against track/read at `f44c176`:
+  the three questions, their closed answers, from the design and never
+  from data (ADR-031, decision 6, :196-237, and the owner's answer A,
+  :415-419); the mark, and "the owner's scope choice" (:237-239); the
+  sources as ADR-031 names them (:233-235 and 477-478);
+  `specfirst.gen.person` is src/specfirst/gen/person.py; every generated
+  kit holds the file (:229-231). The pending places of track/read
+  (ADR-031:237, 415-419; read-2b.md:109-110) map to it. Six fields, the
+  mark, a source.
+- Counts: 75 headings, each once, no gap; real 30, read 5, gen 4, std 36
+  (:36-41).
+
+### S55 (does not block) SME-63, C: the rule is an alternative's
+
+Where: :1540-1544.
+
+What: "a record with a dose as the entry `trt.start.source` reads it":
+the definition belongs to its alternative `first_ex_with_dose`, the
+house default; `first_ex_record` takes any EX record
+(trt.start.source.yaml:6-12). So "no treatment start date" under A holds
+with the house default only. The wording comes from pass 10's S49.
+
+Fix: "as `trt.start.source`'s `first_ex_with_dose`, the house default,
+reads it".
+
+### S56 (does not block) SME-57: the approval of the plan is recorded here only
+
+Where: :635-641.
+
+What: "Planned before the freeze, approved on 2026-12-07 through the base
+session". No committed file at `52548be` or `1c3698b` but this list
+records that approval or the plan (ADR-032 and real.md say nothing of
+it). It is the owner's matter, not a domain point.
+
+Fix: none needed here; the commit that widens accepted@1 should record
+the approval in ADR-032 or real.md, and this point then cites it.
+
+Style: :766 is a short line inside SME-56's question; :22 of the header
+is short.
+
+## Corrections to pass 10
+
+Some line numbers of pass 10 came from a script that skipped blank lines;
+the places are right, the numbers were not: ADR-031, decision 6, is :237
+and the answer A :415-419, not :193 and :344; read-2b.md:109-110, not
+:100; outputid.py:18-19, not 15-16; accepted@1/README.md:19-20, not
+15-16; std.md (catalog4):444-446, not 441-443. The others were read with
+line numbers and stand.
+
+Verdict: SIGNED (pass 11) of 1c3698b
+
+# Pass 12
+
+Reviewer: as in passes 7 to 11; same limits. Date: 2026-12-08.
+
+Under review: `git diff bda8b88 8e731bd -- docs/state/sme-review.md`.
+`bda8b88` is `main`, and its list is the list of `1c3698b`, signed in
+pass 11 (compared byte for byte). `8e731bd`, the tip of `track/base`,
+changes this one file in three places; the working tree equals it. A bare
+":N" is a line of the list at `8e731bd` (1,788 lines; ASCII, LF, a final
+newline; 75 headings). `track/catalog4` has moved from `e26bf70` to
+`b2bff06`; the three changes are held to `b2bff06`.
+
+## The changes
+
+- SME-70 (:1647-1651): "ICH E9, section 3.1.2, Crossover Design (each
+  subject is randomised to a sequence of two or more treatments)", as
+  catalog.yaml of catalog@4 cites it at `b2bff06` (catalog.yaml:101-102;
+  also catalog-4a.md:199-202). The section number and the words in
+  brackets are catalog.yaml's; the heading "Crossover Design", and that
+  2.2.2 is "Primary and Secondary Variables", rest on track catalog4's
+  reading of ICH E9 (no committed file names the heading of 2.2.2). I
+  could not open the guideline (no network). The definition the point
+  asks about is unchanged (catalog.yaml:116-119).
+- SME-71 (:1663-1666): no public source is named, as catalog.yaml says
+  (:102-104); the reason given for dropping ICH E4 is catalog.yaml's
+  words, again catalog4's reading. The definition is unchanged
+  (:120-122).
+- SME-63, C (:1540-1545): the definition is that of the alternative
+  `first_ex_with_dose` of `trt.start.source`
+  (trt.start.source.yaml:6-10 at `b2bff06`, unchanged since `e26bf70`),
+  the house default (open-default@4 defaults.yaml:22). S55 is fixed.
+- Nothing else changed: the diff has these three hunks only. No new line
+  over 79; the two long headings of pass 11 (:1579, :1696) remain, as
+  they must.
+
+## New
+
+### S57 (does not block) The other points of catalog@4 at `b2bff06`
+
+Where: :1466, 1507, 1560-1561, 1714-1715.
+
+What: the subsection still says "checked on track/catalog4 at
+`e26bf70`", while SME-70 and 71 now cite `b2bff06`. At `b2bff06`
+signal (c) of pop.adsl.subjects reads a disposition event (category
+DISPOSITION EVENT) SCREEN FAILURE, where SME-61 (:1507) says "a DS
+record SCREEN FAILURE", the wording of `e26bf70`; and open-default@4 now
+holds the points SME-64 (defaults.yaml:31) and SME-74 (:42, 50, 143;
+house.yaml:112), each naming a heading that names its decision, while
+SME-64 and SME-74 say the house names them "once this heading is on
+`main`" (:1560-1561, 1714-1715). The schema examples of S54 now name
+SME-74 and SME-64.
+
+Fix: when the subsection is next brought to `b2bff06` or later: the
+commit, SME-61's (c), and the current state of SME-64 and SME-74.
+
+Verdict: SIGNED (pass 12) of 8e731bd
