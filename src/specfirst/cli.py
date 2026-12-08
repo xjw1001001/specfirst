@@ -8,8 +8,8 @@ gen-2a its actions kit, kits and verify; issue #30 the action separate.
 read-1a adds score. read-2a adds run (the reader harness) and ask (the
 oracle). Issue #29 adds recompute (one standalone recomputation script per
 analysis, ADR-021). Issue #31 adds view (the review page of a built kit,
-ADR-022). The other commands of PLAN.md
-section 12 (preview, rebuild) arrive with the work packages that build them.
+ADR-022). read-2b adds unit (the hash of a unit, issue #46, ADR-031). The other
+commands of PLAN.md section 12 (preview) arrive with the work packages that build them.
 """
 
 from __future__ import annotations
@@ -229,6 +229,12 @@ def build_parser() -> argparse.ArgumentParser:
         help='ask about one decision: `ask "<question>" --decision ID --run RUN --task TASK`')
     p_ask.add_argument("rest", nargs=argparse.REMAINDER)
 
+    p_unit = commands.add_parser(
+        "unit", add_help=False,
+        help="the hash of a unit: `unit hash UNIT|core|machine|all`, `unit current RUN`, "
+             "`unit pair RUN RUN --unit UNIT` (see `unit --help`)")
+    p_unit.add_argument("rest", nargs=argparse.REMAINDER)
+
     p_pushcheck = commands.add_parser(
         "pushcheck", add_help=False,
         help="scan what a push sends for host paths, secrets and data files: "
@@ -391,6 +397,10 @@ def _heavy(root: Path, job: str, name: str, writes: Path, run: Callable[[], int]
 
 def main(argv: Sequence[str] | None = None) -> int:
     given = list(sys.argv[1:] if argv is None else argv)
+    if given and given[0] == "unit":
+        from specfirst.harness import units as harness_units
+
+        return harness_units.main(repo_root(), given[1:])
     if given and given[0] in ("run", "ask"):
         # The rest goes to the harness as it is: the REMAINDER of a subparser drops a
         # rest that starts with an option (`ask --run RUN "<question>"`).

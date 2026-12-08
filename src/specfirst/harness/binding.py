@@ -13,6 +13,15 @@ the parts of shared files that the slice does not reach (decision 1):
     not at all    `pins` of kit.yaml: the versions of the engines, and the
                   SHA-256 of the whole registry
 
+Format 2 of the file (issue #46; docs/decisions/ADR-031.md, decision 4) holds
+besides the hashes of the units in the scope of the run and of the shared
+components `core` and `machine`, as its record holds them (record version
+2). They say which unit a kept score was made with; the check holds them
+equal to the record and binds the run to nothing more: a unit that has
+changed since is reported as not current (`specfirst unit current`) and
+does not fail the check, so that a change of the machine alone asks for no
+new model run.
+
 `runs.keep` writes binding.json beside the record (decision 4); `runs.held`
 compares it with the task and the kit as they are built now (`problems`),
 holds every kept file against the SHA-256 it records, and writes out/ again
@@ -37,7 +46,8 @@ from specfirst.machine import registry as registries
 from specfirst.machine.canonical import content_hash, sha256_bytes, sha256_file
 
 BINDING = "binding.json"
-FORMAT = 1
+FORMAT = 2
+HASHES = ("units", "core", "machine")  # of the record (specfirst.harness.units)
 REGISTRY = tasks.STANDARD[1]  # standard/methods/registry.json
 LAYOUTS = f"{kitgold.SPEC}/layout"
 PATTERN = "display.pattern"
@@ -139,12 +149,14 @@ def kept_files(kept: Path) -> dict[str, str]:
             and "__pycache__" not in path.relative_to(kept).parts}
 
 
-def make(kit_dir: Path, task_dir: Path, manifest: dict[str, str], kept: Path) -> dict:
+def make(kit_dir: Path, task_dir: Path, manifest: dict[str, str], kept: Path,
+         made: dict | None = None) -> dict:
     """The binding of a kept run: the task it read (by bytes), the registry and kit.yaml
-    (by version), and the files `keep` wrote."""
+    (by version), the files `keep` wrote, and the unit hashes of its record `made`."""
     return {"binding": FORMAT, "adr": "ADR-017", "task": bytes_part(manifest),
             "registry": registry_part(kit_dir, task_dir), "kit": kit_part(kit_dir),
-            "files": kept_files(kept)}
+            "files": kept_files(kept),
+            **{name: (made or {}).get(name) for name in HASHES}}
 
 
 def save(kept: Path, binding: dict) -> Path:
@@ -322,6 +334,9 @@ def problems(binding: dict | None, made: dict, told: dict, task: tasks.Task,
         return [f"binding: no {BINDING} beside the record (ADR-017, decision 4)", *found]
     if binding.get("binding") != FORMAT:
         found.append(f"binding: format {binding.get('binding')}, not {FORMAT}")
+    found += [f"binding: `{name}` of {BINDING} is not that of the record, or is missing "
+              "(the hashes of the units, ADR-031)" for name in HASHES
+              if not binding.get(name) or binding.get(name) != made.get(name)]
     try:
         now = registry_part(kit_dir, task.folder)
     except (OSError, ValueError, ars.ArsError, registries.RegistryError) as error:
@@ -423,4 +438,4 @@ def write(made: dict, told: dict, task: tasks.Task, kit_dir: Path, kept: Path,
     refused += output_problems(made, kept, workspace, transcript, answers, known)
     if refused:
         return None, refused
-    return save(kept, make(kit_dir, task.folder, told["manifest"], kept)), []
+    return save(kept, make(kit_dir, task.folder, told["manifest"], kept, made)), []
