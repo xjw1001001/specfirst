@@ -28,7 +28,8 @@ test suite and gate inside `flock /run/lock/specfirst-heavy.lock taskset -c
 
 Each check failed on its defect before it counted. The gate plants them
 again on every run (`specfirst.repogate`); the lines "planted: ...: seen"
-of the gate log below are those runs.
+of the gate log (`docs/reports/repo-1.gate.log`, "Gates on a clean
+clone" below) are those runs.
 
 | Check | Planted | Where |
 | --- | --- | --- |
@@ -205,7 +206,7 @@ fetch: every pin verified
 ```
 
 Every pinned source has `ci_fetchable: true`, so nothing is skipped. The
-skip itself is in the gate log below, on a planted source.
+skip itself is in the gate log, on a planted source (check 7).
 
 ## Review (rule R7)
 
@@ -293,6 +294,53 @@ that follow the owner's own answers of that day (commit `a216699`):
 
 The code of conduct is adopted by a link only, as drafted.
 
+## Gates on a clean clone
+
+`scripts/clean_clone_gate.sh <wp> <repository> e300810`: a fresh clone,
+a fresh install and fetch, then `specfirst gate <wp> --clean`. `e300810`
+is the merge of main with ops-1 and holds every change of this work
+package; the later merge of std-3 (`6feac4f`) changes no file of this
+work package's code and not ci.yml (`git diff --stat e300810 6feac4f`
+over them is empty), so the gates stand for it, and CI and the gate's
+own checks were run on it again (below). The script takes the heavy lock
+itself since ops-1; the repo-1 run waited 296 minutes for it.
+
+repo-1, the whole log in `docs/reports/repo-1.gate.log`:
+
+```text
+gate repo-1 at commit e3008103e4e2e7824b2be6a84903d5e4e47ad7bd (clean)
+== [4/12] unit tests: pytest -m "not evidence" -q
+2011 passed, 60 deselected in 879.98s (0:14:39)
+...
+PASS  environment          0.4 s
+PASS  pins                 1.1 s
+PASS  lint                 0.1 s
+PASS  unit tests         880.9 s
+PASS  lessons              0.0 s
+PASS  issue forms and owners      0.0 s
+PASS  sources in CI        0.0 s
+PASS  study data in git      0.1 s
+PASS  engine manifest      0.0 s
+PASS  engines fetch        0.2 s
+PASS  release              0.0 s
+PASS  ASCII                0.0 s
+GATE repo-1: PASS
+
+clean clone gate repo-1: PASS (clone: /tmp/specfirst-clean-3fXlJm/specfirst)
+```
+
+base-0, the whole log in `docs/reports/repo-1.base-0.gate.log`:
+
+```text
+BASE0_SUMMARY
+```
+
+On `6feac4f`, the merge of std-3, in the worktree: the seven checks of
+`specfirst.repogate` (every plant seen), `python -m specfirst.lessons
+--against origin/main` (109 rows), `release check`, `engines manifest
+--check`, ruff, the ASCII check (1333 files) and `specfirst pushcheck
+commits origin/main..HEAD` (12 commits, 0 findings) all pass.
+
 ## What is left for the owner
 
 None of these is done; each is described in ADR-035 or ADR-036 under "The
@@ -366,4 +414,15 @@ checks     Lesson numbers            lessons: 104 rows, numbered 1 to 104, and n
 Before the push: `specfirst pushcheck commits origin/main..HEAD` gave
 `pushcheck: origin/main..HEAD: 11 commits, 87 files, 5675 lines scanned;
 0 findings`.
+
+`cb907a1` (run 48046597945), after the merge of std-3 (`6feac4f`):
+
+```text
+pushcheck  The commits of this push  pushcheck: the event 'push': 2 commits, 7 files, 146 lines scanned; 0 findings
+pushcheck  The whole tree            pushcheck: the tree of HEAD: 1 commit, 1333 files, 281596 lines scanned; 0 findings
+checks     ASCII check               ASCII check: 1333 files checked, 0 with non-ASCII bytes
+checks     Lint                      All checks passed!
+checks     Unit tests                2014 passed, 23 skipped, 77 deselected in 687.96s (0:11:27)
+checks     Lesson numbers            lessons: 109 rows, numbered 1 to 109, and none of the new ones is on origin/main
+```
 
