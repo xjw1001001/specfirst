@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- The template of the progress page (issue #48, ADR-040), filled by
+     specfirst.progress.render. Self-contained: inline CSS, one inline script,
+     nothing fetched; the Content-Security-Policy allows nothing else. The
+     page reads with scripts off: the script only turns the freshness label
+     into "Fresh" or "Stale". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<title>specfirst: progress</title>
+<style>
+body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #1b1b1b; background: #fff; line-height: 1.4; }
+h1 { font-size: 1.5rem; margin: 0 0 0.5rem 0; }
+h2 { font-size: 1.15rem; margin-top: 2rem; }
+code { font-family: ui-monospace, monospace; font-size: 0.9em; }
+small { color: #555; }
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 0.9rem; }
+th, td { border: 1px solid #ccc; padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
+thead th { background: #f0f0f0; }
+.state, th code { white-space: nowrap; }
+#freshness { font-weight: bold; }
+.stale { color: #a00000; }
+.fresh { color: #006400; }
+dt { font-weight: bold; margin-top: 0.4rem; }
+dd { margin-left: 1rem; }
+ul.cols { columns: 2 24rem; }
+@media (prefers-color-scheme: dark) {
+  body { color: #e6e6e6; background: #141414; }
+  th, td { border-color: #444; }
+  thead th { background: #262626; }
+  small { color: #aaa; }
+  .stale { color: #ff7b7b; }
+  .fresh { color: #7bd88f; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>specfirst: progress</h1>
+<p>Built <time datetime="${built_iso}">${built_text}</time> from commit <code>${head_short}</code> (committed ${head_time}).
+<span id="freshness" data-built-ms="${built_ms}" data-stale-hours="${stale_hours}">The page does not update itself: a build more than ${stale_hours} hours old is stale.</span></p>
+<p>${api_line}</p>
+<p>One row per unit and table family of the decision catalog. Every number comes from files committed to the repository and from git; nothing here is typed by hand.</p>
+</header>
+<main>
+${body}
+</main>
+<script>
+(function () {
+  "use strict";
+  var label = document.getElementById("freshness");
+  if (!label) {
+    return;
+  }
+  var built = Number(label.getAttribute("data-built-ms"));
+  var limit = Number(label.getAttribute("data-stale-hours"));
+  if (!(built > 0) || !(limit > 0)) {
+    return;
+  }
+  var age = Date.now() - built;
+  var hours = age > 0 ? Math.floor(age / 3600000) : 0;
+  var stale = age > limit * 3600000;
+  label.textContent = (stale ? "Stale: " : "Fresh: ") + "built " + hours +
+    " h ago; a build more than " + limit + " hours old is stale.";
+  label.className = stale ? "stale" : "fresh";
+}());
+</script>
+</body>
+</html>

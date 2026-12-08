@@ -160,6 +160,15 @@ def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[
     return lambda ctx: run(ctx.root, ctx.out)
 
 
+def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
+    """A check of specfirst.progressgate (gate site-1), imported when it runs."""
+    def run(root: Path, out: Callable[[str], None]) -> bool:
+        from specfirst import progressgate
+
+        return getattr(progressgate, name)(root, out)
+    return run
+
+
 # ops-1 (issues #49 and #54, review finding N1 of clone-cleanup): the tests that
 # plant a defect for each acceptance point. The gate holds them to have run and
 # passed, none skipped.
@@ -1732,6 +1741,25 @@ GATES: dict[str, tuple[Check, ...]] = {
               _api("no_key")),
         Check("scratch removed", "the kits, tasks, runs and caches of the gate", _api("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #48 (docs/decisions/ADR-040.md): the progress page from git only. Each check of
+    # specfirst.progressgate plants its defect; the builds run in processes of their own
+    # with the network cut.
+    "site-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("workflow", "python -m specfirst.progressgate workflow: pages.yml; six planted "
+              "workflows", _root_check(_progressgate("workflow_check"))),
+        Check("same bytes, no network", "python -m specfirst.progressgate twice: two builds "
+              "in two processes; a connection under the cut; other API answers",
+              _root_check(_progressgate("twice_check"))),
+        Check("round files", "python -m specfirst.progressgate rounds: the round of #47 "
+              "committed; the same with a kit ID", _root_check(_progressgate("rounds_check"))),
+        Check("page", "python -m specfirst.progressgate page: scripts off, stale after 26 "
+              "hours (node), pushcheck folder, kit IDs; each planted",
+              _root_check(_progressgate("page_check"))),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
 }

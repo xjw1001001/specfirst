@@ -1,0 +1,19 @@
+{
+ "arms": {
+  "C": {"cells": {"of": 1440, "right": 1440}},
+  "R": {
+   "cells": {"of": 1440, "right": 1418},
+   "not_scored": {"gold_quirk": 0, "pending": 12},
+   "outputs": {"gold": 6, "produced": 6, "strict": 4},
+   "spread_pct": {"max": 100, "median": 99, "min": 96}
+  }
+ },
+ "conditions": {"commit": "abc1234", "core": "c01e", "machine": "77ab", "model": "model-x",
+  "selection": "person/outputs", "unit": "3f2a"},
+ "cost": {"live": 6, "refusals": 0, "replayed": 0, "usd": 4.8},
+ "kits": {"archetypes": {"PG-FIX": 6}, "dev": 6},
+ "left_out": {"failed": 1, "not_current": 0, "set_unknown": 0},
+ "round": 5,
+ "split": "dev",
+ "unit": "tfl-ae-summary"
+}
