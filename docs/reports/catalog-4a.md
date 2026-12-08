@@ -19,7 +19,10 @@ so no kit, task, kept run or score changes.
 
 Commits: `ba054f6` (the part), `ab9c58a` (merges main: ops-1, ADR-034),
 `e26bf70` (the review list's counts; this report, the state, the
-lessons).
+lessons), `38df336` (merges main: the SME review list), `b2bff06` (the
+review's fixes, pass 1, and the SME points), then a commit of documents
+only: this report's facts, tests, gate and review, the gate logs, the
+review's second pass.
 
 ## What the part makes
 
@@ -51,7 +54,9 @@ lessons).
 
 ```
 $ specfirst status --review   (the headings, the statements and roles, and the
-                               check's lines; the reasons and sources cut here)
+                               check's lines; the opening paragraph, the lines
+                               Where: and State:, the reasons and the sources
+                               cut here)
 # Review list
 Items: 5; provisional defaults: 4; provisional rules of the parent specs: 1; decision records nobody confirmed: 0.
 ## Provisional defaults
@@ -142,14 +147,101 @@ no randomization (RANDFL of S5 is N, of S10 Y).
 the cache or the repository):
 
 ```
-FACTS
+$ python adslfacts.py   (the script below, under flock of the heavy lock,
+                         in the worktree's environment; run 2026-12-08)
+DM columns with ARMNRS: False
+DM.ARMCD values: {'Pbo': 86, 'Xan_Hi': 84, 'Xan_Lo': 84, 'Scrnfail': 52}
+DS categories: {'DISPOSITION EVENT': 306, 'OTHER EVENT': 290}
+DS decods (DISPOSITION EVENT): {'COMPLETED': 110, 'ADVERSE EVENT': 92, 'STUDY TERMINATED BY SPONSOR': 7, 'SCREEN FAILURE': 52, 'DEATH': 3, 'WITHDRAWAL BY SUBJECT': 27, 'PHYSICIAN DECISION': 3, 'PROTOCOL VIOLATION': 6, 'LOST TO FOLLOW-UP': 2, 'LACK OF EFFICACY': 4}
+randomized by the rule of version 3: 306; of version 4: 254
+DM 306; screen failure by arm code 52, by DS 52; randomized 254 (by DS record: False); with a disposition event 306; dosed 254
+all_dm: 306 subjects
+exclude_screen_failures: 254 subjects
+disposition_or_dosed: 306 subjects
+randomized_or_dosed: 254 subjects
+  all_dm vs exclude_screen_failures: same set False
+  all_dm vs disposition_or_dosed: same set True
+  all_dm vs randomized_or_dosed: same set False
+  exclude_screen_failures vs disposition_or_dosed: same set False
+  exclude_screen_failures vs randomized_or_dosed: same set True
+  disposition_or_dosed vs randomized_or_dosed: same set False
+AE records 1191, of screen failures 0; VS records 29643, of screen failures 0 (0 subjects)
+reference ADSL 254 subjects; the same set as: exclude_screen_failures, randomized_or_dosed
 ```
 
-The pilot's DM has no ARMNRS and no RANDOMIZED record, so the arm code
-decides. The script:
+The pilot's DM has no ARMNRS and its DS no RANDOMIZED record, so the arm
+code decides; every subject has a disposition event, the 52 screen
+failures too. On the pilot, then, `disposition_or_dosed` holds what
+`all_dm` holds (306) and `randomized_or_dosed` what
+`exclude_screen_failures` holds (254): the probes separate those pairs
+on the data they plant, not on the pilot. The pilot's own ADSL (its
+reference ADaM) holds the 254, so the house default `all_dm` is not the
+pilot's rule (SME-64; which rule the pilot's vector takes at catalog-4d
+is reported with catalog-4c). The fixed rule `randomized_subject` of
+version 3 counts all 306 as randomized, that of version 4 the 254 with
+an arm. ADAE and ADVS hold no record of a screen failure, so their
+restriction to the subjects of ADSL moves no number of the pilot
+(SME-65). The script:
 
 ```python
-SCRIPT
+"""The pilot's subjects under the four rules of pop.adsl.subjects (catalog@4), from its SDTM."""
+import shutil, tempfile
+from collections import Counter
+from pathlib import Path
+import pyarrow.parquet as pq
+from specfirst import kit as kits
+from specfirst.paths import repo_root
+
+root = repo_root()
+kit = kits.load_kit(root, "cdiscpilot01")
+work = Path(tempfile.mkdtemp(prefix="specfirst-adslfacts-"))
+try:
+    problems = kits.assemble(root, kit, work)
+    assert not problems, problems[:3]
+    read = lambda n: pq.read_table(work / kit.sdtm / f"{n}.parquet").to_pylist()
+    dm, ds, ex = read("dm"), read("ds"), read("ex")
+    print("DM columns with ARMNRS:", "ARMNRS" in dm[0])
+    print("DM.ARMCD values:", dict(Counter(r["ARMCD"] for r in dm)))
+    print("DS categories:", dict(Counter(r["DSCAT"] for r in ds)))
+    print("DS decods (DISPOSITION EVENT):", dict(Counter(r["DSDECOD"] for r in ds if r["DSCAT"] == "DISPOSITION EVENT")))
+    subjects = {r["USUBJID"] for r in dm}
+    sf_arm = {r["USUBJID"] for r in dm if r["ARMCD"] in ("SCRNFAIL", "Scrnfail", "scrnfail")}
+    sf_ds = {r["USUBJID"] for r in ds
+             if r["DSCAT"] == "DISPOSITION EVENT" and r["DSDECOD"] == "SCREEN FAILURE"}
+    rand_ds = {r["USUBJID"] for r in ds if r["DSDECOD"] == "RANDOMIZED"}
+    event = {r["USUBJID"] for r in ds if r["DSCAT"] == "DISPOSITION EVENT"}
+    dosed = {r["USUBJID"] for r in ex}
+    # The fixed rule randomized_subject: a RANDOMIZED record, else a planned arm code;
+    # version 3 reads SCRNFAIL and NOTASSGN in capitals only, version 4 in three spellings.
+    not_arm3 = (None, "", "SCRNFAIL", "NOTASSGN")
+    not_arm4 = not_arm3 + ("Scrnfail", "scrnfail", "Notassgn", "notassgn")
+    randomized3 = rand_ds or {r["USUBJID"] for r in dm if r["ARMCD"] not in not_arm3}
+    randomized = rand_ds or {r["USUBJID"] for r in dm if r["ARMCD"] not in not_arm4}
+    print(f"randomized by the rule of version 3: {len(randomized3)}; of version 4: {len(randomized)}")
+    rules = {
+        "all_dm": subjects,
+        "exclude_screen_failures": {s for s in subjects if s not in sf_arm and (s not in sf_ds or s in randomized)},
+        "disposition_or_dosed": {s for s in subjects if s in event or s in dosed},
+        "randomized_or_dosed": {s for s in subjects if s in randomized or s in dosed},
+    }
+    print(f"DM {len(subjects)}; screen failure by arm code {len(sf_arm)}, by DS {len(sf_ds)}; "
+          f"randomized {len(randomized)} (by DS record: {bool(rand_ds)}); with a disposition event {len(event)}; dosed {len(dosed)}")
+    for name, held in rules.items():
+        print(f"{name}: {len(held)} subjects")
+    names = list(rules)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            print(f"  {a} vs {b}: same set {rules[a] == rules[b]}")
+    ae, vs = read("ae"), read("vs")
+    outside = subjects - rules["exclude_screen_failures"]
+    print(f"AE records {len(ae)}, of screen failures {sum(1 for r in ae if r['USUBJID'] in outside)}; "
+          f"VS records {len(vs)}, of screen failures {sum(1 for r in vs if r['USUBJID'] in outside)} "
+          f"({len({r['USUBJID'] for r in vs if r['USUBJID'] in outside})} subjects)")
+    reference = {r["USUBJID"] for r in pq.read_table(work / kit.reference / "adsl.parquet").to_pylist()}
+    print(f"reference ADSL {len(reference)} subjects; the same set as: "
+          + ", ".join(n for n, held in rules.items() if held == reference))
+finally:
+    shutil.rmtree(work, ignore_errors=True)
 ```
 
 ### Known ambiguous wording (#34; ADR-029, decisions 4 and 6)

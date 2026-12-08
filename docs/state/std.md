@@ -451,7 +451,11 @@ base session). Worktree ../specfirst-catalog4, branch track/catalog4.
   of the stamp, which score/parts.py (its BUILD_STAMP) and machine/csr.py
   then use. The review lines of a kit go
   to kits/<kit>/gold/decisions/reviews.log.jsonl in std-3's line form
-  (ADR-030, "What does not change").
+  (ADR-030, "What does not change"). PLAN.md section 7.6 and the
+  description of `review` in decision-record.v2 still name
+  decisions.log.jsonl: catalog-4b's amendment of section 7.6 names the
+  file, and the schema's sentence changes only through an ADR (review
+  F10).
 - Readers of `record_schema` that compare it with version 1 alone
   (score/scorer.py, harness/oracle.py, harness/outputs.py, harness/task.py,
   harness/gate.py, machine/decisions.py) take a catalog of record version 2
