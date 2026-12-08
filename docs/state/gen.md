@@ -576,10 +576,32 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
 - `kits/seen.yaml` (`specfirst.gen.splits`, `specfirst gen seen [check|add]`):
   dev and test kits read beyond their aggregate scores, per unit, by split
   and `seed_sha256`; the kit's number and ID go beside its seed file
-  (`<seed file>.kits.yaml`). Empty: the dev kits of ADR-016 wait for the
-  owner (ADR-041, "For the owner", C).
+  (`<seed file>.kits.yaml`). `add` refuses a seed file of fewer than 32
+  characters: a dev, test or sealed seed holds at least 128 bits of
+  randomness (`python3 -c "import secrets; print(secrets.token_hex(32))"`;
+  kits/README.md). Empty at exam-1: the four dev kits of ADR-016 are marked
+  by the base session after exam-1 is on main (ADR-041, "For the owner", C;
+  approved 2026-12-08). The command, run from a checkout of main with
+  `. scripts/env.sh`, with SEED the dev seed file of 2026-11-19 and KIT5,
+  KIT6, KIT7, KIT15 the folders of its kits 5, 6, 7 and 15 (each with its
+  kit.yaml), all outside every checkout:
+
+  ```text
+  for kit in "$KIT5" "$KIT6" "$KIT7" "$KIT15"; do
+    for unit in mod-treatment mod-populations mod-ae-emergence tfl-ae-summary; do
+      specfirst gen seen add --kit "$kit" --unit "$unit" --by person \
+        --read records --date 2026-11-19 --seed-file "$SEED" || break 2
+    done
+  done
+  specfirst gen seen check
+  ```
+
+  It writes 16 rows into kits/seen.yaml (commit them) and
+  `$SEED.kits.yaml` beside the seed file (never commit it). If the seed
+  file holds fewer than 32 characters, the first `add` refuses it and
+  nothing is written: the question goes to the owner.
 - A score's lines by unit end with `seen` (`1 of 1`, `0 of 1`, `train`, `-`);
   `splits.seen_count` for a summary over kits (the round record of #47).
 - A new catalog version needs its provenance file from its first commit:
-  catalog@4 (track/catalog4) gets `standard/provenance/catalog@4.yaml` from
-  whichever of exam-1 and catalog4 merges second.
+  exam-1 merges after catalog4 is on main and writes
+  `standard/provenance/catalog@4.yaml` when it merges main.

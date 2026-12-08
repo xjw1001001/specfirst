@@ -7,10 +7,12 @@ held-out kits are no longer blind (issue #37; docs/decisions/ADR-041.md).
                  last one: the invented example of the issue (bullet B from dev kit D2
                  refused, accepted once a train kit shows it; bullet A stays) and one
                  plant per rule
-    seen list    the committed seen list; a dev kit of the gate seed marked seen in a
+    seen list    the committed seen list; dev kit 6 of a throwaway seed marked seen in a
                  scratch copy, its reference beside the seed file; what `add` refuses
-    seen column  that dev kit scored (arm C): the line of the seen unit says 1 of 1,
-                 the others 0 of 1; against the committed list, 0 of 1 everywhere
+                 (the gate seed among it: fewer than 32 characters)
+    seen column  dev kit 6 of the gate seed, seen in a scratch list, scored (arm C):
+                 the line of the seen unit says 1 of 1, the others 0 of 1; against the
+                 committed list, 0 of 1 everywhere
 
 Each check first shows that it fails on what it is for (rule R5). Nothing is
 written into the checkout: the copies, the kit and the seed file lie in a
@@ -19,6 +21,7 @@ scratch folder outside it, removed by the check `done`.
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 import tempfile
 from collections.abc import Callable
@@ -45,6 +48,10 @@ D2 = 6  # the dev kit of the example: kit 6 of the gate seed
 T7 = 4  # the train kit that shows the same phrase (kit 4 of the gate seed is train)
 SEEN_UNIT = "tfl-ae-summary"  # the unit the scored kit of the gate (kit 6) has
 DATE = "2026-12-08"
+# Throwaway seeds of 64 hexadecimal digits for `seen add` (no randomness: R4). The
+# gate seed itself is public and short, and `add` refuses it.
+THROWAWAY = hashlib.sha256(b"specfirst exam-1: a throwaway seed of the gate").hexdigest() + "\n"
+OTHER = hashlib.sha256(b"specfirst exam-1: another throwaway seed").hexdigest() + "\n"
 _STATE: dict[str, object] = {}
 
 
@@ -311,12 +318,23 @@ def _kit(root: Path, out: Out) -> Path:
     return _STATE["kit"]  # type: ignore[return-value]
 
 
-def _seed_file() -> Path:
-    path = _scratch() / "seeds" / "gate.seed"
+def _seed_file(name: str = "throwaway.seed", text: str = THROWAWAY) -> Path:
+    path = _scratch() / "seeds" / name
     if not path.exists():
-        path.parent.mkdir(parents=True)
-        path.write_text(gate2.SEED, encoding="ascii")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="ascii")
     return path
+
+
+def _dev_kit() -> Path:
+    """Kit D2 of the throwaway seed as `seen add` reads a kit: its manifest alone."""
+    folder = _scratch() / "kits" / f"throwaway-{D2:03d}"
+    if not folder.exists():
+        folder.mkdir(parents=True)
+        genkits.write_manifest(folder, {
+            "id": "pgxthrowaway", "split": genkits.split_of(D2),
+            "seed_sha256": seed_sha256(genkits.kit_seed(THROWAWAY, D2))})
+    return folder
 
 
 def seen_list(root: Path, out: Out) -> bool:
@@ -333,11 +351,14 @@ def seen_list(root: Path, out: Out) -> bool:
     results.append(_holds(out, "a row with a kit ID, a train split and no date", found,
                           "not 64 hexadecimal digits"))
     bad.write_text(good, encoding="ascii")
-    kit = _kit(root, out)
+    kit = _dev_kit()
     seed = _seed_file()
-    other = _scratch() / "seeds" / "other.seed"
-    other.write_text("not-the-gate-seed", encoding="ascii")
+    other = _seed_file("other.seed", OTHER)
+    short = _seed_file("gate.seed", gate2.SEED)
     for name, call, words in (
+            ("a seed file of fewer than 32 characters (the gate seed)", lambda: splits.add(
+                scratch, kit, SEEN_UNIT, "person", "transcript", DATE, short),
+             "at least 128 bits of randomness"),
             ("the wrong seed file", lambda: splits.add(
                 scratch, kit, SEEN_UNIT, "person", "transcript", DATE, other),
              "not the seed of this kit"),
@@ -353,12 +374,12 @@ def seen_list(root: Path, out: Out) -> bool:
     refs = yaml.safe_load(splits.refs_path(seed).read_text(encoding="ascii"))["kits"]
     committed = splits.path_of(scratch).read_text(encoding="ascii")
     manifest = genkits.read_manifest(kit)
-    out(f"marked seen: kit {D2} for {SEEN_UNIT}: the list holds split {row['split']} and "
-        f"{row['kit'][:12]}...; beside the seed file: number {refs[row['kit']]['number']}, "
-        f"ID {refs[row['kit']]['id']}")
-    plain = manifest["id"] not in committed and gate2.SEED not in committed
+    out(f"marked seen: kit {D2} of a throwaway seed for {SEEN_UNIT}: the list holds split "
+        f"{row['split']} and {row['kit'][:12]}...; beside the seed file: number "
+        f"{refs[row['kit']]['number']}, ID {refs[row['kit']]['id']}")
+    plain = manifest["id"] not in committed and THROWAWAY.strip() not in committed
     out("  the list names neither the kit's ID nor its seed: " + ("yes" if plain else "NO"))
-    results += [plain, refs[row["kit"]] == {"number": D2, "id": manifest["id"],
+    results += [plain, refs[row["kit"]] == {"number": D2, "id": "pgxthrowaway",
                                             "split": "dev"},
                 splits.problems(scratch) == []]
     try:
@@ -378,8 +399,11 @@ def seen_column(root: Path, out: Out) -> bool:
     machine = scorekits.machine_of(root, kit)
     scratch = _seen_root(root)
     if not splits.seen_units(scratch, kit.manifest["seed_sha256"]):
-        splits.add(scratch, _kit(root, out), SEEN_UNIT, "person", "transcript", DATE,
-                   _seed_file())
+        # The gate seed is public and short: `seen add` refuses it (check "seen list").
+        # The row is written as `add` would write it.
+        splits.write(scratch, splits.load(scratch) + [{
+            "kit": kit.manifest["seed_sha256"], "split": "dev", "unit": SEEN_UNIT,
+            "by": "person", "read": "transcript", "date": DATE}])
     results = []
     for name, seen_root, expected in (
             ("the committed seen list", root, {}),

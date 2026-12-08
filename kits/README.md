@@ -17,7 +17,12 @@ One folder per kit (PLAN.md section 8).
   format 1 (`specfirst.gen.kits`; docs/state/gen.md has the tree), not the
   format of a kit of real data. The seed of a dev, test or sealed kit is a
   secret, because gold can be rebuilt from it: it comes from a file outside
-  every checkout, and no kit holds it.
+  every checkout, and no kit holds it. Such a seed file holds at least 128
+  bits of randomness, because the repository names a seen kit by the
+  SHA-256 of "<seed>/kit-<n>" (`kits/seen.yaml`, ADR-041), and a short or
+  guessable seed could be found from that hash. Make one with
+  `python3 -c "import secrets; print(secrets.token_hex(32))" > FILE`;
+  `specfirst gen seen add` refuses a seed file of fewer than 32 characters.
 
 A test and the gate of real-1 look for study data and study documents in
 git (`specfirst.kit.tracked_data_problems`). They fail on: any file other

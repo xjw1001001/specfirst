@@ -49,6 +49,11 @@ HEX = re.compile(r"^[0-9a-f]{64}$")
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 REFS_SUFFIX = ".kits.yaml"
 MAX_NUMBER = 1000  # the kits of a set that `add` tries when no number is given
+# A seen kit is named here by the SHA-256 of "<seed>/kit-<n>": that is only as safe as
+# the seed is hard to guess. A dev, test or sealed seed holds at least 128 bits of
+# randomness; `add` refuses a seed file of fewer than 32 characters.
+MIN_SEED = 32
+SEED_COMMAND = 'python3 -c "import secrets; print(secrets.token_hex(32))"'
 
 HEADER = """\
 # The seen list (issue #37; docs/decisions/ADR-041.md; specfirst.gen.splits): dev and
@@ -206,6 +211,11 @@ def add(root: Path, kit_dir: Path, unit: str, by: str, read: str, date: str,
         raise SeenError(f"the kit is {split}: only a dev or test kit is marked seen (a train "
                         "kit is never blind; a sealed kit is read only at its exam)")
     seed = read_seed(root, None, str(seed_file))
+    if len(seed.strip()) < MIN_SEED:
+        raise SeenError(f"the seed file holds fewer than {MIN_SEED} characters: a dev, test "
+                        "or sealed seed holds at least 128 bits of randomness, or its kits "
+                        "can be found from their seed_sha256 here. Make one with: "
+                        + SEED_COMMAND)
     found = _number_of(seed, kit_sha256, number)
     if found is None:
         raise SeenError("the seed file is not the seed of this kit (no kit of its set has "

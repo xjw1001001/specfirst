@@ -1756,7 +1756,7 @@ GATES: dict[str, tuple[Check, ...]] = {
               "against standard/provenance/", _exam1("provenance_check")),
         Check("provenance plants", "the example of issue #37 and one plant per rule, on a "
               "draft after the last version", _exam1("plants")),
-        Check("seen list", "specfirst gen seen; kit 6 of the gate seed marked seen in a "
+        Check("seen list", "specfirst gen seen; kit 6 of a throwaway seed marked seen in a "
               "scratch list", _exam1("seen_list")),
         Check("seen column", "kit 6 scored (arm C) with the committed and the scratch list",
               _exam1("seen_column")),

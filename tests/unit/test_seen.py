@@ -16,7 +16,7 @@ from specfirst.gen import kits, splits
 from specfirst.gen.rng import seed_sha256
 from specfirst.paths import repo_root
 
-SEED = "a-dev-seed-of-a-test\n"
+SEED = "0f1e2d3c4b5a69788796a5b4c3d2e1f0-a-dev-seed-of-a-test\n"  # 32 characters and more
 
 
 def _root(tmp_path: Path) -> Path:
@@ -83,7 +83,11 @@ def test_what_add_refuses(tmp_path):
     root, seed = _root(tmp_path), _seed_file(tmp_path)
     kit = _kit(tmp_path, 5)
     other = tmp_path / "other.seed"
-    other.write_text("another seed\n", encoding="ascii")
+    other.write_text("another seed of a test, of more than 32 characters\n", encoding="ascii")
+    short = tmp_path / "short.seed"
+    short.write_text("a short seed\n", encoding="ascii")
+    with pytest.raises(splits.SeenError, match="at least 128 bits of randomness"):
+        splits.add(root, kit, "tfl-ae-soc-pt", "person", "transcript", "2026-12-08", short)
     with pytest.raises(splits.SeenError, match="not the seed of this kit"):
         splits.add(root, kit, "tfl-ae-soc-pt", "person", "transcript", "2026-12-08", other)
     with pytest.raises(splits.SeenError, match="no unit of the catalog"):
