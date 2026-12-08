@@ -1,0 +1,18 @@
+# The hand-written fragment of the demo's custom edit (scripts/edit_demo.sh, edit 4):
+# "Treatment emergence ends at the end of the study." It is the template that catalog@1
+# had for the alternative ae.teae.end/end_of_study, which catalog@2 removed for want of a
+# public source (standard/BACKLOG.yaml, i03.end-of-study-removed). The edit loop keeps a
+# custom fragment with its proposal and does not build it (ADR-028, decision 6).
+adam:
+  ADAE:
+    columns:
+      - name: _TEEND
+        type: str
+        label: "Working value: the event starts before treatment emergence ends"
+        derivation:
+          case:
+            - when: "EOSDT IS NULL"
+              then: "'Y'"
+            - when: "ASTDT <= EOSDT"
+              then: "'Y'"
+            - otherwise: "'N'"
