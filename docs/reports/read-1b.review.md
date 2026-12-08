@@ -600,3 +600,250 @@ does not cover the queued unit tests or the clean-clone gates, which had
 not run when it was written.
 
 2026-12-07, reviewer: a fresh context.
+
+## Pass 3
+
+- Commits reviewed: `d55fd4e` (main `d386251`, std-3, merged in),
+  `790cfc5` (main `9d41fad`, read-2c, merged in) and `66a3fe7` (the edit
+  loop reads `features(root)`; the test of ADR-033 decision 3; the
+  report), on `507f8e3`. `git diff --shortstat 507f8e3 66a3fe7`: 47
+  files, 15429 insertions, 30 deletions, nearly all of them main's;
+  `66a3fe7` alone: 3 files, 47 insertions, 7 deletions. The worktree is at
+  `66a3fe7` and clean; this file equals its committed text before this
+  section. The merge base of `507f8e3` and `9d41fad` is `13681a1`.
+- Reviewer: a fresh context
+- Date: 2026-12-08
+
+### What I checked and how
+
+Git ran as Windows git only. Nothing was built, tested or gated, and I
+never ran `eval "$(python -m specfirst.paths)"`.
+
+1. The change of loop.py. Read `git show 66a3fe7`; edit/loop.py:321-345
+   (`known_records`), 410-415 (`decisions_view`), 481-493 (`_study`),
+   657-715 (`_finish`, `main`); score/pilot.py:229-272 (`features`,
+   `_KitFeatures`); edit/rebuild.py:1154-1197 (`pilot_vector`, `study`);
+   cli.py:406 and 455-459; compile/house.py:423-436. `known_records` has
+   one caller, `decisions_view`, whose one caller is `_finish`, reached
+   from `main` with the root the CLI passes (`repo_root()`, cli.py:406);
+   the gate std-3 reaches it through scripts/edit_demo.sh, which runs
+   `specfirst edit cdiscpilot01` in processes of its own. The view gave
+   `features(repo_root())`; the call now reads the kit of the same `root`
+   whose kits/cdiscpilot01/gold/decisions/safety.jsonl the function reads
+   two lines below, and from which `_study` -> `rebuild.study` ->
+   `pilot_vector(machine, root)` already read the study's vector. For
+   every caller in the repository `root` is `repo_root()` of the same
+   process, so the value is the same ten features as before; only a root
+   other than the working checkout changes, where the house defaults and
+   the records used to come from two kits. The value is now a dict, the
+   type `houses.default_decisions` declares, read the same way. The error
+   on a kit that states no features does not change: `PilotError`
+   (score/pilot.py:235-237), raised first by `pilot_vector` inside
+   `rebuild.study`, which `_study` calls before `known_records` can run;
+   before the change the view raised the same error later, and only when
+   a default by design was evaluated. The view's cache per process is no
+   longer on this path: one `load_kit` more per Decisions view. No test
+   reaches the changed branch (H2); H5 is a note on that error.
+2. The test. tests/unit/test_kit.py:584-590;
+   `git show 790cfc5:src/specfirst/edit/loop.py` (lines 331 and 333 name
+   `PILOT_FEATURES`); `git grep -n PILOT_FEATURES 790cfc5 -- src`
+   (loop.py and score/pilot.py); at `66a3fe7` a grep of src/, tests/ and
+   scripts/ finds score/pilot.py and test_kit.py only. On `790cfc5` with
+   the test the list is `['edit/loop.py']` and the assert stands at line
+   590, as the report quotes; at `66a3fe7` it is empty. `rglob("*.py")`
+   does not take the `.pyc` files of `__pycache__`. It reads 138 files,
+   2.8 MB (`find src/specfirst -name "*.py" | wc`), once per run of the
+   unit suite, after the test has loaded the kit and the catalog;
+   tests/pilot/test_pilot.py:302 already reads every .py of src/ and
+   tests/. Acceptable. What it holds and what it does not: H4.
+3. CLAUDE.md. `git diff --word-diff=plain` of CLAUDE.md for
+   `9d41fad..66a3fe7`, `507f8e3..66a3fe7`, `d386251..d55fd4e`,
+   `507f8e3..d55fd4e` and `d55fd4e..790cfc5`. Against main `9d41fad` the
+   only changes are this track's: "(those of section 9.5, then the three
+   of the parts of an output)", the sentence of the build score (the plan
+   and the parts, read-1b, read-1c), `specfirst kit cut <kit> --outputs
+   ID...` in the list of the kit commands, and the `kit cut` sentence
+   before `smefacts`. Against `507f8e3` the only changes are main's:
+   std-3's "the diff says whether every change was predicted ... and a
+   custom one" after "(std-2b, ADR-026)", and read-2c's sentence of
+   `specfirst run api|round|replay|workflow` after "SPECFIRST_RUNS)". Each
+   merge added exactly the other side's text. Both sides are kept, word
+   for word.
+4. docs/lessons.md. `git diff 507f8e3 66a3fe7` and `git diff 9d41fad
+   66a3fe7` of the file; the SHA-256 of each row compared by script.
+   Rows 99 to 106 are main's of `9d41fad`, byte for byte; rows 107, 108
+   and 109 are this track's 99, 100 and 101 of `507f8e3` after the
+   number; against main the file only adds the three rows. A grep of
+   docs/, src/, tests/, scripts/, .claude/, CLAUDE.md and PLAN.md for
+   lesson numbers 90 to 119: the only reference to this track's lessons is
+   read-1c.review.md:107, "lesson 107" (the column pass: right). It said
+   "lesson 93" at `507f8e3`, stale since the merge of ops-1 had moved the
+   lesson to 99; `d55fd4e` made it 104 and `790cfc5` 107. The other hits
+   are main's own (std-3.md and std-3.review.md: 99 to 103;
+   tests/unit/test_edit.py:264, "lesson 100", std-3's custom record) and
+   right as they stand.
+5. The files git merged. For every file either merge touched, the
+   changed lines of one side (`git diff 13681a1 507f8e3`, `git diff
+   13681a1 9d41fad`) compared, as a SHA-256 of the -/+ lines, with the
+   diff of the other parent to `66a3fe7`. All equal, except CLAUDE.md and
+   docs/lessons.md (items 3 and 4), the three files of `66a3fe7`, and
+   read-1c.review.md (the reference). So gates.py has this track's read-1b
+   and read-1c and main's std-3 (gates.py:1464-1477) and read-2c
+   (1706-1737), with their helpers (`_edit_demo_run` 880, `_api` 1148);
+   rebuild.py's `pilot_vector` calls `scorepilot.features(root)` (1170)
+   beside std-3's changes; docs/state/read.md keeps this track's section
+   (406) and read-2c's (505). The modules from main that read what this
+   track changed: edit/loop.py (`PILOT_FEATURES`, fixed by `66a3fe7`);
+   edit/rebuild.py (`pilot_vector`; `kitscore.case`, which now also reads
+   `outputs_of(kit.manifest)`, for a generated kit's folder);
+   harness/api.py `score` (`kits.case`, `scorer.run`, `report.lines`: the
+   build score with the plan and the parts). The calls read-2c makes fit
+   this track's signatures (`git diff 13681a1 507f8e3 --
+   src/specfirst/score/kit.py` adds `outputs` to the case, read by
+   `outputs_of`, and changes no signature; `scorer.run` takes `arm`,
+   `asked` and `unmapped` as before).
+   harness/apigate.py reads the pilot's gold decision files, which this
+   track leaves as they are (`git diff --stat 13681a1 507f8e3 -- kits/`:
+   kits/cdiscpilot01/kit.yaml and kits/README.md), and writes the kits of
+   the gate seed with `score.gate.write_kits`, unchanged. edit/page.py and
+   score/candidate.py read nothing of this track. read-2c's gate scores an
+   answered run: H1.
+6. The report. docs/reports/read-1b.md:118-146 and 188-224 against the
+   code and `git show 66a3fe7`. The paragraph says what the code does:
+   "two lines and a comment" (an import, an assignment, two lines of
+   comment); the rest of loop.py is std's (`git log 13681a1..507f8e3 --
+   src/specfirst/edit/loop.py` is empty); the test as written. The table
+   has twelve rows, so "Twelve gates" holds; five say Yes (real-3,
+   real-5b, std-2b, std-2d, std-3), and with read-1a, read-1b, read-1c and
+   read-2a that is "Nine gates". The row std-3 is right: the gate reads
+   kit.yaml through `rebuild.study` (`load_kit(root, PILOT).standard`,
+   `pilot_vector`) and now through `known_records`. The quoted blocks: H3.
+7. Hard rules. `git diff --stat 507f8e3 66a3fe7 -- PLAN.md standard/
+   kits/` prints nothing, and ADR-033 is not touched (the changed ADRs are
+   main's 010, 028, 037). The files of `66a3fe7`, CLAUDE.md,
+   docs/lessons.md and read-1c.review.md have no byte above 127 and no CR.
+   The added lines of `66a3fe7` hold no user folder, address or token;
+   the one path, /mnt/d/trial_work/specfirst-score in the quoted pytest
+   line, names no user.
+
+### New findings
+
+#### H1 (should fix; the gate list): read-2c's gate now scores a run with this track's scorer
+
+Where: src/specfirst/harness/api.py:899-919 (`score`: `kits.case`,
+`scorer.run`, `report.lines`); harness/apigate.py:405-420 (check "round":
+`api.score` on kit 4 of the gate seed, prints `scored[:6]`, holds that
+`scored[0]` starts with neither "failed" nor "problem");
+docs/reports/read-1b.md:209-212; ADR-033 "Consequences" (lines 297-302).
+
+What: the report runs again "the gates of this track that score the pilot
+or a generated kit with the changed scorer". Since `790cfc5` read-2c is
+one: its check "round" scores an answered run with the plan and the parts
+of this track, and its logs in docs/reports/read-2c*.gate.log were made
+with main's scorer. No unit test of read-2c scores an answered run
+(tests/unit/test_api.py:536 and 635 score failed runs, which never reach
+the scorer). The six lines the check prints are the reading score
+(read-2c.merged.gate.log:187-192), which this track does not change, and
+read-1a's check "kits of gen-2a" scores the same ten kits with the same
+scorer, so the risk is small; but the list should say so. Fix: add
+read-2c to the gates of the final commit (ten), with the base session's
+answer as for std-3, or say under the list why it need not run (the
+reasons above). ADR-033's list predates both merges; it need not change
+while the report carries the list.
+
+#### H2 (note; R5): no test runs the changed line; the gate std-3 is its only run
+
+Where: docs/reports/read-1b.md:136-146; tests/unit/test_edit.py;
+tests/edit/test_edit_loop.py:63; tests/edit/test_edit_reading.py:41 and
+67-68; docs/reports/std-3.gate.log:239-250.
+
+What: the 175 tests quoted pass, but none calls `known_records` on the
+pilot: test_edit.py never builds the pilot's study, test_edit_loop.py runs
+the loop on SEP01, and test_edit_reading.py (marker `evidence`, not in the
+quoted run) reads the pilot through `rebuild.study` and `reach_of`, not
+the Decisions view. "The tests of the files this change and std-3 touch"
+also leaves out std-3's tests/edit/. The static test is the R5 check of
+decision 3; the value is checked by the gate std-3 only, and that check
+can be sharp. Of what the loop reads on the pilot, this track changes
+kit.yaml (new keys), kit.py (the parser), gen/separate.py and
+edit/rebuild.py (`features(root)`); nothing of src/, scripts/, kits/ or
+standard/ changed between std-3's gated commit `156596f` and `d386251`
+(`git diff --stat 156596f d386251 -- src/ scripts/ kits/ standard/`
+prints nothing), and no file of the demo holds a hash of kit.yaml. So the
+clean-clone std-3 log of the final commit should print, for every file of
+the demo folder, the SHA-256 of std-3.gate.log:239-250 (decisions.view.json
+`39afd4f8...`, index.html `cf9cd8ed...`). Suggest the report compares
+them and explains any that differ.
+
+#### H3 (note; R8, lesson 102): the quoted blocks are excerpts and name no log
+
+Where: docs/reports/read-1b.md:128-134 and 140-143; line 123.
+
+What: with `-q` pytest also prints a progress line and, on a failure,
+the rules "FAILURES" and "short test summary info"; neither block shows
+them, so both are cut from longer output, and neither names the log it
+was cut from, which lesson 102 asks for. The first block has the line
+"Left contains one more item: 'edit/loop.py'" above the `--tb=line`
+line; whether pytest 9.2 prints it with `--tb=line` I could not check
+without running pytest. The commands carry runs of five blanks where
+continuation lines were joined. The facts the blocks state hold by the
+code (item 2). Fix: mark them as excerpts and name the scratch log, or
+quote the whole output. Line 123, "catalog-4d changes `edited_record`
+and `custom_record` there", states a plan of another track as done
+(track/catalog4 has no commit to edit/loop.py but its merge of std-3,
+`277106f`): "will change", with its source.
+
+#### H4 (note): what the test holds
+
+Where: tests/unit/test_kit.py:584-590.
+
+What: (a) It holds the name, not a read: a comment or docstring that
+names `PILOT_FEATURES` in another module fails it. That is stricter than
+decision 3 ("no module of src/ reads it") and safe, since such a failure
+is loud and names its file; the comment above the test says "reads"
+where the test holds "names". (b) It cannot see a module that reads the
+kit of the checkout without the name, by `features(repo_root())` or
+`pilot._KitFeatures()`; today every call of `features(` in src/ passes
+`root` or `machine.root`, the view itself (score/pilot.py:259) excepted.
+(c) It sits in the middle of the kit's test: when it fails, the two
+`feature_problems` refusals after it are not run, and the failure carries
+the name of the kit test. A test of its own, named after decision 3,
+would say what failed. None of this needs a change for this part.
+
+#### H5 (note; not of this commit): a pilot kit without features ends `specfirst edit` and `specfirst rebuild` with a traceback
+
+Where: src/specfirst/score/pilot.py:102 (`PilotError(RuntimeError)`) and
+235-237; edit/loop.py:713; edit/rebuild.py:1368.
+
+What: `loop.main` turns `EditError`, `RebuildError`, `KitError`,
+`OSError`, `ValueError` and `KeyError` into "edit: FAIL (...)", and
+`rebuild.main` the same list without `EditError` into "rebuild: FAIL
+(...)"; `PilotError` is none of them. A
+pilot kit that states no `design.features` therefore ends both commands
+with a traceback from `pilot_vector`, as it did before `66a3fe7` (item
+1). The pilot kit states its features, so nothing fails today. A
+follow-up can add `PilotError` to both lists.
+
+### For the pending sections
+
+As passes 1 and 2 list them, and: the gate std-3 on a clean clone of the
+final commit, with the comparison of H2; read-2c as H1 settles it; the
+unit test count of PENDING-GATE includes the test of decision 3; "The
+review" (read-1b.md:249-262) names pass 3 and what became of H1 to H4.
+
+### Verdict, pass 3
+
+Signed on one condition: H1, that the report either adds read-2c to the
+gates of the final commit, with the base session's answer, or says why
+it need not run. The change of loop.py is right: `features(root)` reads
+the kit of the root whose records the function reads, gives every caller
+in the repository the ten values the view gave, and changes no error.
+The test holds decision 3 and fails on std-3's `loop.py` as quoted. Both
+merges keep both sides: CLAUDE.md word for word; lessons 99 to 106 as
+main's and this track's three as 107 to 109, text unchanged, with the one
+reference; every file git merged as the union of the two sides' changes.
+H2 to H5 are notes. The signature covers the code and the documents at
+`66a3fe7`; it does not cover the unit suite on this commit or the
+clean-clone gates, which have not run.
+
+2026-12-08, reviewer: a fresh context.

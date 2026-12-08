@@ -120,30 +120,44 @@ main `d386251`) added a third caller: `edit.loop.known_records` read
 `PILOT_FEATURES` for the house defaults of the pilot. It now calls
 `score.pilot.features(root)` with its own root, two lines and a comment
 (the base session's answer, 2026-12-08; the rest of `edit/loop.py` is
-std's, and catalog-4d changes `edited_record` and `custom_record` there).
-The test that holds decision 3 was written first: `test_kit.py` lists the
-modules of `src/specfirst/` other than `score/pilot.py` that name
-`PILOT_FEATURES`, and asserts none. On std-3's `loop.py` it failed:
+std's, and catalog4 plans changes of `edited_record` and `custom_record`
+there for catalog-4d). The test that holds decision 3 was written first:
+`test_kit.py` lists the modules of `src/specfirst/` other than
+`score/pilot.py` that name `PILOT_FEATURES`, and asserts none. On std-3's
+`loop.py` it failed. One hold of the heavy lock ran the plant, the fix and
+the tests after it; its whole output is docs/reports/read-1b.loop.log
+(it keeps the last lines of each pytest run only: six of the first, by
+`tail -6`, eight of the second, by `tail -8`):
 
 ```
-$ python -m pytest -q -p no:cacheprovider --tb=line     "tests/unit/test_kit.py::test_the_pilot_kit_says_which_output_each_is_and_states_its_design"
+$ python -m pytest -q -p no:cacheprovider --tb=line \
+    "tests/unit/test_kit.py::test_the_pilot_kit_says_which_output_each_is_and_states_its_design"
       Left contains one more item: 'edit/loop.py'
+      Use -v to get more diff
 /mnt/d/trial_work/specfirst-score/tests/unit/test_kit.py:590: AssertionError: assert ['edit/loop.py'] == []
+=========================== short test summary info ============================
 FAILED tests/unit/test_kit.py::test_the_pilot_kit_says_which_output_each_is_and_states_its_design
 1 failed in 7.99s
 ```
 
 With `known_records` calling `features(root)`, the tests of the files this
 change and std-3 touch pass, in place, on the merge `790cfc5` with the
-change:
+change (committed as `66a3fe7`):
 
 ```
-$ python -m pytest -q -p no:cacheprovider --tb=short tests/unit/test_kit.py     tests/unit/test_edit.py tests/unit/test_outputid.py     tests/unit/test_score_parts.py tests/unit/test_score_hand.py
+$ python -m pytest -q -p no:cacheprovider --tb=short tests/unit/test_kit.py \
+    tests/unit/test_edit.py tests/unit/test_outputid.py \
+    tests/unit/test_score_parts.py tests/unit/test_score_hand.py
 175 passed in 283.23s (0:04:43)
 ```
 
-The gate std-3, which runs the edit loop on the pilot, is in the list of
-gates below for that change.
+The test holds that the name is written, not that the value is read: a
+comment that names `PILOT_FEATURES` fails it, and it sits in the test of
+the pilot kit, so the asserts after it do not run when it fails (review
+pass 3, H4; left as it is). No unit test reaches the changed line: the
+gate std-3, which runs the edit loop on the pilot, is in the list of gates
+below for that change, and its SHA-256s of the pilot's demo are compared
+with those of docs/reports/std-3.gate.log (H2).
 
 The key is `design.features`, not a top-level `features` (the base
 session's answer, 2026-12-07): `design` is the record that catalog4's part
@@ -207,9 +221,12 @@ read that file:
 | std-3 | the edit loop on the pilot | Yes: `known_records` reads the features of the kit (`features(root)`), and the loop rebuilds `pilot_vector` (merged with main `d386251`) |
 
 And the gates of this track that score the pilot or a generated kit with
-the changed scorer: read-1a, read-1b, read-1c, read-2a. Nine gates in
-all on clean clones of the final commit (below; the base session approved
-the list on 2026-12-07, and std-3 in it on 2026-12-08). The gates of the catalog catalog-2a,
+the changed scorer: read-1a, read-1b, read-1c, read-2a; and read-2c (main
+`9d41fad`), whose check "round" scores an answered run with it
+(`harness.api.score`: `scorer.run`, `report.lines`; review pass 3, H1).
+Ten gates in all on clean clones of the final commit (below; the base
+session approved the list on 2026-12-07, and std-3 in it on 2026-12-08;
+read-2c added for H1, the base session told). The gates of the catalog catalog-2a,
 catalog-2b and std-2c1 read only the labels a kit names, in their check
 "frozen" (`catalog` and `house`, `kit_labels` of `compile/versions.py`),
 which this change leaves as they are; std-1 has no such check.
