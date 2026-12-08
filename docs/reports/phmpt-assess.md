@@ -4,7 +4,9 @@ A desk assessment for the owner, 2026-12-08, by the session phmpt (track
 phmpt, branch `track/phmpt` cut from `origin/main` c523570). Its proposal
 is docs/decisions/ADR-043.md, written as `proposed`; the owner approved
 its points A to E as recommended on 2026-12-08, and it is now `accepted`.
-The text below is the assessment as it was written before that approval.
+The text below is the assessment as it was written before that approval,
+with the corrections of the review's pass 1
+(docs/reports/phmpt-assess.review.md: F3, F4, N1, N3, N5, N6).
 
 What was done: index pages, listings, licence and notice files, and the
 HTTP headers of the 78 zip archives were read. No data file and no
@@ -203,9 +205,10 @@ Reuse, R2:
 - Reusable as is, under MIT: `phmpt/inputs/sources.csv` (832 rows: study,
   cut, path, format, zip, member, rows, columns), `programs.csv` (186
   sponsor programs by zip, member and bytes) and `zips.txt` (all 78 zips;
-  `sources.csv` cites 43 of them): the map from each cut to its members. `results/differences.yaml` and the
-  analysis set: the starting list of a kit's exceptions (absent inputs,
-  redactions). The range reader `phmpt/scripts/site/httpzip.py` (1.5 KB) and
+  `sources.csv` cites 43 of them): the map from each cut to its members.
+  `results/differences.yaml` and the analysis set: the starting list of a
+  kit's exceptions (absent inputs, redactions). The range reader
+  `phmpt/scripts/site/httpzip.py` (1.5 KB) and
   `phmpt/scripts/fetch_phmpt.py`: the model for our fetch.
 - Pilot 7's fetch needs `zipfile-deflate64` ("several zips use Deflate64",
   `fetch_phmpt.py`; Apache-2.0 on PyPI) and `pyreadstat` (Apache-2.0 on
@@ -492,7 +495,7 @@ resolved specs (12,820,502 bytes); `git/trees` was not truncated.
 
 In the browser, on https://phmpt.org/privacy-policy/ after the page had
 passed the site's browser check, a page script run once by hand (same
-origin; no client of ours requested phmpt.org):
+origin; no program of specfirst requested phmpt.org):
 
 ```
 for p in /terms-of-use/ /terms/ /terms-and-conditions/ /terms-of-service/ /legal/ /disclaimer/ /about/ /robots.txt: fetch(p)

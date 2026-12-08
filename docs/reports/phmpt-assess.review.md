@@ -321,3 +321,124 @@ cannot be carried out as written (F1, F2), one contradicts the house and
 ADR-042 (F4), one is narrower than the PLAN.md text it brings (F5), and
 three facts are wrong (F3). The signature, when given, covers the text of
 the three files, not a gate: the change is docs only.
+
+## Pass 2 (849b180)
+
+Reviewer: the reviewer of pass 1, continued, 2026-12-08. Subject: `git
+diff 828b474 849b180` on `track/phmpt` (one commit; 4 files, 489
+insertions, 50 deletions: ADR-043.md, phmpt-assess.md, this file as pass
+1 left it, and the new docs/state/phmpt.md). PLAN.md is not changed. File
+and line numbers in this section are those of `849b180`. Pass 1 above is
+as it was written.
+
+### What I checked
+
+Read: the diff in full; ADR-043.md in full again; docs/state/phmpt.md in
+full; each changed passage of the report with its context; on
+`origin/track/exam` (now `2bd611d`), ADR-041's list of studies, N4 of
+docs/reports/exam-1.review.md and the names `STUDIES` and
+`STUDY_SOURCES` of src/specfirst/harness/provenance.py; the heavy-lock
+slots on `origin/track/ops`. Nothing was requested from the network in
+this pass, and nothing of BNT162-01 was opened.
+
+```text
+$ git rev-parse --short HEAD; git status --short
+849b180; clean before this section was added
+$ git diff --stat 828b474 849b180
+4 files changed, 489 insertions(+), 50 deletions(-); PLAN.md not among them
+$ each of the 4 blobs at 849b180: CR bytes, bytes above 0x7F, last byte
+cr 0, high 0, ends with LF (all four)
+$ the added lines against a pattern of an address or a user path
+no match
+$ git show 849b180:docs/reports/phmpt-assess.review.md | cmp - <pass 1 file>
+identical
+$ PLAN.md:513-517 against ADR-043.md:206-210 ("> " dropped), blanks collapsed
+identical; PLAN.md unchanged since 828b474
+$ git show origin/track/exam:docs/decisions/ADR-041.md | grep -n -i "phmpt|bnt162"
+107-112: the four IDs, tier C, ADR-043; bnt162-01 reserved for its exam
+$ git show origin/track/exam:src/specfirst/harness/provenance.py | grep -n STUDY_SOURCES
+84:STUDY_SOURCES = {"p6": "cdiscpilot01", "p7": "cdiscpilot01"}
+$ git grep -n heavy.1.lock <branch> -- CLAUDE.md docs
+origin/track/ops: CLAUDE.md, docs/decisions/ADR-034.md:250,
+docs/state/base.md:87; origin/main: none
+```
+
+### The points of pass 1
+
+- F1: fixed, by option (b). ADR-043.md:102-107 names the conflict
+  (`quote` of decision-record.v1 against decision 1) and leaves the form
+  to point B's work package, which proposes it to the owner before it
+  writes a record; the status (lines 15-19), the Consequences (lines
+  159-164) and docs/state/phmpt.md, item 2, say the same. Decision 1 and
+  point A are unchanged, as option (b) allows.
+- F2: fixed. The status (lines 15-19), the Consequences (lines 159-164)
+  and the state file (item 2) name the rows of PLAN.md appendix A, the
+  test that holds sources.yaml to them, and an entry for a source that
+  is not a git repository, all proposed to the owner before the pin.
+- F3: fixed. (a) phmpt-assess.md:205-206 and 623-625 give zips.txt all
+  78 and the 43 as those sources.csv cites, which is what pass 1 counted.
+  (b) ADR-043.md:213-214 and phmpt-assess.md:393, "a small download of
+  0.29 GB". (c) phmpt-assess.md:34-36 and ADR-043.md:35-37: CSRs for all
+  four, SAPs by name for two, 16.1.9 not confirmed for the other two.
+- F4: fixed. ADR-043.md:107-111 builds ADSL, ADAE and ADVS and records
+  the twelve others (counted: 3 + 12 = 15, the cut's datasets); the
+  Consequences (line 157) and phmpt-assess.md:318-320 and 415-418 agree.
+- F5: fixed. ADR-043.md:124-128: "for any purpose", with PLAN.md 6.1 and
+  ADR-041 decision 3 cited, and the exam's gold made at the exam, its how
+  and by whom left to the exam's work package and the owner. The state
+  file's "Held out" agrees.
+- N1, N2, N5, N7 and N8: taken as proposed (phmpt-assess.md:432 and 442,
+  ADR-043.md:117; ADR-043.md:90-96; phmpt-assess.md:163-166;
+  ADR-043.md:165-170; ADR-043.md:147-151).
+- N3: the status now says ADR-041 takes the four IDs (verified on
+  `2bd611d`, lines 107-112); the report's 3.1 and section 6 date the
+  ADR-042 statements. PLAN.md:516 still cites ADR-042, which is not on
+  main: the merge order is the base session's, as pass 1 said.
+- N4: left to the owner through docs/state/phmpt.md ("Open with the
+  owner"), as pass 1 allowed.
+- N6: decision 2 now binds our clients (ADR-043.md:70-73); 4.2 names the
+  page script. The fix added a clause that is not true (F6b below).
+
+### New in this commit
+
+#### F6. Three statements the fixes made untrue
+
+a. phmpt-assess.md:7, "The text below is the assessment as it was
+   written before that approval." Since `849b180` it is not: sections 1.4,
+   1.5, 2.4, 3.1, 3.2, 3.3, 3.4, 4.2, 5 and 6 and the summary were
+   changed after the approval, by this review. ADR-043's status (lines
+   20-22) says so for the ADR; the report does not. Fix: "... before that
+   approval, with the corrections of the review's pass 1
+   (docs/reports/phmpt-assess.review.md, F3, F4, N1, N3, N5, N6)."
+b. phmpt-assess.md:493-495: "a page script run once by hand (same origin;
+   no client of ours requested phmpt.org)". The same sentence says that
+   a script, run by this session in its browser, requested eight paths of
+   phmpt.org; on a plain reading the clause denies what the sentence
+   reports. Fix: drop "; no client of ours requested phmpt.org", or write
+   "no program of specfirst requested phmpt.org".
+c. docs/state/phmpt.md:21-22: "What this track has read of it: the file
+   list (member names and sizes) only." The report says more was read
+   about BNT162-01: Pilot 7's overview and analysis-set pages, for its
+   counts and the AAGE redaction (phmpt-assess.md:395-397, and the
+   numbers at 239-240 and 299-300), and the document listings by file
+   name (284). A held-out study's record of what was read must be
+   complete. Fix: "the file list (member and document names and sizes),
+   and Pilot 7's overview and analysis-set pages for its counts and the
+   AAGE redaction (report 3.2); not its study page, documents, defines or
+   specs".
+
+#### N9. Two small points of form
+
+- phmpt-assess.md:206 is now 110 characters long; the paragraph was not
+  wrapped again.
+- docs/state/phmpt.md lists phmpt-assess under "Passed" with this review
+  named; that holds once the review is signed.
+
+### Verdict
+
+not signed: fix F6. F1 to F5 are closed, and what pass 1 noted is taken
+or left to its owner. The commit adds three statements that the
+repository itself contradicts: the report's preface, a clause of its 4.2
+and the state file's account of what was read of the held-out study.
+Each fix is a few words. The signature, when given, covers the text of
+the four files, not a gate: the change is docs only.
