@@ -571,3 +571,73 @@ signed. F1 and F2 are fixed and shown on scratch repositories, the failing
 test of `de23ddb` is fixed in `0c4b100`, and what is left (N13 to N16) are
 limits and one weak test; the signature covers the diff, not the gate,
 which is still to be run on the final commit (N15).
+
+## Pass 3 (fcda446)
+
+Reviewer: the reviewer of passes 1 and 2, continued, 2026-12-07. Subject:
+`git diff 0c4b100 fcda446` on `track/repo` (one commit, 5 files, 226
+insertions, 1 deletion). File and line numbers are those of `fcda446`. Of
+the 226 lines, 200 are pass 2 above, committed as I wrote it (the blob's
+last 200 lines compared with my text: no difference).
+
+### What I checked
+
+Read: the diff in full.
+
+```text
+$ git rev-parse --short HEAD; git rev-parse --short origin/track/repo; git status --short
+fcda446; fcda446; clean
+$ for each of the 5 files: CR bytes, bytes above 0x7F, last byte of the blob
+all 5: cr=0 high=0, each ends with LF; no added line holds an address or a user path
+$ git diff --name-only 0c4b100 fcda446 -- PLAN.md standard/ | wc -l; wc -l CLAUDE.md
+0; 59
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m specfirst.lessons --against origin/main
+lessons: 98 rows, numbered 1 to 98, and none of the new ones is on origin/main
+$ python -m ruff check .; python -m specfirst.asciicheck
+All checks passed!; ASCII check: 1301 files checked, 0 with non-ASCII bytes
+```
+
+The 19 tests of test_engines called as plain Python functions on the
+worktree, as in pass 2: 19 passed. No pytest, no gate and no clean-clone
+run was started by me, and nothing was read from the network.
+
+### The notes of pass 2
+
+- N16: answered. tests/unit/test_engines.py:387-393. With `--all` the test
+  takes the one line that ends with the SHA-256 of the superseded registry
+  and holds it to "ok", the registry and "present"; without the flag that
+  SHA-256 must not be printed. `engines.fetch` replaced in memory, the test
+  function called again:
+
+  ```text
+  the flag ignored      FAILED at line 389: "not enough values to unpack (expected 1, got 0)"
+  the flag always on    FAILED at line 393: AssertionError
+  ```
+
+  Both ways of losing the flag now fail the test.
+- N13: written. docs/decisions/ADR-036.md:67-72 says that every commit
+  between the commit of a release and its tag counts as that release, where
+  a record added in that window is asked for before and after the tag, and
+  that the release commit is tagged before anything is added after it. It
+  is what the code does (pass 2, N13).
+- N14: written. docs/decisions/ADR-035.md:65-69 names the three cases as I
+  found them: two rows of one work package swapped and main's last row
+  deleted pass, and a corrected `found_in` fails on a branch.
+- N15: open, as the report says. docs/reports/repo-1.md:268 calls it "the
+  next two sections"; at `fcda446` those sections are not there yet (the
+  two that follow are the approval of the texts and what is left for the
+  owner), and lines 31 and 208 still point at "the gate log below". The
+  sentence becomes true with the log of the clean-clone gate and the CI run
+  of the final commit in the report.
+
+Nothing new was found in this commit.
+
+### Verdict
+
+signed. The one code change makes the command-line test hold `--all`, shown
+by two changed copies of `fetch` that it now fails on; N13 and N14 are
+written where a reader of the checks will look; the signature covers the
+diff `ba9e1bb..fcda446`, not the gate, which is still to be run on the
+final commit (N15).

@@ -322,3 +322,22 @@ checks  Lesson numbers against main  lessons: 98 rows, numbered 1 to 98, and non
 That is the step on a push to a track branch, with the history fetched by
 the step itself from a clone of depth 1.
 
+After review pass 1:
+
+- `de23ddb` (run 47945511925): unit tests 1 failed, 1861 passed. The
+  failure was the new command-line test of `engines`, which counted the
+  word FAIL inside "engines: FAILED". Fixed in `0c4b100`.
+- `0c4b100` (run 47947805840): every step passed; 1862 passed.
+- `fcda446` (run 47948457765), the commit the review signs and the gates
+  run on:
+
+```text
+checks  ASCII check                  ASCII check: 1301 files checked, 0 with non-ASCII bytes
+checks  Lint                         All checks passed!
+checks  Unit tests                   1862 passed, 23 skipped, 60 deselected in 1000.61s (0:16:40)
+checks  Lesson numbers against main  lessons: 98 rows, numbered 1 to 98, and none of the new ones is on origin/main
+```
+
+Locally, the tests of the changed modules on `fcda446` (inside the lock):
+`166 passed in 47.47s`; ruff: `All checks passed!`.
+
