@@ -44,7 +44,95 @@ planted defect that the old code let through:
 
 ## Commands and output
 
-GATE_OUTPUT
+Two gates ran on clean clones of `59f40a3` (the review's fixes), one after
+the other under one hold of the lock, on 2026-12-08 (times EST): read-2c,
+and read-2a, whose harness this part extends (the kept dry run, the
+adapter, the output files). Each ran the full unit suite,
+`1967 passed, 60 deselected`.
+
+```
+flock /run/lock/specfirst-heavy.lock taskset -c 0-3 bash -c '
+  bash scripts/clean_clone_gate.sh read-2c "" 59f40a3...
+  bash scripts/clean_clone_gate.sh read-2a "" 59f40a3...'
+```
+
+| Gate | Time | Checks | Result | Log |
+| --- | --- | --- | --- | --- |
+| read-2c | 00:51 to 01:09 | 18 | GATE read-2c: PASS | docs/reports/read-2c.gate.log |
+| read-2a | 01:09 to 01:27 | 19 | GATE read-2a: PASS (the kept dry run `R-task-aa55fc6174d0` checks) | docs/reports/read-2c.read-2a.gate.log |
+
+The gate read-2c:
+
+```
+PASS  environment          0.5 s
+PASS  pins                 1.5 s
+PASS  lint                 0.1 s
+PASS  unit tests         879.6 s
+PASS  answer schema        0.2 s
+PASS  conversion          58.7 s
+PASS  read back            0.0 s
+PASS  request             17.6 s
+PASS  cache                0.3 s
+PASS  round                2.6 s
+PASS  replay               1.1 s
+PASS  failures             1.2 s
+PASS  ledger               0.1 s
+PASS  workflow             0.1 s
+PASS  no key               0.4 s
+PASS  scratch removed      0.0 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE read-2c: PASS
+```
+
+From its checks (lines cut at the end are marked `...`; the log holds
+them whole):
+
+```
+existing records: 393; 367 come back the same after canonical
+  serialization; 26 are `custom:` records, which no catalog entry types
+  and no answer carries
+round 6 (live): live 5, replayed 0, failed 1 (rate_limited 1), scored 5
+  of 6 kits, USD 3.90 of a cap of USD 10.00
+the waits before the five retries: [1.0, 2.0, 4.0, 8.0, 16.0] seconds
+  (retry-after 1, the backoff when it is longer); no reply was left
+  unsent: True
+score of the failed run: failed: rate_limited: no score (a failed run is
+  counted, never scored as empty output)
+  planted, the failure taken out of the record of the stopped run: never
+  scored as empty output: found (not valid: no score ...)
+  planted, the failure taken out and the record marked valid: ...: found
+round 6-replay (replay_only): live 0, replayed 5, failed 1 (cache_miss
+  1), scored 5 of 6 kits, USD 0.00, no cap
+kept round: 6.json: 5 of 5 outputs byte-identical, 1 failed runs kept as
+  failures, nothing sent
+  planted, two entries taken out of the kept ledger: found (6.json: not
+  whole: 4 entries, and the ledger says 6 runs)
+  planted, a kept entry turned to not scored: found (6.json: not whole:
+  sfpbt5zj-r0: scored False with the failure None)
+  planted, a sum of the kept ledger changed: found (6.json: not whole:
+  usd: the ledger says 0.0, its entries give 3.9)
+one answer of many whose slot text is not its type: failed:
+  invalid_output; out/ written: False; the ledger counts it scored: False
+a reply with no decision: failed: invalid_output; out/ written: False;
+  the ledger counts it scored: False
+an answer given twice (read back, refused as output): failed:
+  invalid_output; out/ written: False; the ledger counts it scored: False
+a live run with a planted key in ANTHROPIC_API_KEY: the transport got it
+  (True), the run passed (True); of the 809 files the gate wrote (tasks,
+  runs, caches, ledgers), 0 hold it
+.github/workflows/reader.yml: jobs replay, live; the key is named 1 time,
+  in the `env` of one step of the job of the environment reader-live; 0
+  problems
+```
+
+The check "workflow" then finds each of its 18 planted defects; among
+them the live job's condition negated, the key handed to every later
+step, the environment written into the uploaded folder, the live round
+without the store, and the replay job on a self-hosted runner.
+
+The figures of the round (USD 3.90, 225000 input tokens) are those of
+planted answers: no call was made.
 
 ## Limits
 
