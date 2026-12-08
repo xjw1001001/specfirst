@@ -1538,10 +1538,11 @@ catalog-4d).
 - Where: ADR-029; the entry `pop.adsl.subjects`.
 - Options: A, any EX record (placebo with dose 0 included). B, only a
   dose above 0 (this drops the placebo subjects). C, a record with a
-  dose as the entry `trt.start.source` reads it: EXDOSE above 0, or 0
-  with PLACEBO in EXTRT (admiral, the ADSL vignette, as that entry cites
-  it). Under A a subject whose EX records all have dose 0 and no placebo
-  is in ADSL with no treatment start date.
+  dose as the alternative `first_ex_with_dose` of `trt.start.source`
+  (the house default) defines it: EXDOSE above 0, or 0 with PLACEBO in
+  EXTRT (admiral, the ADSL vignette, as that entry cites it). Under A a
+  subject whose EX records all have dose 0 and no placebo is in ADSL
+  with no treatment start date.
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named.
 - Current state: follows A in catalog@4 (draft).
@@ -1643,8 +1644,11 @@ catalog-4d).
 - Where: ADR-029 and ADR-030; catalog@4, the design features.
 - Options: A, as written. B, another definition an SME states.
 - Recommended: A, per recommendation, pending SME review (catalog-4).
-  Source: ICH E9, section 2.2.2 (cited; named by this list, not by
-  ADR-029 or catalog@4).
+  Source: ICH E9, section 3.1.2, Crossover Design (each subject is
+  randomised to a sequence of two or more treatments), as catalog.yaml
+  of catalog@4 cites it from `b2bff06` on (track/catalog4). Until then
+  this list named section 2.2.2, which is Primary and Secondary
+  Variables.
 - Current state: catalog@4 (draft); no entry names it yet.
 - Numbers: none.
 
@@ -1656,8 +1660,10 @@ catalog-4d).
 - Where: ADR-029; catalog@4, the design features.
 - Options: A, as written. B, another definition an SME states.
 - Recommended: A, per recommendation, pending SME review (catalog-4).
-  Source: ICH E4 (cited; named by this list, not by ADR-029 or
-  catalog@4).
+  No public source is named, as catalog.yaml of catalog@4 says from
+  `b2bff06` on (track/catalog4). ICH E4, which this list named before,
+  describes parallel, crossover and titration designs of dose response,
+  not cohorts enrolled one after another.
 - Current state: catalog@4 (draft); no entry names it yet.
 - Numbers: none.
 
