@@ -125,7 +125,7 @@ def content_check(root: Path | None = None) -> tuple[str, Callable[[dict], list[
                  else theirs(record))
         return sorted(set(found) | set(kit_id_problems(record)))
 
-    where = "on the commit" if takes_root else "on the checkout"
+    where = "on the commit" if takes_root and root is not None else "on the checkout"
     return f"{THEIRS}.content_problems ({where}) and {__name__}.kit_id_problems", both
 
 

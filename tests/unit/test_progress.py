@@ -91,6 +91,9 @@ def test_the_content_check_is_the_round_sessions_beside_the_kit_id_check(monkeyp
     theirs.content_problems = lambda record, root=None: [f"read {root}"]
     name, check = roundfiles.content_check(Path("exported"))
     assert "(on the commit)" in name and check(_example()) == ["read exported"]
+    # without a root it reads the checkout, and its name says so (review P2-4)
+    name, check = roundfiles.content_check()
+    assert "(on the checkout)" in name and check(_example()) == ["read None"]
     # a module that is there but breaks is an error, never the kit-ID check alone
     monkeypatch.setitem(sys.modules, "specfirst.score.rounds",
                         types.ModuleType("specfirst.score.rounds"))
