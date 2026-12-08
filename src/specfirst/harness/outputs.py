@@ -9,7 +9,9 @@
                           them, PLAN.md section 4.3); every citation names a document
                           the run may cite and an anchor that stands in it, or in
                           version 1 an answered ask of the run about the decision
-                          (`answers`, `ask-<n>`; ADR-024, 2c); one record per decision
+                          (`answers`, `ask-<n>`; ADR-024, 2c) or a person's input the
+                          task holds (`answers`, `person/<item>`; ADR-031, decision
+                          7); one record per decision
     out/questions.jsonl   every line names a catalog entry and a question; the ask
                           log of the run, line for line
     out/unmapped.jsonl    every line names a document the run may cite and an anchor
@@ -73,9 +75,15 @@ def _cites(where: str, doc: object, anchor: object, documents: Documents) -> lis
 
 
 def _answer_problems(where: str, record: dict, anchor: object,
-                     asks: list[dict] | None) -> list[str]:
+                     asks: list[dict] | None, person: tuple[str, ...] = ()) -> list[str]:
     """A citation of a person's answer names an answered ask of the run about its
-    decision: `ask-<n>`, the number of the ask in the run's log."""
+    decision: `ask-<n>`, the number of the ask in the run's log. Or it names a person's
+    input that the task holds: `person/<item>` (the input sets `person` and `extra`)."""
+    if isinstance(anchor, str) and anchor.startswith("person/"):
+        held = [tasks.PERSON_ANCHOR.format(name=name) for name in person]
+        return [] if anchor in held else [
+            f"{where}: cites the person's input '{anchor}'; the task holds "
+            f"{', '.join(held) or 'none'}"]
     if asks is None:
         return [] if isinstance(anchor, str) and anchor.startswith("ask-") else [
             f"{where}: an answer is cited by its ask, ask-<n>, not '{anchor}'"]
@@ -89,7 +97,8 @@ def _answer_problems(where: str, record: dict, anchor: object,
 
 def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
                       keys: tuple[tuple[str, str], ...], documents: Documents,
-                      asks: list[dict] | None = None) -> list[str]:
+                      asks: list[dict] | None = None,
+                      person: tuple[str, ...] = ()) -> list[str]:
     form = StandardForm(catalog)
     wanted = set(keys)
     seen: set[tuple[str, str]] = set()
@@ -119,7 +128,7 @@ def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
         for index, citation in enumerate(record.get("citations") or []):
             if isinstance(citation, dict) and v1 and citation.get("doc") == ANSWERS:
                 found += _answer_problems(f"{where}: citation {index + 1}", record,
-                                          citation.get("anchor"), asks)
+                                          citation.get("anchor"), asks, person)
             elif isinstance(citation, dict):
                 found += _cites(f"{where}: citation {index + 1}", citation.get("doc"),
                                 citation.get("anchor"), documents)
@@ -153,13 +162,15 @@ def unmapped_problems(records: list[tuple[int, dict]], documents: Documents) -> 
 
 
 def problems(out_dir: Path, catalog: Catalog, keys: tuple[tuple[str, str], ...],
-             documents: Documents, asks: list[dict] | None = None) -> list[str]:
-    """Why the files of `out_dir` are not valid output files of the task."""
+             documents: Documents, asks: list[dict] | None = None,
+             person: tuple[str, ...] = ()) -> list[str]:
+    """Why the files of `out_dir` are not valid output files of the task. `person` names
+    the person's inputs the task holds (`task.Inputs.person`)."""
     found: list[str] = []
     decisions = _lines(out_dir / "decisions.jsonl", "decisions.jsonl", found)
     questions = _lines(out_dir / "questions.jsonl", "questions.jsonl", found)
     unmapped = _lines(out_dir / "unmapped.jsonl", "unmapped.jsonl", found)
-    found += decision_problems(decisions, catalog, keys, documents, asks)
+    found += decision_problems(decisions, catalog, keys, documents, asks, person)
     found += question_problems(questions, catalog, asks)
     found += unmapped_problems(unmapped, documents)
     return found
