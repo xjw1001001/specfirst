@@ -461,3 +461,72 @@ base session). Worktree ../specfirst-catalog4, branch track/catalog4.
   harness/gate.py, machine/decisions.py) take a catalog of record version 2
   as version 0: they learn version 2 in catalog-4d, when the slice moves
   (`records.split` tells both apart). No kit names version 4 before then.
+
+## std-3 (the edit loop; issue #45)
+
+Status: the gates std-3, std-2b and std-2d pass on clean clones of
+`156596f` (2026-12-08; docs/reports/std-3.gate.log, std-3.std-2b.gate.log,
+std-3.std-2d.gate.log; std-2d's matrix keeps its SHA-256 `c9de2262...`).
+The review (docs/reports/std-3.review.md) is SIGNED of the docs commit
+`32cd878` (code `156596f`, 2026-12-08); the merge into main follows it
+(this line names the merge and its CI run then).
+
+- What it gives (ADR-028; docs/reports/std-3.md):
+  - `specfirst edit <study>`: `--list [ID]`, `--set ID UNIT VALUE --show`,
+    `--set ... --reason TEXT [--full]`, a custom edit with `--statement
+    TEXT [--fragment FILE]`, `--page`. The folder build/edit/<study>/
+    holds `decisions.log.jsonl` (append only; each line names the SHA-256
+    of the line before it, and the Decisions view seals the whole log),
+    the records the edits wrote, the diffs and grids, the proposals, and
+    the page `index.html` (Decisions; Changes with the kinds changed,
+    predicted, not reached, missed).
+  - A diff of `specfirst rebuild` says `referee`, `surplus` (cells in all
+    and by output, results, ADaM columns) and `predicted.rerun`;
+    `rebuild.sound`, `rebuild.equal`, `problems(strict=True)`;
+    `--strict`, `--random N`, `--seed TEXT`.
+  - The skill `.claude/skills/edit-decision`, the demo
+    `scripts/edit_demo.sh`, the gate `std-3`.
+- The owner's decision: ADR-028, decision 1, how the gate reads "equal"
+  (soundness with the full build as referee and the surplus reported,
+  recommended; or the strict reading, which fails all three edits of the
+  plan on the pilot: 906 cells predicted, 64 changed). The owner approved
+  the recommended reading on 2026-12-07 (through the base session); the
+  gate runs it, PLAN.md is not changed.
+- For other tracks:
+  - A cell ID is a place (row and column number). After an edit that
+    changes the rows of a table the text "before" of a cell is another
+    row's: a changed cell carries `row_before` and `column_before` (std-2b)
+    and the lines and the page name them. Read a diff by them, not by the
+    new label alone.
+  - The bytes of a diff changed (new fields): the SHA-256 that std-2b's
+    report quotes are those of its commit.
+  - viewer: the edit loop has a page of its own, held by
+    `viewer.check.page_problems`; ADR-022's kit page is not changed.
+  - catalog: a custom edit files a proposal in the edit folder, in the
+    words of a backlog record. Nothing is added to standard/BACKLOG.yaml
+    and no issue is opened: the owner's acts.
+  - catalog (review states, ADR-029): the edit log is build output, not
+    committed, and its reader takes kinds `catalog` and `custom` only.
+    Agreed through the base session (2026-12-07; catalog4 has it): review
+    events go in kits/<kit>/gold/decisions/reviews.log.jsonl, committed
+    and append-only, in the edit log's line form with kind `review` (`n`,
+    `previous`, `time`, `from`, `to`, `by`, `reason`). catalog4 adds the
+    `review` branch to `loop.log_problems`, with its own planted defects,
+    once std-3 is on main. `loop.log_problems` and `loop._line` (the
+    canonical form and the chain by `previous`) are the points it extends:
+    keep them stable.
+- Left (docs/reports/std-3.md, "What it does not do"): a custom edit is
+  not built and its fragment not checked; approvals by a named person are
+  not in the log; the skill was not run by a model; an edit on the pilot
+  takes about two minutes, most of it the cells each decision reaches in
+  the Decisions view; rows are not aligned by label (an edit that changes
+  the number of rows shows every later row as changed, counted apart as
+  moved, gone or new); the page check holds each cell's kind and printed
+  text, not where it stands, the counts of the headings or the values of
+  the Decisions rows (review F13).
+- The review's fixes: the first pass (F1 to F12) in `61a1446`, the second
+  (F13 to F17) in `156596f`; each finding and its fix are in the report,
+  "The review and the fixes". Lessons 99 to 103.
+- Next: a Changes view that aligns rows by label (a follow-up, not
+  planned in PLAN.md); catalog4's `review` branch of `loop.log_problems`
+  (above).

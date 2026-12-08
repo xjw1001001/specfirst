@@ -1,0 +1,742 @@
+# std-3: review (rule R7)
+
+- Package: std-3 (PLAN.md section 13.4, deliverable D1), track std, with
+  issue #45 (how the gate reads "equal"; ADR-028)
+- Commits reviewed: `5d23e1f` against main `ba9e1bb`
+  (`git diff ba9e1bb 5d23e1f`), every file read as it is in `5d23e1f`
+  (`git show 5d23e1f:<path>`), the report draft docs/reports/std-3.md as
+  committed; its placeholders (LIST-OUTPUT, SHOW-OUTPUT, DEMO-OUTPUT,
+  FOLDER-OUTPUT, LINE-OUTPUT, PROPOSAL-OUTPUT, PAGE-OUTPUT, GATE, REVIEW)
+  are known and not a finding by themselves
+- Reviewer: a fresh context
+- Date: 2026-12-07
+
+## What I checked and how
+
+- Read CLAUDE.md (R1 to R11, the gotchas), PLAN.md sections 2, 4.3, 7.5,
+  7.6 and 13.4, ADR-026, ADR-028, the report draft, std-2b.review.md for
+  the form, and the text of issue #45 as the brief gives it.
+- Read the whole change: rebuild.py (the diff line by line, and `diff`,
+  `predicted_cells`, `cell_changes`, `same`, `main` around it), loop.py,
+  page.py, the std-3 part of gates.py, cli.py, the three test files, the
+  skill, scripts/edit_demo.sh and its fragment, lessons 93 to 95,
+  docs/state/std.md. Held them against: `StandardForm.check_value` and
+  `render` (what `classify` accepts), `compiler.other_values` (the order
+  `sample_edits` draws from), compile/records.py (the record of a person's
+  answer in version 0 and 1), decision-record.v1.schema.json and the
+  version 0 schema, the template of `ae.teae.end/end_of_study` in
+  catalog@1, standard/BACKLOG.yaml (i03), tests/rebuild and
+  tests/unit/test_rebuild.py (they call `problems` without `strict`, so
+  its default is unchanged for them), std-2d.md (the 136 values, the
+  matrix made both ways), the pilot's kit records of the three edited
+  decisions, docs/state/real.md (real-4 has not passed).
+- Read the logs under build/: std3-edit-tests.log (16 cases, the first
+  run: 2 failed, 14 passed), std3-try/e1-before.log, e1-after.log,
+  e3-tests.log, loop-tests.log (11 passed), unit.log (1829 passed, 76
+  deselected), random-pilot.log, random-sep01.log, demo.log and demo/
+  (the folder: log, diffs, views, proposal, page), and build/std3-measure/
+  (the diffs of the scripted edits written by std-2b's code, not named in
+  the brief). Not there when I read: build/std3-try/gate-demo.log,
+  build/gates/std-3-try/ (demo-1, demo-2), list.log, list-all.log,
+  show.log. So the gate's checks "three edits" and "P1 of the loop" run
+  in place, and the output of `--list` and `--show`, are not evidenced to
+  me; P1 across processes (hash seed) is not evidenced at all yet (L11
+  writes both folders in one process).
+- Ran, read-only, under WSL from PowerShell, two short Python scripts kept
+  outside the worktree: one listed, for each diff of build/std3-measure/,
+  the predicted and changed cells, the surplus, `not_predicted`, `full`
+  and `whole`; one read build/std3-try/demo/ (the log lines,
+  changes/0002.json and 0002.view.json of the age groups) and split the
+  changed cells by place and by row label. In Git Bash: `git cat-file` of
+  every changed file of `5d23e1f` through `od`, counting bytes above 127
+  and CR. Nothing else was run: no gate, no test, no build, no rebuild,
+  no edit.
+
+## Findings
+
+### F1 (blocking): the block of the strict reading is not the output of the command the report names
+
+docs/reports/std-3.md:67-106 and docs/decisions/ADR-028.md:47-50. The
+report: "measured before anything was built on either reading:
+`specfirst rebuild cdiscpilot01 --edit all --full --diff --strict`", then
+a block. The block holds lines that only the code of this commit writes
+(`run again:`, `sound:`, `surplus:`, the lines by output), and `--strict`
+did not exist before it. Nor is it what that command prints:
+`rebuild.main` (rebuild.py:1352-1363) prints, after each edit's lines,
+`  problem (strict): predicted and unchanged: ...` (the strict reading
+fails all three, as the report says), then `  seconds: ...`, with a
+header line first and `rebuild: FAIL` last. None of these is in the block
+and no "..." stands where they would. The block is E1-pilot's output
+(e1-after.log, the same lines but the elided cells and the
+Decisions-view lines). ADR-028 names a third form, `--edit all --full
+--diff` without `--strict`, and says "the report gives the output". No
+log of either command is among the logs. Rule R8, and a claim that is not
+true as written.
+
+What is true, and what I checked: the measurement before the code exists.
+build/std3-measure/cdiscpilot01/*.json were written by std-2b's code (no
+`surplus`, no `referee`, no `rerun`); counted from `predicted.cells` and
+`changed.cells` they give teae-window 786 predicted, 0 changed; age-groups
+84, 55, whole `Out_DM`; total-column 36, 9, whole `Out_AESUM`; `full`
+empty and nothing not predicted in all three. These are the numbers of
+both tables.
+
+Fix: say that the table was counted from the diffs of std-2b's `rebuild
+cdiscpilot01 --edit all --full --diff` (build/std3-measure, before the
+code), and quote the block as E1-pilot's (e1-after.log); or run the
+strict command on the commit and paste its whole output. ADR-028 names
+the same command and log.
+
+### F2 (blocking): several checks of the folder were never seen failing; the report says every check was
+
+docs/reports/std-3.md:347: "Every check was seen failing before it was
+let count." Rule R5. No plant, in tests/unit/test_edit.py or tests/edit,
+makes these fail:
+
+- loop.py:158-159, a log line not in the canonical form (every plant
+  rewrites the log through `_line`);
+- loop.py:579-580, a catalog edit logged sound with problems (the rebuild
+  unlike its full build; L10 plants the other branch, not sound);
+- loop.py:581-582, a catalog edit with no diff;
+- loop.py:584-585, a custom edit whose ID is no `custom:<slug>`;
+- loop.py:586-587, a custom edit with no `proposal` field (L7 removes the
+  file, which `log_problems` sees, not this branch);
+- loop.py:588-591, the custom record missing from decisions.jsonl or not
+  `asked`;
+- page.py:508-511, changed cells of a diff that are in no grid of the
+  page.
+
+Two more fired once in loop-tests.log (L7: "no record of ae.teae.end
+(mod-ae-emergence) with the value of edit 3", "edit 3: its diff or its
+grids are not in the folder") and are asserted nowhere. Scenario: a later
+change of `write_records` writes the custom record `stated`, and a slip
+in 588-591 (the key read from the wrong field) keeps that branch silent:
+L1 and every plant stay green. The gate's own text is not hit: the
+proposal file is held by `log_problems` (planted in L7), and the gate's
+"three edits" reads `entry['proposal']`, which would raise without it.
+The gap is in the folder check as ADR-028 decision 5 and the report claim
+it.
+
+Fix: plant each, with its message asserted, on a copy of L1's folder in
+tests/edit or on a folder by hand in test_edit.py (`folder_problems`
+takes a study, and `rebuild.study(root, "sep01")` builds nothing); or
+narrow the sentence and list the checks that have no plant.
+
+### F3 (blocking): the pilot's row of the random edits counts random-7 as sound
+
+docs/reports/std-3.md:280-282, the column "Sound, the rebuild its full
+build" = 8 for cdiscpilot01. `rebuild.sound` (rebuild.py:909-912) is
+false for a diff with a `failure`, and random-7 is one
+(random-pilot.log: "the edited vector fails: results: operation
+'Mth_EventCount_n' ... is not bound to the method registry"; it has no
+`sound:` line). So 7 of 8 are sound and 8 of 8 are their full builds. The
+prose under the table says random-7 does not build, but the count is
+false as written. Fix: two columns, or "7 (random-7 does not build), 8".
+
+### F4 (should fix): a random edit whose vector does not build passes the gate and E5
+
+rebuild.py:922-933: `problems` reads `not_predicted` and `full`, not
+`failure`; when both builds fail alike `full` is empty and the edit
+passes. gates.py:887-893 (`_edit_random`) passes on exit 0.
+tests/edit/test_edit_reading.py:159-163 (E5) asserts `full == []` and
+`problems == []`, not `rebuild.sound(made)`, while its docstring (25-26)
+and the report's table (360) say "each is sound". Scenario: a change of
+the method registry or of the compiler makes every combined vector fail
+the way random-7 does; both builds fail alike, every random edit passes,
+and the check of issue #45 item 4 holds nothing while it prints PASS.
+Today 1 of 20 does not build. Fix: E5 asserts `rebuild.sound(made)`; the
+gate's check counts the random edits that build (and those that change a
+printed cell) and fails below a floor, or names the ones that are
+expected not to build.
+
+### F5 (blocking): the unit test said to hold the records of both kinds of edit to the schema holds a hand-written copy of the catalog edit's record
+
+docs/reports/std-3.md:399-402 and docs/lessons.md lesson 94;
+tests/unit/test_edit.py:223-239. `custom` and `words` come from
+`loop.custom_record`; `edited` (231-234) is a literal dict, not
+`loop.edited_record`'s output. Lesson 94's own rule, "a test of a thing
+that has a schema asks the schema, not a copy of the thing", is broken
+for that kind, and the report's sentence is not true for it. The records
+a catalog edit writes are held to the schema only by tests/edit L1
+(`folder_problems`, `record_checks.problems` on SEP01), which `make test`
+and CI do not run. Scenario: `edited_record` drops `scoring`: the unit
+test passes, CI passes, only the evidence run sees it. Fix: build the
+record in the test with `loop.edited_record(rebuild.study(repo_root(),
+"sep01"), 1, ("demo.age.groups", "mod-demographics"), {"rule":
+"lt65_ge65"}, "why")`, which builds nothing; or reword the report and
+the lesson.
+
+### F6 (should fix): `page.problems` holds the kinds of the cells, not what the page prints
+
+page.py:468-512 reads back the class and `data-key` of each `<td>`, the
+section of each edit and the row of each decision. It does not hold what
+a cell prints (the text after, the struck-through text before, the
+"(before: label)"), the labels of rows and columns, the statements, or
+the Decisions view against the vector of the log (the view's decisions
+are taken as given; a decision missing from decisions.view.json has no
+row and nothing misses it). Scenario: a later change of `_grid` takes
+the struck-through text from the wrong side, or prints the after text
+twice; every kind is right, the folder check and the gate's "three
+edits" pass, and the page shows wrong before and after numbers. The only
+text assertions are two cells (test_edit.py:301, 339-342). Fix: in
+`problems`, hold each drawn cell's text, and the before text of a
+changed cell, to changes/<n>.view.json, and the view's decisions to
+`loop.current` of the log; a plant in L9.
+
+### F7 (should fix): by place, most of the age groups' "55 changed cells" are rows that moved
+
+The cells of a grid are places (std-2b, `rebuild.cell_changes`, not
+changed here). Measured on build/std3-try/demo/changes/0002.json (the
+demo before the last fixes; none of them changes `cell_changes`): of the
+55 changed cells, 51 carry `row_before` (another row stood at the place:
+F at the place of >80, M at that of F, the ethnicity, race and height
+rows each one place up) and 4 are the places of the last row, which the
+table no longer has. Read by row label, the edit changes the
+age-category rows (65-80 and >80 gone, >=65 new; <65 prints 14, 8, 11
+before and after) and the p-value of that block; sex, ethnicity, race
+and height print the same. The page draws the 51 as changed with
+"(before: label)" and the paragraph on places, and ADR-028 and the
+report say that rows are not aligned. But the heading "Out_DM: 55
+changed, 29 predicted, 0 not reached" (page.py:289-291), the log line's
+`cells.changed` and the tables of ADR-028:55 and the report:111 ("Changed
+cells 55") read, to a statistician, as 55 numbers that changed. The
+heading's "29 predicted" also reads as "predicted to change"; the legend
+says "predicted, unchanged". Fix: count the changed cells at a moved
+place apart in the heading, the lines and the log ("55 changed, 51 of
+them at a place another row held before"), write "predicted, unchanged"
+in the heading, and say in the tables that cells are places.
+
+### F8 (should fix): two claims rest on runs that are not named, or on the code before the fixes
+
+- docs/reports/std-3.md:472-474: "std-2b's gate compares a diff with its
+  own second run and passes." No run of the gate std-2b on `5d23e1f` is
+  among the logs. The change touches what that gate reads (`lines`, the
+  diff's fields); its planted tests call `problems` without `strict`, so
+  I expect it to pass, but the report says it does.
+- docs/reports/std-3.md:155-177 (E2's two blocks) and 359-360 (E2, E5):
+  the only run of E2 and E5 is build/std3-edit-tests.log, the first run,
+  before the fixes of the custom record, of E3's plant, of `static_cells`
+  and of `cell_line`. The quoted E2 lines match that log, and I found no
+  fix that reaches E2's or E5's assertions; but the report does not say
+  which code each block was made on.
+
+Fix: name the log of each quoted block and the code it ran on; quote E2,
+E5 and the gate std-2b from the clean-clone runs once they are in, or say
+that they are to be run.
+
+### F9 (note): the record of an edited decision says `scoring: scored`
+
+loop.py:268-271. compile/records.py maps a person's answer to
+`study_input`, `scored`, so this follows the convention; the schema's
+text for `scored` is "the reference follows the value". On the pilot the
+reference does not follow the age groups' edit (the kit's record cites
+the SAP's "<65, 65-80, >80"). A reader of decisions.jsonl who takes the
+field at its word would score the reference against the person's value.
+ADR-028 decision 5 names the status, source and citation of the record,
+not its scoring: say it there, or write `excluded` where the study has a
+reference.
+
+### F10 (note): what the seal does not see, beyond what ADR-028 names
+
+- A line added at the end of the log, with the right `previous`, is the
+  state "logged, views not written" (loop.py:118, `finished=False`): the
+  next edit takes it, applies its `new` to the vector without a build or
+  a diff, and seals it; the folder check then says only "no diff" (an
+  unplanted branch, F2). ADR-028 decision 5 first says that "a changed,
+  removed or added line ... all show ... and the next edit refuses such a
+  folder" and then names the exception; an added last line is that
+  exception, and the first sentence could say so.
+- The diff and the grids a line names are bound to it by SHA-256, not by
+  content: nothing holds `diff` to `changes/<n>.json`, or the diff's
+  `decisions` to the line's id, old and new. `page.problems` reads
+  `changes/<n>.json` by number (page.py:495-497) while the gate reads the
+  file the line names (gates.py:839); L7's output shows the two apart.
+  Three lines in `folder_problems` would hold them together.
+- decisions.jsonl is not sealed; it is written again from the log by the
+  next edit, so this only matters between edits.
+
+### F11 (note): ADR-028 puts the reading fairly; two sentences could be narrower
+
+The reading of decision 1 is put fairly: the measured table, the owner's
+question in full, both readings in the code (`sound`, `equal`,
+`problems(made)`, `problems(made, strict=True)`, `--strict`), PLAN.md not
+changed, and the gate holds the approved reading (gates.py:848-850: a
+full build that the rebuild equals and no change unpredicted; the surplus
+printed by output, failing nothing). "No static graph can pass it" is
+right. The ADR could name the middle reading it does not take: an early
+cutoff on what the rebuild itself observes (ADAE rebuilt and equal gives
+0 cells for the window), which is not "from the graph", so the decision
+stands.
+
+Decision 3 (and the report:248-251): "The full build stays the check: ...
+on every single-decision edit of the pilot (std-2d's matrix, made both
+ways)". std-2d holds the matrix rebuilt to the matrix built in full
+(std-2d.md:499, 544: "137 builds ... the same bytes as the rebuilt
+matrix"), not each rebuild to its full build byte for byte, as the
+scripted and the random edits are. Say "the matrix is the same both
+ways".
+
+### F12 (note): small things
+
+- page.py:22 names tests/rebuild/test_edit_loop.py; the file is
+  tests/edit/test_edit_loop.py.
+- docs/reports/std-3.md:436, "five, the arm and four keys": the five
+  targets were STUDYID, TRT01A, TRTSDTM, TRTSTMF and USUBJID
+  (std3-edit-tests.log:463), two keys and two treatment-start columns,
+  unless the merge keys on them; check the words.
+- The demo's custom edit proposes `end_of_study`, which catalog@2 removed
+  on the owner's answer (standard/BACKLOG.yaml, i03.end-of-study-removed,
+  status done). The fragment's comment says so; the proposal
+  (proposals/0004-ae-teae-end-end_of_study.yaml) does not. A proposal
+  could name a backlog record of the same target.
+
+## Found right, no finding
+
+- `sound`, `equal`, `problems(strict)`, `surplus` (rebuild.py:872-933):
+  sound is "nothing observed outside the prediction" over cells, results,
+  ADaM columns and output parts, and false on a failure; `equal` is sound
+  and no surplus cell, the strict reading of the cells; with `--full` the
+  observed set is the full build's and `full` holds the rebuild to it.
+  The default of `problems` is unchanged, so std-2b's tests are not
+  touched. `rerun` counts what `_adam` and `_tables` made again.
+- The numbers of the report against the logs: E1 before and after
+  (e1-before.log: "10 cells reached by 4 other values; 55 standing cells
+  changed, 45 of them not reached", 1 failed; e1-after.log: 84, 0, and
+  "2 passed, 3 deselected in 137.05s"); E2 (std3-edit-tests.log: 870
+  cells, surplus 815 of 870, runs again 2 of 3 datasets, 13 of 26
+  analyses, 3 of 3 outputs); E3 (e1-after.log and e3-tests.log, both
+  problems); E4 (27 of 36); the first run (2 failed, 14 passed; the
+  `scoring` problem; `assert 5 == 1`); the random edits (pilot 5, 1, 2 /
+  5 / 1; SEP01 3, 7, 2 / 3 / 0 / 12; the quoted random-1 and random-8
+  lines); the table of the strict reading (906, 64, 842, 93%); 22 unit
+  tests; std-2d's 136 values.
+- Each L case of loop-tests.log prints the message its row of the report
+  quotes, and each test asserts its own message; L10 fails for the one
+  cell it plants. E2 can fail (ADAE not run again, the surplus by output
+  not risen); E3 asserts the one dropped edge, both problems and not
+  sound.
+- The gate's checks can fail: test_edit.py:447-506 plants every
+  condition of "three edits" (exit, folder problem, order, no full build,
+  unlike its full build, a miss, no custom, two, no fragment), of "P1 of
+  the loop" (differ, missing, exit, no first folder) and of "random
+  edits", each failing for its own reason only. "three edits" holds the
+  gate text of PLAN.md 13.4 under the approved reading, the custom flag
+  with its proposal and fragment, and the log.
+- The custom edit: `classify` goes through `check_value` (entry, unit,
+  exactly the slots) and `render` (slot types), so a near value is not
+  taken as a catalog value; a custom edit needs its statement, a
+  fragment must be an ASCII YAML mapping, nothing is logged otherwise
+  (L8); its record (`asked`, `none`, `excluded`, citing `answers`) and
+  the edited record fit decision-record.v1, and the version 0 branch
+  follows records.py (`asked` with `study_input`). The fragment is
+  catalog@1's template of `end_of_study`.
+- The page: every printed cell of every output of a catalog edit, old or
+  new, gets the kind `cell_kinds` gives it from the diff, and
+  `page.problems` holds each against the diff (L9, L10); text from the
+  log is escaped, so a reason cannot forge a cell or a section; the
+  Decisions view orders edited, stated, without record, defaults
+  (PLAN.md 7.5 "non-default decisions first"), with status, source,
+  scoring, P4 class, quotes and the cells reached; the Changes view gives
+  the decision, the reason, both statements, before and after, and the
+  trace of every changed cell (7.5, 7.6 step 3).
+- The skill follows the four steps of 7.6 (find, show, edit with the
+  reason and `--full`, report from the output) and the custom path; its
+  commands parse (unit test); the paths it names exist.
+- R4: no clock in anything built (the log's time is `--time` or the
+  clock, and the view and the page carry the log's own text, as ADR-028
+  says); `sample_edits` seeds `random` with a text (SHA-512 in every
+  process), draws over sorted keys from `other_values`, which is ordered;
+  no path in the diffs, views, proposal or log; sets are sorted before
+  they are written.
+- Scope and R10: no change under standard/, PLAN.md, the generator, the
+  harness or the kept dry run; all 17 changed files have no byte above
+  127 and no CR, and end with LF; scripts/edit_demo.sh is 100755;
+  CLAUDE.md has 59 lines. "Run it again on the CSR tables when real-4
+  has passed" is left for then, and real-4 has not passed.
+
+## Verdict
+
+SIGNED on conditions:
+
+1. F1, F3 and F5 fixed as said (text, or one test line for F5), and F2
+   either planted (preferred) or the sentence at report:347 narrowed
+   with the checks that have no plant listed.
+2. F8: the report names the log and the code of each quoted block, and
+   either shows the gate std-2b on the commit or says that it is to be
+   run.
+3. The clean-clone gate std-3 passes on the commit that carries these
+   fixes, its output fills the placeholders, "P1 of the loop" gives the
+   same bytes there, and the random-edit table matches its output.
+
+F4, F6 and F7 are recommended before the merge; F9 to F12 are notes.
+
+## Second pass
+
+- Commits: the fixes `61a1446` (`git diff 5d23e1f 61a1446`, 11 files;
+  its message maps them to F1 to F12), and the merge of main into
+  track/std `b20a0af` (`git diff 61a1446 b20a0af`; main's side is ops-1,
+  ADR-034), on which the gates of record run. Files read as
+  `git show <commit>:<path>`.
+- Reviewer: the reviewer of the first pass, checking its own conditions
+- Date: 2026-12-08
+- Part 1 (this section): the fixes, the clean-clone gate std-3 on
+  `61a1446`, the merge. Part 2 (to come): the docs commit with the
+  placeholders filled and the gate logs copied; the signature waits for
+  it.
+
+### What I checked and how
+
+- Read the whole diff `5d23e1f..61a1446`: code and tests (647 lines),
+  docs, ADR-028, lessons and the skill (522 lines). Read around the
+  changes in `61a1446`: loop.py (`log_problems`, `seal_problems`,
+  `folder_problems`, `view_problems`, `_bound`, `_catalog`, `_study`),
+  page.py (`_output`, `_grid`, `change_section`, `_files`, `render`,
+  `drawn`, `problems`, `printed_problems`), rebuild.py (`place_counts`,
+  `places_text`, `random_problems`, `main`), gates.py (`_edit_demo`,
+  `_edit_demo_again`), and the plants of L12-folder and of
+  tests/unit/test_edit.py.
+- Read the gate log of the clean-clone gate std-3 on `61a1446` whole:
+  build/std3-fix/gate-61a1446/clone/gate.log (1038 lines; the same bytes,
+  sha256 `78c20ff1...`, as build/gates/std-3/clone/gate.log when I first
+  read it there), and clean-clone.log beside it (a clone of `61a1446`, a
+  fresh install, the same gate lines, `GATE std-3: PASS`, the clone
+  deleted).
+- Ran, read-only, under WSL from PowerShell, one Python script kept
+  outside the worktree (`python3 -I`, importing nothing from the
+  repository), over build/std3-fix/gate-61a1446/clone/: the SHA-256 of
+  the 12 files of demo-1 and of demo-2 against the 12 lines "P1" of the
+  gate log; bytes above 127 and CR; each log line (canonical form, its
+  cell counts) against its diff, the changed cells counted again as
+  moved, gone and new; the records; the seal of the Decisions view
+  against the log; the headings and the first paragraph of each edit's
+  section of the page; the drawn cells by edit, side and kind.
+- The merge, in Git Bash with Windows git: the merge base is `ba9e1bb`.
+  The 25 files only main changed are in `b20a0af` as in `e432f91`; the
+  13 files only std-3 changed are as in `61a1446`, but
+  tests/unit/test_edit.py (one line: "lesson 94" to "lesson 100"). For
+  the four files both sides changed I made the three-way merge again with
+  `git merge-file` from `ba9e1bb`, `61a1446` and `e432f91`: CLAUDE.md,
+  src/specfirst/cli.py and src/specfirst/gates.py merge without a
+  conflict to exactly the bytes of `b20a0af`; docs/lessons.md conflicts,
+  and `b20a0af` holds main's file (ops-1's 93 to 98, its additions to 32
+  and 73) with std-3's five rows after it as 99 to 103, their texts the
+  same bytes as 93 to 97 of `61a1446`. Read main's diff of gates.py and
+  cli.py: progress.jsonl, the gate ops-1, `end()` in `run_gate`, the heavy
+  lock around `gate` and `build`. None of it changes a check of std-3,
+  `specfirst edit` or `specfirst rebuild`; the gate runner still counts a
+  check that raises as a failing check. `git grep` at `b20a0af` for
+  lesson numbers in std-3's files.
+- Nothing else was run: no gate, test, build, rebuild or edit; no git
+  under WSL; nothing written but this file. Not evidenced to me: the unit
+  run of 78 and the runs of L1 to L12 and E5 on the worktree (no log);
+  the gate log stands for them. The gates std-2b and std-2d on `61a1446`
+  were stopped and run again on `b20a0af`: they belong to Part 2.
+
+### The findings of the first pass
+
+- F1, fixed in the text; it closes in Part 2. The block is gone. The
+  report and ADR-028 now say the table counts the `predicted.cells` and
+  `changed.cells` of the diffs that std-2b's code wrote to
+  build/std3-measure/cdiscpilot01 (true: those diffs have `row_before`
+  and `not_predicted` and none of `surplus`, `rerun` or `referee`, which
+  std-3 added), and the block to quote is the case E1-pilot of the gate
+  log of the final commit (placeholder E1-GATE). The gate on `61a1446`
+  prints the table's numbers (gate.log:795, 814, 832: 786 of 786, 29 of
+  84 and 27 of 36 predicted cells unchanged). Lesson 102 (was 96) keeps
+  the rule.
+- F2, fixed, with two small branches left (F14 below). L12-folder plants
+  the seven branches, each on its own copy, and the unit test plants the
+  canonical form; every plant's assertion matches the message of its own
+  branch, and each message is in the gate log (gate.log:733-784). The
+  plant "sound-with-problems" reaches the `elif` (loop.py:580), not the
+  branch of an unsound line: its message has no "a change was not
+  predicted". The new checks are planted too: `_bound` (another-diff,
+  diff-of-another-edit; L6 and L7 fire it as well), `view_problems`
+  (view-vector, view-custom; L4 and L7), `printed_problems` (printed, and
+  two plants in the unit test), `random_problems` (both branches, and
+  `rebuild.main` exits 1 on them).
+- F3, fixed: "7 sound; 8 their full builds" for the pilot; the gate says
+  "random edits: 8; 7 build, 7 of them sound; 5 change a printed cell; 1
+  do not build" (gate.log:373) and "12; 12 build, 12 of them sound; 3
+  change a printed cell" for SEP01 (534). The columns of one, two and
+  three decisions (5, 1, 2 and 3, 7, 2) match the edits of the log.
+- F4, fixed: `random_problems` fails a sample where fewer than half
+  build or none changes a printed cell, prints the counts, and is the
+  gate's (through `rebuild.main`'s exit); E5 asserts `rebuild.sound`.
+  The floor is low (one printed change of twelve passes), but it is a
+  floor, and the counts are printed for the reader.
+- F5, fixed: the unit test holds `loop.edited_record` and
+  `loop.custom_record`, as they write them, to the schema, and each
+  without `scoring` fails; lesson 100 (was 94) says the first version was
+  the mistake it names.
+- F6, fixed for what the cells print: `printed_problems` holds the body
+  of every drawn cell (the text after; for a changed or missed cell the
+  text before, the "(before: label)" and the text after; on the table
+  before, the text before) against the grids, and `view_problems` holds
+  decisions.view.json to the vector of the log and its custom edits.
+  What it still does not hold is F13 below.
+- F7, fixed: `place_counts` in the lines, the log line's `cells`, the
+  page (the heading of each output and the paragraph of each edit), the
+  gate's line, ADR-028 (the sentence above its table), the report's
+  table and paragraph, and the skill. On demo-1 the log says `moved 51,
+  gone 4, new 0` for the age groups and `new 9` for the Total column,
+  and my count from the diffs agrees; the heading reads "55 changed (51
+  at a place another row or column held before; 4 at a place the table
+  no longer has); 29 predicted, unchanged; 0 not reached".
+- F8, open until Part 2: every quoted block now names
+  docs/reports/std-3.gate.log, which is not yet there, and the claim on
+  std-2b's gate (report:445-447) waits for its log.
+- F9, settled as a note: ADR-028 decision 5 now says the records are
+  `scored` as compile/records.py writes a person's answer, although the
+  reference does not follow an edit and nothing scores an edit folder.
+- F10, fixed: `_bound` holds each catalog line to the diff and grids of
+  its number, which the page now reads through the files the line names
+  (`_files`), and the diff to the line's decision, old and new value;
+  ADR-028 names the added last line and that decisions.jsonl is not
+  sealed. An added last line without a diff is taken by the next edit,
+  which then fails on its page ("its diff or its grids are not in the
+  folder") after writing; the ADR says the folder check names it.
+- F11, fixed: the middle reading is named and set aside; the sentence on
+  std-2d's matrix now says the two matrices are the same bytes and that
+  each rebuild there is not held to its own full build (ADR-028 decision
+  3, report:210-213).
+- F12, fixed: page.py:22 names tests/edit/test_edit_loop.py; the five
+  targets are named; "What it does not do" says that a proposal does not
+  name the backlog record of its target (i03, whose reason is "no public
+  source; the owner's answer to question 3").
+
+### The gate on `61a1446`, read against the conditions
+
+- `GATE std-3: PASS` on a clean clone of `61a1446`, all ten checks; unit
+  tests 1831 passed, 77 deselected (the first run: 1829 and 76; the two
+  new unit tests, and L12, which carries the marker `evidence`); planted
+  defects 17 passed.
+- P1 across processes: demo-1 and demo-2 are written by two runs of
+  scripts/edit_demo.sh, each edit its own process, with no
+  PYTHONHASHSEED set anywhere in the scripts or the code of std-3. The 12
+  files have the same list, and each file's SHA-256 in both folders is
+  the one the gate prints (gate.log:235-246). The page has no `<script>`,
+  no byte above 127, no CR; the log lines are canonical, the seal fits
+  the whole log, the records are `stated`, `study_input`, `scored` for
+  the three edits and `asked`, `none`, `excluded` for the custom one.
+- The random tables of the report match the gate's output (F3 above).
+
+### New findings
+
+#### F13 (note): what `page.problems` still does not hold
+
+The cells' kinds and bodies are held; where a cell stands is not. A
+`<td>` with the right `data-key` and body under the wrong row or column
+passes, and so do the row and column labels (`<th class="stub">`, the
+column heads), the counts in the headings and in the paragraph "Every
+observed change predicted", and the statement and value of each row of
+the Decisions section (only that each decision has a row). After F7,
+the labels are what a reader goes by: holding each drawn grid's labels,
+and the column of each `<td>`, against changes/<n>.view.json would close
+it. Two small things in the same code: the heading's place counts take
+the changed cells of the diff, missed ones included, while its "N
+changed" counts the kind `changed` only (they can disagree on an unsound
+edit); and a drawn cell in no grid is reported as "is drawn changed, and
+is None" (gate.log:776), where "and is in no grid" is meant. ADR-028 and
+the report claim the kind and the printed text of every cell, which is
+true, so this is a note.
+
+#### F14 (blocking, mended in the text or by two plants): two branches without a plant; the sentence of R5 is again a little too wide
+
+report:293-295 at `61a1446`: "Every check of the gate, of the diff, of
+the log, of the folder and of the page was seen failing on a plant of
+its own". Two branches have no plant:
+
+- page.py:497-499, `index.html: not written`: no test removes the page.
+  If this returned nothing, `folder_problems` would pass a folder
+  without its page, and nothing else in the gate looks for it ("P1 of
+  the loop" compares the files that are there).
+- loop.py:635-638, the field `view` of `_bound` ("names the view ...,
+  not changes/<n>.view.json"): L12 "another-diff" changes `diff` only.
+
+Either plant both (two lines in L12: unlink index.html; give edit 2 the
+`view` and `view_sha256` of edit 1), which is code and needs the gate
+again, or name the two in the sentence in the docs commit. By the rule
+of this review a false sentence of the report is blocking; the fix is
+one sentence.
+
+#### F15 (should fix, in the docs commit): the lesson numbers after the merge
+
+At `b20a0af` the report still cites std-3's lessons by their old
+numbers, which now name ops-1's: report:60 ("lessons 93 to 97", now 99
+to 103), report:364 ("lesson 94", now 100), report:401 ("lesson 95", now
+101). No other file of std-3 cites one (`git grep` over src, tests,
+ADR-028, the skill, docs/state/std.md, scripts); the unit test follows
+(lesson 100). The coordinator says the docs commit moves them; Part 2
+checks it.
+
+#### F16 (note): two excerpts of logs are cut without a mark
+
+report:373-379 and 390-397 quote build/std3-try/e1-before.log (4 of its
+93 lines) and e1-after.log (6 of 90) with the lines between left out and
+no "...", and the command that wrote those logs is not named. Every line
+quoted is in its log. Lesson 102 asks that a block name its log and be
+taken from it: mark the cuts and name the pytest command.
+
+#### F17 (note): a line without an integer `n` raises instead of being named
+
+`_bound` (loop.py:634-636) formats `entry.get("n")` with `:04d`, and
+`_files` (page.py:433) and `page.problems` (page.py:510) read
+`entry["n"]`. A line whose `n` is missing or not an integer makes
+`folder_problems` raise (TypeError, ValueError or KeyError) after
+`log_problems` has named it ("numbered None"). Nothing passes wrongly:
+`specfirst edit` refuses the folder first (`_study`), and the gate
+counts a check that raises as failed (gates.py, "a crashing check is a
+failing check"). Returning the problems found so far when a line has no
+integer `n` would keep the message.
+
+### For Part 2
+
+- The placeholders filled from the clean-clone gate log of the commit of
+  record (`b20a0af`), each block as it stands there and cut only with a
+  mark; the gate log copied to docs/reports/std-3.gate.log, and the
+  report's commit and sentence ("run in place ... on the tree of this
+  commit", report:262-264) said as they are.
+- LIST-OUTPUT and SHOW-OUTPUT: the gate does not run `--list` or
+  `--show` (none of their lines is in the gate log), so those blocks need
+  a log of their own, named with its command and commit.
+- The gates std-2b and std-2d on `b20a0af` passing, their logs copied
+  (std-3.std-2b.gate.log, std-3.std-2d.gate.log) and cited where the
+  report claims them (F8).
+- F14 and F15 mended; docs/state/std.md brought to the fixes; the docs
+  commit changing no code after `b20a0af` (or the gates run on the commit
+  that does).
+
+### Verdict of Part 1
+
+Not signed yet, as agreed. Of the conditions of the first pass: 1 is
+met in the code and tests (F1's block waits for E1-GATE); 2 waits for
+Part 2; 3 is met on `61a1446` (the gate passes, P1 gives the same bytes
+across processes, the random table matches), and is to be met again by
+the gate of record on `b20a0af`. The merge is clean: main's changes sit
+beside std-3's without touching them, and the lessons are renumbered
+with their texts intact. F14 must be mended (text or plants) and F15
+done in the docs commit; F13, F16 and F17 are notes.
+
+### Part 2
+
+- Commits: `156596f` (the code of the second pass: F14, F17, F13's
+  message; `git diff b20a0af 156596f`, 3 files) and `32cd878` (the docs
+  commit: the report, docs/state/std.md and the three gate logs;
+  `git diff --stat 156596f 32cd878` names 5 files, none under src, tests
+  or scripts). Files read as `git show <commit>:<path>`.
+- Date: 2026-12-08
+
+#### What I checked and how
+
+- Read the diff of `156596f` whole, the two new unit tests and the helper
+  `log` they use; read the logs it names (build/std3-fix/
+  f14-f17-before.log, f14-f17-after.log, unit-all.log, lint.log, list.log,
+  show.log).
+- Read the report of `32cd878` whole (868 lines), and the diff of
+  docs/state/std.md.
+- The three gate logs: each committed file is the same bytes as
+  build/gates/<wp>/clone/gate.log; each first line is `gate <wp> at
+  commit 156596f80bb0b18e4db8fc8bc561967f06e0aaf8 (clean)`, its
+  clean-clone.log checks that commit out from a fresh clone, and each ends
+  `GATE <wp>: PASS` (std-3: 10 checks, std-2b: 9, std-2d: 11; each with
+  the unit suite at `1959 passed, 77 deselected`). The std-3 log of
+  `156596f` against that of `61a1446`, with times, clone paths and the
+  pytest folder set aside: the commit line, the two lines of ops-1's
+  resources, the unit test counts, the F13 message line and the ASCII
+  count differ, nothing else; so the P1 hashes, the random edits and
+  every plant's output are the same. std-2d's matrix and its build in
+  full are `c9de2262...` (std-2d.gate.log:428, 433), as in std-2d's
+  report.
+- Ran, read-only, under WSL from PowerShell, one Python script kept
+  outside the worktree (`python3 -I`, importing nothing from the
+  repository). For each quoted block of the report: are its lines, the
+  "..." and the `$` commands set aside, lines of the log it names, in
+  order, and does each run of lines left out stand at a "..."? All 15 log
+  blocks pass. Two flags were artefacts of the script: the line
+  `ls: cannot access ...` is the output of the block's own `ls`, and
+  std-2b's `rebuild: PASS` is the second of two in that log (line 289,
+  just before line 290), not the first. The line numbers the report gives
+  for the cut logs (e1-before: 2, 14, 32, 78, 93 of 93; e1-after: 2, 14,
+  32, 50, 52, 90 of 90; f14-f17-before: 1, 20, 28, 29, 41, 44, 46, 48, 49
+  of 49) are those the script found. Against
+  build/gates/std-3/clone/demo-1 (the folder of the `156596f` gate): the
+  12 lines of the folder listing (SHA-256 and size), line 2 of the log,
+  the proposal, and the headings of the page are the same; the page has
+  no `src=`, no `http`, no `<script` and no `<link`.
+- In Git Bash: every file of `156596f` and `32cd878` through `od`: no
+  byte above 127, no CR, each ends with LF (the gate's ASCII check ran on
+  `156596f`, before the docs commit). The added lines of
+  `b20a0af..32cd878` hold no home folder, user path, e-mail address or
+  token. `git diff --name-only e432f91 13681a1`: main's three commits
+  since the merge touch docs/reports/sme-review.review.md,
+  docs/state/base.md and docs/state/sme-review.md only, none of which
+  track/std changed.
+- Nothing else was run: no gate, test, build, rebuild or edit; no git
+  under WSL.
+
+#### The findings of Part 1
+
+- F13, done as asked: the message reads "and is in no grid"
+  (std-3.gate.log:780), and what the page check does not hold is under
+  "What it does not do" and in docs/state/std.md.
+- F14, fixed by plants: the unit test
+  `test_a_line_that_names_the_files_of_another_edit_or_a_folder_without_its_page_shows`
+  holds `_bound` on a line naming another number's view and diff, and
+  `page.problems` on a folder without its page, each to its exact
+  message. The test passes on the code before as after, which is right
+  for a plant of checks that were there. The sentence of R5
+  (report:491-499) names the two and is true now.
+- F15, done: the report cites lessons 99 to 103 (report:60, 217, 570,
+  620, 827, 843, 859); none cites ops-1's by mistake.
+- F16, done: both cut logs name their command and the lines kept, and
+  mark each cut; the script above agrees with the line numbers.
+- F17, fixed: `log_problems` names a line whose `n` is not an `int`
+  (`True` included, which `!=` let pass as 1), and `folder_problems`
+  stops after `log_problems` when any line has no integer `n`. The test
+  fails on `b20a0af`'s loop.py with the TypeError of `_bound`
+  (f14-f17-before.log:44-49) and passes on `156596f`; dropping either
+  change would fail it (the case `None` raises without the early return;
+  the case `True` is not named without the type test). One corner is
+  left, not worth a fix before the merge: `specfirst edit --page` on a log
+  with `"n": null` reaches `page._files` and raises a TypeError, which
+  `main` does not catch (a KeyError or ValueError it does); it writes
+  nothing wrong and exits non-zero.
+
+#### The conditions of the first pass
+
+1. F1, F3 and F5 fixed and F2 planted: met. The strict-reading block is
+   the case E1-pilot of docs/reports/std-3.gate.log, cut with marks
+   (report:82-116); the table is std-2b's diffs counted, as the text
+   says.
+2. F8: met. Every block names its log and the code it ran on; the gates
+   std-2b and std-2d pass on clean clones of `156596f`, their logs in
+   docs/reports, and the report quotes their ends (report:726-760).
+   `--list` and `--show` come from their own logs with their commands
+   (report:337-358).
+3. Met on `156596f`, the code of record (`b20a0af` with the code of the
+   second pass): the clean-clone gate std-3 passes, its output fills the
+   placeholders (none is left), "P1 of the loop" gives the same bytes
+   across processes, and the random table matches "random edits: 8; 7
+   build, 7 of them sound; 5 change a printed cell; 1 do not build" and
+   "12; 12 build, 12 of them sound; 3 change a printed cell".
+
+F4, F6 and F7 were done; F9 to F12 and F13, F16, F17 are settled as above.
+What stays, as notes the report states itself: the page check does not
+hold where a cell stands or the counts of its headings (F13), rows are
+not aligned by label, and the floor of the random sample is low.
+
+#### On merging into main without a new gate
+
+I agree. The docs commit changes no code after `156596f`, and main's
+commits since `e432f91` change three documents that track/std does not
+touch, so the merged tree's code and tests are the ones the three gates
+ran on. The check of the merged tree is CI on main (`make test`, lint,
+ASCII, `pushcheck`) and the pre-push hook's scan of the commits the push
+sends; if either fails, that is the place to stop.
+
+### Verdict
+
+SIGNED, of `32cd878` (code `156596f`), on 2026-12-08. Every condition of
+the first pass and every blocking finding of the second (F14) is met, and
+the report's claims hold against the gate logs of the final code.

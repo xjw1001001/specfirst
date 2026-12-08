@@ -6,7 +6,7 @@
 - Commits reviewed: `ba054f6` (the part) against `f7eb999`, the track
   before catalog-4a (`git diff --shortstat f7eb999 ba054f6`: 57 files
   changed, 4299 insertions, 117 deletions), and `e26bf70` (the review
-  list's counts, the report, the state, lessons 99 to 104) against the
+  list's counts, the report, the state, lessons 99 to 104, now 104 to 109) against the
   merge `ab9c58a` (`git diff --shortstat ab9c58a e26bf70`: 5 files
   changed, 348 insertions, 12 deletions). `ab9c58a` merges main (ops-1,
   ADR-034) and is not reviewed here, except CLAUDE.md.
@@ -19,7 +19,7 @@
   catalog-4 at the end of ADR-003, the diff of PLAN.md sections 4.3, 4.4,
   5.1 and 5.2, the report docs/reports/catalog-4a.md at `e26bf70`, the
   section "catalog-4 (track catalog4)" of docs/state/std.md, lessons 99
-  to 104, and the issues #34, #35, #36 and #42 (`gh issue view <n> --repo
+  to 104 (now 104 to 109), and the issues #34, #35, #36 and #42 (`gh issue view <n> --repo
   xjw1001001/specfirst`). The worktree holds uncommitted work of the
   author (docs/reports/catalog-4a.md modified; src/specfirst/compile/
   unconfirmed.py and tests/unit/test_unconfirmed.py untracked): every file

@@ -68,7 +68,7 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import yaml
 
@@ -106,6 +106,8 @@ class Plants:
     name: str
     elements: Callable[[set[str]], set[str]] | None = None  # the changed elements
     edges: Callable[[dict], bool] | None = None  # an edge of the graph is kept when true
+    # derives_from edges added to the graph (std-3, issue #45: an edge that is too wide)
+    extra_edges: tuple[dict, ...] = ()
     datasets: Callable[[set[str]], set[str]] | None = None  # the datasets run again
     analyses: Callable[[set[str]], set[str]] | None = None  # the analyses run again
     outputs: Callable[[set[str]], set[str]] | None = None  # the outputs built again
@@ -127,12 +129,23 @@ class Prediction:
     whole: list[str] = field(default_factory=list)  # outputs predicted in full
     cells: list[str] = field(default_factory=list)
     note: str = ""  # why more than the graph says was built, if so
+    # The outputs of the edited vector whose grid was built again, and what the edited
+    # vector has in all: its analyses and its outputs (std-3, issue #45, item 4: what was
+    # run again, out of how many).
+    regridded: list[str] = field(default_factory=list)
+    totals: dict[str, int] = field(default_factory=dict)
+
+    def rerun(self) -> dict[str, list[int]]:
+        """What was made again, out of how many: datasets, analyses, grids."""
+        return {"datasets": [len(self.datasets), len(self.datasets) + len(self.kept)],
+                "analyses": [len(self.analyses), self.totals.get("analyses", 0)],
+                "outputs": [len(self.regridded), self.totals.get("outputs", 0)]}
 
     def as_dict(self) -> dict:
         return {"elements": self.elements, "columns": self.columns, "datasets": self.datasets,
                 "kept": self.kept, "analyses": self.analyses, "removed": self.removed,
                 "groupings": self.groupings, "outputs": self.outputs, "whole": self.whole,
-                "cells": self.cells, "note": self.note}
+                "cells": self.cells, "note": self.note, "rerun": self.rerun()}
 
 
 # ---- what an edit changes in the compile --------------------------------------------------
@@ -322,6 +335,11 @@ def _prefix(output: str) -> str:
     return f"cell:{quote(output, safe='')}/"
 
 
+def cell_output(cell: str) -> str:
+    """The output of a cell ID (`cell:<output, quoted>/...`)."""
+    return unquote(cell[len("cell:"):].split("/", 1)[0])
+
+
 # ---- the rebuild ------------------------------------------------------------------------
 
 
@@ -443,6 +461,8 @@ class Rebuilder:
             edges = [*self.old.edges, *new_edges]
             if self.plants and self.plants.edges:
                 edges = [edge for edge in edges if self.plants.edges(edge)]
+            if self.plants and self.plants.extra_edges:
+                edges += [dict(edge) for edge in self.plants.extra_edges]
             prediction.columns = reach_columns(prediction.elements, columns, edges,
                                                [self.old.through, new_through])
             datasets = {_dataset(column) for column in prediction.columns}
@@ -479,6 +499,7 @@ class Rebuilder:
             # No output is included: every analysis and output of the old build is gone.
             prediction.removed = sorted(old_event.analyses) if old_event else []
             prediction.outputs = prediction.whole = sorted(old_units)
+            prediction.totals = {"analyses": 0, "outputs": 0}
             return
         event = ars.index(built.ars)
         if event.problems:
@@ -557,6 +578,8 @@ class Rebuilder:
         gone = set(old_units) - set(built.outputs)
         prediction.outputs = sorted(rebuilt | gone)
         prediction.whole = sorted(whole | gone)
+        prediction.regridded = sorted(rebuilt & set(built.outputs))
+        prediction.totals = {"analyses": len(event.analyses), "outputs": len(built.outputs)}
 
     def _keep(self, built: Build, output: str) -> None:
         """An output the edit does not reach: its grid and paths are the old build's."""
@@ -810,6 +833,7 @@ def diff(name: str, form: StandardForm, old: Build, new: Build, prediction: Pred
     if truth.failure:
         made["changed"] = {}
         made["not_predicted"] = {}
+        made["referee"] = "full" if full is not None else "rebuild"
         return made
     columns = column_changes(old.adam, truth.adam)
     rows = result_changes(old.ard, truth.ard, old.groups, truth.groups)
@@ -845,15 +869,67 @@ def diff(name: str, form: StandardForm, old: Build, new: Build, prediction: Pred
         "results": sorted(row["id"] for row in rows if row["analysis"] not in analyses),
         "cells": sorted(item["cell"] for item in changed_cells if item["cell"] not in cells),
         "outputs": sorted(set(parts) - set(prediction.outputs))}
+    predicted_results = {row_id for ard_rows in (old.ard, truth.ard)
+                         for row_id, row in ard_rows.items() if row["analysis_id"] in analyses}
+    made["surplus"] = surplus(cells, {item["cell"] for item in changed_cells},
+                              set(prediction.columns), set(columns), predicted_results,
+                              {row["id"] for row in rows})
+    made["referee"] = "full" if full is not None else "rebuild"
     return made
 
 
-def problems(made: dict) -> list[str]:
+def _share(part: int, whole: int) -> float | None:
+    return None if not whole else round(part / whole, 4)
+
+
+def _counts(predicted: set[str], changed: set[str]) -> dict:
+    """Predicted, changed, changed and predicted, and the surplus: predicted, unchanged."""
+    caught = predicted & changed
+    return {"predicted": len(predicted), "changed": len(changed), "caught": len(caught),
+            "surplus": len(predicted - changed),
+            "share": _share(len(predicted - changed), len(predicted))}
+
+
+def surplus(cells: set[str], changed_cells: set[str], columns: set[str],
+            changed_columns: set[str], results: set[str], changed_results: set[str]) -> dict:
+    """What the graph predicted and the data did not change (std-3, issue #45, item 2):
+    for cells (in all and by output), results and ADaM columns, the counts predicted,
+    changed, changed and predicted (`caught`), and the surplus with its share of the
+    predicted. A surplus is no failure: a static graph reaches what a value the data do
+    not tell apart cannot change (ADR-026, decision 6). A miss is: `not_predicted`."""
+    by_output = {}
+    for output in sorted({cell_output(cell) for cell in cells | changed_cells}):
+        by_output[output] = _counts({c for c in cells if cell_output(c) == output},
+                                    {c for c in changed_cells if cell_output(c) == output})
+    return {"cells": _counts(cells, changed_cells), "by_output": by_output,
+            "results": _counts(results, changed_results),
+            "columns": _counts(columns, changed_columns)}
+
+
+def sound(made: dict) -> bool:
+    """Every observed change was predicted (the reading of issue #45: observed within
+    predicted). Observed is the full build's when the diff has one (`referee` full)."""
+    return not made.get("failure") and not any((made.get("not_predicted") or {}).values())
+
+
+def equal(made: dict) -> bool:
+    """The strict reading of PLAN.md section 13.4: the predicted cells are the changed
+    cells, no more and no fewer."""
+    counts = ((made.get("surplus") or {}).get("cells") or {})
+    return sound(made) and counts.get("surplus", 0) == 0
+
+
+def problems(made: dict, strict: bool = False) -> list[str]:
     """What fails a diff: a change the graph did not predict, a rebuild unlike the full
-    build of the same vector."""
+    build of the same vector. With `strict` (the strict reading of PLAN.md section 13.4,
+    ADR-028) also a predicted cell that did not change."""
     found = [f"not predicted: {kind} {item}" for kind, items in
              sorted((made.get("not_predicted") or {}).items()) for item in items]
     found += [f"the rebuild and the full build: {line}" for line in made.get("full") or []]
+    if strict:
+        counts = ((made.get("surplus") or {}).get("by_output") or {})
+        found += [f"predicted and unchanged: {item['surplus']} of {item['predicted']} cells "
+                  f"of {output}" for output, item in counts.items() if item["surplus"]]
     return found
 
 
@@ -889,23 +965,94 @@ def lines(made: dict) -> list[str]:
             f"{c[len('adam:'):]} {v['cells']}" for c, v in list(columns.items())[:8])
             + (", ..." if len(columns) > 8 else "") if columns else "none")
             + f"; {len(changed['results'])} results; {len(changed['cells'])} cells"
+            + places_text(place_counts(made))
             + (f"; output parts {changed['outputs']}" if changed["outputs"] else "")
             + (f"; pending {len(changed['pending'])}" if changed["pending"] else "")
             + (f"; warnings {len(changed['warnings']['before'])} gone, "
                f"{len(changed['warnings']['after'])} new"
                if changed["warnings"]["before"] or changed["warnings"]["after"] else ""))
         for item in changed["cells"][:6]:
-            said.append(f"    {item['output']} [{item['row']} | {item['column']}]: "
-                        f"{item['before']!r} -> {item['after']!r}")
+            said.append(f"    {cell_line(item)}")
         if len(changed["cells"]) > 6:
             said.append(f"    ... {len(changed['cells']) - 6} more cells")
     if "full" in made:
         said.append("  the full build of the edited vector: "
                     + ("the same, byte for byte" if not made["full"] else
                        f"{len(made['full'])} differences"))
+    said += surplus_lines(made)
     for problem in problems(made):
         said.append(f"  problem: {problem}")
     return said
+
+
+def _percent(share: float | None) -> str:
+    return "-" if share is None else f"{100 * share:.1f}%"
+
+
+def surplus_lines(made: dict) -> list[str]:
+    """The reading of issue #45 as text: what was run again, whether every observed change
+    was predicted, and the surplus by output."""
+    said = []
+    rerun = (made.get("predicted") or {}).get("rerun")
+    if rerun:
+        said.append("  run again: " + ", ".join(
+            f"{kind} {done} of {whole}" for kind, (done, whole) in rerun.items()))
+    counts = made.get("surplus")
+    if not counts:
+        return said
+    cells = counts["cells"]
+    referee = "the full build" if made.get("referee") == "full" else (
+        "the rebuild itself (no --full: a miss in what it kept is not seen)")
+    said.append(f"  sound: {'yes' if sound(made) else 'NO'}, observed by {referee}: "
+                f"{cells['caught']} of {cells['changed']} changed cells predicted, "
+                f"{counts['results']['caught']} of {counts['results']['changed']} results, "
+                f"{counts['columns']['caught']} of {counts['columns']['changed']} ADaM columns")
+    said.append(f"  surplus: {cells['surplus']} of {cells['predicted']} predicted cells "
+                f"unchanged ({_percent(cells['share'])}); results "
+                f"{counts['results']['surplus']} of {counts['results']['predicted']}; "
+                f"ADaM columns {counts['columns']['surplus']} of "
+                f"{counts['columns']['predicted']}; equal (the strict reading): "
+                f"{'yes' if equal(made) else 'no'}")
+    for output, item in counts["by_output"].items():
+        said.append(f"    {output}: predicted {item['predicted']}, changed {item['changed']}, "
+                    f"surplus {item['surplus']} ({_percent(item['share'])})")
+    return said
+
+
+def place_counts(made: dict) -> dict[str, int]:
+    """How the changed cells of a diff stand, a cell being a place (`cell_changes`):
+    `moved`, another row or column stood at the place before the edit (its text before is
+    that row's); `gone`, the table no longer has the place; `new`, the table had no such
+    place. A table whose rows move (the age groups) changes most of its cells by place
+    while the rows that stay print the same: these counts say so."""
+    cells = (made.get("changed") or {}).get("cells") or []
+    return {
+        "moved": sum(1 for item in cells if item.get("before") is not None
+                     and item.get("after") is not None
+                     and any(f"{part}_before" in item and item[f"{part}_before"] != item[part]
+                             for part in ("row", "column"))),
+        "gone": sum(1 for item in cells if item.get("after") is None),
+        "new": sum(1 for item in cells if item.get("before") is None)}
+
+
+def places_text(counts: dict[str, int]) -> str:
+    """The counts of `place_counts` in words, or nothing when every changed cell stays
+    in its row and column."""
+    said = [text for key, text in (
+        ("moved", "at a place another row or column held before"),
+        ("gone", "at a place the table no longer has"),
+        ("new", "at a new place")) if counts.get(key) for text in [f"{counts[key]} {text}"]]
+    return f" ({'; '.join(said)})" if said else ""
+
+
+def cell_line(item: dict) -> str:
+    """A changed cell as text. A cell ID is a place (`cell_changes`): where another row or
+    column stood at the place before the edit, its labels are named, so that the text
+    before is not read as the old text of the row the cell has now."""
+    was = (f" (before: [{item['row_before']} | {item['column_before']}])"
+           if "row_before" in item else "")
+    return (f"{item['output']} [{item['row']} | {item['column']}]{was}: "
+            f"{item['before']!r} -> {item['after']!r}")
 
 
 def dumps(made: dict) -> str:
@@ -1069,19 +1216,100 @@ def run_edit(study_: Study, old: Build, name: str, changes: dict[Key, dict | Non
              seconds: dict[str, float] | None = None) -> dict:
     """Rebuild one edit of a study from its old build and diff it. `seconds` gets the time
     of the rebuild and of the full build; it is printed, never written into a diff."""
+    return edit_builds(study_, old, name, changes, full, plants, seconds)[0]
+
+
+def edit_builds(study_: Study, old: Build, name: str, changes: dict[Key, dict | None],
+                full: bool = False, plants: Plants | None = None,
+                seconds: dict[str, float] | None = None) -> tuple[dict, Build, Build | None]:
+    """`run_edit`, with the rebuild and the full build (None without `full`)."""
     import time
 
-    records = study_.edited(changes)
+    edited = study_.edited(changes)
     rebuilder = Rebuilder(study_.machine, study_.data, old, study_.arms(study_.records), plants)
     start = time.perf_counter()
-    new, prediction = rebuilder.rebuild(records, study_.arms(records))
+    new, prediction = rebuilder.rebuild(edited, study_.arms(edited))
     middle = time.perf_counter()
-    whole = study_.machine.build(records, study_.data, study_.arms(records)) if full else None
+    whole = study_.machine.build(edited, study_.data, study_.arms(edited)) if full else None
     if seconds is not None:
         seconds["rebuild"] = middle - start
         if full:
             seconds["full"] = time.perf_counter() - middle
-    return diff(name, StandardForm(study_.machine.catalog), old, new, prediction, whole, plants)
+    made = diff(name, StandardForm(study_.machine.catalog), old, new, prediction, whole,
+                plants)
+    return made, new, whole
+
+
+def static_cells(build: Build, elements: set[str]) -> set[str]:
+    """The printed cells of a build that changed spec elements reach by the graph alone,
+    as `Rebuilder` predicts them but without the data of an edited vector: the columns
+    along the derives_from edges and the working parts their rules pass through, the
+    analyses that read one or whose ARS element changed (and those that refer to these),
+    and every cell of an output whose layout or ARS element changed. A grouping may list
+    other groups when its ARS element changed, or when it is data-driven and its variable
+    is a reached column (the age groups): the rows or columns of an output that uses it
+    may then move, and a cell is a place, so every cell of that output is reached. A
+    data-driven grouping that would list other groups because the records an analysis
+    reads change (the organ classes that occur among other events) is not seen: that
+    needs the edited build."""
+    if not build.ok or build.ars is None:
+        return set()
+    event = ars.index(build.ars)
+    columns = {name: set(table.column_names) for name, table in build.adam.items()}
+    reached = reach_columns(elements, columns, build.edges, [build.through])
+    moving = {name for name, grouping in event.groupings.items()
+              if f"ars:{name}" in elements or (grouping.get("dataDriven") and graph.adam_id(
+                  grouping.get("groupingDataset"), grouping.get("groupingVariable")) in reached)}
+    affected = affected_analyses(event, set(elements), set(reached), moving)
+    found = set()
+    for unit, layout in sorted(build.layouts.items()):
+        output = _output_of(layout)
+        whole = (EVENT in elements or f"ars:{output}" in elements
+                 or any(element.startswith(f"layout:{unit}/") for element in elements)
+                 or bool(layout_groupings(event, layout) & moving))
+        for row in (build.grids.get(output) or {}).get("rows") or []:
+            for cell in row["cells"]:
+                path = build.paths.get(cell["id"])
+                if whole or (path is not None and set(path.analyses) & affected):
+                    found.add(cell["id"])
+    return found
+
+
+SEED = "std-3"
+
+
+def sample_edits(study_: Study, count: int, seed: str = SEED,
+                 most: int = 3) -> list[tuple[str, dict[Key, dict | None]]]:
+    """A seeded sample of random edits (std-3, issue #45, item 4): `count` edits of one to
+    `most` decisions at once, each decision set to another value of its entry
+    (`compiler.other_values`: every alternative with the examples of its slots, every list
+    with one item left out) whose change alone compiles. The seed is a text: `random`
+    hashes a text seed with SHA-512, not with Python's string hash, so the sample is the
+    same in every process (rule R4)."""
+    import random
+
+    sdtm = None if study_.data.sdtm is None else {
+        stem: set(table.column_names) for stem, table in study_.data.sdtm.items()}
+    choices: dict[Key, list[dict]] = {}
+    for record in study_.records:
+        key = (record["id"], record["unit"])
+        if key[0] not in study_.machine.catalog.entries or record.get("value") is None:
+            continue
+        others = [value for value in compiler.other_values(study_.machine.catalog, key[0],
+                                                           record["value"])
+                  if not isinstance(study_.machine.compile(study_.edited({key: value}), sdtm),
+                                    str)]
+        if others:
+            choices[key] = others
+    if not choices:
+        raise RebuildError(f"no decision of {study_.name} has another value that compiles")
+    rng = random.Random(f"{seed}/{study_.name}")
+    keys = sorted(choices)
+    found = []
+    for number in range(1, count + 1):
+        picked = sorted(rng.sample(keys, rng.randint(1, min(most, len(keys)))))
+        found.append((f"random-{number}", {key: rng.choice(choices[key]) for key in picked}))
+    return found
 
 
 def old_build(study_: Study) -> Build:
@@ -1107,9 +1335,10 @@ def default_folder(root: Path, name: str) -> Path:
 
 def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] | None,
          decisions: Path | None, write_diff: bool, full: bool, out_dir: Path | None,
-         out: Out = print) -> int:
+         out: Out = print, random_edits: int = 0, seed: str = SEED,
+         strict: bool = False) -> int:
     """`specfirst rebuild <study> [--edit NAME|all] [--set ID UNIT VALUE] [--decisions FILE]
-    [--diff] [--full] [--out DIR]`."""
+    [--random N [--seed TEXT]] [--diff] [--full] [--strict] [--out DIR]`."""
     from specfirst.score.kit import KitError
 
     try:
@@ -1125,8 +1354,10 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
             changes[(entry, unit)] = json.loads(value)
         if changes:
             runs.append(("edit", changes))
+        sampled = sample_edits(made, random_edits, seed) if random_edits else []
+        runs += sampled
         if not runs:
-            raise RebuildError("say what to change: --edit, --set or --decisions")
+            raise RebuildError("say what to change: --edit, --set, --decisions or --random")
         import time
 
         start = time.perf_counter()
@@ -1137,6 +1368,7 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
         out(f"rebuild: FAIL ({error})")
         return 1
     failed = False
+    randoms: list[dict] = []
     for edit_name, edit_changes in runs:
         seconds: dict[str, float] = {}
         try:
@@ -1145,14 +1377,39 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
             out(f"rebuild --diff {edit_name}: FAIL ({error})")
             failed = True
             continue
+        if any(edit_name == name for name, _ in sampled):
+            randoms.append(result)
         for line in lines(result):
             out(line)
+        for problem in problems(result, strict)[len(problems(result)):]:
+            out(f"  problem (strict): {problem}")
         out(f"  seconds: rebuild {seconds['rebuild']:.1f}"
             + (f", full build {seconds['full']:.1f}" if "full" in seconds else ""))
         if write_diff:
             path = (out_dir or default_folder(root, name)) / f"{edit_name}.json"
             write(result, path)
             out(f"  diff: {path}")
-        failed = failed or bool(problems(result))
+        failed = failed or bool(problems(result, strict))
+    if sampled:
+        for problem in random_problems(randoms, len(sampled), out):
+            out(f"  problem: {problem}")
+            failed = True
     out(f"rebuild: {'FAIL' if failed else 'PASS'}")
     return 1 if failed else 0
+
+
+def random_problems(made: list[dict], count: int, out: Out = print) -> list[str]:
+    """What a sample of random edits holds (issue #45, item 4). An edit whose vector does
+    not build passes `problems` when its full build fails alike, and holds nothing about
+    the prediction; so at least half of the sample must build, and one must change a
+    printed cell, or the sample fails."""
+    built = [diff_ for diff_ in made if not diff_.get("failure")]
+    changing = [diff_ for diff_ in built if (diff_.get("changed") or {}).get("cells")]
+    out(f"random edits: {count}; {len(built)} build, {sum(map(sound, built))} of them sound; "
+        f"{len(changing)} change a printed cell; {count - len(built)} do not build")
+    found = []
+    if 2 * len(built) < count:
+        found.append(f"random edits: {len(built)} of {count} build, fewer than half")
+    if not changing:
+        found.append("random edits: none changes a printed cell")
+    return found
