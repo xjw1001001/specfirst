@@ -112,7 +112,8 @@ def cpu_ticks():
 
 
 ncpu = os.cpu_count() or 1
-GB = 1000 ** 3
+GB = 1000 ** 3  # every figure below is printed with " GB" beside it, and this is that GB
+UNITS = "units: GB = 1000^3 bytes, as specfirst.resources counts them (lesson 110)"
 peaks = {}  # holder name -> dict
 low = {"avail": None, "at": "", "holder": ""}
 stop = False
@@ -125,6 +126,7 @@ def end(*_):
 
 signal.signal(signal.SIGTERM, end)
 csv = open(outdir / "samples.csv", "w")
+(outdir / "units.txt").write_text(UNITS + " (the columns that end in _gb)\n")
 csv.write("utc,holder_pid,holder,waiting,procs,tree_rss_gb,tree_pss_gb,mem_available_gb,"
           "swap_used_gb,load1,busy_cpus,core_runs,core_pss_gb\n")
 began = time.time()
@@ -189,6 +191,7 @@ while not stop and time.time() - began < seconds:
                         top=[(name(pid), p / GB, r / GB) for p, r, pid in top[:6]])
 
 with open(outdir / "summary.txt", "w") as out:
+    out.write(f"{UNITS}\n")
     out.write(f"samples: {samples}, every {interval:g} s, from "
               f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(began))}; {ncpu} processors, "
               f"MemTotal {meminfo().get('MemTotal', 0) / GB:.2f} GB\n")
