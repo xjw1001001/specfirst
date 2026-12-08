@@ -134,6 +134,7 @@ planted "slot 1 is never asked (amendment, item 2)" \
   src/specfirst/resources.py $'        for slot, fd in enumerate(fds):\n' \
   $'        for slot, fd in enumerate(fds[:1]):\n' \
   "$T/test_resources.py::test_with_slot_0_held_a_second_job_takes_slot_1_at_once" \
+  "$T/test_resources.py::test_the_gate_check_passes_in_slot_1" \
   "$T/test_clean_clone.py::test_with_slot_0_held_the_script_takes_slot_1"
 
 planted "the script hands over the descriptor of slot 0 only (amendment, item 5)" \
@@ -183,6 +184,12 @@ planted "the CORE step of a gate takes no lock (amendment, item 6)" \
   src/specfirst/gen/gate.py 'with resources.core_lock("the CORE step of a gate", out):' \
   'with open(os.devnull):' \
   "$T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs"
+
+planted "a slot the clean-clone script holds is reported free (lesson 112)" \
+  src/specfirst/resources.py \
+  '    if _locks_pid(lock) is not None or _keeper(lock) is not None:' \
+  '    if _locks_pid(lock) is not None:' \
+  "$T/test_resources.py::test_a_lock_kept_after_its_taker_ended_is_held"
 
 planted "doctor names slot 0 only (amendment, item 7)" \
   src/specfirst/resources.py $'    for slot, lock in enumerate(locks):\n' \

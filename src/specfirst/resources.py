@@ -459,20 +459,70 @@ def _alive(pid: int) -> bool:
     return True
 
 
-def _locks_pid(lock: Path, proc: Path = Path("/proc")) -> int | None:
-    """The process /proc/locks names for the flock on the file: the one that took it."""
+def _lock_key(lock: Path) -> str | None:
+    """The file as /proc/locks and fdinfo name it: major:minor:inode."""
     try:
         wanted = os.stat(lock)
+    except OSError:
+        return None
+    return f"{os.major(wanted.st_dev):02x}:{os.minor(wanted.st_dev):02x}:{wanted.st_ino}"
+
+
+def _locks_pid(lock: Path, proc: Path = Path("/proc")) -> int | None:
+    """The process /proc/locks names for the flock on the file: the one that took it."""
+    key = _lock_key(lock)
+    try:
         text = (proc / "locks").read_text(encoding="ascii", errors="replace")
     except OSError:
         return None
-    key = f"{os.major(wanted.st_dev):02x}:{os.minor(wanted.st_dev):02x}:{wanted.st_ino}"
     for line in text.splitlines():
         fields = line.split()
-        if "->" not in fields and "FLOCK" in fields and key in fields:
+        if key is not None and "->" not in fields and "FLOCK" in fields and key in fields:
             pid = fields[fields.index(key) - 1]
             return int(pid) if pid.lstrip("-").isdigit() else None
     return None
+
+
+def _keeper(lock: Path, proc: Path = Path("/proc")) -> int | None:
+    """The first process (lowest pid) whose open file carries the flock on the file.
+
+    /proc/locks leaves out a lock whose taker has ended, and every waiter behind
+    it: Linux has no pid to show for it. That is the lock of the clean-clone
+    script, which `resources lock --fd N` takes on the script's open file and
+    ends. The fdinfo of an open file shows the locks granted on it, never a
+    wait (lesson 112).
+    """
+    key = _lock_key(lock)
+    if key is None:
+        return None
+    try:
+        pids = sorted(int(entry) for entry in os.listdir(proc) if entry.isdigit())
+    except OSError:
+        return None
+    for pid in pids:
+        base = proc / str(pid) / "fdinfo"
+        try:
+            names = os.listdir(base)
+        except OSError:
+            continue
+        for name in names:
+            try:
+                text = (base / name).read_text(encoding="ascii", errors="replace")
+            except OSError:
+                continue
+            for line in text.splitlines():
+                fields = line.split()
+                if (fields[:1] == ["lock:"] and "FLOCK" in fields and "WRITE" in fields
+                        and key in fields):
+                    return pid
+    return None
+
+
+def _comm(pid: int, proc: Path = Path("/proc")) -> str | None:
+    try:
+        return (proc / str(pid) / "comm").read_text(encoding="ascii", errors="replace").strip()
+    except OSError:
+        return None
 
 
 def read_holder(lock: Path) -> dict | None:
@@ -490,13 +540,15 @@ def describe_holder(lock: Path, proc: Path = Path("/proc")) -> str:
         where = f" in {note['checkout']}" if note.get("checkout") else ""
         return f"pid {note['pid']}: {note.get('job', '?')}{where}, since {note.get('since', '?')}"
     pid = _locks_pid(lock, proc)
+    name = _comm(pid, proc) if pid is not None and pid > 0 else None
+    if name is not None:
+        return f"pid {pid} ({name}), wrapped by hand"
+    keeper = _keeper(lock, proc)
+    if keeper is not None:
+        return f"pid {keeper} ({_comm(keeper, proc) or '?'}), on an open file whose taker has ended"
     if pid is None or pid <= 0:
         return "a process this one cannot name"
-    try:
-        name = (proc / str(pid) / "comm").read_text(encoding="ascii", errors="replace").strip()
-    except OSError:
-        name = "ended; a process it started holds the lock"
-    return f"pid {pid} ({name}), wrapped by hand"
+    return f"pid {pid} (ended; a process it started holds the lock), wrapped by hand"
 
 
 def _write_holder(lock: Path, pid: int, job: str, checkout: str | None) -> None:
@@ -597,7 +649,7 @@ def _state(lock: Path) -> str:
     """free, held by the caller, or held by whom (no path, no command line)."""
     if holding_ancestor(lock) is not None:
         return "held by the caller"
-    if _locks_pid(lock) is not None:
+    if _locks_pid(lock) is not None or _keeper(lock) is not None:
         return f"held by {describe_holder(lock)}"
     return "free"
 

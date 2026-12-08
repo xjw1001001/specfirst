@@ -10,6 +10,11 @@ samples.csv and, at the end or on SIGTERM, summary.txt with the peaks per
 holder and the lowest MemAvailable. It takes no lock and starts nothing.
 GB is 1000^3 bytes, as in specfirst.resources (the first hour sampled was
 printed in GiB under the label GB; docs/lessons.md, lesson 110).
+
+/proc/locks leaves out a lock whose taker has ended, and its waiters: the
+lock of the clean-clone script, which `resources lock --fd N` takes for it.
+Then the holder is read from fdinfo (the lowest pid whose open file carries
+the lock), and the waiters are not counted (lesson 112).
 """
 import os
 import signal
@@ -21,7 +26,8 @@ lock, outdir = Path(sys.argv[1]), Path(sys.argv[4])
 seconds, interval = float(sys.argv[2]), float(sys.argv[3])
 outdir.mkdir(parents=True, exist_ok=True)
 PAGE = os.sysconf("SC_PAGE_SIZE")
-inode = os.stat(lock).st_ino
+_st = os.stat(lock)
+KEY = f"{os.major(_st.st_dev):02x}:{os.minor(_st.st_dev):02x}:{_st.st_ino}"
 
 
 def read(path):
@@ -32,24 +38,40 @@ def read(path):
         return ""
 
 
+def keeper():
+    """The lowest pid whose open file carries the lock (fdinfo shows granted locks only)."""
+    for pid in sorted(int(entry) for entry in os.listdir("/proc") if entry.isdigit()):
+        try:
+            names = os.listdir(f"/proc/{pid}/fdinfo")
+        except OSError:
+            continue
+        for name in names:
+            for line in read(f"/proc/{pid}/fdinfo/{name}").splitlines():
+                parts = line.split()
+                if parts[:1] == ["lock:"] and "FLOCK" in parts and KEY in parts:
+                    return pid
+    return None
+
+
 def holders():
     held, waiting = [], 0
     for line in read("/proc/locks").splitlines():
         parts = line.split()
-        if "FLOCK" not in parts:
+        if "FLOCK" not in parts or KEY not in parts:
             continue
-        blocked = "->" in parts
-        i = parts.index("FLOCK")
+        i = parts.index(KEY)
         try:
-            pid, dev = int(parts[i + 3]), parts[i + 4]
+            pid = int(parts[i - 1])
         except (IndexError, ValueError):
             continue
-        if not dev.endswith(f":{inode}"):
-            continue
-        if blocked:
+        if "->" in parts:
             waiting += 1
         else:
             held.append(pid)
+    if not held:
+        found = keeper()
+        if found is not None:
+            held.append(found)
     return held, waiting
 
 

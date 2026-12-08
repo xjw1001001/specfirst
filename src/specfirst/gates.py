@@ -195,6 +195,8 @@ OPS_ACCEPTANCE = (
     "test_the_script_and_its_gate_run_on_the_processors_of_the_slot",
     "test_two_runs_of_core_never_overlap",
     "test_the_core_step_holds_the_core_lock_while_core_runs",
+    # lesson 112: a slot the clean-clone script holds is not reported free
+    "test_a_lock_kept_after_its_taker_ended_is_held",
 )
 
 

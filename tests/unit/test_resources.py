@@ -267,7 +267,6 @@ def lock(tmp_path, monkeypatch) -> Path:
     path.parent.mkdir()
     monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(path))
     monkeypatch.setenv("SPECFIRST_HEAVY_SLOTS", "1")
-    monkeypatch.delenv("SPECFIRST_HEAVY_WAIT", raising=False)
     return path
 
 
@@ -276,14 +275,14 @@ def slots(tmp_path, monkeypatch) -> list[Path]:
     """The two slots of the heavy lock (the amendment of ADR-034), files of the test.
 
     No reserve of memory for slot 1 unless a test plants one, and no
-    processors set unless a test asks (tests/conftest.py turns that off).
+    processors set unless a test asks (tests/conftest.py turns that off). A
+    wait in this process lasts at most two minutes (tests/conftest.py).
     """
     path = tmp_path / "lockdir" / "heavy.lock"
     path.parent.mkdir()
     monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(path))
     monkeypatch.setenv("SPECFIRST_HEAVY_SLOTS", "2")
     monkeypatch.setenv("SPECFIRST_SLOT_RESERVE", "0")
-    monkeypatch.delenv("SPECFIRST_HEAVY_WAIT", raising=False)
     return [path, path.with_name("heavy.1.lock")]
 
 
@@ -366,6 +365,26 @@ def test_the_lock_is_freed_when_its_holder_is_killed(lock, root, tmp_path):
     finally:
         go.write_text("", encoding="ascii")
         os.killpg(holder.pid, signal.SIGKILL)
+
+
+def test_a_lock_kept_after_its_taker_ended_is_held(lock, tmp_path):
+    """The clean-clone script's lock: `resources lock --fd N` (here `flock 9`) takes it
+    on the script's open file and ends. /proc/locks then leaves the lock out, and a
+    state read from it alone said "free" (lesson 112)."""
+    started, go = tmp_path / "started", tmp_path / "go"
+    lock.touch()
+    keeper = subprocess.Popen(
+        ["bash", "-c", f"exec 9<'{lock}' && flock -x 9 && : > '{started}' && "
+                       f"while [ ! -e '{go}' ]; do sleep 0.05; done"])
+    try:
+        assert until(started.exists)
+        assert subprocess.run(["flock", "-n", str(lock), "true"]).returncode == 1  # held
+        expected = f"held by pid {keeper.pid} (bash), on an open file whose taker has ended"
+        assert resources._state(lock) == expected
+    finally:
+        go.write_text("", encoding="ascii")
+        keeper.wait(timeout=20)
+    assert resources._state(lock) == "free"
 
 
 def test_the_wait_has_a_limit(lock, root, tmp_path):
@@ -722,7 +741,9 @@ def test_the_gate_check_passes_in_slot_1(machine, monkeypatch, slots, tmp_path):
     holder = held_by_hand(slots[0], tmp_path, "slot0")
     said: list[str] = []
     try:
-        with resources.heavy("gate demo", lambda line: None) as held:
+        # Code that does not take slot 1 waits for slot 0, which the test holds:
+        # a short wait makes that a failure, not a wait (lesson 111).
+        with resources.heavy("gate demo", lambda line: None, wait_s=10) as held:
             assert held.slot == 1
             assert resources.gate_check(machine.tmp, said.append) is True
     finally:

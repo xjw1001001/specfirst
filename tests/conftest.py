@@ -39,9 +39,14 @@ def _a_heavy_lock_of_the_tests(tmp_path_factory, monkeypatch):
     A suite that runs under the machine's lock therefore never waits for it a
     second time. Nor does a slot taken in a test move this process or a test's
     command to the processors of that slot: a test that tests it asks for it.
+    And no wait in a test lasts hours: code that should have found a lock free,
+    or held by its caller, and waits instead fails the test within two minutes.
+    Under `flock` by hand the test run holds a slot of the machine all the
+    while (lesson 111).
     """
     monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(tmp_path_factory.getbasetemp() / "heavy.lock"))
     monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "0")
+    monkeypatch.setenv("SPECFIRST_HEAVY_WAIT", "120")
 
 
 @pytest.fixture
