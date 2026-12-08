@@ -32,6 +32,9 @@ first commit.
   natural form.
 - The scorer (reading, build, attribution), the reader harness with its
   isolation checks, and a kept dry run.
+- The reader through the public API: answers read back by slot type, a
+  cache of answers with a replay that sends nothing, failures recorded and
+  never scored, and a cost ledger per round.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
@@ -77,6 +80,7 @@ first commit.
 - ADR-034: Resource gates in code, a scan of what a push sends, a bounded end of the clean-clone script (issues #49 and #54, review finding N1 of clone-cleanup)
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
+- ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
 
 ### Standard versions frozen
 
@@ -95,7 +99,7 @@ docs/reports/:
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
-- read: `read-1a`, `read-2a`
+- read: `read-1a`, `read-2a`, `read-2c`
 - ops: `ops-1`
 - repo: `repo-1`
 
