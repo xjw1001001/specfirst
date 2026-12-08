@@ -61,6 +61,69 @@ the plant (P2-N1); a record that names no reader at all pairs with nothing
 (P2-N2); two lines of the gate's log (P2-N3, P2-N4); the limit of what the
 house states for every unit (P2-N5); planted tests of N8 and N9 (P2-N6).
 
+## The kept dry run, made again
+
+The kept dry run of arm R was record version 1 with a binding of format
+1, and the generator `read-2b.1` changes kit 4 (it adds inputs/person/),
+so its task. It was made again once, on 2026-12-07, at `f44c176`, under
+the owner's standing pre-approval of kept dry-run remakes (a cap of USD 5,
+set in the run by `--keep`); the base session confirmed it as the only
+remake of the part. Kit 4 of the gate seed was written as the gate writes
+it (`gate.SEED`, `genkits.generate_apart`), outside every checkout; the
+task and run folders lie on a Windows drive outside every checkout, as
+the CLI needs.
+
+```
+$ specfirst run arm <kit-004> --arm R --seed gen-2a/kit-4 --tasks <T> --runs <R> --keep --score
+run R-task-65d0aae26078: arm R, stage C, condition notes, kit sfrrl2uh (train), task task-65d0aae26078 (23 decisions)
+  reader: claude-code, model claude-opus-5-5, used ['claude-opus-5-5'], CLI 2.1.327
+  cost: 23 turns, 82.3 s wall, 66.0 s API, tokens in 22 out 8624 cache write 65001 cache read 458067, USD 0.7842 (CLI: 0.7841893999999998)
+  budget: {'turns': 100, 'seconds': 2700, 'usd': 5.0}: within
+  inputs: selection docs
+  allow list: 42 files of the kit taken (documents 2, house 17, sdtm 23), 91 refused (adam 2, answers 1, design 1, gold_decisions 1, gold_other 7, layouts 1, manifest 1, person 2, results 7, shells 1, specs 26, standard_form 3, study 1, twin 37)
+  trace: 44 files of the kit opened before the run, of gold ['gold/oracle.yaml']; nothing sealed
+  units: mod-treatment 66ba06a232a6, mod-populations f2d0afb04259, mod-ae-emergence 230d80ceb478, tfl-ae-summary 4a79d4512ced, core 57a75acf07a8, machine c3902f438359
+  outputs: decisions.jsonl 23 lines, questions.jsonl 2 lines, unmapped.jsonl 0 lines
+  asks: 2, answered 2; pop.efficacy.rule (mod-populations); ae.related.values (mod-ae-emergence)
+  output files: valid
+  task folder: holds only what a reader may see
+  canary scan: 31390 canaries from 110 files; clean
+  permission denials: 2
+  RUN R-task-65d0aae26078: PASS
+kept in .../src/specfirst/harness/kept/R-task-65d0aae26078
+...
+  asks: 2 given, 2 in gold (decisions with the status asked), 2 of them right; precision 1.00, recall 1.00
+  decisions a reviewer would have to change: 1
+    disp.status.record (mod-populations), house_default: gold {"rule": "disposition_event"}; the candidate (given) has {"rule": "disposition_event_by_subcategory", "subcategory": "STUDY PARTICIPATION"}
+...
+  visible: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+  twin: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+case sfrrl2uh, arm R: not every score is 100%
+```
+
+22 of 23 values are right; `disp.status.record` is wrong, as in every run
+before, and these data cannot show it. The oracle file is the one file
+of gold the steps before a run open (the run copies it for `bin/ask`);
+the trace names it and finds nothing sealed. `R-task-aa55fc6174d0` is
+removed. The check of the kept run and whether its hashes are those of
+the checkout:
+
+```
+$ specfirst run check src/specfirst/harness/kept/R-task-65d0aae26078 --kit <kit-004> --seed gen-2a/kit-4
+kept run R-task-65d0aae26078: PASS
+$ specfirst unit current src/specfirst/harness/kept/R-task-65d0aae26078
+run R-task-65d0aae26078: mod-ae-emergence: current
+run R-task-65d0aae26078: mod-populations: current
+run R-task-65d0aae26078: mod-treatment: current
+run R-task-65d0aae26078: tfl-ae-summary: current
+run R-task-65d0aae26078: core: current
+run R-task-65d0aae26078: machine: current
+```
+
+Its binding.json is format 2 (ADR-017) and holds the record's `units`,
+`core` and `machine`; run.json is record version 2, selection `docs`.
+Model use of the part: USD 0.7842, reported to the base session.
+
 ## Limits
 
 - "Current" compares with the checkout the command runs in. On a checkout
@@ -107,4 +170,5 @@ house states for every unit (P2-N5); planted tests of N8 and N9 (P2-N6).
 - No record of an exam on a sealed kit exists yet (issue #57). The trace
   is in every run record, so that record will show it beside the score.
 - The three questions of `start.yaml` and the rule of each answer are per
-  recommendation, pending SME review (ADR-031, decision 6).
+  recommendation, pending SME review (ADR-031, decision 6; SME-75 in
+  docs/state/sme-review.md).

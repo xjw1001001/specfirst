@@ -18,7 +18,7 @@
   "usd": 5.0
  },
  "canary": {
-  "count": 31380,
+  "count": 31390,
   "hits": [],
   "sources": {
    "kit:gold/ard/reporting-event.jsonl": 103,
@@ -67,7 +67,9 @@
    "kit:gold/spec/layout/tfl-ae-summary.json": 14,
    "kit:gold/summary.md": 42,
    "kit:gold/truth/subjects.jsonl": 7215,
-   "kit:kit.yaml": 171,
+   "kit:inputs/person/outputs.yaml": 2,
+   "kit:inputs/person/start.yaml": 6,
+   "kit:kit.yaml": 173,
    "kit:study.json": 82,
    "kit:twin/data/sdtm/ae.json": 261,
    "kit:twin/data/sdtm/define.xml": 11,
@@ -132,30 +134,31 @@
   }
  },
  "condition": "notes",
+ "core": "57a75acf07a8bb099a85496749eeea704d8a92a3227fea3f2f5f70c846013099",
  "cost": {
-  "api_seconds": 63.7,
+  "api_seconds": 66.0,
   "tokens": {
-   "cache_read": 529207,
-   "cache_write": 67569,
-   "input": 24,
-   "output": 8683
+   "cache_read": 458067,
+   "cache_write": 65001,
+   "input": 22,
+   "output": 8624
   },
   "tokens_by_model": {
    "claude-opus-5-5": {
-    "cache_read": 529207,
-    "cache_write": 67569,
-    "input": 24,
-    "output": 8683
+    "cache_read": 458067,
+    "cache_write": 65001,
+    "input": 22,
+    "output": 8624
    }
   },
-  "turns": 25,
+  "turns": 23,
   "unpriced_models": [],
-  "usd": 0.820149,
-  "usd_cli": 0.8201494,
-  "wall_seconds": 80.1
+  "usd": 0.784189,
+  "usd_cli": 0.7841893999999998,
+  "wall_seconds": 82.3
  },
  "end": {
-  "events": 88,
+  "events": 82,
   "is_error": false,
   "message": "done",
   "permission_denials": [
@@ -164,14 +167,14 @@
      "command": "cd \"<task>\"; ls -R | head -80; for f in knowledge/core-reader/SKILL.md knowledge/mod-treatment/SKILL.md knowledge/mod-populations/SKILL.md knowledge/mod-ae-emergence/SKILL.md knowledge/tfl-ae-summary/SKILL.md; do echo \"=== $f\"; cat $f; done"
     },
     "tool_name": "Bash",
-    "tool_use_id": "toolu_019SYVjYV6sFM74zw655gmA5"
+    "tool_use_id": "toolu_0181CEjcG6bAVV83x2bsWYCq"
    },
    {
     "tool_input": {
-     "command": "cd \"<task>\" && ls bin out standard/catalog/entries 2>&1; cat standard/catalog/entries/disp.status.record.yaml standard/catalog/entries/tfl.columns.total.yaml standard/catalog/entries/tfl.output.include.yaml standard/catalog/entries/ae.related.values.yaml standard/catalog/entries/pop.efficacy.rule.yaml standard/catalog/entries/ae.teae.end.yaml standard/catalog/entries/tfl.percent.format.yaml"
+     "command": "cd \"<task>\" && ls -R | head -80"
     },
     "tool_name": "Bash",
-    "tool_use_id": "toolu_01RVttckcGEcwMcLiXZ12ZCt"
+    "tool_use_id": "toolu_01PHqCqBTP2s8LDJ71wj7ewB"
    }
   ],
   "result": true,
@@ -179,21 +182,58 @@
   "stderr": "",
   "stopped": false
  },
+ "inputs": {
+  "considered": {
+   "refused": {
+    "adam": 2,
+    "answers": 1,
+    "design": 1,
+    "gold_decisions": 1,
+    "gold_other": 7,
+    "layouts": 1,
+    "manifest": 1,
+    "person": 2,
+    "results": 7,
+    "shells": 1,
+    "specs": 26,
+    "standard_form": 3,
+    "study": 1,
+    "twin": 37
+   },
+   "taken": {
+    "documents": 2,
+    "house": 17,
+    "sdtm": 23
+   }
+  },
+  "items": [],
+  "selection": "docs",
+  "set": "docs",
+  "trace": {
+   "gold": [
+    "gold/oracle.yaml"
+   ],
+   "kit": 44,
+   "problems": [],
+   "sealed": []
+  }
+ },
  "kit": {
-  "generator": "std-2c2.1",
+  "generator": "read-2b.1",
   "id": "sfrrl2uh",
-  "kit_yaml_sha256": "3610bf14b21e57e5eff7b8b92e0b3449a67158130a0e1e6f2b09a69f136d9036",
+  "kit_yaml_sha256": "d5979c7d76f59c1b82c9b7d00ae0eab9ef638685a06014c14456e7349525e664",
   "seed_checked": true,
   "split": "train"
  },
+ "machine": "c3902f4383594d52e6d9d9525c26f4fbb68b8a6967f52ab720df3e9dc0c3a780",
  "outputs": {
   "decisions.jsonl": {
    "lines": 23,
-   "sha256": "b1b44c5d5e124763fbc79cec548bbd2e27815f5b8c20f8465f1ef40e47b9db57"
+   "sha256": "72e728870ef67c70cdc2e9d76626de163cfec821c839f9d25e7fd3c32aab4961"
   },
   "questions.jsonl": {
    "lines": 2,
-   "sha256": "a8a37a4092371585a62aaae42de8a073a773d326c21bb3a11cdd4f0b5cc83ee1"
+   "sha256": "3a042db53536b4618d48142eaa641028138d3f6392ca1fc3e463ad6e7e4c32ee"
   },
   "unmapped.jsonl": {
    "lines": 0,
@@ -241,35 +281,35 @@
   "command_problems": [],
   "deny": [
    "//<home>/.claude",
-   "//<home>/AppData/Local/Temp/claude/s/528375767849/scratchpad/dry3/runs",
+   "//<home>/AppData/Local/Temp/claude/s/153139767886/scratchpad/remake/runs",
    "//<home>/Desktop",
    "//<home>/Documents",
    "//<home>/Downloads",
    "//D:/trial_work",
    "//<checkout>/src/specfirst/gen/rewrites",
    "/<home>/.claude",
-   "/<home>/AppData/Local/Temp/claude/s/528375767849/scratchpad/dry3/runs",
+   "/<home>/AppData/Local/Temp/claude/s/153139767886/scratchpad/remake/runs",
    "/<home>/Desktop",
    "/<home>/Documents",
    "/<home>/Downloads",
    "//d/trial_work",
    "/<checkout>/src/specfirst/gen/rewrites",
    "//wsl$",
-   "//wsl$/Ubuntu-24.04/root/scratch-std2d3/dry",
+   "//wsl$/Ubuntu-24.04/root/scratch-read46/remake/kits",
    "//wsl.localhost",
-   "//wsl.localhost/Ubuntu-24.04/root/scratch-std2d3/dry"
+   "//wsl.localhost/Ubuntu-24.04/root/scratch-read46/remake/kits"
   ],
   "model": "claude-opus-5-5",
   "models_used": [
    "claude-opus-5-5"
   ]
  },
- "record": 1,
- "run": "R-task-aa55fc6174d0",
+ "record": 2,
+ "run": "R-task-65d0aae26078",
  "stage": "C",
  "task": {
   "decisions": 23,
-  "id": "task-aa55fc6174d0",
+  "id": "task-65d0aae26078",
   "knowledge": [
    "knowledge/core-reader/SKILL.md",
    "knowledge/mod-ae-emergence/SKILL.md",
@@ -277,7 +317,7 @@
    "knowledge/mod-treatment/SKILL.md",
    "knowledge/tfl-ae-summary/SKILL.md"
   ],
-  "manifest_sha256": "aa55fc6174d0091d490c2e50eea6938c3926ff09a0567d3489453453cf7f1cf6",
+  "manifest_sha256": "65d0aae26078e1090a3d2aec20643abe10ddf05a07ddfdbef310a0ea9fa79c97",
   "units": [
    "mod-treatment",
    "mod-populations",
@@ -287,6 +327,12 @@
  },
  "task_problems": [],
  "tools_changed": [],
+ "units": {
+  "mod-ae-emergence": "230d80ceb478541a8e856883bb5e61ebd92fedc052fda45caefec99ad51a87af",
+  "mod-populations": "f2d0afb042599f4fc9a03680ba312155ff77834d5ae7db832766f5b2e02d1381",
+  "mod-treatment": "66ba06a232a6bfd0e09aeec87a2c912e2d2f978c24c28532362ff05f0e1b97a5",
+  "tfl-ae-summary": "4a79d4512cedaf4466dd72f2793c4b22042524a505cc349342a734322f85c2ee"
+ },
  "valid": true,
  "workspace": [
   "out/decisions.jsonl",

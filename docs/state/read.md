@@ -248,6 +248,16 @@ the files of read that this needs. Report: docs/reports/gen-2b.md.
   reported to the base session; 22 of 23 values (`disp.status.record`
   wrong, as in every run before), 21 of 21 cells on the visible data and
   on the twin. Report: docs/reports/std-2d.md.
+- read-2b (2026-12-07): the kept dry run of arm R is now
+  `R-task-65d0aae26078`, made with `--keep` (a cap of USD 5), in place of
+  `R-task-aa55fc6174d0`: its record is version 2 (units, core, machine,
+  inputs) and its binding.json format 2, and the generator `read-2b.1`
+  changed kit 4 (inputs/person/), so the task. The owner's standing
+  pre-approval of kept dry-run remakes, confirmed by the base session as
+  the only remake of the part. 23 turns, 82.3 s, USD 0.7842, reported to
+  the base session; 22 of 23 values (`disp.status.record` wrong, as in
+  every run before), 21 of 21 cells on the visible data and on the twin.
+  Report: docs/reports/read-2b.md.
 - `score.kit` reads the parameters of a kit from its log of probes, as the
   matrix does, not from its design.
 - The decision vectors of 5 of the 10 kits of the gate seed changed
