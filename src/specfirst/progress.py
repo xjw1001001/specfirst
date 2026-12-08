@@ -364,11 +364,12 @@ def _branches(git: Git, head: str) -> list[dict]:
     return found
 
 
-def _rounds(git: Git, head: str, export: Path) -> list[roundfiles.Round]:
+def _rounds(git: Git, head: str, export: Path) -> tuple[str, list[roundfiles.Round]]:
+    """The name of the content check, as run on the exported commit, and the rounds."""
+    name, check = roundfiles.content_check(export)
     folder = export / roundfiles.FOLDER
     if not folder.is_dir():
-        return []
-    _, check = roundfiles.content_check(export)
+        return name, []
     found = []
     for path in sorted(p for p in folder.rglob("*") if p.is_file()):
         relative = path.relative_to(export).as_posix()
@@ -378,7 +379,7 @@ def _rounds(git: Git, head: str, export: Path) -> list[roundfiles.Round]:
             found.append(roundfiles.parse(relative, path.read_bytes(), check))
         except roundfiles.RoundError as error:
             raise ProgressError(str(error)) from None
-    return found
+    return name, found
 
 
 def _backlog_open(export: Path) -> list[dict]:
@@ -470,7 +471,7 @@ def collect(root: Path, inputs: Inputs | None = None) -> dict:
                        if isinstance(body, dict) for path in body.get("code") or []})
         if code:
             git.export(head, code, export)
-        rounds = _rounds(git, head, export)
+        check_name, rounds = _rounds(git, head, export)
 
         # the units of the track branches that are not merged
         branch_units: dict[str, set[str]] = {}
@@ -614,7 +615,6 @@ def collect(root: Path, inputs: Inputs | None = None) -> dict:
                     for v in sorted(tree.versions.values(),
                                     key=lambda v: (v.kind, v.label.split("@")[0],
                                                    int(v.label.rsplit("@", 1)[1])))]
-    check_name, _ = roundfiles.content_check()
     return {
         "format": FORMAT,
         "head": {"commit": head, "time": git.time(head)},

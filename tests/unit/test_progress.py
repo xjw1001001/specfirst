@@ -346,6 +346,20 @@ def test_a_committed_round_with_a_kit_id_stops_the_build(root, tmp_path):
     assert not (tmp_path / "out").exists()
 
 
+def test_the_page_names_the_check_it_ran_on_the_commit(root, tmp_path, monkeypatch):
+    """Review P2-5: the name in progress.json is that of the check the build ran."""
+    roots = []
+    theirs = types.ModuleType("specfirst.score.rounds")
+    theirs.content_problems = lambda record, root=None: roots.append(root) or []
+    monkeypatch.setitem(sys.modules, "specfirst.score.rounds", theirs)
+    repo = progressgate.repository_with_rounds(root, tmp_path / "repo", [_example()])
+    progress.build(repo, tmp_path / "out", progress.Inputs(built_at=progressgate.BUILT_AT))
+    data = json.loads((tmp_path / "out" / "progress.json").read_text(encoding="ascii"))
+    assert data["inputs"]["round_check"].startswith(
+        "specfirst.score.rounds.content_problems (on the commit) and")
+    assert roots and all(r is not None and str(r) != str(repo) for r in roots)
+
+
 def test_a_round_of_a_unit_with_no_row_stops_the_build(root, tmp_path):
     record = _example()
     record["unit"] = "tfl-nothing"

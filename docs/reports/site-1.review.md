@@ -458,3 +458,89 @@ whether a root was given, or make `check` required.
 Verdict on the code delta 0938356..19c631b: P2-1 to P2-3 resolved, no
 blocking finding open in the code. Not signed: the report
 docs/reports/site-1.md is still to be read.
+
+### Pass 2, third delta: 19c631b..49fc996
+
+Three commits: 65a07f8 (this review's pass 2 committed), 8d028cc (merge of
+origin/main 84981e7: repo-1 and phmpt-assess) and 49fc996 (P2-4).
+
+```text
+$ git merge-base 65a07f8 84981e7
+c523570fd563cbf20185b845e52ed1f6ebc7668f
+$ git show 65a07f8:docs/reports/site-1.review.md | diff -q - docs/reports/site-1.review.md
+(no difference: the pass 2 section was committed unchanged)
+$ git show --cc 8d028cc -- src/specfirst/cli.py src/specfirst/gates.py
+cli.py: the parser `progress` and then `engines.add_parser(commands)`; in
+  main(), `fetch.run(..., ci=...)` from main, then the dispatch of
+  `progress`, then of `engines`
+gates.py: GATES ends with "site-1" (its eight checks, its own ASCII check)
+  and then "repo-1" (its twelve checks, its own ASCII check)
+$ for f in cli.py gates.py: the changed lines of c523570..65a07f8 against
+  84981e7..8d028cc, and of c523570..84981e7 against 65a07f8..8d028cc
+src/specfirst/cli.py site-side equal: yes; main-side equal: yes
+src/specfirst/gates.py site-side equal: yes; main-side equal: yes
+```
+
+Under WSL (light commands only):
+
+```text
+$ python -m pytest tests/unit/test_progress.py tests/unit/test_gates.py -q -p no:cacheprovider
+75 passed in 41.16s
+$ ruff check .
+All checks passed!
+$ python -m specfirst.asciicheck
+ASCII check: 1388 files checked, 0 with non-ASCII bytes
+$ specfirst progress --help ; specfirst engines --help
+usage: specfirst progress [-h] --out OUT [--rev REV] [--api API] ...
+usage: specfirst engines [-h] {manifest,fetch,assets,pin} ...
+$ python -m specfirst.release check
+release: [Unreleased]: git added ADR-040, ADR-043 in the history up to HEAD;
+  the changelog does not list them
+release: FAILED
+$ python <scratch>/review/probe6.py   (a stand-in specfirst.score.rounds whose
+    content_problems(record, root=None) records its root; one collect)
+the check was given root: ['head']
+the page prints: specfirst.score.rounds.content_problems (on the checkout) and
+  specfirst.roundfiles.kit_id_problems
+```
+
+The merge. Nothing of either side is lost in cli.py and gates.py: the
+lines each side changed against the merge base are the lines the merge
+changes against the other side, and both commands and both gates run
+(test_gates passes, `specfirst progress --help` and `specfirst engines
+--help` answer). No file of site-1's change was touched by main's side
+besides these two.
+
+P2-4. Resolved as proposed (roundfiles.py:128): "(on the commit)" only
+when the function takes `root` and a root is given; the unit test holds
+the name without a root.
+
+New in this delta, non-blocking:
+
+P2-5. The fix of P2-4 makes the name that the page prints wrong in the
+other direction once the round session's function takes `root`.
+`collect` takes the name from a second call without a root,
+`check_name, _ = roundfiles.content_check()` (progress.py:617), while
+`_rounds` ran the check given the export (progress.py:371). Failing case:
+probe6 above: the check was given the exported tree, and progress.json
+and the page say "(on the checkout)". Today the module is absent and the
+name is that of the kit-ID check, so nothing shown is wrong yet. Let
+`_rounds` return the name of the check it ran and print that one.
+
+P2-6. `python -m specfirst.release check` (ADR-036, decision 3: "the
+rules of every commit"; the gate repo-1 and release.yml run it) fails on
+the branch: CHANGELOG.md's "Unreleased" does not list ADR-040, which this
+work package adds. ADR-043 is missing too, but it came from main
+(84981e7), so main fails the same way already. Add the line for ADR-040
+under "Decision records" before or at the merge to main.
+
+P2-7. The description of the gate check "page" in gates.py (site-1) still
+says "the script is the template's"; since 19c631b it is the script
+pinned by `progress.SCRIPT_SHA256`. Text only; the check is right.
+
+Not reviewed: an uncommitted change of docs/lessons.md in the worktree;
+it is not part of 49fc996.
+
+Verdict on the delta 19c631b..49fc996: no blocking finding; P2-4
+resolved; P2-5 to P2-7 non-blocking. Not signed: the report
+docs/reports/site-1.md is still to be read.

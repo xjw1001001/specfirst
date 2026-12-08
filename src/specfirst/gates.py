@@ -1761,7 +1761,7 @@ GATES: dict[str, tuple[Check, ...]] = {
               "committed with a README beside it; a sealed one with a kit ID as its freeze "
               "tag", _root_check(_progressgate("rounds_check"))),
         Check("page", "python -m specfirst.progressgate page: scripts off; stale after 26 "
-              "hours (the script is the template's, the label, the rule; node runs it in "
+              "hours (the script is the pinned one, the label, the rule; node runs it in "
               "pages.yml); pushcheck folder; kit IDs; each planted",
               _root_check(_progressgate("page_check"))),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
