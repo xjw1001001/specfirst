@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
+import types
 from fractions import Fraction
 from pathlib import Path
 
@@ -17,36 +19,55 @@ import pytest
 from specfirst import progress, progressgate, roundfiles
 
 FIXTURES = Path(__file__).resolve().parent / "progress_fixtures"
+DEV = "docs/rounds/tfl-ae-summary/round-001.json"
 
 
-def _example() -> dict:
-    return json.loads((FIXTURES / "round-005.json").read_text(encoding="ascii"))
+def _example(name: str = "dev-table-family") -> dict:
+    return progressgate.example_round(name)
 
 
 def _bytes(record: dict) -> bytes:
     return json.dumps(record).encode("ascii")
 
 
+def _scored(record: dict) -> dict:
+    """The line of arm R on docs of a record."""
+    return next(line for line in record["lines"]
+                if line["arm"] == "R" and line["selection"] == "docs")
+
+
 # -- the reader of round records ------------------------------------------------------
 
 
-def test_the_example_round_of_issue_47_is_read():
-    found = roundfiles.parse("docs/rounds/tfl-ae-summary/round-005.json", _bytes(_example()))
-    assert (found.unit, found.number, found.split) == ("tfl-ae-summary", 5, "dev")
-    assert (found.right, found.of) == (1418, 1440)
-    assert progress.percent_text(found.share) == "98.5%"
-    assert found.unit_hash == "3f2a"
+def test_the_examples_of_round_0_are_read():
+    found = roundfiles.parse(DEV, _bytes(_example()))
+    assert (found.unit, found.kind, found.number, found.split) == (
+        "tfl-ae-summary", "table_family", 1, "dev")
+    assert (found.right, found.of, found.lines) == (310, 400, 1)
+    assert progress.percent_text(found.share) == "77.5%"
+    assert found.line == {"selection": "docs", "arm": "R", "stage": "C", "condition": "notes",
+                          "adapter": "claude-code", "model": "claude-opus-5-5"}
+    assert found.unit_hash == "1" * 64
+    sealed = roundfiles.parse(DEV, _bytes(_example("sealed-table-family")))
+    assert sealed.split == "sealed" and sealed.share == found.share
+    module = roundfiles.parse("docs/rounds/mod-ae-emergence/round-000.json",
+                              _bytes(_example("train-module")))
+    assert (module.kind, module.number, module.split) == ("module", 0, "train")
+    assert progress.percent_text(module.share) == "100.0%" and module.line["adapter"] == "api"
 
 
-def test_a_round_record_with_a_kit_id_is_refused():
+def test_a_round_record_with_a_kit_id_is_refused_without_repeating_it():
     planted = progressgate.with_kit_id(_example())
-    with pytest.raises(roundfiles.RoundError, match="kit ID"):
-        roundfiles.parse("docs/rounds/tfl-ae-summary/round-005.json", _bytes(planted))
+    with pytest.raises(roundfiles.RoundError, match="conditions/freeze") as raised:
+        roundfiles.parse(DEV, _bytes(planted))
+    assert "kit ID" in str(raised.value) and "sf4k7mzq" not in str(raised.value)
     # in a key too, and in upper case as a study code
     record = _example()
-    record["kits"]["SF4K7MZQ"] = 1
-    with pytest.raises(roundfiles.RoundError, match="kit ID"):
-        roundfiles.parse("docs/rounds/tfl-ae-summary/round-005.json", _bytes(record))
+    record["kits"]["by_archetype"]["SF4K7MZQ"] = 1
+    with pytest.raises(roundfiles.RoundError,
+                       match="kits/by_archetype [(]key[)]: a kit ID") as raised:
+        roundfiles.parse(DEV, _bytes(record))
+    assert "SF4K7MZQ" not in str(raised.value)
 
 
 def test_the_kit_id_pattern_takes_the_generators_alphabet():
@@ -54,36 +75,92 @@ def test_the_kit_id_pattern_takes_the_generators_alphabet():
     assert roundfiles.KIT_ID.search("sf4k7mzq")
     assert not roundfiles.KIT_ID.search("sf4k7mzo")
     assert not roundfiles.KIT_ID.search("xsf4k7mzq")
-    assert not roundfiles.KIT_ID.search(
-        "3f2a7c9e0b1d4f6a8c2e5b7d9f1a3c5e7b9d2f4a6c8e0b2d4f6a8c0e2b4d6f8a")
+    assert not roundfiles.KIT_ID.search("1" * 64)
+
+
+def test_the_content_check_is_the_round_sessions_beside_the_kit_id_check(monkeypatch):
+    theirs = types.ModuleType("specfirst.score.rounds")
+    theirs.content_problems = lambda record: ["schema: breaks `const`"]
+    monkeypatch.setitem(sys.modules, "specfirst.score.rounds", theirs)
+    name, check = roundfiles.content_check()
+    assert name.startswith("specfirst.score.rounds.content_problems and")
+    assert check(progressgate.with_kit_id(_example())) == [
+        "conditions/freeze (value): a kit ID", "schema: breaks `const`"]
+    # a module that is there but breaks is an error, never the kit-ID check alone
+    monkeypatch.setitem(sys.modules, "specfirst.score.rounds",
+                        types.ModuleType("specfirst.score.rounds"))
+    with pytest.raises(ImportError):
+        roundfiles.content_check()
+
+
+def _set(path: str, value):
+    def change(record: dict) -> dict:
+        place = record
+        parts = path.split("/")
+        for part in parts[:-1]:
+            place = place[int(part)] if part.isdigit() else place[part]
+        place[parts[-1]] = value
+        return record
+    return change
 
 
 @pytest.mark.parametrize("path, change, words", [
-    ("docs/rounds/tfl-ae-summary/round-006.json", {}, "names the round"),
-    ("docs/rounds/mod-populations/round-005.json", {}, "names the unit"),
-    ("docs/rounds/round-005.json", {}, "a round file is"),
-    ("docs/rounds/tfl-ae-summary/round-005.json", {"split": "holdout"}, "split"),
-    ("docs/rounds/tfl-ae-summary/round-005.json",
-     {"arms": {"R": {"cells": {"right": 5, "of": 4}}}}, "is not a share"),
+    ("docs/rounds/tfl-ae-summary/round-002.json", None, "names the round"),
+    ("docs/rounds/mod-populations/round-001.json", None, "names the unit"),
+    ("docs/rounds/round-001.json", None, "a round file is"),
+    ("docs/rounds/tfl-ae-summary/round-0001.json", None, "a round file is"),
+    ("docs/rounds/tfl-ae-summary/README.md", None, "a round file is"),
+    (DEV, _set("schema", "specfirst/round@1"), "not a record of specfirst/round@0"),
+    (DEV, _set("kind", "listing"), "kind"),
+    (DEV, _set("conditions/split", "holdout"), "conditions.split"),
+    (DEV, _set("conditions/unit", "3f2a"), "conditions.unit is not a SHA-256"),
+    (DEV, _set("lines/1/build/twin/cells/right", 500), "is not a share"),
+    (DEV, _set("lines/1/build/twin", None), "has no build.twin.cells"),
 ])
 def test_a_round_file_that_does_not_fit_its_place_is_refused(path, change, words):
-    record = {**_example(), **change}
+    record = change(_example()) if change else _example()
     with pytest.raises(roundfiles.RoundError, match=words):
         roundfiles.parse(path, _bytes(record))
 
 
-def test_two_rounds_pair_only_on_the_same_conditions():
-    first = roundfiles.parse("docs/rounds/tfl-ae-summary/round-005.json", _bytes(_example()))
-    record = {**_example(), "round": 6, "split": "test"}
-    second = roundfiles.parse("docs/rounds/tfl-ae-summary/round-006.json", _bytes(record))
+def test_a_note_beside_the_records_is_not_a_record():
+    assert roundfiles.is_note("docs/rounds/README.md")
+    assert not roundfiles.is_note("docs/rounds/tfl-ae-summary/README.md")
+    assert not roundfiles.is_note(DEV)
+
+
+def test_the_scored_line_is_arm_r_on_docs_with_the_most_kits():
+    record = _example()
+    other = json.loads(json.dumps(_scored(record)))
+    other.update(adapter="api", kits=6)
+    other["build"]["twin"]["cells"]["right"] = 360
+    record["lines"].append(other)
+    found = roundfiles.parse(DEV, _bytes(record))
+    assert (found.right, found.lines, found.line["adapter"]) == (360, 2, "api")
+    record["lines"] = [line for line in record["lines"] if line["arm"] != "R"]
+    none = roundfiles.parse(DEV, _bytes(record))
+    assert (none.line, none.share, none.lines) == (None, None, 0)
+    assert roundfiles.pairing(none, found) == ["round 001: no line of arm R on docs"]
+
+
+def test_two_rounds_pair_by_the_rule_of_the_unit_hashes():
+    first = roundfiles.parse(DEV, _bytes(_example()))
+    sealed = _example("sealed-table-family")
+    sealed["round"] = 2
+    second = roundfiles.parse("docs/rounds/tfl-ae-summary/round-002.json", _bytes(sealed))
     assert roundfiles.pairing(first, second) == []
-    record["conditions"] = {**record["conditions"], "selection": "docs"}
-    other = roundfiles.parse("docs/rounds/tfl-ae-summary/round-006.json", _bytes(record))
-    assert roundfiles.pairing(first, other) == ["selection: person/outputs against docs"]
+    _scored(sealed).update(adapter="api", model="claude-sonnet-5-5")
+    sealed["conditions"]["machine"] = "4" * 64
+    other = roundfiles.parse("docs/rounds/tfl-ae-summary/round-002.json", _bytes(sealed))
+    assert roundfiles.pairing(first, other) == [
+        "machine: 333333333333 against 444444444444",
+        "model: claude-opus-5-5 against claude-sonnet-5-5",
+        "reader: claude-code against api"]
 
 
 def test_shares_and_changes_are_rounded_half_away_from_zero():
     assert progress.percent_text(Fraction(1418, 1440)) == "98.5%"
+    assert progress.percent_text(Fraction(310, 400)) == "77.5%"
     assert progress.percent_text(Fraction(9845, 10000)) == "98.5%"
     assert progress.percent_text(Fraction(9825, 10000)) == "98.3%"  # not to the even 98.2
     assert progress.points_text(Fraction(-5, 10000)) == "-0.1"
@@ -146,10 +223,10 @@ def test_the_gate_site_1_holds_each_acceptance_point():
 
 @pytest.fixture(scope="module")
 def built(root, tmp_path_factory):
-    """One repository of HEAD's committed files with the example round committed, and its
-    page, built with the saved API answers."""
+    """One repository of HEAD's committed files with the dev example of round@0 and a
+    README beside it committed, and its page, built with the saved API answers."""
     base = tmp_path_factory.mktemp("progress")
-    repo = progressgate.repository_with_round(root, base / "repo", _example())
+    repo = progressgate.repository_with_rounds(root, base / "repo", [_example()], note=True)
     out = base / "out"
     data = progress.build(repo, out, progress.Inputs(api=FIXTURES / "api",
                                                      built_at=progressgate.BUILT_AT))
@@ -161,8 +238,10 @@ def test_a_committed_round_record_is_scored_on_its_row(built):
     rows = {row["unit"]: row for row in data["rows"]}
     row = rows["tfl-ae-summary"]
     assert row["state"] == "scored on train or dev"
-    assert row["train"]["text"] == "98.5%" and row["train"]["current"] is False
+    assert row["train"]["text"] == "77.5%" and row["train"]["current"] is False
+    assert row["train"]["line"]["adapter"] == "claude-code" and row["train"]["lines"] == 1
     assert row["test"] is None and row["current"] is False
+    assert data["rounds"] == 1
     assert row["open"]["issues"] == 1
     assert {r["state"] for u, r in rows.items() if u != "tfl-ae-summary"} == {"not scored"}
     assert set(progress.STATES) >= {r["state"] for r in rows.values()}
@@ -173,7 +252,7 @@ def test_the_page_reads_with_scripts_off_and_a_page_that_needs_them_fails(built)
     page = (out / "index.html").read_text(encoding="ascii")
     assert progressgate.scripts_off_problems(page, data) == []
     assert progressgate.scripts_off_problems(progressgate.scripted_rows(page), data)
-    assert "98.5% (first), older code" in page
+    assert "77.5% (first), dev, older code" in page
 
 
 def test_the_page_fetches_nothing(built):
@@ -184,14 +263,25 @@ def test_the_page_fetches_nothing(built):
     assert len(progress.inline_blocks(page, "script")) == 1
 
 
-@pytest.mark.skipif(progressgate.node() is None, reason="node runs the page's script")
-def test_a_late_build_shows_stale_after_26_hours(built):
-    _, out, _ = built
+def test_the_stale_rule_holds_at_26_hours_and_a_late_limit_is_found():
+    assert progress.freshness(0, 26 * progress.HOUR_MS) == ("Fresh", 26)
+    assert progress.freshness(0, 26 * progress.HOUR_MS + 1) == ("Stale", 26)
+    assert progress.freshness(5000, 0) == ("Fresh", 0)  # a clock behind the build
+    assert progressgate.rule_problems() == []
+    assert progressgate.rule_problems(progressgate.late_rule)
+
+
+def test_the_pages_script_is_the_templates_and_its_label_holds_the_limit(built):
+    repo, out, _ = built
     page = (out / "index.html").read_text(encoding="ascii")
-    node = progressgate.node()
-    assert progressgate.stale_problems(page, node) == []
-    assert progressgate.run_freshness(page, 27, node)["cls"] == "stale"
-    assert progressgate.stale_problems(progressgate.never_stale(page), node)
+    template = (repo / progress.TEMPLATE).read_text(encoding="ascii")
+    assert "${" not in progress.inline_blocks(template, "script")[0]
+    assert progressgate.script_problems(page, template) == []
+    assert progressgate.script_problems(progressgate.never_stale(page), template)
+    assert progressgate.label_problems(page) == []
+    assert progressgate.label_problems(page.replace('data-stale-hours="26"',
+                                                    'data-stale-hours="2600"'))
+    assert progressgate.label_problems(page, built_at="2026-12-09T06:00:00Z")
 
 
 def test_the_build_time_is_on_the_page_and_not_in_the_json(built, tmp_path):
@@ -227,14 +317,79 @@ def test_the_page_passes_the_push_scan_and_names_no_kit(built, root):
 
 
 def test_a_committed_round_with_a_kit_id_stops_the_build(root, tmp_path):
-    repo = progressgate.repository_with_round(root, tmp_path / "repo",
-                                              progressgate.with_kit_id(_example()))
+    repo = progressgate.repository_with_rounds(root, tmp_path / "repo",
+                                               [progressgate.with_kit_id(_example())])
     said = []
     code = progress.main(repo, tmp_path / "out", built_at=progressgate.BUILT_AT,
                          say=said.append)
     assert code == 1
-    assert "kit ID" in said[0] and "round-005.json" in said[0]
+    assert "kit ID" in said[0] and "round-001.json" in said[0]
+    assert "sf4k7mzq" not in said[0]
     assert not (tmp_path / "out").exists()
+
+
+def test_a_round_of_a_unit_with_no_row_stops_the_build(root, tmp_path):
+    record = _example()
+    record["unit"] = "tfl-nothing"
+    repo = progressgate.repository_with_rounds(root, tmp_path / "repo", [record])
+    with pytest.raises(progress.ProgressError, match="a round of a unit with no entry"):
+        progress.build(repo, tmp_path / "out", progress.Inputs(built_at=progressgate.BUILT_AT))
+
+
+def test_a_branch_whose_standard_cannot_be_read_gives_the_same_bytes(root, tmp_path):
+    repo = progressgate.repository_with_rounds(root, tmp_path / "repo", [])
+    branch = progressgate.with_unreadable_branch(repo)
+    texts = []
+    for name in ("one", "two"):
+        progress.build(repo, tmp_path / name, progress.Inputs(built_at=progressgate.BUILT_AT))
+        texts.append((tmp_path / name / "progress.json").read_text(encoding="ascii"))
+    assert texts[0] == texts[1]
+    branches = {b["name"]: b for b in json.loads(texts[0])["inputs"]["branches"]}
+    assert branches[branch]["problem"] == \
+        "standard/versions.yaml cannot be read (FileNotFoundError)"
+    assert "specfirst-progress-" not in texts[0] and str(tmp_path) not in texts[0]
+
+
+def test_scored_on_test_with_a_change_and_train_minus_test(root, tmp_path):
+    """Rounds on the commit's own hashes: train, dev, then sealed; and a dev round on older
+    code after them."""
+    base = progressgate.repository_with_rounds(root, tmp_path / "base", [])
+    now = progressgate.current_hashes(base, "tfl-ae-summary")
+    records = []
+    for number, name, split, right in ((1, "dev-table-family", "train", 300),
+                                       (2, "dev-table-family", "dev", 310),
+                                       (3, "sealed-table-family", "sealed", 302)):
+        record = _example(name)
+        record["round"] = number
+        record["conditions"].update(now, split=split)
+        record["kits"]["by_split"] = {split: record["kits"]["count"]}
+        _scored(record)["build"]["twin"]["cells"]["right"] = right
+        records.append(record)
+    repo = progressgate.repository_with_rounds(root, tmp_path / "repo", records)
+    data = progress.build(repo, tmp_path / "site", progress.Inputs(
+        built_at=progressgate.BUILT_AT))
+    row = {r["unit"]: r for r in data["rows"]}["tfl-ae-summary"]
+    assert row["state"] == "scored on test" and row["current"] is True
+    assert row["hash"] == now["unit"]
+    assert (row["train"]["text"], row["train"]["change"]) == (
+        "77.5%", {"against": 1, "points": "+2.5"})
+    assert (row["test"]["text"], row["test"]["split"], row["test"]["change"]) == (
+        "75.5%", "sealed", None)
+    assert row["train_minus_test"] == {"points": "2.0", "not_comparable": []}
+    page = (tmp_path / "site" / "index.html").read_text(encoding="ascii")
+    assert "77.5% (+2.5), dev" in page and "75.5% (first), sealed" in page
+
+    older = _example()
+    older["round"] = 4
+    repo = progressgate.repository_with_rounds(root, tmp_path / "later", [*records, older])
+    data = progress.build(repo, tmp_path / "later-site", progress.Inputs(
+        built_at=progressgate.BUILT_AT))
+    row = {r["unit"]: r for r in data["rows"]}["tfl-ae-summary"]
+    assert row["state"] == "scored on test" and row["current"] is False
+    assert row["train"]["current"] is False and row["train"]["change"]["against"] == 2
+    gap = row["train_minus_test"]
+    assert gap["points"] is None
+    assert gap["not_comparable"][0].startswith("unit tfl-ae-summary: 111111111111 against ")
 
 
 def test_a_file_that_is_not_committed_is_not_read(built, tmp_path):

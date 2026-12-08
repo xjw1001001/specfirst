@@ -4,8 +4,11 @@
 #   environment from the lock file, saves two answers of the GitHub API with
 #   the read-only GITHUB_TOKEN (pull request state, open issues by label),
 #   builds index.html and progress.json from git only (`specfirst progress`),
-#   holds the folder to the push scan (`specfirst pushcheck folder`) and
-#   uploads it as the Pages artifact. When the API step fails, the page is
+#   runs the page's one script under node at 25, 26 and 27 hours after the
+#   build (`python -m specfirst.progressgate stale`; the gate cannot, WSL has
+#   no node), holds the folder to the push scan (`specfirst pushcheck
+#   folder`) and uploads it as the Pages artifact. A failure of these steps
+#   fails this job, not main's ci. When the API step fails, the page is
 #   built without its answers and says so. This job always runs, whether
 #   Pages is on or not.
 # deploy: only when the owner has turned Pages on (Settings, Pages, source
@@ -73,6 +76,8 @@ jobs:
         run: |
           .venv/bin/python -m specfirst progress --out "$RUNNER_TEMP/site" \
             --api "$RUNNER_TEMP/api" --built-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      - name: The stale rule of the page, by node
+        run: .venv/bin/python -m specfirst.progressgate stale "$RUNNER_TEMP/site/index.html"
       - name: The push scan of the page
         run: .venv/bin/python -m specfirst.pushcheck folder "$RUNNER_TEMP/site"
       - name: The Pages artifact

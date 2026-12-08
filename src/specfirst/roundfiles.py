@@ -3,18 +3,30 @@
 The progress page (`specfirst progress`, issue #48, ADR-040) reads the round
 records and nothing else of the runs. Everything it knows of their format is
 in this module, so that the format lands in one place: the folder and file
-names, the splits, the conditions that make two rounds pair, and which
-number is the score of a round.
+names, the splits, which number is the score of a round, and how two rounds
+pair.
 
-The format is the round session's (ADR-039). Until its writer is on main,
-this module follows the invented example of issue #47; the test fixture
-`tests/unit/progress_fixtures/round-005.json` is that example.
+The format is `specfirst/round@0` (ADR-039; standard/schemas/round.schema.json
+from the round session). A record holds the runs of one split
+(`conditions.split`: train, dev, test or sealed) and one line per set of runs
+that pair (ADR-031, decision 3): the input selection, the arm, the stage, the
+condition, the reader adapter and the model. The score of a round on the page
+is the twin's gold cells right, of all (`build.twin.cells`), of the line of
+arm R on the input set `docs`; when a round has more than one such line, the
+one with the most kits, then by stage, condition, adapter and model. A round
+with no such line, or none with cells, has no score.
+
+Two rounds pair, and their scores may be subtracted, by
+`specfirst.harness.units.pairing` itself: the record's conditions and its
+scored line are put in the shape of a run record (`as_run`).
 
 Every record passes the content check of issue #47 again before its numbers
 are used (issue #48, acceptance 3): a committed round file that holds a kit
 ID stops the build. The check is the round session's
-`specfirst.score.round.content_problems`; until that is on main, the stub
-`content_problems` of this module stands in for it, under the same name.
+`specfirst.score.rounds.content_problems` when it is on the commit that runs
+the build, and always the kit-ID check of this module beside it: the round
+session's check holds a committed record to the closed lists and its schema,
+and it names a kit ID as one only for the kits it is given.
 """
 
 from __future__ import annotations
@@ -26,16 +38,21 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 FOLDER = "docs/rounds"
-FILE = re.compile(r"^round-([0-9]{3,})\.json$")
+SCHEMA = "specfirst/round@0"
+FILE = re.compile(r"^round-([0-9]{3})\.json$")
 UNIT = re.compile(r"^[a-z][a-z0-9-]*$")
-SPLITS = ("train", "dev", "test")
-TRAINING = ("train", "dev")  # the column "Train" of the page: train or dev
-TEST = "test"
-# The arm whose cells are the score of a round: the reader's (PLAN.md section 9.2).
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+KINDS = ("module", "table_family")
+SPLITS = ("train", "dev", "test", "sealed")
+TRAINING = ("train", "dev")  # the column "Train" of the page
+TESTING = ("test", "sealed")  # the column "Test" of the page
+# The line whose cells are the score of a round: the reader's arm on the documents alone
+# (PLAN.md section 9.2; the sets `person` and `extra` are lines of their own, ADR-039).
 SCORED_ARM = "R"
-# What two rounds share when a train score and a test score may be subtracted (the
-# pairing rule of ADR-031, decision 3, on the conditions of a round record).
-PAIRED = ("unit", "core", "machine", "selection", "model", "adapter")
+SCORED_SELECTION = "docs"
+SCORED_DATASET = "twin"
+KEY_FIELDS = ("selection", "arm", "stage", "condition", "adapter", "model")
+THEIRS = "specfirst.score.rounds"
 
 
 class RoundError(ValueError):
@@ -58,38 +75,48 @@ def _kit_id_pattern() -> re.Pattern[str]:
 KIT_ID = _kit_id_pattern()
 
 
-def _strings(value: object, where: str = "") -> list[tuple[str, str]]:
-    """Every key and string value of a record, with where it stands."""
-    found: list[tuple[str, str]] = []
+def _strings(value: object, where: tuple = ()) -> list[tuple[tuple, str, str]]:
+    """Every key and string value of a record: (its path, key or value, the text)."""
+    found: list[tuple[tuple, str, str]] = []
     if isinstance(value, dict):
         for key, inner in value.items():
-            path = f"{where}.{key}" if where else str(key)
-            found.append((path + " (key)", str(key)))
-            found += _strings(inner, path)
+            found.append((where, "key", str(key)))
+            found += _strings(inner, (*where, str(key)))
     elif isinstance(value, list):
         for number, inner in enumerate(value):
-            found += _strings(inner, f"{where}[{number}]")
+            found += _strings(inner, (*where, number))
     elif isinstance(value, str):
-        found.append((where, value))
+        found.append((where, "value", value))
     return found
 
 
-def content_problems(record: dict) -> list[str]:
-    """A stub of the round session's content check (issue #47, item 9), under its name:
-    a round record names no kit. The round session's check refuses more (a seed, a
-    decision ID beside a class or status of a dev kit, the canaries of the runs); this
-    stub holds the case that issue #48 plants."""
-    return [f"{where}: a kit ID ({KIT_ID.search(text).group(0)})"  # type: ignore[union-attr]
-            for where, text in _strings(record) if KIT_ID.search(text)]
+def _shown(path: tuple) -> str:
+    """A path that never repeats a refused string: a key with a kit ID is shown as `?`."""
+    return "/".join("?" if isinstance(part, str) and KIT_ID.search(part) else str(part)
+                    for part in path) or "<root>"
+
+
+def kit_id_problems(record: dict) -> list[str]:
+    """No string of a record, key or value, has the form of a kit ID. The problems name
+    the place, never the string."""
+    return [f"{_shown(path)} ({where}): a kit ID"
+            for path, where, text in _strings(record) if KIT_ID.search(text)]
 
 
 def content_check() -> tuple[str, Callable[[dict], list[str]]]:
-    """The content check to run, and its name: the round session's when it is there."""
+    """The content check to run, and its name: the round session's when it is on this
+    commit, and the kit-ID check of this module always."""
     try:
-        from specfirst.score.round import content_problems as theirs  # type: ignore
-    except ImportError:
-        return f"{__name__}.content_problems (stub)", content_problems
-    return "specfirst.score.round.content_problems", theirs
+        from specfirst.score.rounds import content_problems as theirs  # type: ignore
+    except ModuleNotFoundError as error:
+        if error.name not in (THEIRS, "specfirst.score"):
+            raise
+        return f"{__name__}.kit_id_problems (until {THEIRS} is on main)", kit_id_problems
+
+    def both(record: dict) -> list[str]:
+        return sorted(set(theirs(record)) | set(kit_id_problems(record)))
+
+    return f"{THEIRS}.content_problems and {__name__}.kit_id_problems", both
 
 
 # -- one round ----------------------------------------------------------------------
@@ -99,16 +126,18 @@ def content_check() -> tuple[str, Callable[[dict], list[str]]]:
 class Round:
     path: str  # from the root of the repository, POSIX
     unit: str
+    kind: str
     number: int
     split: str
-    conditions: dict  # unit, core, machine, commit, model, adapter, selection
-    right: int | None  # cells right, of `of`, of the scored arm
+    conditions: dict  # unit, core, machine, commit, specfirst, catalog, house, split, freeze
+    line: dict | None  # the scored line's KEY_FIELDS; None: no line of arm R on docs
+    lines: int  # lines of arm R on docs
+    right: int | None  # the twin's gold cells right, of `of`, on the scored line
     of: int | None
 
     @property
-    def unit_hash(self) -> str | None:
-        value = self.conditions.get("unit")
-        return value if isinstance(value, str) and value else None
+    def unit_hash(self) -> str:
+        return str(self.conditions["unit"])
 
     @property
     def share(self) -> Fraction | None:
@@ -117,86 +146,116 @@ class Round:
         return Fraction(self.right, self.of)
 
 
-def _cells(record: dict) -> tuple[int | None, int | None]:
-    arm = (record.get("arms") or {}).get(SCORED_ARM)
-    cells = arm.get("cells") if isinstance(arm, dict) else None
-    if not isinstance(cells, dict):
+def _count(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def scored_line(lines: list) -> tuple[dict | None, int]:
+    """The line whose cells are the score, and how many lines of arm R on docs there are."""
+    chosen = [line for line in lines if isinstance(line, dict)
+              and line.get("arm") == SCORED_ARM and line.get("selection") == SCORED_SELECTION]
+    if not chosen:
+        return None, 0
+    chosen.sort(key=lambda line: (-(line.get("kits") if _count(line.get("kits")) else 0),
+                                  *(str(line.get(name)) for name in KEY_FIELDS[2:])))
+    return chosen[0], len(chosen)
+
+
+def _cells(line: dict | None) -> tuple[int | None, int | None]:
+    if line is None or line.get("build") is None:
         return None, None
+    build = line["build"]
+    data = build.get(SCORED_DATASET) if isinstance(build, dict) else None
+    cells = data.get("cells") if isinstance(data, dict) else None
+    if not isinstance(cells, dict):
+        raise RoundError(f"the scored line has no build.{SCORED_DATASET}.cells")
     right, of = cells.get("right"), cells.get("of")
-    if not (isinstance(right, int) and isinstance(of, int)) or isinstance(right, bool) \
-            or isinstance(of, bool) or of < 0 or not 0 <= right <= of:
-        raise RoundError(f"arms.{SCORED_ARM}.cells: right {right!r} of {of!r} is not a share")
+    if not (_count(right) and _count(of) and right <= of):
+        raise RoundError(f"build.{SCORED_DATASET}.cells of the scored line: right {right!r} "
+                         f"of {of!r} is not a share")
     return right, of
+
+
+def is_note(path: str) -> bool:
+    """A file directly in docs/rounds/ (its README) is no record: the round session's
+    `roundcheck.committed_problems` reads `docs/rounds/*/*` too."""
+    return path.startswith(FOLDER + "/") and path.count("/") == FOLDER.count("/") + 1
 
 
 def parse(path: str, data: bytes, check: Callable[[dict], list[str]] | None = None) -> Round:
     """One committed round file, by its path from the root and its bytes."""
     parts = path.split("/")
     prefix = FOLDER.split("/")
+    place = f"{path}: a round file is {FOLDER}/<unit>/round-<NNN>.json"
     if parts[:len(prefix)] != prefix or len(parts) != len(prefix) + 2:
-        raise RoundError(f"{path}: a round file is {FOLDER}/<unit>/round-<NNN>.json")
+        raise RoundError(place)
     unit, name = parts[-2], parts[-1]
     matched = FILE.match(name)
     if not matched or not UNIT.match(unit):
-        raise RoundError(f"{path}: a round file is {FOLDER}/<unit>/round-<NNN>.json")
+        raise RoundError(place)
     try:
-        record = json.loads(data.decode("utf-8"))
+        record = json.loads(data.decode("ascii"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise RoundError(f"{path}: not JSON ({error})") from None
+        raise RoundError(f"{path}: not ASCII JSON ({error})") from None
     if not isinstance(record, dict):
         raise RoundError(f"{path}: not a JSON object")
     found = (check or content_check()[1])(record)
     if found:
         raise RoundError(f"{path}: the content check refuses it: " + "; ".join(found))
+    if record.get("schema") != SCHEMA:
+        raise RoundError(f"{path}: not a record of {SCHEMA}")
     if record.get("unit") != unit:
         raise RoundError(f"{path}: names the unit {record.get('unit')!r}, its folder {unit!r}")
-    if record.get("round") != int(matched.group(1)) or isinstance(record.get("round"), bool):
+    if not _count(record.get("round")) or record["round"] != int(matched.group(1)):
         raise RoundError(f"{path}: names the round {record.get('round')!r}")
-    if record.get("split") not in SPLITS:
-        raise RoundError(f"{path}: split {record.get('split')!r} is not one of "
-                         f"{', '.join(SPLITS)}")
+    if record.get("kind") not in KINDS:
+        raise RoundError(f"{path}: kind {record.get('kind')!r} is not one of {', '.join(KINDS)}")
     conditions = record.get("conditions")
     if not isinstance(conditions, dict):
         raise RoundError(f"{path}: no conditions")
+    if conditions.get("split") not in SPLITS:
+        raise RoundError(f"{path}: conditions.split {conditions.get('split')!r} is not one "
+                         f"of {', '.join(SPLITS)}")
+    for name in ("unit", "core", "machine"):
+        if not HEX64.match(str(conditions.get(name) or "")):
+            raise RoundError(f"{path}: conditions.{name} is not a SHA-256")
+    lines = record.get("lines")
+    if not isinstance(lines, list):
+        raise RoundError(f"{path}: no lines")
+    line, count = scored_line(lines)
     try:
-        right, of = _cells(record)
+        right, of = _cells(line)
     except RoundError as error:
         raise RoundError(f"{path}: {error}") from None
-    return Round(path=path, unit=unit, number=record["round"], split=record["split"],
-                 conditions=conditions, right=right, of=of)
-
-
-def is_round_file(path: str) -> bool:
-    return path.startswith(FOLDER + "/") and path.endswith(".json")
+    return Round(path=path, unit=unit, kind=record["kind"], number=record["round"],
+                 split=conditions["split"], conditions=conditions,
+                 line=None if line is None else {k: line.get(k) for k in KEY_FIELDS},
+                 lines=count, right=right, of=of)
 
 
 def newest(rounds: list[Round], splits: tuple[str, ...]) -> tuple[Round | None, Round | None]:
-    """The newest round of a split group and the one before it, by round number."""
+    """The newest round of a group of splits and the one before it, by round number."""
     chosen = sorted((r for r in rounds if r.split in splits), key=lambda r: r.number)
     return (chosen[-1] if chosen else None, chosen[-2] if len(chosen) > 1 else None)
 
 
-def adapter(conditions: dict) -> object:
-    """The reader adapter of a round; a round that names a model and no adapter was read
-    by the CLI, as `specfirst.harness.units.adapter_of` reads a run record."""
-    from specfirst.harness.units import DEFAULT_ADAPTER
-
-    if conditions.get("adapter"):
-        return conditions["adapter"]
-    return DEFAULT_ADAPTER if conditions.get("model") else None
-
-
-def _paired_value(conditions: dict, name: str) -> object:
-    return adapter(conditions) if name == "adapter" else conditions.get(name)
+def as_run(found: Round) -> dict:
+    """A round's conditions and scored line in the shape of a run record, as
+    `specfirst.harness.units.pairing` reads one (record version 2)."""
+    line = found.line or {}
+    return {"units": {found.unit: found.conditions["unit"]},
+            "core": found.conditions["core"], "machine": found.conditions["machine"],
+            "inputs": {"selection": line.get("selection")},
+            "reader": {"model": line.get("model"), "adapter": line.get("adapter")},
+            "arm": line.get("arm"), "stage": line.get("stage"),
+            "condition": line.get("condition")}
 
 
 def pairing(first: Round, second: Round) -> list[str]:
     """Why a train score and a test score may not be subtracted: the pairing rule of
-    ADR-031, decision 3, on the conditions of the two rounds. Empty: they pair."""
-    found = []
-    for name in PAIRED:
-        one, other = _paired_value(first.conditions, name), _paired_value(second.conditions,
-                                                                          name)
-        if one != other or one in (None, ""):
-            found.append(f"{name}: {one} against {other}")
-    return found
+    ADR-031, decision 3, by `specfirst.harness.units.pairing`. Empty: they pair."""
+    from specfirst.harness import units
+
+    missing = [f"round {r.number:03d}: no line of arm {SCORED_ARM} on {SCORED_SELECTION}"
+               for r in (first, second) if r.line is None]
+    return missing or units.pairing(as_run(first), as_run(second), first.unit)

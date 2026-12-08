@@ -118,6 +118,20 @@ def seconds_of(text: str) -> int:
         tzinfo=UTC).timestamp())
 
 
+HOUR_MS = 3600 * 1000
+
+
+def freshness(built_ms: int, now_ms: int, limit_hours: int = STALE_HOURS) -> tuple[str, int]:
+    """The rule of the page's one script (viewer/progress.html), in the same arithmetic:
+    the word of the label and the whole hours since the build. A build more than
+    `limit_hours` old is stale; one exactly that old is not (issue #48, item 3). The gate
+    holds the page's script byte for byte to the template and this rule to the hours
+    around the limit; pages.yml runs the script itself under node (ADR-040, decision 6)."""
+    age = now_ms - built_ms
+    hours = age // HOUR_MS if age > 0 else 0
+    return ("Stale" if age > limit_hours * HOUR_MS else "Fresh"), hours
+
+
 # -- the standard of one tree -------------------------------------------------------
 
 
@@ -129,7 +143,8 @@ class Tree:
     catalog: object | None = None  # the newest catalog version
     default: tuple | None = None  # the default pair (catalog, house), as runs hash
     house: object | None = None  # the newest version of the default house
-    problems: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)  # no path: they reach progress.json
+    details: list[str] = field(default_factory=list)  # the errors' own text, for the log
 
 
 def _newest(versions: dict, kind: str, prefix: str | None = None) -> str | None:
@@ -146,7 +161,11 @@ def read_tree(root: Path, want_default: bool = True) -> Tree:
     try:
         known = versioning.load(root)
     except (OSError, yaml.YAMLError) as error:
-        return Tree(root, {}, problems=[f"standard/versions.yaml: {error}"])
+        # The type of the error only: its text names the scratch folder, and progress.json
+        # is the same for the same commit (rule R4, review of site-1 pass 1, finding 1).
+        return Tree(root, {}, problems=[
+            f"standard/versions.yaml cannot be read ({type(error).__name__})"],
+            details=[str(error)])
     tree = Tree(root, known)
     try:
         newest = _newest(known, "catalog")
@@ -159,7 +178,8 @@ def read_tree(root: Path, want_default: bool = True) -> Tree:
         if want_default:
             tree.default = houses.load_pair(root)
     except Exception as error:  # a branch may hold a standard this code cannot read
-        tree.problems.append(f"the standard cannot be read: {error}")
+        tree.problems.append(f"the standard cannot be read ({type(error).__name__})")
+        tree.details.append(str(error))
     return tree
 
 
@@ -301,6 +321,7 @@ def _score(newest: roundfiles.Round | None, before: roundfiles.Round | None,
         return None
     share = newest.share
     found: dict = {"round": newest.number, "split": newest.split,
+                   "line": newest.line, "lines": newest.lines,
                    "cells": {"right": newest.right, "of": newest.of},
                    "text": percent_text(share) if share is not None else None,
                    "current": bool(current_hash) and newest.unit_hash == current_hash,
@@ -344,6 +365,8 @@ def _rounds(git: Git, head: str, export: Path) -> list[roundfiles.Round]:
     found = []
     for path in sorted(p for p in folder.rglob("*") if p.is_file()):
         relative = path.relative_to(export).as_posix()
+        if roundfiles.is_note(relative):
+            continue
         try:
             found.append(roundfiles.parse(relative, path.read_bytes(), check))
         except roundfiles.RoundError as error:
@@ -433,7 +456,8 @@ def collect(root: Path, inputs: Inputs | None = None) -> dict:
         git.export(head, EXPORTED, export)
         tree = read_tree(export)
         if tree.problems or tree.default is None:
-            raise ProgressError("; ".join(tree.problems) or "no default pair of the standard")
+            raise ProgressError("; ".join(tree.details or tree.problems)
+                                or "no default pair of the standard")
         default_catalog, default_house = tree.default
         code = sorted({str(path) for body in (default_catalog.raw.get("units") or {}).values()
                        if isinstance(body, dict) for path in body.get("code") or []})
@@ -485,6 +509,17 @@ def collect(root: Path, inputs: Inputs | None = None) -> dict:
                     titles[unit_id] = str(catalog.units[unit_id].title)
                     break
 
+        # A round of a unit with no row would be counted and shown nowhere (review of
+        # site-1, pass 1, finding 4): it stops the build, as the round session's check
+        # refuses a unit outside the catalog.
+        for found in rounds:
+            if found.unit not in order:
+                raise ProgressError(f"{found.path}: a round of a unit with no entry on this "
+                                    "commit or an unmerged track branch")
+            if found.kind != kinds.get(found.unit, found.kind):
+                raise ProgressError(f"{found.path}: a round of a {found.kind}, the unit is a "
+                                    f"{kinds[found.unit]}")
+
         open_records = _backlog_open(export)
         commits = history(git, head)
         branch_commits = {b["name"]: history(git, f"{head}..{b['commit']}")
@@ -502,7 +537,7 @@ def collect(root: Path, inputs: Inputs | None = None) -> dict:
                                                                        unit_id)))
             own = [r for r in rounds if r.unit == unit_id]
             train = _score(*roundfiles.newest(own, roundfiles.TRAINING), current)
-            test = _score(*roundfiles.newest(own, (roundfiles.TEST,)), current)
+            test = _score(*roundfiles.newest(own, roundfiles.TESTING), current)
             if test and test["current"]:
                 state = "scored on test"
             elif own:
@@ -516,7 +551,7 @@ def collect(root: Path, inputs: Inputs | None = None) -> dict:
             gap = None
             if train and test:
                 newest_train = roundfiles.newest(own, roundfiles.TRAINING)[0]
-                newest_test = roundfiles.newest(own, (roundfiles.TEST,))[0]
+                newest_test = roundfiles.newest(own, roundfiles.TESTING)[0]
                 why = roundfiles.pairing(newest_train, newest_test)
                 if why:
                     gap = {"points": None, "not_comparable": why}
@@ -606,11 +641,15 @@ def _e(value: object) -> str:
 
 
 def _score_cell(score: dict | None) -> str:
-    if not score or score.get("text") is None:
+    if not score:
         return "-"
+    if score.get("text") is None:
+        return _e(f"round {score['round']:03d}: no score")
     text = score["text"]
     change = score.get("change")
     text += f" ({change['points']})" if change else " (first)"
+    if score["split"] in ("dev", "sealed"):
+        text += f", {score['split']}"
     if not score["current"]:
         text += ", older code"
     return _e(text)
@@ -677,9 +716,12 @@ def _body(data: dict, built: int) -> str:
          "train or dev."),
         ("Unit hash", "the hash of the unit on this commit against the default pair of the "
          "standard (specfirst unit hash, ADR-031)."),
-        ("Train, Test", "the newest round on train or dev, and on test: the share of cells "
-         "right of the reader's arm R, with its change in points against the round before; "
-         "'older code' when the round's unit hash is not the current one."),
+        ("Train, Test", "the newest round on train or dev, and on test or sealed kits (the "
+         "split is named when it is dev or sealed): the share of the twin's gold cells right "
+         "on the line of the reader's arm R on the documents alone (input set docs), with "
+         "its change in points against the round before; when a round has more than one "
+         "such line, the one with the most kits. 'Older code' when the round's unit hash "
+         "is not the current one; 'no score' for a round with no such line."),
         ("Train - test", "only for two rounds that the pairing rule of ADR-031 allows."),
         ("Confirmed", "of the unit's entries with a house default in the newest house "
          "version, those not marked provisional (ADR-029); '-' until a version marks them."),

@@ -9,16 +9,24 @@ defect that it must find (rule R5):
     no network      the build runs with the network cut (a network namespace of
                     its own as root, else a refusing socket); a process that
                     opens a connection under the same cut fails
+    unreadable      a track branch whose standard cannot be read gives the same
+                    bytes in two processes, and names no folder of the build
     rounds          a committed round file with a kit ID stops the build, and
-                    nothing is written; the issue's example round passes
+                    nothing is written; a valid round@0 record passes, with a
+                    README beside the records
     scripts off     the page without its script shows every row, its state and
                     the time of the build
-    stale           the page's script, run by node, says Fresh 25 hours after the
-                    build and Stale 27 hours after it
+    stale           the page's one script is the template's byte for byte, its
+                    label holds the build time and the limit of 26 hours, and
+                    the rule (progress.freshness, the script's arithmetic) says
+                    Fresh at 26 hours and Stale one second later. WSL has no
+                    node: pages.yml runs the script itself under node
+                    (`python -m specfirst.progressgate stale PAGE`)
     push scan       `specfirst pushcheck folder` finds nothing in the output
     workflow        .github/workflows/pages.yml follows the rules of issue #48
 
-`python -m specfirst.progressgate workflow` runs the workflow check alone.
+`python -m specfirst.progressgate CHECK...` runs the checks named
+(workflow, twice, rounds, page).
 """
 
 from __future__ import annotations
@@ -43,7 +51,7 @@ FIXTURES = "tests/unit/progress_fixtures"
 BUILT_AT = "2026-12-08T06:00:00Z"
 PERMISSIONS = {"contents": "read", "pages": "write", "id-token": "write"}
 _PINNED = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
-HOUR_MS = 3600 * 1000
+HOUR_MS = progress.HOUR_MS
 
 
 # -- the workflow -------------------------------------------------------------------
@@ -110,13 +118,15 @@ def workflow_problems(text: str) -> list[str]:
         run, uses = str(step.get("run", "")), str(step.get("uses", ""))
         if "specfirst progress" in run:
             order.append("progress")
+        if "progressgate stale" in run:
+            order.append("stale")
         if "pushcheck folder" in run:
             order.append("pushcheck")
         if uses.startswith("actions/upload-pages-artifact@"):
             order.append("upload")
-    if order != ["progress", "pushcheck", "upload"]:
-        found.append("jobs.build: the page, then its push scan, then the upload, in that "
-                     f"order (found {order})")
+    if order != ["progress", "stale", "pushcheck", "upload"]:
+        found.append("jobs.build: the page, the stale rule by node, the push scan, then the "
+                     f"upload, in that order (found {order})")
     page_at = next((i for i, s in enumerate(steps)
                     if "specfirst progress" in str(s.get("run", ""))), None)
     if len(token) == 1 and page_at is not None and steps.index(token[0]) > page_at:
@@ -149,6 +159,8 @@ PLANTED_WORKFLOWS: dict[str, Callable[[str], str]] = {
         "        continue-on-error: true\n", ""),
     "no push scan of the page": lambda t: re.sub(
         r"      - name: The push scan of the page\n        run: [^\n]*\n", "", t),
+    "no stale rule by node": lambda t: re.sub(
+        r"      - name: The stale rule of the page, by node\n        run: [^\n]*\n", "", t),
 }
 
 
@@ -249,16 +261,62 @@ def twice_check(root: Path, out: Callable[[str], None]) -> bool:
             != (base / "one" / "progress.json").read_bytes()
         out(f"  planted: other API answers: progress.json "
             f"{'differs' if differs else 'DOES NOT DIFFER'}")
-        return cut and same and differs
+        return cut and same and differs and unreadable_check(root, base, out)
+
+
+def with_unreadable_branch(repository: Path, name: str = "unreadable") -> str:
+    """A remote-tracking branch track/<name>, not merged, whose standard has no
+    versions.yaml: a standard this code cannot read (review of site-1, pass 1, finding 1)."""
+    _git(repository, "checkout", "--quiet", "-b", name)
+    (repository / "standard" / "versions.yaml").unlink()
+    _git(repository, "commit", "--quiet", "-am", "a standard without versions.yaml")
+    commit = _git(repository, "rev-parse", "HEAD").strip()
+    _git(repository, "checkout", "--quiet", "main")
+    _git(repository, "update-ref", f"refs/remotes/origin/track/{name}", commit)
+    _git(repository, "branch", "--quiet", "-D", name)
+    return f"track/{name}"
+
+
+def unreadable_check(root: Path, base: Path, out: Callable[[str], None]) -> bool:
+    """Two builds in two processes of a repository with a branch whose standard cannot be
+    read: the same bytes, the branch's problem named, no folder of the build in it."""
+    repository = repository_with_rounds(root, base / "unreadable", [])
+    branch = with_unreadable_branch(repository)
+    builds = [run_build(repository, base / "unreadable-one", api=None, seed="1"),
+              run_build(repository, base / "unreadable-two", api=None, seed="2",
+                        zone="Pacific/Auckland", cwd=base)]
+    if any(done.returncode for done in builds):
+        out(f"  a branch whose standard cannot be read: the build fails: "
+            f"{[done.stdout.strip() for done in builds]}")
+        return False
+    texts = [(base / folder / "progress.json").read_text(encoding="ascii")
+             for folder in ("unreadable-one", "unreadable-two")]
+    problem = next((b.get("problem") for b in json.loads(texts[0])["inputs"]["branches"]
+                    if b["name"] == branch), None)
+    leaked = [text for text in texts if "specfirst-progress-" in text
+              or tempfile.gettempdir() in text]
+    out(f"  {branch}, a standard that cannot be read: problem {problem!r}; two builds: "
+        f"{'the same bytes' if texts[0] == texts[1] else 'DIFFERENT'}; a folder of the "
+        f"build named: {'YES' if leaked else 'no'}")
+    return bool(problem) and texts[0] == texts[1] and not leaked
 
 
 # -- the round files ----------------------------------------------------------------
 
 
-def example_round() -> dict:
-    """The invented example of issue #47, as the fixture holds it."""
-    return json.loads((Path(__file__).resolve().parents[2] / FIXTURES / "round-005.json")
-                      .read_text(encoding="ascii"))
+ROUND_FIXTURES = FIXTURES + "/rounds"
+
+
+def example_round(name: str = "dev-table-family") -> dict:
+    """A valid record of the round session's examples (tests/unit/progress_fixtures/
+    rounds/README.md): by default `tfl-ae-summary`, round 1, dev, 310 of 400 (77.5%)."""
+    path = Path(__file__).resolve().parents[2] / ROUND_FIXTURES / f"{name}.json"
+    return json.loads(path.read_text(encoding="ascii"))
+
+
+def round_text(record: dict) -> str:
+    """The canonical text of a round file (`specfirst.score.rounds.text_of`)."""
+    return json.dumps(record, indent=1, sort_keys=True, ensure_ascii=True) + "\n"
 
 
 def _git(path: Path, *args: str) -> str:
@@ -275,11 +333,12 @@ def _git(path: Path, *args: str) -> str:
     return done.stdout
 
 
-def repository_with_round(root: Path, into: Path, record: dict | None,
-                          unit: str = "tfl-ae-summary") -> Path:
+def repository_with_rounds(root: Path, into: Path, records: list[dict],
+                           note: bool = False) -> Path:
     """A repository of the committed files the build reads at HEAD of `root`, and one more
-    commit that adds `record` as round 5 of `unit`: the build reads committed files only,
-    so a planted round file must be committed to be the real case (lesson 9)."""
+    commit that adds each record as `docs/rounds/<unit>/round-<NNN>.json` by its own unit
+    and round (and, with `note`, a README beside them): the build reads committed files
+    only, so a planted round file must be committed to be the real case (lesson 9)."""
     into.mkdir(parents=True)
     _git(into, "init", "--quiet", "-b", "main")
     git = progress.Git(root)
@@ -289,19 +348,41 @@ def repository_with_round(root: Path, into: Path, record: dict | None,
         (into / name).write_bytes(git.run("show", f"HEAD:{name}"))
     _git(into, "add", "-A")
     _git(into, "commit", "--quiet", "-m", "the committed files the page reads")
-    if record is not None:
-        path = into / roundfiles.FOLDER / unit / "round-005.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="ascii")
+    if records or note:
+        folder = into / roundfiles.FOLDER
+        for record in records:
+            path = folder / str(record["unit"]) / f"round-{int(record['round']):03d}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(round_text(record), encoding="ascii", newline="\n")
+        if note:
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "README.md").write_text("# Round records\n\nNot a record.\n",
+                                              encoding="ascii", newline="\n")
         _git(into, "add", "-A")
-        _git(into, "commit", "--quiet", "-m", "a round record")
+        _git(into, "commit", "--quiet", "-m", "round records")
     return into
 
 
+def current_hashes(repository: Path, unit: str) -> dict:
+    """The hashes of `unit`, `core` and `machine` at HEAD of a repository, as the page
+    computes them, for a record on current code."""
+    from specfirst.harness import units as harness_units
+
+    tree = progress.read_tree(repository)
+    assert tree.default is not None, tree.details
+    return {"unit": harness_units.unit_hash(repository, unit, *tree.default),
+            **{name: harness_units.shared_hash(repository, name)
+               for name in harness_units.SHARED}}
+
+
 def with_kit_id(record: dict) -> dict:
-    """The plant of issue #48, acceptance 3: a round record that names a kit."""
+    """The plant of issue #48, acceptance 3: a sealed round whose freeze tag is a kit ID.
+    The schema allows a freeze tag of that form, and the round session's check of a
+    committed record knows no kit; the kit-ID check of specfirst.roundfiles refuses it."""
     planted = json.loads(json.dumps(record))
-    planted["kits"]["planted_note"] = "the kit sf4k7mzq"
+    planted["conditions"]["split"] = "sealed"
+    planted["conditions"]["freeze"] = "sf4k7mzq"
+    planted["kits"]["by_split"] = {"sealed": planted["kits"]["count"]}
     return planted
 
 
@@ -311,21 +392,24 @@ def rounds_check(root: Path, out: Callable[[str], None]) -> bool:
     ok = True
     with tempfile.TemporaryDirectory(prefix="specfirst-progress-rounds-") as scratch:
         base = Path(scratch)
-        honest = repository_with_round(root, base / "honest", example_round())
+        honest = repository_with_rounds(root, base / "honest", [example_round()], note=True)
         done = run_build(honest, base / "honest-out", api=None, network=False)
         data = json.loads((base / "honest-out" / "progress.json").read_text(encoding="ascii")) \
             if done.returncode == 0 else {}
         row = next((r for r in data.get("rows", []) if r["unit"] == "tfl-ae-summary"), None)
         shown = row and row["train"] and row["train"]["text"]
-        out(f"  the example round of #47 committed: exit {done.returncode}; tfl-ae-summary "
-            f"train {shown}, state {row and row['state']}")
-        ok = ok and done.returncode == 0 and shown == "98.5%"
-        planted = repository_with_round(root, base / "planted", with_kit_id(example_round()))
+        out(f"  the dev example of round@0 committed, with a README beside it: exit "
+            f"{done.returncode}; tfl-ae-summary train {shown}, state {row and row['state']}, "
+            f"records read {data.get('rounds')}")
+        ok = ok and done.returncode == 0 and shown == "77.5%" and data.get("rounds") == 1
+        planted = repository_with_rounds(root, base / "planted",
+                                         [with_kit_id(example_round())])
         done = run_build(planted, base / "planted-out", api=None)
         written = [f for f in progress.OUT_FILES if (base / "planted-out" / f).exists()]
-        out(f"  planted: the same round with a kit ID committed: exit {done.returncode}: "
-            f"{done.stdout.strip()}; files written: {written or 'none'}")
-        ok = ok and done.returncode != 0 and not written and "kit ID" in done.stdout
+        out(f"  planted: a sealed round with a kit ID as its freeze tag, committed: exit "
+            f"{done.returncode}: {done.stdout.strip()}; files written: {written or 'none'}")
+        ok = ok and done.returncode != 0 and not written and "kit ID" in done.stdout \
+            and "sf4k7mzq" not in done.stdout
     return ok
 
 
@@ -365,19 +449,69 @@ def scripted_rows(page: str) -> str:
         "</main>")
 
 
+# The times after the build at which the label is read, and what it must say.
+AFTER_BUILD = (("0 h", 0, "Fresh"), ("25 h", 25 * HOUR_MS, "Fresh"),
+               ("26 h", 26 * HOUR_MS, "Fresh"), ("26 h 1 s", 26 * HOUR_MS + 1000, "Stale"),
+               ("27 h", 27 * HOUR_MS, "Stale"), ("30 d", 30 * 24 * HOUR_MS, "Stale"))
+
+
+def script_problems(page: str, template: str) -> list[str]:
+    """The page has one script, the template's byte for byte: the build writes no value
+    into it (the time of the build stands in the label's data-built-ms)."""
+    ours = progress.inline_blocks(page, "script")
+    theirs = progress.inline_blocks(template, "script")
+    if len(theirs) != 1:
+        return [f"the template has {len(theirs)} scripts, not one"]
+    if ours != theirs:
+        return ["the page's script is not the template's, byte for byte"]
+    return []
+
+
+def label_problems(page: str, built_at: str = BUILT_AT) -> list[str]:
+    """The label the script reads: the build time in ms and the limit in hours."""
+    found = []
+    built = re.findall(r'data-built-ms="([^"]*)"', page)
+    limit = re.findall(r'data-stale-hours="([^"]*)"', page)
+    if built != [str(progress.seconds_of(built_at) * 1000)]:
+        found.append(f"data-built-ms {built}: not the time of the build in ms")
+    if limit != [str(progress.STALE_HOURS)]:
+        found.append(f"data-stale-hours {limit}: not {progress.STALE_HOURS}")
+    return found
+
+
+def rule_problems(rule: Callable[[int, int], tuple[str, int]] = progress.freshness
+                  ) -> list[str]:
+    """The stale rule (progress.freshness, the script's arithmetic) at the hours around
+    the limit."""
+    built = progress.seconds_of(BUILT_AT) * 1000
+    found = []
+    for shown, after, word in AFTER_BUILD:
+        said, hours = rule(built, built + after)
+        if (said, hours) != (word, after // HOUR_MS):
+            found.append(f"{shown} after the build: {said}, {hours} h; not {word}, "
+                         f"{after // HOUR_MS} h")
+    return found
+
+
+def late_rule(built_ms: int, now_ms: int) -> tuple[str, int]:
+    """The plant: the rule with a limit an hour late."""
+    return progress.freshness(built_ms, now_ms, limit_hours=progress.STALE_HOURS + 1)
+
+
 def node() -> str | None:
-    return shutil.which("node") or shutil.which("node.exe")
+    """node on this machine: on GitHub's runners (pages.yml), not under WSL (no node)."""
+    return shutil.which("node")
 
 
-def run_freshness(page: str, hours_after: float, node_path: str) -> dict:
-    """The page's script, run by node against a stand-in for the label, `hours_after`
-    hours after the build; returns the label's text and class."""
+def run_freshness(page: str, after_ms: int, node_path: str) -> dict:
+    """The page's script, run by node against a stand-in for the label, `after_ms`
+    after the build; returns the label's text and class."""
     built = re.search(r'data-built-ms="([0-9]+)"', page)
     limit = re.search(r'data-stale-hours="([0-9]+)"', page)
     scripts = progress.inline_blocks(page, "script")
     if not (built and limit and scripts):
         return {"text": "", "cls": "", "error": "no label or no script"}
-    now = int(built.group(1)) + int(hours_after * HOUR_MS)
+    now = int(built.group(1)) + after_ms
     program = (
         "var attrs = {'data-built-ms': " + json.dumps(built.group(1)) + ", "
         "'data-stale-hours': " + json.dumps(limit.group(1)) + "};\n"
@@ -397,10 +531,10 @@ def run_freshness(page: str, hours_after: float, node_path: str) -> dict:
 
 def stale_problems(page: str, node_path: str) -> list[str]:
     found = []
-    for hours, word in ((0, "Fresh"), (25, "Fresh"), (27, "Stale"), (24 * 30, "Stale")):
-        seen = run_freshness(page, hours, node_path)
-        if not seen.get("text", "").startswith(word + ":"):
-            found.append(f"{hours} h after the build: '{seen.get('text')}' "
+    for shown, after, word in AFTER_BUILD:
+        seen = run_freshness(page, after, node_path)
+        if not seen.get("text", "").startswith(word + ":") or seen.get("cls") != word.lower():
+            found.append(f"{shown} after the build: '{seen.get('text')}' "
                          f"{seen.get('error', '')}, not {word}")
     return found
 
@@ -410,7 +544,51 @@ def never_stale(page: str) -> str:
     return page.replace("var stale = age > limit * 3600000;", "var stale = false;")
 
 
+def stale_command(argv: list[str]) -> int:
+    """`python -m specfirst.progressgate stale PAGE`: the page's own script run by node at
+    the times of AFTER_BUILD, and the plant (pages.yml, after the page is built). WSL has
+    no node: there the gate holds the script to the template and the rule to the hours
+    (page_check)."""
+    if len(argv) != 1:
+        print("usage: python -m specfirst.progressgate stale PAGE")
+        return 2
+    page = Path(argv[0]).read_text(encoding="ascii")
+    node_path = node()
+    if node_path is None:
+        print("progressgate stale: no node on this machine")
+        return 1
+    found = stale_problems(page, node_path)
+    for shown, after, _ in AFTER_BUILD:
+        print(f"  {shown} after the build: {run_freshness(page, after, node_path)}")
+    for problem in found:
+        print(f"  {problem}")
+    planted = stale_problems(never_stale(page), node_path)
+    print(f"stale rule by node: {len(found)} problems; planted: a script that never says "
+          f"stale: {'found' if planted else 'NOT FOUND'}")
+    return 0 if not found and planted else 1
+
+
 # -- the gate checks ----------------------------------------------------------------
+
+
+def freshness_check(page: str, template: str, out: Callable[[str], None]) -> bool:
+    """Stale after 26 hours, without node: the page's script is the template's byte for
+    byte, its label holds the build time and the limit, and the rule holds at the hours
+    around the limit; each with its plant."""
+    ok = True
+    for name, found, planted in (
+            ("the script is the template's", script_problems(page, template),
+             script_problems(never_stale(page), template)),
+            ("the label", label_problems(page),
+             label_problems(page.replace(f'data-stale-hours="{progress.STALE_HOURS}"',
+                                         'data-stale-hours="2600"'))),
+            ("the rule at " + ", ".join(s for s, _, _ in AFTER_BUILD), rule_problems(),
+             rule_problems(late_rule))):
+        out(f"  {name}: {len(found)} problems; planted: {len(planted)} found")
+        for problem in found + [f"planted: {p}" for p in planted]:
+            out(f"    {problem}")
+        ok = ok and not found and bool(planted)
+    return ok
 
 
 def page_check(root: Path, out: Callable[[str], None]) -> bool:
@@ -436,21 +614,8 @@ def page_check(root: Path, out: Callable[[str], None]) -> bool:
             f"({'found' if planted else 'NOT FOUND'})")
         ok = ok and not found and bool(planted)
 
-        node_path = node()
-        if node_path is None:
-            out("  stale: no node on this machine: the check cannot run")
-            ok = False
-        else:
-            found = stale_problems(page, node_path)
-            for hours in (25, 27):
-                out(f"  {hours} h after the build: {run_freshness(page, hours, node_path)}")
-            out(f"  stale after 26 hours: {len(found)} problems")
-            for problem in found:
-                out(f"    {problem}")
-            planted = stale_problems(never_stale(page), node_path)
-            out(f"  planted: a script that never says stale: {len(planted)} problems "
-                f"({'found' if planted else 'NOT FOUND'})")
-            ok = ok and not found and bool(planted)
+        template = progress.Git(root).run("show", f"HEAD:{progress.TEMPLATE}").decode("ascii")
+        ok = freshness_check(page, template, out) and ok
 
         result = pushcheck.scan_folder(site, pushcheck.load_allow(root))
         out(f"  pushcheck folder: {result.files} files, {len(result.findings)} findings")
@@ -474,6 +639,8 @@ def page_check(root: Path, out: Callable[[str], None]) -> bool:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["stale"]:
+        return stale_command(argv[1:])
     from specfirst.paths import repo_root
 
     root = repo_root()

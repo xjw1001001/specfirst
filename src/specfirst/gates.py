@@ -1750,15 +1750,17 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("environment", "specfirst doctor", _environment),
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
-        Check("workflow", "python -m specfirst.progressgate workflow: pages.yml; six planted "
-              "workflows", _root_check(_progressgate("workflow_check"))),
+        Check("workflow", "python -m specfirst.progressgate workflow: pages.yml; seven "
+              "planted workflows", _root_check(_progressgate("workflow_check"))),
         Check("same bytes, no network", "python -m specfirst.progressgate twice: two builds "
-              "in two processes; a connection under the cut; other API answers",
-              _root_check(_progressgate("twice_check"))),
-        Check("round files", "python -m specfirst.progressgate rounds: the round of #47 "
-              "committed; the same with a kit ID", _root_check(_progressgate("rounds_check"))),
-        Check("page", "python -m specfirst.progressgate page: scripts off, stale after 26 "
-              "hours (node), pushcheck folder, kit IDs; each planted",
+              "in two processes; a connection under the cut; other API answers; a branch "
+              "whose standard cannot be read", _root_check(_progressgate("twice_check"))),
+        Check("round files", "python -m specfirst.progressgate rounds: a record of round@0 "
+              "committed with a README beside it; a sealed one with a kit ID as its freeze "
+              "tag", _root_check(_progressgate("rounds_check"))),
+        Check("page", "python -m specfirst.progressgate page: scripts off; stale after 26 "
+              "hours (the script is the template's, the label, the rule; node runs it in "
+              "pages.yml); pushcheck folder; kit IDs; each planted",
               _root_check(_progressgate("page_check"))),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
