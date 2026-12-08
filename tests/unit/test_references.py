@@ -301,6 +301,41 @@ def test_a_re_pin_needs_a_new_sign_off(tmp_path):
     assert references.signoff_problems(root, kit) == ([], {"reviewer": 1}, 1)
 
 
+def cell_signoff(**changes) -> str:
+    line = {"cell": "cell:Out1/r2/c4", "class": "method_not_in_registry",
+            "csr_sha256": "e" * 64, "role": "clinical-sme",
+            "stated": "the SAP names the test; the CSR's footnote names the same test"}
+    line.update(changes)
+    return json.dumps(line, sort_keys=True)
+
+
+def test_a_cell_of_another_method_is_signed_off_by_a_person_s_role(tmp_path):
+    """Review of issue #39, pass 2, F1: what the page's counts cannot rule out, a person
+    states. The line of a cell stands beside those of the grids, in the same file."""
+    root, kit, _ = signed(tmp_path, signoff(), cell_signoff(), cell_signoff(role="owner"))
+    assert references.signoff_problems(root, kit) == ([], {"reviewer": 1}, 1)
+    assert references.cell_signoffs(root, kit) == {("cell:Out1/r2/c4", "e" * 64)}
+
+
+@pytest.mark.parametrize(("line", "message"), [
+    (cell_signoff(role="reviewer"), "a cell is signed off by owner or clinical-sme: the "
+     "reviewer states no method"),
+    (cell_signoff(role="Jane Doe"), "a role, never a person"),
+    (cell_signoff(**{"class": "rule_choice"}), "for the class method_not_in_registry only"),
+    (cell_signoff(cell="cell:Out2/r2/c4"), "'cell:Out2/r2/c4' is no cell of an output with "
+     "a reference"),
+    (cell_signoff(csr_sha256="0.0200"), "csr_sha256 is the SHA-256 of the CSR's text"),
+    (cell_signoff(stated=" "), "every field is a text"),
+    ('{"cell": "cell:Out1/r2/c4", "role": "owner"}', "or exactly cell, class, csr_sha256, "
+     "role, stated"),
+])
+def test_a_cell_sign_off_that_signs_nothing(tmp_path, line, message):
+    root, kit, _ = signed(tmp_path, signoff(), line)
+    problems = references.signoff_problems(root, kit)[0]
+    assert any(message in problem for problem in problems), problems
+    assert references.cell_signoffs(root, kit) == set()
+
+
 def test_the_check_of_a_kit_counts_the_sign_offs_by_role(tmp_path):
     root, _, path = signed(tmp_path, signoff())
     said: list[str] = []
@@ -343,6 +378,44 @@ def test_a_shallow_clone_cannot_hold_the_history(tmp_path):
     problems = references.signoff_problems(clone, kits.load_kit(clone, "demo"))[0]
     assert any("shallow" in problem for problem in problems), problems
     assert not any("is append-only" in problem for problem in problems)
+
+
+def test_a_partial_clone_without_its_remote_cannot_hold_the_history(tmp_path):
+    """Review of issue #39, pass 2, F12: the blobs of earlier versions are not there and
+    the remote that holds them is gone. An earlier version git cannot show is no
+    deletion: the history cannot be held."""
+    source, kit, path = signed(tmp_path / "source", signoff(role="owner"))
+    path.write_text(signoff() + "\n", encoding="ascii", newline="\n")
+    root_with_git(source)
+    git(source, "config", "uploadpack.allowFilter", "true")
+    clone = tmp_path / "partial"
+    subprocess.run(["git", "clone", "-q", "--filter=blob:none", source.as_uri(), str(clone)],
+                   check=True, capture_output=True, env=references.git_environment(source))
+    source.rename(tmp_path / "gone")
+    problems = references.signoff_problems(clone, kits.load_kit(clone, "demo"))[0]
+    assert any("a version it cannot show" in problem for problem in problems), problems
+    assert not any("is append-only" in problem for problem in problems)
+
+
+def test_a_replaced_commit_does_not_hide_an_edit(tmp_path):
+    """Review of issue #39, pass 2, F13: a replace ref makes the first commit show the
+    edited file; the check reads the commits themselves."""
+    root, kit, path = signed(tmp_path, signoff(role="owner"))
+    env = references.git_environment(root)
+
+    def out(*arguments: str) -> str:
+        return subprocess.run(["git", "-C", str(root), "-c", "user.name=test", "-c",
+                               "user.email=test@example.invalid", *arguments], check=True,
+                              capture_output=True, text=True, env=env).stdout.strip()
+
+    first = out("rev-parse", "HEAD")
+    path.write_text(signoff() + "\n", encoding="ascii", newline="\n")
+    root_with_git(root)
+    stand_in = out("commit-tree", out("rev-parse", "HEAD^{tree}"), "-m", "the first")
+    out("replace", first, stand_in)
+    assert out("replace", "-l") == first
+    assert any("is append-only" in problem
+               for problem in references.signoff_problems(root, kit)[0])
 
 
 @pytest.mark.parametrize("key", ["signoffs", "reference_log"])

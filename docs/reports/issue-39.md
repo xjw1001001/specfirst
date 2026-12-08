@@ -116,8 +116,12 @@ person's sign-off is one more line.
   lines among the other's (review, F3).
 - It cannot hold: an edit made before the first commit of the line; a
   history rewritten and force-pushed (the check sees only the new
-  history); a shallow clone, which has lost the earlier versions: the
-  check fails there, and the gates and CI run on full clones.
+  history); a shallow clone, which has lost the earlier versions, or a
+  partial clone that cannot reach the remote holding them: the check
+  fails there (a version git lists and cannot show is no deletion; review
+  pass 2, F12), and the gates and CI run on full clones. Replace refs are
+  not followed, so a commit replaced in one clone does not hide an edit
+  (F13). Each is a unit test of tests/unit/test_references.py.
 
 ## The class method_not_in_registry
 
@@ -133,8 +137,20 @@ cells are not the counts the analysis reads, when the reference prints
 our value with fewer decimals, when another test of the registry gives
 the reference's value (Fisher's exact), when the test gives neither text,
 when the cell shows more than one result, and when the test cannot be
-run (the three cases of the review, F1, are among them). The class and the proof go together both ways in the exceptions
-file. `test_the_proof_runs_every_value_of_every_option_the_registry_lists`
+run. Pass 1's C1 and C2 are among them; its C3 (the cell's analysis made
+by the CMH test) is too, but not as pass 2 read C3 (finding F1 of pass
+2): our analysis a chi-square by our own error and the reference's a CMH
+test on strata the page does not print. Nothing the page shows tells
+those apart, so the proof also needs a sign-off of the cell by the owner
+or a clinical SME (ADR-032, decision 8); without it, or with a sign-off
+of another text of the cell, it fails. After pass 2 (F8 to F11) the
+tests also run on every table of two or more of the named rows by two or
+more of the named columns (a test of two arms, a category left out, each
+a planted case), a test of the registry that cannot be run fails the
+proof (the exact test past its limit, as on the pilot's counts of Table
+14-3.13), the reference's text must be one p-value, and named counts
+that are no table say so. The class and the proof go together both ways
+in the exceptions file. `test_the_proof_runs_every_value_of_every_option_the_registry_lists`
 holds that each of the two tests has one value per option in the
 registry: a new value fails it until the proof runs that value too.
 

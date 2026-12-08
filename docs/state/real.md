@@ -448,9 +448,15 @@ Other open points:
 - The class `method_not_in_registry` and its proof `printed_counts`
   (PLAN.md 4.8): the test is the registry method of the cell's analysis
   (B2), our counts are the printed ones, the test on them is our raw
-  result (to 1e-9) and our text, and no test of `csr.TABLE_TESTS` on them
-  is the reference's value at its own decimals. `judge` takes the event's
-  methods (`ars_methods`) for that. Elements of the class are `no_gold`
+  result (to 1e-9) and our text, and no test of `csr.TABLE_TESTS` on them,
+  nor on any table of two or more of their rows by two or more of their
+  columns, is the reference's value at its own decimals; a test that
+  cannot be run fails the proof. `judge` takes the event's methods
+  (`ars_methods`) for that. What the page cannot show (a CMH test on
+  strata it does not print, a model, a row we leave out) a person states:
+  an entry of the class also needs a line of gold/signoffs.jsonl that
+  signs its cell off, by `owner` or `clinical-sme`, with the CSR's text by
+  its hash (`references.cell_signoffs`; `judge` takes them as `signed`). Elements of the class are `no_gold`
   for scoring (PLAN.md 4.8): no code reads the classes of CSR cells for
   scoring yet, as for `data_difference`; that is the track score's.
   The proof runs `test.chisq` and `test.fisher.exact` (`csr.TABLE_TESTS`);

@@ -264,14 +264,17 @@ def names_of(entry: dict) -> list[str]:
 def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, tuple]],
           ours: dict[str, float | int | None], decisions: set[str] | dict[str, dict],
           analyses: dict[str, dict] | None = None,
-          ars_methods: dict[str, dict] | None = None) -> None:
+          ars_methods: dict[str, dict] | None = None,
+          signed: set[tuple[str, str]] | None = None) -> None:
     """Hold every differing cell of a comparison against its one entry; record the classes.
 
     `planned`: cell ID -> (template, shown parts), from the plan of the grid;
     `ours`: ARD row ID -> raw value; `decisions`: the IDs of the kit's
     decision records, or the records by ID; `analyses`: the analyses of the
     event by ID; `ars_methods`: its methods by ID, which a printed_counts proof
-    ties its method to. With records and analyses, every decision an entry names must
+    ties its method to; `signed`: the cells the owner or a clinical SME signed off,
+    each with the CSR's text by its hash (`references.cell_signoffs`), which a
+    printed_counts proof needs. With records and analyses, every decision an entry names must
     bind an analysis of the cell or its method, and an other_build may name
     other analyses. A differing cell without an entry, an entry whose proof
     does not hold, and an entry for a cell that does not differ are problems.
@@ -332,7 +335,7 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
                                     analyses)
         elif proof["kind"] == "printed_counts":
             reasons += _printed_counts(entry, proof, shown, found, text, theirs, ours,
-                                       analyses, ars_methods)
+                                       analyses, ars_methods, signed or set())
         if (entry["class"] == OTHER_METHOD) != (proof["kind"] == "printed_counts"):
             reasons.append(f"printed_counts is the proof of a {OTHER_METHOD}, and its only one")
         if reasons:
@@ -343,25 +346,33 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
 
 def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, text: str,
                     theirs: str, ours: dict, analyses: dict | None,
-                    ars_methods: dict | None) -> list[str]:
+                    ars_methods: dict | None, signed: set[tuple[str, str]]) -> list[str]:
     """Why a printed_counts proof does not hold (ADR-032, decision 8; section 4.8: before
     blaming a method, test it on the reference's own printed counts).
 
     The proof names a test of the registry on a table of counts (`method`) and the cells
     of the table it reads (`rows` and `columns`, as the IDs of cells write them: "r3",
-    "c1"). It holds when all of these hold (review of issue #39, F1):
+    "c1"). It holds when all of these hold (review of issue #39, F1, F8 to F11):
 
     - the method is the registry method of the cell's own analysis (its ARS method's
       description "Method registry: <id>", binding B2);
     - the grid's count in every one of those cells is the CSR's;
+    - every test of TABLE_TESTS runs on those counts (one that cannot is not ruled out);
     - the method on those counts is our raw value of the cell, to 1e-9: the counts are
       the ones the analysis reads;
     - the method on those counts, shown by the cell's pattern, is the grid's text;
-    - no test of TABLE_TESTS on those counts is the CSR's printed value, at the CSR's own
-      decimals: neither the same method printed with fewer decimals nor another method
-      the registry has gives the CSR's text.
+    - the CSR's text is one p-value, and no test of TABLE_TESTS on those counts, nor on
+      any table of two or more of their rows by two or more of their columns, is that
+      value at the CSR's own decimals: neither the same method printed with fewer
+      decimals, nor another method the registry has, nor a test of two arms or without
+      a category gives the CSR's text;
+    - a line of the kit's sign-offs by the owner or a clinical SME names the cell and the
+      CSR's text by its hash (`signed`): what the page cannot show (a method of the
+      registry on strata, a model, a row, a population or a visit it does not print), a
+      person states.
 
-    Each test runs once: the registry lists one value for each of its options.
+    Each test runs once on each table: the registry lists one value for each of its
+    options.
     """
     import math
 
@@ -413,9 +424,12 @@ def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, t
         try:
             values[other] = test(table)
         except methods.MethodError as error:
-            if other == name:
-                return [f"{name} cannot be run on the CSR's printed counts: {error}"]
-            values[other] = None
+            # A test that cannot be run cannot be ruled out (review of issue #39, F9).
+            return [f"{other} cannot be run on the CSR's printed counts, so the proof cannot "
+                    f"rule it out: {error}"]
+    if values[name] is None:  # a row or a column of zeros, once the empty ones go (F11)
+        return [f"the counts of rows {', '.join(proof['rows'])} and columns "
+                f"{', '.join(proof['columns'])} are no table {name} reads"]
     raw = ours.get(shown[0].ard)
     if not isinstance(raw, (int, float)) or not math.isclose(values[name], raw, rel_tol=1e-9,
                                                              abs_tol=1e-12):
@@ -428,22 +442,69 @@ def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, t
                        f"{text!r}: the cell is not that method on those counts")
     printed = _printed_value(theirs)
     if printed is None:
-        reasons.append(f"the CSR's text {theirs!r} holds no p-value")
+        reasons.append(f"the CSR's text {theirs!r} holds no p-value: one number, with a "
+                       "bound before it or not, and nothing else (F10)")
         return reasons
-    for other, value in values.items():
-        if value is not None and _prints(printed, value):
-            reasons.append(f"{other} on the CSR's own printed counts gives {value!r}, which "
-                           f"the CSR prints as {theirs!r}: the method is in the registry, "
-                           "and the difference is not one of method")
+    # Every table of two or more of the named rows by two or more of the named columns: a
+    # comparison of two arms, a category left out (review of issue #39, F8).
+    parts = _sub_tables(len(table), len(table[0]))
+    if len(parts) > MAX_SUB_TABLES:
+        return reasons + [f"the named counts make {len(parts)} tables of two or more rows "
+                          f"and columns; the proof tries at most {MAX_SUB_TABLES}"]
+    for row_set, column_set in parts:
+        whole = len(row_set) == len(table) and len(column_set) == len(table[0])
+        where = "the CSR's own printed counts" if whole else (
+            f"rows {', '.join(proof['rows'][at] for at in row_set)} and columns "
+            f"{', '.join(proof['columns'][at] for at in column_set)} of the CSR's own "
+            "printed counts")
+        part = [[table[row][column] for column in column_set] for row in row_set]
+        hits = []
+        for other, test in tests.items():
+            try:
+                value = values[other] if whole else test(part)
+            except methods.MethodError as error:
+                return reasons + [f"{other} cannot be run on {where}, so the proof cannot "
+                                  f"rule it out: {error}"]
+            if value is not None and _prints(printed, value):
+                hits.append(f"{other} on {where} gives {value!r}, which the CSR prints as "
+                            f"{theirs!r}: the method is in the registry, and the difference "
+                            "is not one of method")
+        if hits:
+            return reasons + hits
+    if not reasons and (entry["cell"], text_sha256(theirs)) not in signed:
+        # What the page cannot show, a person states (review of issue #39, F1).
+        reasons.append("no sign-off of the cell by the owner or a clinical SME: the counts "
+                       "the page prints cannot rule out a method of the registry they cannot "
+                       "run (strata, a model, a row, a population or a visit the page does "
+                       "not print); a line in the sign-offs with the cell, the class, the "
+                       "CSR's text by its hash (csr_sha256), the role and what was read")
     return reasons
 
 
-_PRINTED = re.compile(r"(<|>)?\s*(\d*\.\d+|\d+)")
+# How many tables of the named counts printed_counts tries at most: each runs two tests.
+MAX_SUB_TABLES = 256
+
+
+def _sub_tables(rows: int, columns: int) -> list[tuple[tuple[int, ...], tuple[int, ...]]]:
+    """The tables of two or more of the rows by two or more of the columns, by position,
+    the whole table first."""
+    from itertools import combinations
+
+    row_sets = [chosen for size in range(rows, 1, -1)
+                for chosen in combinations(range(rows), size)]
+    column_sets = [chosen for size in range(columns, 1, -1)
+                   for chosen in combinations(range(columns), size)]
+    return [(row_set, column_set) for row_set in row_sets for column_set in column_sets]
+
+
+_PRINTED = re.compile(r"(<|>)?(\d*\.\d+|\d+)")
 
 
 def _printed_value(text: str) -> tuple[str, str] | None:
-    """The value a CSR's p-value text prints, and its bound: ("", "0.013"), ("<", ".001")."""
-    found = _PRINTED.search(squeeze(text))
+    """The value a CSR's p-value text prints, and its bound: ("", "0.013"), ("<", ".001").
+    None unless the text is that and nothing else: a statistic or a mark before the value
+    would be read in its place (review of issue #39, F10)."""
+    found = _PRINTED.fullmatch(squeeze(text))
     return None if found is None else (found.group(1) or "", found.group(2))
 
 

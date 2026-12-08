@@ -51,11 +51,13 @@ def seen(counts=COUNTS, theirs=COUNTS, percent: bool = True) -> dict[str, tuple[
 
 def judged(entry: dict = ENTRY, ours: str = OURS, theirs: str = THEIRS,
            cells: dict | None = None, shown=SHOWN, raw: object = RAW,
-           method: str = "test.chisq") -> csr.Comparison:
+           method: str = "test.chisq", signed: set | None = None) -> csr.Comparison:
+    """The cell judged; by default a person's role signed it off with the CSR's text."""
     found = csr.Comparison("Out1", "9-2.01", differing={CELL: (ours, theirs)},
                            seen=seen() if cells is None else cells)
     csr.judge(found, [entry], {CELL: ("{p}", shown)}, {"ard:A_Chi/M_p/G": raw}, RECORDS,
-              ANALYSES, made_by(method))
+              ANALYSES, made_by(method),
+              {(CELL, csr.text_sha256(theirs))} if signed is None else signed)
     return found
 
 
@@ -117,6 +119,25 @@ def test_the_registry_method_on_the_printed_counts_gives_ours_and_not_the_refere
     # A bound printed by the CSR holds a value below it.
     (printing("<.9999"), "which the CSR prints as '<.9999'"),
     (printing("NE"), "the CSR's text 'NE' holds no p-value"),
+    # F10 of pass 2: a number before the p-value is not read as it.
+    (printing("2.31 " + methods.pattern_text(RAW, "X.XXX")), "holds no p-value"),
+    (printing("0.0200 [1]"), "holds no p-value"),
+    # F8 of pass 2: the CSR's value is a test of two of the arms on the printed counts.
+    (printing(methods.pattern_text(methods.chisq_p([[3, 12], [17, 8]]), PATTERN)),
+     "test.chisq on rows r2, r3 and columns c1, c3 of the CSR's own printed counts gives"),
+    (printing(methods.pattern_text(methods.fisher_exact_p([[9, 12], [11, 8]]), PATTERN)),
+     "test.fisher.exact on rows r2, r3 and columns c2, c3 of the CSR's own printed counts"),
+    # F1 of pass 2 (C3 as pass 1 wrote it): our analysis is a chi-square by our own error
+    # and the CSR's a CMH test on strata the page does not print. Nothing the page shows
+    # tells them apart: without a person's sign-off of the cell the proof does not hold.
+    ({"signed": set()}, "no sign-off of the cell by the owner or a clinical SME"),
+    ({"signed": {(CELL, csr.text_sha256("0.0300"))}},
+     "no sign-off of the cell by the owner or a clinical SME"),
+    ({"signed": {("cell:Out1/r3/c4", csr.text_sha256(THEIRS))}},
+     "no sign-off of the cell by the owner or a clinical SME"),
+    # F11 of pass 2: a named row of zeros is no table, and says so.
+    ({"cells": seen(counts=[[0, 0, 0], [17, 11, 8]], theirs=[[0, 0, 0], [17, 11, 8]])},
+     "the counts of rows r2, r3 and columns c1, c2, c3 are no table test.chisq reads"),
     ({"entry": changed(method="test.cmh")}, "printed_counts needs 'method' (one of test.chisq"),
     ({"entry": changed(rows=["r2"])}, "two or more of each"),
     ({"entry": changed(columns=["c1", "c1"])}, "two or more of each"),
@@ -143,6 +164,42 @@ def test_a_test_whose_table_cannot_be_summed_is_no_proof(monkeypatch):
     found = judged(changed(method="test.fisher.exact"), method="test.fisher.exact")
     assert found.classified == {}
     assert "test.fisher.exact cannot be run on the CSR's printed counts" in found.problems[0]
+
+
+def test_a_test_of_the_registry_that_cannot_be_run_is_not_ruled_out(monkeypatch):
+    """F9 of pass 2: the exact test refuses the table (as on the pilot's counts of Table
+    14-3.13, more than 10,000,000 tables): the CSR's value may be that test's, so the
+    proof of a chi-square does not hold."""
+    monkeypatch.setattr(methods, "FISHER_MAX_TABLES", 10)
+    found = judged()
+    assert found.classified == {}
+    assert ("test.fisher.exact cannot be run on the CSR's printed counts, so the proof "
+            "cannot rule it out") in found.problems[0]
+
+
+COUNTS3 = [[3, 9, 12], [10, 6, 5], [7, 5, 3]]  # three categories in three arms of 20
+
+
+def test_a_category_left_out_by_the_csr_is_tried():
+    """F8 of pass 2: the CSR's chi-square leaves out the middle category it prints."""
+    raw = methods.chisq_p(COUNTS3)
+    theirs = methods.pattern_text(methods.chisq_p([COUNTS3[0], COUNTS3[2]]), PATTERN)
+    entry = {**ENTRY, "csr": theirs, "proof": {**ENTRY["proof"], "rows": ["r2", "r3", "r4"]}}
+    found = judged(entry, ours=methods.pattern_text(raw, PATTERN), theirs=theirs,
+                   cells=seen(counts=COUNTS3, theirs=COUNTS3), raw=raw)
+    assert found.classified == {}
+    assert ("test.chisq on rows r2, r4 and columns c1, c2, c3 of the CSR's own printed "
+            "counts gives") in found.problems[0]
+
+
+def test_the_tables_a_proof_tries_are_bounded(monkeypatch):
+    monkeypatch.setattr(csr, "MAX_SUB_TABLES", 2)
+    found = judged()
+    assert found.classified == {}
+    assert ("the named counts make 4 tables of two or more rows and columns; the proof "
+            "tries at most 2") in found.problems[0]
+    assert csr._sub_tables(2, 3)[0] == ((0, 1), (0, 1, 2))  # the whole table first
+    assert len(csr._sub_tables(3, 3)) == 16
 
 
 def test_the_exceptions_file_holds_the_class_to_its_proof(tmp_path):

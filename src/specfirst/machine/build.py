@@ -513,7 +513,7 @@ def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Displa
     for name in kit.decisions:
         decisions.update({record["id"]: record for record in read_jsonl(folder / name)})
     compared = csr_against(made, table, event, layout, rows, entries, decisions, texts,
-                           catalogue)
+                           catalogue, references.cell_signoffs(root, kit))
     # The parse made now against the kit's record of the reference (issue #39, ADR-032):
     # a reference that moved with the parser fails here, before its cells count.
     compared.problems[:0] = references.problems(kit, display, table)
@@ -523,14 +523,16 @@ def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Displa
 def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layout,
                 rows: results.Rows, entries: list[dict],
                 decisions: set[str] | dict[str, dict], texts: list[dict] | None = None,
-                catalogue: accepted.Catalogue | None = None) -> csr.Comparison:
+                catalogue: accepted.Catalogue | None = None,
+                signed: set[tuple[str, str]] | None = None) -> csr.Comparison:
     """A grid against a parsed CSR table, each difference held against its entry.
 
     `decisions`: the kit's decision records by ID (or their IDs alone, which
     holds neither what a record binds nor an other analysis of a proof);
     `texts`: the entries of the output's texts (the `texts` section of the
     exceptions file); `catalogue`: the catalogue of accepted text differences
-    (ADR-032; the default version when none is given)."""
+    (ADR-032; the default version when none is given); `signed`: the cells a person's
+    role signed off (`references.cell_signoffs`), which a printed_counts proof needs."""
     planned = grid.plan(event, layout, rows)
     cells = {f"cell:{made['output_id']}/r{number}/{cell.column}":
              (grid.template_of(row, cell, rows), cell.shown)
@@ -542,7 +544,7 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
         compared.problems.append("the CSR prints a population line, and the analyses the "
                                  "grid shows name no analysis set")
     csr.judge(compared, entries, cells, {key: row["raw_value"] for key, row in rows.items()},
-              decisions, event.analyses, event.methods)
+              decisions, event.analyses, event.methods, signed)
     csr.judge_texts(compared, texts or [], cells, entries, decisions, event.analyses)
     return compared
 

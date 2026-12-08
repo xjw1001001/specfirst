@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 from collections import Counter
 from collections.abc import Callable
@@ -49,6 +50,12 @@ PARSER = "specfirst.machine.csrparse"
 # fresh-context reviewer of rule R7. A role, never a person.
 ROLES = ("owner", "clinical-sme", "reviewer")
 SIGNOFF_KEYS = {"reference", "grid", "role", "compared"}
+# A cell of the class method_not_in_registry is signed off too, and only by a person's
+# role: what the page's counts cannot rule out, a person states (ADR-032, decision 8;
+# review of issue #39, pass 2, F1). The CSR's text by its hash, never its words.
+PERSON_ROLES = ("owner", "clinical-sme")
+CELL_SIGNOFF_KEYS = {"cell", "class", "csr_sha256", "role", "stated"}
+_SHA256 = re.compile(r"[0-9a-f]{64}")
 LOG_KEYS = {"output", "was", "now", "reason"}
 BLOCK = "\nreferences:\n"
 FILES = "\nfiles:\n"
@@ -249,15 +256,18 @@ GIT_PLACE = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
 
 
 def git_environment(root: Path) -> dict[str, str]:
-    """The environment for git on the checkout `root`, and on no other repository."""
+    """The environment for git on the checkout `root`, and on no other repository. Replace
+    refs are not followed: a commit replaced in one clone would show another history
+    there (review of issue #39, pass 2, F13)."""
     return {**{key: value for key, value in os.environ.items() if key not in GIT_PLACE},
-            **git_env(root)}
+            **git_env(root), "GIT_NO_REPLACE_OBJECTS": "1"}
 
 
 def history(root: Path, relative: str) -> list[tuple[str, list[str]]] | None:
     """Every version of a file in the history of HEAD: (commit, its lines), the oldest
-    first. None when git cannot say (no repository, or a shallow clone, which has
-    lost the earlier versions); [] for a file never committed."""
+    first. None when git cannot say (no repository, a shallow clone, which has lost
+    the earlier versions, or a version git lists and cannot show); [] for a file never
+    committed."""
     versions = _versions(root, relative)
     return None if versions is None else [(commit, _lines(text)) for commit, text in versions]
 
@@ -278,10 +288,17 @@ def _versions(root: Path, relative: str) -> list[tuple[str, str]] | None:
     for commit in listed.stdout.split():
         shown = subprocess.run(["git", "-C", str(root), "show", f"{commit}:{relative}"],
                                capture_output=True, env=env)
-        if shown.returncode == 0:  # not a commit that deleted it
+        if shown.returncode == 0:
             found.append((commit, shown.stdout.decode("utf-8", errors="replace")))
-        else:
-            found.append((commit, ""))
+            continue
+        # A commit that deleted it has no such path; a path that git lists and cannot
+        # show (a partial clone without its remote) is a history git cannot give
+        # (review of issue #39, pass 2, F12).
+        tree = subprocess.run(["git", "-C", str(root), "ls-tree", "--name-only", commit,
+                               "--", relative], capture_output=True, text=True, env=env)
+        if tree.returncode != 0 or tree.stdout.strip():
+            return None
+        found.append((commit, ""))
     return found
 
 
@@ -298,7 +315,10 @@ def moved_problems(root: Path, kit: kits.Kit, key: str) -> list[str]:
     now = getattr(kit, key)
     relative = kits.manifest_path(root, kit.id).relative_to(root).as_posix()
     versions = _versions(root, relative)
-    for commit, text in versions or []:  # None: the history check of the file says so
+    if versions is None:
+        return [f"{relative}: git cannot give its history (no repository, a shallow clone or "
+                f"a version it cannot show), which holds that {FIXED[key]} never moved"]
+    for commit, text in versions:
         try:
             data = yaml.safe_load(text) if text else None
         except yaml.YAMLError:
@@ -316,8 +336,8 @@ def append_only_problems(root: Path, relative: str, lines: list[str]) -> list[st
     """Why a file is not append-only against its git history; nothing when it is."""
     versions = history(root, relative)
     if versions is None:
-        return [f"{relative}: git cannot give its history (no repository, or a shallow "
-                "clone), which holds that earlier lines never change"]
+        return [f"{relative}: git cannot give its history (no repository, a shallow clone "
+                "or a version it cannot show), which holds that earlier lines never change"]
     found = []
     for commit, earlier in versions:
         if not is_subsequence(earlier, lines):
@@ -329,8 +349,11 @@ def append_only_problems(root: Path, relative: str, lines: list[str]) -> list[st
     return found
 
 
-def read_jsonl(path: Path, keys: set[str], what: str) -> tuple[list[dict], list[str]]:
-    """The lines of an append-only file as objects with exactly `keys`, and what is wrong."""
+def read_jsonl(path: Path, keys: set[str] | tuple[set[str], ...],
+               what: str) -> tuple[list[dict], list[str]]:
+    """The lines of an append-only file as objects with exactly `keys` (or exactly one of
+    several sets of keys), and what is wrong."""
+    shapes = (keys,) if isinstance(keys, set) else keys
     found, wrong = [], []
     if not path.is_file():
         return [], [f"{path.name}: the kit names it and it is not there"]
@@ -344,9 +367,9 @@ def read_jsonl(path: Path, keys: set[str], what: str) -> tuple[list[dict], list[
         except json.JSONDecodeError:
             wrong.append(f"{path.name}, line {number}: not JSON")
             continue
-        if not isinstance(item, dict) or set(item) != keys:
+        if not isinstance(item, dict) or set(item) not in shapes:
             wrong.append(f"{path.name}, line {number}: {what} has exactly "
-                         f"{', '.join(sorted(keys))}")
+                         + " or exactly ".join(", ".join(sorted(shape)) for shape in shapes))
             continue
         found.append(item)
     return found, wrong
@@ -362,12 +385,16 @@ def signoff_problems(root: Path, kit: kits.Kit) -> tuple[list[str], dict[str, in
                  "references"] if with_reference else []), {}, 0
     folder = kits.manifest_path(root, kit.id).parent
     relative = (folder / kit.signoffs).relative_to(root).as_posix()
-    lines, wrong = read_jsonl(folder / kit.signoffs, SIGNOFF_KEYS, "a sign-off")
+    lines, wrong = read_jsonl(folder / kit.signoffs, (SIGNOFF_KEYS, CELL_SIGNOFF_KEYS),
+                              "a sign-off")
     present = {item.output: item.grid for item in kit.references}
     by_role: Counter = Counter()
     signed = set()
     for number, line in enumerate(lines, start=1):
         where = f"{Path(kit.signoffs).name}, sign-off {number}"
+        if set(line) == CELL_SIGNOFF_KEYS:
+            wrong += _cell_signoff_problems(line, where, with_reference)
+            continue
         if line["role"] not in ROLES:
             wrong.append(f"{where}: the role is one of {', '.join(ROLES)}, never a person")
         if line["reference"] not in with_reference:
@@ -388,6 +415,42 @@ def signoff_problems(root: Path, kit: kits.Kit) -> tuple[list[str], dict[str, in
                          f"{Path(kit.signoffs).name} with the reference, the grid, a role and "
                          "what was compared")
     return wrong, dict(sorted(by_role.items())), len(signed)
+
+
+def _cell_signoff_problems(line: dict, where: str, with_reference: list[str]) -> list[str]:
+    """Why a sign-off of a cell is not one: a person's role, the class it is for, a cell
+    of an output with a reference, the CSR's text by its hash, what was read."""
+    from specfirst.machine import csr
+
+    wrong = []
+    if not all(isinstance(line[key], str) and line[key].strip() for key in CELL_SIGNOFF_KEYS):
+        return [f"{where}: every field is a text"]
+    if line["role"] not in PERSON_ROLES:
+        wrong.append(f"{where}: a cell is signed off by {' or '.join(PERSON_ROLES)}: "
+                     + ("the reviewer states no method" if line["role"] == "reviewer"
+                        else "a role, never a person"))
+    if line["class"] != csr.OTHER_METHOD:
+        wrong.append(f"{where}: a cell is signed off for the class {csr.OTHER_METHOD} only")
+    if not any(line["cell"].startswith(f"cell:{output}/") for output in with_reference):
+        wrong.append(f"{where}: '{line['cell']}' is no cell of an output with a reference")
+    if not _SHA256.fullmatch(line["csr_sha256"]):
+        wrong.append(f"{where}: csr_sha256 is the SHA-256 of the CSR's text of the cell")
+    return wrong
+
+
+def cell_signoffs(root: Path, kit: kits.Kit) -> set[tuple[str, str]]:
+    """The cells signed off by a person's role: (cell, the CSR's text by its hash). A line
+    that is wrong in any way signs nothing (`signoff_problems` says why)."""
+    if not kit.signoffs:
+        return set()
+    folder = kits.manifest_path(root, kit.id).parent
+    lines, _ = read_jsonl(folder / kit.signoffs, (SIGNOFF_KEYS, CELL_SIGNOFF_KEYS),
+                          "a sign-off")
+    with_reference = [display.output for spec in kit.results for display in spec.displays
+                      if display.reference is not None]
+    return {(line["cell"], line["csr_sha256"]) for line in lines
+            if set(line) == CELL_SIGNOFF_KEYS
+            and not _cell_signoff_problems(line, "", with_reference)}
 
 
 def log_problems(root: Path, kit: kits.Kit) -> list[str]:
