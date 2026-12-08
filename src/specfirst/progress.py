@@ -132,6 +132,13 @@ def freshness(built_ms: int, now_ms: int, limit_hours: int = STALE_HOURS) -> tup
     return ("Stale" if age > limit_hours * HOUR_MS else "Fresh"), hours
 
 
+# The SHA-256 of the one script of viewer/progress.html (the ASCII text between its tags): the
+# script whose rule `freshness` is. A change of the script is a change of this pin and of
+# `freshness` in the same commit. The gate holds the page's script to it, so a changed
+# template is seen (review of site-1, pass 2, P2-1); pages.yml runs the script under node.
+SCRIPT_SHA256 = "d5f329c9da5bfd6e608f266b822542e9ba94015d8329305333ac48130c5cc982"
+
+
 # -- the standard of one tree -------------------------------------------------------
 
 
@@ -361,7 +368,7 @@ def _rounds(git: Git, head: str, export: Path) -> list[roundfiles.Round]:
     folder = export / roundfiles.FOLDER
     if not folder.is_dir():
         return []
-    _, check = roundfiles.content_check()
+    _, check = roundfiles.content_check(export)
     found = []
     for path in sorted(p for p in folder.rglob("*") if p.is_file()):
         relative = path.relative_to(export).as_posix()

@@ -5,7 +5,8 @@ defect that it must find (rule R5):
 
     twice           two builds in two processes (another hash seed, time zone,
                     locale and folder) with no network give the same bytes; a
-                    third with other API answers differs
+                    third with other API answers differs (compared when the
+                    three read the same branch tips, else built again)
     no network      the build runs with the network cut (a network namespace of
                     its own as root, else a refusing socket); a process that
                     opens a connection under the same cut fails
@@ -16,8 +17,9 @@ defect that it must find (rule R5):
                     README beside the records
     scripts off     the page without its script shows every row, its state and
                     the time of the build
-    stale           the page's one script is the template's byte for byte, its
-                    label holds the build time and the limit of 26 hours, and
+    stale           the page's one script is the one pinned beside its rule
+                    (progress.SCRIPT_SHA256), its label holds the build time and
+                    the limit of 26 hours, and
                     the rule (progress.freshness, the script's arithmetic) says
                     Fresh at 26 hours and Stale one second later. WSL has no
                     node: pages.yml runs the script itself under node
@@ -31,6 +33,7 @@ defect that it must find (rule R5):
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import os
@@ -233,31 +236,56 @@ def network_is_cut() -> tuple[bool, str]:
         (done.stderr.strip().splitlines() or ["(no message)"])[-1]
 
 
+def _tips(folder: Path) -> list:
+    return json.loads((folder / "progress.json").read_text(encoding="ascii"))[
+        "inputs"]["branches"]
+
+
+ATTEMPTS = 3  # builds of the live checkout, while other sessions' pushes move its branch refs
+
+
 def twice_check(root: Path, out: Callable[[str], None]) -> bool:
+    """Two builds of the checkout in two processes give the same bytes; a third with other
+    API answers gives another progress.json. The checkout's refs/remotes/origin/track/* move
+    when another session pushes and this one fetches: the builds are compared only when they
+    read the same branch tips, else built again, up to ATTEMPTS times (review of site-1,
+    pass 2, P2-2). A difference with the same tips fails."""
     api = root / FIXTURES / "api"
     cut, why = network_is_cut()
     out(f"  planted: a connection under the cut: {'refused' if cut else 'NOT REFUSED'} ({why})")
     with tempfile.TemporaryDirectory(prefix="specfirst-progress-twice-") as scratch:
         base = Path(scratch)
-        first = run_build(root, base / "one", api=api, seed="1", zone="UTC", locale="C")
-        second = run_build(root, base / "two", api=api, seed="2", zone="Pacific/Auckland",
-                           locale="C.UTF-8", cwd=base)
-        for name, done in (("first", first), ("second", second)):
-            out(f"  {name} build: exit {done.returncode}: {done.stdout.strip()}")
-            if done.returncode != 0:
-                out(done.stderr.strip())
-                return False
-        same = all((base / "one" / f).read_bytes() == (base / "two" / f).read_bytes()
-                   for f in progress.OUT_FILES)
-        out(f"  index.html and progress.json of the two builds: "
-            f"{'the same bytes' if same else 'DIFFERENT'}")
         other_api = base / "other-api"
         shutil.copytree(api, other_api)
         with open(other_api / "pulls.jsonl", "a", encoding="ascii", newline="\n") as handle:
             handle.write('{"number": 999, "state": "open", "merged": false, '
                          '"head": "track/planted"}\n')
-        third = run_build(root, base / "three", api=other_api)
-        differs = third.returncode == 0 and (base / "three" / "progress.json").read_bytes() \
+        for attempt in range(1, ATTEMPTS + 1):
+            for name in ("one", "two", "three"):
+                shutil.rmtree(base / name, ignore_errors=True)
+            builds = {
+                "first": run_build(root, base / "one", api=api, seed="1", zone="UTC",
+                                   locale="C"),
+                "second": run_build(root, base / "two", api=api, seed="2",
+                                    zone="Pacific/Auckland", locale="C.UTF-8", cwd=base),
+                "third, other API answers": run_build(root, base / "three", api=other_api)}
+            for name, done in builds.items():
+                out(f"  {name} build: exit {done.returncode}: {done.stdout.strip()}")
+                if done.returncode != 0:
+                    out(done.stderr.strip())
+                    return False
+            if _tips(base / "one") == _tips(base / "two") == _tips(base / "three"):
+                break
+            out(f"  attempt {attempt}: the branch tips moved between the builds (a fetch "
+                "after another session's push); built again")
+        else:
+            out(f"  the branch tips moved in each of {ATTEMPTS} attempts: not compared")
+            return False
+        same = all((base / "one" / f).read_bytes() == (base / "two" / f).read_bytes()
+                   for f in progress.OUT_FILES)
+        out(f"  index.html and progress.json of the two builds: "
+            f"{'the same bytes' if same else 'DIFFERENT'}")
+        differs = (base / "three" / "progress.json").read_bytes() \
             != (base / "one" / "progress.json").read_bytes()
         out(f"  planted: other API answers: progress.json "
             f"{'differs' if differs else 'DOES NOT DIFFER'}")
@@ -455,16 +483,29 @@ AFTER_BUILD = (("0 h", 0, "Fresh"), ("25 h", 25 * HOUR_MS, "Fresh"),
                ("27 h", 27 * HOUR_MS, "Stale"), ("30 d", 30 * 24 * HOUR_MS, "Stale"))
 
 
-def script_problems(page: str, template: str) -> list[str]:
-    """The page has one script, the template's byte for byte: the build writes no value
-    into it (the time of the build stands in the label's data-built-ms)."""
-    ours = progress.inline_blocks(page, "script")
-    theirs = progress.inline_blocks(template, "script")
-    if len(theirs) != 1:
-        return [f"the template has {len(theirs)} scripts, not one"]
-    if ours != theirs:
-        return ["the page's script is not the template's, byte for byte"]
+def script_problems(page: str) -> list[str]:
+    """The page has one script, and it is the one pinned beside the rule it carries out
+    (progress.SCRIPT_SHA256, progress.freshness): the build writes no value into it (the
+    time of the build stands in the label's data-built-ms), and a template whose script
+    changed without the pin and the rule is seen (review of site-1, pass 2, P2-1)."""
+    scripts = progress.inline_blocks(page, "script")
+    if len(scripts) != 1:
+        return [f"the page has {len(scripts)} scripts, not one"]
+    digest = hashlib.sha256(scripts[0].encode("ascii")).hexdigest()
+    if digest != progress.SCRIPT_SHA256:
+        return [f"the page's script (SHA-256 {digest[:12]}) is not the one whose rule "
+                f"progress.freshness holds ({progress.SCRIPT_SHA256[:12]})"]
     return []
+
+
+def with_template_script_changed(repository: Path) -> None:
+    """The plant: a committed template whose script says Fresh when the build is stale."""
+    path = repository / progress.TEMPLATE
+    text = path.read_text(encoding="ascii")
+    changed = text.replace('(stale ? "Stale: " : "Fresh: ")', '(stale ? "Fresh: " : "Stale: ")')
+    assert changed != text, "the template's script has no label words to swap"
+    path.write_text(changed, encoding="ascii", newline="\n")
+    _git(repository, "commit", "--quiet", "-am", "a template whose script says Fresh when stale")
 
 
 def label_problems(page: str, built_at: str = BUILT_AT) -> list[str]:
@@ -571,14 +612,15 @@ def stale_command(argv: list[str]) -> int:
 # -- the gate checks ----------------------------------------------------------------
 
 
-def freshness_check(page: str, template: str, out: Callable[[str], None]) -> bool:
-    """Stale after 26 hours, without node: the page's script is the template's byte for
-    byte, its label holds the build time and the limit, and the rule holds at the hours
-    around the limit; each with its plant."""
+def freshness_check(page: str, planted_page: str, out: Callable[[str], None]) -> bool:
+    """Stale after 26 hours, without node: the page's script is the pinned one, its label
+    holds the build time and the limit, and the rule holds at the hours around the limit;
+    each with its plant (`planted_page`: built from a committed template whose script
+    changed)."""
     ok = True
     for name, found, planted in (
-            ("the script is the template's", script_problems(page, template),
-             script_problems(never_stale(page), template)),
+            ("the script is the pinned one", script_problems(page),
+             script_problems(planted_page)),
             ("the label", label_problems(page),
              label_problems(page.replace(f'data-stale-hours="{progress.STALE_HOURS}"',
                                          'data-stale-hours="2600"'))),
@@ -614,8 +656,14 @@ def page_check(root: Path, out: Callable[[str], None]) -> bool:
             f"({'found' if planted else 'NOT FOUND'})")
         ok = ok and not found and bool(planted)
 
-        template = progress.Git(root).run("show", f"HEAD:{progress.TEMPLATE}").decode("ascii")
-        ok = freshness_check(page, template, out) and ok
+        repository = repository_with_rounds(root, Path(scratch) / "template", [])
+        with_template_script_changed(repository)
+        planted = run_build(repository, Path(scratch) / "template-site", api=None)
+        planted_page = (Path(scratch) / "template-site" / "index.html").read_text(
+            encoding="ascii") if planted.returncode == 0 else ""
+        out(f"  planted: a committed template whose script says Fresh when stale: build exit "
+            f"{planted.returncode}")
+        ok = freshness_check(page, planted_page, out) and planted.returncode == 0 and ok
 
         result = pushcheck.scan_folder(site, pushcheck.load_allow(root))
         out(f"  pushcheck folder: {result.files} files, {len(result.findings)} findings")

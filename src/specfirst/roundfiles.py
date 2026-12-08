@@ -24,18 +24,21 @@ Every record passes the content check of issue #47 again before its numbers
 are used (issue #48, acceptance 3): a committed round file that holds a kit
 ID stops the build. The check is the round session's
 `specfirst.score.rounds.content_problems` when it is on the commit that runs
-the build, and always the kit-ID check of this module beside it: the round
-session's check holds a committed record to the closed lists and its schema,
-and it names a kit ID as one only for the kits it is given.
+the build (given the exported tree as `root` when it takes one), and always
+the kit-ID check of this module beside it: the round session's check holds a
+committed record to the closed lists and its schema, and it names a kit ID as
+one only for the kits it is given.
 """
 
 from __future__ import annotations
 
+import inspect
 import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
+from pathlib import Path
 
 FOLDER = "docs/rounds"
 SCHEMA = "specfirst/round@0"
@@ -103,20 +106,27 @@ def kit_id_problems(record: dict) -> list[str]:
             for path, where, text in _strings(record) if KIT_ID.search(text)]
 
 
-def content_check() -> tuple[str, Callable[[dict], list[str]]]:
+def content_check(root: Path | None = None) -> tuple[str, Callable[[dict], list[str]]]:
     """The content check to run, and its name: the round session's when it is on this
-    commit, and the kit-ID check of this module always."""
+    commit, and the kit-ID check of this module always. `root` is the tree of the commit
+    the page is built from; the round session's check is given it when it takes a `root`,
+    else it reads the standard of the checkout that runs it (review of site-1, pass 2,
+    P2-3; ADR-040, "Not covered")."""
     try:
         from specfirst.score.rounds import content_problems as theirs  # type: ignore
     except ModuleNotFoundError as error:
         if error.name not in (THEIRS, "specfirst.score"):
             raise
         return f"{__name__}.kit_id_problems (until {THEIRS} is on main)", kit_id_problems
+    takes_root = "root" in inspect.signature(theirs).parameters
 
     def both(record: dict) -> list[str]:
-        return sorted(set(theirs(record)) | set(kit_id_problems(record)))
+        found = (theirs(record, root=root) if takes_root and root is not None
+                 else theirs(record))
+        return sorted(set(found) | set(kit_id_problems(record)))
 
-    return f"{THEIRS}.content_problems and {__name__}.kit_id_problems", both
+    where = "on the commit" if takes_root else "on the checkout"
+    return f"{THEIRS}.content_problems ({where}) and {__name__}.kit_id_problems", both
 
 
 # -- one round ----------------------------------------------------------------------

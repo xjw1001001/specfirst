@@ -6,6 +6,7 @@ Each acceptance point of the issue has a test here that first sees its planted d
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -83,9 +84,13 @@ def test_the_content_check_is_the_round_sessions_beside_the_kit_id_check(monkeyp
     theirs.content_problems = lambda record: ["schema: breaks `const`"]
     monkeypatch.setitem(sys.modules, "specfirst.score.rounds", theirs)
     name, check = roundfiles.content_check()
-    assert name.startswith("specfirst.score.rounds.content_problems and")
+    assert name.startswith("specfirst.score.rounds.content_problems (on the checkout) and")
     assert check(progressgate.with_kit_id(_example())) == [
         "conditions/freeze (value): a kit ID", "schema: breaks `const`"]
+    # a check that takes the root is given the tree of the commit the page is built from
+    theirs.content_problems = lambda record, root=None: [f"read {root}"]
+    name, check = roundfiles.content_check(Path("exported"))
+    assert "(on the commit)" in name and check(_example()) == ["read exported"]
     # a module that is there but breaks is an error, never the kit-ID check alone
     monkeypatch.setitem(sys.modules, "specfirst.score.rounds",
                         types.ModuleType("specfirst.score.rounds"))
@@ -271,17 +276,27 @@ def test_the_stale_rule_holds_at_26_hours_and_a_late_limit_is_found():
     assert progressgate.rule_problems(progressgate.late_rule)
 
 
-def test_the_pages_script_is_the_templates_and_its_label_holds_the_limit(built):
-    repo, out, _ = built
+def test_the_pages_script_is_the_pinned_one_and_its_label_holds_the_limit(built, root):
+    _, out, _ = built
     page = (out / "index.html").read_text(encoding="ascii")
-    template = (repo / progress.TEMPLATE).read_text(encoding="ascii")
-    assert "${" not in progress.inline_blocks(template, "script")[0]
-    assert progressgate.script_problems(page, template) == []
-    assert progressgate.script_problems(progressgate.never_stale(page), template)
+    template = (root / progress.TEMPLATE).read_text(encoding="ascii")
+    script = progress.inline_blocks(template, "script")
+    assert len(script) == 1 and "${" not in script[0]
+    assert hashlib.sha256(script[0].encode("ascii")).hexdigest() == progress.SCRIPT_SHA256
+    assert progressgate.script_problems(page) == []
     assert progressgate.label_problems(page) == []
     assert progressgate.label_problems(page.replace('data-stale-hours="26"',
                                                     'data-stale-hours="2600"'))
     assert progressgate.label_problems(page, built_at="2026-12-09T06:00:00Z")
+
+
+def test_a_committed_template_whose_script_changed_is_found(root, tmp_path):
+    repo = progressgate.repository_with_rounds(root, tmp_path / "repo", [])
+    progressgate.with_template_script_changed(repo)
+    progress.build(repo, tmp_path / "site", progress.Inputs(built_at=progressgate.BUILT_AT))
+    page = (tmp_path / "site" / "index.html").read_text(encoding="ascii")
+    assert '(stale ? "Fresh: " : "Stale: ")' in page
+    assert progressgate.script_problems(page)
 
 
 def test_the_build_time_is_on_the_page_and_not_in_the_json(built, tmp_path):
