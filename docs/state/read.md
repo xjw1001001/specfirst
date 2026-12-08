@@ -5,6 +5,20 @@ first for the slice "adverse event summary first" (ADR-005).
 
 ## Passed
 
+- read-2c (2026-12-08): the reader through the public API (issues #41 and
+  #53, ADR-037; section "read-2c" below). Answers come back as name/value
+  text, are read back by slot type and converted without loss (393
+  existing records, 260 probes); a failed run is recorded with its kind
+  and never scored; answers are cached by request key and replayed byte
+  for byte; each round has a ledger held to its run records; the workflow
+  `reader.yml` has a replay job and a live job held by `specfirst run
+  workflow`. Report: docs/reports/read-2c.md. Review:
+  docs/reports/read-2c.review.md (pass 1 of `3db80fe` not signed, F1 to
+  F3 blocking; pass 2 signed). The gates read-2c (18 of 18) and read-2a
+  (19 of 19) passed on clean clones of `59f40a3` and of the merge of main
+  `ceca528`. Model use: none; spend: USD 0. No live call: the owner's
+  environment, key and amount come first.
+
 - adr-017 (2026-11-20): carries out ADR-017, which the owner approved for
   the slice only (2026-11-19). A kept dry run of arm R is bound by bytes to
   everything the reader of the slice reads and the check scores or scans
@@ -491,4 +505,21 @@ house defaults. Fixed with plants for each finding F1 to F10 (the report's
 table); a run is now scored only when every answer of its reply was read back
 into valid output files (`api.no_score`, and `ledger.entry` by it). The live
 job starts its cache from a copy of the store, and its step's script is held
-word for word by `specfirst run workflow`.
+word for word by `specfirst run workflow`. The second review signed; its
+notes G1 to G6 are open (the report, "Found, not fixed here"):
+
+- G1, a precondition of the first live round: carry out ADR-037,
+  decision 15 (decided 2026-12-08 through the base session). Of the
+  problems `outputs.problems` finds, only a second record of a key and a
+  key the task does not ask make an API run `invalid_output`; a citation
+  or an unmapped line whose anchor the document lacks leaves it scored, as
+  for the CLI reader. Today every problem voids the run (`api.run`, the
+  `invalid` branch, and `api.no_score`). Plant "one citation of an anchor
+  the document lacks" in the gate check "failures" and in test_api.py.
+- G2: hold the key step whole in `workflow.problems` (its keys, its `env`
+  names, no `shell`, no `defaults`); plant `BASH_ENV` and `shell`.
+- G3: send a request only while a floor of time is left; say what the
+  timeout bounds.
+- G4: a unit test of the early `run round --keep` refusal.
+- G5: refuse a round name that is not a plain file name.
+- G6: wording in ledger.py and decision 10.

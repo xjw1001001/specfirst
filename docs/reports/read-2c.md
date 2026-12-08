@@ -134,6 +134,27 @@ without the store, and the replay job on a self-hosted runner.
 The figures of the round (USD 3.90, 225000 input tokens) are those of
 planted answers: no call was made.
 
+The same two gates ran again on clean clones of the merge of main
+`ceca528` (std-3, `d386251`), one after the other under one hold of the
+lock, on 2026-12-08 (times EST). Each ran the full unit suite with main's
+tests, `2119 passed, 77 deselected`.
+
+```
+flock /run/lock/specfirst-heavy.lock taskset -c 0-3 bash -c '
+  bash scripts/clean_clone_gate.sh read-2c "" ceca528...
+  bash scripts/clean_clone_gate.sh read-2a "" ceca528...'
+```
+
+| Gate | Time | Checks | Result | Log |
+| --- | --- | --- | --- | --- |
+| read-2c | 06:53 to 07:10 | 18 | GATE read-2c: PASS | docs/reports/read-2c.merged.gate.log |
+| read-2a | 07:10 to 07:29 | 19 | GATE read-2a: PASS (the kept dry run `R-task-aa55fc6174d0` checks) | docs/reports/read-2c.merged.read-2a.gate.log |
+
+The figures of read-2c are those of `59f40a3`: the ten gold sets give
+296 records, each the same; 393 records, 367 the same, 26 `custom:`; 260
+probes; "scored 5 of 6 kits, USD 3.90"; 52 lines say `planted, ...:
+found`, the 18 of the workflow among them, and none says `NOT FOUND`.
+
 ## Limits
 
 - The live path never ran. The parameters (ADR-037, decision 6), the
@@ -166,6 +187,25 @@ planted answers: no call was made.
   `tfl.columns.total`) and pass today's checks. The conversion check lists
   them; the answer form renders the statement and carries none (ADR-037,
   decision 3).
+- The second review's notes G1 to G6 (docs/reports/read-2c.review.md,
+  pass 2), none blocking, are open:
+  - G1: one citation of an anchor the document lacks makes the whole run
+    `invalid_output`, so none of its decisions is scored, where the CLI
+    reader's run is scored and its citations graded. Decided 2026-12-08
+    (ADR-037, decision 15, through the base session): only a second
+    record of a key and a key the task does not ask void a run. Not
+    carried out here; a precondition of the first live round.
+  - G2: the workflow check holds the key step's script, not its other
+    `env` names, its `shell` or a `defaults` of the job: a `BASH_ENV`
+    file written by an earlier step would run with the key. The committed
+    workflow has none of them.
+  - G3: the last request of a run may get a fraction of a second; urllib's
+    timeout bounds each socket operation, not the request.
+  - G4: the early refusal of `run round --keep` has no plant of its own.
+  - G5: a round name is not checked: `2026/12` is kept where the replay
+    does not look.
+  - G6: wording (`not_valid` in `ledger._sums`, ledger.py's docstring,
+    decision 10's table and `x-should-retry`).
 
 ## For the owner
 
