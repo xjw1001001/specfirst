@@ -5,6 +5,20 @@ first for the slice "adverse event summary first" (ADR-005).
 
 ## Passed
 
+- read-2c (2026-12-08): the reader through the public API (issues #41 and
+  #53, ADR-037; section "read-2c" below). Answers come back as name/value
+  text, are read back by slot type and converted without loss (393
+  existing records, 260 probes); a failed run is recorded with its kind
+  and never scored; answers are cached by request key and replayed byte
+  for byte; each round has a ledger held to its run records; the workflow
+  `reader.yml` has a replay job and a live job held by `specfirst run
+  workflow`. Report: docs/reports/read-2c.md. Review:
+  docs/reports/read-2c.review.md (pass 1 of `3db80fe` not signed, F1 to
+  F3 blocking; pass 2 signed). The gates read-2c (18 of 18) and read-2a
+  (19 of 19) passed on clean clones of `59f40a3` and of the merge of main
+  `ceca528`. Model use: none; spend: USD 0. No live call: the owner's
+  environment, key and amount come first.
+
 - adr-017 (2026-11-20): carries out ADR-017, which the owner approved for
   the slice only (2026-11-19). A kept dry run of arm R is bound by bytes to
   everything the reader of the slice reads and the check scores or scans
@@ -487,3 +501,83 @@ How to run things:
 - The planted-defect pattern of rule R5 is in use already:
   `tests/unit/test_evidence_checks.py` and the invalid examples in
   `standard/schemas/examples/`.
+
+## read-2c: the reader through the public API (track api, issues #41 and #53)
+
+Worktree `specfirst-api`, branch `track/api`. ADR-037; report
+docs/reports/read-2c.md; review docs/reports/read-2c.review.md; gate
+`specfirst gate read-2c`; the guide for contributors and the owner's steps:
+docs/reader-api.md. No call to the API was made and no key exists: every
+answer of the tests and the gate is planted.
+
+What exists (`src/specfirst/harness/`, each module says what it does):
+
+- `answers.py` (#41): the answer form and its JSON schema (no union, no
+  optional parameter); `schema_problems` against the documented limits of
+  structured outputs; the read-back by slot type (`record_of`,
+  `read_reply`); the conversion check (`conversion`) and its probes.
+- `api.py` (#53): the request of a task (version `api-1`), its key, the
+  cache (append only), replay and live, the failure kinds, `api.json`,
+  `api.score` (a failed run has no score), the planted reader
+  (`planted_reply`) and planted transport (`Planted`).
+- `ledger.py`: the ledger of a round, its check against the run records,
+  the cap rule (ADR-016, decision 7, extended), a kept round and its
+  replay from the store.
+- `workflow.py`: the rules of `.github/workflows/reader.yml`.
+- `apicommand.py`: `specfirst run api|round|replay|workflow`.
+- `apigate.py`: the checks of the gate read-2c.
+- `replies/`: the store of answers on gate kits; empty (no live round).
+
+Left open, for whoever takes them up:
+
+- Record version 2 (read-2b, harness-ids): once it is on main, the keys of
+  `api.json` go into `run.json` at the top level (ADR-037, decision 13;
+  harness-ids saw no clash), `runs.score` reads an API run, and an API run
+  gets the canary scan, the check of the task folder, `inputs.trace`, and
+  the log of an `asked` answer as an ask. `reader.adapter: "api"` is
+  always written: version 2 pairs runs by it.
+- The owner's acts before any live round: the environment `reader-live`
+  with a required reviewer, the key as its secret, an amount
+  (docs/reader-api.md). The first live call may change the parameters of
+  ADR-037, decision 6, the bound of a request, or the transport: a new
+  adapter version.
+- `custom:` records (26 of the pilot's 74) have no answer form: no catalog
+  entry types their slots.
+- Found while building the conversion check, not fixed here (the compile
+  and harness checks are other parts'): `records.statement_problems`
+  compares a statement with its rendering after collapsing blanks, and
+  `outputs.problems` does not compare a reader's statement with its value
+  at all. Two of the 23 records of the kept dry run state a text slot
+  without its double quotes and pass today's checks.
+- Encrypting the answers on dev and test kits is issue #57.
+
+The first review of commit `3db80fe` was not signed (F1 to F3 blocking): a reply
+with no decision, or with an answer not read back, could be scored with the
+house defaults. Fixed with plants for each finding F1 to F10 (the report's
+table); a run is now scored only when every answer of its reply was read back
+into valid output files (`api.no_score`, and `ledger.entry` by it). The live
+job starts its cache from a copy of the store, and its step's script is held
+word for word by `specfirst run workflow`. The second review signed; its
+notes G1 to G6 are open (the report, "Found, not fixed here"):
+
+- G1, a precondition of the first live round: carry out ADR-037,
+  decision 15 (decided 2026-12-08 through the base session). Of the
+  problems `outputs.problems` finds, only a second record of a key and a
+  key the task does not ask make an API run `invalid_output`; a citation
+  or an unmapped line whose anchor the document lacks leaves it scored, as
+  for the CLI reader. Today every problem voids the run (`api.run`, the
+  `invalid` branch, and `api.no_score`). Plant "one citation of an anchor
+  the document lacks" in the gate check "failures" and in test_api.py.
+  The review's addendum (docs/reports/read-2c.review.md) adds two points:
+  "any other" problem covers more than anchors (an answer read back
+  cleanly can still break the record schema, such as "stated" with
+  `source: house_default` or "stated" with no citation), so decision 15
+  should say which are meant, with a plant; and decisions 2 and 10,
+  `api.no_score` and `ledger.entry` change in the same commit.
+- G2: hold the key step whole in `workflow.problems` (its keys, its `env`
+  names, no `shell`, no `defaults`); plant `BASH_ENV` and `shell`.
+- G3: send a request only while a floor of time is left; say what the
+  timeout bounds.
+- G4: a unit test of the early `run round --keep` refusal.
+- G5: refuse a round name that is not a plain file name.
+- G6: wording in ledger.py and decision 10.
