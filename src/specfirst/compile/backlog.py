@@ -13,7 +13,8 @@ standard. The issue keeps the discussion; the record keeps the state:
     version   accepted and done: the version label it is for (versions.yaml)
     for       waits: the work package or track it waits for
     reason    why, in a few words; required for waits and rejected, and for
-              pv.<slug>, where it names the public source of the gap
+              pv.<slug>, where it names the public source of the gap: a file
+              and a line (R/adsl.R L70) or an address
     adr       the ADR that settles it
 
 A record `accepted` for a version that is frozen is a problem: at the
@@ -38,6 +39,8 @@ ISSUES = (*range(1, 25), 28, 33)
 _ID = re.compile(r"^i[0-9]{2}c?\.[a-z0-9]+(-[a-z0-9]+)*$")
 # A gap a reproduction kit found (ADR-042): no issue, its public source in `reason`.
 _PV = re.compile(r"^pv\.[a-z0-9]+(-[a-z0-9]+)*$")
+# A public source as a reason names it: a file and a line (R/adsl.R L70) or an address.
+_SOURCE = re.compile(r"https://\S+|[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*\.[A-Za-z]+ L[0-9]+")
 _FIELDS = ("id", "issue", "layer", "target", "kind", "status", "version", "for", "reason",
            "adr")
 
@@ -82,8 +85,9 @@ def problems(root: Path, issues: tuple[int, ...] = ISSUES) -> list[str]:
         if gap:
             if record.get("issue") is not None:
                 found.append(f"{name}: a record pv.<slug> has no issue")
-            if not record.get("reason"):
-                found.append(f"{name}: a record pv.<slug> names its public source in its reason")
+            if not _SOURCE.search(str(record.get("reason") or "")):
+                found.append(f"{name}: a record pv.<slug> names its public source in its "
+                             "reason (a file and a line, or an address)")
         elif not isinstance(record.get("issue"), int):
             found.append(f"{name}: the issue is a number")
         elif not name.startswith(f"i{record['issue']:02d}"):

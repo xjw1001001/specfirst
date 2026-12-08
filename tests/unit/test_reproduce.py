@@ -441,6 +441,7 @@ def test_a_backlog_record_of_a_gap_has_no_issue_and_names_its_public_source(monk
     planted = [
         {**good, "id": "pv.with-issue", "issue": 3},
         {**{k: v for k, v in good.items() if k != "reason"}, "id": "pv.no-source"},
+        {**good, "id": "pv.vague-source", "reason": "admiral's template does it otherwise"},
         {**good, "id": "pv.Bad_Slug"},
         {**{k: v for k, v in good.items() if k != "target"}, "id": "pv.no-target"},
     ]
@@ -452,7 +453,10 @@ def test_a_backlog_record_of_a_gap_has_no_issue_and_names_its_public_source(monk
     monkeypatch.setattr(backlog, "load", lambda root: [good, *planted])
     assert backlog.problems(Path("."), issues=()) == [
         "pv.with-issue: a record pv.<slug> has no issue",
-        "pv.no-source: a record pv.<slug> names its public source in its reason",
+        "pv.no-source: a record pv.<slug> names its public source in its reason (a file and "
+        "a line, or an address)",
+        "pv.vague-source: a record pv.<slug> names its public source in its reason (a file "
+        "and a line, or an address)",
         # an ID that is not pv.<slug> is held to the rules of i<issue>.<slug>
         "pv.Bad_Slug: an ID is i<issue>.<slug> or pv.<slug>", "pv.Bad_Slug: no issue",
         "pv.Bad_Slug: the issue is a number", "pv.no-target: no target"]

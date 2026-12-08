@@ -1,0 +1,33 @@
+# Differences between our build and the reference ADaM of this kit (real-6,
+# ADR-042, decision 7). `specfirst reproduce pharmaverse-generic` fails on a
+# difference that is not listed here, on an entry that explains nothing, on a
+# selection that is not exact, on two entries for one place and on a proof
+# that does not hold (specfirst.reproduce).
+#
+# adam: one list per dataset of `build.compile`. An entry names
+#   variable  a variable of the dataset, or
+#   rows      reference | built: the rows only that side has (proof `rows`)
+#   class     why it differs:
+#               catalog_gap       the template applies a rule no decision or
+#                                 alternative of catalog@3 states; `backlog`
+#                                 names its record in standard/BACKLOG.yaml
+#               template_rule     the template's own way where no decision of
+#                                 the catalog is at stake: a variable or a
+#                                 record it adds, a convention of its own
+#               form              the same content in another form: a text in
+#                                 another case, an empty text for a missing
+#                                 value, another number for the same visit
+#               input             the template read another input than ours
+#                                 (admiral_adsl for ADAE and ADVS)
+#               not_in_reference  a variable or row of ours the reference
+#                                 does not have
+#   proof     a kind the check runs (specfirst.reproduce, PROOFS), with what
+#             it needs: `where`, a list of conditions on one side's rows
+#             (`side`: reference, the default, or built), each a column and
+#             one of equals, in, missing, present, matches; `map` for
+#             relabel; `from` (<input>.<column>) and `by` for input
+#   backlog   the record of a catalog gap
+#   sources   the lines of the template or the data that show it, for a
+#             reader; not checked
+exceptions: 0
+adam: {}
