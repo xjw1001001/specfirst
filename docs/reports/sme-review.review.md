@@ -1615,3 +1615,60 @@ and the answer A :415-419, not :193 and :344; read-2b.md:109-110, not
 line numbers and stand.
 
 Verdict: SIGNED (pass 11) of 1c3698b
+
+# Pass 12
+
+Reviewer: as in passes 7 to 11; same limits. Date: 2026-12-08.
+
+Under review: `git diff bda8b88 8e731bd -- docs/state/sme-review.md`.
+`bda8b88` is `main`, and its list is the list of `1c3698b`, signed in
+pass 11 (compared byte for byte). `8e731bd`, the tip of `track/base`,
+changes this one file in three places; the working tree equals it. A bare
+":N" is a line of the list at `8e731bd` (1,788 lines; ASCII, LF, a final
+newline; 75 headings). `track/catalog4` has moved from `e26bf70` to
+`b2bff06`; the three changes are held to `b2bff06`.
+
+## The changes
+
+- SME-70 (:1647-1651): "ICH E9, section 3.1.2, Crossover Design (each
+  subject is randomised to a sequence of two or more treatments)", as
+  catalog.yaml of catalog@4 cites it at `b2bff06` (catalog.yaml:101-102;
+  also catalog-4a.md:199-202). The section number and the words in
+  brackets are catalog.yaml's; the heading "Crossover Design", and that
+  2.2.2 is "Primary and Secondary Variables", rest on track catalog4's
+  reading of ICH E9 (no committed file names the heading of 2.2.2). I
+  could not open the guideline (no network). The definition the point
+  asks about is unchanged (catalog.yaml:116-119).
+- SME-71 (:1663-1666): no public source is named, as catalog.yaml says
+  (:102-104); the reason given for dropping ICH E4 is catalog.yaml's
+  words, again catalog4's reading. The definition is unchanged
+  (:120-122).
+- SME-63, C (:1540-1545): the definition is that of the alternative
+  `first_ex_with_dose` of `trt.start.source`
+  (trt.start.source.yaml:6-10 at `b2bff06`, unchanged since `e26bf70`),
+  the house default (open-default@4 defaults.yaml:22). S55 is fixed.
+- Nothing else changed: the diff has these three hunks only. No new line
+  over 79; the two long headings of pass 11 (:1579, :1696) remain, as
+  they must.
+
+## New
+
+### S57 (does not block) The other points of catalog@4 at `b2bff06`
+
+Where: :1466, 1507, 1560-1561, 1714-1715.
+
+What: the subsection still says "checked on track/catalog4 at
+`e26bf70`", while SME-70 and 71 now cite `b2bff06`. At `b2bff06`
+signal (c) of pop.adsl.subjects reads a disposition event (category
+DISPOSITION EVENT) SCREEN FAILURE, where SME-61 (:1507) says "a DS
+record SCREEN FAILURE", the wording of `e26bf70`; and open-default@4 now
+holds the points SME-64 (defaults.yaml:31) and SME-74 (:42, 50, 143;
+house.yaml:112), each naming a heading that names its decision, while
+SME-64 and SME-74 say the house names them "once this heading is on
+`main`" (:1560-1561, 1714-1715). The schema examples of S54 now name
+SME-74 and SME-64.
+
+Fix: when the subsection is next brought to `b2bff06` or later: the
+commit, SME-61's (c), and the current state of SME-64 and SME-74.
+
+Verdict: SIGNED (pass 12) of 8e731bd
