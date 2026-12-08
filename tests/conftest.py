@@ -35,10 +35,13 @@ def _a_heavy_lock_of_the_tests(tmp_path_factory, monkeypatch):
     """No test takes the heavy-job lock of the machine (specfirst.resources).
 
     Code under test that takes the lock, in this process or in one it starts,
-    gets a file of this test session. A suite that runs under the machine's
-    lock therefore never waits for it a second time.
+    gets a file of this test session (and its slots and CORE lock beside it).
+    A suite that runs under the machine's lock therefore never waits for it a
+    second time. Nor does a slot taken in a test move this process or a test's
+    command to the processors of that slot: a test that tests it asks for it.
     """
     monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(tmp_path_factory.getbasetemp() / "heavy.lock"))
+    monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "0")
 
 
 @pytest.fixture

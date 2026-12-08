@@ -559,6 +559,74 @@ skipped.
 The run of CI on main after the merge is recorded in docs/state/base.md,
 under ops-1.
 
+## 9. The amendment: two slots of the heavy lock, a lock of CORE
+
+On 2026-12-08 the coordinating session asked whether the heavy lock could
+take a second job, measured first and without heavy work of this session.
+The decisions are the amendment of ADR-034; this section holds its
+evidence. Branch `track/ops`, from `main` `c523570`.
+
+### 9.1 The machine for one hour
+
+The sampler (docs/reports/ops-1.sampler.py) reads `/proc/locks` every 3
+seconds for the holder of the lock, adds up the PSS and RSS of the
+holder's process tree, and reads `MemAvailable`, swap, the load and the
+busy processors of the whole machine. It takes no lock and starts nothing.
+
+```
+$ python3 docs/reports/ops-1.sampler.py /run/lock/specfirst-heavy.lock 3600 3 OUT
+samples: 1189, every 3 s, from 2026-12-08T20:06:41Z; 32 processors, MemTotal 15.49 GB
+lowest MemAvailable: 12.22 GB at 2026-12-08T20:41:36Z (holder: 306869 bash scripts/clean_clone_gate.sh std-2a; its tree PSS 2.05 GB)
+
+holder: 306869 bash scripts/clean_clone_gate.sh std-2a
+  seen 2026-12-08T20:06:44Z to 2026-12-08T20:56:04Z
+  peak tree PSS 2.17 GB (RSS 2.25 GB, 6 processes) at 2026-12-08T20:51:58Z, MemAvailable then 12.44 GB; most processors busy 4.1
+  peak PSS of CDISC CORE 0.00 GB (0 runs at once then)
+    PSS 1.25 GB  RSS 1.28 GB  python -m pytest tests/byresult -s -q --junitxml=...
+    PSS 0.92 GB  RSS 0.96 GB  python specfirst gate std-2a --clean
+...
+holder: 321068 flock specfirst-heavy.lock taskset -c 0-3 bash -c ...
+  peak tree PSS 1.03 GB (RSS 1.05 GB, 4 processes) at 2026-12-08T21:00:45Z, MemAvailable then 13.59 GB; most processors busy 3.0
+...
+```
+
+That run divided by 1024^3 and printed GB (lesson 110); ADR-034 and
+`specfirst.resources` count GB as 1000^3 bytes. Recomputed from its
+samples.csv in GB of 1000^3 bytes:
+
+| Measure | Over the hour |
+| --- | --- |
+| Holder | always one: the lock was never free; 4 to 8 jobs waited |
+| Largest holder's process tree (PSS) | 2.33 GB, the clean-clone gate of std-2a (by-result tests 1.34 GB, the gate 0.99 GB) |
+| Every other holder | 1.11 GB or less |
+| The rest of the machine (total less available less the holder) | 0.89 to 1.35 GB, median 0.97 GB |
+| `MemAvailable` | at least 13.12 GB, median 14.60 GB, of 16.63 GB |
+| Swap in use | 0 |
+| Busy processors | median 1.0, at most 4.1, of 32 |
+| Load over one minute | median 1.57, at most 4.38 |
+| Runs of CDISC CORE | none |
+
+Two jobs at their peaks would hold about 6.0 GB with the rest of the
+machine and leave 10.6 GB; three, 8.3 GB. The machine waited for the lock,
+not for memory or processors. CORE is the exception that the hour did not
+show: `gen.gate.core_workers` gives a CORE step as many runs at once as
+half the free memory allows at 3000 MB each (2 at the median above), so
+two CORE steps that start together would take all of it. Hence the lock of
+CORE, and a third slot only after a run of CORE is measured (9.5).
+
+### 9.2 What was built
+
+| Part | Where |
+| --- | --- |
+| Slots, their order, the reserve, the processors | `resources.slot_files`, `slot_cpus`, `_take`, `_slot_memory`, `_pin`, `acquire`, `release`; `SPECFIRST_HEAVY_SLOTS`, `SPECFIRST_SLOT_RESERVE`, `SPECFIRST_HEAVY_PIN` |
+| The lock of CORE | `resources.core_lock`, `core_lock_file`; held by `cdisccore.validate` and by the CORE step of `gen.gate` |
+| The clean-clone script | one descriptor per slot from `resources slot-paths`, `resources lock --fd N --fd M --floor clean-clone`; every step closes all of them |
+| doctor | `resources.report`: one line per slot, one for the lock of CORE |
+| The gate ops-1 | `gates.OPS_ACCEPTANCE`: 10 more tests named |
+| The sampler | docs/reports/ops-1.sampler.py |
+
+The tests, the planted defects, the gates on a clean clone and CI follow.
+
 ## Not done, and limits
 
 - The CI job on GitHub is shown passing. Its failing case is the unit test

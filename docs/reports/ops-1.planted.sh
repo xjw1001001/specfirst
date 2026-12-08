@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# ops-1, rule R5 on the code itself: break one thing at a time in a throwaway
-# clone of this checkout's HEAD and run the tests that must then fail.
+# ops-1 and its amendment, rule R5 on the code itself: break one thing at a
+# time in a throwaway clone of this checkout's HEAD and run the tests that
+# must then fail.
 #
 #   bash docs/reports/ops-1.planted.sh
 #
@@ -59,7 +60,8 @@ planted() { # <what is broken> <file> <old> <new> <tests...>
   git checkout -q -- .
 }
 
-ALL="$T/test_resources.py $T/test_gate_progress.py $T/test_clean_clone.py $T/test_pushcheck.py $T/test_ops_gate.py"
+ALL="$T/test_resources.py $T/test_gate_progress.py $T/test_clean_clone.py $T/test_pushcheck.py $T/test_ops_gate.py
+  $T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs"
 echo
 echo "== nothing planted: $ALL"
 # shellcheck disable=SC2086
@@ -121,9 +123,71 @@ planted "the log writer is not ended after the wait (review finding N1)" \
   scripts/clean_clone_gate.sh $'    kill -KILL "$teepid" 2>/dev/null\n' $'    :\n' \
   "$T/test_clean_clone.py::test_a_process_left_behind_keeps_neither_the_script_nor_the_lock"
 
-planted "a step keeps the descriptor of the lock (review finding N1, the lock)" \
-  scripts/clean_clone_gate.sh '"$@" {lockfd}>&-' '"$@"' \
-  "$T/test_clean_clone.py::test_a_process_left_behind_keeps_neither_the_script_nor_the_lock"
+planted "a step keeps the descriptors of the slots (review finding N1, the lock)" \
+  scripts/clean_clone_gate.sh $'      eval "exec ${fd}<&-"\n' $'      :\n' \
+  "$T/test_clean_clone.py::test_a_process_left_behind_keeps_neither_the_script_nor_the_lock" \
+  "$T/test_clean_clone.py::test_a_process_left_behind_keeps_neither_slot"
+
+# The amendment of ADR-034: two slots, the reserve, the processors, the lock of CORE.
+
+planted "slot 1 is never asked (amendment, item 2)" \
+  src/specfirst/resources.py $'        for slot, fd in enumerate(fds):\n' \
+  $'        for slot, fd in enumerate(fds[:1]):\n' \
+  "$T/test_resources.py::test_with_slot_0_held_a_second_job_takes_slot_1_at_once" \
+  "$T/test_clean_clone.py::test_with_slot_0_held_the_script_takes_slot_1"
+
+planted "the script hands over the descriptor of slot 0 only (amendment, item 5)" \
+  scripts/clean_clone_gate.sh '  fdargs+=(--fd "$fd")' \
+  '  [ "${#fdargs[@]}" -gt 0 ] || fdargs+=(--fd "$fd")' \
+  "$T/test_clean_clone.py::test_with_slot_0_held_the_script_takes_slot_1"
+
+planted "a job waiting on slot 0 never asks slot 1 again (amendment, item 2)" \
+  src/specfirst/resources.py \
+  'if _flock_within(fds[0], left if len(fds) == 1 else min(SLOT_POLL_S, left)):' \
+  'if _flock_within(fds[0], left):' \
+  "$T/test_resources.py::test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[1]"
+
+planted "slot 1 is kept under the reserve (amendment, item 3)" \
+  src/specfirst/resources.py $'            why = _slot_memory(slot, floor_of) if slot > 0 else None\n' \
+  $'            why = None\n' \
+  "$T/test_resources.py::test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0"
+
+planted "a wrapper of slot 1 is not seen (amendment, item 5)" \
+  src/specfirst/resources.py $'    for slot, path in enumerate(locks):\n' \
+  $'    for slot, path in enumerate(locks[:1]):\n' \
+  "$T/test_resources.py::test_a_job_under_a_wrapper_of_slot_1_takes_no_slot"
+
+planted "a job stays on the processors it had (amendment, item 4)" \
+  src/specfirst/resources.py $'    cpus = _pin(slot, 0 if pid is None else pid)\n' \
+  $'    cpus: list[int] = []\n' \
+  "$T/test_resources.py::test_a_job_runs_on_the_processors_of_its_slot" \
+  "$T/test_clean_clone.py::test_the_script_and_its_gate_run_on_the_processors_of_the_slot"
+
+planted "the processors are not given back with the slot (amendment, item 4)" \
+  src/specfirst/resources.py $'            os.sched_setaffinity(0, held.cpus_before)\n' $'            pass\n' \
+  "$T/test_resources.py::test_in_one_process_the_processors_come_back_when_the_slot_goes"
+
+planted "the lock of CORE locks nothing (amendment, item 6)" \
+  src/specfirst/resources.py \
+  'held = _exclusive(job, core_lock_file(), out, wait_s, "CORE lock", quiet_held=True)' \
+  'held = Held(core_lock_file(), None, None, None)' \
+  "$T/test_resources.py::test_two_runs_of_core_never_overlap" \
+  "$T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs"
+
+planted "a run of CORE takes no lock (amendment, item 6)" \
+  src/specfirst/cdisccore.py 'with resources.core_lock(f"CDISC CORE on {out.name}"):' \
+  'with open(os.devnull):' \
+  "$T/test_resources.py::test_a_run_of_core_holds_the_core_lock"
+
+planted "the CORE step of a gate takes no lock (amendment, item 6)" \
+  src/specfirst/gen/gate.py 'with resources.core_lock("the CORE step of a gate", out):' \
+  'with open(os.devnull):' \
+  "$T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs"
+
+planted "doctor names slot 0 only (amendment, item 7)" \
+  src/specfirst/resources.py $'    for slot, lock in enumerate(locks):\n' \
+  $'    for slot, lock in enumerate(locks[:1]):\n' \
+  "$T/test_resources.py::test_the_report_gives_numbers_and_a_line_per_slot_and_for_core"
 
 echo
 echo "planted defects not caught: $not_caught"

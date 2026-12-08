@@ -76,6 +76,26 @@ the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
   their own code 0. The hook and CI of those tracks run their own code,
   and a merge runs code that reads both.
 
+### ops-1, amendment: two slots of the heavy lock, a lock of CORE
+
+The coordinating session's request of 2026-12-08, after an hour of the
+machine was measured (ADR-034, the amendment; the report, section 9).
+Approved by the base session for the owner on 2026-12-08. Status: built;
+the gates, the review and the merge follow.
+
+- Two slots: slot 0 `/run/lock/specfirst-heavy.lock` on processors 0 to 3,
+  slot 1 `/run/lock/specfirst-heavy.1.lock` on 4 to 7. A job takes the
+  first free slot; slot 1 only with its memory floor and 4 GB more free
+  (`SPECFIRST_SLOT_RESERVE`), else it lets slot 1 go and waits for slot 0.
+  The job sets its own processors: no `taskset` by hand.
+  `SPECFIRST_HEAVY_SLOTS=1` is the one lock of before.
+- The lock of CORE, `/run/lock/specfirst-core.lock`: `cdisccore.validate`
+  and the CORE step of a gen gate hold it, so two slots never run CORE at
+  once. `specfirst doctor` prints one line per slot and one for CORE.
+- A third slot waits for a run of CORE measured: the clean-clone gate
+  gen-1a of this change ran on slot 0 under the sampler (report, section
+  9).
+
 ## Open
 
 - ADR-000 is a proposal until the owner has read it. Four schema points in

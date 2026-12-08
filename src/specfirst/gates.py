@@ -164,7 +164,9 @@ def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[
 # plant a defect for each acceptance point. The gate holds them to have run and
 # passed, none skipped.
 OPS_TEST_FILES = ("tests/unit/test_resources.py", "tests/unit/test_gate_progress.py",
-                  "tests/unit/test_clean_clone.py", "tests/unit/test_pushcheck.py")
+                  "tests/unit/test_clean_clone.py", "tests/unit/test_pushcheck.py",
+                  "tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_"
+                  "core_runs")
 OPS_ACCEPTANCE = (
     # issue #54
     "test_a_planted_small_statvfs_refuses_the_job",
@@ -182,6 +184,17 @@ OPS_ACCEPTANCE = (
     "test_the_same_path_already_on_the_remote_does_not_fail_after_a_rebase",
     "test_a_new_branch_with_no_remote_tip_scans_only_its_own_commits",
     "test_ci_fails_on_the_planted_path_when_the_hook_was_skipped",
+    # the amendment of ADR-034: two slots of the heavy lock, and a lock of CORE
+    "test_with_slot_0_held_a_second_job_takes_slot_1_at_once",
+    "test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed",
+    "test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0",
+    "test_a_job_under_a_wrapper_of_slot_1_takes_no_slot",
+    "test_a_job_runs_on_the_processors_of_its_slot",
+    "test_with_slot_0_held_the_script_takes_slot_1",
+    "test_a_process_left_behind_keeps_neither_slot",
+    "test_the_script_and_its_gate_run_on_the_processors_of_the_slot",
+    "test_two_runs_of_core_never_overlap",
+    "test_the_core_step_holds_the_core_lock_while_core_runs",
 )
 
 

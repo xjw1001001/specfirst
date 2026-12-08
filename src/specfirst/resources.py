@@ -3,12 +3,18 @@
 - `require(job, ...)`: a floor of free disk and of available memory per job,
   from one table (FLOORS). Under the floor the job does not start, and the
   refusal gives the numbers.
-- `heavy(job)`: the heavy-job lock of the machine. It is the file and the
-  flock(2) lock of `flock /run/lock/specfirst-heavy.lock <command>`
-  (util-linux, flock(1)), so a job that takes it here and a job wrapped by
-  hand exclude each other. A job whose caller already holds the lock (the
-  wrapper is one of its ancestors) does not take it again. The wait has a
-  limit, and who holds the lock is written beside it.
+- `heavy(job)`: a slot of the heavy-job lock of the machine. Slot 0 is the
+  file and the flock(2) lock of `flock /run/lock/specfirst-heavy.lock
+  <command>` (util-linux, flock(1)), so a job that takes it here and a job
+  wrapped by hand exclude each other; slot 1 is
+  /run/lock/specfirst-heavy.1.lock beside it (the amendment of ADR-034). A
+  job takes any free slot, and slot 1 only with the job's floor of memory
+  and a reserve for the job in slot 0 to grow. It then runs on the
+  processors of its slot (slot k: 4k to 4k+3). A job whose caller already
+  holds a slot (the wrapper is one of its ancestors) takes none. The wait
+  has a limit, and who holds a slot is written beside it.
+- `core_lock(job)`: one run of CDISC CORE at a time in the machine, whatever
+  slots the gates that start them hold (lesson 32).
 
 Only the standard library is used: scripts call this module with the system
 Python before the environment of a checkout exists.
@@ -16,7 +22,8 @@ Python before the environment of a checkout exists.
     python3 -m specfirst.resources report
     python3 -m specfirst.resources require JOB [--path LABEL=PATH]... [--workers N]
     python3 -m specfirst.resources hold JOB -- COMMAND...
-    python3 -m specfirst.resources lock --fd N --job JOB --pid PID
+    python3 -m specfirst.resources slot-paths
+    python3 -m specfirst.resources lock --fd N [--fd M] --job JOB --pid PID [--floor JOB]
     python3 -m specfirst.resources release --pid PID
 """
 
@@ -278,16 +285,102 @@ def require(
 DEFAULT_LOCK = Path("/run/lock/specfirst-heavy.lock")
 DEFAULT_WAIT_S = 6 * 3600.0
 
+# The amendment of ADR-034. Two heavy jobs at once were measured to fit on this
+# machine with room to spare (16.6 GB; a job's process tree at most 2.3 GB, the
+# rest of the machine at most 1.4 GB); a third waits for a run of CORE to be
+# measured. Slot k runs on processors SLOT_CPUS*k to SLOT_CPUS*k+3. A job in a
+# slot after the first needs its floor of memory and SLOT_RESERVE_GB more: room
+# for the job in slot 0 to grow to its peak (2.3 GB measured), with a margin.
+SLOTS = 2
+SLOT_CPUS = 4
+SLOT_RESERVE_GB = 4.0
+# How long a job waits on slot 0 before it asks the other slots again.
+SLOT_POLL_S = 5.0
+
 
 def lock_file() -> Path:
-    """SPECFIRST_HEAVY_LOCK, or the machine's lock; in the temporary folder where /run/lock
-    does not exist."""
+    """Slot 0: SPECFIRST_HEAVY_LOCK, or the machine's lock; in the temporary folder where
+    /run/lock does not exist."""
     named = os.environ.get("SPECFIRST_HEAVY_LOCK", "").strip()
     if named:
         return Path(named)
     if DEFAULT_LOCK.parent.is_dir():
         return DEFAULT_LOCK
     return Path(tempfile.gettempdir()) / DEFAULT_LOCK.name
+
+
+def slot_count() -> int:
+    """SLOTS, or SPECFIRST_HEAVY_SLOTS (1: the one lock of before)."""
+    text = os.environ.get("SPECFIRST_HEAVY_SLOTS", "").strip()
+    if not text:
+        return SLOTS
+    if not text.isdigit() or int(text) < 1:
+        raise Refused(f"SPECFIRST_HEAVY_SLOTS: '{text}' is not a number of slots (1 or more)")
+    return int(text)
+
+
+def slot_files() -> list[Path]:
+    """The files of the slots: slot 0, then `<name>.<k><suffix>` beside it."""
+    first = lock_file()
+    return [first] + [first.with_name(f"{first.stem}.{k}{first.suffix}")
+                      for k in range(1, slot_count())]
+
+
+def core_lock_file() -> Path:
+    """The lock of CDISC CORE, beside slot 0."""
+    return lock_file().with_name("specfirst-core.lock")
+
+
+def slot_cpus(slot: int, count: int | None = None) -> list[int]:
+    """The processors of a slot that the machine has (`count`: os.cpu_count())."""
+    count = (os.cpu_count() or 1) if count is None else count
+    return [cpu for cpu in range(SLOT_CPUS * slot, SLOT_CPUS * (slot + 1)) if cpu < count]
+
+
+def _cpus_label(cpus: Sequence[int]) -> str:
+    return f"{cpus[0]}-{cpus[-1]}" if len(cpus) > 1 else str(cpus[0])
+
+
+def slot_reserve_gb() -> tuple[float, bool]:
+    """SLOT_RESERVE_GB, or SPECFIRST_SLOT_RESERVE; and whether the variable set it."""
+    text = os.environ.get("SPECFIRST_SLOT_RESERVE", "").strip()
+    if not text:
+        return SLOT_RESERVE_GB, False
+    if re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", text) is None:
+        raise Refused(f"SPECFIRST_SLOT_RESERVE: '{text}' is not a number of GB")
+    return float(text), True
+
+
+def _slot_memory(slot: int, floor_of: str | None) -> str | None:
+    """None when slot `slot` (> 0) may be taken; otherwise the numbers that say why not."""
+    reserve, named = slot_reserve_gb()
+    base = floor(floor_of)[0].memory_gb if floor_of in FLOORS else 0.0
+    needed = base + reserve
+    memory = available_memory()
+    if memory is None or memory >= needed * GB:
+        return None
+    note = " (SPECFIRST_SLOT_RESERVE)" if named else ""
+    return (f"{_gb(memory)} of memory available, {_floor_gb(needed)} needed with the reserve "
+            f"of {_floor_gb(reserve)} of slot {slot}{note}")
+
+
+def _pin(slot: int, pid: int) -> list[int]:
+    """Move `pid` (0: this thread) to the processors of the slot; those it was moved to.
+
+    SPECFIRST_HEAVY_PIN=0 leaves the processors as they are (tests/conftest.py).
+    """
+    if os.environ.get("SPECFIRST_HEAVY_PIN", "1").strip() == "0":
+        return []
+    if not hasattr(os, "sched_setaffinity"):  # pragma: no cover (macOS)
+        return []
+    cpus = slot_cpus(slot)
+    if not cpus:
+        return []
+    try:
+        os.sched_setaffinity(pid, cpus)
+    except OSError:
+        return []
+    return cpus
 
 
 def wait_limit() -> float:
@@ -491,6 +584,67 @@ class Held:
     ancestor: int | None  # the process that already held it
     pid: int | None       # the process the note beside the lock names
     own_fd: bool = True   # whether release closes the file
+    slot: int = 0
+    cpus_before: set[int] | None = None  # this process's processors, to give back
+
+
+def _open(lock: Path) -> int:
+    # As flock(1) opens it: read only, created when missing.
+    return os.open(lock, os.O_RDONLY | os.O_CREAT | os.O_NOCTTY, 0o666)
+
+
+def _state(lock: Path) -> str:
+    """free, held by the caller, or held by whom (no path, no command line)."""
+    if holding_ancestor(lock) is not None:
+        return "held by the caller"
+    if _locks_pid(lock) is not None:
+        return f"held by {describe_holder(lock)}"
+    return "free"
+
+
+def _states(locks: Sequence[Path]) -> str:
+    return "; ".join(f"heavy lock {lock}: {_state(lock)}" for lock in locks)
+
+
+def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None],
+          limit: float, floor_of: str | None) -> tuple[int, float | None]:
+    """Put the lock on the first free slot that the job may take; the slot and the wait.
+
+    Every slot is asked without waiting, in order. A slot after the first is
+    let go again when the memory is under the job's floor and the reserve.
+    With none to take, the job waits on slot 0, as `flock` by hand waits, and
+    asks the others again every SLOT_POLL_S seconds. No slot is a queue: when
+    one is freed, any of its waiters may take it (lesson 108).
+    """
+    assert fcntl is not None
+    started = time.monotonic()
+    told = False
+    short: set[int] = set()
+    while True:
+        for slot, fd in enumerate(fds):
+            if not _flock_now(fd):
+                continue
+            why = _slot_memory(slot, floor_of) if slot > 0 else None
+            if why is None:
+                return slot, (time.monotonic() - started) if told else None
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            if slot not in short:
+                out(f"heavy lock {locks[slot]}: free, but {why}; waiting for slot 0")
+                short.add(slot)
+        if not told:
+            out(f"{_states(locks)}; waiting up to {_span(limit)}")
+            told = True
+        left = limit - (time.monotonic() - started)
+        if left <= 0:
+            spent = _span(time.monotonic() - started)
+            if len(locks) == 1:
+                raise Refused(f"refused: {job}: the heavy lock {locks[0]} was not free after "
+                              f"{spent}; held by {describe_holder(locks[0])}")
+            names = ", ".join(str(lock) for lock in locks)
+            raise Refused(f"refused: {job}: no slot of the heavy lock ({names}) was free after "
+                          f"{spent}; {_states(locks)}")
+        if _flock_within(fds[0], left if len(fds) == 1 else min(SLOT_POLL_S, left)):
+            return 0, time.monotonic() - started
 
 
 def acquire(
@@ -501,39 +655,91 @@ def acquire(
     pid: int | None = None,
     checkout: str | None = None,
     lock: Path | None = None,
+    fds: Sequence[int] | None = None,
+    floor_of: str | None = None,
 ) -> Held:
-    """Take the heavy-job lock, or find that the caller holds it.
+    """Take a slot of the heavy-job lock, or find that the caller holds one.
 
-    With `fd` the lock is put on that open file, which the calling process
-    keeps after this one ends (a shell script: `exec 9<lock`, then
-    `python3 -m specfirst.resources lock --fd 9`); `pid` is then the process
-    the note beside the lock names. Raises Refused when the wait limit passes.
+    With `fds`, one open file per slot in their order (`fd`: slot 0 only),
+    the lock is put on the file of the slot taken, which the calling process
+    keeps after this one ends (a shell script: `exec 8<slot0 9<slot1`, then
+    `python3 -m specfirst.resources lock --fd 8 --fd 9`); `pid` is then the
+    process the note beside the lock names and the one moved to the slot's
+    processors. `floor_of` names the job of FLOORS whose memory floor a slot
+    after the first asks, with the reserve. `lock` names a single file instead
+    of the slots (no reserve, no processors). Raises Refused when the wait
+    limit passes.
     """
-    lock = lock_file() if lock is None else lock
+    if lock is not None:
+        return _exclusive(job, lock, out, wait_s, "heavy lock", fd=fd, pid=pid,
+                          checkout=checkout)
+    locks = slot_files()
     if fcntl is None:  # pragma: no cover (Windows)
-        out(f"heavy lock {lock}: this system has no flock; not taken")
+        out(f"heavy lock {locks[0]}: this system has no flock; not taken")
+        return Held(locks[0], None, None, None)
+    limit = wait_limit() if wait_s is None else wait_s
+    for slot, path in enumerate(locks):
+        ancestor = holding_ancestor(path)
+        if ancestor is not None:
+            out(f"heavy lock {path}: held by the caller (pid {ancestor}); not taken again")
+            return Held(path, None, ancestor, None, slot=slot)
+    if fd is not None:
+        fds = [fd]
+    own = fds is None
+    opened = [_open(path) for path in locks] if fds is None else list(fds)[:len(locks)]
+    locks = locks[:len(opened)]
+    try:
+        slot, waited = _take(job, locks, opened, out, limit, floor_of)
+    except BaseException:
+        if own:
+            for number in opened:
+                os.close(number)
+        raise
+    if own:
+        for other, number in enumerate(opened):
+            if other != slot:
+                os.close(number)
+    holder = os.getpid() if pid is None else pid
+    _write_holder(locks[slot], holder, job, checkout)
+    before = os.sched_getaffinity(0) if pid is None and hasattr(os, "sched_getaffinity") else None
+    cpus = _pin(slot, 0 if pid is None else pid)
+    parts = ([f"slot {slot}"] if len(locks) > 1 else []) + (
+        [f"processors {_cpus_label(cpus)}"] if cpus else [])
+    where = f" ({', '.join(parts)})" if parts else ""
+    after = f" after {_span(waited)}" if waited is not None else ""
+    out(f"heavy lock {locks[slot]}: taken{after}{where}")
+    return Held(locks[slot], opened[slot], None, holder, own, slot=slot,
+                cpus_before=before if cpus else None)
+
+
+def _exclusive(job: str, lock: Path, out: Callable[[str], None], wait_s: float | None,
+               label: str, fd: int | None = None, pid: int | None = None,
+               checkout: str | None = None, quiet_held: bool = False) -> Held:
+    """Take one lock file (or find that this process or an ancestor holds it)."""
+    if fcntl is None:  # pragma: no cover (Windows)
+        out(f"{label} {lock}: this system has no flock; not taken")
         return Held(lock, None, None, None)
     limit = wait_limit() if wait_s is None else wait_s
     ancestor = holding_ancestor(lock)
     if ancestor is not None:
-        out(f"heavy lock {lock}: held by the caller (pid {ancestor}); not taken again")
+        if not quiet_held:
+            out(f"{label} {lock}: held by the caller (pid {ancestor}); not taken again")
         return Held(lock, None, ancestor, None)
     own = fd is None
     if fd is None:
-        # As flock(1) opens it: read only, created when missing.
-        fd = os.open(lock, os.O_RDONLY | os.O_CREAT | os.O_NOCTTY, 0o666)
+        fd = _open(lock)
     try:
         started = time.monotonic()
         if not _flock_now(fd):
-            out(f"heavy lock {lock}: held by {describe_holder(lock)}; waiting up to "
+            out(f"{label} {lock}: held by {describe_holder(lock)}; waiting up to "
                 f"{_span(limit)}")
             if not _flock_within(fd, limit):
-                raise Refused(f"refused: {job}: the heavy lock {lock} was not free after "
+                raise Refused(f"refused: {job}: the {label} {lock} was not free after "
                               f"{_span(time.monotonic() - started)}; held by "
                               f"{describe_holder(lock)}")
-            out(f"heavy lock {lock}: taken after {_span(time.monotonic() - started)}")
+            out(f"{label} {lock}: taken after {_span(time.monotonic() - started)}")
         else:
-            out(f"heavy lock {lock}: taken")
+            out(f"{label} {lock}: taken")
     except BaseException:
         if own:
             os.close(fd)
@@ -551,6 +757,10 @@ def release(held: Held) -> None:
     if held.own_fd:
         os.close(held.fd)  # the lock goes with the open file
     held.fd = None
+    if held.cpus_before is not None:
+        with contextlib.suppress(OSError):
+            os.sched_setaffinity(0, held.cpus_before)
+        held.cpus_before = None
 
 
 @contextlib.contextmanager
@@ -559,9 +769,28 @@ def heavy(
     out: Callable[[str], None] = say,
     wait_s: float | None = None,
     checkout: str | None = None,
+    floor_of: str | None = None,
 ) -> Iterator[Held]:
-    """Hold the heavy-job lock while the block runs."""
-    held = acquire(job, out, wait_s, checkout=checkout)
+    """Hold a slot of the heavy-job lock while the block runs."""
+    held = acquire(job, out, wait_s, checkout=checkout, floor_of=floor_of)
+    try:
+        yield held
+    finally:
+        release(held)
+
+
+@contextlib.contextmanager
+def core_lock(
+    job: str,
+    out: Callable[[str], None] = say,
+    wait_s: float | None = None,
+) -> Iterator[Held]:
+    """Hold the lock of CDISC CORE while the block runs: one run or step of CORE at a time.
+
+    Held by this process or an ancestor (the step of the gate around its
+    runs), it is not taken again and nothing is said.
+    """
+    held = _exclusive(job, core_lock_file(), out, wait_s, "CORE lock", quiet_held=True)
     try:
         yield held
     finally:
@@ -585,16 +814,20 @@ def report(root: Path | None = None) -> list[str]:
     memory = available_memory()
     parts.append(f"{_gb(memory)} of memory available" if memory is not None
                  else "available memory not known")
-    lock = lock_file()
-    if fcntl is None:  # pragma: no cover (Windows)
-        state = "no flock on this system"
-    elif holding_ancestor(lock) is not None:
-        state = "held by the caller"
-    elif _locks_pid(lock) is not None:
-        state = f"held by {describe_holder(lock)}"
-    else:
-        state = "free"
-    return ["; ".join(parts), f"heavy lock {lock}: {state}"]
+    lines = ["; ".join(parts)]
+    try:
+        locks = slot_files()
+    except Refused as error:
+        return [*lines, str(error)]
+    for slot, lock in enumerate(locks):
+        cpus = slot_cpus(slot)
+        where = f"processors {_cpus_label(cpus)}" if cpus else "no processors of its own here"
+        state = "no flock on this system" if fcntl is None else _state(lock)
+        lines.append(f"heavy lock slot {slot} {lock} ({where}): {state}")
+    core = core_lock_file()
+    state = "no flock on this system" if fcntl is None else _state(core)
+    lines.append(f"CORE lock {core}: {state}")
+    return lines
 
 
 def gate_check(root: Path, out: Callable[[str], None] = print) -> bool:
@@ -620,13 +853,15 @@ def gate_check(root: Path, out: Callable[[str], None] = print) -> bool:
     else:
         out("planted floor: the job was NOT refused")
         ok = False
-    lock = lock_file()
-    holder = holding_ancestor(lock)
-    if holder is None:
-        out(f"heavy lock {lock}: NOT held for this run; `specfirst gate` takes it")
+    locks = slot_files()
+    held = next(((lock, holder) for lock in locks
+                 if (holder := holding_ancestor(lock)) is not None), None)
+    if held is None:
+        names = " or ".join(str(lock) for lock in locks)
+        out(f"heavy lock {names}: NOT held for this run; `specfirst gate` takes it")
         ok = False
     else:
-        out(f"heavy lock {lock}: held for this run by pid {holder}")
+        out(f"heavy lock {held[0]}: held for this run by pid {held[1]}")
     return ok
 
 
@@ -644,8 +879,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m specfirst.resources", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("report", help="free disk, available memory, the heavy lock")
-    commands.add_parser("lock-path", help="print the path of the heavy lock")
+    commands.add_parser("report", help="free disk, available memory, the slots, the CORE lock")
+    commands.add_parser("lock-path", help="print the path of slot 0 of the heavy lock")
+    commands.add_parser("slot-paths", help="print the paths of the slots, one per line")
     p_require = commands.add_parser("require", help="hold the machine to the floor of a job")
     p_require.add_argument("job")
     p_require.add_argument("--path", action="append", default=[], metavar="LABEL=PATH")
@@ -653,12 +889,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_hold = commands.add_parser("hold", help="run a command under the heavy lock")
     p_hold.add_argument("job")
     p_hold.add_argument("rest", nargs=argparse.REMAINDER, metavar="-- COMMAND")
-    p_lock = commands.add_parser("lock", help="put the heavy lock on an open file of the caller")
-    p_lock.add_argument("--fd", type=int, required=True)
+    p_lock = commands.add_parser("lock", help="put a slot of the heavy lock on an open file of "
+                                              "the caller: one --fd per slot, in their order")
+    p_lock.add_argument("--fd", type=int, action="append", required=True)
     p_lock.add_argument("--job", required=True)
     p_lock.add_argument("--pid", type=int, required=True)
     p_lock.add_argument("--checkout")
-    p_release = commands.add_parser("release", help="remove the note beside the lock")
+    p_lock.add_argument("--floor", choices=sorted(FLOORS),
+                        help="the job whose memory floor a slot after the first asks")
+    p_release = commands.add_parser("release", help="remove the note beside the slot")
     p_release.add_argument("--pid", type=int, required=True)
     args = parser.parse_args(argv)
     try:
@@ -669,20 +908,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "lock-path":
             print(lock_file())
             return 0
+        if args.command == "slot-paths":
+            for path in slot_files():
+                print(path)
+            return 0
         if args.command == "require":
             for line in require(args.job, _paths(args.path), args.workers):
                 print(f"resources: {line}")
             return 0
         if args.command == "lock":
-            acquire(args.job, fd=args.fd, pid=args.pid, checkout=args.checkout)
+            acquire(args.job, fds=args.fd, pid=args.pid, checkout=args.checkout,
+                    floor_of=args.floor)
             return 0
         if args.command == "release":
-            remove_holder(lock_file(), args.pid)
+            for path in slot_files():
+                remove_holder(path, args.pid)
             return 0
         rest = args.rest[1:] if args.rest[:1] == ["--"] else args.rest
         if not rest:
             parser.error("hold: no command")
-        with heavy(args.job):
+        with heavy(args.job, floor_of=args.job if args.job in FLOORS else None):
             sys.stdout.flush()
             return subprocess.call(rest)
     except Refused as error:
