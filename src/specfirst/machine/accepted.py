@@ -225,7 +225,8 @@ def sets_of(catalogue: Catalogue, text: str, alone: bool = False) -> frozenset[s
     name of another set after it, makes another set ("modified ITT", "ITT
     completers"), which equals no term (review of issue #43, F3). `alone` (a
     population line): what is left of the line, its abbreviations and its set
-    words taken away, is one name or nothing; any other word makes another set.
+    words taken away, is one name or nothing (a name is read before the set words
+    around it); any other word makes another set, which equals no term.
     Otherwise a name counts when a set word follows it, and a qualifier in front
     of a name makes another set too.
     """
@@ -250,6 +251,14 @@ def sets_of(catalogue: Catalogue, text: str, alone: bool = False) -> frozenset[s
         rest = rest[:start] + " " + rest[end:]
     words = _words(rest)
     if alone:
+        # A name first, then the set words around it: "analysis set" is a set word and
+        # "full analysis" a name, so "Full Analysis Set" is the name and the set word "set".
+        spots = _phrases(words, names)
+        if len(spots) == 1:
+            start, end, term = spots[0]
+            if not (_without_set_words(catalogue, words[:start])
+                    or _without_set_words(catalogue, words[end:])):
+                return frozenset(found | {term})
         left = _without_set_words(catalogue, words)
         if left:
             named = {term for term, name in names if name == tuple(left)}
@@ -374,9 +383,13 @@ def _fact_form(found: dict) -> str:
 
 def _same_analysis_set(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
     found = facts(catalogue, "population", text)
-    if len(found["analysis_set"]) == 1 and not found["number"] and not found["method"]:
+    terms = {term for term, _, _ in catalogue.sets}
+    if (len(found["analysis_set"]) == 1 and found["analysis_set"] <= terms
+            and not found["number"] and not found["method"]):
         return _fact_form(found)
-    return text  # names no set, or more than a set: equal to nothing but itself
+    # names no set of the vocabulary ("screened", "modified safety"), or more than a set:
+    # equal to nothing but itself
+    return text
 
 
 def _footnote_reworded(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:

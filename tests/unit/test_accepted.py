@@ -128,7 +128,13 @@ def test_a_dash_of_a_pdf_is_punctuation(catalogue):
     # a qualifier makes another set; so does a set the vocabulary does not have
     ("Intent-to-Treat", "Modified Intent-to-Treat", Verdict(DIFFERS, reason="analysis_set")),
     ("Safety", "Pharmacokinetic population", Verdict(DIFFERS, reason="analysis_set")),
-    ("Screened subjects", "All screened", Verdict(DIFFERS, reason="text")),
+    ("Screened subjects", "All screened", Verdict(DIFFERS, reason="analysis_set")),
+    # one set the vocabulary does not have, the same on both lines, is not accepted:
+    # the entry asks for a set of the vocabulary
+    ("Screened subjects", "Screened population", Verdict(DIFFERS, reason="text")),
+    ("Modified safety", "Modified safety population", Verdict(DIFFERS, reason="text")),
+    # a name that ends with a set word's first word ("full analysis", "analysis set")
+    ("Full analysis set", "Full Analysis population", Verdict(ACCEPTED, ("same_analysis_set",))),
     # a line that holds more than the name of a set names none
     ("Safety (N=254)", "Safety population", Verdict(DIFFERS, reason="analysis_set")),
     ("Safety", "Safety 2", Verdict(DIFFERS, reason="analysis_set")),
