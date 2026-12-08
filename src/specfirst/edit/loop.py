@@ -157,8 +157,8 @@ def log_problems(folder: Path, records: list[dict]) -> list[str]:
             return [*found, f"{LOG} line {number}: not JSON ({error})"]
         if text != _line(entry):
             found.append(f"{LOG} line {number}: not in the canonical form")
-        if entry.get("n") != number:
-            found.append(f"{LOG} line {number}: numbered {entry.get('n')}")
+        if type(entry.get("n")) is not int or entry["n"] != number:
+            found.append(f"{LOG} line {number}: numbered {entry.get('n')!r}")
         if entry.get("previous") != previous:
             found.append(f"{LOG} line {number}: does not follow the line before it "
                          "(a line was changed, removed or put in, or the vector is another)")
@@ -557,6 +557,10 @@ def folder_problems(root: Path, name: str, folder: Path,
     try:
         entries = read_log(folder)
     except json.JSONDecodeError:
+        return found
+    if any(type(entry.get("n")) is not int for entry in entries):
+        # `log_problems` names each line whose number is not an integer; the files of an
+        # edit are found by its number, so nothing more is read from such a log.
         return found
     found += seal_problems(folder, entries)
     found += view_problems(folder, study, entries)

@@ -204,6 +204,40 @@ def test_a_diff_or_a_proposal_that_is_not_the_file_of_its_line_shows(tmp_path):
         "decisions.log.jsonl line 2: proposals/0002-x.yaml is not there"]
 
 
+def test_a_line_that_names_the_files_of_another_edit_or_a_folder_without_its_page_shows(
+        tmp_path):
+    """Two branches of the folder check that had no plant (review F14): a catalog line that
+    names the diff or the grids of another number, and a folder without its page."""
+    assert loop._bound(tmp_path, {"n": 2, "view": "changes/0001.view.json"}) == [
+        "edit 2: names the view changes/0001.view.json, not changes/0002.view.json"]
+    assert loop._bound(tmp_path, {"n": 2, "diff": "changes/0001.json"}) == [
+        "edit 2: names the diff changes/0001.json, not changes/0002.json"]
+    assert loop._bound(tmp_path, {"n": 2, "diff": "changes/0002.json",
+                                  "view": "changes/0002.view.json"}) == []
+    assert page.problems(tmp_path) == [f"{loop.PAGE}: not written"]
+
+
+def test_a_line_whose_number_is_not_an_integer_is_named_not_raised(tmp_path):
+    """The files of an edit are found by its number. A line without an integer `n` (none, a
+    text, a boolean, which Python counts equal to 1) is named by `log_problems`, and the
+    folder check stops there; it raised before (review F17)."""
+    entries = log(tmp_path)
+    root = repo_root()
+    study = rebuild.study(root, "sep01")
+
+    def planted(lines: list[dict]) -> list[str]:
+        (tmp_path / loop.LOG).write_text("".join(loop._line(e) + "\n" for e in lines),
+                                         encoding="ascii", newline="\n")
+        return loop.folder_problems(root, "sep01", tmp_path, study)
+
+    none = planted([{k: v for k, v in entries[0].items() if k != "n"}, entries[1]])
+    assert "decisions.log.jsonl line 1: numbered None" in none
+    text = planted([entries[0], {**entries[1], "n": "2"}])
+    assert "decisions.log.jsonl line 2: numbered '2'" in text
+    boolean = planted([{**entries[0], "n": True}, entries[1]])
+    assert "decisions.log.jsonl line 1: numbered True" in boolean
+
+
 def test_the_id_of_a_custom_edit():
     key = ("ae.teae.end", "mod-ae-emergence")
     assert loop.custom_id(key, {"rule": "end_of_study"}) == "custom:ae-teae-end-end_of_study"

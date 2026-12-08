@@ -521,7 +521,8 @@ def problems(folder: Path, text: str | None = None) -> list[str]:
         for name in sorted(set(wanted) | set(got)):
             if wanted.get(name) != got.get(name):
                 found.append(f"edit {number}: the cell {name} is drawn "
-                             f"{got.get(name) or 'nowhere'}, and is {wanted.get(name)}")
+                             f"{got.get(name) or 'nowhere'}, and is "
+                             f"{wanted.get(name) or 'in no grid'}")
                 break
         changed = {item["cell"] for item in (diff.get("changed") or {}).get("cells") or []}
         if changed - set(wanted):
