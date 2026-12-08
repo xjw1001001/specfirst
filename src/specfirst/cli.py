@@ -21,7 +21,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from specfirst import __version__, doctor, fetch, gates, status
+from specfirst import __version__, doctor, engines, fetch, gates, status
 from specfirst.paths import build_dir, repo_root
 
 
@@ -37,6 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_fetch.add_argument("--only", nargs="+", metavar="NAME", help="only these sources")
     p_fetch.add_argument("--verify", action="store_true", help="verify the cache, download nothing")
+    p_fetch.add_argument("--ci", action="store_true",
+                         help="skip, and name, every source with ci_fetchable: false "
+                              "(the default when the environment says CI=true)")
 
     commands.add_parser("status", help="print the handover file of every track")
 
@@ -49,6 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
                             help="a folder of saved API answers (pulls.jsonl, issues.jsonl)")
     p_progress.add_argument("--built-at", default=None, metavar="YYYY-MM-DDTHH:MM:SSZ",
                             help="the time of the build, UTC (default: the commit's time)")
+    engines.add_parser(commands)
 
     p_gate = commands.add_parser("gate", help="run the gate of a work package")
     p_gate.add_argument("wp", help="work package, for example base-0")
@@ -424,7 +428,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "doctor":
         return doctor.run(root)
     if args.command == "fetch":
-        return fetch.run(root, only=args.only, verify_only=args.verify)
+        return fetch.run(root, only=args.only, verify_only=args.verify,
+                         ci=True if args.ci else None)
     if args.command == "status":
         return status.run(root)
     if args.command == "progress":
@@ -432,6 +437,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return progress.main(root, args.out, rev=args.rev, api=args.api,
                              built_at=args.built_at)
+    if args.command == "engines":
+        return engines.command(root, args)
     if args.command == "gate":
         if args.wp not in gates.GATES:
             return gates.run_gate(root, args.wp, require_clean=args.clean)
