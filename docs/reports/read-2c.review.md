@@ -790,3 +790,113 @@ It does not cover:
   live round, G2 to G6 when convenient.
 
 Verdict: SIGNED
+
+### Addendum, 2026-12-08: ceca528, 222b062 and the logs to come
+
+The same reviewer, same rules: read-only git in the worktree, the rest
+on the export of `59f40a3`. The one new script, `p2_schema.py` (no kit,
+no test suite), ran outside the lock. No gate was run.
+
+**The merge ceca528** replaces `8c539e1`. Its parents are `44163bd`
+(this review, committed) and `d386251` (main, std-3). `8c539e1` is an
+ancestor of it. The gates on `8c539e1` never ran, so the signature
+covers no log of `8c539e1`.
+
+- `git diff --name-only d386251 ceca528` lists the same 24 files as
+  `git diff --name-only 13681a1 44163bd`, which is read-2c's own change
+  on the previous main.
+- For 23 of the 24 files, the added and removed lines are the same, byte
+  for byte (compared per file).
+- docs/lessons.md adds three rows, numbered 104 to 106, because std-3
+  took 99 to 103. Hash the added rows with the number masked: the result
+  is the same as for 93 to 95 and for 99 to 101 (`fb360d61...`). So the
+  text is unchanged.
+- No file of read-2c cites a lesson by number.
+- Every other file is main's.
+
+**Commit 222b062.** It changes only ADR-037 and docs/reader-api.md: 25
+insertions, 2 deletions, ASCII, LF.
+
+Decision 15 decides G1 by option (b). It says the decision is not carried
+out yet, and that carrying it out, with its plant, is a precondition of
+the first live round. Three other places say the same: the status line,
+"For the owner" item 2, and step 5 of docs/reader-api.md.
+
+The text is accurate about today's code:
+- "the code of read-2c refuses every problem of `outputs.problems`" is
+  what api.py:799-803 and :891-895 do;
+- "as a run of the CLI reader with the same problem is scored" is what
+  `runs.score` does;
+- the scorer grades `quote` and `span` itself.
+
+It does not contradict decisions 2 and 10: it names them as the state of
+the code until it is carried out.
+
+Two points for the change that carries it out. Neither blocks now.
+
+- **"Any other" covers more than anchors.** It also includes the problems
+  `outputs.problems` takes from the record schema. An answer can read
+  back without a problem and still break `decision-record.v1`
+  (p2_schema.py, on probe records of `catalog@3`):
+
+  ```text
+  stated, source house_default: read back True, problems []; record schema: ["source: 'house_default' is not one of ['document_rule', 'study_input']"]
+  stated, no citation: read back True, problems []; record schema: ['citations: [] should be non-empty']
+  ```
+
+  Today each of these voids the run. Under decision 15 as written, each
+  would be scored. If that is meant, say so in decision 15 and plant one
+  case. If it is not, name these problems among those that void a run.
+- **Decisions 2 and 10 do not point to decision 15.** The change that
+  carries it out must also change, in the same commit:
+  - decision 2's "one whose output files `outputs.problems` refuses";
+  - the `invalid_output` row of decision 10's table;
+  - `api.no_score`, which today refuses any record that is not valid or
+    has problems, with `ledger.entry` following it.
+
+  `_kept_problems` stays right as long as a run is scored exactly when it
+  has no failure. Until then, a pointer in decisions 2 and 10 ("until
+  decision 15 is carried out") would help a reader.
+
+**The uncommitted report and state** (`git diff -- docs/reports/read-2c.md
+docs/state/read.md`, read, not signed):
+- the lines for G1 to G6 say what pass 2 found;
+- the line for G1 says what decision 15 decides;
+- the state's line "passed on clean clones of `59f40a3` and of the merge
+  of main `ceca528`" is true only once the logs below show it.
+
+**The logs to come.** These conditions replace those set for `8c539e1`:
+- They come in one commit on top of `222b062`. It changes only:
+  - docs/reports/read-2c.merged.gate.log;
+  - docs/reports/read-2c.merged.read-2a.gate.log;
+  - docs/reports/read-2c.md and docs/state/read.md, whose text is as read
+    here, plus the rows of the two gates.
+- Each log begins `gate <wp> at commit
+  ceca528482162d9450d0a33ab2054b3507c8ac8c (clean)`.
+- Each ends `GATE read-2c: PASS` (18 checks), or `GATE read-2a: PASS`
+  (19 checks, "arm R, kept dry run" among them).
+- The unit suite has no failure. Its count may be above 1967, because
+  main added tests.
+- No line says `NOT FOUND`.
+- read-2c's figures are those of `59f40a3`:
+  - 296 gold records the same;
+  - 393 records, 367 the same, 26 `custom:`;
+  - 260 probes;
+  - "scored 5 of 6 kits, USD 3.90";
+  - 52 plant lines found, the 18 of the workflow among them.
+- The logs are ASCII and LF. They hold no e-mail address, no Windows user
+  path and no text of the shape of a key.
+
+A log that differs in any of these needs another look.
+
+**What the signature covers now:**
+- `59f40a3`, `eb04a32`, `ceca528` (in place of `8c539e1`) and `222b062`;
+- the two logs on `ceca528`, on the conditions above.
+
+**It does not cover:**
+- decision 15 carried out: a later change, with its own review;
+- G2 to G6;
+- the live path;
+- the owner's settings.
+
+Verdict: SIGNED
