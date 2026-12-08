@@ -1,0 +1,134 @@
+# Kit manifest of the pharmaverse test data, its Generic group (real-6, ADR-042; tier D,
+# a reproduction kit).
+#
+# A reproduction kit holds the machine's step from decisions to ADaM to a public
+# reference ADaM that another method made from the same public SDTM. It has no study
+# document and no table: the reference here is pharmaverseadam, made by the admiral
+# templates from pharmaversesdtm. Our gold is a decision vector over a frozen catalog and
+# house, each record citing the line of the template that built the reference.
+#
+# This folder holds no data and no program of those packages (rule 4 of PLAN.md section
+# 2.1). Every file of the kit is named below by pinned source, path and SHA-256;
+# `specfirst kit assemble pharmaverse-generic` copies them from the fetch cache into
+# build/kits/pharmaverse-generic/. `specfirst reproduce pharmaverse-generic` reads the
+# .rda files through base R (specfirst.rda), compiles the decisions over `standard`,
+# builds the datasets of `build.compile` on the kit's SDTM, and compares each with the
+# reference, every difference explained in gold/exceptions.yaml.
+#
+# A check of the machine, never a source of a reader's notes (ADR-041): no reader task
+# is made from this kit.
+kit: 0
+id: pharmaverse-generic
+title: "pharmaversesdtm and pharmaverseadam, the Generic group: ADSL, ADAE and ADVS"
+tier: D
+
+pins:
+  engines:
+    yamaa: "0.7.0"
+  sources:
+    # pharmaversesdtm v1.6.0 and pharmaverseadam v1.4.0 (Apache-2.0); admiral v1.5.0
+    # (Apache-2.0), the version pharmaverseadam 1.4.0 was built with (its NEWS.md).
+    pharmaversesdtm: 0357d9c44f22d2665db2c746fc7aa13b01be736b
+    pharmaverseadam: c7d3881173b01504286cf6784622420401ddaa41
+    admiral: 3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a
+
+build:
+  # The datasets compiled from the decision records over `standard` (no yamaa project of
+  # the kit: the machine's chain, specfirst.score.candidate.Machine).
+  compile:
+    datasets: [ADSL, ADAE, ADVS]
+  # The SDTM the build reads: the .rda files of pharmaversesdtm the house's ADSL, ADAE
+  # and ADVS take (house.yaml, `inputs`).
+  sdtm: inputs/data/sdtm
+  # The reference: pharmaverseadam's datasets, and admiral's ADSL, which the templates
+  # of ADAE and ADVS read in place of pharmaverseadam's (ad_adae.R line 18, ad_advs.R
+  # line 19): the proofs of kind `input` read it.
+  reference: gold/reference/adam
+  # Our own file, in this folder: every difference from the reference, with its class
+  # and its proof (specfirst.reproduce).
+  exceptions: gold/exceptions.yaml
+  # Our own file, in this folder: the gold vector, one record per decision of `standard`
+  # that the build reads, each citing the template's lines.
+  decisions: gold/decisions/generic.jsonl
+
+standard:
+  catalog: catalog@3
+  house: open-default@3
+
+# The programs that made the reference, cited by the decision records (`doc`, an anchor
+# L<line> or L<first>-L<last>, a quote that stands in those lines).
+documents:
+  - id: ad-adsl
+    file: gold/reference/programs/ad_adsl.R
+  - id: ad-adae
+    file: gold/reference/programs/ad_adae.R
+  - id: ad-advs
+    file: gold/reference/programs/ad_advs.R
+  - id: derive-var-trtemfl
+    file: gold/reference/programs/derive_var_trtemfl.R
+  - id: derive-vars-dtm
+    file: gold/reference/programs/derive_vars_dtm.R
+
+trace_gaps: {}
+
+files:
+  - path: gold/reference/adam/adae.rda
+    source: pharmaverseadam
+    from: data/adae.rda
+    sha256: f843599026789f56c7f4ae011e65937a33ee3e8b298ec807dc3611a17aa18b16
+  - path: gold/reference/adam/admiral_adsl.rda
+    source: admiral
+    from: data/admiral_adsl.rda
+    sha256: 55e5a41852ac349426e6c7cca2dd2c1de213ca424a52f390148f2a9fe0a00f00
+  - path: gold/reference/adam/adsl.rda
+    source: pharmaverseadam
+    from: data/adsl.rda
+    sha256: 0e6b5190f1925ae50e33fb6eacadcbcf4bc2dbc92929b806d155f808ccb38974
+  - path: gold/reference/adam/advs.rda
+    source: pharmaverseadam
+    from: data/advs.rda
+    sha256: 2dcfd14152137eeea8ef33bbae83f4010dcd6a2d9b0f0b1b206ef706344ce445
+  - path: gold/reference/programs/ad_adae.R
+    source: admiral
+    from: inst/templates/ad_adae.R
+    sha256: c456f13e00697c0c4b7dd3065084ad397d3b7fce269b731f68fab90a0cbb4020
+  - path: gold/reference/programs/ad_adsl.R
+    source: admiral
+    from: inst/templates/ad_adsl.R
+    sha256: 6b583fcfc810217fcd3becc34ba55c5361cfca8e7f096654841f57efb6ac01f7
+  - path: gold/reference/programs/ad_advs.R
+    source: admiral
+    from: inst/templates/ad_advs.R
+    sha256: 1d0cc0692d2bc4be3b1017527e5c2ae56b0b021dfdec6261f42ce0692933d978
+  - path: gold/reference/programs/derive_var_trtemfl.R
+    source: admiral
+    from: R/derive_var_trtemfl.R
+    sha256: 3a9d2283374e982384e68bb97d65f1b02dede5066caab1b8f42fbc5d44ea8ae6
+  - path: gold/reference/programs/derive_vars_dtm.R
+    source: admiral
+    from: R/derive_vars_dtm.R
+    sha256: 0e73995c79acf0f0786eb5afcdf779d75bbe24a8e443856d96a4b8e49ba6e553
+  - path: inputs/data/sdtm/ae.rda
+    source: pharmaversesdtm
+    from: data/ae.rda
+    sha256: dae58611f970a2bed9071999da3c390548c66d58a1e5430472a935aadc887c17
+  - path: inputs/data/sdtm/dm.rda
+    source: pharmaversesdtm
+    from: data/dm.rda
+    sha256: 36364acc1d1e16fc72d6b28d04a9677df2375f543a46abe75d609de9835176fb
+  - path: inputs/data/sdtm/ds.rda
+    source: pharmaversesdtm
+    from: data/ds.rda
+    sha256: 130a453b53afe5cb43c1bc61f77149243c6ffdafd1c002911125ff3bedd47383
+  - path: inputs/data/sdtm/ex.rda
+    source: pharmaversesdtm
+    from: data/ex.rda
+    sha256: 0a99a99542e2745a089bb8fcfac7315b38dbc1b6cedd004ff8fa83b4bf469982
+  - path: inputs/data/sdtm/sv.rda
+    source: pharmaversesdtm
+    from: data/sv.rda
+    sha256: ed6c6c53e3d97799c07cc3893b264842c5bca22ddb03179423681ef89dbf4f5d
+  - path: inputs/data/sdtm/vs.rda
+    source: pharmaversesdtm
+    from: data/vs.rda
+    sha256: 374ffe09a317e3d917e55485f014f2bc5d418296cfaec866b362d3dfa609f595

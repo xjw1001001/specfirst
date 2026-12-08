@@ -52,6 +52,22 @@ repository at the pinned commit on 2026-11-11.
 | pharma-skills | https://github.com/RConsortium/pharma-skills | e5db96d54ef5a79cbfd06e2339a3351e4583f8da | MIT per skill folder | No license file at the root. Each of the 15 skill and automation folders has its own `LICENSE`; all 15 are MIT. |
 | pharmaverseraw | https://github.com/pharmaverse/pharmaverseraw | e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b | Apache-2.0 | `LICENSE.md` is Apache License 2.0; `DESCRIPTION` says "Apache License (>= 2.0)". |
 | c360i-pocs | https://github.com/lexjansen/cdisc360i-pocs | 9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e | MIT | `LICENSE` is MIT (Lex Jansen). |
+| pharmaversesdtm | https://github.com/pharmaverse/pharmaversesdtm | 0357d9c44f22d2665db2c746fc7aa13b01be736b | Apache-2.0; CDISC pilot sets under CDISC terms | Tag v1.6.0. API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2.0)". `README.md`: "Some test datasets have been sourced from the CDISC pilot project" and "other datasets have been constructed ad-hoc by the {admiral} team". |
+| pharmaverseadam | https://github.com/pharmaverse/pharmaverseadam | c7d3881173b01504286cf6784622420401ddaa41 | Apache-2.0 | Tag v1.4.0. API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2)". `README.md`: the ADaM "is populated by an script that executes the `{admiral}`" templates and those of six extension packages. |
+| admiral | https://github.com/pharmaverse/admiral | 3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a | Apache-2.0 | Tag v1.5.0. `LICENSE.md` is Apache License 2.0; `DESCRIPTION`: "License: Apache License (>= 2)". `R/data.R` on `admiral_adsl`: "Derived from the `dm` and `ds` datasets using `{admiral}`". |
+
+The last three rows were the candidates pharmaversesdtm and pharmaverseadam
+of issue #55 and a third source added with them; real-6 pinned them for
+the reproduction kit `pharmaverse-generic` (ADR-042) on 2026-12-08, with
+the base session's approval for the owner under the owner's standing
+answer for that wave. Their "Confirmed" cell is what was read at the
+pinned commit on 2026-12-08, not in base-0. The sets of pharmaversesdtm
+taken from the CDISC pilot, and what pharmaverseadam and `admiral_adsl`
+derive from them, stay under CDISC's terms for the pilot data whatever the
+packages' license says, as for p7 and phuse: fetched, never committed. The
+kit pins 15 of their files by SHA-256 (`kits/pharmaverse-generic/kit.yaml`):
+six SDTM sets, three ADaM sets, `admiral_adsl`, three templates and two
+functions of admiral.
 
 Note on ars and c360i. The plan lists "CC BY 4.0 for content" for the two
 CDISC repositories. At the pinned commits only the MIT `LICENSE` file states
@@ -90,7 +106,10 @@ only then is a source pinned, by a commit, with a row under "Pinned
 sources". The evidence is quoted as it was read on 2026-12-07: the GitHub
 REST API (`repos/<owner>/<name>`, the field `license.spdx_id`), the files
 named, and the sources' own public pages. Nothing was downloaded, no
-account was made and no terms were accepted to read it.
+account was made and no terms were accepted to read it. The first two
+candidates of this table, pharmaversesdtm 1.6.0 and pharmaverseadam 1.4.0,
+are pinned since real-6 (2026-12-08) and have their rows under "Pinned
+sources", with the evidence quoted here.
 
 The rules for every new source (ADR-035):
 
@@ -106,8 +125,6 @@ The rules for every new source (ADR-035):
 
 | Candidate | Where | Seen at | License evidence, quoted | `ci_fetchable` | Proposed use and limits |
 | --- | --- | --- | --- | --- | --- |
-| pharmaversesdtm 1.6.0 | https://github.com/pharmaverse/pharmaversesdtm | commit 0357d9c44f22d2665db2c746fc7aa13b01be736b | API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2.0)". `README.md`: "Some test datasets have been sourced from the CDISC pilot project" and "other datasets have been constructed ad-hoc by the {admiral} team". | true | SDTM test data: patterns the pilot lacks, for the generator. The sets taken from the CDISC pilot stay under CDISC's terms for the pilot data whatever the package's license says, as for p7 and phuse above: fetched, never committed. |
-| pharmaverseadam 1.4.0 | https://github.com/pharmaverse/pharmaverseadam | commit c7d3881173b01504286cf6784622420401ddaa41 | API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2)". `README.md`: the ADaM "is populated by an script that executes the `{admiral}`" templates and those of six extension packages. | true | A second reference ADaM, made by another method, for a reproduction kit with the row above. The same limit for what derives from the pilot. |
 | R Consortium submission pilot 1 | https://github.com/RConsortium/submissions-pilot1 and https://github.com/RConsortium/submissions-pilot1-to-fda | commits ba1d3e7af60e281def02df11c76c64f8352526f4 and dc0d2430e4b8062c29fdff60477da5e6e900e60d | First repository: API `GPL-3.0` (`LICENSE.md`); `DESCRIPTION`: "License: GPL (>= 3)"; `README.md`: "The source dataset is in the `adam/` folder. The original data is from the PHUSE Github repository". Second repository (the package as submitted): the API reports no license. | true | More references for the same study (ADaM, tables, ADRG), not a new study: a cross-check of the pilot kit. GPL code is fetched and may be run; none of it is copied or adapted into this MIT repository. The repository without a license: fetch, never redistribute, as p6. |
 | R Consortium submission pilot 3 | https://github.com/RConsortium/submissions-pilot3-adam and https://github.com/RConsortium/submissions-pilot3-adam-to-fda | commits 780d49574129e5522925d7109db5b1175a85e71c and 1af41d82f17ee00c62930137e33cebed4e59e25c | First repository: API `GPL-3.0`; `DESCRIPTION`: "License: GPL (>= 3)". Second repository: the API reports no license. | true | As pilot 1: ADaM built with R from the pilot's SDTM. The same limits. |
 | R Consortium submission pilots 4 and 5 | https://github.com/RConsortium/submissions-pilot4-container, https://github.com/RConsortium/submissions-pilot4-webR, https://github.com/RConsortium/submissions-pilot5-datasetjson, https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda | commits 42fc532c79fde6678b1311608b2cc4cf6218102b, a039c58ba5041267bbe7ec059c0a8b004cce1326, 5b63261496f504b4d7fb8baa5155367881451393, 0801a04c25ed7eb6ab3b324153321b906b77d76b | The API reports no license for the first three and `GPL-3.0` (`LICENSE`) for the fourth. | true | Checks of form (Dataset-JSON, the packaging) on the same study. Without a license: fetch, never redistribute. |

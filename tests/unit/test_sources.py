@@ -25,7 +25,7 @@ def appendix_a(root) -> str:
 
 def test_manifest_is_appendix_a(root, manifest):
     planned = set(ROW.findall(appendix_a(root)))
-    assert len(planned) == 13
+    assert len(planned) == 16
     assert {(s.repository, s.commit) for s in manifest.sources} == planned
 
 
@@ -120,7 +120,7 @@ def test_manifest_must_be_a_mapping():
 
 
 def test_every_pinned_source_says_whether_ci_may_fetch_it(root, manifest):
-    """Issue #55: the flag is written out for each source, and the 13 of appendix A are
+    """Issue #55: the flag is written out for each source, and the 16 of appendix A are
     public repositories that need no terms accepted, no login and no registration."""
     with open(manifest_path(root), encoding="ascii") as handle:
         text = handle.read()
