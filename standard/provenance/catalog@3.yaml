@@ -155,7 +155,7 @@ items:
     6e37299ba6ed:
       text: '`not_emergent`: a derivation that flags only when the start '
       evidence:
-      - entry: ae.teae.no_start
+      - study: cdiscpilot01
     7c3a85bf6101:
       text: 'Silent documents: use the house default and cite the house s'
       evidence:
@@ -188,6 +188,7 @@ items:
       text: A derivation such as "ASTDT >= TRTSDT" read literally leaves
       evidence:
       - entry: ae.teae.no_start
+      - study: cdiscpilot01
   ae.teae.start:
     115c9e9cebca:
       text: '"After the first dose" without a word on time does not settl'
@@ -388,6 +389,7 @@ items:
       text: A position that comes with the time point ("after lying down
       evidence:
       - entry: bds.timepoint.handling
+      - study: cdiscpilot01
   bds.unscheduled.use:
     4499c45f5d03:
       text: One answer covers baseline and analysis visits together. Man
@@ -617,6 +619,7 @@ items:
       text: '`lt65_ge65`: two groups "<65 and >=65", "under 65 versus 65 '
       evidence:
       - entry: demo.age.groups
+      - study: cdiscpilot01
     c92372f6ea51:
       text: The answer fixes the age group of each subject, hence the ro
       evidence:
@@ -687,6 +690,7 @@ items:
       text: '`derived_rounded` rounds a tie away from zero. A document th'
       evidence:
       - entry: demo.bmi.rule
+      - study: cdiscpilot01
     5f10e5205054:
       text: '`as_collected` selects the collected value by the same rule '
       evidence:
@@ -706,7 +710,7 @@ items:
     95a2101919fb:
       text: '`derived_rounded`: the formula with a precision of the store'
       evidence:
-      - entry: demo.bmi.rule
+      - study: cdiscpilot01
     a25080b28560:
       text: Weight in kg and height in cm are assumed; other units are n
       evidence:
@@ -727,6 +731,7 @@ items:
       text: '`derived` uses the baseline weight and height of `demo.basel'
       evidence:
       - entry: demo.bmi.rule
+      - study: cdiscpilot01
   demo.race.pooling:
     0db6f5bec1e7:
       text: 'Protocol: almost never.'
@@ -837,8 +842,7 @@ items:
     a46c0db46b0c:
       text: '`post_baseline_records_of_scales`: "subjects with at least o'
       evidence:
-      - &id001
-        study: cdiscpilot01
+      - study: cdiscpilot01
     a5871c3f4ade:
       text: 'Silent documents: when the house standard states no default '
       evidence:
@@ -1079,7 +1083,7 @@ items:
     6352f0cb5ff7:
       text: '`alphabetical`: "system organ classes and preferred terms in'
       evidence:
-      - entry: tfl.ae.socpt.sort
+      - study: cdiscpilot01
     7c3a85bf6101:
       text: 'Silent documents: use the house default and cite the house s'
       evidence:
@@ -1111,7 +1115,7 @@ items:
     db4dd918cf06:
       text: '`soc_alpha_pt_descending_in_column`: "organ classes alphabet'
       evidence:
-      - entry: tfl.ae.socpt.sort
+      - study: cdiscpilot01
   tfl.ae.socpt.threshold:
     0839063daa4d:
       text: 'SAP table shells: the title of the table ("... in at least 5'
@@ -1529,7 +1533,7 @@ items:
     376d019956f0:
       text: '`one_decimal_always`: zero cells written "0 (0.0)", or "a pe'
       evidence:
-      - entry: tfl.percent.format
+      - study: cdiscpilot01
     5e20e7452274:
       text: Special displays such as "(<1%)" for a small percentage that
       evidence:
@@ -1549,7 +1553,7 @@ items:
     906690bb7dd1:
       text: '`one_decimal_zero_blank`: "no percentage is shown for a coun'
       evidence:
-      - entry: tfl.percent.format
+      - study: cdiscpilot01
     b016d6bd6d6d:
       text: 'Protocol: never.'
       evidence:
@@ -1557,7 +1561,7 @@ items:
     caa8321785e7:
       text: One document may use whole numbers in one table and one deci
       evidence:
-      - *id001
+      - study: cdiscpilot01
     d04c3fb514c6:
       text: 'A shell is a layout sketch: "xx (xx.x)" in every cell does n'
       evidence:
@@ -1594,7 +1598,7 @@ items:
         where: section 11.2
       - source: fda-stf
         where: Table 2
-      - *id001
+      - study: cdiscpilot01
     4c527b1ec2ff:
       text: Demographics are often shown on several sets. Take the set o
       evidence:
@@ -1991,7 +1995,7 @@ items:
     04d7083c79e3:
       text: '`last_ex_record_end_else_disposition`: "the date of final do'
       evidence:
-      - *id001
+      - study: cdiscpilot01
     28bba96f0af2:
       text: 'The treatment end date bounds the duration of exposure, the '
       evidence:
@@ -2024,7 +2028,7 @@ items:
       text: '`last_ex_record_end_else_disposition` reads one record, the '
       evidence:
       - entry: trt.end.source
-      - *id001
+      - study: cdiscpilot01
     b0f4083ee3ff:
       text: With one record per dose, start and end date agree; the firs
       evidence:

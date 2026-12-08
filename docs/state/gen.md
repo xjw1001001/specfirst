@@ -568,11 +568,17 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   (ADR-041, decision 5).
 - `specfirst run provenance [--stub LABEL]` (`specfirst.harness.provenance`):
   every item has a record; a new item of a draft learned from held-out
-  evidence alone is refused; a carried item keeps its evidence; pruning is
-  one way. Frozen items learned from held-out evidence alone are listed to
-  prune: three today (two of catalog@3, one of catalog@2), all from the
-  pilot. Also in `specfirst run skills` and in a unit test of the committed
-  standard (CI).
+  evidence alone is refused (in any version but catalog@1 to @3, frozen or
+  not); `{entry}` counts for the item's own entry only, and for a new or
+  removed item only when the entry's file changed; a carried item keeps its
+  evidence; pruning is one way. Items of catalog@1 to @3 (reconstructed,
+  `provenance.RECONSTRUCTED`) learned from held-out evidence alone are
+  listed to prune: nine today (one of catalog@1, four of catalog@2, four of
+  catalog@3), all from the pilot or the ARS example of its displays, which
+  counts as the pilot (ADR-041, decisions 3 and 5, point D). Also in `specfirst run
+  skills` and in unit tests of the committed standard (CI), one of which
+  holds that a bullet naming an alternative whose only sources are the
+  pilot's documents cites the study.
 - `kits/seen.yaml` (`specfirst.gen.splits`, `specfirst gen seen [check|add]`):
   dev and test kits read beyond their aggregate scores, per unit, by split
   and `seed_sha256`; the kit's number and ID go beside its seed file

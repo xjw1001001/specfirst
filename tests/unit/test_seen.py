@@ -101,6 +101,18 @@ def test_what_add_refuses(tmp_path):
         splits.add(root, kit, "tfl-ae-soc-pt", "person", "records", "2026-12-09", seed)
 
 
+def test_no_row_is_written_when_the_reference_cannot_be(tmp_path):
+    root = _root(tmp_path)
+    kit, seed = _kit(tmp_path, 6), _seed_file(tmp_path)
+    splits.refs_path(seed).mkdir()  # the reference's path is taken: it cannot be written
+    with pytest.raises(OSError):
+        splits.add(root, kit, "tfl-ae-soc-pt", "person", "transcript", "2026-12-08", seed)
+    assert splits.load(root) == []
+    splits.refs_path(seed).rmdir()
+    splits.add(root, kit, "tfl-ae-soc-pt", "person", "transcript", "2026-12-08", seed)
+    assert len(splits.load(root)) == 1
+
+
 def test_a_seed_file_inside_a_checkout_is_refused(tmp_path):
     from specfirst.gen.command import SeedError
 

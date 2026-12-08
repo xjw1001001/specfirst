@@ -8,11 +8,13 @@ held-out kit alone, fails here and so in CI.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 import yaml
 
+from specfirst.compile import versions
 from specfirst.gen import kits
 from specfirst.harness import provenance
 from specfirst.paths import repo_root
@@ -38,9 +40,11 @@ def _write(path: Path, text: str) -> None:
 
 
 def standard(root: Path, notes: dict[str, dict[str, str]],
-             status: dict[str, str] | None = None) -> Path:
+             status: dict[str, str] | None = None, same_entries: bool = False) -> Path:
     """A made-up standard: versions.yaml, and per version its notes, two entries (one
-    citing a public source, one only a study's documents), sources.yaml, catalog.yaml."""
+    citing a public source, one only a study's documents), sources.yaml, catalog.yaml.
+    Each version changes its entries (a comment line names the version), unless
+    `same_entries`."""
     status = status or {}
     body = {"catalogs": {label: {"status": status.get(label, "draft"), "tree": "",
                                  "record": "decision-record.v1"} for label in notes}}
@@ -49,11 +53,13 @@ def standard(root: Path, notes: dict[str, dict[str, str]],
         folder = root / "standard" / label
         for entry, text in files.items():
             _write(folder / "knowledge" / f"{entry}.md", text)
-        _write(folder / "entries/e.one.yaml", "id: e.one\nsources:\n  - ref: pub\n    where: x\n")
-        _write(folder / "entries/e.pilot.yaml", "id: e.pilot\nsources:\n  - ref: p6\n"
+        mark = "" if same_entries else f"# {label}\n"
+        _write(folder / "entries/e.one.yaml",
+               mark + "id: e.one\nsources:\n  - ref: pub\n    where: x\n")
+        _write(folder / "entries/e.pilot.yaml", mark + "id: e.pilot\nsources:\n  - ref: p6\n"
                "    where: SAP\n")
         _write(folder / "sources.yaml", "sources:\n  pub: {kind: document}\n"
-               "  p6: {kind: pinned}\n")
+               "  p6: {kind: pinned}\n  ars: {kind: pinned}\n")
         _write(folder / "catalog.yaml", "units:\n  u-one: {kind: module}\n")
     _write(root / "kits/seen.yaml", "format: 1\nseen: []\n")
     return root
@@ -70,7 +76,8 @@ def records_for(root: Path, label: str, evidence: dict | None = None,
 
 
 def check(root: Path) -> provenance.Findings:
-    return provenance.check(root)
+    """The rules on a made-up standard, whose versions are none of the reconstructed."""
+    return provenance.check(root, reconstructed=())
 
 
 def test_items_are_paragraphs_and_bullets_by_the_hash_of_their_text() -> None:
@@ -116,10 +123,10 @@ def test_no_provenance_file_fails(tmp_path: Path) -> None:
     [{"study": "cdiscpilot01"}],
     [{"study": "kn189"}],
     [{"source": "p6", "where": "the SAP, section 9"}],
-    [{"entry": "e.pilot"}],
+    [{"source": "ars", "where": "Common Safety Displays"}],
     [{"kit": "dev", "seed": "gate", "number": 5}],
     [{"kit": "dev", "sha256": DEV}, {"study": "kn564"}],
-], ids=["dev", "test", "sealed", "tier-C", "tier-B", "study-source", "study-entry",
+], ids=["dev", "test", "sealed", "tier-C", "tier-B", "study-source", "study-example",
         "gate-dev", "two-held-out"])
 def test_a_new_item_of_a_draft_learned_only_from_held_out_fails(tmp_path: Path,
                                                                  evidence: list) -> None:
@@ -189,13 +196,66 @@ def test_a_train_kit_that_the_seen_list_has_as_held_out_fails(tmp_path: Path) ->
                for p in check(root).problems)
 
 
-def test_a_frozen_version_lists_its_held_out_items_to_prune(tmp_path: Path) -> None:
+def test_an_entry_counts_for_its_own_items_and_for_a_new_one_only_when_it_changed(
+        tmp_path: Path) -> None:
+    second = {"e.one": NOTE + "- `no`: \"not at all\".\n",
+              "e.pilot": "# Pilot? (`e.pilot`)\n\n- A rule of the pilot.\n"}
+    new = '`no`: "not at all".'
+
+    def problems(folder: Path, evidence: dict, same: bool = False) -> list[str]:
+        root = standard(folder, {"catalog@1": {"e.one": NOTE}, "catalog@2": second},
+                        same_entries=same)
+        provenance.write(root, "catalog@1", records_for(root, "catalog@1"))
+        records = records_for(root, "catalog@2", evidence)
+        provenance.write(root, "catalog@2", records)
+        return check(root).problems
+
+    pilot = {"A rule of the pilot.": [{"entry": "e.pilot"}]}
+    # An entry that cites only a study's documents is that study.
+    assert [p for p in problems(tmp_path / "a", pilot)
+            if "a new item whose only evidence is held out" in p and " e.pilot " in p]
+    # Another item's entry is no evidence.
+    said = problems(tmp_path / "b", {new: [{"entry": "e.pilot"}],
+                                     "A rule of the pilot.": [{"entry": "e.one"}]})
+    assert sum("is not the item's own entry" in p for p in said) == 2, said
+    # A new item whose entry did not change: the entry is no evidence for it, also beside a
+    # dev kit; once the entry changed it is.
+    said = problems(tmp_path / "c", {new: [{"entry": "e.one"}, {"kit": "dev", "sha256": DEV}],
+                                     **pilot}, same=True)
+    assert [p for p in said if "did not change since catalog@1" in p and " e.one " in p], said
+    assert not [p for p in problems(tmp_path / "d", {new: [{"entry": "e.one"}], **pilot})
+                if " e.one " in p]
+
+
+def test_a_removal_on_an_unchanged_entry_and_a_dev_kit_fails(tmp_path: Path) -> None:
+    second = NOTE.replace("- `yes`: \"it is so\".\n", "")
+    root = standard(tmp_path, {"catalog@1": {"e.one": NOTE}, "catalog@2": {"e.one": second}},
+                    same_entries=True)
+    provenance.write(root, "catalog@1", records_for(root, "catalog@1"))
+    gone = ("e.one", provenance.anchor_of('`yes`: "it is so".'))
+    provenance.write(root, "catalog@2", records_for(root, "catalog@2"), {gone: {"evidence": [
+        {"entry": "e.one"}, {"kit": "dev", "sha256": DEV}]}})
+    assert any("or on its entry, which did not change" in p for p in check(root).problems)
+
+
+def test_a_reconstructed_version_lists_its_held_out_items_to_prune(tmp_path: Path) -> None:
     root = standard(tmp_path, {"catalog@1": {"e.one": NOTE}}, {"catalog@1": "frozen"})
     provenance.write(root, "catalog@1", records_for(
         root, "catalog@1", {"The answer decides a thing.": [{"study": "cdiscpilot01"}]}))
-    found = check(root)
+    found = provenance.check(root, reconstructed=("catalog@1",))
     assert found.problems == []
     assert len(found.to_prune) == 1 and "catalog@1: e.one" in found.to_prune[0]
+    assert check(root).to_prune == [] and len(check(root).problems) == 1
+
+
+def test_any_other_version_fails_on_them_frozen_or_not(tmp_path: Path) -> None:
+    assert "catalog@4" not in provenance.RECONSTRUCTED
+    root = standard(tmp_path, {"catalog@4": {"e.one": NOTE}}, {"catalog@4": "frozen"})
+    provenance.write(root, "catalog@4", records_for(
+        root, "catalog@4", {"The answer decides a thing.": [{"study": "cdiscpilot01"}]}))
+    found = provenance.check(root)
+    assert found.to_prune == [] and len(found.problems) == 1
+    assert "a new item whose only evidence is held out" in found.problems[0]
 
 
 def _two_versions(tmp_path: Path, before_evidence: list, removed: dict | None) -> list[str]:
@@ -207,7 +267,8 @@ def _two_versions(tmp_path: Path, before_evidence: list, removed: dict | None) -
     gone = ("e.one", provenance.anchor_of('`yes`: "it is so".'))
     provenance.write(root, "catalog@2", records_for(root, "catalog@2"),
                      {gone: removed} if removed is not None else None)
-    return check(root).problems
+    # catalog@1 is as the reconstructed versions are: a held-out bullet of it is listed.
+    return provenance.check(root, reconstructed=("catalog@1",)).problems
 
 
 def test_pruning_is_one_way(tmp_path: Path) -> None:
@@ -271,6 +332,62 @@ def test_the_committed_notes_have_their_provenance() -> None:
     found = provenance.check(repo_root())
     assert found.problems == [], "\n".join(found.problems[:20])
     assert set(found.counts) >= {"catalog@1", "catalog@2", "catalog@3"}
+
+
+def _study_alternatives(folder: Path, entry: str) -> set[str]:
+    """The alternatives of an entry whose only sources hold a study's own documents or
+    its displays and results (the ARS example)."""
+    path = folder / "entries" / f"{entry}.yaml"
+    if not path.is_file():
+        return set()
+    raw = yaml.safe_load(path.read_text(encoding="ascii")) or {}
+    found = set()
+    for alternative in raw.get("alternatives") or []:
+        refs = {str(source.get("ref")) for source in alternative.get("sources") or []}
+        if refs and refs <= set(provenance.STUDY_SOURCES) | set(provenance.STUDY_EXAMPLES):
+            found.add(alternative["id"])
+    return found
+
+
+def test_an_item_that_names_an_alternative_learned_on_a_study_cites_the_study() -> None:
+    """ADR-041, decision 5: an item that names an alternative of its entry whose only
+    sources are a study's own documents or displays (p6, p7, ars) has the study among its
+    evidence; under "Words to look for" (the study's words) the study alone, unless it is
+    carried, with the evidence it had there, from the first version that has it, where its
+    alternative was not so (rule 3 keeps that evidence)."""
+    root = repo_root()
+    wrong = []
+    checked = 0
+    first: dict[tuple[str, str], tuple[bool, list]] = {}  # flagged there; other evidence
+    listed = versions.load(root)
+    for label in sorted((label for label in listed if listed[label].kind == "catalog"),
+                        key=versions.catalog_number):
+        folder = versions.folder(root, label)
+        version = provenance.load(root, label, listed[label].status)
+        for path in sorted((folder / provenance.KNOWLEDGE).glob("*.md")):
+            study = _study_alternatives(folder, path.stem)
+            text = path.read_text(encoding="ascii")
+            heading = {}
+            current = ""
+            for number, line in enumerate(text.split("\n"), start=1):
+                current = line.lstrip("# ").strip() if line.startswith("#") else current
+                heading[number] = current
+            for item in provenance.items_of(text, path.stem):
+                flagged = bool(set(re.findall(r"`([a-z0-9_]+)`", item.text)) & study)
+                evidence = (version.records.get(item.key) or {}).get("evidence") or []
+                others = [piece for piece in evidence if "study" not in piece]
+                first.setdefault(item.key, (flagged, others))
+                if not flagged:
+                    continue
+                checked += 1
+                kinds = {next(iter(piece)) for piece in evidence}
+                carried = not first[item.key][0] and others == first[item.key][1]
+                if "study" not in kinds or (heading[item.line] == "Words to look for"
+                                            and kinds != {"study"} and not carried):
+                    wrong.append(f"{label} {item.entry} {item.anchor} ({heading[item.line]}): "
+                                 f"{evidence}")
+    assert wrong == [], "\n".join(wrong)
+    assert checked >= 18
 
 
 def test_the_gate_seed_split_plan_is_what_the_rules_read() -> None:

@@ -13,10 +13,14 @@ The file of a version gives every item its evidence, a list of one or more of:
 
     {source: ID, where: TEXT}      a source of the version's sources.yaml at a place;
                                    public, but a source that holds a study's own
-                                   documents (STUDY_SOURCES) is that study
-    {entry: ID}                    the catalog entry: its question, its alternatives
-                                   and the sources it cites; public when one of those
-                                   sources is
+                                   documents (STUDY_SOURCES) or its displays and
+                                   results (STUDY_EXAMPLES) is that study
+    {entry: ID}                    the item's own catalog entry: its question, its
+                                   alternatives and the sources it cites; public when
+                                   one of those sources is. For an item the previous
+                                   version lacks, and for a removal, it counts only when
+                                   the entry's file changed since that version (the item
+                                   follows the entry's change)
     {kit: SPLIT, seed: gate, number: N}
                                    kit N of the gate seed, whose seed is public; its
                                    split is the one the split plan gives N
@@ -42,8 +46,14 @@ catalog (the one with the next lower number in standard/versions.yaml):
    an item is wrong; it cannot remove an item that a train kit or a public
    source made.
 
-A frozen version can no longer change: an item of it that breaks rule 2 is
-listed as one to prune in the next draft (`to_prune`), not failed.
+The versions whose provenance was reconstructed from the history
+(RECONSTRUCTED: catalog@1 to @3, frozen before the rules existed) cannot
+change: an item of them that breaks rule 2 is listed as one to prune
+(`to_prune`), not failed. Every other version, frozen or draft, fails on it.
+
+The rules hold a record to the kinds of evidence it declares. Where a person
+or the improver really learned an item no check can know: a record that
+misstates it is caught only by the review of the provenance diff.
 """
 
 from __future__ import annotations
@@ -69,7 +79,15 @@ HELD_OUT_SPLITS = ("dev", "test", "sealed")
 # that hold a study's own documents: its SAP, CSR, specifications and reviews.
 STUDIES = {"cdiscpilot01": "C", "kn189": "B", "kn564": "B"}
 STUDY_SOURCES = {"p6": "cdiscpilot01", "p7": "cdiscpilot01"}
+# A public source whose example holds a study's displays and results: CDISC's ARS example
+# "Common Safety Displays" is the pilot's (ADR-041, decision 3). Cited as a source it is
+# that study; an entry that cites it stays public, as the ARS model is CDISC's standard.
+STUDY_EXAMPLES = {"ars": "cdiscpilot01"}
 PUBLIC, TRAIN, HELD_OUT = "public", "train", "held out"
+UNCHANGED = "an unchanged entry"  # {entry} of a new or removed item whose entry did not change
+# The versions whose provenance was written from the history (ADR-041, decision 5): an
+# item of them on held-out evidence alone is listed to prune, not failed.
+RECONSTRUCTED = ("catalog@1", "catalog@2", "catalog@3")
 
 
 class ProvenanceError(ValueError):
@@ -233,12 +251,20 @@ class Context:
     gate_splits: dict[int, str]
     seen_splits: dict[str, str]  # seed_sha256 of a kit -> its split, from kits/seen.yaml
     entries: dict[str, list[str] | None] = field(default_factory=dict, compare=False)
+    texts: dict[str, bytes | None] = field(default_factory=dict, compare=False)
 
     def entry_sources(self, entry: str) -> list[str] | None:
         """The sources an entry of the version cites, read once."""
         if entry not in self.entries:
             self.entries[entry] = _entry_sources(self.folder, entry)
         return self.entries[entry]
+
+    def entry_bytes(self, entry: str) -> bytes | None:
+        """The bytes of an entry's file in the version, read once (None: no such entry)."""
+        if entry not in self.texts:
+            path = self.folder / "entries" / f"{entry}.yaml"
+            self.texts[entry] = path.read_bytes() if path.is_file() else None
+        return self.texts[entry]
 
     @classmethod
     def of(cls, root: Path, label: str) -> Context:
@@ -250,8 +276,14 @@ class Context:
                    splits.seen_splits(root))
 
 
-def classify(evidence: object, context: Context) -> tuple[str | None, str | None]:
-    """The kind of a piece of evidence (public, train or held out), or why it is none."""
+def classify(evidence: object, context: Context, entry: str | None = None,
+             since: Context | None = None) -> tuple[str | None, str | None]:
+    """The kind of a piece of evidence (public, train or held out), or why it is none.
+
+    `entry` is the entry of the item the evidence is for: `{entry}` must name it. With
+    `since` (the previous version, for a new or a removed item) `{entry}` is UNCHANGED,
+    no evidence, when the entry's file has the same bytes there.
+    """
     if not isinstance(evidence, dict) or len([k for k in ("source", "entry", "kit", "study")
                                               if k in evidence]) != 1:
         return None, f"evidence {evidence!r} names not exactly one of source, entry, kit, study"
@@ -261,13 +293,19 @@ def classify(evidence: object, context: Context) -> tuple[str | None, str | None
             return None, f"the source {ref} needs `where` and nothing else"
         if ref not in context.sources:
             return None, f"the source {ref} is not in the catalog's sources.yaml"
-        return (HELD_OUT if ref in STUDY_SOURCES else PUBLIC), None
+        return (HELD_OUT if ref in STUDY_SOURCES or ref in STUDY_EXAMPLES else PUBLIC), None
     if "entry" in evidence:
         if set(evidence) != {"entry"}:
             return None, f"the evidence {evidence!r} has more than `entry`"
         refs = context.entry_sources(str(evidence["entry"]))
         if refs is None:
             return None, f"the entry {evidence['entry']} is not in the catalog"
+        if entry is not None and str(evidence["entry"]) != entry:
+            return None, (f"{{entry: {evidence['entry']}}} is not the item's own entry "
+                          f"({entry})")
+        if since is not None and (since.entry_bytes(str(evidence["entry"]))
+                                  == context.entry_bytes(str(evidence["entry"]))):
+            return UNCHANGED, None
         if any(ref not in STUDY_SOURCES for ref in refs):
             return PUBLIC, None
         return HELD_OUT, None
@@ -299,14 +337,15 @@ def classify(evidence: object, context: Context) -> tuple[str | None, str | None
     return (TRAIN if split == "train" else HELD_OUT), None
 
 
-def _kinds(record: dict, context: Context, where: str, problems: list[str]) -> set[str]:
+def _kinds(record: dict, context: Context, where: str, problems: list[str],
+           entry: str | None = None, since: Context | None = None) -> set[str]:
     evidence = record.get("evidence")
     if not isinstance(evidence, list) or not evidence:
         problems.append(f"{where}: no evidence")
         return set()
     kinds = set()
     for piece in evidence:
-        kind, why = classify(piece, context)
+        kind, why = classify(piece, context, entry, since)
         if why:
             problems.append(f"{where}: {why}")
         elif kind:
@@ -326,8 +365,10 @@ class Findings:
     counts: dict[str, dict[str, int]] = field(default_factory=dict)
 
 
-def check(root: Path, labels: list[str] | None = None) -> Findings:
-    """The rules of the module docstring on every version of the catalog (or `labels`)."""
+def check(root: Path, labels: list[str] | None = None,
+          reconstructed: tuple[str, ...] = RECONSTRUCTED) -> Findings:
+    """The rules of the module docstring on every version of the catalog (or `labels`);
+    rule 2 lists the items of the `reconstructed` versions to prune."""
     listed = {label: version for label, version in versions.load(root).items()
               if version.kind == "catalog"}
     order = sorted(listed, key=lambda label: listed[label].number)
@@ -338,13 +379,15 @@ def check(root: Path, labels: list[str] | None = None) -> Findings:
         version = load(root, label, listed[label].status)
         context = Context.of(root, label)
         if labels is None or label in labels:
-            _check_version(version, previous, context, previous_context, found)
+            _check_version(version, previous, context, previous_context, found,
+                           label in reconstructed)
         previous, previous_context = version, context
     return found
 
 
 def _check_version(version: Version, previous: Version | None, context: Context,
-                   previous_context: Context | None, found: Findings) -> None:
+                   previous_context: Context | None, found: Findings,
+                   reconstructed: bool) -> None:
     label = version.label
     problems = list(version.problems)
     counts = {"items": len(version.items), "new": 0, PUBLIC: 0, TRAIN: 0, HELD_OUT: 0,
@@ -365,16 +408,25 @@ def _check_version(version: Version, previous: Version | None, context: Context,
         if record.get("text") != item.text[:TEXT]:
             problems.append(f"{where}: its `text` is not the first {TEXT} characters of the "
                             "item")
-        kinds = _kinds(record, context, where, problems)
-        for kind in kinds:
+        new = key not in before
+        kinds = _kinds(record, context, where, problems, key[0],
+                       previous_context if new and previous is not None else None)
+        for kind in kinds & {PUBLIC, TRAIN, HELD_OUT}:
             counts[kind] += 1
-        if key not in before:
+        if new:
             counts["new"] += 1
-            if kinds and kinds <= {HELD_OUT}:
-                said = (f"{where}: a new item whose only evidence is held out (a dev, test "
-                        "or sealed kit, or a study of tier B or C); plant the pattern in a "
-                        f"train kit and cite it: \"{item.text[:TEXT]}\"")
-                (found.to_prune if version.status == "frozen" else problems).append(said)
+            if kinds and not kinds & {PUBLIC, TRAIN}:
+                if kinds <= {HELD_OUT}:
+                    said = (f"{where}: a new item whose only evidence is held out (a dev, "
+                            "test or sealed kit, or a study of tier B or C); plant the "
+                            f"pattern in a train kit and cite it: \"{item.text[:TEXT]}\"")
+                    (found.to_prune if reconstructed else problems).append(said)
+                else:
+                    problems.append(
+                        f"{where}: a new item whose evidence is held out or its entry, which "
+                        f"did not change since {previous.label if previous else '-'}; cite "
+                        f"the source or the train kit it was learned from: "
+                        f"\"{item.text[:TEXT]}\"")
         elif previous is not None:
             lost = _evidence_keys(previous.records.get(key)) - _evidence_keys(record)
             if lost:
@@ -391,16 +443,17 @@ def _check_version(version: Version, previous: Version | None, context: Context,
             record = version.removed.get(key)
             if had and had <= {HELD_OUT}:
                 if record is not None:
-                    _kinds(record, context, where, problems)
+                    _kinds(record, context, where, problems, key[0], previous_context)
                 continue
             if record is None:
                 problems.append(f"{where}: an item with train or public evidence is removed "
                                 "without a record under `removed` (pruning is one way)")
                 continue
-            kinds = _kinds(record, context, where, problems)
-            if kinds and kinds <= {HELD_OUT}:
+            kinds = _kinds(record, context, where, problems, key[0], previous_context)
+            if kinds and not kinds & {PUBLIC, TRAIN}:
                 problems.append(f"{where}: an item with train or public evidence is removed "
-                                "on held-out evidence alone (pruning is one way)")
+                                "on held-out evidence alone, or on its entry, which did not "
+                                "change (pruning is one way)")
         for key in sorted(set(version.removed) - (set(previous.items) - set(version.items))):
             problems.append(f"{label}: {key[0]} {key[1]}: under `removed`, but "
                             f"{previous.label} has no such item or {label} still has it")
@@ -408,6 +461,14 @@ def _check_version(version: Version, previous: Version | None, context: Context,
         problems.append(f"{label}: the first version has nothing to remove")
     found.problems += problems
     found.counts[label] = counts
+
+
+class _NoAliases(yaml.SafeDumper):
+    """A dumper that writes a piece of evidence that two records share twice, never as
+    an anchor and an alias: each record reads on its own."""
+
+    def ignore_aliases(self, data: object) -> bool:
+        return True
 
 
 def write(root: Path, label: str, records: dict[tuple[str, str], dict],
@@ -424,7 +485,8 @@ def write(root: Path, label: str, records: dict[tuple[str, str], dict],
     text = ("# Where each item of the reading notes of " + label + " was learned (issue #37;\n"
             "# docs/decisions/ADR-041.md). `specfirst run provenance` holds this file to the\n"
             "# notes: every paragraph and bullet by its entry and anchor, with its evidence.\n"
-            + yaml.safe_dump(body, sort_keys=False, default_flow_style=False, width=100))
+            + yaml.dump(body, Dumper=_NoAliases, sort_keys=False, default_flow_style=False,
+                        width=100))
     path = path_of(root, label)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="ascii", newline="\n")
@@ -456,8 +518,9 @@ def lines(found: Findings) -> list[str]:
                     f"{counts['removed']} removed; items with evidence that is public "
                     f"{counts[PUBLIC]}, train {counts[TRAIN]}, held out {counts[HELD_OUT]}")
     if found.to_prune:
-        said.append(f"to prune in the next draft (frozen items whose only evidence is held "
-                    f"out): {len(found.to_prune)}")
+        said.append(f"to prune (items of {RECONSTRUCTED[0]} to {RECONSTRUCTED[-1]}, whose "
+                    f"provenance was reconstructed, with held-out evidence alone): "
+                    f"{len(found.to_prune)}")
         said += [f"  {line}" for line in found.to_prune]
     said += [f"problem: {problem}" for problem in found.problems]
     said.append("provenance: " + ("ok" if not found.problems else

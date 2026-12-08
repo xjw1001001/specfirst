@@ -956,7 +956,7 @@ items:
     6352f0cb5ff7:
       text: '`alphabetical`: "system organ classes and preferred terms in'
       evidence:
-      - entry: tfl.ae.socpt.sort
+      - study: cdiscpilot01
     a96a422d238d:
       text: 'Protocol: never. Often stated, but the column that drives th'
       evidence:

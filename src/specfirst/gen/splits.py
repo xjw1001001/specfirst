@@ -227,7 +227,8 @@ def add(root: Path, kit_dir: Path, unit: str, by: str, read: str, date: str,
         raise SeenError("the seen list has this kit with another split")
     row = {"kit": kit_sha256, "split": split, "unit": unit, "by": by, "read": read,
            "date": date}
-    write(root, rows + [row])
+    # The reference first: when it cannot be written, the list has no row that a second
+    # `add` would refuse as already seen.
     refs = refs_path(Path(seed_file).expanduser().resolve())
     known = (yaml.safe_load(refs.read_text(encoding="ascii")) or {}) if refs.is_file() else {}
     listed = dict(known.get("kits") or {})
@@ -236,6 +237,7 @@ def add(root: Path, kit_dir: Path, unit: str, by: str, read: str, date: str,
                     "their seed_sha256 only\n# (specfirst.gen.splits; issue #37).\n"
                     + yaml.safe_dump({"kits": dict(sorted(listed.items()))}, sort_keys=False,
                                      default_flow_style=False), encoding="ascii", newline="\n")
+    write(root, rows + [row])
     return row
 
 

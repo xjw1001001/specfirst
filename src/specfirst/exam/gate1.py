@@ -6,7 +6,9 @@ held-out kits are no longer blind (issue #37; docs/decisions/ADR-041.md).
     plants       the rules on a copy of the standard with a draft version after the
                  last one: the invented example of the issue (bullet B from dev kit D2
                  refused, accepted once a train kit shows it; bullet A stays) and one
-                 plant per rule
+                 plant per rule: an entry counts for its own items only, and for a new
+                 item or a removal only when it changed; a frozen version that is not
+                 one of the reconstructed (catalog@1 to @3) fails on a held-out item
     seen list    the committed seen list; dev kit 6 of a throwaway seed marked seen in a
                  scratch copy, its reference beside the seed file; what `add` refuses
                  (the gate seed among it: fewer than 32 characters)
@@ -21,6 +23,7 @@ scratch folder outside it, removed by the check `done`.
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import shutil
 import tempfile
@@ -37,6 +40,7 @@ from specfirst.harness import provenance
 
 Out = Callable[[str], None]
 ENTRY = "tfl.ae.socpt.threshold"  # the entry of the issue's example (unit tfl-ae-soc-pt)
+OTHER_ENTRY = "tfl.ae.socpt.sort"  # an entry of every version that is not the item's
 UNIT = "tfl-ae-soc-pt"
 # Bullet A of the issue: "'more than 5%' is exclusive", a trap of the note since catalog@1.
 BULLET_A = "\"At least 5%\" includes 5."
@@ -58,6 +62,7 @@ _STATE: dict[str, object] = {}
 def _scratch() -> Path:
     if "scratch" not in _STATE:
         _STATE["scratch"] = Path(tempfile.mkdtemp(prefix="specfirst-exam1-"))
+        atexit.register(cleanup)  # also when the run is interrupted (Ctrl-C), not killed
     return _STATE["scratch"]  # type: ignore[return-value]
 
 
@@ -165,6 +170,12 @@ class Copy:
         text = provenance.squeeze(BULLET_B[2:])
         return ENTRY, provenance.anchor_of(text)
 
+    def change_entry(self, label: str) -> None:
+        """A change of the example's entry in a version: a comment line at its end."""
+        path = versions.folder(self.root, label) / "entries" / f"{ENTRY}.yaml"
+        path.write_text(path.read_text(encoding="ascii") + "# changed by the gate exam-1\n",
+                        encoding="ascii", newline="\n")
+
     def a_key(self, label: str) -> tuple[str, str]:
         items, _ = provenance.note_items(versions.folder(self.root, label))
         return next(key for key, item in items.items()
@@ -232,8 +243,18 @@ def plants(root: Path, out: Out) -> bool:
     copy.record_b(copy.draft, [{"kit": "train", "seed": "gate", "number": D2}])
     results.append(_holds(out, "bullet B citing D2 as a train kit", copy.problems(),
                           f"kit {D2} of the gate seed is dev, not train"))
+    copy.record_b(copy.draft, [d2, {"entry": ENTRY}])
+    results.append(_holds(out, "bullet B on D2 and its entry, which did not change",
+                          copy.problems(), "did not change since"))
+    copy.record_b(copy.draft, [{"entry": OTHER_ENTRY}])
+    results.append(_holds(out, "bullet B citing another entry", copy.problems(),
+                          "is not the item's own entry"))
     copy.record_b(copy.draft, [d2, t7])
     results.append(_passes(out, "bullet B once train kit T7 shows the phrase (D2 and T7)",
+                           copy.problems()))
+    copy.change_entry(copy.draft)
+    copy.record_b(copy.draft, [{"entry": ENTRY}])
+    results.append(_passes(out, "bullet B on its entry once the entry changed",
                            copy.problems()))
 
     copy = Copy(root, "d2-seen")
@@ -256,23 +277,28 @@ def plants(root: Path, out: Out) -> bool:
     copy.write(copy.draft, records, {key: {"evidence": [d2]}})
     results.append(_holds(out, "bullet A removed because D2 shows it", copy.problems(),
                           "removed on held-out evidence alone"))
+    copy.write(copy.draft, records, {key: {"evidence": [d2, {"entry": ENTRY}]}})
+    results.append(_holds(out, "bullet A removed on D2 and its entry, which did not change",
+                          copy.problems(), "or on its entry, which did not change"))
     copy.write(copy.draft, records, {key: {"evidence": [t7]}})
     results.append(_passes(out, "bullet A removed on what train kit T7 shows",
                            copy.problems()))
 
-    copy = Copy(root, "held-out-pruned", drafts=2)
+    copy = Copy(root, "held-out-frozen", drafts=2)
     first, second = copy.labels
     copy.add_b(first)
     copy.record_b(first, [d2])
     copy.freeze(first)
-    results.append(_passes(out, f"{first} frozen with bullet B on D2 alone: not failed",
-                           copy.problems()))
+    results.append(_holds(out, f"{first} frozen with bullet B on D2 alone (only "
+                          f"{provenance.RECONSTRUCTED[0]} to {provenance.RECONSTRUCTED[-1]} "
+                          "list such an item to prune)",
+                          [p for p in copy.problems() if p.startswith(f"{first}: {ENTRY}")],
+                          "a new item whose only evidence is held out"))
     pruned = copy.to_prune()
-    out(f"  listed to prune: {len(pruned)}; " + "; ".join(
-        line for line in pruned if line.startswith(first)))
-    results.append(any(line.startswith(f"{first}: {ENTRY}") for line in pruned))
+    out(f"  listed to prune: {len(pruned)}, none of {first}")
+    results.append(not any(line.startswith(f"{first}:") for line in pruned))
     results.append(_passes(out, f"{second} drops bullet B (held-out only) without a word",
-                           copy.problems()))
+                           [p for p in copy.problems() if p.startswith(f"{second}:")]))
 
     copy = Copy(root, "lost-evidence")
     records, removed = copy.records(copy.draft)
