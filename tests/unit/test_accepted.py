@@ -76,6 +76,11 @@ def test_the_footnote_of_the_issue_names_another_analysis_set(catalogue):
     ("Total (N=50)", "All subjects (N=50)", Verdict(DIFFERS, reason="text")),
     # a code inside a longer word is no code
     ("PBOX (N=50)", "Placebo X (N=50)", Verdict(DIFFERS, reason="arm")),
+    # case and a dose without a digit before its point (review of issue #43, F9)
+    ("PLACEBO (N=86)", "Placebo (N=86)", Verdict(ACCEPTED, ("case_and_punctuation",))),
+    ("PLACEBO (N=86)", "Placebo (n=86)", Verdict(DIFFERS, reason="n")),
+    ("Drug Y .5 mg (N=50)", "Drug Y 0.5 mg (N=50)", Verdict(ACCEPTED, ("same_dose_and_n",))),
+    ("Drug Y .5 mg (N=50)", "Drug Y 5 mg (N=50)", Verdict(DIFFERS, reason="dose")),
 ])
 def test_column_labels(catalogue, delivered, built, expected):
     assert accepted.verdict(catalogue, "column", delivered, built, ARMS) == expected
@@ -100,10 +105,17 @@ def test_without_an_arm_map_a_code_is_only_a_text(catalogue):
     ("Dose 1.5 mg", "Dose 15 mg", Verdict(DIFFERS, reason="number")),
     ("Dose .5 mg", "Dose 5 mg", Verdict(DIFFERS, reason="number")),
     ("Shift at p<.05", "Shift at p<05", Verdict(DIFFERS, reason="number")),
-    # a mark that carries a value is kept, and so is a sign
-    ("Events in >5% of subjects", "Events in <5% of subjects", Verdict(DIFFERS, reason="text")),
+    # a mark that carries a value is kept; a relation and a sign are part of the number
+    # (review of issue #43, pass 2, F12)
+    ("Events in >5% of subjects", "Events in <5% of subjects",
+     Verdict(DIFFERS, reason="number")),
     ("CIBIC+ by week", "CIBIC by week", Verdict(DIFFERS, reason="text")),
-    ("Change of -5 points", "Change of 5 points", Verdict(DIFFERS, reason="text")),
+    ("Change of -5 points", "Change of 5 points", Verdict(DIFFERS, reason="number")),
+    ("Responders (Change <=-4)", "Responders (Change <=4)", Verdict(DIFFERS, reason="number")),
+    ("Responders (Change <= -4)", "Responders (change <=-4)",
+     Verdict(ACCEPTED, ("case_and_punctuation",))),
+    (f"Change of {chr(0x2013)}4", "Change of 4", Verdict(DIFFERS, reason="number")),
+    (f"Change of {chr(0x2212)}4", "Change of -4", Verdict(ACCEPTED, ("case_and_punctuation",))),
     ("Summary of Demographics", "Summary of Demography", Verdict(DIFFERS, reason="text")),
 ])
 def test_titles(catalogue, delivered, built, expected):
@@ -213,6 +225,92 @@ def test_what_a_footnote_states_never_differs(catalogue, delivered, built, reaso
     assert found == Verdict(DIFFERS, reason=reason)
 
 
+# The review of issue #43, pass 2: forms of a fact the rules did not read (F12 to F14,
+# F16), each a pair that must differ.
+@pytest.mark.parametrize(("delivered", "built", "reason"), [
+    # F12: the sign and the relation of a number, however they are written
+    ("[1] Margin =-0.5.", "[1] Margin =0.5.", "number"),
+    ("[1] Responders: change <=-4.", "[1] Responders: change <=4.", "number"),
+    ("[1] Margin:-0.5.", "[1] Margin:0.5.", "number"),
+    ("[1] Change <-2.", "[1] Change <2.", "number"),
+    (f"[1] Change of {chr(0x2212)}2.5.", "[1] Change of 2.5.", "number"),
+    (f"[1] Change of {chr(0x2013)}2.5.", "[1] Change of 2.5.", "number"),
+    ("[1] Change of - 0.5.", "[1] Change of 0.5.", "number"),
+    ("[1] Significant at p<0.05.", "[1] Significant at p>0.05.", "number"),
+    ("[1] Responders: change <= -4.", "[1] Responders: change >= -4.", "number"),
+    # F16: the numbers in their order
+    ("[1] Allocated 2:1 to drug and comparator.", "[1] Allocated 1:2 to drug and comparator.",
+     "number"),
+    # F13: a name of the vocabulary wherever it stands, plural set words, a qualifier
+    # after the name, a word joined to an abbreviation
+    ("[1] ANCOVA. Analysis population: Efficacy.", "[1] ANCOVA. Analysis population: Safety.",
+     "analysis_set"),
+    ("[1] ANCOVA. Population: Efficacy.", "[1] ANCOVA.", "analysis_set"),
+    ("[1] ANCOVA in the efficacy and per-protocol populations.",
+     "[1] ANCOVA in the safety and per-protocol populations.", "analysis_set"),
+    ("[1] ANCOVA, efficacy analysis sets.", "[1] ANCOVA, safety analysis sets.",
+     "analysis_set"),
+    ("[1] ANCOVA, efficacy evaluable population.", "[1] ANCOVA, efficacy population.",
+     "analysis_set"),
+    ("[1] ANCOVA in the m-ITT population.", "[1] ANCOVA in the ITT population.",
+     "analysis_set"),
+    ("[1] ANCOVA in the ITT evaluable population.", "[1] ANCOVA in the ITT population.",
+     "analysis_set"),
+    # F14: a method in the possessive, with either apostrophe
+    ("[1] Adjusted by Dunnett's test.", "[1] Adjusted by Tukey's test.", "method"),
+    ("[1] Holm's procedure.", "[1] Hochberg's procedure.", "method"),
+    ("[1] Scheffe's test.", "[1] Bonferroni's correction.", "method"),
+    ("[1] ANCOVA; McNemar's test.", "[1] ANCOVA.", "method"),
+    (f"[1] By Dunnett{chr(0x2019)}s test.", "[1] By Tukey's test.", "method"),
+    # F16: a marker, a count, two wordings that overlap, dose levels joined by "and"
+    ("[a] ANCOVA.", "[b] ANCOVA.", "marker"),
+    ("* ANCOVA.", "** ANCOVA.", "marker"),
+    ("[1] ANCOVA; N=86.", "[1] ANCOVA; n=86.", "n"),
+    ("[1] Clopper-Pearson chi-square.", "[1] Exact; chi-square.", "method"),
+    ("[1] The high and low doses against placebo.", "[1] The high dose against placebo.",
+     "arm"),
+])
+def test_what_pass_2_of_the_review_found_differs(catalogue, delivered, built, reason):
+    assert accepted.verdict(catalogue, "footnote", delivered, built) == Verdict(
+        DIFFERS, reason=reason)
+    assert accepted.verdict(catalogue, "footnote", built, delivered) == Verdict(
+        DIFFERS, reason=reason)
+
+
+# ... and the same facts written otherwise, which stay accepted.
+@pytest.mark.parametrize(("delivered", "built"), [
+    ("[1] Two-sided p < .05.", "[1] Two-sided at p<0.050."),
+    ("[1] Change of -2.5.", f"[1] A change of {chr(0x2212)}2.5."),
+    ("[1] Responders: change <= -4.", f"[1] Responders: a change {chr(0x2264)} -4."),
+    ("[1] Weeks 8-16.", "[1] From week 8 to week 16."),
+    ("[1] ANCOVA; analysis population: efficacy.", "[1] ANCOVA in the efficacy population."),
+    ("[1] Fisher's exact test.", "[1] Fisher exact test."),
+    ("[1] By Dunnett's test.", "[1] By the test of Dunnett."),
+    ("[1] The high and low doses against placebo.",
+     "[1] High dose and low dose, each against placebo."),
+])
+def test_the_same_facts_written_otherwise_stay_accepted(catalogue, delivered, built):
+    assert accepted.verdict(catalogue, "footnote", delivered, built) == Verdict(
+        ACCEPTED, ("footnote_reworded",))
+
+
+def test_an_arm_code_in_a_footnote_is_its_arm(catalogue):
+    arms = (*ARMS, Arm("XANH", "Xanomeline High Dose"))
+    found = accepted.verdict(catalogue, "footnote", "[1] XANH against PBO; ANCOVA.",
+                             "[1] Xanomeline High Dose against placebo; ANCOVA.", arms)
+    assert found == Verdict(ACCEPTED, ("footnote_reworded",))
+    other = accepted.verdict(catalogue, "footnote", "[1] DRX10 against PBO; ANCOVA.",
+                             "[1] Drug X 20 mg against placebo; ANCOVA.", arms)
+    assert other == Verdict(DIFFERS, reason="arm")
+
+
+def test_a_verdict_names_every_fact_that_differs(catalogue):
+    found = accepted.verdict(catalogue, "footnote", "[1] ANCOVA at Week 24.",
+                             "[1] ANOVA at Week 16, not adjusted.")
+    assert found == Verdict(DIFFERS, reason="method")
+    assert found.facts == ("method", "number", "negation")
+
+
 def test_a_number_is_its_value_however_it_is_written(catalogue):
     found = accepted.verdict(catalogue, "footnote", "[1] Two-sided at .05.",
                              "[1] Two-sided at 0.050.")
@@ -221,8 +319,11 @@ def test_a_number_is_its_value_however_it_is_written(catalogue):
                                   "[1] ANCOVA, not adjusted for multiplicity.",
                                   "[1] ANCOVA without adjustment for multiplicity.")
     assert unadjusted == Verdict(ACCEPTED, ("footnote_reworded",))
-    assert accepted.numbers_of("1,000 and 2.50 and 14.3.01 and -3") == {
-        "1000", "2.5", "14.3.01", "-3"}
+    assert accepted.numbers_of("1,000 and 2.50 and 14.3.01 and -3") == (
+        "1000", "2.5", "14.3.01", "-3")
+    # the order each first stands in; a relation and a sign before it; a range has none
+    assert accepted.numbers_of("p <= -4 at Week 8-16, 8 again, 0.5:1, x-2, -0") == (
+        "<=-4", "8", "16", "0.5", "1", "2", "0")
 
 
 def test_a_footnote_without_a_fact_is_never_accepted_as_reworded(catalogue):
@@ -237,11 +338,13 @@ def test_the_facts_of_a_footnote(catalogue):
     found = accepted.facts(catalogue, "footnote", text)
     assert found["marker"] == "[2]"
     assert found["method"] == {"cmh", "chi_square"}
-    # the marker is no number, a range has no sign, and a number joined to a word is one
-    # ("Week24", review of issue #43, F2)
-    assert found["number"] == {"0.05", "8", "16", "-2.5", "1"}
+    # the marker is no number, a range has no sign, a number joined to a word is one
+    # ("Week24", review of issue #43, F2), and the relation before a number is part of it
+    # (pass 2, F12)
+    assert found["number"] == ("<0.05", "8", "16", "-2.5", "1")
     assert found["analysis_set"] == set()
-    assert (found["negation"], found["arm"], found["dose"]) == (0, set(), set())
+    assert (found["negation"], found["arm"], found["dose"], found["n"]) == (
+        0, set(), set(), set())
     long = accepted.facts(catalogue, "footnote", "Cochran-Mantel-Haenszel test of row mean "
                           "scores; Fisher's exact test; least-squares means; Kenward-Roger")
     assert long["method"] == {"cmh", "cmh_row_mean_scores", "fisher_exact", "ls_means",

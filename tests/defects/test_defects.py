@@ -51,7 +51,9 @@ the kit's exceptions, `results.agreement` for rule R11).
     D15-texts    the titles, the column labels, the population line and the
                  footnotes of the five outputs against the CSR (issue #43,
                  ADR-032): in our event, a footnote that names another method,
-                 another analysis set or another number, a footnote left out,
+                 another analysis set or another number, one that names a set
+                 after a colon or a method in the possessive, a number without
+                 the sign the CSR's has, a footnote left out,
                  another word in a title, another analysis set behind the
                  cells, a dose in a column label; in the reference, another
                  population line, another method in a footnote, a dose in a
@@ -2050,6 +2052,17 @@ def d15_texts(pilot: Pilot, tmp_path) -> list[str]:
     planted("a footnote with another number", "footnote 3: differs from the CSR (number)",
             data=event(lambda d: _footnote(d, "Fn_ANCOVA_3",
                                            lambda text: text + " The level is 0.05.")))
+    # The review of issue #43, pass 2: a fact in a form the rules first did not read (F12
+    # to F14).
+
+    planted("a footnote naming another analysis set after a colon",
+            "footnote 1: differs from the CSR (analysis_set)",
+            data=event(lambda d: _footnote(d, "Fn_ANCOVA_1",
+                                           lambda text: text + " Analysis population: Safety.")))
+    planted("a footnote naming a method in the possessive",
+            "footnote 3: differs from the CSR (method)",
+            data=event(lambda d: _footnote(d, "Fn_ANCOVA_3",
+                                           lambda text: text + " Adjusted by Dunnett's test.")))
     planted("a footnote left out", "the grid has 2 footnotes, the CSR 3",
             data=event(lambda d: _sections(d, ANCOVA_OUTPUT, "Footnote").pop()))
 
@@ -2097,6 +2110,16 @@ def d15_texts(pilot: Pilot, tmp_path) -> list[str]:
 
     planted("a dose in a column label of the CSR", "column 1: differs from the CSR (dose)",
             table=table(other_dose))
+
+    # The same number in both footnotes, without its sign in ours (review of issue #43,
+    # pass 2, F12).
+    def threshold(made: dict) -> None:
+        made["footnotes"][2] += " Responders: change <=-4."
+
+    planted("a footnote with a number without its sign",
+            "footnote 3: differs from the CSR (number)", table=table(threshold),
+            data=event(lambda d: _footnote(d, "Fn_ANCOVA_3",
+                                           lambda text: text + " Responders: change <=4.")))
 
     # In the exceptions: the one entry of `texts`, for footnote [1] of Table 14-3.13.
     [entry] = second.texts[CIBIC_OUTPUT]
@@ -2147,6 +2170,14 @@ def d15_texts(pilot: Pilot, tmp_path) -> list[str]:
             ("our footnote with a week", lambda text: text + " At Week 8.")):
         planted(name, "the entry is for another text of ours (ours_sha256)", second,
                 CIBIC_OUTPUT, data=ours(change))
+    # The entry made again for our footnote with a week added (review of issue #43, pass 2,
+    # F15): the footnotes then differ in a number too, which the proof does not cover.
+    week = ours(lambda text: text + " At Week 8.")
+    [made] = [text for text in _compared(second, CIBIC_OUTPUT, data=week).texts
+              if text.part == "footnote 1"]
+    planted("the entry made again for our footnote with a week",
+            "differ in more than their method (number)", second, CIBIC_OUTPUT, data=week,
+            texts=[{**entry, "ours_sha256": csr.text_sha256(made.ours)}])
     return problems
 
 

@@ -382,7 +382,20 @@ Other open points:
   footnote's arms (dose levels of the vocabulary, arms of the map), doses
   and negations. On a population line a name is read before the set words
   around it, and `same_analysis_set` holds only a term of the vocabulary
-  (lesson 114).
+  (lesson 114). After the second review pass (F12 to F16, lesson 116): the
+  relation and the sign before a number are part of it (a minus sign or a
+  dash of a PDF too), in titles as well; a footnote's numbers in the order
+  each first stands; a set's name anywhere in a footnote, with a qualifier
+  on either side or a word joined to an abbreviation by a hyphen; a
+  possessive read without its "'s"; a wording inside a longer one not
+  read again, overlapping ones both read; coordinated dose levels; a
+  footnote's marker in brackets, asterisks or daggers; its counts with
+  their letter; an arm's code in a footnote as its name.
+  `case_and_punctuation` applies to column labels too. The proof
+  `cells_reproduced` holds only when the method is the one fact that
+  differs (`Verdict.facts`). A number said again is read once (the
+  limit). The parsed grid's `header` and `source` are compared with
+  nothing: a word moved there is caught by nothing (F6).
 - A text that differs needs one entry in the section `texts` of
   gold/exceptions.yaml: `part`, `csr_sha256` (the CSR's text by its hash,
   never its words: rule 4), `ours_sha256` (our text by its hash: when our

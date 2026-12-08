@@ -26,25 +26,37 @@ like for footnotes and population lines):
                 letter ("N=86" and "n=86" are two facts);
     footnote    the analysis sets, the methods, the arms (the dose levels of
                 the vocabulary, and the arms of the map), the doses, the
-                numbers and how many negations stand outside the wordings of
-                the vocabularies; the footnote's own marker ("[1]", "Note:")
-                must be the same and is no number;
+                counts with their letter, the numbers and how many negations
+                stand outside the wordings of the vocabularies; the
+                footnote's own marker ("[1]", "[a]", "*", "Note:") must be the
+                same and is no number;
     population  the analysis sets, the methods, the numbers and the
                 negations; an analysis set is named by its name alone.
 
 A number is read where it touches letters ("Week24" holds 24), with a point
 before its first digit (".05" is 0.05), with commas between groups of three
 digits ("1,000" is 1000), and as written when it has two points or more
-("14.3.01"). An abbreviation of an analysis set with a qualifier before it,
-or with the name of another set after it, names another set ("modified ITT",
-"ITT completers").
+("14.3.01"). The sign and the relation written before it are part of it
+("<= -4", "p<0.05", a minus sign or a dash of a PDF), unless the dash joins
+it to a letter, a digit or a bracket before ("1-5" is a range). The numbers
+of a footnote are compared in the order each first stands ("2:1" is not
+"1:2"). In a footnote the name of an analysis set is read wherever it stands
+("Analysis population: Safety"), and a qualifier of the list before or after
+a name or an abbreviation, or a word joined to an abbreviation by a hyphen
+("m-ITT"), names another set, as does the name of another set after an
+abbreviation ("ITT completers"). A word written in the possessive is read
+without its "'s" ("Dunnett's" is Dunnett). A wording that stands inside a
+longer one is not read again ("not adjusted for multiplicity" holds no
+"adjusted for multiplicity"); two that only overlap are both read
+("Clopper-Pearson chi-square"). Dose levels joined by "and" or "or" before
+the word they share are each read ("the high and low doses").
 
 What the rules do not see (the limit of the catalogue; ADR-032, decision 1):
 a word that no vocabulary names. The terms of a model, a method or an
 analysis set the vocabularies do not list, and a qualifier they do not list,
 are not read, so two footnotes that differ only by such words are accepted.
-A footnote without any fact is never accepted as reworded: a script cannot
-decide it.
+A number said again is read once. A footnote without any fact is never
+accepted as reworded: a script cannot decide it.
 """
 
 from __future__ import annotations
@@ -52,7 +64,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from itertools import combinations
 from pathlib import Path
@@ -80,7 +92,18 @@ _TITLE_NUMBER = re.compile(r"(?<![0-9])\.?\d+(?:[.,:/-]\d+)*")
 _NUMBER = re.compile(r"(?<![0-9.])(?:(?P<grouped>\d{1,3}(?:,\d{3})+(?:\.\d+)?)(?![0-9])"
                      r"|(?P<dotted>\d+(?:\.\d+){2,})|(?P<value>\d*\.\d+|\d+))")
 _COUNT = re.compile(r"\(?\s*(?<![A-Za-z0-9])([Nn])\s*=\s*(\d+)\s*\)?")
-_MARKER = re.compile(r"^\s*(\[\d+\]|Note:)\s*")
+# A footnote's own marker: a bracketed label ("[1]", "[a]"), asterisks or daggers, "Note:"
+# (review of issue #43, pass 2, F16).
+_MARKER = re.compile(r"^\s*(\[[A-Za-z0-9]{1,3}\]|[*" + chr(0x2020) + chr(0x2021)
+                     + r"]+|Note:)\s*")
+# The marks a number's sign may be written with: a hyphen, the dashes of a PDF, the minus
+# sign (review of issue #43, pass 2, F12).
+_MINUS = frozenset("-" + "".join(chr(point) for point in (0x2010, 0x2011, 0x2012, 0x2013,
+                                                          0x2014, 0x2212)))
+_RELATION_MARKS = frozenset("<>=" + chr(0x2264) + chr(0x2265))
+_RELATIONS = {"<": "<", ">": ">", "<=": "<=", "=<": "<=", chr(0x2264): "<=", ">=": ">=",
+              "=>": ">=", chr(0x2265): ">=", "=": "", "==": ""}
+_PLUS_MINUS = chr(0xB1)
 
 
 class AcceptedError(ValueError):
@@ -100,6 +123,8 @@ class Verdict:
     status: str  # identical | accepted | differs
     entries: tuple[str, ...] = ()  # accepted: the entries it needed, in the catalogue's order
     reason: str = ""  # differs: one of REASONS
+    # differs: every fact that differs, the reason first (a proof of a class reads it)
+    facts: tuple[str, ...] = field(default=(), compare=False)
 
 
 @dataclass(frozen=True)
@@ -136,9 +161,11 @@ def squeeze(text: str) -> str:
 
 
 def _words(text: str) -> list[str]:
-    """The words of a text for the vocabularies: no case, an apostrophe dropped, every
-    other mark a blank ("Pearson's Chi-Square" is pearsons chi square)."""
-    plain = text.casefold().replace("'", "").replace(chr(0x2019), "")
+    """The words of a text for the vocabularies: no case, a possessive read without its
+    "'s" ("Dunnett's" is dunnett; review of issue #43, pass 2, F14), another apostrophe
+    dropped, every other mark a blank ("Pearson's Chi-Square" is pearson chi square)."""
+    plain = text.casefold().replace(chr(0x2019), "'")
+    plain = re.sub(r"(?<=[a-z0-9])'s(?![a-z0-9])", "", plain).replace("'", "")
     return re.sub(r"[^a-z0-9+%]+", " ", plain).split()
 
 
@@ -147,36 +174,68 @@ def _number(text: str) -> str:
     return format(value, "f") if value != 0 else "0"
 
 
-def numbers_of(text: str) -> frozenset[str]:
-    """The numbers of a text (`_NUMBER`), each as its value: "0.50" and ".5" are "0.5",
-    "1,000" is "1000"; a dotted identifier ("14.3.01") as written. A minus counts when it
-    stands before the number and after a blank, a bracket or the start."""
-    found = set()
+def _blanks_before(text: str, at: int) -> int:
+    while at > 0 and text[at - 1] in " \t":
+        at -= 1
+    return at
+
+
+def _written_before(text: str, at: int) -> tuple[str, int]:
+    """The relation and the sign written before the number at `at`, as one mark ("<=-",
+    "<", "-", "+-" or ""), and where they start. A dash, a minus sign or a hyphen is the
+    sign unless a letter, a digit or a closing bracket stands right before it ("1-5" is a
+    range, "x-2" a name); a blank may stand between the marks and the digits (review of
+    issue #43, pass 2, F12)."""
+    start = _blanks_before(text, at)
+    sign = ""
+    if start > 0 and text[start - 1] == _PLUS_MINUS:
+        sign, start = "+-", _blanks_before(text, start - 1)
+    elif start > 0 and text[start - 1] in _MINUS and not (
+            start > 1 and (text[start - 2].isalnum() or text[start - 2] in ")]}")):
+        sign, start = "-", _blanks_before(text, start - 1)
+    end = start
+    while start > 0 and text[start - 1] in _RELATION_MARKS:
+        start -= 1
+    relation = _RELATIONS.get(text[start:end], text[start:end])
+    if not relation and not sign:
+        return "", at
+    return relation + sign, start
+
+
+def numbers_of(text: str) -> tuple[str, ...]:
+    """The numbers of a text (`_NUMBER`) in the order each first stands, each as its
+    value with the relation and the sign written before it (`_written_before`): "0.50"
+    and ".5" are "0.5", "1,000" is "1000", "p < .05" is "<0.05"; a dotted identifier
+    ("14.3.01") as written. A number said again is read once."""
+    found: dict[str, None] = {}
     for match in _NUMBER.finditer(text):
         if match.group("dotted"):
-            found.add(match.group("dotted"))
+            found.setdefault(match.group("dotted"))
             continue
         written = (match.group("grouped") or match.group("value")).replace(",", "")
-        at = match.start()
-        signed = at > 0 and text[at - 1] == "-" and (at == 1 or text[at - 2] in " \t([;,")
-        found.add(("-" if signed and Decimal(written) != 0 else "") + _number(written))
-    return frozenset(found)
+        mark, _ = _written_before(text, match.start())
+        if Decimal(written) == 0:
+            mark = mark.replace("+-", "").replace("-", "")
+        found.setdefault(mark + _number(written))
+    return tuple(found)
 
 
 def _phrases(words: list[str], wordings: Iterable[tuple[str, tuple[str, ...]]]
              ) -> list[tuple[int, int, str]]:
-    """Where the wordings stand in the words: (start, end, term), a longer wording first,
-    and no word read twice."""
-    taken = [False] * len(words)
-    found = []
-    for term, wording in sorted(wordings, key=lambda item: (-len(item[1]), item[1], item[0])):
+    """Where the wordings stand in the words: (start, end, term). A wording that stands
+    inside a longer one found there is not read ("not adjusted for multiplicity" holds
+    no "adjusted for multiplicity"); two that only overlap are both read
+    ("Clopper-Pearson chi-square"; review of issue #43, pass 2, F16)."""
+    spots = set()
+    for term, wording in wordings:
         size = len(wording)
         for start in range(len(words) - size + 1):
-            if tuple(words[start:start + size]) == wording and not any(
-                    taken[start:start + size]):
-                taken[start:start + size] = [True] * size
-                found.append((start, start + size, term))
-    return sorted(found)
+            if tuple(words[start:start + size]) == wording:
+                spots.add((start, start + size, term))
+    return sorted(spot for spot in spots
+                  if not any(other[0] <= spot[0] and spot[1] <= other[1]
+                             and other[1] - other[0] > spot[1] - spot[0]
+                             for other in spots))
 
 
 def methods_of(catalogue: Catalogue, text: str) -> frozenset[str]:
@@ -186,9 +245,27 @@ def methods_of(catalogue: Catalogue, text: str) -> frozenset[str]:
 
 
 def levels_of(catalogue: Catalogue, text: str) -> frozenset[str]:
-    """The dose levels of the vocabulary a text names ("high dose", "placebo")."""
+    """The dose levels of the vocabulary a text names ("high dose", "placebo"). Levels
+    joined by "and" or "or" before the word their wordings share are each read ("the
+    high and low doses"; review of issue #43, pass 2, F16)."""
     wordings = [(term, wording) for term, group in catalogue.levels for wording in group]
-    return frozenset(term for _, _, term in _phrases(_words(text), wordings))
+    words = _words(text)
+    found = {term for _, _, term in _phrases(words, wordings)}
+    heads: dict[str, dict[str, str]] = {}  # the shared last word: its first words' terms
+    for term, wording in wordings:
+        if len(wording) == 2:
+            heads.setdefault(wording[1], {})[wording[0]] = term
+    for at, word in enumerate(words):
+        shared = word if word in heads else (
+            word[:-1] if word.endswith("s") and word[:-1] in heads else None)
+        if shared is None:
+            continue
+        back = at - 1
+        while back >= 0 and (words[back] in heads[shared] or words[back] in ("and", "or")):
+            if words[back] in heads[shared]:
+                found.add(heads[shared][words[back]])
+            back -= 1
+    return frozenset(found)
 
 
 def negations_of(catalogue: Catalogue, text: str) -> int:
@@ -221,14 +298,17 @@ def _without_set_words(catalogue: Catalogue, words: list[str]) -> list[str]:
 def sets_of(catalogue: Catalogue, text: str, alone: bool = False) -> frozenset[str]:
     """The analysis sets a text names.
 
-    An abbreviation counts anywhere, as written; a qualifier before it, or the
-    name of another set after it, makes another set ("modified ITT", "ITT
-    completers"), which equals no term (review of issue #43, F3). `alone` (a
+    An abbreviation counts anywhere, as written; a qualifier of the list before
+    or after it, a word joined to it by a hyphen ("m-ITT"), or the name of
+    another set after it makes another set ("modified ITT", "ITT completers"),
+    which equals no term (review of issue #43, F3; pass 2, F13). `alone` (a
     population line): what is left of the line, its abbreviations and its set
     words taken away, is one name or nothing (a name is read before the set words
     around it); any other word makes another set, which equals no term.
-    Otherwise a name counts when a set word follows it, and a qualifier in front
-    of a name makes another set too.
+    Otherwise (a footnote) a name counts wherever it stands, with or without a
+    set word ("Analysis population: Safety", "the safety and per-protocol
+    populations"), and a qualifier of the list before or after it makes another
+    set ("safety evaluable"; pass 2, F13).
     """
     names = [(term, name) for term, group, _ in catalogue.sets for name in group]
     found = set()
@@ -241,12 +321,15 @@ def sets_of(catalogue: Catalogue, text: str, alone: bool = False) -> frozenset[s
     for start, end, term in reversed(places):
         before, after = _words(text[:start]), _words(text[end:])
         label = term
-        if before and before[-1] in catalogue.qualifiers:
+        joined = start > 1 and text[start - 1] in _MINUS and text[start - 2].isalnum()
+        if before and (joined or before[-1] in catalogue.qualifiers):
             label = f"{before[-1]} {label}"
         following = [other for other, name in sorted(names, key=lambda item: -len(item[1]))
                      if tuple(after[:len(name)]) == name]
         if following and following[0] != term:
             label = f"{label} {following[0]}"
+        elif after and after[0] in catalogue.qualifiers:
+            label = f"{label} {after[0]}"
         found.add(label)
         rest = rest[:start] + " " + rest[end:]
     words = _words(rest)
@@ -265,17 +348,19 @@ def sets_of(catalogue: Catalogue, text: str, alone: bool = False) -> frozenset[s
             found |= named or {" ".join(left)}  # another set, which equals no term
         return frozenset(found)
     for start, end, term in _phrases(words, names):
-        if not any(tuple(words[end:end + len(set_word)]) == set_word
-                   for set_word in catalogue.set_words):
-            continue
-        qualified = start > 0 and words[start - 1] in catalogue.qualifiers
-        found.add(f"{words[start - 1]} {term}" if qualified else term)
+        label = term
+        if start > 0 and words[start - 1] in catalogue.qualifiers:
+            label = f"{words[start - 1]} {label}"
+        if end < len(words) and words[end] in catalogue.qualifiers:
+            label = f"{label} {words[end]}"
+        found.add(label)
     return frozenset(found)
 
 
 def _dose_pattern(catalogue: Catalogue) -> re.Pattern:
     units = "|".join(re.escape(unit) for unit in catalogue.units)
-    return re.compile(rf"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*({units})(?![A-Za-z0-9/])",
+    # a dose with a point before its first digit too (".5 mg"; review of issue #43, F9)
+    return re.compile(rf"(?<![A-Za-z0-9.])(\d*\.\d+|\d+)\s*({units})(?![A-Za-z0-9/])",
                       re.IGNORECASE)
 
 
@@ -335,11 +420,14 @@ def facts(catalogue: Catalogue, kind: str, text: str, arms: Sequence[Arm] = ()) 
                  "method": methods_of(catalogue, body), "number": numbers_of(body),
                  "negation": negations_of(catalogue, body)}
         if kind == "footnote":
-            found["arm"] = levels_of(catalogue, body) | arms_of(catalogue, body, arms)
-            found["dose"] = doses_of(catalogue, body)
+            # An arm by its code is its arm's name (review of issue #43, pass 2, F16).
+            named = with_names(body, arms)
+            found["arm"] = levels_of(catalogue, named) | arms_of(catalogue, body, arms)
+            found["dose"] = doses_of(catalogue, named)
+            found["n"] = counts_of(named)
         return found
     if kind == "title":
-        return {"number": tuple(_TITLE_NUMBER.findall(text))}
+        return {"number": _title_numbers(text)}
     raise AcceptedError(f"'{kind}' is no kind of part ({', '.join(KINDS)})")
 
 
@@ -366,18 +454,24 @@ def _case_and_punctuation(catalogue: Catalogue, text: str, arms: Sequence[Arm]) 
 
     made, at = [], 0
     for match in _TITLE_NUMBER.finditer(text):
-        start = match.start()
-        # A minus before a number, after a blank, a bracket or the start, is its sign.
-        if start > 0 and text[start - 1] == "-" and (start == 1 or text[start - 2] in " \t(["):
-            start -= 1
-        made += [plain(text[at:start]), "<" + text[start:match.end()] + ">"]
+        # The relation and the sign before a number are part of it (`_written_before`).
+        mark, start = _written_before(text, match.start())
+        start = max(start, at)
+        made += [plain(text[at:start]), "<" + mark + match.group() + ">"]
         at = match.end()
     return "".join([*made, plain(text[at:])])
 
 
+def _title_numbers(text: str) -> tuple[str, ...]:
+    """The numbers of a title as written, each with the relation and the sign before it."""
+    return tuple(_written_before(text, match.start())[0] + match.group()
+                 for match in _TITLE_NUMBER.finditer(text))
+
+
 def _fact_form(found: dict) -> str:
-    return "|".join(f"{key}={','.join(sorted(found[key]))}"
-                    for key in ("analysis_set", "method", "arm", "dose", "number")
+    # the numbers in their order (`numbers_of`), every other fact a set
+    return "|".join(f"{key}={','.join(found[key] if key == 'number' else sorted(found[key]))}"
+                    for key in ("analysis_set", "method", "arm", "dose", "n", "number")
                     if key in found) + f"|negation={found['negation']}"
 
 
@@ -408,7 +502,8 @@ RULES: dict[str, Rule] = {
 }
 # The facts of a kind, in the order a difference is reported.
 _NEVER = {"column": ("arm", "dose", "n"),
-          "footnote": ("marker", "analysis_set", "method", "arm", "dose", "number", "negation"),
+          "footnote": ("marker", "analysis_set", "method", "arm", "dose", "n", "number",
+                       "negation"),
           "population": ("analysis_set", "method", "number", "negation"),
           "title": ("number",)}
 
@@ -421,9 +516,9 @@ def verdict(catalogue: Catalogue, kind: str, delivered: str, built: str,
     if squeeze(delivered) == squeeze(built):
         return Verdict(IDENTICAL)
     theirs, ours = facts(catalogue, kind, delivered, arms), facts(catalogue, kind, built, arms)
-    for fact in _NEVER[kind]:
-        if theirs[fact] != ours[fact]:
-            return Verdict(DIFFERS, reason=fact)
+    differing = tuple(fact for fact in _NEVER[kind] if theirs[fact] != ours[fact])
+    if differing:
+        return Verdict(DIFFERS, reason=differing[0], facts=differing)
     applicable = catalogue.entry_ids(kind)
     for size in range(1, len(applicable) + 1):
         for chosen in combinations(applicable, size):

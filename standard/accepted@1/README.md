@@ -3,7 +3,9 @@
 Version 1 of the catalogue of accepted text differences (issue #43, ADR-032).
 `accepted.yaml` lists the kinds of part of an output a text belongs to, the
 entries, and the vocabularies their rules read (the units of a dose, the
-analysis sets, the methods). The rule of an entry is code:
+analysis sets with their set words and qualifiers, the methods, the dose
+levels and the negation words). A word no vocabulary names is not read: the
+header of `accepted.yaml` states that limit. The rule of an entry is code:
 `specfirst.machine.accepted`, the function named by the entry's ID. The
 loader refuses a catalogue with an entry the code has no rule for, and a code
 with a rule the catalogue does not list.
@@ -16,5 +18,5 @@ This folder is a version of the standard (ADR-020): once frozen it never
 changes. A new entry, unit or wording is `accepted@2`, with a record in
 `standard/BACKLOG.yaml` and an ADR.
 
-The wordings of the analysis sets and of the methods are per recommendation,
-pending SME review (docs/state/sme-review.md, SME-57).
+The vocabularies are per recommendation, pending SME review
+(docs/state/sme-review.md, SME-57).

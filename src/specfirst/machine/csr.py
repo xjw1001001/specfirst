@@ -904,6 +904,11 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
             if text.kind != "footnote" or text.verdict.reason != "method":
                 reasons.append("cells_reproduced is the proof for a footnote that names "
                                "another method")
+            elif text.verdict.facts != ("method",):
+                # review of issue #43, pass 2, F15: the proof is about a method only
+                reasons.append("the footnotes differ in more than their method ("
+                               + ", ".join(text.verdict.facts[1:]) + "), which "
+                               "cells_reproduced does not prove")
             if not isinstance(decisions, dict) or analyses is None:
                 reasons.append("the proof is held against the event and the decision "
                                "records, which the check was not given")

@@ -54,4 +54,4 @@ accepted:
     status: frozen
     date: 2026-12-07
     by: "ADR-032, decision 1, and the owner's answer of 2026-12-07 (freeze at the merge of issue #43)"
-    tree: 4ddaefd9a00c26238c971853604c6caa97dea2b9
+    tree: 861480e839a09bf1a5bb781b564cef753ec506d6

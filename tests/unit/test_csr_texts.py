@@ -161,12 +161,14 @@ CELL_ENTRY = {"cell": P_CELL, "csr": "0.1234", "class": "rule_choice", "decision
 
 
 def judged(entry=ENTRY, differing=None, classified=None, cell_entries=(), reason="method",
-           records=RECORDS, analyses=ANALYSES, kind="footnote") -> csr.Comparison:
+           records=RECORDS, analyses=ANALYSES, kind="footnote", facts=None
+           ) -> csr.Comparison:
     found = csr.Comparison("Out1", "9-1.01", differing=dict(differing or {}),
                            classified=dict(classified or {}))
     found.texts.append(csr.Text(entry["part"] if kind == "footnote" else "title 1", kind,
                                 ROW_MEAN, THEIRS,
-                                accepted.Verdict(accepted.DIFFERS, reason=reason)))
+                                accepted.Verdict(accepted.DIFFERS, reason=reason,
+                                                 facts=facts or (reason,))))
     csr.judge_texts(found, [entry], PLANNED, list(cell_entries), records, analyses)
     return found
 
@@ -195,6 +197,11 @@ def test_a_footnote_that_names_another_method_than_reproduces_its_cells():
      "the entry is for another text of ours (ours_sha256)"),
     ({"entry": dict(ENTRY, **{"class": "rule_choice"})}, "proves a reference_error"),
     ({"reason": "number"}, "a footnote that names another method"),
+    # the footnotes differ in a number too: the proof is about a method only (review of
+    # issue #43, pass 2, F15)
+    ({"facts": ("method", "number")}, "differ in more than their method (number)"),
+    ({"facts": ("method", "arm", "negation")}, "differ in more than their method (arm, "
+                                                "negation)"),
     ({"entry": dict(ENTRY, decision="custom:other")}, "binds no analysis of a cell"),
     ({"entry": dict(ENTRY, decision="custom:none")}, "no decision record custom:none"),
     ({"records": {"custom:cmh"}}, "which the check was not given"),

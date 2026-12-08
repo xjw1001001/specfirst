@@ -23,7 +23,7 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
   `footnote_reworded`), 13 dose units, 9 analysis sets, 51 methods, 4 dose
   levels and 9 negation words in its vocabularies. It is a version of the
   standard (ADR-020): frozen, git tree
-  `4ddaefd9a00c26238c971853604c6caa97dea2b9`. Another arm, dose, N or
+  `861480e839a09bf1a5bb781b564cef753ec506d6`. Another arm, dose, N or
   number, another analysis set or method of the vocabularies, and a
   negation more or less, are never accepted. The limit: a word outside the
   vocabularies is not read (ADR-032, decision 1; the catalogue's header).
@@ -84,9 +84,11 @@ grids: 10 outputs, pass
 ```
 
 After the review's fixes (wider vocabularies, numbers by value, the
-population line read name first) the verdicts are the same: D15's
-"unchanged" lines at `3ab771f` (section "Planted defects") give the same
-counts for each output, 15 accepted and 1 that differs, with its class.
+population line read name first; then, after pass 2, numbers with their
+sign and relation and in order, sets anywhere in a footnote, possessives)
+the verdicts are the same: D15's "unchanged" lines (section "Planted
+defects") give the same counts for each output, 15 accepted and 1 that
+differs, with its class.
 
 The cells are compared as before (real-5a, real-5b): the same 3, 3, 3, 12
 and 24 cells differ, each with its one class. The check as a whole failed
@@ -119,7 +121,8 @@ exist yet (docs/reports/issue-39.md).
   decimals (their cells are `rule_choice` differences of display), so the
   CSR's own numbers are those of row mean scores and its footnote says
   otherwise. The proof fails when a cell it binds differs from the CSR by
-  more than its display (D15).
+  more than its display, and when the two footnotes differ in any fact
+  besides the method (review, pass 2, F15; D15).
 
 ## Completeness
 
@@ -141,8 +144,11 @@ compared with any text of ours. A message of the check names the words
 with a digit and only counts the others, so no word of a footnote reaches
 a log (review, F7). The check holds
 words, not places: a word put into the wrong field of the grid is not
-caught by it, but by the comparison of that field (a cell, a label, a
-text). The issue's example, a Total column dropped, fails it: D16 drops the
+caught by it. A word moved into a cell, a label, a title, the population
+line or a footnote is caught by the comparison of that field, when it
+changes a fact the comparison reads; a word moved into `header` or
+`source`, which nothing compares, is caught by nothing (review, pass 2,
+F6: the last words of a footnote moved into `source` pass both checks). The issue's example, a Total column dropped, fails it: D16 drops the
 last column, a line of the body, a footnote, the population line and the
 source line from each of the five parsed grids, and reads a title twice;
 each plant must fail on every page.
@@ -171,14 +177,21 @@ not found in the arm map; doses are now read in one form on both sides.
 
 ## Planted defects
 
-`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D15 or D16 or D17"`
-on the worktree at `3ab771f` (the review's fixes, merged with main's
-read-2c; 2026-12-08, lock taken 08:49:34): `3 passed, 113 deselected in
-55.00s`. The same run's full unit suite: `2312 passed, 80 deselected in
-3263.03s`; `ruff check .`: `All checks passed!`; `python -m
-specfirst.asciicheck`: `1342 files checked, 0 with non-ASCII bytes`. D15
-and D16, as printed (each "planted" line ends with the first of its
-problems; long lines cut here at the proof):
+After review pass 2 (the fixes of F12 to F17, F6 and F9; 2026-12-08, lock
+taken 15:57:20, on the worktree of the commit that carries them):
+`ruff check .`: `All checks passed!`; the unit tests of the change
+(`tests/unit/test_accepted.py test_csr_texts.py test_versions.py
+test_csr_method.py test_references.py test_efficacy.py test_efficacy_5b.py
+test_build.py test_csrparse.py`): `371 passed in 122.49s`;
+`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D9 or D11 or
+D15 or D16 or D17"`: `5 passed, 111 deselected in 110.90s`. The full unit
+suite runs again on the final commit (section "The gates"). Before it, at
+`3ab771f` (the review's first fixes, merged with main's read-2c; lock
+taken 08:49:34): D15 to D17 `3 passed, 113 deselected in 55.00s`, the full
+unit suite `2312 passed, 80 deselected in 3263.03s`, `ruff check .` and
+`python -m specfirst.asciicheck` clean. D15 and D16 of the later run, as
+printed (each "planted" line ends with the first of its problems; long
+lines cut here at the proof):
 
 ```text
 --- D15-texts
@@ -190,6 +203,8 @@ unchanged, Out14-3-13: 8 texts, 6 identical, 1 accepted {'same_analysis_set': 1}
 planted, a footnote that names another method: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
 planted, a footnote that names another analysis set: 1 problems, for example: footnote 1: differs from the CSR (analysis_set): a difference with no class
 planted, a footnote with another number: 1 problems, for example: footnote 3: differs from the CSR (number): a difference with no class
+planted, a footnote naming another analysis set after a colon: 1 problems, for example: footnote 1: differs from the CSR (analysis_set): a difference with no class
+planted, a footnote naming a method in the possessive: 1 problems, for example: footnote 3: differs from the CSR (method): a difference with no class
 planted, a footnote left out: 1 problems, for example: the grid has 2 footnotes, the CSR 3
 planted, another week in a title: 1 problems, for example: title 2: differs from the CSR (number): a difference with no class
 planted, another analysis set behind the cells: 1 problems, for example: population: differs from the CSR (analysis_set): a difference with no class
@@ -197,6 +212,7 @@ planted, a dose in a column label: 1 problems, for example: column 2: differs fr
 planted, another population line in the CSR: 1 problems, for example: population: differs from the CSR (analysis_set): a difference with no class
 planted, another method in a footnote of the CSR: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
 planted, a dose in a column label of the CSR: 1 problems, for example: column 1: differs from the CSR (dose): a difference with no class
+planted, a footnote with a number without its sign: 1 problems, for example: footnote 3: differs from the CSR (number): a difference with no class
 planted, the entry left out: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
 planted, the entry for another text of the CSR: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of the CSR (csr_sha256)
 planted, the entry for a decision that binds no cell of the grid: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: custom:eff-mmrm-covariance binds no analysis of a cell of the grid nor its method
@@ -209,6 +225,7 @@ planted, our footnote naming Fisher's exact test: 1 problems, for example: footn
 planted, our footnote naming the CMH test of general association: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
 planted, our footnote with a level: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
 planted, our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
+planted, the entry made again for our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the footnotes differ in more than their method (number), which cells_reproduced does not prove
 --- D16-completeness
 unchanged, CSR Table 14-3.01 (page 49): 196 words in the fields of the parsed grid, 0 problems
 unchanged, CSR Table 14-3.03 (page 51): 194 words in the fields of the parsed grid, 0 problems
@@ -234,5 +251,10 @@ Added after the clean-clone gates of the final commit.
 
 - The arm map from `design.arms` (BACKLOG `i43.arm-map`), waiting for
   catalog-4's part 4c.
-- A word in the wrong field of a parsed grid is caught by the comparison
-  of that field, not by the completeness check (above).
+- A word in the wrong field of a parsed grid is not caught by the
+  completeness check; a word moved into `header` or `source` is caught by
+  nothing, and a word moved into another compared field only when it
+  changes a fact (above). Holding the place of every word would need a
+  second parse of the page; the pilot's five grids were held against
+  their pages by the reviewer of issue #39 (the sign-offs, role
+  `reviewer`).
