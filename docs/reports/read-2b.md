@@ -64,8 +64,11 @@ house states for every unit (P2-N5); planted tests of N8 and N9 (P2-N6).
 ## The kept dry run, made again
 
 The kept dry run of arm R was record version 1 with a binding of format
-1, and the generator `read-2b.1` changes kit 4 (it adds inputs/person/),
-so its task. It was made again once, on 2026-12-07, at `f44c176`, under
+1, and the generator `read-2b.1` changes its task: the version of the
+generator stands in every SDTM file of a kit and in its Define-XML
+(`gen.study`), and the task takes them (inputs/person/, which the version
+also adds, is not in a task of the set `docs`; review P2b-N1). It was
+made again once, on 2026-12-07, at `f44c176`, under
 the owner's standing pre-approval of kept dry-run remakes (a cap of USD 5,
 set in the run by `--keep`); the base session confirmed it as the only
 remake of the part. Kit 4 of the gate seed was written as the gate writes

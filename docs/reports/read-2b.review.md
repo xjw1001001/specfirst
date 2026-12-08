@@ -447,7 +447,8 @@ test.
 
 Reviewed: `git diff b7a5e59..8b55e5c` on `track/read`: `00d076c` (H1 to
 H3, N3, N5 to N9, N11 in code), `ed932cf` (N2), `456ffb4` (ADR-031,
-state, report, lessons 93 to 95) and `8b55e5c` (PLAN.md sections 8, 11.1
+state, report, lessons 107 to 109, numbered 93 to 95 before the merges
+of main) and `8b55e5c` (PLAN.md sections 8, 11.1
 and 11.2 take ADR-031's text; a record without `reader.adapter` counts as
 `claude-code`; `runs.design_features`). Date: 2026-12-07. The gate logs of
 the clean clones and the remade kept dry run come in part 2; this part
@@ -581,3 +582,139 @@ claim of read-1b and score-parts; I did not check it.
   2, its units current, the check "kept dry run" of read-2b and "arm R"
   of read-2a passing).
 - P2-N1 to P2-N6 at the authors' choice; none blocks.
+
+## Pass 2, part 2: the evidence, the remade kept run, the merges
+
+Reviewed: `git diff 8b55e5c..854c01c` on `track/read` (worktree at
+`854c01c`, clean): `4fc0bc6` (PLAN.md 11.2, "every other file") and
+`f44c176` (P2-H1, P2-N1 to P2-N6); `f762bf2` (the kept dry run made again
+as `R-task-65d0aae26078`, ADR-031 decision 6 and point A cite SME-75);
+the merges of main `dbab21f` (`13681a1`, ops-1), `e5bb6db` (`d386251`,
+std-3), `fdcf341` (`3c4ef98`) and `e6a98d1` (`9d41fad`, read-2c); and
+`854c01c` (six gate logs, the report's section "On clean clones", the
+state). The whole change against main: `git diff 9d41fad...854c01c`, 41
+files; no file of `standard/`, `env/` or `standard/schemas/`. Date:
+2026-12-08.
+
+How: read the diffs, the kept run's files and the six logs. The run that
+part 1 queued (five tests of `tests/unit/test_units.py`, see above) ran
+at `f44c176`, after the fix of P2-H1: 5 passed. Nothing else run.
+
+Result: SIGNED (pass 2). Every blocking finding (H1 to H3 of pass 1,
+P2-H1 of pass 2, part 1) is settled in code and shown in a gate log of a
+clean clone; every non-blocking finding is settled or stated as a limit;
+the kept dry run is made again, current, and passes the checks of
+read-2b and read-2a. One new point does not block (P2b-N1).
+
+### The findings of part 1
+
+| Finding | Now | Evidence |
+| --- | --- | --- |
+| P2-H1 | settled: the test and `gate2b._next_version` hash the units alone in the `@99` copy (`units.unit_hash` per unit) | read-2b.gate.log 94-95: "the same hashes of every unit", then the plant `['mod-ae-emergence']`; the unit suite of every log, `2145 passed` |
+| H1 | settled, with P2-H1 | as above |
+| H2 | settled | read-2b.gate.log 104-111: another unit, machine, selection, model, the stub reader, another arm, a record of version 1, each "not comparable"; stage and condition in the unit test |
+| H3 | settled, and held (P2-N1) | read-2b.gate.log 154-167: four cases, the same bytes, each plant found; `test_gold_has_no_influence_on_a_task` holds that no field but the key keeps its value, in gold's decisions and in the oracle's answers, with the rotation of the first version as its plant |
+| P2-N1 | settled | as above |
+| P2-N2 | settled: `adapter_of` gives `claude-code` only to a record that names a model; one that names no reader pairs with nothing (the test: "reader: None against None"); ADR-031 decision 3 and the state say so | units.py, test_units |
+| P2-N3 | settled: the line is an f-string | gate2b.py 414 |
+| P2-N4 | settled: "NOT the task it read" on any problem that starts with `task:` or `binding:` | gate2b.py 634-635 |
+| P2-N5 | settled: the limit of ADR-031 decision 1 and of the report names the ADaM parent specs, STANDARD.md and the `adam` section of house.yaml, and says pairing does not see them | ADR-031, report |
+| P2-N6 | settled: five paths not in normal form give `other` and are not taken; a kept record with the hash of one of its task's four units is refused | test_harness |
+| N1 to N11, Q1 to Q4 | as in part 1 (settled or stated limits); the gate checks of N6 and N7 and the unit tests of N5, N8 and N9 pass in the logs | read-2b.gate.log |
+
+### The kept dry run made again
+
+- `R-task-65d0aae26078` replaces `R-task-aa55fc6174d0`, which is gone
+  from `src/specfirst/harness/kept/`. run.json: record 2, arm R, stage
+  C, condition notes, selection `docs` with no items, reader
+  `claude-code`, model and models used `claude-opus-5-5`, CLI 2.1.327, 23
+  turns, USD 0.784189 against a budget of 100 turns, 2700 s and USD 5.0
+  (the cap of `--keep`, under the owner's pre-approval of kept dry-run
+  remakes); `over_budget` empty, `valid`, `passed`, no canary hit, no
+  task problem, no tool changed. Its trace: 44 files of the kit opened
+  before the run, of gold only `gold/oracle.yaml` (the run's copy for
+  `bin/ask`), nothing sealed, no problem. Its `units` are the task's four
+  units (N8).
+- binding.json: format 2; `units`, `core` and `machine` equal those of
+  run.json; the kit part names generator `read-2b.1`, catalog
+  `specfirst-m1` 3, house `open-default@3`; the registry part the four
+  reached entries. No home folder, user name or address in the kept
+  files; the deny list's `//wsl.localhost/...` share is a host
+  pushcheck allows.
+- The checks: read-2b.gate.log 204-217 (record 2, binding 2, every hash
+  current, its task built from the scrambled copy is the task it read,
+  its out/ written again from its transcript, three plants found);
+  read-2b.read-2a.gate.log 398-441 ("arm R, kept dry run": the task
+  built again is `task-65d0aae26078`, within budget, valid, canary scan
+  clean; 22 of 23 values, `disp.status.record` wrong as in every run
+  before, 21 of 21 cells on the visible data and on the twin); read-2c's
+  conversion check reads it too (read-2b.read-2c.gate.log 129). The unit
+  test `test_a_kept_run_is_held_to_the_cap_it_was_given`, which failed
+  on the old run, passes in every log.
+- The report's section "The kept dry run, made again" shows the command
+  and its output (R8) and agrees with run.json (cost, tokens, asks, the
+  score); the state and ADR-031 cite SME-75 for the three start
+  questions, still pending SME review.
+
+### The merges of main
+
+- Where main and the part change the same file (CLAUDE.md, cli.py,
+  gates.py, harness/__init__.py, harness/command.py), the combined diff
+  of each merge (`git show --cc`) shows the lines of both sides set side
+  by side and none dropped: in `e6a98d1` the gates read-2b and read-2c
+  and their helpers, the module lists, the two additions to CLAUDE.md's
+  line of the harness; in `dbab21f` and `e5bb6db` the commands and gates
+  of ops-1 and std-3 beside the part's. read-2c adds modules of its own
+  (answers, api, apicommand, apigate, ledger, workflow) and changes none
+  of the part's modules but harness/__init__.py and harness/command.py,
+  beside its lines. No merge touches gen/, the part's other harness
+  modules (units, task, leak, trace, runs, binding, outputs, record,
+  gate2b) or test_units.py and test_harness.py.
+- An API run writes `api.json`, not `run.json` (ADR-037 decision 13): no
+  record of it meets the pairing rule today; the report states moving its
+  keys into record version 2 as a later step, its new last limit.
+- The lessons of this part are 107 to 109 (part 1's text corrected).
+- The merges did not make the kept run stale: in every log its units,
+  `core` and `machine` are current, and the task built again is its task.
+
+### The gates on clean clones
+
+Six logs, each `gate <wp> at commit e6a98d1... (clean)`, each with
+`2145 passed, 77 deselected` and every check PASS: read-2b 15 of 15,
+read-2a 19 of 19, read-1a 14 of 14, gen-2a 13 of 13, gen-3a 15 of 15,
+read-2c 18 of 18. `854c01c` adds only these logs and two docs to
+`e6a98d1`, so they are the gates of the code under review. In the
+read-2b log, 52 lines say `planted, ...` and none says `NOT FOUND` or
+`NOT as it must be`; no log holds `FAIL`. Doctor's three notes of system
+packages newer than the lock (ca-certificates, git, libssl-dev) are
+notes; the check "environment" passes with them ("doctor: ok").
+
+### New in part 2
+
+**P2b-N1 (does not block). Why the kept task changed.** The report and
+the state say the generator `read-2b.1` "changes kit 4 (it adds
+inputs/person/), so its task". A task of the set `docs` does not take
+inputs/person/. The old and new task differ in its 23 SDTM files only
+(task.json of both runs: the same 95 file names, every other hash
+equal), because the generator writes its version into every SDTM
+dataset and the Define-XML (gen/study.py 58, 128, 136). The remake was
+needed all the same (CLAUDE.md: a change of GENERATOR needs it); only the
+stated reason is not the cause. One sentence in the report and the state
+would say it.
+
+### Verdict
+
+Signed for `854c01c` (the code of `e6a98d1`): issues #46, #51 and #44 as
+ADR-031 carries them out, PLAN.md sections 8, 11.1 and 11.2 as applied,
+and the kept dry run `R-task-65d0aae26078`.
+
+**It does not cover:**
+- the SME review of the three start questions (SME-75) and of their
+  rules;
+- record version 2 for an API run (a later step, stated as a limit);
+- the round record's treatment of decisions a set `person` or `extra`
+  gives (issue #47, ADR-031 point D, Q3);
+- a Windows run of the trace, and the claim that the pilot's task gives
+  `design.features` to the reader (read-1b, score-parts).
+
+Verdict: SIGNED

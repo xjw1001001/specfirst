@@ -16,7 +16,8 @@ first for the slice "adverse event summary first" (ADR-005).
   trace of what the steps before a run open. The kept dry run is
   `R-task-65d0aae26078` (below). Report: docs/reports/read-2b.md. Review:
   docs/reports/read-2b.review.md (pass 1 of `b7a5e59` not signed, H1 to
-  H3; pass 2, part 1 of `8b55e5c`, P2-H1; REVIEW_VERDICT). The gates
+  H3; pass 2, part 1 of `8b55e5c`, P2-H1; signed in pass 2, part 2, for
+  `854c01c`, the code of `e6a98d1`). The gates
   read-2b (15 of 15), read-2a (19 of 19), read-1a (14 of 14), gen-2a (13
   of 13), gen-3a (15 of 15) and read-2c (18 of 18) passed on clean clones
   of `e6a98d1`, the merge of main `9d41fad`. Model use: the kept dry run
@@ -284,7 +285,9 @@ the files of read that this needs. Report: docs/reports/gen-2b.md.
   `R-task-65d0aae26078`, made with `--keep` (a cap of USD 5), in place of
   `R-task-aa55fc6174d0`: its record is version 2 (units, core, machine,
   inputs) and its binding.json format 2, and the generator `read-2b.1`
-  changed kit 4 (inputs/person/), so the task. The owner's standing
+  changed its task (the version of the generator stands in every SDTM
+  file of a kit and its Define-XML; inputs/person/ is not in a task of
+  the set `docs`). The owner's standing
   pre-approval of kept dry-run remakes, confirmed by the base session as
   the only remake of the part. 23 turns, 82.3 s, USD 0.7842, reported to
   the base session; 22 of 23 values (`disp.status.record` wrong, as in
