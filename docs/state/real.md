@@ -380,7 +380,9 @@ Other open points:
   joined to a word; a count with its letter (N is not n); an abbreviation
   of a set with a qualifier or another set after it is another set; a
   footnote's arms (dose levels of the vocabulary, arms of the map), doses
-  and negations.
+  and negations. On a population line a name is read before the set words
+  around it, and `same_analysis_set` holds only a term of the vocabulary
+  (lesson 114).
 - A text that differs needs one entry in the section `texts` of
   gold/exceptions.yaml: `part`, `csr_sha256` (the CSR's text by its hash,
   never its words: rule 4), `ours_sha256` (our text by its hash: when our

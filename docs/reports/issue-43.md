@@ -83,6 +83,11 @@ grid Out14-3-13: 8 texts (titles, column labels, population line, footnotes): 6 
 grids: 10 outputs, pass
 ```
 
+After the review's fixes (wider vocabularies, numbers by value, the
+population line read name first) the verdicts are the same: D15's
+"unchanged" lines at `3ab771f` (section "Planted defects") give the same
+counts for each output, 15 accepted and 1 that differs, with its class.
+
 The cells are compared as before (real-5a, real-5b): the same 3, 3, 3, 12
 and 24 cells differ, each with its one class. The check as a whole failed
 on that run for one reason only, the sign-offs of issue #39, which did not
@@ -167,9 +172,13 @@ not found in the arm map; doses are now read in one form on both sides.
 ## Planted defects
 
 `SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D15 or D16 or D17"`
-on the worktree (2026-12-07, lock taken 18:58:27): `3 passed, 113
-deselected in 48.28s`. D15 and D16, as printed (each "planted" line ends
-with the first of its problems; long lines cut here at the proof):
+on the worktree at `3ab771f` (the review's fixes, merged with main's
+read-2c; 2026-12-08, lock taken 08:49:34): `3 passed, 113 deselected in
+55.00s`. The same run's full unit suite: `2312 passed, 80 deselected in
+3263.03s`; `ruff check .`: `All checks passed!`; `python -m
+specfirst.asciicheck`: `1342 files checked, 0 with non-ASCII bytes`. D15
+and D16, as printed (each "planted" line ends with the first of its
+problems; long lines cut here at the proof):
 
 ```text
 --- D15-texts
@@ -190,12 +199,16 @@ planted, another method in a footnote of the CSR: 1 problems, for example: footn
 planted, a dose in a column label of the CSR: 1 problems, for example: column 1: differs from the CSR (dose): a difference with no class
 planted, the entry left out: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
 planted, the entry for another text of the CSR: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of the CSR (csr_sha256)
-planted, the entry for a decision that binds no cell of the grid: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: custom:eff-mmrm-covariance binds no analysis of a cell of the grid nor ...
+planted, the entry for a decision that binds no cell of the grid: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: custom:eff-mmrm-covariance binds no analysis of a cell of the grid nor its method
 planted, the entry for a decision that is no record: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: no decision record custom:none
 planted, the entry of another class: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: cells_reproduced proves a reference_error
 planted, the p-values of the footnote without their entries: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: cell:Out14-3-13/r10/c4 differs from the CSR by more than its display; ...
 planted, an entry for a text that does not differ: 1 problems, for example: title 1: an exception for a text that does not differ from the CSR by more than the catalogue of accepted differences accepts
 planted, an entry for a footnote the catalogue accepts: 1 problems, for example: footnote 2: an exception for a text that does not differ from the CSR by more than the catalogue of accepted differences accepts
+planted, our footnote naming Fisher's exact test: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
+planted, our footnote naming the CMH test of general association: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
+planted, our footnote with a level: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
+planted, our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
 --- D16-completeness
 unchanged, CSR Table 14-3.01 (page 49): 196 words in the fields of the parsed grid, 0 problems
 unchanged, CSR Table 14-3.03 (page 51): 194 words in the fields of the parsed grid, 0 problems

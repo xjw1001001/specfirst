@@ -141,9 +141,12 @@ registry: a new value fails it until the proof runs that value too.
 ## Planted defects
 
 `SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D15 or D16 or D17"`
-on the worktree, after the reviewer's five sign-offs (2026-12-07, lock
-taken 18:58:27): `3 passed, 113 deselected in 48.28s`. D17, as printed
-(long lines cut here):
+on the worktree at `3ab771f` (the review's fixes, merged with main's
+read-2c; 2026-12-08, lock taken 08:49:34): `3 passed, 113 deselected in
+55.00s`. The same run's full unit suite: `2312 passed, 80 deselected in
+3263.03s`; `ruff check .`: `All checks passed!`; `python -m
+specfirst.asciicheck`: `1342 files checked, 0 with non-ASCII bytes`. D17, as printed (long
+lines cut here):
 
 ```text
 --- D17-references
@@ -153,24 +156,25 @@ unchanged, Out14-3-05: grid 3622626110ec, 0 problems
 unchanged, Out14-3-11: grid d08558c106ab, 0 problems
 unchanged, Out14-3-13: grid 3417b204c4ce, 0 problems
 unchanged: 5 records, 5 signed off at their present grid, by role {'reviewer': 5}; 0 problems
-planted, a cell of the parsed grid changed: 1 problems, for example: reference grid of Out14-3-13 changed (grid 3417b204c4ce -> 4a490df4eeba; the parser, poppler and the source are those of the record); re-pin with ...
-planted, another parser behind the same grid: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (parser 000000000000 -> 86eb4387f744); the grid is unchanged: re-pin with ...
-planted, another poppler behind the same grid: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (poppler 0.0.0 -> 24.02.0); the grid is unchanged: re-pin with ...
-planted, another source behind the same grid: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (source 000000000000 -> 0cab016c76ab); the grid is unchanged: re-pin with ...
-planted, a record of another page: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (page 1 -> 61); the grid is unchanged: re-pin with ...
+planted, a cell of the parsed grid changed: 1 problems, for example: reference grid of Out14-3-13 changed (grid 3417b204c4ce -> 4a490df4eeba; nothing the record names moved: the parser's file, poppler's version and the source a ...
+planted, another parser behind the same grid: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (parser 000000000000 -> d15e7bab7c46); the grid is unchanged: re-pin with `specfirst kit lock c ...
+planted, another poppler behind the same grid: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (poppler 0.0.0 -> 24.02.0); the grid is unchanged: re-pin with `specfirst kit lock cdiscpilot0 ...
+planted, another source behind the same grid: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (source 000000000000 -> 0cab016c76ab); the grid is unchanged: re-pin with `specfirst kit lock c ...
+planted, a record of another page: 1 problems, for example: the reference record of Out14-3-13 is not the parse made now (page 1 -> 61); the grid is unchanged: re-pin with `specfirst kit lock cdiscpilot01 --references --reason ...
 planted, the record left out: 1 problems, for example: Out14-3-13 has no reference record in kit.yaml; write it with `specfirst kit lock cdiscpilot01 --references --reason ...`
-planted, an earlier sign-off changed: 1 problems, for example: kits/cdiscpilot01/gold/signoffs.jsonl: a line of commit 3f0f11f462 is changed or removed (...); the file is append-only
-planted, an earlier sign-off removed: 1 problems, for example: kits/cdiscpilot01/gold/signoffs.jsonl: a line of commit 3f0f11f462 is changed or removed (...); the file is append-only
+planted, an earlier sign-off changed: 1 problems, for example: kits/cdiscpilot01/gold/signoffs.jsonl: a line of commit c2d7341aaf is changed or removed ({"compared": "the parsed grid of CSR Table 14-3.01 (header, ...); the file ...
+planted, an earlier sign-off removed: 1 problems, for example: kits/cdiscpilot01/gold/signoffs.jsonl: a line of commit c2d7341aaf is changed or removed ({"compared": "the parsed grid of CSR Table 14-3.01 (header, ...); the file ...
 planted, a sign-off by a person's name: 1 problems, for example: signoffs.jsonl, sign-off 6: the role is one of owner, clinical-sme, reviewer, never a person
 planted, a sign-off for no reference: 1 problems, for example: signoffs.jsonl, sign-off 6: 'Out0' is no output with a reference
-planted, a re-pinned grid without a new sign-off: 1 problems, for example: Out14-3-01: no sign-off of its present grid 111111111111; a re-pin needs a new sign-off: ...
+planted, a re-pinned grid without a new sign-off: 1 problems, for example: Out14-3-01: no sign-off of its present grid 111111111111; a re-pin needs a new sign-off: a line in signoffs.jsonl with the reference, the grid, a role a ...
+planted, the sign-offs moved to another file: 1 problems, for example: kit.yaml of commit c2d7341aaf names gold/signoffs.jsonl as the sign-offs (build.signoffs), kit.yaml now gold/signed.jsonl: an append-only file never moves, ...
 ```
 
 The first plant is the issue's invented example on Table 14-3.13: a cell
 the parser read as empty now holds a p-value, and the check says which
 grid moved and that the parser, poppler and the source are the record's.
 The sign-off plants run in a checkout of their own (a temporary git
-repository with the kit in one commit; commit `3f0f11f462` is that
+repository with the kit in one commit; commit `c2d7341aaf` is that
 temporary commit).
 
 ## The gates
