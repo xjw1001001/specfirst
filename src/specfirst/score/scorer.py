@@ -67,6 +67,10 @@ class Case:
     # The features of the study's design: a house default may depend on them (ADR-020,
     # `pop.safety.rule` of open-default@2). None: no default by design is taken.
     features: dict[str, bool] | None = None
+    # The split of a generated kit, and the units for which the seen list has it (issue
+    # #37, specfirst.gen.splits). None: no generated kit (the hand-made study, the pilot).
+    split: str | None = None
+    seen: tuple[str, ...] = ()
 
     def gold_vector(self) -> list[dict]:
         return [{"id": r["id"], "unit": r["unit"], "value": r["value"]} for r in self.gold
@@ -91,6 +95,9 @@ class Result:
     # Decisions without a value that the build needs (ADR-014): per dataset, the gold
     # cells that wait for each. Such a decision is neither silent nor behind.
     pending: dict[Key, dict[str, int]] = field(default_factory=dict)
+    # The case's split and the units it is seen for (issue #37): the column `seen`.
+    split: str | None = None
+    seen: tuple[str, ...] = ()
 
     @property
     def perfect(self) -> bool:
@@ -179,7 +186,7 @@ def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
         else:
             silent.append(item.key)
     return Result(case.id, arm, case.stage, read, builds, owners, axes, silent, behind,
-                  dict(sorted(waiting.items())))
+                  dict(sorted(waiting.items())), split=case.split, seen=case.seen)
 
 
 def _alone(machine: Machine, case: Case, key: Key, value: object) -> dict[str, int]:

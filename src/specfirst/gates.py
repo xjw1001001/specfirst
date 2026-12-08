@@ -1163,6 +1163,15 @@ def _api(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _exam1(name: str) -> Callable[[Context], bool]:
+    """A check of exam-1 (specfirst.exam.gate1), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.exam import gate1
+
+        return getattr(gate1, name)(ctx.root, ctx.out)
+    return run
+
+
 _REAL1_CHECK = f"specfirst check {PILOT} --build build/p1/{PILOT}/first"
 
 
@@ -1731,6 +1740,28 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("no key", "a live run with a planted key: the files it wrote",
               _api("no_key")),
         Check("scratch removed", "the kits, tasks, runs and caches of the gate", _api("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # exam-1 (issue #37; docs/decisions/ADR-041.md): every item of the reading notes
+    # records where it was learned; no rule from a held-out kit; pruning is one way; a
+    # held-out kit read beyond its aggregate scores is seen for that unit, and its
+    # scores say so. No check calls a model.
+    "exam-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("provenance", "specfirst run provenance: the notes of every catalog version "
+              "against standard/provenance/", _exam1("provenance_check")),
+        Check("provenance plants", "the example of issue #37 and one plant per rule, on a "
+              "draft after the last version", _exam1("plants")),
+        Check("seen list", "specfirst gen seen; kit 6 of the gate seed marked seen in a "
+              "scratch list", _exam1("seen_list")),
+        Check("seen column", "kit 6 scored (arm C) with the committed and the scratch list",
+              _exam1("seen_column")),
+        Check("scratch removed", "the copies, the kit and the seed file of the gate",
+              _exam1("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

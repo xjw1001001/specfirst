@@ -551,3 +551,35 @@ How to run things:
 ## Handed over by base-0
 
 - CDISC CORE: installed by gen-1a through `env/` (docs/decisions/ADR-006.md).
+
+## exam: where reading rules were learned, seen kits, sealed seeds (issues #37 and #57)
+
+Worktree `specfirst-exam`, branch `track/exam`; ADR-041. exam-1 is issue #37,
+exam-2 is issue #57 (in progress).
+
+exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
+
+- `standard/provenance/catalog@<n>.yaml`: each paragraph and bullet of the
+  reading notes of a catalog version, by its entry and anchor (12 hex
+  digits of the SHA-256 of its text), with its evidence: a source, the
+  catalog entry, a kit by split (a gate kit by number; any other kit by its
+  `seed_sha256` only), or a study of tier B or C. Outside every version
+  folder and every task folder; catalog@1 to @3 backfilled from the history
+  (ADR-041, decision 5).
+- `specfirst run provenance [--stub LABEL]` (`specfirst.harness.provenance`):
+  every item has a record; a new item of a draft learned from held-out
+  evidence alone is refused; a carried item keeps its evidence; pruning is
+  one way. Frozen items learned from held-out evidence alone are listed to
+  prune: three today (two of catalog@3, one of catalog@2), all from the
+  pilot. Also in `specfirst run skills` and in a unit test of the committed
+  standard (CI).
+- `kits/seen.yaml` (`specfirst.gen.splits`, `specfirst gen seen [check|add]`):
+  dev and test kits read beyond their aggregate scores, per unit, by split
+  and `seed_sha256`; the kit's number and ID go beside its seed file
+  (`<seed file>.kits.yaml`). Empty: the dev kits of ADR-016 wait for the
+  owner (ADR-041, "For the owner", C).
+- A score's lines by unit end with `seen` (`1 of 1`, `0 of 1`, `train`, `-`);
+  `splits.seen_count` for a summary over kits (the round record of #47).
+- A new catalog version needs its provenance file from its first commit:
+  catalog@4 (track/catalog4) gets `standard/provenance/catalog@4.yaml` from
+  whichever of exam-1 and catalog4 merges second.

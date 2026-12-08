@@ -6,6 +6,7 @@
     specfirst gen kit --seed S --out DIR [--split train] [--number N]
     specfirst gen kits --seed S --count N --out DIR [--first K]
     specfirst gen verify DIR [--no-mutation]
+    specfirst gen seen [check|add ...]       (the seen list; issue #37, ADR-041)
     specfirst gen natural requests|propose|readback-requests|readback|status ...
     specfirst gen separate sep01|cdiscpilot01 [--vector house|own] [--full]
                            [--write-records] [--check FILE]
@@ -103,6 +104,19 @@ def _parser() -> argparse.ArgumentParser:
     for sub in (p_design, p_study, p_kit, p_kits):
         sub.add_argument("--seed", help="the seed, as text")
         sub.add_argument("--seed-file", help="a file outside the checkout that holds the seed")
+    p_seen = actions.add_parser("seen", help="the seen list kits/seen.yaml: check it, or mark "
+                                "a dev or test kit seen for a unit (issue #37, ADR-041)")
+    p_seen.add_argument("step", nargs="?", default="check", choices=("check", "add"))
+    p_seen.add_argument("--kit", help="add: the kit folder (outside every checkout)")
+    p_seen.add_argument("--unit", help="add: the unit whose failure was read")
+    p_seen.add_argument("--by", choices=("person", "improver"), help="add: who read it")
+    p_seen.add_argument("--read", choices=("transcript", "records", "failures"),
+                        help="add: what was read beyond the aggregate scores")
+    p_seen.add_argument("--date", help="add: the day it was read, YYYY-MM-DD")
+    p_seen.add_argument("--seed-file", dest="seen_seed_file",
+                        help="add: the seed file of the kit's set, outside every checkout; "
+                        "the kit's reference is written beside it")
+    p_seen.add_argument("--number", type=int, help="add: the kit's number in its set")
     p_verify = actions.add_parser("verify", help="decide the properties of a written kit again")
     p_verify.add_argument("folder", help="a kit folder")
     p_verify.add_argument("--no-mutation", action="store_true",
@@ -211,6 +225,8 @@ def main(root: Path, argv: Sequence[str]) -> int:
         return _natural(root, args)
     if args.action == "separate":
         return _separate(root, args)
+    if args.action == "seen":
+        return _seen(root, args)
     if args.action == "verify":
         from specfirst.gen import kits
 
@@ -399,6 +415,29 @@ def _natural(root: Path, args: argparse.Namespace) -> int:
         print(f"the kits state {len(wanted)} statements; without an accepted text: "
               f"{len(missing)}")
     return 0
+
+
+def _seen(root: Path, args: argparse.Namespace) -> int:
+    from specfirst.gen import splits
+
+    if args.step == "add":
+        named = {"--kit": args.kit, "--unit": args.unit, "--by": args.by, "--read": args.read,
+                 "--date": args.date, "--seed-file": args.seen_seed_file}
+        missing = [flag for flag, value in named.items() if not value]
+        if missing:
+            print("specfirst gen seen add: give " + ", ".join(missing))
+            return 2
+        try:
+            row = splits.add(root, Path(args.kit), args.unit, args.by, args.read, args.date,
+                             Path(args.seen_seed_file), args.number)
+        except (splits.SeenError, SeedError, OSError) as error:
+            print(f"cannot mark the kit seen: {error}")
+            return 1
+        print(f"seen: a {row['split']} kit for {row['unit']}, written to {splits.SEEN}; its "
+              f"number and ID beside the seed file ({splits.REFS_SUFFIX})")
+    said = splits.lines(root)
+    print("\n".join(said))
+    return 0 if said[-1].endswith("ok") else 1
 
 
 def _secret_kits(root: Path, store: Path, folders: list[Path]) -> list[str]:

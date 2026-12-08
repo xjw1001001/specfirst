@@ -11,6 +11,7 @@
     specfirst run bind KEPT --kit KIT [--tasks DIR]         (ADR-017, decision 6)
     specfirst run score RUN --kit KIT
     specfirst run skills [--write]
+    specfirst run provenance [--stub LABEL]                 (issue #37, ADR-041)
     specfirst run validate --run RUN --task TASK            (what bin/check runs)
     specfirst run pilot --arm S|R --folder DIR [--condition] [--tasks DIR] [--runs DIR]
                   [--score]                                 (CDISCPILOT01, stage T)
@@ -88,6 +89,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_score.add_argument("--kit", required=True)
     p_skills = commands.add_parser("skills", help="check the skills; --write renders the notes")
     p_skills.add_argument("--write", action="store_true")
+    p_prov = commands.add_parser("provenance", help="where each item of the reading notes "
+                                 "was learned (issue #37, ADR-041)")
+    p_prov.add_argument("--stub", metavar="LABEL",
+                        help="print a record to fill in for each item of a catalog version "
+                        "that has none")
     p_validate = commands.add_parser("validate", help="the problems of the files in out/")
     p_validate.add_argument("--run", required=True)
     p_validate.add_argument("--task", required=True)
@@ -137,7 +143,19 @@ def main(root: Path, argv: list[str]) -> int:
         found = knowledge.problems(root, [], knowledge.store_paragraphs(natural.store_dir()))
         print("\n".join(found) if found else "skills: rendered, Agent Skill format, no leak "
               "of the store")
-        return 1 if found else 0
+        learned = knowledge.provenance_problems(root)
+        print("\n".join(learned) if learned else "notes: every item has its evidence, and no "
+              "new item of a draft was learned from held-out evidence alone")
+        return 1 if found or learned else 0
+    if args.what == "provenance":
+        from specfirst.harness import provenance
+
+        if args.stub:
+            print("\n".join(provenance.stubs(root, args.stub)))
+            return 0
+        found = provenance.check(root)
+        print("\n".join(provenance.lines(found)))
+        return 1 if found.problems else 0
     if args.what == "validate":
         return validate(root, Path(args.run), Path(args.task))
     if args.what in ("task", "arm"):
