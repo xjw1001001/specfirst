@@ -197,6 +197,10 @@ OPS_ACCEPTANCE = (
     "test_the_core_step_holds_the_core_lock_while_core_runs",
     # lesson 112: a slot the clean-clone script holds is not reported free
     "test_a_lock_kept_after_its_taker_ended_is_held",
+    # review pass 3 of the amendment: the floor and reserve of slot 1, a wrapper of slot 1
+    "test_slot_1_asks_the_floor_of_the_job_and_4_gb_more",
+    "test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone",
+    "test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind",
 )
 
 

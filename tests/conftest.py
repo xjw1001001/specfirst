@@ -50,6 +50,22 @@ def _a_heavy_lock_of_the_tests(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture
+def every_processor():
+    """This process, and what it starts, on every processor of the machine during the test.
+
+    A test of the processors of a slot then never starts on the processors it
+    expects, as a run under `taskset -c 4-7` or in slot 0 would (review G1 of
+    the amendment of ADR-034): the set seen is the one the code set.
+    """
+    before = os.sched_getaffinity(0)
+    os.sched_setaffinity(0, range(os.cpu_count() or 1))
+    try:
+        yield os.sched_getaffinity(0)
+    finally:
+        os.sched_setaffinity(0, before)
+
+
+@pytest.fixture
 def git(tmp_path, monkeypatch):
     """Run git in a sandbox: no user or system configuration, a fixed identity.
 

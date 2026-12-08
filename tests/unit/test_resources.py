@@ -629,6 +629,53 @@ def test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0(slots, 
     assert f"heavy lock {slots[0]}: taken after " in out and "(slot 0)" in out
 
 
+def test_slot_1_asks_the_floor_of_the_job_and_4_gb_more(machine, slots, tmp_path, monkeypatch,
+                                                        capsys):
+    """Item 3 of the amendment: the job's own floor of memory and the reserve, 4 GB by default.
+
+    At 4.5 GB available a gate (floor 1 GB) does not keep slot 1, 5 GB being
+    needed, and is refused with the reason; a job without a floor keeps it
+    (4 GB). `specfirst gate` and `build` ask slot 1 with the floor of their job.
+    """
+    monkeypatch.delenv("SPECFIRST_SLOT_RESERVE")
+    monkeypatch.setenv("SPECFIRST_HEAVY_WAIT", "1")
+    assert resources.SLOT_RESERVE_GB == 4.0
+    machine.meminfo.write_text(f"MemAvailable: {int(4.5 * GB) // 1024} kB\n", encoding="ascii")
+    why = "4.5 GB of memory available, 5 GB needed with the reserve of 4 GB of slot 1"
+    holder = held_by_hand(slots[0], tmp_path, "slot0")
+    try:
+        ran: list[int] = []
+        code = cli._heavy(machine.tmp, "gate", "demo", machine.tmp / "build",
+                          lambda: ran.append(1))
+        lines = capsys.readouterr().out.splitlines()
+        assert code == resources.REFUSED and ran == [], lines
+        assert lines[0] == f"heavy lock {slots[1]}: free, but {why}; waiting for slot 0"
+        # The refusal, maybe hours later, still says why slot 1 was not kept.
+        assert lines[-1].startswith("refused: gate demo: no slot of the heavy lock ")
+        assert lines[-1].endswith(f"; heavy lock {slots[1]}: free, but {why}")
+        said: list[str] = []
+        with resources.heavy("no floor", said.append) as held:
+            assert held.slot == 1
+        assert said == [f"heavy lock {slots[1]}: taken (slot 1)"]
+    finally:
+        released(holder)
+
+
+def test_a_reserve_or_floor_that_cannot_be_read_refuses_the_job_at_once(slots, monkeypatch):
+    """Read when the job starts, whether slot 0 is free or not (review G5 of the amendment)."""
+    said: list[str] = []
+    monkeypatch.setenv("SPECFIRST_SLOT_RESERVE", "lots")
+    with pytest.raises(Refused, match="^refused: early: SPECFIRST_SLOT_RESERVE: 'lots' is not "
+                                      "a number of GB$"):
+        resources.acquire("early", said.append)
+    monkeypatch.setenv("SPECFIRST_SLOT_RESERVE", "0")
+    monkeypatch.setenv("SPECFIRST_FLOORS", "gate.memory=much")
+    with pytest.raises(Refused, match="^refused: early: SPECFIRST_FLOORS: cannot read "
+                                      "'gate.memory=much'"):
+        resources.acquire("early", said.append, floor_of="gate")
+    assert said == [] and not slots[0].exists()  # no slot was asked
+
+
 def test_a_job_under_a_wrapper_of_slot_1_takes_no_slot(slots, root, tmp_path):
     """`flock <slot 1> ...` by hand is found as well as slot 0: no second slot, no wait."""
     holder = held_by_hand(slots[0], tmp_path, "slot0")
@@ -664,7 +711,9 @@ needs_eight = pytest.mark.skipif((os.cpu_count() or 1) < 8 or not hasattr(os, "s
 
 
 @needs_eight
-def test_a_job_runs_on_the_processors_of_its_slot(slots, root, tmp_path, monkeypatch):
+def test_a_job_runs_on_the_processors_of_its_slot(slots, root, tmp_path, monkeypatch,
+                                                  every_processor):
+    assert len(every_processor) > 8  # neither set below is the one the job starts with
     monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")
     env = environment(slots[0], root)
     alone = subprocess.run(hold("alone", *SHOW_CPUS), env=env, capture_output=True, text=True,
@@ -682,9 +731,11 @@ def test_a_job_runs_on_the_processors_of_its_slot(slots, root, tmp_path, monkeyp
 
 
 @needs_eight
-def test_in_one_process_the_processors_come_back_when_the_slot_goes(slots, monkeypatch):
+def test_in_one_process_the_processors_come_back_when_the_slot_goes(slots, monkeypatch,
+                                                                    every_processor):
     monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")
     before = os.sched_getaffinity(0)
+    assert before == every_processor and {0, 1, 2, 3} < before
     with resources.heavy("pinned", lambda line: None) as held:
         assert held.slot == 0 and os.sched_getaffinity(0) == {0, 1, 2, 3}
     assert os.sched_getaffinity(0) == before

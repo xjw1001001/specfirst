@@ -18,6 +18,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from specfirst import resources
+
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="the script is run under Linux")
 
 ENV_SH = """\
@@ -221,6 +223,55 @@ def test_with_slot_0_held_the_script_takes_slot_1(clean_clone):
     assert not Path(str(env.slot1) + ".holder").exists()
 
 
+def test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind(clean_clone):
+    """`flock <slot 1> scripts/clean_clone_gate.sh ...`: the script closes the open file of
+    slot 1 it inherits as well as that of slot 0 (review pass 3, G2 b, whose test this is)."""
+    env = clean_clone
+    pidfile = env.tmp / "left-behind.pid"
+    path, commit = env.repository(install=f"sleep 30 &\necho $! > '{pidfile}'")
+    done = subprocess.run(["flock", str(env.slot1), *env.command(path, commit)],
+                          env={**os.environ, **TWO_SLOTS, "SPECFIRST_TEE_WAIT": "1"},
+                          capture_output=True, text=True, timeout=60)
+    log = env.log.read_text(encoding="utf-8")
+    left = int(pidfile.read_text())
+    try:
+        os.kill(left, 0)  # the process left behind is still there
+        assert done.returncode == 0, log
+        assert f"heavy lock {env.slot1}: held by the caller (pid " in log
+        assert env.lock_is_free(), "slot 0 is held"
+        assert env.lock_is_free(env.slot1), "slot 1 is held by the process left behind"
+    finally:
+        os.kill(left, signal.SIGKILL)
+
+
+def test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone(clean_clone):
+    """Item 3 of the amendment: slot 1 asks the floor of a clean clone and the reserve.
+
+    Planted on the memory of this machine: the floor and the reserve are each
+    seven tenths of what is available. Slot 1 then needs more than there is,
+    and without the floor it would not; the script waits for slot 0 and is
+    refused, with the reason, before it clones.
+    """
+    env = clean_clone
+    part = f"{0.7 * resources.available_memory() / resources.GB:.2f}"
+    path, commit = env.repository()
+    other, release = held_by_hand(env, env.tmp)
+    try:
+        code, log = env.run(path, commit, SPECFIRST_HEAVY_SLOTS="2", SPECFIRST_SLOT_RESERVE=part,
+                            SPECFIRST_FLOORS=f"clean-clone.memory={part}",
+                            SPECFIRST_HEAVY_WAIT="1")
+    finally:
+        release.write_text("", encoding="ascii")
+        other.wait(timeout=20)
+    assert code == 75, log
+    reserve = resources._floor_gb(float(part))
+    assert f"heavy lock {env.slot1}: free, but " in log
+    assert (f"needed with the reserve of {reserve} of slot 1 (SPECFIRST_SLOT_RESERVE); "
+            "waiting for slot 0") in log
+    assert "refused: clean-clone demo: no slot of the heavy lock " in log
+    assert list(env.clones.iterdir()) == []
+
+
 def test_a_process_left_behind_keeps_neither_slot(clean_clone):
     """Review N1 of clone-cleanup in slot 1: no step inherits an open file of any slot."""
     env = clean_clone
@@ -242,7 +293,8 @@ def test_a_process_left_behind_keeps_neither_slot(clean_clone):
 
 
 @needs_eight
-def test_the_script_and_its_gate_run_on_the_processors_of_the_slot(clean_clone):
+def test_the_script_and_its_gate_run_on_the_processors_of_the_slot(clean_clone, every_processor):
+    assert len(every_processor) > 8  # the script does not start on 4-7
     env = clean_clone
     seen = env.tmp / "cpus"
     path, commit = env.repository(gate=f"grep Cpus_allowed_list /proc/self/status > '{seen}'")
@@ -315,3 +367,13 @@ def test_a_wait_that_is_not_a_number_is_refused(clean_clone):
                           env={**os.environ, "SPECFIRST_TEE_WAIT": "soon"})
     assert done.returncode == 2
     assert "SPECFIRST_TEE_WAIT is not a number of seconds: soon" in done.stderr
+
+
+def test_slots_that_cannot_be_read_stop_the_script_with_the_reason(clean_clone):
+    env = clean_clone
+    path, commit = env.repository()
+    done = subprocess.run(env.command(path, commit), capture_output=True, text=True,
+                          env={**os.environ, "SPECFIRST_HEAVY_SLOTS": "two"}, timeout=60)
+    assert done.returncode == 2
+    assert ("(python3 -m specfirst.resources slot-paths): SPECFIRST_HEAVY_SLOTS: 'two' is not "
+            "a number of slots (1 or more)") in done.stderr

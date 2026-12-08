@@ -107,7 +107,7 @@ resources() {
 }
 slots="$(resources slot-paths)" && [ -n "$slots" ] || {
   echo "cannot find the slots of the heavy-job lock (python3 -m specfirst.resources" \
-    "slot-paths)" >&2
+    "slot-paths): ${slots:-no output}" >&2
   exit 2
 }
 mapfile -t lockfiles <<<"$slots"

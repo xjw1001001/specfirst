@@ -13,8 +13,9 @@
   processors of its slot (slot k: 4k to 4k+3). A job whose caller already
   holds a slot (the wrapper is one of its ancestors) takes none. The wait
   has a limit, and who holds a slot is written beside it.
-- `core_lock(job)`: one run of CDISC CORE at a time in the machine, whatever
-  slots the gates that start them hold (lesson 32).
+- `core_lock(job)`: one run or step of CDISC CORE at a time in the machine,
+  whatever slots the gates that start them hold (lesson 32); a step of a gate
+  holds it around all its runs.
 
 Only the standard library is used: scripts call this module with the system
 Python before the environment of a checkout exists.
@@ -654,8 +655,15 @@ def _state(lock: Path) -> str:
     return "free"
 
 
-def _states(locks: Sequence[Path]) -> str:
-    return "; ".join(f"heavy lock {lock}: {_state(lock)}" for lock in locks)
+def _states(locks: Sequence[Path], short: dict[int, str] | None = None) -> str:
+    """The state of each slot; `short`: why a slot that was free was let go."""
+    short = short or {}
+
+    def state(slot: int, lock: Path) -> str:
+        found = _state(lock)
+        return f"free, but {short[slot]}" if found == "free" and slot in short else found
+
+    return "; ".join(f"heavy lock {lock}: {state(slot, lock)}" for slot, lock in enumerate(locks))
 
 
 def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None],
@@ -671,7 +679,7 @@ def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None
     assert fcntl is not None
     started = time.monotonic()
     told = False
-    short: set[int] = set()
+    short: dict[int, str] = {}  # slot let go: why, the last time
     while True:
         for slot, fd in enumerate(fds):
             if not _flock_now(fd):
@@ -682,9 +690,9 @@ def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None
             fcntl.flock(fd, fcntl.LOCK_UN)
             if slot not in short:
                 out(f"heavy lock {locks[slot]}: free, but {why}; waiting for slot 0")
-                short.add(slot)
+            short[slot] = why
         if not told:
-            out(f"{_states(locks)}; waiting up to {_span(limit)}")
+            out(f"{_states(locks, short)}; waiting up to {_span(limit)}")
             told = True
         left = limit - (time.monotonic() - started)
         if left <= 0:
@@ -694,9 +702,26 @@ def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None
                               f"{spent}; held by {describe_holder(locks[0])}")
             names = ", ".join(str(lock) for lock in locks)
             raise Refused(f"refused: {job}: no slot of the heavy lock ({names}) was free after "
-                          f"{spent}; {_states(locks)}")
+                          f"{spent}; {_states(locks, short)}")
         if _flock_within(fds[0], left if len(fds) == 1 else min(SLOT_POLL_S, left)):
             return 0, time.monotonic() - started
+
+
+def _settings(job: str, floor_of: str | None) -> list[Path]:
+    """The files of the slots, with the reserve and the floor of slot 1 read now.
+
+    A value that cannot be read refuses the job at once, whether slot 0 is
+    free or not, and not only when slot 1 is asked, maybe hours later.
+    """
+    try:
+        locks = slot_files()
+        if len(locks) > 1:
+            slot_reserve_gb()
+            if floor_of in FLOORS:
+                floor(floor_of)
+    except Refused as error:
+        raise Refused(f"refused: {job}: {error}") from None
+    return locks
 
 
 def acquire(
@@ -725,7 +750,7 @@ def acquire(
     if lock is not None:
         return _exclusive(job, lock, out, wait_s, "heavy lock", fd=fd, pid=pid,
                           checkout=checkout)
-    locks = slot_files()
+    locks = _settings(job, floor_of)
     if fcntl is None:  # pragma: no cover (Windows)
         out(f"heavy lock {locks[0]}: this system has no flock; not taken")
         return Held(locks[0], None, None, None)
@@ -840,7 +865,10 @@ def core_lock(
     """Hold the lock of CDISC CORE while the block runs: one run or step of CORE at a time.
 
     Held by this process or an ancestor (the step of the gate around its
-    runs), it is not taken again and nothing is said.
+    runs), it is not taken again and nothing is said. That is per process,
+    not per thread: the first block to end lets the lock go, so threads that
+    run CORE need one block around all of them, as the step of the gate has
+    (specfirst.gen.gate.core_check).
     """
     held = _exclusive(job, core_lock_file(), out, wait_s, "CORE lock", quiet_held=True)
     try:

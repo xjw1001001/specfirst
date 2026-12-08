@@ -197,6 +197,49 @@ planted "doctor names slot 0 only (amendment, item 7)" \
   $'    for slot, lock in enumerate(locks[:1]):\n' \
   "$T/test_resources.py::test_the_report_gives_numbers_and_a_line_per_slot_and_for_core"
 
+# Review pass 3 of the amendment (docs/reports/ops-1.review.md, G2 and G5).
+planted "slot 1 asks the reserve but not the floor of the job (amendment, item 3)" \
+  src/specfirst/resources.py \
+  '    base = floor(floor_of)[0].memory_gb if floor_of in FLOORS else 0.0' \
+  '    base = 0.0' \
+  "$T/test_resources.py::test_slot_1_asks_the_floor_of_the_job_and_4_gb_more" \
+  "$T/test_clean_clone.py::test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone"
+
+planted "the reserve of slot 1 is 0.4 GB, not 4 (amendment, item 3)" \
+  src/specfirst/resources.py $'SLOT_RESERVE_GB = 4.0\n' $'SLOT_RESERVE_GB = 0.4\n' \
+  "$T/test_resources.py::test_slot_1_asks_the_floor_of_the_job_and_4_gb_more"
+
+planted "gate and build ask slot 1 without their floor (amendment, item 3)" \
+  src/specfirst/cli.py \
+  '        with resources.heavy(f"{job} {name}", checkout=root.name, floor_of=job):' \
+  '        with resources.heavy(f"{job} {name}", checkout=root.name):' \
+  "$T/test_resources.py::test_slot_1_asks_the_floor_of_the_job_and_4_gb_more"
+
+planted "the script asks slot 1 without the floor of a clean clone (amendment, item 3)" \
+  scripts/clean_clone_gate.sh '--pid $$ --floor clean-clone \' '--pid $$ \' \
+  "$T/test_clean_clone.py::test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone"
+
+planted "the script closes an inherited descriptor of slot 0 only (review G2 b)" \
+  scripts/clean_clone_gate.sh \
+  $'    for lockfile in "${lockfiles[@]}"; do\n      if [ "$link" -ef "$lockfile" ]; then' \
+  $'    for lockfile in "${lockfiles[@]:0:1}"; do\n      if [ "$link" -ef "$lockfile" ]; then' \
+  "$T/test_clean_clone.py::test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind"
+
+planted "a refusal says slot 1 is free, not why it was let go (review G5 b)" \
+  src/specfirst/resources.py \
+  '                          f"{spent}; {_states(locks, short)}")' \
+  '                          f"{spent}; {_states(locks)}")' \
+  "$T/test_resources.py::test_slot_1_asks_the_floor_of_the_job_and_4_gb_more"
+
+planted "the reserve and the floor are read only when slot 1 is asked (review G5 c)" \
+  src/specfirst/resources.py $'    locks = _settings(job, floor_of)\n' \
+  $'    locks = slot_files()\n' \
+  "$T/test_resources.py::test_a_reserve_or_floor_that_cannot_be_read_refuses_the_job_at_once"
+
+planted "the script drops the reason the slots cannot be read (review G5 a)" \
+  scripts/clean_clone_gate.sh '"slot-paths): ${slots:-no output}" >&2' '"slot-paths)" >&2' \
+  "$T/test_clean_clone.py::test_slots_that_cannot_be_read_stop_the_script_with_the_reason"
+
 echo
 echo "planted defects not caught: $not_caught"
 cd "$here" || exit 1
