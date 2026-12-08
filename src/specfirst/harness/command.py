@@ -12,6 +12,8 @@
     specfirst run validate --run RUN --task TASK            (what bin/check runs)
     specfirst run pilot --arm S|R --folder DIR [--condition] [--tasks DIR] [--runs DIR]
                   [--score]                                 (CDISCPILOT01, stage T)
+    specfirst run api|round|replay|workflow ...             (the reader through the API:
+                                                            specfirst.harness.apicommand)
     specfirst ask "<question>" --decision ID [--unit UNIT] --run RUN --task TASK
 
 The folders of tasks and runs lie outside every checkout: `--tasks` and
@@ -31,7 +33,7 @@ from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import natural
-from specfirst.harness import adapter, knowledge, oracle, outputs, record, runs
+from specfirst.harness import adapter, apicommand, knowledge, oracle, outputs, record, runs
 from specfirst.harness import task as tasks
 
 
@@ -91,6 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pilot.add_argument("--tasks", help="the folder of task folders (SPECFIRST_TASKS)")
     p_pilot.add_argument("--runs", help="the folder of run folders (SPECFIRST_RUNS)")
     p_pilot.add_argument("--score", action="store_true", help="the pilot report of the run")
+    apicommand.add(commands)
     return parser
 
 
@@ -117,6 +120,8 @@ def validate(root: Path, run_dir: Path, task_dir: Path) -> int:
 
 def main(root: Path, argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
+    if args.what in apicommand.COMMANDS:
+        return apicommand.main(root, args)
     if args.what == "skills":
         if args.write:
             for path in knowledge.write(root):

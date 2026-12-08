@@ -21,9 +21,9 @@ Commits: `ba054f6` (the part), `ab9c58a` (merges main: ops-1, ADR-034),
 `e26bf70` (the review list's counts; this report, the state, the
 lessons), `38df336` (merges main: the SME review list), `b2bff06` (the
 review's fixes, pass 1, and the SME points), `4519a55` (the plants of a
-version nobody has; found by the gate on a clean clone, lesson 110),
+version nobody has; found by the gate on a clean clone, lesson 113),
 `3467677` (the pilot's facts and their script), `277106f` (merges main:
-std-3; the lessons of catalog-4a are now 104 to 110), then a commit of
+std-3; the lessons of catalog-4a are now 104 to 110, and 107 to 113 after the merge of read-2c), then a commit of
 documents only: this report's tests, gate and review, the gate logs, the
 review's second pass.
 
@@ -469,7 +469,7 @@ Line 229 is the assertion that S9, whose SCREEN FAILURE record is of
 another category, stays in ADSL under `exclude_screen_failures`: with the
 old filter it is taken out. tests/defects/test_versions_checkers.py and
 tests/unit/test_edit.py (std-3, from main) are in the run because the
-gate on a clean clone of `b2bff06` failed in the first (lesson 110) and
+gate on a clean clone of `b2bff06` failed in the first (lesson 113) and
 the second reads the records this part changed.
 
 ## The gate
