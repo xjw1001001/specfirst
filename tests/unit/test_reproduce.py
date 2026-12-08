@@ -410,3 +410,33 @@ def test_the_p1_check_fails_on_a_second_report_that_differs(tmp_path, monkeypatc
     finally:
         ctx.close()
     assert any("NOT the same as" in line for line in said)
+
+
+# ---- the backlog records of the gaps -------------------------------------------------------
+
+
+def test_a_backlog_record_of_a_gap_has_no_issue_and_names_its_public_source(monkeypatch):
+    from specfirst.compile import backlog, versions
+
+    good = {"id": "pv.eot-upper-bound", "layer": "catalog",
+            "target": "bds.eot.record/last_analysis_visit", "kind": "add a slot",
+            "status": "open", "adr": "ADR-042",
+            "reason": "admiral v1.5.0 inst/templates/ad_advs.R L254: AVISITN <= 13"}
+    planted = [
+        {**good, "id": "pv.with-issue", "issue": 3},
+        {**{k: v for k, v in good.items() if k != "reason"}, "id": "pv.no-source"},
+        {**good, "id": "pv.Bad_Slug"},
+        {**{k: v for k, v in good.items() if k != "target"}, "id": "pv.no-target"},
+    ]
+    monkeypatch.setattr(versions, "load", lambda root: {})
+    monkeypatch.setattr(backlog, "load", lambda root: [good])
+    assert backlog.problems(Path("."), issues=()) == []
+    assert "  pv.eot-upper-bound (pv) bds.eot.record/last_analysis_visit" in \
+        backlog.summary(Path("."))
+    monkeypatch.setattr(backlog, "load", lambda root: [good, *planted])
+    assert backlog.problems(Path("."), issues=()) == [
+        "pv.with-issue: a record pv.<slug> has no issue",
+        "pv.no-source: a record pv.<slug> names its public source in its reason",
+        # an ID that is not pv.<slug> is held to the rules of i<issue>.<slug>
+        "pv.Bad_Slug: an ID is i<issue>.<slug> or pv.<slug>", "pv.Bad_Slug: no issue",
+        "pv.Bad_Slug: the issue is a number", "pv.no-target: no target"]
