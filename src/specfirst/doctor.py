@@ -348,6 +348,13 @@ def run(root: Path, out: Callable[[str], None] = print) -> int:
     else:
         failures.append(f"{LOCK_SCRIPT} is missing")
 
+    # The numbers only: a job holds the machine to its floor when it starts
+    # (specfirst.resources.require), the doctor does not.
+    from specfirst import resources
+
+    for line in resources.report(root):
+        out(f"resources  {line}")
+
     for failure in failures:
         out(f"FAIL {failure}")
     out("doctor: " + ("FAILED" if failures else "ok"))
