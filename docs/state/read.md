@@ -20,7 +20,9 @@ first for the slice "adverse event summary first" (ADR-005).
   `854c01c`, the code of `e6a98d1`). The gates
   read-2b (15 of 15), read-2a (19 of 19), read-1a (14 of 14), gen-2a (13
   of 13), gen-3a (15 of 15) and read-2c (18 of 18) passed on clean clones
-  of `e6a98d1`, the merge of main `9d41fad`. Model use: the kept dry run
+  of `e6a98d1`, the merge of main `9d41fad`. Merged into main as
+  `bad3089` (2026-12-08; track/read at `467ad17`); CI on main green (runs
+  48137276232, ci, and 48137276071, reader). Model use: the kept dry run
   made again once, USD 0.7842. With record version 2 on main, read-2c's
   open step (an API run's keys into run.json) can be taken up.
 
