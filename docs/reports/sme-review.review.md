@@ -1491,3 +1491,127 @@ Fix (track catalog4): SME-74 and SME-64 in the examples.
   are the base session's plan. The table rows run over 79 (a table).
 
 Verdict: NOT SIGNED (pass 10) of d5627f9; blocking: S42, S43, S44
+
+# Pass 11
+
+Reviewer: as in passes 7 to 10, an agent with a fresh context, which
+wrote none of the list; same limits. Date: 2026-12-08.
+
+Under review: `git diff d5627f9 1c3698b -- docs/state/sme-review.md`.
+`1c3698b`, the tip of `track/base`, also commits pass 10 as written (this
+file gains its lines 1190 to 1493, nothing removed: compared with the
+text I appended); the working tree equals `1c3698b`. A bare ":N" is a
+line of the list at `1c3698b` (1,782 lines; ASCII, LF, a final newline).
+The sources are read at the commits of pass 10, and `track/read` at
+`f44c176` for SME-75; no branch has moved.
+
+How: each fix held to its source with `git show`; each point extracted
+by script at `d5627f9` and `1c3698b` and compared word by word, so that
+a point that moved and was not meant to change is the same text; the
+header and the subsection of catalog@4 compared the same way; headings,
+counts, the six fields and the mark, widths and bytes by script.
+
+## The findings of pass 10
+
+- S42, fixed. SME-57 (:608-645): A is accepted@1 as committed at
+  `52548be`: 8 sets with the six qualifiers, 18 methods and terms of use
+  (accepted.yaml:76-178); the sources are those accepted.yaml names
+  (ADaMIG v1.3, 3.2.4; ICH E9, 5.2 and 5.6; ICH E3, 11.1 and 14; the
+  registry; SAS/STAT FREQ; the pilot's Define-XML and SAP); the widening
+  and the sentence of PLAN.md 4.8 are planned, "not committed at
+  `52548be`" (:634-641); 16 verdicts, the one that differs included
+  (issue-43.md:27-30, 79). See S56.
+- S43, fixed. SME-60 (:1492-1494): 306 / 254 / 306 / 254 under catalog@4,
+  in the order of the alternatives. SME-61 (:1512-1519): version 3 reads
+  capitals only; catalog@4 three spellings, `i36.randfl-case` accepted
+  (BACKLOG.yaml:323-325); the pilot on version 3 until catalog-4d
+  (catalog-4a.md:274-277).
+- S44, fixed. SME-74 (:1694-1695): ADR-029, decision 3, then ADR-030,
+  decision 1.
+- S45, open; does not block. The intro (:1469-1473) now says that the
+  report of catalog-4a is to hold the pilot's numbers with the script;
+  at `e26bf70` it holds the placeholder. The next pass holds them to it.
+- S46, fixed. "No public source is named" in SME-63, 68, 72 (for N = 0;
+  the order's sources named) and 73 (:1545-1546, 1617-1618, 1672-1674,
+  1685-1686); SME-74 names defaults.yaml's sources for `pop.safety.rule`
+  (:1705-1707; defaults.yaml:41, 47) and none for the other two.
+- S47, fixed. SME-59, 62, 69, 70 and 71 mark their sources "named by this
+  list" (:687, 1530, 1632-1633, 1646-1647, 1659-1660); SME-54 and 56 say
+  no outside source states the axes or the rule (:727-730, 772-774);
+  SME-60, ICH E9 "read" (:1486-1487), and the intro's "read" follows
+  sources.yaml (:1467-1468); SME-66 names both tern functions as the
+  entry does (:1588-1590; tfl.ae.socpt.threshold.yaml:73-74).
+- S48, fixed. SME-54, `specfirst.outputid` (:723-724); SME-69, ADR-029,
+  decision 7, and ADR-030, decision 5 (:1626-1628).
+- S49, fixed, with S55. SME-63 has C (:1540-1544).
+- S50, fixed. SME-57 to 59 stand under "## Track real" (:606), SME-54 to
+  56 under "## Track read" (:715), each subsection with its track, ADR
+  and commit; the catalog@4 intro names `e26bf70` (:1466); the header
+  says which branches are not on `main` (:39-41); SME-58 and 59 say
+  track/real (:663, 688).
+- S51, fixed. SME-56 pairs "in order", the longest pairing without a
+  crossing, and names the part `row_labels` (:760-763); SME-61's question
+  states the rule and the exception (:1498-1501); SME-62 has no S10.
+- S52, fixed. SME-65 and 69 are under 79; SME-66 (:1578) and SME-74
+  (:1690) keep their IDs and run over, as they must.
+- S53, fixed: SME-75, below.
+- S54: for track catalog4, not this list.
+- The move: SME-54 to 59 at `1c3698b` differ from their text at
+  `d5627f9` only by the fixes above (SME-55 not at all); SME-01 to 53,
+  64 and 67 are unchanged; the header differs by ", SME-75 (2026-12-08)"
+  and the new sentence of :39-41, the catalog@4 intro by the commit, the
+  mark of "read" and the sentence on the report. "below" in SME-58 still
+  points to the owner's answers; no other text refers to a place.
+
+## New
+
+- SME-75 (:783-803), checked in full against track/read at `f44c176`:
+  the three questions, their closed answers, from the design and never
+  from data (ADR-031, decision 6, :196-237, and the owner's answer A,
+  :415-419); the mark, and "the owner's scope choice" (:237-239); the
+  sources as ADR-031 names them (:233-235 and 477-478);
+  `specfirst.gen.person` is src/specfirst/gen/person.py; every generated
+  kit holds the file (:229-231). The pending places of track/read
+  (ADR-031:237, 415-419; read-2b.md:109-110) map to it. Six fields, the
+  mark, a source.
+- Counts: 75 headings, each once, no gap; real 30, read 5, gen 4, std 36
+  (:36-41).
+
+### S55 (does not block) SME-63, C: the rule is an alternative's
+
+Where: :1540-1544.
+
+What: "a record with a dose as the entry `trt.start.source` reads it":
+the definition belongs to its alternative `first_ex_with_dose`, the
+house default; `first_ex_record` takes any EX record
+(trt.start.source.yaml:6-12). So "no treatment start date" under A holds
+with the house default only. The wording comes from pass 10's S49.
+
+Fix: "as `trt.start.source`'s `first_ex_with_dose`, the house default,
+reads it".
+
+### S56 (does not block) SME-57: the approval of the plan is recorded here only
+
+Where: :635-641.
+
+What: "Planned before the freeze, approved on 2026-12-07 through the base
+session". No committed file at `52548be` or `1c3698b` but this list
+records that approval or the plan (ADR-032 and real.md say nothing of
+it). It is the owner's matter, not a domain point.
+
+Fix: none needed here; the commit that widens accepted@1 should record
+the approval in ADR-032 or real.md, and this point then cites it.
+
+Style: :766 is a short line inside SME-56's question; :22 of the header
+is short.
+
+## Corrections to pass 10
+
+Some line numbers of pass 10 came from a script that skipped blank lines;
+the places are right, the numbers were not: ADR-031, decision 6, is :237
+and the answer A :415-419, not :193 and :344; read-2b.md:109-110, not
+:100; outputid.py:18-19, not 15-16; accepted@1/README.md:19-20, not
+15-16; std.md (catalog4):444-446, not 441-443. The others were read with
+line numbers and stand.
+
+Verdict: SIGNED (pass 11) of 1c3698b
