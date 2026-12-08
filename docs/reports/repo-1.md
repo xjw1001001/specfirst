@@ -276,9 +276,9 @@ track's lessons by their numbers before the merges of main.
 This track's six lessons were written as 93 to 98. The merge of ops-1
 (`e300810`) made them 99 to 104, after ops-1's 93 to 98; the merge of
 std-3 made them 104 to 109, after std-3's 99 to 103; the merge of read-2c
-(`043b22c`) made them 107 to 112, after read-2c's 104 to 106. The
-review's passes name them by the numbers of their day; this report by the
-last.
+(`043b22c`) made them 107 to 112, after read-2c's 104 to 106; the merge of
+read-2b made them 110 to 115, after read-2b's 107 to 109. The review's
+passes name them by the numbers of their day; this report by the last.
 
 ## Approval of the public texts
 
@@ -391,6 +391,34 @@ the worktree before it was committed: six passed with every plant seen;
 `release` failed only because ADR-037 was not yet in the history of HEAD,
 and passes on the commit (above).
 
+Then read-2b reached main (`c523570`). Its merge (`0799517`) had
+conflicts in CLAUDE.md (one line) and docs/lessons.md only, none in src/
+or tests/, so by the base session's rule the gates of `043b22c` stand and
+`make test` and `make lint` ran on the merge, in the worktree (the tests
+inside the heavy lock, `python -m specfirst.resources hold`):
+
+```text
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m specfirst.lessons --against origin/main
+lessons: 115 rows, numbered 1 to 115, and none of the new ones is on origin/main
+$ make ascii
+ASCII check: 1370 files checked, 0 with non-ASCII bytes
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 17 commits, 109 files, 6896 lines scanned; 0 findings
+$ make lint
+All checks passed!
+$ python -m specfirst.resources hold make-test-repo-1 -- taskset -c 0-3 make test
+heavy lock /run/lock/specfirst-heavy.lock: taken after 102 min
+2223 passed, 77 deselected in 3930.63s (1:05:30)
+```
+
+The test run took the lock after `8639257` was committed (lessons 110 to
+115 without an empty fifth cell, as the base session asked; docs only), so
+it ran on that commit.
+
 repo-1 on `e300810`, the whole log in `docs/reports/repo-1.gate.log`:
 
 ```text
@@ -446,7 +474,7 @@ The first push, `f054215` (run 47914684362): ASCII, lint passed; unit
 tests 2 failed, 1851 passed, both failures in tests of this work package
 (a SHA-256 of digits only that YAML reads as a number, and a release
 heading with its date in another form). The step of the lesson numbers
-was skipped after them. Fixed in `d1f31b2`; lessons 111 and 112 (97 and 98
+was skipped after them. Fixed in `d1f31b2`; lessons 114 and 115 (97 and 98
 when they were written).
 
 `d1f31b2` (run 47941288334): every step passed.
@@ -518,4 +546,17 @@ checks     Lesson numbers            lessons: 112 rows, numbered 1 to 112, and n
 ```
 
 read-2c's workflow `reader` (run 48061428217) passed on the same commit.
+
+`0799517` (run 48140517199), the merge of main with read-2b:
+
+```text
+pushcheck  The commits of this push  pushcheck: the event 'push': 2 commits, 9 files, 756 lines scanned; 0 findings
+pushcheck  The whole tree            pushcheck: the tree of HEAD: 1 commit, 1370 files, 297890 lines scanned; 0 findings
+checks     ASCII check               ASCII check: 1370 files checked, 0 with non-ASCII bytes
+checks     Lint                      All checks passed!
+checks     Unit tests                2200 passed, 23 skipped, 77 deselected in 765.30s (0:12:45)
+checks     Lesson numbers            lessons: 115 rows, numbered 1 to 115, and none of the new ones is on origin/main
+```
+
+The workflow `reader` (run 48140517033) passed on the same commit.
 

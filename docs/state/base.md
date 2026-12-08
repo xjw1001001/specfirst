@@ -151,7 +151,9 @@ Passed:
   (docs/reports/repo-1.merged.gate.log, repo-1.merged.base-0.gate.log);
   repo-1 also passed on `e300810` (docs/reports/repo-1.gate.log). CI on
   `043b22c` green (run 48061428170). Review signed (passes 2 to 4).
-  This track's lessons are 107 to 112.
+  The merge of read-2b after it had no conflict in src/ or tests/; make
+  test and make lint passed on it (docs/reports/repo-1.md). This track's
+  lessons are 110 to 115.
 - Lesson numbers (#58): `tests/unit/test_lessons.py` holds
   docs/lessons.md to 1, 2, 3, ... on every commit; `python -m
   specfirst.lessons --against origin/main` compares what a branch added
