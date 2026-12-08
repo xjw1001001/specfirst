@@ -58,6 +58,8 @@ environment that does not exist creates it without any protection.
    When it is reached the API answers an HTTP 400 with no code of its
    own, so the run records `invalid_request` (only the tier's monthly cap
    comes as `spend_limit`); two of them in a row stop the round.
+5. Check that ADR-037, decision 15 is carried out: until then one wrong
+   anchor in a reply makes the whole run a failure.
 
 Then a live round, on kits of the gate seed only: Actions, reader, Run
 workflow, on main, with the name of the round (a new name), the kit
