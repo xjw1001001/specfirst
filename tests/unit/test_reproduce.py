@@ -165,7 +165,7 @@ def test_the_exceptions_file_is_held_to_its_form(tmp_path):
     with pytest.raises(rp.ReproduceError, match="unknown key"):
         write_exceptions(tmp_path, {"ADSL": [{"variable": "X", "class": "form", "why": 1,
                                               "proof": {"kind": "not_built"}}]})
-    with pytest.raises(rp.ReproduceError, match="'variable' or 'rows'"):
+    with pytest.raises(rp.ReproduceError, match="names a 'variable'"):
         write_exceptions(tmp_path, {"ADSL": [{"class": "form", "proof": {"kind": "cells"}}]})
     with pytest.raises(rp.ReproduceError, match="exactly one of"):
         write_exceptions(tmp_path, {"ADSL": [{"variable": "X", "class": "form", "proof": {
@@ -292,6 +292,119 @@ def test_two_entries_for_one_place_and_an_unknown_dataset_are_problems(tmp_path)
     made = rp.explain({"ADSL": rp.compare("ADSL", adsl(DTHFL=["Y"] * 3), adsl())}, entries)
     assert "ADSL.DTHFL: 2 entries, one is allowed" in made.unexplained
     assert "ADXX: entries for a dataset that is not compared" in made.unexplained
+
+
+def test_entries_of_one_variable_share_its_differing_cells_each_cell_once(tmp_path):
+    ref = adsl(AGEGR1=["18-64", ">64", "Missing"])
+    ours = adsl(AGEGR1=["18-<65", ">=65", None])
+    diff = {"ADSL": rp.compare("ADSL", ref, ours)}
+    relabel = {"variable": "AGEGR1", "class": "form", "proof": {
+        "kind": "relabel", "map": {"18-64": "18-<65", ">64": ">=65"},
+        "where": [{"column": "AGEGR1", "in": ["18-64", ">64"]}]}}
+    missing = {"variable": "AGEGR1", "class": "template_rule", "proof": {
+        "kind": "cells", "where": [{"column": "AGEGR1", "equals": "Missing"}]}}
+    assert rp.explain(diff, write_exceptions(tmp_path, {"ADSL": [relabel, missing]})).ok
+    # A cell no entry selects, a cell two entries select, an entry that selects none.
+    made = rp.explain(diff, write_exceptions(tmp_path, {"ADSL": [relabel]}))
+    assert made.problems == ["adam.ADSL[0]: 1 differing cells not selected: ('03',)"]
+    wide = {**missing, "proof": {"kind": "cells", "where": [{"column": "AGEGR1",
+                                                             "present": True}]}}
+    made = rp.explain(diff, write_exceptions(tmp_path, {"ADSL": [relabel, wide]}))
+    assert made.problems == ["ADSL.AGEGR1: 2 differing cells two entries select: "
+                             "('01',), ('02',)"]
+    none = {**missing, "proof": {"kind": "cells", "where": [{"column": "AGEGR1",
+                                                             "equals": "<18"}]}}
+    made = rp.explain(diff, write_exceptions(tmp_path, {"ADSL": [relabel, none]}))
+    assert made.problems == [
+        "ADSL.AGEGR1: 1 differing cells no entry selects: ('03',)",
+        "adam.ADSL[1]: it selects none of the 3 differing cells: the entry explains nothing"]
+
+
+def test_entries_share_the_rows_one_side_has(tmp_path):
+    ref = table(USUBJID=["01", "01", "01", "02"], PARAMCD=["SYSBP", "SYSBP", "MAP", "SYSBP"],
+                DTYPE=[None, "AVERAGE", None, None], VSSEQ=[1.0, None, None, 1.0])
+    ours = table(USUBJID=["01", "02"], PARAMCD=["SYSBP", "SYSBP"], DTYPE=[None, None],
+                 VSSEQ=[1.0, 1.0])
+    diff = {"ADVS": rp.compare("ADVS", ref, ours, ("USUBJID", "PARAMCD", "DTYPE", "VSSEQ"))}
+
+    def rows(where):
+        return {"rows": "reference", "class": "catalog_gap", "backlog": "pv.x",
+                "proof": {"kind": "rows", "where": where}}
+
+    average = rows([{"column": "DTYPE", "equals": "AVERAGE"}])
+    derived = rows([{"column": "PARAMCD", "equals": "MAP"}])
+    assert rp.explain(diff, write_exceptions(tmp_path, {"ADVS": [average, derived]})).ok
+    made = rp.explain(diff, write_exceptions(tmp_path, {"ADVS": [
+        average, rows([{"column": "VSSEQ", "missing": True}])]}))
+    assert made.problems == ["ADVS: 1 rows only the reference has two entries select: "
+                             "('01', 'SYSBP', 'AVERAGE', None)"]
+
+
+def test_a_list_of_variables_is_one_entry_for_each(tmp_path):
+    ref, ours = adsl(DTHFL=[None, "Y", None], DTHDT=[None, "2014-01-02", None]), adsl()
+    entries = write_exceptions(tmp_path, {"ADSL": [
+        {"variables": ["DTHFL", "DTHDT"], "class": "catalog_gap", "backlog": "pv.x",
+         "proof": {"kind": "not_built"}}]})
+    assert [(e.variable, e.where) for e in entries] == [
+        ("DTHFL", "adam.ADSL[0].DTHFL"), ("DTHDT", "adam.ADSL[0].DTHDT")]
+    assert rp.explain({"ADSL": rp.compare("ADSL", ref, ours)}, entries).ok
+    for bad in ({"variables": []}, {"variables": "DTHFL"},
+                {"variables": ["DTHFL"], "variable": "DTHDT"}):
+        with pytest.raises(rp.ReproduceError, match="names a 'variable'"):
+            write_exceptions(tmp_path, {"ADSL": [{**bad, "class": "form",
+                                                  "proof": {"kind": "not_built"}}]})
+
+
+def test_a_consequence_follows_a_cause_that_differs_on_its_rows(tmp_path):
+    # The end-of-treatment row repeats another record: VSSEQ differs, and so does AVAL;
+    # CHG differs where AVAL does.
+    ref = advs([1.0, 2.0, 1.0], [None] * 3, [8.0, 13.0, 8.0], [70.0, 80.0, 70.0],
+               CHG=[None, 5.0, -5.0])
+    ours = advs([1.0, 2.0, 2.0], [None] * 3, [8.0, 13.0, 13.0], [70.0, 80.0, 80.0],
+                CHG=[None, 5.0, 5.0])
+    diff = {"ADVS": rp.compare("ADVS", ref, ours)}
+    cause = {"variable": "VSSEQ", "class": "catalog_gap", "backlog": "pv.x",
+             "proof": {"kind": "cells", "where": [{"column": "DTYPE", "equals": "LOV"}]}}
+    aval = {"variable": "AVAL", "class": "catalog_gap", "backlog": "pv.x",
+            "proof": {"kind": "follows", "cause": "VSSEQ"}}
+    chg = {"variable": "CHG", "class": "catalog_gap", "backlog": "pv.x",
+           "proof": {"kind": "follows", "cause": "AVAL"}}
+    others = {"variables": ["VISITNUM"], "class": "catalog_gap", "backlog": "pv.x",
+              "proof": {"kind": "follows", "cause": "VSSEQ"}}
+    assert rp.explain(diff, write_exceptions(tmp_path, {"ADVS": [
+        cause, aval, chg, others]})).ok
+    # A cause that does not differ on those rows is no cause.
+    made = rp.explain(diff, write_exceptions(tmp_path, {"ADVS": [
+        cause, {**aval, "proof": {"kind": "follows", "cause": "ADT"}}, chg, others]}))
+    assert made.problems == [
+        "adam.ADVS[1]: 1 cells differ where ADT does not: ('01', 'DIABP', 'LOV', None, None)"]
+    with pytest.raises(rp.ReproduceError, match="cause"):
+        write_exceptions(tmp_path, {"ADVS": [{**aval, "proof": {"kind": "follows"}}]})
+
+
+def test_absent_selects_rows_the_other_side_has_no_match_for(tmp_path):
+    # Our end-of-treatment rows: the reference has one only where it has a record of the
+    # visits it takes (VISITNUM 8 here).
+    ours = table(USUBJID=["01", "01", "02", "02"], PARAMCD=["DIABP"] * 4,
+                 DTYPE=[None, "LOV", None, "LOV"], VSSEQ=[1.0, 1.0, 1.0, 1.0],
+                 VISITNUM=[8.0, 8.0, 13.0, 13.0])
+    ref = ours.filter(pa.array([True, True, True, False]))
+    diff = {"ADVS": rp.compare("ADVS", ref, ours, ("USUBJID", "PARAMCD", "DTYPE"))}
+
+    def entry(where):
+        return {"rows": "built", "class": "catalog_gap", "backlog": "pv.x",
+                "proof": {"kind": "rows", "where": [{"column": "DTYPE", "equals": "LOV"}],
+                          "absent": {"by": ["USUBJID", "PARAMCD"], "where": where}}}
+
+    taken = [{"column": "VISITNUM", "equals": 8.0}, {"column": "DTYPE", "missing": True}]
+    assert rp.explain(diff, write_exceptions(tmp_path, {"ADVS": [entry(taken)]})).ok
+    made = rp.explain(diff, write_exceptions(tmp_path, {"ADVS": [
+        entry([{"column": "DTYPE", "missing": True}])]}))
+    assert made.problems == [
+        "adam.ADVS[0]: 1 rows only the built has are not selected: ('02', 'DIABP', 'LOV')"]
+    with pytest.raises(rp.ReproduceError, match="absent"):
+        write_exceptions(tmp_path, {"ADVS": [{**entry(taken), "proof": {
+            "kind": "rows", "absent": {"by": [], "where": taken}}}]})
 
 
 # ---- the gold vector -----------------------------------------------------------------------

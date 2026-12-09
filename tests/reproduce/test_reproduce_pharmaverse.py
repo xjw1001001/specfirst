@@ -18,8 +18,10 @@ reference, and the check must name it:
 - P7-unanswered: the record of ae.teae.end removed: the build leaves ADAE.TRTEMFL out, and
   it waits for a decision that applies.
 - P8-relabel: the relabel of a variable of the kit made to give two values one label.
-- P9-input: an `input` proof of the kit pointed at pharmaverseadam's ADSL in place of
-  admiral's: the reference's cells are not that input's.
+- P9-input: the explanation of ADAE.TRTEMFL (a start date with a year only) replaced by
+  an `input` proof from admiral's ADSL (SAFFL): the reference's cells are not that
+  input's. The kit itself has no input difference: our ADAE and ADVS build no variable of
+  ADSL that admiral's ADSL gives another value.
 
 These tests need `specfirst fetch` and R, and carry the marker `evidence`. Without the
 cache they are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
@@ -183,11 +185,12 @@ def p8_relabel(pv: Pv) -> None:
 
 
 def p9_input(pv: Pv) -> None:
-    entry = pv.entry("ADAE", "input")
-    column = entry.proof["from"].split(".", 1)[1]
-    planted = dataclasses.replace(entry, proof={**entry.proof, "from": f"adsl.{column}"})
+    entry = next(e for e in pv.entries if e.dataset == "ADAE" and e.variable == "TRTEMFL")
+    planted = dataclasses.replace(entry, klass="input", backlog=None, proof={
+        "kind": "input", "from": "admiral_adsl.SAFFL", "by": ["USUBJID"]})
     made = pv.explain([planted if e is entry else e for e in pv.entries])
-    assert any(problem.startswith(f"{entry.where}: ") and f"are not adsl.{column}" in problem
+    assert any(problem.startswith(f"{entry.where}: ")
+               and "cells of the reference are not admiral_adsl.SAFFL" in problem
                for problem in made.problems), made.problems
 
 

@@ -24,20 +24,31 @@ datetimes have none (ADR-042). A variable only one side has, and a row only one 
 has, is a difference too.
 
 The proofs of gold/exceptions.yaml (the kinds of `PROOFS`). A proof selects records by
-conditions over one side's values (`Condition`) and must select exactly the records it
-explains, no more and no fewer:
+conditions over one side's values (`Condition`) and, with `absent`, by what the other
+side lacks: the rows whose values of `by` no row of the other side meeting its
+conditions has (a record the reference does not make because it has no record of the
+kind it takes). Its share is what it selects of the difference:
 
     not_built      a variable of the reference that the build does not have
     not_reference  a variable of the build that the reference does not have
-    rows           the rows only the reference (or only the build) has: exactly those
-                   the conditions select
-    cells          the cells of one variable that differ: exactly those of the rows the
-                   conditions select
-    blank          every differing cell is an empty text on one side and missing on the
-                   other
-    relabel        with the map applied to the reference's values, the variable is equal
-    input          the reference's value is that of another input's column (`from`,
-                   joined by `by`) on every differing row, and ours is not
+    rows           rows only the reference (or only the build) has: the conditions
+                   select no matched row
+    cells          cells of one variable that differ: the conditions select no equal cell
+    blank          every cell of its share is an empty text on one side and missing on
+                   the other
+    relabel        with the map applied to the reference's values, the cells of its
+                   share are equal
+    input          on every cell of its share the reference's value is that of another
+                   input's column (`from`, joined by `by`), and ours is not
+    follows        every cell of its share is on a row where another variable (`cause`),
+                   explained by its own entries, differs too: AVAL of an end-of-treatment
+                   record that repeats another record than the reference's
+
+Several entries may share one place (the rows one side has, or the differing cells of a
+variable), each with its own class: every row or cell of the place is in the share of
+exactly one entry, and every entry has a share. An entry alone at its place explains all
+of it. A variable one side lacks has one entry. An entry may name a list of `variables`,
+one entry each.
 
 An entry has a class (`CLASSES`) and, for a gap of the catalog, the record of
 standard/BACKLOG.yaml that asks for it (`backlog`). The check says what holds; the
@@ -86,7 +97,10 @@ def _record(row: dict) -> object:
 
 DERIVED: dict[str, Callable[[dict], object]] = {"_RECORD": _record}
 CLASSES = ("catalog_gap", "template_rule", "form", "input", "not_in_reference")
-PROOFS = ("not_built", "not_reference", "rows", "cells", "blank", "relabel", "input")
+PROOFS = ("not_built", "not_reference", "rows", "cells", "blank", "relabel", "input",
+          "follows")
+# The proofs whose entries may share a place.
+SHARED = ("rows", "cells", "blank", "relabel", "input", "follows")
 FORMAT = 0
 
 Out = Callable[[str], None]
@@ -287,6 +301,42 @@ class Entry:
     def conditions(self) -> list[Condition]:
         return [condition(item, self.where) for item in self.proof.get("where") or []]
 
+    def absent(self) -> tuple[tuple[str, ...], list[Condition]] | None:
+        """`absent`: the columns of `by` and the conditions on the other side's rows."""
+        found = self.proof.get("absent")
+        if found is None:
+            return None
+        return (tuple(found["by"]),
+                [condition(item, self.where) for item in found.get("where") or []])
+
+    @property
+    def place(self) -> tuple:
+        return (self.dataset, self.variable, None if self.variable else self.side)
+
+
+def _names(item: dict) -> list[str] | None:
+    """The variables of an entry: its `variable`, or each of its list `variables`; None
+    for an entry of rows. A malformed entry is refused."""
+    given = [key for key in ("variable", "variables", "rows") if item.get(key) is not None]
+    names = item.get("variables")
+    if len(given) != 1 or (names is not None and not (
+            isinstance(names, list) and names and all(isinstance(n, str) for n in names))):
+        raise ReproduceError("an entry names a 'variable', a list 'variables' or 'rows'")
+    if item.get("rows") is not None:
+        return None
+    return names or [item["variable"]]
+
+
+def _proof_problem(proof: dict) -> str | None:
+    if proof["kind"] == "follows" and not isinstance(proof.get("cause"), str):
+        return "follows names its 'cause', a variable of both sides"
+    absent = proof.get("absent")
+    if absent is not None and not (
+            isinstance(absent, dict) and not set(absent) - {"by", "where"}
+            and isinstance(absent.get("by"), list) and absent["by"]):
+        return "absent names 'by' (columns of both sides) and 'where' (conditions)"
+    return None
+
 
 def load_exceptions(path: Path) -> list[Entry]:
     data = yaml.safe_load(path.read_text(encoding="ascii"))
@@ -298,7 +348,8 @@ def load_exceptions(path: Path) -> list[Entry]:
             where = f"adam.{dataset}[{i}]"
             if not isinstance(item, dict):
                 raise ReproduceError(f"{where}: expected a mapping")
-            unknown = set(item) - {"variable", "rows", "class", "proof", "backlog", "sources"}
+            unknown = set(item) - {"variable", "variables", "rows", "class", "proof",
+                                   "backlog", "sources"}
             if unknown:
                 raise ReproduceError(f"{where}: unknown key {', '.join(sorted(unknown))}")
             klass, proof = item.get("class"), item.get("proof")
@@ -306,20 +357,28 @@ def load_exceptions(path: Path) -> list[Entry]:
                 raise ReproduceError(f"{where}: class must be one of {', '.join(CLASSES)}")
             if not isinstance(proof, dict) or proof.get("kind") not in PROOFS:
                 raise ReproduceError(f"{where}: proof.kind must be one of {', '.join(PROOFS)}")
+            try:
+                names = _names(item)
+            except ReproduceError as error:
+                raise ReproduceError(f"{where}: {error}") from None
             rows = item.get("rows")
-            if (item.get("variable") is None) == (rows is None):
-                raise ReproduceError(f"{where}: an entry names a 'variable' or 'rows'")
             if rows is not None and rows not in ("reference", "built"):
                 raise ReproduceError(f"{where}: 'rows' is reference or built")
             if rows is not None and proof["kind"] != "rows":
                 raise ReproduceError(f"{where}: an entry of rows has the proof 'rows'")
             if klass == "catalog_gap" and not item.get("backlog"):
                 raise ReproduceError(f"{where}: a gap of the catalog names its backlog record")
+            problem = _proof_problem(proof)
+            if problem:
+                raise ReproduceError(f"{where}: {problem}")
             side = rows or proof.get("side", "reference")
-            entry = Entry(dataset, item.get("variable"), side, klass, proof,
-                          item.get("backlog"), tuple(item.get("sources") or ()), where)
-            entry.conditions()  # each condition must parse
-            found.append(entry)
+            for name in names or [None]:
+                entry = Entry(dataset, name, side, klass, proof, item.get("backlog"),
+                              tuple(item.get("sources") or ()),
+                              f"{where}.{name}" if item.get("variables") else where)
+                entry.conditions()  # each condition must parse
+                entry.absent()
+                found.append(entry)
     return found
 
 
@@ -328,6 +387,7 @@ class Explained:
     entry: Entry
     count: int  # cells, rows or 1 for a whole variable
     problems: list[str] = field(default_factory=list)
+    share: set[tuple] = field(default_factory=set)  # the keys it explains
 
 
 @dataclass
@@ -358,24 +418,50 @@ def _keys_text(keys: set[tuple] | list[tuple], limit: int = 3) -> str:
     return ", ".join(str(key) for key in shown) + (f" and {more} more" if more > 0 else "")
 
 
-def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables) -> Explained:
+def _select(entry: Entry, rows: dict[tuple, dict], other: dict[tuple, dict]) -> set[tuple]:
+    """The keys of `rows` the entry's conditions select; with `absent`, only those whose
+    values of `by` no row of the other side meeting its conditions has."""
+    chosen = _selected(rows, entry.conditions())
+    absent = entry.absent()
+    if absent is None:
+        return chosen
+    by, where = absent
+    present = {tuple(row.get(name) for name in by) for row in other.values()
+               if all(c.holds(row) for c in where)}
+    return {key for key in chosen if tuple(rows[key].get(name) for name in by) not in present}
+
+
+def _sides(entry: Entry, diff: DatasetDiff) -> tuple[dict[tuple, dict], dict[tuple, dict]]:
+    """The rows the entry's conditions read, and the other side's."""
+    if entry.side == "reference":
+        return diff.reference_rows, diff.built_rows
+    return diff.built_rows, diff.reference_rows
+
+
+def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables, alone: bool = True) \
+        -> Explained:
+    """The entry's share of its place and the problems of its proof. An entry `alone`
+    at its place must select all of it; entries that share a place are held to cover it
+    together (`_shared_problems`)."""
     kind = entry.kind
+    rows, other = _sides(entry, diff)
     if entry.variable is None:
-        rows = diff.reference_rows if entry.side == "reference" else diff.built_rows
         only = set(diff.only_reference if entry.side == "reference" else diff.only_built)
-        chosen = _selected({key: rows[key] for key in only}, entry.conditions())
-        all_chosen = _selected(rows, entry.conditions())
-        found = Explained(entry, len(chosen))
+        chosen = _select(entry, rows, other)
+        found = Explained(entry, len(chosen & only), share=chosen & only)
         if not only:
             found.problems.append(f"no row only the {entry.side} has: the entry explains nothing")
-        if all_chosen != only:
-            missed, more = only - all_chosen, all_chosen - only
-            if missed:
-                found.problems.append(f"{len(missed)} rows only the {entry.side} has are not "
-                                      f"selected: {_keys_text(missed)}")
-            if more:
-                found.problems.append(f"{len(more)} rows selected are matched rows: "
-                                      f"{_keys_text(more)}")
+            return found
+        missed, more = only - chosen, chosen - only
+        if alone and missed:
+            found.problems.append(f"{len(missed)} rows only the {entry.side} has are not "
+                                  f"selected: {_keys_text(missed)}")
+        if more:
+            found.problems.append(f"{len(more)} rows selected are matched rows: "
+                                  f"{_keys_text(more)}")
+        if not alone and not found.share:
+            found.problems.append(f"it selects none of the {len(only)} rows only the "
+                                  f"{entry.side} has: the entry explains nothing")
         return found
     variable = diff.variables.get(entry.variable)
     if variable is None:
@@ -389,51 +475,95 @@ def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables) -> Explained:
     if variable.side != "both":
         return Explained(entry, 0, [f"{entry.variable} is not on both sides"])
     differ = set(variable.differ)
-    found = Explained(entry, len(differ))
     if not differ:
-        found.problems.append(f"{entry.variable} does not differ: the entry explains nothing")
-        return found
+        return Explained(entry, 0, [f"{entry.variable} does not differ: the entry explains "
+                                    "nothing"])
     ref, ours = diff.reference_rows, diff.built_rows
+    selected = _select(entry, {key: rows[key] for key in set(ref) & set(ours)}, other)
+    share = selected & differ
+    found = Explained(entry, len(share), share=share)
+    narrowed = bool(entry.proof.get("where") or entry.proof.get("absent"))
+    if alone and (kind == "cells" or narrowed) and differ - selected:
+        found.problems.append(f"{len(differ - selected)} differing cells not selected: "
+                              f"{_keys_text(differ - selected)}")
+    if kind == "cells" and selected - differ:
+        found.problems.append(f"{len(selected - differ)} selected cells are equal: "
+                              f"{_keys_text(selected - differ)}")
+    if not alone and not share:
+        found.problems.append(f"it selects none of the {len(differ)} differing cells: the "
+                              "entry explains nothing")
     name = entry.variable
     if kind == "cells":
-        rows = ref if entry.side == "reference" else ours
-        matched = {key: rows[key] for key in set(ref) & set(ours)}
-        chosen = _selected(matched, entry.conditions())
-        if chosen != differ:
-            missed, more = differ - chosen, chosen - differ
-            if missed:
-                found.problems.append(f"{len(missed)} differing cells not selected: "
-                                      f"{_keys_text(missed)}")
-            if more:
-                found.problems.append(f"{len(more)} selected cells are equal: {_keys_text(more)}")
+        pass
     elif kind == "blank":
-        bad = {key for key in differ
+        bad = {key for key in share
                if not ({ref[key][name], ours[key][name]} == {"", None})}
         if bad:
             found.problems.append(f"{len(bad)} cells differ by more than an empty text: "
                                   f"{_keys_text(bad)}")
     elif kind == "relabel":
-        mapping = entry.proof.get("map")
-        if not isinstance(mapping, dict) or not mapping:
-            found.problems.append("relabel needs a 'map'")
-            return found
-        values = sorted(mapping.values(), key=str)
-        if len(set(map(str, values))) != len(values):
-            found.problems.append("the map gives two values one label: it is not a relabel")
-        bad = {key for key in differ
-               if not same(_plain(mapping.get(ref[key][name], ref[key][name])), ours[key][name])}
-        if bad:
-            found.problems.append(f"{len(bad)} cells differ under the map: {_keys_text(bad)}")
-        unused = {value for value in mapping
-                  if not any(ref[key][name] == value for key in differ)}
-        if unused:
-            found.problems.append(f"the map names values no differing cell has: "
-                                  f"{sorted(map(str, unused))}")
+        found.problems.extend(_relabel_problems(entry, ref, ours, share))
     elif kind == "input":
-        found.problems.extend(_input_problems(entry, diff, differ, inputs))
+        found.problems.extend(_input_problems(entry, diff, share, inputs))
+    elif kind == "follows":
+        cause = diff.variables.get(entry.proof["cause"])
+        if cause is None or cause.side != "both":
+            found.problems.append(f"the cause {entry.proof['cause']} is not a variable of "
+                                  "both sides")
+        else:
+            bad = share - set(cause.differ)
+            if bad:
+                found.problems.append(f"{len(bad)} cells differ where {cause.variable} does "
+                                      f"not: {_keys_text(bad)}")
     else:
         found.problems.append(f"the proof {kind} is not one of a variable on both sides")
     return found
+
+
+def _relabel_problems(entry: Entry, ref: dict[tuple, dict], ours: dict[tuple, dict],
+                      share: set[tuple]) -> list[str]:
+    mapping, name = entry.proof.get("map"), entry.variable
+    if not isinstance(mapping, dict) or not mapping:
+        return ["relabel needs a 'map'"]
+    problems = []
+    values = sorted(mapping.values(), key=str)
+    if len(set(map(str, values))) != len(values):
+        problems.append("the map gives two values one label: it is not a relabel")
+    bad = {key for key in share
+           if not same(_plain(mapping.get(ref[key][name], ref[key][name])), ours[key][name])}
+    if bad:
+        problems.append(f"{len(bad)} cells differ under the map: {_keys_text(bad)}")
+    unused = {value for value in mapping if not any(ref[key][name] == value for key in share)}
+    if unused:
+        problems.append(f"the map names values no differing cell has: "
+                        f"{sorted(map(str, unused))}")
+    return problems
+
+
+def _shared_problems(place: tuple, diff: DatasetDiff, items: list[Explained]) -> list[str]:
+    """Entries that share a place: every row or cell of it in exactly one share."""
+    dataset, variable, side = place
+    if variable is None:
+        whole = set(diff.only_reference if side == "reference" else diff.only_built)
+        who = "the reference" if side == "reference" else "our build"
+        head, what = dataset, f"rows only {who} has"
+    else:
+        found = diff.variables.get(variable)
+        if found is None or found.side != "both":
+            return []
+        head, what, whole = f"{dataset}.{variable}", "differing cells", set(found.differ)
+    seen: set[tuple] = set()
+    twice: set[tuple] = set()
+    for item in items:
+        twice |= seen & item.share
+        seen |= item.share
+    problems = []
+    if whole - seen:
+        problems.append(f"{head}: {len(whole - seen)} {what} no entry selects: "
+                        f"{_keys_text(whole - seen)}")
+    if twice:
+        problems.append(f"{head}: {len(twice)} {what} two entries select: {_keys_text(twice)}")
+    return problems
 
 
 def _input_problems(entry: Entry, diff: DatasetDiff, differ: set[tuple],
@@ -471,10 +601,9 @@ def explain(diffs: dict[str, DatasetDiff], entries: list[Entry],
     made = Explanation()
     by_place: dict[tuple, list[Entry]] = {}
     for entry in entries:
-        place = (entry.dataset, entry.variable, None if entry.variable else entry.side)
-        by_place.setdefault(place, []).append(entry)
+        by_place.setdefault(entry.place, []).append(entry)
     for place, listed in sorted(by_place.items(), key=lambda item: str(item[0])):
-        if len(listed) > 1:
+        if len(listed) > 1 and any(entry.kind not in SHARED for entry in listed):
             made.unexplained.append(f"{place[0]}.{place[1] or 'rows of ' + str(place[2])}: "
                                     f"{len(listed)} entries, one is allowed")
     for dataset in sorted({entry.dataset for entry in entries} - set(diffs)):
@@ -498,9 +627,16 @@ def explain(diffs: dict[str, DatasetDiff], entries: list[Entry],
                 else:
                     where = "the reference" if variable.side == "reference" else "our build"
                     made.unexplained.append(f"{name}.{variable.variable}: only {where} has it")
+    shared: dict[tuple, list[Explained]] = {}
     for entry in entries:
         if entry.dataset in diffs:
-            made.explained.append(_prove(entry, diffs[entry.dataset], inputs))
+            item = _prove(entry, diffs[entry.dataset], inputs,
+                          alone=len(by_place[entry.place]) == 1)
+            made.explained.append(item)
+            shared.setdefault(entry.place, []).append(item)
+    for place, items in sorted(shared.items(), key=lambda item: str(item[0])):
+        if len(items) > 1 and all(item.entry.kind in SHARED for item in items):
+            made.unexplained.extend(_shared_problems(place, diffs[place[0]], items))
     return made
 
 

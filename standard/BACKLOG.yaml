@@ -314,3 +314,55 @@ records:
   - {id: pv.generic-other, layer: catalog, target: "units of laboratory, ECG, medications, medical history, exposure, pharmacokinetics and anti-drug antibodies",
      kind: add entries, status: open, adr: ADR-042,
      reason: "pharmaverseadam 1.4.0 R/adlb.R L179, R/adlbhy.R L35, R/adeg.R L133, R/adcm.R L108, R/admh.R L127, R/adex.R L128, R/adpc.R L147, R/adpp.R L92, R/adppk.R L80, R/adab.R L111 (admiral templates): the Generic datasets beyond ADSL, ADAE and ADVS"}
+  # The Generic group's own gaps: a rule of the admiral 1.5.0 templates (commit 3d82115)
+  # that built pharmaverseadam's ADSL, ADAE and ADVS and that no decision or
+  # alternative of catalog@3 states. Each is an exception of class catalog_gap in
+  # kits/pharmaverse-generic/gold/exceptions.yaml.
+  - {id: pv.ae-start-year-only, layer: catalog, target: ae.start.imputation,
+     kind: add an alternative, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_adae.R L77-L82: a start date with a year only is completed too (highest_imputation M, the first of January or the treatment start in that year); no alternative completes a missing month (ASTDT, ASTDTF, ASTDY and TRTEMFL of 11 records)"}
+  - {id: pv.ae-datetimes, layer: catalog, target: "mod-ae-emergence: the start and end datetimes, the end's imputation and the duration",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_adae.R L77-L109: ASTDTM, ASTTMF, AENDTM, AENDTF, AENTMF and the duration ADURN, ADURU"}
+  - {id: pv.ae-last-dose, layer: catalog, target: "the dose before an adverse event",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_adae.R L111-L146: the last dose before the event's start (LDOSEDTM) and the dose at its start (DOSEON, DOSEU)"}
+  - {id: pv.ae-occurrence-intensity, layer: catalog, target: "the occurrence flags of adverse events",
+     kind: add an alternative, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_adae.R L160-L172: AOCCIFL, the first of the most severe treatment-emergent events of a subject (ASEVN from ASEV)"}
+  - {id: pv.eos-screen-failure, layer: catalog, target: disp.status.record,
+     kind: add an alternative, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_adsl.R L147-L152: EOSDT from the disposition event other than SCREEN FAILURE, so a screen failure has no end-of-study date, as it has no status (L76-L83); the catalog dates the disposition event of every subject (52 screen failures)"}
+  - {id: pv.adsl-death, layer: catalog, target: "units of death in ADSL",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_adsl.R L176-L222 and L284-L287: the death date completed from DTHDTC, the days from the treatment start and end, the cause from AE and DS with its domain and group, and the flags of death within and after 30 days"}
+  - {id: pv.adsl-dates, layer: catalog, target: "dates of ADSL beyond the treatment dates",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_adsl.R L115-L129, L140-L146, L162-L167 and L228-L270: the treatment end datetime and its flag, the duration of treatment, the screen failure date, the final retrieval visit date and the last date known alive"}
+  - {id: pv.adsl-region, layer: catalog, target: "the region of a subject",
+     kind: add an entry, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_adsl.R L59-L65 and L283: REGION1 from COUNTRY"}
+  - {id: pv.bds-visits-by-name, layer: catalog, target: bds.window.table,
+     kind: add an alternative, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_advs.R L133-L142: no analysis visit for a visit whose name holds SCREEN, UNSCHED, RETRIEVAL or AMBUL; nominal_visit keeps every post-baseline visit, the ambulatory ECG and retrieval visits included (their AVISIT, AVISITN, ANL01FL and CHG)"}
+  - {id: pv.bds-on-treatment, layer: catalog, target: "mod-bds-visits: the records analyzed (ONTRTFL, ANL01FL)",
+     kind: add an entry, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_advs.R L159-L164 and L233-L242: ONTRTFL from the treatment start to the treatment end date (a record of the baseline visit on the start date is not on treatment) and ANL01FL only on records on treatment with an analysis visit; the catalog flags the last record of every analysis visit, baseline and records after the treatment end date included"}
+  - {id: pv.eot-window, layer: catalog, target: bds.eot.record/last_analysis_visit,
+     kind: add a slot, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_advs.R L250-L261: the end-of-treatment record repeats the last record with 4 < AVISITN <= 13 and ANL01FL Y, on treatment; last_analysis_visit has a lower bound only and reads no treatment end date"}
+  - {id: pv.vs-derived-parameters, layer: catalog, target: "parameters derived from vital signs",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_advs.R L100-L122: MAP, BSA (Mosteller) and BMI derived per visit, date and time point"}
+  - {id: pv.vs-timepoint-average, layer: catalog, target: bds.timepoint.handling,
+     kind: add an alternative, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_advs.R L146-L155: a record of DTYPE AVERAGE, the mean of the time points by analysis visit and date, beside the records of each time point"}
+  - {id: pv.bds-reference-ranges, layer: catalog, target: "reference ranges and range indicators of a parameter",
+     kind: add entries, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_advs.R L47-L53, L168-L171 and L213-L217: ANRLO, ANRHI, A1LO, A1HI by parameter, ANRIND and its baseline value BNRIND"}
+  - {id: pv.bds-categories, layer: catalog, target: "categories of an analysis value",
+     kind: add an entry, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_advs.R L56-L60 and L277-L280: AVALCAT1, AVALCA1N by a condition per parameter"}
+  - {id: pv.bds-percent-change, layer: catalog, target: "the percent change from baseline",
+     kind: add an entry, status: open, adr: ADR-042,
+     reason: "admiral 1.5.0 inst/templates/ad_advs.R L226-L229: PCHG of the post-baseline records"}
