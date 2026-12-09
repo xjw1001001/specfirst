@@ -655,3 +655,134 @@ report. F5 stays with the base session (a squash into main). The gates
 real-5b and issue-29 were running on `74022ac` when this pass ended, and
 the clean-clone gate of the tip had not run; this signature covers the
 review of the tree, not those runs.
+
+## Pass 5
+
+Commits reviewed: `74022ac..9d779d1` on track/methods: `0a50e75` (pass 4
+and the P4-1 fix), `13c33db` (the gates real-5b and issue-29 on the
+merge, docs only) and `9d779d1` (the merge of main b58f27f, site-2). HEAD
+is `9d779d1`, the working tree was clean before this section was added,
+origin/main is `b58f27f`. Same method and rules as before; no gate and no
+`make test` run here (the base session runs them on `9d779d1`).
+
+### 0a50e75: pass 4 and the P4-1 fix (docs only)
+
+- Pass 4 is committed as written (the file at `0a50e75` is the file this
+  pass appends to; no line removed).
+- P4-1 is fixed: the section "Numbers for the SME points" says the
+  commands printed their outputs on `e5eaa43` and print the same on
+  `74022ac` (run again in pass 4). The Verdict and docs/state/methods.md
+  name pass 4 and `74022ac`. The new section "The merge of main, and
+  real-5b's pilot check" states pass 4's facts rightly (the 4 idiom lines,
+  0 after `e9a63b1`, no pilot check in the issue-32 gate).
+- The new lesson row (then 132, now 136) says what happened and names a
+  check that catches it.
+
+### 13c33db: the gates on the merge (docs only)
+
+- The two kept logs are ASCII with LF and unchanged by the merge after
+  them: docs/reports/issue-32.74022ac.real-5b.gate.log (791 lines, "gate
+  real-5b at commit 74022ac4d74d... (clean)", 19 PASS lines of 19, "GATE
+  real-5b: PASS") and docs/reports/issue-32.0a50e75.issue-29.gate.log
+  (343 lines, "gate issue-29 at commit 0a50e757c71e... (clean)", 12 of 12,
+  "GATE issue-29: PASS"). `(clean)` is `specfirst gate --clean`, which
+  fails on uncommitted changes (cli.py), so "on a clean worktree" holds.
+- Every line quoted for them under "Commands and outputs" (but for the
+  `$` command lines) is a line of its log: 2368 passed in each, A5-adapted
+  "the most lines a file that is not recorded shares: 2 (allowed: 2)" for
+  266 Python and 6 R files (the count of pass 4's probe), "69 analyses:
+  reproduced 69", "69 of 69 scripts pass it". The Verdict and the state
+  file repeat these numbers rightly. `0a50e75` is docs only after
+  `74022ac`, as the report says.
+- The slot they ran in is not as the report says: P5-1.
+- The note "CHANGELOG.md does not list ADR-043" is gone from the report
+  and the state file; main's CHANGELOG lists it, and `python -m
+  specfirst.release check` at `9d779d1` exits 0 ("the checkout holds:
+  one version (0.0.0), the changelog and its decision records, the engine
+  manifest").
+
+### 9d779d1: the merge of main b58f27f
+
+(a) The resolution.
+
+- Parents `13c33db` and `b58f27f` (origin/main), merge base `5b02b63`.
+  Both sides changed CHANGELOG.md, docs/lessons.md and
+  src/specfirst/gates.py since the base. The diff base -> `13c33db` equals
+  the diff `b58f27f` -> tip for every file of the track but
+  docs/lessons.md and docs/reports/issue-32.md; the diff base -> `b58f27f`
+  equals `13c33db` -> tip for every file of main but docs/lessons.md. So
+  CHANGELOG.md and gates.py hold both sides whole, and nothing of either
+  side is lost.
+- docs/lessons.md: the tip's rows 1 to 130 and every line outside the
+  rows are those of `b58f27f` byte for byte, so 127 to 130 are site-2's
+  as on origin/main. The tip's rows 131 to 136 are `13c33db`'s 127 to 132
+  with only the number changed (compared with the number cut off). Rows 1
+  to 126 of `13c33db` and of `b58f27f` were equal before. `python -m
+  specfirst.lessons`: "136 rows, numbered 1 to 136"; test_lessons.py 20
+  passed.
+- `git diff --stat b58f27f 9d779d1`: 44 files, all the track's work
+  (ADR-045, the report, its review and three kept logs, the state file,
+  the R engine, the registry entries and registry.json, specfirst.machine
+  ard, ars, kmdata, methods and registry, the recompute templates, the
+  vectors and oracle, tests/survival, five unit test files, env/
+  engines.json). Of the four files main also changed since `da974f5`:
+  CHANGELOG.md removes one line, replaced by the same line extended with
+  the survival methods, and adds the ADR-045 and `methods: issue-32`
+  lines; CLAUDE.md changes one line, main's line with the survival
+  sentence added and nothing else; docs/lessons.md only adds rows 131 to
+  136; gates.py only adds. env/engines.json supersedes main's registry
+  entry (`00378d07862e`, by `6e0b3af7c3f4`), one entry, as lesson 133
+  asks; `specfirst engines manifest --check` passes.
+- gates.py: `issue-32` still 11 checks (environment to ASCII, as in
+  pass 4) and `site-2` beside it; test_gates.py 28 passed.
+  tests/unit/test_progress.py (site-2's) 70 passed on the merged tree.
+- No conflict marker in the tree; the diff `74022ac..9d779d1` adds no
+  non-ASCII byte and no CR.
+
+(b) The gate logs' claims: see 13c33db above; all hold but the slot.
+
+(c) References after the renumbering.
+
+- The report cites lesson 131 for the Cox control (row 131 is that row)
+  and lesson 136 for the pilot check (row 136 is that row). `git grep`
+  for lessons 124 to 139 outside docs/lessons.md finds no other
+  reference of the track's: the references to 124 to 130 are ops-1's and
+  site-2's own. docs/state/methods.md and ADR-045 cite no lesson by
+  number.
+- The paragraph on the merge `74022ac` ("this track's rows after them as
+  127 to 131") and this file's pass 4 (lesson 127) describe that merge;
+  the new paragraph says the rows are 131 to 136 now. Not stale.
+- Stale or not yet written: the Verdict and the state file still name
+  pass 4 and `74022ac` and do not mention the merge of b58f27f, and the
+  new paragraph sends the reader to `make test` and `make lint` on that
+  merge in "Commands and outputs", which does not hold them yet: P5-2.
+
+### Findings, pass 5
+
+- P5-1 (low, docs; does not block). docs/reports/issue-32.md says twice
+  that the two gates ran "in heavy slot 0": in the paragraph after the
+  merge of `74022ac` ("one after the other in heavy slot 0 (the gate
+  takes its slot itself)") and in the lead-in of their block under
+  "Commands and outputs". Each log's check "environment" (lines 17 and
+  18) says otherwise: "heavy lock slot 1 ... (processors 4-7): held by the
+  caller", that is, by the gate's own process or an ancestor
+  (`resources._state`, `holding_ancestor`), while slot 0 was held by
+  another job ("pid 1049152: gate" during real-5b, "pid 1055744:
+  score-merge-test" during issue-29). Both held slot 1, so "one after the
+  other" holds. Fix: "in heavy slot 1" in both places (or drop the slot).
+- P5-2 (low, docs; does not block; due with the outputs the base session
+  is adding). At `9d779d1` the Verdict ("The review is signed for
+  `74022ac` ... pass 4") and docs/state/methods.md ("signed at pass 4 for
+  `74022ac`, the merge of main 5b02b63"; the gates "on it") name the
+  first merge only, and "Commands and outputs" does not yet hold the
+  `make test` and `make lint` on the merge of b58f27f that the new
+  paragraph refers to. Fix: when those outputs are added, name the merge
+  of b58f27f (`9d779d1`) and pass 5 in the Verdict and the state file.
+
+## Verdict, pass 5
+
+signed for `9d779d1`: the merge is right, and the two findings are
+sentences of the report and the state file. F5 stays with the base
+session (a squash into main). `make test`, `make lint` and the other
+checks the base session runs on `9d779d1` had not ended when this pass
+ended; this signature covers the review of the tree, not those runs.

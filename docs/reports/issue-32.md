@@ -13,8 +13,9 @@ of its decision 1 added.
 - `scripts/clean_clone_gate.sh issue-32` passed, 11 of 11 checks, on a
   clean clone of `e5eaa43` (2026-12-09; heavy slot 1, 06:50 to 07:24 UTC).
   Log: docs/reports/issue-32.e5eaa43.clean-clone.gate.log. The review is
-  signed for `74022ac`, the merge of main 5b02b63 (docs/reports/
-  issue-32.review.md, pass 4; pass 3 signed `e5eaa43`).
+  signed for `9d779d1`, the second merge of main, b58f27f (docs/reports/
+  issue-32.review.md, pass 5; pass 4 signed `74022ac`, the first merge,
+  and pass 3 `e5eaa43`).
 - The vectors: 242 cases for 19 entries; the three new entries agree in
   Python, in R and with the exact oracle, and every vector agrees with R
   survival called directly (the reviewer's probe). Each pair of the three
@@ -39,7 +40,10 @@ of its decision 1 added.
   19 checks on `74022ac` (pilot tests included), issue-29 12 of 12 on
   `0a50e75` (docs only after `74022ac`); 2368 unit tests passed in each.
   Logs: docs/reports/issue-32.74022ac.real-5b.gate.log and
-  docs/reports/issue-32.0a50e75.issue-29.gate.log.
+  docs/reports/issue-32.0a50e75.issue-29.gate.log. Main b58f27f (site-2)
+  was merged after them (`9d779d1`), again with no conflict in src/ or
+  tests/; on it `make test` (2385 passed), `make lint`, `make ascii` and
+  the checks of the lessons, the release and the engine manifest pass.
 
 ## What the issue asks for, and where it stands
 
@@ -388,8 +392,8 @@ SME points" now says the commands print the same on `74022ac`, as the
 reviewer ran them again.
 
 Then the gates real-5b and issue-29 ran on the merge, each on a clean
-worktree (`--clean`), one after the other in heavy slot 0 (the gate takes
-its slot itself): real-5b on `74022ac`, issue-29 on `0a50e75`, the
+worktree (`--clean`), one after the other in heavy slot 1 (the gate takes
+its slot itself; line 18 of each log): real-5b on `74022ac`, issue-29 on `0a50e75`, the
 commit of review pass 4 (docs only). Both passed; the section "Commands
 and outputs" shows them.
 
@@ -400,7 +404,11 @@ follow as 131 to 136, and the lessons this report names are numbered so.
 src/specfirst/gates.py (site-2's gate added beside issue-32's) merged
 without a conflict; nothing of src/ or tests/ conflicted, so by the base
 session's rule `make test` and `make lint` on that merge stand for the
-gates (section "Commands and outputs").
+gates; both pass on `9d779d1` (section "Commands and outputs"). The
+reviewer signed `9d779d1` (pass 5) and found two things in this report:
+P5-1, it said the two gates above ran in heavy slot 0, where line 18 of
+each kept log says slot 1 (now slot 1); P5-2, the Verdict and the state
+file named pass 4 only (now pass 5 and `9d779d1`).
 
 ## Commands and outputs
 
@@ -467,7 +475,7 @@ planted: model.cox_ph always with ties = discrete: 8 cases differ
 ```
 
 The gates on the merge, one after the other, each on a clean worktree
-and in heavy slot 0 (the full logs are
+and in heavy slot 1 (the full logs are
 docs/reports/issue-32.74022ac.real-5b.gate.log and
 docs/reports/issue-32.0a50e75.issue-29.gate.log):
 
@@ -528,6 +536,28 @@ PASS  planted break      128.6 s
 PASS  cache untouched      0.7 s
 PASS  ASCII               17.9 s
 GATE issue-29: PASS
+```
+
+On the second merge of main, `9d779d1`, from a clean tree (`make test`
+under the heavy lock, as the base session's rule asks):
+
+```
+== HEAD 9d779d18a2f059b01264ff31b4f32e862c2bc677
+$ python -m specfirst.lessons --against origin/main
+lessons: 136 rows, numbered 1 to 136, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1434 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.resources hold gate -- make test
+...
+2385 passed, 82 deselected in 5446.49s (1:30:46)
 ```
 
 ## Not done here
