@@ -253,3 +253,28 @@ The merge to main, its CI and the first run of pages.yml: under
   ADR-040, "For the owner".
 - The gate `site-1`: `specfirst gate site-1`; the gate of record is
   `scripts/clean_clone_gate.sh site-1`.
+
+After the merge:
+
+- Merged to main in `fd9886f` (2026-12-09 UTC), by `git commit-tree` from
+  the tree of the tip `7baa9bd`, right after `git merge-base --is-ancestor
+  origin/main` held (lesson 72); 0 lines of diff against the tip. main and
+  `track/site` pushed.
+- Runs on `fd9886f`, all success: ci (48194005376), reader (48194005659),
+  pages (48194005419).
+- pages on main: the build job is green. The API step, with the
+  read-only GITHUB_TOKEN of the build job, got its answers ("API
+  available"). The page has 9 rows, all "not scored". Node ran the
+  page's script: Fresh at 0, 25 and 26 h, Stale at 26 h 1 s, 27 h and
+  30 d, 0 problems, and its plant found. The push scan of the page: 2
+  files, 0 findings. The deploy job was skipped: `PAGES_ENABLED` is not
+  set. Nothing is published until the owner's three steps above.
+
+Next:
+
+- Once rounds is on main, its content check runs on the round files of
+  the commit by itself, and progress.json names it. The note for the
+  round session (a kit ID as a freeze tag passes its check; a `root`
+  parameter for the exported commit) is with the coordinating session.
+- CHANGELOG.md does not list ADR-043 (phmpt-assess, from main), so
+  `python -m specfirst.release check` fails on main. ADR-040 is listed.
