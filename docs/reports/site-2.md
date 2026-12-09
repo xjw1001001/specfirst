@@ -416,13 +416,11 @@ withdrawn), so `f6e258e` answers the two in the checks:
    found.
 
 A unit test holds each
-(`test_the_forms_review_pass_4_named_are_read_as_they_mean`): the two clips and the two wrapping forms raise nothing; a
-clip of the rows' group, `text-wrap: nowrap`, a fold hidden from screen
-readers and a note link after plain text each raise a problem. Left, and
-written below: `nowrap` on the gap's cell itself or on a column name
-outside the narrow block, a later rule inside the narrow block (P3-3), a
-note link in a span inside `sup.nm` (refused, failing closed); P4-3 and
-P4-4 below.
+(`test_the_forms_review_pass_4_named_are_read_as_they_mean`): the two
+clips and the two wrapping forms raise nothing; a clip of the rows'
+group, `text-wrap: nowrap`, a fold hidden from screen readers and a note
+link after plain text each raise a problem. What is left of P4-2 is in
+Limits; P4-3 and P4-4 below.
 
 - P4-3 (a nit, a follow-up): `roundfiles._shown` hides the parts of a
   path that have the form of a kit ID; read-1d's `shown_path` hides every
@@ -441,8 +439,10 @@ GATE
 ## Limits
 
 - The gate does not render the page. Widths, wrapping and the look are
-  measured above, once, at four widths (320 to 1280 px); a later change of the stylesheet
-  needs that measure again (lesson 124).
+  measured above, once, at four widths (320 to 1280 px); a later change
+  of the stylesheet needs that measure again (lesson 124). The card check
+  does not find `nowrap` on the gap's cell itself, or on a column name
+  outside the narrow block (review pass 4, P4-2); the measure would.
 - The contrast check knows the pairs of tokens listed in
   `progressgate.PAIRS`, by hand. A rule that sets a new token on a new
   background needs a line there. A colour outside the tokens fails the
@@ -455,7 +455,9 @@ GATE
   narrow block, or a more specific rule before it, could still undo one).
   Some sound rules fail closed: a width in vw under 100, a later rule that
   names `td` for another table, `summary::-webkit-details-marker` hidden,
-  a print rule that hides the filters. The width check fails closed on some
+  a print rule that hides the filters, a note link in a span inside
+  `sup.nm` (P4-2), any `aria-hidden="true"` inside a fold, a decorative
+  icon too (P5-1). The width check fails closed on some
   sound forms (`max()`, a `grid` shorthand with rows, the top and bottom
   of a margin shorthand counted with its sides). Ways to hide the table
   other than those named (a height or font size of 0, a transform) pass

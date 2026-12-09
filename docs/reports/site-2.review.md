@@ -1328,3 +1328,112 @@ change neither the data nor progress.json; the merge changes
 `inputs.round_check` only, to read-1d's content check.
 
 Verdict: SIGNED (add5d03)
+
+## Pass 5
+
+Reviewed commit: `e262c73` (track/site); its code is that of `f6e258e`.
+Range: `git diff add5d03..e262c73`: progressgate.py and one unit test
+(`f6e258e`, the answers to P4-1 and to part of P4-2), this file's pass 4
+(`9a60ca2`, the same bytes as written), the report (`e262c73`: "Review
+pass 4 and what changed", Limits). Every result below comes from a clone
+detached at `e262c73` (`/tmp/rv/clone5`); the code of `add5d03` is the
+clone of pass 4 (`/tmp/rv/clone4`).
+
+### What was read
+
+`git diff add5d03..e262c73`: in progressgate.py the clip rule of
+`nojs_problems`, the hidden test and the note-link rule of
+`fold_problems`, the one-line rule of `card_problems`; in
+tests/unit/test_progress.py `_with_rule` and
+`test_the_forms_review_pass_4_named_are_read_as_they_mean`;
+docs/reports/site-2.md.
+
+### Commands and their output
+
+```text
+$ git checkout --quiet e262c73 && git log --oneline -1   (in the clone)
+e262c73 site-2: the report for review pass 4
+specfirst from /tmp/rv/clone5/src/specfirst/__init__.py
+$ python -m pytest tests/unit/test_progress.py -q -p no:cacheprovider
+......................................................................   [100%]
+70 passed in 35.52s
+exit 0
+$ ruff check .
+All checks passed!
+exit 0
+$ python -m specfirst.asciicheck
+ASCII check: 1402 files checked, 0 with non-ASCII bytes
+exit 0
+$ python -m specfirst.progressgate
+(workflow, twice, rounds, page: as in pass 4, every plant found or refused)
+== nojs:  the checkout's page: 0 problems; the scored page: 0 problems; 14 plants, each found
+== cards: the checkout's page: 0 problems; the scored page: 0 problems; 35 plants, each found
+== contrast: the page: 0 problems; 7 plants, each found
+exit 0
+```
+
+tests/unit/test_rounds.py was not started. The new test on the code of
+`add5d03`: pytest puts the checkout's own src first (pyproject's
+`pythonpath`), so the test file of `e262c73` was copied into the clone at
+`add5d03` and run there, then the clone restored:
+
+```text
+$ python -m pytest -q -p no:cacheprovider "tests/unit/test_progress.py::test_the_forms_review_pass_4_named_are_read_as_they_mean"
+>           assert progressgate.nojs_problems(_with_rule(page, rule), data) == [], rule
+E           AssertionError: .overall { clip-path: none; }
+1 failed in 3.85s
+```
+
+The test stops at its first assert; the reviewer's probe reads each form
+by both codes (the scored page of pass 4; "found" is a problem raised):
+
+```text
+form                                                code of add5d03   code of e262c73
+sound   clip-path: none / clip: auto                found / found     passes / passes
+defect  clip-path: inset(50%), clip: rect(...) on tbody  found        found
+sound   white-space: pre-wrap / pre-line on a name  found / found     passes / passes
+sound   white-space: break-spaces; text-wrap: balance  passes         passes
+defect  white-space: nowrap / pre on a name         found             found
+defect  text-wrap: nowrap / text-wrap-mode: nowrap  passes / passes   found / found
+defect  aria-hidden on a fold / on a part of it     passes / passes   found / found
+defect  a note link after text; the test's form;
+        a note link after a closing tag             passes (all 3)    found (all 3)
+sound   a space between sup.nm and its link; class "x nm"  passes     passes
+sound   a note link in a span inside sup.nm         found             found (failing closed, as the report says)
+sound   an empty <span aria-hidden="true"> in a fold  passes          found
+left    nowrap on the gap's cell; nowrap on td::before
+        outside the narrow block                    passes            passes
+left    a note link with href in single quotes after text  passes     passes
+```
+
+### What holds
+
+- Each change does what it says: `clip-path: none` and `clip: auto` as
+  the template writes them pass, and a real clip is still found;
+  `pre-wrap`, `pre-line` (and `break-spaces`) pass, and `nowrap`, `pre`,
+  `text-wrap: nowrap` and `text-wrap-mode: nowrap` are found;
+  `aria-hidden="true"` on a fold or on an element in it is found; a note
+  link after plain text or after another tag is found, a space after the
+  `sup` and a second class pass.
+- The new test fails on the code of `add5d03` (at P4-1, its first
+  assert), and the probe shows the old code wrong on every form the test
+  holds. With the code of `e262c73` both pages give no problem in any
+  check, and every plant is found: nothing sound on the page now fails.
+- The report states what is left of P4-2 (`nowrap` on the gap's cell or
+  outside the narrow block, a later rule in the narrow block, a note link
+  in a span inside `sup.nm`) and P4-3 (a follow-up after both tracks
+  merge) truly, P4-4 too (four widths; passes 1 and 3 say "lesson 119").
+
+### Findings
+
+- P5-1. Nit. The fold rule now refuses any `aria-hidden="true"` in a
+  fold, also an empty decorative span (found above); the fold holds its
+  wide block's markup, so an icon added to "The standard" or "How this
+  page was built" would fail the card check. None is there today.
+- P5-2. Nit. The report says the leftovers of P4-2 are "written below",
+  but the Limits name only the later rule inside the narrow block; the
+  `nowrap` forms and the span inside `sup.nm` stand in the section on
+  pass 4 only. Two new lines of the report are over 80 characters (the
+  test's name, and Limits' "four widths").
+
+Verdict: SIGNED (e262c73)
