@@ -121,8 +121,67 @@ the 105 twin cells: arm S builds what the documents alone reach.
 
 ### The gate on a clean clone
 
-(filled from build/gates/read-1d/clone/gate.log when the clean-clone gate
-has run on the final commit)
+Run 1, on 0804890 (the signed c94a4ed, the review file, this report and
+main's docs-only state merged): `scripts/clean_clone_gate.sh read-1d` on
+slot 2 of the heavy lock, queued 01:13:51Z, run 02:48:08Z to 04:06:56Z
+(2026-12-09). Every check of read-1d passed; one test of the light suite
+failed. From build/gates/read-1d/clone/gate.log:
+
+```
+$ specfirst gate read-1d --clean
+gate read-1d at commit 0804890f7d7773230992146673ec77a0ccdf8d3b (clean)
+...
+FAILED tests/unit/test_layout.py::test_claude_md_stays_under_60_lines - Asser...
+1 failed, 2318 passed, 77 deselected in 2161.18s (0:36:01)
+-- FAIL unit tests (2163.6 s)
+...
+the record of tfl-ae-summary on 5 kits: 0 problems
+the same record as a sealed round with its freeze tag: 0 problems
+...
+  planted, a freeze tag of the form of a kit ID, no kit given: found (conditions/freeze (value): refused, a string of the form of a kit ID)
+...
+-- PASS content check (703.8 s)
+...
+given by design: person {'decisions': 5, 'value': {'of': 5, 'right': 5}}, extra:shells {'decisions': 21, 'value': {'of': 21, 'right': 21}}
+written again: exit 1 (round record: tfl-ae-summary/round-001.json exists: a round record is written once)
+made again from the same runs: the same bytes
+...
+-- PASS round record (1532.5 s)
+...
+  planted, a merge that alone changes a round file: found (docs/rounds/tfl-ae-summary/round-001.json: changed in 8d2dce440eba; a round file is written once)
+  planted, a round file in a folder git quotes, deleted: found (docs/rounds/?/round-001.json: deleted in 0621c9e2f5a6; a round file is written once)
+a repository of a committed dev round and the note: 0 problems
+  planted, a record directly in docs/rounds/: found (docs/rounds/round-009.json: a round file is docs/rounds/<unit>/round-<NNN>.json)
+  planted, a freeze tag of the form of a kit ID, committed: found (docs/rounds/round-009.json: conditions/freeze (value): refused, a string of the form of a kit ID)
+  planted, a round file misnamed: found (docs/rounds/tfl-ae-summary/?: a round file is docs/rounds/<unit>/round-<NNN>.json)
+  planted, a round file one folder deeper: found (docs/rounds/tfl-ae-summary/?/round-001.json: a round file is docs/rounds/<unit>/round-<NNN>.json)
+  planted, a round file not in the canonical form: found (docs/rounds/tfl-ae-summary/round-004.json: not in the canonical form (sorted keys, indent 1))
+  planted, a round file in the folder of no unit, named as a kit ID: found (docs/rounds/?/round-001.json: the record names another unit than its folder)
+  problems that repeat a planted string or a folder of the machine: 0
+-- PASS rounds frozen (1.7 s)
+...
+PASS  environment          0.9 s
+PASS  pins                 2.8 s
+PASS  lint                 0.2 s
+FAIL  unit tests        2163.6 s
+PASS  content check      703.8 s
+PASS  round record      1532.5 s
+PASS  rounds frozen        1.7 s
+PASS  scratch removed      0.4 s
+PASS  cache untouched      0.8 s
+PASS  ASCII                0.1 s
+GATE read-1d: FAIL
+```
+
+The bullet this part added to CLAUDE.md made the file 60 lines, and the
+test holds it under 60. CI on the branch had failed on that test alone
+since 7783b0d and was not read (lesson 123). The bullet now joins the one
+before it, in the commit after 0804890; nothing else changed. The shells
+give 21 decisions, the same count as before the given decisions became
+pairs of decision and unit (N8; review P2-N5).
+
+Run 2, on the commit that joins the bullet: (filled from the same log when
+it has run)
 
 ## Found on the way, fixed here
 
