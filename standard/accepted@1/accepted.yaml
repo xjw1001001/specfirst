@@ -18,32 +18,40 @@
 # a footnote in the order each first stands. What a footnote or a population
 # line holds besides those facts is compared as it stands, in one sequence in
 # the order of the text: its numbers (each once, where it first stands; the
-# digits after a comma between digits as written), every mark that may carry a
-# value (any character but a letter, a digit, a blank and the punctuation
-# . , ; : ( ) [ ] { } and quotes; a hyphen inside a word, or a plus written
-# onto one with no digit after it ("CIBIC+"), is part of it), and the words of
-# the lists relation_words and number_words below, outside the wordings of the
-# vocabularies ("less" with no "than" after it and no "or" before it is
-# "minus"). The text is read after its compatibility fold (a superscript digit
-# is a digit), the stroke of a negated relation sign kept as "!". So "4 or
-# more" is not "more than 4", and a form of a sign, a bound or a relation the
-# rules do not read still makes the texts differ.
+# digits after a comma between digits as written, unless the comma joins groups
+# of three after a first group that is not 0: "1,000" is 1000, "0,050" is not
+# 50), every mark that may carry a value (any character but a letter, a digit,
+# a blank and the punctuation . , ; : ( ) [ ] { } and quotes; a hyphen inside a
+# word, or a plus written onto one with no digit after it ("CIBIC+"), is part
+# of it), and the words of the lists relation_words and number_words below,
+# outside the wordings of the vocabularies (a word of the first list after "or"
+# is read with it, "or more"; "less" with no "than" after it and no "or" before
+# it is "minus"). The text is read after its compatibility fold (a superscript
+# digit is a digit), the stroke of a negated relation sign kept as "!". So "4
+# or more" is neither "more than 4" nor "4 more than at baseline", and a form
+# of a sign, a bound or a relation the rules do not read still makes the texts
+# differ.
 #
 # The limit: the rules read a set, a method, a dose level or a negation only by
 # the words of the vocabularies below, and a relation, a sign or a number in
 # words only by the two lists. A word they do not name (the terms of a model,
 # say, a method this version does not list, a misspelt one, "excluded" or
-# "unstratified", a unit in words) is not read, so two footnotes that differ
-# only by such words are accepted. A number said again is read once, where it
-# first stands, so a bound around it where it stands again is not read ("Week
-# 4: 4 points or more" against "Week 4: more than 4 points" is accepted; to
-# read every number where it stands would take an accepted footnote of the
-# pilot; BACKLOG i43.read-once). Facts are read, not the roles they stand in:
-# two sets, methods or arms named in exchanged roles, and a negation or a
-# qualifier of a set that moves to another set or another word, are the same
-# facts. Brackets are punctuation, not the open or closed end of an interval; a
-# marker the rules do not read (a letter before the text) is no marker; "MITT"
-# in capitals names no set (ADR-032, decision 1; PLAN.md section 4.8).
+# "unstratified", "than", "percent", a unit in words) is not read, so two
+# footnotes that differ only by such words are accepted. A number said again is
+# read once, where it first stands, so a bound, a sign or a mark around it where
+# it stands again is not read ("Weeks 2 and 4: more than 2 and 4 points" against
+# "Weeks 2 and 4: 2 and more than 4 points" is accepted; to read every number
+# where it stands would take an accepted footnote of the pilot; BACKLOG
+# i43.read-once). A comma before three digits after a first group of one to
+# three digits, the first not 0, joins groups of three, so "1,500" written with
+# a decimal comma is 1500. A count is read with "=", ":" or a blank between its
+# letter and its digits: "N86" and "N (86)" are no count. Facts are read, not
+# the roles they stand in: two sets, methods or arms named in exchanged roles,
+# and a negation or a qualifier of a set that moves to another set or another
+# word, are the same facts. Brackets are punctuation, not the open or closed end
+# of an interval; a marker the rules do not read (a letter before the text) is
+# no marker; "MITT" in capitals names no set (ADR-032, decision 1; PLAN.md
+# section 4.8).
 #
 # Adding an entry, a unit or a wording is a new version of this catalogue, with
 # a record in standard/BACKLOG.yaml and an ADR (ADR-020, decision 4).
@@ -97,9 +105,9 @@ entries:
       marker apart), the same doses and the same counts, name the same
       analysis sets, methods and dose levels of the vocabularies below and the
       same qualifiers of a set wherever they stand, hold as many negations
-      outside those wordings and the same marks and words of a relation or a
-      number in the same order, and hold at least one number, dose, set,
-      method or dose level.
+      outside those wordings and the same numbers, marks and words of a
+      relation or a number in one sequence in the same order, and hold at
+      least one number, dose, set, method or dose level.
     sources:
       - "ICH E3, section 14: the tables of the report"
 

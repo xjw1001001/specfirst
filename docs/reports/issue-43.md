@@ -24,7 +24,7 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
   levels and 10 negation words in its vocabularies, and two lists of 39
   words of a relation or a sign and 37 words of a number. It is a version
   of the standard (ADR-020): frozen, git tree
-  `40fa9f03a2aa38072edbc3218de07391de9d2c6f`. Another arm, dose, N or
+  `fc348fae4a18f16cc3e683d103235fe13dd532cd`. Another arm, dose, N or
   number, another analysis set or method of the vocabularies, and a
   negation more or less, are never accepted. What a footnote or a
   population line holds besides the facts read (its numbers, a mark that
@@ -32,9 +32,11 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
   in one sequence in the order of the text, so a form the readers miss
   still differs and "4 or more" is not "more than 4". The limit: a word
   outside the vocabularies and the lists is not read, a number said again
-  is read once (a bound around it where it stands again is not read:
-  BACKLOG `i43.read-once`), and facts are read, not their roles (ADR-032,
-  decision 1; the catalogue's header).
+  is read once (a bound, a sign or a mark around it where it stands again
+  is not read: BACKLOG `i43.read-once`), a comma joins groups of three
+  digits only after a first group that is not 0, a count needs "=", ":"
+  or a blank after its letter, and facts are read, not their roles
+  (ADR-032, decision 1; the catalogue's header).
 - On the pilot's five efficacy outputs: 42 texts, 26 identical, 15 accepted
   (`footnote_reworded` 10, `same_analysis_set` 5), 1 differs, with its
   class: footnote [1] of Table 14-3.13, `reference_error`, proof
@@ -205,11 +207,13 @@ was "more than 4 points", and "4 or less" was the sign "minus" (F23). The
 numbers, the marks and the words now stand in one sequence in the order
 of the text, "less" after "or" is a bound, and the words are two lists of
 the catalogue (`relation_words`, `number_words`; F25), wider than the
-code's were. `test_what_pass_4_of_the_review_found_differs` holds each
-form of pass 4 both ways, and the plant "a footnote with a bound around
+code's were. `test_what_pass_4_of_the_review_found_differs` holds 15
+pairs of the forms of pass 4 both ways (the words of the lists are held
+by the pinned tree), and the plant "a footnote with a bound around
 another side of its number" in D15. One gap is kept: a number said again
 is read once, where it first stands, so "Week 4: 4 points or more"
-against "Week 4: more than 4 points" is accepted. Reading every number
+against "Week 4: more than 4 points" was accepted at pass 4 (pass 5
+reads it; the gap's example is now another, below). Reading every number
 where it stands refuses that pair, but refuses footnote 1 of Table
 14-3.11 too, where the CSR says a number twice and ours once, accepted
 today; the base session's answer of 2026-12-09 was to keep read-once
@@ -225,20 +229,57 @@ verdicts that moved: 1
     ('Out14-3-11', 'footnote 1') ('accepted', '', ('footnote_reworded',), ()) -> ('differs', 'mark', (), ('mark',))
 ```
 
+Pass 5 found a decimal comma before three digits read as a comma between
+groups of three: "p 0,050" was "p 50", against what the header and
+ADR-032 said (F29). A comma now joins groups of three only after a first
+group that is not 0: "0,050" is 0, a comma and 050; "1,000" is still
+1000, and "1,500" written with a decimal comma is 1500 (the limit). A
+word of a relation after "or" is read with it, so "4 points or more" is
+not "4 points more than at baseline", nor "4 points or less" "4 points
+less than at baseline" (F27). That also reads the gap's example of pass
+4; the gap is wider than a bound (F28): around a number said again, a
+bound, a sign or a mark is not read where it stands again, so "Weeks 2
+and 4: more than 2 and 4 points" against "Weeks 2 and 4: 2 and more
+than 4 points" is accepted, and so are a "minus" and a percent moved
+the same way (`test_a_number_said_again_is_read_once_the_known_gap`
+holds the three today, and each differs with the weeks apart). A count
+written onto its letter or with a bracket ("N86", "N (86)") is no count:
+the limit names it (F30), as it names "than" and "percent".
+`test_what_pass_5_of_the_review_found_differs` holds the pairs of F29
+and F27 both ways, and `test_a_comma_joins_groups_of_three_after_a_first_group_that_is_not_0`
+holds "1,000". Planted first: on the code of `f876276` the new tests
+fail (4 of the first 5 pairs, the comma test, and the marks test with
+"or less"; the sixth pair, the gap's example of pass 4, was the case
+the test of the gap held accepted there), and pass on the fix (in
+memory, calling the tests, no lock). The two fixes move no verdict of the
+pilot's 42 texts (in memory, the code of `f876276` against the fix):
+
+```text
+today total: {'identical': 26, 'accepted': 15, 'differs': 1}
+fixed total: {'identical': 26, 'accepted': 15, 'differs': 1}
+verdicts that moved: 0
+```
+
+The two readings of the gap, run again on the fixed code (the strict
+reading taking the same "or" rule), give the totals above: the strict
+reading still refuses footnote 1 of Table 14-3.11, so read-once stays.
+
 ## Numbers for SME-57 and SME-58
 
 The counts the base session cites in SME-57 (the wordings that name one
 analysis set or one method) and SME-58 (the class of footnote 1 of
-Table 14-3.13), each printed by the code from the committed catalogue,
-on the tree of `c8aeead` (the commit that adds this section changes
-nothing under standard/ or src/). Run from the worktree, no lock (the
-script reads the catalogue and calls `accepted.methods_of` on strings of
-our own):
+Table 14-3.13), each printed by the code from the catalogue as it is on
+disk in the commit that holds this section (after the fifth review
+pass; the tree is git's tree hash of the folder, `versions.tree_hash`).
+Run from the worktree, no lock (the script reads the catalogue and calls
+`accepted.methods_of` on strings of our own):
 
 ```bash
 . scripts/env.sh && unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 python - <<'PY'
+from specfirst.compile import versions
 from specfirst.machine import accepted
+from specfirst.paths import repo_root
 cat = accepted.load(label="accepted@1")
 print("analysis sets:", len(cat.sets))
 print("methods:", len(cat.methods))
@@ -250,10 +291,10 @@ for term, wordings in cat.methods:
         if "mantel" in words:
             print("Mantel Haenszel wording:", term, "<-", " ".join(words))
 for text in ("Cochran-Mantel-Haenszel test", "Mantel-Haenszel test",
-             "Mantel-Haenszel chi-square test"):
+             "Mantel-Haenszel chi-square test", "Cochran-Mantel-Haenszel chi-square test"):
     print("read:", repr(text), "->", sorted(accepted.methods_of(cat, text)))
+print("tree of standard/accepted@1:", versions.tree_hash(repo_root() / "standard" / "accepted@1"))
 PY
-(eval "$(python -m specfirst.paths)" && git rev-parse c8aeead:standard/accepted@1)
 ```
 
 ```text
@@ -269,7 +310,8 @@ Mantel Haenszel wording: mantel_haenszel_chi_square <- mantel haenszel chi squar
 read: 'Cochran-Mantel-Haenszel test' -> ['cmh']
 read: 'Mantel-Haenszel test' -> ['cmh']
 read: 'Mantel-Haenszel chi-square test' -> ['mantel_haenszel_chi_square']
-40fa9f03a2aa38072edbc3218de07391de9d2c6f
+read: 'Cochran-Mantel-Haenszel chi-square test' -> ['cmh', 'mantel_haenszel_chi_square']
+tree of standard/accepted@1: fc348fae4a18f16cc3e683d103235fe13dd532cd
 ```
 
 `methods` counts the method terms of the catalogue (each with one or
@@ -279,12 +321,16 @@ test (`cmh`), which "Mantel-Haenszel" alone names, and the
 Mantel-Haenszel chi-square (`mantel_haenszel_chi_square`), a test of
 linear association and no CMH statistic. A wording that stands inside
 a longer one found there is not read (`accepted._phrases`), so
-"Mantel-Haenszel chi-square" is not also read as `cmh`.
-All are per recommendation, pending SME review.
+"Mantel-Haenszel chi-square" is not also read as `cmh`; but two
+wordings that only overlap are both read, so "Cochran-Mantel-Haenszel
+chi-square test", a usual name of the CMH statistic, names both terms
+and differs from "CMH test" (review of issue #43, pass 5, F31; for
+SME-57). All are per recommendation, pending SME review.
 
 The pilot's text verdicts these vocabularies decide, from D15 (the
 authors' run before pass 5, under the slot hold;
-`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -p no:cacheprovider --tb=short -k "D9 or D11 or D15 or D16 or D17"`):
+`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -p no:cacheprovider --tb=short -k "D9 or D11 or D15 or D16 or D17"`;
+the fixes of pass 5 move none of them, above):
 
 ```text
 unchanged, Out14-3-01: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems

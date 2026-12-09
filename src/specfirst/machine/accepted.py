@@ -36,7 +36,8 @@ like for footnotes and population lines):
 
 A number is read where it touches letters ("Week24" holds 24), with a point
 before its first digit (".05" is 0.05), with commas between groups of three
-digits ("1,000" is 1000), and as written when it has two points or more
+digits after a first group that is not 0 ("1,000" is 1000; "0,050" is 0, a
+comma and 050), and as written when it has two points or more
 ("14.3.01"). The sign and the relation written before it are part of it,
 across any blank ("<= -4", "p<0.05", a minus sign or a dash of a PDF, "+/-"
 the plus-minus sign), unless the dash joins it to a letter, a digit or a
@@ -57,7 +58,9 @@ the word they share are each read ("the high and low doses").
 What the readers do not take is compared as it stands (`marks_of`, review of
 issue #43, pass 3; pass 4, F23): the numbers, every mark that may carry a value
 and the words of the catalogue's `relation_words` and `number_words` outside
-the wordings of the vocabularies, in one sequence, in their order. A form of a
+the wordings of the vocabularies, in one sequence, in their order; a word of a
+relation after "or" is read with it ("4 points or more", a bound after its
+number, is not "4 points more than at baseline"; pass 5, F27). A form of a
 sign, a bound or a relation the readers miss ("0.05 > p", "1e-3", "less than",
 "4 or more" against "more than 4") thus makes the texts differ: the comparison
 fails toward `differs` (lesson 117). So does a range written with a dash
@@ -66,15 +69,19 @@ against one written in words.
 What the rules do not see (the limit of the catalogue; ADR-032, decision 1):
 a word that no vocabulary and no list names. The terms of a model, a method or
 an analysis set the vocabularies do not list, a qualifier they do not list, a
-relation, a sign or a number in a word the lists lack and a word misspelt are
-not read, so two footnotes that differ only by such words are accepted. A
-number said again is read once, where it first stands, so a bound around it
-where it stands again is not read (BACKLOG i43.read-once). Facts are read, not
-the roles they stand in: two sets, methods or arms named in exchanged roles,
-and a negation or a qualifier that moves, are the same facts. Brackets are
+relation, a sign or a number in a word the lists lack ("than", "percent") and a
+word misspelt are not read, so two footnotes that differ only by such words are
+accepted. A number said again is read once, where it first stands, so a bound,
+a sign or a mark around it where it stands again is not read (BACKLOG
+i43.read-once). A comma before three digits after a first group of one to three
+digits, the first not 0, joins groups of three, so "1,500" written with a
+decimal comma is 1500. A count is read with "=", ":" or a blank between its
+letter and its digits: "N86" and "N (86)" are no count. Facts are read, not the
+roles they stand in: two sets, methods or arms named in exchanged roles, and a
+negation or a qualifier that moves, are the same facts. Brackets are
 punctuation, not the ends of an interval; a marker `_MARKER` does not read is
-no marker. A footnote without any fact is never accepted as reworded: a script
-cannot decide it.
+no marker; "MITT" in capitals names no set. A footnote without any fact is
+never accepted as reworded: a script cannot decide it.
 """
 
 from __future__ import annotations
@@ -106,9 +113,11 @@ _SOFT = frozenset(".,;:!?'\"()[]{}-_/\\" + "".join(
 # its first digit (".05" is not "05"; review of issue #43, F2).
 _TITLE_NUMBER = re.compile(r"(?<![0-9])\.?\d+(?:[.,:/-]\d+)*")
 # A number of a footnote or a population line (module docstring): groups of three digits
-# joined by commas, a dotted identifier (two points or more), a decimal (also without a
-# digit before its point), an integer. A letter before or after it does not hide it.
-_NUMBER = re.compile(r"(?<![0-9.])(?:(?P<grouped>\d{1,3}(?:,\d{3})+(?:\.\d+)?)(?![0-9])"
+# joined by commas after a first group that is not 0 ("0,050" holds a decimal comma; review
+# of issue #43, pass 5, F29), a dotted identifier (two points or more), a decimal (also
+# without a digit before its point), an integer. A letter before or after it does not hide
+# it.
+_NUMBER = re.compile(r"(?<![0-9.])(?:(?P<grouped>[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?)(?![0-9])"
                      r"|(?P<dotted>\d+(?:\.\d+){2,})|(?P<value>\d*\.\d+|\d+))")
 # A count with its letter: "N=86", "n: 86", "(N 86)", "N 86" (review of issue #43, pass 3,
 # F21; pass 4).
@@ -377,16 +386,19 @@ def marks_of(catalogue: Catalogue, text: str) -> tuple[str, ...]:
     is another text).
 
     A number is its value (`numbers_of`), once, where it first stands; the digits after a
-    comma between digits stand as written ("0,05" is not "0,5"). A mark is any character
+    comma between digits stand as written ("0,05" is not "0,5", "0,050" is not "50"),
+    unless the comma joins groups of three after a first group that is not 0 ("1,000" is
+    1000). A mark is any character
     but a letter, a digit, a blank and the punctuation of `_NEUTRAL`: a hyphen between two
     letters is part of a word, so is a plus written onto a word with no digit after it (the
     instrument "CIBIC+"), and a comma between two digits is a mark; the dashes are one
     hyphen, "+/-" and "+-" the plus-minus sign, "<=" and "=<" one relation, "!=" one, "=="
     is "=" (`_MARK_FORMS`). A word is one of the catalogue's `relation_words` or
     `number_words` outside the wordings of the vocabularies ("least squares" is a method);
-    "less" with no "than" after it and no "or" before it is the word "minus" (a
-    difference: the CSR's "minus" and our "less" of the change from baseline; "4 or less"
-    is a bound). So a sign, a relation or a bound in a form the readers do not read
+    a word of `relation_words` after "or" is read with it ("or more", "or less": a bound
+    after its number; pass 5, F27), and "less" with no "than" after it and no "or" before
+    it is the word "minus" (a difference: the CSR's "minus" and our "less" of the change
+    from baseline). So a sign, a relation or a bound in a form the readers do not read
     ("1e-3", "0.05 > p", "less than or equal to") still differs from a text without it,
     wherever it stands: the verdict fails toward `differs` (lesson 117).
     """
@@ -429,7 +441,9 @@ def marks_of(catalogue: Catalogue, text: str) -> tuple[str, ...]:
         if at in taken or (word not in catalogue.relation_words
                            and word not in catalogue.number_words):
             continue
-        if word == "less" and words[at + 1:at + 2] != ["than"] and words[at - 1:at] != ["or"]:
+        if words[at - 1:at] == ["or"] and word in catalogue.relation_words:
+            word = "or " + word  # a bound after its number, "4 or more" (pass 5, F27)
+        elif word == "less" and words[at + 1:at + 2] != ["than"]:
             word = "minus"  # a difference, not a bound
         found.append((spot.start(), word))
     return tuple(token for _, token in sorted(found, key=lambda item: item[0]))

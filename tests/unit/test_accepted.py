@@ -393,7 +393,7 @@ def test_the_marks_of_a_footnote(catalogue):
                              "p<=0.05, chi-square, least squares means, less than one, "
                              "score+4, post less base, minus 2, 4 or less") == (
         PM, "0.5", "95", "%", "-", "24", "8", "-", "16", chr(0x2264), "0.05", "less", "one",
-        "+", "4", "minus", "minus", "2", "less")
+        "+", "4", "minus", "minus", "2", "or less")
     assert accepted.numbers_of(f"+/-0.5, {PM} 1, -/+2, +3, <= -4, x-2, 1-5, 8 - 16, -0") == (
         "+-0.5", "+-1", "-+2", "3", "<=-4", "2", "1", "5", "8", "-16", "0")
 
@@ -431,6 +431,35 @@ def test_what_pass_4_of_the_review_found_differs(catalogue, delivered, built, re
         DIFFERS, reason=reason)
 
 
+# Review of issue #43, pass 5: a decimal comma before three digits read as a comma between
+# groups of three, "0,050" as 50 (F29); a word of a relation after "or" read apart from it,
+# "4 points or less" as "4 points less than at baseline" (F27).
+@pytest.mark.parametrize(("delivered", "built", "reason"), [
+    ("[1] ANCOVA, p 0,050 at Week 24.", "[1] ANCOVA, p 50 at Week 24.", "number"),
+    ("[1] ANCOVA, a margin of 0,500.", "[1] ANCOVA, a margin of 500.", "number"),
+    ("[1] ANCOVA, p 0,050.", "[1] ANCOVA, p 0,05.", "number"),
+    ("[1] ANCOVA; a change of 4 points or less.",
+     "[1] ANCOVA; a change of 4 points less than at baseline.", "mark"),
+    ("[1] ANCOVA; a response is 4 points or more.",
+     "[1] ANCOVA; a response is 4 points more than at baseline.", "mark"),
+    ("[1] ANCOVA at Week 4: responders improve by 4 points or more.",
+     "[1] ANCOVA at Week 4: responders improve by more than 4 points.", "mark"),
+])
+def test_what_pass_5_of_the_review_found_differs(catalogue, delivered, built, reason):
+    assert accepted.verdict(catalogue, "footnote", delivered, built) == Verdict(
+        DIFFERS, reason=reason)
+    assert accepted.verdict(catalogue, "footnote", built, delivered) == Verdict(
+        DIFFERS, reason=reason)
+
+
+def test_a_comma_joins_groups_of_three_after_a_first_group_that_is_not_0(catalogue):
+    assert accepted.numbers_of("0,050 and 1,000") == ("0", "50", "1000")
+    assert accepted.marks_of(catalogue, "0,050 and 1,000") == ("0", ",", "050", "1000")
+    assert accepted.verdict(catalogue, "footnote", "[1] ANCOVA, 1,000 subjects.",
+                            "[1] ANCOVA, 1000 subjects.") == Verdict(
+        ACCEPTED, ("footnote_reworded",))
+
+
 @pytest.mark.parametrize(("delivered", "built"), [
     ("[1] ANCOVA, p != 0.05.", f"[1] ANCOVA, p {chr(0x2260)} 0.05."),
     ("[1] ANCOVA; 4 points or more at Week 24.", "[1] By ANCOVA; 4 points or more, Week 24."),
@@ -452,17 +481,23 @@ def test_the_words_of_a_relation_or_a_number_are_the_catalogue_s(catalogue):
 
 
 def test_a_number_said_again_is_read_once_the_known_gap(catalogue):
-    """The limit of the catalogue (ADR-032, amendments after the fourth review pass;
-    BACKLOG i43.read-once): a number is read where it first stands, so a bound around a
-    number said before is not read where it stands. Every number read where it stands
-    would read it, but would also take the pilot's accepted footnote 1 of Table 14-3.11
-    (the CSR says a number twice, ours once). The verdict it gets today: accepted."""
-    bound = ("[1] ANCOVA at Week 4: responders improve by 4 points or more.",
-             "[1] ANCOVA at Week 4: responders improve by more than 4 points.")
-    assert accepted.verdict(catalogue, "footnote", *bound) == Verdict(
-        ACCEPTED, ("footnote_reworded",))
-    apart = (bound[0].replace("Week 4", "Week 24"), bound[1].replace("Week 4", "Week 24"))
-    assert accepted.verdict(catalogue, "footnote", *apart).reason == "mark"
+    """The limit of the catalogue (ADR-032, amendments after the fourth and fifth review
+    passes; BACKLOG i43.read-once): a number is read where it first stands, so a bound, a
+    sign or a mark around a number said before is not read where it stands (pass 5,
+    F28). Every number read where it stands would read it, but would also take the
+    pilot's accepted footnote 1 of Table 14-3.11 (the CSR says a number twice, ours
+    once). The verdict it gets today: accepted; with the weeks apart, the mark differs."""
+    for one, other in (("[1] ANCOVA at Weeks 2 and 4: more than 2 and 4 points.",
+                        "[1] ANCOVA at Weeks 2 and 4: 2 and more than 4 points."),
+                       ("[1] ANCOVA at Weeks 2 and 4: minus 2 and 4 points.",
+                        "[1] ANCOVA at Weeks 2 and 4: 2 and minus 4 points."),
+                       ("[1] ANCOVA at Weeks 2 and 4: 2% or 4 points.",
+                        "[1] ANCOVA at Weeks 2 and 4: 2 points or 4%.")):
+        assert accepted.verdict(catalogue, "footnote", one, other) == Verdict(
+            ACCEPTED, ("footnote_reworded",)), one
+        apart = (one.replace("Weeks 2 and 4", "Weeks 8 and 24"),
+                 other.replace("Weeks 2 and 4", "Weeks 8 and 24"))
+        assert accepted.verdict(catalogue, "footnote", *apart).reason == "mark", one
 
 
 def test_an_arm_code_in_a_footnote_is_its_arm(catalogue):
