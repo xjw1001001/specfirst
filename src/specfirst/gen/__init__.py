@@ -33,5 +33,6 @@ sorted outputs.
 # value before the month of a partial first dose, an event of the subject who misses the
 # visits). std-2c2.1: version 3 of the standard (catalog@3): the entry ae.teae.no_start, the
 # alternative trt.end.source/last_ex_record_end_else_disposition and their probes; no
-# alternative that reads a domain the generator does not write (QS).
-GENERATOR = "std-2c2.1"
+# alternative that reads a domain the generator does not write (QS). read-2b.1: every kit
+# holds a person's standard inputs, inputs/person/ (specfirst.gen.person; issue #51, ADR-031).
+GENERATOR = "read-2b.1"

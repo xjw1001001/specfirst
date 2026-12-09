@@ -25,5 +25,8 @@ host wsl$
 # The address of the tests' git identity (tests/conftest.py); .invalid is a
 # reserved top-level domain (RFC 2606).
 email test@example.invalid
+# The placeholder a gate of read-1d set before it took the one above; lesson 121
+# quotes it. .invalid names no one.
+email gate@example.invalid
 # The login of git over SSH at GitHub: it is no one's mailbox.
 email git@github.com

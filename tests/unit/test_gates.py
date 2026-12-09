@@ -85,6 +85,14 @@ def test_base0_gate_has_the_checks_of_the_plan():
     assert names[0] == "environment"  # drift is checked first (rule R3)
 
 
+def test_repo1_gate_has_the_checks_of_its_issues():
+    names = [check.name for check in gates.GATES["repo-1"]]
+    assert names[0] == "environment" and names[-1] == "ASCII"
+    for needed in ("unit tests", "lessons", "issue forms and owners", "sources in CI",
+                   "study data in git", "engine manifest", "engines fetch", "release"):
+        assert needed in names
+
+
 def test_real1_gate_has_the_checks_of_the_plan():
     names = [check.name for check in gates.GATES["real-1"]]
     assert names[0] == "environment"

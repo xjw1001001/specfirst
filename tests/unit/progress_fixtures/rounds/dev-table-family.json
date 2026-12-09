@@ -1,0 +1,555 @@
+{
+ "ceiling": {
+  "C": {
+   "cells_twin": {
+    "of": 400,
+    "right": 400
+   },
+   "kits": 5,
+   "pilot_p2": null,
+   "values": {
+    "of": 150,
+    "right": 150
+   }
+  }
+ },
+ "conditions": {
+  "catalog": "catalog@3",
+  "commit": "4444444444444444444444444444444444444444",
+  "core": "2222222222222222222222222222222222222222222222222222222222222222",
+  "freeze": null,
+  "house": "open-default@3",
+  "machine": "3333333333333333333333333333333333333333333333333333333333333333",
+  "specfirst": "0.0.0",
+  "split": "dev",
+  "unit": "1111111111111111111111111111111111111111111111111111111111111111"
+ },
+ "cost": {
+  "calls": {
+   "live": 10,
+   "retries": 0,
+   "stored": 0
+  },
+  "provenance": {
+   "fresh": 10,
+   "none": 0,
+   "replayed": 0,
+   "stored": 0,
+   "unknown": 6
+  },
+  "refusals": 0,
+  "runs": 16,
+  "tokens": {
+   "cache_read": 0,
+   "cache_write": 0,
+   "input": 1920000,
+   "output": 144000
+  },
+  "turns": 480,
+  "usd": 41.75,
+  "usd_recorded": 41.75
+ },
+ "kind": "table_family",
+ "kits": {
+  "by_archetype": {
+   "PG-FIX": 5
+  },
+  "by_split": {
+   "dev": 5
+  },
+  "count": 5
+ },
+ "left_out": {
+  "failed": {
+   "canary": 1
+  },
+  "kit_differs": 0,
+  "kit_missing": 0,
+  "kits_without_run": 0,
+  "not_current": 0,
+  "set_unknown": 1
+ },
+ "lines": [
+  {
+   "adapter": "none",
+   "arm": "C",
+   "build": {
+    "twin": {
+     "cells": {
+      "of": 400,
+      "produced": 400,
+      "right": 400,
+      "shared_rows": 400
+     },
+     "outputs": {
+      "extra": 0,
+      "gold": 5,
+      "lenient": 5,
+      "produced": 5,
+      "strict": 5,
+      "waiting": 0
+     },
+     "parts": null,
+     "planning": null,
+     "verdicts": null
+    },
+    "visible": {
+     "cells": {
+      "of": 400,
+      "produced": 400,
+      "right": 400,
+      "shared_rows": 400
+     },
+     "outputs": {
+      "extra": 0,
+      "gold": 5,
+      "lenient": 5,
+      "produced": 5,
+      "strict": 5,
+      "waiting": 0
+     },
+     "parts": null,
+     "planning": null,
+     "verdicts": null
+    }
+   },
+   "condition": "notes",
+   "cost": {
+    "calls": {
+     "live": 0,
+     "retries": 0,
+     "stored": 0
+    },
+    "provenance": {
+     "fresh": 0,
+     "none": 0,
+     "replayed": 0,
+     "stored": 0,
+     "unknown": 5
+    },
+    "refusals": 0,
+    "runs": 5,
+    "tokens": {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 600000,
+     "output": 45000
+    },
+    "turns": 150,
+    "usd": 0.0,
+    "usd_recorded": 0.0
+   },
+   "failed": {},
+   "gap": null,
+   "given": null,
+   "kits": 5,
+   "model": null,
+   "module": null,
+   "not_scored": {
+    "gold_quirk": 0,
+    "no_gold": 0,
+    "pending": 0,
+    "reference": null,
+    "uncompared": null,
+    "waiting": 0
+   },
+   "reading": {
+    "asks": {
+     "given": 0,
+     "gold": 0,
+     "hits": 0
+    },
+    "by_class": {
+     "document_rule": {
+      "decisions": 20,
+      "quote": {
+       "of": 20,
+       "right": 20
+      },
+      "span": {
+       "of": 20,
+       "right": 20
+      },
+      "status": {
+       "of": 20,
+       "right": 20
+      },
+      "value": {
+       "of": 20,
+       "right": 20
+      }
+     },
+     "house_default": {
+      "decisions": 10,
+      "quote": {
+       "of": 10,
+       "right": 10
+      },
+      "span": {
+       "of": 10,
+       "right": 10
+      },
+      "status": {
+       "of": 10,
+       "right": 10
+      },
+      "value": {
+       "of": 10,
+       "right": 10
+      }
+     }
+    },
+    "decisions": 30,
+    "review": {
+     "confirmed": null,
+     "unconfirmed": null
+    },
+    "to_change": 0,
+    "unmapped": {
+     "given": 0,
+     "gold": 0,
+     "hits": 0
+    }
+   },
+   "runs": 5,
+   "seen": null,
+   "selection": "docs",
+   "spread": {
+    "cells_twin_pct": {
+     "max": 100,
+     "median": 100,
+     "min": 100
+    },
+    "kits": 5,
+    "values_pct": {
+     "max": 100,
+     "median": 100,
+     "min": 100
+    }
+   },
+   "stage": "C"
+  },
+  {
+   "adapter": "claude-code",
+   "arm": "R",
+   "build": {
+    "twin": {
+     "cells": {
+      "of": 400,
+      "produced": 400,
+      "right": 310,
+      "shared_rows": 400
+     },
+     "outputs": {
+      "extra": 0,
+      "gold": 5,
+      "lenient": 4,
+      "produced": 4,
+      "strict": 4,
+      "waiting": 0
+     },
+     "parts": null,
+     "planning": null,
+     "verdicts": null
+    },
+    "visible": {
+     "cells": {
+      "of": 400,
+      "produced": 400,
+      "right": 310,
+      "shared_rows": 400
+     },
+     "outputs": {
+      "extra": 0,
+      "gold": 5,
+      "lenient": 4,
+      "produced": 4,
+      "strict": 4,
+      "waiting": 0
+     },
+     "parts": null,
+     "planning": null,
+     "verdicts": null
+    }
+   },
+   "condition": "notes",
+   "cost": {
+    "calls": {
+     "live": 5,
+     "retries": 0,
+     "stored": 0
+    },
+    "provenance": {
+     "fresh": 5,
+     "none": 0,
+     "replayed": 0,
+     "stored": 0,
+     "unknown": 0
+    },
+    "refusals": 0,
+    "runs": 5,
+    "tokens": {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 600000,
+     "output": 45000
+    },
+    "turns": 150,
+    "usd": 21.5,
+    "usd_recorded": 21.5
+   },
+   "failed": {},
+   "gap": {
+    "cells_twin_pts": 23,
+    "values_pts": 13
+   },
+   "given": null,
+   "kits": 5,
+   "model": "claude-opus-5-5",
+   "module": null,
+   "not_scored": {
+    "gold_quirk": 0,
+    "no_gold": 0,
+    "pending": 0,
+    "reference": null,
+    "uncompared": null,
+    "waiting": 0
+   },
+   "reading": {
+    "asks": {
+     "given": 4,
+     "gold": 5,
+     "hits": 3
+    },
+    "by_class": {
+     "document_rule": {
+      "decisions": 20,
+      "quote": {
+       "of": 20,
+       "right": 17
+      },
+      "span": {
+       "of": 20,
+       "right": 17
+      },
+      "status": {
+       "of": 20,
+       "right": 17
+      },
+      "value": {
+       "of": 20,
+       "right": 17
+      }
+     },
+     "house_default": {
+      "decisions": 10,
+      "quote": {
+       "of": 10,
+       "right": 9
+      },
+      "span": {
+       "of": 10,
+       "right": 9
+      },
+      "status": {
+       "of": 10,
+       "right": 9
+      },
+      "value": {
+       "of": 10,
+       "right": 9
+      }
+     }
+    },
+    "decisions": 30,
+    "review": {
+     "confirmed": null,
+     "unconfirmed": null
+    },
+    "to_change": 4,
+    "unmapped": {
+     "given": 0,
+     "gold": 0,
+     "hits": 0
+    }
+   },
+   "runs": 5,
+   "seen": null,
+   "selection": "docs",
+   "spread": {
+    "cells_twin_pct": {
+     "max": 95,
+     "median": 80,
+     "min": 60
+    },
+    "kits": 5,
+    "values_pct": {
+     "max": 100,
+     "median": 87,
+     "min": 75
+    }
+   },
+   "stage": "C"
+  },
+  {
+   "adapter": "claude-code",
+   "arm": "R",
+   "build": {
+    "twin": {
+     "cells": {
+      "of": 400,
+      "produced": 400,
+      "right": 350,
+      "shared_rows": 400
+     },
+     "outputs": {
+      "extra": 0,
+      "gold": 5,
+      "lenient": 5,
+      "produced": 5,
+      "strict": 5,
+      "waiting": 0
+     },
+     "parts": null,
+     "planning": null,
+     "verdicts": null
+    },
+    "visible": {
+     "cells": {
+      "of": 400,
+      "produced": 400,
+      "right": 350,
+      "shared_rows": 400
+     },
+     "outputs": {
+      "extra": 0,
+      "gold": 5,
+      "lenient": 5,
+      "produced": 5,
+      "strict": 5,
+      "waiting": 0
+     },
+     "parts": null,
+     "planning": null,
+     "verdicts": null
+    }
+   },
+   "condition": "notes",
+   "cost": {
+    "calls": {
+     "live": 5,
+     "retries": 0,
+     "stored": 0
+    },
+    "provenance": {
+     "fresh": 5,
+     "none": 0,
+     "replayed": 0,
+     "stored": 0,
+     "unknown": 0
+    },
+    "refusals": 0,
+    "runs": 5,
+    "tokens": {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 600000,
+     "output": 45000
+    },
+    "turns": 150,
+    "usd": 20.25,
+    "usd_recorded": 20.25
+   },
+   "failed": {},
+   "gap": {
+    "cells_twin_pts": 13,
+    "values_pts": 8
+   },
+   "given": {
+    "decisions": 5,
+    "value": {
+     "of": 5,
+     "right": 5
+    }
+   },
+   "kits": 5,
+   "model": "claude-opus-5-5",
+   "module": null,
+   "not_scored": {
+    "gold_quirk": 0,
+    "no_gold": 0,
+    "pending": 0,
+    "reference": null,
+    "uncompared": null,
+    "waiting": 0
+   },
+   "reading": {
+    "asks": {
+     "given": 0,
+     "gold": 0,
+     "hits": 0
+    },
+    "by_class": {
+     "document_rule": {
+      "decisions": 15,
+      "quote": {
+       "of": 15,
+       "right": 14
+      },
+      "span": {
+       "of": 15,
+       "right": 14
+      },
+      "status": {
+       "of": 15,
+       "right": 14
+      },
+      "value": {
+       "of": 15,
+       "right": 14
+      }
+     },
+     "house_default": {
+      "decisions": 10,
+      "quote": {
+       "of": 10,
+       "right": 9
+      },
+      "span": {
+       "of": 10,
+       "right": 9
+      },
+      "status": {
+       "of": 10,
+       "right": 9
+      },
+      "value": {
+       "of": 10,
+       "right": 9
+      }
+     }
+    },
+    "decisions": 25,
+    "review": {
+     "confirmed": null,
+     "unconfirmed": null
+    },
+    "to_change": 2,
+    "unmapped": {
+     "given": 0,
+     "gold": 0,
+     "hits": 0
+    }
+   },
+   "runs": 5,
+   "seen": null,
+   "selection": "person/outputs,start",
+   "spread": null,
+   "stage": "C"
+  }
+ ],
+ "replay_only": false,
+ "round": 1,
+ "schema": "specfirst/round@0",
+ "unit": "tfl-ae-summary"
+}

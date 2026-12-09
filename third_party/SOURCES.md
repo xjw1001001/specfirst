@@ -52,6 +52,22 @@ repository at the pinned commit on 2026-11-11.
 | pharma-skills | https://github.com/RConsortium/pharma-skills | e5db96d54ef5a79cbfd06e2339a3351e4583f8da | MIT per skill folder | No license file at the root. Each of the 15 skill and automation folders has its own `LICENSE`; all 15 are MIT. |
 | pharmaverseraw | https://github.com/pharmaverse/pharmaverseraw | e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b | Apache-2.0 | `LICENSE.md` is Apache License 2.0; `DESCRIPTION` says "Apache License (>= 2.0)". |
 | c360i-pocs | https://github.com/lexjansen/cdisc360i-pocs | 9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e | MIT | `LICENSE` is MIT (Lex Jansen). |
+| pharmaversesdtm | https://github.com/pharmaverse/pharmaversesdtm | 0357d9c44f22d2665db2c746fc7aa13b01be736b | Apache-2.0; CDISC pilot sets under CDISC terms | Tag v1.6.0. API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2.0)". `README.md`: "Some test datasets have been sourced from the CDISC pilot project" and "other datasets have been constructed ad-hoc by the {admiral} team". |
+| pharmaverseadam | https://github.com/pharmaverse/pharmaverseadam | c7d3881173b01504286cf6784622420401ddaa41 | Apache-2.0 | Tag v1.4.0. API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2)". `README.md`: the ADaM "is populated by an script that executes the `{admiral}`" templates and those of six extension packages. |
+| admiral | https://github.com/pharmaverse/admiral | 3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a | Apache-2.0 | Tag v1.5.0. `LICENSE.md` is Apache License 2.0; `DESCRIPTION`: "License: Apache License (>= 2)". `R/data.R` on `admiral_adsl`: "Derived from the `dm` and `ds` datasets using `{admiral}`". |
+
+The last three rows were the candidates pharmaversesdtm and pharmaverseadam
+of issue #55 and a third source added with them; real-6 pinned them for
+the reproduction kit `pharmaverse-generic` (ADR-042) on 2026-12-08, with
+the base session's approval for the owner under the owner's standing
+answer for that wave. Their "Confirmed" cell is what was read at the
+pinned commit on 2026-12-08, not in base-0. The sets of pharmaversesdtm
+taken from the CDISC pilot, and what pharmaverseadam and `admiral_adsl`
+derive from them, stay under CDISC's terms for the pilot data whatever the
+packages' license says, as for p7 and phuse: fetched, never committed. The
+kit pins 15 of their files by SHA-256 (`kits/pharmaverse-generic/kit.yaml`):
+six SDTM sets, three ADaM sets, `admiral_adsl`, three templates and two
+functions of admiral.
 
 Note on ars and c360i. The plan lists "CC BY 4.0 for content" for the two
 CDISC repositories. At the pinned commits only the MIT `LICENSE` file states
@@ -82,11 +98,59 @@ ignored `build/` folder and never committed. The ARS file with our own
 results in place of the embedded ones (`gold/ars/` of a build) is derived
 from the example and stays in `build/` as well.
 
+## Candidate sources (issue #55): not pinned
+
+None of the sources below is in `sources.yaml`, none is fetched, and no kit
+names one. Each row waits for the owner's check of its terms (ADR-035);
+only then is a source pinned, by a commit, with a row under "Pinned
+sources". The evidence is quoted as it was read on 2026-12-07: the GitHub
+REST API (`repos/<owner>/<name>`, the field `license.spdx_id`), the files
+named, and the sources' own public pages. Nothing was downloaded, no
+account was made and no terms were accepted to read it. The first two
+candidates of this table, pharmaversesdtm 1.6.0 and pharmaverseadam 1.4.0,
+are pinned since real-6 (2026-12-08) and have their rows under "Pinned
+sources", with the evidence quoted here.
+
+The rules for every new source (ADR-035):
+
+1. A row here with the evidence of its terms, quoted, before a pin.
+2. `ci_fetchable` in `sources.yaml`: `false` for a source behind terms, a
+   login or a registration. `specfirst fetch` skips such a source in CI
+   and names it; on the owner's machine it is held to its pin like any
+   other.
+3. Nothing is redistributed from a source without an open license, and no
+   study data or document of any source is committed (rule 4).
+4. A study is named in the repository only by the ID its public source
+   gives it, as the pilot is.
+
+| Candidate | Where | Seen at | License evidence, quoted | `ci_fetchable` | Proposed use and limits |
+| --- | --- | --- | --- | --- | --- |
+| R Consortium submission pilot 1 | https://github.com/RConsortium/submissions-pilot1 and https://github.com/RConsortium/submissions-pilot1-to-fda | commits ba1d3e7af60e281def02df11c76c64f8352526f4 and dc0d2430e4b8062c29fdff60477da5e6e900e60d | First repository: API `GPL-3.0` (`LICENSE.md`); `DESCRIPTION`: "License: GPL (>= 3)"; `README.md`: "The source dataset is in the `adam/` folder. The original data is from the PHUSE Github repository". Second repository (the package as submitted): the API reports no license. | true | More references for the same study (ADaM, tables, ADRG), not a new study: a cross-check of the pilot kit. GPL code is fetched and may be run; none of it is copied or adapted into this MIT repository. The repository without a license: fetch, never redistribute, as p6. |
+| R Consortium submission pilot 3 | https://github.com/RConsortium/submissions-pilot3-adam and https://github.com/RConsortium/submissions-pilot3-adam-to-fda | commits 780d49574129e5522925d7109db5b1175a85e71c and 1af41d82f17ee00c62930137e33cebed4e59e25c | First repository: API `GPL-3.0`; `DESCRIPTION`: "License: GPL (>= 3)". Second repository: the API reports no license. | true | As pilot 1: ADaM built with R from the pilot's SDTM. The same limits. |
+| R Consortium submission pilots 4 and 5 | https://github.com/RConsortium/submissions-pilot4-container, https://github.com/RConsortium/submissions-pilot4-webR, https://github.com/RConsortium/submissions-pilot5-datasetjson, https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda | commits 42fc532c79fde6678b1311608b2cc4cf6218102b, a039c58ba5041267bbe7ec059c0a8b004cce1326, 5b63261496f504b4d7fb8baa5155367881451393, 0801a04c25ed7eb6ab3b324153321b906b77d76b | The API reports no license for the first three and `GPL-3.0` (`LICENSE`) for the fourth. | true | Checks of form (Dataset-JSON, the packaging) on the same study. Without a license: fetch, never redistribute. |
+| PHUSE Test Data Factory | https://github.com/phuse-org/TestDataFactory | commit 0557319912669dd7ee0fd3b9cf020e187166c844 (last push 2021-12-07) | The API reports no license and the root holds no license file. `README.md`: "We will use this repository to share the source datasets and also to upload the modified / updated datasets". No statement of terms for the data was found. | true, once the owner has found the terms | The pilot's SDTM and ADaM brought up to date, not new studies; pilot 1 above reads the copy in the pinned source phuse (`data/adam/TDF_ADaM_v1.0.zip`). Fetch only, never redistribute. |
+| NIDA Data Share (NIDA CTN) | https://datashare.nida.nih.gov/ | pages `/`, `/content/registration-agreement` and `/content/data-share-policy` | "Prior to downloading any study data, the user will be prompted to complete a registration agreement for data use." The agreement asks the user "not to transfer any portion of the received data, with or without charge, to any other entity or individual". No license is named. On the day it was read the site said that access to the data was paused. | false | Real protocols and data: the transfer test of Tier B. On the owner's machine only, after the owner has registered and accepted the agreement; nothing of the data or derived from single records is committed; scores only, as ADR-016. |
+| Project Data Sphere | https://data.projectdatasphere.org/ | pages `/projectdatasphere/html/home` and `/projectdatasphere/html/terms` | Home: "Register now for full access to our datasets". Terms of Use: "No part of any content or software that is intended for access only by registered users may be accessed, used, copied, downloaded or stored in a retrieval system by anyone who is not a registered user." The privacy text names an "Online Services User Agreement" with "contractual obligations and restrictions"; it is shown at registration and was not read. | false | Mostly comparator arms of oncology trials, few documents. Last; on the owner's machine only, after the owner has read and accepted that agreement; nothing derived is committed. |
+
+What the table does not settle, for the owner's check: whether the terms
+of the CDISC pilot data allow each use above (the repository
+`cdisc-org/sdtm-adam-pilot-project` reports no license through the API and
+holds a disclaimer as a PDF at its root, which was not read here); the
+terms of the PHUSE data; and the two agreements behind a registration.
+
 ## Engines and libraries
 
 Python and R packages are dependencies, not imported files. Their exact
 versions are in `env/requirements.lock` and `env/r-packages.lock`. The
 engine PLAN.md pins is yamaa 0.7.0 from PyPI (MIT).
+
+`env/engines.json` is the engine manifest (ADR-036): each engine file with
+its version, SHA-256, source and license. All but one are files of this
+repository. The one is the yamaa wheel, named in `env/engine-files.txt` by
+its URL on PyPI and by a SHA-256 that `env/requirements.lock` holds; a
+release carries a copy of it as an asset, under yamaa's MIT license: the
+wheel holds that text and the notices of its components
+(`yamaa-0.7.0.dist-info/licenses/`). It is fetched, never committed.
 
 The R result engine in `r/specfirstr/` (ADR-002) uses base R and jsonlite
 (MIT). siera (MIT), cards and cardx (Apache-2.0) are in the lock and were

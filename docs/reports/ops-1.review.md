@@ -846,3 +846,1254 @@ F4, F5, F9 and F11 are stated in ADR-034. F10 is with the owner. No
 blocking finding remains.
 
 Verdict: SIGNED (pass 2) of a177040
+
+## Pass 3
+
+Reviewer: a fresh-context agent, 2026-12-08.
+
+Part 1: subject `git diff c523570 3d96f88` on `track/ops`. That is the
+amendment of ADR-034 (two slots of the heavy lock, a lock of CDISC CORE):
+its code, tests, planted defects, sampler and documents, 18 files. I did not
+write the change. The decisions that the coordinating session approved (two
+slots, the reserve of 4 GB, processors 4k to 4k+3) are not reopened here.
+Part 1 checks that the code does what the text says and that the text's
+numbers match the samples. Part 2 follows when they end: the planted run
+(docs/reports/ops-1.planted.sh), the clean-clone gates ops-1, base-0 and
+gen-1a with the measurement of CORE, and CI. No verdict is written in part 1.
+File and line numbers are those of 3d96f88. While part 1 ran, 79344a3 landed
+on the branch. It changes docs/reports/ops-1.sampler.py only (a line that
+names the unit), so the code read and tested here is that of 79344a3 too.
+
+### Scope and method (part 1)
+
+Read: the whole diff; src/specfirst/resources.py, scripts/clean_clone_gate.sh
+and the new tests in full; every caller of `cdisccore.validate` and
+`gen.gate.run_core`; tests/conftest.py and the module and session fixtures
+of tests/; the sampler; and the raw samples of the hour (samples.csv and
+summary.txt in `<scratch>`, outside the repository).
+
+Windows git, reading only:
+
+```text
+$ git diff --stat c523570 3d96f88
+18 files changed, 1204 insertions(+), 107 deletions(-)
+$ for each of the 18 files: CR bytes, bytes above 0x7F, last byte of the blob at 3d96f88
+none with a CR, a high byte or a missing final LF
+$ git diff --stat 3d96f88 79344a3
+docs/reports/ops-1.sampler.py | 5 ++++-
+```
+
+Under WSL, script files in `<scratch>/review3/`. Each runs `. scripts/env.sh`
+with the git location variables unset, and none evaluates
+`python -m specfirst.paths`. `r31.sh` and `stats.sh` only read and took no
+lock. `r32.sh` and `r33.sh` ran tests, each as a background job inside
+`flock /run/lock/specfirst-heavy.1.lock taskset -c 4-7`.
+
+`r31.sh` (its output, condensed where marked):
+
+```text
+$ nproc
+32
+$ python -m specfirst.pushcheck commits c523570..3d96f88
+pushcheck: c523570..3d96f88: 1 commit, 18 files, 1204 lines scanned; 0 findings
+$ python -m specfirst.pushcheck tree 3d96f88
+pushcheck: the tree of 3d96f88: 1 commit, 1341 files, 292257 lines scanned; 0 findings
+$ python -m specfirst.asciicheck
+ASCII check: 1341 files checked, 0 with non-ASCII bytes
+$ ruff check <the 11 changed Python files>
+All checks passed!
+$ bash -n scripts/clean_clone_gate.sh && bash -n docs/reports/ops-1.planted.sh
+syntax ok
+$ python3 -m specfirst.resources slot-paths
+/run/lock/specfirst-heavy.lock
+/run/lock/specfirst-heavy.1.lock
+exit 0
+$ SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.1.lock: slot_files(), core_lock_file()
+(condensed: PosixPath(...) dropped)
+[/run/lock/specfirst-heavy.1.lock, /run/lock/specfirst-heavy.1.1.lock] /run/lock/specfirst-core.lock
+$ SPECFIRST_HEAVY_SLOTS=two python3 -m specfirst.resources slot-paths
+exit 75; stdout: SPECFIRST_HEAVY_SLOTS: 'two' is not a number of slots (1 or more)
+$ SPECFIRST_SLOT_RESERVE=lots; heavy() on a lock file in /tmp, slot 0 free
+['heavy lock /tmp/<tmp>/h.lock: taken (slot 0)'] slot 0
+```
+
+(No shellcheck is installed here.)
+
+`stats.sh` recomputes the figures of the amendment from samples.csv. The
+CSV holds GiB with two decimals in its `_gb` columns; MemTotal (15.49 GiB)
+is taken from summary.txt. Each figure times 1.073741824 is in GB of 1000^3
+bytes. The output, condensed to the figures that the amendment quotes:
+
+```text
+$ python3 review3/stats.py slots/samples.csv 15.49
+rows 1189; rows without a holder 0; waiting min/max 4 8
+MemTotal 16.632 GB
+MemAvailable min/median 13.121 / 14.603 GB
+the rest (total - available - holder PSS) min/median/max 0.891 / 0.966 / 1.353 GB
+peak PSS of each holder: 306869 (clean-clone std-2a) 2.330 GB; 321068 1.106 GB;
+  318215 0.880 GB; 358938 0.215 GB
+at the peak (summary.txt, 1.25 and 0.92 GiB): by-result tests 1.342 GB, the gate 0.988 GB
+swap max 0.0; busy processors median 1.0, max 4.1; load1 median 1.57, max 4.38;
+  runs of CORE max 0
+two jobs at the peak and the rest: 6.013 GB, left 10.619; three: 8.343 GB, left 8.289
+samples with MemAvailable under 6 GB (a clean-clone floor and the reserve): 0
+```
+
+Every figure of the amendment agrees with the samples to the rounding
+shown: in ADR-034, in table 9.1 of the report, in the comment at
+resources.py:288-293 and in lesson 110 ("about 7 percent"; 1 - 1/1.0737 is
+6.9 percent). The figures are 2.33, 1.34, 0.99, 1.11, 0.89 to 1.35 with
+median 0.97, 13.12, 14.60, 16.63, 1.0 and 4.1, 1.57 and 4.38, 6.0 and 10.6,
+and 8.3. `gen.gate.core_workers` gives 2 runs at the median: 13.60 GiB is
+13926 MiB, and (13926 // 2) // 3000 is 2.
+
+`r32.sh` ran on throwaway clones in /tmp (`git clone` of the shared
+repository, then `git checkout`): /tmp/rev3-new at 3d96f88, and
+/tmp/rev3-old at c523570 with the four test files of 3d96f88 copied in
+(tests/conftest.py, test_resources.py, test_clean_clone.py,
+test_gen_gate.py). In the old copy only, the time limit of the clean-clone
+fixture was cut from 120 s to 30 s: on the old script those tests end on
+that limit either way. /tmp/rev3-gap is /tmp/rev3-new with one change to
+scripts/clean_clone_gate.sh line 122 (G2 b). The review's own test,
+`<scratch>/review3/test_review3.py`, runs the script under `flock <slot 1>`
+by hand with a process left behind; it was copied into the new copy and the
+gap copy only. Each step runs pytest with the Python of the worktree and
+PYTHONPATH set to the copy's src. Step 2 runs only the 10 acceptance tests
+on the old code, not `test_the_gate_check_passes_in_slot_1`, which hangs
+there (G8). While the job was still queued, the author's warning about that
+test came. Before the job started, each pytest of r32 and r33 was put under
+`timeout -k 10 900`, and step 2 under `SPECFIRST_HEAVY_WAIT=20`.
+
+```text
+== lock taken 22:52:35; processors [4, 5, 6, 7]
+== 1. 3d96f88: tests/unit/test_resources.py, tests/unit/test_clean_clone.py,
+      test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs,
+      test_ops_gate.py::test_every_acceptance_test_is_a_test_of_the_files_the_gate_runs
+62 passed in 30.31s
+== 2. c523570 (old code and script) with the new test files: the 10 new acceptance tests
+FAILED tests/unit/test_resources.py::test_with_slot_0_held_a_second_job_takes_slot_1_at_once[hand]
+FAILED tests/unit/test_resources.py::test_with_slot_0_held_a_second_job_takes_slot_1_at_once[code]
+FAILED tests/unit/test_resources.py::test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[0]
+FAILED tests/unit/test_resources.py::test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[1]
+FAILED tests/unit/test_resources.py::test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0
+FAILED tests/unit/test_resources.py::test_a_job_under_a_wrapper_of_slot_1_takes_no_slot
+FAILED tests/unit/test_resources.py::test_a_job_runs_on_the_processors_of_its_slot
+FAILED tests/unit/test_clean_clone.py::test_with_slot_0_held_the_script_takes_slot_1
+FAILED tests/unit/test_clean_clone.py::test_a_process_left_behind_keeps_neither_slot
+FAILED tests/unit/test_clean_clone.py::test_the_script_and_its_gate_run_on_the_processors_of_the_slot
+FAILED tests/unit/test_resources.py::test_two_runs_of_core_never_overlap - At...
+FAILED tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs
+12 failed in 186.91s (0:03:06)
+== 3. 3d96f88: the review's test (script wrapped by hand in slot 1)
+1 passed in 1.73s
+== 4. 3d96f88 with the gap planted (inherited descriptor of slot 0 only is closed)
+-- the repository's tests of the script
+15 passed in 12.79s
+-- the review's test
+/tmp/rev3-gap/tests/unit/test_review3.py:32: AssertionError: slot 1 is held by the process left behind
+1 failed in 2.06s
+== done 22:56:31
+```
+
+How the old code fails step 2, from the error lines (condensed):
+
+- the `hold` jobs time out after 30 s waiting on slot 0;
+- `[0]` takes slot 0 but lacks the line of the two slots;
+- the reserve test lacks "free, but";
+- the wrapper of slot 1 waits 2 s on slot 0 and is refused;
+- `alone` prints no processors ("heavy lock ...: taken");
+- the three script tests time out waiting on slot 0;
+- the two CORE tests stop at `resources.core_lock_file`, which the old code
+  lacks.
+
+Each fails for the reason it names, and no test of step 1 was skipped.
+
+`r33.sh` plants "a job stays on the processors it had" (the replacement of
+ops-1.planted.sh:160-162) in a copy of /tmp/rev3-new. It runs the two tests
+that the planted script names, one at a time, on processors 4-7:
+
+```text
+== lock taken 22:56:31; processors [4, 5, 6, 7]
+planted: the text to break is there 1 time(s)
+-- tests/unit/test_clean_clone.py::test_the_script_and_its_gate_run_on_the_processors_of_the_slot
+FAILED tests/unit/test_clean_clone.py::test_the_script_and_its_gate_run_on_the_processors_of_the_slot
+1 failed in 1.01s
+-- tests/unit/test_resources.py::test_a_job_runs_on_the_processors_of_its_slot
+FAILED tests/unit/test_resources.py::test_a_job_runs_on_the_processors_of_its_slot
+1 failed in 0.64s
+```
+
+Both fail. The clean-clone test fails on 4-7 too, because it also asserts
+the line "taken (slot 1, processors 4-7)". The processors it reads add
+nothing on that runner (G1).
+
+`r35.sh` (same way, on 4-7) was to keep the line but pin the wrong process:
+in `acquire`, `_pin(slot, 0)` instead of `_pin(slot, 0 if pid is None else
+pid)`, then run test_resources.py and test_clean_clone.py in full. It never
+ran. It waited for slot 1 from 22:56:59 to 23:57:44, while another
+session's hand wrapper held the slot, and I stopped it then (exit 143) and
+removed the copies in /tmp myself. What follows is read from the code:
+
+```text
+$ git show 3d96f88:src/specfirst/resources.py | grep -nE '_pin\(|sched_setaffinity\('
+367:def _pin(slot: int, pid: int) -> list[int]:
+380:        os.sched_setaffinity(pid, cpus)
+705:    cpus = _pin(slot, 0 if pid is None else pid)
+762:            os.sched_setaffinity(0, held.cpus_before)
+$ git show 3d96f88:tests/conftest.py | grep -nE 'HEAVY_PIN|--pid'
+44:    monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "0")
+$ git show 3d96f88:tests/unit/test_resources.py | grep -nE 'HEAVY_PIN|--pid'
+442:        f'"{sys.executable}" -m specfirst.resources lock --fd 9 --job "a script" --pid $$ '
+445:        f'"{sys.executable}" -m specfirst.resources release --pid $$'
+649:    monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")
+667:    monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")
+$ git show 3d96f88:tests/unit/test_clean_clone.py | grep -nE 'HEAVY_PIN|--pid'
+251:        code, log = env.run(path, commit, SPECFIRST_HEAVY_PIN="1", **TWO_SLOTS)
+```
+
+Line 705 is the only pin. Only the command `lock` passes a `pid`
+(resources.py:919-921); `hold` and `heavy` pass none, so the plant changes
+nothing for them. The test of a shell (test_resources.py:442) passes a
+`pid` but runs with the pin off (conftest.py:44). That leaves the
+clean-clone test (test_clean_clone.py:244-257). With the plant, the helper
+`resources lock` pins itself, prints "taken (slot 1, processors 4-7)" and
+exits, and the script's shell keeps the runner's processors. On a 4-7
+runner the gate then reads 4-7 and the test passes; on 0-3 or 0-7 it reads
+those and fails (G1).
+
+`r34.sh` (light: a file in a temporary folder, no lock of the machine)
+does what clean_clone_gate.sh does. A shell opens the file, and a child puts
+the lock on the inherited descriptor and exits. The shell keeps the lock.
+The state is then asked from a process outside the shell's tree (a double
+fork), as `doctor` or a waiting job would ask it. In B, a live process holds
+the lock instead:
+
+```text
+== A. the shell holds the lock; its taker, a child, has exited
+$ flock -n FILE true   (1: held)
+exit 1
+$ lines of /proc/locks on the inode
+0
+$ grep lock: /proc/$$/fdinfo/9
+lock:	1: FLOCK  ADVISORY  WRITE 0 08:30:581686 0 EOF
+$ _locks_pid | _state | describe_holder, asked from outside
+parent 494850 | None | free | a process this one cannot name
+== B. a live process holds the lock
+$ lines of /proc/locks on the inode
+1
+parent 494850 | 494874 | held by pid 494874 (python3), wrapped by hand | pid 494874 (python3), wrapped by hand
+```
+
+### Findings (part 1)
+
+G8 and G9 are blocking. Their cause was reported by the author of the
+change, through the coordinator, while part 1 ran. I checked each one
+myself (r34, and the reading below) before writing it here.
+
+#### G1 (not blocking): two tests of the processors cannot tell when the runner already sits on the processors they expect
+
+- tests/unit/test_clean_clone.py:244-257 is the only test that turns the
+  pin on where `resources lock --pid $$` must move the script's shell. It
+  asserts two things: the log line "taken (slot 1, processors 4-7)" and the
+  processors that the stand-in gate reads. The line catches a pin dropped
+  altogether, on 4-7 too (r33). Only the read can tell that the shell was
+  moved and not the helper. But the script inherits the runner's
+  processors, and under `taskset -c 4-7` the gate reads 4-7 whatever was
+  pinned. That is the form that every session uses for slot 1 now, and any
+  gate that the machine puts in slot 1. So the plant of r35, which pins the
+  helper (`_pin(slot, 0)`), passes every test of test_resources.py and
+  test_clean_clone.py on a 4-7 runner. This is read from the code (see
+  r35 above), not run. test_resources.py:648 does not cover it, because
+  `hold` passes no `pid`. ops-1.planted.sh has no such plant.
+- tests/unit/test_resources.py:665-671 (the processors come back when the
+  slot goes) compares the set after the block with `before`. On a runner on
+  0-3, `before` is `{0, 1, 2, 3}`, the set of slot 0 itself. That is
+  `taskset -c 0-3`, the habit of ADR-034 decision 2, or any gate in slot 0,
+  which the script pins to 0-3. There the pin changes nothing and the
+  restore is never exercised, so the planted defect "the processors are not
+  given back" (ops-1.planted.sh:166-168) passes. On 4-7, where the planted
+  run of part 2 is to run, it is caught. I did not run this on 0-3, because
+  the owner's rule keeps these runs on 4-7; the code shows it directly.
+- Failure scenario: a later change pins the helper instead of the
+  script's shell, and the gate ops-1 runs in slot 1 (4-7); or it drops the
+  restore, and the gate runs in slot 0 (0-3). The gate is green either way.
+  The first change then lets a clean-clone gate started from a plain shell
+  run on all eight processors, over a job in slot 0, which item 4 is there
+  to prevent. The second leaves an in-process caller on the processors of
+  a slot it has given back.
+- Fix: start each test from a set that differs from the one expected. Run
+  the script (and the `hold` job) with its processors first set to all of
+  the machine's, for example
+  `preexec_fn=lambda: os.sched_setaffinity(0, range(os.cpu_count()))`. In
+  the restore test, set this process to all processors before the slot is
+  taken and back in a `finally`. Or assert inside the block that the set
+  changed. Add the plant of r35 to ops-1.planted.sh, naming the clean-clone
+  test.
+
+#### G2 (not blocking): three parts of the amendment have no test that fails without them (R5)
+
+- (a) The floor in the reserve of slot 1. ADR item 3 asks "its floor
+  (decision 1) and 4 GB more". `_slot_memory` adds `floor(floor_of)`
+  (resources.py:357). `cli._heavy` passes `floor_of=job` (cli.py:383), and
+  the script passes `--floor clean-clone` (clean_clone_gate.sh:227).
+  - No test makes the floor matter. The jobs of `hold` in the tests
+    (`big`, `second`, `beside` and the others) are not in FLOORS.
+    `test_the_gate_check_passes_in_slot_1` calls `heavy()` without
+    `floor_of`. The script's tests pass `--floor clean-clone` with a
+    reserve of 0, on a machine with many GB available, so 2 GB or 0 GB
+    makes no difference. The one test of the reserve plants 99999 GB, which
+    refuses with or without the floor.
+  - Nor does any test read the default of 4 GB (SLOT_RESERVE_GB,
+    resources.py:296). Every test of two slots sets SPECFIRST_SLOT_RESERVE,
+    and SLOT_RESERVE_GB appears in no test.
+  - So `base = 0.0` at line 357, a dropped `floor_of=job`, a dropped
+    `--floor clean-clone`, or SLOT_RESERVE_GB = 0.4 each leave every test
+    green. Failure scenario: a clean-clone gate starts in slot 1 with
+    4.5 GB available, where the text asks for 6.
+- (b) The script closing a descriptor of slot 1 that it inherits
+  (clean_clone_gate.sh:119-129). ADR item 5 says every step runs with all
+  of them closed.
+  - Every test that wraps the script by hand wraps slot 0
+    (test_clean_clone.py:81).
+  - r32 step 4 cuts the loop to slot 0 (`"${lockfiles[@]:0:1}"`, line
+    122). test_clean_clone.py then passes in full. The review's test fails,
+    because the process left behind keeps slot 1. On 3d96f88 as committed,
+    the review's test passes (step 3).
+  - Failure scenario: exactly the form that the sessions use now,
+    `flock /run/lock/specfirst-heavy.1.lock ... scripts/clean_clone_gate.sh`.
+- Fix:
+  - (a) Add one test with the `machine` fixture at, say, 5.0 GB available
+    and the default reserve. With slot 0 held by hand,
+    `heavy(..., floor_of="clean-clone")` lets slot 1 go (5.0 < 2 + 4), and
+    a job without a floor takes it (5.0 >= 4). Assert
+    SLOT_RESERVE_GB == 4.0, and add a planted defect for each part.
+  - (b) Add the review's test, which can be taken as it is, and a planted
+    defect on line 122.
+
+#### G3 (not blocking): section 9.1 of the report shows output that its command does not give, and the table of figures has no command (R8)
+
+- docs/reports/ops-1.md section 9.1 prints
+  `$ python3 docs/reports/ops-1.sampler.py /run/lock/specfirst-heavy.lock 3600 3 OUT`
+  and then "MemTotal 15.49 GB" and "peak tree PSS 2.17 GB". The sampler of
+  3d96f88 divides by 1000^3 and would print 16.63 and 2.33.
+- The run was of an earlier copy in the scratch folder that divided by
+  1024^3, as the next paragraph says.
+- The table that the ADR quotes is "recomputed from its samples.csv",
+  with no command and no output, and samples.csv is not in the repository.
+- The figures are right (stats.sh above). So this is about the record,
+  not about the decision.
+- Fix: label the block as the output of the earlier copy (GiB under the
+  label GB), not of the committed file. Add the recomputation with its
+  command and output; the output of stats.sh above may serve.
+
+#### G4 (not blocking in part 1; part 2 reads it): the ADR and the state record a run of gen-1a that the commit does not hold
+
+- ADR-034 (the amendment, the paragraph after item 7) says "the
+  clean-clone gate gen-1a of this change ran under the sampler on slot 0
+  (the report, section 9, gives its peak)". docs/state/base.md says the
+  same.
+- At 3d96f88, section 9 ends with "The tests, the planted defects, the
+  gates on a clean clone and CI follow." The text states as done what this
+  commit does not yet hold.
+- The sampler also watches only the one file it is given
+  (ops-1.sampler.py:24 and 47). A gen-1a run that takes slot 1 is not
+  seen. It also finds the holder in /proc/locks (line 37), which leaves
+  out a lock whose taker has exited (G9). A clean-clone script that takes
+  its slot itself, through `resources lock --fd`, is that case: the
+  sampler would record "(free)" for the whole run. The run must therefore
+  be wrapped by hand in `flock` on the file the sampler watches, so that a
+  live process holds it. The hour of section 9.1 saw its holders only
+  because a live process took each lock: `flock` by hand, or
+  `resources hold`.
+- Part 2 checks that the report holds that run and its peak of CORE. If it
+  does not, the two sentences must change.
+
+#### G5 (not blocking): three messages about the configuration or a refusal leave out the reason
+
+- (a) clean_clone_gate.sh:108-112. When `resources slot-paths` refuses, as
+  with SPECFIRST_HEAVY_SLOTS=two (r31: exit 75, with the reason on
+  stdout), the reason lands in `$slots` and is dropped. The script prints
+  only "cannot find the slots of the heavy-job lock (python3 -m
+  specfirst.resources slot-paths)" and exits 2. Fix: print `$slots` too,
+  or send the reason to stderr.
+- (b) resources.py:643-645. A job that let slot 1 go for memory and then
+  waited out the limit is refused with "no slot of the heavy lock (...) was
+  free after 360 min; ...; heavy lock <slot 1>: free". The numbers were
+  given once, at line 632, possibly hours earlier. Fix: give the reason in
+  the state of a slot that was let go ("free, but under the reserve:
+  <numbers>").
+- (c) resources.py:344-351 and 357. SPECFIRST_SLOT_RESERVE, and
+  SPECFIRST_FLOORS for the floor, are read only when slot 1 is asked.
+  - With slot 0 free, a malformed value passes unseen (r31: `lots`, slot 0
+    taken, nothing said).
+  - With slot 0 held, the job is refused when slot 1 is asked, at once or
+    hours later, and the message lacks "refused: <job>:".
+  - Fix: read both at the start of `acquire`.
+
+#### G6 (not blocking; for the state): the interim form works, but renames the slots in doctor
+
+- The form that other sessions use now is
+  `flock /run/lock/specfirst-heavy.1.lock taskset -c 4-7 env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.1.lock <cmd>`.
+  It stays correct with this code (r31).
+  - The walk finds the wrapper on what that variable makes slot 0, and
+    takes nothing.
+  - The clean-clone script closes the inherited descriptor.
+  - The CORE lock stays /run/lock/specfirst-core.lock.
+- But the variable renames the slots.
+  - `specfirst doctor`, the first check of every gate, prints
+    /run/lock/specfirst-heavy.1.lock as "slot 0 ... (processors 0-3)".
+  - It prints /run/lock/specfirst-heavy.1.1.lock as "slot 1 ...
+    (processors 4-7)".
+  - The clean-clone script creates that second file
+    (clean_clone_gate.sh:218).
+- Fix, in docs/state after the merge: drop `env SPECFIRST_HEAVY_LOCK=...`
+  from the form, since the walk now covers both slot files. Keep
+  `taskset -c 4-7` for a wrapper by hand, which sets no processors (ADR
+  "Not covered").
+
+#### G7 (not blocking; no failure today): the CORE lock is re-entered per process, not per holder
+
+- `_exclusive` (resources.py:723-727) treats the lock as held when any open
+  file of this process carries it. A second thread therefore gets
+  `Held(fd=None)`. When the first thread's block ends (`release`, line
+  758), the machine's lock goes while the second thread's run of CORE goes
+  on.
+- Today the only code that runs CORE from threads is `_core_check`, and
+  `core_check` holds the lock around all of it (gen/gate.py:538-543), so
+  nothing overlaps. A later caller that ran `cdisccore.validate` from a
+  pool without that outer lock would lose the exclusion, with no sign.
+- Also, resources.py:16-17 says "one run of CDISC CORE at a time in the
+  machine", and so does the first line of the comment at cdisccore.py:424.
+  A gate step runs up to `core_workers()` (at most 4) runs at once under
+  one lock. The docstring of `core_lock` says it right ("one run or step of
+  CORE at a time"), and the rest of the comment at cdisccore.py:425-426
+  explains the step.
+- Fix: say in `core_lock` that re-entry is per process and that threads
+  need the outer lock (or count the holders in the process). Write "one
+  run or step" in the module docstring.
+
+#### G8 (blocking): a regression of the slots hangs a test for 6 hours instead of failing it
+
+- tests/unit/test_resources.py:720-733 (`test_the_gate_check_passes_in_slot_1`)
+  holds slot 0 by hand in a child. It then calls `resources.heavy()` in
+  the test's own process and expects slot 1.
+- The `slots` fixture removes SPECFIRST_HEAVY_WAIT (line 286), and
+  `heavy()` is called without `wait_s`. So the wait has the default limit
+  of 6 hours (resources.py:286).
+- On c523570, which knows one slot, and on any change that stops taking
+  slot 1, the test does not fail. It waits on slot 0 for 6 hours, held by
+  its own child. Whatever the run holds is kept that long.
+- That is what happened: the author ran the new tests on the old code
+  inside the `flock` of the machine's slot 1, and slot 1 stayed held for an
+  hour until another session flagged it.
+- The tests that wait in a subprocess have limits of 30 s or 120 s; this
+  one does not. Rule R5 asks a checker to fail on its planted defect, and
+  a 6-hour wait on a shared machine is not a usable failure.
+- A SPECFIRST_HEAVY_WAIT in the caller's environment does not shorten
+  this wait, because the fixture removes the variable. A run of new tests
+  on old code needs a `timeout` around pytest, or must leave this test
+  out, as r32 step 2 does.
+- Fix: give every in-process wait of the tests a short limit, for example
+  `heavy("gate demo", ..., wait_s=5)` in this test. Better, let the `slots`
+  and `lock` fixtures set SPECFIRST_HEAVY_WAIT to a few seconds and
+  `environment()` restore the default only where a test asserts "waiting
+  up to 360 min". Then a regression fails in seconds.
+
+#### G9 (blocking): a slot held by the clean-clone script reads "free" in doctor and in the waiting and refusal lines
+
+- `_state` (resources.py:596-602) says "held" only when `holding_ancestor`
+  finds the caller, or when `_locks_pid` finds the lock in /proc/locks.
+- /proc/locks leaves out a flock whose taker has exited, and every waiter
+  behind it. The kernel shows such a lock with pid 0 in fdinfo and skips it
+  in /proc/locks.
+- The clean-clone script is exactly that case. `resources lock --fd N`
+  puts the lock on the shell's open file and exits, and the shell holds the
+  slot for the whole gate.
+- r34 A shows it on a temporary file. `flock -n` fails, fdinfo shows
+  `FLOCK ADVISORY WRITE 0`, /proc/locks has no line, and `_state` says
+  "free". B, with a live taker, says "held by".
+- So, for a slot that a clean-clone script holds:
+  - `specfirst doctor` prints "free" (report, resources.py:822-829). That
+    is the first check of every gate, and item 7 of the amendment says
+    doctor prints who holds each slot.
+  - The waiting line and the refusal of `_take` (lines 635 and 643-645)
+    call such a slot "free" while the job waits on it.
+  - `describe_holder` without a note says "a process this one cannot name".
+  - The sampler cannot see the run at all (G4).
+- Failure scenario: a session reads "heavy lock slot 0 ...: free" in doctor
+  or in a refusal, while a clean-clone gate holds that slot. It then
+  concludes that the lock is stuck, or plans around a free slot that is
+  not free.
+- The bug is older than the amendment: ops-1's `report()` had it for the
+  one lock. The amendment adds a line per slot, and the `_states` text in
+  the wait and in the refusal.
+- No test catches it. `test_the_lock_can_be_put_on_an_open_file_of_a_shell`
+  (test_resources.py:436-457) sets up exactly this case, but asserts only
+  `describe_holder`, which reads the note.
+- Fix: in `_state` (and in `describe_holder` without a note), trust the
+  note beside the lock first, when its pid is alive and `holds_lock` says
+  so, as `describe_holder` already does. Without a note, scan the fdinfo of
+  the processes for an exclusive flock on the inode before saying "free".
+  Assert `report()` and the wait line in that test of a shell.
+
+### What holds (part 1)
+
+- Slot choice and waiting follow items 2 and 3 (`_take`,
+  resources.py:609-647).
+  - Every slot is asked without waiting, in order.
+  - A slot after the first is held to the reserve only after it is taken.
+    It is given back with LOCK_UN on the same descriptor, so a descriptor
+    that the script handed in is unlocked in the script's open file too.
+  - The job then waits on slot 0 in steps of SLOT_POLL_S and asks the
+    others again. With one slot it waits the whole limit, as before.
+  - The limit is counted from the start, and the refusal names every slot
+    and its holder (but see G5 b and G9).
+- Descriptors, in the process: all slots are opened, all are closed on a
+  refusal, the others are closed when one is taken, and `release` closes
+  the one taken.
+- Descriptors handed in by the script (`own` false): Python closes none.
+  The script keeps all of them. Every step closes all of them in its
+  subshell (clean_clone_gate.sh:248-262), and `finish` closes them after
+  `release --pid $$`. A refusal of `lock` or of `require` ends the script
+  through `finish` with 75.
+- The walk (resources.py:681-685) asks every slot file before any is
+  opened. So `flock` by hand on either slot is seen, and so is the interim
+  form (G6). The code stays compatible with old code that holds slot 0 by
+  hand or in code.
+- Processors.
+  - `_pin(slot, 0)` moves the calling thread. In `gate`, `build` and
+    `hold` that is the main thread, before any pool starts, and its
+    children and later threads inherit the set. `release` gives back the
+    set of that thread.
+  - For the script, `--pid $$` moves the shell, so every step forked after
+    `lock` inherits the set. tee started before and is not moved, which
+    costs nothing.
+  - SPECFIRST_HEAVY_PIN=0 comes from the autouse fixture of
+    tests/conftest.py, and the tests of the processors set it back to 1.
+- CORE.
+  - `cdisccore.validate` is the only code that starts `core.py validate`
+    (grep of src, scripts and tests). Every caller goes through it: gen
+    check, the gate's planted run and its pool.
+  - The step holds its lock from before the planted run to after the pool.
+    A refusal becomes CoreError in `validate` and a failed check in the
+    step.
+- No test can take the machine's locks.
+  - The CORE lock sits beside SPECFIRST_HEAVY_LOCK, which the autouse
+    fixture points at the session's temporary folder for every test.
+  - No module or session fixture of tests/ takes a lock or runs CORE.
+  - No test starts a command that takes a slot or runs CORE (gate, build,
+    hold, gen check) in a subprocess with an environment of its own. The
+    environments of their own in tests/ are those of the reader harness,
+    which uses neither specfirst.resources nor cdisccore.
+- The script's step subshell keeps the exit code (FAIL with the step's
+  code) and the signals: the TERM tests pass (r32 step 1). `trap finish
+  EXIT` is not run in the subshell.
+- R5 on the 10 new acceptance tests: each fails on c523570 (r32 step 2)
+  and passes on 3d96f88 (step 1). Reading the script, each new planted
+  defect of ops-1.planted.sh names at least one test that fails on it,
+  with G1, G2 and G8 as stated. The planted run itself is part 2.
+- The figures of the amendment agree with the samples (stats.sh).
+- The pushed text is ASCII with LF endings and a final newline, with no
+  home folder and no address (pushcheck: 0 findings on the commit and on
+  the tree).
+
+Part 2 follows.
+
+### Part 2
+
+Written 2026-12-09 (UTC), by the reviewer of part 1.
+
+Subject: `git diff 3d96f88 e2c19f2` on `track/ops`, the four commits that
+answer part 1. e53ad27 answers G8 and G9. 15b856c fixes a planted text
+that was found twice. 317e265 answers G1, G2, G5 and G7, and e2c19f2 adds
+the plant of r35. They change 10 files:
+- the code: resources.py, the script and gates.py;
+- the tests: conftest.py, test_resources.py and test_clean_clone.py;
+- lessons 111 and 112, the sampler, ops-1.planted.sh, and a new
+  ops-1.r5.sh.
+
+Part 2 also covers the author's runs on e2c19f2 and the drafts of the
+report's sections 9.1 and 9.3 to 9.6 (G3, G4). Those drafts, the three gate
+logs and ops-1.cases.sh are not committed yet. The code of record is
+e2c19f2: the coordinating session says no code has changed since.
+
+#### Scope and method (part 2)
+
+Read:
+- the whole diff;
+- `_keeper`, `_state`, `_states`, `_take`, `_settings`, `acquire`,
+  `describe_holder`, `holding_ancestor` and `report` at e2c19f2;
+- `gen.gate.core_workers`;
+- every fixture and helper of the two test files that sets the
+  environment or starts a process;
+- ops-1.planted.sh, ops-1.r5.sh and ops-1.cases.sh;
+- the author's outputs in build/;
+- the uncommitted section 9.1 of docs/reports/ops-1.md;
+- the drafts of 9.3 to 9.6 in `<scratch>`.
+
+Windows git and gh, reading only:
+
+```text
+$ git log --oneline 3d96f88..e2c19f2
+e2c19f2 ops-1 amendment: plant the helper pinning itself, not the script's shell (review G1)
+317e265 ops-1 amendment: review pass 3, part 1 (G1, G2, G5, G7)
+15b856c ops-1 amendment: the planted lock defect targets the slot loop (its old text is now there twice)
+e53ad27 ops-1 amendment: no test waits hours; a slot the script holds is not reported free
+$ git diff --stat 3d96f88 e2c19f2
+10 files changed, 424 insertions(+), 37 deletions(-)
+$ git status --short
+ M docs/reports/ops-1.md
+ M docs/reports/ops-1.review.md
+?? docs/reports/ops-1.amendment.base-0.gate.log
+?? docs/reports/ops-1.amendment.gen-1a.gate.log
+?? docs/reports/ops-1.amendment.ops-1.gate.log
+?? docs/reports/ops-1.cases.sh
+$ cmp build/amend2.<wp>.out docs/reports/ops-1.amendment.<wp>.gate.log   (ops-1, base-0; amend.gen-1a.out for gen-1a)
+(no output for any of the three: identical)
+$ git grep -n every_processor e2c19f2 -- tests src     (cut)
+tests/conftest.py:53:def every_processor():
+tests/unit/test_clean_clone.py:296:def test_the_script_and_its_gate_run_on_the_processors_of_the_slot(clean_clone, every_processor):
+tests/unit/test_clean_clone.py:297:    assert len(every_processor) > 8  # the script does not start on 4-7
+tests/unit/test_resources.py:715:                                                  every_processor):
+tests/unit/test_resources.py:716:    assert len(every_processor) > 8  # neither set below is the one the job starts with
+tests/unit/test_resources.py:735:                                                                    every_processor):
+tests/unit/test_resources.py:738:    assert before == every_processor and {0, 1, 2, 3} < before
+$ gh run list --branch track/ops --limit 8     (cut)
+48192302097 e2c19f2 ci push completed success 2026-12-09T00:02:18Z
+48192302085 e2c19f2 reader push completed success 2026-12-09T00:02:18Z
+48190093177 317e265 ci push completed success
+48188624246 15b856c ci push completed success
+48178506330 e53ad27 ci push completed success
+$ gh run view 48192302097 --log | grep ...     (jobs pushcheck and checks: success)
+pushcheck: the event 'push': 1 commit, 1 files, 5 lines scanned; 0 findings
+pushcheck: the tree of HEAD: 1 commit, 1342 files, 292644 lines scanned; 0 findings
+2142 passed, 26 skipped, 77 deselected in 746.21s (0:12:26)
+SKIPPED [1] tests/unit/test_clean_clone.py: processors 0 to 7 are needed
+SKIPPED [1] tests/unit/test_resources.py: processors 0 to 7 are needed     (2 lines)
+```
+
+The other 23 skips in CI are for R and the fetch cache. The three tests of
+the processors therefore run only in the gates on the machine (32
+processors), and there they run: ops-1 and base-0 report "2168 passed",
+with nothing skipped.
+
+The author's runs, read from build/ (outputs condensed):
+
+```text
+amend2.r5.out (docs/reports/ops-1.r5.sh, slot 1, 00:45 to 00:55)
+== 1. clone at c523570 with the new tests; Python 3.12.3
+24 failed in 473.92s (0:07:53)          (22 functions, two with two parameters)
+== 2. the code of this checkout, e2c19f2
+88 passed in 71.22s (0:01:11)
+amend2.planted.out (docs/reports/ops-1.planted.sh, slot 1, 00:55 to 01:04)
+clone at e2c19f2; nothing planted: 149 passed in 39.76s
+== planted: slot 1 is never asked (amendment, item 2)               4 failed in 191.26s, caught
+== planted: a slot the clean-clone script holds is reported free     1 failed in 0.80s, caught
+== planted: the helper pins itself, not the script's shell (G1)     1 failed in 1.06s, caught
+planted defects not caught: 0            (33 planted)
+amend.planted.out (clone at e53ad27, before 15b856c)
+== planted: the heavy lock is reported as taken and never taken (issue #54)
+src/specfirst/resources.py: the text to break is there 2 times, not once
+planted defects not caught: 1
+ops-1.amendment.ops-1.gate.log   commit e2c19f2; 2168 passed, 77 deselected in 1768.93s;
+                                 27 acceptance tests named, 0 problems; GATE ops-1: PASS
+ops-1.amendment.base-0.gate.log  commit e2c19f2; 2168 passed; evidence 8 passed; GATE base-0: PASS
+ops-1.amendment.gen-1a.gate.log  commit e2c19f2; 2168 passed; CORE lock /run/lock/specfirst-core.lock: taken;
+                                 CORE on 20 datasets: no unexplained finding; GATE gen-1a: PASS
+```
+
+`r40.sh` (light: it reads /proc and takes no lock of the machine) times
+`_keeper` and `_state` on a free file. That is their slowest case, because
+every open file of every process is read. It then reads the three locks as
+doctor would:
+
+```text
+processes 101, open files 1160
+_keeper(free file): min 0.050 s, max 0.083 s
+_state(free file): min 0.045 s, max 0.109 s
+/run/lock/specfirst-heavy.lock | held by pid 496425 (flock), wrapped by hand
+/run/lock/specfirst-heavy.1.lock | held by pid 584257 (flock), wrapped by hand
+/run/lock/specfirst-core.lock | free
+three states: 0.017 s
+```
+
+At 02:40, a run of the same script read slot 0 as "held by pid 498293:
+clean-clone read-1a in specfirst-score". That clean-clone gate of another
+session had taken the slot itself. The sampler named the same pid at
+02:36:05 ("holder: 498293 bash scripts/clean_clone_gate.sh read-1a"). The
+taker of that lock, `resources lock`, had ended, so the name came from
+fdinfo (lesson 112).
+
+`r42.sh` (light: a file in a temporary folder) runs the committed sampler
+on the case of lesson 112. A shell keeps the lock that `flock -x 9` took on
+its open file, and the taker has ended. In a second run nothing holds the
+file. The columns are utc, holder_pid, holder and waiting, with the command
+line cut:
+
+```text
+keeper shell pid 666584; flock -n: 1 (1: held)
+lines of /proc/locks on the inode: 0
+2026-12-09T01:19:06Z,666584,"666584 bash -c exec 9<'...heavy.lock' && flock -x 9 && ...",0
+2026-12-09T01:19:07Z,666584,"666584 bash -c exec 9<'...heavy.lock' && flock -x 9 && ...",0
+2026-12-09T01:19:07Z,666584,"666584 bash -c exec 9<'...heavy.lock' && flock -x 9 && ...",0
+== free
+2026-12-09T01:19:08Z,0,"(free)",0
+2026-12-09T01:19:09Z,0,"(free)",0
+```
+
+`r41.sh` (on slot 1, processors 4-7, a throwaway clone of e2c19f2) runs
+three checks:
+- A: a test file of the review, which checks that `every_processor` gives
+  this thread's processors back after a test that pins itself and fails,
+  after a slot whose processors `release` does not give back, and after a
+  thread that the test started;
+- B: the plant of r35 on the clean-clone processors test, to see which
+  assertion fails;
+- C: that test with nothing planted.
+
+It waited for slot 1 from 01:18:12 to 03:21:31, and ran in 28 s:
+
+```text
+== lock taken 03:21:31; processors [4, 5, 6, 7]
+clone at e2c19f2
+== A. the fixture
+PASSED tests/unit/test_review3b.py::test_2_after_it_the_set_is_back
+PASSED tests/unit/test_review3b.py::test_3_a_slot_whose_processors_are_not_given_back
+PASSED tests/unit/test_review3b.py::test_4_after_it_the_set_is_back
+PASSED tests/unit/test_review3b.py::test_5_a_thread_started_in_the_test_keeps_the_wide_set
+PASSED tests/unit/test_review3b.py::test_6_after_it_the_set_is_back
+XFAIL tests/unit/test_review3b.py::test_1_a_test_that_pins_itself_and_fails
+5 passed, 1 xfailed in 0.14s
+== B. planted: _pin(slot, 0)
+planted: the text is there 1 time(s)
+        assert f"heavy lock {env.slot1}: taken (slot 1, processors 4-7)" in log
+>       assert seen.read_text(encoding="ascii").split() == ["Cpus_allowed_list:", "4-7"]
+E       AssertionError: assert ['Cpus_allowed_list:', '0-31'] == ['Cpus_allowed_list:', '4-7']
+1 failed in 1.19s
+== C. nothing planted
+1 passed in 1.18s
+== end 03:21:59; /tmp/rev3p2 left: 0
+```
+
+In A, the set the file starts with is the runner's, {4, 5, 6, 7}:
+- test_1 pins its thread to 0-3 and fails, and test_2 then finds the
+  runner's set;
+- test_3 takes slot 0 with the pin on, and drops `cpus_before` so that
+  `release` gives nothing back, and test_4 finds the runner's set;
+- a thread started inside the fixture sees every processor (test_5), and
+  test_6 finds the runner's set after it.
+
+In B, the line of the log holds and the processors read fails: 0-31, where
+4-7 is expected. That is the case of part 1's G1, now caught on a runner
+on 4-7.
+
+The cases run (docs/reports/ops-1.cases.sh, build/amend2.cases.out) took
+slot 1 just before r41, at 03:20:47. Nothing planted, its four tests
+pass. Each case fails on the assertion that its item is about:
+- item 3: the `big` job ends at once, where it should wait;
+- item 5: the inner job is refused (75), where it should run;
+- item 6: "DID NOT RAISE Refused" for the second run of CORE, and
+  `[False, False, False]` for the lock held during the step.
+
+The sampler of gen-1a. Its summary is reproduced in the draft of 9.6. Two
+scripts of the review read the 2413 samples of holder 496425 (the `flock`
+around gen-1a) from its samples.csv. The author's breakdown (`core.py`)
+gives the same figures when run again:
+
+```text
+$ python3 gen1a_stats.py samples.csv 496425
+rows 6961, of holder 496425: 2413, from 2026-12-09T01:12:53Z to 2026-12-09T02:36:03Z
+max tree_pss_gb: 2.63 at 2026-12-09T02:01:28Z (core_runs 2, mem_available_gb 11.30)
+max core_pss_gb: 2.48 at 2026-12-09T02:01:28Z (core_runs 2, mem_available_gb 11.30)
+max swap_used_gb: 0.02 at 2026-12-09T01:12:53Z (core_runs 0, mem_available_gb 14.73)
+min mem_available_gb: 10.10 at 2026-12-09T02:05:48Z (tree_pss_gb 2.22, core_runs 2)
+samples with CORE running: 1414, from 2026-12-09T01:46:36Z to 2026-12-09T02:35:49Z; core_runs max 2
+  1 run(s) at once: 150 samples, core PSS max 1.09 GB
+  2 run(s) at once: 1264 samples, core PSS max 2.48 GB
+$ python3 gen1a_more.py samples.csv 496425
+busy_cpus over the 2413 samples of the holder: median 4.3, max 27.0
+2026-12-09T01:46:34Z core_runs 0 mem_available_gb 14.55
+2026-12-09T01:46:36Z core_runs 1 mem_available_gb 14.57
+samples after 02:30:38 (base-0 ended): 156, CORE running in 149, mem_available_gb at least 11.30
+$ python3 core.py samples.csv 496425
+0 runs of CORE: 999 samples; CORE PSS at most 0.00 GB, MemAvailable at least 11.68 GB
+1 runs of CORE: 150 samples; CORE PSS at most 1.09 GB, MemAvailable at least 12.12 GB
+2 runs of CORE: 1264 samples; CORE PSS at most 2.48 GB, MemAvailable at least 10.10 GB
+```
+
+What else ran at the time. The sampler watches slot 0 only. A listing of
+processes at 02:40:52 shows the interim form of a third slot (G6), on
+`/run/lock/specfirst-heavy.2.lock` and processors 8-11. The listing is cut
+to those lines, and "started" is 02:40:52 less the elapsed seconds:
+
+```text
+$ ps -eo pid,ppid,etimes,args --forest    (02:40:52Z)
+573832 flock /run/lock/specfirst-heavy.2.lock taskset -c 8-11 env SPECFIRST_HEAVY_LOCK=...  etimes 10997, started 23:37:35
+698551  \_ bash scripts/clean_clone_gate.sh read-2a ...                                       etimes 2216, started 02:03:56
+704431      \_ ... python -m pytest -m not evidence -q                                        etimes 1932, started 02:08:40
+663177 flock /run/lock/specfirst-heavy.2.lock taskset -c 8-11 env SPECFIRST_HEAVY_LOCK=...  etimes 5219 (waiting)
+```
+
+flock(1) starts its command only when it has the lock. So another
+process held the file of that third slot from 23:37:35 at the latest
+until 02:03:56; I cannot tell what it ran. From 02:03:56, a clean-clone
+gate of read-2a held it. That covers all of gen-1a's run, 01:12 to 02:36.
+
+`date`, `cmp` and the reading of /proc above are mine. The runs of the
+author are read from their outputs only.
+
+#### The findings of part 1, after e2c19f2
+
+- **G1: resolved.**
+  - Each of the three tests of the processors now starts with this
+    process on every processor of the machine (fixture `every_processor`,
+    conftest.py:52-65). A runner under `taskset -c 4-7`, or in slot 0, no
+    longer makes them pass by itself.
+  - The restore test asserts that its starting set differs from slot 0's.
+  - The plant of r35 is in ops-1.planted.sh, and the clean-clone test
+    catches it (1 failed).
+  - The fixture, read: `sched_setaffinity(0)` acts on the calling thread,
+    and pytest sets the fixture up, runs the test and tears it down in the
+    main thread. The `finally` gives back the set it read, after a test
+    that fails or pins the thread itself. Only the three tests use the
+    fixture. What they start inherits every processor and ends within the
+    test (each `hold` job ends, and the hand holders are released in
+    `finally`).
+  - r41 A runs it: the runner's set comes back after a test that pins
+    itself and fails, and after a slot whose processors are not given back.
+    r41 B shows the plant of r35 failing on the processors read, on a
+    runner on 4-7.
+  - See also H1.
+- **G2: resolved.**
+  - (a) test_slot_1_asks_the_floor_of_the_job_and_4_gb_more uses the
+    `machine` fixture at 4.5 GB. A gate through `cli._heavy` lets slot 1
+    go (1 + 4 > 4.5), and the refusal gives the reason. A job without a
+    floor keeps the slot, and SLOT_RESERVE_GB == 4.0 is asserted.
+  - test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone sets the
+    floor and the reserve each to 0.7 of the memory available. Without the
+    floor, slot 1 would be kept.
+  - (b) The review's test is in, as
+    test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind.
+  - Each of the five parts has its plant, and each was caught.
+- **G3: resolved in the draft, not yet committed.**
+  - The uncommitted section 9.1 says that its block is GiB from an earlier
+    copy of the sampler. It shows the recomputing command
+    (`stats.py`, kept in `<scratch>` because the CSV names other sessions'
+    jobs) and its output.
+  - Every figure of the table agrees with that output: 2.33, 1.34, 0.99
+    and 1.11 GB; the rest 0.89 to 1.35 GB; MemAvailable at least 13.12 GB
+    of 16.63; 6.0 and 8.3 GB for two and three jobs.
+- **G4: resolved for the run.** gen-1a ran on slot 0, wrapped by hand in
+  `flock` (pid 496425), so a living process held the file the sampler
+  watches. The sampler was started at 22:38:41Z, 35 s after e53ad27 was
+  committed, and the file has not changed since e53ad27
+  (`git diff --stat e53ad27 e2c19f2 -- docs/reports/ops-1.sampler.py`: no
+  output). The figures are read above. The text of the draft of 9.6 is H3.
+- **G5: resolved.**
+  - (a) The script prints the reason from `slot-paths` (`${slots:-no
+    output}`), with a test.
+  - (b) `_states(locks, short)` gives the reason a free slot 1 was let go,
+    in the waiting line and in the refusal. The test of G2 (a) asserts the
+    end of the refusal.
+  - (c) `_settings` (resources.py:710-724) reads the slots, the reserve
+    and the floor before anything else, with a test.
+  - Each has its plant, caught. One side effect: a job under a wrapper is
+    now refused at once when SPECFIRST_SLOT_RESERVE cannot be read, where
+    before it ran. That is a refusal of a configuration error, and I take
+    it as intended.
+- **G6: open, as the author states.** It is to be recorded in
+  docs/state/base.md and the report, which do not have it yet. The listing
+  above shows that the sessions also use an interim third slot,
+  heavy.2.lock on processors 8-11 (see H3).
+- **G7: resolved.** The module docstring says "one run or step", and
+  `core_lock`'s docstring says that re-entry is per process and that
+  threads need one block around them. The comment at cdisccore.py:424
+  still opens with "One run of CORE at a time", but its next lines explain
+  the step. That is enough.
+- **G8: resolved.**
+  - conftest.py:49 sets SPECFIRST_HEAVY_WAIT=120 for every test, and the
+    `lock` and `slots` fixtures no longer remove it.
+  - test_the_gate_check_passes_in_slot_1 waits 10 s (test_resources.py:797)
+    and is named under "slot 1 is never asked".
+  - On c523570 the 24 new tests failed in 474 s with no hang, and that plant
+    failed in 191 s.
+  - Subprocesses are a separate matter: H2.
+- **G9: resolved.**
+  - `_state` asks `_keeper` (resources.py:487) when /proc/locks names
+    no taker. `describe_holder` says "on an open file whose taker has
+    ended".
+  - test_a_lock_kept_after_its_taker_ended_is_held covers the case, and
+    its plant was caught.
+  - A free slot costs 0.05 to 0.11 s (r40). The sampler finds such a
+    holder (r42), and did so on the machine at 02:36:05.
+  - `_keeper` matches the `lock:` lines of fdinfo by device and inode,
+    written as /proc/locks writes them. There the kernel lists only the
+    locks granted on that open file, never a wait, as the docstring
+    says.
+- **Found by the author, not by part 1: 15b856c.** Since the amendment, the
+  planted text of "the heavy lock is reported as taken and never taken"
+  (issue #54) is found twice. The 8-space line of `_exclusive` also occurs
+  inside the 12-space line of `_take`, so `mutate` refused it, and the
+  planted run at e53ad27 reported "not caught: 1". The plant now targets the
+  slot loop and is caught. Part 1 read the planted script but did not
+  check that each old text is found once.
+
+#### New findings (part 2)
+
+H3 is blocking for section 9.6 as drafted, and for nothing else. H1, H2
+and H4 are not blocking.
+
+##### H1 (not blocking): two tests of the processors fail on a machine of exactly 8 processors
+
+- test_resources.py:716 and test_clean_clone.py:297 assert
+  `len(every_processor) > 8`. `needs_eight` (test_resources.py:709,
+  test_clean_clone.py:99) runs them from 8 processors up.
+- With 8 processors, `every_processor` is {0, ..., 7}. That differs from
+  both {0-3} and {4-7}, which is all the comments ask for. So `> 8` makes
+  both tests fail there, instead of testing.
+- The machine has 32, and CI skips them, so nothing fails today.
+- Failure scenario: a runner or a WSL setting of 8 processors fails the
+  gate ops-1 on two tests that would pass.
+- Fix: `>= 8`. Or assert what is meant: that the starting set differs from
+  `slot_cpus(0)` and `slot_cpus(1)`.
+
+##### H2 (not blocking): "every wait in a test 120 s at most" does not hold for the jobs the tests start
+
+- conftest.py:49 bounds the waits of the test process. But `environment()`
+  (test_resources.py:242-247) and the `clean_clone` fixture
+  (test_clean_clone.py:59-61) remove SPECFIRST_HEAVY_WAIT from what they
+  start. So `hold` jobs and the script wait with the default of 6 hours.
+  Some tests rely on that, for example the assertion of
+  "waiting up to 360 min".
+- Each such wait is bounded only by the subprocess timeout of its test
+  (20 to 120 s). A `Popen` whose `communicate(timeout=30)` expires is not
+  killed: it stays and waits on the test's file.
+- Failure scenario: a regression in which a waiting job never takes a freed
+  slot fails the test after 30 s, as it should. But it leaves a `hold`
+  process alive for up to 6 hours in each such test. The processes hold
+  none of the machine's slots, because pytest's `subprocess` closes
+  inherited descriptors. They are clutter, not a hang.
+- Lesson 111, conftest's docstring and the draft of report 9.2 ("every
+  wait in a test 120 s at most") claim more than this.
+- Fix: say "in the test process". Or give `environment()` and the fixture
+  a default of 120 s that the tests about 360 min override, and kill a
+  `Popen`'d job in `finally` when it has not ended.
+
+##### H3 (blocking for section 9.6 as drafted): the measurement is described with a wrong unit and too few jobs
+
+The draft of 9.6 (`<scratch>`/slots/sec9d.md) is the evidence that G4
+asked for, and the next amendment (a third slot) is to cite it. Five
+points do not match the data:
+
+- (a) "`gen.gate.core_workers` gave the step two runs (about 13.6 GB
+  available ...)". The sampler gives 14.57 GB at the first sample with
+  CORE (01:46:36Z). 13.6 is that figure in GiB (14.57 / 1.0737 = 13.57),
+  which is lesson 110 again.
+- (b) "3000 MB a run" and "`CORE_RUN_MEMORY_MB` (3000) is about twice what
+  a run took". `available_memory_mb` divides kB by 1024
+  (gen/gate.py:380-388), so 3000 is MiB, or 3.15 GB. One run alone peaked
+  at 1.09 GB, and two at 2.48 GB, 1.24 GB each. 3000 MiB is 2.5 to 2.9
+  times that.
+- (c) "For all 83 minutes, slot 1 held the gates ops-1 and then base-0".
+  base-0 ended at 02:30:38. For the last 5.4 minutes of gen-1a (156
+  samples, CORE running in 149), slot 1 held another session's
+  clean-clone gate gen-2a. Its script (pid 723627) is a child of the
+  `flock` on slot 1 (pid 604988), and at 02:45:08 it had run 866 s, so it
+  started at 02:30:42.
+- (d) "The two slots ran at once, with CORE in one of them", then "A third
+  job as large as gen-1a, beside that point, would leave about 7.5 GB". By
+  then a third heavy job was already running. The interim third slot
+  (heavy.2.lock, processors 8-11) was held during all of gen-1a's run.
+  Until 02:03:56 I cannot name the process that held it. From then on, a
+  clean-clone gate of read-2a held it (listing above). The lowest point,
+  10.10 GB at 02:05:48, came two minutes after that gate started. So the
+  10.10 GB was with three jobs, and the 7.5 GB describes a fourth.
+- (e) The command block shows ops-1 and base-0 as two `flock` commands.
+  They ran under one `flock` on slot 1, after the R5 and planted runs (the
+  author's gates2.sh). That should be said, or the command shown as run.
+- Failure scenario: the amendment for a third slot cites "two slots, 10.10
+  GB left, room for a third". That would undercount the load the machine
+  carried by one job, in a GB that is partly GiB.
+- What the data supports is, if anything, stronger. Three heavy jobs, one
+  of them with two runs of CORE, left at least 10.10 GB, and swap stayed
+  at 0.02 GB. But the report must say what ran.
+- Fix:
+  - write 14.6 GB (or 13.6 GiB, labelled);
+  - write 3000 MiB (3.15 GB), about 2.5 to 2.9 times a run;
+  - date the end of base-0, and name gen-2a after it;
+  - state the interim third slot and its job, with the listing or its own
+    evidence, and that the sampler did not follow it;
+  - show the command of gates2.sh.
+  - The same "3000 MB" in 9.1 should be "3000 MiB"; its count of two runs
+    at 14.60 GB is right.
+
+##### H4 (not blocking; for the amendment of a third slot): the CORE step counts the machine's processors, not its slot's
+
+- `core_workers` takes `processors = os.cpu_count()`, which is 32
+  (gen/gate.py:372-376), while the slot gives the gate 4.
+- With POOL_SIZE 1 and MAX_WORKERS 4, the rule allows 4 runs, and so do
+  the processors. Only memory holds the step to 2 here. A third run needs
+  18000 MiB available, because the step uses half at 3000 MiB a run, and
+  this machine has 16.63 GB in all.
+- So nothing changes today. On a machine with more memory, a slot of 4
+  processors would start 4 runs of CORE on them.
+- Fix, with the third slot: count `len(os.sched_getaffinity(0))`.
+
+#### What holds (part 2)
+
+- The code of e2c19f2 does what G1, G2, G5, G8 and G9 asked, each with a
+  test and a plant. The planted run catches 33 of 33, the plant of r35
+  included.
+- R5:
+  - the 24 new tests fail on c523570, with no hang, and pass on e2c19f2
+    (r5.sh);
+  - the R5 run on e53ad27 that draft 9.3 mentions (19 tests, 19 failed)
+    has no output that I saw; I do not rely on it.
+- The gates ops-1, base-0 and gen-1a pass on clean clones of e2c19f2. The
+  committed copies of their logs are byte for byte the outputs.
+- doctor prints one line per slot and one for CORE, and it names a hand
+  wrapper and the caller (gen-1a log, lines 38-40). The CORE step of
+  gen-1a takes the CORE lock.
+- The workflows ci and reader passed on all four pushes. On e2c19f2, both
+  jobs of ci passed, and pushcheck found 0 findings on the push and on the
+  tree.
+- `_keeper` costs at most about 0.1 s and runs only when /proc/locks names
+  no taker. A slot that a clean-clone script holds is now named, in the
+  repository's test, in r42, and on the machine at 02:36 and 02:40.
+- The drafts of 9.3 to 9.5 agree with the outputs they quote. Their
+  counts check out: 12 + 12 + 9 = 33 plants, and 24 tests from 22
+  functions.
+- ops-1.cases.sh plants the same three texts as ops-1.planted.sh (items 3,
+  5 and 6). Its output (build/amend2.cases.out, read above) shows each one
+  failing on the assertion of its item. The placeholder of draft 9.5 is to
+  take that output.
+
+#### Summary of pass 3
+
+Part 1 found two blocking points in 3d96f88: a regression could hang a test
+for 6 hours (G8), and a slot held by the clean-clone script read "free"
+(G9). e53ad27 to e2c19f2 fix both, together with G1, G2, G5 and G7. Each
+fix has a test that fails without it. The three clean-clone gates pass on
+e2c19f2, and so does CI. G3 is fixed in the draft of 9.1. G4's run was
+made and its numbers hold. G6 is with the author, for the state.
+
+H3 must be fixed before section 9.6 is committed. It is a matter of the
+text, not of the code: a figure in GiB labelled GB, a MiB constant called
+MB, and a third heavy job left out. H1, H2 and H4 are recommendations.
+
+Verdict: SIGNED (pass 3) of e2c19f2, the code, tests and gates. Section 9.6
+of the report is signed only as corrected for H3: the commit that adds
+sections 9.3 to 9.6 needs a check of H3 and nothing else.
+
+#### Check of H3 on b8ffb2d
+
+b8ffb2d adds sections 9.3 to 9.7 of the report, the three gate logs and
+ops-1.cases.sh, commits this file as it was left, and updates
+docs/state/base.md. As asked, I checked H3 and nothing else.
+
+```text
+$ git diff --stat e2c19f2 b8ffb2d -- src tests scripts .github Makefile
+(no output: no code, test, script, CI or Makefile change)
+$ git show b8ffb2d:docs/reports/ops-1.md | grep -n "CORE_RUN_MEMORY_MB\|3000 M"     (cut)
+646:half the free memory allows at 3000 MiB (3.15 GB) each (2 at the median above), so
+925:  available when the first started (01:46:36), and it counts 3000 MiB
+926:  (`CORE_RUN_MEMORY_MB`, 3.15 GB) a run. That is 2.9 times what one run
+1032:- ADR-034's amendment says "3000 MB" a run of CORE; the constant is in
+$ git show b8ffb2d:docs/reports/ops-1.md | grep -n "7\.5 GB\|13\.6\|about twice\|For all 83"
+(no output)
+```
+
+Section 9.6, read against the data of part 2:
+- (a) It says 14.57 GB was available at 01:46:36, when the first run of
+  CORE started, which is the sampler's figure.
+- (b) It says 3000 MiB (`CORE_RUN_MEMORY_MB`, 3.15 GB) a run: 2.9 times
+  one run alone (1.09 GB) and 2.5 times a run of two (1.24 GB). 9.1 says
+  "3000 MiB (3.15 GB)". The ADR's "3000 MB" is listed under "Not done"
+  (line 1032).
+- (c) It says slot 1 held ops-1 until 01:38, base-0 until 02:30:38, and
+  another session's gen-2a gate from 02:30:42.
+- (d) It names the interim third slot (heavy.2.lock, processors 8 to 11)
+  as held all along. read-2a's gate held it from 02:03:56, and before that
+  a process the review could not name. It says the 10.10 GB low point had
+  three heavy jobs, and at most 6.53 GB of 16.63 GB in use. The line
+  "7.5 GB for a third" is gone.
+- (e) The command block shows the one `flock` on slot 1 as run (R5, the
+  planted run, then ops-1 and base-0), and the `flock` on slot 0 with the
+  sampler, with the output files left out.
+
+H3: resolved. H1, H2, H4 and G6 are under "Not done" in the report and in
+docs/state/base.md, for the amendment of a third slot. No blocking finding
+remains.
+
+Verdict: SIGNED (pass 3) of b8ffb2d (code of record e2c19f2)
+
+#### Check of the merge of main
+
+Written 2026-12-09 (UTC). The subject is two commits:
+- 78f2b27 merges origin/main (da974f5) into track/ops (b8ffb2d).
+- 6ec672d commits the check of H3 above.
+
+Main had moved since c523570 (repo-1, phmpt-assess, site-1), and its code
+in cli.py and gates.py came with it. Windows git, reading only:
+
+```text
+$ git log --format='%h %p' -1 78f2b27; git rev-parse --short=7 origin/main; git merge-base b8ffb2d origin/main
+78f2b27 b8ffb2d da974f5
+da974f5
+c523570                                   (the base of this change)
+$ git diff --name-only origin/main 78f2b27, less the files c523570..b8ffb2d changes
+CHANGELOG.md
+$ the files only main changed, where 78f2b27 differs from origin/main
+CHANGELOG.md
+$ the files only the branch changed, where 78f2b27 differs from b8ffb2d
+docs/reports/ops-1.md  docs/reports/ops-1.planted.sh  docs/reports/ops-1.r5.sh
+docs/reports/ops-1.sampler.py  src/specfirst/resources.py  tests/conftest.py
+tests/unit/test_resources.py
+$ the files both changed: the changed lines of each side (sorted), against what 78f2b27 adds to the other side
+CLAUDE.md, docs/state/base.md, src/specfirst/cli.py: equal, both ways
+src/specfirst/gates.py: equal, but for "# lesson 112: ..." now "# lesson 121: ..."
+docs/lessons.md: main's rows kept; the rows 110-112 of b8ffb2d are 119-121, equal but for the number
+$ git diff -U0 b8ffb2d 78f2b27 -- (the seven files above, and gates.py)     (every changed line)
+"lesson 110" -> "lesson 119", "lesson 111" -> "lesson 120", "lesson 112" -> "lesson 121";
+in ops-1.md also a note at the head of section 9 on the old numbers
+$ git grep -nE "lesson(s)? (11[0-9]|12[0-9])|lessons? [0-9, and]*1(1[0-9]|2[01])\b" 78f2b27 -- src tests scripts CLAUDE.md docs/state docs/decisions docs/reports/ops-1.*
+the old numbers remain only at ops-1.md:790 and :902, inside quoted output; the rest cite 119-121,
+and docs/state/base.md:271 cites main's lesson 117
+$ git diff origin/main 78f2b27 -- CHANGELOG.md
++  and a CI job). The heavy lock has two slots, each with its own
++  processors, and a run of CDISC CORE holds a lock of its own (the
++  amendment of ADR-034).
+$ git diff --stat 78f2b27 6ec672d; git status --short
+ docs/reports/ops-1.review.md | 42 ++++++++++++++++++++++++++++++++++++++++++
+(no output: the check of H3 is committed as it was left)
+```
+
+`r43.sh` is light: no test suite and no lock of the machine. It runs the
+two checks the coordinating session named at HEAD, and the release check
+also on origin/main, in a throwaway clone of da974f5:
+
+```text
+== HEAD: python -m specfirst.lessons --against origin/main --head HEAD
+lessons: 121 rows, numbered 1 to 121, and none of the new ones is on origin/main
+== HEAD: python -m specfirst.release check
+release: [Unreleased]: git added ADR-043 in the history up to HEAD; the changelog does not list them
+release: FAILED
+== origin/main (da974f5): python -m specfirst.release check
+release: [Unreleased]: git added ADR-043 in the history up to HEAD; the changelog does not list them
+release: FAILED
+== origin/main: python -m specfirst.lessons --against HEAD --head HEAD
+lessons: 118 rows, numbered 1 to 118, and none of the new ones is on HEAD
+```
+
+- The merge keeps every change of each side. Only lines of this branch
+  were edited, and only to renumber its three lessons. The note at the
+  head of section 9 explains the old numbers in the quoted outputs and in
+  this review.
+- The release check fails on origin/main exactly as on HEAD, on ADR-043,
+  which main added. The merge adds no ADR. That check runs in
+  release.yml, on a tag only, and in main's gate repo-1. It does not run
+  in the workflow ci, so it is main's to fix before a tag. It is not a
+  finding of this change.
+- The new form is already in use. In build/amend3.planted.out, the `hold`
+  of planted.sh takes "slot 1, processors 4-7" itself. In
+  build/amend3.gen-1a.out, the script waits, naming both holders from
+  their notes (the clean-clone gate of read-1a on slot 0, the `hold` on
+  slot 1).
+
+When this was written, these were still running on 6ec672d:
+- the workflow ci (the workflow reader had passed);
+- the planted run (its first 10 plants caught);
+- the clean-clone gates ops-1, base-0 and gen-1a.
+
+They are not part of this check. The coordinating session reads their
+outputs, build/amend3.{planted,ops-1,base-0,gen-1a}.out.
+
+The merge itself raises no finding.
+
+Verdict: SIGNED (pass 3) of 6ec672d for the merge of main, on the
+condition that CI and the three gates on 6ec672d pass
+
+#### Check of the second merge of main
+
+Written 2026-12-09 (UTC).
+
+The condition above is met:
+- The gate logs that 22b51c1 commits (docs/reports/ops-1.merge.<wp>.gate.log)
+  name commit 6ec672d, and end "GATE ops-1: PASS", "GATE base-0: PASS" and
+  "GATE gen-1a: PASS".
+- The workflows ci and reader passed on 6ec672d.
+- 22b51c1 changes docs only. This file in it is the check above, as
+  written.
+
+The subject is 391713c, which merges origin/main (93d04eb, the merge of
+read-1d) into track/ops (22b51c1). Their merge base is da974f5, the main of
+the first merge. Main changed 20 files in 10 commits. The branch changed four
+of them too: cli.py, gates.py, CLAUDE.md and lessons.md. Main also took
+lessons 119 to 123. Windows git, reading only, with the same method as
+the first check:
+
+```text
+$ git log --format='%h %p' -1 391713c; git rev-parse --short=7 origin/main; git merge-base 22b51c1 origin/main
+391713c 22b51c1 93d04eb
+93d04eb
+da974f5
+$ the files only main changed (da974f5..93d04eb), where 391713c differs from 93d04eb
+(none)
+$ the files where 391713c differs from 93d04eb, less the files of the branch
+(none)
+$ the files only the branch changed, where 391713c differs from 22b51c1
+docs/reports/ops-1.md  docs/reports/ops-1.planted.sh  docs/reports/ops-1.r5.sh
+docs/reports/ops-1.sampler.py  src/specfirst/resources.py  tests/conftest.py
+tests/unit/test_resources.py
+$ the files both changed: the changed lines of each side (sorted), against what 391713c adds to the other side
+CLAUDE.md, src/specfirst/cli.py: equal, both ways
+src/specfirst/gates.py: equal, but for "# lesson 121: ..." now "# lesson 126: ..."
+docs/lessons.md: rows 1 to 123 equal to 93d04eb's (119 to 123 are read-1d's); 124 to 126 are
+22b51c1's 119 to 121, equal but for the number; 126 rows, in order
+$ git diff -U0 22b51c1 391713c -- (the seven files above, and gates.py)   (the citations of lessons)
+removed: lesson 119 (3), lesson 120 (5), lesson 121 (7), "lesson 121, and 9", "lessons 120 and 121"
+added:   lesson 124 (3), lesson 125 (5), lesson 126 (7), "lesson 126, and 9", "lessons 125 and 126"
+17 lines of citations; gates.py also gains read-1d's lines (as on 93d04eb); besides these, only
+the note at the head of section 9 and, in 9.8, "lessons are 119 to 121" made "became 119 to 121"
+$ git grep -nE "lessons? [0-9, and]*\b1(09|1[0-9]|2[0-9])\b" 391713c -- src tests scripts CLAUDE.md docs/state docs/decisions docs/reports/ops-1.* ...
+the branch's files cite 124-126; the old numbers remain only at ops-1.md:791 and :903, inside quoted
+output; read-1d's citations (lesson 117, 120, 121, 122, 123 in roundcheck.py, roundgate.py,
+pushcheck-allow.txt, docs/state/read.md, test_rounds.py) are in files only main changed: untouched
+$ git show 391713c:CLAUDE.md | wc -l          (test_layout.py: under 60)
+59
+```
+
+The note at the head of section 9 now reads "At the merges with main they
+became 119 to 121, then 124 to 126, since main had taken 110 to 123
+meanwhile". 9.8's account of the first merge keeps "119 to 121", which was
+true of that merge, now in the past tense. CLAUDE.md holds read-1d's
+bullet on `specfirst round`
+and this change's bullet on the slots.
+
+`r44.sh` is light: no test suite and no lock. It runs the lessons check
+and the release check at HEAD, and the release check on 93d04eb in a
+throwaway clone:
+
+```text
+== HEAD: python -m specfirst.lessons --against origin/main --head HEAD
+lessons: 126 rows, numbered 1 to 126, and none of the new ones is on origin/main
+== HEAD: python -m specfirst.release check
+release: [Unreleased]: git added ADR-039, ADR-043 in the history up to HEAD; the changelog does not list them
+release: FAILED
+== origin/main (93d04eb): python -m specfirst.release check
+release: [Unreleased]: git added ADR-039, ADR-043 in the history up to HEAD; the changelog does not list them
+release: FAILED
+```
+
+- The merge keeps every change of each side. Read-1d's code in cli.py and
+  gates.py is there line for line, and so is the gate read-1d. Only this
+  branch's lines were edited, to renumber its three lessons a second
+  time.
+- The release check fails the same way on main, now on ADR-039 as well
+  as ADR-043. Both come from main, so this is main's gap, as before.
+- When this was written, the workflow reader had passed on 391713c. The
+  workflow ci and the three gates on 391713c (build/merge2.<wp>.out) were
+  still running, so they are not part of this check.
+
+Verdict: SIGNED (pass 3) of 391713c for the second merge of main, on the
+condition that CI and the three gates on 391713c pass

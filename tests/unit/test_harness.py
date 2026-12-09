@@ -14,23 +14,31 @@ import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import records as recordsmod
+from specfirst.gen import documents as gendocs
 from specfirst.gen import kits as genkits
 from specfirst.gen import natural
+from specfirst.gen import person as genperson
 from specfirst.harness import (
     adapter,
     binding,
     canary,
+    command,
     gate,
     knowledge,
+    leak,
     oracle,
     outputs,
     record,
     runs,
+    trace,
+    units,
 )
 from specfirst.harness import task as tasks
+from specfirst.machine.canonical import content_hash, sha256_file
 
 SEED = "unit-harness"
 NUMBER = 4
@@ -87,6 +95,28 @@ def test_what_a_reader_may_read_or_write_is_no_canary(tmp_path):
                          [("seed", "seed-1")])
     assert sorted(item.text for item in found.items.values()) == [
         "a line that only gold has, nowhere else", "seed-1"]
+
+
+def test_the_features_of_the_design_a_kit_states_are_no_canary(tmp_path):
+    # From read-1b (issue #38) the pilot's folder states the features of the design in its
+    # kit.yaml, and the task gives them to the reader: a reader that writes one leaks
+    # nothing (score-parts, its review's F10). A line of gold beside them stays a canary.
+    manifest = {"id": "cdiscpilot01",
+                "decisions": {"a.long.decision.name": "a value that only gold has"},
+                "design": {"features": {"multiple_arms": True,
+                                        "baseline_covariate_adjusted": False}}}
+    path = tmp_path / "kit.yaml"
+    path.write_text(yaml.safe_dump(manifest, default_flow_style=False), encoding="ascii")
+    written = ["design.multiple_arms: true", "baseline_covariate_adjusted: false",
+               "design.features.baseline_covariate_adjusted: False",
+               "    baseline_covariate_adjusted:   false"]
+    plain = canary.build([("kit:kit.yaml", path)], [], [], [])
+    assert [text for text in written if plain.find(text)] == [written[1], written[3]]  # plant
+    found = canary.build([("kit:kit.yaml", path)], runs.design_features(manifest), [], [])
+    assert [text for text in written if found.find(text)] == []
+    assert found.find("a.long.decision.name: a value that only gold has")
+    assert runs.design_features({"design": {"features": "none"}}) == []
+    assert runs.design_features({"design": "none"}) == runs.design_features({}) == []
 
 
 def test_the_scan_decodes_the_events_of_a_transcript(tmp_path):
@@ -660,3 +690,526 @@ def test_cache_writes_are_priced_as_the_model_usage_splits_them():
                   "cacheCreationEphemeral1hInputTokens": 1_000_000,
                   "cacheCreationEphemeral5mInputTokens": 1_000_000}}}
     assert record.dollars(result) == (8.0 + 5.0, [])
+
+
+# ---- read-2b: the unit hashes of a record, the input sets, the leak proofs (ADR-031) ------
+
+
+def _legacy_inputs(kit_dir, stage):
+    """The files of a kit that the builder before the input sets gave a task, by the rule
+    it had: the two documents, the house tree and at stage C the SDTM tree as they lie in
+    the folder; at stage T the Parquet files of gold's ADaM."""
+    found = {tasks.DOCUMENTS[doc]: sha256_file(kit_dir / tasks.DOCUMENTS[doc])
+             for doc in ("protocol", "sap")}
+    for tree in ["inputs/house"] + (["inputs/data/sdtm"] if stage == "C" else []):
+        for path in sorted((kit_dir / tree).rglob("*")):
+            if path.is_file():
+                found[path.relative_to(kit_dir).as_posix()] = sha256_file(path)
+    if stage == "T":
+        for path in sorted((kit_dir / "gold" / "data" / "adam").glob("*.parquet")):
+            found[f"{tasks.ADAM}/{path.name}"] = sha256_file(path)
+    return found
+
+
+def _inputs_of_task(made):
+    return {path: sha for path, sha in made.manifest.items() if path.startswith("inputs/")}
+
+
+def test_the_input_sets_parse_and_an_item_outside_the_registry_is_refused(root, kit_dir,
+                                                                           scratch, capsys):
+    assert tasks.parse_inputs(None) == tasks.parse_inputs("docs") == tasks.DOCS
+    assert tasks.DOCS.selection == "docs" and tasks.DOCS.names == ()
+    person = tasks.parse_inputs("person")
+    assert (person.selection, person.label) == ("person/outputs,start", "person")
+    extra = tasks.parse_inputs("extra:shells")
+    assert (extra.selection, extra.label) == ("extra/outputs,shells,start", "extra:shells")
+    assert tasks.parse_inputs("extra:shells,define").extras == ("define", "shells")
+    assert tasks.parse_inputs(extra) == extra
+    for refused in ("extra", "extra:", "extra:nonsense", "extra:shells,nonsense",
+                    "extra:shells,shells", "all", "docs:shells", "person:start", ""):
+        with pytest.raises(tasks.TaskError):
+            tasks.parse_inputs(refused)
+    with pytest.raises(tasks.TaskError, match="outside the registry"):
+        tasks.parse_inputs("extra:nonsense")
+    # A run with an item outside the registry is refused before anything is written.
+    runs_dir = scratch / "runs-refused"
+    with pytest.raises(runs.RunError, match="outside the registry"):
+        runs.run(root, kit_dir, "S", scratch / "tasks", runs_dir, inputs="extra:nonsense")
+    assert not runs_dir.exists()
+    assert command.main(root, ["task", str(kit_dir), "--inputs", "extra:nonsense", "--tasks",
+                               str(scratch / "tasks")]) == 2
+    assert "outside the registry" in capsys.readouterr().out
+    # And so is a record that names one.
+    sha = "0" * 64
+    held = {"set": "person", "selection": "person/outputs,start",
+            "items": [{"name": "outputs", "sha256": sha}, {"name": "start", "sha256": sha}]}
+    assert tasks.inputs_problems(held) == []
+    assert tasks.inputs_of({"inputs": held}) == person
+    assert tasks.inputs_of({}) == tasks.DOCS  # a record of version 1
+    planted = {**held, "items": [*held["items"], {"name": "nonsense", "sha256": sha}]}
+    assert any("outside the registry" in p for p in tasks.inputs_problems(planted))
+    with pytest.raises(tasks.TaskError):
+        tasks.inputs_of({"inputs": planted})
+    for changed in ({"set": "all"}, {"selection": "docs"}, {"items": held["items"][:1]},
+                    {"set": "extra"}, {"items": [*held["items"],
+                                                 {"name": "shells", "sha256": sha}]}):
+        assert tasks.inputs_problems({**held, **changed}), changed
+    assert tasks.inputs_problems(None) and tasks.inputs_problems({"set": "docs"})
+
+
+def test_docs_gives_the_task_bytes_of_the_builder_before_the_input_sets(root, kit_dir, made,
+                                                                        scratch, catalog):
+    """Issue #51, acceptance 3: the set `docs` is the task of stage C as it was. The
+    files of the kit are those of the rule the builder had; TASK.md is the text without
+    a word on an input set; nothing of inputs/person/ is in it."""
+    assert made.inputs == tasks.DOCS and made.inputs_record == {
+        "set": "docs", "items": [], "selection": "docs"}
+    assert _inputs_of_task(made) == _legacy_inputs(kit_dir, "C")
+    named = tasks.build(root, kit_dir, scratch / "tasks-docs", inputs="docs")
+    assert (named.id, named.manifest) == (made.id, made.manifest)
+    text = (made.folder / tasks.TASK_FILE).read_text(encoding="ascii")
+    listed = [f"{tasks.KNOWLEDGE}/{name}/SKILL.md" for name in (tasks.CORE, *made.units)]
+    assert text == tasks.render(catalog, made.units, made.keys, "C", listed)
+    assert "inputs/person" not in text and "inputs/extra" not in text
+    staged = tasks.build(root, kit_dir, scratch / "tasks-t-docs", stage="T",
+                         condition="catalog")
+    assert _inputs_of_task(staged) == _legacy_inputs(kit_dir, "T")
+    # The plant: a builder that takes one file more is not the builder before.
+    assert _inputs_of_task(tasks.build(root, kit_dir, scratch / "tasks-person",
+                                       inputs="person")) != _legacy_inputs(kit_dir, "C")
+
+
+def test_the_person_set_adds_the_two_files_and_an_extra_its_item(root, kit_dir, made,
+                                                                 scratch):
+    person = tasks.build(root, kit_dir, scratch / "tasks-person", inputs="person")
+    added = {path: sha256_file(kit_dir / path) for path in tasks.PERSON_ITEMS.values()}
+    assert person.id != made.id
+    assert {path: sha for path, sha in person.manifest.items()
+            if path != tasks.TASK_FILE} == {**{path: sha for path, sha in made.manifest.items()
+                                               if path != tasks.TASK_FILE}, **added}
+    text = (person.folder / tasks.TASK_FILE).read_text(encoding="ascii")
+    assert "inputs/person/outputs.yaml" in text and "`person/outputs` or `person/start`" in text
+    assert max(len(line) for line in text.splitlines() if "|" not in line
+               and not line.startswith(("{", "bin/"))) <= 88
+    assert person.inputs_record == {
+        "set": "person", "selection": "person/outputs,start",
+        "items": [{"name": name, "sha256": content_hash({path: added[path]})}
+                  for name, path in sorted(tasks.PERSON_ITEMS.items())]}
+    assert tasks.problems(person.folder, kit_dir, "C", "person") == []
+    # The files of a person in a task of the set `docs`: refused by path, and by bytes.
+    found = tasks.problems(person.folder, kit_dir, "C", "docs")
+    assert sorted(problem.split(":")[0] for problem in found) == sorted(added)
+    hidden = scratch / "task-hidden"
+    shutil.copytree(made.folder, hidden)
+    shutil.copyfile(kit_dir / tasks.PERSON_ITEMS["start"], hidden / "knowledge" / "x.md")
+    assert any("inputs/person/start.yaml of the kit" in problem
+               for problem in tasks.problems(hidden, kit_dir, "C", "docs"))
+    assert tasks.problems(made.folder, kit_dir, "C", "docs") == []
+    # An extra: the blank shells of the planned outputs.
+    shells = tasks.build(root, kit_dir, scratch / "tasks-shells", inputs="extra:shells")
+    shell = "inputs/extra/shells/Out_AESUM.shell.json"
+    assert shells.manifest[shell] == sha256_file(kit_dir / "gold/grid/Out_AESUM.shell.json")
+    assert set(shells.manifest) - set(person.manifest) == {shell}
+    assert "inputs/extra/shells/" in (shells.folder / tasks.TASK_FILE).read_text(
+        encoding="ascii")
+    assert tasks.problems(shells.folder, kit_dir, "C", "extra:shells") == []
+    assert any(problem.startswith(shell) for problem in tasks.problems(
+        shells.folder, kit_dir, "C", "person"))
+    assert [item["name"] for item in shells.inputs_record["items"]] == [
+        "outputs", "shells", "start"]
+    # An extra the kit has no file for is refused, not left out in silence.
+    with pytest.raises(tasks.TaskError, match="define"):
+        tasks.build(root, kit_dir, scratch / "tasks-define", inputs="extra:define")
+    # And so is the set `person` on a kit written before the person's inputs.
+    older = scratch / "kit-older"
+    shutil.copytree(kit_dir, older)
+    manifest = genkits.read_manifest(older)
+    for path in tasks.PERSON_ITEMS.values():
+        del manifest["files"][path]
+    genkits.write_manifest(older, manifest)
+    with pytest.raises(tasks.TaskError, match="inputs/person"):
+        tasks.build(root, older, scratch / "tasks-older", inputs="person")
+    assert tasks.build(root, older, scratch / "tasks-older").manifest == made.manifest
+
+
+def test_a_citation_of_a_persons_input_needs_a_task_that_holds_it(kit_dir, made, catalog):
+    records = gate.reader_records(kit_dir, made.keys)
+    cited = copy.deepcopy(records[0])
+    cited.update(status="stated", source="study_input", citations=[
+        {"doc": "answers", "anchor": "person/start", "quote": "answer: PBO"}])
+    documents = outputs.task_documents(made.folder)
+    held = outputs.decision_problems([(1, cited)], catalog, made.keys, documents, [],
+                                     ("outputs", "start"))
+    assert not any("person" in problem for problem in held)
+    for person, anchor in (((), "person/start"), (("outputs", "start"), "person/shells")):
+        cited["citations"][0]["anchor"] = anchor
+        found = outputs.decision_problems([(1, cited)], catalog, made.keys, documents, [],
+                                          person)
+        assert any("cites the person's input" in problem for problem in found), anchor
+
+
+def test_the_allow_list_gives_every_file_of_a_kit_a_kind_and_counts_it(root, kit_dir, made):
+    files = genkits.read_manifest(kit_dir)["files"]
+    plan = tasks.considered(files, "C")
+    assert [item.path for item in plan] == sorted([*files, "kit.yaml"])
+    assert made.considered == plan and set(made.taken.values()) == set(_inputs_of_task(made))
+    kinds = {item.kind for item in plan}
+    assert not kinds & {tasks.OTHER, "inputs_other"}, sorted(
+        item.path for item in plan if item.kind in (tasks.OTHER, "inputs_other"))
+    counted = tasks.counts(plan)
+    assert set(counted["taken"]) == {"documents", "house", "sdtm"}
+    assert counted["taken"]["documents"] == 2
+    assert {"manifest": 1, "gold_decisions": 1, "answers": 1, "person": 2, "layouts": 1,
+            "shells": 1, "adam": 2, "design": 1, "study": 1}.items() <= counted[
+                "refused"].items()
+    assert counted["refused"]["twin"] > 20 and counted["refused"]["specs"] > 5
+    assert sum(sum(side.values()) for side in counted.values()) == len(files) + 1
+    staged = tasks.counts(tasks.considered(files, "T"))
+    assert staged["taken"]["adam"] == 2 and "sdtm" in staged["refused"]
+    extra = tasks.counts(tasks.considered(files, "C", tasks.parse_inputs("extra:shells")))
+    assert (extra["taken"]["person"], extra["taken"]["shells"]) == (2, 1)
+    # A file of a kind the list does not know is refused, wherever it lies.
+    planted = tasks.considered([*files, "notes/todo.txt", "inputs/docs/extra.md",
+                                "gold/data/adam/work/adsl.parquet", "inputs/person/more.yaml"],
+                               "T", tasks.parse_inputs("extra:shells"))
+    refused = {item.path: item.kind for item in planted if not item.target}
+    assert refused["notes/todo.txt"] == tasks.OTHER
+    assert refused["inputs/docs/extra.md"] == refused["inputs/person/more.yaml"] == (
+        "inputs_other")
+    assert refused["gold/data/adam/work/adsl.parquet"] == "gold_other"
+    # A path not in normal form is of no kind, whatever it starts with (review of read-2b,
+    # N9; its plant in pass 2, P2-N6): each of these would be taken by its first part.
+    odd = ["inputs/house/../../gold/decisions.jsonl", "inputs\\docs\\protocol.md",
+           "/inputs/docs/protocol.md", "inputs/./docs/protocol.md", "inputs//docs/sap.md"]
+    assert [tasks.kind_of(path) for path in odd] == [tasks.OTHER] * len(odd)
+    assert tasks.kind_of("inputs/docs/protocol.md") != tasks.OTHER
+    assert not any(item.target for item in tasks.considered(odd, "C"))
+    with pytest.raises(tasks.TaskError):
+        tasks.considered(files, "X")
+
+
+def test_a_run_record_names_its_units_its_inputs_and_what_was_opened(root, kit_dir, scratch,
+                                                                     made):
+    """Record version 2 (ADR-031): unit hashes, the input set with its items, the counts
+    of the allow list, the trace of the steps before the run."""
+    seed = genkits.kit_seed(SEED, NUMBER)
+    docs = runs.run(root, kit_dir, "S", scratch / "tasks", scratch / "runs", seed=seed,
+                    name="S-docs")
+    rec = docs.record
+    assert docs.passed, runs.lines(docs)
+    assert rec["record"] == record.RECORD == 2
+    assert rec["units"] == {unit: units.unit_hash(root, unit) for unit in made.units}
+    assert (rec["core"], rec["machine"]) == (units.shared_hash(root, "core"),
+                                             units.shared_hash(root, "machine"))
+    assert set(units.currency(root, rec).values()) == {units.CURRENT}
+    given = rec["inputs"]
+    assert (given["set"], given["items"], given["selection"]) == ("docs", [], "docs")
+    assert given["considered"] == tasks.counts(made.considered)
+    taken = sum(given["considered"]["taken"].values())
+    assert given["trace"] == {"kit": taken + 2, "gold": ["gold/oracle.yaml"], "sealed": [],
+                              "problems": []}
+    told = json.loads((docs.folder / runs.TASK_JSON).read_text(encoding="ascii"))
+    assert told["inputs"] == {"set": "docs", "items": [], "selection": "docs"}
+    assert any(line.startswith("  inputs: selection docs") for line in runs.lines(docs))
+    person = runs.run(root, kit_dir, "S", scratch / "tasks", scratch / "runs", seed=seed,
+                      name="S-person", inputs="person")
+    assert person.passed, runs.lines(person)
+    given = person.record["inputs"]
+    assert given["selection"] == "person/outputs,start"
+    assert [item["name"] for item in given["items"]] == ["outputs", "start"]
+    assert given["considered"]["taken"]["person"] == 2
+    assert given["trace"]["kit"] == taken + 4 and not given["trace"]["problems"]
+    assert tasks.inputs_problems(given) == []
+    # The pairing rule (issue #46, item 4): the same units, another selection.
+    unit = made.units[0]
+    assert units.pairing(rec, dict(rec), unit) == []
+    assert units.pairing(rec, person.record, unit) == [
+        "input selection: docs against person/outputs,start"]
+    # A person's input that the run does not hold is a canary of it; one it holds is not.
+    start = (kit_dir / tasks.PERSON_ITEMS["start"]).read_text(encoding="ascii")
+    line = max(start.splitlines(), key=len)
+    held = {tasks.DOCS: True, tasks.parse_inputs("person"): False}
+    for inputs, expected in held.items():
+        task = tasks.build(root, kit_dir, scratch / "tasks-canary", inputs=inputs)
+        canaries = runs.kit_canaries(root, kit_dir, runs.task_texts(task), "S",
+                                     rec["kit"]["kit_yaml_sha256"], seed, inputs=inputs)
+        assert bool(canaries.find(f"it says: {line}")) is expected, inputs
+
+
+def test_the_trace_finds_a_step_that_opens_what_is_sealed(root, kit_dir, scratch, tmp_path,
+                                                          monkeypatch):
+    files = genkits.read_manifest(kit_dir)["files"]
+    with trace.recording() as events:
+        built = tasks.build(root, kit_dir, scratch / "tasks-trace")
+    clean = trace.examine(events, kit_dir, set(), apart=(scratch,))
+    assert clean == {"kit": len(built.taken) + 1, "gold": [], "sealed": [], "problems": []}
+    with trace.recording() as events:
+        staged = tasks.build(root, kit_dir, scratch / "tasks-trace", stage="T")
+    adam = {path for path in staged.taken if path.startswith("gold/")}
+    assert sorted(adam) == ["gold/data/adam/adae.parquet", "gold/data/adam/adsl.parquet"]
+    assert trace.examine(events, kit_dir, adam)["gold"] == sorted(adam)
+    # The same events held against the list of stage C: gold was opened, and it says so.
+    assert len(trace.examine(events, kit_dir, set())["problems"]) == 2
+    twin = next(path for path in sorted(files) if path.startswith("twin/"))
+    beside = kit_dir.parent / "kit-sealed"
+    beside.mkdir(exist_ok=True)
+    (beside / "kit.yaml").write_text("kit: 1\n", encoding="ascii")
+    seed_dir = tmp_path / "seed"
+    seed_dir.mkdir()
+    (seed_dir / "seed.txt").write_text("a seed\n", encoding="ascii")
+    plants = {
+        "twin:": lambda: (kit_dir / twin).read_bytes(),
+        "gold: opened gold/decisions.jsonl": lambda: (kit_dir / "gold/decisions.jsonl").read_text(
+            encoding="ascii"),
+        "gold: listed gold": lambda: sorted((kit_dir / "gold").iterdir()),
+        "twin: listed twin": lambda: sorted((kit_dir / "twin").rglob("*.json")),
+        "beside the kit: opened kit-sealed/kit.yaml": lambda: (beside / "kit.yaml").read_text(
+            encoding="ascii"),
+        "seed: opened seed.txt": lambda: (seed_dir / "seed.txt").read_text(encoding="ascii"),
+    }
+    try:
+        for words, step in plants.items():
+            with trace.recording() as events:
+                tasks.build(root, kit_dir, scratch / "tasks-trace")
+                step()
+            found = trace.examine(events, kit_dir, set(), {"seed": seed_dir}, apart=(scratch,))
+            assert any(problem.startswith(words) for problem in found["problems"]), (
+                words, found["problems"])
+    finally:
+        shutil.rmtree(beside, ignore_errors=True)  # no other test may meet it as a kit
+    assert trace.examine([("open", str(scratch / "runs" / "x"))], scratch / "kit", set(),
+                         apart=(scratch / "runs",))["problems"] == []
+    with trace.recording(), pytest.raises(RuntimeError), trace.recording():
+        pass
+    # A run whose builder opens the twin fails, and its record says why.
+    build = tasks.build
+
+    def leaky(*args, **kwargs):
+        (kit_dir / twin).read_bytes()
+        return build(*args, **kwargs)
+
+    monkeypatch.setattr(tasks, "build", leaky)
+    made = runs.run(root, kit_dir, "S", scratch / "tasks", scratch / "runs", name="S-leaky")
+    assert not made.passed
+    assert made.record["inputs"]["trace"]["sealed"] == [f"twin: opened {twin}"]
+    assert any("problems" in line for line in runs.lines(made))
+    # Known before the reader starts: no reader started (review of read-2b, N5).
+    assert made.record["end"]["message"].startswith("refused before the reader started")
+
+
+def test_gold_has_no_influence_on_a_task(root, kit_dir, scratch, tmp_path):
+    """Issue #44, item 2: the task of a kit and the task of its scrambled copy are the
+    same bytes; a builder that copies one value of gold into TASK.md is found (R5)."""
+    cases = (("C", "notes", "docs"), ("C", "notes", "person"), ("C", "catalog", "extra:shells"),
+             ("T", "catalog", "docs"))
+    for number, (stage, condition, inputs) in enumerate(cases):
+        copy_of = leak.scramble(kit_dir, tmp_path / f"kits-{number}" / "scrambled", stage,
+                                inputs)
+        assert leak.scramble_problems(kit_dir, copy_of, stage, inputs) == []
+        changed, same = leak.changed_count(kit_dir, copy_of)
+        taken = len(tasks.considered(genkits.read_manifest(kit_dir)["files"], stage,
+                                     tasks.parse_inputs(inputs))) - changed - 1
+        assert changed > 60 and same == taken, (stage, inputs, changed, same)
+        where = scratch / f"same-{number}"
+        assert leak.same_task(root, kit_dir, copy_of, where, stage, condition, inputs) == []
+        found = leak.same_task(root, kit_dir, copy_of, where / "leaky", stage, condition,
+                               inputs, build=leak.leaky_build)
+        assert found == [f"{tasks.TASK_FILE}: the task of the kit and the task of its "
+                         "scrambled copy differ"], (stage, inputs)
+    first = genkits.read_decisions(kit_dir)
+    second = genkits.read_decisions(tmp_path / "kits-0" / "scrambled")
+    assert [(r["id"], r["unit"]) for r in first] == [(r["id"], r["unit"]) for r in second]
+    assert all(one["statement"] != two["statement"]
+               for one, two in zip(first, second, strict=True))
+
+    def kept(before: list[dict], after: list[dict], keys: tuple[str, ...]) -> list[str]:
+        """The fields of the answer side that a copy left as they were."""
+        return [f"{one.get(keys[0])}.{field}" for one, two in zip(before, after, strict=True)
+                for field in sorted(set(one) | set(two))
+                if field not in keys and one.get(field) == two.get(field)]
+
+    # Review of read-2b, pass 2, P2-N1: every field but the key changed, in gold's
+    # decisions and in the oracle's answers.
+    assert kept(first, second, leak.KEY_FIELDS) == []
+    answers = gendocs.read_oracle(kit_dir).get("answers") or []
+    scrambled_answers = gendocs.read_oracle(tmp_path / "kits-0" / "scrambled").get(
+        "answers") or []
+    assert answers and kept(answers, scrambled_answers, leak.ORACLE_KEYS) == []
+    # The plant: the rotation of the first version keeps what two records share, and an
+    # oracle left alone keeps every answer.
+    rotated = [{**{key: one[key] for key in leak.KEY_FIELDS},
+                **{key: value for key, value in two.items() if key not in leak.KEY_FIELDS}}
+               for one, two in zip(first, first[1:] + first[:1], strict=True)]
+    assert kept(first, rotated, leak.KEY_FIELDS) != []
+    assert len(kept(answers, answers, leak.ORACLE_KEYS)) >= len(answers)
+    # A copy that scrambles nothing proves nothing: it is refused as a scrambled copy.
+    plain = tmp_path / "kits-plain" / "scrambled"
+    shutil.copytree(kit_dir, plain)
+    assert len(leak.scramble_problems(kit_dir, plain)) > 60
+    # A copy scrambled for the set `docs` is not one for `person`: it changed the files
+    # of the person, which that set takes.
+    assert any("inputs/person" in problem for problem in leak.scramble_problems(
+        kit_dir, tmp_path / "kits-0" / "scrambled", "C", "person"))
+    with pytest.raises(leak.LeakError):
+        leak.scramble(kit_dir, plain)
+
+
+def test_a_reader_that_acts_the_same_writes_the_same_files_on_the_scrambled_copy(
+        root, kit_dir, scratch, tmp_path):
+    """Issue #44, item 2: the run replayed on the scrambled copy gives the same output
+    files. The stub reader acts by its plan, whatever the kit says."""
+    copy_of = leak.scramble(kit_dir, tmp_path / "kits" / "scrambled")
+    keys = tasks.build(root, kit_dir, scratch / "tasks").keys
+    plan = gate.stub_plan(kit_dir, keys, scratch / "stub-scrambled")
+    made = {}
+    for name, folder in (("kit", kit_dir), ("scrambled", copy_of)):
+        made[name] = runs.run(root, folder, "R", scratch / f"tasks-{name}", scratch / "runs",
+                              reader=adapter.stub_reader(), budget=record.kept_budget("R"),
+                              env={"SPECFIRST_STUB_PLAN": str(plan)}, name=f"R-on-{name}")
+    assert made["kit"].passed, runs.lines(made["kit"])
+    assert made["kit"].record["task"] == made["scrambled"].record["task"]
+    assert not made["scrambled"].record["inputs"]["trace"]["problems"]
+    out = {name: run.folder / runs.WORKSPACE / tasks.OUT for name, run in made.items()}
+    assert sorted(leak.out_files(out["kit"])) == sorted(tasks.OUTPUTS)
+    assert leak.same_outputs(out["kit"], out["scrambled"]) == []
+    # The answers of the oracle reach a run by design, and only there do the runs differ.
+    answers = {name: oracle.answers(run.folder) for name, run in made.items()}
+    assert answers["kit"] and all(
+        one["answer"] != two["answer"]
+        for one, two in zip(answers["kit"], answers["scrambled"], strict=True))
+    changed = tmp_path / "out-changed"
+    shutil.copytree(out["scrambled"], changed)
+    with open(changed / "decisions.jsonl", "a", encoding="ascii") as handle:
+        handle.write("{}\n")
+    assert leak.same_outputs(out["kit"], changed) == [
+        "out/decisions.jsonl: the run on the kit and the run on its scrambled copy differ"]
+    assert leak.same_outputs(tmp_path / "none", changed)
+
+
+def test_a_kept_run_holds_the_hashes_of_its_units_in_its_binding(root, kit_dir, scratch):
+    """Issue #46, acceptance 4: binding format 2. The hashes are those of the record; a
+    unit that changed since is reported as not current and fails no check."""
+    kept, seed = _stub_kept(root, kit_dir, scratch, "units")
+    bound = binding.read(kept)
+    told = json.loads((kept / runs.RUN_JSON).read_text(encoding="ascii"))
+    assert bound["binding"] == binding.FORMAT == 2
+    assert {name: bound[name] for name in binding.HASHES} == {
+        name: told[name] for name in binding.HASHES}
+    assert set(bound["units"]) == set(told["task"]["units"])
+    assert runs.check(root, kept, kit_dir, scratch / "tasks-units", seed)[:2] == ([], [])
+    assert all(units.CURRENT in line and units.NOT_CURRENT not in line
+               for line in units.currency_lines(root, told))
+    for name in binding.HASHES:  # a binding file edited alone, and one without the hashes
+        for change in ("0" * 64 if name != "units" else {**bound["units"], "x": "0" * 64},
+                       None):
+            planted = scratch / "kept-units-planted"
+            shutil.rmtree(planted, ignore_errors=True)
+            shutil.copytree(kept, planted)
+            binding.save(planted, {**bound, name: change})
+            found = runs.check(root, planted, kit_dir, scratch / "tasks-units", seed)[0]
+            assert any(problem.startswith(f"binding: `{name}`") for problem in found), name
+    # A record with a stale unit hash, and its binding with it: not current, no failure.
+    stale = scratch / "kept-units-stale"
+    shutil.copytree(kept, stale)
+    unit = told["task"]["units"][0]
+    changed = {**told, "units": {**told["units"], unit: "0" * 64}}
+    (stale / runs.RUN_JSON).write_text(binding.kept_form("run.json", json.dumps(changed)),
+                                       encoding="ascii", newline="\n")
+    binding.save(stale, {**bound, "units": changed["units"],
+                         "files": binding.kept_files(stale)})
+    assert runs.check(root, stale, kit_dir, scratch / "tasks-units", seed)[:2] == ([], [])
+    assert f"run {told['run']}: {unit}: not current (older code)" in units.currency_lines(
+        root, changed)
+    # A record of version 1, or one without a part of version 2, is not a kept run; nor
+    # one that holds the hash of only some of its task's units (review of read-2b, N8; its
+    # plant in pass 2, P2-N6).
+    assert len(told["task"]["units"]) > 1
+    some = {unit: told["units"][unit]}
+    for change, words in (({"record": 1}, "record: version 1"), ({"units": {}}, "units:"),
+                          ({"units": some}, "units: the record holds hashes of"),
+                          ({"core": None}, "units:"),
+                          ({"inputs": {**told["inputs"], "selection": "person/outputs,start"}},
+                           "inputs:"),
+                          ({"inputs": {**told["inputs"], "trace": {
+                              **told["inputs"]["trace"], "sealed": ["twin: opened x"]}}},
+                           "trace:")):
+        found = runs.kept_problems({**told, **change}, kept)
+        assert any(problem.startswith(words) for problem in found), (change, found)
+
+
+def test_a_planted_start_file_with_a_derived_value_is_refused_by_the_generator_check(
+        root, kit_dir, tmp_path):
+    """Issue #51, acceptance 2. The hash of the planted file is written into kit.yaml, so
+    that the check of the person's inputs is the one that finds it (lesson 9)."""
+    def check(name, change):
+        copy_of = tmp_path / name
+        shutil.copytree(kit_dir, copy_of)
+        change(copy_of)
+        manifest = genkits.read_manifest(copy_of)
+        manifest["files"] = genkits.all_files(copy_of)
+        genkits.write_manifest(copy_of, manifest)
+        return [problem for problem in genkits.check(root, copy_of, mutation=False,
+                                                     engines=False)
+                if problem.startswith("person inputs:")]
+
+    def start(change):
+        def edit(copy_of):
+            data = genperson.read(copy_of, "start")
+            change(data)
+            (copy_of / genperson.START).write_text(genperson.text_of("start", data),
+                                                encoding="ascii", newline="\n")
+        return edit
+
+    def answer(question, value):
+        def change(data):
+            next(item for item in data["answers"] if item["question"] == question)[
+                "answer"] = value
+        return change
+
+    assert check("clean", lambda copy_of: None) == []
+    # A date such as the last visit in the data: read from the records, not stated.
+    found = check("cut", start(answer("data_cut", "2024-05-17")))
+    assert len(found) == 1 and "is a derived value: the design states 'none'" in found[0]
+    assert any("is a derived value" in p for p in check("sets", start(answer(
+        "analysis_sets", ["SAFETY"]))))
+    assert any("not a list of names of analysis sets" in p for p in check("count", start(
+        answer("analysis_sets", 254))))
+    assert any("not the code of an arm" in p for p in check("arm", start(answer(
+        "comparator", "the arm with the fewest events"))))
+    assert any("not exactly" in p for p in check("key", start(
+        lambda data: data.update(subjects=254))))
+    assert any("not the fixed list" in p for p in check("question", start(
+        lambda data: data["answers"].append({"question": "n", "text": "How many?",
+                                             "answer": "254"}))))
+
+    def more(copy_of):
+        (copy_of / genperson.FOLDER / "notes.yaml").write_text("n: 254\n", encoding="ascii")
+
+    assert any("not a person input" in p for p in check("file", more))
+
+    def other_output(copy_of):
+        data = genperson.read(copy_of, "outputs")
+        data["outputs"].append({"id": "tfl-ae-soc-pt", "unit": "tfl-ae-soc-pt"})
+        (copy_of / genperson.OUTPUTS).write_text(genperson.text_of("outputs", data),
+                                              encoding="ascii", newline="\n")
+
+    assert any("gold plans" in p for p in check("outputs", other_output))
+
+    def kit_name(copy_of):
+        data = genperson.read(copy_of, "outputs")
+        data["outputs"][0]["id"] = "Out_AESUM"
+        (copy_of / genperson.OUTPUTS).write_text(genperson.text_of("outputs", data),
+                                              encoding="ascii", newline="\n")
+
+    assert any("is not an output ID" in p for p in check("outputid", kit_name))
+    for good in ("tfl-ae-summary", "tfl-ae-soc-pt[subset=serious][cut=final]",
+                 "custom:efficacy-ancova[period=week-24]"):
+        assert genperson.output_id_problems(good) == [], good
+    for bad in ("Out_AESUM", "tfl-ae-soc-pt[cut=final][subset=serious]", "tfl-x[cut=a][cut=b]",
+                "tfl-x[color=red]", "tfl-x[cut=Final]", "tfl x", "tfl-x[cut=a]junk", "tfl-x[", 3):
+        assert genperson.output_id_problems(bad), bad
+
+    def gone(copy_of):
+        (copy_of / genperson.START).unlink()
+
+    assert any("missing" in p for p in check("gone", gone))

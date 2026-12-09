@@ -24,20 +24,24 @@
 # start. Under WSL that start can be days away while sessions keep the
 # instance running (docs/lessons.md, lessons 39 and 73).
 #
-# Before the clone is made the script takes the heavy-job lock of the machine
-# and holds the machine to the floor of a clean-clone gate: free disk in the
-# folder of the clone and on the host drive of the WSL disk, and available
-# memory (specfirst.resources, issue #54). A caller that wraps the script in
-# `flock /run/lock/specfirst-heavy.lock` already holds the lock: it is not
-# taken twice. Under a floor, or when the lock is not free within
-# SPECFIRST_HEAVY_WAIT seconds (default 6 hours), the script exits 75 and
-# has cloned nothing. SPECFIRST_HEAVY_LOCK names another lock file and
-# SPECFIRST_FLOORS other floors; both also reach the gate in the clone.
+# Before the clone is made the script takes a slot of the heavy-job lock of
+# the machine and holds the machine to the floor of a clean-clone gate: free
+# disk in the folder of the clone and on the host drive of the WSL disk, and
+# available memory (specfirst.resources, issue #54). Slot 0 is
+# /run/lock/specfirst-heavy.lock, slot 1 /run/lock/specfirst-heavy.1.lock;
+# slot 1 is taken only with the floor of memory and a reserve of 4 GB, and
+# the script then runs on the processors of its slot (0-3, 4-7; the amendment
+# of ADR-034). A caller that wraps the script in `flock` on a slot already
+# holds it: no slot is taken. Under a floor, or when no slot is free within
+# SPECFIRST_HEAVY_WAIT seconds (default 6 hours), the script exits 75 and has
+# cloned nothing. SPECFIRST_HEAVY_LOCK names another file for slot 0,
+# SPECFIRST_HEAVY_SLOTS another number of slots and SPECFIRST_FLOORS other
+# floors; they also reach the gate in the clone.
 #
 # When it ends the script waits for its log writer for at most
 # SPECFIRST_TEE_WAIT seconds (default 10): a process that a step left behind
 # and that keeps the output open does not keep the script. No step inherits
-# the lock, so such a process does not keep the lock either.
+# an open file of a slot, so such a process does not keep a slot either.
 set -uo pipefail
 # A caller's GIT_DIR or GIT_WORK_TREE (`eval "$(python -m specfirst.paths)"`
 # exports them) must not reach the clone, its install or its gate: a test's
@@ -101,21 +105,29 @@ readonly tee_wait
 resources() {
   PYTHONPATH="$here/src" PYTHONDONTWRITEBYTECODE=1 python3 -m specfirst.resources "$@"
 }
-lockfile="$(resources lock-path)" || {
-  echo "cannot find the heavy-job lock (python3 -m specfirst.resources lock-path)" >&2
+slots="$(resources slot-paths)" && [ -n "$slots" ] || {
+  echo "cannot find the slots of the heavy-job lock (python3 -m specfirst.resources" \
+    "slot-paths): ${slots:-no output}" >&2
   exit 2
 }
-readonly lockfile
+mapfile -t lockfiles <<<"$slots"
+readonly lockfiles
+unset slots
 # A caller that wrapped this script in flock(1) handed down its open lock
-# file. Close it here: the wrapper keeps the lock until this script ends, and
-# no process a step leaves behind can keep the lock after that.
+# file. Close it here: the wrapper keeps the slot until this script ends, and
+# no process a step leaves behind can keep the slot after that.
 for link in /proc/$$/fd/*; do
   number="${link##*/}"
-  if [ "$number" -gt 2 ] 2>/dev/null && [ "$link" -ef "$lockfile" ]; then
-    eval "exec ${number}>&-"
+  if [ "$number" -gt 2 ] 2>/dev/null; then
+    for lockfile in "${lockfiles[@]}"; do
+      if [ "$link" -ef "$lockfile" ]; then
+        eval "exec ${number}>&-"
+        break
+      fi
+    done
   fi
 done
-unset link number
+unset link number lockfile
 
 mkdir -p "$here/build/gates/$wp"
 rm -rf "$here/build/gates/$wp/clone"
@@ -132,7 +144,7 @@ keep="${SPECFIRST_KEEP_CLONE:-0}"
 readonly keep
 work=""
 clone=""
-lockfd=""
+lockfds=()
 
 # Runs once, however the script ends. A signal ends the script through exit,
 # so that this runs then too: bash runs it after the command in progress.
@@ -166,10 +178,12 @@ finish() {
         ;;
     esac
   fi
-  # The lock goes back before the wait for tee.
-  if [ -n "$lockfd" ]; then
+  # The slot goes back before the wait for tee.
+  if [ "${#lockfds[@]}" -gt 0 ]; then
     resources release --pid $$
-    eval "exec ${lockfd}>&-"
+    for fd in "${lockfds[@]}"; do
+      eval "exec ${fd}>&-"
+    done
   fi
   # tee writes the last lines before the caller can read the log. It ends
   # when every writer has closed the output. A process that a step left
@@ -196,17 +210,23 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 echo "clean clone gate $wp"
-# The lock first, then the floors: what is free is measured when the job can
-# start, not while another heavy job runs.
-: >>"$lockfile" 2>/dev/null
-exec {lockfd}<"$lockfile" || {
-  echo "cannot open the heavy-job lock $lockfile"
-  lockfd=""
-  exit 2
-}
-readonly lockfd
-resources lock --fd "$lockfd" --job "clean-clone $wp" --pid $$ \
+# A slot first, then the floors: what is free is measured when the job can
+# start, not while another heavy job runs. One open file per slot, in their
+# order; the lock goes on the one of the slot taken, and this shell keeps it.
+fdargs=()
+for lockfile in "${lockfiles[@]}"; do
+  : >>"$lockfile" 2>/dev/null
+  exec {fd}<"$lockfile" || {
+    echo "cannot open the heavy-job lock $lockfile"
+    exit 2
+  }
+  lockfds+=("$fd")
+  fdargs+=(--fd "$fd")
+done
+readonly lockfds
+resources lock "${fdargs[@]}" --job "clean-clone $wp" --pid $$ --floor clean-clone \
   --checkout "$(basename "$here")" || exit $?
+unset fdargs lockfile fd
 resources require clean-clone --path "the folder of the clone ($base)=$base" || exit $?
 
 work="$(mktemp -d "$base/specfirst-clean-XXXXXX")" || exit 2
@@ -223,11 +243,17 @@ unset R_LIBS_USER VIRTUAL_ENV PYTHONPATH PYTHONHOME GIT_DIR GIT_WORK_TREE
 unset SPECFIRST_KEEP_CLONE
 export SPECFIRST_HOME="$work/env"
 
-# A step does not inherit the open lock file.
+# A step does not inherit the open file of any slot. It runs in a subshell
+# that closes them: a step can be a shell function (specfirst of env.sh).
 step() {
   echo
   echo "\$ $*"
-  "$@" {lockfd}>&-
+  (
+    for fd in "${lockfds[@]}"; do
+      eval "exec ${fd}<&-"
+    done
+    "$@"
+  )
   local code=$?
   if [ "$code" -ne 0 ]; then
     echo "clean clone gate $wp: FAIL ('$*' exited $code; clone: $clone)"

@@ -1,0 +1,326 @@
+gate read-2c at commit e6a98d13c51218816b7dff4b949022006541317e (clean)
+
+== [1/18] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-icpEAS/env/venv-specfirst-3314368811/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  998.2 GB free on the build path; 998.2 GB free on the temporary folder; 490.9 GB free on the host drive C: of the WSL disk (registry); 15.7 GB of memory available
+resources  heavy lock /run/lock/specfirst-heavy.lock: held by the caller
+doctor: ok
+-- PASS environment (0.4 s)
+
+== [2/18] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-icpEAS/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (0.8 s)
+
+== [3/18] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/18] unit tests: pytest -m "not evidence" -q
+........................................................................ [  3%]
+........................................................................ [  6%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 16%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 30%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 97%]
+.........................................................                [100%]
+2145 passed, 77 deselected in 916.16s (0:15:16)
+-- PASS unit tests (917.2 s)
+
+== [5/18] answer schema: specfirst.harness.answers: the reply schema against the documented limits of structured outputs
+reply schema of all 63 decisions of specfirst-m1@3: 0 optional parameters (limit 24), 0 parameters with a union type (limit 16), sha256 082d503613fc
+  planted, decision-record.v1 as the answer schema: found (#/properties/value: `oneOf`: not supported (`oneOf` (use `anyOf` instead)))
+  planted, its limit of length: found (#/properties/statement: `minLength`: not supported (string constraints))
+  planted, a typed value for each of the 42 entries with several alternatives: found (42 parameters with a union type; the limit is 16 per request)
+  planted, a limit of length on the rule: found (#/properties/decisions/items/properties/rule: `minLength`: not supported (string constraints))
+-- PASS answer schema (0.2 s)
+
+== [6/18] conversion: specfirst.harness.answers.conversion: the gold of the ten gate kits, the kept dry run, the pilot's records, a probe of every slot
+kit 1 of the set of the seed 'gen-2a': sfpbt5zj, train, generator read-2b.1, 132 files, kit.yaml 990e773c01286833
+kit 2 of the set of the seed 'gen-2a': sfmyncmq, train, generator read-2b.1, 132 files, kit.yaml 8999894c220761fc
+kit 3 of the set of the seed 'gen-2a': sfg5vbvq, train, generator read-2b.1, 131 files, kit.yaml 67d176bd8396940a
+kit 4 of the set of the seed 'gen-2a': sfrrl2uh, train, generator read-2b.1, 132 files, kit.yaml d5979c7d76f59c1b
+kit 5 of the set of the seed 'gen-2a': sflnykvq, dev, generator read-2b.1, 131 files, kit.yaml 03465755f22ad82b
+kit 6 of the set of the seed 'gen-2a': sfphbktr, dev, generator read-2b.1, 131 files, kit.yaml 713dd420eb1b0e65
+kit 7 of the set of the seed 'gen-2a': sfp6x45g, dev, generator read-2b.1, 132 files, kit.yaml 44de3e61c2531990
+kit 8 of the set of the seed 'gen-2a': sf6xjw92, test, generator read-2b.1, 131 files, kit.yaml e1add0a5b5e1b386
+kit 9 of the set of the seed 'gen-2a': sfyf9ekd, test, generator read-2b.1, 132 files, kit.yaml 340bc32a5cf36de1
+kit 10 of the set of the seed 'gen-2a': sf4tvbdp, test, generator read-2b.1, 132 files, kit.yaml 5934ac64a9f01af6
+gold of kit-001: 30 records; 30 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 1, list[name] 1, list[text] 1, text 3
+  fields no answer carries (counted, left as they are): binds 30, identifiable 23, scoring 30
+gold of kit-002: 30 records; 30 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 2, list[name] 1, list[text] 1, text 3
+  fields no answer carries (counted, left as they are): binds 30, identifiable 23, scoring 30
+gold of kit-003: 29 records; 29 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 2, list[text] 1, name 1, records 1
+  fields no answer carries (counted, left as they are): binds 29, identifiable 22, scoring 29
+gold of kit-004: 30 records; 30 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 2, list[text] 1, name 1, text 1
+  fields no answer carries (counted, left as they are): (no `citations` field: read as none) 2, binds 30, identifiable 23, scoring 30
+gold of kit-005: 29 records; 29 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 1, list[name] 1, list[text] 1, name 1, records 1, text 1
+  fields no answer carries (counted, left as they are): binds 29, identifiable 22, scoring 29
+gold of kit-006: 29 records; 29 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 2, list[text] 1, name 1
+  fields no answer carries (counted, left as they are): binds 29, identifiable 22, scoring 29
+gold of kit-007: 30 records; 30 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 2, list[name] 1, list[text] 1, name 2, text 1
+  fields no answer carries (counted, left as they are): (no `citations` field: read as none) 2, binds 30, identifiable 22, scoring 30
+gold of kit-008: 29 records; 29 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 1, list[text] 1, name 1
+  fields no answer carries (counted, left as they are): binds 29, identifiable 22, scoring 29
+gold of kit-009: 30 records; 30 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 2, list[text] 1, name 2, records 1, text 1
+  fields no answer carries (counted, left as they are): binds 30, identifiable 22, scoring 30
+gold of kit-010: 30 records; 30 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 2, list[text] 1, name 1
+  fields no answer carries (counted, left as they are): binds 30, identifiable 23, scoring 30
+kept run R-task-65d0aae26078: 23 records; 23 came back the same; 0 outside the catalog (custom:), not converted; 0 problems; 3 with a statement of their own that is not the rendering of the value
+  slots converted: int 2, list[text] 1, name 1, text 2
+  fields no answer carries (counted, left as they are): none
+  record 11 (disp.status.record, mod-populations): the statement 'The end-of-study record is the disposition event record of the subject with the subcategory STUDY PARTICIPATION.' is not the rendering 'The end-of-study record is the disposition event record of the subject with the subcategory "STUDY PARTICIPATION".'
+  record 16 (ae.related.values, mod-ae-emergence): the statement 'An adverse event is related to study treatment when its causality is one of UNLIKELY RELATED, POSSIBLY RELATED, PROBABLY RELATED, RELATED.' is not the rendering 'An adverse event is related to study treatment when its causality is one of "UNLIKELY RELATED", "POSSIBLY RELATED", "PROBABLY RELATED", "RELATED".'
+  record 20 (tfl.columns.total, tfl-ae-summary): the statement 'A total column of the adverse event summary table pools the treatment arms other than Placebo.' is not the rendering 'A total column of the adverse event summary table pools the treatment arms other than "Placebo".'
+pilot, safety: 56 records; 48 came back the same; 8 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: int 4, list[name] 2, list[text] 2
+  fields no answer carries (counted, left as they are): binds 48, evidence 8, identifiable 48, scoring 32, separation 48
+pilot, efficacy: 18 records; 0 came back the same; 18 outside the catalog (custom:), not converted; 0 problems; 0 with a statement of their own that is not the rendering of the value
+  slots converted: none
+  fields no answer carries (counted, left as they are): none
+existing records: 393; 367 come back the same after canonical serialization; 26 are `custom:` records, which no catalog entry types and no answer carries
+probes: 260 records, one per example of every slot and the hard texts ('SCREENING  1', 'Week 2, Day 1', 'x; y', ...); slots by type: int 18, list[int] 3, list[name] 17, list[text] 34, name 4, number 2, records 53, text 86; 260 the same
+  planted, a converter that collapses blanks, on the 14 probes with two blanks in a text slot: found (record 1 (pop.efficacy.rule, mod-populations): came back different in value: value was {"rule":"attended_visit","visit":"SCREENING  1"}, is {"rule":"attended_visit","visit":"SCREENING 1"})
+  planted, the same converter on all probes: found (record 4 (trt.planned.source, mod-treatment): came back different in value: value was {"map":[{"code":"SCREENING  1","label":"SCREENING  1"}],"rule":"dm_armcd_map"}, is {"map":[{"code":"SCREENING 1","label":"SCREENING 1"}],"rule":"dm_armcd_map"})
+  planted, a converter that sorts the items of a list: found (record 5 (trt.planned.source, mod-treatment): not read back: slot 'map': expected ' means ' at position 15 (type records, text '"Week 2, Day 1", Day 1" means "Week 2'))
+  planted, a record with a field that no answer carries and the machine does not fill: found (record 1 (trt.planned.source, mod-treatment): the fields comment are neither an answer's nor the machine's)
+-- PASS conversion (62.5 s)
+
+== [7/18] read back: specfirst.harness.answers.record_of: the examples of issue #41
+ae.teae.end, rule last_dose_plus_days: {name: days, value: "30"} is read as days: 30
+demo.age.groups, rule stated_cuts: {name: cuts, value: "18, 65"} is read as cuts: [18, 65]
+capitalization: status 'Stated' and source 'DOCUMENT_RULE' are read as stated and document_rule, and recorded: [{"field": "status", "got": "Stated", "read_as": "stated"}, {"field": "source", "got": "DOCUMENT_RULE", "read_as": "document_rule"}]
+  planted, a slot's text that is not its type: found (slot 'cuts': no int at position 0 (type list[int], text 'about thirty'))
+  planted, a rule the entry does not have: found (`rule` is 'no_such_rule', not one of lt65_65to80_gt80, lt65_ge65, stated_cuts)
+  planted, a status outside the closed list: found (`status` is 'decided', not one of stated, default, asked, conflict, not_applicable)
+-- PASS read back (0.0 s)
+
+== [8/18] request: specfirst.harness.api.build_request: the request of kit 4 and its key
+task task-65d0aae26078 of kit 4: 23 decisions; the request holds 32 files of the task folder (no data, no TASK.md, no tool) in 176453 bytes; model claude-opus-5-5, max_tokens 16000, effort high
+request key 5e82e87752bae8344e7a879ea9d03b27512c4de950667c9f31d86a43126aa4cf; built again: True; bound of one answer: USD 1.10
+repeat 1: the same body, another key (0bc803fa8e9c); the free-text fallback: another body and key (43e85f07b70b)
+the same kit written without R (as `--gate-kits` writes it): task task-65d0aae26078, request key the same: True
+  planted, one blank more in the system prompt: found (another key)
+-- PASS request (16.1 s)
+
+== [9/18] cache: specfirst.harness.api.Cache: written once; what it refuses
+cache: an entry is written once (True), read back the same (True), and the same response again changes nothing (True)
+  planted, another response to the same request: found (/tmp/specfirst-read2c-fx10v994/cache-check/5e82e87752bae8344e7a879ea9d03b27512c4de950667c9f31d86a43126aa4cf.json: the cache holds another response to this request, and an entry is never written again)
+  planted, an entry changed after it was written: found (/tmp/specfirst-read2c-fx10v994/cache-check/5e82e87752bae8344e7a879ea9d03b27512c4de950667c9f31d86a43126aa4cf.json: the entry is not the answer to the request of its name)
+the ten gate kits (dev, test, train): refused by the store of the repository: 0
+  planted, a dev kit of another seed and the store of the repository: found (the cache /tmp/specfirst-clean-icpEAS/specfirst/src/specfirst/harness/replies is inside the checkout /tmp/specfirst-clean-icpEAS/specfirst, and the kit is not a train kit or a kit of the gate seed: its answers hold gold and are never committed (ADR-016, decision 4); give a cache outside every checkout)
+-- PASS cache (0.3 s)
+
+== [10/18] round: specfirst run round 6: six kits, five answered, one stopped on a rate limit after five retries (planted answers)
+sfpbt5zj-r0: 23 records, valid True, USD 0.78
+sfmyncmq-r0: 23 records, valid True, USD 0.78
+sfg5vbvq-r0: 22 records, valid True, USD 0.78
+sfrrl2uh-r0: 23 records, valid True, USD 0.78
+sflnykvq-r0: 22 records, valid True, USD 0.78
+sfphbktr-r0: failed: rate_limited, 6 attempts, status 429
+round 6 (live): live 5, replayed 0, failed 1 (rate_limited 1), scored 5 of 6 kits, USD 3.90 of a cap of USD 10.00
+calls: 11 live, 0 replayed, 5 retries; refusals 0; USD 3.90 recorded for the answers
+tokens: input 225000, output 150000, cache_write 0, cache_read 0
+failed: sfphbktr-r0: rate_limited (no score)
+the waits before the five retries: [1.0, 2.0, 4.0, 8.0, 16.0] seconds (retry-after 1, the backoff when it is longer); no reply was left unsent: True
+score of the failed run: failed: rate_limited: no score (a failed run is counted, never scored as empty output)
+score of an answered run (sfrrl2uh-r0; the planted reader reads gold right and cannot ask):
+  case sfrrl2uh, arm R, stage C
+  reading score: 23 gold decisions of the units mod-treatment, mod-populations, mod-ae-emergence, tfl-ae-summary
+    by class:                     decisions  value       status      quote       span        
+      document_rule                       6  6 of 6      6 of 6      6 of 6      6 of 6      
+      house_default                      15  15 of 15    15 of 15    15 of 15    15 of 15    
+      study_input                         2  0 of 2      2 of 2      -           -           
+  planted, the failure taken out of the record of the stopped run: never scored as empty output: found (not valid: no score (the record does not show every answer read back into valid output files))
+  planted, the failure taken out and the record marked valid: never scored as empty output: found (not valid: no score (the record does not show every answer read back into valid output files))
+-- PASS round (2.5 s)
+
+== [11/18] replay: specfirst run round 6-replay; specfirst run replay: from the cache, byte for byte, nothing sent
+round 6-replay (replay_only): live 0, replayed 5, failed 1 (cache_miss 1), scored 5 of 6 kits, USD 0.00, no cap
+calls: 0 live, 5 replayed, 0 retries; refusals 0; USD 3.90 recorded for the answers
+tokens: input 225000, output 150000, cache_write 0, cache_read 0
+failed: sfphbktr-r0: cache_miss (no score)
+replay: 5 of 5 runs gave the same three output files byte for byte; USD 0.00 spent, USD 3.90 recorded; the run that failed live is a cache_miss in replay (an error answer is never cached), and nothing was sent
+kept round: 6.json: 5 of 5 outputs byte-identical, 1 failed runs kept as failures, nothing sent
+  planted, an answer of the kept round taken out of the cache: found (6.json: sfpbt5zj-r0: cache miss: no answer to the request 8b56f4e75f1f659913df78262d93b03f25f5965fee1b8bcd68e798ef37c396f6)
+  planted, a kept ledger that names other bytes: found (6.json: sfmyncmq-r0: not the bytes the ledger names: decisions.jsonl)
+  planted, two entries taken out of the kept ledger: found (6.json: not whole: 4 entries, and the ledger says 6 runs)
+  planted, a kept entry turned to not scored: found (6.json: not whole: sfpbt5zj-r0: scored False with the failure None)
+  planted, a sum of the kept ledger changed: found (6.json: not whole: usd: the ledger says 0.0, its entries give 3.9)
+  planted, a kept round written again: found (/tmp/specfirst-read2c-fx10v994/store/rounds/6.json: a kept round is never written again)
+-- PASS replay (1.0 s)
+
+== [12/18] failures: specfirst run api: a planted refusal, max_tokens stop, HTTP 400 and spend limit; the settings `fallback` and `stop`
+refusal: failed: refusal; status 200, stop reason refusal, 1 request, no retry (True); out/ written: False; USD 0.78; failed: refusal: no score (a failed run 
+  recorded: {"id": "msg_planted", "model": "claude-opus-5-5", "role": "assistant", "stop_details": {"type": "planted"}, "stop_reason": "refusal", "stop_sequence":
+  its replay: failed: refusal, replayed, USD 0.00 now
+max_tokens: failed: max_tokens; status 200, stop reason max_tokens, 1 request, no retry (True); out/ written: False; USD 0.78; failed: max_tokens: no score (a failed r
+  recorded: {"id": "msg_planted", "model": "claude-opus-5-5", "role": "assistant", "stop_reason": "max_tokens", "stop_sequence": null, "type": "message", "usage":
+  its replay: failed: max_tokens, replayed, USD 0.00 now
+schema too complex: failed: invalid_request; status 400, stop reason None, 1 request, no retry (True); out/ written: False; USD 0.00; failed: invalid_request: no score (a fai
+  recorded: {"error": {"message": "Schema is too complex for compilation.", "type": "invalid_request_error"}, "request_id": "req_planted", "type": "error"}
+prose for a reply: failed: invalid_output; status 200, stop reason end_turn, 1 request, no retry (True); out/ written: False; USD 0.00; failed: invalid_output: no score (a fail
+  recorded: "the text of the answer is not JSON: Expecting value: line 1 column 1 (char 0)"
+spend limit: failed: spend_limit; status 429, stop reason None, 1 request, no retry (True); out/ written: False; USD 0.00; failed: spend_limit: no score (a failed 
+  recorded: {"error": {"details": {"error_code": "enforced_spend_limit_reached"}, "message": "planted", "type": "rate_limit_error"}, "request_id": "req_planted", 
+with the setting `fallback: free_text`: 2 requests, the second without the schema as a constraint (True); answer mode free_text_fallback; the error it followed is recorded: invalid_request; passed True
+its replay without the setting: failed: cache_miss
+with the setting `stop`: 1 run, 2 not started (the round stopped at its first failed run, sfpbt5zj-r0 (invalid_request), as its setting says); scored 0 of 3
+one answer of many whose slot text is not its type: failed: invalid_output; out/ written: False; the ledger counts it scored: False; failed: invalid_output: no score (a fail
+  planted, one answer of many whose slot text is not its type: found (decisions[9] (pop.efficacy.rule, mod-populations): slot 'test': no name at position 0 (type name, text 'about thirty'))
+a reply with no decision: failed: invalid_output; out/ written: False; the ledger counts it scored: False; failed: invalid_output: no score (a fail
+  planted, a reply with no decision: found (the reply holds no decision: an empty output would be scored as the house defaults)
+an answer given twice (read back, refused as output): failed: invalid_output; out/ written: False; the ledger counts it scored: False; failed: invalid_output: no score (a fail
+  planted, an answer given twice (read back, refused as output): found (decisions.jsonl:24: a second record of trt.planned.source (mod-treatment))
+-- PASS failures (1.1 s)
+
+== [13/18] ledger: specfirst.harness.ledger.problems: the sums against the run records; the cap
+ledger of round 6: 6 entries; every figure computed again from the 6 run records: 0 differences
+the ledger and the records as written in the round folder: 0 differences
+  planted, one cent more in the ledger: found (usd: the ledger says 3.91, the run records give 3.9)
+  planted, the failed run dropped from the ledger: found (the ledger has 5 entries, the round has 6 run records: every run holds its place, a failed one too)
+  planted, a replayed run counted as live: found (sfpbt5zj-r0: provenance: the ledger says "fresh", the run record gives "replayed")
+  planted, the failed run counted as scored: found (sfphbktr-r0: scored: the ledger says true, the run record gives false)
+  planted, a live round without a cap: found (the round called the API and has no cap)
+  planted, a cap of USD 3 on the round: found (the round spent USD 3.90, over its cap of USD 3.00)
+a live round with a cap of USD 0.50: 0 runs started, 2 not started (USD 0.00 spent, and USD 1.11 held for the next run (the largest of twice the dearest run, the bound of the request and USD 1), would pass the cap of USD 0.50)
+  planted, a live round started without a cap: found (a live round needs a cap in US dollars: there is no default)
+-- PASS ledger (0.1 s)
+
+== [14/18] workflow: specfirst run workflow: .github/workflows/reader.yml
+.github/workflows/reader.yml: jobs replay, live; the key is named 1 time, in the `env` of one step of the job of the environment reader-live; 0 problems
+  planted, the trigger pull_request_target: found (the trigger pull_request_target runs with the secrets of the repository on a pull request of a fork: never)
+  planted, the key in the replay job, which a pull request of a fork starts: found (job replay, step 4: the key in a job that is not the job of the environment reader-live on a `workflow_dispatch` of main)
+  planted, the key printed by a script of the replay job: found (job replay, step 4: an expression inside a `run` script; a value reaches a script through `env`)
+  planted, the live job without its environment: found (job live, step 3: the key in a job that is not the job of the environment reader-live on a `workflow_dispatch` of main)
+  planted, the live job on any event: found (job live: names the environment reader-live and is not held to a `workflow_dispatch` of main (`if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'`, word for word))
+  planted, the live job on a pull request too: found (job live: names the environment reader-live and is not held to a `workflow_dispatch` of main (`if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'`, word for word))
+  planted, every secret handed to the live step: found (job live, step 3: `ALL: ${{ toJSON(secrets) }}`: the one secret is `ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}`)
+  planted, write permission: found (the permissions of the workflow are `contents: read`, not {'contents': 'write'})
+  planted, an action named by a tag: found (job live, step 4: the action actions/upload-artifact@v7 is not pinned by a commit SHA)
+  planted, a kit folder in the live job: found (job live, step 3: `--kits` names a kit folder; a workflow runs kits of the gate seed only (`--gate-kits`))
+  planted, an input written into a script: found (job live, step 3: an expression inside a `run` script; a value reaches a script through `env`)
+  planted, the answers uploaded by the replay job: found (job replay, step 5: an artifact is uploaded only by the job of the environment reader-live; answers are never an artifact of another job)
+  planted, the live job's condition negated: found (job live: names the environment reader-live and is not held to a `workflow_dispatch` of main (`if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'`, word for word))
+  planted, the key handed to every later step: found (job live, step 3: a script names ANTHROPIC_API_KEY; the key is read by the round itself and is never handled by a script)
+  planted, the key written into the uploaded folder: found (job live, step 3: a script names ANTHROPIC_API_KEY; the key is read by the round itself and is never handled by a script)
+  planted, the environment written into the uploaded folder: found (job live, step 3: the step that holds the key runs this script and no other: cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies" .venv/bin/python -m specfirst run round "$ROUND" --gate-kits "$KITS" --live --cap "$CAP_USD" --tasks "$RUNNER_TEMP/tasks" --runs "$RUNNER_TEMP/runs" --cache "$RUNNER_TEMP/replies" --keep)
+  planted, the live round without the store: found (job live, step 3: the step that holds the key runs this script and no other: cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies" .venv/bin/python -m specfirst run round "$ROUND" --gate-kits "$KITS" --live --cap "$CAP_USD" --tasks "$RUNNER_TEMP/tasks" --runs "$RUNNER_TEMP/runs" --cache "$RUNNER_TEMP/replies" --keep)
+  planted, the replay job on a self-hosted runner: found (job replay: runs on 'self-hosted'; a job runs on a GitHub-hosted runner (for example ubuntu-24.04), never a self-hosted one)
+-- PASS workflow (0.1 s)
+
+== [15/18] no key: a live run with a planted key: the files it wrote
+a live run with a planted key in ANTHROPIC_API_KEY: the transport got it (True), the run passed (True); of the 809 files the gate wrote (tasks, runs, caches, ledgers), 0 hold it
+a live run without the key: failed: no_key, nothing sent
+431 text files of the checkout: 0 hold a text of the shape of a key of the API
+  planted, the key written into a file of the run: found (leak.txt)
+-- PASS no key (0.4 s)
+
+== [16/18] scratch removed: the kits, tasks, runs and caches of the gate
+removed /tmp/specfirst-read2c-fx10v994
+-- PASS scratch removed (0.0 s)
+
+== [17/18] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-icpEAS/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.1 s)
+
+== [18/18] ASCII: python -m specfirst.asciicheck
+ASCII check: 1334 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.4 s
+PASS  pins                 0.8 s
+PASS  lint                 0.1 s
+PASS  unit tests         917.2 s
+PASS  answer schema        0.2 s
+PASS  conversion          62.5 s
+PASS  read back            0.0 s
+PASS  request             16.1 s
+PASS  cache                0.3 s
+PASS  round                2.5 s
+PASS  replay               1.0 s
+PASS  failures             1.1 s
+PASS  ledger               0.1 s
+PASS  workflow             0.1 s
+PASS  no key               0.4 s
+PASS  scratch removed      0.0 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE read-2c: PASS

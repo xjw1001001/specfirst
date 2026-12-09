@@ -1,0 +1,89 @@
+name: Catalog entry proposal
+description: >-
+  Propose a decision for the catalog, or a change to one: the question, its
+  alternatives, a public source for each, and a probe that tells them apart.
+title: "[catalog] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A catalog entry is one decision a study has to make (PLAN.md section 5). An
+        alternative counts only with a public source, and two alternatives count as
+        two only when some data give them different results.
+
+        Public sources only. Do not paste anything from an employer's or a sponsor's
+        studies, tools or documents (CONTRIBUTING.md, "Clean room").
+  - type: input
+    id: entry
+    attributes:
+      label: Entry
+      description: >-
+        The ID of the entry this is about, or a proposed ID for a new one, in the
+        form of the existing ones (unit.topic.aspect).
+      placeholder: ae.teae.end
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: >-
+        The decision as one question that a protocol or a SAP answers or leaves
+        open. If an entry exists, say what is wrong or missing in it, with file and
+        line.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: >-
+        Each answer as a rule that can be computed, one per line, with a short ID.
+        Say which one you propose as the house default, if any.
+      placeholder: |
+        no_end: an event is treatment emergent whenever it starts on or after the first dose
+        last_dose_plus_days: ... and not later than {days} days after the last dose
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: A public source per alternative
+      description: >-
+        For each alternative: the document or code, its version or commit, the
+        place (section, page, file and line), a URL, and the date you opened it.
+        Quote one sentence at most. An alternative without a public source is
+        listed as unsourced.
+    validations:
+      required: true
+  - type: textarea
+    id: probe
+    attributes:
+      label: A probe that tells the alternatives apart
+      description: >-
+        Invented records (a subject, dates, values) on which the alternatives give
+        different results, and the result under each. Invent the data; do not copy
+        records of a real study.
+      placeholder: |
+        Subject 001: last dose 2024-03-01, event starts 2024-04-15.
+        no_end: emergent. last_dose_plus_days with 30 days: not emergent.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Tables or datasets the decision reaches, related entries, open points.
+    validations:
+      required: false
+  - type: checkboxes
+    id: clean-room
+    attributes:
+      label: Clean room
+      options:
+        - label: >-
+            Everything in this issue comes from public sources or is invented for
+            it. Nothing comes from an employer's or a sponsor's studies, tools or
+            documents.
+          required: true

@@ -1,0 +1,17 @@
+# Code owners (GitHub Docs, "About code owners"). The last matching line wins.
+#
+# PLAN.md and standard/schemas/ change only through an ADR in docs/decisions/
+# that the owner approves, and a frozen version of the standard never changes
+# (CLAUDE.md; PLAN.md section 2). tests/unit/test_community.py holds this file
+# to those paths.
+
+/PLAN.md            @xjw1001001
+/standard/          @xjw1001001
+/docs/decisions/    @xjw1001001
+
+# The record of every source and its terms (rule 1 of PLAN.md section 2.1).
+/third_party/       @xjw1001001
+/LICENSE            @xjw1001001
+
+# Workflows, forms and this file.
+/.github/           @xjw1001001

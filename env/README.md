@@ -18,6 +18,8 @@ pinned.
 | `core-requirements.in` | the Python requirements of CORE, from its `pyproject.toml` | hand |
 | `core-requirements.lock` | every Python package of CORE's own environment: exact version and hashes | `lock.sh` (uv) |
 | `core-sdist.txt` | packages of that lock without a wheel, built from their pinned source archive | hand |
+| `engine-files.txt` | files of an engine that come from elsewhere: today the yamaa wheel, by URL and SHA-256 | hand |
+| `engines.json` | the engine manifest: every file above that fixes an engine, and the method registry, each with version, SHA-256, source and license | `specfirst engines manifest --write` |
 
 R's base and recommended packages (Matrix, MASS, mgcv and the like) come
 with the pinned R. Everything else is in the project library, and the R
@@ -66,6 +68,12 @@ For another release of CORE: edit `core-source.txt` and, when CORE's
 `pyproject.toml` changed, `core-requirements.in`; then `make lock`,
 `make install` and `specfirst gate gen-1a`. The findings the gate accepts
 (`src/specfirst/gen/core_findings.yaml`) were read for one release.
+
+After any of these, and after a change of `standard/methods/registry.json`:
+`specfirst engines manifest --write`, and commit `engines.json` with the change. The entry
+that was current moves to `superseded`; nothing is removed (docs/decisions/ADR-036.md).
+`specfirst engines manifest --check` fails on a manifest that is not the checkout's; it
+runs in the gate repo-1 and before a release, not in the unit tests.
 
 An install never resolves versions by itself: `install_r.R` stops when
 `r-packages.lock` is missing, and pip installs with `--require-hashes`.

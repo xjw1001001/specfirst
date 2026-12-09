@@ -10,13 +10,30 @@ is charged per token: the figure is what the run would cost on the API.
 
 A record is a log of a run and may hold its wall time (rule R4 allows clocks
 in logs). The files the scorer reads hold none.
+
+Record version 2 (issues #46, #51 and #44; docs/decisions/ADR-031.md) adds to
+version 1, which it changes in nothing else:
+
+    units      {unit: hash} for every unit in the scope of the task
+    core       the hash of the core-reader skill
+    machine    the hash of the compiler and the machine (specfirst.harness.units)
+    inputs     set         docs, person or extra (specfirst.harness.task)
+               items       [{name, sha256}], sorted by name; none for `docs`
+               selection   `<set>/<sorted names>`, or `docs`
+               considered  {taken: {kind: n}, refused: {kind: n}}: every file of
+                           the kit, by kind, as the allow list sorted it
+               trace       {kit, gold, sealed, problems}: what the steps before
+                           the run opened (specfirst.harness.trace)
+
+Two scores pair only on equal unit, core and machine hashes, an equal
+selection and an equal model (`units.pairing`).
 """
 
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-RECORD = 1  # the version of the run record
+RECORD = 2  # the version of the run record
 
 # US dollars per million tokens, Claude API, as the claude-api reference of
 # 2026-11-03 gives them: input, output, cache write 5 minutes, cache write 1 hour,

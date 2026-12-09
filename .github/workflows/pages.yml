@@ -1,0 +1,99 @@
+# The progress page on GitHub Pages (issue #48; docs/decisions/ADR-040.md).
+#
+# build: on every push to main, once a day and by hand. It installs the
+#   environment from the lock file, saves two answers of the GitHub API with
+#   the read-only GITHUB_TOKEN (pull request state, open issues by label),
+#   builds index.html and progress.json from git only (`specfirst progress`),
+#   runs the page's one script under node at 25, 26 and 27 hours after the
+#   build (`python -m specfirst.progressgate stale`; the gate cannot, WSL has
+#   no node), holds the folder to the push scan (`specfirst pushcheck
+#   folder`) and uploads it as the Pages artifact. A failure of these steps
+#   fails this job, not main's ci. When the API step fails, the page is
+#   built without its answers and says so. This job always runs, whether
+#   Pages is on or not.
+# deploy: only when the owner has turned Pages on (Settings, Pages, source
+#   "GitHub Actions") and set the repository variable PAGES_ENABLED to true.
+#   Until then it is skipped and the run stays green.
+#
+# A scheduled run may start late at busy times, and in a public repository
+# GitHub disables the schedule after 60 days without activity (GitHub Docs,
+# "Events that trigger workflows"); the page marks itself stale 26 hours
+# after its build. `python -m specfirst.progressgate workflow` holds this file
+# to these rules.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Python environment from the lock file
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --require-hashes --only-binary=:all: -r env/requirements.lock
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --no-build-isolation -e .
+      - name: Pull requests and open issues from the API (read-only token)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          rm -rf "$RUNNER_TEMP/api" "$RUNNER_TEMP/api.part"
+          mkdir "$RUNNER_TEMP/api.part"
+          gh api --paginate "repos/$REPO/pulls?state=all&per_page=100" \
+            --jq '.[] | select(.head.repo.full_name == env.REPO) | {number, state, merged: (.merged_at != null), head: .head.ref}' \
+            > "$RUNNER_TEMP/api.part/pulls.jsonl"
+          gh api --paginate "repos/$REPO/issues?state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | {number, labels: [.labels[].name]}' \
+            > "$RUNNER_TEMP/api.part/issues.jsonl"
+          mv "$RUNNER_TEMP/api.part" "$RUNNER_TEMP/api"
+      - name: The page, from git only
+        run: |
+          .venv/bin/python -m specfirst progress --out "$RUNNER_TEMP/site" \
+            --api "$RUNNER_TEMP/api" --built-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      - name: The stale rule of the page, by node
+        run: .venv/bin/python -m specfirst.progressgate stale "$RUNNER_TEMP/site/index.html"
+      - name: The push scan of the page
+        run: .venv/bin/python -m specfirst.pushcheck folder "$RUNNER_TEMP/site"
+      - name: The Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    if: vars.PAGES_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the page
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

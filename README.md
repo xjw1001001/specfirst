@@ -191,6 +191,13 @@ In progress: the reader harness and the reader's first scores. Next: all 30
 CSR tables of CDISCPILOT01 (16 descriptive, 14 model-based), the edit loop,
 more table families. `docs/state/<track>.md` has the state of each track.
 
+The progress page shows, for each unit and table family of the decision
+catalog, its state, its newest scores, whether they are on current code and
+how old they are, built from git only and rebuilt daily: see
+[the progress page](https://xjw1001001.github.io/specfirst/) once GitHub
+Pages is turned on, or build it with `specfirst progress --out DIR`
+([ADR-040](docs/decisions/ADR-040.md)).
+
 ## How it is built
 
 [PLAN.md](PLAN.md) is a contract and changes only through a decision record

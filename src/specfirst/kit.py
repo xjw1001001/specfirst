@@ -26,7 +26,9 @@ from specfirst.machine.canonical import sha256_bytes, sha256_file
 from specfirst.paths import build_dir, cache_dir
 
 FORMAT = 0
-TIERS = ("A", "B", "C")
+# PLAN.md section 6.1; D: a reproduction kit, public SDTM and a public reference ADaM made
+# from it by another method, without documents (real-6, ADR-042).
+TIERS = ("A", "B", "C", "D")
 # The parts of an assembled kit that only the manifest may fill.
 PINNED_AREAS = ("inputs", "gold/spec", "gold/reference", "gold/claims")
 
@@ -160,6 +162,10 @@ class Kit:
     references: tuple[ReferenceRecord, ...] = ()
     signoffs: str | None = None
     reference_log: str | None = None
+    # The ADaM datasets compiled from the kit's decision records over its `standard`, in
+    # place of a yamaa project (`build.compile`; a reproduction kit, ADR-042). Empty: the
+    # kit's ADaM is built by its pinned project.
+    compile: tuple[str, ...] = ()
 
     def paths(self) -> set[str]:
         return {entry.path for entry in self.files}
@@ -224,7 +230,28 @@ def parse_kit(data: object) -> Kit:
             problems.append(f"pins.sources.{name}: must be 40 lower-case hex digits")
 
     build = data.get("build") if isinstance(data.get("build"), dict) else {}
-    project = text(build, "project", "build")
+    # Either a pinned yamaa project builds the ADaM, or the kit's decisions are compiled
+    # (`compile`: the datasets, ADR-042).
+    compiled: tuple[str, ...] = ()
+    given_compile = build.get("compile")
+    if given_compile is None:
+        project = text(build, "project", "build")
+    else:
+        project = ""
+        names = given_compile.get("datasets") if isinstance(given_compile, dict) else None
+        if (not isinstance(given_compile, dict) or set(given_compile) != {"datasets"}
+                or not isinstance(names, list) or not names
+                or not all(isinstance(n, str) and re.match(r"^[A-Z][A-Z0-9]*$", n) for n in names)
+                or len(set(names)) != len(names)):
+            problems.append("build.compile: names the 'datasets' compiled from the decisions, "
+                            "each once, such as [ADSL, ADAE]")
+        else:
+            compiled = tuple(names)
+        if "project" in build:
+            problems.append("build: a kit has either a 'project' or 'compile', not both")
+        if data.get("standard") is None or build.get("decisions") is None:
+            problems.append("build.compile: the decisions are compiled over the kit's "
+                            "'standard', so the kit names both")
     sdtm = text(build, "sdtm", "build")
     reference = text(build, "reference", "build")
     claims = build.get("claims")
@@ -475,6 +502,7 @@ def parse_kit(data: object) -> Kit:
         results=tuple(result_sets), exceptions=exceptions, decisions=decisions,
         standard=standard, sockets=sockets, accepted=accepted,
         references=tuple(references), signoffs=signoffs, reference_log=reference_log,
+        compile=compiled,
     )
 
 
@@ -573,7 +601,7 @@ def assemble(root: Path, kit: Kit, dest: Path | None = None) -> list[str]:
 
 
 # Formats of study data and study documents. A kit of real data or real
-# documents (tiers B and C) keeps them in the fetch cache, never in git.
+# documents (tiers B, C and D) keeps them in the fetch cache, never in git.
 DATA_SUFFIXES = frozenset({
     ".parquet", ".xpt", ".sas7bdat", ".csv", ".tsv", ".rds", ".rda", ".feather", ".arrow",
     ".pdf", ".rtf", ".doc", ".docx", ".xls", ".xlsx",
@@ -627,18 +655,20 @@ def pinned_hashes(root: Path) -> dict[str, str]:
 def tracked_data_problems(root: Path, names: list[str]) -> list[str]:
     """Why the maintained files `names` break rule 4 of PLAN.md section 2.1 (E20).
 
-    Three checks. A kit folder of tier B or C may hold kit.yaml and README.md
+    Three checks. A kit folder of tier B, C or D may hold kit.yaml and README.md
     only (a generated kit, tier A, may hold its small fixtures). Outside
     such a folder, no file may have the suffix of a data or document format,
     be a Define-XML or other ODM file (an XML document with the root element
     ODM, in UTF-8 or UTF-16, under any name), or be byte for byte a file that
-    a kit of tier B or C or third_party/sources.yaml pins. A study document
-    retyped or converted to another format is beyond these checks, and so is
-    an ODM file in another encoding or compressed.
+    a kit of tier B, C or D or third_party/sources.yaml pins. A folder whose
+    manifest says tier A is spared the suffixes only: its fixtures are data
+    of our own, and the tier is what its own manifest says (issue #55). A
+    study document retyped or converted to another format is beyond these
+    checks, and so is an ODM file in another encoding or compressed.
     """
     problems = []
     tiers: dict[str, str] = {}
-    own: dict[str, set[str]] = {}  # what a kit folder of tier B or C may hold
+    own: dict[str, set[str]] = {}  # what a kit folder of tier B, C or D may hold
     pinned_files = pinned_hashes(root)
     for name in names:
         parts = name.split("/")
@@ -660,10 +690,8 @@ def tracked_data_problems(root: Path, names: list[str]) -> list[str]:
                                 "and the files of our own its manifest names (the exceptions, "
                                 "the layouts), nothing else")
                 continue
-        if tier == "A":
-            continue
         path = root / name
-        if path.suffix.lower() in DATA_SUFFIXES:
+        if tier != "A" and path.suffix.lower() in DATA_SUFFIXES:
             problems.append(f"{name}: study data or a study document in git")
         elif path.is_file():
             data = path.read_bytes()

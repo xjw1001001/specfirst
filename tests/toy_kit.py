@@ -31,6 +31,7 @@ sources:
     commit: {COMMIT}
     license: MIT
     used_for: tests
+    ci_fetchable: true
 """
 
 PROJECT = """\
