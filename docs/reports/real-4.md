@@ -173,6 +173,26 @@ no field or in two fails the parse.
 A multi-page table needs a reference record that names its pages: the
 `references` block of kit.yaml names one `page` today.
 
+Measured (2026-12-09): refcheck's `csrparse.py` as pushed (`319dcae`),
+copied to a scratch folder outside every checkout and run page by page on
+the text of the 89 pages (`parse`, then `completeness`). Nothing of the
+repository ran or changed.
+
+| Outcome | Pages | Tables |
+| --- | --- | --- |
+| parsed, every word in one field | 8 | 14-1.01, 14-1.02, 14-2.01 (3), 14-4.01, 14-7.04 (2) |
+| no line of counts `(N=...)` under the column labels | 26 | 14-3.10, 14-6.01 (15), 14-7.01 to 14-7.03 (10) |
+| the count inside the arm's spanner (K8, P5) | 37 | 14-6.02 (2), 14-6.03 (2), 14-6.04 (33) |
+| a line of sub-labels under the arms read as a row without a label (P5) | 16 | 14-5.01 |
+| a typing error in a count, a doubled bracket (P10) | 1 | 14-5.02 |
+| two texts in the first column, the stub columns (P6) | 1 | 14-1.03 |
+
+"Parsed" is not yet "right": the eight pages' fields are not held against
+the page here (14-4.01 has two spanners and two sets of counts over six
+columns; 14-2.01's three pages are three parses of one table). Every
+failure is in the header, so the body needs (P2 to P4, P6, P7) are not
+measured yet.
+
 ### The two tables of E28
 
 - **14-7.04, concomitant medications.** SDTM CM is in the kit already
