@@ -2,7 +2,8 @@
 
 - `rounds/`: the three valid instances of the round session's examples,
   `standard/schemas/examples/round.examples.json` (`specfirst/round@0`,
-  ADR-039) at commit 123d7de of `track/rounds`, unchanged, each in the
+  ADR-039) at commit 123d7de of `track/rounds`, with `conditions.kit_sets`
+  added (ADR-046, decision 8: "ledger", "seeds", null), each in the
   canonical text of a round file (sorted keys, indent 1, ASCII):
   - `dev-table-family.json`: `tfl-ae-summary`, round 1, five dev kits;
     arm R on docs has 310 of 400 twin cells right (77.5%);

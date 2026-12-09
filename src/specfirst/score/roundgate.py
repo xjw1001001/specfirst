@@ -164,13 +164,22 @@ def content(root: Path, out: Out) -> bool:
     decision = str(genkits.read_decisions(kit_dir)[0]["id"])
 
     def dev_line_of_one_kit(r: dict) -> None:  # one dev kit's counts (ADR-016, d. 4)
-        r["conditions"]["split"], r["kits"]["by_split"] = "dev", {"dev": KITS}
+        r["conditions"].update({"split": "dev", "kit_sets": "ledger"})
+        r["kits"]["by_split"] = {"dev": KITS}
         r["lines"][0]["kits"] = 1
 
     def sealed_freeze(text: str | None) -> Callable[[dict], None]:
         def plant(r: dict) -> None:
-            r["conditions"].update({"split": "sealed", "freeze": text})
+            r["conditions"].update({"split": "sealed", "freeze": text, "kit_sets": "seeds"})
             r["kits"]["by_split"] = {"sealed": KITS}
+        return plant
+
+    def held_by(split: str, kit_sets: str | None) -> Callable[[dict], None]:
+        def plant(r: dict) -> None:  # ADR-046, decision 8
+            if split == "sealed":
+                sealed_freeze("freeze-1")(r)
+            r["conditions"].update({"split": split, "kit_sets": kit_sets})
+            r["kits"]["by_split"] = {split: KITS}
         return plant
 
     in_record: dict[str, Callable[[dict], None]] = {
@@ -194,6 +203,9 @@ def content(root: Path, out: Out) -> bool:
         "names its freeze tag": lambda r: r["conditions"].update({"freeze": "freeze-1"}),
         "freeze (value): refused, a kit ID": sealed_freeze(manifest["id"]),
         "freeze: a sealed round names": sealed_freeze(None),
+        "kit_sets: a train round holds no kit sets": held_by("train", "ledger"),
+        "kit_sets: a sealed round is written by the exam job": held_by("sealed", "ledger"),
+        "kit_sets: a dev or test round names how its kit sets are held": held_by("dev", None),
     }
     planted = []
     honest_sealed = copy.deepcopy(made.record)
@@ -315,6 +327,12 @@ def record_check(root: Path, out: Out) -> bool:
         out(f"  {problem}")
     again = rounds.main(root, argv, said.append)
     out(f"written again: exit {again} ({said[-1]})")
+    sealed_out = _scratch() / "rounds-freeze"
+    frozen_code = rounds.main(root, [*argv[:-1], str(sealed_out), "--freeze", "freeze-1"],
+                              said.append)
+    refused = frozen_code == 1 and not sealed_out.exists() and "exam job" in said[-1]
+    out(f"planted: round record --freeze: exit {frozen_code}, "
+        f"{'nothing written' if not sealed_out.exists() else 'WRITTEN'} ({said[-1]})")
     made = rounds.make(root, UNIT, 1, [runs_dir], kits_dir)
     same = rounds.text_of(made.record) == path.read_text(encoding="ascii")
     out(f"made again from the same runs: {'the same bytes' if same else 'DIFFERENT bytes'}")
@@ -325,7 +343,7 @@ def record_check(root: Path, out: Out) -> bool:
         f"({alone['cells']} twin cells), {alone['owned']} wrong cells owned; "
         f"{module_path.relative_to(where).as_posix()}")
     module_ok = module.record["kind"] == "module" and alone["outputs"] == KITS
-    return not problems and again == 1 and same and module_ok
+    return not problems and again == 1 and refused and same and module_ok
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -452,7 +470,7 @@ def _committed_files(root: Path, out: Out) -> bool:
     out(f"a repository of a committed dev round and the note: {len(honest)} problems")
     _git(repo, "branch", "start")
     sealed = copy.deepcopy(dev)
-    sealed["conditions"].update({"split": "sealed", "freeze": KIT_FORM})
+    sealed["conditions"].update({"split": "sealed", "freeze": KIT_FORM, "kit_sets": "seeds"})
     sealed["kits"]["by_split"] = {"sealed": sealed["kits"]["count"]}
     sealed["round"] = 9
     shape = "a round file is docs/rounds/<unit>/round-<NNN>.json"

@@ -4,15 +4,18 @@ docs/decisions/ADR-039.md).
 ADR-016, decision 4: nothing of a dev kit's runs is committed. The round record is the one
 committed form of their scores: integers, shares in whole percent, hashes of the checkout
 and labels from closed lists, never a kit ID, a seed, a decision ID or a value. It is
-written once, by one command, after the content check of specfirst.score.roundcheck:
+written once, after the content check of specfirst.score.roundcheck, by
 
     specfirst round record --unit U --round N --runs DIR... [--kits DIR] [--out DIR]
-                           [--freeze TAG] [--ledger FILE]
+                           [--ledger FILE]
 
-writes `docs/rounds/<unit>/round-<NNN>.json` and refuses when the file exists. A dev or
-test round is held first to the ledger of kit sets outside every checkout (`--ledger`,
-specfirst.score.roundledger; ADR-046, decision 8): for each line, the kit sets of any
-two rounds are equal or share no kit. The
+or by the exam job (`specfirst exam record`, ADR-041), which writes every sealed round.
+`round record` writes `docs/rounds/<unit>/round-<NNN>.json` and refuses when the file
+exists. For each line, the kit sets of any two rounds are equal or share no kit
+(ADR-046, decision 8). A record names how its kit sets are held (`conditions.kit_sets`):
+a dev or test round of `round record` is held first to the ledger of kit sets outside
+every checkout ("ledger": `--ledger`, specfirst.score.roundledger); a round of the exam
+job by its seeds ("seeds"); a train round holds none (null). The
 same runs on the same commit give the same bytes (rule R4): no clock, sorted keys,
 canonical JSON.
 
@@ -34,7 +37,8 @@ that, in this order, a run is left out and counted:
                     CLI run that did not pass (the first of CLI_FAILURES that holds)
 
 The runs of a round lie on kits of one split (`conditions.split`); a mix is refused. A
-sealed round names its freeze tag (`conditions.freeze`), no other round does. In a round
+sealed round names its freeze tag (`conditions.freeze`), no other round does, and is
+written by the exam job; `round record` takes no freeze tag. In a round
 of dev, test or sealed kits every line scores none or at least MIN_SPREAD kits (the
 content check, ADR-016's amendment of read-1d).
 
@@ -115,6 +119,11 @@ CEILING_ARM = "C"
 CEILING_SET = "docs"
 SPLITS = ("train", "dev", "test", "sealed")
 SEALED = "sealed"
+TRAIN = "train"
+# How the kit sets of a round outside train are held (ADR-046, decision 8): the ledger of
+# `round record --ledger`, or the seeds of the exam job (kits/seeds/, ADR-041).
+KIT_SETS = ("ledger", "seeds")
+EXAM_JOB = "a sealed round is written by the exam job (specfirst exam record, ADR-041)"
 
 
 class RoundError(RuntimeError):
@@ -532,9 +541,14 @@ def conditions(root: Path, unit: str) -> dict:
 
 
 def make(root: Path, unit: str, number: int, folders: Iterable[Path],
-         kits_dir: Path | None = None, freeze: str | None = None) -> Made:
+         kits_dir: Path | None = None, freeze: str | None = None, *,
+         kit_sets: str | None = None) -> Made:
     """The round record of a unit from the runs of the folders given. The runs lie on
-    kits of one split; a sealed round names its freeze tag (`freeze`)."""
+    kits of one split; a sealed round names its freeze tag (`freeze`). `kit_sets` says how
+    the kit sets of a round outside train are held (KIT_SETS): a dev or test round needs
+    one, a sealed round needs "seeds", a train round's is null whatever is given."""
+    if kit_sets is not None and kit_sets not in KIT_SETS:
+        raise RoundError("kit_sets is 'ledger' or 'seeds' (ADR-046, decision 8)")
     if not 0 <= number <= MAX_ROUND:
         raise RoundError(f"a round is a number from 0 to {MAX_ROUND}, not {number}")
     kind = unit_kind(root, unit)
@@ -573,8 +587,14 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
                 raise RoundError(f"the runs of {unit} lie on kits of the splits "
                                  f"{', '.join(sorted(set(splits.values())))}: a round "
                                  "holds the runs of one split")
+            if splits[where] == SEALED and kit_sets != "seeds":
+                raise RoundError(EXAM_JOB + ", which holds its kit sets by its seeds")
+            if splits[where] != TRAIN and kit_sets is None:
+                raise RoundError("a dev or test round names how its kit sets are held: "
+                                 "kit_sets 'ledger' (round record --ledger) or 'seeds' "
+                                 "(the exam job) (ADR-046, decision 8)")
             if (splits[where] == SEALED) != bool(freeze):
-                raise RoundError("a sealed round names its freeze tag (--freeze), and "
+                raise RoundError("a sealed round names its freeze tag, and "
                                  f"only a sealed round does; these runs are on "
                                  f"{splits[where]} kits")
         if not unit_hashes.selection_of(made):
@@ -639,7 +659,8 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
     if not splits:
         raise RoundError(f"no run of {unit} has its kit: a round has a split, no record")
     split = next(iter(splits.values()))
-    held = {**held, "split": split, "freeze": freeze or None}
+    held = {**held, "split": split, "freeze": freeze or None,
+            "kit_sets": None if split == TRAIN else kit_sets}
     left_out = {**dict(left), "failed": dict(sorted(failed.items())),
                 "kits_without_run": (sum(1 for ident, path in kits.items()
                                          if ident not in kits_seen and str(
@@ -833,7 +854,7 @@ def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> in
     p_record.add_argument("--kits", type=Path, help="the folder of the round's kits")
     p_record.add_argument("--out", type=Path,
                           help="write here, not into the checkout's docs/rounds/")
-    p_record.add_argument("--freeze", help="the freeze tag of a sealed round")
+    p_record.add_argument("--freeze", help=argparse.SUPPRESS)  # refused: the exam job's
     p_record.add_argument("--ledger", type=Path,
                           help="the ledger of kit sets, outside every checkout (a dev or test "
                                "round; ADR-046, decision 8)")
@@ -851,6 +872,9 @@ def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> in
             echo(f"  {problem}")
         echo(f"round check: {len(found)} problems")
         return 1 if found else 0
+    if args.freeze is not None:
+        echo(f"round record: {EXAM_JOB}; round record takes no --freeze")
+        return 1
     if args.out is None:
         changed = changed_outside(root)
         if changed:
@@ -858,7 +882,7 @@ def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> in
                   f"{changed[0]}); commit them first, the record names the commit")
             return 1
     try:
-        made = make(root, args.unit, args.number, args.runs, args.kits, args.freeze)
+        made = make(root, args.unit, args.number, args.runs, args.kits, kit_sets="ledger")
         refused, note = roundledger.before_write(root, args.ledger, made.record,
                                                  made.kit_sets, roundledger.committed(root))
         if refused:

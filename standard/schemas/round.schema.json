@@ -13,14 +13,15 @@
     "kind": { "enum": ["module", "table_family"] },
     "round": { "type": "integer", "minimum": 0, "maximum": 999 },
     "conditions": {
-      "description": "What every scored run shares: the hashes of the unit, of core and of the machine in the checkout that wrote the record (ADR-031), its commit, the version of specfirst and the default pair of the standard; the one split of its kits, and for a sealed round its freeze tag (null otherwise).",
+      "description": "What every scored run shares: the hashes of the unit, of core and of the machine in the checkout that wrote the record (ADR-031), its commit, the version of specfirst and the default pair of the standard; the one split of its kits, and for a sealed round its freeze tag (null otherwise); how the kit sets of a round outside train are held (ADR-046, decision 8): by the ledger of `round record --ledger` or by the seeds of the exam job, null for train.",
       "type": "object",
       "required": ["unit", "core", "machine", "commit", "specfirst", "catalog", "house", "split",
-                   "freeze"],
+                   "freeze", "kit_sets"],
       "additionalProperties": false,
       "properties": {
         "split": { "enum": ["train", "dev", "test", "sealed"] },
         "freeze": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9._-]{0,63}$" },
+        "kit_sets": { "enum": [null, "ledger", "seeds"] },
         "unit": { "$ref": "#/$defs/sha256" },
         "core": { "$ref": "#/$defs/sha256" },
         "machine": { "$ref": "#/$defs/sha256" },

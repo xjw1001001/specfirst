@@ -323,13 +323,24 @@ def few_kits(record: dict, known: frozenset[str] = frozenset()) -> list[str]:
 
 
 def split_problems(record: dict) -> list[str]:
-    """One split per round; a sealed round, and only a sealed round, names its freeze."""
+    """One split per round; a sealed round, and only a sealed round, names its freeze; the
+    kit sets of a round are held as its split asks (ADR-046, decision 8)."""
     held = record.get("conditions") if isinstance(record.get("conditions"), dict) else {}
-    split, freeze = held.get("split"), held.get("freeze")
+    split, freeze, kit_sets = held.get("split"), held.get("freeze"), held.get("kit_sets")
     found = []
     if (split == rounds.SEALED) != isinstance(freeze, str):
         found.append("conditions/freeze: a sealed round names its freeze tag, and only a "
                      "sealed round does")
+    if split == TRAIN and kit_sets is not None:
+        found.append("conditions/kit_sets: a train round holds no kit sets (null; ADR-046, "
+                     "decision 8)")
+    elif split == rounds.SEALED and kit_sets != "seeds":
+        found.append("conditions/kit_sets: a sealed round is written by the exam job, its "
+                     "kit sets held by its seeds (ADR-046, decision 8)")
+    elif split in rounds.SPLITS and split not in (TRAIN, rounds.SEALED) and \
+            kit_sets not in rounds.KIT_SETS:
+        found.append("conditions/kit_sets: a dev or test round names how its kit sets are "
+                     "held, by the ledger or by its seeds (ADR-046, decision 8)")
     by_split = (record.get("kits") or {}).get("by_split")
     if isinstance(by_split, dict) and set(by_split) - {split}:
         found.append("kits/by_split: a kit of another split than conditions/split")

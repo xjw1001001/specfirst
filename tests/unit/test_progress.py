@@ -417,6 +417,8 @@ def test_scored_on_test_with_a_change_and_train_minus_test(root, tmp_path):
         record = _example(name)
         record["round"] = number
         record["conditions"].update(now, split=split)
+        if split == "train":  # a train round holds no kit sets (ADR-046, decision 8)
+            record["conditions"]["kit_sets"] = None
         record["kits"]["by_split"] = {split: record["kits"]["count"]}
         _scored(record)["build"]["twin"]["cells"]["right"] = right
         records.append(record)

@@ -13,11 +13,13 @@ held where the kits are known, in a ledger outside every checkout:
         lines    per line key (selection, arm, stage, condition, adapter, model) the
                  sorted IDs of the kits whose runs the line scored
 
-`before_write` holds a dev or test round before its record is written; `append` adds its
-line after; `check` holds a ledger against the committed records. Train rounds are
-exempt; sealed rounds hold the rule through exam-2 (ADR-041, decisions 11 and 14) and
-take no ledger. No message names a kit: a line is shown by its key, a kit set by its
-size.
+The ledger holds the rounds whose record says so (`conditions.kit_sets` "ledger": a dev or
+test round of `round record --ledger`). `before_write` holds such a round before its
+record is written; `append` adds its line after; `check` holds a ledger against the
+committed records. A train round holds no kit sets (null); a round of the exam job
+("seeds": a dev or test seed of kits/seeds/, every sealed round) holds the rule through
+exam-2 (ADR-041, decisions 11 and 14) and takes no ledger. No message names a kit: a
+line is shown by its key, a kit set by its size.
 
 An edited line with a later line breaks the chain; an edited last line is seen when its
 kit counts disagree with its committed record, not when only its IDs change.
@@ -30,7 +32,7 @@ import json
 from pathlib import Path
 
 KEY_FIELDS = ("selection", "arm", "stage", "condition", "adapter", "model")
-HELD = ("dev", "test")  # the splits the ledger holds; train and sealed are not
+LEDGER = "ledger"  # conditions.kit_sets of a round the ledger holds
 FIELDS = {"count", "before", "unit", "split", "round", "lines"}
 RESTORE = "restore the ledger or start a new split"
 
@@ -163,7 +165,7 @@ def overlaps(entries: list[dict], unit: str, split: str, number: int,
 
 
 def against_committed(entries: list[dict], records: list[dict]) -> list[str]:
-    """Each committed dev or test round has one line in the ledger, with the same line keys
+    """Each committed round the ledger holds has one line in it, with the same line keys
     and the same number of kits per line."""
     index: dict[tuple, dict] = {}
     found = []
@@ -174,9 +176,9 @@ def against_committed(entries: list[dict], records: list[dict]) -> list[str]:
                          "stands twice in the ledger")
         index[where] = entry
     for record in records:
-        split = _split_of(record)
-        if split not in HELD:
+        if not holds(record):
             continue
+        split = _split_of(record)
         where = (str(record.get("unit")), split, int(record.get("round") or 0))
         named = f"round {where[2]:03d} of {where[0]} ({split})"
         entry = index.get(where)
@@ -192,8 +194,8 @@ def against_committed(entries: list[dict], records: list[dict]) -> list[str]:
 
 
 def holds(record: dict) -> bool:
-    """Whether the ledger holds a round of this record's split (dev or test)."""
-    return _split_of(record) in HELD
+    """Whether the ledger holds the round of this record (`conditions.kit_sets`)."""
+    return (record.get("conditions") or {}).get("kit_sets") == LEDGER
 
 
 def _inside(root: Path, path: Path) -> str | None:
@@ -206,8 +208,8 @@ def _inside(root: Path, path: Path) -> str | None:
 def before_write(root: Path, path: Path | None, record: dict,
                  kit_sets: dict[tuple, list[str]],
                  records: list[dict]) -> tuple[list[str], str | None]:
-    """What refuses a round before its record is written, and a note. A train or sealed
-    round takes no ledger; a dev or test round needs it (`--ledger FILE`)."""
+    """What refuses a round before its record is written, and a note. A round the ledger
+    holds needs it (`--ledger FILE`); a train round and a round of the exam job take none."""
     unit, number, split = str(record["unit"]), int(record["round"]), _split_of(record)
     if not holds(record):
         return [], None
@@ -219,7 +221,8 @@ def before_write(root: Path, path: Path | None, record: dict,
         return [f"the ledger names kit IDs: it lies outside every checkout, not in {inside}"], \
             None
     prior = [other for other in records
-             if str(other.get("unit")) == unit and _split_of(other) == split]
+             if str(other.get("unit")) == unit and _split_of(other) == split
+             and holds(other)]
     if not path.exists() or path.stat().st_size == 0:
         state = "missing" if not path.exists() else "empty"
         if prior:
@@ -238,8 +241,8 @@ def before_write(root: Path, path: Path | None, record: dict,
 
 
 def check(path: Path, records: list[dict]) -> list[str]:
-    """The ledger against the committed records: its chain, a line per committed dev or
-    test round, and every pair of rounds of a line."""
+    """The ledger against the committed records: its chain, a line per committed round it
+    holds, and every pair of rounds of a line."""
     entries, problems = read(path)
     problems += against_committed(entries, records)
     for at, entry in enumerate(entries):

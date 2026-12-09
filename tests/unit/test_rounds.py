@@ -424,6 +424,91 @@ def test_a_round_holds_the_runs_of_one_split(root, runs_dir, kits_dir, kit_dir, 
         rounds.make(root, UNIT, 4, [runs_dir], kits_dir, freeze="freeze-1")
 
 
+def _on_split(runs_dir: Path, kit_dir: Path, into: Path, split: str) -> tuple[Path, Path]:
+    """A copy of the kit that says it is of `split`, with another ID, and a copy of the run
+    of arm S on it: a kits folder and a runs folder."""
+    manifest = genkits.read_manifest(kit_dir)
+    other = into / "kits" / f"kit-{split}"
+    shutil.copytree(kit_dir, other)
+    text = (other / "kit.yaml").read_text(encoding="ascii")
+    changed = text.replace("split: train", f"split: {split}").replace(
+        f"id: {manifest['id']}", f"id: {manifest['id']}{split[0]}")
+    assert changed.count(f"split: {split}") == 1 and changed != text
+    (other / "kit.yaml").write_text(changed, encoding="ascii")
+    _copy_run(runs_dir, "S-" + _task_id(runs_dir, "S"), into / "runs", lambda m: m[
+        "kit"].update({"id": f"{manifest['id']}{split[0]}",
+                       "kit_yaml_sha256": sha256_file(other / "kit.yaml")}))
+    return into / "kits", into / "runs"
+
+
+def test_make_records_how_the_kit_sets_of_a_round_are_held(root, runs_dir, kits_dir, kit_dir,
+                                                           tmp_path):
+    """ADR-046, decision 8: `kit_sets` is "ledger" (`round record --ledger`) or "seeds" (the
+    exam job). A train round holds none, a sealed round is written by the exam job, a dev
+    or test round names one; nothing else is taken."""
+    with pytest.raises(rounds.RoundError, match="kit_sets is 'ledger' or 'seeds'"):
+        rounds.make(root, UNIT, 5, [runs_dir], kits_dir, kit_sets="file")
+    train = rounds.make(root, UNIT, 5, [runs_dir], kits_dir, kit_sets="seeds")
+    assert train.record["conditions"]["kit_sets"] is None
+    dev_kits, dev_runs = _on_split(runs_dir, kit_dir, tmp_path / "dev", "dev")
+    with pytest.raises(rounds.RoundError, match="a dev or test round names how its kit sets"):
+        rounds.make(root, UNIT, 5, [dev_runs], dev_kits)
+    for held in rounds.KIT_SETS:
+        made = rounds.make(root, UNIT, 5, [dev_runs], dev_kits, kit_sets=held)
+        assert made.record["conditions"]["kit_sets"] == held
+        assert sorted(made.kit_sets, key=repr) == sorted(
+            (tuple(line[name] for name in rounds.KEY_FIELDS) for line in made.record["lines"]),
+            key=repr)
+    sealed_kits, sealed_runs = _on_split(runs_dir, kit_dir, tmp_path / "sealed", "sealed")
+    for held in (None, "ledger"):
+        with pytest.raises(rounds.RoundError, match="a sealed round is written by the exam"):
+            rounds.make(root, UNIT, 5, [sealed_runs], sealed_kits, "freeze-1", kit_sets=held)
+    sealed = rounds.make(root, UNIT, 5, [sealed_runs], sealed_kits, "freeze-1",
+                         kit_sets="seeds")
+    assert sealed.record["conditions"]["kit_sets"] == "seeds"
+
+
+def test_round_record_refuses_a_freeze_tag_and_writes_nothing(root, runs_dir, kits_dir,
+                                                              tmp_path):
+    """A sealed round is written by the exam job (ADR-046, decision 8; ADR-041)."""
+    out = tmp_path / "out"
+    said: list[str] = []
+    code = rounds.main(root, ["record", "--unit", UNIT, "--round", "1", "--runs",
+                              str(runs_dir), "--kits", str(kits_dir), "--out", str(out),
+                              "--freeze", "freeze-1"], said.append)
+    assert code == 1 and not out.exists()
+    assert said == ["round record: a sealed round is written by the exam job (specfirst exam "
+                    "record, ADR-041); round record takes no --freeze"]
+
+
+def test_the_kit_sets_of_a_round_pair_with_its_split(root, made):
+    """The content check (ADR-046, decision 8): train with null, sealed with "seeds", dev or
+    test with "ledger" or "seeds"; each wrong pairing planted."""
+    secrets = _secrets(root, made)
+    assert made.record["conditions"]["kit_sets"] is None
+
+    def found(split: str, kit_sets: str | None) -> list[str]:
+        planted = copy.deepcopy(made.record)
+        planted["conditions"].update({"split": split, "kit_sets": kit_sets,
+                                      "freeze": "freeze-1" if split == "sealed" else None})
+        planted["kits"]["by_split"] = {split: planted["kits"]["count"]}
+        return [p for p in roundcheck.problems(root, planted, secrets) if "kit_sets" in p]
+
+    for split, kit_sets in (("train", None), ("dev", "ledger"), ("dev", "seeds"),
+                            ("test", "ledger"), ("test", "seeds"), ("sealed", "seeds")):
+        assert found(split, kit_sets) == [], (split, kit_sets)
+    train = "conditions/kit_sets: a train round holds no kit sets"
+    sealed = "conditions/kit_sets: a sealed round is written by the exam job"
+    other = "conditions/kit_sets: a dev or test round names how its kit sets are held"
+    for (split, kit_sets), words in {("train", "ledger"): train, ("train", "seeds"): train,
+                                     ("sealed", "ledger"): sealed, ("sealed", None): sealed,
+                                     ("dev", None): other, ("test", None): other}.items():
+        problems = found(split, kit_sets)
+        assert len(problems) == 1 and problems[0].startswith(words), (split, kit_sets,
+                                                                     problems)
+    assert any(p.startswith("schema: conditions/kit_sets") for p in found("dev", "file"))
+
+
 def _task_id(runs_dir: Path, arm: str) -> str:
     return next(path.name for path in sorted(runs_dir.iterdir())
                 if path.name.startswith(f"{arm}-"))[2:]
@@ -572,7 +657,7 @@ def test_every_file_of_the_folder_of_rounds_is_checked(root, repo, git):
     _commit_file(repo, git, f"docs/rounds/{UNIT}/round-001.json", text)
     assert roundcheck.committed_problems(repo) == []
     sealed = copy.deepcopy(dev)
-    sealed["conditions"].update({"split": "sealed", "freeze": KIT_FORM})
+    sealed["conditions"].update({"split": "sealed", "freeze": KIT_FORM, "kit_sets": "seeds"})
     sealed["kits"]["by_split"] = {"sealed": sealed["kits"]["count"]}
     sealed["round"] = 9
     _commit_file(repo, git, "docs/rounds/round-009.json", rounds.text_of(sealed))

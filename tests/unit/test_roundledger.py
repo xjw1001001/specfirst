@@ -25,10 +25,15 @@ MIXED = FIRST[:4] + SECOND[:1]                    # four of round 1 and one more
 EVERY_KIT = FIRST + SECOND
 
 
+HELD_BY = {"train": None, "sealed": "seeds"}  # dev and test: "ledger" (`round record`)
+
+
 def _record(number: int, split: str, kit_sets: dict[tuple, list[str]],
-            unit: str = UNIT) -> dict:
+            unit: str = UNIT, held: str | None = "") -> dict:
     """The fields of a round record that the ledger reads."""
-    return {"unit": unit, "round": number, "conditions": {"split": split},
+    held = HELD_BY.get(split, "ledger") if held == "" else held
+    return {"unit": unit, "round": number,
+            "conditions": {"split": split, "kit_sets": held},
             "lines": [{**dict(zip(rounds.KEY_FIELDS, key, strict=True)), "kits": len(kits)}
                       for key, kits in sorted(kit_sets.items(), key=repr)]}
 
@@ -143,6 +148,24 @@ def test_a_missing_ledger_is_started_for_the_first_round_of_a_unit_and_split(tmp
     assert problems == [] and note is not None and "started" in note
 
 
+def test_the_ledger_holds_only_rounds_whose_kit_sets_it_holds(tmp_path):
+    """A round the exam job writes ("seeds": a dev or test seed of kits/seeds/, every
+    sealed round) holds the rule through exam-2 (ADR-041): it needs no ledger, has no line
+    in one, and is no earlier round of a line (ADR-046, decision 8)."""
+    path = tmp_path / "outside" / "rounds.ledger.jsonl"
+    path.parent.mkdir()
+    seeds = [_record(1, "dev", {DOCS_S: FIRST}, held="seeds"),
+             _record(2, "sealed", {DOCS_S: FIRST})]
+    assert _before(tmp_path, None, 3, "dev", {DOCS_S: MIXED}, seeds)[0] != []  # "ledger"
+    seeds_round = _record(3, "dev", {DOCS_S: MIXED}, held="seeds")
+    assert roundledger.before_write(tmp_path, None, seeds_round, {DOCS_S: MIXED},
+                                    seeds) == ([], None)
+    problems, note = _before(tmp_path, path, 3, "dev", {DOCS_S: MIXED}, seeds)
+    assert problems == [] and "started" in note
+    roundledger.append(path, UNIT, "dev", 3, {DOCS_S: MIXED})
+    assert roundledger.check(path, seeds + [_record(3, "dev", {DOCS_S: MIXED})]) == []
+
+
 def test_a_ledger_without_the_line_of_a_committed_round_is_refused(tmp_path):
     path = _ledger(tmp_path, (1, "dev", {DOCS_S: FIRST}))
     committed = [_record(1, "dev", {DOCS_S: FIRST}), _record(2, "dev", {DOCS_S: SECOND})]
@@ -253,7 +276,8 @@ def _command(tmp_path, monkeypatch, made: rounds.Made, committed: list[dict], le
     root.mkdir(exist_ok=True)
     out = tmp_path / "out"
     written: list[dict] = []
-    monkeypatch.setattr(rounds, "make", lambda *args, **kwargs: made)
+    asked: list[dict] = []
+    monkeypatch.setattr(rounds, "make", lambda *args, **kwargs: asked.append(kwargs) or made)
     monkeypatch.setattr(rounds, "write", lambda root, made, out=None: written.append(
         made.record) or out / "round.json")
     monkeypatch.setattr(roundledger, "committed", lambda root: committed)
@@ -262,6 +286,7 @@ def _command(tmp_path, monkeypatch, made: rounds.Made, committed: list[dict], le
     code = rounds.main(root, ["record", "--unit", UNIT, "--round", str(made.record["round"]),
                               "--runs", str(tmp_path), "--out", str(out),
                               "--ledger", str(ledger)], said.append)
+    assert asked == [{"kit_sets": "ledger"}]  # the CLI writes no round of the exam job
     return code, written, said
 
 
