@@ -641,7 +641,19 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   option S1). A seed of kits/seeds/ is the exam's alone. Follow-up: when
   read-1e's `conditions.kit_sets` (round@0, ADR-046) is on main,
   `job.record_round` passes `kit_sets="seeds"` to `rounds.make`, with a test.
-  Status: committed and pushed with main (ops, `5b02b63`) merged; CI green;
-  the gate's checks pass on slot 2 after the fix of lesson 133 (the planted
-  round's cap); the clean-clone gates and the review are next, and the
+  The first review (on 0f15048) did not sign; its findings F1 to F8 and
+  notes N1 to N9 are answered (docs/reports/exam-2.md, "The review and what
+  changed"): one freeze-tag form (`roundcheck.FREEZE`); a sealed exam waits
+  while `job.SEALED_WAITS` names ADR-037 decision 13 (the read track lifts
+  it with that change; the gate fails if a dev record scores a line while
+  it is set); a sealed seed is no other seed of the index; the plaintext
+  check reads runs inside lines, seen kits' set seeds and, with `exam check
+  --history`, every blob of the history (the job's first step); the gate
+  runs the job's steps as processes and checks their output; the workflow
+  check holds job and step keys, the checkout's `with` and every script;
+  the mask commands go to descriptor 3; `encrypt --new`; the guide keeps the
+  key and seeds off the agents' machine. Lessons 134 and 135.
+  Status: the review's changes are in the working tree of track/exam on
+  0f15048 (main merged: ops, site-2); the gate's checks on slot 2, the
+  commit, a second review and the clean-clone gates are next, and the
   merge waits for catalog4 with exam-1.

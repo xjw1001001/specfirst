@@ -1814,25 +1814,24 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
     # exam-2 (issue #57; docs/decisions/ADR-041.md, decisions 10 to 16): seed files
-    # encrypted to a key only the owner and the environment `exam` hold; the job that
-    # opens one, refuses, runs the reader and writes the round records, counts only. A
-    # throwaway key pair and planted API answers: no check calls a model.
+    # encrypted to a key only the environment `exam` and the owner's copy hold; the job
+    # that opens one, refuses, runs the reader and writes the round records, counts only.
+    # A throwaway key pair and planted API answers: no check calls a model.
     "exam-2": (
         Check("environment", "specfirst doctor", _environment),
         Check("pins", "specfirst fetch --verify", _pins),
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
-        Check("seeds", "specfirst exam check: no plaintext seed in git; a throwaway key "
-              "pair; each plant", _exam2("seeds_check")),
+        Check("seeds", "specfirst exam check --history: no plaintext seed in git or its "
+              "history; a throwaway key pair; each plant", _exam2("seeds_check")),
         Check("not run", "before the owner's steps: reported, no kit, the job ends well",
               _exam2("not_run_check")),
-        Check("refusals", "specfirst exam kits: each refusal before any kit is written",
-              _exam2("refusals_check")),
-        Check("the job", "exam kits, round (a planted API), record, log on five sealed kits; "
-              "a second sealed exam refused; the log against #47's content check",
-              _exam2("job_check")),
-        Check("workflow", "specfirst exam workflow: .github/workflows/exam.yml; the upload "
-              "and the record step planted", _exam2("workflow_check")),
+        Check("refusals", "specfirst exam kits: each refusal before any kit is written; a "
+              "second sealed exam refused", _exam2("refusals_check")),
+        Check("the job", "exam kits, round (a planted API), record as processes on five dev "
+              "kits; their output against #47's content check", _exam2("job_check")),
+        Check("workflow", "specfirst exam workflow: .github/workflows/exam.yml; a plant "
+              "per rule", _exam2("workflow_check")),
         Check("scratch removed", "the key, the seeds, the state, the kits, the runs and the "
               "records of the gate", _exam2("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),

@@ -1,24 +1,29 @@
 """The checks of `specfirst gate exam-2`: sealed seeds that only the exam's job opens,
 the job, counts only (issue #57; docs/decisions/ADR-041.md, decisions 10 to 16).
 
-    seeds        kits/seeds/ of the checkout and every maintained file: no plaintext seed,
-                 no private key (the acceptance "no plaintext seed in git"); then, with a
-                 throwaway key pair in a scratch state, what the index and `encrypt`
-                 refuse, and a seed in plaintext, whole or as one line, and a private key,
-                 each planted in a scratch file
+    seeds        kits/seeds/ of the checkout, every maintained file and every blob of its
+                 history: no plaintext seed, no private key (the acceptance "no plaintext
+                 seed in git"); then, with a throwaway key pair in a scratch state, what
+                 the index and `encrypt` refuse, and a seed in plaintext (the file, a
+                 line, inside a line, the set seed of a seen kit, in a removed commit)
+                 and a private key, each planted in a scratch file or repository
     not run      before the owner's steps (no recipient or seed, no secret): the job says
                  which step is missing, writes no kit and ends well; a wrong key fails
     refusals     each refusal before any kit is written: a train kit, a seen kit, fewer
                  than five kits, a round number already recorded, a sealed seed without a
-                 freeze tag, a tag with a dev seed
-    the job      five sealed kits of a throwaway seed; the round through a planted API;
-                 the round records of #47, one per unit, after their content check; the
-                 records committed to the scratch state, a second sealed exam of the
-                 freeze is refused (the acceptance); the job's log, mask commands and
-                 all, passes #47's content check (the acceptance), and a planted line of
-                 each kind fails it without repeating what it holds
+                 freeze tag or under another, a tag with a dev seed, a sealed exam while a
+                 record scores no API run, one seed under two names, and a second sealed
+                 exam of a freeze once its record is committed (the acceptance)
+    the job      the steps of the workflow, each a process of its own whose output
+                 (stdout and stderr) is the log, as `2>&1 | tee` makes it: five dev kits
+                 of a throwaway seed, the round through a planted API, the round records
+                 of #47 after their content check; the log passes #47's content check
+                 (the acceptance), the seed's mask commands go past it, and a planted line
+                 of each kind fails it without repeating what it holds, a line printed
+                 past the job's printer too; a record that scores an API run lifts the
+                 wait of sealed exams (job.SEALED_WAITS), and none keeps it
     workflow     .github/workflows/exam.yml against its rules, and a plant per rule this
-                 part adds (the upload, the record step)
+                 part adds
 
 Each check first shows that it fails on what it is for (rule R5). Nothing is written
 into the checkout: the key file, the seed files, the state, the kits, the runs and the
@@ -31,7 +36,10 @@ from __future__ import annotations
 import atexit
 import hashlib
 import json
+import os
 import shutil
+import subprocess
+import sys
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
@@ -47,6 +55,8 @@ Out = Callable[[str], None]
 # Throwaway seeds of 64 hexadecimal digits (no randomness: R4).
 SEALED = hashlib.sha256(b"specfirst exam-2: a throwaway sealed seed of the gate").hexdigest()
 DEV = hashlib.sha256(b"specfirst exam-2: a throwaway dev seed of the gate").hexdigest()
+# A seed of no index: a seen kit of its set is all the repository could name of it.
+OTHER = hashlib.sha256(b"specfirst exam-2: a seed of a seen kit only").hexdigest()
 FREEZE = "gate-freeze-1"
 KITS = [1, 2, 3, 4, 5]  # the kits of the sealed seed
 DEV_KITS = [5, 7, 15, 16, 17]  # dev kits of a set by the split plan (genkits.SPLIT_PLAN)
@@ -126,6 +136,7 @@ def _state(name: str = "state", seeded: bool = True) -> tuple[Path, dict[str, st
 
 
 def seeds_check(root: Path, out: Out) -> bool:
+    _STATE["root"] = root
     good = _passes(out, "kits/seeds/ and every maintained file of the checkout",
                    seeds.problems(root))
     for line in seeds.lines(root)[:1]:
@@ -137,24 +148,31 @@ def seeds_check(root: Path, out: Out) -> bool:
     good = _passes(out, "the seed opens with its key and is the seed of its index",
                    [] if opened == DEV + "\n" else ["it opens to another text"]) and good
     notes = state / "notes.md"
+    seen_other = [{"kit": seed_sha256(genkits.kit_seed(OTHER + "\n", 6)), "split": "dev",
+                   "unit": UNIT, "by": "person", "read": "records", "date": DATE}]
     plants = {
-        "the seed file as a file": ((DEV + "\n"), "holds a seed in plaintext"),
-        "the seed as one line of a file": (f"# a note\n{SEALED}\nmore\n",
+        "the seed file as a file": ((DEV + "\n"), None, "holds a seed in plaintext"),
+        "the seed as one line of a file": (f"# a note\n{SEALED}\nmore\n", None,
                                            "holds a seed in plaintext"),
-        "a kit's seed of a seen kit": (None, "holds a seed in plaintext"),
-        "a private key": ("key: " + environ[seeds.KEY_VARIABLE] + "\n",
+        "the seed inside a line": (f'SEED = "{SEALED}"  # in a test\n', None,
+                                   "holds a seed in plaintext"),
+        "the seed inside a run of hexadecimal digits": (f"0x{DEV}ff\n", None,
+                                                        "holds a seed in plaintext"),
+        "a kit's seed of a seen kit": (genkits.kit_seed(OTHER + "\n", 6), seen_other,
+                                       "holds a seed in plaintext"),
+        "the seed of the set of a seen kit, on a command line": (
+            f"specfirst gen kits --seed {OTHER} --out kits\n", seen_other,
+            "holds a seed in plaintext"),
+        "a private key": ("key: " + environ[seeds.KEY_VARIABLE] + "\n", None,
                           "holds a private age key"),
     }
-    for name, (text, words) in plants.items():
-        if text is None:  # the seen list names the kit by the SHA-256 of its seed
-            kit_seed = genkits.kit_seed(DEV + "\n", 6)
-            splits.write(state, [{"kit": seed_sha256(kit_seed), "split": "dev", "unit": UNIT,
-                                  "by": "person", "read": "records", "date": DATE}])
-            text = kit_seed
+    for name, (text, rows, words) in plants.items():
+        splits.write(state, rows or [])
         notes.write_text(text, encoding="ascii")
         good = _holds(out, name, seeds.problems(state, names=["notes.md"]), words) and good
         notes.unlink()
         splits.write(state, [])
+    good = _history(state, out) and good
     extra = state / seeds.FOLDER / "spare.age"
     extra.write_text(seeds.ARMOR_BEGIN + "\n" + seeds.ARMOR_END + "\n", encoding="ascii")
     good = _holds(out, "a file the index does not list", seeds.problems(state, names=[]),
@@ -177,7 +195,13 @@ def seeds_check(root: Path, out: Out) -> bool:
                 KITS), "a sealed seed names the one freeze it serves"),
             ("a freeze served by two sealed seeds", lambda: seeds.encrypt(
                 state, "sealed-2", "sealed", str(_seed_file("sealed-2.seed", SEALED[::-1])),
-                KITS, FREEZE), "is served by the seed 'sealed-1' already")):
+                KITS, FREEZE), "is served by the seed 'sealed-1' already"),
+            ("a freeze tag a round record refuses", lambda: seeds.encrypt(
+                state, "sealed-2", "sealed", str(_seed_file("sealed-2.seed", SEALED[::-1])),
+                KITS, "catalog@4"), "a sealed seed names the one freeze it serves"),
+            ("the seed of a dev seed as a sealed seed", lambda: seeds.encrypt(
+                state, "sealed-2", "sealed", str(_seed_file("dev.seed", DEV)), KITS,
+                "gate-freeze-2"), "is the seed 'dev-1' already")):
         try:
             call()
             good = _holds(out, name, []) and good
@@ -198,8 +222,45 @@ def seeds_check(root: Path, out: Out) -> bool:
     good = _holds(out, "an index written by hand: a dev seed that names a freeze",
                   seeds.problems(state, names=[]), "a dev seed serves no freeze") and good
     index["seeds"]["dev-1"] = saved
+    index["seeds"]["dev-2"] = {**saved, "sha256": seeds.digest(SEALED + "\n")}
+    seeds.write(state, index)
+    good = _holds(out, "an index written by hand: the sealed seed also a dev seed",
+                  seeds.problems(state, names=[]), "are one seed") and good
+    del index["seeds"]["dev-2"]
     seeds.write(state, index)
     return good
+
+
+def _history(state: Path, out: Out) -> bool:
+    """The history of the checkout passes; a seed committed and removed in a scratch
+    repository of the state is found in its history."""
+    found = seeds.lines(_STATE["root"], history=True)  # type: ignore[arg-type]
+    good = _passes(out, "every blob of the history of the checkout",
+                   [] if found[-1] == "seeds: ok" else found[1:4])
+    out(f"  {next(line for line in found if line.startswith('seeds: the history'))}")
+    repository = _scratch() / "history"
+    shutil.copytree(state, repository)
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith("GIT_")}  # never the caller's repository (lesson 98)
+    env.update({"GIT_AUTHOR_NAME": "gate", "GIT_AUTHOR_EMAIL": "test@example.invalid",
+                "GIT_COMMITTER_NAME": "gate", "GIT_COMMITTER_EMAIL": "test@example.invalid",
+                "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
+
+    def git(*words: str) -> None:
+        subprocess.run(["git", *words], cwd=repository, env=env, check=True,
+                       capture_output=True)
+    git("init", "-q", "-b", "main")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the state")
+    (repository / "notes.md").write_text(f"seed: {DEV}\n", encoding="ascii")
+    git("add", "notes.md")
+    git("commit", "-q", "-m", "a seed, by mistake")
+    git("rm", "-q", "notes.md")
+    git("commit", "-q", "-m", "the seed removed")
+    now = seeds.problems(repository)
+    old, _ = seeds.history_problems(repository)
+    return _holds(out, "a seed committed and removed later (the tree is clean: "
+                  f"{len(now)} problems)", old if not now else [], "notes.md") and good
 
 
 # ---- before the owner's steps ---------------------------------------------------------------
@@ -285,11 +346,28 @@ def refusals_check(root: Path, out: Out) -> bool:
          "exam: refused: the seed sealed-1 serves another freeze"),
         ("a freeze tag with a dev seed", "dev-1", None, None, FREEZE, "1",
          "exam: refused: a freeze tag is for a sealed seed only"),
+        ("a sealed exam while a record scores no API run", "sealed-1", None, None, FREEZE,
+         "1", job.WAITS),
+        ("the sealed seed also a dev seed (an index written by hand)", "sealed-1", "twice",
+         None, FREEZE, "1", "exam: refused: the seed sealed-1 is also the seed dev-2 of the "
+         "index"),
+        ("a second sealed exam of the freeze, its record committed (acceptance; the wait "
+         "lifted)", "sealed-1", "lifted", None, FREEZE, "4",
+         f"exam: refused: a sealed round of the freeze {FREEZE} exists (1 record)"),
     )
     good = True
     saved = seeds.load(state)
+    waits = job.SEALED_WAITS
     for number, (name, seed, kits, rows, freeze, round_text, expected) in enumerate(cases):
-        if kits is not None:
+        job.SEALED_WAITS = None if kits == "lifted" else waits
+        if kits == "lifted":
+            _record(state, UNIT, 3, "sealed", FREEZE)
+        elif kits == "twice":
+            index = seeds.load(state)
+            index["seeds"]["dev-2"] = {**index["seeds"]["dev-1"],
+                                       "sha256": index["seeds"]["sealed-1"]["sha256"]}
+            seeds.write(state, index)
+        elif kits is not None:
             index = seeds.load(state)
             index["seeds"][seed]["kits"] = kits
             seeds.write(state, index)
@@ -302,12 +380,55 @@ def refusals_check(root: Path, out: Out) -> bool:
         good = _holds(out, f"{name}; no kit written", [expected] if hit else printed,
                       expected) and good
         seeds.write(state, saved)
+    job.SEALED_WAITS = waits
     splits.write(state, [])
     shutil.rmtree(state / job.ROUNDS)
     return good
 
 
 # ---- the job --------------------------------------------------------------------------------
+
+
+# The steps of the workflow, each run as `python -m specfirst exam <step>` runs it (the
+# planted API in place of the real one, a file in place of descriptor 3), in a process
+# of its own: its stdout and stderr together are the log, as `2>&1 | tee` makes it.
+DRIVER = r"""
+import json
+import sys
+from pathlib import Path
+
+from specfirst.exam import job, sealgate
+from specfirst.gen import kits as genkits
+
+step, given = sys.argv[1], json.loads(sys.argv[2])
+root = Path(given["root"])
+if step == "kits":
+    with open(given["masks"], "a", encoding="ascii") as masks:
+        code = job.write_kits(root, given["name"], Path(given["out"]), given["freeze"],
+                              print, None, given["round"], Path(given["state"]),
+                              lambda line: masks.write(line + "\n"))
+elif step == "round":
+    folders = job.kit_folders(Path(given["kits"]))
+    code = job.run_round(root, given["round"], Path(given["kits"]), Path(given["work"]),
+                         given["cap"], print, "live", sealgate._replies(root, folders))
+else:
+    code = job.record_round(root, given["round"], Path(given["kits"]), Path(given["work"]),
+                            Path(given["out"]), given["freeze"], print)
+    if given.get("past_the_printer"):
+        print(genkits.read_manifest(job.kit_folders(Path(given["kits"]))[0])["id"])
+sys.exit(code)
+"""
+
+
+def _step(root: Path, step: str, given: dict, environ: dict[str, str]) -> tuple[int, str]:
+    env = {key: value for key, value in os.environ.items()
+           if key not in (seeds.KEY_VARIABLE, "ANTHROPIC_API_KEY")}
+    env.update({**environ, "GITHUB_ACTIONS": "true"})
+    done = subprocess.run([sys.executable, "-I", "-u", "-c", DRIVER, step,
+                           json.dumps({"root": str(root), **given})],
+                          cwd=root, env=env, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, check=False)
+    return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
 def _replies(root: Path, folders: list[Path]):
@@ -329,61 +450,68 @@ def job_check(root: Path, out: Out) -> bool:
     from specfirst.score import rounds
 
     state, environ = _state()
-    environ = {**environ, "GITHUB_ACTIONS": "true"}  # the mask commands, as in the runner
     kits, work, records = _scratch() / "kits", _scratch() / "work", _scratch() / "rounds"
-    log: list[str] = []
-    code = job.write_kits(root, "sealed-1", kits, FREEZE, log.append, environ, "1",
-                          state)
+    masks = _scratch() / "masks.txt"
+    log = ""
+    code, text = _step(root, "kits", {"name": "dev-1", "out": str(kits), "freeze": None,
+                                      "round": "1", "state": str(state),
+                                      "masks": str(masks)}, environ)
+    log += text
     folders = job.kit_folders(kits)
-    good = _passes(out, f"exam kits: {len(folders)} sealed kits written",
+    good = _passes(out, f"exam kits: {len(folders)} dev kits written, a process of its own",
                    [] if code == 0 and len(folders) == 5 and {
                        genkits.read_manifest(folder)["split"] for folder in folders} == {
-                       "sealed"} else log[-3:])
-    planted = _replies(root, folders)
-    # A run starts only while what is spent and a reserve of at least USD 1 for the next
-    # run stay under the cap (ledger.may_start): the cap of read-2c's gate, USD 10.
-    code = job.run_round(root, "1", kits, work, CAP_USD, log.append, "live", planted)
+                       "dev"} else text.splitlines()[-3:])
+    code, text = _step(root, "round", {"kits": str(kits), "work": str(work), "round": "1",
+                                       "cap": CAP_USD}, {})
+    log += text
     good = _passes(out, "exam round: the reader through a planted API, counts only",
-                   [] if code == 0 else log[-2:]) and good
-    code = job.record_round(root, "1", kits, work, records, FREEZE, log.append)
+                   [] if code == 0 else text.splitlines()[-2:]) and good
+    code, text = _step(root, "record", {"kits": str(kits), "work": str(work),
+                                        "out": str(records), "round": "1", "freeze": None},
+                       {})
+    log += text
     written = sorted(records.rglob("round-*.json"))
     good = _passes(out, f"exam record: {len(written)} round records, written once",
-                   [] if code == 0 and written else log[-2:]) and good
+                   [] if code == 0 and written else text.splitlines()[-2:]) and good
+    scored = False
     for path in written:
         record = json.loads(path.read_text(encoding="ascii"))
+        scored = scored or bool(record["lines"])
         out(f"    {path.relative_to(records).as_posix()}: split "
             f"{record['conditions']['split']}, freeze {record['conditions']['freeze']}, "
             f"{record['kits']['count']} kits, {len(record['lines'])} lines, left out "
             f"{job.left_out(record)} (set_unknown {record['left_out']['set_unknown']})")
         good = _passes(out, "    #47's check of a committed record",
                        rounds.content_problems(record)) and good
-    for line in log:
-        if not line.startswith(job.MASK):
-            out(f"  | {line}")
-    out(f"  | ({sum(1 for line in log if line.startswith(job.MASK))} mask commands, which "
-        "the runner takes and never shows)")
-    secrets = job.secrets_of(root, "sealed-1", kits, environ, state)
+    good = _passes(out, "a sealed exam waits while no record scores an API run "
+                   f"(job.SEALED_WAITS: {job.SEALED_WAITS})",
+                   [] if scored != bool(job.SEALED_WAITS) else [
+                       "a record scores the API reader's runs: lift job.SEALED_WAITS" if scored
+                       else "no record scores an API run: job.SEALED_WAITS names the wait"]
+                   ) and good
+    for line in log.splitlines():
+        out(f"  | {line}")
+    mask_lines = masks.read_text(encoding="ascii").splitlines() if masks.exists() else []
+    good = _passes(out, f"the seed's mask commands past the log: {len(mask_lines)} in their "
+                   f"own file, {sum(job.MASK in line for line in log.splitlines())} in the log",
+                   [] if mask_lines and all(line.startswith(job.MASK) for line in mask_lines)
+                   and job.MASK not in log else ["a mask command in the log, or none"]) and good
+    secrets = job.secrets_of(root, "dev-1", kits, environ, state)
     content = job.content_of(root, folders)
-    checked = job.log_lines("\n".join(log), secrets, content)
-    good = _passes(out, "the job's log passes #47's content check (acceptance)",
-                   [] if checked[-1] == "exam: ok" else checked) and good
-    good = _log_plants(out, log, secrets, content, folders) and good
-    for path in written:  # committed, as the owner commits them
-        target = state / job.ROUNDS / path.relative_to(records)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(path, target)
-    again: list[str] = []
-    code = job.write_kits(root, "sealed-1", _scratch() / "again", FREEZE, again.append,
-                          environ, "2", state)
-    expected = (f"exam: refused: a sealed round of the freeze {FREEZE} exists "
-                f"({len(written)} record{'' if len(written) == 1 else 's'})")
-    good = _holds(out, "a second sealed exam of the freeze (acceptance)",
-                  again if code == 1 and not (_scratch() / "again").exists() else [],
-                  expected) and good
-    return good
+    checked = job.log_lines(log, secrets, content)
+    good = _passes(out, "the job's log, the output of its processes, passes #47's content "
+                   "check (acceptance)", [] if checked[-1] == "exam: ok" else checked) and good
+    code, text = _step(root, "record", {"kits": str(kits), "work": str(work),
+                                        "out": str(_scratch() / "rounds-again"), "round": "1",
+                                        "freeze": None, "past_the_printer": True}, {})
+    good = _holds(out, "a kit ID printed past the job's printer, in the output of its "
+                  "process", job.log_problems(log + text, secrets, content),
+                  "holds a kit ID") and good
+    return _log_plants(out, log, secrets, content, folders) and good
 
 
-def _log_plants(out: Out, log: list[str], secrets: dict, content, folders: list[Path]) -> bool:
+def _log_plants(out: Out, log: str, secrets: dict, content, folders: list[Path]) -> bool:
     manifest = genkits.read_manifest(folders[0])
     canary = sorted(content.canaries.items)[0] if content.canaries.items else "none"
     value = sorted(content.values)[0] if content.values else "none"
@@ -396,21 +524,23 @@ def _log_plants(out: Out, log: list[str], secrets: dict, content, folders: list[
         "the SHA-256 of a kit.yaml as a freeze tag": f"exam: sealed for the freeze {kit_yaml}",
         "a gold value as a seed's name": f"exam: the seed {value} is not in "
                                          "kits/seeds/seeds.yaml",
-        "a line of the seed": f"exam: ok {SEALED}",
-        "a kit's seed": "exam: ok " + genkits.kit_seed(SEALED + "\n", 3).replace("\n", ""),
+        "a line of the seed": f"exam: ok {DEV}",
+        "a mask command of the seed in the log file": f"{job.MASK}{DEV}",
+        "a kit's seed": "exam: ok " + genkits.kit_seed(DEV + "\n", 5).replace("\n", ""),
         "the study ID": f"exam: {manifest['study']['id']}",
         "a canary of the kits": f"exam: {canary}",
-        "a line of another form": "exam: 5 kits written (sealed), the first is kit-001",
+        "a line of another form": "exam: 5 kits written (dev), the first is kit-005",
         "a mask of another string": job.MASK + "something-else",
     }
     good = True
     texts = [item for items in secrets.values() for item in items] + [
         manifest["id"], decision, kit_yaml, value, canary]
+    lines = log.splitlines()
     for name, line in plants.items():
-        found = job.log_problems("\n".join([*log, line]), secrets, content)
+        found = job.log_problems("\n".join([*lines, line]), secrets, content)
         quiet = not any(text in problem for problem in found for text in texts if text)
         good = _holds(out, name, found if quiet else ["a problem line repeats it"],
-                      f"line {len(log) + 1} ") and good
+                      f"line {len(lines) + 1} ") and good
     return good
 
 
@@ -443,13 +573,41 @@ def workflow_check(root: Path, out: Out) -> bool:
     def no_record_step(item):
         steps(item).remove(step(item, "exam record"))
 
+    def checkout(**changes):
+        def plant(item):
+            steps(item)[0]["with"] = {**steps(item)[0]["with"], **changes}
+        return plant
+
+    def on_log_step(item):
+        step(item, "exam log")["continue-on-error"] = True
+
+    def container(item):
+        item["jobs"]["exam"]["container"] = "ubuntu:24.04"
+
+    def records_by_braces(item):
+        step(item, "exam round")["run"] += 'mkdir -p "${RUNNER_TEMP}/rounds"\n'
+
+    def masks_in_the_log(item):
+        step(item, "exam kits")["run"] = step(item, "exam kits")["run"].replace(
+            " --mask-fd 3", "")
+
     for name, plant, words in (
             ("a second upload", second_upload, "the one upload is the last step"),
             ("an upload of the kits", upload_kits, "the one upload is the last step"),
             ("a key in the record step", key_in_record, "runs one of the scripts"),
             ("the kits copied into the records' folder", records_elsewhere,
              "named by RECORD_SCRIPT alone"),
-            ("no record step", no_record_step, "one of each")):
+            ("no record step", no_record_step, "one of each"),
+            ("a checkout of another ref", checkout(ref="refs/pull/1/head"),
+             "the checkout's `with`"),
+            ("a checkout of a fork", checkout(repository="someone/fork"),
+             "the checkout's `with`"),
+            ("continue-on-error on the step of the log's check", on_log_step,
+             "no continue-on-error"),
+            ("a container for the job", container, "no container"),
+            ("the records' folder written as ${RUNNER_TEMP}/rounds", records_by_braces,
+             "RUN_SCRIPTS"),
+            ("the mask commands into the log file", masks_in_the_log, "RUN_SCRIPTS")):
         item = yaml.safe_load(yaml.safe_dump(flow))
         plant(item)
         good = _holds(out, name, workflow.problems(yaml.safe_dump(item, sort_keys=False)),

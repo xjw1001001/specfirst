@@ -135,6 +135,41 @@ def _changed_script(flow):
         "2>&1 | tee", "2>&1 | tee /dev/stderr | tee")
 
 
+# Review F7 of exam-2: what hands the key of the seeds to other code.
+def _checkout(**changes):
+    def plant(flow):
+        _steps(flow)[0]["with"] = {**_steps(flow)[0]["with"], **changes}
+    return plant
+
+
+def _no_history(flow):
+    _steps(flow)[0]["with"].pop("fetch-depth")
+
+
+def _step_key(words, key, value):
+    def plant(flow):
+        _step(flow, words)[key] = value
+    return plant
+
+
+def _records_by_braces(flow):
+    _step(flow, "exam round")["run"] += 'cp -R "$RUNNER_TEMP/kits" "${RUNNER_TEMP}/rounds"\n'
+
+
+def _records_from_the_folder(flow):
+    _step(flow, "exam round")["run"] += 'cd "$RUNNER_TEMP" && cp -R kits rounds\n'
+
+
+# Review F8 of exam-2: the seed's mask commands past the log file.
+def _masks_in_the_log(flow):
+    _step(flow, "exam kits")["run"] = _step(flow, "exam kits")["run"].replace(
+        " --mask-fd 3", "")
+
+
+def _a_new_script(flow):
+    _steps(flow).insert(2, {"name": "x", "shell": "bash", "run": "echo hello\n"})
+
+
 PLANTS = {
     # YAML 1.1 reads the key `on` as true.
     "a push trigger": (_set([True, "push"], {"branches": ["main"]}), "by hand only"),
@@ -161,7 +196,23 @@ PLANTS = {
                                             "named by RECORD_SCRIPT alone"),
     "a key in the record step": (_key_in_record_step, "runs one of the scripts"),
     "unpinned": (_unpinned, "not pinned"),
-    "credentials": (_keeps_credentials, "keeps no credentials"),
+    "credentials": (_keeps_credentials, "the checkout's `with`"),
+    "a checkout of another ref": (_checkout(ref="refs/pull/1/head"), "the checkout's `with`"),
+    "a checkout of a fork": (_checkout(repository="someone/fork"), "the checkout's `with`"),
+    "a checkout of the last commit only": (_no_history, "the checkout's `with`"),
+    "continue-on-error on the log's check": (_step_key("exam log", "continue-on-error", True),
+                                             "no continue-on-error"),
+    "an `if` on the kits step": (_step_key("exam kits", "if", "always()"),
+                                 "the one `if` of a step"),
+    "continue-on-error on the job": (_set(["jobs", "exam", "continue-on-error"], True),
+                                     "no container, services, continue-on-error"),
+    "a container": (_set(["jobs", "exam", "container"], "ubuntu:24.04"), "no container"),
+    "services": (_set(["jobs", "exam", "services"], {"db": {"image": "x"}}),
+                 "no container, services"),
+    "the records' folder in braces": (_records_by_braces, "RUN_SCRIPTS"),
+    "the records' folder from its parent": (_records_from_the_folder, "RUN_SCRIPTS"),
+    "the mask commands into the log file": (_masks_in_the_log, "RUN_SCRIPTS"),
+    "a script of its own": (_a_new_script, "RUN_SCRIPTS"),
     "another action": (_another_action, "the job runs a checkout, scripts and the upload"),
     "a secret to an action": (_with_secret, "a secret handed to an action"),
     "no bash": (_no_bash, "`shell: bash`"),

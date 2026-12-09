@@ -99,8 +99,39 @@ def _record(root: Path, unit: str, number: int, split: str, freeze: str | None) 
                     encoding="ascii")
 
 
-def test_a_second_sealed_exam_of_a_freeze_is_refused(tmp_path):
+def test_a_sealed_exam_waits_until_a_record_scores_the_api_runs(tmp_path):
+    """Review F2 of exam-2: an API run names no input set, so its record scores no line
+    (ADR-037, decision 13); a sealed exam would close its freeze and score nothing."""
+    assert job.SEALED_WAITS
+    root, environ = _root(tmp_path, "sealed")
+    code, printed = _kits(root, environ, tmp_path, TAG, "5")
+    assert code == 1 and job.WAITS in printed and printed[-1] == "exam: FAILED", printed
+    assert not (tmp_path / "kits").exists()
+    assert job.log_problems("\n".join(printed), {"a line of the seed": [SEED.strip()]}) == []
+    root, environ = _root(tmp_path / "dev")
+    assert _kits(root, environ, tmp_path / "dev")[0] == 0
+
+
+def test_one_seed_under_a_sealed_name_and_another_is_refused(tmp_path):
+    """Review F4 of exam-2: the kits of a seed do not depend on its split."""
+    root, environ = _root(tmp_path, "sealed")
+    index = seeds.load(root)
+    index["seeds"]["exam-b"] = {**index["seeds"]["exam-a"], "split": "dev",
+                                "kits": KITS["dev"], "freeze": None}
+    seeds.write(root, index)
+    (root / "kits/seeds/exam-b.age").write_bytes((root / "kits/seeds/exam-a.age").read_bytes())
+    for name, freeze in (("exam-a", TAG), ("exam-b", None)):
+        printed: list[str] = []
+        code = job.write_kits(root, name, tmp_path / name, freeze, printed.append, environ)
+        other = "exam-b" if name == "exam-a" else "exam-a"
+        assert code == 1, printed
+        assert f"exam: refused: the seed {name} is also the seed {other} of the index" in printed
+        assert not (tmp_path / name).exists()
+
+
+def test_a_second_sealed_exam_of_a_freeze_is_refused(tmp_path, monkeypatch):
     """Acceptance of issue #57: a second sealed run for one freeze is refused."""
+    monkeypatch.setattr(job, "SEALED_WAITS", None)  # as once a record scores API runs
     root, environ = _root(tmp_path, "sealed")
     _record(root, "tfl-ae-summary", 3, "dev", None)
     _record(root, "tfl-ae-summary", 4, "sealed", "catalog-3-freeze")
@@ -140,6 +171,8 @@ def test_a_round_number_already_recorded_is_refused(tmp_path):
     ("dev", None, [0, 5, 6, 7, 15], "1", "exam: refused: the kits are 1 to 50, each once"),
     ("dev", None, "five", "1", "exam: refused: the kits are 1 to 50, each once"),
     ("dev", "bad tag!", None, "1", "exam: FAILED (FreezeTag)"),
+    ("dev", "catalog@4", None, "1", "exam: FAILED (FreezeTag)"),
+    ("dev", "Catalog-4", None, "1", "exam: FAILED (FreezeTag)"),
     ("dev", None, None, "0", "exam: refused: a round is a number from 1 to 999"),
     ("dev", None, None, "1000", "exam: refused: a round is a number from 1 to 999"),
     ("dev", None, None, "x", "exam: refused: a round is a number from 1 to 999"),
@@ -201,6 +234,52 @@ def test_the_kits_go_to_an_empty_folder_outside_every_checkout(tmp_path):
                           printed.append, environ) == 1
     assert "exam: refused: the folder of the kits lies outside every checkout and is " \
            "empty" in printed
+
+
+def test_the_mask_commands_go_to_their_own_channel(tmp_path):
+    """Review F8 of exam-2: a mask command holds a line of the seed; it goes past the log
+    file (`--mask-fd`), and in the log it is refused."""
+    root, environ = _root(tmp_path)
+    environ = {**environ, "GITHUB_ACTIONS": "true"}
+    printed: list[str] = []
+    masks: list[str] = []
+    assert job.write_kits(root, "exam-a", tmp_path / "kits", None, printed.append, environ,
+                          mask=masks.append) == 0
+    assert masks == [job.MASK + SEED.strip()]
+    assert not any(job.MASK in line for line in printed)
+    secrets = job.secrets_of(root, "exam-a", tmp_path / "kits", environ)
+    assert job.log_problems("\n".join(printed), secrets) == []
+    printed = []
+    assert job.write_kits(root, "exam-a", tmp_path / "kits-2", None, printed.append,
+                          environ) == 0
+    found = job.log_problems("\n".join(printed), secrets)
+    assert found == ["exam: log: line 1 holds a line of the seed"], found
+
+
+def test_exam_kits_writes_the_mask_commands_to_the_descriptor_it_is_given(
+        tmp_path, monkeypatch, capsys):
+    """`exam kits --mask-fd 3` in the workflow, after `exec 3>&1`: the mask commands go
+    to the descriptor, and stdout, which the step tees into exam.log, has none."""
+    import os
+
+    from specfirst.exam import command
+
+    root, environ = _root(tmp_path)
+    monkeypatch.setenv(seeds.KEY_VARIABLE, environ[seeds.KEY_VARIABLE])
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    read, write = os.pipe()
+    try:
+        code = command.main(root, ["kits", "exam-a", "--round", "1", "--out",
+                                   str(tmp_path / "kits"), "--mask-fd", str(write)])
+        os.close(write)
+        masks = os.read(read, 65536).decode("ascii")
+    finally:
+        os.close(read)
+    out = capsys.readouterr().out
+    assert code == 0, out
+    assert masks == job.MASK + SEED.strip() + "\n"
+    assert job.MASK not in out and SEED.strip() not in out
+    assert out.splitlines()[-1] == "exam: ok"
 
 
 def test_a_line_with_a_secret_is_withheld_and_fails(tmp_path):
@@ -286,6 +365,47 @@ def test_the_record_step_writes_one_record_per_unit_and_prints_counts(tmp_path, 
                             tmp_path / "rounds-2", None, printed.append) == 1
     assert printed == ["exam: FAILED (ContentCheck)"]
     assert not any((tmp_path / "rounds-2").rglob("*.json"))
+    monkeypatch.setattr(rounds, "content_problems", lambda record: [])
+    # Review F2 and N1 of exam-2: a sealed record that scores no line is not kept, nor a
+    # line that holds some of the kits and not all.
+    for number, (lines, freeze, expected) in enumerate((
+            ([], TAG, [job.NO_LINE, "exam: FAILED"]),
+            ([{"kits": 3}], None, ["exam: FAILED (PartialLine)"]),
+            ([{"kits": 5}], TAG, None))):
+        def make(root, unit, number, folders, kits_dir=None, freeze=None, lines=lines):
+            record = {"unit": unit, "round": number, "kits": {"count": 5}, "lines": lines,
+                      "left_out": {"kit_missing": 0, "kit_differs": 0, "set_unknown": 0,
+                                   "not_current": 0, "failed": {}, "kits_without_run": 0}}
+            return rounds.Made(record, [])
+        monkeypatch.setattr(rounds, "make", make)
+        printed = []
+        folder = tmp_path / f"rounds-{number + 3}"
+        code = job.record_round(root, "1", tmp_path / "kits", tmp_path / "work", folder,
+                                freeze, printed.append)
+        if expected is None:
+            assert code == 0 and printed[-1] == "exam: ok", printed
+        else:
+            assert code == 1 and printed == expected, printed
+            assert not any(folder.rglob("*.json"))
+    assert all(job.allowed(line) for line in (job.NO_LINE, "exam: FAILED (PartialLine)"))
+
+
+def test_an_error_reading_the_kits_prints_its_class_only(tmp_path, monkeypatch):
+    """Review N3 of exam-2: what an error says may name a kit."""
+    root, environ = _root(tmp_path)
+    assert _kits(root, environ, tmp_path)[0] == 0
+
+    def content_of(root, folders):
+        raise ValueError("kit pgx123abc: a message that names a kit")
+    monkeypatch.setattr(job, "content_of", content_of)
+    for step in (lambda printed: job.run_round(root, "1", tmp_path / "kits",
+                                               tmp_path / "work", 5.0, printed.append),
+                 lambda printed: job.record_round(root, "1", tmp_path / "kits",
+                                                  tmp_path / "work", tmp_path / "rounds",
+                                                  None, printed.append)):
+        printed: list[str] = []
+        assert step(printed) == 1
+        assert printed == ["exam: FAILED (ValueError)"], printed
 
 
 def test_the_log_check_finds_each_planted_line(tmp_path):
@@ -308,9 +428,9 @@ def test_the_log_check_finds_each_planted_line(tmp_path):
         "#47: a SHA-256": "exam: sealed for the freeze " + "ab" * 32,
         "#47: the form of a kit ID": "exam: sealed for the freeze sfzzzzzz",
         "a mask of another string": job.MASK + "not-the-seed",
+        "a mask command of the seed": job.MASK + SEED.strip(),
     }
     assert job.log_problems(good, secrets, content) == []
-    assert job.log_problems(good + "\n" + job.MASK + SEED.strip(), secrets, content) == []
     for kind, line in plants.items():
         found = job.log_problems(good + "\n" + line, secrets, content)
         assert len(found) == 1, (kind, found)

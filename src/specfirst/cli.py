@@ -260,7 +260,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_exam = commands.add_parser(
         "exam", add_help=False,
         help="the seeds of the exam, encrypted, and its job: `exam check|keygen|recipient|"
-             "encrypt|kits|round|log|workflow` (issue #57; see `exam --help`)")
+             "encrypt|kits|round|record|log|workflow` (issue #57; see `exam --help`)")
     p_exam.add_argument("rest", nargs=argparse.REMAINDER)
     return parser
 

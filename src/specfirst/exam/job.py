@@ -24,7 +24,17 @@ Refused before any kit is written:
 - a sealed seed without a freeze tag, with a tag other than the one freeze the index
   names for it, or with a tag for which a sealed round record exists in docs/rounds/
   (`conditions.split` sealed, `conditions.freeze` the tag): a sealed exam runs once
-  per freeze, and a sealed seed's kits once.
+  per freeze, and a sealed seed's kits once;
+- a sealed seed while SEALED_WAITS names a change still to come: until the API
+  reader's run record names its input selection (ADR-037, decision 13), a round
+  record scores none of its runs, and a sealed exam would close its freeze for no
+  score;
+- a seed of the index that is also the seed of another name, when one of them is
+  sealed (a kit's seed does not depend on the split).
+
+`record` writes no record, and the job uploads none, for a sealed round whose record
+of a unit scores no line, or for a round whose line holds some of the seed's kits
+and not all (review N5 of read-1e: two rounds' kit sets are equal or share none).
 
 The kits are those the index names for the seed, written once with it: every round of
 one seed has the same kits (review N5 of read-1e; `specfirst.exam.seeds`). They are
@@ -37,9 +47,10 @@ split, a freeze tag, a unit). Each line is also put to #47's content check
 kits of the run hold: kit IDs, the SHA-256 of each kit.yaml, the seeds, decision IDs,
 the strings of gold values, the canaries, and anything of the form of a kit ID or a
 SHA-256. A block list adds each line of the seed and each kit's seed. `log_problems`
-holds the whole log to the same rules; no line it refuses is repeated. A mask command
-(`::add-mask::`, which the runner takes and never shows) is allowed for a line of the
-seed only.
+holds the whole log to the same rules; no line it refuses is repeated. The mask
+commands (`::add-mask::`, one per line of the seed, which the runner takes and never
+shows) go to their own descriptor (`exam kits --mask-fd 3`), past the log file the
+steps write: a mask command in that file holds a line of the seed, and is refused.
 """
 
 from __future__ import annotations
@@ -52,7 +63,7 @@ import re
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
-from specfirst.exam import seeds
+from specfirst.exam import seeds, workflow
 
 Out = Callable[[str], None]
 TAG = seeds.TAG
@@ -75,7 +86,11 @@ KINDS = ("a kit ID", "the SHA-256 of a kit.yaml", "a seed", "a decision ID",
          "a string of the form of a kit ID", "a SHA-256 that is no hash of this checkout",
          "a line of the seed", "a kit's seed")
 
-_TOKENS = {"<LABEL>": r"[a-z][a-z0-9-]{0,39}", "<TAG>": r"[A-Za-z0-9][A-Za-z0-9._@-]{0,63}",
+SEALED_WAITS = "ADR-037, decision 13"  # None once a round record scores an API run
+WAITS = ("exam: refused: a sealed exam waits until a round record scores the reader's "
+         "runs (ADR-037, decision 13)")
+NO_LINE = "exam: refused: a sealed round whose record of a unit scores no line is not kept"
+_TOKENS = {"<LABEL>": r"[a-z][a-z0-9-]{0,39}", "<TAG>": seeds.TAG.pattern[1:-1],
            "<N>": r"[0-9]{1,6}", "<USD>": r"[0-9]{1,6}\.[0-9]{2}"}
 _STRINGS = ("<LABEL>", "<TAG>")  # the groups that #47's content check reads
 
@@ -101,6 +116,9 @@ LINE_FORMS = tuple(_form(form) for form in (
     r"exam: refused: a sealed seed needs a freeze tag",
     r"exam: refused: a freeze tag is for a sealed seed only",
     r"exam: refused: the seed <LABEL> serves another freeze",
+    r"exam: refused: the seed <LABEL> is also the seed <LABEL> of the index",
+    re.escape(WAITS),
+    re.escape(NO_LINE),
     rf"exam: refused: the kits are 1 to {MAX_KITS}, each once",
     rf"exam: refused: an exam takes at least {MIN_KITS} kits",
     rf"exam: refused: a round is a number from 1 to {MAX_ROUND}",
@@ -124,6 +142,11 @@ LINE_FORMS = tuple(_form(form) for form in (
     r"exam: log: <N> lines, <N> problems",
     r"exam: log: line <N> is not a line of the exam's own",
     r"exam: log: line <N> holds (" + "|".join(re.escape(kind) for kind in KINDS) + ")",
+    # The step before the kits: `exam check --history` and `exam workflow`.
+    r"seeds: <N> encrypted \(dev <N>, test <N>, sealed <N>\); (a recipient|no recipient yet)",
+    r"seeds: the history: <N> blobs read",
+    r"seeds: (ok|FAILED)",
+    re.escape(workflow.OK),
     re.escape(WITHHELD),
     r"exam: ok",
     r"exam: FAILED",
@@ -233,9 +256,17 @@ def refusals(root: Path, name: str, split: str, seed: str, numbers: list[int],
     from specfirst.gen import splits
 
     found = []
+    sha = seeds.digest(seed)
+    for other, entry in sorted((seeds.load(root).get("seeds") or {}).items()):
+        if other != name and isinstance(entry, dict) and entry.get("sha256") == sha and (
+                "sealed" in (split, entry.get("split"))):
+            found.append(f"exam: refused: the seed {name} is also the seed {other} of the "
+                         "index")
     if split == "sealed":
+        if SEALED_WAITS:
+            found.append(WAITS)
         if not freeze:
-            return ["exam: refused: a sealed seed needs a freeze tag"]
+            return found + ["exam: refused: a sealed seed needs a freeze tag"]
         if freeze != serves:
             found.append(f"exam: refused: the seed {name} serves another freeze")
         records = sealed_records(root, freeze)
@@ -243,7 +274,7 @@ def refusals(root: Path, name: str, split: str, seed: str, numbers: list[int],
             found.append(f"exam: refused: a sealed round of the freeze {freeze} exists "
                          f"({len(records)} record{'' if len(records) == 1 else 's'})")
     elif freeze:
-        return ["exam: refused: a freeze tag is for a sealed seed only"]
+        return found + ["exam: refused: a freeze tag is for a sealed seed only"]
     else:
         for number in numbers:
             if genkits.split_of(number) != split:
@@ -283,10 +314,12 @@ def _empty_outside(root: Path, out: Path, what: str) -> Path:
 
 def write_kits(root: Path, name: str, out: Path, freeze: str | None, say: Out,
                environ: Mapping[str, str] | None = None, round_text: str = "1",
-               state: Path | None = None) -> int:
+               state: Path | None = None, mask: Out | None = None) -> int:
     """`exam kits`: decrypt, refuse, write the seed's kits into `out`. Returns an exit code.
     `state` holds kits/seeds/, kits/seen.yaml and docs/rounds/ (default: the checkout,
-    whose standard writes the kits; the gate gives a scratch folder)."""
+    whose standard writes the kits; the gate gives a scratch folder). Under Actions the
+    mask commands of the seed's lines go to `mask` (in the workflow a descriptor past
+    the log file), or else to `say`, where the log check refuses them."""
     import os
 
     from specfirst.gen import kits as genkits
@@ -319,7 +352,7 @@ def write_kits(root: Path, name: str, out: Path, freeze: str | None, say: Out,
                           "the one of its index") from error
         secrets += [line.strip() for line in seed.splitlines() if line.strip()]
         for line in seeds.mask_lines(seed, environ):
-            say(line)
+            (mask or say)(line)
         numbers = parse_numbers(entry.get("kits"))
         printer(f"exam: seed {name} ({entry['split']}), {len(numbers)} kits, round {number}")
         if freeze:
@@ -377,15 +410,19 @@ def run_round(root: Path, round_text: str, kits_dir: Path, work: Path, cap_usd: 
     harness prints goes to `work`/round.out, never to the log; the log gets counts."""
     from specfirst.harness import api, ledger
 
-    folders = kit_folders(kits_dir)
-    secrets = _kit_secrets(folders)
-    content = content_of(root, folders)
-    printer = say_checked(say, lambda: secrets, lambda: content)
+    held_back: dict = {"secrets": [], "content": None}
+    printer = say_checked(say, lambda: held_back["secrets"], lambda: held_back["content"])
     try:
+        folders = kit_folders(kits_dir)
+        held_back["secrets"] = _kit_secrets(folders)
+        held_back["content"] = content_of(root, folders)
         number = parse_round(round_text)
     except Refused as stop:
         printer(str(stop))
         printer("exam: FAILED")
+        return 1
+    except Exception as error:  # noqa: BLE001 - a message may name a kit: the class only
+        printer(f"exam: FAILED ({type(error).__name__})")
         return 1
     if not folders:
         return 0 if printer("exam: round: no kits, not run") else 1
@@ -422,18 +459,21 @@ def record_round(root: Path, round_text: str, kits_dir: Path, work: Path, out: P
     """`exam record`: the round record of #47 of each unit the runs read, written into
     `out` (an empty folder outside every checkout) after its content check, and held
     again to the check of a committed record (`rounds.content_problems`). What scoring
-    prints goes to `work`/record.out; the log gets counts."""
+    prints goes to `work`/record.out; the log gets counts. No record is kept of a sealed
+    round whose record of a unit scores no line (NO_LINE), or of a round with a line
+    that holds some of the kits and not all (`PartialLine`)."""
     import shutil
 
     from specfirst.score import rounds
 
-    folders = kit_folders(kits_dir)
-    secrets = _kit_secrets(folders)
-    content = content_of(root, folders)
-    printer = say_checked(say, lambda: secrets, lambda: content)
+    held_back: dict = {"secrets": [], "content": None}
+    printer = say_checked(say, lambda: held_back["secrets"], lambda: held_back["content"])
     held = io.StringIO()
     written: list[Path] = []
     try:
+        folders = kit_folders(kits_dir)
+        held_back["secrets"] = _kit_secrets(folders)
+        held_back["content"] = content_of(root, folders)
         if freeze is not None and not TAG.match(freeze):
             raise Refused("exam: FAILED (FreezeTag)")
         number = parse_round(round_text)
@@ -453,6 +493,11 @@ def record_round(root: Path, round_text: str, kits_dir: Path, work: Path, out: P
         for item in made:
             if rounds.content_problems(item.record):
                 raise Refused("exam: FAILED (ContentCheck)")
+        if any(line.get("kits") != len(folders) for item in made
+               for line in item.record.get("lines") or []):
+            raise Refused("exam: FAILED (PartialLine)")
+        if freeze and any(not item.record.get("lines") for item in made):
+            raise Refused(NO_LINE)
         for item in made:
             record = item.record
             printer(f"exam: record: {record['unit']}, round {number}: "
@@ -534,13 +579,12 @@ def log_problems(text: str, secrets: Mapping[str, Iterable[str]], content=None) 
     """The content check of a log of the exam's steps: every line is a line of the
     exam's own (LINE_FORMS), holds nothing of the block list and passes #47's content
     check (`content`, specfirst.score.roundcheck.Secrets of the run's kits). A mask
-    command is allowed for a line of the seed only."""
+    command has no place in it: the job writes them past the log file."""
     found = []
     kinds = {kind: [item for item in items if item] for kind, items in secrets.items()}
-    masks = {MASK + line for line in kinds.get("a line of the seed", [])}
     for number, raw in enumerate(text.splitlines(), start=1):
         line = ACTIONS_PREFIX.sub("", raw).rstrip()
-        if not line or line in masks:
+        if not line:
             continue
         hits = [kind for kind, items in kinds.items() if any(item in raw for item in items)]
         if hits:

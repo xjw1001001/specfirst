@@ -8,8 +8,16 @@ any other job, script or artifact:
   `contents: read`, and no job widens them; one exam at a time (`concurrency`
   group `exam`, never cancelled);
 - one job, on a GitHub-hosted runner, that names the protected environment
-  `exam` and whose `if` is, word for word, a `workflow_dispatch` of main;
-- every action is pinned by a commit SHA, and a checkout keeps no credentials;
+  `exam` and whose `if` is, word for word, a `workflow_dispatch` of main; a job
+  has no key but JOB_KEYS (no `container`, `services`, `continue-on-error`,
+  `strategy`, `defaults` or `env`), a step none but STEP_KEYS, and the one `if` of
+  a step is `always()` on the step of the log's check;
+- every action is pinned by a commit SHA; the checkout's `with` is CHECKOUT_WITH
+  word for word (no other `ref` or `repository`, no credentials kept, the whole
+  history for `exam check --history`);
+- the `run` scripts are RUN_SCRIPTS, word for word, in that order, each once: no
+  other code runs in the job, and nothing but RECORD_SCRIPT writes the folder of the
+  records;
 - what leaves the runner is the log, held to counts, and the round records of #47
   (`exam record`, after their content check): one upload, the last step, on success
   alone (no `if`), of the folder of the records only (UPLOAD_WITH), which no script but
@@ -21,7 +29,12 @@ any other job, script or artifact:
 - every step runs with `shell: bash` (so `pipefail` holds), its script is the
   one SCRIPTS gives for its secret, no script holds an expression (an input
   reaches it through `env`), names a key's variable, or writes `GITHUB_ENV`,
-  `GITHUB_OUTPUT` or `GITHUB_PATH`.
+  `GITHUB_OUTPUT` or `GITHUB_PATH`;
+- each script of the exam's own tees its output into `$RUNNER_TEMP/exam.log`, which
+  the step of LOG_SCRIPT holds to the content check; the kits step sends the mask
+  commands of the seed to descriptor 3 (`exec 3>&1`, `--mask-fd 3`), which reaches
+  the runner and not that file. Outside the check stay the lines of the runner and of
+  the actions (checkout, upload) and of SETUP_SCRIPT (pip, quiet).
 
 That the environment exists, has the owner as required reviewer and holds the
 secrets is the owner's setting, which no file shows (docs/exam.md).
@@ -52,9 +65,25 @@ ENVIRONMENT = "exam"
 SEED_KEY = "SPECFIRST_SEED_KEY"
 API_KEY = "ANTHROPIC_API_KEY"
 CONCURRENCY = {"group": "exam", "cancel-in-progress": False}
+OK = (f"{PATH}: the key of the exam only in the step of the environment {ENVIRONMENT}, "
+      "every action pinned, counts only")
+JOB_KEYS = ("if", "runs-on", "environment", "timeout-minutes", "permissions", "steps")
+STEP_KEYS = ("name", "uses", "with", "shell", "env", "run", "if")
+CHECKOUT_WITH = {"persist-credentials": False, "fetch-depth": 0}
+SETUP_SCRIPT = (
+    'python3 --version\n'
+    'python3 -m venv .venv\n'
+    '.venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \\\n'
+    '  --require-hashes --only-binary=:all: -r env/requirements.lock\n'
+    '.venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \\\n'
+    '  --no-build-isolation -e .\n')
+CHECK_SCRIPT = (
+    '.venv/bin/python -m specfirst exam check --history 2>&1 | tee -a "$RUNNER_TEMP/exam.log"\n'
+    '.venv/bin/python -m specfirst exam workflow 2>&1 | tee -a "$RUNNER_TEMP/exam.log"\n')
 KITS_SCRIPT = (
+    'exec 3>&1\n'
     '.venv/bin/python -m specfirst exam kits "$SEED" --round "$ROUND" \\\n'
-    '  ${FREEZE:+--freeze "$FREEZE"} --out "$RUNNER_TEMP/kits" \\\n'
+    '  ${FREEZE:+--freeze "$FREEZE"} --out "$RUNNER_TEMP/kits" --mask-fd 3 \\\n'
     '  2>&1 | tee -a "$RUNNER_TEMP/exam.log"\n')
 ROUND_SCRIPT = (
     '.venv/bin/python -m specfirst exam round "$ROUND" --kits "$RUNNER_TEMP/kits" \\\n'
@@ -73,6 +102,9 @@ LOG_SCRIPT = (
     '  --kits "$RUNNER_TEMP/kits"\n')
 # The secret each script may hold, and the scripts that may hold it.
 SCRIPTS = {SEED_KEY: (KITS_SCRIPT, LOG_SCRIPT), API_KEY: (ROUND_SCRIPT,)}
+# Every `run` script of the job, in order.
+RUN_SCRIPTS = (SETUP_SCRIPT, CHECK_SCRIPT, KITS_SCRIPT, ROUND_SCRIPT, RECORD_SCRIPT,
+               LOG_SCRIPT)
 
 
 def _value(name: str) -> str:
@@ -120,7 +152,18 @@ def problems(text: str) -> list[str]:
                          "only")
         if SECRETS.search(str(job.get("env") or "")):
             found.append(f"{where}: a secret in the `env` of the job: every step would get it")
+        extra = sorted(str(key) for key in job if key not in JOB_KEYS)
+        if extra:
+            found.append(f"{where}: the keys {', '.join(extra)}; a job of the exam has "
+                         f"{', '.join(JOB_KEYS)} only (no container, services, "
+                         "continue-on-error, strategy, defaults or env)")
         steps = job.get("steps") or []
+        scripts = [_words(str(step.get("run"))) for step in steps
+                   if isinstance(step, dict) and "run" in step]
+        if scripts != [_words(item) for item in RUN_SCRIPTS]:
+            found.append(f"{where}: its `run` scripts are RUN_SCRIPTS of "
+                         "specfirst.exam.workflow, word for word, in order, each once: no "
+                         "other code runs beside the keys")
         uploads = records = 0
         for number, step in enumerate(steps, start=1):
             at = f"{where}, step {number}"
@@ -128,12 +171,19 @@ def problems(text: str) -> list[str]:
                 found.append(f"{at}: not a step")
                 continue
             uses = step.get("uses")
+            extra = sorted(str(key) for key in step if key not in STEP_KEYS)
+            if extra:
+                found.append(f"{at}: the keys {', '.join(extra)}; a step of the exam has "
+                             f"{', '.join(STEP_KEYS)} only (no continue-on-error)")
+            if "if" in step and (step.get("if") != "always()" or _words(
+                    str(step.get("run"))) != _words(LOG_SCRIPT)):
+                found.append(f"{at}: the one `if` of a step is `always()`, on the step of "
+                             "the log's check")
             if uses is not None and not PINNED.match(str(uses)):
                 found.append(f"{at}: the action {uses} is not pinned by a commit SHA")
-            if str(uses or "").startswith(CHECKOUT) and (
-                    (step.get("with") or {}).get("persist-credentials") is not False):
-                found.append(f"{at}: a checkout keeps no credentials "
-                             "(`persist-credentials: false`)")
+            if str(uses or "").startswith(CHECKOUT) and step.get("with") != CHECKOUT_WITH:
+                found.append(f"{at}: the checkout's `with` is {CHECKOUT_WITH}, word for "
+                             "word: main as it is, no credentials kept, the whole history")
             if str(uses or "").startswith(UPLOAD):
                 uploads += 1
                 if (number != len(steps) or step.get("with") != UPLOAD_WITH

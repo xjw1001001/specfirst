@@ -6,7 +6,7 @@ session for the owner on 2026-12-08; points E and G wait for the base
 session). The owner's guide: docs/exam.md. Code: `src/specfirst/exam/seeds.py`,
 `job.py`, `command.py`, `workflow.py`, `sealgate.py`, and changes of
 `gen/command.py` (`read_seed`), `kit.py`, `score/rounds.py` (`seen`),
-`cli.py`, `gates.py`. Data: `kits/seeds/` (README, an index with no recipient
+`cli.py`, `gates.py`. Review: docs/reports/exam-2.review.md. Data: `kits/seeds/` (README, an index with no recipient
 and no seed). Workflow: `.github/workflows/exam.yml`. Lock: pyrage 1.4.0 in
 env/requirements.in and env/requirements.lock (five hashes); env/engines.json
 written again (`specfirst engines manifest --write`). Tests:
@@ -22,34 +22,35 @@ done the job reports which step is missing, writes no kit and ends well.
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| seed files | `exam.seeds`, `kits/seeds/` | `keygen`, `recipient`, `encrypt` (age, ASCII armored, through pyrage); the index `seeds.yaml` (recipient; per name a split, the seed's SHA-256, its kits and a sealed seed's one freeze, written once); `open_seed` decrypts in memory with SPECFIRST_SEED_KEY and holds the seed to the index |
-| no plaintext in git | `seeds.problems`, `specfirst exam check` | every maintained file, whole and line by line, against the SHA-256 of every seed of the index and of every seen kit's seed; no private age key; the folder holds the files the index lists and the README |
+| seed files | `exam.seeds`, `kits/seeds/` | `keygen`, `recipient`, `encrypt` (age, ASCII armored, through pyrage; `--new` draws the seed in memory, so no plaintext seed file exists); the index `seeds.yaml` (recipient; per name a split, the seed's SHA-256, its kits and a sealed seed's one freeze in the round record's form, written once; a sealed seed is no other seed of the index); `open_seed` decrypts in memory with SPECFIRST_SEED_KEY and holds the seed to the index |
+| no plaintext in git | `seeds.problems`, `seeds.history_problems`, `specfirst exam check [--history]` | every maintained file, whole, line by line and each run of a seed's alphabet inside a line, against the SHA-256 of every seed of the index and of every seen kit's seed, and each run as the set seed of a seen kit; with `--history`, every blob of every commit; no private age key; the folder holds the files the index lists and the README |
 | the job's steps | `exam.job`, `specfirst exam kits\|round\|record\|log` | kits: decrypt, refuse, write the kits outside every checkout; round: the API reader on them under a cap, the harness's output to a file; record: one round record of #47 per unit, its content check twice; log: the job's log read again |
-| refusals | `job.refusals`, `job.recorded` | before any kit: a train kit, a seen kit, fewer than 5 kits, a round number already recorded, a sealed seed without a freeze tag or under another freeze than its own, a tag with a dev or test seed, a second sealed exam of a freeze |
+| refusals | `job.refusals`, `job.recorded` | before any kit: a train kit, a seen kit, fewer than 5 kits, a round number already recorded, a sealed seed without a freeze tag or under another freeze than its own, a tag with a dev or test seed or of another form, one seed under a sealed name and another, a sealed seed while `job.SEALED_WAITS` names ADR-037 decision 13, a second sealed exam of a freeze; after the round, no record of a sealed round that scores no line, or of a line with some of the kits |
 | N5 of read-1e | `seeds.kits_problems`, `seeds.freeze_problems` | the kits of a seed and a sealed seed's freeze, written once; a freeze has one sealed seed: two rounds' kit sets are equal or share no kit, with no ledger beside the sealed seeds |
-| counts only | `job.LINE_FORMS`, `job.say_checked`, `job.log_problems` | each line has a form of fixed words, integers, amounts and labels; it and each label go through #47's `roundcheck.why` against the kits' content, plus a block list of the seed's lines and the kits' seeds and IDs; a failing line is withheld and fails the job |
+| counts only | `job.LINE_FORMS`, `job.say_checked`, `job.log_problems` | each line has a form of fixed words, integers, amounts and labels; it and each label go through #47's `roundcheck.why` against the kits' content, plus a block list of the seed's lines and the kits' seeds and IDs; a failing line is withheld and fails the job; the mask commands go to descriptor 3, past the log file |
 | not run | `job.not_run` | no recipient or no seed, no secret: a notice and a line each, no kit, exit 0; later steps say "not run" |
-| the workflow | `.github/workflows/exam.yml`, `exam.workflow` | workflow_dispatch on main, environment `exam`, one job at a time, pinned actions, keys in fixed scripts only, one upload (the round records) as the last step |
+| the workflow | `.github/workflows/exam.yml`, `exam.workflow` | workflow_dispatch on main, environment `exam`, one job at a time, fixed job and step keys, a checkout of main with the whole history and no credentials, pinned actions, the scripts of `RUN_SCRIPTS` word for word, keys in fixed scripts only, every step of the exam's own teed into exam.log, one upload (the round records) as the last step |
 | `seen` in round records | `score.rounds.seen_of` | per line, of the kits it scored, how many the seen list marks for the unit (`splits.seen_count`) |
-| gate | `exam.sealgate`, `specfirst gate exam-2` | seeds, not run, refusals, the job on five sealed kits of a throwaway seed (planted API), the workflow; scratch removed |
+| gate | `exam.sealgate`, `specfirst gate exam-2` | seeds (the checkout, its history, plants in files and in a scratch repository), not run, refusals (a second sealed exam on a committed record), the job's steps as processes on five dev kits of a throwaway seed (planted API), its captured output held to the check, the workflow; scratch removed |
 
 ## The acceptance points of issue #57, each planted first (R5)
 
 | Point | Check | Planted |
 | --- | --- | --- |
-| no plaintext seed in git | `seeds.problems` on the checkout (unit test `test_no_plaintext_seed_and_no_private_key_is_in_git`, plants in `test_each_plant_is_found`; gate check "seeds") | a seed as a file, a seed as one line of a file, a seen kit's seed, a private key: each refused |
-| a second sealed run is refused | `job.refusals` reads docs/rounds/ (unit test `test_a_second_sealed_exam_of_a_freeze_is_refused`; gate check "the job": the records of the job, copied into the scratch state, refuse the next run) | the first sealed exam passes; the second is refused before any kit |
-| the job log passes #47's content check | `job.log_lines` with `roundcheck.why` (unit test `test_the_log_check_finds_each_planted_line`; gate check "the job" on the real log of kits, round and record) | a kit ID, a decision ID, a kit.yaml SHA-256, a gold value, the seed, a kit's seed, the study ID, a canary, a line of another form, a mask of another string: each found, never repeated in the problem line |
+| no plaintext seed in git | `seeds.problems` on the checkout (unit test `test_no_plaintext_seed_and_no_private_key_is_in_git`, plants in `test_each_plant_is_found`; gate check "seeds"); `seeds.history_problems` on every blob of the history (`exam check --history`: the job's first step and the gate) | a seed as a file, as one line, inside a line, on a command line, inside a longer run of hexadecimal digits; a seen kit's seed, the set seed of a seen kit; a seed committed and removed later; a private key: each refused |
+| a second sealed run is refused | `job.refusals` reads docs/rounds/ (unit test `test_a_second_sealed_exam_of_a_freeze_is_refused`; gate check "refusals": a sealed record committed to the scratch state refuses the next exam of its freeze) | the first sealed exam passes; the second is refused before any kit |
+| the job log passes #47's content check | `job.log_lines` with `roundcheck.why` (unit test `test_the_log_check_finds_each_planted_line`; gate check "the job" on what the processes of the kits, round and record steps printed, stdout and stderr) | a kit ID, a decision ID, a kit.yaml SHA-256, a gold value, the seed, a mask command of the seed, a kit's seed, the study ID, a canary, a line of another form, a mask of another string, a kit ID printed past the job's printer: each found, never repeated in the problem line |
 
 ## Commands and output
 
 The checks of the gate exam-2 (all but doctor, the unit tests and the clean
 tree, which the clean-clone gate below runs), on slot 2 of the heavy lock,
-on the working tree of 0754d00 (main merged) with the fix below
-(2026-12-09):
+on the working tree of the review's changes (2026-12-09). The job's steps
+run as processes of their own, as in the workflow; the lines marked `|` are
+what they printed, stdout and stderr:
 
 ```text
-$ bash dev_sealgate.sh 2 sg3   # sealgate.seeds_check, not_run_check, refusals_check,
+$ bash dev_sealgate.sh 2 f6b   # sealgate.seeds_check, not_run_check, refusals_check,
                                # job_check, workflow_check, done, each in turn
 == seeds_check
   kits/seeds/ and every maintained file of the checkout: passes
@@ -58,18 +59,27 @@ $ bash dev_sealgate.sh 2 sg3   # sealgate.seeds_check, not_run_check, refusals_c
   the seed opens with its key and is the seed of its index: passes
   planted, the seed file as a file: refused (notes.md: holds a seed in plaintext)
   planted, the seed as one line of a file: refused (notes.md: holds a seed in plaintext)
+  planted, the seed inside a line: refused (notes.md: holds a seed in plaintext)
+  planted, the seed inside a run of hexadecimal digits: refused (notes.md: holds a seed in plaintext)
   planted, a kit's seed of a seen kit: refused (notes.md: holds a seed in plaintext)
+  planted, the seed of the set of a seen kit, on a command line: refused (notes.md: holds a seed in plaintext)
   planted, a private key: refused (notes.md: holds a private age key)
+  every blob of the history of the checkout: passes
+  seeds: the history: 4327 blobs read
+  planted, a seed committed and removed later (the tree is clean: 0 problems): refused (history: notes.md (blob cce6d4c0ac9f): holds a seed in pla ...
   planted, a file the index does not list: refused (kits/seeds/spare.age: a file the index does not list)
-  planted, a second recipient: refused (kits/seeds/seeds.yaml has a recipient already; ...)
-  planted, a seed of fewer than 32 characters: refused (the seed file holds fewer than 32 characters: ...)
-  planted, a name written twice: refused (the seed 'dev-1' exists; ...)
+  planted, a second recipient: refused (kits/seeds/seeds.yaml has a recipient already; a new key is a decision of its own (ADR), and every seed is ...
+  planted, a seed of fewer than 32 characters: refused (the seed file holds fewer than 32 characters: a dev, test or sealed seed holds at least 12 ...
+  planted, a name written twice: refused (the seed 'dev-1' exists; a seed never changes, a new one is a new name)
   planted, a train kit among a dev seed's kits: refused (kit 1 of the set is a train kit, not a dev kit)
-  planted, a sealed seed that names no freeze: refused (a sealed seed names the one freeze it serves ...)
-  planted, a freeze served by two sealed seeds: refused (the freeze gate-freeze-1 is served by the seed 'sealed-1' already; ...)
+  planted, a sealed seed that names no freeze: refused (a sealed seed names the one freeze it serves (a tag: lower case letters, digits and . _ -, ...
+  planted, a freeze served by two sealed seeds: refused (the freeze gate-freeze-1 is served by the seed 'sealed-1' already; a freeze has one seale ...
+  planted, a freeze tag a round record refuses: refused (a sealed seed names the one freeze it serves (a tag: lower case letters, digits and . _ - ...
+  planted, the seed of a dev seed as a sealed seed: refused (the seed is the seed 'dev-1' already; a sealed seed is no other seed of the index (a  ...
   planted, an index whose SHA-256 is not the seed's: refused (the seed 'dev-1' is not the one of kits/seeds/seeds.yaml (SHA-256 differs))
   planted, an index written by hand: a dev seed that names a freeze: refused (kits/seeds/seeds.yaml: seed 'dev-1': a dev seed serves no freeze)
--- PASS seeds_check (33.9 s)
+  planted, an index written by hand: the sealed seed also a dev seed: refused (kits/seeds/seeds.yaml: the seeds 'dev-2', 'sealed-1' are one seed;  ...
+-- PASS seeds_check (99.7 s)
 == not_run_check
   no key pair, no seed, no secret: exit 0, 4 lines, no kit written
     ::notice title=exam::not run: kits/seeds/seeds.yaml names no recipient or no seed yet (docs/exam.md, steps 4 and 5)
@@ -82,8 +92,8 @@ $ bash dev_sealgate.sh 2 sg3   # sealgate.seeds_check, not_run_check, refusals_c
   its log, held to the content check: passes
   the next step: exam: round: no kits, not run: passes
   the next step: exam: record: no kits, not run: passes
-  planted, a key that is not the recipient's (fails, never reported): refused (exam: the key does not open the seed sealed-1, or the seed is not the one of its index)
--- PASS not_run_check (0.8 s)
+  planted, a key that is not the recipient's (fails, never reported): refused (exam: the key does not open the seed sealed-1, or the seed is not t ...
+-- PASS not_run_check (0.5 s)
 == refusals_check
   planted, a train kit (an index written by hand); no kit written: refused (exam: refused: kit 2 of the set is a train kit, not a dev kit)
   planted, a kit of the seed on the seen list; no kit written: refused (exam: refused: kit 7 of the set is on the seen list)
@@ -92,22 +102,25 @@ $ bash dev_sealgate.sh 2 sg3   # sealgate.seeds_check, not_run_check, refusals_c
   planted, a sealed seed without a freeze tag; no kit written: refused (exam: refused: a sealed seed needs a freeze tag)
   planted, a sealed seed under another freeze; no kit written: refused (exam: refused: the seed sealed-1 serves another freeze)
   planted, a freeze tag with a dev seed; no kit written: refused (exam: refused: a freeze tag is for a sealed seed only)
+  planted, a sealed exam while a record scores no API run; no kit written: refused (exam: refused: a sealed exam waits until a round record scores ...
+  planted, the sealed seed also a dev seed (an index written by hand); no kit written: refused (exam: refused: the seed sealed-1 is also the seed  ...
+  planted, a second sealed exam of the freeze, its record committed (acceptance; the wait lifted); no kit written: refused (exam: refused: a seale ...
 -- PASS refusals_check (0.1 s)
 == job_check
-  exam kits: 5 sealed kits written: passes
+  exam kits: 5 dev kits written, a process of its own: passes
   exam round: the reader through a planted API, counts only: passes
   exam record: 4 round records, written once: passes
-    mod-ae-emergence/round-001.json: split sealed, freeze gate-freeze-1, 0 kits, 0 lines, left out 5 (set_unknown 5)
+    mod-ae-emergence/round-001.json: split dev, freeze None, 0 kits, 0 lines, left out 5 (set_unknown 5)
       #47's check of a committed record: passes
-    mod-populations/round-001.json: split sealed, freeze gate-freeze-1, 0 kits, 0 lines, left out 5 (set_unknown 5)
+    mod-populations/round-001.json: split dev, freeze None, 0 kits, 0 lines, left out 5 (set_unknown 5)
       #47's check of a committed record: passes
-    mod-treatment/round-001.json: split sealed, freeze gate-freeze-1, 0 kits, 0 lines, left out 5 (set_unknown 5)
+    mod-treatment/round-001.json: split dev, freeze None, 0 kits, 0 lines, left out 5 (set_unknown 5)
       #47's check of a committed record: passes
-    tfl-ae-summary/round-001.json: split sealed, freeze gate-freeze-1, 0 kits, 0 lines, left out 5 (set_unknown 5)
+    tfl-ae-summary/round-001.json: split dev, freeze None, 0 kits, 0 lines, left out 5 (set_unknown 5)
       #47's check of a committed record: passes
-  | exam: seed sealed-1 (sealed), 5 kits, round 1
-  | exam: sealed for the freeze gate-freeze-1
-  | exam: 5 kits written (sealed)
+  a sealed exam waits while no record scores an API run (job.SEALED_WAITS: ADR-037, decision 13): passes
+  | exam: seed dev-1 (dev), 5 kits, round 1
+  | exam: 5 kits written (dev)
   | exam: ok
   | exam: round: 5 runs, 5 scored, 0 failed, 0 not started; USD 0.00 of a cap of USD 10.00
   | exam: ok
@@ -116,40 +129,72 @@ $ bash dev_sealgate.sh 2 sg3   # sealgate.seeds_check, not_run_check, refusals_c
   | exam: record: mod-treatment, round 1: 0 kits, 0 lines, 5 runs left out; the content check passed
   | exam: record: tfl-ae-summary, round 1: 0 kits, 0 lines, 5 runs left out; the content check passed
   | exam: ok
-  | (1 mask commands, which the runner takes and never shows)
-  the job's log passes #47's content check (acceptance): passes
-  planted, a kit ID as a seed's name: refused (exam: log: line 13 holds a kit ID)
-  planted, a decision ID as a freeze tag: refused (exam: log: line 13 holds a decision ID)
-  planted, the SHA-256 of a kit.yaml as a freeze tag: refused (exam: log: line 13 holds the SHA-256 of a kit.yaml)
-  planted, a gold value as a seed's name: refused (exam: log: line 13 is not a line of the exam's own)
-  planted, a line of the seed: refused (exam: log: line 13 holds a line of the seed)
-  planted, a kit's seed: refused (exam: log: line 13 holds a line of the seed)
-  planted, the study ID: refused (exam: log: line 13 holds a kit ID)
-  planted, a canary of the kits: refused (exam: log: line 13 is not a line of the exam's own)
-  planted, a line of another form: refused (exam: log: line 13 is not a line of the exam's own)
-  planted, a mask of another string: refused (exam: log: line 13 is not a line of the exam's own)
-  planted, a second sealed exam of the freeze (acceptance): refused (exam: refused: a sealed round of the freeze gate-freeze-1 exists (4 records))
--- PASS job_check (674.9 s)
+  the seed's mask commands past the log: 1 in their own file, 0 in the log: passes
+  the job's log, the output of its processes, passes #47's content check (acceptance): passes
+  planted, a kit ID printed past the job's printer, in the output of its process: refused (exam: log: line 16 holds a kit ID)
+  planted, a kit ID as a seed's name: refused (exam: log: line 11 holds a kit ID)
+  planted, a decision ID as a freeze tag: refused (exam: log: line 11 holds a decision ID)
+  planted, the SHA-256 of a kit.yaml as a freeze tag: refused (exam: log: line 11 holds the SHA-256 of a kit.yaml)
+  planted, a gold value as a seed's name: refused (exam: log: line 11 is not a line of the exam's own)
+  planted, a line of the seed: refused (exam: log: line 11 holds a line of the seed)
+  planted, a mask command of the seed in the log file: refused (exam: log: line 11 holds a line of the seed)
+  planted, a kit's seed: refused (exam: log: line 11 holds a line of the seed)
+  planted, the study ID: refused (exam: log: line 11 holds a kit ID)
+  planted, a canary of the kits: refused (exam: log: line 11 is not a line of the exam's own)
+  planted, a line of another form: refused (exam: log: line 11 is not a line of the exam's own)
+  planted, a mask of another string: refused (exam: log: line 11 is not a line of the exam's own)
+-- PASS job_check (851.8 s)
 == workflow_check
   .github/workflows/exam.yml: passes
-  planted, a second upload: refused (job exam, step 8: the one upload is the last step, ...)
-  planted, an upload of the kits: refused (job exam, step 8: the one upload is the last step, ...)
-  planted, a key in the record step: refused (job exam, step 6: the step that holds SPECFIRST_SEED_KEY runs one of the scripts ...)
-  planted, the kits copied into the records' folder: refused (job exam, step 3: the folder of the round records is named by RECORD_SCRIPT alone, ...)
-  planted, no record step: refused (job exam: 0 steps run RECORD_SCRIPT and 1 upload; one of each: ...)
--- PASS workflow_check (0.1 s)
+  planted, a second upload: refused (job exam, step 8: the one upload is the last step, on success alone (no `if`, no `env`), with {'name': 'exam- ...
+  planted, an upload of the kits: refused (job exam, step 8: the one upload is the last step, on success alone (no `if`, no `env`), with {'name':  ...
+  planted, a key in the record step: refused (job exam, step 6: the step that holds SPECFIRST_SEED_KEY runs one of the scripts of specfirst.exam.w ...
+  planted, the kits copied into the records' folder: refused (job exam, step 3: the folder of the round records is named by RECORD_SCRIPT alone, s ...
+  planted, no record step: refused (job exam: 0 steps run RECORD_SCRIPT and 1 upload; one of each: the round records are the job's one artifact)
+  planted, a checkout of another ref: refused (job exam, step 1: the checkout's `with` is {'persist-credentials': False, 'fetch-depth': 0}, word f ...
+  planted, a checkout of a fork: refused (job exam, step 1: the checkout's `with` is {'persist-credentials': False, 'fetch-depth': 0}, word for wo ...
+  planted, continue-on-error on the step of the log's check: refused (job exam, step 7: the keys continue-on-error; a step of the exam has name, u ...
+  planted, a container for the job: refused (job exam: the keys container; a job of the exam has if, runs-on, environment, timeout-minutes, permis ...
+  planted, the records' folder written as ${RUNNER_TEMP}/rounds: refused (job exam: its `run` scripts are RUN_SCRIPTS of specfirst.exam.workflow,  ...
+  planted, the mask commands into the log file: refused (job exam: its `run` scripts are RUN_SCRIPTS of specfirst.exam.workflow, word for word, in ...
+-- PASS workflow_check (0.2 s)
 == done
 removed /tmp/specfirst-exam2-...
 -- PASS done (0.0 s)
 SEALGATE PASS
 ```
 
-The records score no line: each of the five runs is left out as
-`set_unknown`, since the API reader's `api.json` does not yet name its input
-selection (see Limits). The round step's "5 scored" is the harness's count
-of answers scored; the record's lines need the selection too.
+The records of the dev round score no line: each of the five runs is left
+out as `set_unknown`, since the API reader's `api.json` does not yet name its
+input selection (see Limits). The round step's "5 scored" is the harness's
+count of answers scored; the record's lines need the selection too. So the
+gate holds `job.SEALED_WAITS` set, and a sealed exam is refused.
 
-The first run of these checks on real kits (the run before, same slot) found
+The three test files of exam-2 and the light checks on the same tree:
+
+```text
+$ bash tests3.sh   # ruff; exam workflow; exam check --history; pytest of the three files
+All checks passed!
+.github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+seeds: 0 encrypted (dev 0, test 0, sealed 0); no recipient yet
+seeds: the history: 4331 blobs read
+seeds: ok
+$ python -m pytest -q tests/unit/test_seeds.py tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py
+129 passed in 39.95s
+```
+
+What `exam check --history` costs on this repository (one process, under WSL
+on a Windows drive), with no seen row and with one planted seen row, which
+tries every run of every blob as the seed of a seen kit's set (before the
+run is hashed once and each kit's suffix on a copy, which makes it cheaper):
+
+```text
+$ python probe_history_cost.py .
+no seen row: 4327 blobs, 0 problems, 52.4 s
+one seen row: 4327 blobs, 0 problems, 12260 runs tried, 65.9 s
+```
+
+Before the review, the first run of these checks on real kits found
 a defect of the gate itself: its planted round had a cap of USD 1, under
 the reserve `ledger.may_start` holds for the next run (the largest of twice
 the dearest run, the bound of the request and USD 1). All five runs were
@@ -196,9 +241,46 @@ FAILED tests/unit/test_rounds.py::test_a_kit_on_the_seen_list_counts_as_seen_for
 23 passed in 2036.06s (0:33:56)
 ```
 
+## The review and what changed
+
+The first fresh-context review (docs/reports/exam-2.review.md, on 0f15048)
+did not sign: eight findings, F1 to F8, and nine notes, N1 to N9. Each is
+answered in the code, its plant and the documents:
+
+| Finding | Change | Planted (R5) |
+| --- | --- | --- |
+| F1 tag forms disagree | `seeds.TAG` is the round record's form (`roundcheck.FREEZE`); `catalog@4` is refused by `encrypt` and the job | `catalog@4`, `Catalog-4`, `4-freeze`; a test that the two forms are one |
+| F2 a sealed exam scores nothing and closes its freeze | the job refuses a sealed seed while `job.SEALED_WAITS` names ADR-037 decision 13; the gate holds the flag to its dev records; `exam record` keeps no sealed round whose record scores no line; docs/exam.md step 6 | a sealed exam refused before any kit; a sealed record of no line refused |
+| F3 the key and seeds on the agents' machine | `encrypt --new` (no plaintext seed file); the guide: key into the secret and a password manager, then deleted; steps 2 and 3 while no session runs; the limit names the agents' machine | a new seed leaves only its `.age` file |
+| F4 one seed as dev and sealed | the index, `encrypt` and the job refuse a sealed seed that is any other seed of the index | in the index, in `encrypt` (dev then sealed, sealed then test, two sealed), in the job (both names) |
+| F5 a seed inside a line, a seen set seed, history | runs of a seed's alphabet inside a line, 64-digit windows of hexadecimal runs, `<run>/kit-<n>` against the seen list; `exam check --history` (job and gate) | a seed in a line, on a command line, in a hexadecimal run; a seen kit's set seed; a seed committed and removed |
+| F6 the log checked on the printer's list | the gate runs the kits, round and record steps as processes, `2>&1`, under `GITHUB_ACTIONS=true`, and checks what they printed; the check step is teed into exam.log | a kit ID printed past the printer |
+| F7 the workflow check misses weakenings | fixed job and step keys; the checkout's `with` word for word; every `run` script one of `RUN_SCRIPTS` | another ref, a fork, a shallow checkout, continue-on-error (step and job), a container, services, an `if` elsewhere, `${RUNNER_TEMP}/rounds`, the records' folder from its parent, a script of its own |
+| F8 the seed written to exam.log | mask commands to descriptor 3 (`exec 3>&1`, `--mask-fd 3`); a mask command in the log is refused | a mask command of the seed in the log; the mask lines go to their own channel |
+| N1 | a line with some of the kits and not all fails `exam record` (`PartialLine`); "the exam's alone" stated as a rule | a line of 3 of 5 kits |
+| N2 | docs/exam.md step 6: a seed whose kit cannot be written is done | - |
+| N3 | the kits' secrets and content are read inside the `try`; class names only | an error that names a kit |
+| N4 | cli.py help names `record` | - |
+| N5 | docs/exam.md "What is in the repository" names the kits and the freeze | - |
+| N6 | decision 10: the key pair and `.age` files are random by design, written once | - |
+| N7 | the clean-clone section below | - |
+| N8 | the acceptance test finds a seed once the index has one (the plants above show it) | - |
+| N9 | decision 16 and the limit: a sealed exam runs main as it is | - |
+
+Lessons 134 (a check of what a program shows reads the process's output) and
+135 (one form, one constant).
+
 ## The gate on clean clones
 
-To be filled in from the gate logs.
+`scripts/clean_clone_gate.sh` on 0f15048, before the review's changes (one
+after another, slot 0 or 1 as the script takes it):
+
+```text
+GATE exam-2: PASS   (unit tests 1713 s; the job 135 s)
+GATE read-1d: PASS  (unit tests 1779 s; content check 534 s; round record 1015 s)
+```
+
+The gates of the final commit follow below.
 
 ## For the owner
 
@@ -207,6 +289,10 @@ To be filled in from the gate logs.
   which step is missing.
 - After the merge every checkout runs `make install` once: pyrage is new in
   the lock.
+- Keep the key and the seeds off this PC: put the key into the secret and a
+  password manager and delete the file; encrypt seeds with `--new`.
+- No sealed exam before ADR-037 decision 13 is on main; the job refuses one
+  until then, and a dev or test exam gives counts of runs only.
 - An exam's round records come back as the artifact `exam-rounds`; they
   are committed into docs/rounds/ by hand, and that commit is what refuses
   a second sealed exam of the freeze.
@@ -220,8 +306,13 @@ To be filled in from the gate logs.
   records and their checks are in place for it.
 - The owner holds the key: the job keeps seeds, kits and gold from agents
   and contributors, not from the owner, and trusts GitHub's hosted runner.
+  A key file or a plaintext seed on the machine the agents use would be
+  theirs too.
+- A sealed exam runs main as it is, not the commit of its freeze tag.
+- A seed found in the history stops every exam until the owner has the
+  history rewritten.
 - A second sealed exam is refused only once the first one's records are
   committed. Between the two, the owner's review of the environment is the
   guard, and one exam runs at a time.
-- A seed retyped with other spacing, or encoded, is beyond the plaintext
-  check (ADR-041, decision 12).
+- A seed retyped with other spacing, cut into pieces, or encoded, is beyond
+  the plaintext check (ADR-041, decision 12).
