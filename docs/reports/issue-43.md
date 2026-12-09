@@ -22,21 +22,24 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
   `same_dose_and_n`, `case_and_punctuation`, `same_analysis_set`,
   `footnote_reworded`), 13 dose units, 9 analysis sets, 53 methods, 4 dose
   levels and 10 negation words in its vocabularies, and two lists of 39
-  words of a relation or a sign and 37 words of a number. It is a version
-  of the standard (ADR-020): frozen, git tree
+  words of a relation or a sign and 37 words of a number. It is a version of
+  the standard (ADR-020): frozen, git tree
   `fc348fae4a18f16cc3e683d103235fe13dd532cd`. Another arm, dose, N or
-  number, another analysis set or method of the vocabularies, and a
-  negation more or less, are never accepted. What a footnote or a
-  population line holds besides the facts read (its numbers, a mark that
-  may carry a value, a word of the two lists) is compared as it stands,
-  in one sequence in the order of the text, so a form the readers miss
-  still differs and "4 or more" is not "more than 4". The limit: a word
-  outside the vocabularies and the lists is not read, a number said again
-  is read once (a bound, a sign or a mark around it where it stands again
-  is not read: BACKLOG `i43.read-once`), a comma joins groups of three
-  digits only after a first group that is not 0, a count needs "=", ":"
-  or a blank after its letter, and facts are read, not their roles
-  (ADR-032, decision 1; the catalogue's header).
+  number, another analysis set or method of the vocabularies, and a negation
+  more or less, are never accepted. What a footnote or a population line
+  holds besides the facts read (its numbers, a mark that may carry a value,
+  a word of the two lists) is compared as it stands, in one sequence in the
+  order of the text, so a form the readers miss still differs and "4 or
+  more" is not "more than 4". The limit: a word outside the vocabularies and
+  the lists is not read, a number said again is read once (a bound, a sign,
+  a mark or a word of the lists around it where it stands again is not read:
+  BACKLOG `i43.read-once`), a word of a relation after "and" is read apart
+  from it, so "4 points and more", a bound, is accepted against "4 points
+  more than at baseline", a false acceptance (BACKLOG `i43.and-bound`), a
+  comma joins groups of three digits only after a first group that does not
+  begin with 0, a count needs "=", ":" or a blank after its letter, and
+  facts are read, not their roles (ADR-032, decision 1; the catalogue's
+  header).
 - On the pilot's five efficacy outputs: 42 texts, 26 identical, 15 accepted
   (`footnote_reworded` 10, `same_analysis_set` 5), 1 differs, with its
   class: footnote [1] of Table 14-3.13, `reference_error`, proof

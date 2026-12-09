@@ -4721,3 +4721,693 @@ the limit.
   came after pass 4's changes).
 
 Verdict: NOT SIGNED
+
+## Pass 7 (41ff167)
+
+- Commit reviewed: `41ff167` (41ff1677a4ad82e670a27c301916b10351aeff4d,
+  the fixes of pass 6), the head of the local branch `track/real` in the
+  worktree; `origin/track/real` is still `3088171` (run 44).
+  `git diff --stat e8bf4db 41ff167`: 9 files, 1095 insertions, 82
+  deletions; of them docs/reports/issue-43.review.md is pass 6's section,
+  appended (no line of the file removed, run 44).
+- Reviewer: reviewer A of the brief of pass 7, a fresh context that knows
+  passes 1 to 6 from this file only; it wrote neither the work nor those
+  passes.
+- Date: 2026-12-09
+
+### What I read
+
+The brief of pass 7 and, for how to run things, the briefs of passes 1
+to 6 (their sections "How to run things", "Additions to 'How to run
+things'" and "Output", with brief 7's "Running things in pass 5" and the
+rules on where commands run that brief 10 adds); passes 1 to 6 above
+(pass 6 in full, passes 1 to 5 by their findings); CLAUDE.md;
+`git diff e8bf4db 41ff167` for every file but the review file (read
+whole): accepted.py (then the module read whole at `41ff167`), BACKLOG.yaml
+(`i43.read-once`, `i43.and-bound`), test_accepted.py (the three new tests
+and their neighbours), test_defects.py (the new D15 plant and the
+helpers it calls), ADR-032 (decisions 1 and 2 whole, Point 10, the block
+"Amendments after the sixth review pass", and a word diff of the three
+reflowed paragraphs), docs/reports/issue-43.md (the new paragraph, and
+the sections "Planted defects" and "The gates" for F11),
+docs/state/real.md (the issue's paragraphs), lessons 107, 119 and 120;
+the header and the lists of the frozen accepted.yaml; the authors' run
+(`refcheck.authors-run-pass7.txt`, which the brief names). No CSR
+footnote is quoted here; my runs printed the pilot's texts only as
+verdicts, counts and booleans. I never listed, searched or opened a folder
+named `reference`, and no command of mine ran in or listed a folder above
+the worktree: each Git Bash command began `cd /d/trial_work/specfirst-real
+&&`, and each WSL script `cd /mnt/d/trial_work/specfirst-real || exit 1`
+or `cd /root/scratch/review-refcheck-a-7 || exit 1`. One command broke
+the brief's rule against an inline `bash -c` under WSL: while run 47
+waited, I read my own launch.out with `wsl ... -- bash -c 'cd
+/root/scratch/review-refcheck-a-7 || exit 1; cat launch.out'`. Its `cd`
+was guarded and it printed one line of mine; nothing else was listed or
+read. From then on every WSL command was a script file again. My reads
+of build/ are the five parsed grids of build/csr/cdiscpilot01, by
+explicit file names, for the rule-4 scans and the markers (runs 45, 48,
+50); D15 reads the pinned CSR through specfirst's own code (run 47).
+
+SHA-256 at `41ff167` (`git show 41ff167:<file> | sha256sum`) of the
+files this pass quotes:
+
+```text
+2db20512e695451d73cc65be54c3825751cf6518e288af3b218ae975b3463663  src/specfirst/machine/accepted.py
+677045ad9235e3204d146c2dfd280e0fabd189ba1d38738464e2c10d5e60b841  standard/accepted@1/accepted.yaml
+2d7ffb6b7ce85b2610b4edd5a5692e0077ea80d362368dd0637185e98e46870c  standard/BACKLOG.yaml
+c1b8f1697d83d6cbc884081f48991def539399974b380bf4b425e870b95aec0b  docs/decisions/ADR-032.md
+d5a03d3d1f4cc14dd1fc1cc09e82f9079bec0ebbe35b9f21fccf2d4717407757  docs/reports/issue-43.md
+faa7c387b8954a0be357a6ed449491b29fae325bf040305d5aa4861c76e2fff4  docs/state/real.md
+667f79a46c285c04e59c714b85fe53d56d5d57c0cecc5fbb3b503b951cf72395  docs/lessons.md
+d66fe5338cb32587de8c34fc3263494a0fb4ca554bfce811c6956a74c6d64b9b  tests/unit/test_accepted.py
+f8626f5af59fa18a0e6f63a89031572609c903a334e899e368559bdf44f38f22  tests/defects/test_defects.py
+efbe3ddcb2b9849e43fedc10fc1db61fbc4bc6102521d2129ee2ab39e320163e  src/specfirst/machine/csr.py
+0209ca5ac0498122be6becb79d09dcac7aedf031812d00259f7cde6aa1afd650  kits/cdiscpilot01/gold/exceptions.yaml
+```
+
+accepted.yaml, csr.py and exceptions.yaml are as at `e8bf4db` (pass 6's
+list gives the same three hashes).
+
+### What I ran
+
+Python under WSL (Ubuntu-24.04, root), each script a file in my scratch
+folder (scratchpad/a7, under /mnt/c/Users/<user>/AppData/Local/Temp/),
+started from Git Bash with `cd /d/trial_work/specfirst-real &&
+MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash -l <script>`; each script
+that runs Python or specfirst begins `cd /mnt/d/trial_work/specfirst-real
+|| exit 1`, then `. scripts/env.sh && unset GIT_DIR GIT_WORK_TREE
+GIT_INDEX_FILE`, and prints the count of GIT_ variables (0 every time);
+the reads of my own output files begin `cd /root/scratch/review-refcheck-a-7
+|| exit 1`. Outputs went to /root/scratch/review-refcheck-a-7. Git ran
+from Windows (Git Bash) only; no `eval "$(python -m specfirst.paths)"`
+was run. The plants are made in memory; no file of the worktree was
+changed except this one. Runs 45, 46, 48 and 50 are small reads (calls
+of `specfirst.machine.accepted` on my strings, the push scan of three
+ranges, the markers of the pilot's footnotes, the rule-4 scans) and took
+no lock; run 47 is the one heavy run, through main's slot hold. Numbering
+goes on from pass 6 (runs 35 to 43).
+
+Run 44, the head, the scope and the frozen trees (Windows git, in the
+worktree):
+
+```text
+$ git rev-parse HEAD; git status --porcelain
+41ff1677a4ad82e670a27c301916b10351aeff4d
+$ git log --oneline e8bf4db..HEAD
+41ff167 Issue #43: sixth review pass answered (a qualifier alone is no fact)
+$ git rev-parse origin/track/real
+30881719fc52a601f295f346bd6c66939ec77dd4
+$ git rev-parse 3088171^ e8bf4db^; git merge-base --is-ancestor 3088171 41ff167; echo $?
+f876276ecba2570e2dca5b7f9facae10d2b5478e
+f876276ecba2570e2dca5b7f9facae10d2b5478e
+1
+$ git diff --stat e8bf4db 41ff167
+ docs/decisions/ADR-032.md         | 179 +++++---
+ docs/lessons.md                   |   2 +
+ docs/reports/issue-43.md          |  28 ++
+ docs/reports/issue-43.review.md   | 859 ++++++++++++++++++++++++++++++++++++++
+ docs/state/real.md                |  21 +-
+ src/specfirst/machine/accepted.py |  24 +-
+ standard/BACKLOG.yaml             |   5 +-
+ tests/defects/test_defects.py     |  19 +-
+ tests/unit/test_accepted.py       |  40 ++
+ 9 files changed, 1095 insertions(+), 82 deletions(-)
+$ git diff e8bf4db 41ff167 -- docs/reports/issue-43.review.md | grep -c '^-[^-]'
+0
+$ for p in standard/schemas standard/methods standard/catalog@1 standard/catalog@2 standard/catalog@3 \
+    standard/houses/open-default@1 standard/houses/open-default@2 standard/houses/open-default@3 \
+    standard/accepted@1; do
+    echo "$p $(git rev-parse 9d41fad:$p) $(git rev-parse e8bf4db:$p) $(git rev-parse 41ff167:$p)"; done
+standard/schemas 5103b93b83506129dea76cbc9bd7ec1b266b5239 5103b93b83506129dea76cbc9bd7ec1b266b5239 5103b93b83506129dea76cbc9bd7ec1b266b5239
+standard/methods 795292bddccea2b814ae381414b244434be93895 795292bddccea2b814ae381414b244434be93895 795292bddccea2b814ae381414b244434be93895
+standard/catalog@1 a25d42c08d37352131b9320a62c7fa2ce266cb9b a25d42c08d37352131b9320a62c7fa2ce266cb9b a25d42c08d37352131b9320a62c7fa2ce266cb9b
+standard/catalog@2 1a3dcc6575849a57f47257b8daaf5eb30d995be9 1a3dcc6575849a57f47257b8daaf5eb30d995be9 1a3dcc6575849a57f47257b8daaf5eb30d995be9
+standard/catalog@3 4e3a7bd1e61b2d0646d93b49d08093b985891832 4e3a7bd1e61b2d0646d93b49d08093b985891832 4e3a7bd1e61b2d0646d93b49d08093b985891832
+standard/houses/open-default@1 7ac0f4fc4d76333817b6e3edf21e156afec38ef4 7ac0f4fc4d76333817b6e3edf21e156afec38ef4 7ac0f4fc4d76333817b6e3edf21e156afec38ef4
+standard/houses/open-default@2 550cb664b4d64a304f9d14bbd995379d16602601 550cb664b4d64a304f9d14bbd995379d16602601 550cb664b4d64a304f9d14bbd995379d16602601
+standard/houses/open-default@3 c2f4f54558cf046792a3297e5f281f36360153bf c2f4f54558cf046792a3297e5f281f36360153bf c2f4f54558cf046792a3297e5f281f36360153bf
+fatal: path 'standard/accepted@1' exists on disk, but not in '9d41fad'
+standard/accepted@1 9d41fad:standard/accepted@1 fc348fae4a18f16cc3e683d103235fe13dd532cd fc348fae4a18f16cc3e683d103235fe13dd532cd
+$ git diff -U0 9d41fad 41ff167 -- PLAN.md | grep '^-' | grep -v '^---' | wc -l
+0
+$ git diff --stat e8bf4db 41ff167 -- PLAN.md standard/schemas standard/methods standard/accepted@1 \
+    src/specfirst/machine/csrparse.py src/specfirst/machine/csr.py kits/ src/specfirst/machine/build.py \
+    src/specfirst/gates.py
+(nothing)
+$ git diff e8bf4db 41ff167 | grep '^+' | grep -c -E 'Users/[^<]|Users\\[^<]|[A-Za-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}'
+2
+$ git diff e8bf4db 41ff167 | grep '^+' | LC_ALL=C grep -c "[^ -~(tab)]"
+0
+$ git diff --word-diff=porcelain e8bf4db 41ff167 -- docs/decisions/ADR-032.md | grep -E '^[-+][^-+]' | wc -l
+45
+$ git diff --word-diff=porcelain e8bf4db 41ff167 -- docs/decisions/ADR-032.md | grep -E '^[-+][^-+]' | head -16
++A qualifier of a set alone ("primary", "secondary",
++"restricted") names no set and is not enough (review of issue #43, pass
++6, F32).
++word of a relation
++after "and" is read apart from it, so "4 points and more", a bound, is
++accepted against "4 points more than at baseline" (BACKLOG
++`i43.and-bound`). A
+-sign or
++sign,
++or a word of the lists
+-is
++does
++begin with
+-written,
++written unless the comma
++joins groups of three (above), so
+```
+
+`accepted@1` is not on main's `9d41fad` (the "fatal" line); at `e8bf4db`
+and `41ff167` it is the pinned tree. The two hits of the personal-data
+pattern are the pattern itself, in the commands of pass 6's run 35 that
+the commit carries; no added line names a user folder or an address, and
+every added byte is printable ASCII or a tab ("(tab)" stands for the tab
+in the bracket). The other 29 lines of the word diff are "+" lines of
+Point 10 and of the block "Amendments after the sixth review pass": the
+reflow of the three paragraphs moved no other word.
+
+Run 45, `accepted.verdict(catalogue, kind, delivered, built)` on invented
+footnotes, each computed with the two sides swapped too (the same verdict
+every time: no line printed "SWAPPED"). Columns: tag | delivered | built
+| verdict; with more than one fact that differs, the facts follow the
+reason. After "||", the verdict with the rule of `e8bf4db` planted in
+`accepted.RULES` (its `_footnote_reworded`, loaded from
+`git show e8bf4db:src/specfirst/machine/accepted.py` beside the real
+module). Tags of pass 6 are kept for its pairs (q1 to q4, a1 to a4, s3,
+w1, w1x, e1, L1, L4); the others are new. The block "the tests the
+commit adds" imports tests/unit/test_accepted.py and calls the four
+pairs of `test_a_qualifier_alone_is_no_fact_the_rule_holds`,
+`test_a_qualifier_beside_another_fact`,
+`test_a_word_of_a_relation_after_and_is_read_apart_the_known_gap` and
+`test_a_number_said_again_is_read_once_the_known_gap` (p passes, F
+fails) on the fix, with the rule of `e8bf4db` planted, and with a wrong
+fix of mine planted ("no set counts": no analysis set at all counts as
+the rule's fact). Then the frozen version and the backlog checks
+(`versions.tree_hash`, `versions.frozen_problems`, `backlog.problems`),
+and rule 4 (rule4_7.py: every run of four words, lower case, of the
+footnotes of the five parsed CSR grids, searched in the 236 lines the
+commit adds to every file but the review file, line by line and with the
+lines joined; only counts printed). All of it is small7.sh:
+
+```text
+$ bash small7.sh
+(GIT_ variables: 0)
+$ python pairs7.py accepted_e8bf4db.py
+exit 0
+module: src/specfirst/machine/accepted.py
+catalogue: accepted@1 qualifiers ['modified', 'evaluable', 'extended', 'restricted', 'primary', 'secondary']
+-- F32: a qualifier alone (the fix, then the rule of e8bf4db after ||)
+q1    | [1] Primary endpoint: change from baseline in the total score. | [1] Primary endpoint: percent change from baseline in the subscale. | differs (text) || e8bf4db: accepted footnote_reworded
+q2    | [1] Secondary analysis: subjects who completed the study. | [1] Secondary analysis: subjects who discontinued early. | differs (text) || e8bf4db: accepted footnote_reworded
+q3    | [1] Primary analysis. | [1] Primary analysis with imputation of missing values. | differs (text) || e8bf4db: accepted footnote_reworded
+q4    | [a] Data restricted to the pooled sites. | [a] Data restricted to the largest sites. | differs (text) || e8bf4db: accepted footnote_reworded
+q5m   | [1] The modified analysis: subjects who completed. | [1] The modified analysis: subjects who discontinued. | differs (text) || e8bf4db: accepted footnote_reworded
+q5v   | [1] The evaluable analysis: subjects who completed. | [1] The evaluable analysis: subjects who discontinued. | differs (text) || e8bf4db: accepted footnote_reworded
+q5x   | [1] The extended analysis: subjects who completed. | [1] The extended analysis: subjects who discontinued. | differs (text) || e8bf4db: accepted footnote_reworded
+q6    | [1] Primary and secondary endpoints: total score. | [1] Primary and secondary endpoints: subscale score. | differs (text) || e8bf4db: accepted footnote_reworded
+q7    | [1] Primary analysis, not imputed. | [1] Primary analysis, not observed. | differs (text) || e8bf4db: accepted footnote_reworded
+-- F32: what must still hold
+q8    | [1] Primary analysis. | [1] Secondary analysis. | differs (analysis_set)
+q9    | [1] Primary analysis. | [1] Analysis. | differs (analysis_set)
+q10   | [1] Primary analysis. | [1]  Primary  analysis . | identical
+q11   | [1] Primary analysis. | [1] PRIMARY ANALYSIS. | differs (text)
+q12   | [1] Secondary analysis of the safety population: completed. | [1] Secondary analysis of the safety population: discontinued. | accepted footnote_reworded
+q13   | [1] Modified-ITT: subjects who completed. | [1] Modified-ITT: subjects who discontinued. | accepted footnote_reworded
+q14   | [1] Primary analysis at Week 24: completed. | [1] Primary analysis at Week 24: discontinued. | accepted footnote_reworded
+q15   | [1] Primary endpoint: ANCOVA at Week 24. | [1] Primary endpoint, ANCOVA, Week 24. | accepted footnote_reworded
+q16   | [1] Primary endpoint: ANCOVA at Week 24. | [1] Secondary endpoint: ANCOVA at Week 24. | differs (analysis_set)
+  facts of '[1] Secondary analysis: subjec'...: marker=[1]; analysis_set=['qualified: secondary']; method=[]; arm=[]; dose=[]; n=[]; number=(); mark=(); negation=0
+    the fix's form is the text: True | e8bf4db's: False
+  facts of '[1] Modified-ITT: subjects who'...: marker=[1]; analysis_set=['modified intent_to_treat', 'qualified: modified']; method=[]; arm=[]; dose=[]; n=[]; number=(); mark=(); negation=0
+    the fix's form is the text: False | e8bf4db's: False
+-- other facts that stand alone (the rule takes them by its statement)
+m1    | 1. Secondary analysis: subjects who completed the study. | 1. Secondary analysis: subjects who discontinued early. | accepted footnote_reworded
+m2    | Note 1: Secondary analysis: subjects who completed the study. | Note 1: Secondary analysis: subjects who discontinued early. | accepted footnote_reworded
+m3    | 1. Secondary analysis: subjects who completed the study. | [1] Secondary analysis: subjects who completed the study. | differs (marker; facts marker,number,mark)
+  facts of '1. Secondary ...': marker=; analysis_set=['qualified: secondary']; method=[]; arm=[]; dose=[]; n=[]; number=('1',); mark=('1',); negation=0
+d1    | [1] Placebo subjects who completed the study. | [1] Placebo subjects who discontinued early. | accepted footnote_reworded
+d2    | [1] High dose: subjects who completed the study. | [1] High dose: subjects who discontinued early. | accepted footnote_reworded
+d3    | [1] Placebo subjects who completed the study. | [1] High dose subjects who completed the study. | differs (arm)
+u1    | [1] Comparisons are pairwise; the study was open-label. | [1] Comparisons are pairwise; the study was double-blind. | accepted footnote_reworded
+u2    | [1] P-values are not adjusted for multiplicity; exploratory. | [1] P-values are not adjusted for multiplicity; confirmatory. | accepted footnote_reworded
+u3    | [1] Age as a continuous variable. | [1] Weight as a continuous variable. | accepted footnote_reworded
+s1    | [1] Efficacy was assessed by the investigator. | [1] Efficacy was assessed by the sponsor. | accepted footnote_reworded
+-- F33: 'and' before a word of relation_words
+a1    | [1] ANCOVA; responders improve by 4 points and more. | [1] ANCOVA; responders improve by 4 points more than at baseline. | accepted footnote_reworded
+a2    | [1] ANCOVA; responders improve by 4 points and above. | [1] ANCOVA; responders improve by 4 points above baseline. | accepted footnote_reworded
+a3    | [1] ANCOVA; responders improve by 4 points and over. | [1] ANCOVA; responders improve by 4 points over baseline. | accepted footnote_reworded
+a5    | [1] ANCOVA; responders improve by 4 points and up. | [1] ANCOVA; responders improve by 4 points up from baseline. | accepted footnote_reworded
+a6    | [1] ANCOVA; responders improve by 4 points and fewer. | [1] ANCOVA; responders improve by 4 points fewer than at baseline. | accepted footnote_reworded
+a4    | [1] ANCOVA; responders improve by 4 points and less. | [1] ANCOVA; responders improve by 4 points less than at baseline. | differs (mark)
+a8    | [1] ANCOVA; responders improve by 4 points and less. | [1] ANCOVA; responders improve by 4 points less. | accepted footnote_reworded
+a9    | [1] ANCOVA; responders improve by 4 points and less. | [1] ANCOVA; responders improve by minus 4 points. | differs (mark)
+s3    | [1] ANCOVA; responders improve by 4 points or more. | [1] ANCOVA; responders improve by 4 points and more. | differs (mark)
+o1    | [1] ANCOVA; responders improve by 4 points or more. | [1] ANCOVA; responders improve by 4 points more than at baseline. | differs (mark)
+  marks of '4 points and more': ('4', 'more')
+  marks of '4 points more than at baseline': ('4', 'more')
+  marks of '4 points and less': ('4', 'minus')
+  marks of '4 points less than at baseline': ('4', 'less')
+  marks of '4 points or more': ('4', 'or more')
+-- F34
+w1    | [1] ANCOVA at Weeks 2 and 4: the first 2 and 4 visits. | [1] ANCOVA at Weeks 2 and 4: 2 and the first 4 visits. | accepted footnote_reworded
+w1x   | [1] ANCOVA at Weeks 8 and 24: the first 2 and 4 visits. | [1] ANCOVA at Weeks 8 and 24: 2 and the first 4 visits. | differs (mark)
+e1    | [1] ANCOVA; margin 012,500. | [1] ANCOVA; margin 12500. | differs (number; facts number,mark)
+L1    | [1] ANCOVA; margin 1,500. | [1] ANCOVA; margin 1500. | accepted footnote_reworded
+L4    | [1] ANCOVA; 1,000 subjects. | [1] ANCOVA; 1000 subjects. | accepted footnote_reworded
+  '012,500': numbers ('12', '500') marks ('12', ',', '500')
+  '0,050': numbers ('0', '50') marks ('0', ',', '050')
+  '1,500': numbers ('1500',) marks ('1500',)
+  '1,000,000': numbers ('1000000',) marks ('1000000',)
+  '00,500': numbers ('0', '500') marks ('0', ',', '500')
+-- the tests the commit adds, called on the fix and with the rule of e8bf4db planted
+  the parametrized pairs are these four: True
+  41ff167: qualifier alone p p p p | beside p | and-gap p | read-once p
+  planted, the rule of e8bf4db: qualifier alone F F F F | beside p | and-gap p | read-once p
+  planted, no set counts: qualifier alone p p p p | beside p | and-gap p | read-once p
+  restored: True
+-- the frozen version and the backlog
+  tree_hash(standard/accepted@1): fc348fae4a18f16cc3e683d103235fe13dd532cd
+  versions.PINNED:               fc348fae4a18f16cc3e683d103235fe13dd532cd
+  frozen_problems: []
+  backlog problems: []
+  i43.read-once: status open, adr ADR-032
+  i43.and-bound: status open, adr ADR-032
+$ python rule4_7.py added7.txt
+exit 0
+4-grams of the five CSR pages' footnotes: 96; lines: 236; lines with one: 0 []
+joined: words 3024; 4-grams shared with a CSR footnote 0; of them in our own footnotes in git 0; outside ours 0; longest run shared 0 words
+```
+
+Run 46, the push scan of lesson 119 on three ranges (push7.sh; the scan
+prints no name, and the script masks any user folder or address before
+printing):
+
+```text
+$ specfirst pushcheck commits f876276..3088171
+exit 1
+30881719fc52 docs/reports/issue-43.review.md:3442: host path: a name of 5 characters under /mnt/c/Users/
+30881719fc52 docs/reports/issue-43.review.md:3529: host path: a name of 5 characters under /mnt/c/Users/
+pushcheck: f876276..3088171: 1 commit, 13 files, 1508 lines scanned; 2 findings
+pushcheck: FAIL. A placeholder that names no one goes in scripts/pushcheck-allow.txt; anything else is taken out of the commit before it is pushed.
+$ specfirst pushcheck commits f876276..e8bf4db
+exit 0
+pushcheck: f876276..e8bf4db: 1 commit, 13 files, 1508 lines scanned; 0 findings
+$ specfirst pushcheck commits e8bf4db..41ff167
+exit 0
+pushcheck: e8bf4db..41ff167: 1 commit, 9 files, 1095 lines scanned; 0 findings
+(GIT_ variables after: 0)
+```
+
+Run 47, the heavy run: ruff, the ASCII check, the three unit files the
+change touches, test_accepted.py with two plants, D15 on the fix and with
+the same two plants, through main's slot hold (no flock, taskset or
+SPECFIRST_HEAVY_LOCK of mine), as a background job with its own output
+files. The plants are made by planted7.py, which puts a rule into
+`accepted.RULES["footnote_reworded"]` in memory and calls `pytest.main`
+in the same process: "old" is the `_footnote_reworded` of `e8bf4db`
+(loaded from `git show`, as in run 45), "nosets" my wrong fix of run 45.
+The launcher run7.sh, then heavy7.sh's output (heavy7.out, whose first
+two lines are the hold's) and the hold's end (launch.out):
+
+```text
+$ env -u SPECFIRST_HEAVY_LOCK -u SPECFIRST_HEAVY_SLOTS python3 \
+    /mnt/c/Users/<user>/AppData/Local/Temp/claude/s/314556960102/scratchpad/resmain/resources.py \
+    hold review -- bash /mnt/c/Users/<user>/AppData/Local/Temp/claude/s/314556960102/scratchpad/a7/heavy7.sh
+launcher pid 1394210 start 2026-12-09T17:15:32Z
+heavy lock /run/lock/specfirst-heavy.lock: held by pid 1274296: clean-clone exam-2 in specfirst-exam, since 2026-12-09T17:04:21Z; heavy lock /run/lock/specfirst-heavy.1.lock: held by pid 1298912: gate, since 2026-12-09T16:08:35Z; waiting up to 360 min
+heavy lock /run/lock/specfirst-heavy.lock: taken after 30 min (slot 0, processors 0-3)
+lock taken 2026-12-09T17:45:48Z pid 1428300 ppid 1394229
+affinity: pid 1428300's current affinity mask: f
+(GIT_ variables: 0; SPECFIRST_HEAVY variables: 0)
+module: /mnt/d/trial_work/specfirst-real/src/specfirst/machine/accepted.py
+$ ruff check .
+exit 0
+All checks passed!
+$ python -m specfirst.asciicheck
+exit 0
+ASCII check: 1342 files checked, 0 with non-ASCII bytes
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_accepted.py tests/unit/test_csr_texts.py tests/unit/test_versions.py
+exit 0
+263 passed in 74.88s (0:01:14)
+units done 2026-12-09T17:47:20Z
+$ python planted7.py old units
+exit 1
+planted: old; the rule in RULES is the plant: True
+FAILED tests/unit/test_accepted.py::test_a_qualifier_alone_is_no_fact_the_rule_holds[[1] Primary endpoint: change from baseline in the total score.-[1] Primary endpoint: percent change from baseline i
+FAILED tests/unit/test_accepted.py::test_a_qualifier_alone_is_no_fact_the_rule_holds[[1] Secondary analysis: subjects who completed the study.-[1] Secondary analysis: subjects who discontinued early.]
+FAILED tests/unit/test_accepted.py::test_a_qualifier_alone_is_no_fact_the_rule_holds[[1] Primary analysis.-[1] Primary analysis with imputation of missing values.]
+FAILED tests/unit/test_accepted.py::test_a_qualifier_alone_is_no_fact_the_rule_holds[[a] Data restricted to the pooled sites.-[a] Data restricted to the largest sites.]
+4 failed, 212 passed in 3.33s
+$ python planted7.py nosets units
+exit 0
+planted: nosets; the rule in RULES is the plant: True
+216 passed in 2.99s
+$ SPECFIRST_STRICT=1 python -m pytest -p no:cacheprovider tests/defects -s -q -k D15
+exit 0
+1 passed, 115 deselected in 33.93s
+d15 done 2026-12-09T17:48:02Z
+$ SPECFIRST_STRICT=1 python planted7.py old d15
+exit 1
+planted: old; the rule in RULES is the plant: True
+1 failed, 115 deselected in 33.52s
+$ SPECFIRST_STRICT=1 python planted7.py nosets d15
+exit 0
+planted: nosets; the rule in RULES is the plant: True
+1 passed, 115 deselected in 36.91s
+done 2026-12-09T17:49:13Z
+hold exit 0 end 2026-12-09T17:49:14Z
+```
+
+The defects' output files read afterwards (read7.sh; in the two planted
+runs the count of lines that begin "planted" holds my own first line
+"planted: ...", so 32 there is 31 plants):
+
+```text
+== d15.out
+$ grep -c '^planted' d15.out; grep '^planted' d15.out | grep -c ': 1 problems'; grep -c '^unchanged' d15.out
+31
+31
+5
+$ grep '^unchanged' d15.out
+unchanged, Out14-3-01: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-03: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-05: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-11: 7 texts, 5 identical, 2 accepted {'footnote_reworded': 1, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-13: 8 texts, 6 identical, 1 accepted {'same_analysis_set': 1}, 1 differ, 1 classified; 0 problems
+$ grep -E 'qualifier of a set and other|(number, mark)' d15.out
+planted, a footnote of a qualifier of a set and other words: 1 problems, for example: footnote 3: differs from the CSR (text): a difference with no class
+planted, the entry made again for our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the footnotes differ in more than their method (number, mark), which cells_reproduced d
+$ grep -E '^E .*not seen' d15.out | sort -u
+$ tail -1 d15.out
+1 passed, 115 deselected in 33.93s
+== d15-old.out
+$ grep -c '^planted' d15-old.out; grep '^planted' d15-old.out | grep -c ': 1 problems'; grep -c '^unchanged' d15-old.out
+32
+30
+5
+$ grep -E 'qualifier of a set and other|(number, mark)' d15-old.out
+planted, a footnote of a qualifier of a set and other words: 0 problems
+planted, the entry made again for our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the footnotes differ in more than their method (number, mark), which cells_reproduced d
+$ grep -E '^E .*not seen' d15-old.out | sort -u
+E   AssertionError: a footnote of a qualifier of a set and other words: not seen
+E   assert not ['a footnote of a qualifier of a set and other words: not seen']
+$ tail -1 d15-old.out
+1 failed, 115 deselected in 33.52s
+== d15-nosets.out
+$ grep -c '^planted' d15-nosets.out; grep '^planted' d15-nosets.out | grep -c ': 1 problems'; grep -c '^unchanged' d15-nosets.out
+32
+31
+5
+$ grep -E 'qualifier of a set and other|(number, mark)' d15-nosets.out
+planted, a footnote of a qualifier of a set and other words: 1 problems, for example: footnote 3: differs from the CSR (text): a difference with no class
+planted, the entry made again for our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the footnotes differ in more than their method (number, mark), which cells_reproduced d
+$ grep -E '^E .*not seen' d15-nosets.out | sort -u
+$ tail -1 d15-nosets.out
+1 passed, 115 deselected in 36.91s
+== the unchanged lines alike in the three runs
+d15-old.out: same
+d15-nosets.out: same
+```
+
+The 31 "planted" lines of d15.out are pass 6's 30 (run 40, the same
+words) and the new one, after "a bound around another side of its
+number". The three unit files: 263 passed, 6 more than pass 6's run 40
+(257): the four pairs, the "beside" test and the "and" test. Held
+17:45:48Z to 17:49:13Z on slot 0 (processors 0 to 3) after 30 min of
+waiting; the hold ended with exit 0.
+
+Run 48, whether `_MARKER` reads the marker of each footnote of the five
+parsed CSR grids and of our events (markers7.py; booleans counted, no
+word printed):
+
+```text
+$ python markers7.py
+CSR 14-3.01: footnotes 3, marker read 3
+CSR 14-3.03: footnotes 3, marker read 3
+CSR 14-3.05: footnotes 3, marker read 3
+CSR 14-3.11: footnotes 1, marker read 1
+CSR 14-3.13: footnotes 1, marker read 1
+ours efficacy-adas.json: footnotes 4, marker read 4
+ours efficacy-cibic.json: footnotes 1, marker read 1
+exit 0
+```
+
+Run 49, after run 47: no process of mine left but the script that looks
+(procs7.sh: every process whose command line names scratchpad/a7 or
+review-refcheck-a-7, with its parent and working folder, then the lines
+of /proc/locks that name one of them; stderr of processes that ended
+while it read /proc dropped; the user folder, which the script masks,
+written `<user>`):
+
+```text
+$ bash procs7.sh
+== my processes (command lines naming scratchpad/a7 or review-refcheck-a-7)
+1441614 ppid 1441613 cwd /root/scratch/review-refcheck-a-7: bash /mnt/c/Users/<user>/AppData/Local/Temp/claude/s/314556960102/scratchpad/a7/procs7.sh
+== lock lines
+```
+
+During the wait the same script showed the launcher (1394210), the
+hold's python (1394229, the only lock line, `FLOCK ADVISORY WRITE`, its
+own) and then heavy7.sh (1428300) under it. I ended no process in this
+pass.
+
+Run 50, rule 4 again, over this section's final text with this block
+still empty, line by line and with the lines joined (the same 4-grams);
+only counts:
+
+```text
+$ python rule4_7.py pass7.md
+4-grams of the five CSR pages' footnotes: 96; lines: 682; lines with one: 1 [232]
+joined: words 7127; 4-grams shared with a CSR footnote 1; of them in our own footnotes in git 1; outside ours 0; longest run shared 4 words
+exit 0
+```
+
+Line 232 is u3 of run 45, two invented footnotes; its one run of four
+words shared with a CSR footnote is a run of our own footnotes
+(gold/events, in git). No longer run of a CSR footnote is in this
+section.
+
+### The findings of passes 1 to 6
+
+F1 to F10, F12 to F31 were closed by passes 2 to 6. The others:
+
+- F11 (not blocking for this pass; for the merge): open. "The gates" of
+  docs/reports/issue-43.md still reads "Added after the clean-clone gates
+  of the final commit.", and "Planted defects" still holds the authors'
+  run after pass 2 (at `319dcae`): its D15 lines lack the plants of
+  `c549c6b`, `c8aeead` and now `41ff167` ("a footnote of a qualifier of a
+  set and other words"), and end the last plant with "(number)" where D15
+  prints "(number, mark)" (run 47). The three conditions pass 5 wrote for
+  closing it stand; D15 now has 31 plants, each to be shown.
+- F32 (blocking in pass 6): closed. `_footnote_reworded` takes the
+  analysis sets without the label `_QUALIFIED` ("qualified: ") as the
+  rule's set, so a footnote whose only fact is a qualifier gets no fact
+  form and equals only itself. On the fix, q1 to q4 of pass 6 and my q5m,
+  q5v, q5x (the other three qualifiers), q6 (two qualifiers) and q7 (a
+  qualifier and a negation) differ by `text`; with the rule of `e8bf4db`
+  planted each is accepted (run 45). A qualifier is still a fact that
+  must be the same: "Primary" against "Secondary" (q8), against none (q9)
+  and inside two footnotes that are otherwise the same (q16) differ by
+  `analysis_set`; and such a footnote is accepted only when it is the
+  reference's without blanks (q10 identical, q11 in capitals differs by
+  `text`). With a set (q12, and "Modified-ITT", a set of its own, q13), a
+  number (q14), or a method and a number (q15) beside the qualifier, the
+  rule still decides. The fix is held by checks that fail without it: the
+  four pairs of `test_a_qualifier_alone_is_no_fact_the_rule_holds` fail
+  with the rule of `e8bf4db` planted, and nothing else of
+  test_accepted.py does (run 45, "F F F F"; run 47, 4 failed, 212
+  passed), and D15's new plant is refused with one problem on the fix and
+  missed with that rule ("0 problems", "not seen", D15 fails; run 47).
+  No verdict of the pilot moves (run 47: the five "unchanged" lines of
+  D15 are the same under the fix and under the rule of `e8bf4db`).
+  Lesson 120's own check, done here: the fact
+  `analysis_set` is read by `verdict` (a qualifier still must be the
+  same), `_fact_form` (the label kept in the form, equal on both sides
+  once the facts are), `_same_analysis_set` (a population line holds no
+  label) and `csr.judge_texts` (only `Verdict.facts`); `git grep` finds no
+  other reader. The claims of F32 now hold: the frozen statement ("hold at
+  least one number, dose, set, method or dose level"; q2's only fact is
+  the label, run 45), the module docstring's last sentences, ADR-032
+  decision 1's table and the block's first bullet, the report's paragraph
+  and lesson 107; decision 1's paragraph and the state file name fewer
+  facts than the code takes (F35, not blocking). What the tests do not
+  hold: F36.
+- F33 (not blocking): closed, written down. The module docstring, ADR-032
+  decision 1's limit and BACKLOG `i43.and-bound` (status open; the
+  backlog check finds no problem, run 45) say a word of a relation after
+  "and" is read apart from it, and
+  `test_a_word_of_a_relation_after_and_is_read_apart_the_known_gap` holds
+  today's verdict (accepted; with "or", `mark`). a1, a2, a3 are accepted,
+  and so are "and up" (a5) and "and fewer" (a6), the same clause; "and
+  less" is read apart too and so is "minus" (the header's rule for "less"),
+  so it differs from "4 points less than at baseline" (a4) and equals "4
+  points less" (a8), as written; "or more" against "and more" (s3) and
+  against "more than at baseline" (o1) differ (run 45). The brief asks
+  whether the header's first clause of the limit covers it: it does. The
+  header reads a relation in words "only by the two lists", and "a word
+  they do not name ... is not read, so two footnotes that differ only by
+  such words are accepted", naming "than"; the two footnotes of a1 differ
+  only by "and", "than", "at" and "baseline", none in either list, and
+  both read ("4", "more") (run 45). The header's earlier sentence ("a form
+  of a sign, a bound or a relation the rules do not read still makes the
+  texts differ") is bounded by that limit, as pass 5 read the same
+  sentence of decision 2 (pass 5, question 5); the header says nothing of
+  "and" that the code does not keep.
+- F34 (not blocking): closed. (1) The module docstring, ADR-032 decision
+  1 and BACKLOG `i43.read-once` say "a bound, a sign, a mark or a word of
+  the lists"; w1 is accepted and w1x, with the weeks apart, differs by
+  `mark` (run 45). The header keeps "a bound, a sign or a mark" and the
+  cause ("a number said again is read once, where it first stands"),
+  which names w1; it claims nothing false. (2) Decision 2's paragraph on
+  the marks names the exception ("unless the comma joins groups of three
+  (above)"), and the module docstring and decision 2 say "a first group
+  that does not begin with 0": "012,500" reads 12, ",", 500, as the block
+  says (e1 differs by `number`; also "00,500"; run 45). The docstring of
+  `marks_of` and the comment above `_NUMBER` still say "a first group that
+  is not 0" (F36). (3) and (4), the count "N=1,000" and the authors' run
+  file, are left as they are, as the brief says; the first fails toward
+  `differs` (pass 6's cnA, cnB).
+
+### New findings
+
+#### F35 (not blocking): ADR-032 decision 1's paragraph and the state file name the rule's fact as "a number, an analysis set or a method"; the code also takes a dose level (an arm)
+
+Where: ADR-032 decision 1, the paragraph after the table ("Two footnotes
+without a number, an analysis set or a method of the vocabularies have
+nothing the rule could hold equal ... Such a footnote is accepted only
+when it is the reference's"); docs/state/real.md ("asks for at least one
+fact (a number, an analysis set or a method of the vocabularies; a
+qualifier alone is none); a footnote without one is accepted only when
+it is the reference's"). This commit edits both sentences.
+
+`_footnote_reworded` decides on a set, a method, an arm (a dose level of
+the vocabulary or an arm of the map), a dose or a number. "[1] Placebo
+subjects who completed the study." against "[1] Placebo subjects who
+discontinued early." (d1) and the same with "High dose" (d2) are
+accepted `footnote_reworded` (run 45): no number, set or method on
+either side, and not the reference's text. So the two sentences claim a
+refusal the code does not keep. I do not hold the pass on it: the frozen
+statement ("hold at least one number, dose, set, method or dose level")
+and decision 1's table four lines above ("hold at least one number, set,
+method, arm or dose") state what the code does, a dose level is a fact
+the statement names (d1 and d2 are the designed rule and the limit of
+pass 1's F4, not a gap: "Placebo" against "High dose" differs by `arm`,
+d3), and the slip is of the kind pass 6 noted in decision 2 (F34). Fix:
+"a number, a dose, an analysis set, a method or a dose level (an arm)" in
+both places.
+
+#### F36 (not blocking): notes for the record
+
+- A marker `_MARKER` does not read carries a number. "1." and "Note 1:"
+  are no marker it reads, so their "1" is a number of the footnote and the
+  rule decides on it: q2 written after "1." (m1) or "Note 1:" (m2) is
+  accepted `footnote_reworded`, while "1." against "[1]" differs by
+  `marker` (m3; run 45). The limit names a marker not read ("is no
+  marker"), so this is named, and no footnote of the pilot has such a
+  marker (`_MARKER` reads all 11 of the CSR's and all 5 of ours, run 48);
+  a word in the limit (its number then counts as the rule's fact) or
+  reading "1." and "Note 1:" in a later version would close the way back
+  to F32.
+- Lesson 120's check applied to the method fact: it holds the terms of
+  use (`pairwise`, a variable as continuous or categorical, adjusted for
+  multiplicity or not), which name no method, and alone they let the rule
+  decide (u1, u2; u3 accepts two footnotes that name other covariates,
+  the terms of a model, which the limit names). That is the design, not
+  F32 again: lesson 107 put them in the vocabulary so that the pilot's
+  footnotes 2 and 3 of the ANCOVA tables have a fact, and decision 1 says
+  the methods hold them. The same for a set's name used as a word (s1, a
+  set by "a name wherever it stands in a footnote"). Whether a term of
+  use alone should decide is a question for SME-57.
+- The new tests hold one side of the fix. With a wrong fix of mine
+  planted (no analysis set counts as the rule's fact at all), the four
+  pairs and `test_a_qualifier_beside_another_fact` pass (run 45), and so
+  do all of test_accepted.py (216 passed) and D15 (31 plants refused, the
+  five "unchanged" lines the same; run 47): no test holds a set as the
+  one fact the rule decides on, and no pilot verdict rests on one. Pass 6
+  asked for "a qualifier with a set still accepted"; the "beside" test
+  has a qualifier with a method and a number. Such a wrong fix fails
+  toward `differs`; a pair like q12 in the test would hold it.
+- The docstring of `marks_of`, the comment above `_NUMBER`, the name of
+  `test_a_comma_joins_groups_of_three_after_a_first_group_that_is_not_0`
+  and the frozen header's sentence on the marks still say "a first group
+  that is not 0"; the header's limit ("the first not 0"), the module
+  docstring and decision 2 are exact, and the case left ("012,500") fails
+  toward `differs` (e1).
+
+### The questions of the brief, pass 7
+
+1. F32 is closed (above): a qualifier alone no longer lets the rule
+   decide, it still must be the same, the claims of the statement hold,
+   the unit pairs and D15's plant fail with the rule of `e8bf4db`, and no
+   pilot verdict moves.
+2. F33 and F34. F33 is written down: the module docstring, decision 1's
+   limit, BACKLOG `i43.and-bound`, a unit test of today's verdict; and the
+   header's first clause of the limit covers it as written (the two
+   footnotes differ only by words neither list holds). F34 is written down
+   in its two wordings (a word of the lists around a number said again;
+   "a first group that does not begin with 0" in the module docstring and
+   decision 2, the exception named in decision 2's paragraph on the
+   marks), with two leftovers in a docstring and a comment (F36); its two
+   other notes are left as they are, both toward `differs`. What I know of
+   beyond them: d1, d2 (the designed rule, F35 is the wording), m1, m2 (a
+   marker not read, named), u1 to u3 and s1 (the designed rule, lesson
+   107), and the leftovers of F36: none is neither read nor named.
+3. What the documents claim, against the code. True: the module docstring
+   (its new sentences on "and", the read-once gap, "does not begin with
+   0" and the qualifier; q1 to q16, a1 to a9, w1, e1); ADR-032 decision 1
+   (its table, the new sentence of its paragraph, the limit's new
+   sentences) and decision 2 (the two edits); the block "Amendments after
+   the sixth review pass", bullet by bullet ("012,500" is 12, a comma and
+   500; four pairs both ways; the D15 plant; no pilot verdict moved, run
+   47); BACKLOG `i43.read-once` and `i43.and-bound` (whose "in the
+   reviewer's model that moves no verdict of the pilot" cites pass 6's run
+   39); the report's new paragraph (the four pairs fail on the rule of
+   `e8bf4db`, D15 then misses the new plant and on the fix refuses all 31
+   plants with one problem each, run 47); the state file's new sentences;
+   lessons 119 and 120 (run 46: the scan refuses `3088171` for two lines
+   under /mnt/c/Users/ and passes `e8bf4db` and `41ff167`; the label came
+   with `c549c6b`, the fixes of pass 3, by `git log -S`). Not true: the
+   enumeration of decision 1's paragraph and of the state file (F35, not
+   blocking); "a first group that is not 0" where it is left (F36).
+4. The pilot: the 42 verdicts are unchanged, 26 identical, 15 accepted
+   (`footnote_reworded` 10, `same_analysis_set` 5), 1 differs and is
+   classified (`reference_error`), 0 problems, on the fix and with the
+   rule of `e8bf4db` planted (run 47, D15's five "unchanged" lines both
+   times). No accepted footnote of the pilot rests on a qualifier (pass 6,
+   run 38), and every footnote's marker is read (run 48).
+5. ADR-032: the three reflowed paragraphs change no word beyond the
+   edits listed (run 44, the word diff); Point 10 records the approval of
+   the pass-5 changes and names the tree `fc348fae...`, which is the tree
+   at `e8bf4db` and `41ff167` (run 44) and on disk (run 45); I did not
+   check the approval beyond its text. Decisions 1 and 2 and the new block:
+   as in 3.
+6. The frozen version: the tree of standard/accepted@1/ is
+   `fc348fae...` on disk (`versions.tree_hash`), in git at `e8bf4db` and
+   `41ff167`, and in `versions.PINNED`; `frozen_problems` is empty; the
+   commit changes nothing under standard/ but BACKLOG.yaml, and nothing of
+   PLAN.md, csrparse.py, csr.py, the kit, build.py or gates.py (runs 44,
+   45).
+7. F11: open, for the merge, as pass 5 wrote it.
+
+### What I did not check (pass 7)
+
+- Issue #39 (reviewer B's).
+- `specfirst build` and `specfirst check cdiscpilot01` of the worktree
+  (D15 builds the kit afresh and compares the five outputs as the gate
+  does); the gate issue-43, the clean-clone gates and the full unit suite
+  (F11); D9, D11, D16 and D17, which this commit does not touch.
+- The pages themselves, and the arm map from a `design` record (no kit
+  has one).
+- Whether the words of the lists, the qualifiers and the terms of use are
+  right (SME-57), and the approval recorded as Point 10 beyond its text.
+
+No finding of this pass blocks: F32 is closed and held by checks that
+fail without its fix; F33 and F34 are written down where the brief asks;
+F35 and F36 are wording and notes. The pass is signed for `41ff167`. F11
+stays a condition of the merge: the final report must hold the runs pass
+5 listed (with D15's 31 plants), and F35's two sentences are best fixed
+with it.
+
+Verdict: SIGNED

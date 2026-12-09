@@ -437,7 +437,9 @@ Other open points:
   same; lesson 120); "and" before a word of a relation is read apart from
   it (BACKLOG `i43.and-bound`, a unit test of today's verdict), and around
   a number said again a word of the lists is not read either; code only,
-  the tree does not move.
+  the tree does not move. Reviewer A signed pass 7 of issue #43 (F32 to
+  F34 closed; F35 and F36, notes on wording and a test, are left for the
+  merge with F11).
   The branch (2026-12-09): `origin/track/real` is at `3088171`, whose
   review text names the Windows user folder in two lines (lesson 119);
   `e8bf4db` is the same commit with `<user>` there. To rewrite the public
