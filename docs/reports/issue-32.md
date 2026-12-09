@@ -4,9 +4,9 @@ Date: 2026-12-09. Branch: `track/methods`, cut from `main` at `da974f5`.
 Issue #32 of `xjw1001001/specfirst`: survival conventions as numbered
 options with vectors (Cox ties, Kaplan-Meier rows at a tied time compared
 as a set, the confidence interval of the median, the log-rank test and its
-stratified form). Decisions: docs/decisions/ADR-045.md (proposed to the
-base session, which approves the decision records of this wave for the
-owner).
+stratified form). Decisions: docs/decisions/ADR-045.md, accepted on
+2026-12-09 by the base session for the owner, with the licence paragraph
+of its decision 1 added.
 
 ## Verdict
 
@@ -42,7 +42,14 @@ existing entry changes.
 | exam (ADR-041, track exam) | kits/seen.yaml names kits by seed | none; a sealed round as for rounds. |
 | generated kits, reader task folders | `pins.registry_sha256`; registry.json copied | both change, as after every change of the registry. |
 
-No kept record fails and no replay misses. The base session was told of
+No kept record fails and no replay misses. The effect that remains is
+`not current`: src/specfirst/machine changes, so the machine hash of
+ADR-031 changes, and a run recorded before this merge is reported `not
+current` afterwards, not failed. Hence the merge order the base session
+set: this merges after rounds (#47) has merged and written the rounds it
+has pending.
+
+The base session was told of
 the numbers taken (the three entries, rules I20 to I23, ADR-045, the gate
 `issue-32`) before the work began.
 
@@ -58,6 +65,30 @@ Rules I20 to I23 of standard/methods/README.md: the time is the analysis
 variable, the censor value the column the option `censor` names (0 an
 event, CNSR of the ADaM BDS for time-to-event analyses), anything else
 censored; a record with a missing time or censor value is left out.
+
+## Licence of survival (rule 5)
+
+survival 3.8-12 is LGPL; specfirst's code is MIT. No code of survival is
+copied or translated (ADR-045, decision 1). The first commit of this work
+(`80f6b22`) had the median of both engines follow the steps of survival's
+own function for it; at the base session's approval of ADR-045 both were
+written again from statement 7 alone, which now states the rule from the
+documentation of `quantile.survfit` (its help page) in our own words and
+says which edge rules come from the results of 3.8-12, not from its
+documentation. The new functions give the same value as the old ones on
+random curves (falling, rising, with missing values, with parts at 1/2
+exactly and within 1e-9 of it):
+
+```
+$ python median/eq.py median/old_km_median.py    # scratch, not committed
+python: 60000 curves, 0 differ
+$ Rscript median/eq.R median/old_km_median.R
+R: 20000 curves, 0 differ
+```
+
+survival itself is only called: by the recomputation scripts, by the gate
+(through them) and by the R engine for the Cox model, which is R only
+(ADR-015).
 
 ## Planted defects
 

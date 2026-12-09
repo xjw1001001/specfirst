@@ -7,7 +7,9 @@ recomputation scripts, and a gate per issue (PLAN.md section 7.3).
 ## In progress
 
 - issue-32 (2026-12-09): survival conventions (docs/decisions/ADR-045.md,
-  proposed to the base session). The registry gains
+  accepted by the base session for the owner on 2026-12-09). It merges
+  after rounds (#47) has merged and written its pending rounds (the
+  machine hash changes: runs recorded before are `not current`). The registry gains
   `estimate.km_product_limit` (Python and base R), `test.logrank` (Python
   and base R, stratified by the option `strata`) and `model.cox_ph` (R
   only, survival::coxph, its ties an option: breslow, efron, discrete);

@@ -10,10 +10,10 @@
     {"asset": "r-version.txt", "kind": "file", "license": "MIT", "name": "env/r-version.txt", "sha256": "a0818bb6f17fe905b6b73eae1b09ef5ae5fee8a2ca274b359ba8679ea5306943", "source": "env/r-version.txt", "version": "4.6.2-1.2404.0"},
     {"asset": "requirements.lock", "kind": "file", "license": "MIT", "name": "env/requirements.lock", "sha256": "595a534d3aa28977c338fe8e49f42cb46ba4eb77666375e07f0f3caccbba19d7", "source": "env/requirements.lock", "version": "595a534d3aa2"},
     {"asset": "system.lock", "kind": "file", "license": "MIT", "name": "env/system.lock", "sha256": "fd4a834cd8627294ce8a6d9a449590e3e4246736772ce26ba644b2bb7ccdbfb1", "source": "env/system.lock", "version": "fd4a834cd862"},
-    {"asset": "registry.json", "kind": "file", "license": "MIT", "name": "standard/methods/registry.json", "sha256": "400abe5232c936354d1af416afb02cddc9da4078c231749a2f86ae219438cc63", "source": "standard/methods/registry.json", "version": "400abe5232c9"},
+    {"asset": "registry.json", "kind": "file", "license": "MIT", "name": "standard/methods/registry.json", "sha256": "6e0b3af7c3f4d9c1255a6da929c25adbeb296c3d8483ec3184149683543def9b", "source": "standard/methods/registry.json", "version": "6e0b3af7c3f4"},
     {"asset": "yamaa-0.7.0-cp312-abi3-manylinux_2_28_x86_64.whl", "kind": "wheel", "license": "MIT", "name": "yamaa", "sha256": "39bfd94c81930fb9ceb8632084fea2006ec0f886fa7d232053c40b7fb9f2e341", "source": "https://files.pythonhosted.org/packages/db/71/c6c454c547eef353a1c2b5009869cd92b3c2aeee2dfb1f24f0e421d917d7/yamaa-0.7.0-cp312-abi3-manylinux_2_28_x86_64.whl", "version": "0.7.0"}
   ],
   "superseded": [
-    {"asset": "registry.json", "by": "400abe5232c936354d1af416afb02cddc9da4078c231749a2f86ae219438cc63", "kind": "file", "license": "MIT", "name": "standard/methods/registry.json", "sha256": "00378d07862e1508bab1617bacf0eb8d8f3b9853a2f4cc7115545374dc503389", "source": "standard/methods/registry.json", "version": "00378d07862e"}
+    {"asset": "registry.json", "by": "6e0b3af7c3f4d9c1255a6da929c25adbeb296c3d8483ec3184149683543def9b", "kind": "file", "license": "MIT", "name": "standard/methods/registry.json", "sha256": "00378d07862e1508bab1617bacf0eb8d8f3b9853a2f4cc7115545374dc503389", "source": "standard/methods/registry.json", "version": "00378d07862e"}
   ]
 }

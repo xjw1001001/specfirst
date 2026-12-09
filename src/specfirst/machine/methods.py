@@ -382,37 +382,36 @@ def km_limits(s: float, v: float, transform: str, z: float) -> tuple[float, floa
 
 
 def km_median(times: Sequence[float], curve: Sequence[float]) -> float | None:
-    """Statement 7, as R survival::quantile.survfit computes it (its function findq), in
-    the same floating-point steps: `curve` holds C at every time of the records (NaN
-    where it is missing), in increasing order of `times`."""
-    x = [0.0, *times]
-    y = [0.0, *(1 - c for c in curve)]
-    present = [value for value in y if not math.isnan(value)]
-    if not present or max(present) < 0.5:
+    """Statement 7: where the step curve C comes down to 1/2. `curve` holds C at every
+    time of the records, in increasing order of `times`, NaN where it is missing."""
+    if not times:
         return None
-    kept_x, kept_y, seen, seen_nan = [], [], set(), False
-    for at, value in zip(x, y, strict=True):
-        if math.isnan(value):
-            if seen_nan:
-                continue
-            seen_nan = True
-        elif value in seen:
-            continue
-        else:
-            seen.add(value)
-        kept_x.append(at)
-        kept_y.append(value)
-    points = [(value, at) for at, value in zip(kept_x, kept_y, strict=True)
-              if not math.isnan(value)]
-    first = [(value + HALF_TOLERANCE, at) for value, at in points
-             if value + HALF_TOLERANCE >= 0.5]
-    second = [(value - HALF_TOLERANCE, at) for value, at in points
-              if value - HALF_TOLERANCE >= 0.5]
-    a = min(first)[1] if first else None
-    b = min(second)[1] if second else None
-    last = kept_y[-1]
-    if a is not None and not math.isnan(last) and abs(0.5 - last) < HALF_TOLERANCE:
-        return (a + x[-1]) / 2
+    points = [(0.0, 1.0), *zip(times, curve, strict=True)]
+    if all(math.isnan(c) or c > 0.5 for _, c in points):
+        return None
+    # Only the first point of each value of C stays; the missing values are one value.
+    kept: list[tuple[float, float]] = []
+    values: set[float] = set()
+    missing_kept = False
+    for at, c in points:
+        if math.isnan(c):
+            if not missing_kept:
+                missing_kept = True
+                kept.append((at, c))
+        elif c not in values:
+            values.add(c)
+            kept.append((at, c))
+
+    def time_of_largest(level: float) -> float | None:
+        """The time of the kept point with the largest value of C at most `level`."""
+        under = [(c, at) for at, c in kept if not math.isnan(c) and c <= level]
+        return max(under)[1] if under else None
+
+    a = time_of_largest(0.5 + HALF_TOLERANCE)
+    b = time_of_largest(0.5 - HALF_TOLERANCE)
+    end = kept[-1][1]
+    if a is not None and not math.isnan(end) and abs(end - 0.5) < HALF_TOLERANCE:
+        return (a + times[-1]) / 2  # C ends at 1/2: the midpoint of that last part
     if a is None or b is None:
         return None
     return (a + b) / 2

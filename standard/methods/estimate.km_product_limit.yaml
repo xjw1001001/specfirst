@@ -64,13 +64,18 @@ semantics:
     limit is taken into [0, 1]. log_log is the default of SAS PROC LIFETEST
     (CONFTYPE=LOGLOG), log that of R survival::survfit (conf.type "log").
   - >-
-    The median of a curve C is found as R survival::quantile.survfit finds it
-    (version 3.8-12, its function findq). Take the point (0, 1) and a point
-    (t, C(t)) for every time t of the records of the cell, in increasing
-    order, C at a time without an event being its value at the event time
-    before it; drop every point whose value of C is that of an earlier point,
-    missing values counting as equal. When no value of C is at most 1/2, the
-    median is missing. Among the points left that have a value, a is the time
+    The median of a curve C follows the rule that R survival::quantile.survfit
+    documents (version 3.8-12, its help page): the time where the horizontal
+    line at 1/2 meets the step curve; the midpoint of a part where the curve
+    lies at 1/2; missing where the curve does not come down to 1/2; a value
+    within its tolerance of 1/2, 2^-26 (the square root of the machine
+    epsilon), counting as 1/2. Made exact here, also for a curve that rises
+    or has missing values, as a pointwise limit can: take the point (0, 1)
+    and a point (t, C(t)) for every time t of the records of the cell, in
+    increasing order, C at a time without an event being its value at the
+    event time before it; keep only the first point of each value of C, the
+    missing values counting as one value. When no value of C is at most 1/2,
+    the median is missing. Among the points left that have a value, a is the time
     of the point with the largest value of C at most 1/2 + 2^-26, and b the
     time of the point with the largest value of C at most 1/2 - 2^-26. The
     median is (a + b) / 2; but when the last point left has a value within
@@ -78,7 +83,10 @@ semantics:
     the cell. Without a, or without b where that last rule does not apply, it
     is missing. For a curve that does not rise, a is the first time with C at
     most 1/2 and b the first time with C below 1/2, so the median is the
-    midpoint of a part where C equals 1/2.
+    midpoint of a part where C equals 1/2. The documentation does not cover a
+    curve that rises or has missing values, nor a part at 1/2 that reaches
+    the last time: those rules are stated as version 3.8-12 gives its
+    results, and the recomputation scripts check them against it.
   - >-
     median is the median of S. median_lower_cl is the median of the lower
     pointwise limit and median_upper_cl that of the upper pointwise limit of

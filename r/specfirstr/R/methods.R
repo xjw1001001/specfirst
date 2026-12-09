@@ -232,9 +232,9 @@ m_anova_oneway_p <- function(groups) {
 #
 # Written from the statements in base R, not with the survival package: the
 # recomputation scripts of issue #29 take survival::survfit and survdiff, and
-# the two must not share an implementation. The rule of the median follows
-# survival::quantile.survfit (its function findq) step by step, as statement 7
-# says.
+# the two must not share an implementation, and no code of survival is copied or
+# translated here (it is LGPL; ADR-045). The median follows statement 7, which
+# states in our own words the documented rule of survival::quantile.survfit.
 
 KM_TRANSFORMS <- c("log_log", "log", "linear")
 HALF_TOLERANCE <- 2^-26  # statement 7: sqrt(.Machine$double.eps)
@@ -324,23 +324,28 @@ km_limits <- function(s, v, transform, z) {
   c(min(max(low, 0), 1), min(max(high, 0), 1))
 }
 
-# Statement 7: the median of a curve given at every time of the records (NaN missing).
+# Statement 7: where the step curve C comes down to 1/2; `curve` holds C at every time
+# of the records, in increasing order of `times`, NaN where it is missing.
 km_median <- function(times, curve) {
-  x <- c(0, times)
-  y <- c(0, 1 - curve)
-  present <- y[!is.na(y)]
-  if (length(present) == 0 || max(present) < 0.5) return(NA_real_)
-  dups <- duplicated(y)  # NA and NaN count as equal to themselves only
-  x <- x[!dups]
-  y <- y[!dups]
-  ok <- !is.na(y)
-  first <- which(ok & y + HALF_TOLERANCE >= 0.5)
-  second <- which(ok & y - HALF_TOLERANCE >= 0.5)
-  a <- if (length(first)) x[first[which.min(y[first] + HALF_TOLERANCE)]] else NA_real_
-  b <- if (length(second)) x[second[which.min(y[second] - HALF_TOLERANCE)]] else NA_real_
-  last <- y[length(y)]
-  if (!is.na(a) && !is.na(last) && abs(0.5 - last) < HALF_TOLERANCE) {
-    return((a + times[length(times)]) / 2)
+  if (length(times) == 0) return(NA_real_)
+  at <- c(0, times)
+  value <- c(1, curve)
+  value[is.na(value)] <- NaN  # the missing values are one value
+  if (!any(!is.na(value) & value <= 0.5)) return(NA_real_)
+  # Only the first point of each value of C stays.
+  kept <- match(value, value) == seq_along(value)
+  at <- at[kept]
+  value <- value[kept]
+  time_of_largest <- function(level) {
+    under <- which(!is.na(value) & value <= level)
+    if (length(under) == 0) return(NA_real_)
+    at[under[which.max(value[under])]]
+  }
+  a <- time_of_largest(0.5 + HALF_TOLERANCE)
+  b <- time_of_largest(0.5 - HALF_TOLERANCE)
+  end <- value[length(value)]
+  if (!is.na(a) && !is.na(end) && abs(end - 0.5) < HALF_TOLERANCE) {
+    return((a + times[length(times)]) / 2)  # C ends at 1/2: the midpoint of that last part
   }
   if (is.na(a) || is.na(b)) return(NA_real_)
   (a + b) / 2
