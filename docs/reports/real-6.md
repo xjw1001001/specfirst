@@ -17,8 +17,9 @@ difference between our ADSL, ADAE and ADVS and pharmaverseadam's has an
 entry whose proof holds: 0 unexplained, 0 proofs failed, 0 record
 problems, 0 left out. The thirteen planted defects and `ours-stated`
 pass (section "Planted defects"). The fresh-context review signed
-`d804a73` on pass 10; its closing pass, on the commits after it and this
-report, ends docs/reports/real-6.review.md (section "Review").
+`d804a73` on pass 10, and `db2abe0`, the commits after it and this report
+filled, on pass 11; pass 12 reads the answer to pass 11's two findings
+and ends docs/reports/real-6.review.md (section "Review").
 
 In short, what the kit shows (ADR-042, decision 12):
 
@@ -349,7 +350,20 @@ tests/pilot (lesson 147). Two of the lines are now written in another
 form, which changes no value; the third, `shutil.rmtree(work,
 ignore_errors=True)`, stands, so the file shares 1. The merges of main
 with ops and then with site-2 renumbered real-6's lessons again, now 131
-to 147.
+to 147. A later run replaces build/gates/<wp>/clone/; the output of the
+two runs on `5993a20` was kept beside the session's other runs, outside
+the repository:
+
+```
+$ grep -E '^commit:|^GATE|^clean clone gate [a-z0-9-]+: |^FAILED' /root/pvkit/cc-5993a20-real-6.out /root/pvkit/cc-5993a20-real-2.out
+/root/pvkit/cc-5993a20-real-6.out:commit:     5993a20297baf3c749f10764f235a3b2703faf34
+/root/pvkit/cc-5993a20-real-6.out:GATE real-6: PASS
+/root/pvkit/cc-5993a20-real-6.out:clean clone gate real-6: PASS (clone: /tmp/specfirst-clean-n6ZgVv/specfirst)
+/root/pvkit/cc-5993a20-real-2.out:commit:     5993a20297baf3c749f10764f235a3b2703faf34
+/root/pvkit/cc-5993a20-real-2.out:FAILED tests/pilot/test_pilot.py::test_pilot[A5-adapted] - AssertionError: sr...
+/root/pvkit/cc-5993a20-real-2.out:GATE real-2: FAIL
+/root/pvkit/cc-5993a20-real-2.out:clean clone gate real-2: FAIL ('specfirst gate real-2 --clean' exited 1; clone: /tmp/specfirst-clean-ZZHeWU/specfirst)
+```
 
 ## The differences
 
@@ -479,7 +493,8 @@ SME-76, `ae.start.imputation`. The 11 AE records whose start date has a
 year only (AESTDTC of four digits) differ in four fields, ASTDT, ASTDTF,
 ASTDY and TRTEMFL, and those fields differ in no other record. The four
 entries are the gap `pv.ae-start-year-only`, whose proof selects the 11;
-ours leaves the three dates missing and flags the event emergent:
+ours leaves ASTDT, ASTDTF and ASTDY missing and flags the event
+emergent:
 
 ```
 $ sed -n '/^== \[6\/10\]/,/^-- PASS reproduce/p' build/gates/real-6/clone/gate.log | grep -E '^ADAE: rows|^  differ: (ASTDT|ASTDTF|ASTDY|TRTEMFL) |^exception ADAE\.(ASTDT|ASTDTF|ASTDY|TRTEMFL):'
@@ -496,13 +511,44 @@ $ grep -oE '[0-9]+ of [0-9]+: ADAE\[0\].*' build/gates/real-6/clone/gate.log
 11 of 11: ADAE[0]: a start date with a year only: ASTDT, ASTDTF, ASTDY missing, TRTEMFL Y
 ```
 
-SME-77, `bds.unscheduled.use`. The entries of the gap
-`pv.bds-visits-by-name`: 44 end-of-treatment rows only ours has (under
-SME-78); AVISIT, AVISITN and ANL01FL in 4310 cells each (an ambulatory
-ECG or retrieval visit is its own analysis visit in ours, with ANL01FL
-Y); CHG in 4320 cells (ours has CHG = AVAL - BASE there and on the
-unscheduled visits); AVISIT and AVISITN in 265 cells each (a baseline
-from a screening visit is Baseline in ours):
+SME-77, `bds.unscheduled.use`. The catalog calls a visit unscheduled
+when it has no VISITDY or its name holds UNSCHED (the rule
+`unscheduled_visit` of standard/catalog@3/entries/bds.unscheduled.use.yaml).
+On this data that is UNSCHEDULED 3.1 alone, 10 records. The template gives
+no analysis visit to more: every visit whose name holds SCREEN, UNSCHED,
+RETRIEVAL or AMBUL (ad_advs.R L134). The screening, ambulatory ECG and
+retrieval visits have a VISITDY on every record, so they are planned
+visits. The SDTM the build reads (pharmaversesdtm's VS), its visits that
+the template's rule names:
+
+```
+$ python -c "import collections, os, pathlib, tempfile; from specfirst import rda; t = rda.read_one(pathlib.Path('.'), pathlib.Path(os.environ['SPECFIRST_CACHE'], 'pharmaversesdtm/data/vs.rda'), pathlib.Path(tempfile.mkdtemp())).to_pydict(); n = collections.Counter(t['VISIT']); d = collections.Counter(v for v, x in zip(t['VISIT'], t['VISITDY']) if x is None); [print(v + ':', n[v], 'records,', d[v], 'without VISITDY') for v in n if any(s in v for s in ('SCREEN', 'UNSCHED', 'RETRIEVAL', 'AMBUL'))]"
+SCREENING 1: 3044 records, 0 without VISITDY
+SCREENING 2: 2496 records, 0 without VISITDY
+AMBUL ECG PLACEMENT: 2060 records, 0 without VISITDY
+AMBUL ECG REMOVAL: 1890 records, 0 without VISITDY
+RETRIEVAL: 360 records, 0 without VISITDY
+UNSCHEDULED 3.1: 10 records, 10 without VISITDY
+```
+
+The entries of the gap `pv.bds-visits-by-name` hold both rules:
+
+- AVISIT, AVISITN and ANL01FL in 4310 cells each: the 2060 + 1890 + 360
+  records of the ambulatory ECG and retrieval visits, each its own
+  analysis visit in ours, with ANL01FL Y.
+- CHG in 4320 cells: those 4310 and the 10 records of UNSCHEDULED 3.1,
+  where ours has CHG = AVAL - BASE and the reference none.
+- AVISIT and AVISITN in 265 cells each: a baseline from a screening
+  visit is Baseline in ours.
+- 44 end-of-treatment rows only ours has (under SME-78).
+
+So on this data `bds.unscheduled.use` reaches 10 cells, the CHG of the 10
+unscheduled records; ABLFL is equal on both sides (section "The
+differences"). The 4310, the 265 and the 44 come from the template's
+rule by name on planned visits, which is the backlog record's other
+target, `bds.window.table` (standard/BACKLOG.yaml). The review's pass 11
+matched the 4310 and the 10 to these visits on the saved tables of a
+build (finding N35):
 
 ```
 $ sed -n '/^== \[6\/10\]/,/^-- PASS reproduce/p' build/gates/real-6/clone/gate.log | grep -E '^exception ADVS\..*\[pv\.bds-visits-by-name\]'
@@ -524,8 +570,10 @@ collected parameter, the reference 2079 (`ours-stated` counts both). 370
 of ours are ours only: 326 the gap `pv.eot-window` (no upper bound and no
 treatment end) and 44 the gap `pv.bds-visits-by-name` (they repeat a
 record of the removal of the ambulatory ECG, a visit with an analysis
-visit in ours and none in the template). So 2449 - 370 = 2079 are
-matched: every one of the reference's. On 1931 of the 2079 our record
+visit in ours and none in the template). 160 of the 326 repeat a record
+of the retrieval visit, which the template's rule by name would leave out
+as well (the review's pass 11, N35, on the saved tables). So 2449 - 370 =
+2079 are matched: every one of the reference's. On 1931 of the 2079 our record
 repeats another record than the reference's (VSSEQ differs, and with it
 ADT, ADY, VISIT and VISITNUM); AVAL differs on 1726 of them and CHG on
 1726. Each record, ours and the reference's, holds the values of the
@@ -593,8 +641,8 @@ $ sed -n '/^== \[4\/10\]/,/^-- PASS unit tests/p' build/gates/real-6/clone/gate.
 The gates the change touches, on clean clones of the same commit: real-2
 (the pilot's tests, among them A5-adapted, which reads every Python file
 of src/ and tests/, and the kit check through kit.py), repo-1 (the
-lessons, sources in CI, data in git, the changelog) and std-2c1 (the
-backlog check on catalog@3):
+lessons, sources in CI, data in git, the changelog) and std-2c1 (among
+its checks the backlog check, which reads standard/BACKLOG.yaml):
 
 ```
 $ for wp in real-2 repo-1 std-2c1; do head -1 build/gates/$wp/clone/gate.log; grep '^clean clone gate' build/gates/$wp/clean-clone.log; done
@@ -727,7 +775,11 @@ unit tests).
 - The three domain points are SME-76 to SME-78 in docs/state/sme-review.md
   (track/base `21dc760`), checked by the base session at `9a44668` and
   noted again at `d804a73` (2026-12-09); their counts are in section
-  "Numbers for SME-76 to SME-78". Since `d804a73` the kit has changed in
+  "Numbers for SME-76 to SME-78". For SME-77, "Numbers: none on this
+  data" misses 10 cells: the CHG of the 10 records of UNSCHEDULED 3.1,
+  the one unscheduled visit by the catalog's rule; the other cells of
+  `pv.bds-visits-by-name` come from the template's rule by name on
+  planned visits (`bds.window.table`). Since `d804a73` the kit has changed in
   one comment of gold/exceptions.yaml (N34) and nowhere else, and
   standard/BACKLOG.yaml not at all; generic.jsonl and BACKLOG.yaml have
   not changed since `9a44668`:
@@ -761,10 +813,17 @@ A fresh-context reviewer read the work in passes
 (docs/reports/real-6.review.md, rule R7). Passes 1 to 9 did not sign;
 what each found and how it was closed is in section "The comparison and
 the proofs". Pass 10 signed `d804a73` with two findings that do not
-block, N33 and N34, closed after it. The closing pass, pass 11, reads the
-commits after `d804a73` (the plant of tests/defects, N33 and N34, the two
-lines of A5-adapted, the merges of main with ops and site-2) and this
-report against the gate's outputs; its verdict ends the review file.
+block, N33 and N34, closed after it. Pass 11 read the commits after
+`d804a73` (the plant of tests/defects, N33 and N34, the two lines of
+A5-adapted, the merges of main with ops and site-2) and this report
+against the gate's outputs, ran each command of the report again, and
+signed `db2abe0` with two findings that do not block. N35: most of
+SME-77's counts are the template's rule by name on planned visits, not
+unscheduled records; section "Numbers for SME-76 to SME-78" now says
+which cells are which. N36: two wordings, the runs on `5993a20` without
+their output (now in section "The comparison and the proofs") and the
+state, which did not name pass 11's verdict; all are answered. Pass 12
+reads that answer; its verdict ends the review file.
 
 ## For the owner
 
