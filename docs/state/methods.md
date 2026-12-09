@@ -4,7 +4,7 @@ Result: the method registry grows by issue: entries with numbered
 statements, vectors computed again another way, templates of the
 recomputation scripts, and a gate per issue (PLAN.md section 7.3).
 
-## In progress
+## Passed, waiting to merge
 
 - issue-32 (2026-12-09): survival conventions (docs/decisions/ADR-045.md,
   accepted by the base session for the owner on 2026-12-09). It merges
@@ -19,6 +19,12 @@ recomputation scripts, and a gate per issue (PLAN.md section 7.3).
   tests/methods/oracle_survival.py; R templates of the recomputation
   scripts (survfit, survdiff, coxph); the gate `issue-32` with
   tests/survival, a reporting event of our own on the pilot's ADTTE.
+  Gate: `scripts/clean_clone_gate.sh issue-32` passed, 11 of 11, on a
+  clean clone of `e5eaa43` (docs/reports/issue-32.e5eaa43.clean-clone.gate.log).
+  Review: docs/reports/issue-32.review.md, signed at pass 3 for `e5eaa43`.
+  Merge: a squash into main (the base session's decision, review finding
+  F5), after the hold on code merges is lifted; main is merged into this
+  branch and the gate run again on a clean clone of that tip first.
   Report: docs/reports/issue-32.md. The impact on the kept records
   (read-2a's dry run, read-2c's replies, the rounds, the exam) is in the
   report's first section: none fails, none misses.

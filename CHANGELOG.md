@@ -112,6 +112,7 @@ docs/reports/:
 - read: `read-1a`, `read-2a`, `read-2b`, `read-2c`
 - ops: `ops-1`
 - repo: `repo-1`
+- methods: `issue-32`
 
 ### Schema versions
 

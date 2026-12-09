@@ -10,7 +10,29 @@ of its decision 1 added.
 
 ## Verdict
 
-GATE-VERDICT
+- `scripts/clean_clone_gate.sh issue-32` passed, 11 of 11 checks, on a
+  clean clone of `e5eaa43` (2026-12-09; heavy slot 1, 06:50 to 07:24 UTC).
+  Log: docs/reports/issue-32.e5eaa43.clean-clone.gate.log. The review is
+  signed for `e5eaa43` (docs/reports/issue-32.review.md, pass 3).
+- The vectors: 242 cases for 19 entries; the three new entries agree in
+  Python, in R and with the exact oracle, and every vector agrees with R
+  survival called directly (the reviewer's probe). Each pair of the three
+  ties of the Cox model gives a different hazard ratio on tied event times
+  and the same without ties.
+- The curve data of the Kaplan-Meier estimate are compared as multisets
+  per group and time: the two engines order the rows of a tied time apart
+  (10 of 17 vectors; on the pilot's ADTTE all three arms) and agree as
+  multisets; a censored record counted as an event, or moved to another
+  time, is seen.
+- On the pilot's ADTTE the engines agree to 2.6e-14 (rule R11), the
+  three ties give three hazard ratios per arm, scripts of R survival
+  reproduce all 53 rows, and three planted breaks of the engine are seen.
+- Every planted defect of the new checkers is seen (rule R5): the table
+  "Planted defects".
+- Merge: a squash of track/methods into main (the base session's
+  decision, review finding F5), after main's code hold is lifted; main
+  moves before that, so the gate runs again on a clean clone of the tip
+  with main merged.
 
 ## What the issue asks for, and where it stands
 
@@ -158,7 +180,65 @@ signature:
 
 ## Commands and outputs
 
-COMMANDS-AND-OUTPUTS
+The gate, on a clean clone (the full log is
+docs/reports/issue-32.e5eaa43.clean-clone.gate.log):
+
+```
+$ flock /run/lock/specfirst-heavy.1.lock taskset -c 4-7 env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.1.lock bash scripts/clean_clone_gate.sh issue-32 /mnt/d/trial_work/specfirst/.git e5eaa43
+gate issue-32 at commit e5eaa4328af220085cebac0ce9ad283b009a95a3 (clean)
+...
+--- survival
+model.cox_ph: 1 data sets with tied event times under all three ties, 1 without ties under two or more
+curve data: 17 cases, the rows of a tied time in another order in R in 10
+planted in the curve data: a censored record counted as an event: 12 times differ
+planted in the curve data: the censored rows moved to another time: 16 times differ
+planted: estimate.km_product_limit, ci_transform always log_log: 3 cases differ
+planted: estimate.km_product_limit, confidence_level always 95: 1 cases differ
+planted: estimate.km_product_limit, a censored record at an event time not at risk at it: 1 cases differ
+planted: estimate.km_product_limit, a censored record at an event time counted as an event: 10 cases differ
+planted: test.logrank, never stratified: 3 cases differ
+planted: test.logrank, a censored record at an event time not at risk at it: 7 cases differ
+...
+S1: 17 rows in both engines, largest relative difference 2.6e-14 (allowed 1e-09); 152 events, 102 censored records
+S2: Placebo: 58 rows; 3 times with an event and a censored record (64, 70, 177); the same by place: False; the same as multisets: True
+S2: Xanomeline Low Dose: 63 rows; 7 times with an event and a censored record (5, 24, 28, 35, 39, 41, ...); the same by place: False; the same as multisets: True
+S2: Xanomeline High Dose: 59 rows; 9 times with an event and a censored record (1, 14, 15, 18, 22, 29, ...); the same by place: False; the same as multisets: True
+S3: Xanomeline Low Dose against placebo, hazard ratio: breslow 4.119087453499084, efron 4.147704103359186, discrete 4.175720755029593
+S3: Xanomeline High Dose against placebo, hazard ratio: breslow 4.9833819795566425, efron 5.025970043532146, discrete 5.073624557103616
+S4: A_KM: reproduced, 15 rows, largest relative difference 0.0e+00
+S4: A_LR: reproduced, 1 rows, largest relative difference 3.2e-14
+S4: A_LR_SEX: reproduced, 1 rows, largest relative difference 3.5e-15
+S4: A_COX_BRESLOW: reproduced, 12 rows, largest relative difference 4.8e-09
+S4: A_COX_EFRON: reproduced, 12 rows, largest relative difference 4.7e-09
+S4: A_COX_DISCRETE: reproduced, 12 rows, largest relative difference 4.1e-09
+S5: A_KM: planted ('ci_transform', ['log']), differs
+S5: A_LR: reproduced
+S5: A_LR_SEX: planted ('strata', []), differs
+S5: A_COX_BRESLOW: planted ('ties', ['efron']), differs
+S5: A_COX_EFRON: reproduced
+S5: A_COX_DISCRETE: reproduced
+...
+PASS  environment          0.8 s
+PASS  pins                 0.9 s
+PASS  lint                 0.2 s
+PASS  registry             0.2 s
+PASS  engine manifest      0.0 s
+PASS  unit tests        1754.7 s
+PASS  method vectors      29.6 s
+PASS  survival             7.6 s
+PASS  lessons              0.0 s
+PASS  cache untouched      0.3 s
+PASS  ASCII                0.2 s
+clean clone gate issue-32: PASS
+```
+
+The model vectors see each value of the ties fixed (from the same log):
+
+```
+planted: model.cox_ph always with ties = breslow: 7 cases differ
+planted: model.cox_ph always with ties = efron: 5 cases differ
+planted: model.cox_ph always with ties = discrete: 8 cases differ
+```
 
 ## Not done here
 

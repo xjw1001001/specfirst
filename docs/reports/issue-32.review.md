@@ -472,3 +472,46 @@ F7 are fixed; F5 waits for the base session's merge into main (a squash
 keeps `80f6b22` off main); P2-1 and P2-2 are not blocking and can be fixed
 with the gate's report. The gates issue-32, real-5b and issue-29 were still
 queued: this signature covers the review, not their runs.
+
+## Pass 3
+
+Reviewer: the same independent agent, 2026-12-09. Reviewed: `e5eaa43`
+(child of `1898123`), `git diff 1898123..e5eaa43`: the kmdata docstring,
+tests/unit/test_recompute_survival.py, the report's new section "The
+review, pass 2", and this file as committed (`cmp` with the worktree:
+equal; its pass 1 and pass 2 text unchanged).
+
+```
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_recompute_survival.py
+6 passed in 12.72s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_kmdata.py
+6 passed in 1.89s
+$ python -m pytest -q -p no:cacheprovider "tests/unit/test_recompute_survival.py::test_a_negative_time_stops_a_script_only_on_the_records_of_its_method"
+1 passed in 6.95s
+```
+
+- P2-1: fixed. src/specfirst/machine/kmdata.py:7-8 now says that our own
+  two engines order the rows of a tied time apart, on purpose (Python the
+  event row first, R the censored row), which is what
+  `methods.km_curve` and the R `km_curve` do; no claim about SAS is left.
+- P2-2: fixed. The test gives the negative time to S17, which is in the
+  analysis set (SAFFL Y, asserted) and in no group (ARM Z), and asserts
+  that every script runs; a second case puts the negative time on S01, in
+  a cell of arm A, and asserts that every script exits non-zero and writes
+  no rows. The template of `eed957e` stops on a record in the set and in
+  no group for all three methods (the probe of pass 2: "in the set, in no
+  group ... eed957e stops"), so the first case fails there, as the report
+  says (`all(records$AVAL >= 0) is not TRUE`); on `e5eaa43` both cases
+  pass.
+- The report's section "The review, pass 2" states pass 2 rightly (signed;
+  F5 with the base session, which chose a squash merge into main).
+- The added lines hold no non-ASCII byte and no CR.
+
+No new finding.
+
+## Verdict, pass 3
+
+signed for `e5eaa43`: no finding open in the branch. F5 is the base
+session's merge into main (a squash keeps `80f6b22` off main). The gates
+had not run when this pass ended; this signature covers the review, not
+their runs.
