@@ -18,8 +18,8 @@ entry whose proof holds: 0 unexplained, 0 proofs failed, 0 record
 problems, 0 left out. The thirteen planted defects and `ours-stated`
 pass (section "Planted defects"). The fresh-context review signed
 `d804a73` on pass 10, and `db2abe0`, the commits after it and this report
-filled, on pass 11; pass 12 reads the answer to pass 11's two findings
-and ends docs/reports/real-6.review.md (section "Review").
+filled, on pass 11; the later passes read the answers to the findings,
+and the last one ends docs/reports/real-6.review.md (section "Review").
 
 In short, what the kit shows (ADR-042, decision 12):
 
@@ -350,9 +350,9 @@ tests/pilot (lesson 147). Two of the lines are now written in another
 form, which changes no value; the third, `shutil.rmtree(work,
 ignore_errors=True)`, stands, so the file shares 1. The merges of main
 with ops and then with site-2 renumbered real-6's lessons again, now 131
-to 147. A later run replaces build/gates/<wp>/clone/; the output of the
-two runs on `5993a20` was kept beside the session's other runs, outside
-the repository:
+to 147 (148 is pass 12's). A later run replaces
+build/gates/<wp>/clone/; the output of the two runs on `5993a20` was
+kept beside the session's other runs, outside the repository:
 
 ```
 $ grep -E '^commit:|^GATE|^clean clone gate [a-z0-9-]+: |^FAILED' /root/pvkit/cc-5993a20-real-6.out /root/pvkit/cc-5993a20-real-2.out
@@ -531,24 +531,37 @@ RETRIEVAL: 360 records, 0 without VISITDY
 UNSCHEDULED 3.1: 10 records, 10 without VISITDY
 ```
 
-The entries of the gap `pv.bds-visits-by-name` hold both rules:
+The entries of the gap `pv.bds-visits-by-name`:
 
 - AVISIT, AVISITN and ANL01FL in 4310 cells each: the 2060 + 1890 + 360
   records of the ambulatory ECG and retrieval visits, each its own
-  analysis visit in ours, with ANL01FL Y.
-- CHG in 4320 cells: those 4310 and the 10 records of UNSCHEDULED 3.1,
-  where ours has CHG = AVAL - BASE and the reference none.
+  analysis visit in ours (`nominal_visit` of `bds.window.table` keeps
+  every scheduled post-baseline visit), with ANL01FL Y; the template's
+  rule by name gives them none.
+- CHG in 4320 cells: those 4310 and the 10 records of UNSCHEDULED 3.1.
+  The template derives CHG only where AVISITN > 0 (ad_advs.R L220-L223),
+  and its rule by name leaves all 4320 without AVISITN (L138-L142). Ours
+  derives CHG = AVAL - BASE on every post-baseline record with a BASE,
+  whatever its analysis visit (CHG in
+  standard/houses/open-default@3/adam/advs.yaml). The 10 of UNSCHEDULED
+  3.1 have no analysis visit in ours either.
 - AVISIT and AVISITN in 265 cells each: a baseline from a screening
   visit is Baseline in ours.
 - 44 end-of-treatment rows only ours has (under SME-78).
 
-So on this data `bds.unscheduled.use` reaches 10 cells, the CHG of the 10
-unscheduled records; ABLFL is equal on both sides (section "The
-differences"). The 4310, the 265 and the 44 come from the template's
-rule by name on planned visits, which is the backlog record's other
-target, `bds.window.table` (standard/BACKLOG.yaml). The review's pass 11
-matched the 4310 and the 10 to these visits on the saved tables of a
-build (finding N35):
+None of these cells is the decision's. `bds.unscheduled.use` writes one
+working value, `_ELIG` (standard/catalog@3/templates/bds.unscheduled.use.yaml),
+and CHG does not read it. The 10 unscheduled records come after the
+treatment start, so they compete for no baseline. Under `nominal_visit`
+an unscheduled record has no analysis visit with either alternative, and
+so it is no end-of-treatment record either. On this data `compete` and
+`excluded` give the same ADVS, and ABLFL is equal on both sides (section
+"The differences"). The cells come from the template's rule by name on
+planned visits, which is the backlog record's other target,
+`bds.window.table` (standard/BACKLOG.yaml), and from where each side
+derives CHG. The reviews' passes 11 and 12 matched the 4310 and the 10 to
+these visits on the saved tables of a build, and pass 12 traced CHG
+(findings N35, N37):
 
 ```
 $ sed -n '/^== \[6\/10\]/,/^-- PASS reproduce/p' build/gates/real-6/clone/gate.log | grep -E '^exception ADVS\..*\[pv\.bds-visits-by-name\]'
@@ -776,13 +789,14 @@ unit tests).
   (track/base `21dc760`), checked by the base session at `9a44668` and
   noted again at `d804a73` (2026-12-09); their counts are in section
   "Numbers for SME-76 to SME-78". For SME-77, "Numbers: none on this
-  data" misses 10 cells: the CHG of the 10 records of UNSCHEDULED 3.1,
-  the one unscheduled visit by the catalog's rule; the other cells of
-  `pv.bds-visits-by-name` come from the template's rule by name on
-  planned visits (`bds.window.table`). Since `d804a73` the kit has changed in
-  one comment of gold/exceptions.yaml (N34) and nowhere else, and
-  standard/BACKLOG.yaml not at all; generic.jsonl and BACKLOG.yaml have
-  not changed since `9a44668`:
+  data" stands: `compete` and `excluded` give the same ADVS here. The
+  cells of `pv.bds-visits-by-name` come from the template's rule by name
+  on planned visits (`bds.window.table`) and from where each side
+  derives CHG; 10 of its CHG cells lie on the one unscheduled visit,
+  UNSCHEDULED 3.1, without being the decision's. Since `d804a73` the kit
+  has changed in one comment of gold/exceptions.yaml (N34) and nowhere
+  else, and standard/BACKLOG.yaml not at all; generic.jsonl and
+  BACKLOG.yaml have not changed since `9a44668`:
 
   ```
   $ git diff --stat d804a73 403896e -- kits/pharmaverse-generic standard/BACKLOG.yaml
@@ -819,11 +833,17 @@ A5-adapted, the merges of main with ops and site-2) and this report
 against the gate's outputs, ran each command of the report again, and
 signed `db2abe0` with two findings that do not block. N35: most of
 SME-77's counts are the template's rule by name on planned visits, not
-unscheduled records; section "Numbers for SME-76 to SME-78" now says
-which cells are which. N36: two wordings, the runs on `5993a20` without
+unscheduled records. N36: two wordings, the runs on `5993a20` without
 their output (now in section "The comparison and the proofs") and the
-state, which did not name pass 11's verdict; all are answered. Pass 12
-reads that answer; its verdict ends the review file.
+state, which did not name pass 11's verdict. Pass 12 did not sign the
+answer, `c2f54b6`: N37, blocking, the answer credited the decision with
+the 10 CHG cells of UNSCHEDULED 3.1, which come from where each side
+derives CHG, and told the base session its "none on this data" missed
+them, which it does not (lesson 148); N38, not blocking, CHG of the 4310
+has the same cause, and two wordings. Section "Numbers for SME-76 to
+SME-78" now says which cells come from which rule, and that the decision
+changes none on this data. Pass 13 reads that answer; the last pass ends
+the review file.
 
 ## For the owner
 
