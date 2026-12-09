@@ -2012,3 +2012,88 @@ The merge itself raises no finding.
 
 Verdict: SIGNED (pass 3) of 6ec672d for the merge of main, on the
 condition that CI and the three gates on 6ec672d pass
+
+#### Check of the second merge of main
+
+Written 2026-12-09 (UTC).
+
+The condition above is met:
+- The gate logs that 22b51c1 commits (docs/reports/ops-1.merge.<wp>.gate.log)
+  name commit 6ec672d, and end "GATE ops-1: PASS", "GATE base-0: PASS" and
+  "GATE gen-1a: PASS".
+- The workflows ci and reader passed on 6ec672d.
+- 22b51c1 changes docs only. This file in it is the check above, as
+  written.
+
+The subject is 391713c, which merges origin/main (93d04eb, the merge of
+read-1d) into track/ops (22b51c1). Their merge base is da974f5, the main of
+the first merge. Main changed 20 files in 10 commits. The branch changed four
+of them too: cli.py, gates.py, CLAUDE.md and lessons.md. Main also took
+lessons 119 to 123. Windows git, reading only, with the same method as
+the first check:
+
+```text
+$ git log --format='%h %p' -1 391713c; git rev-parse --short=7 origin/main; git merge-base 22b51c1 origin/main
+391713c 22b51c1 93d04eb
+93d04eb
+da974f5
+$ the files only main changed (da974f5..93d04eb), where 391713c differs from 93d04eb
+(none)
+$ the files where 391713c differs from 93d04eb, less the files of the branch
+(none)
+$ the files only the branch changed, where 391713c differs from 22b51c1
+docs/reports/ops-1.md  docs/reports/ops-1.planted.sh  docs/reports/ops-1.r5.sh
+docs/reports/ops-1.sampler.py  src/specfirst/resources.py  tests/conftest.py
+tests/unit/test_resources.py
+$ the files both changed: the changed lines of each side (sorted), against what 391713c adds to the other side
+CLAUDE.md, src/specfirst/cli.py: equal, both ways
+src/specfirst/gates.py: equal, but for "# lesson 121: ..." now "# lesson 126: ..."
+docs/lessons.md: rows 1 to 123 equal to 93d04eb's (119 to 123 are read-1d's); 124 to 126 are
+22b51c1's 119 to 121, equal but for the number; 126 rows, in order
+$ git diff -U0 22b51c1 391713c -- (the seven files above, and gates.py)   (the citations of lessons)
+removed: lesson 119 (3), lesson 120 (5), lesson 121 (7), "lesson 121, and 9", "lessons 120 and 121"
+added:   lesson 124 (3), lesson 125 (5), lesson 126 (7), "lesson 126, and 9", "lessons 125 and 126"
+17 lines of citations; gates.py also gains read-1d's lines (as on 93d04eb); besides these, only
+the note at the head of section 9 and, in 9.8, "lessons are 119 to 121" made "became 119 to 121"
+$ git grep -nE "lessons? [0-9, and]*\b1(09|1[0-9]|2[0-9])\b" 391713c -- src tests scripts CLAUDE.md docs/state docs/decisions docs/reports/ops-1.* ...
+the branch's files cite 124-126; the old numbers remain only at ops-1.md:791 and :903, inside quoted
+output; read-1d's citations (lesson 117, 120, 121, 122, 123 in roundcheck.py, roundgate.py,
+pushcheck-allow.txt, docs/state/read.md, test_rounds.py) are in files only main changed: untouched
+$ git show 391713c:CLAUDE.md | wc -l          (test_layout.py: under 60)
+59
+```
+
+The note at the head of section 9 now reads "At the merges with main they
+became 119 to 121, then 124 to 126, since main had taken 110 to 123
+meanwhile". 9.8's account of the first merge keeps "119 to 121", which was
+true of that merge, now in the past tense. CLAUDE.md holds read-1d's
+bullet on `specfirst round`
+and this change's bullet on the slots.
+
+`r44.sh` is light: no test suite and no lock. It runs the lessons check
+and the release check at HEAD, and the release check on 93d04eb in a
+throwaway clone:
+
+```text
+== HEAD: python -m specfirst.lessons --against origin/main --head HEAD
+lessons: 126 rows, numbered 1 to 126, and none of the new ones is on origin/main
+== HEAD: python -m specfirst.release check
+release: [Unreleased]: git added ADR-039, ADR-043 in the history up to HEAD; the changelog does not list them
+release: FAILED
+== origin/main (93d04eb): python -m specfirst.release check
+release: [Unreleased]: git added ADR-039, ADR-043 in the history up to HEAD; the changelog does not list them
+release: FAILED
+```
+
+- The merge keeps every change of each side. Read-1d's code in cli.py and
+  gates.py is there line for line, and so is the gate read-1d. Only this
+  branch's lines were edited, to renumber its three lessons a second
+  time.
+- The release check fails the same way on main, now on ADR-039 as well
+  as ADR-043. Both come from main, so this is main's gap, as before.
+- When this was written, the workflow reader had passed on 391713c. The
+  workflow ci and the three gates on 391713c (build/merge2.<wp>.out) were
+  still running, so they are not part of this check.
+
+Verdict: SIGNED (pass 3) of 391713c for the second merge of main, on the
+condition that CI and the three gates on 391713c pass

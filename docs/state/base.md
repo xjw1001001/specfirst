@@ -82,9 +82,10 @@ The coordinating session's request of 2026-12-08, after an hour of the
 machine was measured (ADR-034, the amendment; the report, section 9).
 Approved by the base session for the owner on 2026-12-08. Status: merged
 to main on 2026-12-09, after the gates ops-1, base-0 and gen-1a on clean
-clones of `e2c19f2` and again of `6ec672d` (the merge of main into
-`track/ops`, in the new form: each job took its slot itself), and review
-pass 3, signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
+clones of `e2c19f2`, of `6ec672d` (the merge of main into `track/ops`,
+in the new form: each job took its slot itself) and of `391713c` and
+`9696158` (the merges of read-1d and of main's docs), and review pass 3,
+signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
 
 - Two slots: slot 0 `/run/lock/specfirst-heavy.lock` on processors 0 to 3,
   slot 1 `/run/lock/specfirst-heavy.1.lock` on 4 to 7. A job takes the

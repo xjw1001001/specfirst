@@ -1063,6 +1063,69 @@ deselected; `pushcheck` success. The reviewer's check of the merge, in
 docs/reports/ops-1.review.md: signed of `6ec672d`, on the condition that
 CI and the three gates pass, as they did.
 
+Main moved again before the merge: read-1d (`93d04eb`, code), then the
+changelog and the SME list (`283e431`, docs only). `391713c` merges
+read-1d; again only docs/lessons.md conflicted (read-1d took 119 to 123,
+so the amendment's lessons became 124 to 126, and the 17 lines of this
+change that cite them changed with them). `9696158` merges `283e431`
+without a conflict; its changelog lists ADR-039 and ADR-043, so the
+release check passes now:
+
+```
+$ python -m specfirst.lessons --against origin/main --head HEAD
+lessons: 126 rows, numbered 1 to 126, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+```
+
+The gates ran a third time, in the same form, two chains started at
+06:54:34 UTC on `391713c`. base-0, started last, cloned `9696158`,
+which differs from `391713c` only in the three files of `283e431`
+(CHANGELOG.md and the SME list; of them the unit tests read only the
+form of the changelog).
+
+| Job | Slot | Waited | Ran (UTC) | Result |
+| --- | --- | --- | --- | --- |
+| gen-1a | 1 | 30 min | about 07:24 to 08:32:25 | PASS; the lock of CORE taken in slot 1 |
+| ops-1 | 1 | 98 min | about 08:32 to 08:58:09 | PASS |
+| base-0 | 1 | no | 08:58:09 to 09:30:05 | PASS |
+
+```
+heavy lock /run/lock/specfirst-heavy.lock: held by pid 659513 (flock), wrapped by hand; heavy lock /run/lock/specfirst-heavy.1.lock: held by pid 917507 (flock), wrapped by hand; waiting up to 360 min
+heavy lock /run/lock/specfirst-heavy.1.lock: taken after 30 min (slot 1, processors 4-7)
+commit:     391713cad7b9dfdca868e4a3914713b01d00272f
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 934206); not taken again
+-- PASS unit tests (1696.9 s)
+CORE lock /run/lock/specfirst-core.lock: taken
+-- PASS CDISC CORE (2138.3 s)
+clean clone gate gen-1a: PASS
+
+heavy lock /run/lock/specfirst-heavy.1.lock: taken after 98 min (slot 1, processors 4-7)
+commit:     391713cad7b9dfdca868e4a3914713b01d00272f
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 934195); not taken again
+-- PASS unit tests (1296.9 s)
+-- PASS planted defects (31.4 s)
+clean clone gate ops-1: PASS
+
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+commit:     9696158da81db165e53b709d4c63f56b5cd283df
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 1032670); not taken again
+-- PASS unit tests (1341.3 s)
+-- PASS evidence tests (360.6 s)
+clean clone gate base-0: PASS
+```
+
+Slot 0 was held by hand all the while (by two jobs in turn, pids 659513
+and 912713), and slot 1 by a third job by hand until about 07:24, so
+gen-1a waited 30 minutes for slot 1, and ops-1 98 minutes, until gen-1a
+ended. The logs: docs/reports/ops-1.merge2.*.gate.log. CI of `391713c`
+(run 48247477229): success, 2316 passed, 26 skipped, 77 deselected. CI
+of `9696158` (run 48262372379): success, 2316 passed, 26 skipped, 77
+deselected; `pushcheck` success. The reviewer's check of the second
+merge, in docs/reports/ops-1.review.md: signed of `391713c`, on the
+condition that CI and the three gates pass, as they did; `9696158` adds
+only main's docs to it.
+
 ## Not done, and limits
 
 - The CI job on GitHub is shown passing. Its failing case is the unit test
