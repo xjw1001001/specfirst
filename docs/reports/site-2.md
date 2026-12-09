@@ -33,7 +33,7 @@ The amendment of ADR-040 holds them; in short:
   Branches, Confirmed, Contributors, Newest round, Unit hash. The kind sits
   in the unit's cell as a small label, and Current goes ("older code"
   stands in the score's cell). With 12 columns the table was 1386 px wide
-  in a box of 1204 px at 1280 px (lesson 124); with 11, details on second
+  in a box of 1204 px at 1280 px (lesson 127); with 11, details on second
   lines and wrapping headers it fits.
 - **The Overall classes** (decision 4): the scored line's
   `build.twin.outputs` (gold, produced, strict, lenient, nested as
@@ -159,7 +159,7 @@ live page is 6 px taller than at `d10949d`: "How this page was built" now
 names read-1d's content check, a longer name. The screenshots are with the
 coordinating session (the notes folder of this group, `site-2/c4e03a8/`),
 not in the repository. A screenshot of a page with an inner scroll box
-shows the box's first screen only (lesson 126); at 1280 px all nine rows
+shows the box's first screen only (lesson 129); at 1280 px all nine rows
 fit in it.
 
 The filters, exercised by the page's own script at 1280 px (one choice per
@@ -319,15 +319,17 @@ contrast | a colour named in a longhand of a border -> a colour outside the toke
 
 A plant of the folds' own check was first not found: the edit script
 that wrote the check put `\bopen\b` in a string that was not raw, and
-Python made each `\b` a backspace (lesson 127). The test of the plants
+Python made each `\b` a backspace (lesson 130). The test of the plants
 stopped on it.
 
 ## The merge of main (read-1d) and the round reader
 
 Main gained read-1d (`6b83949`: `specfirst.score.rounds` and its content
 check) and was merged into track/site (`f8bbdbf`). The lessons of read-1d
-are 119 to 123, so those of site-2 are now 124 to 127 (passes 1 and 3 of
-the review say "lesson 119": it is 124 now).
+are 119 to 123, so those of site-2 became 124 to 127; ops' amendment
+then took 124 to 126 on main, so they are 127 to 130 (passes 1 and 3 of
+the review say "lesson 119", and the review texts keep the numbers they had
+when written: 119 and 124 are 127 now, 127 is 130).
 
 - The page names the content check it ran, chosen from what the commit
   has (`roundfiles.content_check`); on the checkout's page: "0 round
@@ -440,7 +442,7 @@ GATE
 
 - The gate does not render the page. Widths, wrapping and the look are
   measured above, once, at four widths (320 to 1280 px); a later change
-  of the stylesheet needs that measure again (lesson 124). The card check
+  of the stylesheet needs that measure again (lesson 127). The card check
   does not find `nowrap` on the gap's cell itself, or on a column name
   outside the narrow block (review pass 4, P4-2); the measure would.
 - The contrast check knows the pairs of tokens listed in
