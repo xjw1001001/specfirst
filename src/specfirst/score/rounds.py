@@ -7,9 +7,12 @@ and labels from closed lists, never a kit ID, a seed, a decision ID or a value. 
 written once, by one command, after the content check of specfirst.score.roundcheck:
 
     specfirst round record --unit U --round N --runs DIR... [--kits DIR] [--out DIR]
-                           [--freeze TAG]
+                           [--freeze TAG] [--ledger FILE]
 
-writes `docs/rounds/<unit>/round-<NNN>.json` and refuses when the file exists. The
+writes `docs/rounds/<unit>/round-<NNN>.json` and refuses when the file exists. A dev or
+test round is held first to the ledger of kit sets outside every checkout (`--ledger`,
+specfirst.score.roundledger; ADR-046, decision 8): for each line, the kit sets of any
+two rounds are equal or share no kit. The
 same runs on the same commit give the same bytes (rule R4): no clock, sorted keys,
 canonical JSON.
 
@@ -500,10 +503,12 @@ def given_of(selection: str, shells: Callable[[], Given]) -> Given:
 
 @dataclass
 class Made:
-    """A round record, with what the content check needs to know of its kits."""
+    """A round record, with what the content check needs to know of its kits, and the kits
+    whose runs each line scored (for the ledger of kit sets; never in the record)."""
 
     record: dict
     kit_folders: list[Path]
+    kit_sets: dict[tuple, list[str]] = field(default_factory=dict)
 
 
 def unit_kind(root: Path, unit: str) -> str:
@@ -658,7 +663,8 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         "cost": _rounded(_cost_total(total_cost)),
         "replay_only": fresh_r == 0,
     }
-    return Made(record, [known[name] for name in sorted(known)])
+    return Made(record, [known[name] for name in sorted(known)],
+                {key: sorted(kits_of) for key, kits_of in per_kit.items()})
 
 
 def _sum(kits_of: dict[str, dict], name: str) -> tuple[int, int]:
@@ -812,7 +818,7 @@ def summary(record: dict) -> list[str]:
 def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> int:
     import argparse
 
-    from specfirst.score import roundcheck
+    from specfirst.score import roundcheck, roundledger
 
     parser = argparse.ArgumentParser(
         prog="specfirst round",
@@ -828,12 +834,19 @@ def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> in
     p_record.add_argument("--out", type=Path,
                           help="write here, not into the checkout's docs/rounds/")
     p_record.add_argument("--freeze", help="the freeze tag of a sealed round")
-    actions.add_parser(
+    p_record.add_argument("--ledger", type=Path,
+                          help="the ledger of kit sets, outside every checkout (a dev or test "
+                               "round; ADR-046, decision 8)")
+    p_check = actions.add_parser(
         "check", help="hold every committed round file to its name, the schema, the closed "
                       "lists and the history of git")
+    p_check.add_argument("--ledger", type=Path,
+                         help="also hold the ledger of kit sets to the committed rounds")
     args = parser.parse_args(argv)
     if args.action == "check":
         found = roundcheck.committed_problems(root)
+        if args.ledger is not None:
+            found += roundledger.check(args.ledger, roundledger.committed(root))
         for problem in found:
             echo(f"  {problem}")
         echo(f"round check: {len(found)} problems")
@@ -846,10 +859,20 @@ def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> in
             return 1
     try:
         made = make(root, args.unit, args.number, args.runs, args.kits, args.freeze)
+        refused, note = roundledger.before_write(root, args.ledger, made.record,
+                                                 made.kit_sets, roundledger.committed(root))
+        if refused:
+            raise RoundError("the ledger of kit sets refuses the round: " + "; ".join(refused))
         written = write(root, made, args.out)
-    except RoundError as error:
+        if roundledger.holds(made.record):
+            roundledger.append(args.ledger, str(made.record["unit"]),
+                               str(made.record["conditions"]["split"]),
+                               int(made.record["round"]), made.kit_sets)
+    except (RoundError, roundledger.LedgerError) as error:
         echo(f"round record: {error}")
         return 1
+    if note:
+        echo(f"round record: {note}")
     for line in summary(made.record):
         echo(line)
     shown = written.relative_to(root).as_posix() if args.out is None else written.name
