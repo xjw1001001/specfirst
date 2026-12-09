@@ -920,11 +920,11 @@ def fold_problems(page: str) -> list[str]:
             found.append(f"the fold '{title}' does not hold the text of its wide form")
     if '<div class="grid2 wide">' not in page:
         found.append("the blocks under the table are not marked wide")
-    head = re.search(r"<thead\b.*?</thead>", page, flags=re.S)
-    for sup in re.findall(r"<sup\b[^>]*>", head.group(0) if head else ""):
-        if not re.search(r'\bclass="(?:[^"]*\s)?nm[\s"]', sup):
-            found.append(f"a note letter of the header row shown on a phone, where its note "
-                         f"is folded: {sup}")
+    # Every link to a note (the header row's letters, Overall's) is a letter in a <sup>
+    # that a phone hides, since the notes it links to fold there.
+    for tag in re.findall(r'(<[a-z]+\b[^>]*>)\s*<a\b[^>]*\bhref="#note-', page):
+        if not re.match(r'<sup\b[^>]*\bclass="(?:[^"]*\s)?nm[\s"]', tag):
+            found.append(f"a note letter shown on a phone, where its note is folded: {tag}")
     return found
 
 
@@ -958,7 +958,7 @@ def fold_with_ids(page: str) -> str:
 
 
 def marker_without_class(page: str) -> str:
-    """The plant: a note letter of the header row that a phone shows."""
+    """The plant: a note letter that a phone shows (the first, Overall's)."""
     return page.replace('<sup class="nm">', "<sup>", 1)
 
 
@@ -1478,7 +1478,7 @@ CARD_PLANTS = (
         p, "content: attr(data-label);", "content: attr(data-label); white-space: nowrap;")),
     ("the standard's fold hidden", fold_hidden),
     ("the notes' fold keeping the ids of the wide notes", fold_with_ids),
-    ("a note letter of the header row shown on a phone", marker_without_class),
+    ("a note letter shown on a phone", marker_without_class),
     ("the table without its column count", table_without_count),
 )
 
