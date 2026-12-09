@@ -649,12 +649,44 @@ def _rule(rules: list[tuple[str, str]], selector: str, *declarations: str) -> bo
     return any(selector in s and all(d in b for d in declarations) for s, b in rules)
 
 
+# The compact card (ADR-040, amendment of site-2): each rule of the narrow block that
+# makes it, as (selector, declarations, what it does). The lines of a card are flex lines:
+# the unit, its kind and its state, then the title (order 1); the scores and the gap
+# (order 2); a break; the open items, branches and confirmed defaults (order 4); a break;
+# a muted last line (order 6). A cell with nothing to show is left out.
+CARD_RULES = (
+    (".units tbody tr", ("display: flex", "flex-wrap: wrap"),
+     "rows as cards whose cells fall into lines"),
+    (".units thead", ("position: absolute", "clip-path: inset(50%)"),
+     "the header row hidden from sight, kept for screen readers"),
+    (".units td::before", ("content: attr(data-label)",), "each value with its column's name"),
+    (".units tbody th", ("order: 1", "flex-basis: 100%"), "the unit on top, on its own lines"),
+    (".units th .m", ("display: inline-flex",), "the state on the first line"),
+    (".units td.c-state", ("display: none",), "the State cell giving way to the first line"),
+    (".units td.c-score", ("order: 2", "flex: 1 1 0"), "Train and Test side by side"),
+    (".units td.c-gap", ("order: 2", "flex: 1 1 0"), "the gap beside the scores"),
+    (".units tbody tr::before", ("order: 3", "flex-basis: 100%"),
+     "a break after the scores"),
+    (".units td.c-open", ("order: 4",), "open items and branches on one line"),
+    (".units td.c-branch", ("order: 4",), "branches beside the open items"),
+    (".units td.c-open br", ("display: none",), "the open items on one line"),
+    (".units tbody tr::after", ("order: 5", "flex-basis: 100%"), "a break before the last line"),
+    (".units td.c-meta", ("order: 6", "color: var(--muted)"), "a muted last line"),
+    (".units td.empty", ("display: none",), "a cell with nothing to show left out"),
+    (".tablebox", ("overflow: visible",), "no box that scrolls sideways"),
+)
+# The class that places each column's cell on its line of a card, after the unit's.
+CARD_CLASS = ("c-state", "c-score", "c-score", "c-gap", "c-open", "c-branch", "c-conf",
+              "c-meta", "c-meta", "c-meta")
+
+
 def card_problems(page: str) -> list[str]:
-    """Under 43.75rem each row is a card (ADR-040, amendment of site-2): the narrow rule
-    makes rows grid cards, hides the header row (visually) and shows each cell's column
-    name from its data-label; the unit heads the card, its kind in the same cell; every cell
-    names its column and keeps its role; no fixed width beyond a phone outside the table's
-    box."""
+    """Under 43.75rem each row is a compact card (ADR-040, amendment of site-2): the narrow
+    rule makes the lines of CARD_RULES and hides the header row (visually); every cell
+    names its column for screen readers (data-label, a column name hidden from sight but
+    never removed) and keeps its role; the unit's cell holds its kind and a copy of the
+    state; each cell has the class of its line; Train and Test always show; no fixed width
+    beyond a phone outside the table's box."""
     found = []
     if '<meta name="viewport" content="width=device-width, initial-scale=1">' not in page:
         found.append("no viewport meta element")
@@ -664,16 +696,14 @@ def card_problems(page: str) -> list[str]:
         found.append(f"no rule {NARROW}: on a phone the table stays a table")
     else:
         rules = css_rules(narrow)
-        for selector, declarations, what in (
-                (".units tbody tr", ("display: grid",), "rows as grid cards"),
-                (".units thead", ("position: absolute", "clip-path: inset(50%)"),
-                 "the header row hidden from sight, kept for screen readers"),
-                (".units td::before", ("content: attr(data-label)",),
-                 "each value with its column's name"),
-                (".units tbody th", ("grid-row: 1",), "the unit on top"),
-                (".tablebox", ("overflow: visible",), "no box that scrolls sideways")):
+        for selector, declarations, what in CARD_RULES:
             if not _rule(rules, selector, *declarations):
                 found.append(f"{NARROW}: no {what} ({selector} {{{'; '.join(declarations)}}})")
+        for selector, body in rules:
+            if "td" in selector and "::before" in selector and re.search(
+                    r"display: none|content: none|content: \"\"|visibility: hidden", body):
+                found.append(f"{NARROW}: '{selector}' takes a column's name from screen "
+                             "readers too; hide it from sight only")
     for match in re.finditer(r"(?<![-\w(])(min-width|width)\s*:\s*([0-9.]+)(px|rem|em)\b|"
                              r"minmax\(\s*([0-9.]+)(px|rem|em)", css):
         value = float(match.group(2) or match.group(4))
@@ -706,6 +736,12 @@ def card_problems(page: str) -> list[str]:
         kind = re.search(r'<th scope="row"[^>]*>.*?</th>', row, flags=re.S)
         if not kind or '<span class="chip">' not in kind.group(0):
             found.append(f"{name}: the unit's cell does not hold its kind")
+        state = re.search(r'<td\b[^>]*\bclass="c-state"[^>]*><div><span class="pill '
+                          r'([^"]*)">([^<]*)</span>', row)
+        copy = re.search(r'<span class="pill ([^"]*) m"><span class="vh">State: </span>'
+                         r'([^<]*)</span>', kind.group(0) if kind else "")
+        if not state or not copy or copy.groups() != state.groups():
+            found.append(f"{name}: the first line of the card does not hold the row's state")
         for number, (_, attrs) in enumerate(cells[1:], 1):
             label = re.search(r'\bdata-label="([^"]*)"', attrs)
             if label is None:
@@ -713,6 +749,13 @@ def card_problems(page: str) -> list[str]:
             elif number < len(headers) and html.unescape(label.group(1)) != headers[number]:
                 found.append(f"{name}: cell {number + 1} says '{label.group(1)}', its column "
                              f"is '{headers[number]}'")
+            classes = re.search(r'\bclass="([^"]*)"', attrs)
+            classes = classes.group(1).split() if classes else []
+            if number <= len(CARD_CLASS) and CARD_CLASS[number - 1] not in classes:
+                found.append(f"{name}: cell {number + 1} without its line's class "
+                             f"{CARD_CLASS[number - 1]}")
+            if label and label.group(1) in ("Train", "Test") and "empty" in classes:
+                found.append(f"{name}: the cell {label.group(1)} is left out of the card")
     return found
 
 
@@ -739,6 +782,52 @@ def cell_without_role(page: str) -> str:
     """The plant: a cell of the body without its role, which a card's display drops."""
     at = page.index("<tbody")
     return page[:at] + page[at:].replace(' role="cell"', "", 1)
+
+
+def _narrow_edit(page: str, old: str, new: str) -> str:
+    """The page with one text of its narrow rule replaced."""
+    css = "\n".join(progress.inline_blocks(page, "style"))
+    inner = css_block(css, NARROW)
+    assert inner is not None and old in inner, f"the narrow rule has no {old!r}"
+    return page.replace(inner, inner.replace(old, new, 1), 1)
+
+
+def state_not_on_top(page: str) -> str:
+    """The plant: a card whose first line lacks the state (its copy taken out)."""
+    return re.sub(r'<span class="pill [^"]* m"><span class="vh">State: </span>[^<]*</span>',
+                  "", page, count=1)
+
+
+def scores_apart(page: str) -> str:
+    """The plant: Train and Test each on a line of its own."""
+    return _narrow_edit(page, "order: 2; flex: 1 1 0;", "order: 2; flex-basis: 100%;")
+
+
+def open_on_two_lines(page: str) -> str:
+    """The plant: the open items' line break kept on a card."""
+    return _narrow_edit(page, ".units td.c-open br { display: none; }", "")
+
+
+def last_line_not_last(page: str) -> str:
+    """The plant: the muted cells without their place at the end of the card."""
+    return _narrow_edit(page, ".units td.c-meta { order: 6;", ".units td.c-meta {")
+
+
+def name_hidden_from_readers(page: str) -> str:
+    """The plant: the column names of the last line removed, not hidden from sight."""
+    return _narrow_edit(page, "  .units td.empty {",
+                        "  .units td.c-meta::before { display: none; }\n  .units td.empty {")
+
+
+def score_left_out(page: str) -> str:
+    """The plant: an empty Train cell left out of its card."""
+    return re.sub(r'class="num c-score"( data-label="Train")', r'class="num c-score empty"\1',
+                  page, count=1)
+
+
+def cell_off_its_line(page: str) -> str:
+    """The plant: a cell without the class that places it on its line."""
+    return page.replace('class="c-open"', 'class=""', 1)
 
 
 def fixed_width(page: str) -> str:
@@ -861,6 +950,13 @@ CARD_PLANTS = (
     ("a label that is not its column's", label_not_its_column),
     ("a table with a fixed minimum width", fixed_width),
     ("a cell without its role", cell_without_role),
+    ("a card whose first line lacks the state", state_not_on_top),
+    ("Train and Test on lines of their own", scores_apart),
+    ("the open items on two lines", open_on_two_lines),
+    ("the muted cells not last", last_line_not_last),
+    ("column names removed for screen readers", name_hidden_from_readers),
+    ("an empty Train left out of its card", score_left_out),
+    ("a cell without its line's class", cell_off_its_line),
 )
 
 

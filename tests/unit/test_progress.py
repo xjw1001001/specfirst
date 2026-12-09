@@ -426,7 +426,7 @@ def test_scored_on_test_with_a_change_and_train_minus_test(root, tmp_path):
     page = (tmp_path / "site" / "index.html").read_text(encoding="ascii")
     assert '<span class="v">77.5%</span><span class="d">+2.5 pts, dev</span>' in page
     assert '<span class="v">75.5%</span><span class="d">first, sealed</span>' in page
-    assert '<span aria-hidden="true">+2.0 &#9650;</span>' in page
+    assert '<span class="nw" aria-hidden="true">+2.0 &#9650;</span>' in page
     assert "train 2.0 points higher than test" in page
 
     older = _example()

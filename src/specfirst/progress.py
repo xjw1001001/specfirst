@@ -755,7 +755,7 @@ def _gap_cell(gap: dict | None) -> str:
     else:
         side = "lower" if points.startswith("-") else "higher"
         said = f"train {points.lstrip('-')} points {side} than test"
-    return (f'<span aria-hidden="true">{_signed(points)}</span>'
+    return (f'<span class="nw" aria-hidden="true">{_signed(points)}</span>'
             f'<span class="vh">{_e(said)}</span>')
 
 
