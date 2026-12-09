@@ -61,7 +61,13 @@ and `specfirst run repeats --runs DIR --kits DIR` gives, per dimension, the
 mean and the range of the fresh runs, a difference between the conditions
 only where the ranges do not overlap, and the decisions that change
 between fresh runs, by unit and class (ADR-038). A stored or replayed run
-is never counted as fresh.
+is never counted as fresh (a kept run is replayed, read from its folder),
+and neither is a run without a score (`runs.no_score`: a failed run, the
+isolation probe, a run cut short or over its budget, a leak). The CLI
+reader does the same run by run, all runs in one folder:
+`specfirst run arm KIT --arm R --condition COND --repeat N --cap USD`;
+under a cap a folder that holds a charged run is never written over, so a
+run that failed is made again under a new repeat number.
 
 ## Before the first live round: the owner's steps
 

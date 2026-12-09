@@ -144,7 +144,8 @@ def problems(text: str) -> list[str]:
             for step in job.get("steps") or [])
         if holds_key:
             found += [f"{where}: has `{name}`, which reaches the step that holds the key: the "
-                      "job of the key has none" for name in ("env", "defaults") if name in job]
+                      "job of the key has none"
+                      for name in ("env", "defaults", "container", "services") if name in job]
         holders = 0
         before_key = True
         for number, step in enumerate(job.get("steps") or [], start=1):
@@ -158,6 +159,11 @@ def problems(text: str) -> list[str]:
                 found.append(f"{at}: the action {uses} runs before the step that holds the "
                              "key; an action may write GITHUB_ENV or GITHUB_PATH, which reach "
                              "it: only the checkout runs before it")
+            taken = sorted(set(step.get("with") or {}) - {"persist-credentials"})
+            if holds_key and before_key and str(uses or "").startswith(CHECKOUT) and taken:
+                found.append(f"{at}: a checkout before the step that holds the key takes no "
+                             f"input but `persist-credentials: false` (not {', '.join(taken)}): "
+                             "another repository or ref would run other code with the key")
             if SECRETS.search(str(step.get("env") or "")):
                 before_key = False
             if uses is not None and not PINNED.match(str(uses)):

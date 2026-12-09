@@ -728,6 +728,8 @@ def workflow_check(root: Path, out: Out) -> bool:
     replay_step = "        run: .venv/bin/python -m specfirst run replay\n"
     copy_line = '          cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies"\n'
     upload = text[text.index("      - name: The answers and the ledger"):]
+    checkout = ("    timeout-minutes: 180\n    steps:\n      - uses: actions/checkout@"
+                "d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0\n        with:\n")
     plants = (
         ("the trigger pull_request_target", "  pull_request:\n", "  pull_request_target:\n"),
         ("the key in the replay job, which a pull request of a fork starts", replay_step,
@@ -775,6 +777,14 @@ def workflow_check(root: Path, out: Out) -> bool:
         ("an action before the key step", "      - name: A live round on kits of the gate "
          "seed\n", "      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065"
          "\n      - name: A live round on kits of the gate seed\n"),
+        # A container or a service of the live job, and a checkout of another repository
+        # or ref before the key step (the review of read-3a, K6).
+        ("a container of the live job", "    timeout-minutes: 180\n",
+         "    timeout-minutes: 180\n    container: someone/image:latest\n"),
+        ("a service of the live job", "    timeout-minutes: 180\n",
+         "    timeout-minutes: 180\n    services:\n      db:\n        image: someone/db\n"),
+        ("a checkout of another repository and ref before the key step", checkout,
+         checkout + "          repository: someone/fork\n          ref: refs/pull/1/head\n"),
     )
     planted = []
     for name, old, new in plants:

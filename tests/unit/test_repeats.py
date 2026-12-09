@@ -8,9 +8,12 @@ import json
 
 import pytest
 
-from specfirst.harness import command, record, repeats, runs
+from specfirst.harness import command, pilot, record, repeats, runs
+from specfirst.machine.canonical import sha256_file
+from specfirst.score import pilot as scorepilot
 
-LINE = ("R", "C", "api", "claude-test", '"docs"', "c" * 64, "m" * 64, '{"adsl":"u"}')
+LINE = ("R", "C", "api", "claude-test", '"docs"', "c" * 64, "m" * 64, '{"adsl":"u"}',
+        "api-1 schema")
 OF = 22
 
 
@@ -146,6 +149,15 @@ def made(**more: object) -> dict:
     ({"task_problems": ["a file"]}, "task_folder"),
     ({"end": {"result": False}}, "no_end"),
     ({"end": {"result": True, "stopped": True}}, "no_end"),
+    # A CLI run that is no reading run, or one cut short, or not held (review of read-3a,
+    # K1): the isolation probe, an error result, over its budget, the deny rules not in
+    # force, a tool rewritten.
+    ({"purpose": "probe"}, "probe"),
+    ({"end": {"result": True, "is_error": True}}, "no_end"),
+    ({"over_budget": ["usd: 6.1 is over the budget of 5.0"]}, "no_end"),
+    ({"reader": {"adapter": "claude-code", "model": "m", "command_problems": ["no deny"]}},
+     "command"),
+    ({"tools_changed": ["bin/ask"]}, "tools"),
 ])
 def test_why_a_run_is_left_out(change: dict, reason: str | None) -> None:
     given = made(**change)
@@ -178,12 +190,115 @@ def test_a_kept_run_is_read_as_replayed(tmp_path) -> None:
 def test_a_failed_run_of_either_reader_has_no_score(tmp_path) -> None:
     assert runs.no_score(made()) is None
     assert runs.no_score(made(failure={"kind": "canary"})).startswith("failed: canary")
+    # A CLI run names no failure: a leak, a sealed build, a run cut short are refused by
+    # what its record holds, through every entry point (review of read-3a, K3).
+    for change, words in (({"canary": {"hits": ["x"]}}, "canary: "),
+                          ({"inputs": {"trace": {"problems": ["opened gold"]}}}, "sealed: "),
+                          ({"end": {"result": False}}, "no_end: "),
+                          ({"purpose": "probe"}, "probe: not a reading run: no score")):
+        folder = tmp_path / f"R-{words.split(':')[0]}"
+        folder.mkdir()
+        (folder / runs.RUN_JSON).write_text(json.dumps(made(**change)), encoding="ascii")
+        assert runs.score(tmp_path, tmp_path / "no-kit", folder)[0].startswith(words)
+    told = made(kit={"id": scorepilot.KIT, "split": pilot.SPLIT}, end={"result": False})
+    (tmp_path / "pilot-run").mkdir()
+    (tmp_path / "pilot-run" / runs.RUN_JSON).write_text(json.dumps(told), encoding="ascii")
+    assert pilot.score(tmp_path, tmp_path / "pilot-run")[0].startswith("no_end: ")
     folder = tmp_path / "A-run"
     folder.mkdir()
     (folder / runs.RUN_JSON).write_text(json.dumps(made(failure={"kind": "no_key"})),
                                         encoding="ascii")
     # No kit is read: the refusal comes first.
     assert runs.score(tmp_path, tmp_path / "no-kit", folder)[0].startswith("failed: no_key")
+
+
+def test_a_kept_run_is_never_counted_as_fresh_and_a_run_is_read_on_its_own_kit(
+        tmp_path, monkeypatch) -> None:
+    """Review of read-3a, K2 and K9: the provenance is read from the folder (a kept run is
+    `replayed`, whatever its record says); a counted run needs its kit, the same kit, and a
+    gold the scorer builds."""
+    runs_dir, kits = tmp_path / "runs", tmp_path / "kits"
+    folder = runs_dir / "R-task"
+    folder.mkdir(parents=True)
+    kits.mkdir()
+    (folder / runs.RUN_JSON).write_text(json.dumps(made()), encoding="ascii")
+    (folder / "binding.json").write_text("{}", encoding="ascii")
+
+    def read() -> list[tuple[str, str | None]]:
+        return [(item.source, item.left_out) for item in repeats.collect(tmp_path, [runs_dir],
+                                                                         kits)]
+
+    assert read() == [("replayed", "not fresh: replayed")]
+    (folder / "binding.json").unlink()
+    assert read() == [("fresh", "kit_missing")]
+    (kits / "kit-0").mkdir()
+    (kits / "kit-0" / "kit.yaml").write_text("id: kit-0\n", encoding="ascii")
+    assert read() == [("fresh", "kit_differs")]
+    told = made(kit={"id": "kit-0", "kit_yaml_sha256": sha256_file(kits / "kit-0" / "kit.yaml")})
+    (folder / runs.RUN_JSON).write_text(json.dumps(told), encoding="ascii")
+    monkeypatch.setattr(runs, "machine_for", lambda root, kit_dir: (None, None, ["differs"]))
+    assert read() == [("fresh", "no_gold")]
+
+
+def test_the_line_of_a_record() -> None:
+    """Review of read-3a, K7 and K9: the line is read from records; the kit and the
+    condition are not part of it, the hashes and the reader's version are."""
+    api_run = made(reader={"adapter": "api", "model": "m"},
+                   api={"adapter_version": "api-1", "answer_mode": "schema"})
+    assert repeats.line_of(api_run) == repeats.line_of(
+        {**api_run, "kit": {"id": "kit-9"}, "condition": "catalog", "run": "B-2"})
+    for change in ({"core": "d" * 64}, {"stage": "T"},
+                   {"api": {"adapter_version": "api-2", "answer_mode": "schema"}},
+                   {"api": {"adapter_version": "api-1", "answer_mode": "free_text_fallback"}}):
+        assert repeats.line_of({**api_run, **change}) != repeats.line_of(api_run), change
+    cli = made(reader={"adapter": "claude-code", "model": "m", "cli_version": "2.1.0"})
+    assert repeats.line_of(cli) != repeats.line_of(
+        made(reader={"adapter": "claude-code", "model": "m", "cli_version": "2.2.0"}))
+
+
+def test_a_condition_with_no_counted_run_does_not_empty_the_set() -> None:
+    """Review of read-3a, K10: a replay folder given beside a live one."""
+    draws = [planted("kit-0", "A", right, n) for n, right in enumerate((18, 19, 20))]
+    draws += [planted("kit-0", "B", 22, n, source="stored") for n in range(3)]
+    item = the(repeats.summary(draws))
+    assert item["conditions"] == ["A"] and item["uncounted"] == ["B"]
+    assert item["set"] == ["kit-0"] and item["spread"]["A"]["total//value"]["low"] == 18
+    assert any("condition B: no fresh run counted" in line for line in repeats.lines([item]))
+    # Planted: a line with no counted run (a replay folder alone) has no set, not every
+    # kit (the first run of the gate read-3a).
+    alone = the(repeats.summary(draws[3:]))
+    assert alone["counted"] == 0 and alone["conditions"] == [] and alone["set"] == []
+    assert alone["differences"] == [] and alone["changing"] == {}
+
+
+def test_what_a_cap_charges(tmp_path) -> None:
+    """Review of read-3a, K4: a model's run of arm R that is fresh or of unknown
+    provenance (made before read-3a) is charged; a stub's, a kept or a stored run, and
+    arm S, are not."""
+    old = made(cost={"usd": 3.0})
+    old.pop("provenance")
+    for name, given, kept in (
+            ("R-fresh", made(cost={"usd": 1.0}), False),
+            ("R-old", old, False),
+            ("R-stub", made(cost={"usd": 9.0}, reader={"adapter": "stub", "model": "m"}), False),
+            ("R-kept", made(cost={"usd": 9.0}), True),
+            ("R-stored", made(cost={"usd": 9.0},
+                              provenance=record.provenance("stored", "k")), False),
+            ("S-arm", made(cost={"usd": 9.0}, arm="S"), False)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / runs.RUN_JSON).write_text(json.dumps(given), encoding="ascii")
+        if kept:
+            (tmp_path / name / "binding.json").write_text("{}", encoding="ascii")
+    assert runs.spent(tmp_path) == (4.0, 3.0, 2)
+    # Planted: a run that fits the cap to the cent starts (2.1 + 1.8 is not 3.9 in
+    # floating point); a cent less refuses it.
+    assert runs.cap_problem(3.9, 2.1, 0.9) is None and runs.cap_problem(3.89, 2.1, 0.9)
+    assert [runs.charged(tmp_path / name) for name in ("R-fresh", "R-old", "R-stub")] == [
+        1.0, 3.0, None]
+    budget, refused = runs.cap_budget(tmp_path, 10.0, record.BUDGETS["R"])
+    assert refused is None and budget.usd == min(record.BUDGETS["R"].usd, 6.0)
+    budget, refused = runs.cap_budget(tmp_path, 9.9, record.BUDGETS["R"])
+    assert refused and "(2 charged runs of arm R in" in refused
 
 
 def test_the_budget_rule_holds_for_every_repeat(tmp_path) -> None:

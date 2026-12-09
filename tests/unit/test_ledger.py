@@ -132,11 +132,17 @@ def test_a_round_over_its_cap_or_live_without_one_is_a_problem(round_six):
     assert "the round called the API and has no cap" in ledger.problems(bare, round_six)
 
 
+def test_a_run_that_fits_the_cap_to_the_cent_starts():
+    # 2.1 + 1.8 is 3.9000000000000004 in floating point (the first run of the gate).
+    assert ledger.may_start(3.9, 2.1, 0.9, 0.5) is None
+    assert ledger.may_start(3.89, 2.1, 0.9, 0.5)
+
+
 def test_the_runs_a_round_did_not_start_hold_their_place(round_six):
     skipped = [{"kit": "kit-7", "reason": "the cap"}]
     book = ledger.summary("7", 10.0, round_six, skipped)
     assert book["planned"] == 7 and book["runs"] == 6 and book["scored"] == 5
-    assert "scored 5 of 7 kits" in ledger.lines(book)[0]
+    assert "scored 5 of 7 runs" in ledger.lines(book)[0]
     assert "not started: kit-7: the cap" in ledger.lines(book)
     assert ledger.problems(book, round_six) == []
 
@@ -238,6 +244,8 @@ LIVE_IF = "    if: github.event_name == 'workflow_dispatch' && github.ref == 're
 KEY_LINE = "          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}\n"
 REPLAY_STEP = "        run: .venv/bin/python -m specfirst run replay\n"
 COPY_LINE = '          cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies"\n'
+CHECKOUT = ("    timeout-minutes: 180\n    steps:\n      - uses: actions/checkout@"
+            "d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0\n        with:\n")
 
 
 @pytest.mark.parametrize("old, new, words", [
@@ -307,6 +315,15 @@ COPY_LINE = '          cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies
      "      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0\n"
      "      - name: A live round on kits of the gate seed\n",
      "runs before the step that holds the key"),
+    # A container or a service of the live job; a checkout of another repository or ref
+    # before the key step (review of read-3a, K6).
+    ("    timeout-minutes: 180\n",
+     "    timeout-minutes: 180\n    container: someone/image:latest\n",
+     "job live: has `container`"),
+    ("    timeout-minutes: 180\n", "    timeout-minutes: 180\n    services:\n      db:\n"
+     "        image: someone/db:latest\n", "job live: has `services`"),
+    (CHECKOUT, CHECKOUT + "          repository: someone/fork\n          ref: refs/pull/1/head\n",
+     "takes no input but `persist-credentials: false` (not ref, repository)"),
 ])
 def test_a_planted_defect_of_the_workflow_is_caught(flow, old, new, words):
     assert flow.count(old) >= 1, old

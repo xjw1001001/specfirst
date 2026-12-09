@@ -17,7 +17,9 @@ into a folder outside every checkout (what a reader gets of a kit is the same).
                  repeat by repeat: the spread, the decisions that change, provenance
                  on every line; its replay counts no run as fresh; the issue's example
     budget       ADR-016's rule for every repeat: a cap that stops a round leaves
-                 whole repeats; `run arm --cap` holds the fresh runs of arm R only
+                 whole repeats; `run arm --cap` charges the runs of arm R a model
+                 answered, fresh or of unknown provenance, and no stored, kept or
+                 stub's run
     workflow     reader.yml hands the conditions and the repeats to the round
 
 Each check first shows that it fails on what it is for (rule R5).
@@ -35,7 +37,18 @@ from pathlib import Path
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import gate2
 from specfirst.gen import kits as genkits
-from specfirst.harness import api, canary, ledger, oracle, record, repeats, runs, trace, workflow
+from specfirst.harness import (
+    api,
+    binding,
+    canary,
+    ledger,
+    oracle,
+    record,
+    repeats,
+    runs,
+    trace,
+    workflow,
+)
 from specfirst.harness import task as tasks
 from specfirst.harness import units as unit_hashes
 from specfirst.score import report
@@ -169,16 +182,21 @@ def record_2(root: Path, out: Out) -> bool:
 def asks(root: Path, out: Out) -> bool:
     kit = _kits(root)[0]
     changed = json.loads(json.dumps(_reply(root, kit)))
-    item = changed["decisions"][0]
+    # Gold may mark decisions `asked`: the reply asks them too, and the planted one.
+    gold_asked = [(item["entry"], item["unit"]) for item in changed["decisions"]
+                  if item.get("status") == "asked"]
+    item = next(item for item in changed["decisions"] if item.get("status") != "asked")
     item.update(rule="", status="asked", source="none", slots=[], citations=[])
+    wanted = sorted([*gold_asked, (item["entry"], item["unit"])])
     made, _ = _run(root, kit, "asked", api.Cache(_scratch() / "cache-asked"), "live",
                    (_good(changed),))
     kit_read, machine, _ = runs.machine_for(root, kit)
 
     def given(folder: Path) -> list[str]:
         reading = runs.reading_of(folder, made.record, kit_read, machine)
-        return ([] if reading.asks.given == 1 else
-                [f"the scorer read {reading.asks.given} asks, the reply asked 1"])
+        return ([] if reading.asks.given == len(wanted) else
+                [f"the scorer read {reading.asks.given} asks, the reply asked "
+                 f"{len(wanted)}"])
 
     found = given(made.folder)
     out(f"{made.record['run']}: failure {made.failure}, asks logged "
@@ -188,9 +206,8 @@ def asks(root: Path, out: Out) -> bool:
     plant = _scratch() / "asked-without-log"
     shutil.copytree(made.folder, plant)
     (plant / oracle.ASKS).unlink()
-    logged = [(ask["decision"], ask["unit"]) for ask in made.record["asks"]]
-    good = (made.failure is None and not found
-            and logged == [(item["entry"], item["unit"])])
+    logged = sorted((ask["decision"], ask["unit"]) for ask in made.record["asks"])
+    good = made.failure is None and not found and logged == wanted
     return good and _holds(out, "the ask's log removed", given(plant))
 
 
@@ -332,7 +349,7 @@ def repeats_check(root: Path, out: Out) -> bool:
                             in stored[0]["left_out"].items() if reason == "not fresh: stored"])
     good = good and stored[0]["counted"] == 0 and stored[0]["set"] == []
     # The invented example of issue #40, and the same with ranges apart.
-    line = ("R", "C", "api", record.MODEL, '"docs"', "c", "m", "{}")
+    line = ("R", "C", "api", record.MODEL, '"docs"', "c", "m", "{}", "api-1 schema")
 
     def draws(first: tuple, second: tuple) -> list[repeats.Draw]:
         return [repeats.Draw(f"{kit}-{name}-r{n}", kit, name, line, "fresh", None,
@@ -369,21 +386,27 @@ def budget(root: Path, out: Out) -> bool:
     out(f"a round of 2 kits x 3 repeats under a cap of USD {cap:.2f}: {book['runs']} runs, "
         f"USD {book['usd']:.2f}; not started: {left}")
     good = book["runs"] == 4 and left == [(ids[0], 2), (ids[1], 2)]
-    # The CLI reader: the fresh runs of arm R in a folder of runs, and only they.
+    # The CLI reader: the runs of arm R in a folder of runs that a model answered, fresh or
+    # of unknown provenance (made before read-3a); not a stored, a kept or a stub's run
+    # (the review of read-3a, K4).
     folder = _scratch() / "cli-runs"
-    for name, source, usd in (("R-a", "fresh", 0.8), ("R-b", "fresh", 0.9),
-                              ("R-c", "stored", 5.0)):
+    for name, source, usd, adapter_name in (
+            ("R-a", "fresh", 0.8, "claude-code"), ("R-b", "fresh", 0.9, "api"),
+            ("R-c", "stored", 5.0, "api"), ("R-d", None, 0.4, "claude-code"),
+            ("R-e", "fresh", 5.0, "stub"), ("R-f", "fresh", 5.0, "claude-code")):
         (folder / name).mkdir(parents=True)
-        (folder / name / runs.RUN_JSON).write_text(json.dumps(
-            {"arm": "R", "cost": {"usd": usd}, "provenance": record.provenance(source)}),
-            encoding="ascii")
+        given = {"arm": "R", "cost": {"usd": usd}, "reader": {"adapter": adapter_name}}
+        if source is not None:
+            given["provenance"] = record.provenance(source)
+        (folder / name / runs.RUN_JSON).write_text(json.dumps(given), encoding="ascii")
+    (folder / "R-f" / binding.BINDING).write_text("{}", encoding="ascii")  # a kept run
     spent, dearest, count = runs.spent(folder)
-    out(f"run arm --cap: {count} fresh runs of arm R, USD {spent:.2f} spent, dearest "
-        f"{dearest:.2f}; a cap of USD 3.50: {runs.cap_problem(3.5, spent, dearest) or 'starts'}")
-    good = good and (spent, dearest, count) == (1.7, 0.9, 3 - 1)
-    good = good and runs.cap_problem(3.5, spent, dearest) is None
-    refused = runs.cap_problem(3.4, spent, dearest)
-    return good and _holds(out, "a cap of USD 3.40", [refused] if refused else [])
+    out(f"run arm --cap: {count} charged runs of arm R, USD {spent:.2f} spent, dearest "
+        f"{dearest:.2f}; a cap of USD 3.90: {runs.cap_problem(3.9, spent, dearest) or 'starts'}")
+    good = good and (spent, dearest, count) == (2.1, 0.9, 3)
+    good = good and runs.cap_problem(3.9, spent, dearest) is None
+    refused = runs.cap_problem(3.8, spent, dearest)
+    return good and _holds(out, "a cap of USD 3.80", [refused] if refused else [])
 
 
 def workflow_check(root: Path, out: Out) -> bool:

@@ -231,17 +231,21 @@ def main(root: Path, argv: list[str]) -> int:
         env = {"SPECFIRST_STUB_PLAN": str(Path(args.stub).resolve())}
     # A run to be kept is made with the owner's cap of USD 5 (2026-12-06), set in the run.
     budget = record.kept_budget(args.arm) if args.keep else record.BUDGETS[args.arm]
-    if args.cap is not None and args.arm == "R" and reader is None:
-        spent_usd, dearest, count = runs.spent(runs_dir)
-        refused = runs.cap_problem(args.cap, spent_usd, dearest)
+    cap = args.cap if args.arm == "R" else None
+    if cap is not None:
+        # Refused here before the task is built; `runs.run` holds the same rule again, and
+        # gives the run what is left of the cap (ADR-038, decision 6).
+        _, refused = runs.cap_budget(runs_dir, cap, budget)
         if refused:
-            print(f"refused: {refused} ({count} fresh runs of arm R in {runs_dir})")
+            print(f"refused: {refused}")
             return 2
-        budget = record.Budget(budget.turns, budget.seconds,
-                               round(min(budget.usd, args.cap - spent_usd), 2))
-    made = runs.run(root, Path(args.kit), args.arm, tasks_dir, runs_dir, args.stage,
-                    args.condition, reader, seed, seed_file, budget=budget, env=env,
-                    inputs=args.inputs, repeat=args.repeat)
+    try:
+        made = runs.run(root, Path(args.kit), args.arm, tasks_dir, runs_dir, args.stage,
+                        args.condition, reader, seed, seed_file, budget=budget, env=env,
+                        inputs=args.inputs, repeat=args.repeat, cap=cap)
+    except runs.RunError as error:
+        print(str(error) if str(error).startswith("refused: ") else f"refused: {error}")
+        return 2
     print("\n".join(runs.lines(made)))
     if args.keep:
         task_dir = tasks_dir / made.record["task"]["id"]

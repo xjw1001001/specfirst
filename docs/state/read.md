@@ -683,6 +683,13 @@ every answer is planted. What it adds:
   ADR-038, decision 7.
 - The gate `read-3a` (src/specfirst/harness/gate3a.py).
 
+The fresh-context review of 8d1abea was not signed (K1 to K4 blocking,
+K5 to K10 not): every finding is fixed and planted, or answered
+(docs/reports/read-3a.md, "The review, pass 1"); the reviewer's second
+pass reads the fixes. The texts the fixes changed (ADR-038, decisions 2
+to 6; ADR-037, decision 14) were approved by the base session for the
+owner on 2026-12-08.
+
 Left for read-3 itself: the first live round. Its amount is the owner's
 (ADR-038, "The cost of the first live round": the next five dev kits of
 the split plan, not yet seen, x 2 conditions x 3 repeats = 30 runs, USD

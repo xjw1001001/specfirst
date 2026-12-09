@@ -534,7 +534,12 @@ def test_a_live_run_writes_the_outputs_and_a_replay_gives_them_byte_for_byte(
     assert rec["calls"] == {"live": 1, "stored": 0, "retries": 0}
     assert rec["api"]["answer_mode"] == api.SCHEMA
     assert rec["api"]["request_sha256"] == cache.keys()
-    assert rec["outputs"]["questions.jsonl"]["lines"] == 0
+    # The gold of the kit marks some decisions `asked`: the reply asks them, and each
+    # is logged as an ask with its question.
+    gold_asked = sorted((item["entry"], item["unit"]) for item in reply["decisions"]
+                        if item.get("status") == "asked")
+    assert sorted((ask["decision"], ask["unit"]) for ask in rec["asks"]) == gold_asked
+    assert rec["outputs"]["questions.jsonl"]["lines"] == len(gold_asked)
     assert rec["outputs"]["decisions.jsonl"]["lines"] == len(reply["decisions"])
     again, _, _ = run(root, kit_dir, scratch, "replay", cache)
     assert again.passed and again.record["provenance"] == {"source": "stored",
@@ -811,23 +816,26 @@ def test_an_api_run_is_a_run_record_of_version_2_and_scored_as_one(root, kit_dir
     assert api.score(root, kit_dir, made.folder) == said
     again, _, _ = run(root, kit_dir, scratch, "record-2-again", cache)
     assert runs.score(root, kit_dir, again.folder)[0].endswith(
-        f", provenance stored {cache.keys()[0][:12]}")
+        f", provenance stored {cache.keys()[0][:12]}{record.SINGLE}")
     assert any("provenance stored" in line for line in api.lines(again))
 
 
 def test_an_asked_answer_is_logged_as_an_ask(root, kit_dir, scratch, reply):
     changed = json.loads(json.dumps(reply))
-    item = changed["decisions"][0]
+    gold_asked = [(item["entry"], item["unit"]) for item in changed["decisions"]
+                  if item.get("status") == "asked"]
+    item = next(item for item in changed["decisions"] if item.get("status") != "asked")
     item.update(rule="", status="asked", source="none", slots=[], citations=[])
     made, _, _ = run(root, kit_dir, scratch, "asked", api.Cache(scratch / "cache-asked"),
                      "live", [good(changed)])
     assert made.failure is None and made.record["answers"]["problems"] == 0
-    assert [(ask["decision"], ask["unit"]) for ask in made.record["asks"]] == [
-        (item["entry"], item["unit"])]
-    assert made.record["outputs"]["questions.jsonl"]["lines"] == 1
+    wanted = sorted([*gold_asked, (item["entry"], item["unit"])])
+    assert sorted((ask["decision"], ask["unit"]) for ask in made.record["asks"]) == wanted
+    assert made.record["outputs"]["questions.jsonl"]["lines"] == len(wanted)
     held = (made.folder / api.WORKSPACE / tasks.OUT / "questions.jsonl").read_text(
         encoding="ascii")
-    assert json.loads(held)["question"] == api.QUESTION.format(entry=item["entry"])
+    assert api.QUESTION.format(entry=item["entry"]) in [
+        json.loads(line)["question"] for line in held.splitlines()]
     # Planted: without the log, the scorer would read no ask (runs.score reads the log).
     assert runs.score(root, kit_dir, made.folder)[0].startswith("case ")
 
@@ -975,7 +983,8 @@ def test_a_kept_round_replays_from_the_store_without_a_kit(root, kit_dirs, scrat
         [f"no kept round in {scratch / 'no-store'}: nothing to replay"], True)
 
 
-def test_a_live_round_needs_a_cap_and_starts_no_run_it_cannot_pay(root, kit_dirs, scratch):
+def test_a_live_round_needs_a_cap_and_starts_no_run_it_cannot_pay(root, kit_dirs, scratch,
+                                                                    monkeypatch):
     cache = api.Cache(scratch / "cap-store")
     with pytest.raises(ledger.LedgerError, match="needs a cap"):
         round_(root, kit_dirs, scratch, "no-cap", cache, "live")
@@ -984,6 +993,16 @@ def test_a_live_round_needs_a_cap_and_starts_no_run_it_cannot_pay(root, kit_dirs
     assert made == [] and planted.bodies == [] and book["planned"] == 2 and book["runs"] == 0
     assert all("would pass the cap of USD 0.50" in item["reason"]
                for item in book["not_started"])
+    # Review of read-3a, K5: a refusal stops the round. Planted: the first kit's request
+    # is bound at USD 2.50, the second's at USD 0.50; under a cap of USD 2 the second
+    # would start after the first was refused, and the round would not hold whole repeats.
+    bounds = {kit_dirs[0]: 2.5, kit_dirs[1]: 0.5}
+    monkeypatch.setattr(api, "preview", lambda root, kit_dir, *args: {
+        "cached": False, "bound_usd": bounds[kit_dir]})
+    book, made, planted = round_(root, kit_dirs, scratch, "stops", cache, "live", [],
+                                 cap_usd=2.0)
+    assert made == [] and planted.bodies == [] and len(book["not_started"]) == 2
+    assert "the round stopped at" in book["not_started"][1]["reason"]
 
 
 def test_a_round_stops_when_every_later_run_would_fail_the_same_way(root, kit_dirs, scratch):

@@ -192,7 +192,8 @@ def may_start(cap_usd: float, spent: float, dearest: float, bound: float | None)
     if bound is None:
         return "the request has no bound: its model has no price"
     reserve = max(2 * dearest, bound, FLOOR_USD)
-    if spent + reserve > cap_usd:
+    # Rounded: 2.1 + 1.8 is 3.9000000000000004, and a run that fits to the cent starts.
+    if round(spent + reserve, 6) > cap_usd:
         return (f"USD {spent:.2f} spent, and USD {reserve:.2f} held for the next run (the "
                 f"largest of twice the dearest run, the bound of the request and USD "
                 f"{FLOOR_USD:.0f}), would pass the cap of USD {cap_usd:.2f}")
@@ -234,14 +235,20 @@ def run_round(root: Path, kit_dirs: Iterable[Path], tasks_dir: Path, runs_dir: P
     for number, named, kit_dir, kit_id in plan:
         place = {"kit": kit_id, "condition": named, "repeat": number}
         if stopped is None and mode == "live":
-            look = api.preview(root, kit_dir, tasks_dir, cache, stage, named, model, number)
+            look = api.preview(root, kit_dir, tasks_dir, cache, stage, named, model, number,
+                               policy.fallback)
             if not look["cached"]:
                 assert cap_usd is not None
                 spent = sum(run.record["cost"]["usd"] for run in made)
                 dearest = max((run.record["usd_recorded"] for run in made), default=0.0)
                 refused = may_start(cap_usd, spent, dearest, look["bound_usd"])
                 if refused:
+                    # The first refusal stops the round: a later run of a smaller bound
+                    # would start after it, and the round would not hold whole repeats
+                    # (review of read-3a, K5).
                     skipped.append({**place, "reason": refused})
+                    stopped = (f"the round stopped at {kit_id}-{named}-r{number}, which the "
+                               f"cap refused: {refused}")
                     continue
         if stopped is not None:
             skipped.append({**place, "reason": stopped})

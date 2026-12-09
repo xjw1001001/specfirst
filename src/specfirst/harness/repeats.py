@@ -8,12 +8,18 @@ MLSys 2021). A condition is therefore scored by its fresh runs, at least MIN_RUN
 each kit:
 
     line        the runs that pair but for their kit and condition: arm, stage, reader,
-                model, input selection, core, machine and unit hashes (units.pairing)
-    counted     a run whose provenance is `fresh` that has a score (`runs.no_score`),
-                no canary hit, nothing sealed opened, a clean task folder, an end
+                model, input selection, core, machine and unit hashes (units.pairing),
+                and the reader's version: the CLI's, or the API adapter's with its
+                answer mode (a labelled free-text fallback is another line)
+    counted     a run whose provenance is `fresh`, read from its folder (a kept run is
+                `replayed`: `runs.provenance`), that has a score (`runs.no_score`: not
+                failed, not the isolation probe, nothing sealed opened, no canary hit, a
+                clean task folder, every answer read back, an end within its budget, the
+                deny rules in force, no tool rewritten)
     left out    every other run, by reason: not fresh (replayed, stored, none, unknown),
-                failed:<kind>, not_read_back, canary, sealed, task_folder, no_end,
-                kit_missing, kit_differs, no_gold
+                failed:<kind>, probe, sealed, canary, task_folder, not_read_back, no_end,
+                command, tools, kit_missing, kit_differs, no_gold; a condition with no
+                counted run is named, and is no condition of the line
     per kit     for each dimension of the reading score (value, status, quote, span) in
                 total, by class and by unit, the right count of each counted run: its
                 mean, lowest and highest; the count it is scored on is the kit's
@@ -67,34 +73,35 @@ class Draw:
     usd: float = 0.0
 
 
+def version_of(made: dict) -> str:
+    """The version of the reader of a run: the API adapter's with its answer mode (a
+    change of the prompt, the parameters or the read of an answer is a new adapter
+    version; a labelled free-text fallback is another mode), or the CLI's."""
+    if unit_hashes.adapter_of(made) == "api":
+        block = made.get("api") if isinstance(made.get("api"), dict) else {}
+        return f"{block.get('adapter_version')} {block.get('answer_mode')}"
+    return f"cli {(made.get('reader') or {}).get('cli_version')}"
+
+
 def line_of(made: dict) -> tuple:
-    """What the runs of one line share (units.pairing), but the kit and the condition."""
+    """What the runs of one line share (units.pairing, and the reader's version), but
+    the kit and the condition."""
     return (made.get("arm"), made.get("stage"), unit_hashes.adapter_of(made),
             unit_hashes.model_of(made), json_text(unit_hashes.selection_of(made)),
             made.get(unit_hashes.CORE), made.get(unit_hashes.MACHINE),
-            json_text(made.get("units") if isinstance(made.get("units"), dict) else None))
+            json_text(made.get("units") if isinstance(made.get("units"), dict) else None),
+            version_of(made))
 
 
-def why_left_out(made: dict) -> str | None:
-    """Why a run is not counted among the fresh runs of its kit and condition."""
-    source = record.provenance_of(made)["source"]
+def why_left_out(made: dict, given: dict | None = None) -> str | None:
+    """Why a run is not counted among the fresh runs of its kit and condition. `given`
+    is its provenance as read from its folder (`runs.provenance`: a kept run is
+    `replayed`, whatever its record says); without it, its record's."""
+    source = (given or record.provenance_of(made))["source"]
     if source != "fresh":
         return f"not fresh: {source}"
-    failed = made.get("failure")
-    if failed:
-        return f"failed:{failed.get('kind') if isinstance(failed, dict) else failed}"
-    if runs.no_score(made):
-        return "not_read_back"
-    if (made.get("canary") or {}).get("hits"):
-        return "canary"
-    if ((made.get("inputs") or {}).get("trace") or {}).get("problems"):
-        return "sealed"
-    if made.get("task_problems"):
-        return "task_folder"
-    end = made.get("end") or {}
-    if not end.get("result") or end.get("stopped"):
-        return "no_end"
-    return None
+    reasons = runs.score_reasons(made)
+    return reasons[0][0] if reasons else None
 
 
 def usd_of(made: dict) -> float:
@@ -121,13 +128,16 @@ def given_of(reading: object) -> dict[tuple[str, str], tuple[str, str]]:
         for item in reading.decisions}
 
 
-def draw(made: dict, reading: object | None, left_out: str | None = None) -> Draw:
-    """A run as the spread reads it, from its record and its reading score."""
-    left_out = left_out or why_left_out(made)
+def draw(made: dict, reading: object | None, left_out: str | None = None,
+         given: dict | None = None) -> Draw:
+    """A run as the spread reads it, from its record, its provenance as read from its
+    folder (`given`) and its reading score."""
+    given = given or record.provenance_of(made)
+    left_out = left_out or why_left_out(made, given)
     counted = left_out is None and reading is not None
     return Draw(run=str(made.get("run")), kit=str((made.get("kit") or {}).get("id")),
                 condition=str(made.get("condition")), line=line_of(made),
-                source=record.provenance_of(made)["source"], left_out=left_out,
+                source=given["source"], left_out=left_out,
                 marks=marks_of(reading) if counted else {},
                 given=given_of(reading) if counted else {}, usd=usd_of(made))
 
@@ -151,7 +161,8 @@ def collect(root: Path, folders: Iterable[Path], kits_dir: Path) -> list[Draw]:
     found = []
     for folder in run_folders(folders):
         made = json.loads((folder / runs.RUN_JSON).read_text(encoding="utf-8"))
-        left_out = why_left_out(made)
+        given = runs.provenance(folder, made)
+        left_out = why_left_out(made, given)
         kit_id = (made.get("kit") or {}).get("id")
         reading = None
         if left_out is None:
@@ -169,7 +180,7 @@ def collect(root: Path, folders: Iterable[Path], kits_dir: Path) -> list[Draw]:
                     left_out = "no_gold"
                 else:
                     reading = runs.reading_of(folder, made, kit, machine)
-        found.append(draw(made, reading, left_out))
+        found.append(draw(made, reading, left_out, given))
     return found
 
 
@@ -247,7 +258,11 @@ def summary(draws: Iterable[Draw]) -> list[dict]:
     found = []
     for line, items in sorted(lines.items(), key=lambda pair: json_text(list(pair[0]))):
         counted = [item for item in items if item.left_out is None]
-        conditions = sorted({item.condition for item in items})
+        # The conditions of a line are those of its counted runs: a condition read only by
+        # runs left out (a replay folder given beside a live one) is named, and does not
+        # empty the set of the others (review of read-3a, K10).
+        conditions = sorted({item.condition for item in counted})
+        uncounted = sorted({item.condition for item in items} - set(conditions))
         groups: dict[tuple[str, str], list[Draw]] = defaultdict(list)
         for item in counted:
             groups[(item.condition, item.kit)].append(item)
@@ -255,8 +270,10 @@ def summary(draws: Iterable[Draw]) -> list[dict]:
         short = {(condition, kit): len(groups.get((condition, kit), []))
                  for condition in conditions for kit in kits
                  if len(groups.get((condition, kit), [])) < MIN_RUNS}
+        # A line with no counted run has no set (with no condition, `all` would hold).
         the_set = [kit for kit in kits
-                   if all((condition, kit) not in short for condition in conditions)]
+                   if all((condition, kit) not in short for condition in conditions)
+                   ] if conditions else []
         keys = sorted({key for item in counted for key in item.marks})
         spreads = {condition: {key: spread(_per_kit(groups, condition, the_set, key))
                                for key in keys} if the_set else {}
@@ -297,6 +314,7 @@ def summary(draws: Iterable[Draw]) -> list[dict]:
             "left_out": dict(sorted(Counter(item.left_out for item in items
                                             if item.left_out).items())),
             "conditions": conditions,
+            "uncounted": uncounted,
             "kits": kits,
             "set": the_set,
             "short": [{"condition": condition, "kit": kit, "counted": count}
@@ -321,15 +339,18 @@ def lines(found: list[dict]) -> list[str]:
         return ["no run record: nothing to read"]
     said = []
     for item in found:
-        arm, stage, adapter, model, selection, core, machine, _ = item["line"]
+        arm, stage, adapter, model, selection, core, machine, _, version = item["line"]
         tag = ("provenance " + ", ".join(f"{source} {count}" for source, count
                                           in item["provenance"].items()))
-        said.append(f"line: arm {arm}, stage {stage}, reader {adapter} {model}, inputs "
+        said.append(f"line: arm {arm}, stage {stage}, reader {adapter} {model} ({version}), inputs "
                     f"{selection}, core {str(core)[:12]}, machine {str(machine)[:12]}: "
                     f"{item['runs']} runs, {item['counted']} fresh runs counted; {tag}")
         if item["left_out"]:
             said.append("  left out: " + ", ".join(f"{reason} {count}" for reason, count
                                                     in item["left_out"].items()) + f"; {tag}")
+        said += [f"  condition {condition}: no fresh run counted (every run of it is left "
+                 f"out): not a condition of this line; {tag}"
+                 for condition in item.get("uncounted", [])]
         said += [f"  kit {short['kit']}, condition {short['condition']}: {short['counted']} "
                  f"fresh runs counted, under {MIN_RUNS}: no range, left out of the set; {tag}"
                  for short in item["short"]]

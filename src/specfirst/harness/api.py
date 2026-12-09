@@ -784,17 +784,26 @@ def replayed_files(response: dict, catalog: Catalog, docs: Iterable[str]) -> dic
 
 
 def preview(root: Path, kit_dir: Path, tasks_dir: Path, cache: Cache, stage: str = "C",
-            condition: str = "notes", model: str = record.MODEL, repeat: int = 0) -> dict:
+            condition: str = "notes", model: str = record.MODEL, repeat: int = 0,
+            fallback: str | None = None) -> dict:
     """The request of a run before it starts: its key, whether the cache holds its answer,
-    and the bound of what it costs."""
+    and the bound of what it costs. With the fallback `free_text` the bound is the larger
+    of the request's and the fallback's (the schema in the text: a larger body), which is
+    sent after an HTTP 400 that costs nothing (review of read-3a, K5)."""
     manifest = genkits.read_manifest(kit_dir)
     catalog = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
     task = tasks.build(root, kit_dir, tasks_dir, stage, condition)
     docs = [doc for doc, path in tasks.DOCUMENTS.items() if (task.folder / path).is_file()]
     request = build_request(task.folder, catalog, task.keys,
                             answers.reply_schema(catalog, task.keys, docs), model, repeat)
+    bound = bound_usd(request)
+    if fallback == "free_text":
+        second = bound_usd(build_request(task.folder, catalog, task.keys, answers.reply_schema(
+            catalog, task.keys, docs), model, repeat, FREE_TEXT))
+        known = [value for value in (bound, second) if value is not None]
+        bound = max(known) if known else None
     return {"key": request.key, "cached": cache.get(request) is not None,
-            "bound_usd": bound_usd(request), "bytes": request.size, "task": task.id}
+            "bound_usd": bound, "bytes": request.size, "task": task.id}
 
 
 def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache,
