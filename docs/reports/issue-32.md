@@ -101,7 +101,7 @@ Each checker first failed on its plant (rule R5); the gate runs them all.
 | the risk set at a tied time | a censored record at an event time left out of the risk set (moved half a unit earlier) | `survival`: 1 KM case (its median is 5, and 2 under the plant; review finding F3) and 7 log-rank cases |
 | curve data compared as multisets | a censored record counted as an event; the censored rows moved to another time | `survival`, tests/unit/test_kmdata.py; S2 (day 64 of Placebo) |
 | the stratified log-rank test | never stratified | `survival`; S5 (A_LR_SEX run without strata: `differs`) |
-| the R engine's Cox fit | coxph.control that warns (lesson 119) | tests/unit/test_survival_engines.py (a hazard ratio for each ties, held to the oracle) |
+| the R engine's Cox fit | coxph.control that warns (lesson 124) | tests/unit/test_survival_engines.py (a hazard ratio for each ties, held to the oracle) |
 | the Cox script, statement 8 | the template before the review (F6): coxph's estimate for a group without an event, a stop without the reference | tests/unit/test_recompute_survival.py (every result missing; a group without records missing, the others given) |
 | the R engine on a cell without records | the R `km_table` before the review (F1) | `r-vectors` (the case "no records") |
 
