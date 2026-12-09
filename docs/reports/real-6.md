@@ -333,6 +333,15 @@ plant of tests/defects read the issue of every backlog record, and the
 records `pv.<slug>` have none. The plant reads it with `get` (lesson
 142); the gate's other nine checks passed in that run.
 
+The merge of main at `5993a20` (ops, the amendment of ADR-034)
+renumbered real-6's lessons again, 127 to 142. On clean clones of
+`5993a20` the gate real-6 passed and the gate real-2 failed one test,
+A5-adapted of tests/pilot: src/specfirst/reproduce.py shared 3 lines with
+the cached sources, where 2 are allowed. Gate real-6 does not run
+tests/pilot (lesson 143). Two of the lines are now written in another
+form, which changes no value; the third, `shutil.rmtree(work,
+ignore_errors=True)`, stands, so the file shares 1.
+
 ## The differences
 
 <<DIFFERENCES>>

@@ -280,14 +280,14 @@ def compare(dataset: str, reference, built, keys: tuple[str, ...] | None = None)
     diff.only_reference = sorted(set(ref_rows) - set(our_rows), key=_order)
     diff.only_built = sorted(set(our_rows) - set(ref_rows), key=_order)
     matched = sorted(set(ref_rows) & set(our_rows), key=_order)
-    names = list(dict.fromkeys([*reference.column_names, *ours.column_names]))
+    names = list(dict.fromkeys([*diff.reference_columns, *diff.built_columns]))
     for name in names:
         if name in keys:
             continue
-        if name not in ours.column_names:
+        if name not in diff.built_columns:
             diff.variables[name] = VariableDiff(name, "reference")
             continue
-        if name not in reference.column_names:
+        if name not in diff.reference_columns:
             diff.variables[name] = VariableDiff(name, "built")
             continue
         found = VariableDiff(name, "both", cells=len(matched))
@@ -871,9 +871,12 @@ def cited_lines(text: str, anchor: str) -> str | None:
     return "\n".join(lines[first - 1:last])
 
 
+_BLANKS = re.compile(r"\s+")
+
+
 def _squeeze(text: str) -> str:
     """Blanks do not count, as in the quote check of machine.decisions."""
-    return "".join(str(text).split())
+    return _BLANKS.sub("", str(text))
 
 
 def record_problems(root: Path, kit: kits.Kit, found: list[dict], folder: Path) -> list[str]:
