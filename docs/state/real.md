@@ -395,10 +395,19 @@ admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
   (ADR-043, decision 5, point B); the ADaM datasets of the other groups
   when the catalog has units for them; `specfirst.harness.provenance`
   accepting a tier D kit as held out (ADR-042, decision 1, track exam).
-- Heavy runs went on the interim slot 2 (`flock
-  /run/lock/specfirst-heavy.2.lock taskset -c 8-11 env
-  SPECFIRST_HEAVY_LOCK=...`), the base session's rule until ops' slot code
-  is on main.
+- The gate real-6 passed on clean clones of 403896e (the merge of main with
+  site-2), and so did the gates the change touches: real-2, repo-1 and
+  std-2c1 (report, "The gate"). Review: pass 10 signed d804a73; pass 11,
+  the closing one, read the filled report (real-6.review.md).
+- Only the pilot's gates run A5-adapted of tests/pilot, which holds every
+  Python file of src/ and tests/ to the cached sources: real-2 is a touched
+  gate of every change that adds one (lesson 147;
+  `SPECFIRST_STRICT=1 pytest tests/pilot -k A5 -s -q`).
+  src/specfirst/reproduce.py shares one line, two are allowed.
+- Heavy runs went on the interim slots 2 and 3 by hand (`flock
+  /run/lock/specfirst-heavy.<n>.lock taskset -c 8-11|12-15 env
+  SPECFIRST_HEAVY_LOCK=...`), the base session's rule while main's
+  `resources.SLOTS` is 2.
 
 ## Handed over by real-3
 

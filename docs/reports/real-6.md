@@ -10,7 +10,15 @@ answers to questions 1 to 5). Nothing was spent: no model was called.
 
 ## Verdict
 
-<<VERDICT>>
+PASS. On a clean clone of `403896e`, the last commit of track/pvkit with
+code in it, the gate real-6 passed, and so did the gates the change
+touches: real-2, repo-1 and std-2c1 (section "The gate"). Every
+difference between our ADSL, ADAE and ADVS and pharmaverseadam's has an
+entry whose proof holds: 0 unexplained, 0 proofs failed, 0 record
+problems, 0 left out. The thirteen planted defects and `ours-stated`
+pass (section "Planted defects"). The fresh-context review signed
+`d804a73` on pass 10; its closing pass, on the commits after it and this
+report, ends docs/reports/real-6.review.md (section "Review").
 
 In short, what the kit shows (ADR-042, decision 12):
 
@@ -345,7 +353,53 @@ to 147.
 
 ## The differences
 
-<<DIFFERENCES>>
+The check's lines in the gate's run on the clean clone, without its 240
+lines of entries (one per entry of gold/exceptions.yaml, with its class,
+proof, share and backlog record):
+
+```
+$ sed -n '/^== \[6\/10\]/,/^-- PASS reproduce/p' build/gates/real-6/clone/gate.log | grep -vE '^exception '
+== [6/10] reproduce: specfirst reproduce pharmaverse-generic
+reproduce pharmaverse-generic: 30 decision records, 0 problems
+left out (a record that does not apply): 1 elements: adam:ADAE.RELGR1
+ADAE: rows 1191 reference, 1191 built, 1191 matched (0 only in the reference, 0 only built); variables 16 equal, 4 differ, 85 not built, 6 not in the reference
+  equal: AEACN AEBODSYS AEDECOD AENDT AENDY AEOUT AEREL AESDTH AESER AESEV AESOC AETERM SAFFL STUDYID TRTEDT TRTSDT
+  differ: ASTDT in 11 of 1191 rows
+  differ: ASTDTF in 11 of 1191 rows
+  differ: ASTDY in 11 of 1191 rows
+  differ: TRTEMFL in 11 of 1191 rows
+ADSL: rows 306 reference, 306 built, 306 matched (0 only in the reference, 0 only built); variables 22 equal, 2 differ, 32 not built, 6 not in the reference
+  equal: ACTARM AGE AGEU ARM ARMCD EOSSTT ETHNIC RACE RACEGR1 RANDDT RFSTDTC SAFFL SEX SITEID STUDYID SUBJID TRT01A TRT01P TRTEDT TRTSDT TRTSDTM TRTSTMF
+  differ: AGEGR1 in 306 of 306 rows
+  differ: EOSDT in 52 of 306 rows
+ADVS: rows 65032 reference, 32092 built, 31722 matched (33310 only in the reference, 370 only built); variables 9 equal, 12 differ, 80 not built, 2 not in the reference
+  equal: ABLFL ATPT BASE SAFFL STUDYID TRTA TRTEDT TRTP TRTSDT
+  differ: ADT in 1931 of 31722 rows
+  differ: ADY in 1931 of 31722 rows
+  differ: ANL01FL in 8821 of 31722 rows
+  differ: ASEQ in 31722 of 31722 rows
+  differ: AVAL in 1726 of 31722 rows
+  differ: AVISIT in 21575 of 31722 rows
+  differ: AVISITN in 21577 of 31722 rows
+  differ: CHG in 6046 of 31722 rows
+  differ: PARAM in 8771 of 31722 rows
+  differ: VISIT in 1931 of 31722 rows
+  differ: VISITNUM in 1931 of 31722 rows
+  differ: VSSEQ in 1931 of 31722 rows
+exceptions by class: catalog_gap 63, form 4, not_in_reference 14, template_rule 159
+reproduce pharmaverse-generic: PASS (0 unexplained, 0 proofs failed, 0 record problems, 0 left out)
+-- PASS reproduce (49.9 s)
+```
+
+Every entry holds:
+
+```
+$ sed -n '/^== \[6\/10\]/,/^-- PASS reproduce/p' build/gates/real-6/clone/gate.log | grep -cE '^exception .*: holds$'
+240
+```
+
+Section "The comparison and the proofs" says what each kind of proof
+holds.
 
 ## Our values
 
@@ -354,11 +408,17 @@ variable only we have, rows only we have), the entry pins them: `ours` in
 gold/exceptions.yaml is the digest of our values in its share, each value
 with its kind and the kind of its column, and a change of our build there
 fails it (ADR-042, decision 7). `blank` and `relabel` fix ours by the
-reference's value. The kit has 37 pins in 16 entries; report.json of the
-gate's run holds each entry's digest of our values (`ours`), and every pin
-is that digest:
+reference's value. The kit has 37 pins in 16 entries. The check makes
+each pinned entry's digest of our values on every run and fails the
+entry's proof where it is not the pin (`specfirst.reproduce._pin`); in
+the gate's run no proof failed:
 
-<<PINS>>
+```
+$ python -c "import yaml; a = yaml.safe_load(open('kits/pharmaverse-generic/gold/exceptions.yaml'))['adam']; e = [x for v in a.values() for x in v if 'ours' in x]; print(len(e), 'entries,', sum(len(x['ours']) if isinstance(x['ours'], dict) else 1 for x in e), 'pins')"
+16 entries, 37 pins
+$ grep '^reproduce pharmaverse-generic: PASS' build/gates/real-6/clone/gate.log
+reproduce pharmaverse-generic: PASS (0 unexplained, 0 proofs failed, 0 record problems, 0 left out)
+```
 
 A pin holds our values to those of the build its entry was written on.
 What the comment of each pinned entry says they are is the test
@@ -366,7 +426,18 @@ What the comment of each pinned entry says they are is the test
 tests/reproduce/test_reproduce_pharmaverse.py), which the gate runs on its
 own build and requires by name. Its lines in the gate's run:
 
-<<OURS>>
+```
+$ grep -oE '[0-9]+ of [0-9]+: (ADAE|ADSL|ADVS)\[.*' build/gates/real-6/clone/gate.log
+11 of 11: ADAE[0]: a start date with a year only: ASTDT, ASTDTF, ASTDY missing, TRTEMFL Y
+52 of 52: ADSL[1]: a screen failure's EOSDT is the date of its disposition event
+2449 of 2449: ADVS[2] to [5], [10]: our end-of-treatment record of a collected value holds VSSEQ's record's ADT, ADY, VISIT, VISITNUM, AVAL, CHG
+2079 of 2079: ADVS[2] to [5], [10]: the reference's end-of-treatment record of a collected value holds VSSEQ's record's ADT, ADY, VISIT, VISITNUM, AVAL, CHG
+4310 of 4310: ADVS[8]: an ambulatory ECG or retrieval visit is its own analysis visit, ANL01FL Y
+23764 of 23764: ADVS[9]: CHG is AVAL - BASE wherever ours has it
+265 of 265: ADVS[11]: a baseline from a screening visit is Baseline (0)
+4511 of 4511: ADVS[12], [13]: ANL01FL Y on the baseline and after the treatment end
+32092 of 32092: ADVS[16]: ASEQ numbers ours 1 to n in each subject (rows)
+```
 
 The not_reference entries (the house's own variables) state no value: a
 pin alone holds them. The reviews' plants of our values are P10-ours (our
@@ -397,13 +468,228 @@ SME-76 to SME-78 in docs/state/sme-review.md.
    VISITNUM 5. The upper bound and the treatment end are the gap
    `pv.eot-window`.
 
+## Numbers for SME-76 to SME-78
+
+The counts of the three domain points, from the gate's run on the clean
+clone of `403896e`. The base session noted the points at `d804a73`; the
+kit's records and entries have not changed since (section "For the base
+session").
+
+SME-76, `ae.start.imputation`. The 11 AE records whose start date has a
+year only (AESTDTC of four digits) differ in four fields, ASTDT, ASTDTF,
+ASTDY and TRTEMFL, and those fields differ in no other record. The four
+entries are the gap `pv.ae-start-year-only`, whose proof selects the 11;
+ours leaves the three dates missing and flags the event emergent:
+
+```
+$ sed -n '/^== \[6\/10\]/,/^-- PASS reproduce/p' build/gates/real-6/clone/gate.log | grep -E '^ADAE: rows|^  differ: (ASTDT|ASTDTF|ASTDY|TRTEMFL) |^exception ADAE\.(ASTDT|ASTDTF|ASTDY|TRTEMFL):'
+ADAE: rows 1191 reference, 1191 built, 1191 matched (0 only in the reference, 0 only built); variables 16 equal, 4 differ, 85 not built, 6 not in the reference
+  differ: ASTDT in 11 of 1191 rows
+  differ: ASTDTF in 11 of 1191 rows
+  differ: ASTDY in 11 of 1191 rows
+  differ: TRTEMFL in 11 of 1191 rows
+exception ADAE.ASTDT: catalog_gap, cells, 11 [pv.ae-start-year-only]: holds
+exception ADAE.ASTDTF: catalog_gap, cells, 11 [pv.ae-start-year-only]: holds
+exception ADAE.ASTDY: catalog_gap, cells, 11 [pv.ae-start-year-only]: holds
+exception ADAE.TRTEMFL: catalog_gap, cells, 11 [pv.ae-start-year-only]: holds
+$ grep -oE '[0-9]+ of [0-9]+: ADAE\[0\].*' build/gates/real-6/clone/gate.log
+11 of 11: ADAE[0]: a start date with a year only: ASTDT, ASTDTF, ASTDY missing, TRTEMFL Y
+```
+
+SME-77, `bds.unscheduled.use`. The entries of the gap
+`pv.bds-visits-by-name`: 44 end-of-treatment rows only ours has (under
+SME-78); AVISIT, AVISITN and ANL01FL in 4310 cells each (an ambulatory
+ECG or retrieval visit is its own analysis visit in ours, with ANL01FL
+Y); CHG in 4320 cells (ours has CHG = AVAL - BASE there and on the
+unscheduled visits); AVISIT and AVISITN in 265 cells each (a baseline
+from a screening visit is Baseline in ours):
+
+```
+$ sed -n '/^== \[6\/10\]/,/^-- PASS reproduce/p' build/gates/real-6/clone/gate.log | grep -E '^exception ADVS\..*\[pv\.bds-visits-by-name\]'
+exception ADVS.rows of built: catalog_gap, rows, 44 [pv.bds-visits-by-name]: holds
+exception ADVS.AVISIT: catalog_gap, cells, 4310 [pv.bds-visits-by-name]: holds
+exception ADVS.AVISITN: catalog_gap, cells, 4310 [pv.bds-visits-by-name]: holds
+exception ADVS.ANL01FL: catalog_gap, cells, 4310 [pv.bds-visits-by-name]: holds
+exception ADVS.CHG: catalog_gap, cells, 4320 [pv.bds-visits-by-name]: holds
+exception ADVS.AVISIT: catalog_gap, cells, 265 [pv.bds-visits-by-name]: holds
+exception ADVS.AVISITN: catalog_gap, cells, 265 [pv.bds-visits-by-name]: holds
+$ grep -oE '[0-9]+ of [0-9]+: ADVS\[(8|9|11)\]:.*' build/gates/real-6/clone/gate.log
+4310 of 4310: ADVS[8]: an ambulatory ECG or retrieval visit is its own analysis visit, ANL01FL Y
+23764 of 23764: ADVS[9]: CHG is AVAL - BASE wherever ours has it
+265 of 265: ADVS[11]: a baseline from a screening visit is Baseline (0)
+```
+
+SME-78, `bds.eot.record`. Ours has 2449 end-of-treatment records of a
+collected parameter, the reference 2079 (`ours-stated` counts both). 370
+of ours are ours only: 326 the gap `pv.eot-window` (no upper bound and no
+treatment end) and 44 the gap `pv.bds-visits-by-name` (they repeat a
+record of the removal of the ambulatory ECG, a visit with an analysis
+visit in ours and none in the template). So 2449 - 370 = 2079 are
+matched: every one of the reference's. On 1931 of the 2079 our record
+repeats another record than the reference's (VSSEQ differs, and with it
+ADT, ADY, VISIT and VISITNUM); AVAL differs on 1726 of them and CHG on
+1726. Each record, ours and the reference's, holds the values of the
+record its VSSEQ names (`ours-stated`: 2449 of 2449, 2079 of 2079):
+
+```
+$ sed -n '/^== \[6\/10\]/,/^-- PASS reproduce/p' build/gates/real-6/clone/gate.log | grep -E '^ADVS: rows|^exception ADVS\.rows of built:|^exception ADVS\.(VSSEQ|ADT|ADY|VISIT|VISITNUM|AVAL|CHG):.*\[pv\.eot-window\]'
+ADVS: rows 65032 reference, 32092 built, 31722 matched (33310 only in the reference, 370 only built); variables 9 equal, 12 differ, 80 not built, 2 not in the reference
+exception ADVS.rows of built: catalog_gap, rows, 326 [pv.eot-window]: holds
+exception ADVS.rows of built: catalog_gap, rows, 44 [pv.bds-visits-by-name]: holds
+exception ADVS.VSSEQ: catalog_gap, cells, 1931 [pv.eot-window]: holds
+exception ADVS.ADT: catalog_gap, cells, 1931 [pv.eot-window]: holds
+exception ADVS.ADY: catalog_gap, cells, 1931 [pv.eot-window]: holds
+exception ADVS.VISIT: catalog_gap, cells, 1931 [pv.eot-window]: holds
+exception ADVS.VISITNUM: catalog_gap, cells, 1931 [pv.eot-window]: holds
+exception ADVS.AVAL: catalog_gap, cells, 1726 [pv.eot-window]: holds
+exception ADVS.CHG: catalog_gap, cells, 1726 [pv.eot-window]: holds
+$ grep -oE '[0-9]+ of [0-9]+: ADVS\[2\] to \[5\], \[10\].*' build/gates/real-6/clone/gate.log
+2449 of 2449: ADVS[2] to [5], [10]: our end-of-treatment record of a collected value holds VSSEQ's record's ADT, ADY, VISIT, VISITNUM, AVAL, CHG
+2079 of 2079: ADVS[2] to [5], [10]: the reference's end-of-treatment record of a collected value holds VSSEQ's record's ADT, ADY, VISIT, VISITNUM, AVAL, CHG
+```
+
 ## The gate
 
-<<GATE>>
+`scripts/clean_clone_gate.sh real-6` cloned commit `403896e` afresh,
+installed and fetched into a new environment, and ran `specfirst gate
+real-6 --clean` there, on slot 2 of the heavy lock held by hand (the base
+session's rule of 2026-12-09); the gate's log and junit file are copied
+to build/gates/real-6/clone/:
+
+```
+$ head -1 build/gates/real-6/clone/gate.log; tail -12 build/gates/real-6/clone/gate.log
+gate real-6 at commit 403896e394a894ce00c0c16eb16c642979957d40 (clean)
+
+PASS  environment          1.0 s
+PASS  pins                 1.6 s
+PASS  lint                 0.2 s
+PASS  unit tests        1546.4 s
+PASS  kit                  0.4 s
+PASS  reproduce           49.9 s
+PASS  P1 determinism      56.5 s
+PASS  planted defects    428.9 s
+PASS  cache untouched      0.6 s
+PASS  ASCII                0.3 s
+GATE real-6: PASS
+$ tail -5 build/gates/real-6/clean-clone.log
+clean clone gate real-6: PASS (clone: /tmp/specfirst-clean-idASVS/specfirst)
+The log is in build/gates/real-6/ here; the clone is deleted now unless
+SPECFIRST_KEEP_CLONE=1 (docs/lessons.md, lesson 73).
+copied: the clone's build/gates/real-6/ to build/gates/real-6/clone/ here
+clone deleted: /tmp/specfirst-clean-idASVS
+```
+
+The unit tests are `pytest -m "not evidence" -q` over all of tests/; the
+tests marked `evidence`, tests/reproduce among them, run in checks of
+their own:
+
+```
+$ sed -n '/^== \[4\/10\]/,/^-- PASS unit tests/p' build/gates/real-6/clone/gate.log | tail -3
+.............................                                            [100%]
+2405 passed, 91 deselected in 1544.56s (0:25:44)
+-- PASS unit tests (1546.4 s)
+```
+
+The gates the change touches, on clean clones of the same commit: real-2
+(the pilot's tests, among them A5-adapted, which reads every Python file
+of src/ and tests/, and the kit check through kit.py), repo-1 (the
+lessons, sources in CI, data in git, the changelog) and std-2c1 (the
+backlog check on catalog@3):
+
+```
+$ for wp in real-2 repo-1 std-2c1; do head -1 build/gates/$wp/clone/gate.log; grep '^clean clone gate' build/gates/$wp/clean-clone.log; done
+gate real-2 at commit 403896e394a894ce00c0c16eb16c642979957d40 (clean)
+clean clone gate real-2
+clean clone gate real-2: PASS (clone: /tmp/specfirst-clean-Nwg2lG/specfirst)
+gate repo-1 at commit 403896e394a894ce00c0c16eb16c642979957d40 (clean)
+clean clone gate repo-1
+clean clone gate repo-1: PASS (clone: /tmp/specfirst-clean-2lYjvx/specfirst)
+gate std-2c1 at commit 403896e394a894ce00c0c16eb16c642979957d40 (clean)
+clean clone gate std-2c1
+clean clone gate std-2c1: PASS (clone: /tmp/specfirst-clean-gZPFE1/specfirst)
+$ grep -A4 '^--- A5-adapted' build/gates/real-2/clone/gate.log
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 264 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+```
+
+Two earlier runs failed: the gate in the worktree on `d804a73` (a plant of
+tests/defects, lesson 146) and real-2 on a clean clone of `5993a20`
+(A5-adapted, lesson 147); both are fixed (section "The comparison and
+the proofs", after pass 10).
 
 ## Planted defects (rule R5)
 
-<<PLANTED>>
+The gate's check "planted defects" runs `SPECFIRST_STRICT=1 pytest
+tests/reproduce -s -q` and requires each of its tests by name
+(`gates.REPRODUCE_TESTS`): thirteen plants, each a defect planted in the
+records, the exceptions, the reference or our build that the check must
+name, and `ours-stated` (section "Our values"). The docstring of
+tests/reproduce/test_reproduce_pharmaverse.py says what each plants; in
+short:
+
+| Plant | Planted, and what the check must name |
+| --- | --- |
+| P1-value | ae.teae.end at 7 days where the template has 30: TRTEMFL differs in records its entry does not select, and the record's statement is not its value's; the kit's own vector passes |
+| P2-cell | SAFFL of one subject of the reference changed: an unexplained difference of ADSL.SAFFL |
+| P3-entry | an entry for a variable that does not differ (ADSL.SEX): it explains nothing |
+| P4-wide | the conditions of a `cells` proof of the kit dropped: it selects cells that are equal |
+| P5-quote | a quote of a record changed by one word: it is not in its lines |
+| P6-anchor | a citation moved to the lines above: its quote is not in them |
+| P7-unanswered | the record of ae.teae.end removed: ADAE.TRTEMFL is left out and waits for a decision |
+| P8-relabel | relabels made to give two values one label: on rows a relabel does not select, within the tolerance, by two maps at one place, a flag for a number |
+| P9-input | an entry of the proof `input` is refused; the build it explained fails on the kit's own entries |
+| P10-ours | our ASEQ emptied, the screen failures' EOSDT moved, HEIGHTBL written as text: the pins fail |
+| P11-copies | the builds the reviews planted against `follows`: each fails on the kit's own entries, and `follows` is refused |
+| P12-equal | our AVISITN of three WEEK 4 records set to 4: the cells are equal and the map does not hold on them |
+| P13-eot | AVAL and CHG of the end-of-treatment records moved: their pins fail; the reference's AVAL moved on ten: `ours-stated` fails on its side |
+
+```
+$ grep -oE 'tests="[0-9]+"|failures="[0-9]+"|errors="[0-9]+"|skipped="[0-9]+"|name="test_[^"]+"' build/gates/real-6/clone/reproduce.xml
+errors="0"
+failures="0"
+skipped="0"
+tests="14"
+name="test_reproduce_defects[P1-value]"
+name="test_reproduce_defects[P2-cell]"
+name="test_reproduce_defects[P3-entry]"
+name="test_reproduce_defects[P4-wide]"
+name="test_reproduce_defects[P5-quote]"
+name="test_reproduce_defects[P6-anchor]"
+name="test_reproduce_defects[P7-unanswered]"
+name="test_reproduce_defects[P8-relabel]"
+name="test_reproduce_defects[P9-input]"
+name="test_reproduce_defects[P10-ours]"
+name="test_reproduce_defects[P11-copies]"
+name="test_reproduce_defects[P12-equal]"
+name="test_reproduce_defects[P13-eot]"
+name="test_our_values_are_those_the_comments_state[ours-stated]"
+$ sed -n '/^== \[8\/10\]/,/^-- PASS planted/p' build/gates/real-6/clone/gate.log | grep -E '^--- P|^  reproduce pharmaverse-generic: FAIL|passed'
+--- P1-value
+  reproduce pharmaverse-generic: FAIL (0 unexplained, 4 proofs failed, 2 record problems, 0 left out)
+--- P2-cell
+  reproduce pharmaverse-generic: FAIL (1 unexplained, 0 proofs failed, 0 record problems, 0 left out)
+--- P3-entry
+--- P4-wide
+--- P5-quote
+--- P6-anchor
+--- P7-unanswered
+  reproduce pharmaverse-generic: FAIL (0 unexplained, 4 proofs failed, 0 record problems, 4 left out)
+--- P8-relabel
+--- P9-input
+--- P10-ours
+--- P11-copies
+--- P12-equal
+--- P13-eot
+14 passed in 428.33s (0:07:08)
+```
+
+P1, P2 and P7 print the check's report, which fails; the others hold the
+check's problems without printing them. tests/unit/test_reproduce.py
+plants each proof's failures on small tables (46 tests, in the gate's
+unit tests).
 
 ## What the checks do not cover
 
@@ -439,10 +725,26 @@ SME-76 to SME-78 in docs/state/sme-review.md.
 ## For the base session
 
 - The three domain points are SME-76 to SME-78 in docs/state/sme-review.md
-  (track/base `21dc760`), checked by the base session at `9a44668`.
-  kits/pharmaverse-generic/gold/decisions/generic.jsonl and
-  standard/BACKLOG.yaml have not changed since (`git diff --stat 9a44668
-  HEAD` on both prints nothing).
+  (track/base `21dc760`), checked by the base session at `9a44668` and
+  noted again at `d804a73` (2026-12-09); their counts are in section
+  "Numbers for SME-76 to SME-78". Since `d804a73` the kit has changed in
+  one comment of gold/exceptions.yaml (N34) and nowhere else, and
+  standard/BACKLOG.yaml not at all; generic.jsonl and BACKLOG.yaml have
+  not changed since `9a44668`:
+
+  ```
+  $ git diff --stat d804a73 403896e -- kits/pharmaverse-generic standard/BACKLOG.yaml
+   kits/pharmaverse-generic/gold/exceptions.yaml | 5 +++--
+   1 file changed, 3 insertions(+), 2 deletions(-)
+  $ git diff d804a73 403896e -- kits/pharmaverse-generic standard/BACKLOG.yaml | grep -E '^[-+][^-+]'
+  -# side has: each cell or row in exactly one. The programs are
+  -# admiral 1.5.0's templates (kit.yaml, `documents`); a line is theirs.
+  +# side has: each cell or row in exactly one; a variable has one relabel at most
+  +# (ADR-042, decision 7). The programs are admiral 1.5.0's templates (kit.yaml,
+  +# `documents`); a line is theirs.
+  $ git diff --stat 9a44668 403896e -- kits/pharmaverse-generic/gold/decisions/generic.jsonl standard/BACKLOG.yaml; echo "exit $?"
+  exit 0
+  ```
 - PLAN.md changes as approved on 2026-12-08: the row of tier D in section
   6.1, with its Volume cell naming the phmpt.org trials of ADR-043, and the
   three rows of Appendix A. The heading of section 6 still says "three
@@ -455,7 +757,14 @@ SME-76 to SME-78 in docs/state/sme-review.md.
 
 ## Review
 
-<<REVIEW>>
+A fresh-context reviewer read the work in passes
+(docs/reports/real-6.review.md, rule R7). Passes 1 to 9 did not sign;
+what each found and how it was closed is in section "The comparison and
+the proofs". Pass 10 signed `d804a73` with two findings that do not
+block, N33 and N34, closed after it. The closing pass, pass 11, reads the
+commits after `d804a73` (the plant of tests/defects, N33 and N34, the two
+lines of A5-adapted, the merges of main with ops and site-2) and this
+report against the gate's outputs; its verdict ends the review file.
 
 ## For the owner
 
