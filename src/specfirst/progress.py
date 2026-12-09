@@ -685,7 +685,7 @@ SPLITS_SHOWN = (("train", "Train or dev"), ("test", "Test"))
 COLUMNS = (("Unit", "", ""), ("State", "c-state", ""), ("Train", "num c-score", "a"),
            ("Test", "num c-score", "a"), ("Train - test", "num c-gap", "b"),
            ("Open", "c-open", "c"), ("Branches", "c-branch", "d"), ("Confirmed", "num c-conf", ""),
-           ("Contributors", "c-meta", ""), ("Newest round", "c-meta", ""),
+           ("Contributors", "c-meta", ""), ("Newest round", "c-meta c-new", ""),
            ("Unit hash", "c-meta", ""))
 NONE = '<span class="muted">-</span>'  # a cell with nothing to show; left out of a card
 NOTES = (
@@ -807,7 +807,7 @@ def _row(row: dict, data: dict, built: int) -> str:
         _score_cell(row["train"]),
         _score_cell(row["test"]),
         _gap_cell(row["train_minus_test"]),
-        "<br>".join(open_parts),
+        " <br>".join(open_parts),
         f"<ul>{''.join(branches)}</ul>" if branches else NONE,
         f"{review['confirmed']} of {review['of']}" if review and review["of"] else NONE,
         _e(", ".join(row["contributors"])) or NONE,
@@ -817,19 +817,20 @@ def _row(row: dict, data: dict, built: int) -> str:
     ]
     # On a card the state stands on the first line, beside the unit and its kind: a copy
     # that only a phone shows (class m), named for screen readers; the State cell gives way.
-    head = (f'<th scope="row" role="rowheader"><code>{_e(row["unit"])}</code> '
+    head = (f'<th scope="row" role="rowheader" aria-colindex="1"><code>{_e(row["unit"])}</code> '
             f'<span class="chip">{_e(row["kind"].replace("_", " "))}</span> '
             f'<span class="pill {state} m"><span class="vh">State: </span>'
             f'{_e(row["state"])}</span>'
             + (f'<span class="title">{_e(row["title"])}</span>' if row["title"] else "")
             + "</th>")
     tds = []
-    for (name, css, _), cell in zip(COLUMNS[1:], cells, strict=True):
+    for number, ((name, css, _), cell) in enumerate(zip(COLUMNS[1:], cells, strict=True), 2):
         # A cell with nothing to show is left out of a card, but for the two scores.
         classes = " ".join(c for c in (css, "empty" if cell == NONE and name not in (
             "Train", "Test") else "") if c)
         shown = f' class="{classes}"' if classes else ""
-        tds.append(f'<td role="cell"{shown} data-label="{_e(name)}"><div>{cell}</div></td>')
+        tds.append(f'<td role="cell" aria-colindex="{number}"{shown} data-label="{_e(name)}">'
+                   f"<div>{cell}</div></td>")
     # The roles keep the table's semantics where a card's CSS display drops them.
     return (f'<tr role="row" data-kind="{_e(row["kind"])}" data-state="{_e(row["state"])}" '
             f'data-who="{_e(chr(10).join(row["contributors"]))}">{head}{"".join(tds)}</tr>')
@@ -946,9 +947,9 @@ def _table(data: dict, built: int) -> str:
         'placeholder="unit, title, branch, name"></div>'
         '<p id="f-shown" aria-live="polite"></p></div>')
     head = "".join(
-        f'<th scope="col" role="columnheader">{_e(name)}'
+        f'<th scope="col" role="columnheader" aria-colindex="{number}">{_e(name)}'
         f'{"&#160;" + _note(letter) if letter else ""}</th>'
-        for name, _, letter in COLUMNS)
+        for number, (name, _, letter) in enumerate(COLUMNS, 1))
     body = "\n".join(_row(row, data, built) for row in rows)
     notes = ('<ol class="notes wide" type="a">' + "".join(
         f'<li id="note-{letter}">{_e(text)}</li>' for letter, text in NOTES) + "</ol>\n"

@@ -1786,17 +1786,18 @@ GATES: dict[str, tuple[Check, ...]] = {
               "pages.yml); pushcheck folder; kit IDs; each planted",
               _root_check(_progressgate("page_check"))),
         Check("no-JS reading", "python -m specfirst.progressgate nojs: rows and the table "
-              "not hidden, values with their qualifiers, the gap's sign, build time, rule, "
-              "Overall per column, filters hidden, labels; nine plants",
+              "or what holds them not hidden or clipped, values with their qualifiers, the gap's "
+              "sign, build time, rule, Overall per column, filters hidden, labels; thirteen "
+              "plants",
               _root_check(_progressgate("nojs_check"))),
         Check("card layout", "python -m specfirst.progressgate cards: the compact card's "
-              "lines, data-label and role per cell, the state on top, no width beyond a "
-              "phone, nothing after the narrow rule, the folds and the tiles of a phone; "
-              "twenty-one plants",
+              "lines, data-label, role and column number per cell, the state on top, what each "
+              "side hides, no width beyond a phone, nothing that undoes the narrow rule, the "
+              "folds and the tiles of a phone; twenty-nine plants",
               _root_check(_progressgate("cards_check"))),
         Check("contrast", "python -m specfirst.progressgate contrast: the token pairs of "
-              "both themes (WCAG 2 AA), the bar's order, no colour outside the tokens in any "
-              "form; six plants",
+              "both themes (WCAG 2 AA), the bar's order, no colour outside the tokens as hex, "
+              "a colour function or a word in a property that takes a colour; seven plants",
               _root_check(_progressgate("contrast_check"))),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

@@ -558,14 +558,34 @@ def _scored_cells(row: dict) -> list[str]:
 
 
 # The rules of the stylesheet that may hide something: an element marked hidden (the
-# filter bar without its script), the wide table's copy of the state, and on a card the
-# State cell (its copy stands on the first line), the open items' line break and a cell
-# with nothing to show; the folds on a wide screen, and on a phone the wide blocks they
-# fold (the card check holds that each fold holds its block) and the note markers. Any other rule that hides (display none, visibility hidden,
-# opacity 0) could hide rows or values until a script shows them.
-MAY_HIDE = ("[hidden]", ".units th .m", ".units td.c-state", ".units td.c-open br",
-            ".units td.empty", ".fold", ".wide", ".nm")
-_HIDES = re.compile(r"display: none|visibility: hidden|opacity: 0(?:[;\s]|$)")
+# filter bar without its script); what a wide screen hides (the table's copy of the state,
+# the folds); what a phone hides (the State cell, whose copy stands on a card's first
+# line, the open items' line break, a cell with nothing to show, the wide blocks that
+# folds hold and the note markers). The card check holds that each is hidden on its side
+# only and that each fold holds its block. Any other rule that hides (display none,
+# visibility hidden, opacity 0) could hide rows or values until a script shows them.
+WIDE_HIDES = (".units th .m", ".fold")
+PHONE_HIDES = (".units td.c-state", ".units td.c-open br", ".units td.empty", ".wide", ".nm")
+MAY_HIDE = ("[hidden]", *WIDE_HIDES, *PHONE_HIDES)
+_HIDES = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:[;\s]|$)")
+# The rules that may clip a box to nothing: text for screen readers only, the header row
+# of the cards and the column names a card hides from sight.
+MAY_CLIP = (".vh", ".units thead", ".units td.c-open::before", ".units td.c-meta::before")
+_VOID = frozenset(("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+                   "source", "track", "wbr"))
+
+
+def open_elements(markup: str, at: int) -> list[str]:
+    """The start tags of the elements open at offset `at` of the markup, outermost first."""
+    stack: list[tuple[str, str]] = []
+    for tag in re.finditer(r"<(/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>", markup[:at]):
+        name = tag.group(2).lower()
+        if tag.group(1):
+            while stack and stack.pop()[0] != name:
+                pass
+        elif name not in _VOID and not tag.group(0).endswith("/>"):
+            stack.append((name, tag.group(0)))
+    return [t for _, t in stack]
 
 
 def overall_totals(data: dict) -> dict:
@@ -622,10 +642,24 @@ def nojs_problems(page: str, data: dict, built_at: str = BUILT_AT) -> list[str]:
             found.append(f"the table or its box is hidden without scripts: {tag[:50]}")
     if units is None:
         found.append("no section of the units' table")
+    else:
+        for tag in re.findall(r'<([a-z]+)\b[^>]*\bclass="(?:[^"]*\s)?vh[\s"]', units.group(0)):
+            if tag != "span":
+                found.append(f"a <{tag}> of the table clipped to nothing (class vh)")
+    # Every element around the table: none hidden, none a closed details element.
+    bare = re.sub(r"<!--.*?-->", "", static, flags=re.S)
+    table = bare.find('<table id="units"')
+    for tag in open_elements(bare, table) if table >= 0 else []:
+        if re.search(r"\shidden\b", tag) or (
+                tag.startswith("<details") and not re.search(r"\sopen\b", tag)):
+            found.append(f"the table is inside an element hidden or closed: {tag[:50]}")
     for selector, body in css_rules("\n".join(progress.inline_blocks(page, "style"))):
         if _HIDES.search(body):
             found += [f"a rule of the stylesheet hides '{part.strip()}'"
                       for part in selector.split(",") if part.strip() not in MAY_HIDE]
+        if re.search(r"(?<![a-z-])clip(?:-path)?\s*:", body):
+            found += [f"a rule of the stylesheet clips '{part.strip()}' to nothing"
+                      for part in selector.split(",") if part.strip() not in MAY_CLIP]
     if f'<time datetime="{built_at}">' not in static:
         found.append("the time of the build is not shown without scripts")
     pill = re.search(r'<span id="freshness"[^>]*>(.*?)</span>', static, flags=re.S)
@@ -653,9 +687,10 @@ def nojs_problems(page: str, data: dict, built_at: str = BUILT_AT) -> list[str]:
                              rf"\({re.escape(share)}\)", mine):
                 found.append(f"Overall, {titles[column]}: '{name} {count} ({share})' is not "
                              "printed under it")
+        share = progress.percent_text(Fraction(totals["right"], totals["cells"])) \
+            if totals["cells"] else "-"
         right = (f"Of {totals['gold']} outputs in gold. Cells right: {totals['right']} of "
-                 f"{totals['cells']} ("
-                 f"{progress.percent_text(Fraction(totals['right'], totals['cells']))}).")
+                 f"{totals['cells']} ({share}).")
         if right not in mine:
             found.append(f"Overall, {titles[column]}: '{right}' is not printed under it")
     bar = re.search(r'<div\b[^>]*\bid="filters"[^>]*>', static)
@@ -695,6 +730,29 @@ def hidden_table(page: str) -> str:
 def rows_hidden_by_style(page: str) -> str:
     """The plant: a rule of the stylesheet that hides the rows."""
     return page.replace("</style>", ".units tbody tr { display: none; }\n</style>", 1)
+
+
+def section_hidden(page: str) -> str:
+    """The plant: the units' section hidden until a script shows it."""
+    return page.replace('<section class="card flush" aria-labelledby="h-units">',
+                        '<section class="card flush" aria-labelledby="h-units" hidden>', 1)
+
+
+def table_folded(page: str) -> str:
+    """The plant: the table's box inside a closed details element."""
+    return page.replace('<div class="tablebox">',
+                        '<details><summary>Units</summary><div class="tablebox">', 1).replace(
+        "</table></div>", "</table></div></details>", 1)
+
+
+def rows_hidden_tightly(page: str) -> str:
+    """The plant: a rule that hides the rows, written without spaces."""
+    return page.replace("</style>", ".units tbody{display:none}\n</style>", 1)
+
+
+def rows_clipped(page: str) -> str:
+    """The plant: the rows' group clipped to nothing by the class for screen readers."""
+    return page.replace('<tbody role="rowgroup">', '<tbody role="rowgroup" class="vh">', 1)
 
 
 def gap_reversed(page: str) -> str:
@@ -737,6 +795,16 @@ def css_block(css: str, prelude: str) -> str | None:
     return None
 
 
+def without_blocks(css: str, preludes: tuple[str, ...]) -> str:
+    """The stylesheet without the blocks that start with one of `preludes`."""
+    for prelude in preludes:
+        while (inner := css_block(css, prelude)) is not None:
+            start = css.find(prelude)
+            end = css.find("{", start) + 1 + len(inner) + 1
+            css = css[:start] + css[end:]
+    return css
+
+
 def css_rules(css: str) -> list[tuple[str, str]]:
     """(selector, declarations) of the plain rules of a block, whitespace made single."""
     return [(" ".join(s.split()), " ".join(b.split()))
@@ -751,7 +819,8 @@ def _rule(rules: list[tuple[str, str]], selector: str, *declarations: str) -> bo
 # makes it, as (selector, declarations, what it does). The lines of a card are flex lines:
 # the unit, its kind and its state, then the title (order 1); the scores and the gap
 # (order 2); a break; the open items, branches and confirmed defaults (order 4); a break;
-# a muted last line (order 6). A cell with nothing to show is left out.
+# a muted last line (order 6 for the newest round, 7 for the rest). A cell with nothing
+# to show is left out.
 CARD_RULES = (
     (".units tbody tr", ("display: flex", "flex-wrap: wrap"),
      "rows as cards whose cells fall into lines"),
@@ -769,7 +838,8 @@ CARD_RULES = (
     (".units td.c-branch", ("order: 4",), "branches beside the open items"),
     (".units td.c-open br", ("display: none",), "the open items on one line"),
     (".units tbody tr::after", ("order: 5", "flex-basis: 100%"), "a break before the last line"),
-    (".units td.c-meta", ("order: 6", "color: var(--muted)"), "a muted last line"),
+    (".units td.c-meta", ("order: 7", "color: var(--muted)"), "a muted last line"),
+    (".units td.c-meta.c-new", ("order: 6",), "the newest round first on the last line"),
     (".units td.empty", ("display: none",), "a cell with nothing to show left out"),
     (".tablebox", ("overflow: visible",), "no box that scrolls sideways"),
     (".tiles", ("grid-template-columns: repeat(3, minmax(0, 1fr))",), "three tiles to a row"),
@@ -801,8 +871,19 @@ def fold_problems(page: str) -> list[str]:
     css = "\n".join(progress.inline_blocks(page, "style"))
     narrow = css_block(css, NARROW)
     wide = css_rules(css.replace(NARROW + " {" + narrow + "}", "", 1) if narrow else css)
-    if not _rule(wide, ".fold", "display: none"):
-        found.append("the folds are not hidden on a wide screen (.fold {display: none})")
+    # What a wide screen hides it hides there only, and the same for a phone.
+    for selector in WIDE_HIDES:
+        if not any(selector in [p.strip() for p in s.split(",")] and _HIDES.search(b)
+                   for s, b in wide):
+            found.append(f"'{selector}' is not hidden on a wide screen")
+    for selector, body in wide:
+        if _HIDES.search(body):
+            found += [f"'{part.strip()}' is hidden on a wide screen, not on a phone only"
+                      for part in selector.split(",") if part.strip() in PHONE_HIDES]
+    for selector, body in css_rules(narrow or ""):
+        if _HIDES.search(body):
+            found += [f"'{part.strip()}' is hidden on a phone, not on a wide screen only"
+                      for part in selector.split(",") if part.strip() in WIDE_HIDES]
     small = css_rules(narrow or "")
     for selector in (".tile .n", ".tile .l"):
         big, phone = _font_rem(wide, selector), _font_rem(small, selector)
@@ -816,13 +897,24 @@ def fold_problems(page: str) -> list[str]:
         if fold is None:
             found.append(f"no fold '{title}' for a phone")
             continue
-        if re.search(r"open", fold.group(1)):
+        if re.search(r"\bopen\b", fold.group(1)):
             found.append(f"the fold '{title}' is open by default")
         if whole is None or plain(fold.group(2)) != plain(whole.group(1)):
             found.append(f"the fold '{title}' does not hold the text of its wide form")
     if '<div class="grid2 wide">' not in page:
         found.append("the blocks under the table are not marked wide")
     return found
+
+
+def state_twice_on_wide(page: str) -> str:
+    """The plant: the state's copy shown on a wide screen too, beside its own column."""
+    return page.replace(".units th .m { display: none; }\n", "", 1)
+
+
+def state_hidden_on_wide(page: str) -> str:
+    """The plant: the State column hidden on a wide screen too."""
+    return page.replace(NARROW + " {", ".units td.c-state { display: none; }\n" + NARROW + " {",
+                        1)
 
 
 def fold_missing(page: str) -> str:
@@ -859,21 +951,36 @@ def tiles_four_tall(page: str) -> str:
 def tiles_large(page: str) -> str:
     """The plant: the tiles' numbers as large on a phone as on a wide screen."""
     return _narrow_edit(page, "  .tile .n { font-size: 1.375rem; }", "")
+
+
 # The class that places each column's cell on its line of a card, after the unit's.
 CARD_CLASS = ("c-state", "c-score", "c-score", "c-gap", "c-open", "c-branch", "c-conf",
-              "c-meta", "c-meta", "c-meta")
+              "c-meta", "c-meta c-new", "c-meta")
 
 
 # The properties whose value sets a width; a length in them beyond a phone is fixed.
 WIDTHS = frozenset(("width", "min-width", "inline-size", "min-inline-size", "flex",
-                    "flex-basis", "grid-template-columns", "grid-auto-columns",
-                    "column-width"))
+                    "flex-basis", "grid", "grid-template", "grid-template-columns",
+                    "grid-auto-columns", "column-width", "margin", "margin-left",
+                    "margin-right", "margin-inline", "margin-inline-start", "margin-inline-end",
+                    "padding", "padding-left", "padding-right", "padding-inline",
+                    "padding-inline-start", "padding-inline-end"))
 _REM = {"px": 1 / 16, "rem": 1.0, "em": 1.0, "ch": 0.5}  # ch: about half an em
 
 
 def _fixed_rem(value: str) -> float:
     """The fixed width a value asks for, in rem: its lengths summed, a repeat(N, ...) taken
-    N times (once for auto-fill and auto-fit), the maximum of a minmax() left out."""
+    N times (once for auto-fill and auto-fit), the maximum of a minmax() left out, a min()
+    with a relative length taken as none, the floor of a clamp()."""
+    def least(match: re.Match) -> str:
+        # min(...): a length relative to the box (100%, 1fr) bounds it by the phone.
+        args = [a.strip() for a in match.group(1).split(",")]
+        if not all(re.fullmatch(r"[0-9.]+(?:px|rem|em|ch)", a) for a in args):
+            return "0px"
+        return min(args, key=_fixed_rem)
+
+    value = re.sub(r"\bmin\(([^()]*)\)", least, value)
+    value = re.sub(r"\bclamp\(\s*([^,()]+),[^()]*\)", r"\1", value)  # its floor
     value = re.sub(r"minmax\(\s*([^,]+),[^)]*\)", r"\1", value)
 
     def repeat(match: re.Match) -> str:
@@ -910,15 +1017,31 @@ def card_problems(page: str) -> list[str]:
                     r"display: none|content: none|content: \"\"|visibility: hidden", body):
                 found.append(f"{NARROW}: '{selector}' takes a column's name from screen "
                              "readers too; hide it from sight only")
-    for selector, body in css_rules(css):
+    for selector, body in css_rules(without_blocks(css, ("@media (min-width", "@media print"))):
         for prop, value in re.findall(r"([a-z-]+)\s*:\s*([^;]+)", body):
-            if prop in WIDTHS and _fixed_rem(value) > PHONE_REM:
+            if prop not in WIDTHS:
+                continue
+            parts = value.split()
+            if prop == "flex" and len(parts) == 3 and re.fullmatch(r"[0-9.]+", parts[1]) \
+                    and float(parts[1]) > 0:
+                continue  # a basis that may shrink
+            if _fixed_rem(value) > PHONE_REM:
                 found.append(f"'{selector} {{{prop}: {value.strip()}}}': a fixed width beyond "
                              f"a phone ({PHONE_REM}rem)")
+            if re.search(r"(?<![\w.-])[0-9.]+vw\b", value):
+                found.append(f"'{selector} {{{prop}: {value.strip()}}}': a width in vw, which "
+                             "counts the scroll bar and not the padding")
+    for selector, body in css_rules(css):
+        for prop, value in re.findall(r"([a-z-]+)\s*:\s*([^;]+)", body):
+            if "!important" in value and selector != "[hidden]" and prop not in (
+                    "animation", "transition", "scroll-behavior"):
+                found.append(f"'{selector} {{{prop}: {value.strip()}}}': !important can undo "
+                             "the narrow rule from anywhere")
     if narrow is not None:
         after = css[css.index(NARROW) + len(NARROW):]
         after = after[after.index("{") + len(narrow) + 2:]
-        later = [s for s, _ in css_rules(after) if ".units" in s or ".tablebox" in s]
+        later = [s for s, _ in css_rules(after) if re.search(
+            r"\.units|\.tablebox|#units|(?<![\w.#-])(?:table|thead|tbody|tr|th|td)\b", s)]
         if later:
             found.append(f"rules after {NARROW} that may undo it: {', '.join(later)}")
     head = re.search(r"<thead\b[^>]*><tr\b[^>]*>(.*?)</tr></thead>", page, flags=re.S)
@@ -929,6 +1052,9 @@ def card_problems(page: str) -> list[str]:
         found.append("the table or its header row without its role")
     if not headers:
         found.append("no header row")
+    elif re.findall(r'<th scope="col"[^>]*\baria-colindex="([0-9]+)"', head.group(1)) != [
+            str(n) for n in range(1, len(headers) + 1)]:
+        found.append("a header without its column's number (aria-colindex)")
     for row in body_rows(page):
         unit = re.search(r'<th scope="row"[^>]*><code>([^<]*)</code>', row)
         name = unit.group(1) if unit else "?"
@@ -944,6 +1070,11 @@ def card_problems(page: str) -> list[str]:
             found.append(f"{name}: a row or cell without its role")
         if len(cells) != len(headers):
             found.append(f"{name}: {len(cells)} cells under {len(headers)} columns")
+        # A card leaves cells out of the accessibility tree: each cell names its column's
+        # number, so table navigation keeps each value under its own header.
+        numbers = [re.search(r'\baria-colindex="([0-9]+)"', a) for _, a in cells]
+        if [int(n.group(1)) if n else None for n in numbers] != list(range(1, len(cells) + 1)):
+            found.append(f"{name}: a cell without its column's number (aria-colindex)")
         kind = re.search(r'<th scope="row"[^>]*>.*?</th>', row, flags=re.S)
         if not kind or '<span class="chip">' not in kind.group(0):
             found.append(f"{name}: the unit's cell does not hold its kind")
@@ -962,7 +1093,8 @@ def card_problems(page: str) -> list[str]:
                              f"is '{headers[number]}'")
             classes = re.search(r'\bclass="([^"]*)"', attrs)
             classes = classes.group(1).split() if classes else []
-            if number <= len(CARD_CLASS) and CARD_CLASS[number - 1] not in classes:
+            wanted = CARD_CLASS[number - 1].split() if number <= len(CARD_CLASS) else []
+            if any(c not in classes for c in wanted):
                 found.append(f"{name}: cell {number + 1} without its line's class "
                              f"{CARD_CLASS[number - 1]}")
             if label and label.group(1) in ("Train", "Test") and "empty" in classes:
@@ -987,6 +1119,12 @@ def cell_without_label(page: str) -> str:
 def label_not_its_column(page: str) -> str:
     """The plant: a cell that names another column."""
     return page.replace('data-label="Train"', 'data-label="Test"', 1)
+
+
+def cell_without_number(page: str) -> str:
+    """The plant: a cell of the body without its column's number."""
+    at = page.index("<tbody")
+    return page[:at] + re.sub(r' aria-colindex="2"', "", page[at:], count=1)
 
 
 def cell_without_role(page: str) -> str:
@@ -1021,7 +1159,12 @@ def open_on_two_lines(page: str) -> str:
 
 def last_line_not_last(page: str) -> str:
     """The plant: the muted cells without their place at the end of the card."""
-    return _narrow_edit(page, ".units td.c-meta { order: 6;", ".units td.c-meta {")
+    return _narrow_edit(page, ".units td.c-meta { order: 7;", ".units td.c-meta {")
+
+
+def newest_not_first(page: str) -> str:
+    """The plant: the newest round without its place first on the last line."""
+    return _narrow_edit(page, "  .units td.c-meta.c-new { order: 6; }\n", "")
 
 
 def name_hidden_from_readers(page: str) -> str:
@@ -1057,6 +1200,27 @@ def width_in_ch(page: str) -> str:
     return page.replace("</style>", ".overall { min-width: 120ch; }\n</style>", 1)
 
 
+def wide_padding(page: str) -> str:
+    """The plant: a padding wider than a phone."""
+    return page.replace("</style>", ".overall { padding-left: 25rem; }\n</style>", 1)
+
+
+def width_in_vw(page: str) -> str:
+    """The plant: a width of the whole viewport, which its padding overflows."""
+    return page.replace("</style>", ".overall { width: 100vw; }\n</style>", 1)
+
+
+def important_before_narrow(page: str) -> str:
+    """The plant: a rule before the narrow block that undoes it with !important."""
+    return page.replace(NARROW + " {", ".units tbody tr { display: table-row !important; }\n"
+                        + NARROW + " {", 1)
+
+
+def table_after_narrow(page: str) -> str:
+    """The plant: a rule after the narrow block that names the table by its id."""
+    return page.replace("</style>", "#units tr { display: table-row; }\n</style>", 1)
+
+
 def rule_after_narrow(page: str) -> str:
     """The plant: a rule after the narrow block that makes rows table rows again."""
     return page.replace("</style>", ".units tbody tr { display: table-row; }\n</style>", 1)
@@ -1078,17 +1242,19 @@ PAIRS = (
 )
 BAR_STEPS = ("bar-1", "bar-2", "bar-3", "bar-4")  # strict first: the most contrast first
 DARK = "@media (prefers-color-scheme: dark)"
-# The properties that take a colour, and the words of their values that are not colours:
-# a colour there is a token, var(--name), or one of the words below.
+# The properties that take a colour (these and every property named ...-color), and the
+# words of their values that are not colours: a colour there is a token, var(--name), or
+# one of the words below.
 COLOUR_PROPERTIES = frozenset((
-    "color", "background", "background-color", "border", "border-top", "border-right",
-    "border-bottom", "border-left", "border-color", "outline", "outline-color",
-    "box-shadow", "text-decoration", "text-decoration-color", "fill", "stroke",
-    "caret-color", "accent-color", "column-rule", "text-shadow"))
+    "color", "background", "border", "border-top", "border-right", "border-bottom",
+    "border-left", "border-block", "border-block-start", "border-block-end",
+    "border-inline", "border-inline-start", "border-inline-end", "outline", "box-shadow",
+    "text-decoration", "fill", "stroke", "column-rule", "text-shadow", "text-emphasis"))
 NOT_COLOURS = frozenset((
     "transparent", "currentcolor", "inherit", "initial", "unset", "revert", "none",
-    "solid", "dashed", "dotted", "double", "inset", "auto", "thin", "medium", "thick",
-    "underline", "important"))
+    "solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset", "hidden",
+    "auto", "thin", "medium", "thick", "underline", "overline", "line-through", "wavy",
+    "from-font", "important"))
 _HEX = r"#[0-9a-fA-F]{6}"
 
 
@@ -1145,7 +1311,7 @@ def contrast_problems(page: str) -> list[str]:
         found.append(f"a colour outside the tokens: {stray.strip()}")
     for selector, body in css_rules(css):
         for prop, value in re.findall(r"([a-z-]+)\s*:\s*([^;]+)", body):
-            if prop not in COLOUR_PROPERTIES:
+            if prop not in COLOUR_PROPERTIES and not prop.endswith("-color"):
                 continue
             words = re.sub(r"var\(--[a-z0-9-]+\)|-?[0-9.]+[a-z%]*", " ", value.lower())
             for word in re.findall(r"[a-z][a-z-]*", words):
@@ -1155,6 +1321,11 @@ def contrast_problems(page: str) -> list[str]:
     for stray in re.findall(r'\s(?:fill|stroke|color|bgcolor)="[^"]*"', page):
         found.append(f"a colour in the markup, outside the tokens: {stray.strip()}")
     return found
+
+
+def colour_in_longhand(page: str) -> str:
+    """The plant: a colour named in a property the first list did not hold."""
+    return page.replace("</style>", ".tile { border-inline-start: 2px solid teal; }\n</style>", 1)
 
 
 def with_token(page: str, theme: str, name: str, value: str) -> str:
@@ -1198,6 +1369,7 @@ CONTRAST_PLANTS = (
     ("a colour outside the tokens", stray_colour),
     ("a colour named, in a border", named_colour),
     ("a colour by a function of CSS Color 4", colour_function),
+    ("a colour named in a longhand of a border", colour_in_longhand),
 )
 NOJS_PLANTS = (
     ("a row hidden until the script shows it", hidden_row),
@@ -1209,6 +1381,10 @@ NOJS_PLANTS = (
     ("the gap with the other sign, arrow and words", gap_reversed),
     ("a sealed score whose split is not named", split_left_out),
     ("the Overall's columns under each other's headings", overall_swapped),
+    ("the units' section hidden", section_hidden),
+    ("the table inside a closed details element", table_folded),
+    ("a rule that hides the rows, without spaces", rows_hidden_tightly),
+    ("the rows clipped to nothing", rows_clipped),
 )
 CARD_PLANTS = (
     ("no narrow rule", without_narrow_rule),
@@ -1232,6 +1408,14 @@ CARD_PLANTS = (
     ("the wide blocks shown on a phone beside their folds", wide_kept),
     ("the tiles without their phone rule", tiles_four_tall),
     ("the tiles' numbers as large as on a wide screen", tiles_large),
+    ("the state's copy shown on a wide screen too", state_twice_on_wide),
+    ("the State column hidden on a wide screen too", state_hidden_on_wide),
+    ("the newest round not first on the last line", newest_not_first),
+    ("a cell without its column's number", cell_without_number),
+    ("a padding wider than a phone", wide_padding),
+    ("a width in vw", width_in_vw),
+    ("a rule before the narrow block with !important", important_before_narrow),
+    ("a rule after the narrow block that names the table by its id", table_after_narrow),
 )
 
 
