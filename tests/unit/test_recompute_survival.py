@@ -19,11 +19,12 @@ from pathlib import Path
 import pytest
 
 from specfirst.machine import methods
+from specfirst.paths import repo_root
 from specfirst.recompute import common, rwrite, static
 from specfirst.recompute.generate import ITERATIVE
 from specfirst.recompute.reading import Event, NotCovered
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = repo_root()
 HAVE_R = shutil.which("Rscript") is not None
 REGISTRY = json.loads((ROOT / "standard" / "methods" / "registry.json")
                       .read_text(encoding="ascii"))["methods"]
@@ -137,23 +138,23 @@ def run_r(tmp_path: Path, text: str, name: str, adtte: dict | None = None,
     folder = tmp_path / f"csv-{name}"
     folder.mkdir(exist_ok=True)
     with open(folder / "adtte.csv", "w", encoding="ascii", newline="") as handle:
-        writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(list(adtte))
+        table = csv.writer(handle, lineterminator="\n")
+        table.writerow(list(adtte))
         for row in zip(*adtte.values(), strict=True):
-            writer.writerow(["" if v is None else v for v in row])
-    path, out = tmp_path / f"{name}.R", tmp_path / f"{name}.csv"
-    path.write_text(text, encoding="ascii")
-    tokens = static.r_tokens([path])
-    assert static.r_problems(tokens[str(path)], ["adtte"], {95.0, 90.0}) == []
-    done = subprocess.run(["Rscript", "--vanilla", str(path), str(folder), str(out)],
+            table.writerow(["" if v is None else v for v in row])
+    source, out = tmp_path / f"{name}.R", tmp_path / f"{name}.csv"
+    source.write_text(text, encoding="ascii")
+    tokens = static.r_tokens([source])
+    assert static.r_problems(tokens[str(source)], ["adtte"], {95.0, 90.0}) == []
+    done = subprocess.run(["Rscript", "--vanilla", str(source), str(folder), str(out)],
                           capture_output=True, text=True)
     if stops:  # the script must stop (a stopifnot), and write no rows
         assert done.returncode != 0 and not out.exists(), done.stderr
         return {}
     assert done.returncode == 0, done.stderr
     with open(out, encoding="ascii") as handle:
-        rows = list(csv.DictReader(handle))
-    return {(row["operation_id"], row.get("group1", "")): row["value"] for row in rows}
+        found = list(csv.DictReader(handle))
+    return {(row["operation_id"], row.get("group1", "")): row["value"] for row in found}
 
 
 def close(text: str, value: float | None, tolerance: float) -> bool:
