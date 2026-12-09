@@ -70,12 +70,24 @@ difference and its proof, every cell traced. Worktree
 - Waiting for methods (`track/methods`, issue #32) to merge before any
   registry entry.
 
+- ADR-044, approved by the base session for the owner on 2026-12-09
+  (decisions 1 to 7; decisions 3 and 5 listed for the owner's reading):
+  the parts and their reviews; references over several pages, with grids
+  of format 1 kept byte for byte; how an ambiguous page is read (a closed,
+  tested `reading`, never our layout); stub levels in grid schema 0; specs
+  of our own under `gold/adam/` (`build.own_project`); exceptions by part
+  (`build.exceptions` a list, one entry per thing); `count.records`,
+  `display.pvalue`, `display.truncate` after methods. Its consequences for
+  later: `count.records` moves the `machine` hash (the base session
+  orders the merges with rounds and exam); the kit-folder sentence of
+  CLAUDE.md names `gold/adam/` and `gold/exceptions/` (changed in place,
+  CLAUDE.md stays under 60 lines); CHANGELOG.md lists ADR-044 at the
+  merge into main.
+
 ## Next
 
-- Draft ADR-044 (references over several pages, levels of the stub, specs
-  of our own in the kit, exceptions by part, the registry entries, the
-  parts) and send it to the base session; the layout kinds go into an
-  amendment of real-4 to ADR-003 as each is built.
+- The layout kinds go into an amendment of real-4 to ADR-003 as each is
+  built.
 - Once refcheck is on main: merge main, then the shared pieces 1 and 2 of
   the report (the parser, the kit scaffolding and the gate), and tell the
   base session when piece 2 is pushed; then the layout kinds in the order

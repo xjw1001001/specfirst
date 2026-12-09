@@ -359,8 +359,11 @@ pilot kit runs both engines on every event of the kit.
 
 ### ADR-044
 
-Reserved for real-4. Proposed content, for the base session to approve
-when the text is ready: the reference of a table over several pages and
+Approved by the base session for the owner on 2026-12-09, decisions 1 to
+7 as drafted, with two consequences added (the `machine` hash of
+`count.records`, and the kit-folder sentence of CLAUDE.md):
+docs/decisions/ADR-044.md. Decisions 3 and 5 are listed for the owner's
+reading. The proposal as sent: the reference of a table over several pages and
 the parser's needs P1 to P10; the levels of the stub within grid schema
 version 0 (K4); specs of our own for data the reference ADaM lacks, their
 folder in the kit and their build step (an addition to the kit layout of
