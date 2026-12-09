@@ -13,9 +13,9 @@ of its decision 1 added.
 - `scripts/clean_clone_gate.sh issue-32` passed, 11 of 11 checks, on a
   clean clone of `e5eaa43` (2026-12-09; heavy slot 1, 06:50 to 07:24 UTC).
   Log: docs/reports/issue-32.e5eaa43.clean-clone.gate.log. The review is
-  signed for `9d779d1`, the second merge of main, b58f27f (docs/reports/
-  issue-32.review.md, pass 5; pass 4 signed `74022ac`, the first merge,
-  and pass 3 `e5eaa43`).
+  signed for `954122e`, the third merge of main, 37d4aeb (docs/reports/
+  issue-32.review.md, pass 6; pass 5 signed `9d779d1`, the second merge,
+  pass 4 `74022ac`, the first, and pass 3 `e5eaa43`).
 - The vectors: 242 cases for 19 entries; the three new entries agree in
   Python, in R and with the exact oracle, and every vector agrees with R
   survival called directly (the reviewer's probe). Each pair of the three
@@ -44,6 +44,11 @@ of its decision 1 added.
   was merged after them (`9d779d1`), again with no conflict in src/ or
   tests/; on it `make test` (2385 passed), `make lint`, `make ascii` and
   the checks of the lessons, the release and the engine manifest pass.
+  Main 37d4aeb (real-6) was merged after that (`954122e`), the same
+  again: `make test` (2431 passed) and the same checks pass. Main
+  a257938, which changed PLAN.md and docs only, was merged as `cb7f079`
+  without a conflict; `make test` and `make lint` run again on the
+  commit after it, by the base session's rule.
 
 ## What the issue asks for, and where it stands
 
@@ -417,7 +422,16 @@ to 148, so this track's follow as 149 to 154, and the lessons this
 report names are numbered so. src/specfirst/gates.py merged without a
 conflict; real-6's kit pins its data files, not the method registry, and
 nothing of src/ or tests/ conflicted, so `make test` and `make lint` on
-that merge stand for the gates (section "Commands and outputs").
+that merge stand for the gates; both pass on `954122e` (section
+"Commands and outputs"). The reviewer signed `954122e` (pass 6) and
+found one thing: P6-1, the Verdict and the state file named pass 5 and
+`9d779d1` only (now pass 6 and `954122e`).
+
+Main moved a fourth time, by PLAN.md and docs only: a257938 (the base
+session's SME list and PLAN.md section 6) was merged as `cb7f079`
+without a conflict. By the base session's rule (if main moved, merge it
+again and run `make test` and `make lint` again) they run again on the
+commit after it.
 
 ## Commands and outputs
 
@@ -567,6 +581,28 @@ ASCII check: 1434 files checked, 0 with non-ASCII bytes
 $ python -m specfirst.resources hold gate -- make test
 ...
 2385 passed, 82 deselected in 5446.49s (1:30:46)
+```
+
+On the third merge of main, `954122e`, the same commands, from a clean
+tree:
+
+```
+== HEAD 954122ec655f24232a6ac1224c29a00998de5642
+$ python -m specfirst.lessons --against origin/main
+lessons: 154 rows, numbered 1 to 154, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1446 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.resources hold gate -- make test
+...
+2431 passed, 96 deselected in 6334.14s (1:45:34)
 ```
 
 ## Not done here

@@ -786,3 +786,120 @@ sentences of the report and the state file. F5 stays with the base
 session (a squash into main). `make test`, `make lint` and the other
 checks the base session runs on `9d779d1` had not ended when this pass
 ended; this signature covers the review of the tree, not those runs.
+
+## Pass 6
+
+Commits reviewed: `9d779d1..954122e` on track/methods: `8e694b0` (pass 5,
+its two fixes and the checks on `9d779d1`, docs only) and `954122e` (the
+merge of main 37d4aeb, real-6). HEAD is `954122e`, the working tree was
+clean before this section was added, origin/main is `37d4aeb`. Same
+method and rules as before; no gate and no `make test` run here (the base
+session runs them on `954122e`). No path of a user folder is written in
+this pass.
+
+### 8e694b0: pass 5 and its fixes (docs only)
+
+- Pass 5 is committed as written (the file at `8e694b0` is the file this
+  pass appends to; no line removed).
+- P5-1 is fixed: both places say heavy slot 1, citing line 18 of each
+  kept log. P5-2 is fixed: the Verdict and docs/state/methods.md name
+  pass 5 and `9d779d1`.
+- The checks quoted on `9d779d1` agree with what pass 5 ran on the same
+  tree (lessons 136 rows, numbered 1 to 136; the release check and the
+  manifest check with the same lines). `make lint`, `make ascii` and
+  `make test` (2385 passed) were run by the base session and are not
+  kept as logs; this pass did not repeat them.
+
+### 954122e: the merge of main 37d4aeb
+
+(a) The resolution.
+
+- Parents `8e694b0` and `37d4aeb` (origin/main), merge base `b58f27f`.
+  Both sides changed CHANGELOG.md, docs/lessons.md and
+  src/specfirst/gates.py since the base. The diff base -> `8e694b0`
+  equals `37d4aeb` -> tip for every file of the track but CHANGELOG.md,
+  docs/lessons.md and docs/reports/issue-32.md; the diff base -> `37d4aeb`
+  equals `8e694b0` -> tip for every file of main but CHANGELOG.md and
+  docs/lessons.md. CHANGELOG.md differs in context only: the added and
+  removed lines are the same both ways (main's one line, ADR-042; the
+  track's survival lines, ADR-045 and `methods: issue-32`).
+- docs/lessons.md: the tip's header and rows 1 to 148, and every line
+  outside the rows, are those of `37d4aeb` byte for byte (131 to 148 are
+  real-6's 18 rows). The tip's rows 149 to 154 are `8e694b0`'s 131 to 136
+  with only the number changed. Rows 1 to 130 of `8e694b0` and `37d4aeb`
+  were equal before. `python -m specfirst.lessons`: "154 rows, numbered 1
+  to 154"; test_lessons.py 20 passed.
+- `git diff --stat 37d4aeb 954122e`: the same 44 files as `b58f27f` ->
+  `9d779d1` in pass 5, all the track's work, and for every one of them
+  but CHANGELOG.md (context), docs/lessons.md, the report, its review
+  and the state file the diff is the same as in pass 5. Against main,
+  CHANGELOG.md, CLAUDE.md, docs/lessons.md, gates.py, env/engines.json
+  and registry.json change as in pass 5: gates.py and docs/lessons.md
+  only add; CLAUDE.md changes main's one line by the survival sentence;
+  env/engines.json supersedes main's registry entry once.
+- gates.py holds both gates whole: `real-6` with 10 checks (environment,
+  pins, lint, unit tests, kit, reproduce, P1 determinism, planted
+  defects, cache untouched, ASCII), `issue-32` with its 11 and `site-2`
+  with its 11; test_gates.py 28 passed.
+- No conflict marker in the tree; the diff `9d779d1..954122e` adds no
+  non-ASCII byte and no CR; CLAUDE.md is 59 lines.
+
+(b) What real-6 brings, against the track's three entries.
+
+- The kit kits/pharmaverse-generic pins `engines: {yamaa: "0.7.0"}` and
+  three sources by commit, and its files by SHA-256; it has no
+  `registry_sha256`, and nothing of real-6 reads standard/methods/,
+  registry.json or env/engines.json, or counts the entries (searched in
+  its diff of src/, tests/, kits/, r/, standard/BACKLOG.yaml and
+  ADR-042).
+- `specfirst reproduce` builds ADSL, ADAE and ADVS through
+  `score.candidate.Machine`, which loads the registry (`registries.load`)
+  but reaches the methods only through the tables of an ARS event; the
+  kit has no table, and the track's changes to the machine are additive
+  (machine/ard.py: `time_to_event`, `logrank` and two new branches by
+  method ID; ars.py: `censor` added to MODEL_TERMS; registry.py: a column
+  option of a test or descriptive entry must be `strata` or `censor`,
+  which no entry on main breaks: `specfirst methods` "19 entries",
+  test_registry.py 26 passed). Its report pins digests of our built rows,
+  not of code.
+- real-6 adds admiral, pharmaverseadam and pharmaversesdtm to the fetch
+  cache, and real-5b's A5-adapted compares our R files with the R files
+  of every cached source. The probe of pass 4, run again at `954122e`
+  with those sources in the cache (16 sources with `.git`): the track's
+  R files (engine.R, methods.R, models.R, vectors.R) share 0 lines with
+  any of them; no R file of ours that is not recorded shares more than 2;
+  of 270 Python files none more than 2; tests/unit/test_recompute_survival.py
+  0.
+- `specfirst engines manifest --check` and `python -m specfirst.release
+  check` pass at `954122e`.
+
+(c) Stale text.
+
+- The report cites lesson 149 for the Cox control and 154 for the pilot
+  check: those rows. No other reference to a lesson of the track by
+  number in the report, the state file, ADR-045, CLAUDE.md, src/, r/,
+  tests/ or standard/. The second-merge paragraph now says the rows
+  "followed as 131 to 136", true at `9d779d1`; the new paragraph gives
+  149 to 154. This file's passes 4 and 5 cite the numbers of their time.
+- Not yet written: P6-1.
+
+### Findings, pass 6
+
+- P6-1 (low, docs; does not block; due with the outputs the base session
+  is adding, as P5-2 was). At `954122e` the Verdict ("signed for
+  `9d779d1`, the second merge ... pass 5") and docs/state/methods.md
+  ("signed at pass 5 for `9d779d1`"; `make test` and `make lint` "on the
+  second merge") do not name the third merge, and the new paragraph sends
+  the reader to `make test` and `make lint` on it in "Commands and
+  outputs", which holds those of `9d779d1` only. Fix: when the outputs of
+  `954122e` are added, name `954122e` and pass 6 in the Verdict and the
+  state file.
+
+## Verdict, pass 6
+
+signed for `954122e`: the merge is right, real-6 depends on nothing the
+track's entries change, and P6-1 is text still to be written with the
+outputs. F5 stays with the base session (a squash into main). `make
+test` and the light checks the base session runs on `954122e` had not
+ended when this pass ended; this signature covers the review of the
+tree, not those runs.
