@@ -615,3 +615,9 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
 - A new catalog version needs its provenance file from its first commit:
   exam-1 merges after catalog4 is on main and writes
   `standard/provenance/catalog@4.yaml` when it merges main.
+- Gates on clean clones of `3907340` (the last commit that changes code):
+  exam-1, read-2a, read-1a and gen-2a pass, 2208 unit tests each
+  (docs/reports/exam-1.md, "The gate on clean clones"; logs
+  docs/reports/exam-1*.gate.log). The review is signed (pass 3). Before the
+  merge: merge main, write catalog@4's provenance, renumber lessons 110 and
+  111 after main's last, `make test` and `make lint` on the merge commit.

@@ -169,7 +169,51 @@ opened, hashed or wrote beside that seed file.
 
 ## The gate on clean clones
 
-GATES-PENDING
+Four gates ran on clean clones of `3907340`, the last commit that changes
+code: exam-1, this part's; read-2a, whose harness holds the provenance
+check and `run provenance`; read-1a, whose scorer writes the seen column;
+and gen-2a, whose kits `gen.splits` reads. The commits after it,
+`2bd611d`, `691f647` and the one that adds this section, change docs
+only, so the gates stand for them. Each ran the full unit suite,
+`2208 passed, 77 deselected`. Two chains ran on 2026-12-08 and 12-09
+(times UTC), each gate under its own hold of one slot of the heavy lock,
+one after the other on its slot; a time below includes the wait for the
+slot:
+
+```
+flock /run/lock/specfirst-heavy.<n>.lock taskset -c <cores> \
+  env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.<n>.lock \
+  bash scripts/clean_clone_gate.sh <gate> <repo> 3907340
+```
+
+| Gate | Slot | Time | Checks | Result | Log |
+| --- | --- | --- | --- | --- | --- |
+| exam-1 | 2 | 22:52 to 23:37 | 11 | GATE exam-1: PASS | docs/reports/exam-1.gate.log |
+| read-2a | 2 | 23:37 to 02:48 | 19 | GATE read-2a: PASS (the kept dry run `R-task-65d0aae26078` checks) | docs/reports/exam-1.read-2a.gate.log |
+| read-1a | 1 | 22:52 to 00:45 | 14 | GATE read-1a: PASS | docs/reports/exam-1.read-1a.gate.log |
+| gen-2a | 1 | 00:45 to 03:20 | 13 | GATE gen-2a: PASS | docs/reports/exam-1.gen-2a.gate.log |
+
+The gate exam-1:
+
+```
+PASS  environment          0.6 s
+PASS  pins                 0.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        1205.8 s
+PASS  provenance           1.6 s
+PASS  provenance plants     37.3 s
+PASS  seen list            0.3 s
+PASS  seen column         23.9 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.4 s
+PASS  ASCII                0.1 s
+GATE exam-1: PASS
+```
+
+An earlier chain on `930c35c` was stopped by the session that started it
+when `3907340` superseded that commit; stopping the chain's script hung up
+its running gate (lesson 111). No log of that run is kept and no result
+of it is claimed.
 
 ## For the owner
 
