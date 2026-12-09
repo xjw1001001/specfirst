@@ -857,7 +857,7 @@ def _bar(classes: list, gold: int) -> str:
 def _overall(data: dict) -> str:
     numbers = overall(data)
     parts = ['<section class="card" aria-labelledby="h-overall">',
-             f'<h2 id="h-overall">Overall {_note("e")}</h2>']
+             f'<h2 id="h-overall">Overall&#160;{_note("e")}</h2>']
     if not any(numbers[c]["rows"] for c, _ in SPLITS_SHOWN):
         parts.append("<p>Nothing is scored yet: no unit or table family has a round record "
                      "with a score.</p></section>")
@@ -930,7 +930,7 @@ def _table(data: dict, built: int) -> str:
         'placeholder="unit, title, branch, name"></div>'
         '<p id="f-shown" aria-live="polite"></p></div>')
     head = "".join(
-        f'<th scope="col">{_e(name)}{" " + _note(letter) if letter else ""}</th>'
+        f'<th scope="col">{_e(name)}{"&#160;" + _note(letter) if letter else ""}</th>'
         for name, _, letter in COLUMNS)
     body = "\n".join(_row(row, data, built) for row in rows)
     notes = ('<ol class="notes" type="a">' + "".join(
