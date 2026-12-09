@@ -398,12 +398,14 @@ admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
 - The gate real-6 passed on clean clones of 403896e (the merge of main with
   site-2), and so did the gates the change touches: real-2, repo-1 and
   std-2c1 (report, "The gate"). Review: pass 10 signed d804a73; pass 11
-  signed db2abe0, the report filled, with N35 (SME-77's counts are the
-  template's rule by name on planned visits) and N36 (wording, the output
-  of the runs on 5993a20, the state); pass 12 did not sign the answer
-  c2f54b6 (N37: 10 CHG cells lie on unscheduled records but come from
-  where CHG is derived; on this data the decision changes no cell); pass
-  13 reads the answer to N37 and N38 (real-6.review.md).
+  signed db2abe0, the report filled, with N35 (SME-77's counts are
+  mostly the template's rule by name on planned visits) and N36 (wording,
+  the output of the runs on 5993a20, the state); pass 12 did not sign the
+  answer c2f54b6 (N37: 10 CHG cells lie on unscheduled records but come
+  from where CHG is derived; on this data the decision changes no cell);
+  pass 13 signed the answer 789a7af with N39 (CHG reads `_ELIG` through
+  BASE) and N40 (wording), answered after it with its words
+  (real-6.review.md).
 - Only the pilot's gates run A5-adapted of tests/pilot, which holds every
   Python file of src/ and tests/ to the cached sources: real-2 is a touched
   gate of every change that adds one (lesson 147;

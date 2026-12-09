@@ -551,10 +551,12 @@ The entries of the gap `pv.bds-visits-by-name`:
 
 None of these cells is the decision's. `bds.unscheduled.use` writes one
 working value, `_ELIG` (standard/catalog@3/templates/bds.unscheduled.use.yaml),
-and CHG does not read it. The 10 unscheduled records come after the
-treatment start, so they compete for no baseline. Under `nominal_visit`
-an unscheduled record has no analysis visit with either alternative, and
-so it is no end-of-treatment record either. On this data `compete` and
+and CHG's own derivation does not read it; CHG reads it only through
+BASE, that is through which records compete for baseline. The 10
+unscheduled records come after the treatment start, so they compete for
+no baseline. Under `nominal_visit` a post-baseline unscheduled record
+has no analysis visit with either alternative, and so it is no
+end-of-treatment record either. On this data `compete` and
 `excluded` give the same ADVS, and ABLFL is equal on both sides (section
 "The differences"). The cells come from the template's rule by name on
 planned visits, which is the backlog record's other target,
@@ -842,8 +844,11 @@ derives CHG, and told the base session its "none on this data" missed
 them, which it does not (lesson 148); N38, not blocking, CHG of the 4310
 has the same cause, and two wordings. Section "Numbers for SME-76 to
 SME-78" now says which cells come from which rule, and that the decision
-changes none on this data. Pass 13 reads that answer; the last pass ends
-the review file.
+changes none on this data. Pass 13 signed that answer, `789a7af`, with
+two findings that do not block: N39, CHG reads `_ELIG` through BASE, and
+N40, two wordings. They are answered after it in the reviewer's words,
+and the reviewer of pass 13 read the answer (the end of the review
+file).
 
 ## For the owner
 
