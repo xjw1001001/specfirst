@@ -143,6 +143,19 @@ What was done with each, in the commit after `eed957e`:
 | F6: the Cox script did not carry out statement 8 (a group without an event, a reference without records) | the template checks the conditions of statement 8 before the fit, a warning of coxph gives no fit (`tryCatch`; the static check allows `tryCatch`, `is.null` and `rep`), and a group without records gets missing results; tests/unit/test_recompute_survival.py |
 | F7: a comment of engine.R above the wrong function; no breslow case on the data without ties; the scripts' check of a negative time on other records than the engines' | the comment moved; the case added (the three ties agree there); each script checks the time on the records its method uses: the cell (KM), the records with a group and strata (log-rank), the model records (Cox) |
 
+## The review, pass 2
+
+The reviewer read `eed957e..5ce73dc` (with `1898123`, docs only) and
+signed: F1 to F4, F6 and F7 fixed, F5 with the base session, which then
+approved a squash merge into main (track/methods itself is neither
+rewritten nor deleted). Two findings that do not block, fixed after the
+signature:
+
+| Finding | What was done |
+| --- | --- |
+| P2-1: `specfirst.machine.kmdata`'s docstring still said that SAS and R order the rows of a tied time apart | it says what is so: our own two engines order them apart, on purpose |
+| P2-2: the test of F7 put the negative time on a record outside the analysis set, which every template leaves out, so it passed on the old template too (rule R5) | the record is in the analysis set and in no group, and a second case puts the negative time in a cell, where every script must stop; on the template of `eed957e` the test fails (`all(records$AVAL >= 0) is not TRUE`), on the new one it passes |
+
 ## Commands and outputs
 
 COMMANDS-AND-OUTPUTS

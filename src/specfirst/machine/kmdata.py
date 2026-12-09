@@ -4,8 +4,9 @@ estimate.km_product_limit, statement 4: the data of a curve, as a listing or the
 plot data of a figure, have one row per group, time and mark (event or censored),
 each with its count, S(t) and n(t). The order of the rows of one time is not a
 semantic option: at a time with both an event and a censored record a
-reference may list either row first (SAS PROC LIFETEST and R survival::survfit
-differ). Two data sets are the same when, per group and time, their rows are
+reference may list either row first (our own two engines do, on purpose: the
+Python engine lists the event row first, the R engine the censored row). Two
+data sets are the same when, per group and time, their rows are
 the same multiset: the same marks with the same counts, S(t) within a relative
 1e-9 (rule R11) and the same n(t). A row compared by its place would fail on a
 reference that is right (ADR-045).

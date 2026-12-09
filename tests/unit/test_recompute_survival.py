@@ -131,8 +131,8 @@ def test_what_the_templates_do_not_cover():
         script(data, "An_KM")
 
 
-def run_r(tmp_path: Path, text: str, name: str,
-          adtte: dict | None = None) -> dict[tuple[str, str], str]:
+def run_r(tmp_path: Path, text: str, name: str, adtte: dict | None = None,
+          stops: bool = False) -> dict[tuple[str, str], str]:
     adtte = adtte or ADTTE
     folder = tmp_path / f"csv-{name}"
     folder.mkdir(exist_ok=True)
@@ -147,6 +147,9 @@ def run_r(tmp_path: Path, text: str, name: str,
     assert static.r_problems(tokens[str(path)], ["adtte"], {95.0, 90.0}) == []
     done = subprocess.run(["Rscript", "--vanilla", str(path), str(folder), str(out)],
                           capture_output=True, text=True)
+    if stops:  # the script must stop (a stopifnot), and write no rows
+        assert done.returncode != 0 and not out.exists(), done.stderr
+        return {}
     assert done.returncode == 0, done.stderr
     with open(out, encoding="ascii") as handle:
         rows = list(csv.DictReader(handle))
@@ -228,11 +231,16 @@ def test_the_cox_script_carries_out_statement_8(tmp_path):
 
 
 @pytest.mark.skipif(not HAVE_R, reason="Rscript is not installed")
-def test_a_negative_time_outside_the_cells_does_not_stop_a_script(tmp_path):
-    """Review finding F7: the scripts check a time on the records the engines use. A record
-    outside the analysis set with a negative time stops neither."""
-    negative = dict(ADTTE, AVAL=ADTTE["AVAL"][:17] + [-1])  # the record with SAFFL N
+def test_a_negative_time_stops_a_script_only_on_the_records_of_its_method(tmp_path):
+    """Review findings F7 and P2-2: a script checks the time of the records its method uses,
+    as the engines do. A record of the analysis set in no group of the grouping, with a
+    negative time, stops no script (before the fix every script stopped on it); a negative
+    time in a cell stops every script."""
+    outside = dict(ADTTE, ARM=ADTTE["ARM"][:16] + ["Z", "B"],
+                   AVAL=ADTTE["AVAL"][:16] + [-1, ADTTE["AVAL"][17]])
+    assert outside["SAFFL"][16] == "Y"
+    inside = dict(ADTTE, AVAL=[-1] + ADTTE["AVAL"][1:])
     for analysis, name in (("An_KM", "km"), ("An_LR", "logrank"), ("An_Cox", "cox")):
-        found = run_r(tmp_path, script(survival_event(), analysis)[0], f"negative_{name}",
-                      negative)
-        assert found
+        text = script(survival_event(), analysis)[0]
+        assert run_r(tmp_path, text, f"outside_{name}", outside)
+        run_r(tmp_path, text, f"inside_{name}", inside, stops=True)

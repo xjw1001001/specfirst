@@ -311,3 +311,164 @@ event, or coxph warns; or state the gap in the report.
 not signed: F1, F2 and F3 are blocking. A second pass needs the R engine's
 empty cell, a risk-set plant that runs and is seen, and the vectors run in
 R; F4 to F7 can be fixed in the same pass or recorded.
+
+## Pass 2
+
+Reviewer: the same independent agent, 2026-12-09. Reviewed: `8447137`
+(the fixes of pass 1, child of `eed957e`) and `5ce73dc` (main `6b83949`,
+rounds #47, merged into track/methods), that is `eed957e..5ce73dc`; of the
+merge, only its changes to this work package's files (docs/lessons.md, one
+lesson number in docs/reports/issue-32.md) and that the two gates sit side
+by side. The pass-1 text above is as committed in `8447137` (`cmp` with
+`git show 8447137:docs/reports/issue-32.review.md`: equal). Read again:
+the diff `eed957e..8447137`, the report's new section "The review, pass
+1", ADR-045, docs/state/methods.md. The gates issue-32, real-5b and
+issue-29 are queued; no gate log was in build/gates/ when this pass ended.
+
+Commands (WSL, niced on core 6, as in pass 1):
+
+```
+$ SPECFIRST_STRICT=1 python -m pytest -q -s -p no:cacheprovider tests/methods -k "r-vectors or survival"
+--- r-vectors
+R implementations: 179 cases of 15 methods, 0 differences
+--- survival
+model.cox_ph: 1 data sets with tied event times under all three ties, 1 without ties under two or more
+curve data: 17 cases, the rows of a tied time in another order in R in 10
+planted in the curve data: a censored record counted as an event: 12 times differ
+planted in the curve data: the censored rows moved to another time: 16 times differ
+planted: estimate.km_product_limit, ci_transform always log_log: 3 cases differ
+planted: estimate.km_product_limit, confidence_level always 95: 1 cases differ
+planted: estimate.km_product_limit, a censored record at an event time not at risk at it: 1 cases differ
+planted: estimate.km_product_limit, a censored record at an event time counted as an event: 10 cases differ
+planted: test.logrank, never stratified: 3 cases differ
+planted: test.logrank, a censored record at an event time not at risk at it: 7 cases differ
+2 passed, 6 deselected in 10.15s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_recompute_survival.py
+6 passed in 18.51s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_survival_engines.py
+5 passed in 18.57s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_kmdata.py
+6 passed in 2.30s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_layout.py
+57 passed in 20.86s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gates.py
+28 passed in 5.29s
+$ python -m specfirst.lessons
+lessons: 128 rows, numbered 1 to 128
+```
+
+Probes of the reviewer: R survival called directly (survfit + quantile,
+survdiff, coxph) on every vector of the three files: 17 KM and 12 log-rank
+cases the same, every Cox case that has a fit within 6.2e-13 at the engine's control;
+the oracle against the three files (17, 12, 16 cases): worst relative
+difference 0.
+
+### Re-check of the findings of pass 1
+
+- F1 (blocking): fixed. `km_table` builds its columns with the length of
+  the times (r/specfirstr/R/methods.R:263-264). `r-vectors` passes with the
+  cases "no records" and "records without a time only" in the run (above).
+  Both engines on the toy event of test_survival_engines.py with a third
+  arm that has no record (reviewer's probe): Arm_C gives n_events 0,
+  n_censored 0 and the median and its limits missing in Python and in R,
+  the Cox rows of Arm_C missing; "same row IDs: True values equal: True".
+  No engine test with an empty arm was added (pass 1 proposed one);
+  `r-vectors` holds `km_table`, so this is not a finding.
+- F2 (blocking): fixed. `_censored_before` (tests/methods/test_methods.py:360)
+  moves only a time of at least 0.5; the check `survival` runs to its end.
+- F3 (blocking): fixed. The vector "censored records at an event time are
+  at risk there: they decide the median" (time [1, 2, 2, 2, 2, 2, 5, 6],
+  censor [0, 0, 0, 1, 1, 1, 0, 0]) expects median 5, limits 1 and missing;
+  survfit gives `5 1 NA`, the oracle agrees, and the plant is seen in 1 KM
+  case and 7 log-rank cases (above). The report's table of plants says so.
+- F4: fixed in ADR-045 (Context, decision 3, "Not decided here", the CAMIS
+  reference with its URL), the report and docs/state/methods.md: SAS reports
+  the median itself as not estimable where the curve stays at 1/2 to the
+  last time. One remnant: P2-1 below.
+- F5: not fixed in the branch, and not the track's to fix: the report puts
+  it to the base session (a squash merge into main; a force push is the
+  owner's). `80f6b22` stays in the history of track/methods, as `5ce73dc`
+  shows. Still not blocking; the merge into main decides it.
+- F6: fixed. The Cox template (src/specfirst/recompute/rwrite.py, `cox`)
+  fits only when the reference has model records, at least 2 groups have
+  them and every such group has an event; a warning of coxph gives no fit
+  (`tryCatch`), a coefficient not estimable makes all missing, and a group
+  of the grouping without model records gets missing rows. The static
+  allow-list adds `tryCatch`, `is.null`, `rep`, all three written by the
+  template. `test_the_cox_script_carries_out_statement_8` fails on the
+  template of `eed957e` (its fit gave about -21 for a group without an
+  event, pass 1; `relevel` stopped without the reference) and passes now.
+  What remains by design: the script fits with coxph's default control
+  (20 iterations, eps 1e-9), the engine with 50 and 1e-12, so on edge data
+  one side may warn and the other not; that shows as `differs`, never as
+  a false `reproduced`.
+- F7: fixed. The comment of `strata_tables` is back above it
+  (r/specfirstr/R/engine.R:299-303). The data without ties now has a
+  breslow case (equal to efron and discrete; `survival` passes). The scripts
+  check a negative time on the records their method uses: in the cell
+  (KM), on the records with a group and strata values (log-rank), on the
+  model records (Cox). Reviewer's probe, templates of `eed957e` and
+  `8447137` on the toy ADTTE:
+
+  ```
+  the unit test's data (S18, SAFFL N, AVAL -1): An_KM: eed957e runs, 8447137 runs
+  the unit test's data (S18, SAFFL N, AVAL -1): An_LR: eed957e runs, 8447137 runs
+  the unit test's data (S18, SAFFL N, AVAL -1): An_Cox: eed957e runs, 8447137 runs
+  in the set, in no group (S18 SAFFL Y, ARM C, AVAL -1): An_KM: eed957e stops, 8447137 runs
+  in the set, in no group (S18 SAFFL Y, ARM C, AVAL -1): An_LR: eed957e stops, 8447137 runs
+  in the set, in no group (S18 SAFFL Y, ARM C, AVAL -1): An_Cox: eed957e stops, 8447137 runs
+  in a cell (S01, arm A, AVAL -1): An_KM: eed957e stops, 8447137 stops
+  in a cell (S01, arm A, AVAL -1): An_LR: eed957e stops, 8447137 stops
+  in a cell (S01, arm A, AVAL -1): An_Cox: eed957e stops, 8447137 stops
+  ```
+
+  The change is right; its test is not: P2-2 below.
+
+### New findings
+
+#### P2-1 (not blocking): the kmdata docstring keeps the unsourced claim
+
+src/specfirst/machine/kmdata.py:7-8: "a reference may list either row
+first (SAS PROC LIFETEST and R survival::survfit differ)". The report's
+answer to F4 says "the row-order claim is taken out"; it is out of ADR-045,
+not out of this docstring. Fix: drop the parenthesis, or say "two programs
+may differ", as ADR-045 now does.
+
+#### P2-2 (not blocking): the test of F7's scope never failed on the old template
+
+tests/unit/test_recompute_survival.py:231-238,
+`test_a_negative_time_outside_the_cells_does_not_stop_a_script`, gives the
+negative time to S18, whose SAFFL is N. `RWriter.records()` drops it with
+the analysis set, so the template of `eed957e` runs on that data too (first
+three lines of the probe above): the test passes with and without the
+change (rule R5). It also does not assert that a negative time inside a
+cell still stops a script. Fix: give the negative time to a record in the
+analysis set and in no group (SAFFL Y, ARM C: the old template stops, the
+new runs), and add a record of a cell with a negative time, for which every
+script must exit non-zero.
+
+### The merge `5ce73dc`
+
+docs/lessons.md: the four rows of issue-32 are renumbered 124 to 127 after
+main's 119 to 123, their text unchanged; row 128 is new (a process lesson
+of this track; no path that names a user). The report's one reference
+moves from lesson 119 to 124; `git grep` finds no other reference to the
+old numbers in this work package's files. `python -m specfirst.lessons`:
+128 rows, numbered 1 to 128. `gates.GATES` holds both `issue-32` (its 11
+checks unchanged) and `read-1d`; test_gates.py and test_layout.py
+(CLAUDE.md under 60 lines) pass; no conflict marker in docs, src, r,
+tests, standard or CLAUDE.md. The added lines of `eed957e..8447137` and of
+`8447137..5ce73dc` hold no non-ASCII byte and no CR; those of `8447137`
+no key, e-mail address or Windows user path.
+
+A later commit, `1898123` (docs/lessons.md, the remedy of row 128 restated;
+one line, ASCII), came after `5ce73dc` during this pass: read, no
+finding; nothing else of it was checked.
+
+## Verdict, pass 2
+
+signed: no blocking finding remains at `5ce73dc`. F1, F2, F3, F4, F6 and
+F7 are fixed; F5 waits for the base session's merge into main (a squash
+keeps `80f6b22` off main); P2-1 and P2-2 are not blocking and can be fixed
+with the gate's report. The gates issue-32, real-5b and issue-29 were still
+queued: this signature covers the review, not their runs.
