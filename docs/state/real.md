@@ -360,6 +360,37 @@ Other open points:
   rows other than A to Z. Display rules that are not registry entries yet:
   p-value formats and the truncation of long terms (E25).
 
+## pvkit
+
+real-6, a reproduction kit (tier D, ADR-042), the session pvkit on
+2026-12-08, branch `track/pvkit`. kits/pharmaverse-generic holds the
+machine's decisions-to-ADaM step to pharmaverseadam 1.4.0, built by the
+admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
+
+- Run: `specfirst reproduce pharmaverse-generic` (report in
+  build/reproduce/pharmaverse-generic/); the gate `specfirst gate real-6`;
+  report docs/reports/real-6.md, review real-6.review.md.
+- Gold: 30 records, each stated one citing the template's lines. Three are
+  domain points, per recommendation, pending SME review
+  (`ae.start.imputation`, `bds.unscheduled.use`, `bds.eot.record` with
+  `after` 5), sent to the base session for docs/state/sme-review.md.
+- Every difference is explained in gold/exceptions.yaml (239 entries):
+  catalog_gap 60, template_rule 161, form 4, not_in_reference 14, input 0.
+- standard/BACKLOG.yaml: 23 records `pv.<slug>` (no issue, a reason that
+  names the file and line): seven for the therapeutic groups no unit of
+  catalog@3 reaches, sixteen for the Generic sets' gaps (ADR-042, decision
+  10). They are the track std's to take up.
+- Open for the owner: the terms of the CDISC pilot sets in
+  pharmaversesdtm (fetched, never committed; third_party/SOURCES.md).
+- Next, outside this part: a kit per phmpt.org trial in this tier
+  (ADR-043, decision 5, point B); the ADaM datasets of the other groups
+  when the catalog has units for them; `specfirst.harness.provenance`
+  accepting a tier D kit as held out (ADR-042, decision 1, track exam).
+- Heavy runs went on the interim slot 2 (`flock
+  /run/lock/specfirst-heavy.2.lock taskset -c 8-11 env
+  SPECFIRST_HEAVY_LOCK=...`), the base session's rule until ops' slot code
+  is on main.
+
 ## Handed over by real-3
 
 - `specfirst.machine.shells` holds a mock shell against an example's table

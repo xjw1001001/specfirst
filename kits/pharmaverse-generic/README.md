@@ -18,7 +18,15 @@ method made from the same public SDTM (real-6, docs/decisions/ADR-042.md).
   `not_applicable`.
 - Exceptions: `gold/exceptions.yaml`, every difference between our build
   and the reference, each with a class and a proof that
-  `specfirst reproduce` runs (specfirst.reproduce).
+  `specfirst reproduce` runs (specfirst.reproduce). A rule of the
+  templates that no alternative of the catalog states is a `catalog_gap`
+  and names its record `pv.<slug>` in standard/BACKLOG.yaml (ADR-042,
+  decisions 10 and 11).
+
+Three records are domain points, taken per recommendation, pending SME
+review (ADR-042, decision 5): `ae.start.imputation`,
+`bds.unscheduled.use` and `bds.eot.record` (`after` 5: WEEK 4 is VISITNUM
+5 in this VS).
 
 This folder holds `kit.yaml`, this README and the two files of our own
 above. The data and the programs stay in the fetch cache:
