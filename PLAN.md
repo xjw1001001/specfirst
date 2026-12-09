@@ -504,7 +504,7 @@ Appendix B lists the seed entries for M1.
 | A Generated | the generator: design x decisions x seed | by construction | unlimited | training, regression, exams |
 | B Real documents | real protocol and SAP with simulated data: Pilot 7's kn189 and kn564, later ClinicalTrials.gov studies | reviewed, partial | tens | transfer check (M2) |
 | C Real data | CDISCPILOT01: its SDTM, ADaM, SAP and the 30 CSR tables | reproduced from the delivery | one study | reproduction anchor, D1 and D2 |
-| D Reproduction | public SDTM and a public reference ADaM built from it by another method, no documents | decisions cited from the public programs that built the reference | one kit (pharmaverse-generic, ADR-042) | a check of the machine's decisions-to-ADaM step only; never a reading input, never scored as reading, never a source of reading notes or the catalog's knowledge (ADR-041 provenance) |
+| D Reproduction | public SDTM and a public reference ADaM built from it by another method, no documents | decisions cited from the public programs that built the reference | one kit (pharmaverse-generic, ADR-042); the phmpt.org trials that serve reproduction, mRNA-1273-P201 first (ADR-043) | a check of the machine's decisions-to-ADaM step only; never a reading input, never scored as reading, never a source of reading notes or the catalog's knowledge (ADR-041 provenance) |
 
 Reality feeds the generator, not the reader. When a Tier B or C study shows
 a decision, a phrasing or a data pattern the catalog lacks, add it to the
