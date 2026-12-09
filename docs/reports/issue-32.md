@@ -149,6 +149,183 @@ Sent to the base session on 2026-12-09 for docs/state/sme-review.md:
    SAFFL = Y, the arms by TRTA, the log-rank test stratified by SEX, the
    Cox model against Placebo. It is our own event and claims no CSR number.
 
+## Numbers for the SME points
+
+The numbers behind SME-79 to SME-84 (docs/state/sme-review.md), each with
+the command that printed it (rule R8). They are on the gate's own event
+(SME-84): the pilot's ADTTE as its kit `cdiscpilot01` pins it by SHA-256,
+PARAMCD TTDE, SAFFL = Y, the arms by TRTA. The code is that of `e5eaa43`;
+the commits after it change docs only. The commands run in the checkout
+under WSL after `. scripts/env.sh`.
+
+### From the clean-clone gate: SME-79, SME-80 at log_log, SME-83, SME-84
+
+The command is the first one under "Commands and outputs". The lines are
+lines 239 to 250, 259, 260 and 263 to 268 of
+docs/reports/issue-32.e5eaa43.clean-clone.gate.log (its check
+"survival"). In S1, M_KM_3 is the median in days and M_KM_4 and M_KM_5 its
+lower and upper limit (log_log, 95); M_LR_1 is the p-value of the log-rank
+test; each row from the Python and from the R engine. S3 is the hazard
+ratio of the R engine under each ties. S4 compares the engines' rows with
+the recomputation scripts, which call survival::survfit, survival::survdiff
+and survival::coxph themselves.
+
+```
+ard:A_KM/M_KM_3/Trt_High: Python 36.0, R 36
+ard:A_KM/M_KM_3/Trt_Low: Python 33.0, R 33
+ard:A_KM/M_KM_3/Trt_Pbo: Python None, R None
+ard:A_KM/M_KM_4/Trt_High: Python 23.0, R 23
+ard:A_KM/M_KM_4/Trt_Low: Python 27.0, R 27
+ard:A_KM/M_KM_4/Trt_Pbo: Python None, R None
+ard:A_KM/M_KM_5/Trt_High: Python 46.0, R 46
+ard:A_KM/M_KM_5/Trt_Low: Python 48.0, R 48
+ard:A_KM/M_KM_5/Trt_Pbo: Python None, R None
+ard:A_LR/M_LR_1/*: Python 8.177716313863596e-14, R 8.177716313863383e-14
+ard:A_LR_SEX/M_LR_1/*: Python 1.3570223674055626e-13, R 1.3570223674055356e-13
+S1: 17 rows in both engines, largest relative difference 2.6e-14 (allowed 1e-09); 152 events, 102 censored records
+S3: Xanomeline Low Dose against placebo, hazard ratio: breslow 4.119087453499084, efron 4.147704103359186, discrete 4.175720755029593
+S3: Xanomeline High Dose against placebo, hazard ratio: breslow 4.9833819795566425, efron 5.025970043532146, discrete 5.073624557103616
+S4: A_KM: reproduced, 15 rows, largest relative difference 0.0e+00
+S4: A_LR: reproduced, 1 rows, largest relative difference 3.2e-14
+S4: A_LR_SEX: reproduced, 1 rows, largest relative difference 3.5e-15
+S4: A_COX_BRESLOW: reproduced, 12 rows, largest relative difference 4.8e-09
+S4: A_COX_EFRON: reproduced, 12 rows, largest relative difference 4.7e-09
+S4: A_COX_DISCRETE: reproduced, 12 rows, largest relative difference 4.1e-09
+```
+
+- SME-79: the hazard ratio against placebo under breslow, efron and
+  discrete: Low Dose 4.1191, 4.1477, 4.1757; High Dose 4.9834, 5.0260,
+  5.0736. Against breslow, efron is 0.7 and 0.9 per cent higher, discrete
+  1.4 and 1.8 per cent. coxph itself gives the same under each ties, to a
+  relative 4.8e-09 or less (S4).
+- SME-80 at log_log, 95: Low Dose 33 days (27, 48), High Dose 36 days
+  (23, 46); Placebo none, as its curve stays above 1/2. The other
+  transforms are below.
+- SME-83: the p-value is 8.18e-14 unstratified and 1.36e-13 stratified by
+  SEX; survdiff gives the same to a relative 3.2e-14 and 3.5e-15 (S4).
+- SME-84: 152 events and 102 censored records in the three arms (S1).
+
+### The median and its limits under each transform: SME-80, SME-81
+
+Our Python engine (`specfirst.machine.methods.km_summary`) and R's
+survival::survfit (conf.type "log-log", "log", "plain", with
+quantile.survfit) on the same records:
+
+```
+$ python - <<'EOF'
+import subprocess
+import tempfile
+from pathlib import Path
+
+import pyarrow.parquet as pq
+
+from specfirst import kit as kits
+from specfirst.machine import methods
+from specfirst.machine.canonical import sha256_file
+from specfirst.paths import cache_dir, repo_root
+
+root = repo_root()
+entry = next(f for f in kits.load_kit(root, "cdiscpilot01").files
+             if f.origin == "cdiscpilot01/data/adam/adtte.parquet")
+path = cache_dir(root) / entry.source / entry.origin
+assert sha256_file(path) == entry.sha256
+rows = [r for r in pq.read_table(path, columns=["PARAMCD", "SAFFL", "TRTA", "AVAL", "CNSR"])
+        .to_pylist() if r["PARAMCD"] == "TTDE" and r["SAFFL"] == "Y"]
+arms = ("Placebo", "Xanomeline Low Dose", "Xanomeline High Dose")
+for arm in arms:
+    time = [r["AVAL"] for r in rows if r["TRTA"] == arm]
+    censor = [r["CNSR"] for r in rows if r["TRTA"] == arm]
+    for transform in ("log_log", "log", "linear"):
+        s = methods.km_summary(time, censor, transform, 95)
+        print("ours", arm, transform, s["median"], s["median_lower_cl"], s["median_upper_cl"])
+with tempfile.TemporaryDirectory() as folder:
+    data = Path(folder) / "ttde.csv"
+    data.write_text("".join(f"{r['TRTA']},{r['AVAL']},{r['CNSR']}" + chr(10)
+                            for r in rows), encoding="ascii")
+    code = (f"d <- read.csv('{data}', header = FALSE, col.names = c('TRTA', 'AVAL', 'CNSR'));"
+            "for (arm in c('" + "', '".join(arms) + "')) for (ct in c('log-log', 'log', 'plain')) {"
+            " fit <- survival::survfit(survival::Surv(AVAL, 1 - CNSR) ~ 1,"
+            " data = d[d$TRTA == arm, ], conf.type = ct);"
+            " q <- quantile(fit, 0.5);"
+            " writeLines(paste('survfit', arm, ct, q$quantile, q$lower, q$upper)) }")
+    print(subprocess.run(["Rscript", "--vanilla", "-e", code], capture_output=True,
+                         text=True, check=True).stdout, end="")
+EOF
+ours Placebo log_log None None None
+ours Placebo log None None None
+ours Placebo linear None None None
+ours Xanomeline Low Dose log_log 33.0 27.0 48.0
+ours Xanomeline Low Dose log 33.0 28.0 51.0
+ours Xanomeline Low Dose linear 33.0 27.0 48.0
+ours Xanomeline High Dose log_log 36.0 23.0 46.0
+ours Xanomeline High Dose log 36.0 25.0 47.0
+ours Xanomeline High Dose linear 36.0 24.0 46.0
+survfit Placebo log-log NA NA NA
+survfit Placebo log NA NA NA
+survfit Placebo plain NA NA NA
+survfit Xanomeline Low Dose log-log 33 27 48
+survfit Xanomeline Low Dose log 33 28 51
+survfit Xanomeline Low Dose plain 33 27 48
+survfit Xanomeline High Dose log-log 36 23 46
+survfit Xanomeline High Dose log 36 25 47
+survfit Xanomeline High Dose plain 36 24 46
+```
+
+The transform changes the limits, not the median: Low Dose 33 days with
+(27, 48) under log_log, (28, 51) under log, (27, 48) under linear; High
+Dose 36 days with (23, 46), (25, 47) and (24, 46). Ours equal survfit's
+in every arm and transform. Placebo has neither a median nor limits under
+any transform, in both.
+
+SME-81 changes no number of the pilot: no arm's curve ends at exactly
+1/2. The vector "the curve ends at 1/2: the median is halfway to the last
+time" of tests/methods/estimate_km_product_limit.json (times 1, 2, 3, 4,
+the last two censored) expects 3.0, R's rule; under SAS's rule the median
+would be reported not estimable (CAMIS, secondary). Both engines and the
+exact oracle give 3.0 (the gate's check "method vectors").
+
+### A group without an event: SME-82
+
+The vector "a group without an event: every result missing" of
+tests/methods/model_cox_ph.json (times 1 to 6, events at 1 and 2, both
+in group A), given to coxph directly:
+
+```
+$ Rscript --vanilla /dev/stdin <<'EOF'
+d <- data.frame(time = 1:6, event = c(1, 1, 0, 0, 0, 0), group = c("A", "A", "A", "B", "B", "B"))
+fit <- withCallingHandlers(survival::coxph(survival::Surv(time, event) ~ group, data = d),
+  warning = function(w) { writeLines(paste("warning:", conditionMessage(w))); invokeRestart("muffleWarning") })
+writeLines(paste("coxph groupB: coef", signif(coef(fit), 4), "se", signif(sqrt(diag(vcov(fit))), 4),
+                 "hazard ratio", signif(exp(coef(fit)), 4)))
+EOF
+warning: Ran out of iterations and did not converge
+coxph groupB: coef -21.45 se 28760 hazard ratio 4.835e-10
+```
+
+and to our R engine:
+
+```
+$ python - <<'EOF'
+import json
+import tempfile
+from pathlib import Path
+from specfirst.machine import rengine
+from specfirst.paths import repo_root
+vectors = json.loads(Path("tests/methods/model_cox_ph.json").read_text())
+case = next(c for c in vectors["cases"] if c["name"] == "a group without an event: every result missing")
+with tempfile.TemporaryDirectory() as folder:
+    found = rengine.run_vectors(repo_root(), Path(folder), [{"method": "model.cox_ph", "cases": [case]}])
+print(case["name"], json.dumps(found[("model.cox_ph", 0)], sort_keys=True))
+EOF
+a group without an event: every result missing {"estimate": {"B": null}, "hazard_ratio": {"B": null}, "lower_cl": {"B": null}, "p_value": {"B": null}, "se": {"B": null}, "upper_cl": {"B": null}}
+```
+
+coxph warns that it did not converge and returns a coefficient of -21.45
+(a hazard ratio of 4.8e-10) with a standard error of 28760. Statement 8
+makes every result of such an analysis missing, and the engine gives them
+missing. On the pilot no Cox result is missing: 12 rows under each ties
+(S4).
+
 ## The review, pass 1
 
 A fresh-context reviewer read `da974f5..eed957e`
