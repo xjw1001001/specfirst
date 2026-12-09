@@ -92,13 +92,13 @@ Two fixes came out of the first run on the real data, each with a test:
 
 - yamaa refused the DS of pharmaversesdtm (SCHEMA-12, DSSEQ an int32):
   an R integer is now read as int64, as the pilot's Parquet holds
-  (`specfirst.rda`; lesson 125).
+  (`specfirst.rda`; lesson 128).
 - Two averages of one subject and parameter fall on one date (01-708-1084):
   the record of an ADVS row without VSSEQ includes its analysis visit
   (`reproduce._record`; `test_two_averages_on_one_date_are_two_rows_by_their_analysis_visit`).
 
 The exceptions needed more forms of proof than one entry per variable
-(lesson 126), each planted first in tests/unit/test_reproduce.py:
+(lesson 129), each planted first in tests/unit/test_reproduce.py:
 
 - entries that share a place: ADVS.AVISIT differs for three reasons,
   each its own class (`test_entries_of_one_variable_share_its_differing_cells_each_cell_once`,
@@ -314,7 +314,7 @@ values:
   4 builds; the unit test of the relabel plants both and `same`.
 - N31: a relabel's label may be a value ours gives rows another entry
   explains; stated in ADR-042, decision 7, "What a proof does not hold".
-- N32: line breaks; lesson 137 names the digests that moved (ADAE's six
+- N32: line breaks; lesson 140 names the digests that moved (ADAE's six
   variables only we have and its built digest).
 
 The tenth review (pass 10) signed `d804a73`, after the merges of main
@@ -331,7 +331,7 @@ CHANGELOG.md, with two findings that do not block:
 The gate's first run on `d804a73` failed one test outside tests/unit: a
 plant of tests/defects read the issue of every backlog record, and the
 records `pv.<slug>` have none. The plant reads it with `get` (lesson
-139); the gate's other nine checks passed in that run.
+142); the gate's other nine checks passed in that run.
 
 ## The differences
 

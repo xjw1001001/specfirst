@@ -33,7 +33,9 @@ def test_the_gate_names_its_checks():
 
 
 def test_every_acceptance_test_is_a_test_of_the_files_the_gate_runs(root):
-    text = "".join((root / name).read_text(encoding="ascii") for name in gates.OPS_TEST_FILES)
+    # A file, or one test of a file (`path::name`).
+    text = "".join((root / name.split("::")[0]).read_text(encoding="ascii")
+                   for name in gates.OPS_TEST_FILES)
     for name in gates.OPS_ACCEPTANCE:
         assert f"\ndef {name}(" in text, name
     assert len(set(gates.OPS_ACCEPTANCE)) == len(gates.OPS_ACCEPTANCE)
