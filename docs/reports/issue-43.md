@@ -225,6 +225,80 @@ verdicts that moved: 1
     ('Out14-3-11', 'footnote 1') ('accepted', '', ('footnote_reworded',), ()) -> ('differs', 'mark', (), ('mark',))
 ```
 
+## Numbers for SME-57 and SME-58
+
+The counts the base session cites in SME-57 (the wordings that name one
+analysis set or one method) and SME-58 (the class of footnote 1 of
+Table 14-3.13), each printed by the code from the committed catalogue,
+on the tree of `c8aeead` (the commit that adds this section changes
+nothing under standard/ or src/). Run from the worktree, no lock (the
+script reads the catalogue and calls `accepted.methods_of` on strings of
+our own):
+
+```bash
+. scripts/env.sh && unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+python - <<'PY'
+from specfirst.machine import accepted
+cat = accepted.load(label="accepted@1")
+print("analysis sets:", len(cat.sets))
+print("methods:", len(cat.methods))
+print("negation words:", len(cat.negations))
+print("relation_words:", len(cat.relation_words))
+print("number_words:", len(cat.number_words))
+for term, wordings in cat.methods:
+    for words in wordings:
+        if "mantel" in words:
+            print("Mantel Haenszel wording:", term, "<-", " ".join(words))
+for text in ("Cochran-Mantel-Haenszel test", "Mantel-Haenszel test",
+             "Mantel-Haenszel chi-square test"):
+    print("read:", repr(text), "->", sorted(accepted.methods_of(cat, text)))
+PY
+(eval "$(python -m specfirst.paths)" && git rev-parse c8aeead:standard/accepted@1)
+```
+
+```text
+analysis sets: 9
+methods: 53
+negation words: 10
+relation_words: 39
+number_words: 37
+Mantel Haenszel wording: cmh <- cochran mantel haenszel
+Mantel Haenszel wording: cmh <- mantel haenszel
+Mantel Haenszel wording: mantel_haenszel_chi_square <- mantel haenszel chi square
+Mantel Haenszel wording: mantel_haenszel_chi_square <- mantel haenszel chi squared
+read: 'Cochran-Mantel-Haenszel test' -> ['cmh']
+read: 'Mantel-Haenszel test' -> ['cmh']
+read: 'Mantel-Haenszel chi-square test' -> ['mantel_haenszel_chi_square']
+40fa9f03a2aa38072edbc3218de07391de9d2c6f
+```
+
+`methods` counts the method terms of the catalogue (each with one or
+more wordings), the terms of use among them (pairwise, adjusted for
+multiplicity, ...). The Mantel-Haenszel wordings are two terms: the CMH
+test (`cmh`), which "Mantel-Haenszel" alone names, and the
+Mantel-Haenszel chi-square (`mantel_haenszel_chi_square`), a test of
+linear association and no CMH statistic. A wording that stands inside
+a longer one found there is not read (`accepted._phrases`), so
+"Mantel-Haenszel chi-square" is not also read as `cmh`.
+All are per recommendation, pending SME review.
+
+The pilot's text verdicts these vocabularies decide, from D15 (the
+authors' run before pass 5, under the slot hold;
+`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -p no:cacheprovider --tb=short -k "D9 or D11 or D15 or D16 or D17"`):
+
+```text
+unchanged, Out14-3-01: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-03: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-05: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-11: 7 texts, 5 identical, 2 accepted {'footnote_reworded': 1, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-13: 8 texts, 6 identical, 1 accepted {'same_analysis_set': 1}, 1 differ, 1 classified; 0 problems
+```
+
+So 16 of the 42 texts: 5 population lines accepted (`same_analysis_set`),
+10 footnotes accepted (`footnote_reworded`), and the one footnote that
+differs by its method and is classified (footnote 1 of Table 14-3.13,
+SME-58; its entry binds 3 p-values, compared as before).
+
 ## Planted defects
 
 After review pass 2 (the fixes of F12 to F17, F6 and F9; 2026-12-08, lock
