@@ -57,6 +57,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from fractions import Fraction
 from collections.abc import Callable
 from pathlib import Path
 
@@ -517,23 +518,65 @@ def scripted_rows(page: str) -> str:
 # renders the page here (WSL has none). The screenshots of the report show the rendering.
 
 
+MINUS, UP, DOWN = chr(0x2212), chr(0x25B2), chr(0x25BC)  # as the page shows them
+
+
 def _scored_cells(row: dict) -> list[str]:
-    """What a row must show of its scores, gap and hash, as progress.json holds them."""
+    """What a row must show of its scores, gap and hash, as progress.json holds them: each
+    score with its change or 'first', its split when dev or sealed and 'older code' when
+    its hash is not current; the gap with its sign, its arrow and its words."""
     shown = []
     for column in ("train", "test"):
         score = row[column]
         if not score:
             continue
-        shown.append(score["text"] if score["text"] is not None
-                     else f"round {score['round']:03d}: no score")
-        if score.get("change"):
-            shown.append(score["change"]["points"])
+        if score["text"] is None:
+            shown.append(f"round {score['round']:03d}: no score")
+            continue
+        shown.append(score["text"])
+        change = score.get("change")
+        shown.append(f"{change['points']} pts" if change else "first")
+        if score.get("split") in ("dev", "sealed"):
+            shown.append(score["split"])
+        if not score.get("current"):
+            shown.append("older code")
     gap = row["train_minus_test"]
-    if gap:
-        shown.append("not comparable" if gap["points"] is None else gap["points"].lstrip("-"))
+    if gap and gap["points"] is None:
+        shown.append("not comparable")
+    elif gap:
+        points = gap["points"]
+        size = points.lstrip("-")
+        if points.strip("0.-") == "":
+            shown += [f"{points} =", "train equal to test"]
+        elif points.startswith("-"):
+            shown += [f"{MINUS}{size} {DOWN}", f"train {size} points lower than test"]
+        else:
+            shown += [f"+{size} {UP}", f"train {size} points higher than test"]
     if row["hash"]:
         shown.append(row["hash"][:12])
     return shown
+
+
+# The rules of the stylesheet that may hide something: an element marked hidden (the
+# filter bar without its script), the wide table's copy of the state, and on a card the
+# State cell (its copy stands on the first line), the open items' line break and a cell
+# with nothing to show. Any other rule that hides (display none, visibility hidden,
+# opacity 0) could hide rows or values until a script shows them.
+MAY_HIDE = ("[hidden]", ".units th .m", ".units td.c-state", ".units td.c-open br",
+            ".units td.empty")
+_HIDES = re.compile(r"display: none|visibility: hidden|opacity: 0(?:[;\s]|$)")
+
+
+def overall_totals(data: dict) -> dict:
+    """The outputs in gold and the cells right of all over the rows of overall_counts."""
+    found = {}
+    for column in ("train", "test"):
+        scores = [r[column] for r in data["rows"] if r[column]
+                  and r[column].get("outputs") and r[column]["outputs"]["gold"]]
+        found[column] = {"gold": sum(s["outputs"]["gold"] for s in scores),
+                         "right": sum(s["cells"]["right"] for s in scores),
+                         "cells": sum(s["cells"]["of"] for s in scores)}
+    return found
 
 
 def overall_counts(data: dict) -> dict:
@@ -572,6 +615,16 @@ def nojs_problems(page: str, data: dict, built_at: str = BUILT_AT) -> list[str]:
                   for want in _scored_cells(row) if want not in text]
         if row["hash"] and f'title="{row["hash"]}"' not in mine:
             found.append(f"{row['unit']}: the whole unit hash is not in its title")
+    units = re.search(r'aria-labelledby="h-units".*?</tbody>', static, flags=re.S)
+    for tag in re.findall(r"<[a-z]+\b[^>]*\shidden\b[^>]*>", units.group(0) if units else ""):
+        if 'id="filters"' not in tag and not tag.startswith("<tr"):
+            found.append(f"the table or its box is hidden without scripts: {tag[:50]}")
+    if units is None:
+        found.append("no section of the units' table")
+    for selector, body in css_rules("\n".join(progress.inline_blocks(page, "style"))):
+        if _HIDES.search(body):
+            found += [f"a rule of the stylesheet hides '{part.strip()}'"
+                      for part in selector.split(",") if part.strip() not in MAY_HIDE]
     if f'<time datetime="{built_at}">' not in static:
         found.append("the time of the build is not shown without scripts")
     pill = re.search(r'<span id="freshness"[^>]*>(.*?)</span>', static, flags=re.S)
@@ -583,10 +636,27 @@ def nojs_problems(page: str, data: dict, built_at: str = BUILT_AT) -> list[str]:
     if not any(counts.values()):
         if "Nothing is scored yet" not in shown:
             found.append("Overall: nothing is scored, and the block does not say so")
+    titles = dict(progress.SPLITS_SHOWN)
     for column, classes in counts.items():
+        totals = overall_totals(data)[column]
+        if not totals["gold"]:
+            continue
+        # Each column's numbers under its own heading, as text.
+        part = re.search(r'<div class="split"><h3>' + re.escape(titles[column])
+                         + r' .*?(?=<div class="split">|$)', block.group(0) if block else "",
+                         flags=re.S)
+        mine = plain(part.group(0)) if part else ""
         for name, count in (classes or {}).items():
-            if not re.search(rf"(?<!not )(?<![a-z]){re.escape(name)} {count} \(", shown):
-                found.append(f"Overall, {column}: '{name} {count}' is not printed")
+            share = progress.percent_text(Fraction(count, totals["gold"]))
+            if not re.search(rf"(?<!not )(?<![a-z]){re.escape(name)} {count} "
+                             rf"\({re.escape(share)}\)", mine):
+                found.append(f"Overall, {titles[column]}: '{name} {count} ({share})' is not "
+                             "printed under it")
+        right = (f"Of {totals['gold']} outputs in gold. Cells right: {totals['right']} of "
+                 f"{totals['cells']} ("
+                 f"{progress.percent_text(Fraction(totals['right'], totals['cells']))}).")
+        if right not in mine:
+            found.append(f"Overall, {titles[column]}: '{right}' is not printed under it")
     bar = re.search(r'<div\b[^>]*\bid="filters"[^>]*>', static)
     if bar is None:
         found.append("no filter bar")
@@ -614,6 +684,33 @@ def shown_filters(page: str) -> str:
     """The plant: the filter bar shown without the script."""
     return page.replace(' aria-label="Filter the rows" hidden>', ' aria-label="Filter the rows">',
                         1)
+
+
+def hidden_table(page: str) -> str:
+    """The plant: the rows' group hidden until a script shows it."""
+    return page.replace('<tbody role="rowgroup">', '<tbody role="rowgroup" hidden>', 1)
+
+
+def rows_hidden_by_style(page: str) -> str:
+    """The plant: a rule of the stylesheet that hides the rows."""
+    return page.replace("</style>", ".units tbody tr { display: none; }\n</style>", 1)
+
+
+def gap_reversed(page: str) -> str:
+    """The plant: the gap printed with the other sign, arrow and words."""
+    return page.replace("+2.0 &#9650;", "&#8722;2.0 &#9660;", 1).replace(
+        "points higher than test", "points lower than test", 1)
+
+
+def split_left_out(page: str) -> str:
+    """The plant: a sealed score whose split is not named."""
+    return page.replace(", sealed</span>", "</span>", 1)
+
+
+def overall_swapped(page: str) -> str:
+    """The plant: the Overall's two columns under each other's headings."""
+    return page.replace('<h3>Train or dev ', '<h3>@ ', 1).replace(
+        '<h3>Test ', '<h3>Train or dev ', 1).replace('<h3>@ ', '<h3>Test ', 1)
 
 
 def unlabelled_control(page: str) -> str:
@@ -680,6 +777,27 @@ CARD_CLASS = ("c-state", "c-score", "c-score", "c-gap", "c-open", "c-branch", "c
               "c-meta", "c-meta", "c-meta")
 
 
+# The properties whose value sets a width; a length in them beyond a phone is fixed.
+WIDTHS = frozenset(("width", "min-width", "inline-size", "min-inline-size", "flex",
+                    "flex-basis", "grid-template-columns", "grid-auto-columns",
+                    "column-width"))
+_REM = {"px": 1 / 16, "rem": 1.0, "em": 1.0, "ch": 0.5}  # ch: about half an em
+
+
+def _fixed_rem(value: str) -> float:
+    """The fixed width a value asks for, in rem: its lengths summed, a repeat(N, ...) taken
+    N times (once for auto-fill and auto-fit), the maximum of a minmax() left out."""
+    value = re.sub(r"minmax\(\s*([^,]+),[^)]*\)", r"\1", value)
+
+    def repeat(match: re.Match) -> str:
+        times = int(match.group(1)) if match.group(1).isdigit() else 1
+        return " ".join([match.group(2)] * times)
+
+    value = re.sub(r"repeat\(\s*([a-z0-9-]+)\s*,([^()]*)\)", repeat, value)
+    return sum(float(n) * _REM[u] for n, u in re.findall(r"(?<![\w.-])([0-9.]+)(px|rem|em|ch)\b",
+                                                          value))
+
+
 def card_problems(page: str) -> list[str]:
     """Under 43.75rem each row is a compact card (ADR-040, amendment of site-2): the narrow
     rule makes the lines of CARD_RULES and hides the header row (visually); every cell
@@ -704,12 +822,17 @@ def card_problems(page: str) -> list[str]:
                     r"display: none|content: none|content: \"\"|visibility: hidden", body):
                 found.append(f"{NARROW}: '{selector}' takes a column's name from screen "
                              "readers too; hide it from sight only")
-    for match in re.finditer(r"(?<![-\w(])(min-width|width)\s*:\s*([0-9.]+)(px|rem|em)\b|"
-                             r"minmax\(\s*([0-9.]+)(px|rem|em)", css):
-        value = float(match.group(2) or match.group(4))
-        unit = match.group(3) or match.group(5)
-        if (value if unit != "px" else value / 16) > PHONE_REM:
-            found.append(f"'{match.group(0)}': a fixed width beyond a phone ({PHONE_REM}rem)")
+    for selector, body in css_rules(css):
+        for prop, value in re.findall(r"([a-z-]+)\s*:\s*([^;]+)", body):
+            if prop in WIDTHS and _fixed_rem(value) > PHONE_REM:
+                found.append(f"'{selector} {{{prop}: {value.strip()}}}': a fixed width beyond "
+                             f"a phone ({PHONE_REM}rem)")
+    if narrow is not None:
+        after = css[css.index(NARROW) + len(NARROW):]
+        after = after[after.index("{") + len(narrow) + 2:]
+        later = [s for s, _ in css_rules(after) if ".units" in s or ".tablebox" in s]
+        if later:
+            found.append(f"rules after {NARROW} that may undo it: {', '.join(later)}")
     head = re.search(r"<thead\b[^>]*><tr\b[^>]*>(.*?)</tr></thead>", page, flags=re.S)
     headers = [plain(re.sub(r"<sup>.*?</sup>", "", h, flags=re.S))
                for h in re.findall(r'<th scope="col"[^>]*>(.*?)</th>', head.group(1),
@@ -835,6 +958,22 @@ def fixed_width(page: str) -> str:
     return page.replace("</style>", ".units { min-width: 60rem; }\n</style>", 1)
 
 
+def fixed_tracks(page: str) -> str:
+    """The plant: a grid of fixed tracks wider than a phone."""
+    return page.replace("</style>", ".tiles { grid-template-columns: repeat(4, 12rem); }\n"
+                        "</style>", 1)
+
+
+def width_in_ch(page: str) -> str:
+    """The plant: a width in characters wider than a phone."""
+    return page.replace("</style>", ".overall { min-width: 120ch; }\n</style>", 1)
+
+
+def rule_after_narrow(page: str) -> str:
+    """The plant: a rule after the narrow block that makes rows table rows again."""
+    return page.replace("</style>", ".units tbody tr { display: table-row; }\n</style>", 1)
+
+
 # The colour tokens of the stylesheet and the pairs in which the page shows them: text on
 # its backgrounds at 4.5:1 (WCAG 2 AA), focus rings, control borders and the bar's classes
 # at 3:1 (non-text contrast). Each pair holds in the light and the dark theme.
@@ -846,10 +985,22 @@ PAIRS = (
     *((f"{k}-fg", f"{k}-bg", TEXT) for k in ("test", "train", "none", "branch", "stale")),
     *(("focus", bg, NON_TEXT) for bg in ("page", "surface", "surface-2")),
     ("control", "surface", NON_TEXT),
+    ("control", "page", NON_TEXT),  # the filter bar stands on the page
     *((f"bar-{n}", "surface", NON_TEXT) for n in (1, 2, 3, 4)),
 )
 BAR_STEPS = ("bar-1", "bar-2", "bar-3", "bar-4")  # strict first: the most contrast first
 DARK = "@media (prefers-color-scheme: dark)"
+# The properties that take a colour, and the words of their values that are not colours:
+# a colour there is a token, var(--name), or one of the words below.
+COLOUR_PROPERTIES = frozenset((
+    "color", "background", "background-color", "border", "border-top", "border-right",
+    "border-bottom", "border-left", "border-color", "outline", "outline-color",
+    "box-shadow", "text-decoration", "text-decoration-color", "fill", "stroke",
+    "caret-color", "accent-color", "column-rule", "text-shadow"))
+NOT_COLOURS = frozenset((
+    "transparent", "currentcolor", "inherit", "initial", "unset", "revert", "none",
+    "solid", "dashed", "dotted", "double", "inset", "auto", "thin", "medium", "thick",
+    "underline", "important"))
 _HEX = r"#[0-9a-fA-F]{6}"
 
 
@@ -901,9 +1052,18 @@ def contrast_problems(page: str) -> list[str]:
         inner = css_block(css, prelude)
         if inner is not None:
             css = css.replace(inner, "", 1)
-    for stray in re.findall(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(|:\s*(?:white|black|"
-                            r"red|green|blue|gray|grey|orange|yellow|purple)\b", css):
+    for stray in re.findall(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|"
+                            r"color|color-mix|light-dark)\(", css):
         found.append(f"a colour outside the tokens: {stray.strip()}")
+    for selector, body in css_rules(css):
+        for prop, value in re.findall(r"([a-z-]+)\s*:\s*([^;]+)", body):
+            if prop not in COLOUR_PROPERTIES:
+                continue
+            words = re.sub(r"var\(--[a-z0-9-]+\)|-?[0-9.]+[a-z%]*", " ", value.lower())
+            for word in re.findall(r"[a-z][a-z-]*", words):
+                if word not in NOT_COLOURS:
+                    found.append(f"a colour outside the tokens: '{selector} {{{prop}: "
+                                 f"{value.strip()}}}'")
     for stray in re.findall(r'\s(?:fill|stroke|color|bgcolor)="[^"]*"', page):
         found.append(f"a colour in the markup, outside the tokens: {stray.strip()}")
     return found
@@ -932,17 +1092,35 @@ def stray_colour(page: str) -> str:
     return page.replace("</style>", ".tile { color: #777777; }\n</style>", 1)
 
 
+def named_colour(page: str) -> str:
+    """The plant: a colour named, in a border."""
+    return page.replace("</style>", ".tile { border: 1px solid silver; }\n</style>", 1)
+
+
+def colour_function(page: str) -> str:
+    """The plant: a colour by a function of CSS Color 4."""
+    return page.replace("</style>", ".tile { outline: 2px solid oklch(0.6 0.1 250); }\n"
+                        "</style>", 1)
+
+
 CONTRAST_PLANTS = (
     ("a muted text too light", lambda p: with_token(p, "light", "muted", "#9aa1aa")),
     ("a dark theme's link too dark", lambda p: with_token(p, "dark", "link", "#2d5da8")),
     ("two steps of the bar swapped", swapped_steps),
     ("a colour outside the tokens", stray_colour),
+    ("a colour named, in a border", named_colour),
+    ("a colour by a function of CSS Color 4", colour_function),
 )
 NOJS_PLANTS = (
     ("a row hidden until the script shows it", hidden_row),
     ("a score written by the script", scripted_score),
     ("the filter bar shown without the script", shown_filters),
     ("a control without a label", unlabelled_control),
+    ("the rows' group hidden until a script shows it", hidden_table),
+    ("a rule of the stylesheet that hides the rows", rows_hidden_by_style),
+    ("the gap with the other sign, arrow and words", gap_reversed),
+    ("a sealed score whose split is not named", split_left_out),
+    ("the Overall's columns under each other's headings", overall_swapped),
 )
 CARD_PLANTS = (
     ("no narrow rule", without_narrow_rule),
@@ -957,6 +1135,9 @@ CARD_PLANTS = (
     ("column names removed for screen readers", name_hidden_from_readers),
     ("an empty Train left out of its card", score_left_out),
     ("a cell without its line's class", cell_off_its_line),
+    ("a grid of fixed tracks wider than a phone", fixed_tracks),
+    ("a width in characters wider than a phone", width_in_ch),
+    ("a rule after the narrow block that undoes it", rule_after_narrow),
 )
 
 

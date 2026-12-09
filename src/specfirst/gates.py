@@ -1785,14 +1785,17 @@ GATES: dict[str, tuple[Check, ...]] = {
               "hours (the script is the pinned one, the label, the rule; node runs it in "
               "pages.yml); pushcheck folder; kit IDs; each planted",
               _root_check(_progressgate("page_check"))),
-        Check("no-JS reading", "python -m specfirst.progressgate nojs: rows, values, build "
-              "time, rule, Overall, filters hidden, labels; four plants",
+        Check("no-JS reading", "python -m specfirst.progressgate nojs: rows and the table "
+              "not hidden, values with their qualifiers, the gap's sign, build time, rule, "
+              "Overall per column, filters hidden, labels; nine plants",
               _root_check(_progressgate("nojs_check"))),
-        Check("card layout", "python -m specfirst.progressgate cards: the narrow rule, "
-              "data-label per column, the unit on top, no width beyond a phone; four plants",
+        Check("card layout", "python -m specfirst.progressgate cards: the compact card's "
+              "lines, data-label and role per cell, the state on top, no width beyond a "
+              "phone, nothing after the narrow rule; fifteen plants",
               _root_check(_progressgate("cards_check"))),
         Check("contrast", "python -m specfirst.progressgate contrast: the token pairs of "
-              "both themes (WCAG 2 AA), the bar's order, no stray colour; four plants",
+              "both themes (WCAG 2 AA), the bar's order, no colour outside the tokens in any "
+              "form; six plants",
               _root_check(_progressgate("contrast_check"))),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

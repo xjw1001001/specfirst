@@ -999,8 +999,8 @@ def _howto(data: dict) -> str:
 def _about(data: dict) -> str:
     std = data["standard"]
     inputs = data["inputs"]
-    shared = "".join(f"<li>{_e(n)}: <code>{_e((h or '-')[:12])}</code></li>"
-                     for n, h in data["shared"].items())
+    shared = "".join(f'<li>{_e(n)}: <code title="{_e(h)}">{_e(h[:12])}</code></li>' if h else
+                     f"<li>{_e(n)}: <code>-</code></li>" for n, h in data["shared"].items())
     versions = "".join(f"<li><code>{_e(v['label'])}</code>: {_e(v['status'])}"
                        + (f", {_e(v['date'])}" if v["date"] else "") + "</li>"
                        for v in std["versions"])
@@ -1009,7 +1009,8 @@ def _about(data: dict) -> str:
     decisions = "".join(f"<li>{_e(d['title'] or d['id'])}</li>" for d in data["decisions"])
     handovers = "".join(f"<li>docs/state/{_e(s['file'])}: {_e(s['title'])}</li>"
                         for s in data["state_files"])
-    listed = ", ".join(f"{b['name']} {b['commit'][:7]}" + (" (merged)" if b["merged"] else "")
+    listed = ", ".join(f'{_e(b["name"])} <code title="{_e(b["commit"])}">{_e(b["commit"][:12])}'
+                       "</code>" + (" (merged)" if b["merged"] else "")
                        for b in inputs["branches"]) or "none"
     api = ("from the GitHub API, read-only" if inputs["api"]["state"] == "available"
            else "not available: " + inputs["api"]["reason"])
@@ -1030,7 +1031,7 @@ def _about(data: dict) -> str:
         "files and git log, no run folder, no kit.</li>",
         f"<li>{data['rounds']} round records read; each passed the content check "
         f"<code>{_e(inputs['round_check'])}</code>.</li>",
-        f"<li>Track branches read from git: {_e(listed)}.</li>",
+        f"<li>Track branches read from git: {listed}.</li>",
         f"<li>Branch and pull request state: {_e(api)}.</li></ul></section>",
         "</div>",
         '<details class="card" id="decisions"><summary>Decision records '
