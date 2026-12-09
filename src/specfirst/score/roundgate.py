@@ -204,6 +204,11 @@ def content(root: Path, out: Out) -> bool:
         plant(record_)
         found = [p for p in roundcheck.problems(root, record_, secrets) if reason in p]
         planted.append(_holds(out, f"{reason}, in the record", found))
+    # A committed record is checked with no kit given (lesson 117): the form of a kit ID.
+    record_ = copy.deepcopy(honest_sealed)
+    record_["conditions"]["freeze"] = "sf4k7mzq"
+    found = [p for p in rounds.content_problems(record_) if "the form of a kit ID" in p]
+    planted.append(_holds(out, "a freeze tag of the form of a kit ID, no kit given", found))
     try:
         rounds.make(root, UNIT, 2, [runs_dir, _scratch() / "runs-dev"], kits_dir)
         found = []

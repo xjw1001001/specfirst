@@ -23,7 +23,8 @@ anywhere, so never beside a class or a status. Numbers are integers but `usd` an
 `usd_recorded`. A round holds the kits of one split; in a round of dev, test or sealed
 kits, a line or a ceiling scores none or at least five kits (`few_kits`): never the counts
 of one dev kit. The freeze tag of a sealed round is a label of the form of a git tag that
-is none of the kinds above.
+is none of the kinds above and holds nothing of the form of a kit ID (`roundfiles.KIT_ID`):
+a committed record is checked with no kit given (lesson 117).
 
 `committed_problems` holds every round file of the checkout to its name and its schema,
 and the history of git to this: no round file was ever changed, deleted or renamed in a
@@ -49,6 +50,7 @@ from specfirst.harness import record as runrecord
 from specfirst.harness import task as tasks
 from specfirst.harness import units as unit_hashes
 from specfirst.paths import git_env
+from specfirst.roundfiles import KIT_ID  # sf and six letters of the generator's alphabet
 from specfirst.score import rounds
 
 SCHEMA = "round"
@@ -241,6 +243,8 @@ def why(text: str, secrets: Secrets) -> str:
     hits = secrets.canaries.find(text)
     if hits:
         return f"a string of a run's canary list (from {secrets.canaries.items[hits[0]]})"
+    if KIT_ID.search(text):  # a committed record is checked with no kit given
+        return "a string of the form of a kit ID"
     if HEX64.match(text):
         return "a SHA-256 that is no hash of this checkout"
     return OUTSIDE

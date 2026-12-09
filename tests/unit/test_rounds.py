@@ -263,6 +263,26 @@ def _copy_run(runs_dir: Path, name: str, into: Path, change) -> Path:
     return target
 
 
+def test_a_freeze_tag_of_the_form_of_a_kit_id_is_refused_without_its_kit(root):
+    """A committed record is checked with no kit given (`content_problems`): a freeze tag
+    of the form of a generated kit ID is refused by its form (lesson 117, site-1)."""
+    path = root / "standard" / "schemas" / "examples" / "round.examples.json"
+    valid = [e["instance"] for e in json.loads(path.read_text(encoding="ascii"))["valid"]]
+    assert [rounds.content_problems(record) for record in valid] == [[]] * len(valid)
+    sealed = next(r for r in valid if r["conditions"]["split"] == "sealed")
+    for tag in ("sf4k7mzq", "read-3.sf4k7mzq", "sf4k7mzq-1"):
+        planted = copy.deepcopy(sealed)
+        planted["conditions"]["freeze"] = tag
+        found = rounds.content_problems(planted)
+        assert found == ["conditions/freeze (value): refused, a string of the form of a "
+                         "kit ID"], (tag, found)
+    # The generator draws no 0, 1, I or O: these are no kit ID, and pass.
+    for tag in ("freeze-1", "sf4k7mzo", "xsf4k7mzq"):
+        planted = copy.deepcopy(sealed)
+        planted["conditions"]["freeze"] = tag
+        assert rounds.content_problems(planted) == [], tag
+
+
 def test_a_planted_label_of_the_input_is_refused_before_the_write(root, runs_dir, kits_dir,
                                                                   kit_dir, tmp_path):
     """Issue #47, acceptance 2: a kit ID or a decision value in the input. The writer takes
