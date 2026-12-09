@@ -35,7 +35,11 @@ of its decision 1 added.
   (`74022ac`); nothing of src/ or tests/ conflicted, so by the base
   session's rule the gates real-5b and issue-29 on the merge (their checks
   "unit tests" and "lint" are `make test` and `make lint`) stand for the
-  gate on the merged tip.
+  gate on the merged tip. Both passed on a clean worktree: real-5b 19 of
+  19 checks on `74022ac` (pilot tests included), issue-29 12 of 12 on
+  `0a50e75` (docs only after `74022ac`); 2368 unit tests passed in each.
+  Logs: docs/reports/issue-32.74022ac.real-5b.gate.log and
+  docs/reports/issue-32.0a50e75.issue-29.gate.log.
 
 ## What the issue asks for, and where it stands
 
@@ -383,6 +387,12 @@ which `e9a63b1` and the merge made untrue; the section "Numbers for the
 SME points" now says the commands print the same on `74022ac`, as the
 reviewer ran them again.
 
+Then the gates real-5b and issue-29 ran on the merge, each on a clean
+worktree (`--clean`), one after the other in heavy slot 0 (the gate takes
+its slot itself): real-5b on `74022ac`, issue-29 on `0a50e75`, the
+commit of review pass 4 (docs only). Both passed; the section "Commands
+and outputs" shows them.
+
 ## Commands and outputs
 
 The gate, on a clean clone (the full log is
@@ -447,6 +457,70 @@ planted: model.cox_ph always with ties = efron: 5 cases differ
 planted: model.cox_ph always with ties = discrete: 8 cases differ
 ```
 
+The gates on the merge, one after the other, each on a clean worktree
+and in heavy slot 0 (the full logs are
+docs/reports/issue-32.74022ac.real-5b.gate.log and
+docs/reports/issue-32.0a50e75.issue-29.gate.log):
+
+```
+$ specfirst gate --clean real-5b
+gate real-5b at commit 74022ac4d74dd146034a8180a5fe6bd71971a4c5 (clean)
+...
+2368 passed, 82 deselected in 5665.29s (1:34:25)
+-- PASS unit tests (5667.2 s)
+...
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 266 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 6 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+...
+PASS  environment          0.8 s
+PASS  pins                 0.1 s
+PASS  lint                 0.5 s
+PASS  registry             0.5 s
+PASS  unit tests        5667.2 s
+PASS  method vectors      38.8 s
+PASS  kit                 20.6 s
+PASS  P1 determinism     165.9 s
+PASS  P2 reproduction      8.6 s
+PASS  trace               17.6 s
+PASS  results             19.7 s
+PASS  efficacy            21.6 s
+PASS  E22 hint            20.7 s
+PASS  CMH                  0.0 s
+PASS  decisions           12.3 s
+PASS  pilot tests        100.5 s
+PASS  planted defects    806.1 s
+PASS  cache untouched      0.3 s
+PASS  ASCII               17.8 s
+GATE real-5b: PASS
+
+$ specfirst gate --clean issue-29
+gate issue-29 at commit 0a50e757c71e1a6f6eaa0b28064dad6131f1d086 (clean)
+...
+2368 passed, 82 deselected in 5880.52s (1:38:00)
+-- PASS unit tests (5883.3 s)
+...
+cdiscpilot01: 69 analyses: reproduced 69
+...
+static check: 69 of 69 scripts pass it (imports, calls, reads, texts and numbers; ADR-021, decision 5)
+...
+PASS  environment          1.6 s
+PASS  pins                 0.6 s
+PASS  lint                 0.8 s
+PASS  unit tests        5883.3 s
+PASS  kit                 25.1 s
+PASS  P1 determinism     203.0 s
+PASS  recompute           49.1 s
+PASS  independence         0.2 s
+PASS  export              91.6 s
+PASS  planted break      128.6 s
+PASS  cache untouched      0.7 s
+PASS  ASCII               17.9 s
+GATE issue-29: PASS
+```
+
 ## Not done here
 
 - The SAS rule for a median where the curve stays at 1/2 to the last time
@@ -454,6 +528,3 @@ planted: model.cox_ph always with ties = discrete: 8 cases differ
   TIES=EXACT, as option values (ADR-045, "Not decided here").
 - A figure or table of time to event in a kit (the pilot's Figure 14-1):
   track real.
-- CHANGELOG.md does not list ADR-043 (track phmpt, on `main` since
-  2026-12-08), so `python -m specfirst.release check` fails on `main` and
-  here; that line is not this track's.

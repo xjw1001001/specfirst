@@ -25,7 +25,9 @@ recomputation scripts, and a gate per issue (PLAN.md section 7.3).
   the merge of main 5b02b63 (pass 3 signed `e5eaa43`).
   Merge: a squash into main (the base session's decision, review finding
   F5). Nothing of src/ or tests/ conflicted in the merge of main, so the
-  gates real-5b and issue-29 on it stand for `make test` and `make lint`.
+  gates real-5b and issue-29 on it stand for `make test` and `make lint`;
+  both passed on a clean worktree (real-5b 19 of 19 on `74022ac`,
+  issue-29 12 of 12 on `0a50e75`; their logs are kept in docs/reports).
   Report: docs/reports/issue-32.md. The impact on the kept records
   (read-2a's dry run, read-2c's replies, the rounds, the exam) is in the
   report's first section: none fails, none misses.
@@ -43,9 +45,6 @@ them in docs/state/sme-review.md.
 - No kit builds a time-to-event output yet; the pilot's Figure 14-1 (the
   Kaplan-Meier curves of the first dermatologic event) is the track real's,
   when it builds figures.
-- CHANGELOG.md does not list ADR-043 (track phmpt, on main since
-  2026-12-08): `python -m specfirst.release check` fails on it; a release
-  needs the line (not this track's file to fix).
 
 ## How to run
 
