@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ops-1 and its amendment, rule R5 on the code itself: break one thing at a
+# ops-1 and its amendments, rule R5 on the code itself: break one thing at a
 # time in a throwaway clone of this checkout's HEAD and run the tests that
 # must then fail.
 #
@@ -244,6 +244,61 @@ planted "the helper pins itself, not the script's shell (review G1)" \
 planted "the script drops the reason the slots cannot be read (review G5 a)" \
   scripts/clean_clone_gate.sh '"slot-paths): ${slots:-no output}" >&2' '"slot-paths)" >&2' \
   "$T/test_clean_clone.py::test_slots_that_cannot_be_read_stop_the_script_with_the_reason"
+
+# The second amendment of ADR-034: four slots, CORE by the slot's processors, the waiters by
+# hand, cancel.
+planted "the slots are two again (second amendment, item 1)" \
+  src/specfirst/resources.py $'SLOTS = 4\n' $'SLOTS = 2\n' \
+  "$T/test_resources.py::test_the_slots_are_the_lock_and_a_numbered_file_beside_it" \
+  "$T/test_resources.py::test_the_report_gives_numbers_and_a_line_per_slot_and_for_core"
+
+planted "the runs of CORE are counted by the machine's processors (second amendment, item 3)" \
+  src/specfirst/gen/gate.py \
+  '        processors = (len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity")' \
+  '        processors = (os.cpu_count() or 1 if hasattr(os, "sched_getaffinity")' \
+  "$T/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot"
+
+planted "a waiter by hand is not named (second amendment, item 4)" \
+  src/specfirst/resources.py $'        if on_file and not holding:\n' $'        if False:\n' \
+  "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
+
+planted "a job of the code is named as a waiter by hand (second amendment, item 4)" \
+  src/specfirst/resources.py $'        if _comm(pid, proc) != "flock":\n' \
+  $'        if _comm(pid, proc) is None:\n' \
+  "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
+
+planted "the waiting line does not say who comes first (second amendment, item 4)" \
+  src/specfirst/resources.py $'        waiting = len(waiting_by_hand(lock)) if slot > 0 else 0\n' \
+  $'        waiting = 0\n' \
+  "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
+
+planted "a job of the code that waits leaves no note (second amendment, item 5)" \
+  src/specfirst/resources.py $'            on_wait()\n' $'            pass\n' \
+  "$T/test_resources.py::test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so"
+
+planted "cancel stops a job of another checkout (second amendment, item 5)" \
+  src/specfirst/resources.py \
+  '        if mine is None or not recorded or Path(recorded) != Path(mine):' \
+  '        if mine is None:' \
+  "$T/test_resources.py::test_cancel_stops_only_its_own_job_and_by_its_exact_name"
+
+planted "cancel takes the name as a pattern (second amendment, item 5)" \
+  src/specfirst/resources.py $'        if note.get("job") != job:\n' \
+  $'        if job not in note.get("job", ""):\n' \
+  "$T/test_resources.py::test_cancel_stops_only_its_own_job_and_by_its_exact_name"
+
+planted "cancel stops a holder without --holder (second amendment, item 5)" \
+  src/specfirst/resources.py $'        if holds and not holder:\n' $'        if False:\n' \
+  "$T/test_resources.py::test_cancel_stops_a_holder_only_with_holder"
+
+planted "cancel stops a process whose pid was used again (second amendment, item 5)" \
+  src/specfirst/resources.py \
+  $'        if start is None or process_start(pid) != start:\n' $'        if start is None:\n' \
+  "$T/test_resources.py::test_cancel_stops_no_process_but_the_one_recorded"
+
+planted "cancel stops the job's process only, not those under it (second amendment, item 5)" \
+  src/specfirst/resources.py $'        for member in _tree(pid):\n' $'        for member in [pid]:\n' \
+  "$T/test_resources.py::test_cancel_stops_a_holder_only_with_holder"
 
 echo
 echo "planted defects not caught: $not_caught"
