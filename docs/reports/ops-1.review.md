@@ -2097,3 +2097,501 @@ release: FAILED
 
 Verdict: SIGNED (pass 3) of 391713c for the second merge of main, on the
 condition that CI and the three gates on 391713c pass
+
+## Pass 4
+
+Reviewer: a fresh-context agent, 2026-12-09 (UTC).
+
+Subject: the second amendment of ADR-034 (four slots, `cancel`, the queue
+by hand named) on `track/ops`, `git diff a257938 f6bad51`. a257938 is
+origin/main and f6bad51 merges it, so the diff is exactly the track's
+change; the first amendment is already on main. The commits are 6573d16
+(the change), 035cdaa (two tests corrected), b92ba4e (merge of main),
+4fe6461 (the fix of CI, lesson 151) and f6bad51 (merge of main's docs).
+Also read: the draft of section 10 of the report (not yet in the
+repository; its TODO markers are filled after the gates), the outputs
+build/second.{tests,planted,ops-1,base-0,gen-1a}.out, the author's run
+scripts and their outputs in `<scratch>` (outside the repository), and the
+failed CI run 48343528401. I did not write the change. The decisions the
+base session approved for the owner (four slots, the reserve, `cancel` as
+specified) are not reopened; the review checks that the code, tests and
+texts do what the amendment says.
+
+### Scope and method
+
+Read in full: the second amendment of ADR-034; the new and changed code of
+src/specfirst/resources.py and every function it calls (`_take`,
+`acquire`, `_exclusive`, `holds_lock`, `_keeper`, `describe_holder`,
+`report`, `main`); `gen.gate.core_workers`; gates.py (OPS_TEST_FILES,
+OPS_ACCEPTANCE, `ops_problems`, `junit_problems`); the new and changed
+tests and tests/conftest.py; docs/reports/ops-1.planted.sh (its helper and
+the 11 new plants); docs/reports/ops-1.hooks-worktrees.sh; the lock and
+trap of scripts/clean_clone_gate.sh; scripts/env.sh and env/install.sh;
+CLAUDE.md, CHANGELOG.md, lessons 149 to 151, and the changed parts of
+docs/state/base.md and docs/reports/ops-1.md.
+
+Windows git, reading only:
+
+```text
+$ git log --oneline a257938..f6bad51
+f6bad51 Merge origin/main into track/ops: base's SME list pass 18 and PLAN.md section 6 (docs only)
+4fe6461 ops-1 second amendment: the test of the queue by hand pins the count of processors (CI has 4); lesson 151
+b92ba4e Merge origin/main into track/ops: site-2 and real-6; lessons 149 and 150 follow main's 148
+035cdaa ops-1 second amendment: two tests read the new notes right; the gate names the new tests
+6573d16 ops-1 second amendment: four slots, cancel, the hand queue named (ADR-034)
+$ git diff --stat a257938 f6bad51 | tail -n 1
+ 14 files changed, 765 insertions(+), 63 deletions(-)
+$ git diff --stat 4fe6461 f6bad51          (what the last merge brings; condensed)
+PLAN.md, docs/reports/sme-review.review.md, docs/state/base.md, docs/state/real.md,
+docs/state/sme-review.md: 430 insertions(+), 27 deletions(-); no file of the track's code
+$ git diff a257938 f6bad51 -- docs/decisions/ADR-034.md | grep -c '^-[^-]'
+0                                          (the amendment is appended; nothing above it changes)
+$ for each of the 14 files: CR bytes, bytes above 0x7F, final LF of the blob at f6bad51
+none with a CR or a high byte; every one ends in LF
+$ git show f6bad51:CLAUDE.md | wc -l
+59
+$ git grep -nE "lessons? 1(2[7-9]|[3-5][0-9])\b" f6bad51 -- src tests scripts CLAUDE.md CHANGELOG.md
+    docs/state/base.md docs/decisions/ADR-034.md docs/reports/ops-1.* .github     (condensed)
+six citations, of lesson 149 (ADR-034, ops-1.md, base.md, resources.py, test_resources.py)
+and lesson 151 (test_resources.py); none of 127, the number of the approved text
+$ git rev-parse --short 859570a^
+3ab42dc
+```
+
+Under WSL (Ubuntu-24.04, as root), with script files in
+`<scratch>/review4/`. Each starts with `cd` into the checkout and
+`. scripts/env.sh`, with the git location variables unset. `light.sh`,
+`exp.sh`, `exp2.sh` and `cc8.sh` are light: no test suite and no slot of
+the machine. `exp.sh` and `exp2.sh` set SPECFIRST_HEAVY_LOCK to a fresh
+folder in /tmp (two slots, reserve 0, no pinning), never the files of
+/run/lock, and delete it. `outer.sh` runs `inner.sh` under
+`python -m specfirst.resources hold review-ops`.
+
+`light.sh`:
+
+```text
+$ nproc
+32
+$ python -m specfirst.lessons --against origin/main --head HEAD
+lessons: 151 rows, numbered 1 to 151, and none of the new ones is on origin/main
+exit 0
+$ python -m specfirst.pushcheck commits a257938..f6bad51
+pushcheck: a257938..f6bad51: 5 commits, 27 files, 776 lines scanned; 0 findings
+exit 0
+$ python -m specfirst.asciicheck
+ASCII check: 1428 files checked, 0 with non-ASCII bytes
+$ ruff check src/specfirst/resources.py src/specfirst/gen/gate.py src/specfirst/gates.py tests/unit/test_resources.py tests/unit/test_gen_gate.py
+All checks passed!
+exit 0
+$ bash -n docs/reports/ops-1.planted.sh && bash -n docs/reports/ops-1.hooks-worktrees.sh
+syntax ok
+$ python3 -m specfirst.resources slot-paths   (PYTHONPATH=src)
+/run/lock/specfirst-heavy.lock
+/run/lock/specfirst-heavy.1.lock
+/run/lock/specfirst-heavy.2.lock
+/run/lock/specfirst-heavy.3.lock
+$ python -m specfirst.resources cancel no-such-job-of-review4
+no job named 'no-such-job-of-review4' of this checkout holds or waits for a slot
+exit 1
+$ SPECFIRST_HEAVY_SLOTS=x python -m specfirst.resources cancel anything
+SPECFIRST_HEAVY_SLOTS: 'x' is not a number of slots (1 or more)
+exit 75
+$ the notes in /run/lock at the time: keys (the value of root not printed); whether the pid lives
+specfirst-waiting/1466616.json keys checkout,job,pid,since,start,root alive
+specfirst-heavy.1.lock.holder keys job,pid,since alive
+specfirst-heavy.3.lock.holder keys checkout,job,pid,since,start,root alive
+specfirst-heavy.lock.holder keys checkout,job,pid,since alive
+```
+
+`outer.sh` (`inner.sh` runs pytest with `-p no:cacheprovider -q -rfs`;
+"as on N processors" loads a plugin from a temporary folder,
+`os.cpu_count = lambda: N`, into the test process; output condensed to the
+summary lines):
+
+```text
+== queued at 2026-12-09T17:47:25Z
+heavy lock /run/lock/specfirst-heavy.lock: held by pid 1394229: review, since 2026-12-09T17:45:48Z; heavy lock /run/lock/specfirst-heavy.1.lock: held by pid 1298912: gate, since 2026-12-09T16:08:35Z; heavy lock /run/lock/specfirst-heavy.2.lock: held by pid 1370142 (flock), wrapped by hand; heavy lock /run/lock/specfirst-heavy.3.lock: held by pid 1415461: ops-tests3, since 2026-12-09T17:39:27Z (1 waiting by hand, who take it before this job); waiting up to 360 min
+heavy lock /run/lock/specfirst-heavy.lock: taken after 108 s (slot 0, processors 0-3)
+== slot taken at 2026-12-09T17:49:14Z; processors 0-3
+$ pytest tests/unit/test_resources.py tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot
+55 passed in 24.41s
+$ pytest -p cpu4 tests/unit/test_resources.py          (as on 4 processors)
+SKIPPED [1] tests/unit/test_resources.py:902: more than 8 processors are needed
+SKIPPED [1] tests/unit/test_resources.py:922: more than 16 processors are needed
+SKIPPED [1] tests/unit/test_resources.py:943: more than 8 processors are needed
+51 passed, 3 skipped in 22.38s
+$ pytest -p cpu8 tests/unit/test_resources.py          (as on 8; the same three skips)
+51 passed, 3 skipped in 22.32s
+$ pytest -p cpu12 tests/unit/test_resources.py         (as on 12)
+SKIPPED [1] tests/unit/test_resources.py:922: more than 16 processors are needed
+53 passed, 1 skipped in 22.63s
+== hold exit 0 at 2026-12-09T17:50:47Z
+```
+
+`cc8.sh`, the other test of pass 3's H1, as on 8 processors:
+
+```text
+$ (os.cpu_count 8) pytest -q -rfs tests/unit/test_clean_clone.py::test_the_script_and_its_gate_run_on_the_processors_of_the_slot
+E       assert 8 > 8
+E        +  where 8 = len({0, 1, 2, 3, 4, 5, ...})
+FAILED tests/unit/test_clean_clone.py::test_the_script_and_its_gate_run_on_the_processors_of_the_slot
+1 failed in 7.29s
+```
+
+`exp2.sh`: a job of the code (`python -m specfirst.resources hold JOB --
+true`, started directly, so that `$!` is its pid) waits while both slots
+are held by `flock` by hand; then the slot is let go, or the job is ended
+by a signal, then `cancel JOB`; last, the walk of /proc that `cancel`
+makes, timed. (A first form, `exp.sh` parts a to d, started the job
+through a shell function: `$!` named the subshell, so those parts tested
+nothing and are left out. Its parts e to g are below.)
+
+```text
+== a: a waiter takes slot 0 when it is let go
+note while it waits: present
+exit 0; its note: removed
+== a waiter ended by kill -TERM (not by cancel)
+note while it waits: present
+exit 143; its note: left
+not stopped: pid 1465646: job-TERM, waiting for a slot, in specfirst-ops: it has ended (its note is removed)
+cancel exit 1; its note: removed
+== a waiter ended by kill -KILL (not by cancel)
+note while it waits: present
+exit 137; its note: left                   (condensed: bash's line "Killed" dropped)
+not stopped: pid 1465688: job-KILL, waiting for a slot, in specfirst-ops: it has ended (its note is removed)
+cancel exit 1; its note: removed
+== the walk of /proc that cancel makes (resources._tree), 5 times
+processes: 95; ms: 2.5, 1.7, 1.6, 1.7, 1.6
+== scratch folder removed: yes
+```
+
+`exp.sh`, parts e to g. In e, a note is planted for a live `sleep` with
+this checkout's root and its start time plus one; in f, a holder note of
+slot 0 for the same process, with its true start and no `root`, as the
+code before this change writes it; in g, `hold forker-N -- bash -c 'while
+:; do sleep 23.45N & sleep 0.005; done'` takes a free slot, and after
+0.5 s `cancel forker-N --holder`; then the processes whose command line is
+exactly that `sleep` are counted (condensed: lines of bash about processes
+that ended while the count read /proc dropped):
+
+```text
+== e: a note whose pid lives but is not the job (start differs), cancel twice
+not stopped: pid 1460096: job-e, waiting for a slot, in specfirst-ops: the process is not the one recorded (its start time differs)
+exit 1
+not stopped: pid 1460096: job-e, waiting for a slot, in specfirst-ops: the process is not the one recorded (its start time differs)
+exit 1; the note: left; the process alive: yes
+== f: a holder note of this checkout without root (written by the code before the amendment)
+not stopped: pid 1460096: job-f, holding slot 0 (/tmp/review-ops-exp.kjQUDl/heavy.lock), in specfirst-ops: a job of another checkout
+exit 1
+== g: cancel --holder on a job that starts a process every 5 ms
+stopped pid 1460231: forker-1, holding slot 0 (/tmp/review-ops-exp.kjQUDl/heavy.lock), in specfirst-ops; and every process under it
+trial 1: job exit 143; processes started under it still running after cancel: 0
+(trials 2 and 3 the same: exit 143, 0 still running)
+== scratch folder removed: yes
+```
+
+GitHub, read only, with the portable gh (condensed to the lines named):
+
+```text
+$ gh run view 48343528401 --json headSha,conclusion,headBranch,workflowName
+{"conclusion":"failure","headBranch":"track/ops","headSha":"b92ba4e465ae8be855ca17bca5a562e20cf1136d","workflowName":"ci"}
+$ gh run view 48343528401 --log-failed | grep -E "FAILED|passed|failed|processors 4-7|no processors"
+E         - y.1.lock (processors 4-7): held by pid 6447 (flock), wrapped by hand; waiting by hand: pid 6451
+E         + y.1.lock (no processors of its own here): held by pid 6447 (flock), wrapped by hand; waiting by hand: pid 6451
+FAILED tests/unit/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not - AssertionError: ...
+1 failed, 2383 passed, 28 skipped, 91 deselected in 824.91s (0:13:44)
+$ gh run list --branch track/ops --limit 2        (at 2026-12-09T17:59:53Z)
+ci      f6bad51  completed  success  (48364198674)
+reader  f6bad51  completed  success  (48364198379)
+$ gh run view 48364198674 --log | grep -E " passed| failed|pushcheck: |lessons: "
+checks: 2384 passed, 28 skipped, 91 deselected in 1062.92s (0:17:42)
+checks: lessons: 151 rows, numbered 1 to 151, and none of the new ones is on origin/main
+pushcheck: pushcheck: the event 'push': 2 commits, 3 files, 4 lines scanned; 0 findings
+pushcheck: pushcheck: the tree of HEAD: 1 commit, 1428 files, 340085 lines scanned; 0 findings
+```
+
+The figures of the amendment's four-slot sample, recomputed from the
+author's sample file (`<scratch>/four/samples.csv`, outside the
+repository; the CSV of docs/reports/ops-1.sampler.py):
+
+```text
+$ python3: rows, min and median of mem_available_gb, rows under 8 GB, max of swap_used_gb, busy_cpus, core_runs
+rows 2327 first 2026-12-09T04:56:37Z last 2026-12-09T06:56:36Z
+MemAvailable min 7.16 median 12.45
+samples under 8 GB: 06:03:59Z 7.94, 06:04:02Z 7.16, 06:04:05Z 7.16 (core_runs 0 in each)
+swap max 0.02 busy max 10.5
+core_runs max 0
+```
+
+Each block of the draft of section 10 was compared with its source:
+10.2 with the author's R5 output (`r5b`), 10.3 with `t3`, `t4`, `t5q`,
+build/second.tests.out, build/second.planted.out and the CI log above,
+10.4 with `report-live1` and `demo`, 10.6 with `hooks-worktrees` (all in
+`<scratch>`).
+
+### Findings
+
+None is blocking. J1, J2 and J5 are corrections of the record that the
+final section 10 can carry with its TODO markers.
+
+#### J1 (not blocking): pass 3's H1 is half done, and the skips stop the gate ops-1 on machines where the tests hold
+
+- H1 named two tests that assert `len(every_processor) > 8` and run from
+  8 processors: test_resources.py's
+  `test_a_job_runs_on_the_processors_of_its_slot` and test_clean_clone.py's
+  `test_the_script_and_its_gate_run_on_the_processors_of_the_slot`. The
+  change moved the first to `more_processors_than(8)`. The second is
+  unchanged at f6bad51 (`needs_eight`, `< 8`, test_clean_clone.py:99;
+  the assertion at :297). `cc8.sh`: on 8 processors it still fails,
+  `assert 8 > 8`.
+- ops-1.md ("H1: ... Done in the second amendment: they skip by count"),
+  docs/state/base.md ("done in the second amendment") and the draft of
+  section 10 (10.1: "The tests of the processors skip on a machine of 8
+  processors or fewer") say both are done.
+- A skip does not save the gate: `gates.ops_problems` counts a skipped
+  test as a problem ("a gate never passes by skipping",
+  gates.py:104). On 8 processors the gate ops-1 fails (one failure, three
+  skips). From this change it also fails on 9 to 16, on the skip of
+  `test_slots_2_and_3_run_on_processors_8_to_15`; before it, those passed.
+  A machine of exactly 16 has every processor slots 2 and 3 need, and its
+  starting set {0..15} differs from both slot sets, as 8 does for slots 0
+  and 1. The bounds are one too strict, which is H1's own point.
+- Nothing fails today: this machine has 32, and CI skips these tests and
+  runs no gate.
+- Fix: `more_processors_than(7)` and `(15)`, or assert what the comments
+  mean (the starting set differs from each set the test expects); the same
+  in test_clean_clone.py; and the record says what was done.
+
+#### J2 (not blocking): a waiting note outlives a job ended by a signal, and its removal on taking a slot has no test
+
+- `exp2.sh`: a waiter that takes slot 0 removes its note. A waiter ended
+  by `kill -TERM` or `kill -KILL` leaves it: Python's default SIGTERM ends
+  the process without its `finally`. The next `cancel` of that name
+  removes it ("it has ended (its note is removed)").
+- `exp.sh` part e: if the pid is in use again by then, the note stays for
+  good. Every `cancel` of that name then prints "not stopped ... (its start
+  time differs)" and exits 1. /run/lock is emptied only when WSL restarts.
+- The draft of section 10 (10.1) says the note is "removed when it takes
+  a slot or ends". That holds for an end inside Python (refused,
+  interrupted), not for an end by a signal, which is how sessions stop a
+  process.
+- R5: no test fails when `_remove_waiting(holder)` (resources.py:884) is
+  dropped. Of the tests that see a note, the one of `cancel` sees it
+  removed by `cancel` itself, and test_a_job_waiting_by_hand... does not
+  look after the job has run.
+- Fix: the words (removed when the job takes a slot, is refused or is
+  cancelled; a job killed leaves it until `cancel` finds its process
+  ended). `cancel` may also remove a note whose pid now has another start:
+  it names no live job. One assertion in
+  test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not that the
+  note is gone once the job ran, with a plant.
+
+#### J3 (not blocking): three lines of `cancel` and doctor say less than they know, or the wrong thing
+
+- (a) "a job of another checkout" is printed also when the note records
+  no `root`, and when this code is not in a checkout (`code_root()` is
+  None). `exp.sh` part f, a holder note of this checkout without `root`:
+  "in specfirst-ops: a job of another checkout". That is the form every
+  checkout writes until it merges this change; two of the four holder
+  notes on the machine had no `root` (`light.sh`). Refusing is right; the
+  reason given is not. Fix: "its checkout is not recorded" and "this code
+  is not in a checkout".
+- (b) "stopped pid N: ...; and every process under it" is printed once
+  SIGTERM is sent. A clean-clone script then runs its trap (copies the
+  clone's gate folder, deletes the clone, lets its slot go), which can take
+  minutes, while its holder note is already removed. Fix: "sent SIGTERM to
+  pid N and the K processes under it".
+- (c) A job of `hold` records `root` but no `checkout`: `main` passes none
+  to `heavy` (resources.py:1234). Doctor and the waiting line name it
+  without its checkout (`outer.sh`: "held by pid 1415461: ops-tests3,
+  since ..."), although from this change `hold` is the form for every heavy
+  command but gate, build and the script. `cancel` already falls back to
+  the folder name of `root`; `describe_holder` could do the same, or `hold`
+  could pass the folder name. The draft's 10.1 says each note names "its
+  checkout's folder"; a note of `hold` does not.
+
+#### J4 (not blocking): `cancel` signals the tree it saw once
+
+- `_tree` (resources.py:1015) lists /proc once; then SIGTERM goes to the
+  job's process first and to its descendants after. A process that a
+  member starts after the listing is not signalled. When its parent has
+  already ended it runs on as an orphan, outside any slot (the lock taken
+  in code is on a descriptor that children do not inherit, ADR-034 "Not
+  covered"). The window is the walk plus the kills: the walk took 1.6 to
+  2.5 ms here (`exp2.sh`, 95 processes). In `exp.sh` part g, three trials
+  on a job that starts a process every few ms, none escaped. Rare, and not
+  seen.
+- A process that a step left behind earlier (already reparented) is not
+  under the job, so it is not stopped either (the history of N1 of
+  clone-cleanup shows that such processes occur).
+- A waiter that takes its slot between the listing of the notes and the
+  kill is stopped without `--holder`. It is the job named exactly, so the
+  harm is to the letter of item 5 only.
+- Fix (any one): walk again after the kills until no new member appears,
+  or stop the members first (SIGSTOP), walk again, then SIGTERM and
+  SIGCONT; and name left-behind processes under "Not covered".
+
+#### J5 (not blocking; R8): what the amendment and the draft of section 10 quote without its command, or describe wrongly
+
+- (a) The amendment's third bullet (all four slots held, 04:56 to 06:56
+  UTC, 2327 samples, MemAvailable at least 7.16 GB for 9 seconds at 06:04,
+  median 12.45 GB, swap at most 0.02 GB, at most 10.5 of 32 processors
+  busy) is in no section of the report and not in the draft of section 10.
+  The figures agree with the author's sample file (recomputed above). But
+  that sampler follows slot 0 (the gate of std-2d), and its column of CORE
+  runs counts runs inside the followed job's tree: 0 in every row. So
+  "while gen-1a ran CORE in slot 1" is shown by no output. It is plausible:
+  by lesson 149, gen-1a took slot 1 at about 04:57 after 86 minutes.
+  Fix: a subsection with the sampler's command, its summary, and the source
+  of the timing of CORE.
+- (b) 10.3, second block: no command line. Its prose says "the same files
+  with test_pushcheck.py". But that run (the author's `t4`) ran
+  test_resources, test_gate_progress, test_clean_clone, test_pushcheck,
+  test_ops_gate and test_gen_gate: not test_cdisccore.py, which the first
+  block's run had. The numbers (178 passed in 141.85 s; 145 s; 627 s; 0
+  not caught) agree with build/second.tests.out and `t4`'s output.
+- (c) Smaller. 10.2's block holds two lines ("== started", "== done")
+  that its wrapper prints, not the command shown. 10.3's block of plants
+  drops the blank lines of build/second.planted.out without saying
+  "condensed". 10.6's line of the push ("3 commits, 24 files, 772 lines")
+  and its count of 17 checkouts show no command.
+
+#### J6 (not blocking; R5): the baseline of the planted script, and one acceptance test that never failed
+
+- The "nothing planted" run of docs/reports/ops-1.planted.sh (`ALL`,
+  line 63) still names one node of test_gen_gate.py. It does not name
+  `test_runs_of_core_are_counted_by_the_processors_of_the_slot`, the
+  test that plant 2 names, so the script never shows that test passing
+  unplanted. Other runs do: 178 passed in build/second.tests.out, and 55
+  in `outer.sh`.
+- `test_slots_2_and_3_run_on_processors_8_to_15` passed on the code
+  before (10.2 says so), and no plant names it, yet it is in
+  OPS_ACCEPTANCE. A plant that pins every slot after the first to slot 1's
+  processors (`slot_cpus(min(slot, 1))` in `_pin`) would show that it can
+  fail.
+- Fix: add the node to `ALL`; add that plant.
+
+#### J7 (not blocking): docs/reports/ops-1.hooks-worktrees.sh checks the fetch URL
+
+- The script sets `origin` of its clone to the bare scratch remote and
+  checks `git remote get-url origin` before every push, in the worktree
+  that pushes. The clone and the remote are `--shared` (alternates;
+  nothing is written to the source), and the scratch folder is deleted at
+  the end, also when `run` fails. That is what lesson 150 asks.
+- `get-url` without `--push` returns the fetch URL. A
+  `remote.origin.pushurl` (a fresh clone has none) or a
+  `url.<base>.pushInsteadOf` in the user's global configuration (not read
+  here) would send the push elsewhere with the check green. `git remote
+  get-url --push origin` checks the URL the push uses.
+- No trap: an interrupted run leaves its scratch folder behind (a clone
+  without checkout and two worktrees).
+
+#### J8 (not blocking; for the record): who set `core.hooksPath`
+
+- ADR-034's header keeps "One point is the owner's and is not taken here:
+  when `core.hooksPath` is set in the shared repository". Its "For the
+  owner" item 1 adds "The coordinating session times this". ops-1.md and
+  docs/state/base.md now record that the base session set it on
+  2026-12-09, without naming the answer it acted on. One clause would close
+  the gap. This is not the change's code.
+
+### What holds
+
+- Item 1. `SLOTS` is 4. `slot_files` puts slot k beside slot 0 as
+  `<stem>.<k><suffix>`, so slots 2 and 3 are the files the coordinating
+  session used by hand. `slot_cpus(k)` is 4k to 4k+3, cut at the machine.
+  `holding_ancestor` walks every slot, so a job wrapped by hand in slot 2
+  or 3 takes none. The reserve is unchanged (`_slot_memory` for every slot
+  after the first: floor plus 4 GB; 5 GB for a gate, 6 for a clean clone).
+  The amendment's arithmetic holds: 4 x 2.63 + 1.35 = 11.87; 16.63 - 11.87
+  = 4.76; 4.76 - 2.63 = 2.13; 16.63 - 3 x 2.63 - 1.35 = 7.39. The comment
+  at resources.py:293-299 says the same.
+- Item 3. `core_workers` counts `len(os.sched_getaffinity(0))`. A job
+  pins its own thread (gate, `hold`) or, with `lock --pid`, the script's
+  shell. The CORE step runs in that thread or under that shell, so it
+  reads the slot's 4 processors: 4 // 2 = 2 runs. Its test fails on the
+  old line (4 == 2, the draft's 10.2, and plant 2).
+- Item 4. `waiting_by_hand` names a process only when its command is
+  `flock`, it has the slot's file open, and no fdinfo of that file shows a
+  granted flock (fdinfo shows granted locks only, lesson 126). A job of
+  the code (python or bash) is never named. A waiter by hand on slot 0
+  that inherited a held slot 1 is named for slot 0 only. The waiting line
+  adds the count for the slots after the first, which a job of the code
+  polls; doctor names the pids for every slot. On the machine, `outer.sh`'s
+  waiting line named one waiter by hand on slot 3.
+- Item 5. `cancel` compares the name with `!=`. It refuses another
+  `root`, compared as paths. `code_root()` writes that path: the
+  checkout the code was loaded from. The clean-clone script runs this
+  module with PYTHONPATH of its checkout, and each checkout's
+  environment installs its own src, editable (scripts/env.sh,
+  env/install.sh:24). It refuses a process with another start (field 22 of
+  /proc/PID/stat, index 19 after the command, as `process_start` reads
+  it), and a holder without `--holder`. It never signals itself, and it
+  removes the note. Exit codes: 0 when it stopped one, 1 when not, 75 on a
+  setting it cannot read (`light.sh`). Both checks come before any signal,
+  so it stops no job of another checkout and no process with a reused pid
+  (`exp.sh` part e: refused, the process still alive).
+- Notes. `_note` writes pid, job, since, checkout when given, root and
+  start. The waiting note is written once, when the job starts to wait,
+  under the pid the note names (the script's for `lock --pid`). It is
+  removed in `finally` (`exp2.sh` a). Only `cancel` reads `root`, and it
+  prints the folder name only; `describe_holder`, `report` and the gate's
+  check print none of it, and neither does the draft. The CORE lock's note
+  now carries root and start too (the same writer), under /run/lock.
+- R5. The new tests fail on the code before (the draft's 10.2: 8 failed;
+  the ninth, which passed, is explained there). Each of the 11 new plants
+  breaks what its name says, and each named test fails for that reason,
+  read from the code and from the times in build/second.planted.out:
+  1, SLOTS 2: `SLOTS == 4` and the report's three slots after the first;
+  2: 4 == 2; 3: the first `until` times out (20.66 s);
+  4: the job of the code is named on slot 0 (1.05 s);
+  5: the waiting line lacks the count; 6: `until(note.exists)` times out
+  (20.60 s); 7: the other checkout's job is stopped (`cancel` returns 2);
+  8: the longer name is stopped; 9: the first `cancel` returns 1;
+  10: the reused pid is stopped; 11: the process under the job is not gone
+  (20.88 s). Each old text is in the code once (the script's `mutate`
+  checks it).
+- The fix of CI. 4fe6461 pins `os.cpu_count` in the test process, where
+  `report()` runs. The `hold` subprocess prints no processors.
+  test_resources.py passes as on 4, 8, 12 and 32 processors (`outer.sh`),
+  and no other test of it or of test_gen_gate.py depends on the count:
+  the report test pins 32, and the other tests of the processors skip by
+  count. The one dependence left is test_clean_clone.py's (J1). CI on
+  f6bad51 passed: 2384 passed, 28 skipped, the 2384 of b92ba4e's run.
+- R8. Every block of the draft that I could trace agrees with its source,
+  but for J5: 10.2 (8 failed, 1 passed, 69 deselected in 8.72 s; 09:37:38
+  to 14:03:43 is 4 h 26 min), 10.3 (3 failed, 114 passed in 147.65 s; the
+  178; the 11 plants; the CI lines; 54 passed, and 51 passed with 3
+  skips), 10.4 (the report at 14:05:41 and the demo of `cancel`, exit 1
+  then 0, job exit 143), and 10.6 (859570a^ is 3ab42dc).
+- Point 6 of the brief: the hooks-worktrees script pushes only to its
+  scratch remote as its configuration stands (J7 for the hardening), and
+  deletes its folder.
+- Point 7: CLAUDE.md has 59 lines, and its bullet says what the code
+  does: four slots on 4k to 4k+3, floor and 4 GB after the first, `cancel
+  JOB [--holder]` for this checkout's job of that exact name, doctor naming
+  who waits by hand. Every changed file is ASCII with LF endings.
+- Lessons 149 to 151 follow main's 148. Lesson 149's waits agree with
+  build/amend3.gen-1a.out ("taken after 86 min") and amend3.base-0.out
+  ("taken after 113 min").
+
+### Summary
+
+The code does what the second amendment says: four slots on their own
+processors, the reserve unchanged, CORE counted by the slot's processors,
+the waiters by hand named in doctor and in the waiting line, and `cancel`
+held to the exact name, the checkout and the start time, with a holder
+only on `--holder`. The 11 plants each catch what they claim, and the fix
+of CI is right. No finding blocks.
+
+J1 corrects the record of H1: test_clean_clone.py still fails on 8
+processors, and the gate ops-1 now needs more than 16. J2 and J3 are
+words and small improvements. J2: a note outlives a job ended by a signal,
+and its removal is untested. J3: three messages give a wrong or a missing
+reason. J4 is a narrow race in `cancel`'s walk. J5 to J8 are gaps in the
+record and in the planted script. J1, J2 and J5 belong in the final
+section 10 and in ops-1.md's "Not done" before the merge. CI of f6bad51
+passed at 17:59 UTC. The three clean-clone gates on f6bad51 were still
+running when this was written.
+
+Verdict: SIGNED (pass 4) of f6bad51, on the condition that CI of f6bad51 and the clean-clone gates ops-1, base-0 and gen-1a on it pass.
