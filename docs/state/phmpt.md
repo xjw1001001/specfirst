@@ -53,7 +53,9 @@ Done:
   ADAE), added to ADR-047, decision 8.
 - standard/BACKLOG.yaml: the twelve datasets the kit does not build and
   17 gaps of the catalog (`ph.<slug>`).
-- The gate phmpt-1 and tests/phmpt (H1 to H8, `ours-stated`).
+- The gate phmpt-1 and tests/phmpt (H1 to H9, `ours-stated`); H9-column is
+  the plant of `pin: column`, which the base session approved for the owner
+  on 2026-12-09.
 
 Next: the gate phmpt-1 and its clean-clone run, the report and its
 review, then the base session is told before the merge to main.

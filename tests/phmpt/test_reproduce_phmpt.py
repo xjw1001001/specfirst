@@ -16,14 +16,18 @@ check must name it:
 - H4-quote: a quote of the sponsor's program that is a piece of code (decision 6).
 - H5-anchor: a citation moved to the line above: its names are not in it.
 - H6-pin: the entry of ADAE.TRTA with a pin of its share of two cells: refused
-  (decision 8); with the pin of its column, ours changed in one of the two cells fails.
+  (decision 8).
 - H7-condition: a condition with a value of USUBJID, and one with a date: refused.
 - H8-mask: no subject identifier in the report of the kit; the planted cell of H2
   explained without the mask names one, which the same scan finds.
+- H9-column: the entry of ADAE.TRTA pins its column (`pin: column`) where its share of
+  two cells is too small to pin: ours changed in one of the two cells fails the entry.
 
 `test_our_values_are_those_the_comments_state` (id `ours-stated`, which the gate
 requires) holds on our build what the comment of each pinned entry says ours holds, and
-what it says of the sponsor's data; the report prints its lines (counts only).
+what it says of the sponsor's data; the report prints its lines (counts only). It also
+prints the numbers of the domain points SME-86 to SME-90 (lines `SME-<n>: ...`), so that
+docs/reports/phmpt-1.md cites them from the gate's run.
 
 These tests need `specfirst fetch` and carry the marker `evidence`. Without the cache they
 are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
@@ -35,6 +39,7 @@ import copy
 import dataclasses
 import json
 import os
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -189,14 +194,20 @@ def h6_pin(ph: Ph) -> None:
     assert made.ok, made.problems
     assert parts == [f"{entry.where}: its pin stands for 2 value(s), fewer than 10: it could "
                      "stand for a value of one participant (ADR-047, decision 8)"]
-    # The pin of the column: ours changed in one of the two cells fails the entry.
+
+
+def h9_column(ph: Ph) -> None:
+    entry = ph.entry("adam.ADAE[1]")
+    assert (entry.variable, entry.pin) == ("TRTA", "column")
+    made, parts = ph.held()
+    assert made.ok and not parts
     item = next(i for i in ph.outcome.explanation.explained if i.entry is entry)
     adae = ph.outcome.built["ADAE"]
     keys = list(zip(adae.column("USUBJID").to_pylist(), adae.column("AESEQ").to_pylist(),
                     strict=True))
     arms = adae.column("TRTA").to_pylist()
     first = keys.index(sorted(item.share)[0])
-    arms[first] = next(arm for arm in set(arms) if arm not in (None, arms[first]))
+    arms[first] = next(arm for arm in sorted(set(arms) - {None}) if arm != arms[first])
     made, _ = ph.held(built={**ph.outcome.built, "ADAE": with_column(adae, "TRTA", arms)})
     assert any(problem.startswith(f"{entry.where}: our values in its 385 cells are not those "
                                   "pinned") for problem in made.problems), made.problems
@@ -237,7 +248,7 @@ def h8_mask(ph: Ph) -> None:
 
 CASES = {"H1-value": h1_value, "H2-cell": h2_cell, "H3-entry": h3_entry,
          "H4-quote": h4_quote, "H5-anchor": h5_anchor, "H6-pin": h6_pin,
-         "H7-condition": h7_condition, "H8-mask": h8_mask}
+         "H7-condition": h7_condition, "H8-mask": h8_mask, "H9-column": h9_column}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))
@@ -324,8 +335,74 @@ def our_values(ph: Ph) -> list[tuple[str, int, int]]:
     return found
 
 
+def sme_numbers(ph: Ph) -> list[str]:
+    """The counts of the domain points SME-86 to SME-90 (docs/reports/phmpt-1.md), on the
+    rows both sides hold, as lines `SME-<n>: what: count` (no key printed)."""
+    diffs = ph.outcome.diffs
+    ours, theirs = diffs["ADVS"].built_rows, diffs["ADVS"].reference_rows
+    both = sorted(set(ours) & set(theirs))
+    lines: list[str] = []
+
+    def count(point: int, what: str, keys) -> None:
+        lines.append(f"SME-{point}: {what}: {sum(1 for _ in keys)}")
+
+    def by(point: int, what: str, values) -> None:
+        for value, n in sorted(Counter(values).items(), key=lambda item: str(item[0])):
+            lines.append(f"SME-{point}: {what} {value}: {n}")
+
+    def point(k):  # the time point of a record, as the sponsor writes it
+        return theirs[k]["VSTPT"] or "(none)"
+
+    by(86, "the sponsor's baselines (ABLFL Y) by visit and time point:",
+       (f"{theirs[k]['VISIT']}, {point(k)}" for k in both if theirs[k]["ABLFL"] == "Y"))
+    by(86, "our baselines (ABLFL Y) by visit and time point:",
+       (f"{ours[k]['VISIT']}, {ours[k]['ATPT'] or '(none)'}" for k in both
+        if ours[k]["ABLFL"] == "Y"))
+    count(86, "our ABLFL Y where the sponsor's is not",
+          (k for k in both if ours[k]["ABLFL"] == "Y" and theirs[k]["ABLFL"] != "Y"))
+    by(86, "our BASE and CHG missing where the sponsor's BASE is not, by time point:",
+       (point(k) for k in both if ours[k]["BASE"] is None and theirs[k]["BASE"] is not None
+        and ours[k]["CHG"] is None))
+    for name in ("BASE", "CHG"):
+        count(86, f"{name} of ours differs from the sponsor's on a record of no time point",
+              (k for k in both if not theirs[k]["VSTPT"] and ours[k][name] is not None
+               and not rp.same(ours[k][name], theirs[k][name])))
+    unscheduled = [k for k in both if "Unsch" in (ours[k]["VISIT"] or "")]
+    count(87, "unscheduled records", unscheduled)
+    count(87, "unscheduled records with the sponsor's AVISIT",
+          (k for k in unscheduled if theirs[k]["AVISIT"]))
+    count(87, "unscheduled records with the sponsor's ANL01FL Y",
+          (k for k in unscheduled if theirs[k]["ANL01FL"] == "Y"))
+    count(87, "unscheduled records with our AVISIT or ANL01FL",
+          (k for k in unscheduled if ours[k]["AVISIT"] is not None
+           or ours[k]["ANL01FL"] is not None))
+    groups = Counter((r["USUBJID"], r["PARAMCD"], r["AVISIT"], r["ATPT"])
+                     for r in ours.values() if r["AVISIT"] is not None and r["AVAL"] is not None)
+    count(88, "our groups of a subject, parameter, analysis visit and time point", groups)
+    count(88, "of them with two records or more", (g for g, n in groups.items() if n > 1))
+    adsl_o, adsl_r = diffs["ADSL"].built_rows, diffs["ADSL"].reference_rows
+    arm = {row["USUBJID"]: row["TRT01A"] for row in adsl_o.values()}
+    end = {r["USUBJID"]: (r["RFXENDTC"] or "")[:10] for r in ph.sdtm["dm"].to_pylist()}
+    subjects = sorted(set(adsl_o) & set(adsl_r))
+    count(89, "subjects of both sides", subjects)
+    count(89, "of them with our TRTEDT the date of DM.RFXENDTC",
+          (k for k in subjects if str(adsl_o[k]["TRTEDT"]) == end[adsl_o[k]["USUBJID"]]))
+    count(89, "of them with the sponsor's TR01EDT the date of DM.RFXENDTC",
+          (k for k in subjects if str(adsl_r[k]["TR01EDT"]) == end[adsl_o[k]["USUBJID"]]))
+    by(90, "ADVS: the sponsor's TRTA missing, ours TRT01A, by visit and time point:",
+       (f"{ours[k]['VISIT']}, {point(k)}" for k in both if not theirs[k]["TRTA"]
+        and ours[k]["TRTA"] == arm[ours[k]["USUBJID"]]))
+    ae_o, ae_r = diffs["ADAE"].built_rows, diffs["ADAE"].reference_rows
+    count(90, "ADAE: the sponsor's TRTA missing, ours TRT01A",
+          (k for k in sorted(set(ae_o) & set(ae_r)) if not ae_r[k]["TRTA"]
+           and ae_o[k]["TRTA"] == arm[ae_o[k]["USUBJID"]]))
+    return lines
+
+
 @pytest.mark.parametrize("case", ["ours-stated"])
 def test_our_values_are_those_the_comments_state(case, ph):
     for text, held, total in our_values(ph):
         print(f"  {held} of {total}: {text}")
         assert total and held == total, text
+    for line in sme_numbers(ph):
+        print(f"  {line}")

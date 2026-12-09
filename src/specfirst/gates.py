@@ -726,7 +726,7 @@ PHMPT_KIT = "mrna-1273-p201-d57"
 # phmpt-1 (ADR-047): the defects planted in the kit of the PHMPT release, each of which
 # `specfirst reproduce` must name (tests/phmpt); with `ours-stated`, as real-6's.
 PHMPT_DEFECTS = ("H1-value", "H2-cell", "H3-entry", "H4-quote", "H5-anchor", "H6-pin",
-                 "H7-condition", "H8-mask")
+                 "H7-condition", "H8-mask", "H9-column")
 PHMPT_TESTS = (*PHMPT_DEFECTS, "ours-stated")
 
 
