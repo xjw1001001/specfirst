@@ -46,10 +46,12 @@ kind it takes). Its share is what it selects of the difference:
     follows        the cell is a copy: on each side, its value is that of the one other
                    row of the same side that has the row's values of `of.by` (which name
                    the subject, the dataset's first key) and of the variable `cause` and
-                   meets the conditions `of.where` (the record the cause names). The
-                   cell of that record is equal on both sides, or an entry that is not
-                   `follows` explains it, or the row is one only that side has: records
-                   that copy each other, all changed, hold nothing.
+                   meets the conditions `of.where` (the record the cause names). `of`
+                   reads keys of the dataset only, and finds without the cause several
+                   records, of which the cause picks one. The cell of that record is
+                   equal on both sides, or an entry that is not `follows` explains it,
+                   or the row is one only that side has: records that copy each other,
+                   all changed, hold nothing.
                    Every cell of its share is on a row where the cause differs too, and
                    the cause's cell there is explained by an entry of the same class and
                    backlog that is not `follows`, directly or through a chain of them (a
@@ -502,6 +504,10 @@ def load_exceptions(path: Path) -> list[Entry]:
                 entry.absent()
                 if entry.kind == "follows":
                     entry.of()
+                    if dataset in KEYS:
+                        problem = _of_problem(entry, KEYS[dataset])
+                        if problem:
+                            raise ReproduceError(f"{where}: {problem}")
                 found.append(entry)
     return found
 
@@ -643,12 +649,29 @@ def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables, alone: bool = T
     return found
 
 
+def _of_problem(entry: Entry, keys: tuple[str, ...]) -> str | None:
+    """`of` of a `follows` reads keys of the dataset only, the subject (its first key)
+    among `by`: the record copied is one of the row's own subject, picked by keys and the
+    cause, never by a value that may differ (reviews F7, F8)."""
+    by, where = entry.of()
+    if entry.variable in (entry.proof["cause"], *by, *(c.column for c in where)):
+        return f"the record of a follows is found by {entry.variable} itself"
+    if keys[0] not in by:
+        return (f"'of.by' leaves out {keys[0]}: a follows copies a record of the row's own "
+                "subject")
+    read = [n for n in (*by, *(c.column for c in where)) if n not in keys]
+    if read:
+        return (f"'of' reads {', '.join(dict.fromkeys(read))}, not a key of "
+                f"{entry.dataset}: the record copied is picked by keys and the cause")
+    return None
+
+
 def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple],
                       named: dict[str, dict[tuple, tuple]]) -> list[str]:
     """On each side, every cell of the share is the value of the one other row that has
-    the row's values of `of.by` and of the cause and meets `of.where`; the cause differs
-    on each row of the share. The rows found go into `named`, by side, for
-    `_copy_problems`."""
+    the row's values of `of.by` and of the cause and meets `of.where`, among several that
+    `of` alone finds (the cause picks it); `of` reads keys only; the cause differs on each
+    row of the share. The rows found go into `named`, by side, for `_copy_problems`."""
     problem = _proof_problem(entry.proof)
     if problem:
         return [problem]
@@ -657,12 +680,9 @@ def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple],
     cause = diff.variables.get(cause_name)
     if cause is None or cause.side != "both":
         return [f"the cause {cause_name} is not a variable of both sides"]
-    if name in (cause_name, *by, *(c.column for c in where)):
-        return [f"the record of a follows is found by {name} itself"]
-    subject = diff.keys[0]
-    if subject not in by:
-        return [f"'of.by' leaves out {subject}: a follows copies a record of the row's own "
-                "subject"]
+    problem = _of_problem(entry, diff.keys)
+    if problem:
+        return [problem]
     problems = []
     bad = share - set(cause.differ)
     if bad:
@@ -675,14 +695,18 @@ def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple],
     link = (*by, cause_name)
     for side, rows in (("reference", diff.reference_rows), ("built", diff.built_rows)):
         records: dict[tuple, list[tuple]] = {}
+        alone: dict[tuple, set[tuple]] = {}  # the records `of` finds without the cause
         for key, row in rows.items():
             if row.get(cause_name) is not None and all(c.holds(row) for c in where):
                 records.setdefault(tuple(row.get(n) for n in link), []).append(key)
-        none, several, other = set(), set(), set()
+                alone.setdefault(tuple(row.get(n) for n in by), set()).add(key)
+        none, several, other, unpicked = set(), set(), set(), set()
         copies = named.setdefault(side, {})
         for key in share:
             row = rows[key]
             found = [k for k in records.get(tuple(row.get(n) for n in link), []) if k != key]
+            if len(alone.get(tuple(row.get(n) for n in by), set()) - {key}) < 2:
+                unpicked.add(key)
             if not found:
                 none.add(key)
             elif len(found) > 1:
@@ -692,6 +716,9 @@ def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple],
                 if not same(row.get(name), rows[found[0]].get(name)):
                     other.add(key)
         who = "the reference" if side == "reference" else "our build"
+        if unpicked:
+            problems.append(f"{len(unpicked)} cells of {who} find their record by 'of' alone, "
+                            f"not by {cause_name}: {_keys_text(unpicked)}")
         if none:
             problems.append(f"{len(none)} cells of {who} name no other record by "
                             f"{cause_name} and {', '.join(by)}: {_keys_text(none)}")

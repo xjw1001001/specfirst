@@ -43,8 +43,9 @@
 #
 # Several entries may share the differing cells of a variable, or the rows one
 # side has: each cell or row in exactly one. A `follows` holds where, on each
-# side, the cell is the value of the record its cause names, and its cause
-# has a proof of its own of the same class and backlog. The programs are
+# side, the cell is the value of the record its cause names, among the
+# records of the row's subject that `of` finds by keys, and its cause has a
+# proof of its own of the same class and backlog. The programs are
 # admiral 1.5.0's templates (kit.yaml, `documents`); a line is theirs.
 exceptions: 0
 adam:

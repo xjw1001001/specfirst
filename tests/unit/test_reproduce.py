@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
+import re
 from pathlib import Path
 
 import pyarrow as pa
@@ -601,8 +602,9 @@ def test_a_follows_is_the_value_of_the_record_its_cause_names_on_each_side(tmp_p
     none = follows("AVAL", of={"by": ["USUBJID"], "where": [{"column": "DTYPE",
                                                              "equals": "AVERAGE"}]})
     assert explain(eot_diff(), entries(none)).problems == [
-        f"adam.ADVS[1]: 1 cells of {who} name no other record by VSSEQ and USUBJID: {EOT}"
-        for who in ("the reference", "our build")]
+        f"adam.ADVS[1]: 1 cells of {who} {what}: {EOT}" for who in ("the reference", "our build")
+        for what in ("find their record by 'of' alone, not by VSSEQ",
+                     "name no other record by VSSEQ and USUBJID")]
     # A cause that differs on every row names the row itself, which is no other record
     # (review F5, D1 and D2): SAFFL follows AGE.
     ref, ours = adsl(), adsl(AGE=[31.0, 70.0, 50.0], SAFFL=["N", "Y", "N"])
@@ -612,8 +614,9 @@ def test_a_follows_is_the_value_of_the_record_its_cause_names_on_each_side(tmp_p
         gap("SAFFL", {"kind": "follows", "cause": "AGE",
                       "of": {"by": ["USUBJID"], "where": []}})]})
     assert explain(age, flagged).problems == [
-        f"adam.ADSL[1]: 1 cells of {who} name no other record by AGE and USUBJID: ('01',)"
-        for who in ("the reference", "our build")]
+        f"adam.ADSL[1]: 1 cells of {who} {what}: ('01',)" for who in ("the reference", "our build")
+        for what in ("find their record by 'of' alone, not by AGE",
+                     "name no other record by AGE and USUBJID")]
     # Several records with the row's values: VSSEQ is the same in another parameter.
     two = {"USUBJID": ["01"] * 6, "PARAMCD": ["DIABP"] * 3 + ["SYSBP"] * 3,
            "DTYPE": [None, None, "LOV"] * 2, "ATPTN": [None] * 6, "ADT": [None] * 6}
@@ -632,11 +635,13 @@ def test_a_follows_is_the_value_of_the_record_its_cause_names_on_each_side(tmp_p
         for who in ("the reference", "our build")]
     # The record is not found by the variable itself, and 'of' names columns of both sides.
     itself = follows("AVAL", of={"by": ["USUBJID", "AVAL"], "where": []})
-    assert explain(eot_diff(), entries(itself)).problems == [
-        "adam.ADVS[1]: the record of a follows is found by AVAL itself"]
-    lost = follows("AVAL", of={"by": ["USUBJID", "VSDTC"], "where": []})
+    with pytest.raises(rp.ReproduceError,
+                       match=re.escape("adam.ADVS[1]: the record of a follows is found by AVAL "
+                                       "itself")):
+        entries(itself)
+    lost = follows("AVAL", of={"by": ["USUBJID", "_RECORD"], "where": []})
     assert explain(eot_diff(), entries(lost)).problems == [
-        "adam.ADVS[1]: 'of' names VSDTC, not a column of both sides"]
+        "adam.ADVS[1]: 'of' names _RECORD, not a column of both sides"]
     for proof in ({"kind": "follows"}, {"kind": "follows", "cause": "VSSEQ"},
                   {"kind": "follows", "cause": "VSSEQ", "of": {"by": []}},
                   {"kind": "follows", "cause": "VSSEQ", "of": {"by": ["USUBJID"], "x": 1}}):
@@ -696,39 +701,51 @@ def test_a_follows_holds_where_its_cause_has_a_proof_of_its_class_and_backlog(tm
 
 
 def test_a_follows_copies_only_a_cell_that_is_equal_or_explained_otherwise(tmp_path):
-    # Review F6: three time points of one visit copy each other's ADY, all changed in ours.
+    # Review F6: two time points of a visit copy each other's ADY, both changed in ours;
+    # AVISITN, relabelled, picks the record among the subject's four.
     keys = ("USUBJID", "PARAMCD", "ATPTN")
-    points = {"USUBJID": ["01"] * 3, "PARAMCD": ["DIABP"] * 3, "ATPTN": [815.0, 816.0, 817.0]}
-    diff = {"ADVS": rp.compare("ADVS", table(**points, AVISITN=[2.0] * 3, ADY=[10.0] * 3),
-                               table(**points, AVISITN=[4.0] * 3, ADY=[11.0] * 3), keys)}
+    points = {"USUBJID": ["01"] * 4, "PARAMCD": ["DIABP"] * 4, "ATPTN": [1.0, 2.0, 3.0, 4.0]}
+    diff = {"ADVS": rp.compare(
+        "ADVS", table(**points, AVISITN=[2.0, 2.0, 6.0, 6.0], ADY=[10.0, 10.0, 40.0, 40.0]),
+        table(**points, AVISITN=[4.0, 4.0, 8.0, 8.0], ADY=[11.0, 11.0, 40.0, 40.0]), keys)}
     relabel = {"variable": "AVISITN", "class": "form",
-               "proof": {"kind": "relabel", "map": {2: 4}}}
-    turn = {815.0: 816.0, 816.0: 817.0, 817.0: 815.0}
+               "proof": {"kind": "relabel", "map": {2: 4, 6: 8}}}
 
-    def ring(point):
+    def ring(where=(), of_where=()):
         return {"variable": "ADY", "class": "form", "proof": {
-            "kind": "follows", "cause": "AVISITN",
-            "where": [{"column": "ATPTN", "equals": point}],
-            "of": {"by": ["USUBJID", "PARAMCD"],
-                   "where": [{"column": "ATPTN", "equals": turn[point]}]}}}
+            "kind": "follows", "cause": "AVISITN", "where": list(where),
+            "of": {"by": ["USUBJID", "PARAMCD"], "where": list(of_where)}}}
 
-    made = explain(diff, write_exceptions(tmp_path, {"ADVS": [relabel, *map(ring, turn)]}))
+    made = explain(diff, write_exceptions(tmp_path, {"ADVS": [relabel, ring()]}))
     assert made.problems == [
-        f"adam.ADVS[{i}]: 1 cells of {who} copy a record whose ADY differs and is explained "
-        f"by no entry but a follows: ('01', 'DIABP', {point})"
-        for i, point in enumerate(turn, start=1) for who in ("the reference", "our build")]
+        f"adam.ADVS[1]: 2 cells of {who} copy a record whose ADY differs and is explained "
+        "by no entry but a follows: ('01', 'DIABP', 1.0), ('01', 'DIABP', 2.0)"
+        for who in ("the reference", "our build")]
     # The record copied has an entry of its own (a cells, pinned): the copy holds.
+    first = [{"column": "ATPTN", "equals": 1.0}]
     cells = {"variable": "ADY", "class": "form", "proof": {
-        "kind": "cells", "where": [{"column": "ATPTN", "in": [816.0, 817.0]}]}}
-    assert explain(diff, write_exceptions(tmp_path, {"ADVS": [relabel, ring(815.0),
+        "kind": "cells", "where": [{"column": "ATPTN", "equals": 2.0}]}}
+    assert explain(diff, write_exceptions(tmp_path, {"ADVS": [relabel, ring(first),
                                                               cells]})).ok
+    # Review F8: a record that `of` finds alone is not picked by the cause.
+    alone = ring(first, [{"column": "ATPTN", "equals": 2.0}])
+    made = explain(diff, write_exceptions(tmp_path, {"ADVS": [relabel, alone, cells]}))
+    assert made.problems == [
+        f"adam.ADVS[1]: 1 cells of {who} find their record by 'of' alone, not by AVISITN: "
+        "('01', 'DIABP', 1.0)" for who in ("the reference", "our build")]
     # Review F7: the record copied is one of the row's own subject, by the dataset's first
-    # key; a donor subject chosen by `of.where` is no record of the row.
-    donor = {**ring(815.0), "proof": {**ring(815.0)["proof"], "of": {
-        "by": ["PARAMCD"], "where": [{"column": "ATPTN", "equals": 816.0}]}}}
-    assert explain(diff, write_exceptions(tmp_path, {"ADVS": [relabel, donor, cells]})) \
-        .problems == ["adam.ADVS[1]: 'of.by' leaves out USUBJID: a follows copies a record "
-                      "of the row's own subject"]
+    # key; F8: `of` reads keys only, never a value that may differ between the sides.
+    for of, refused in (({"by": ["PARAMCD"], "where": []},
+                         "'of.by' leaves out USUBJID: a follows copies a record of the "
+                         "row's own subject"),
+                        ({"by": ["USUBJID", "PARAMCD"],
+                          "where": [{"column": "AVISITN", "equals": 2.0},
+                                    {"column": "ANL01FL", "equals": "Y"}]},
+                         "'of' reads AVISITN, ANL01FL, not a key of ADVS: the record copied "
+                         "is picked by keys and the cause")):
+        wrong = {**ring(first), "proof": {**ring(first)["proof"], "of": of}}
+        with pytest.raises(rp.ReproduceError, match=re.escape(f"adam.ADVS[1]: {refused}")):
+            write_exceptions(tmp_path, {"ADVS": [relabel, wrong, cells]})
 
 
 def test_absent_selects_rows_the_other_side_has_no_match_for(tmp_path):

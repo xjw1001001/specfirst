@@ -378,10 +378,11 @@ admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
   catalog_gap 63, template_rule 159, form 4, not_in_reference 14, input 0;
   35 pins hold our values where a proof leaves them open, and
   tests/reproduce holds what the entries' comments say they are (ADR-042,
-  decision 7). A `follows` names the record its cause names (`of`, by the
-  subject and more) and holds the cell to it on both sides, and that
-  record's cell must be equal or explained by an entry that is not
-  `follows`; after a new version of the data an entry without its pin
+  decision 7). A `follows` names the record its cause names (`of`, keys
+  only, the subject among them; the cause picks one of several) and
+  holds the cell to it on both sides, and that record's cell must be
+  equal, explained by an entry that is not `follows`, or on a row only
+  its side has; after a new version of the data an entry without its pin
   reports the pin it needs (`ours: sha256:...`).
 - standard/BACKLOG.yaml: 23 records `pv.<slug>` (no issue, a reason that
   names the file and line): seven for the therapeutic groups no unit of

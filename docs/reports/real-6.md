@@ -211,6 +211,29 @@ subject's:
   SAFFL by SEX or SITEID now fails the same way), with a unit test.
 - N17: the ADR's last long lines rewrapped.
 
+The fifth review (pass 5) found that the cause need not pick the record:
+
+- F8: PARAM differs on every pulse row (the relabel of its unit's case)
+  and has one value per parameter, so as a cause it adds nothing to an
+  `of.by` that holds PARAMCD, and `of` alone picked the record. With
+  `of.where` on AVISIT and ANL01FL, whose values differ between the
+  sides, each side found another record, and `ABLFL follows PARAM`
+  explained our ABLFL set to Y on 3887 pulse records of later visits.
+  With `of.where` on DTYPE LOV, the end-of-treatment record, whose cells
+  are pinned, `[ADY, VISIT] follows PARAM` explained 528 collected
+  records given its day and visit. `of` now reads keys of the dataset
+  only ("'of' reads AVISIT, ANL01FL, not a key of ADVS"), and must find
+  without the cause several records, of which the cause picks one
+  ("find their record by 'of' alone, not by PARAM"). The kit's two
+  `follows` meet both; P13-follows plants D and E, the unit tests both
+  rules. What remains is a limit of any copy rule, stated in ADR-042:
+  the check holds a cell to the value of the record the cause picks, not
+  that the variable is a copy of it.
+- N18: the rules on `of` (the variable itself, the subject, keys only)
+  are also checked when gold/exceptions.yaml is read.
+- N19: the unit test's comment and docs/state/real.md say what the
+  check accepts.
+
 ## The differences
 
 <<DIFFERENCES>>

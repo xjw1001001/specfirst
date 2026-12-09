@@ -41,7 +41,10 @@ reference, and the check must name it:
   three time points, each the next one's. A copy holds only a cell that is equal, or
   that an entry other than a `follows` explains. The kit's AVAL filed under another class
   than its cause's entry; and the first review's AVAL + 0.123 on the 1931
-  end-of-treatment records whose record differs.
+  end-of-treatment records whose record differs. A record the cause does not pick (review
+  F8), with PARAM, which adds nothing to PARAMCD: our ABLFL Y on six later pulse records,
+  `of` reading AVISIT and ANL01FL; collected pulse records given the day and visit of our
+  end-of-treatment record, found by `of` alone.
 
 `test_our_values_are_those_the_comments_state` (id `ours-stated`, which the gate requires)
 holds on our build what the comment of each pinned entry says ours holds (review N11); the
@@ -317,8 +320,9 @@ def p13_follows(pv: Pv) -> None:
         (), "adam.ADSL[planted]")
     made = with_built(pv, "ADSL", planted, [d2])
     assert [problem.split(":")[1] for problem in made.problems] == [
-        f" 5 cells of {who} name no other record by AGEGR1 and USUBJID"
-        for who in ("the reference", "our build")], made.problems
+        f" 5 cells of {who} {what}" for who in ("the reference", "our build")
+        for what in ("find their record by 'of' alone, not by AGEGR1",
+                     "name no other record by AGEGR1 and USUBJID")], made.problems
     # By SEX, records of other subjects: the record copied is one of the row's own subject
     # (review F7).
     d2 = dataclasses.replace(d2, proof={**d2.proof, "of": {"by": ["SEX"], "where": []}})
@@ -409,6 +413,64 @@ def p13_follows(pv: Pv) -> None:
     made = with_built(pv, "ADVS", with_column(advs, "AVAL", values))
     assert heads(made) == [f"{aval.where}: 1931 cells of our build are not the AVAL of the "
                            "record their VSSEQ names"], made.problems
+    # The fifth review's F8, D: our ABLFL Y on six pulse records of later visits of a
+    # subject, `ABLFL follows PARAM` (which differs on every pulse row by its unit's case)
+    # with `of.where` on AVISIT and ANL01FL, whose values differ between the sides: each
+    # side finds another record. `of` reads keys only.
+    diff = pv.outcome.diffs["ADVS"]
+    theirs_rows, ours_rows = diff.reference_rows, diff.built_rows
+    later = ["Week 4", "Week 6", "Week 8", "Week 12", "Week 16", "Week 20", "Week 24",
+             "Week 26"]
+    picked = [key for key in ours_rows if key in theirs_rows and key[0] == "01-701-1015"
+              and key[1] == "PULSE" and key[2] is None
+              and theirs_rows[key]["AVISIT"] in later and theirs_rows[key]["ABLFL"] is None
+              and ours_rows[key]["ABLFL"] is None][:6]
+    assert len(picked) == 6
+    flags = advs.column("ABLFL").to_pylist()
+    for key in picked:
+        flags[index[key]] = "Y"
+    second = rp.Entry("ADVS", "ABLFL", "reference", "form", {
+        "kind": "follows", "cause": "PARAM",
+        "where": [{"column": "USUBJID", "equals": "01-701-1015"},
+                  {"column": "PARAMCD", "equals": "PULSE"}, {"column": "DTYPE", "missing": True},
+                  {"column": "AVISIT", "in": later}],
+        "of": {"by": ["USUBJID", "PARAMCD", "ATPTN"],
+               "where": [{"column": "AVISIT", "in": ["Baseline", "Week 2"]},
+                         {"column": "ANL01FL", "equals": "Y"}]}}, None, (), "adam.ADVS[planted]")
+    made = with_built(pv, "ADVS", with_column(advs, "ABLFL", flags), [second])
+    assert heads(made) == ["adam.ADVS[planted]: 'of' reads AVISIT, ANL01FL, not a key of "
+                           "ADVS"], made.problems
+    # F8, E: our collected pulse records that the reference's end-of-treatment record
+    # repeats take the study day and visit of our end-of-treatment record; `[ADY, VISIT]
+    # follows PARAM` of the end-of-treatment record (keys only) finds that record by `of`
+    # alone, the same row on both sides, whose ADY and VISIT the cells entry pins.
+    collected = {(key[0], key[3], theirs_rows[key]["VSSEQ"]): key for key in ours_rows
+                 if key in theirs_rows and key[1] == "PULSE" and key[2] is None}
+    plan = {}
+    for lov in sorted(set(diff.variables["VSSEQ"].differ), key=rp._order):
+        found = collected.get((lov[0], lov[3], theirs_rows[lov]["VSSEQ"]))
+        if (lov[1] == "PULSE" and found is not None
+                and not rp.same(ours_rows[lov]["ADY"], ours_rows[found]["ADY"])
+                and not rp.same(ours_rows[lov]["VISIT"], ours_rows[found]["VISIT"])):
+            plan[found] = lov
+    assert len(plan) > 100
+    copied = advs
+    for name in ("ADY", "VISIT"):
+        values = copied.column(name).to_pylist()
+        for found, lov in plan.items():
+            values[index[found]] = ours_rows[lov][name]
+        copied = with_column(copied, name, values)
+    copies = [rp.Entry("ADVS", name, "reference", "form", {
+        "kind": "follows", "cause": "PARAM",
+        "where": [{"column": "PARAMCD", "equals": "PULSE"}, {"column": "DTYPE", "missing": True}],
+        "of": {"by": ["USUBJID", "PARAMCD", "ATPTN"],
+               "where": [{"column": "DTYPE", "equals": "LOV"}]}}, None, (),
+        f"adam.ADVS[planted].{name}") for name in ("ADY", "VISIT")]
+    made = with_built(pv, "ADVS", copied, copies)
+    assert sorted(heads(made)) == sorted(
+        f"adam.ADVS[planted].{name}: {len(plan)} cells of {who} find their record by 'of' "
+        "alone, not by PARAM" for name in ("ADY", "VISIT")
+        for who in ("the reference", "our build")), made.problems
 
 
 CASES = {"P1-value": p1_value, "P2-cell": p2_cell, "P3-entry": p3_entry, "P4-wide": p4_wide,
