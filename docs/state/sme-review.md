@@ -740,8 +740,8 @@ are on `main` since `37d4aeb`.
   other record: ours leaves ASTDT, ASTDTF and ASTDY missing and flags the
   event emergent (its proof holds on 11 of 11), so 11 events that began
   in a year before the treatment start count as treatment-emergent in
-  ours and not in the reference. An SME should judge whether a start date with a year only
-  should be completed at all.
+  ours and not in the reference. An SME should judge whether a start
+  date with a year only should be completed at all.
 
 #### SME-77 `bds.unscheduled.use`: unscheduled records for baseline only
 
@@ -761,9 +761,8 @@ are on `main` since `37d4aeb`.
   template: like it, A lets unscheduled records compete for baseline,
   and under `nominal_visit` (SME-51) a post-baseline unscheduled record
   gets no analysis visit with either; B leaves them out of baseline
-  too. Source: admiral v1.5.0,
-  inst/templates/ad_advs.R L133-L137 (analysis visits) and L185-L195
-  (baseline).
+  too. Source: admiral v1.5.0, inst/templates/ad_advs.R L133-L137
+  (analysis visits) and L185-L195 (baseline).
 - Current state: follows A (`main`, `37d4aeb`); C is the backlog record
   `pv.bds-visits-by-name`.
 - Numbers: none on this data: `compete` and `excluded` give the same
@@ -771,8 +770,9 @@ are on `main` since `37d4aeb`.
   (10 records), comes after the treatment start and has no analysis
   visit with either alternative, and ABLFL is equal on both sides. The
   cells of the gap `pv.bds-visits-by-name` are not this decision's:
-  AVISIT, AVISITN and ANL01FL of the 4310, the 265 baselines and the 44
-  end-of-treatment records come from the template's rule by name on
+  AVISIT, AVISITN and ANL01FL of the 4310 records of the ambulatory ECG
+  and retrieval visits, the 265 baselines from a screening visit and the
+  44 end-of-treatment records come from the template's rule by name on
   planned visits (`bds.window.table`, SME-51); the 4320 CHG cells, 10 of
   them on UNSCHEDULED 3.1, come from where each side derives CHG (ours on
   every post-baseline record with a BASE, the template only where
@@ -1547,13 +1547,12 @@ of this list found them missing.
   their own analysis visit in ours, with ANL01FL Y, and get none in
   admiral's template (AVISIT, AVISITN and ANL01FL differ in 4310 cells
   each); ours derives CHG on them and on the 10 unscheduled records, the
-  template does not (4320 cells), from where each side derives CHG,
-  which neither option here moves (ours derives it whatever the analysis
-  visit); a baseline from a screening visit is
-  Baseline in ours (AVISIT and AVISITN in 265 cells each); and 44
-  end-of-treatment records repeat a record of the ambulatory ECG removal
-  visit (SME-78). Each is an entry of the backlog record
-  `pv.bds-visits-by-name`.
+  template does not (4320 cells), and neither option here moves that:
+  ours derives CHG whatever the analysis visit; a baseline from a
+  screening visit is Baseline in ours (AVISIT and AVISITN in 265 cells
+  each); and 44 end-of-treatment records repeat a record of the
+  ambulatory ECG removal visit (SME-78). Each is an entry of the backlog
+  record `pv.bds-visits-by-name`.
 - Take with SME-42 and SME-50.
 
 #### SME-52 The labels and cell templates of the house layout templates
