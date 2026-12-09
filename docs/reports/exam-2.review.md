@@ -2179,3 +2179,209 @@ package's files, leaves it standing. A change of code, of the workflow,
 of docs/exam.md or of ADR-041 needs another pass.
 
 Verdict: signed
+
+## Pass 7
+
+Reviewer: a seventh agent with a fresh context, which wrote none of the
+work package and none of passes 1 to 6. Date: 2026-12-09. Commit
+reviewed: `c68320a` on `track/exam` ("exam-2: answer the notes of review
+pass 6 (P6-N1 to P6-N5)"), one commit on `933755f`, which commits pass 6
+alone (`git diff --stat cc69436 933755f`: docs/reports/exam-2.review.md,
+239 lines added). The question of this pass is narrow: does the change
+`933755f..c68320a` keep the signature pass 6 gave `cc69436`? That change
+covers five files: docs/exam.md (step 3), docs/decisions/ADR-041.md (the
+Consequences, one line), docs/reports/exam-2.md (the pass-6 table, a mark
+in an output block, Limits), kits/seeds/README.md (the limit) and
+docs/state/gen.md; the review file is not among them. Nothing else
+changed: `git diff --stat cc69436 c68320a -- src tests .github env
+scripts Makefile pyproject.toml standard PLAN.md` is empty, so no code,
+test, workflow, lock, schema or plan. `git diff --check cc69436 c68320a`
+finds nothing. origin/main (the local ref, no fetch) is an ancestor of
+`c68320a` (`git merge-base --is-ancestor`, exit 0). The worktree was
+clean when the review began (`git status --short`, Windows git) and
+still is, apart from this section.
+
+The light checks ran once under WSL, as root, in the worktree
+(`specfirst.__file__` the worktree's), with PYTHONDONTWRITEBYTECODE=1 and
+`ruff --no-cache` (the brief's `ruff check .` without its cache), so they
+wrote nothing into it. The scripts lay in a scratch folder of the
+session, outside every checkout. Nothing was committed, pushed or
+posted; no model was called; nothing was spent; no slot of the heavy
+lock was taken. No clipboard was read or written, and no Windows
+setting, browser profile or file of another program was opened. No
+seed, key file or secret was looked for.
+
+### Files read, SHA-256 at c68320a
+
+    2488ff221543fcafd17aa04c68e38e160e7760b885f4ead910ee25f0cbb44692  CLAUDE.md
+    956e1393058b5b648dcfade2aaec56a0b504b0c99e0b82210c3209ea9d2c9d9b  docs/reports/exam-2.review.md (pass 6, P5-N1; before this section)
+    7ce274645d77b4325a3e0aa97347ed3e88500b3d488ebbdc4bdde7a351371f2f  docs/exam.md
+    9e39fe7f44175560385cc068c0ff1351e294690ee29974e290fda645c9089ddb  docs/reports/exam-2.md (head, acceptance points, the review and what changed, For the owner, Limits)
+    d7a5519df26d9f37046111ab53f60a30c2f8b1083a1569e22e87cfe4e7dbdaff  docs/decisions/ADR-041.md (10, Consequences, E, the PLAN.md text)
+    0ed3ac0d25d22bbac146a759aa0539138f3cba13b1d52a166c05339dedcc3100  kits/seeds/README.md
+    2bccecdf39888d364c3597a3f1df9dcc3821c405e8e4147a8064d466e3022746  docs/state/gen.md (the paragraph of exam-2)
+
+CLAUDE.md has pass 6's SHA-256. I also read the whole diff
+`cc69436..c68320a`, and the report's block of the pass-5 answer at
+`cc69436` (`git show`). Searched, not read whole: src/specfirst/exam/ and
+src/specfirst/harness/ for ANTHROPIC_API_KEY and `.strip()`, tests/ and
+src/specfirst/ for the words of step 3 and for docs/exam.md. No test
+reads the text of step 3; the code names docs/exam.md by step number
+only, and no step number changed. I opened no folder named reference, no
+seed file of the owner's and no model API.
+
+### What was run
+
+1. Windows git in the worktree: the diffs and checks named above.
+2. Light (light.sh, 18:32 UTC), each exit 0:
+
+       $ ruff check --no-cache .
+       All checks passed!
+       $ python -m specfirst.lessons --against origin/main
+       lessons: 154 rows, numbered 1 to 154, and none of the new ones is on origin/main
+       $ make ascii
+       . scripts/env.sh && python -m specfirst.asciicheck
+       ASCII check: 1458 files checked, 0 with non-ASCII bytes
+
+3. R10 of the six files the two commits changed (files.sh: bytes outside
+   ASCII, CR, the last byte, a home folder): no byte outside ASCII, no
+   CR, each ends with LF, no home folder.
+
+Not run (the brief): the unit tests, workflow_check, `exam check`,
+`specfirst gate exam-2` and scripts/clean_clone_gate.sh. No code, test,
+workflow or lock changed since `cc69436`, where pass 6 ran them.
+
+### Step 3, read as the owner reads it
+
+In order, docs/exam.md lines 64-111; the change touches items 6 and 7.
+
+1. The rule and its reason: no screen a session reads, no editor, no
+   page of the browser's usual window. Unchanged.
+2. Clipboard history and its sharing across devices off. Unchanged.
+3. No other program that keeps the clipboard. Unchanged.
+4. A private window, signed in to GitHub, on the environment's page,
+   before the copy. Unchanged.
+5. `clip.exe < ~/specfirst-exam.key` in a WSL shell. Unchanged.
+6. The paste into the page (Add environment secret) and into the
+   password manager, "and at once overwrite the clipboard." New: the
+   password manager is one locked by its own master password, "its vault
+   opened in the same private window or in its own program; not the
+   browser's saved passwords on this PC". Then `printf ' ' | clip.exe`,
+   as before.
+7. New: `ANTHROPIC_API_KEY` in the same private window; "if it went
+   through the clipboard, overwrite the clipboard again as above"; then
+   the private window closed.
+8. The line end (the key there is SPECFIRST_SEED_KEY's, which seeds.py
+   line 513 strips; the sentence follows the API key's as it did at
+   `cc69436`), the `gh` route, `shred -u`. Unchanged.
+
+Each can be followed on a Windows 11 PC with WSL. A password manager's
+web vault is a page: it opens in a private window of Edge, Chrome or
+Firefox and is gone with it. A password manager's own program on Windows
+takes the paste from the same clipboard. `printf ' ' | clip.exe` is item
+6's command, in the same WSL shell, and can be run again. After the last
+item the key is in the environment's secret and in the password manager:
+the file shredded, no editor, the clipboard overwritten after each secret
+that went through it, its history off, the private window closed. The
+change makes no new copy on the machine the agents use. It names one
+that `cc69436` already allowed: a password manager in its own program
+keeps its vault on this PC, encrypted under its master password, which
+passes 5 (P5-N1) and 6 counted as away from the agents (P7-N3).
+
+As in pass 6, the owner's Windows session while steps 2 and 3 run stays
+outside the package.
+
+### The notes of pass 6, judged on c68320a
+
+- **P6-N1 answered.** "Or on another device" is gone, and step 3 names
+  the route: the vault opened in the same private window (a web vault)
+  or in its own program. Every common password manager has one of the
+  two. See P7-N2 and P7-N3.
+- **P6-N2 answered.** After `ANTHROPIC_API_KEY`, step 3 says to
+  overwrite the clipboard again if the key went through it, then to
+  close the private window.
+- **P6-N3 answered.** The block of plant_strip.sh marks its cut: "...
+  (the last three lines of the output: two of the four FAILED lines)".
+  That agrees with pytest's short summary, which lists around0 to around3
+  in order and the count last, and with pass 6's run 2 (four failed).
+  See P7-N1 for where the block stands.
+- **P6-N4 stated.** The report declines it: "none: outside the guide;
+  the limit trusts the owner's own machine". A note may be declined;
+  see P7-N4 for the reason given.
+- **P6-N5 answered.** ADR-041's Consequences, the report's Limits and
+  kits/seeds/README.md now say "the key on the clipboard or in its
+  history", as docs/exam.md's limit does.
+
+### New findings (must change before signing)
+
+None. Nothing in `c68320a` breaks a goal or an acceptance point of #57
+or a rule of CLAUDE.md.
+
+### Notes
+
+- **P7-N1.** R8, the report's order. The pass-6 paragraph and table
+  stand between the pass-5 table and the output block of the pass-5
+  answer (plant_strip.sh, tests3.sh), which at `cc69436` followed that
+  table directly. Under "Its notes, answered in the next commit" the
+  block reads as the output of the pass-6 answer, which changed no code
+  and has none. The row of P6-N3 says "the plant's output above", but the
+  block is below the row. Move the pass-6 paragraph and table after the
+  block (then "above" holds), or head the block with a line that names
+  pass 5.
+- **P7-N2.** Step 3 says where the password manager's vault is opened
+  only after the paste. Item 4 opens only the private window and the
+  environment's page before the copy. An owner who reads in order copies
+  the key first, then opens and unlocks the vault while the key waits on
+  the clipboard. No copy is kept (history and clipboard tools are off),
+  but the key stays on the clipboard longer than the order of item 4
+  intends. Also, "and at once overwrite the clipboard." now ends with a
+  full stop, two sentences before its command. Moving the sentence on the
+  password manager into item 4 (open the vault there too, before the
+  copy) would fix both.
+- **P7-N3.** Step 3 now names a password manager "in its own program"
+  as a place for the owner's copy. That program runs on this PC, so its
+  vault, or the encrypted copy a synced one keeps, lies on C:, which
+  every session reads through /mnt/c. Under a master password no session
+  holds, that vault is no more open to an agent than an `.age` file is
+  without the key. That is why passes 5 and 6 accepted it, and why this
+  is a note. But two points in the texts say less than that.
+  docs/exam.md's opening, ADR-041 decision 10 and kits/seeds/README.md
+  say the copy is kept "away from the machine the agents use". And
+  "locked by its own master password" does not exclude a vault set to
+  open without it (never locked, an unlock it remembers, a key file on
+  this PC). A process of the owner's Windows user may open such a vault,
+  as it can open the browser's saved passwords (P5-N1). One clause would
+  close this: on this PC, only a vault that opens with its master
+  password alone.
+- **P7-N4.** The report's reason for declining P6-N4, "the limit trusts
+  the owner's own machine", is not in any text of the limit.
+  docs/exam.md's "The limit, stated", ADR-041's Consequences, the
+  report's Limits and kits/seeds/README.md name only GitHub's hosted
+  runner, and its handling of secrets, as trusted. P6-N4's point was that
+  the owner's session is not named. Declining the clause is the package's
+  choice, but the reason should say "not stated" rather than cite the
+  limit. Likewise docs/state/gen.md says P6-N1 to P6-N5 "are answered in
+  docs/exam.md step 3 and the texts of the limit". In fact P6-N3 is
+  answered in the report, and P6-N4 changed nothing.
+
+### Verdict of pass 7
+
+The change answers P6-N1, P6-N2, P6-N3 and P6-N5 and states its choice
+on P6-N4. Read in order, each instruction of step 3 can still be
+followed on a Windows 11 PC with WSL. The new ones (where the vault is
+opened, the clipboard overwritten again after the API key) leave the key
+nowhere on the machine the agents use beyond the password manager's
+encrypted vault that passes 5 and 6 accepted. The texts of the limit
+agree with step 3 and with each other. No code, test, workflow or lock
+changed; ruff, the lessons check and the ASCII check pass. The notes may
+follow.
+
+This signature is for `c68320a`, on the terms of pass 6. A later commit
+that only adds the clean-clone gates of the final commit to the report
+and updates docs/state/gen.md, or that merges main without touching the
+package's files, leaves it standing. Answers to P7-N1 and P7-N4 change
+only the report and docs/state/gen.md, and leave it standing too. A
+change of code, of the workflow, of docs/exam.md (P7-N2, P7-N3) or of
+ADR-041 needs another pass.
+
+Verdict: signed
