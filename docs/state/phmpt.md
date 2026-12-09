@@ -24,11 +24,20 @@ Result: the FOIA releases on phmpt.org as a test source of specfirst
   overview and analysis-set pages for its counts and the AAGE redaction.
   Not read: its study page, documents, defines, data or specs.
 
-## Next: point B, the first fetch (waits)
+## In progress: phmpt-1, point B (from 2026-12-09)
 
-It starts only on the base session's word, once ADR-042's reproduction
-tier is on main, as a work package of its own on this branch. Merge main
-first. What it must do, from ADR-043 and the review:
+Started on the base session's word of 2026-12-09: ADR-042 is on main
+(37d4aeb), merged into this branch. Decision record: ADR-047, proposed;
+its decisions 2, 5, 6 and 7 (the entry of a source of zips, the header of
+`sources.yaml`, the quote of a sponsor program, PLAN.md appendix A) and 4
+(Pilot 7's second pin deferred) wait for the owner, through the base
+session, and nothing is pinned before that answer. Done: the two candidate
+rows of ADR-043 in `third_party/SOURCES.md`; the directories of the three
+zips read by range (no member read; all Deflate, no Deflate64). The base
+session is told before the merge to main and before any spend.
+
+What point B must do, from ADR-043 and the review (the list it started
+from):
 
 1. Fetch mRNA-1273-P201 Day 57 (Pilot 7's `s3-d57`) by member, with range
    reads from the S3 objects only (never a request to phmpt.org); pin each
