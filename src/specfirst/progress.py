@@ -663,7 +663,8 @@ def _url(*parts: str) -> str:
 
 
 def _time_text(stamp: str | None) -> str:
-    return (stamp or "").replace("T", " ").replace("Z", " UTC")
+    """A UTC time of the form YYYY-MM-DDTHH:MM:SSZ as the page prints it, to the minute."""
+    return f"{stamp[:10]} {stamp[11:16]} UTC" if stamp else ""
 
 
 STATE_CLASS = {"no entries": "st-empty", "on a track branch only": "st-branch",
@@ -677,10 +678,12 @@ CLASSES = (("strict", "c1", lambda o: o["strict"]),
            ("not produced", "c4", lambda o: o["gold"] - o["produced"]))
 SPLITS_SHOWN = (("train", "Train or dev"), ("test", "Test"))
 # The columns, in the order of a card: (header, cell class, note letter).
-COLUMNS = (("Unit", "", ""), ("Kind", "kind", ""), ("State", "", ""), ("Train", "num", "a"),
-           ("Test", "num", "a"), ("Train - test", "num", "b"), ("Open", "", "c"),
-           ("Branches", "", "d"), ("Confirmed", "num", ""), ("Contributors", "", ""),
-           ("Newest round", "", ""), ("Unit hash", "", ""))
+# The unit's cell holds its kind, on top of its card.
+COLUMNS = (("Unit", "", ""), ("State", "", ""), ("Train", "num", "a"), ("Test", "num", "a"),
+           ("Train - test", "num", "b"), ("Open", "", "c"), ("Branches", "", "d"),
+           ("Confirmed", "num", ""), ("Contributors", "", ""), ("Newest round", "", ""),
+           ("Unit hash", "", ""))
+NONE = '<span class="muted">-</span>'  # a cell with nothing to show; left out of a card
 NOTES = (
     ("a", "Train, Test: the newest round on train or dev kits, and on test or sealed kits: "
      "the share of the twin's gold cells right on the line of the reader's arm R on the "
@@ -724,7 +727,7 @@ def _signed(points: str) -> str:
 
 def _score_cell(score: dict | None) -> str:
     if not score:
-        return '<span class="muted">-</span>'
+        return NONE
     if score.get("text") is None:
         return _e(f"round {score['round']:03d}: no score")
     change = score.get("change")
@@ -739,7 +742,7 @@ def _score_cell(score: dict | None) -> str:
 
 def _gap_cell(gap: dict | None) -> str:
     if not gap:
-        return '<span class="muted">-</span>'
+        return NONE
     points = gap["points"]
     if points is None:
         return "not comparable"
@@ -761,52 +764,56 @@ def _row(row: dict, data: dict, built: int) -> str:
     review = row["review"]
     opened = row["open"]
     backlog = opened["backlog"]
-    open_parts = [f'<span title="{_e(", ".join(backlog))}">backlog {len(backlog)}</span>'
-                  if backlog else "backlog 0"]
+    open_parts = [f'<span class="nw" title="{_e(", ".join(backlog))}">backlog {len(backlog)}'
+                  "</span>" if backlog else '<span class="nw">backlog 0</span>']
     if opened["issues"] is not None:
         issues = f"issues {opened['issues']}"
         open_parts.append(
-            f'<a href="{_url("issues")}?q=is%3Aissue+is%3Aopen+label%3A{_e(row["unit"])}">'
-            f"{issues}</a>" if opened["issues"] else issues)
+            f'<a class="nw" href="{_url("issues")}?q=is%3Aissue+is%3Aopen+label%3A'
+            f'{_e(row["unit"])}">{issues}</a>' if opened["issues"] else
+            f'<span class="nw">{issues}</span>')
     branches = []
     for branch in row["branches"]:
         link = f'<a href="{_url("tree", branch["name"])}">{_e(branch["name"])}</a>'
         pr = branch["pr"]
         if pr and pr["number"]:
-            link += (f' <a href="{_url("pull", str(pr["number"]))}">PR #{pr["number"]}</a> '
-                     f"{_e(pr['state'])}")
+            link += (f'<span class="d"><a href="{_url("pull", str(pr["number"]))}">'
+                     f'PR #{pr["number"]}</a> {_e(pr["state"])}</span>')
         elif pr:
-            link += ' <span class="muted">no pull request</span>'
+            link += '<span class="d">no pull request</span>'
         branches.append(f"<li>{link}</li>")
     newest = row["newest_round"]
     if newest and newest["committed"]:
         age = _age(built - seconds_of(newest["committed"]))
         fresh = (f'<a href="{_url("blob", data["head"]["commit"], newest["file"])}">'
-                 f"{_e(newest['committed'][:10])}</a> ({_e(age)} before the build)")
+                 f'{_e(newest["committed"][:10])}</a><span class="d">{_e(age)} before the '
+                 "build</span>")
     else:
-        fresh = '<span class="muted">-</span>'
+        fresh = NONE
     cells = [
-        f'<span class="chip">{_e(row["kind"].replace("_", " "))}</span>',
         f'<span class="pill {STATE_CLASS.get(row["state"], "st-none")}">'
         f'{_e(row["state"])}</span>',
         _score_cell(row["train"]),
         _score_cell(row["test"]),
         _gap_cell(row["train_minus_test"]),
-        ", ".join(open_parts),
-        f"<ul>{''.join(branches)}</ul>" if branches else '<span class="muted">-</span>',
-        f"{review['confirmed']} of {review['of']}" if review and review["of"] else
-        '<span class="muted">-</span>',
-        _e(", ".join(row["contributors"])) or '<span class="muted">-</span>',
+        "<br>".join(open_parts),
+        f"<ul>{''.join(branches)}</ul>" if branches else NONE,
+        f"{review['confirmed']} of {review['of']}" if review and review["of"] else NONE,
+        _e(", ".join(row["contributors"])) or NONE,
         fresh,
         f'<code title="{_e(row["hash"])}">{_e(row["hash"][:12])}</code>' if row["hash"] else
-        '<span class="muted">-</span>',
+        NONE,
     ]
     head = (f'<th scope="row"><code>{_e(row["unit"])}</code>'
+            f'<span class="chip">{_e(row["kind"].replace("_", " "))}</span>'
             + (f'<span class="title">{_e(row["title"])}</span>' if row["title"] else "")
             + "</th>")
     tds = []
     for (name, css, _), cell in zip(COLUMNS[1:], cells, strict=True):
-        shown = f' class="{css}"' if css else ""
+        # A cell with nothing to show is left out of a card, but for the two scores.
+        classes = " ".join(c for c in (css, "empty" if cell == NONE and name not in (
+            "Train", "Test") else "") if c)
+        shown = f' class="{classes}"' if classes else ""
         tds.append(f'<td{shown} data-label="{_e(name)}"><div>{cell}</div></td>')
     return (f'<tr data-kind="{_e(row["kind"])}" data-state="{_e(row["state"])}" '
             f'data-who="{_e(chr(10).join(row["contributors"]))}">{head}{"".join(tds)}</tr>')
@@ -966,7 +973,8 @@ def _howto(data: dict) -> str:
          "contributor and text; nothing else changes. With scripts off every row is shown "
          "and the filters are not."),
         ("On a phone", "each row is a card: the unit and its kind on top, then the columns "
-         "in the same order, each with its name."),
+         "in the same order, each with its name; a column with nothing to show is left out "
+         "of the card, but for the two scores."),
     ]
     return "\n".join([
         '<details class="card" id="howto"><summary>How to read this page</summary>',

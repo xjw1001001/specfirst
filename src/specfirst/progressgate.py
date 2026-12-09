@@ -651,7 +651,7 @@ def _rule(rules: list[tuple[str, str]], selector: str, *declarations: str) -> bo
 def card_problems(page: str) -> list[str]:
     """Under 43.75rem each row is a card (ADR-040, amendment of site-2): the narrow rule
     makes rows grid cards, hides the header row (visually) and shows each cell's column
-    name from its data-label; the unit heads the card with its kind beside it; every cell
+    name from its data-label; the unit heads the card, its kind in the same cell; every cell
     names its column; no fixed width beyond a phone outside the table's box."""
     found = []
     if '<meta name="viewport" content="width=device-width, initial-scale=1">' not in page:
@@ -666,10 +666,9 @@ def card_problems(page: str) -> list[str]:
                 (".units tbody tr", ("display: grid",), "rows as grid cards"),
                 (".units thead", ("position: absolute", "clip-path: inset(50%)"),
                  "the header row hidden from sight, kept for screen readers"),
-                ("td:not(.kind)::before", ("content: attr(data-label)",),
+                (".units td::before", ("content: attr(data-label)",),
                  "each value with its column's name"),
                 (".units tbody th", ("grid-row: 1",), "the unit on top"),
-                ("td.kind", ("grid-row: 1",), "the kind beside the unit"),
                 (".tablebox", ("overflow: visible",), "no box that scrolls sideways")):
             if not _rule(rules, selector, *declarations):
                 found.append(f"{NARROW}: no {what} ({selector} {{{'; '.join(declarations)}}})")
@@ -694,8 +693,9 @@ def card_problems(page: str) -> list[str]:
             continue
         if len(cells) != len(headers):
             found.append(f"{name}: {len(cells)} cells under {len(headers)} columns")
-        if len(cells) > 1 and 'class="kind"' not in cells[1][1]:
-            found.append(f"{name}: the second cell is not the kind")
+        kind = re.search(r'<th scope="row">.*?</th>', row, flags=re.S)
+        if not kind or '<span class="chip">' not in kind.group(0):
+            found.append(f"{name}: the unit's cell does not hold its kind")
         for number, (_, attrs) in enumerate(cells[1:], 1):
             label = re.search(r'\bdata-label="([^"]*)"', attrs)
             if label is None:
