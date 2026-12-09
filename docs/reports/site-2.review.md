@@ -305,3 +305,335 @@ and 6; its decision 7 table claims more than the checks hold (findings 1
 to 3). The page meets the nine items of the request.
 
 Verdict: SIGNED (188aff3)
+
+## Pass 2
+
+Reviewed commit: `35e60b4` (track/site); its code is that of `d10949d`
+(`git diff --stat d10949d..35e60b4`: docs/reports/site-2.md and this
+file). Range: `git diff 188aff3..35e60b4`: the compact card (a) and the
+answers to the findings of pass 1 (b). The pass-1 text committed in
+`35e60b4` is the text written (compared byte for byte). One more commit,
+`cf7a930` (tiles three to a row on a phone, the notes folded, the card
+check again), came after `35e60b4` while this pass ran; it is not reviewed
+here. As in pass 1, every result comes from a clone detached at `35e60b4`
+(`/tmp/rv/clone2`), the code of `188aff3` exported beside it for the data
+comparison.
+
+### What was read
+
+- `git diff 188aff3..35e60b4`: viewer/progress.html (the narrow block, the
+  wide `.units th .m` rule), progress.py (`COLUMNS` with the classes c-*,
+  the state copy in `_row`, `_gap_cell`, `_about`), progressgate.py
+  (`_scored_cells`, `MAY_HIDE`, `overall_totals`, `nojs_problems`,
+  `CARD_RULES`, `CARD_CLASS`, `WIDTHS`, `_fixed_rem`, `card_problems`,
+  `PAIRS`, `COLOUR_PROPERTIES`, `NOT_COLOURS`, `contrast_problems`, the
+  plants), gates.py, tests/unit/test_progress.py, ADR-040 (decision 6,
+  decision 7's table and the paragraph under it), docs/reports/site-2.md.
+- The screenshots taken at `d10949d` (notes folder, `site-2/`): the
+  390 px ones cut into parts at full size (demo light, live dark), and
+  the report's measures (cards 148 to 215 px on the demo, 173 to 197 px
+  live; 1595 px for the demo's nine cards against about 2890 px before).
+
+### Commands and their output
+
+```text
+$ git checkout --quiet 35e60b4 && git log --oneline -1   (in the clone)
+35e60b4 site-2: review pass 1 (signed 188aff3); the report: the compact card, the final measures, what pass 1 changed
+specfirst from /tmp/rv/clone2/src/specfirst/__init__.py
+$ python -m pytest tests/unit/test_progress.py -q -p no:cacheprovider
+..............................................................           [100%]
+62 passed in 25.43s
+exit 0
+$ ruff check .
+All checks passed!
+exit 0
+$ python -m specfirst.asciicheck
+ASCII check: 1392 files checked, 0 with non-ASCII bytes
+exit 0
+$ python -m specfirst.progressgate page nojs cards contrast
+== page
+  build: exit 0: progress: 9 rows (9 not scored); commit 35e60b4c76ce; API available; wrote ...
+  scripts off: 9 rows, 0 problems
+  planted: rows written by a script: 9 problems (found)
+  planted: a committed template whose script says Fresh when stale: build exit 0
+  the script is the pinned one: 0 problems; planted: 1 found
+    planted: the page's script (SHA-256 c29ac54b1881) is not the one whose rule progress.freshness holds (34f6bd8a0ed5)
+  the label: 0 problems; planted: 1 found
+    planted: data-stale-hours ['2600']: not 26
+  the rule at 0 h, 25 h, 26 h, 26 h 1 s, 27 h, 30 d: 0 problems; planted: 2 found
+    planted: 26 h 1 s after the build: Fresh, 26 h; not Stale, 26 h
+    planted: 27 h after the build: Fresh, 27 h; not Stale, 27 h
+  pushcheck folder: 2 files, 0 findings
+  planted: an e-mail address in the page: 1 findings
+  kit IDs on the page: 0; planted: 1 found
+== nojs
+  the checkout's page: build exit 0: progress: 9 rows (9 not scored); commit 35e60b4c76ce; API available; wrote ...
+  the scored page: build exit 0: progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit 146a7ba6d326; API available; wrote ...
+  the checkout's page: 0 problems
+  the scored page: 0 problems
+  planted on the scored page: a row hidden until the script shows it: found
+  planted on the scored page: a score written by the script: found
+  planted on the scored page: the filter bar shown without the script: found
+  planted on the scored page: a control without a label: found
+  planted on the scored page: the rows' group hidden until a script shows it: found
+  planted on the scored page: a rule of the stylesheet that hides the rows: found
+  planted on the scored page: the gap with the other sign, arrow and words: found
+  planted on the scored page: a sealed score whose split is not named: found
+  planted on the scored page: the Overall's columns under each other's headings: found
+== cards
+  the checkout's page: build exit 0: progress: 9 rows (9 not scored); commit 35e60b4c76ce; API available; wrote ...
+  the scored page: build exit 0: progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit 146a7ba6d326; API available; wrote ...
+  the checkout's page: 0 problems
+  the scored page: 0 problems
+  planted on the scored page: no narrow rule: found
+  planted on the scored page: a cell without its label: found
+  planted on the scored page: a label that is not its column's: found
+  planted on the scored page: a table with a fixed minimum width: found
+  planted on the scored page: a cell without its role: found
+  planted on the scored page: a card whose first line lacks the state: found
+  planted on the scored page: Train and Test on lines of their own: found
+  planted on the scored page: the open items on two lines: found
+  planted on the scored page: the muted cells not last: found
+  planted on the scored page: column names removed for screen readers: found
+  planted on the scored page: an empty Train left out of its card: found
+  planted on the scored page: a cell without its line's class: found
+  planted on the scored page: a grid of fixed tracks wider than a phone: found
+  planted on the scored page: a width in characters wider than a phone: found
+  planted on the scored page: a rule after the narrow block that undoes it: found
+== contrast
+  build: exit 0: progress: 9 rows (9 not scored); commit 35e60b4c76ce; API available; wrote ...
+  light: 23 tokens; the closest pair --bar-4 on --surface, 3.10:1
+  dark: 23 tokens; the closest pair --muted on --none-bg, 5.96:1
+  the page: 0 problems
+  planted on the page: a muted text too light: found
+  planted on the page: a dark theme's link too dark: found
+  planted on the page: two steps of the bar swapped: found
+  planted on the page: a colour outside the tokens: found
+  planted on the page: a colour named, in a border: found
+  planted on the page: a colour by a function of CSS Color 4: found
+exit 0
+```
+
+The reviewer's probes (a script in the scratch folder, run from the
+clone; pages built at 2026-12-09T06:11:00Z with the API fixtures; arrows
+written here as (up) and (down)):
+
+```text
+== 1. the pin
+pin equal: True ; script unchanged since 188aff3: True
+== 2. the pages
+scored page twice (seed 9, Pacific/Auckland, C.UTF-8, another folder): True
+non-ASCII: False style attributes: 0
+== 3. the data: collect() by the code of 188aff3 and of 35e60b4, same repositories
+scored repository : progress.json the same bytes: True 14191 bytes
+the clone at 35e60b4 : progress.json the same bytes: True 13594 bytes
+== 4. each plant, and the problems it raises (baseline: [] for all three checks)
+nojs: 9 plants
+  a row hidden until the script shows it: 1: ['mod-treatment: the row is hidden without scripts']
+  a score written by the script: 1: ["mod-ae-emergence: '80.0%' is not in its row without scripts"]
+  the filter bar shown without the script: 1: ['the filter bar is shown without scripts, where its controls do nothing']
+  a control without a label: 1: ['a control without a label: <select id="f-kind">']
+  the rows' group hidden until a script shows it: 1: ['the table or its box is hidden without scripts: <tbody role="rowgroup" hidden>']
+  a rule of the stylesheet that hides the rows: 1: ["a rule of the stylesheet hides '.units tbody tr'"]
+  the gap with the other sign, arrow and words: 2: ["tfl-ae-summary: '+2.0 (up)' is not in its row ...", "tfl-ae-summary: 'train 2.0 points higher than test' is not in its row ..."]
+  a sealed score whose split is not named: 1: ["tfl-ae-summary: 'sealed' is not in its row without scripts"]
+  the Overall's columns under each other's headings: 10: ["Overall, Train or dev: 'strict 10 (62.5%)' is not printed under it", ...]
+cards: 15 plants
+  no narrow rule: 1: ['no rule @media (max-width: 43.75rem): on a phone the table stays a table']
+  a cell without its label: 1: ['mod-treatment: cell 2 has no data-label']
+  a label that is not its column's: 1: ["mod-treatment: cell 3 says 'Test', its column is 'Train'"]
+  a table with a fixed minimum width: 2: ["'.units {min-width: 60rem}': a fixed width beyond a phone (20rem)", 'rules after @media (max-width: 43.75rem) that may undo it: .units']
+  a cell without its role: 1: ['mod-treatment: a row or cell without its role']
+  a card whose first line lacks the state: 1: ["mod-treatment: the first line of the card does not hold the row's state"]
+  Train and Test on lines of their own: 2: ['... no Train and Test side by side (.units td.c-score {order: 2; flex: 1 1 0})', '... no the gap beside the scores (.units td.c-gap {order: 2; flex: 1 1 0})']
+  the open items on two lines: 1: ['... no the open items on one line (.units td.c-open br {display: none})']
+  the muted cells not last: 1: ['... no a muted last line (.units td.c-meta {order: 6; color: var(--muted)})']
+  column names removed for screen readers: 1: ["... '.units td.c-meta::before' takes a column's name from screen readers too; hide it from sight only"]
+  an empty Train left out of its card: 1: ['mod-treatment: the cell Train is left out of the card']
+  a cell without its line's class: 1: ["mod-treatment: cell 6 without its line's class c-open"]
+  a grid of fixed tracks wider than a phone: 1: ["'.tiles {grid-template-columns: repeat(4, 12rem)}': a fixed width beyond a phone (20rem)"]
+  a width in characters wider than a phone: 1: ["'.overall {min-width: 120ch}': a fixed width beyond a phone (20rem)"]
+  a rule after the narrow block that undoes it: 1: ['rules after @media (max-width: 43.75rem) that may undo it: .units tbody tr']
+contrast: 6 plants
+  a muted text too light: 4: ['light: --muted on --page is 2.28:1, under 4.5:1', ...]
+  a dark theme's link too dark: 3: ['dark: --link on --page is 2.87:1, under 4.5:1', ...]
+  two steps of the bar swapped: 1: ["light: the bar's classes are not ordered by contrast, strict first (11.01, 4.50, 6.88, 3.10)"]
+  a colour outside the tokens: 1: ['a colour outside the tokens: #777777']
+  a colour named, in a border: 1: ["a colour outside the tokens: '.tile {border: 1px solid silver}'"]
+  a colour by a function of CSS Color 4: 2: ['a colour outside the tokens: oklch(', "... '.tile {outline: 2px solid oklch(0.6 0.1 250)}'"]
+== 5. real defects of the kinds the checks name (scored page)
+no-JS reading:
+  the units' section hidden (attribute after aria-labelledby): PASSES []
+  the units' section hidden (attribute first): PASSES []
+  <main hidden>: PASSES []
+  the table in a closed details: PASSES []
+  rows hidden, written display:none without a space: PASSES []
+  rows clipped out of sight (the .vh pattern on the tbody): PASSES []
+  content-visibility: hidden on the tbody: found ["a rule of the stylesheet hides '.units tbody'"]
+  the State cell hidden on a wide screen too (a MAY_HIDE selector outside the narrow block): PASSES []
+  empty cells hidden on a wide screen too: PASSES []
+  the wide rule that hides the state copy removed (state twice on a wide screen): PASSES []
+card layout:
+  the wide rule that hides the state copy removed: PASSES []
+  #units tbody tr { display: table-row } after the narrow block: PASSES []
+  .units tbody tr { display: table-row !important } before the narrow block: PASSES []
+  .wrap { padding-left: 25rem }: PASSES []
+  .tiles { width: 100vw; padding: 0 2rem }: PASSES []
+  .tiles { grid: auto / repeat(4, 12rem) }: PASSES []
+  .units td::before { display: none } outside the narrow block, before it: PASSES []
+contrast:
+  .tile { border-top-color: silver; }: PASSES []
+  .tile { border-inline-start: 2px solid navy; }: PASSES []
+  html { scrollbar-color: gray white; }: PASSES []
+  a { -webkit-tap-highlight-color: red; }: PASSES []
+  .tile { color: CanvasText; }: found
+  .tile { border-top: 1px solid red; }: found
+== 6. false positives on sound rules
+  .tile { text-decoration: underline wavy var(--link); }: found
+  .tile { border: 1px groove var(--border); }: found
+  .tile { background: linear-gradient(var(--surface), var(--surface-2)); }: found
+  a { text-decoration: underline from-font; }: found
+  .tile { box-shadow: 0 1px 2px var(--border), inset 0 0 0 1px var(--border); }: PASSES []
+  .grid2 { min-width: min(100%, 30rem); }: found
+  .grid2 { grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); }: found
+  .grid2 { width: clamp(12rem, 50%, 40rem); }: found
+  .field { flex: 1 1 22rem; }: found
+  @media (min-width: 60rem) { .grid2 { grid-template-columns: 1fr 24rem; } }: found
+  @media (min-width: 60rem) { .units tbody th { min-width: 22rem; } }: found (width, and a rule after the narrow block)
+  summary::-webkit-details-marker { display: none; }: found
+  @media print { .filters { display: none; } }: found
+== 7. a card's markup and text
+tfl-ae-summary: <th scope="row" role="rowheader"><code>tfl-ae-summary</code> <span class="chip">table family</span> <span class="pill st-test m"><span class="vh">State: </span>scored on test</span><span class="title">...</span></th><td role="cell" class="c-state" data-label="State">...
+Open cell textContent: 'backlog 0issues 1'
+the rowheader's text (narrow, copy shown): 'tfl-ae-summary table family State: scored on testSummary table of adverse events'
+the rowheader's text (wide, copy hidden): 'tfl-ae-summary table family Summary table of adverse events'
+cells per row and the state cell's index: 11 [1]
+aria-colindex anywhere: False
+```
+
+### What holds
+
+- The data: (a) and (b) change no number. `collect()` by the code of
+  `188aff3` and of `35e60b4` writes the same progress.json bytes, on the
+  scored repository and on the checkout; the script and its pin are those
+  of pass 1; the scored page is the same bytes in two processes; ASCII, no
+  style attribute (the CSP is unchanged).
+- Each of the 15 new plants fails its check for its own reason (section
+  4): the problem it raises names the defect planted, and nothing else.
+- The card, line by line, against the coordinating session's words (the
+  markup, the stylesheet and the screenshots at 390 px):
+  - line 1, the unit ID, the kind tag and the state pill: yes; when they
+    do not fit the pill goes to the next line (mod-ae-emergence,
+    tfl-demographics, tfl-vitals-by-visit on the demo);
+  - line 2, the title: yes (`.title` is a block in the unit's cell);
+  - line 3, Train and Test side by side, each value with its small note,
+    and the gap when there is one: yes (`flex: 1 1 0`, thirds or halves);
+    the gap's label breaks inside its third ("Train -" over "test +2.0
+    (up)") on the demo;
+  - Open and Branches: the open items are one line ("backlog 0 | issues
+    0", a hairline in place of the middle dot); Branches joins that line
+    only when it fits: on the live page, where every card has
+    track/catalog4, "Branches track/catalog4 no pull request" is a line of
+    its own on every card (finding P2-5);
+  - the muted last line (contributors, newest round, unit hash, in that
+    order rather than the request's): yes; it wraps the hash to a second
+    line when the newest round is shown; with all three empty no cell is
+    shown and the zero-height break adds nothing (no `row-gap`);
+  - empty cells are left out, Train and Test always show (held by the
+    card check); a card is about half its old height (the report: 1595
+    against about 2890 px for the demo's nine).
+- The state copy is announced once per layout: on a wide screen the copy
+  is `display: none` (`.units th .m`, outside the narrow block), on a card
+  the State cell is (`.units td.c-state`), so each layout has one state in
+  the accessibility tree, the card's named "State: ...". Only the card's
+  half is held by a check (finding P2-1).
+- Accessible names on a card: the unit's cell, as the row header, reads
+  unit, kind, "State: ..." and the title; every other cell begins with its
+  column's name from `data-label` (`::before`), shown beside the scores,
+  the branches and the confirmed defaults, and clipped from sight but kept
+  on the open items and the last line; the gap reads its sentence, the
+  arrow being `aria-hidden`.
+- Findings 1 to 5 of pass 1 are answered: the no-JS check now holds the
+  qualifiers, the gap's sign, arrow and words, a hidden rows' group or box,
+  the stylesheet's hiding rules and the Overall per column; the colour
+  check finds colour functions and colour words in the properties it
+  lists, and PAIRS has `--control` on `--page`; the width check reads
+  widths, flex bases and grid tracks in px, rem, em and ch; the gates.py
+  texts give 9, 15 and 6 plants, as the lists hold; core, machine and the
+  branch tips are shown to 12 characters with the whole in a `title`. The
+  report's Limits now say what the colour and cascade checks leave out.
+
+### Findings
+
+- P2-1. Not blocking. progressgate, `MAY_HIDE` and `CARD_RULES`: the two
+  places of the state are held on the card's side only. Removing the wide
+  rule `.units th .m { display: none; }` (the state shown and read twice
+  on a wide screen) passes the no-JS and card checks; so does
+  `.units td.c-state { display: none; }` or `.units td.empty { display:
+  none; }` outside the narrow block (the State column empty on a wide
+  screen, where its copy is hidden too; the wide table's cells shifted),
+  since `MAY_HIDE` allows those selectors in any block. Hold the wide rule
+  outside the narrow block, and the `MAY_HIDE` entries `.units td.c-state`
+  and `.units td.empty` inside it only.
+- P2-2. Not blocking. `nojs_problems`, "no row, table or box hidden" and
+  "no rule that hides anything but MAY_HIDE": the search for `hidden`
+  starts inside the section's own tag, so `hidden` on the section itself
+  (before or after `aria-labelledby`), on `<main>`, or a closed `details`
+  around the table box passes; `_HIDES` matches "display: none" with the
+  space the template writes, so `display:none` passes; the clipping
+  pattern of `.vh` put on the tbody passes. Search from `<main>` (or every
+  ancestor of `#units`), read each declaration as property and value
+  without regard to spaces, or say in the amendment that the check reads
+  attributes and those spellings only.
+- P2-3. Not blocking. The widened checks, both ways. They refuse sound
+  rules (fail closed; none is in the stylesheet now, the cost is an edit
+  of the check later): the width check reads every rule whatever its media
+  query, so a wide-only `@media (min-width: ...)` rule with a track over
+  20 rem fails, as do `min(100%, 30rem)`, `clamp(12rem, 50%, 40rem)`,
+  `minmax(min(22rem, 100%), 1fr)` (the usual guard against overflow) and
+  `flex: 1 1 22rem`; the colour check refuses non-colour words it does not
+  list (`wavy`, `groove`, `from-font`, a `linear-gradient()` of tokens);
+  the hiding check refuses `summary::-webkit-details-marker` and a print
+  rule. And defects of their kind still pass: a rule after the narrow
+  block whose selector names the table by `#units` (the test looks for
+  `.units` or `.tablebox`), an `!important` rule before it, `padding-left:
+  25rem`, `width: 100vw` with padding, the `grid` shorthand; a colour word
+  in a property outside `COLOUR_PROPERTIES` (`border-top-color`,
+  `border-inline-start`, `scrollbar-color`, `-webkit-tap-highlight-color`).
+  The report's Limits say the last; the amendment's "no colour outside the
+  tokens in any form ... a word in a property that takes a colour" reads
+  wider than the list. Skip rules inside `@media (min-width: ...)`, take
+  the first argument of `min()`, `clamp()` and of a `minmax()` holding
+  one, or narrow the words.
+- P2-4. Not blocking. Accessibility of a card's columns. On a card the
+  State cell and every empty cell are `display: none`, so they leave the
+  accessibility tree; an ARIA table numbers its columns by the cells
+  present, so each later cell falls under the header of the column before
+  it (Train under "State") when a screen reader moves through the table by
+  column. Each cell still begins with its own column's name, so no value
+  is unnamed, but the header the reader adds is wrong. `aria-colindex` on
+  the header and body cells pins them. This follows from how browsers
+  build ARIA tables; it was not tried with a screen reader. A nit beside
+  it: on a card the `<br>` of the open items is `display: none` and
+  nothing parts "backlog 0" from "issues 0" in the text ("backlog 0issues
+  1" as textContent, and likely in the accessible text); a space before the
+  `<br>` fixes it.
+- P2-5. Not blocking; for the coordinating session. "One line for Open
+  and Branches" holds only when they fit at 390 px: on the live page every
+  card with a branch shows Branches on its own line (live-390-dark). The
+  muted line comes in the order contributors, newest round, hash (the
+  amendment's order; the request named the newest round first).
+- P2-6. Not blocking. `nojs_problems` computes the share of "Cells right"
+  as `Fraction(right, cells)` without a guard: a column whose rounds have
+  outputs in gold but no gold cells (every cell waits) raises
+  ZeroDivisionError in the check, where the page prints "-".
+- P2-7. Not blocking for `35e60b4`; for the merge. `cf7a930` changes
+  progress.py, the template, progressgate.py and gates.py after
+  `35e60b4`; neither this pass nor the gate queued on `d10949d` covers it.
+
+The amendment's decision 6 says truly what the card is and does (but
+P2-5's "with the branches" when they fit). Its decision 7 table says more
+than the checks hold in P2-1 to P2-3; the report's Limits say part of it.
+(a) and (b) change neither the data nor progress.json.
+
+Verdict: SIGNED (35e60b4)
