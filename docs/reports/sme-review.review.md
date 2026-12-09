@@ -2123,3 +2123,374 @@ would be closer to the catalog. Style: :770 is a short line ("treatment
 end date). C,").
 
 Verdict: SIGNED (pass 14) of 1b05eef
+
+# Pass 15
+
+Reviewer: as in passes 7 to 14; same limits; no web. Date: 2026-12-09.
+
+Under review: `git diff 9e89942 d1e2167 -- docs/state/sme-review.md`, the
+commits `91862d1` and `d1e2167`: the dates of the header (:16), the count
+paragraph (:37-44) and the section "Track methods" with SME-79 to SME-84
+(:1813-1957). `9e89942` is `origin/main`, which merged track/base after
+pass 14; its list is the list of `1b05eef`, signed in pass 14, with
+`8f1e55c`'s fix of S65 (a), "(ADR-042, decision 4)", and a reflow of
+SME-78's options, the words unchanged (`git diff 1b05eef 9e89942`). Pass
+14 is in this file as written (`8f1e55c` adds its 118 lines). The working
+tree equals `d1e2167`. A bare ":N" is a line of the list at `d1e2167`
+(2,027 lines).
+
+Sources, through `git show` only: `origin/track/methods` at `e5eaa43`,
+which issue-32's review signed in pass 3, and at its tip `b39a0f9`, two
+commits later. At `e5eaa43`: ADR-045; standard/methods/model.cox_ph.yaml,
+estimate.km_product_limit.yaml, test.logrank.yaml and README.md (I20 to
+I23); the vectors tests/methods/estimate_km_product_limit.json and
+model_cox_ph.json; tests/survival/test_survival_pilot.py;
+src/specfirst/recompute/rwrite.py (the survival templates). At `b39a0f9`:
+docs/reports/issue-32.md (:91-151 and 152-327), issue-32.review.md
+(passes 1 and 3) and issue-32.e5eaa43.clean-clone.gate.log. CAMIS and the
+papers were not opened: each citation is held to the way ADR-045, the
+registry or the report cites it.
+
+## What I checked, and how
+
+Windows git in the checkout; my scripts (counts2.py and the byte check)
+lived in a scratch folder outside it. Line numbers of the methods files
+are those of `e5eaa43`, of the reports those of `b39a0f9`.
+
+    $ git log --oneline e5eaa43..origin/track/methods
+    b39a0f9 issue-32: the report's numbers for SME-79 to SME-84, with
+      their commands (docs only)
+    350f504 issue-32: the clean-clone gate of e5eaa43 passed; review pass
+      3 signed (docs only)
+    $ git diff --stat e5eaa43 b39a0f9          (the bars cut short)
+     CHANGELOG.md                                       |   1 +
+     docs/reports/issue-32.e5eaa43.clean-clone.gate.log | 331 +++
+     docs/reports/issue-32.md                           | 261 +++-
+     docs/reports/issue-32.review.md                    |  43 +++
+     docs/state/methods.md                              |   8 +-
+     5 files changed, 641 insertions(+), 3 deletions(-)
+    $ git diff e5eaa43 b39a0f9 -- CHANGELOG.md
+    +- methods: `issue-32`                       (in "Gates passed")
+    $ git merge-base --is-ancestor <c> origin/main, for each commit named
+    e5eaa43 no; 9a44668 no; 7a5a9ce no; 52548be no; e26bf70 no;
+    b2bff06 no; f44c176 yes
+    $ the gate log at b39a0f9 (grep, abridged)
+    :7       commit:     e5eaa4328af220085cebac0ce9ad283b009a95a3
+    :69-312  == [1/11] environment ... == [11/11] ASCII, each step
+             followed by "-- PASS"
+    last     clean clone gate issue-32: PASS
+    $ issue-32.review.md at b39a0f9, :512-514
+    ## Verdict, pass 3
+    signed for `e5eaa43`: no finding open in the branch.
+    $ the log's lines 239-250, 259-260 and 263-268 against
+      issue-32.md:174-193: the same text (abridged)
+    ard:A_KM/M_KM_3/Trt_Low: Python 33.0, R 33   (M_KM_4 27, M_KM_5 48)
+    ard:A_KM/M_KM_3/Trt_High: Python 36.0, R 36  (M_KM_4 23, M_KM_5 46)
+    ard:A_KM/M_KM_3/Trt_Pbo: Python None, R None
+    ard:A_LR/M_LR_1/*: Python 8.177716313863596e-14, R 8.1777163138...
+    ard:A_LR_SEX/M_LR_1/*: Python 1.3570223674055626e-13, R 1.35702...
+    S1: 17 rows in both engines, ...; 152 events, 102 censored records
+    S3: Xanomeline Low Dose against placebo, hazard ratio: breslow
+      4.119087453499084, efron 4.147704103359186, discrete
+      4.175720755029593
+    S3: Xanomeline High Dose against placebo, hazard ratio: breslow
+      4.9833819795566425, efron 5.025970043532146, discrete
+      5.073624557103616
+    S4: A_LR: reproduced, 1 rows, largest relative difference 3.2e-14
+    S4: A_LR_SEX: reproduced, 1 rows, largest relative difference 3.5e-15
+    $ issue-32.md:257-271 (abridged)
+    ours Xanomeline Low Dose log_log 33.0 27.0 48.0 / log 33.0 28.0
+      51.0 / linear 33.0 27.0 48.0
+    ours Xanomeline High Dose log_log 36.0 23.0 46.0 / log 36.0 25.0
+      47.0 / linear 36.0 24.0 46.0
+    ours Placebo: None under each; survfit the same (log-log, log, plain)
+    $ issue-32.md:301-302
+    warning: Ran out of iterations and did not converge
+    coxph groupB: coef -21.45 se 28760 hazard ratio 4.835e-10
+    $ python -I: the two vectors at e5eaa43
+    "the curve ends at 1/2: the median is halfway to the last time":
+      time [1, 2, 3, 4], censor [0, 0, 1, 1]; median 3.0
+    "a group without an event: every result missing": time 1 to 6,
+      censor [0, 0, 1, 1, 1, 1], groups A A A B B B; every result null
+    $ git grep -n -i -E "likelihood.ratio|score test|COVS|sandwich" \
+        e5eaa43 -- docs/decisions/ADR-045.md standard/methods \
+        docs/reports/issue-32.md src/specfirst/recompute/rwrite.py \
+        src/specfirst/machine
+    docs/decisions/ADR-045.md:175:- A robust (sandwich) variance, ...
+    $ git grep -n -i "R vs SAS" b39a0f9 -- .
+    (nothing)
+    $ git show e5eaa43:src/specfirst/recompute/rwrite.py (grep, abridged)
+    :37      KM_CONF_TYPE = {"log_log": "log-log", "log": "log",
+             "linear": "plain"}
+    :632-633 survival::survdiff (rho 0), the log-rank test with the
+             hypergeometric variance
+    :709-718 se from stats::vcov(fit); Wald limits from stats::qnorm
+    $ python -I counts2.py docs/state/sme-review.md (at d1e2167)
+    paragraph lines 37 to 44
+    total claimed 84 = sum of counts 84 = headings 84
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..84 each once: True
+    $ python -I: the fields of SME-79 to 84
+    each: Question, Where, Options, Recommended, Current state, Numbers;
+      the mark "per recommendation, pending SME review"
+    $ git log --format='%h %ad' --date=iso 9e89942..d1e2167
+    d1e2167 2026-12-09 02:32:49 -0500
+    91862d1 2026-12-09 02:29:19 -0500
+    $ bytes (python -I), at d1e2167
+    docs/state/sme-review.md: bytes=111665 lines=2027 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1673, 1790 (the two SME headings of
+      pass 11), no new one
+
+## What holds
+
+- The intro (:1815-1829): `e5eaa43` signed by issue-32's review, pass 3
+  (issue-32.review.md:512-516); the clean-clone gate, 11 steps passed on
+  `e5eaa43`; not on `main`. The R side cites survival's documentation,
+  the SAS side is secondary through CAMIS and the SAS pages were not
+  read (ADR-045:202-216, "not reachable from this session"); the page
+  was read on 2026-12-09 (the review of that date, :24-26). The numbers
+  stand at issue-32.md:152-327, with their commands. See S67, S68.
+- SME-79 (:1831-1853): the three likelihoods, statement 3
+  (model.cox_ph.yaml:47-58); breslow and efron the defaults of PHREG and
+  coxph, discrete TIES=DISCRETE and ties "exact", TIES=EXACT not a value
+  (statement 4, :59-63; ADR-045, decisions 2 and 3 and "Not decided
+  here"); the option and its default (:102-104); "without ties they
+  agree" (statement 3); the six hazard ratios to four places and 0.7 to
+  1.8 per cent (issue-32.md:186-187, 196-200). See S68.
+- SME-80 (:1854-1873): statement 6, its three transforms and the two
+  defaults (estimate.km_product_limit.yaml:57-65); the options
+  (:103-108); log_log as PHREG's and LIFETEST's CAMIS citations
+  (ADR-045:209-214), log as survfit's documentation (:205); linear is
+  survfit's "plain" (rwrite.py:37; the report's run); Brookmeyer and
+  Crowley, statement 8; every median and limit, and Placebo's none
+  (issue-32.md:201-203, 254-278). The log_log limits lie in (0, 1) by
+  their form, exp(-exp(x)). See S68.
+- SME-81 (:1874-1895): ADR-045, decision 3 and "Not decided here"
+  (:94-102, 172-174); B as ADR-045's Context cites CAMIS, Reason 1
+  (:34-37); the vector and its 3, and no arm of the pilot at 1/2
+  (issue-32.md:280-285). See S66.
+- SME-82 (:1896-1919): the Wald limits and test, statement 7
+  (:74-79); every result missing, statement 8 (:80-85), and on a warning
+  of coxph, ADR-045, decision 3 (:101-102); robust variance and Firth in
+  "Not decided here" (:175); -21.45, 28760 and every result missing
+  (issue-32.md:287-327); none missing on the pilot (:326-327). See S68,
+  S69.
+- SME-83 (:1920-1938): the hypergeometric variance (statement 2,
+  test.logrank.yaml:21-30, Mantel 1966, Peto and Peto 1972), U and V
+  summed over the strata (statement 3), the Moore-Penrose inverse and the
+  rank as test.cmh (statement 4); survdiff with rho 0 (rwrite.py:632-633);
+  the weighted tests in "Not decided here" (:175-177); the p-values and
+  their agreement with survdiff (issue-32.md:183-184, 189-190, 204-205).
+- SME-84 (:1939-1957): the event as test_survival_pilot.py builds it
+  (SAFFL Y :100; PARAMCD TTDE :101-102; TRTA :105-106; A_LR_SEX :114;
+  A_COX_* against Trt_Pbo under each ties :115-116); no CSR time-to-event
+  table and Figure 14-1 not built (ADR-045:166-168); 152 events and 102
+  censored records (S1; ADR-045:40-41: 254 records, 152 events). See
+  S68.
+- Header and counts: SME-79 to 84 dated 2026-12-09 (`91862d1`); 84 = 33 +
+  5 + 4 + 36 + 6, each number from 1 to 84 one heading, under the track
+  that counts it; of the commits the sections name only `f44c176` is on
+  `main`, as the paragraph says.
+- Bytes: ASCII, LF, a final newline; no new line over 79 columns.
+
+## Findings
+
+### S66 (blocking) SME-81: quantile.survfit's documentation is silent here
+
+Where: :1879-1880, 1882-1884 and 1888-1890.
+
+What: the point asks about a curve that stays at exactly 1/2 to the last
+time. It calls statement 7 "R's documented rule of quantile.survfit",
+cites R's answer for that case, the midpoint of the last part, to
+"quantile.survfit's documentation; CAMIS, Reason 1", and recommends A
+because "it is documented with its tolerance". Statement 7 says the
+opposite for this very case: "The documentation does not cover a curve
+that rises or has missing values, nor a part at 1/2 that reaches the last
+time: those rules are stated as version 3.8-12 gives its results, and the
+recomputation scripts check them against it"
+(estimate.km_product_limit.yaml:86-89). ADR-045, decision 1 (:80-83),
+and the report's licence section (issue-32.md:96-100) say the same. What
+supports A here is survival 3.8-12's result, checked by the scripts, and
+CAMIS's Reason 1, which describes R so (ADR-045:34-37; secondary). An SME
+weighing A against B should know that at this case A is one version's
+observed behaviour, not R's documented rule.
+
+Fix: Where: "statement 7 (R's rule in the project's own words: the
+documentation of quantile.survfit and, where it is silent, this case
+among them, the results of survival 3.8-12)". A: "... the midpoint of a
+flat part at 1/2 (quantile.survfit's documentation); where the curve
+stays at exactly 1/2 to the last time, the midpoint of that last part,
+which the documentation does not cover: survival 3.8-12's result
+(statement 7), as CAMIS, Reason 1, describes R (secondary)".
+Recommended: "documented, with its tolerance, where the curve meets or
+lies at 1/2; at a last part at 1/2, survival 3.8-12's result, which the
+recomputation scripts check against survival itself".
+
+### S67 (does not block) "docs only after `e5eaa43`": one line outside docs/
+
+Where: :1828.
+
+What: besides four files under docs/, `b39a0f9` changes CHANGELOG.md at
+the root: one line, "- methods: `issue-32`", under "Gates passed". No
+code, test, registry or data file changes, so the numbers of issue-32.md
+are those of `e5eaa43`'s code, as its :157-158 says; "docs only" holds
+for documents, not for the folder docs/.
+
+Fix: "(documents only after `e5eaa43`: docs/ and one line of
+CHANGELOG.md)", or keep "docs only" meaning documents.
+
+### S68 (does not block) Claims that no source of the commit makes
+
+- SME-79 (:1844-1846): "the SAS procedure most CSRs were programmed
+  with". ADR-045, decision 3, gives "SAS PROC PHREG's default" only; no
+  committed file says that most CSRs were programmed with SAS.
+- SME-79 (:1840-1841): "per CAMIS" for TIES=DISCRETE as ties "exact".
+  ADR-045 (decision 2, :89-90) and statement 4 state it without a
+  citation and cite CAMIS for the two defaults and the median only
+  (:209-214); issue-32's review, which read the page, says it
+  (issue-32.review.md:257-259). It holds, through the review.
+- SME-80 (:1863): "SAS LINEAR": no committed file names CONFTYPE=LINEAR.
+  R's "plain" holds (rwrite.py:37; the report's run).
+- SME-82 (:1902-1903): "as coxph's summary prints by default (its
+  documentation; Cox 1972; Kalbfleisch and Prentice 2002)". ADR-045
+  cites the coxph documentation for ties "exact" only (:203-204),
+  Kalbfleisch and Prentice for TIES=EXACT only (decision 2), and the Wald
+  limits to Cox (1972) with the observed information (decision 1,
+  :75-76); the recomputation script computes the limits itself from
+  `stats::vcov(fit)` (rwrite.py:709-718), not from summary.
+- SME-82 (:1904-1906): "coxph robust = TRUE, PHREG COVS" and
+  "likelihood-ratio or score tests" are cited to "Not decided here",
+  which lists the robust variance and Firth's likelihood (:175) and no
+  likelihood-ratio or score test; the two option names stand in no
+  committed file.
+- The intro (:1824): the title "R vs SAS survival" stands in no
+  committed file; ADR-045 calls the page "the PHUSE CAMIS project's
+  comparison of R and SAS for survival analysis" (:210-211).
+- SME-84 (:1954-1957): "None of the other options changes what the gate
+  checks" is a forecast; no run with TRTP, another set or other strata
+  is recorded.
+
+Fix: name the source or drop the words: "the default of SAS PROC PHREG
+(ADR-045, decision 3)"; "per issue-32's review (answer 2) and the coxph
+documentation"; drop "SAS LINEAR" or mark it unchecked; "Wald limits and
+test from the observed information (Cox 1972; ADR-045, decision 1)",
+with "not offered, and not in ADR-045: likelihood-ratio and score
+tests"; the ADR's name of the page; for SME-84, "would change nothing
+the gate checks; not run".
+
+### S69 (does not block) Two "Where" lines
+
+- SME-82 (:1900): option A is the model-based variance, statement 5
+  (model.cox_ph.yaml:64-68: "the observed information, not a robust
+  variance"); statements 6 to 8 are the reference, the Wald limits and
+  test, and the missing results. Fix: "statements 5 to 8".
+- SME-79, 80, 82, 83 and 84 name "ADR-045" with no decision, where the
+  other points of the list name one: the ties, decisions 2 and 3; the
+  limits, decisions 1 and 3; the Cox variance and the missing results,
+  decision 3; the log-rank test, decision 1; the gate's event, decision
+  8.
+
+Verdict: NOT SIGNED (pass 15) of d1e2167; blocking: S66
+
+# Pass 16
+
+Reviewer: as in passes 7 to 15; same limits; no web. Date: 2026-12-09.
+
+Under review: `git diff d1e2167 a4697df -- docs/state/sme-review.md`, the
+answer to pass 15: seven hunks, the intro of "Track methods" and SME-79 to
+SME-84. `a4697df`, the tip of `track/base`, also commits pass 15 as
+written (this file at `a4697df` is the file at `d1e2167` with my text of
+pass 15 appended, compared byte for byte); the working tree equals
+`a4697df`. A bare ":N" is a line of the list at `a4697df` (2,035 lines).
+The sources are those of pass 15, at the same commits (`e5eaa43`,
+`b39a0f9`); `origin/track/methods` is still `b39a0f9`.
+
+## What I checked, and how
+
+The diff read in full; each new citation and decision number held to
+ADR-045 at `e5eaa43` (decision 1 :57-87, 2 :88-93, 3 :94-102, 8 :139-147;
+"Not decided here" :170-180; "Public references" :182-216), to the
+registry entries and to issue-32's review at `b39a0f9`; then the scripts
+of pass 15 again.
+
+    $ python -I: review file at a4697df == at d1e2167 + my pass 15
+    True
+    $ git diff d1e2167 a4697df -- docs/state/sme-review.md | grep -c "^@@"
+    7
+    $ python -I counts2.py docs/state/sme-review.md (at a4697df)
+    paragraph lines 37 to 44
+    total claimed 84 = sum of counts 84 = headings 84
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..84 each once: True
+    $ python -I: the fields of SME-79 to 84, and each "Where"
+    each: the six fields and the mark
+    79 :1837 ADR-045, decisions 2 and 3     80 :1860 decisions 1 and 3
+    81 :1881 decision 3, "Not decided here" 82 :1909 decisions 1 and 3
+    83 :1932 decision 1                     84 :1951 decision 8
+    $ bytes (python -I), at a4697df
+    docs/state/sme-review.md: bytes=112217 lines=2035 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1673, 1790 (the two SME headings of
+      pass 11), no new one
+
+## The findings of pass 15
+
+- S66, fixed. SME-81: "Where" (:1881-1885) calls statement 7 R's rule
+  in the project's own words, from the documentation and, where it is
+  silent, this case among them, from survival 3.8-12's results, as
+  statement 7 says (estimate.km_product_limit.yaml:86-89); A (:1886-1891)
+  cites the documentation for the line at 1/2 and a flat part, and for a
+  last part at 1/2 survival 3.8-12's result, with CAMIS, Reason 1, as
+  ADR-045's Context does (:34-37; secondary); "Recommended" (:1894-1899)
+  says the same, and that in this case A is one version's observed
+  behaviour, which ADR-045, decision 1 (:80-83), bears out.
+- S67, fixed. :1829-1830: "documents only after `e5eaa43`: docs/ and one
+  line of CHANGELOG.md", as `git diff --stat e5eaa43 b39a0f9` shows.
+- S68, fixed, each item:
+  - SME-79 (:1846-1849): PHREG's default, ADR-045, decision 3 (:94-95);
+    see S70 for one word. (:1842-1843): discrete as ties "exact", per
+    issue-32's review (issue-32.review.md:257-259) and the coxph
+    documentation (ADR-045:203-204). TIES=EXACT not offered: decision 2
+    (:90-93) and "Not decided here" (:172-174).
+  - SME-80 (:1866): "R "plain"; the SAS name was not checked".
+  - SME-82 (:1910-1915): the Wald limits and test from the observed
+    information, Cox (1972) and ADR-045, decision 1 (:75-76); the robust
+    variance and Firth's likelihood in "Not decided here" (:175); the
+    likelihood-ratio and score tests "not offered, and not in ADR-045",
+    which a search of ADR-045 for them confirms (pass 15).
+  - The intro (:1824-1825): the page as ADR-045 names it (:210-211).
+  - SME-84 (:1962-1964): the other options "would change nothing the
+    gate checks ...; they were not run".
+- S69, fixed. SME-82 (:1909) names statements 5 to 8 (the variance is
+  statement 5, model.cox_ph.yaml:64-68). The decisions are the right ones
+  at `e5eaa43`: ties, decision 2 (the numbered option and its values) and
+  3 (its default); the limits, decision 1 (the options `ci_transform`
+  and `confidence_level` with their values) and 3 (the defaults); the Cox
+  limits, decision 1 (Wald, observed information) and 3 (model-based, not
+  robust; every result missing); the log-rank test, decision 1 (the
+  hypergeometric variance, the strata, the Moore-Penrose inverse); the
+  gate's event, decision 8 (the reporting event on the pilot's ADTTE).
+- Nothing else changed: the seven hunks are these; the numbers, the
+  options' values and the counts are as pass 15 checked them.
+
+## New
+
+### S70 (does not block) SME-79: "the likelihood it used"
+
+Where: :1847-1849.
+
+What: "so a reproduction of a CSR hazard ratio programmed with that
+procedure starts from the likelihood it used". That holds for a CSR that
+kept PHREG's default; one that set TIES=EFRON or TIES=DISCRETE used
+another likelihood, which is the case the option exists for.
+
+Fix: "programmed with that procedure and its default".
+
+Verdict: SIGNED (pass 16) of a4697df
