@@ -21,7 +21,9 @@ reference, and the check must name it:
   a merge on rows the relabel does not select (review F11): our SEX M for every
   subject under `SEX relabel {F: M}` narrowed to the reference's F, and our Week 6
   numbered as Week 8 under the kit's AVISITN relabel with 6: 8.00000000001, a label
-  within the comparison's tolerance of 8.
+  within the comparison's tolerance of 8; a merge by two maps (review F12): our SEX U
+  for every subject under {F: U} where SEX is F and {M: U} where SEX is M; and a flag
+  for a number: our Weeks 2 and 4 numbered 1 under the kit's map with 2: 1 and 4: true.
 - P9-input: an entry of the proof `input` is refused: it held the reference to a column
   of any table it was given, and ours only to differ from it (review F10). The build the
   review explained with it, our TRTA of one subject set to another arm, fails on the
@@ -232,6 +234,22 @@ def p8_relabel(pv: Pv) -> None:
     diffs = {**pv.outcome.diffs, "ADVS": rp.compare("ADVS", pv.reference["advs"], merged)}
     made = rp.explain(diffs, [near if e is visits else e for e in pv.entries])
     assert made.problems == [f"{visits.where}: {merge}"], made.problems
+    split = [dataclasses.replace(narrow, where=f"planted.SEX.{old}", proof={
+        "kind": "relabel", "map": {old: "U"}, "where": [{"column": "SEX", "equals": old}]})
+        for old in ("F", "M")]
+    assert set(sex) == {"F", "M"}
+    made = with_built(pv, "ADSL", with_column(adsl, "SEX", ["U"] * len(sex)), split)
+    assert made.problems == [
+        "ADSL.SEX: 2 relabels (planted.SEX.F, planted.SEX.M), one map is allowed"], \
+        made.problems
+    flag = dataclasses.replace(visits, proof={
+        **visits.proof, "map": {**visits.proof["map"], 2: 1, 4: True}})
+    ones = with_column(advs, "AVISITN", [1 if v in (4, 5) else v for v in numbers])
+    diffs = {**pv.outcome.diffs, "ADVS": rp.compare("ADVS", pv.reference["advs"], ones)}
+    made = rp.explain(diffs, [flag if e is visits else e for e in pv.entries])
+    assert heads(made) == [f"{visits.where}: {sum(1 for v in numbers if v == 5)} cells "
+                           "differ under the map, selected or of a value it names"], \
+        made.problems
 
 
 def p9_input(pv: Pv) -> None:

@@ -265,8 +265,9 @@ relation, and it was taken out too:
   ours only to differ from it. One line explained our SAFFL flipped for 5
   subjects (`SAFFL input admiral_adsl.SAFFL`) or our TRTA of one subject
   set to another arm, and two lines pass 6's build (`VISIT input
-  vs.VISIT`, `ADY input vs.VSDY`). No entry of the kit used it; it is gone (ADR-042, decision 7, "Why no
-  input"), and an entry of it is refused. P9-input plants the refusal and
+  vs.VISIT`, `ADY input vs.VSDY`). No entry of the kit used it; it is
+  gone (ADR-042, decision 7, "Why no input"), and an entry of it is
+  refused. P9-input plants the refusal and
   the TRTA build, which fails on the kit's own entries.
 - N24: leftovers of `follows` in this report and of `input` in the kit's
   texts; the P13 docstring; blank lines in reproduce.py.
@@ -297,6 +298,25 @@ The eighth review (pass 8) found that a relabel could merge two values:
   not held to a proof; the history of pass 7 says that pass 6's build
   took two lines with `input`.
 
+The ninth review (pass 9) found two more ways for relabels to merge two
+values:
+
+- F12: two relabels at one place, each one to one, merged together: our
+  SEX U for all 306 subjects under {F: U} where SEX is F and {M: U}
+  where SEX is M, and our Week 2 numbered 5 (ours for Week 4) under the
+  kit's AVISITN map split in two. And a flag stood for a number:
+  `same(True, 1.0)` was true, against decision 6, while the sort of
+  labels kept flags apart, so our Weeks 2 and 4 both numbered 1 passed
+  under the kit's map with 2: 1 and 4: true. A place now has one relabel;
+  `same` keeps a flag apart from a number, and the relabel keys its map
+  and values by kind (Python holds True and 1.0 as one key). The kit's
+  differences do not move. P8-relabel plants the SEX and the Weeks 2 and
+  4 builds; the unit test of the relabel plants both and `same`.
+- N31: a relabel's label may be a value ours gives rows another entry
+  explains; stated in ADR-042, decision 7, "What a proof does not hold".
+- N32: line breaks; lesson 132 names the digests that moved (ADAE's six
+  variables only we have and its built digest).
+
 ## The differences
 
 <<DIFFERENCES>>
@@ -310,8 +330,7 @@ with its kind and the kind of its column, and a change of our build there
 fails it (ADR-042, decision 7). `blank` and `relabel` fix ours by the
 reference's value. The kit has 37 pins in 16 entries; report.json of the
 gate's run holds each entry's digest of our values (`ours`), and every pin
-is that
-digest:
+is that digest:
 
 <<PINS>>
 

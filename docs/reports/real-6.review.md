@@ -2203,3 +2203,283 @@ is a few lines, and the kit's four relabels already meet it. N27 to N30
 can follow. The signature, when given, covers the code, the kit and the
 ADR; the report's `<<...>>` sections and the gate's run come in a later
 pass.
+
+## Pass 9 (7d9634b)
+
+Reviewer: a fresh-context agent, 2026-12-09. Subject: the answer to pass
+8, `git diff 67c3e8d 7d9634b` (8 files, 419 insertions, 42 deletions;
+260 of the insertions are pass 8's text in this file, and no earlier line
+of it changed). `7d9634b` is the head of `track/pvkit`, and the worktree
+was clean at it when I read it. File and line numbers are those of
+`7d9634b`. docs/reports/real-6.md is a draft: its `<<...>>` sections wait
+for the gate run and are not judged.
+
+### Scope and method
+
+Read in full: passes 1 to 8; the diff; src/specfirst/reproduce.py;
+gold/exceptions.yaml; tests/reproduce/test_reproduce_pharmaverse.py (P1
+to P13 and `our_values`); the relabel tests and the two new tests of
+tests/unit/test_reproduce.py; ADR-042 decisions 6, 7 and 8; the parts of
+docs/reports/real-6.md on pass 8, "Our values" and "What the checks do
+not cover"; lessons 131 and 132; the pvkit lines of docs/state/real.md;
+the ids of real-6 in gates.py (640-644). The executor's harness
+(sim_cases.py) was read (it reads the saved tables and writes nothing)
+and run as it is. `67c3e8d`'s reproduce.py and unit tests, taken from git
+into my scratch folder, were loaded in memory beside the worktree's code.
+
+Not run, per the brief: the gate, `specfirst reproduce`, `specfirst
+build`, pytest of tests/reproduce, the clean-clone script; build/ was not
+touched. My scripts lived in a folder of my own in the session's scratch
+folder and read the saved Parquet tables of /root/pvkit/dev with the
+project's environment. Every plant below is a copy changed in memory, and
+every planted entry was loaded from YAML text by `load_exceptions`
+together with the kit's own entries (new ones appended, so that the
+indices `our_values` reads do not move). "In memory" means a function or
+constant of `reproduce` replaced for the run.
+
+```text
+$ git diff --stat 67c3e8d 7d9634b
+8 files changed, 419 insertions(+), 42 deletions(-)
+$ git diff --stat 67c3e8d 7d9634b -- PLAN.md standard/ third_party/ env/ kits/
+(nothing)
+$ git diff --stat da974f5 7d9634b -- PLAN.md standard/   (da974f5: origin/main, the merge base)
+PLAN.md: the row D of 6.1 and three rows of Appendix A; standard/BACKLOG.yaml only
+$ each of the 8 files at 7d9634b: CR bytes, bytes above 0x7F, tabs, last byte
+cr=0 high=0 tab=0 last=0a (all 8); no data file among them
+$ python -m specfirst.lessons --against origin/main
+lessons: 132 rows, numbered 1 to 132, and none of the new ones is on origin/main
+$ ruff check src/specfirst/reproduce.py <the two test files>
+All checks passed!
+$ ruff check --preview --select E303,E301,E302,E305,E225 src/specfirst/reproduce.py
+All checks passed!
+$ python: a name bound twice (def, class, import, assignment; module and nested scopes)
+src/specfirst/reproduce.py: 92 bindings (80 at module level), none twice
+tests/reproduce/test_reproduce_pharmaverse.py, tests/unit/test_reproduce.py: none twice
+$ ruff, the project's rules, on a copy of reproduce.py with _label_order named _order
+no F811 (as lesson 132 says)
+$ . scripts/env.sh; pytest -q -p no:cacheprovider tests/unit/test_reproduce.py
+46 passed in 22.62s
+
+$ python sim_cases.py <worktree> /root/pvkit/dev        (the executor's harness)
+check: ok True; 0 problems; entries 240; pins 37
+P8-relabel, P9-input, P10-ours, P11-copies, P12-equal, P13-eot: as asserted
+our_values: 11 of 11, 52 of 52, 2449 of 2449, 2079 of 2079, 4310 of 4310,
+  23764 of 23764, 265 of 265, 4511 of 4511, 32092 of 32092
+$ python: the kit's digests at 67c3e8d and at 7d9634b, on the saved tables
+both ok True; the 37 digests of ours equal; built_sha256 of ADSL, ADAE, ADVS equal;
+  every pin of exceptions.yaml is the digest at 7d9634b; rp.pinned writes the
+  same 37 pins with either code
+with `_order` replaced by `_label_order` (lesson 132's shadowing): ok False, the six
+  pins of ADAE[7] (TRTP, TRTA, ITTFL, AOCCFL, AOCCSFL, AOCCPFL) and ADAE's
+  built_sha256 move; those of ADSL and ADVS do not (their keys sort alike)
+
+$ python: pass 8's builds at 7d9634b
+M1 (our SEX M for the 179 female subjects) + {SEX relabel {F: M}, where SEX F}:
+  "adam.ADSL[0]: the map gives two values one label: it is not a relabel"
+M2 (Week 6 numbered 8 on 2296 records) + the kit's map with 6: 8, where AVISITN
+  in [2 ... 99]: "adam.ADVS[7]: the map gives two values one label ..."
+M3 (the same build) + the kit's map with 6: 8.00000000001, its where: the same
+$ python: rule R5, each part of the fix undone in memory
+67c3e8d's reproduce.py: P8-relabel fails at its line 221 (the SEX plant, problems
+  []); the new unit test at line 298; the keys test on AttributeError (PROOF_KEYS)
+the one-to-one test over the selected rows only: P8 fails at 221, the unit test at 298
+over every matched row, labels compared exactly: P8 fails at 234 (Week 6 as
+  8.00000000001), the unit test at 307
+over every matched row, pairwise by `same` (no sort): all pass, the kit too
+PROOF_KEYS taking every key: the four keys tests fail, "DID NOT RAISE" (line 325)
+the keys the kit's proofs use: cells and rows {kind, side, where, absent}; relabel
+  {kind, where, map}; not_built and not_reference {kind}: all in PROOF_KEYS
+
+$ python: the sort and its adjacent pairs on small maps (_relabel_problems)
+two values to None; a value to None beside a kept None; two values to NaN; NaN
+  beside a value to NaN; two texts to one; a text to a kept text; labels 8 and
+  8.00000000001: "the map gives two values one label" (each)
+labels 1.0 and true, a kept 0.0 between them: one to one; nothing between: refused
+label false beside a kept 0.0: refused; with a label true between them: one to one
+same(True, 1.0) True, same(False, 0.0) True; _label_order(True) (1, 0, 1.0, ''),
+  _label_order(1.0) (2, 0, 1.0, '')
+
+$ python: merges by other routes, on the saved tables (ours-stated holds on each)
+S1 our SEX U for all 306 subjects
+  + {SEX form relabel {F: U}, where SEX F} and {SEX form relabel {M: U}, where SEX M}:
+  ok True; shares 179 and 127
+  one relabel {F: U, M: U} instead: "the map gives two values one label"
+S2 our AVISITN of the reference's Week 2 set to 5, ours for Week 4 (2736 records)
+  + the kit's AVISITN relabel without 2: 4, where AVISITN in [0, 4, 6, 8, 12, 16,
+  20, 24, 26, 99], and {AVISITN form relabel {2: 5}, where AVISITN 2}:
+  ok True; shares 14266 and 2736, the cells entries' 4310 and 265 as the kit's
+  the kit's relabel with 2: 5 instead: "the map gives two values one label"
+B1 our AVISITN of the reference's Weeks 2 and 4 set to 1 (5231 records)
+  + the kit's AVISITN relabel with 2: 1 and 4: true, its own where: ok True
+  the same with 4: 1: "the map gives two values one label"
+B0 our Week 2 set to 0 (ours for Baseline), the kit's map with 2: false:
+  "the map gives two values one label" (false stands beside the kept 0.0)
+O1 our AVISITN of the reference's Week 2 set to 201, ours for RETRIEVAL on 360 rows
+  ADVS[8] explains + the kit's map with 2: 201, its own where: ok True
+AVISITN of the rows the check does not match: the reference's hold the weeks of its
+  matched rows, ours 9999 (370 rows); no value is on unmatched rows only
+$ python: two fixes in memory
+a flag sorted with the numbers (_label_order of a bool as of its number): the kit
+  ok True; B1 "the map gives two values one label"
+the one-to-one test over the union of the maps of the relabels at a place: the kit
+  ok True; S1 and S2 "the map gives two values one label", on each relabel
+```
+
+What holds, checked against the code and the data. F11's two routes are
+closed. `_relabel_problems` (reproduce.py:650-655) now takes the
+reference's values of every matched row (`matched`, all keys of both
+sides, 607-608) with the map's keys, sorts the pairs of label and value
+by `_label_order` (614-623) and compares adjacent pairs with `same`. For
+None, NaN, numbers and texts that is the pairwise test pass 8 asked for:
+the sort keeps None first, then numbers in their order with NaN last,
+then texts by their text, so labels the comparison sees as one stand side
+by side, and a merge among them meets an adjacent pair (the small maps
+above). Sorted numbers can hide a merge only in a chain of reference
+values each within 1e-10 of the next (the comparison's equality is not
+transitive there); the kit's one numeric relabel, AVISITN, holds whole
+weeks, and no value of a relabelled variable lies on unmatched rows only.
+M1 to M3 fail with the merge; the kit passes with its 240 entries and 37
+pins; P8-relabel plants M1 and M3 on the kit and the unit test both on
+small tables, and each fails at 67c3e8d and when its own part of the fix
+is undone (the selected rows only: the SEX plant; labels compared
+exactly: the label 8.00000000001). M2's narrowed `where` is not planted
+on the kit as such (P8 shows only that the kit's own relabel refuses
+M2's build); its rule is the SEX plant's, which is enough.
+
+N28: `PROOF_KEYS` (119-121) gives not_built and not_reference `kind`
+alone; rows, cells and blank `kind`, `side`, `where` and `absent`; and a
+relabel those and `map`. `_proof_problem` (400-404) refuses any other key
+at load, before the checks of `side` and `absent`; the keys of a
+condition and of `absent` were held before (336-347, 407-411). The kit's
+proofs use only keys of their kinds, the ADR names no other, and the
+test fails when PROOF_KEYS takes every key.
+
+Lesson 132: no name in reproduce.py or in the two test files is bound
+twice. `_order` (302) is the row key of `rows_digest`, `cells_digest`,
+`compare` and `_keys_text`; `_label_order` (614) is read by
+`_relabel_problems` only. On the saved tables the 37 digests and the
+three `built_sha256` are those of 67c3e8d, and every pin is its digest.
+The shadowing the lesson describes moves the six whole-column pins of
+ADAE and ADAE's `built_sha256`, not those of ADSL and ADVS (N32), and
+ruff does not flag it.
+
+N27, N29, N30: the blank lines are gone; "What a proof does not hold"
+(ADR-042.md:257-270) names a dropped record or variable and the
+statements `ours-stated` has; the class `input` is worded as the
+writer's rule (253-255); the history of pass 7 says pass 6's build took
+two lines (real-6.md:265-268); docs/state/real.md:381-385 names `input`
+beside `follows`. Decision 8 and the gate agree (P1-value to P13-eot and
+`ours-stated`, gates.py:640-644), and P8-relabel's description matches
+its plants. ASCII, LF, no data in git; against main PLAN.md changes in
+the approved rows only and standard/ in BACKLOG.yaml only, both untouched
+by the commit, so no frozen version moves; lessons 131 and 132 follow
+main's.
+
+### Findings
+
+#### Pass 8's findings
+
+- F11: closed for the routes it showed (What holds). Two other routes to
+  the same merge remain: F12.
+- N27, N28, N29: closed.
+- N30: closed, but for two line breaks the fix made (N32).
+
+#### F12. A relabel still merges two values: two relabels at one place, or a flag for a number
+
+F11's fix holds one map one to one over every matched row. Two routes
+still give two reference values one label while every relabel passes,
+each shown on the saved tables above, with `ours-stated` holding.
+
+- Two relabels at one place. Several entries may share a place
+  (ADR-042.md:189-190; reproduce.py:115, 742), and nothing stops two of
+  them from being relabels. Each runs its own one-to-one test with the
+  values it does not name left as they are, so each map is one to one,
+  and their union is not. S1: our SEX U for all 306 subjects passes as
+  two `form` relabels, {F: U} where SEX is F and {M: U} where SEX is M.
+  S2: the kit's AVISITN relabel split in two, {2: 5} where AVISITN is 2
+  and the rest of its map where AVISITN is one of the other weeks,
+  explains our Week 2 numbered 5, ours for Week 4, on 2736 records:
+  Weeks 2 and 4 merged. One relabel holding the union is refused in
+  either case.
+- A flag for a number. `same` (157-164) compares a flag and a number with
+  Python's `==`, so `same(True, 1.0)` and `same(False, 0.0)` hold, and the
+  relabel accepts the label `true` where ours has 1 (656-657).
+  `_label_order` (614-623) puts every flag before every number, so a flag
+  and the number it equals are adjacent only when no other label falls
+  between them. B1: our AVISITN of Weeks 2 and 4 set to 1 on 5231 records
+  passes with the kit's AVISITN relabel, its `where` included, but for
+  2: 1 and 4: true; the kept 0 (Baseline) sorts between true and 1. The
+  same map with 4: 1 is refused. By decision 6 a flag and a number are
+  two kinds apart (ADR-042.md:163-164): then the label true does not give
+  our 1, and the check holds that it does. By `same` they are one: then
+  the map gives Weeks 2 and 4 one label, and the check holds that it does
+  not. Either way the proof's own claim (ADR-042.md:180-186;
+  reproduce.py:39-44, 629-635) is false on B1, and the check could see it.
+
+Like M1 to M3, each build passes the check and `ours-stated`, and no pin
+stands in the way, since a relabel takes none. "What a proof does not
+hold" names a relabel that swaps two values as the relabel's limit
+(ADR-042.md:261-262; real-6.md:367-368); the report says that a relabel
+could merge two values and now cannot (real-6.md:278-287);
+docs/state/real.md:383 that a relabel is one to one over every matched
+row; lesson 131 that a property of the whole map is checked over every
+row of the variable. The documents claim more than the code holds. The
+routes are narrow (two relabels where one would do; a flag written in a
+map of numbers), as M3's label was, and the check has what it needs to
+refuse both.
+
+The kit has one relabel at each of its four places (ADSL.AGEGR1,
+ADVS.AVISIT, ADVS.AVISITN, ADVS.PARAM) and no flag in a map, so the fix
+costs it nothing. Fix: run the one-to-one test over the union of the maps
+of the relabels at a place (in memory: the kit passes, S1 and S2 fail on
+each relabel), or allow one relabel per place; and hold a flag apart from
+a number in `same`, as decision 6 says, or sort a flag with the numbers
+(in memory: the kit passes, B1 fails). Plant S1 or S2 and B1 on the kit
+(P8-relabel) and on small tables.
+
+#### N31. A label may be a value ours gives rows another entry explains
+
+O1: our AVISITN of the reference's Week 2 set to 201 passes with the
+kit's AVISITN map with 2: 201. Ours numbers RETRIEVAL 201 on 360 rows
+that the pinned `cells` entry ADVS[8] explains (the reference has no
+AVISITN there), so in ours 201 is both Week 2 and RETRIEVAL. The
+relabel's claim is over the reference's values (ADR-042.md:182-184), and
+it holds; the merge is in ours, between a relabel and a `cells` entry
+whose comment is true. A rule that a label is no value ours has on a
+matched row the relabel does not hold passes the kit (ours has 0, 3.5,
+6, 201 or none there) but could refuse a true difference elsewhere (a
+visit the template leaves out that ours windows into a week the map
+names). A sentence in "What a proof does not hold" is the proportionate
+answer: a relabel's labels are held apart from the reference's values,
+not from ours on rows another entry explains (nor, there are none here,
+from values on rows the check does not match).
+
+#### N32. Words
+
+- real-6.md:268 runs to 104 columns, and 313-314 break "every pin is
+  that / digest:" over two lines; both are new in this commit.
+- Lesson 132 (docs/lessons.md:138) says that every digest of a whole
+  column changed. On the saved tables the shadowing moves the six of
+  ADAE[7] and ADAE's `built_sha256` only (above): those of ADSL and ADVS
+  stay, since their keys sort the same as text. The lesson's check holds.
+
+### Verdict
+
+NOT SIGNED. Pass 8's F11 is closed for the routes it showed: a relabel's
+map is held one to one over the reference's values of every matched row,
+labels compared by `same` after a sort; M1 to M3 fail; P8-relabel and a
+unit test plant both routes and fail when either part of the fix is
+undone or at 67c3e8d; and the kit passes with its 240 entries and 37
+pins, every digest as at 67c3e8d. N27 to N30 are answered, and no name in
+reproduce.py is bound twice. One blocking finding remains (F12): a
+relabel still merges two values by two other routes, shown on the saved
+tables. Two relabels at one place each hold one to one and together
+merge (our SEX U for every subject; Week 2 numbered as Week 4 on 2736
+records); and a flag in a map of numbers is one with its number for
+`same` and apart from it in the sort (Weeks 2 and 4 numbered 1 with
+4: true). The ADR, the report and the state say that a relabel cannot
+merge two values. Both fixes are a few lines, and the kit, with one
+relabel per place and no flag in a map, already meets them. N31 and N32
+can follow. The signature, when given, covers the code, the kit and the
+ADR; the report's `<<...>>` sections and the gate's run come in a later
+pass.

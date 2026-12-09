@@ -306,6 +306,24 @@ def test_a_relabel_is_one_to_one_on_the_rows_it_does_not_select(tmp_path):
         "where": [{"column": "VISN", "equals": 6}]}}
     assert explain(visits, write_exceptions(tmp_path, {"ADSL": [near]})).problems == [
         "adam.ADSL[0]: the map gives two values one label: it is not a relabel"]
+    # Two relabels at one place, each one to one, merge together (review F12): SEX U for
+    # every subject under {F: U} where SEX is F and {M: U} where SEX is M.
+    split = [{"variable": "SEX", "class": "form", "proof": {
+        "kind": "relabel", "map": {old: "U"}, "where": [{"column": "SEX", "equals": old}]}}
+        for old in ("F", "M")]
+    every = {"ADSL": rp.compare("ADSL", adsl(SEX=["M", "F", "F"]), adsl(SEX=["U", "U", "U"]))}
+    assert explain(every, write_exceptions(tmp_path, {"ADSL": split})).problems == [
+        "ADSL.SEX: 2 relabels (adam.ADSL[0], adam.ADSL[1]), one map is allowed"]
+    # A flag is not the number 1 (review F12): 2 -> 1 and 4 -> true is no relabel of
+    # ours 1 and 1.
+    flags = {"ADSL": rp.compare("ADSL", adsl(VISN=[2.0, 4.0, 6.0]),
+                                adsl(VISN=[1.0, 1.0, 6.0]))}
+    flag = {"variable": "VISN", "class": "form",
+            "proof": {"kind": "relabel", "map": {2: 1, 4: True}}}
+    assert explain(flags, write_exceptions(tmp_path, {"ADSL": [flag]})).problems == [
+        "adam.ADSL[0]: 1 cells differ under the map, selected or of a value it names: "
+        "('02',)"]
+    assert not rp.same(True, 1.0) and not rp.same(False, 0.0) and rp.same(True, True)
     # Renumbered one to one, with the same selection, it holds.
     apart = {"ADSL": rp.compare("ADSL", adsl(VISN=[6.0, 8.0, 6.0]),
                                 adsl(VISN=[7.0, 8.0, 7.0]))}

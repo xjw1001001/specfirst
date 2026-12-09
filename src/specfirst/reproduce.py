@@ -41,7 +41,7 @@ kind it takes). Its share is what it selects of the difference:
                    reference's value gives ours; the map, with the values it does not
                    name left as they are, gives no two values of the reference's matched
                    rows, selected or not, one label (labels compared as the comparison
-                   sees them). It reads the reference's side
+                   sees them). It reads the reference's side; a place has one relabel
 
 A proof takes only the keys of its kind (`PROOF_KEYS`): `where`, `absent` and `side` select
 rows; `map` is a relabel's; not_built and not_reference select nothing.
@@ -155,8 +155,13 @@ def column_kind(table, name: str) -> str:
 
 
 def same(one: object, two: object) -> bool:
+    """Two values as the comparison sees them (ADR-042, decision 6): numbers within the
+    tolerance, NaN equal only to NaN, everything else exactly, two kinds apart (a flag
+    is not the number 1 or 0: review F12 of real-6)."""
     if one is None or two is None:
         return one is None and two is None
+    if isinstance(one, bool) or isinstance(two, bool):
+        return isinstance(one, bool) and isinstance(two, bool) and one == two
     if isinstance(one, float) and isinstance(two, float):
         if one != one or two != two:  # NaN equals only NaN
             return one != one and two != two
@@ -611,6 +616,12 @@ def _prove(entry: Entry, diff: DatasetDiff, alone: bool = True) -> Explained:
     return found
 
 
+def _kinded(value: object) -> tuple:
+    """A value as a key with its kind: a flag and the number 1 are two keys (in a dict or
+    a set Python holds True and 1.0 as one)."""
+    return (isinstance(value, bool), value)
+
+
 def _label_order(value: object) -> tuple:
     """A sort key for values of any kind the comparison sees: numbers in their order, so
     that two labels it sees as one stand side by side (the tolerance is a distance)."""
@@ -638,27 +649,27 @@ def _relabel_problems(entry: Entry, ref: dict[tuple, dict], ours: dict[tuple, di
         return ["a relabel reads the reference's value: its side is the reference"]
     if not isinstance(mapping, dict) or not mapping:
         return ["relabel needs a 'map'"]
-    plain = {_plain(key): _plain(value) for key, value in mapping.items()}
-    written = {_plain(key): key for key in mapping}
+    plain = {_kinded(_plain(key)): _plain(value) for key, value in mapping.items()}
+    written = {_kinded(_plain(key)): key for key in mapping}
     problems = []
     if len(plain) != len(mapping):
         problems.append("the map names a value twice")
 
     def mapped(value: object) -> object:
-        return plain.get(value, value)
+        return plain.get(_kinded(value), value)
 
-    values = {ref[key][name] for key in matched} | set(plain)
-    labels = sorted(((mapped(value), value) for value in values),
+    values = {_kinded(ref[key][name]) for key in matched} | set(plain)
+    labels = sorted(((mapped(value), value) for _, value in values),
                     key=lambda pair: (_label_order(pair[0]), _label_order(pair[1])))
     if any(same(one[0], two[0]) and not same(one[1], two[1])
            for one, two in zip(labels, labels[1:], strict=False)):
         problems.append("the map gives two values one label: it is not a relabel")
-    held = selected | {key for key in matched if ref[key][name] in plain}
+    held = selected | {key for key in matched if _kinded(ref[key][name]) in plain}
     bad = {key for key in held if not same(mapped(ref[key][name]), ours[key][name])}
     if bad:
         problems.append(f"{len(bad)} cells differ under the map, selected or of a value it "
                         f"names: {_keys_text(bad)}")
-    unused = set(plain) - {ref[key][name] for key in share}
+    unused = set(plain) - {_kinded(ref[key][name]) for key in share}
     if unused:
         problems.append(f"the map names values no differing cell has: "
                         f"{sorted(str(written[value]) for value in unused)}")
@@ -742,6 +753,10 @@ def explain(diffs: dict[str, DatasetDiff], entries: list[Entry]) -> Explanation:
         if len(listed) > 1 and any(entry.kind not in SHARED for entry in listed):
             made.unexplained.append(f"{place[0]}.{place[1] or 'rows of ' + str(place[2])}: "
                                     f"{len(listed)} entries, one is allowed")
+        relabels = [entry.where for entry in listed if entry.kind == "relabel"]
+        if len(relabels) > 1:  # two maps, each one to one, may merge together (F12)
+            made.unexplained.append(f"{place[0]}.{place[1]}: {len(relabels)} relabels "
+                                    f"({', '.join(relabels)}), one map is allowed")
     for dataset in sorted({entry.dataset for entry in entries} - set(diffs)):
         made.unexplained.append(f"{dataset}: entries for a dataset that is not compared")
     for name, diff in sorted(diffs.items()):
