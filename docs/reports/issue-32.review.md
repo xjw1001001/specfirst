@@ -515,3 +515,143 @@ signed for `e5eaa43`: no finding open in the branch. F5 is the base
 session's merge into main (a squash keeps `80f6b22` off main). The gates
 had not run when this pass ended; this signature covers the review, not
 their runs.
+
+## Pass 4
+
+Commits reviewed: `e5eaa43..74022ac` on track/methods (pushed; HEAD and
+origin/track/methods both `74022ac`, the working tree clean before this
+section was added). The squash into main carries this tree, so this pass
+covers all of it. Same method and rules as before: Windows git reading
+only; under WSL single unit test files, niced on one core; no gate run;
+the fetch cache read, never written. Probes are in the reviewer's
+scratchpad, outside the repository.
+
+### 350f504: the clean-clone gate of e5eaa43 (docs only)
+
+- The kept log docs/reports/issue-32.e5eaa43.clean-clone.gate.log (331
+  lines, ASCII, LF) is a clean clone of `e5eaa4328af2...` (its lines 7
+  and 16): 11 of 11 checks PASS, unit tests 2345 passed, "GATE issue-32:
+  PASS", the clone deleted.
+- Every line quoted under "Commands and outputs" is a line of that log,
+  but for the command itself (the caller's line, not logged) and the last
+  line, which drops the log's tail "(clone: /tmp/...)". The figures of
+  the verdict hold against the log: 242 cases = 179 computed again in
+  exact arithmetic + 63 written by hand; 19 vector files and "methods: 19
+  entries"; "curve data: 17 cases ... in 10"; S1 2.6e-14; S4 15 + 1 + 1 +
+  12 + 12 + 12 = 53 rows reproduced; S5 three planted breaks "differs".
+- Pass 3 of this file is committed as written (no line of it removed);
+  the CHANGELOG line `- methods: issue-32` and docs/state/methods.md
+  ("Passed, waiting to merge") say what the log says.
+
+### b39a0f9: the numbers for SME-79 to SME-84 (docs only)
+
+- The 20 lines said to be lines 239 to 250, 259, 260 and 263 to 268 of
+  the kept log are those lines, byte for byte (diff of the two).
+- The three commands were taken out of the report's text unchanged and
+  run at `74022ac` under WSL (the fetch cache read only; the CSV in a
+  temporary folder). Each printed exactly the output the report shows:
+  the 18 lines of medians and limits (ours and survfit's, under log_log,
+  log, linear and log-log, log, plain; Placebo None/NA throughout); coxph
+  on the vector "a group without an event": the warning "Ran out of
+  iterations and did not converge", coef -21.45, se 28760, hazard ratio
+  4.835e-10; our R engine: every result of B null.
+- The derived numbers are right: efron against breslow +0.69 and +0.85
+  per cent, discrete +1.37 and +1.81 per cent (written 0.7, 0.9, 1.4,
+  1.8); p 8.18e-14 and 1.36e-13; 152 events and 102 censored records.
+- The two vectors cited are as described: "the curve ends at 1/2"
+  (times 1 to 4, the last two censored) expects a median of 3.0, R's rule
+  (a + T)/2 = (2 + 4)/2; "a group without an event" is the data the coxph
+  command uses (times 1 to 6, events at 1 and 2, both in group A,
+  reference A).
+- One sentence no longer holds at the tip: see P4-1.
+
+### e9a63b1: the survival recompute test shares no line with the cached sources
+
+- The diff is renaming only: `ROOT = repo_root()` (as tests/unit/
+  test_edit.py and test_schemas.py already do) and the local names
+  `writer`, `path`, `rows` to `table`, `source`, `found`. No assertion,
+  case or input changed.
+- A read-only probe repeats the count of real-5b's check A5-adapted
+  (tests/pilot/test_pilot.py: lines over 30 characters without white
+  space, no comments, imports or `.mkdir(`, against the Python files of
+  p7, yamaa, p6 and ars in the cache). The file before the commit shares
+  4 lines: `ROOT=Path(__file__).resolve().parents[2]` (p7),
+  `path.write_text(text,encoding="ascii")`,
+  `rows=list(csv.DictReader(handle))` and
+  `writer=csv.writer(handle,lineterminator="\n")` (yamaa tools and
+  evaluation solutions): common idioms, not an adaptation, and nothing of
+  survival's code. At `74022ac` it shares 0; of all 266 Python files of
+  src/ and tests/ not recorded in SOURCES.md none shares more than 2, and
+  of the R files under r/ none more than 2 (against the R files of every
+  cached source).
+- tests/unit/test_recompute_survival.py alone at `74022ac`: 6 passed in
+  9.45 s.
+- The issue-32 gate does not run tests/pilot, so its pass at `e5eaa43`
+  could not see this; real-5b does. Its run on `74022ac` was at check 5
+  of 19 when this pass ended (build/gates/real-5b/progress.jsonl).
+
+### 74022ac: the merge of main 5b02b63
+
+- Parents `e9a63b1` and `5b02b63`, merge base `6b83949`. The files both
+  sides changed since the base are CHANGELOG.md, CLAUDE.md, docs/lessons.md
+  and src/specfirst/gates.py (CLAUDE.md too, not named in the commit's
+  note: it merged by itself, main's bullet of the heavy-lock slots and the
+  track's survival sentence are in different lines).
+- For every file the track changed since the base, the diff main -> tip
+  equals the diff base -> track, but for CHANGELOG.md (the same added and
+  removed lines, other context: main's ADR-039 and ADR-043 rows kept),
+  docs/lessons.md and docs/reports/issue-32.md. For every file main
+  changed, the diff track -> tip equals base -> main, but for CHANGELOG.md
+  (the same lines) and docs/lessons.md. So nothing of either side is lost
+  or changed beyond the two resolved files and the report's one line.
+- docs/lessons.md: main's rows 124 to 126 (ops-1 amendment) unchanged;
+  the track's five rows follow as 127 to 131 with their text unchanged.
+  `python -m specfirst.lessons`: "131 rows, numbered 1 to 131";
+  tests/unit/test_lessons.py 20 passed.
+- docs/reports/issue-32.md: the table "Planted defects" now cites lesson
+  127 (the Cox control), the right row. `git grep` for lessons 120 to 139
+  outside docs/lessons.md finds no other reference of the track's; the
+  references of ops-1 to 124 to 126 are main's and right. The line of
+  pass 2 above ("moves from lesson 119 to 124") is a record of that pass;
+  the lesson is 127 now.
+- src/specfirst/gates.py: main's OPS_TEST_FILES and OPS_ACCEPTANCE
+  additions and the track's gate `issue-32` (11 checks) both present;
+  tests/unit/test_gates.py 28 passed. CLAUDE.md is 59 lines;
+  tests/unit/test_layout.py 57 passed.
+- At `74022ac`: `specfirst engines manifest --check` "env/engines.json is
+  the manifest of the checkout"; `specfirst methods` 19 entries;
+  `python -m specfirst.asciicheck` 1429 files, 0 with non-ASCII bytes; no
+  conflict marker in the tree; the diff `e5eaa43..74022ac` adds no
+  non-ASCII byte and no CR.
+- Main's code that came in (specfirst.resources, the clean-clone script,
+  gen/gate.py, cdisccore.py, tests/conftest.py) touches no method, engine,
+  vector or recompute template; the three commands above give the
+  report's numbers at the tip.
+
+### Findings, pass 4
+
+- P4-1 (low, docs; does not block). docs/reports/issue-32.md, section
+  "Numbers for the SME points", says "The code is that of `e5eaa43`; the
+  commits after it change docs only." At the tip `e9a63b1` changes a test
+  and `74022ac` brings main's ops code, and the squash carries the
+  sentence to main. The numbers themselves hold at `74022ac` (this pass
+  ran the commands). Fix: say the numbers were printed on `e5eaa43` and
+  the same commands give the same output on the merged tip (or name this
+  pass), and, with the gate of the tip, move the verdict lines of the
+  report and docs/state/methods.md from "signed at pass 3 for `e5eaa43`"
+  to this pass.
+
+Note, no finding: the command quoted under "Commands and outputs" ran
+the clean-clone script under `flock` on slot 1 and `taskset` by hand,
+which the script of `e5eaa43` allowed (the log: "held by the caller ...
+not taken again"). Main's CLAUDE.md now says the script takes a slot
+itself, not again under `flock` by hand, and no `taskset` by hand; the
+run on the tip should follow it.
+
+## Verdict, pass 4
+
+signed for `74022ac`: no finding that blocks; P4-1 is a sentence of the
+report. F5 stays with the base session (a squash into main). The gates
+real-5b and issue-29 were running on `74022ac` when this pass ended, and
+the clean-clone gate of the tip had not run; this signature covers the
+review of the tree, not those runs.

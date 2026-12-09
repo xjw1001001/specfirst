@@ -13,7 +13,8 @@ of its decision 1 added.
 - `scripts/clean_clone_gate.sh issue-32` passed, 11 of 11 checks, on a
   clean clone of `e5eaa43` (2026-12-09; heavy slot 1, 06:50 to 07:24 UTC).
   Log: docs/reports/issue-32.e5eaa43.clean-clone.gate.log. The review is
-  signed for `e5eaa43` (docs/reports/issue-32.review.md, pass 3).
+  signed for `74022ac`, the merge of main 5b02b63 (docs/reports/
+  issue-32.review.md, pass 4; pass 3 signed `e5eaa43`).
 - The vectors: 242 cases for 19 entries; the three new entries agree in
   Python, in R and with the exact oracle, and every vector agrees with R
   survival called directly (the reviewer's probe). Each pair of the three
@@ -30,9 +31,11 @@ of its decision 1 added.
 - Every planted defect of the new checkers is seen (rule R5): the table
   "Planted defects".
 - Merge: a squash of track/methods into main (the base session's
-  decision, review finding F5), after main's code hold is lifted; main
-  moves before that, so the gate runs again on a clean clone of the tip
-  with main merged.
+  decision, review finding F5). Main 5b02b63 is merged into the branch
+  (`74022ac`); nothing of src/ or tests/ conflicted, so by the base
+  session's rule the gates real-5b and issue-29 on the merge (their checks
+  "unit tests" and "lint" are `make test` and `make lint`) stand for the
+  gate on the merged tip.
 
 ## What the issue asks for, and where it stands
 
@@ -154,9 +157,10 @@ Sent to the base session on 2026-12-09 for docs/state/sme-review.md:
 The numbers behind SME-79 to SME-84 (docs/state/sme-review.md), each with
 the command that printed it (rule R8). They are on the gate's own event
 (SME-84): the pilot's ADTTE as its kit `cdiscpilot01` pins it by SHA-256,
-PARAMCD TTDE, SAFFL = Y, the arms by TRTA. The code is that of `e5eaa43`;
-the commits after it change docs only. The commands run in the checkout
-under WSL after `. scripts/env.sh`.
+PARAMCD TTDE, SAFFL = Y, the arms by TRTA. The commands printed these
+outputs on `e5eaa43`; on the merged tip `74022ac` they print the same
+(run again by the reviewer, pass 4). They run in the checkout under WSL
+after `. scripts/env.sh`.
 
 ### From the clean-clone gate: SME-79, SME-80 at log_log, SME-83, SME-84
 
@@ -355,10 +359,36 @@ signature:
 | P2-1: `specfirst.machine.kmdata`'s docstring still said that SAS and R order the rows of a tied time apart | it says what is so: our own two engines order them apart, on purpose |
 | P2-2: the test of F7 put the negative time on a record outside the analysis set, which every template leaves out, so it passed on the old template too (rule R5) | the record is in the analysis set and in no group, and a second case puts the negative time in a cell, where every script must stop; on the template of `eed957e` the test fails (`all(records$AVAL >= 0) is not TRUE`), on the new one it passes |
 
+## The merge of main, and real-5b's pilot check
+
+Before the merge, real-5b's gate ran on the worktree at `e5eaa43` and
+failed one check, "pilot tests" (build/gates/real-5b/gate.log, not kept:
+the run was on the worktree). Its test A5-adapted counts the lines a file
+of ours shares with the Python files of the cached sources (lines of more
+than 30 characters that are no import, comment or listed idiom; 2
+allowed), and tests/unit/test_recompute_survival.py shared 4: the
+repository root from `__file__`, a `write_text` in ASCII, a
+`csv.DictReader` and a `csv.writer` line. They were idioms, not copied;
+`e9a63b1` words them otherwise and the file shares none. The issue-32
+gate has no pilot check, which is why its clean-clone run did not see it
+(lesson 132).
+
+Then main 5b02b63 (ops, the amendment of ADR-034) was merged as
+`74022ac`: CHANGELOG.md (ADR-043 of main and ADR-045 both kept) and
+docs/lessons.md (main's 124 to 126, this track's rows after them as 127
+to 131) conflicted; src/specfirst/gates.py and CLAUDE.md merged without
+a conflict. The reviewer signed the merge (pass 4) and found one thing,
+P4-1: this report said the commits after `e5eaa43` change docs only,
+which `e9a63b1` and the merge made untrue; the section "Numbers for the
+SME points" now says the commands print the same on `74022ac`, as the
+reviewer ran them again.
+
 ## Commands and outputs
 
 The gate, on a clean clone (the full log is
-docs/reports/issue-32.e5eaa43.clean-clone.gate.log):
+docs/reports/issue-32.e5eaa43.clean-clone.gate.log). It ran under `flock`
+and `taskset` by hand, as the rules allowed before main 5b02b63; from
+then on the script takes its slot itself:
 
 ```
 $ flock /run/lock/specfirst-heavy.1.lock taskset -c 4-7 env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.1.lock bash scripts/clean_clone_gate.sh issue-32 /mnt/d/trial_work/specfirst/.git e5eaa43
