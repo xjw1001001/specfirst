@@ -116,9 +116,10 @@ The exceptions needed more forms of proof than one entry per variable
 
 The first review (pass 1) found that the check could be satisfied without
 an explanation, and each way is closed now, with its plant. (The fixes of
-passes 1 to 5 below name the proof `follows` and the cases P11-loop and
-P13-follows as they stood then; after pass 6 the proof is gone and the
-cases are P11-copies and P13-eot.)
+passes 1 to 6 below name the proofs `follows` and `input`, the cases
+P11-loop and P13-follows, and the tests of the time as they stood then;
+after passes 6 and 7 both proofs are gone and the cases are P11-copies
+and P13-eot.)
 
 - F1: two `follows` that name each other explained any two variables that
   differ together. A `follows` now holds only where its cause's cell is
@@ -256,19 +257,36 @@ The sixth review (pass 6) found one more way, and the proof was taken out:
   AVAL and CHG and the reference's claim. The findings N20 to N23 were on
   `follows` and go with it.
 
+The seventh review (pass 7) found the same in the other proof that read a
+relation, and it was taken out too:
+
+- F10: `input` held the reference's value to a column of any table the
+  check was given (the SDTM, admiral's ADSL, the compared datasets), and
+  ours only to differ from it. One line explained our SAFFL flipped for 5
+  subjects (`SAFFL input admiral_adsl.SAFFL`), our TRTA of one subject
+  set to another arm, or pass 6's build with `VISIT input vs.VISIT`. No
+  entry of the kit used it; it is gone (ADR-042, decision 7, "Why no
+  input"), and an entry of it is refused. P9-input plants the refusal and
+  the TRTA build, which fails on the kit's own entries.
+- N24: leftovers of `follows` in this report and of `input` in the kit's
+  texts; the P13 docstring; blank lines in reproduce.py.
+- N25: what a proof does not hold is stated (ADR-042, decision 7, and
+  "What the checks do not cover" below).
+- N26: P11-copies' builds fail on the kit's entries at b9a644d too: they
+  guard the kit; the removal of `follows` is planted by its refusal.
+
 ## The differences
 
 <<DIFFERENCES>>
 
 ## Our values
 
-A proof reads the reference. Where it leaves our values open (`cells`,
-`input`, a variable only we have, rows only we have), the entry pins
-them: `ours` in gold/exceptions.yaml is the digest of our values in its
-share, each value with its kind and the kind of its column, and a change
-of our build there fails it (ADR-042, decision 7). `blank` and `relabel`
-fix ours by the reference's value, and `follows` by the record its cause
-names. The kit has 37 pins in 16 entries; report.json of the gate's run
+A proof reads the reference. Where it leaves our values open (`cells`, a
+variable only we have, rows only we have), the entry pins them: `ours` in
+gold/exceptions.yaml is the digest of our values in its share, each value
+with its kind and the kind of its column, and a change of our build there
+fails it (ADR-042, decision 7). `blank` and `relabel` fix ours by the
+reference's value. The kit has 37 pins in 16 entries; report.json of the gate's run
 holds each entry's digest of our values (`ours`), and every pin is that
 digest:
 
@@ -321,6 +339,13 @@ SME-76 to SME-78 in docs/state/sme-review.md.
 
 ## What the checks do not cover
 
+- An entry is a claim of its writer: a `cells` entry selects cells that
+  differ and pins ours, so any change of our build can be filed as one,
+  under any class, with a comment that is not true, and a `relabel` that
+  swaps two values holds as `form`. The check holds that every difference
+  has an entry and that our values in it do not move; `ours-stated` holds
+  the comments that state our values; the review holds the rest (ADR-042,
+  decision 7, "What a proof does not hold").
 - The kit checks the step from decisions to ADaM on one set of public
   test data. It says nothing of reading: no reader task is made from it
   (ADR-041, ADR-042 decision 1).
@@ -328,9 +353,9 @@ SME-76 to SME-78 in docs/state/sme-review.md.
   lacks (`absent`). No proof shows that a cell is a copy of another
   record's: where the kit's comments say so (the end-of-treatment
   records), the test `ours-stated` holds it on both sides, outside the
-  check. The kit's entries were written to the data they explain: a new version of
-  either package will move counts, and the check then fails until the
-  entries are written again.
+  check. The kit's entries were written to the data they explain: a new
+  version of either package will move counts, and the check then fails
+  until the entries are written again.
 - Our values in an explained cell are held by a pin, not by a rule: a
   pin says they have not changed since the entry was written. The test of
   section "Our values" holds what each comment says they are, on every

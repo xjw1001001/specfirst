@@ -18,11 +18,12 @@ reference, and the check must name it:
 - P7-unanswered: the record of ae.teae.end removed: the build leaves ADAE.TRTEMFL out, and
   it waits for a decision that applies.
 - P8-relabel: the relabel of a variable of the kit made to give two values one label.
-- P9-input: the explanation of ADAE.TRTEMFL (a start date with a year only) replaced by
-  an `input` proof from admiral's ADSL (SAFFL): the reference's cells are not that
-  input's. The kit itself has no input difference: on no row of ADAE or ADVS does
-  admiral's ADSL give a variable of ADSL another value (its SAFFL differs for the 52 screen
-  failures, who have no such row).
+- P9-input: an entry of the proof `input` is refused: it held the reference to a column
+  of any table it was given, and ours only to differ from it (review F10). The build the
+  review explained with it, our TRTA of one subject set to another arm, fails on the
+  kit's own entries. The kit has no difference of class `input`: on no row of ADAE or
+  ADVS does admiral's ADSL give a variable of ADSL another value (its SAFFL differs for
+  the 52 screen failures, who have no such row).
 - P10-ours: our ASEQ of ADVS emptied, the first review's EOSDT of the screen failures
   moved 100 days, and our HEIGHTBL written as text: the cells their entries explain hold
   other values, or values of another kind, than the entries pin (reviews F3 and N10).
@@ -35,7 +36,7 @@ reference, and the check must name it:
 - P12-equal: our AVISITN of three WEEK 4 records set to 4, the number the map gives Week 2:
   the cells are equal and the map does not hold on them (review F2).
 - P13-eot: the end-of-treatment records. The first review's AVAL + 0.123 on the 1931
-  records whose record differs, and CHG + 1 where it differs: their pins fail. The
+  records whose record differs, and CHG + 0.123 where it differs: their pins fail. The
   reference's AVAL + 1 on ten of them: its record no longer holds the values of the
   record its VSSEQ names, which `ours-stated` holds on each side.
 
@@ -93,7 +94,7 @@ class Pv:
 
     def explain(self, entries) -> rp.Explanation:
         """The kit's differences against other entries, without a new build."""
-        return rp.explain(self.outcome.diffs, entries, {**self.sdtm, **self.reference})
+        return rp.explain(self.outcome.diffs, entries)
 
     def entry(self, dataset: str, kind: str) -> rp.Entry:
         return next(e for e in self.entries if e.dataset == dataset and e.kind == kind)
@@ -209,13 +210,29 @@ def p8_relabel(pv: Pv) -> None:
 
 
 def p9_input(pv: Pv) -> None:
-    entry = next(e for e in pv.entries if e.dataset == "ADAE" and e.variable == "TRTEMFL")
-    planted = dataclasses.replace(entry, klass="input", backlog=None, proof={
-        "kind": "input", "from": "admiral_adsl.SAFFL", "by": ["USUBJID"]})
-    made = pv.explain([planted if e is entry else e for e in pv.entries])
-    assert any(problem.startswith(f"{entry.where}: ")
-               and "cells of the reference are not admiral_adsl.SAFFL" in problem
-               for problem in made.problems), made.problems
+    """The proof `input` is none (review F10): an entry of it is refused, and the build the
+    review explained with it, our TRTA of one subject set to another arm, fails on the
+    kit's own entries."""
+    item = {"variable": "TRTEMFL", "class": "input",
+            "proof": {"kind": "input", "from": "admiral_adsl.SAFFL", "by": ["USUBJID"]}}
+    with tempfile.TemporaryDirectory() as folder:
+        written = Path(folder) / "exceptions.yaml"
+        written.write_text(yaml.safe_dump({"exceptions": 0, "adam": {"ADAE": [item]}}),
+                           encoding="ascii")
+        with pytest.raises(rp.ReproduceError, match="proof.kind must be one of"):
+            rp.load_exceptions(written)
+    advs = pv.outcome.built["ADVS"]
+    arms = advs.column("TRTA").to_pylist()
+    subjects = advs.column("USUBJID").to_pylist()
+    subject = subjects[0]
+    other = next(arm for arm in arms if arm not in (None, arms[0]))
+    moved = [other if who == subject else arm for who, arm in zip(subjects, arms, strict=True)]
+    trta = rp.compare("ADVS", pv.reference["advs"],
+                      with_column(advs, "TRTA", moved)).variables["TRTA"]
+    assert len(trta.differ) > 100 and {key[0] for key in trta.differ} == {subject}
+    made = with_built(pv, "ADVS", with_column(advs, "TRTA", moved))
+    assert heads(made) == [f"ADVS.TRTA: {len(trta.differ)} of {trta.cells} cells differ"], \
+        made.problems
 
 
 def with_column(table: pa.Table, name: str, values: list) -> pa.Table:
@@ -227,7 +244,7 @@ def with_column(table: pa.Table, name: str, values: list) -> pa.Table:
 def with_built(pv: Pv, name: str, table: pa.Table, extra=()) -> rp.Explanation:
     """The kit's entries, and `extra`, against our build with one dataset planted."""
     diffs = {**pv.outcome.diffs, name: rp.compare(name, pv.reference[name.lower()], table)}
-    return rp.explain(diffs, [*pv.entries, *extra], {**pv.sdtm, **pv.reference})
+    return rp.explain(diffs, [*pv.entries, *extra])
 
 
 def heads(made: rp.Explanation) -> list[str]:

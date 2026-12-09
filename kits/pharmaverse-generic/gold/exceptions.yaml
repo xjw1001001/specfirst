@@ -19,7 +19,9 @@
 #                                 another case, an empty text for a missing
 #                                 value, another number for the same visit
 #               input             the template read another input than ours
-#                                 (admiral_adsl for ADAE and ADVS)
+#                                 (admiral_adsl for ADAE and ADVS); no proof
+#                                 reads it: such an entry is a `cells`,
+#                                 pinned (none here)
 #               not_in_reference  a variable or row of ours the reference
 #                                 does not have
 #   proof     a kind the check runs (specfirst.reproduce, PROOFS), with what
@@ -27,10 +29,9 @@
 #             (`side`: reference, the default, or built), each a column and
 #             one of equals, in, missing, present, matches; `absent`, the
 #             columns `by` and the conditions `where` of rows the other side
-#             does not have; `map` for relabel (side reference); `from`
-#             (<input>.<column>) and `by` for input
+#             does not have; `map` for relabel (side reference)
 #   backlog   the record of a catalog gap
-#   ours      where the proof leaves our values open (cells, input,
+#   ours      where the proof leaves our values open (cells,
 #             not_reference, rows only we have): the pin of our values in
 #             its share, the digest specfirst.reproduce.digest gives; for a
 #             list `variables`, one per name. A change of our build there

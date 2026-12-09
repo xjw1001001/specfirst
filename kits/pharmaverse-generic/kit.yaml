@@ -42,7 +42,7 @@ build:
   sdtm: inputs/data/sdtm
   # The reference: pharmaverseadam's datasets, and admiral's ADSL, which the templates
   # of ADAE and ADVS read in place of pharmaverseadam's (ad_adae.R line 18, ad_advs.R
-  # line 19): the proofs of kind `input` read it.
+  # line 19). No proof reads it (ADR-042, decision 7): it is pinned for a reader.
   reference: gold/reference/adam
   # Our own file, in this folder: every difference from the reference, with its class
   # and its proof (specfirst.reproduce).

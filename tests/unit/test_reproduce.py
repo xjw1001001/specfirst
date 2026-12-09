@@ -2,8 +2,8 @@
 
 Each check is first shown to fail on a planted defect (rule R5): a cell that differs, a
 row or a variable one side lacks, an entry that explains nothing, a selection that is
-not exact, a relabel that merges two values, an input that does not give the reference's
-value, a quote outside its lines. The kit tests on the pinned pharmaverse data are in
+not exact, a relabel that merges two values, a proof the check does not have (`follows`,
+`input`), a quote outside its lines. The kit tests on the pinned pharmaverse data are in
 tests/reproduce.
 """
 
@@ -40,10 +40,10 @@ def write_exceptions(tmp_path: Path, adam: dict) -> list[rp.Entry]:
     return rp.load_exceptions(path)
 
 
-def explain(diffs, entries, inputs=None) -> rp.Explanation:
+def explain(diffs, entries) -> rp.Explanation:
     """The check with our values pinned as they are (`rp.pinned`): the tests of the
     proofs. The pins have tests of their own, with `rp.explain`."""
-    return rp.explain(diffs, rp.pinned(diffs, entries, inputs), inputs)
+    return rp.explain(diffs, rp.pinned(diffs, entries))
 
 
 # ---- compare -----------------------------------------------------------------------------
@@ -379,25 +379,20 @@ def test_a_condition_names_a_column_of_the_side_it_reads(tmp_path):
                                               "proof": {"kind": "rows", "side": "reference"}}]})
 
 
-def test_proofs_that_explain_nothing_or_read_ours_as_the_input(tmp_path):
-    # Review N5: a rows proof where the side has no row of its own; an input that ours has
-    # too.
+def test_a_proof_that_explains_nothing_and_an_input_proof_is_none(tmp_path):
+    # Review N5: a rows proof where the side has no row of its own.
     diff = {"ADSL": rp.compare("ADSL", adsl(AGEGR1=["18-64", "Missing", "18-64"]),
                                adsl(AGEGR1=["18-64", None, "18-64"]))}
-    rows ={"rows": "built", "class": "not_in_reference", "proof": {"kind": "rows"}}
+    rows = {"rows": "built", "class": "not_in_reference", "proof": {"kind": "rows"}}
     assert "adam.ADSL[0]: no row only the built has: the entry explains nothing" in \
         explain(diff, write_exceptions(tmp_path, {"ADSL": [rows]})).problems
-    ref = table(USUBJID=["01", "02"], AESEQ=[1.0, 1.0], TRTSDT=["2020-01-02", "2020-02-01"])
-    ours = table(USUBJID=["01", "02"], AESEQ=[1.0, 1.0], TRTSDT=["2020-01-01", "2020-02-01"])
-    both = table(USUBJID=["01", "02"], TRTSDT=["2020-01-01", "2020-02-01"])
-    entries = write_exceptions(tmp_path, {"ADAE": [{"variable": "TRTSDT", "class": "input",
-                                                    "proof": {"kind": "input",
-                                                              "from": "admiral_adsl.TRTSDT",
-                                                              "by": ["USUBJID"]}}]})
-    made = explain({"ADAE": rp.compare("ADAE", ref, ours)}, entries, {"admiral_adsl": both})
-    assert made.problems == [
-        "adam.ADAE[0]: 1 cells of the reference are not admiral_adsl.TRTSDT: ('01', 1.0)",
-        "adam.ADAE[0]: 1 of our cells are admiral_adsl.TRTSDT too: ('01', 1.0)"]
+    # Review F10 of real-6: `input` held the reference to a column of any table it was
+    # given, and ours only to differ from it; there is no such proof.
+    with pytest.raises(rp.ReproduceError, match="proof.kind must be one of"):
+        write_exceptions(tmp_path, {"ADAE": [{"variable": "TRTSDT", "class": "input",
+                                              "proof": {"kind": "input",
+                                                        "from": "admiral_adsl.TRTSDT",
+                                                        "by": ["USUBJID"]}}]})
     # A kit of another tier is not a reproduction kit.
     with pytest.raises(rp.ReproduceError, match="not a reproduction kit"):
         rp.load(Path(__file__).resolve().parents[2], "cdiscpilot01")
@@ -438,23 +433,6 @@ def test_the_record_check_holds_each_citation_and_each_decision_once(tmp_path):
         f"{name}: the quote 'no such words stand in the house' is not in the house's "
         "STANDARD.md",
         f"{name}: stated, and cites no program of the kit"]
-
-
-def test_an_input_proof_reads_the_other_input_by_its_keys(tmp_path):
-    ref = table(USUBJID=["01", "02"], AESEQ=[1.0, 1.0], TRTSDT=["2020-01-02", "2020-02-01"])
-    ours = table(USUBJID=["01", "02"], AESEQ=[1.0, 1.0], TRTSDT=["2020-01-01", "2020-02-01"])
-    other = table(USUBJID=["01", "02"], TRTSDT=["2020-01-02", "2020-02-01"])
-    diff = {"ADAE": rp.compare("ADAE", ref, ours)}
-    entries = write_exceptions(tmp_path, {"ADAE": [{"variable": "TRTSDT", "class": "input",
-                                                    "proof": {"kind": "input",
-                                                              "from": "admiral_adsl.TRTSDT",
-                                                              "by": ["USUBJID"]}}]})
-    assert explain(diff, entries, {"admiral_adsl": other}).ok
-    wrong = table(USUBJID=["01", "02"], TRTSDT=["2020-01-03", "2020-02-01"])
-    assert explain(diff, entries, {"admiral_adsl": wrong}).problems == [
-        "adam.ADAE[0]: 1 cells of the reference are not admiral_adsl.TRTSDT: ('01', 1.0)"]
-    assert explain(diff, entries, {}).problems == [
-        "adam.ADAE[0]: no input column admiral_adsl.TRTSDT"]
 
 
 def test_a_rows_proof_selects_exactly_the_rows_one_side_has(tmp_path):

@@ -41,8 +41,6 @@ kind it takes). Its share is what it selects of the difference:
                    reference's value gives ours; the map, with the values it does not
                    name left as they are, gives no two values one label. It reads the
                    reference's side
-    input          on every cell of its share the reference's value is that of another
-                   input's column (`from`, joined by `by`), and ours is not
 
 Several entries may share one place (the rows one side has, or the differing cells of a
 variable), each with its own class: every row or cell of the place is in the share of
@@ -51,7 +49,7 @@ of it. A variable one side lacks has one entry. An entry may name a list of `var
 one entry each. A condition names a column of the side it reads.
 
 Our values. A proof reads the reference's side; where it leaves ours open (`PINNED`: the
-cells of `cells` and `input`, a variable only we have, rows only we have) the entry pins
+cells of `cells`, a variable only we have, rows only we have) the entry pins
 them: `ours` is the digest of our values in its share (`digest`: each value with its
 kind, and the kind of the column), and a change of our build there fails the entry. A
 pin holds our values to those of the build the entry was written on, whose values the
@@ -108,12 +106,12 @@ def _record(row: dict) -> object:
 
 DERIVED: dict[str, Callable[[dict], object]] = {"_RECORD": _record}
 CLASSES = ("catalog_gap", "template_rule", "form", "input", "not_in_reference")
-PROOFS = ("not_built", "not_reference", "rows", "cells", "blank", "relabel", "input")
+PROOFS = ("not_built", "not_reference", "rows", "cells", "blank", "relabel")
 # The proofs whose entries may share a place.
-SHARED = ("rows", "cells", "blank", "relabel", "input")
+SHARED = ("rows", "cells", "blank", "relabel")
 # The proofs that leave our values open: their entries pin them (`ours`), as do entries
 # of the rows only our build has.
-PINNED = ("cells", "input", "not_reference")
+PINNED = ("cells", "not_reference")
 _PIN = re.compile(r"^sha256:[0-9a-f]{16}$")
 FORMAT = 0
 
@@ -499,9 +497,6 @@ class Explanation:
         return not self.problems
 
 
-InputTables = dict[str, object]  # name -> Arrow table, for the proof `input`
-
-
 def _selected(rows: dict[tuple, dict], conditions: list[Condition]) -> set[tuple]:
     return {key for key, row in rows.items() if all(c.holds(row) for c in conditions)}
 
@@ -532,8 +527,7 @@ def _sides(entry: Entry, diff: DatasetDiff) -> tuple[dict[tuple, dict], dict[tup
     return diff.built_rows, diff.reference_rows
 
 
-def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables, alone: bool = True) \
-        -> Explained:
+def _prove(entry: Entry, diff: DatasetDiff, alone: bool = True) -> Explained:
     """The entry's share of its place and the problems of its proof. An entry `alone`
     at its place must select all of it; entries that share a place are held to cover it
     together (`_shared_problems`)."""
@@ -601,8 +595,6 @@ def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables, alone: bool = T
     elif kind == "relabel":
         matched = set(ref) & set(ours)
         found.problems.extend(_relabel_problems(entry, ref, ours, matched, selected, share))
-    elif kind == "input":
-        found.problems.extend(_input_problems(entry, diff, share, inputs))
     else:
         found.problems.append(f"the proof {kind} is not one of a variable on both sides")
     return found
@@ -723,38 +715,8 @@ def _shared_problems(place: tuple, diff: DatasetDiff, items: list[Explained]) ->
     return problems
 
 
-def _input_problems(entry: Entry, diff: DatasetDiff, differ: set[tuple],
-                    inputs: InputTables) -> list[str]:
-    """The reference's value is the other input's on every differing row (and ours is not)."""
-    source, by = entry.proof.get("from"), entry.proof.get("by")
-    if not isinstance(source, str) or "." not in source or not isinstance(by, list) or not by:
-        return ["input needs 'from' (<input>.<column>) and 'by' (the columns to join)"]
-    table_name, column = source.split(".", 1)
-    table = inputs.get(table_name)
-    if table is None or column not in table.column_names:
-        return [f"no input column {source}"]
-    lookup = rows_of(table.select([*by, column]), tuple(by))
-    problems, bad, ours_too = [], set(), set()
-    name = entry.variable
-    for key in differ:
-        row = diff.reference_rows[key]
-        found = lookup.get(tuple(row.get(part) for part in by))
-        value = None if found is None else found[column]
-        if not same(value, row[name]):
-            bad.add(key)
-        if same(value, diff.built_rows[key][name]):
-            ours_too.add(key)
-    if bad:
-        problems.append(f"{len(bad)} cells of the reference are not {source}: {_keys_text(bad)}")
-    if ours_too:
-        problems.append(f"{len(ours_too)} of our cells are {source} too: {_keys_text(ours_too)}")
-    return problems
-
-
-def explain(diffs: dict[str, DatasetDiff], entries: list[Entry],
-            inputs: InputTables | None = None) -> Explanation:
+def explain(diffs: dict[str, DatasetDiff], entries: list[Entry]) -> Explanation:
     """Every difference against the entries: one entry each, each proof held."""
-    inputs = inputs or {}
     made = Explanation()
     by_place: dict[tuple, list[Entry]] = {}
     for entry in entries:
@@ -787,8 +749,7 @@ def explain(diffs: dict[str, DatasetDiff], entries: list[Entry],
     shared: dict[tuple, list[Explained]] = {}
     for entry in entries:
         if entry.dataset in diffs:
-            item = _prove(entry, diffs[entry.dataset], inputs,
-                          alone=len(by_place[entry.place]) == 1)
+            item = _prove(entry, diffs[entry.dataset], alone=len(by_place[entry.place]) == 1)
             if entry.pins and not item.problems:
                 _pin(entry, diffs[entry.dataset], item)
             made.explained.append(item)
@@ -799,15 +760,13 @@ def explain(diffs: dict[str, DatasetDiff], entries: list[Entry],
     return made
 
 
-def pinned(diffs: dict[str, DatasetDiff], entries: list[Entry],
-           inputs: InputTables | None = None) -> list[Entry]:
+def pinned(diffs: dict[str, DatasetDiff], entries: list[Entry]) -> list[Entry]:
     """The entries with `ours` set to our values in their shares now: what the writer of
     the exceptions records once those values are checked (a pin of an entry whose proof
     fails stays unset)."""
     import dataclasses
 
-    made = iter(explain(diffs, [dataclasses.replace(e, ours=None) for e in entries],
-                        inputs).explained)
+    made = iter(explain(diffs, [dataclasses.replace(e, ours=None) for e in entries]).explained)
     found = []
     for entry in entries:
         if entry.dataset not in diffs:
@@ -1037,7 +996,7 @@ def check(root: Path, kit: kits.Kit, folder: Path, sdtm: dict[str, object],
         outcome.diffs[name] = compare(name, table, made.adam[name])
     if entries is None:
         entries = load_exceptions(folder / kit.exceptions) if kit.exceptions else []
-    outcome.explanation = explain(outcome.diffs, entries, {**sdtm, **reference})
+    outcome.explanation = explain(outcome.diffs, entries)
     outcome.backlog_problems = backlog_problems(root, entries)
     return outcome
 

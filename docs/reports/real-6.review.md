@@ -1611,3 +1611,335 @@ two sides copy different records. The kit's entries meet it (1726 of
 1726 each). N20 to N23 can follow. The signature, when given, covers the
 code, the kit and the ADR; the report's `<<...>>` sections and the gate's
 run come in a later pass.
+
+## Pass 7 (c9a1520)
+
+Reviewer: a fresh-context agent, 2026-12-08. Subject: the answer to pass
+6, `git diff b9a644d c9a1520` (10 files, 578 insertions, 678 deletions;
+286 of the insertions are pass 6's text in this file). `c9a1520` is the
+head of `track/pvkit`, and the worktree was clean at it when I read it.
+File and line numbers are those of `c9a1520`. docs/reports/real-6.md is a
+draft: its `<<...>>` sections wait for the gate run and are not judged.
+
+### Scope and method
+
+Read in full: passes 1 to 6; the diff; src/specfirst/reproduce.py;
+gold/exceptions.yaml; P9, P11-copies, P13-eot and `our_values` of
+tests/reproduce/test_reproduce_pharmaverse.py; the new unit test and the
+unit test of `input`; ADR-042 decisions 7, 8 and 12; the changed parts
+of docs/reports/real-6.md and its "What the checks do not cover"; the
+changed lines of docs/state/real.md; lesson 129; kit.yaml's folders;
+admiral 1.5.0's inst/templates/ad_advs.R L125-L290 in the cache, and its
+ADY line (L79). The executor's harness (sim_cases.py) was read and run
+as it is. `b9a644d`'s src/specfirst/reproduce.py and gold/exceptions.yaml,
+taken from git into my scratch folder, were loaded beside the worktree's
+code, to run entries on the code they were written for.
+
+Not run, per the brief: the gate, `specfirst reproduce`, `specfirst
+build`, pytest of tests/reproduce, the clean-clone script; build/ was not
+touched. My scripts lived in a folder of my own in the session's scratch
+folder and read the saved Parquet tables of /root/pvkit/dev with the
+project's environment. Every plant below is a copy changed in memory, and
+every planted entry was loaded from YAML text by `load_exceptions` and
+pinned as a writer pins it (its `ours` set to the digest the check
+reports on the planted build).
+
+```text
+$ git diff --stat b9a644d c9a1520
+10 files changed, 578 insertions(+), 678 deletions(-)
+$ git diff --stat b9a644d c9a1520 -- PLAN.md standard/ third_party/ env/ \
+    kits/pharmaverse-generic/kit.yaml kits/pharmaverse-generic/gold/decisions
+(nothing)
+$ each of the 10 files at c9a1520: CR bytes, bytes above 0x7F, tabs, last byte
+cr=0 high=0 tab=0 last=0a (all 10); no data file among them
+$ python -m specfirst.lessons --against origin/main
+lessons: 129 rows, numbered 1 to 129, and none of the new ones is on origin/main
+$ ruff check src/specfirst/reproduce.py src/specfirst/gates.py <the two test files>
+All checks passed!
+$ ruff check --preview --select E225,E303 (not the project's rule set), the same files
+reproduce.py:615 too many blank lines (6); reproduce.py:700 (8); test_reproduce.py:387 E225
+$ . scripts/env.sh; pytest -q -p no:cacheprovider tests/unit/test_reproduce.py -rs
+42 passed in 15.62s
+$ search of src/ and tests/ for follows, _copy_problems, _grounded, _of_problem, of.by
+the refusal's plants only (test_reproduce_pharmaverse.py:360-369, test_reproduce.py:562-565)
+
+$ python sim_cases.py <worktree> /root/pvkit/dev        (the executor's harness)
+check: ok True; 0 problems; entries 240; pins 37
+P8-relabel, P9-input, P10-ours, P11-copies, P12-equal, P13-eot: as asserted
+P11-copies: BASE 40, SAFFL 5 and 2, ADY 63 (ADVS[4]), ABLFL 6 and 6, ADY and VISIT 528 each
+our_values: 11 of 11, 52 of 52, 2449 of 2449 (ours), 2079 of 2079 (the reference's),
+  4310 of 4310, 23764 of 23764, 265 of 265, 4511 of 4511, 32092 of 32092
+
+$ python: facts of the saved tables
+pins 37 in 16 entries, each the digest the tables give
+ADVS[5] AVAL: share 1726 = the differing AVAL cells of the end-of-treatment rows (1726 of
+  2079), all inside ADVS[4].VSSEQ's 1931; ADVS[10] CHG 1726, the same; ADVS[9] CHG 4320
+end-of-treatment cells not exactly equal: AVAL 1726, CHG 1726; of them within 1e-10: 0;
+  NaN 0; missing on one side only 0
+matched end-of-treatment rows with VSSEQ equal: 148; AVAL, CHG, ADT, ADY, VISIT and
+  VISITNUM differ on none of them
+end-of-treatment rows: ours 2449, all with VSSEQ; the reference's 3024, 2079 with VSSEQ
+  (all matched), 945 without (MAP 567, BMI 189, BSA 189)
+collected records by (USUBJID, PARAMCD, ATPTN, VSSEQ): 29643 distinct of 29643 on each
+  side; each end-of-treatment row with VSSEQ names one, a matched one (2449; 2079)
+
+$ python: plants on the AVAL and CHG entries
+AVAL + 1 on 5 equal end-of-treatment cells:
+  adam.ADVS[5]: our values in its 1731 cells are not those pinned
+AVAL of 5 cells of its share set to the reference's: ... its 1721 cells are not those pinned
+AVAL of two cells of its share swapped: ... its 1726 cells are not those pinned
+AVAL + 1e-12 on 3 equal end-of-treatment cells: adam.ADVS[5]: 3 selected cells are equal
+CHG + 1 on 5 equal end-of-treatment cells: adam.ADVS[10]: ... its 1731 cells are not those
+  pinned
+CHG + 1 on 5 collected cells: ADVS.CHG: 5 differing cells no entry selects
+
+$ python: b9a644d's reproduce.py and exceptions.yaml from git, the same tables
+the kit at b9a644d: ok True
+pass 6's E' build plus pass 6's E' entry ([ADY, VISIT] follows PARAM): ok True
+the same entry at c9a1520: refused, "adam.ADVS[0]: proof.kind must be one of not_built,
+  not_reference, rows, cells, blank, relabel, input"
+
+$ python: builds of P11-copies, and one more, each plus `input` entries loaded from YAML
+BASE + 1 on 40 records (pass 2's D1): the kit's entries: ADVS.BASE: 40 of 31722 cells differ
+  plus {variable: BASE, class: input, proof: {kind: input, from: advs.BASE,
+        by: [USUBJID, PARAMCD, DTYPE, ATPTN, VSSEQ, ADT, VISITNUM, AVISIT]}}: ok True; 40
+SAFFL flipped for our first 5 subjects, none a screen failure (pass 2's D2):
+  the kit's entries: ADSL.SAFFL: 5 of 306 cells differ
+  plus {variable: SAFFL, class: input, proof: {kind: input, from: admiral_adsl.SAFFL,
+        by: [USUBJID]}}: ok True; 5. The same with from adsl.SAFFL: ok True
+E', 528 collected pulse records given the ADY and VISIT of our end-of-treatment record
+  (pass 5's E, pass 6's E'): adam.ADVS[4].ADY, .VISIT: 528 differing cells not selected
+  plus {variable: VISIT, class: input, proof: {kind: input,
+        where: [{column: DTYPE, missing: true}], from: vs.VISIT, by: [USUBJID, VSSEQ]}}
+  and the same of ADY from vs.VSDY (the reference's ADY is VSDY on 528 of 528):
+  ok True; shares 528 and 528. From advs.ADY and advs.VISIT by the eight columns: ok True
+our ADVS.TRTA of 01-701-1015, 163 rows, Placebo -> Xanomeline High Dose (admiral_adsl's
+  and our ADSL's TRT01A are both Placebo): ADVS.TRTA: 163 of 31722 cells differ
+  plus {variable: TRTA, class: input, proof: {kind: input, from: admiral_adsl.TRT01A,
+        by: [USUBJID]}}: ok True; 163
+each of the above on b9a644d's code with its entries: the same, ok True
+our_values (ours-stated) on each build, its input entries pinned: SAFFL, E' and TRTA 9 of 9
+  claims hold; BASE + 1: ADVS[9] "CHG is AVAL - BASE" 23733 of 23764 (31 of the 40 rows
+  have CHG), the other 8 hold
+
+$ python: two more
+E' plus two cells entries of class form, `where` DTYPE missing, `absent` by
+  [USUBJID, PARAMCD, ATPTN, VSSEQ, <the variable>] (where DTYPE missing): ok True; 528, 528
+SEX of our ADSL with M and F swapped (306 cells), plus {variable: SEX, class: form,
+  proof: {kind: relabel, map: {M: F, F: M}}}: ok True; 306
+```
+
+What holds, checked against the code and the data. The kit passes with
+its 240 entries and 37 pins in 16 entries (35 in 14 before, and the two
+pins of AVAL and CHG); P8 to P13 and `our_values` hold on the saved
+tables as the tests assert, and the unit tests pass (42: three tests of
+`follows` out, one in). The removal is complete in code and tests: no
+function, field, name or message of `follows` is left in src/ or tests/
+but the refusal's plants, and the gate requires P11-copies and P13-eot
+(gates.py:640-644). ASCII, LF, no data in git; PLAN.md, standard/,
+third_party/, env/, kit.yaml and the gold decisions untouched by the
+commit, so PLAN.md stays inside the rows approved and no frozen version
+moves; lessons numbered after main.
+
+The new entries select what they say, exactly. A matched
+end-of-treatment row has one end-of-treatment row of its subject,
+parameter and time point on the reference's side (its key), the matched
+one, so `absent` by those and the value selects the rows whose value is
+not exactly the reference's: AVAL 1726 and CHG 1726 of 2079, each the
+set of differing cells there, inside VSSEQ's 1931. The tuple test is
+exact where the comparison allows 1e-10; a cell apart by less is
+selected and does not differ, and fails as "selected cells are equal"
+(planted above): the gap fails closed. Missing values meet as None on
+both sides; there is no NaN. The pins hold whatever moves on those rows:
+the digest covers the keys of the share as well as the values, so a
+value of ours that comes to differ, or comes to equal the reference's,
+changes the share and fails the pin; a swap changes the values; a change
+off the end-of-treatment rows is selected by no entry (all planted
+above). A new version of the data changes the share, and the pin then
+fails until the entry is written again, as decision 7 says.
+
+The comment (exceptions.yaml:208-213) and the sources (236, 279) are
+true to the template: ad_advs.R L250-L261 (`derive_extreme_records` by
+subject, parameter and time point, the last record with 4 < AVISITN <=
+13, ANL01FL Y and DTYPE missing) adds a copy of that record and sets
+only AVISIT, AVISITN and DTYPE, so its VSSEQ, ADT, ADY (L79), VISIT,
+VISITNUM, AVAL and CHG (L218-L223, AVISITN > 0) are the record's. On the
+148 matched end-of-treatment rows whose VSSEQ is equal, none of those
+differs, as the comment says.
+
+The reference's claim of `ours-stated` is true and not empty: each of
+the reference's 2079 end-of-treatment rows of a collected value (its
+other 945 are MAP, BMI and BSA, without VSSEQ) names one collected
+record by subject, parameter, time point and VSSEQ, a matched one (the
+29643 collected records are distinct by those four on each side), and
+holds its six values. It is a statement about the pinned reference, so
+it moves only with a new reference; with ours it carries the comment's
+"on each side". P13-eot plants it: the reference's AVAL + 1 on ten such
+rows gives 2069 of 2079. Our side's claim now reads only rows with
+VSSEQ; ours has no end-of-treatment row without it, and one would be
+pinned (selected by ADVS[4], or a row only ours has).
+
+P11-copies: each build fails on the kit's own entries with the problems
+asserted, and the `follows` entry is refused. On `b9a644d`, of
+the attacking entries only pass 6's E' still passed (above); the others
+were refused there by the rules passes 3 to 6 added (P13-follows
+asserted each), and each had passed on the code of the pass that found
+it.
+
+### Findings
+
+#### Pass 6's findings
+
+- F9: closed, by taking the proof out. `follows` is no kind of `PROOFS`
+  (reproduce.py:111), so an entry of it is refused when the file is read
+  ("proof.kind must be one of ...", 441-442); `_follows_problems`,
+  `_of_problem`, `_copy_problems`, `_grounded`, `_ground_problems`,
+  `Entry.of` and `Explained.named` are gone. Pass 6's E' entry passes at
+  `b9a644d` and is refused at `c9a1520`. The kit's two former `follows`
+  are `cells` entries, pinned, with their sources; their selection is
+  exact and fails closed, and P13-eot plants both pins and the
+  reference's claim (What holds). But the build of E' passes again,
+  through another proof: F10.
+- N20 and N23 were rules of `follows` and go with it, as does the
+  second half of N22 (`_RECORD` at load). N22's sources: closed
+  (exceptions.yaml:236 and 279: L250-L261, and L218-L223 for CHG). N21:
+  closed in ADR-042 decision 7 and the module's docstring
+  (reproduce.py:59-61); the report still says it in one place (N24).
+
+#### F10. `input` holds the reference to any table's column, the compared reference included, and ours only to "not that value": one line explains a regression, P11-copies' builds included
+
+`_input_problems` (reproduce.py:726-751) asks, on each cell of the
+share, that the reference's value be that of the column `from` joined by
+`by`, and that ours not be. The tables `from` may name are all those
+`check` hands to `explain` (reproduce.py:1040, `{**sdtm, **reference}`):
+the six SDTM tables our build reads, admiral_adsl, and pharmaverseadam's
+adsl, adae and advs, the very datasets compared. Nothing asks that
+`from` be another table than the reference explained, or an input our
+build does not read, or that our cell be the value of our own input. An
+`input` entry is not held to "no equal cell selected" either (only
+`cells` is, reproduce.py:586-588), so one without `where`, or with a
+broad one, takes every differing cell of its variable as its share. It
+pins ours (`PINNED`), and the pin is written on the wrong build with the
+entry, as pass 2 said of F5.
+
+Shown on the saved tables (above), each with one line per variable,
+loaded from YAML and pinned, on `c9a1520` and on `b9a644d` alike:
+
+- `from` the compared reference, keyed by its own keys: the reference's
+  value is its own, so the proof holds on every differing cell. BASE +
+  1 on 40 records passes as `BASE input advs.BASE`; SAFFL flipped for
+  five subjects as `SAFFL input adsl.SAFFL`; E' as `ADY input advs.ADY`
+  and `VISIT input advs.VISIT`.
+- `from` an input both sides read: the reference's value is the
+  input's and ours is not, though the inputs agree and the difference is
+  ours alone. E', the build `follows` was taken out for, passes as
+  `VISIT input vs.VISIT` and `ADY input vs.VSDY`; our ADVS.TRTA of one
+  subject changed on 163 rows passes as `TRTA input admiral_adsl.TRT01A`,
+  where admiral_adsl and our ADSL give that subject the same TRT01A; the
+  five flipped SAFFL pass by admiral_adsl.SAFFL too.
+
+The check `specfirst reproduce` runs (`explain` with the tables of
+reproduce.py:1040) passes each of these builds. `ours-stated` holds on
+the SAFFL, E' and TRTA builds (9 of 9 claims), so the gate would pass
+them; it catches BASE + 1 only through another claim (CHG = AVAL - BASE,
+on the 31 of the 40 rows that have CHG). P9-input does not cover it: its
+plant fails on the reference's side ("cells of the reference are not
+admiral_adsl.SAFFL", test_reproduce_pharmaverse.py:211-218).
+
+What the texts claim is false there. ADR-042.md:185-187 calls the proof
+"the reference's value is that of another input's column joined by
+keys, and ours is not": with advs, adsl or adae the "other input" is
+the reference itself, and vs is read by both builds. kit.yaml:43-45
+says admiral's ADSL is what "the proofs of kind `input` read": they
+read any table. The class (exceptions.yaml:21-22) is "the template read
+another input than ours (admiral_adsl for ADAE and ADVS)": VS is an
+input of both, and admiral_adsl and our ADSL agree where TRTA was
+changed. And ADR-042.md:243-244 rests the removal on "the reviews'
+planted builds fail on them (P11-copies)": they fail on the kit's
+entries, and pass with one or two lines of a proof the ADR presents as
+a reason.
+
+This is lesson 124's failure in the proof that is left: "A `follows`
+asked of its cause only that it differ on the row"; an `input` asks of
+ours only that it not be the input's value. It is not new in `c9a1520`
+(the same on `b9a644d`); the passes after the first looked at `follows`.
+No entry of the kit is of kind `input` (ADR-042.md:354-358), so a fix
+costs the kit nothing. Fix, as lesson 129 itself says of a proof with
+few uses: take `input` out of `PROOFS` (P9-input and the unit test of
+`input`, test_reproduce.py:390-401, then plant its refusal). Or, at
+least: `from` names a table of the reference that is no dataset the kit
+compares and that our build does not read (here admiral_adsl alone),
+refused at load; and ours is held to our own input, the value of our
+built ADSL's column of the same name by the same `by`, with the two
+inputs differing on the row, so the relation is two-sided and needs no
+pin. Plant the three forms above (BASE from advs, VISIT from vs, TRTA
+from admiral_adsl with our ADSL agreeing), and say the rule in ADR-042
+decision 7 and the module's docstring.
+
+#### N24. What the removal left
+
+- docs/reports/real-6.md:269-271, section "Our values", in the present:
+  "`blank` and `relabel` fix ours by the reference's value, and `follows`
+  by the record its cause names". There is no `follows`. (The history of
+  passes 1 to 5 cites two unit tests that are gone, at 126 and 194; the
+  parenthesis at 118-121 covers that.)
+- real-6.md:331 runs to 82 columns; ADR-042.md:212 breaks its paragraph
+  at 21 columns ("take no pin. A new").
+- P13-eot's description says "CHG + 1 where it differs"
+  (test_reproduce_pharmaverse.py:38); the case adds 0.123 (399-402).
+- reproduce.py keeps six and eight blank lines where the functions were
+  (609-614, 692-699), and tests/unit/test_reproduce.py:387 reads
+  `rows ={`. The project's ruff passes; its preview rules E303 and E225
+  name the three.
+
+#### N25. What a `cells` entry rests on, and a relabel
+
+- With `absent` by the keys and the variable itself, a `cells` entry
+  selects exactly the differing cells of any variable under any `where`:
+  the exactness of its selection then binds nothing, and the AVAL and
+  CHG entries state no reason (rightly: ADR-042 says no proof does). E'
+  passes with two such entries of class `form` (above). The reason is
+  the comment, which `ours-stated` holds only where a claim has been
+  written into `our_values` by hand: a new pinned entry's comment is held
+  by nothing until then. Say it under "What the checks do not cover",
+  and consider a check that every pinned entry whose comment states our
+  values has its claim in `our_values` (the test knows both).
+- A relabel shows a one-to-one recoding, not that the codes keep their
+  meaning: our SEX with M and F swapped for all 306 subjects passes as
+  `form` with `relabel {M: F, F: M}` (above). No rule on the map tells a
+  permutation from a recoding without refusing the kit's AVISITN map,
+  whose labels 4 and 12 are values of the reference too, and the map is
+  in the entry for a reader to see; but the class `form` ("the same
+  content in another form") is the writer's word there. Say it beside
+  the class.
+
+#### N26. P11-copies tests the removal by its last assert only
+
+Its seven builds fail on the kit's own entries at `b9a644d` as well
+(each pass recorded it), with or without `follows` among the proofs;
+only the refusal at load (test_reproduce_pharmaverse.py:360-369) fails
+if `follows` comes back. That is enough for rule R5. ADR-042.md:243-244
+reads as more than it shows (F10).
+
+### Verdict
+
+NOT SIGNED. Pass 6's F9 is closed by taking the proof out: `follows` is
+refused at load, no part of it is left in the code or the tests, and the
+kit's AVAL and CHG are pinned `cells` whose selection is exact and fails
+closed, whose comment and sources are true to the template, and whose
+claim `ours-stated` now holds on both sides, the reference's included
+(2079 of 2079; P13-eot plants it). What the kit claims holds on the
+data: the 240 entries and 37 pins, every claim of `our_values`, and P8
+to P13 as asserted. One blocking finding remains: `input`, the proof
+left that presents a reason, asks of ours only that it differ from a
+column of any table it is given, the compared reference itself
+included, so one line explains a regression, P11-copies' builds among
+them (F10: E' as `VISIT input vs.VISIT` and `ADY input vs.VSDY`; SAFFL
+flipped for five subjects as `SAFFL input admiral_adsl.SAFFL`, or
+`adsl.SAFFL`, the reference itself; TRTA of one subject as `TRTA input
+admiral_adsl.TRT01A`; each passes the check and `ours-stated`). No
+entry of the kit uses it, so taking it out, or holding it to
+admiral_adsl and to our own ADSL, costs the kit nothing. N24 to N26 can
+follow. The signature, when given, covers the code, the kit and the
+ADR; the report's `<<...>>` sections and the gate's run come in a later
+pass.
