@@ -785,7 +785,7 @@ def _row(row: dict, data: dict, built: int) -> str:
     newest = row["newest_round"]
     if newest and newest["committed"]:
         age = _age(built - seconds_of(newest["committed"]))
-        fresh = (f'<a href="{_url("blob", data["head"]["commit"], newest["file"])}">'
+        fresh = (f'<a class="nw" href="{_url("blob", data["head"]["commit"], newest["file"])}">'
                  f'{_e(newest["committed"][:10])}</a><span class="d">{_e(age)} before the '
                  "build</span>")
     else:
