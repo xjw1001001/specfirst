@@ -7,7 +7,21 @@ are read-1c's, issue #50, docs/reports/read-1c.md). ADR-033 was approved
 
 ## Verdict
 
-PENDING-VERDICT
+Items 1, 2, 3 and 5 of issue #38 hold, each check planted first (rule
+R5): one variant ID per output, refused when two outputs share it; a cut
+that takes every component of a table or none; the pilot task reads its
+features from `design.features` of kit.yaml; the plan scored by recall and
+precision over variant IDs, what is missing or extra named by its axis;
+outputs paired by their ID. Item 4, the reading rule, is not this part.
+The gate read-1b passes on a clean clone of `66a3fe7`, the last commit
+that changes code or a test, and so do the nine other gates that read the
+pilot's kit.yaml or score with the changed scorer (below, "The gate").
+A fresh-context review signed: pass 2 on conditions G1 to G4, pass 3 on
+condition H1, all met (below, "The review"). Not covered: a variant in
+the catalog and `tfl.output.include` per variant, the reading rule, the
+round record (issue #47), a run on the pilot made before `pilot-2`, and
+the features on the review page (below, "What it does not do" and
+"Limits").
 
 `PLAN.md`, `standard/schemas/` and every frozen version of the standard
 are not changed; nor is the method registry, a byte of a generated kit, of
@@ -178,7 +192,40 @@ advice to make the run again.
 The issue's invented example is held in `tests/unit/test_outputid.py` and
 in the gate's check "planning" on the hand-made study HAND01:
 
-PENDING-PLANNING
+```
+== [6/10] planning: specfirst.score.gate.planning: recall and precision over variant IDs, on HAND01 and on the example of the issue
+  HAND01, the control, visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+  HAND01, the control, twin: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+  HAND01, planted, tfl.output.include = not_included, visible: planned outputs: recall 0 of 1 outputs in gold; precision none to judge (no output planned)
+  HAND01, planted, tfl.output.include = not_included, visible: planned outputs, missing: on the axis family: tfl-ae-summary
+  HAND01, planted, visible: produced 0 of 1
+  HAND01, planted, tfl.output.include = not_included, twin: planned outputs: recall 0 of 1 outputs in gold; precision none to judge (no output planned)
+  HAND01, planted, tfl.output.include = not_included, twin: planned outputs, missing: on the axis family: tfl-ae-summary
+  HAND01, planted, twin: produced 0 of 1
+HAND01: the control plans the one output of gold: yes; planted, a reading that leaves the output out is missing it, by its family: yes
+  the example of the issue: planned outputs: recall 4 of 4 outputs in gold; precision 4 of 6 outputs planned
+  the example of the issue: planned outputs, extra: on the axis cut: tfl-ae-soc-pt[cut=final], tfl-ae-soc-pt[subset=serious][cut=final]
+  planted, one variant of a family not planned: planned outputs: recall 3 of 4 outputs in gold; precision 3 of 3 outputs planned
+  planted, one variant of a family not planned: planned outputs, missing: on the axis subset: tfl-ae-soc-pt[subset=serious]
+the example of the issue scores recall 4 of 4 and precision 4 of 6, the two extra on the axis cut: yes; planted, a variant that pairing by family would not miss is missing on the axis subset: yes
+-- PASS planning (3.8 s)
+```
+
+(From the clean-clone gate read-1b on `66a3fe7`, docs/reports/read-1b.gate.log.)
+The issue's example scores the plan both ways: recall 4 of 4, since every
+output of gold is planned, and precision 4 of 6, since two planned outputs
+gold lacks are extra, both on the axis `cut`. Paired by family alone the
+plan would look complete: both families of gold are planned and no family
+is extra. The plant leaves out the serious
+variant of `tfl-ae-soc-pt`: pairing by family would still find a
+`tfl-ae-soc-pt`, while the variant ID finds it missing on the axis `subset`.
+On HAND01 the control plans the one output of gold. A reading that sets
+`tfl.output.include` to `not_included` misses it on the axis `family`, and
+the build score says the same (`produced 0 of 1`). The gate read-1a, in
+its check "standard alone", prints the control's line (`planned outputs:
+recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned`) for each
+of its four build scores of HAND01, two stages on the visible data and the
+twin (docs/reports/read-1c.read-1a.gate.log).
 
 ## Planted defects (rule R5)
 
@@ -225,8 +272,8 @@ the changed scorer: read-1a, read-1b, read-1c, read-2a; and read-2c (main
 `9d41fad`), whose check "round" scores an answered run with it
 (`harness.api.score`: `scorer.run`, `report.lines`; review pass 3, H1).
 Ten gates in all on clean clones of the final commit (below; the base
-session approved the list on 2026-12-07, and std-3 in it on 2026-12-08;
-read-2c added for H1, the base session told). The gates of the catalog catalog-2a,
+session approved the list on 2026-12-07, std-3 in it on 2026-12-08, and
+read-2c, for H1, on 2026-12-08). The gates of the catalog catalog-2a,
 catalog-2b and std-2c1 read only the labels a kit names, in their check
 "frozen" (`catalog` and `house`, `kit_labels` of `compile/versions.py`),
 which this change leaves as they are; std-1 has no such check.
@@ -254,7 +301,47 @@ Nothing binds the bytes of the pilot's kit.yaml:
 
 ## The gate
 
-PENDING-GATE
+`scripts/clean_clone_gate.sh read-1b` on a clean clone of `66a3fe7`, the
+last commit of this branch that changes code or a test (the commits after
+it change documents only): `GATE read-1b: PASS`, 10 of 10 checks
+(docs/reports/read-1b.gate.log, 2026-12-08). The unit tests, `pytest -m
+"not evidence" -q`, the test of decision 3 among them: `2195 passed, 77
+deselected in 940.22s (0:15:40)`. The check "output identity":
+
+```
+== [5/10] output identity: specfirst.score.gate.identity: specfirst kit cut cdiscpilot01; the features of the design
+  Out14-1-1 = tfl-demographics
+  Out14-3-1-1 = tfl-ae-summary
+  Out14-3-2-1 = tfl-ae-soc-pt
+  Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]
+  Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]
+  Out14-3-01 = custom:efficacy-ancova[period=week-24]
+  Out14-3-03 = custom:efficacy-ancova[period=week-8]
+  Out14-3-05 = custom:efficacy-ancova[period=week-16]
+  Out14-3-11 = custom:efficacy-mmrm
+  Out14-3-13 = custom:efficacy-categorical
+kit cdiscpilot01: 10 of 10 outputs say which output they are, in 9 tables; no two are one output, and every family is a table family of specfirst-m1@3 or custom: yes
+  kit cdiscpilot01: Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]
+  kit cdiscpilot01: Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]
+  kit cdiscpilot01: the cut takes 2 of 10 outputs, every component of each table it takes
+  kit cdiscpilot01: cut refused: tfl-vitals-by-visit is one table in 2 components: the cut takes Out14-3-3-1a and leaves Out14-3-3-1b; take every component or none
+  kit cdiscpilot01: Out14-3-1-1 = tfl-ae-summary
+  kit cdiscpilot01: the cut takes 1 of 10 outputs, every component of each table it takes
+a cut takes the two components of the vital signs table together: yes; planted, a cut that takes the first alone is refused: yes; the task of the pilot, Out14-3-1-1, is a cut: yes
+kit cdiscpilot01 states 10 features of its design, every design feature of the catalog and no other: yes; planted, a kit that leaves out design.always: refused (the design feature design.always is not stated)
+-- PASS output identity (0.4 s)
+```
+
+The ten lines are the table of the pilot's outputs above. "planning" is
+quoted above. "pilot" prints the report of arm S on the pilot with the
+lines of the parts of read-1c, and "pilot tests" (`SPECFIRST_STRICT=1
+pytest tests/score -s -q`; P1 to P4, P3 holding `cut` and
+`design.features`): `4 passed in 4.81s`.
+
+The other nine gates, each on a clean clone of `66a3fe7`, each with
+`GATE <wp>: PASS`:
+
+PENDING-GATES
 
 ## What it does not do
 
@@ -275,8 +362,21 @@ ADR-033 and this report say the rebuild and the matrix of the pilot call
 `features(root)` (G1; the base session took the new wording under the same
 approval), the cut's output quoted again (G2), the table of plants of
 pass 2 (G3), the gates of the catalog that read a kit's labels (G4). G5,
-that the planning plant holds only that the check fails, is a note. The
-signature does not cover the gates; they follow.
+that the planning plant holds only that the check fails, is a note.
+
+Pass 3 (on `66a3fe7`, after the merges of main `d386251`, std-3, and
+`9d41fad`, read-2c) checked the change of std's `edit/loop.py`, its test
+and both merges, and signed on one condition, H1: read-2c's check "round"
+scores an answered run with this track's scorer, so read-2c is a gate of
+the final commit, with the base session's answer (2026-12-08; met, above).
+H2, that no test runs the changed line, is met by the gate std-3: its
+SHA-256s are those of `main` (above). H3: the quoted blocks of the
+paragraph on `edit/loop.py` name their log and say what they keep, and
+catalog4's change of that file is stated as a plan (`2017b9b`). H4, that
+the test holds the name and not a read, is left as it is. H5, that
+`specfirst edit` and `specfirst rebuild` do not catch `PilotError`, is
+older than this part and is left for later (docs/state/read.md). No
+signature covers the gates; they are above.
 
 ## For the owner
 

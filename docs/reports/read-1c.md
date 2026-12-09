@@ -7,7 +7,20 @@ are read-1b's, issue #38, docs/reports/read-1b.md). ADR-033 was approved
 
 ## Verdict
 
-PENDING-VERDICT
+Issue #50 holds as it asks. An output has five parts named after the
+display sections of ARS v1, each with a verdict, and the output takes the
+strictest. Rows pair in two passes, and every build score keeps the counts
+of each part. The three cases of its acceptance are planted defects of
+`score/defects.py` (W1-footnote, W2-label, W3-numbers); the gate's check
+"parts" holds each in its part and in no other, and fails on each plant
+(rule R5). On a clean clone of `66a3fe7`, the last commit that changes
+code or a test, the gates read-1c, read-1a and read-2a pass. The sweep of
+read-1a prints, kit by kit and in its totals, the lines it prints on
+`main` (below, "The gate"). A fresh-context review signed in pass 2, and
+its condition on the sweep holds. Not covered: a second pass for columns,
+the catalogue of accepted differences (issue #43), titles and footnotes
+paired in order, the display sections a grid has no place for, and the
+round record (issue #47) (below, "What it does not do" and "Limits").
 
 `PLAN.md`, `standard/schemas/` (the grid schema already holds `titles` and
 `footnotes`) and every frozen version of the standard are not changed; nor
@@ -173,7 +186,111 @@ passed`.
 
 ## The gate
 
-PENDING-GATE
+`scripts/clean_clone_gate.sh read-1c` on a clean clone of `66a3fe7`, the
+last commit of this branch that changes code or a test (the commits after
+it change documents only): `GATE read-1c: PASS`, 12 of 12 checks
+(docs/reports/read-1c.gate.log, 2026-12-08). The unit tests, `pytest -m
+"not evidence" -q`: `2195 passed, 77 deselected in 942.27s (0:15:42)`;
+this count replaces the in-place run of `c8f0ddd` above. The end of
+"planted defects" and of "parts":
+
+```
+planted defects on hand01: 14 entries for the twelve defects of section 9.5 (two are planted in two ways); 2 do not apply to the slice; 12 of 12 planted here; 12 of 12 detected and attributed; 0 silent on these data
+every defect that applies is planted on HAND01, detected and attributed: yes
+-- PASS planted defects (19.5 s)
+...
+planted defects of the parts on hand01: 3 of 3 planted, detected in their part and in no other
+  W2-label by the first pass alone, visible: 4 gold cells wrong, 1 rows of gold not shown, 1 rows more than gold has
+  W2-label by the first pass alone, twin: 4 gold cells wrong, 1 rows of gold not shown, 1 rows more than gold has
+every defect of the parts is planted on HAND01 and shows in its part and in no other: yes; without the second pass the reworded label reads as a row that is missing, a row more and wrong cells: yes
+-- PASS parts (5.6 s)
+```
+
+The lines of each plant on the visible data and the twin are those quoted
+above ("The planted defects of the parts on HAND01"), with the twin's own
+two cells of W3. "pilot" prints the lines of the parts quoted above, and
+"pilot tests" (`SPECFIRST_STRICT=1 pytest tests/score -s -q`): `4 passed
+in 5.33s`.
+
+The gate read-1a on a clean clone of `66a3fe7`: `GATE read-1a: PASS`, 14
+of 14 checks (docs/reports/read-1c.read-1a.gate.log, 2026-12-08). It is
+set against the last log of that gate on `main`,
+docs/reports/std-2d.read-1a.gate.log, check by check, by
+docs/reports/read-1b.compare.sh, which reads the two text files and masks
+times and temporary folders; its output for every gate of this part is
+docs/reports/read-1b.compare.log:
+
+```
+$ bash docs/reports/read-1b.compare.sh docs/reports/std-2d.read-1a.gate.log docs/reports/read-1c.read-1a.gate.log
+checks: old 14, new 14; only old: []; only new: []
+environment: lines old 16, new 18; only old 0, only new 2
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+unit tests: lines old 30, new 35; only old 19, only new 24
+hand-made study: lines old 21, new 21; only old 0, only new 0
+separation: lines old 28, new 28; only old 0, only new 0
+parser control: lines old 14, new 14; only old 0, only new 0
+standard alone: lines old 93, new 117; only old 0, only new 24
+    +  visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    +  visible: parts: titles: identical (2 of 2 identical); column headers: differs (3 of 4 identical, 1 differs); row labels: differs (5 of 7 identical, 2 differ); cells: differs (15 of 22 identical, 7 differ); footnotes: identical 
+    +  visible: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its column headers, row labels, cells
+    +  visible: Out_AESUM, column headers: column 4: 'Total' is not shown
+    +  visible: Out_AESUM, row labels: row 3: 'Related adverse event' is not shown
+    +  visible: Out_AESUM, row labels: row 5: 'Serious related adverse event' is not shown
+planted defects: lines old 88, new 88; only old 0, only new 0
+pilot: lines old 48, new 64; only old 0, only new 16
+    +  reference ADaM: parts: titles: differs (0 of 3 identical, 3 differ); column headers: identical (3 of 3 identical); row labels: differs (1 of 9 identical, 8 differ); cells: differs (15 of 27 identical, 12 differ); footnotes: dif
+    +  reference ADaM: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its titles, row labels, cells, footnotes
+    +  reference ADaM: Out_AESUM, titles: title 1: 'Table 14.3.1.<x>.<y>' is shown as 'Summary of Treatment-Emergent Adverse Events'
+    +  reference ADaM: Out_AESUM, titles: title 2: 'Overall Summary of Treatment-Emergent Adverse Events' is shown as 'Safety Population'
+    +  reference ADaM: Out_AESUM, titles: title 3: 'Safety Population' is not shown
+    +  reference ADaM: Out_AESUM, row labels: row 2: 'Any adverse event' is indented by 1 and shown indented by 0
+pilot tests: lines old 5, new 5; only old 0, only new 0
+kits of gen-2a: lines old 253, new 253; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 19, new 19; only old 4, only new 4
+```
+
+No check loses a line. "standard alone" adds, to each of its four build
+scores of HAND01, the line of the plan and those of the parts (24 lines in
+all), and "pilot" adds the 16 lines of the parts quoted above: the report
+of arm S on the pilot differs from `main`'s by the lines of the parts
+only. "kits of gen-2a" prints its 253 lines as on `main`: every line of
+the ten kits, the two sweeps of each kit among them, and the totals of the
+sweeps, which read in both logs:
+
+```
+sweep of the matrices: 323 other values, each as the one wrong decision of a candidate: 247 shown on the twin, 0 on the visible data only, 76 silent; 2506 wrong cells and axes owned by the changed decision at its layer; the cells of the twin counted against the matrix for 266 values
+sweep of pairs: 120 candidates with two wrong decisions: 3159 wrong cells and axes; 2413 owned by the one decision that changes them alone, 746 by both, 0 by one of the two where neither does alone
+problems of the sweeps: 0
+```
+
+No kit of gen-2a has a pair of the second pass that moves a printed
+count, so there is no difference to trace and no problem of the sweeps:
+the condition of the review's pass 2 holds.
+
+The gate read-2a, which scores its arms with this scorer (ADR-033,
+Consequences), on a clean clone of `66a3fe7`: `GATE read-2a: PASS`, 19 of
+19 checks (docs/reports/read-1b.read-2a.gate.log, 2026-12-09). Against
+`main`'s last log of it, docs/reports/read-2c.merged.read-2a.gate.log (in
+docs/reports/read-1b.compare.log), no check loses a line; the build scores
+of arm S, arm C, the stub reader and the kept dry run add the lines of the
+plan and of the parts (16, 8, 8 and 8 lines). "arm R, kept dry run" finds
+the kept run "the same on every bound part (ADR-017)" and passes; its
+build score, the cells and the strict and lenient lines as on `main`:
+
+```
+      visible: valid: yes
+      visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+      visible: produced: 1 of 1 outputs in gold
+      ...
+      visible: whole output, lenient: 1 of 1 outputs in gold (every gold cell present and equal)
+      visible: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+      visible: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+      visible: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+```
+
+The twin's lines are the same (lines 458 to 468 of the log).
 
 ## What it does not do
 
@@ -202,7 +319,11 @@ reworded row; and six notes (F3 to F8). The fixes are `c8f0ddd`. Pass 2
 status, then mended in `14b22e0`), F7 (the state file) at the merge. It
 does not cover the pending sections, and it lapses if the gate read-1a
 shows a difference of the sweep that is not traced to a relabelled row, or
-any problem of the sweep (below, the gate).
+any problem of the sweep. Neither happened: the sweep prints on a clean
+clone of `66a3fe7` what it prints on `main`, with no problem (above, "The
+gate"). The merges of main `d55fd4e` (std-3) and `790cfc5` (read-2c)
+were checked by the review of read-1b, pass 3: every file git merged
+holds the changes of both sides.
 
 ## For the owner
 
