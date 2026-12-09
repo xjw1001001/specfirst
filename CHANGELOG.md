@@ -100,6 +100,7 @@ first commit.
 - ADR-039: The round record: counts only, written once (read-1d)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
 - ADR-041: Where each reading rule was learned, and which held-out kits are seen (exam-1, issue #37)
+- ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 
 ### Standard versions frozen

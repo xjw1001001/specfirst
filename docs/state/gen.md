@@ -622,7 +622,7 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   `6b83949` (read-1d, #47) is merged into track/exam; its conflict in
   src/specfirst/gates.py (both sides kept) means the touched gates run again
   on clean clones before exam-1 merges. Lessons 110 and 111 of the review
-  are 131 and 132 (renumbered after the merges of ops and site-2). Before
+  are 149 and 150 (renumbered after the merges of ops, site-2 and real-6). Before
   the merge: catalog@4 on main, its provenance written.
 - exam-2 (issue #57; ADR-041, decisions 10 to 16; docs/exam.md;
   docs/reports/exam-2.md): seed files encrypted with pyrage 1.4.0 to the
@@ -652,7 +652,7 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   runs the job's steps as processes and checks their output; the workflow
   check holds job and step keys, the checkout's `with` and every script;
   the mask commands go to descriptor 3; `encrypt --new`; the guide keeps the
-  key and seeds off the agents' machine. Lessons 134 and 135.
+  key and seeds off the agents' machine. Lessons 151 to 153.
   Status: the review's changes are in the working tree of track/exam on
   0f15048 (main merged: ops, site-2); the gate's checks on slot 2, the
   commit, a second review and the clean-clone gates are next, and the

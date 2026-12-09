@@ -211,7 +211,7 @@ SEALGATE FAIL
 
 The planted round now takes the cap of read-2c's gate, USD 10
 (`sealgate.CAP_USD`; nothing is spent), docs/exam.md says in step 6 which cap
-starts a run, and lesson 133 says why the light tests missed it (the unit
+starts a run, and lesson 151 says why the light tests missed it (the unit
 test of the round step stubs `ledger.run_round`).
 
 (Long problem lines shortened with "..." here; the gate log holds them whole.)
@@ -267,8 +267,8 @@ answered in the code, its plant and the documents:
 | N8 | the acceptance test finds a seed once the index has one (the plants above show it) | - |
 | N9 | decision 16 and the limit: a sealed exam runs main as it is | - |
 
-Lessons 134 (a check of what a program shows reads the process's output) and
-135 (one form, one constant).
+Lessons 152 (a check of what a program shows reads the process's output) and
+153 (one form, one constant).
 
 The second review (pass 2 of docs/reports/exam-2.review.md, on a200136)
 judged F1 to F6, F8 and the notes fixed and planted, F7 partly, and did not

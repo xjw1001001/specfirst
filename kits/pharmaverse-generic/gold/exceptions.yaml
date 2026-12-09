@@ -1,0 +1,373 @@
+# Differences between our build and the reference ADaM of this kit (real-6,
+# ADR-042, decision 7). `specfirst reproduce pharmaverse-generic` fails on a
+# difference that is not listed here, on an entry that explains nothing, on a
+# selection that is not exact, on a row or cell two entries explain, and on a
+# proof that does not hold (specfirst.reproduce).
+#
+# adam: one list per dataset of `build.compile`. An entry names
+#   variable  a variable of the dataset, or
+#   variables a list of them, one entry each, or
+#   rows      reference | built: the rows only that side has (proof `rows`)
+#   class     why it differs:
+#               catalog_gap       the template applies a rule no decision or
+#                                 alternative of catalog@3 states; `backlog`
+#                                 names its record in standard/BACKLOG.yaml
+#               template_rule     the template's own way where no decision of
+#                                 the catalog is at stake: a variable or a
+#                                 record it adds, a convention of its own
+#               form              the same content in another form: a text in
+#                                 another case, an empty text for a missing
+#                                 value, another number for the same visit
+#               input             the template read another input than ours
+#                                 (admiral_adsl for ADAE and ADVS); no proof
+#                                 reads it: such an entry is a `cells`,
+#                                 pinned (none here)
+#               not_in_reference  a variable or row of ours the reference
+#                                 does not have
+#   proof     a kind the check runs (specfirst.reproduce, PROOFS), with what
+#             it needs: `where`, a list of conditions on one side's rows
+#             (`side`: reference, the default, or built), each a column and
+#             one of equals, in, missing, present, matches; `absent`, the
+#             columns `by` and the conditions `where` of rows the other side
+#             does not have; `map` for relabel (side reference)
+#   backlog   the record of a catalog gap
+#   ours      where the proof leaves our values open (cells,
+#             not_reference, rows only we have): the pin of our values in
+#             its share, the digest specfirst.reproduce.digest gives; for a
+#             list `variables`, one per name. A change of our build there
+#             fails the entry. The comment above an entry says what ours
+#             holds; the pin holds it to the build it was written on
+#             (ADR-042, decision 7).
+#   sources   the lines of the template or the data that show it, for a
+#             reader; not checked
+#
+# Several entries may share the differing cells of a variable, or the rows one
+# side has: each cell or row in exactly one; a variable has one relabel at most
+# (ADR-042, decision 7). The programs are admiral 1.5.0's templates (kit.yaml,
+# `documents`); a line is theirs.
+exceptions: 0
+adam:
+  ADAE:
+    # A start date with a year only (11 records): the template completes it to
+    # 1 January (ASTDTF M), or to the treatment start in that year; the 11
+    # years (1977 to 2007) are each before the treatment start, so ASTDT is
+    # before it and the event is not treatment-emergent. Ours leaves ASTDT,
+    # ASTDTF and ASTDY missing, and an event without a start date is emergent
+    # (ae.teae.no_start): TRTEMFL Y.
+    - variables: [ASTDT, ASTDTF, ASTDY, TRTEMFL]
+      class: catalog_gap
+      ours:
+        ASTDT: "sha256:d319602d90191684"
+        ASTDTF: "sha256:aae27d65a44ab374"
+        ASTDY: "sha256:6029456ea5253af8"
+        TRTEMFL: "sha256:104a23ce8809f5a6"
+      backlog: pv.ae-start-year-only
+      proof: {kind: cells, where: [{column: AESTDTC, matches: "^[0-9]{4}$"}]}
+      sources: ["ad_adae.R L77-L82", "derive_vars_dtm.R", "derive_var_trtemfl.R"]
+    - variables: [ASTDTM, ASTTMF, AENDTM, AENDTF, AENTMF, ADURN, ADURU]
+      class: catalog_gap
+      backlog: pv.ae-datetimes
+      proof: {kind: not_built}
+      sources: ["ad_adae.R L77-L109"]
+    - variables: [LDOSEDTM, DOSEON, DOSEU]
+      class: catalog_gap
+      backlog: pv.ae-last-dose
+      proof: {kind: not_built}
+      sources: ["ad_adae.R L111-L146"]
+    - variable: AOCCIFL
+      class: catalog_gap
+      backlog: pv.ae-occurrence-intensity
+      proof: {kind: not_built}
+      sources: ["ad_adae.R L160-L172"]
+    # The analysis severity and relatedness copied from AE, and a number for
+    # each severity (the order of AOCCIFL).
+    - variables: [ASEV, AREL, ASEVN]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["ad_adae.R L148-L151", "ad_adae.R L160-L162"]
+    # The variables of AE the template keeps (it starts from AE).
+    - variables: [DOMAIN, AESPID, AELLT, AELLTCD, AEPTCD, AEHLT, AEHLTCD,
+                  AEHLGT, AEHLGTCD, AEBDSYCD, AESOCCD, AESCAN, AESCONG, AESDISAB,
+                  AESHOSP, AESLIFE, AESOD, AEDTC, AESTDTC, AEENDTC, AESTDY, AEENDY]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["ad_adae.R L69"]
+    # The variables of admiral's ADSL the template adds to every record: those
+    # it needs (L67) and then all others (L175-L179).
+    - variables: [SUBJID, SITEID, COUNTRY, RFSTDTC, RFENDTC, RFXSTDTC, RFXENDTC,
+                  RFICDTC, RFPENDTC, SCRFDT, FRVDT, DTHDTC, DTHADY, DTHFL, LDDTHELD,
+                  LDDTHGR1, DTH30FL, DTHA30FL, DTHB30FL, DTHDOM, DTHDT, DTHDTF, DTHCAUS,
+                  DTHCGR1, REGION1, DMDTC, DMDY, AGE, AGEU, AGEGR1, SEX, RACE, RACEGR1,
+                  ETHNIC, ARM, ARMCD, ACTARM, ACTARMCD, TRT01P, TRT01A, TRTSDTM, TRTSTMF,
+                  TRTEDTM, TRTETMF, EOSSTT, EOSDT, RANDDT, LSTALVDT, TRTDURD]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["ad_adae.R L67-L75", "ad_adae.R L175-L179"]
+    # The house's own: the treatment variables of an occurrence record, the
+    # randomized set and the occurrence flags of the AE tables.
+    - variables: [TRTP, TRTA, ITTFL, AOCCFL, AOCCSFL, AOCCPFL]
+      class: not_in_reference
+      ours:
+        TRTP: "sha256:0a0b7d536bfa1c1d"
+        TRTA: "sha256:478413d8205175dd"
+        ITTFL: "sha256:e9a7f3438b267215"
+        AOCCFL: "sha256:8a9493cccba0bf7c"
+        AOCCSFL: "sha256:f8b9f69db456a9eb"
+        AOCCPFL: "sha256:f84606aa84a45468"
+      proof: {kind: not_reference}
+  ADSL:
+    # The age groups: the same cut at 65, labelled as integers by the template.
+    - variable: AGEGR1
+      class: form
+      proof: {kind: relabel, map: {"18-64": "18-<65", ">64": ">=65"}}
+      sources: ["ad_adsl.R L50-L57"]
+    # A screen failure has no end-of-study date in the template; ours dates
+    # its disposition event.
+    - variable: EOSDT
+      class: catalog_gap
+      ours: "sha256:6f165c85346de92e"
+      backlog: pv.eos-screen-failure
+      proof: {kind: cells, where: [{column: ARM, equals: Screen Failure}]}
+      sources: ["ad_adsl.R L147-L152"]
+    - variables: [DTHDT, DTHDTF, DTHADY, LDDTHELD, DTHCAUS, DTHDOM, DTHCGR1, LDDTHGR1,
+                  DTH30FL, DTHA30FL, DTHB30FL]
+      class: catalog_gap
+      backlog: pv.adsl-death
+      proof: {kind: not_built}
+      sources: ["ad_adsl.R L176-L222", "ad_adsl.R L284-L287"]
+    - variables: [TRTEDTM, TRTETMF, TRTDURD, SCRFDT, FRVDT, LSTALVDT]
+      class: catalog_gap
+      backlog: pv.adsl-dates
+      proof: {kind: not_built}
+      sources: ["ad_adsl.R L115-L129", "ad_adsl.R L140-L146", "ad_adsl.R L162-L167",
+                "ad_adsl.R L228-L270"]
+    - variable: REGION1
+      class: catalog_gap
+      backlog: pv.adsl-region
+      proof: {kind: not_built}
+      sources: ["ad_adsl.R L59-L65", "ad_adsl.R L283"]
+    # The variables of DM the template keeps (it starts from DM).
+    - variables: [COUNTRY, RFENDTC, RFXSTDTC, RFXENDTC, RFPENDTC, RFICDTC, DTHDTC, DTHFL,
+                  DMDTC, DMDY, BRTHDTC, ACTARMCD, ARMNRS, ACTARMUD]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["ad_adsl.R L98-L102"]
+    # The house's own: the randomized set, the reason of discontinuation and
+    # the baseline height, weight and BMI (demo.baseline.record, demo.bmi.rule).
+    - variables: [RANDFL, ITTFL, DCSREAS, HEIGHTBL, WEIGHTBL, BMIBL]
+      class: not_in_reference
+      ours:
+        RANDFL: "sha256:fb68869af9c8263c"
+        ITTFL: "sha256:fb68869af9c8263c"
+        DCSREAS: "sha256:7d234eb5a261f86f"
+        HEIGHTBL: "sha256:b458c1e0c27ef07a"
+        WEIGHTBL: "sha256:0777a1328d7643d8"
+        BMIBL: "sha256:6bacc9cae176444b"
+      proof: {kind: not_reference}
+  ADVS:
+    # Rows only the reference has: the averages of the time points (all
+    # parameters), and the parameters MAP, BMI and BSA it derives.
+    - rows: reference
+      class: catalog_gap
+      backlog: pv.vs-timepoint-average
+      proof: {kind: rows, where: [{column: DTYPE, equals: AVERAGE}]}
+      sources: ["ad_advs.R L146-L155"]
+    - rows: reference
+      class: catalog_gap
+      backlog: pv.vs-derived-parameters
+      proof: {kind: rows, where: [{column: PARAMCD, in: [MAP, BMI, BSA]},
+                                  {column: DTYPE, in: [null, LOV]}]}
+      sources: ["ad_advs.R L100-L122"]
+    # Rows only we have: our end-of-treatment record of a parameter and time
+    # point for which the reference has no record it takes for one (on
+    # treatment, ANL01FL, in weeks 6 to 12). Those that repeat a record of the
+    # removal of the ambulatory ECG (VISITNUM 6) are there because that visit
+    # has an analysis visit in ours and none in the template; the others
+    # because ours has no upper bound and no treatment end (after week 12, off
+    # treatment, a retrieval visit).
+    - rows: built
+      class: catalog_gap
+      ours: "sha256:38ba00686e98357f"
+      backlog: pv.eot-window
+      proof: {kind: rows, side: built,
+              where: [{column: DTYPE, equals: LOV}, {column: VISIT, matches: "^(?!AMBUL ECG)"}],
+              absent: {by: [USUBJID, PARAMCD, ATPTN],
+                       where: [{column: DTYPE, missing: true},
+                               {column: ANL01FL, equals: "Y"},
+                               {column: AVISITN, in: [6, 8, 12]}]}}
+      sources: ["ad_advs.R L250-L261"]
+    - rows: built
+      class: catalog_gap
+      ours: "sha256:8a432912e6d0e481"
+      backlog: pv.bds-visits-by-name
+      proof: {kind: rows, side: built,
+              where: [{column: DTYPE, equals: LOV}, {column: VISIT, matches: "^AMBUL ECG"}],
+              absent: {by: [USUBJID, PARAMCD, ATPTN],
+                       where: [{column: DTYPE, missing: true},
+                               {column: ANL01FL, equals: "Y"},
+                               {column: AVISITN, in: [6, 8, 12]}]}}
+      sources: ["ad_advs.R L133-L142", "ad_advs.R L250-L261"]
+    # Our end-of-treatment record repeats another record than the
+    # reference's when the record it repeats is not one the template takes.
+    # Ours holds the values of the record it repeats: VSSEQ, ADT, ADY, VISIT,
+    # VISITNUM, AVAL and CHG are that record's, on each side. AVAL and CHG
+    # differ where the two records' values do: our end-of-treatment rows
+    # whose value the reference's end-of-treatment record has not.
+    - variables: [VSSEQ, ADT, ADY, VISIT, VISITNUM]
+      class: catalog_gap
+      ours:
+        VSSEQ: "sha256:e2891201fc09b8ba"
+        ADT: "sha256:8f91e667331272eb"
+        ADY: "sha256:db7c223973d4e32d"
+        VISIT: "sha256:3084465b2fbffb89"
+        VISITNUM: "sha256:d244c51667b83a30"
+      backlog: pv.eot-window
+      proof: {kind: cells, side: built, where: [{column: DTYPE, equals: LOV}],
+              absent: {by: [USUBJID, PARAMCD, ATPTN, VSSEQ],
+                       where: [{column: DTYPE, missing: true},
+                               {column: ANL01FL, equals: "Y"},
+                               {column: AVISITN, in: [6, 8, 12]}]}}
+      sources: ["ad_advs.R L250-L261"]
+    - variable: AVAL
+      class: catalog_gap
+      ours: "sha256:8a0730953667b646"
+      backlog: pv.eot-window
+      proof: {kind: cells, side: built, where: [{column: DTYPE, equals: LOV}],
+              absent: {by: [USUBJID, PARAMCD, ATPTN, AVAL],
+                       where: [{column: DTYPE, equals: LOV}]}}
+      sources: ["ad_advs.R L250-L261"]
+    # The analysis visit: in title case and numbered by week in the
+    # template (99 for the end of treatment, 9999 ours).
+    - variable: AVISIT
+      class: form
+      proof: {kind: relabel, where: [{column: AVISIT, present: true}],
+              map: {"Week 2": "WEEK 2", "Week 4": "WEEK 4", "Week 6": "WEEK 6",
+                    "Week 8": "WEEK 8", "Week 12": "WEEK 12", "Week 16": "WEEK 16",
+                    "Week 20": "WEEK 20", "Week 24": "WEEK 24", "Week 26": "WEEK 26"}}
+      sources: ["ad_advs.R L133-L137"]
+    - variable: AVISITN
+      class: form
+      proof: {kind: relabel, where: [{column: AVISITN, present: true}],
+              map: {2: 4, 4: 5, 6: 7, 12: 9, 16: 10, 20: 11, 24: 12, 26: 13, 99: 9999}}
+      sources: ["ad_advs.R L138-L142", "ad_advs.R L258"]
+    # The ambulatory ECG and retrieval visits have no analysis visit in the
+    # template, so no analysis flag and no change from baseline. Ours gives
+    # them their visit (AVISIT its name, AVISITN its number) and ANL01FL Y,
+    # and CHG = AVAL - BASE there and on the unscheduled visits.
+    - variables: [AVISIT, AVISITN, ANL01FL]
+      class: catalog_gap
+      ours:
+        AVISIT: "sha256:9419ce4fdf46f69f"
+        AVISITN: "sha256:90c5a0f9ade1c05f"
+        ANL01FL: "sha256:4b65a14759438c98"
+      backlog: pv.bds-visits-by-name
+      proof: {kind: cells, where: [{column: VISIT, matches: "^(AMBUL ECG|RETRIEVAL)"},
+                                   {column: DTYPE, missing: true}]}
+      sources: ["ad_advs.R L133-L142", "ad_advs.R L233-L242"]
+    - variable: CHG
+      class: catalog_gap
+      ours: "sha256:d8ff03fce98a6745"
+      backlog: pv.bds-visits-by-name
+      proof: {kind: cells, where: [{column: VISIT, matches: "^(AMBUL ECG|RETRIEVAL|UNSCHED)"},
+                                   {column: DTYPE, missing: true}]}
+      sources: ["ad_advs.R L133-L142", "ad_advs.R L218-L223"]
+    - variable: CHG
+      class: catalog_gap
+      ours: "sha256:ba3ee94b719e76fb"
+      backlog: pv.eot-window
+      proof: {kind: cells, side: built, where: [{column: DTYPE, equals: LOV}],
+              absent: {by: [USUBJID, PARAMCD, ATPTN, CHG],
+                       where: [{column: DTYPE, equals: LOV}]}}
+      sources: ["ad_advs.R L218-L223", "ad_advs.R L250-L261"]
+    # A baseline record from a screening visit keeps its visit's analysis
+    # visit (none: SCREEN, L134) in the template; ours names it Baseline.
+    - variables: [AVISIT, AVISITN]
+      class: catalog_gap
+      ours:
+        AVISIT: "sha256:ab7f52ac72407603"
+        AVISITN: "sha256:7b5e8189f11fc429"
+      backlog: pv.bds-visits-by-name
+      proof: {kind: cells, where: [{column: VISIT, matches: "^SCREENING"},
+                                   {column: ABLFL, equals: "Y"}]}
+      sources: ["ad_advs.R L133-L142", "ad_advs.R L185-L195"]
+    # ANL01FL on treatment only: not on the baseline record, nor on a record
+    # after the treatment end date. Ours flags them Y.
+    - variable: ANL01FL
+      class: catalog_gap
+      ours: "sha256:a66eb75a0e59285b"
+      backlog: pv.bds-on-treatment
+      proof: {kind: cells, where: [{column: ABLFL, equals: "Y"}]}
+      sources: ["ad_advs.R L159-L164", "ad_advs.R L233-L242"]
+    - variable: ANL01FL
+      class: catalog_gap
+      ours: "sha256:dc8e602b7a33680d"
+      backlog: pv.bds-on-treatment
+      proof: {kind: cells, where: [{column: ONTRTFL, missing: true},
+                                   {column: ABLFL, missing: true},
+                                   {column: AVISITN, present: true},
+                                   {column: AVAL, present: true},
+                                   {column: DTYPE, missing: true}]}
+      sources: ["ad_advs.R L159-L164", "ad_advs.R L233-L242"]
+    - variable: ONTRTFL
+      class: catalog_gap
+      backlog: pv.bds-on-treatment
+      proof: {kind: not_built}
+      sources: ["ad_advs.R L159-L164"]
+    # The unit of the pulse rate in lower case in the template's table.
+    - variable: PARAM
+      class: form
+      proof: {kind: relabel, map: {"Pulse Rate (beats/min)": "Pulse Rate (BEATS/MIN)"}}
+      sources: ["ad_advs.R L35"]
+    # ASEQ numbers the records of a subject among the template's records,
+    # the averages and derived parameters included; ours numbers its own, 1
+    # to n in each subject.
+    - variable: ASEQ
+      class: template_rule
+      ours: "sha256:f10c84f44c6e1b62"
+      proof: {kind: cells}
+      sources: ["ad_advs.R L268-L275"]
+    - variables: [ANRLO, ANRHI, A1LO, A1HI, ANRIND, BNRIND]
+      class: catalog_gap
+      backlog: pv.bds-reference-ranges
+      proof: {kind: not_built}
+      sources: ["ad_advs.R L47-L53", "ad_advs.R L168-L171", "ad_advs.R L213-L217"]
+    - variables: [AVALCAT1, AVALCA1N]
+      class: catalog_gap
+      backlog: pv.bds-categories
+      proof: {kind: not_built}
+      sources: ["ad_advs.R L56-L60", "ad_advs.R L277-L280"]
+    - variable: PCHG
+      class: catalog_gap
+      backlog: pv.bds-percent-change
+      proof: {kind: not_built}
+      sources: ["ad_advs.R L226-L229"]
+    # The number of a parameter, and the name of the time point a baseline is
+    # taken for (ours takes it per time point, bds.timepoint.handling).
+    - variables: [PARAMN, BASETYPE]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["ad_advs.R L31-L42", "ad_advs.R L176-L183"]
+    # The variables of VS the template keeps (it starts from VS).
+    - variables: [DOMAIN, VSTESTCD, VSTEST, VSPOS, VSORRES, VSORRESU, VSSTRESC, VSSTRESN,
+                  VSSTRESU, VSSTAT, VSLOC, VSBLFL, VISITDY, VSDTC, VSDY, VSTPT, VSTPTNUM,
+                  VSELTM, VSTPTREF]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["ad_advs.R L67"]
+    # The variables of admiral's ADSL the template adds to every record.
+    - variables: [SUBJID, SITEID, COUNTRY, RFSTDTC, RFENDTC, RFXSTDTC, RFXENDTC,
+                  RFICDTC, RFPENDTC, SCRFDT, FRVDT, DTHDTC, DTHADY, DTHFL, LDDTHELD,
+                  LDDTHGR1, DTH30FL, DTHA30FL, DTHB30FL, DTHDOM, DTHDT, DTHDTF, DTHCAUS,
+                  DTHCGR1, REGION1, DMDTC, DMDY, AGE, AGEU, AGEGR1, SEX, RACE, RACEGR1,
+                  ETHNIC, ARM, ARMCD, ACTARM, ACTARMCD, TRT01P, TRT01A, TRTSDTM, TRTSTMF,
+                  TRTEDTM, TRTETMF, EOSSTT, EOSDT, RANDDT, LSTALVDT, TRTDURD]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["ad_advs.R L285-L290"]
+    # The house's own: the randomized set and the unit of the analysis value.
+    - variables: [ITTFL, AVALU]
+      class: not_in_reference
+      ours:
+        ITTFL: "sha256:2a0ece2a7984e7cb"
+        AVALU: "sha256:15e90f932c74a31b"
+      proof: {kind: not_reference}

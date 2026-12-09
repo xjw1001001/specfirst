@@ -117,6 +117,34 @@ sources:
     used_for: USDM to CRF (ODM) generation (M3)
     ci_fetchable: true
 
+  # The reproduction kit pharmaverse-generic (real-6, ADR-042). The sets of
+  # pharmaversesdtm taken from the CDISC pilot, and what pharmaverseadam and
+  # admiral_adsl derive from them, stay under CDISC's terms: fetched, never
+  # committed.
+  - name: pharmaversesdtm
+    title: pharmaversesdtm
+    repository: pharmaverse/pharmaversesdtm
+    commit: 0357d9c44f22d2665db2c746fc7aa13b01be736b
+    license: Apache-2.0; CDISC pilot sets under CDISC terms
+    used_for: SDTM test data, the input of the reproduction kit pharmaverse-generic
+    ci_fetchable: true
+
+  - name: pharmaverseadam
+    title: pharmaverseadam
+    repository: pharmaverse/pharmaverseadam
+    commit: c7d3881173b01504286cf6784622420401ddaa41
+    license: Apache-2.0
+    used_for: ADaM test data made by the admiral templates, the reference of pharmaverse-generic
+    ci_fetchable: true
+
+  - name: admiral
+    title: admiral
+    repository: pharmaverse/admiral
+    commit: 3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a
+    license: Apache-2.0
+    used_for: the ADaM templates the gold decisions of pharmaverse-generic cite, and admiral_adsl
+    ci_fetchable: true
+
 # Files pinned by SHA-256 on top of their commit.
 files:
   - source: ars
