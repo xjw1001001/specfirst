@@ -100,8 +100,9 @@ def test_the_rule_holds_per_line_unit_and_split(tmp_path):
     assert _before(tmp_path, path, 2, "dev", {DOCS_R: MIXED}, committed)[0] == []
     # another split
     assert _before(tmp_path, path, 2, "test", {DOCS_S: MIXED}, committed)[0] == []
-    # a train round is exempt, ledger or none
-    assert _before(tmp_path, None, 2, "train", {DOCS_S: MIXED}, committed) == ([], None)
+    # a train round is exempt and a sealed round holds the rule through exam-2: no ledger
+    for split in ("train", "sealed"):
+        assert _before(tmp_path, None, 2, split, {DOCS_S: MIXED}, committed) == ([], None)
 
 
 def test_check_finds_every_pair_of_rounds_of_a_line_that_overlap(tmp_path):

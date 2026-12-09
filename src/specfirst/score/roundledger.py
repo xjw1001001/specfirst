@@ -15,7 +15,9 @@ held where the kits are known, in a ledger outside every checkout:
 
 `before_write` holds a dev or test round before its record is written; `append` adds its
 line after; `check` holds a ledger against the committed records. Train rounds are
-exempt. No message names a kit: a line is shown by its key, a kit set by its size.
+exempt; sealed rounds hold the rule through exam-2 (ADR-041, decisions 11 and 14) and
+take no ledger. No message names a kit: a line is shown by its key, a kit set by its
+size.
 
 An edited line with a later line breaks the chain; an edited last line is seen when its
 kit counts disagree with its committed record, not when only its IDs change.
@@ -28,7 +30,7 @@ import json
 from pathlib import Path
 
 KEY_FIELDS = ("selection", "arm", "stage", "condition", "adapter", "model")
-HELD = ("dev", "test")  # the splits the ledger holds; train is exempt
+HELD = ("dev", "test")  # the splits the ledger holds; train and sealed are not
 FIELDS = {"count", "before", "unit", "split", "round", "lines"}
 RESTORE = "restore the ledger or start a new split"
 
@@ -204,8 +206,8 @@ def _inside(root: Path, path: Path) -> str | None:
 def before_write(root: Path, path: Path | None, record: dict,
                  kit_sets: dict[tuple, list[str]],
                  records: list[dict]) -> tuple[list[str], str | None]:
-    """What refuses a round before its record is written, and a note. A train round is
-    exempt; a dev or test round needs the ledger (`--ledger FILE`)."""
+    """What refuses a round before its record is written, and a note. A train or sealed
+    round takes no ledger; a dev or test round needs it (`--ledger FILE`)."""
     unit, number, split = str(record["unit"]), int(record["round"]), _split_of(record)
     if not holds(record):
         return [], None
