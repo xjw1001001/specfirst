@@ -52,6 +52,16 @@ The amendment of ADR-040 holds them; in short:
   `hidden` on rows and writes "Showing N of M rows."; the filter bar is
   `hidden` in the markup and the script shows it. `progress.SCRIPT_SHA256`
   is the new script's.
+- **The compact card** (decision 6; asked by the coordinating session after
+  it saw the first screenshots, where a card had about 12 label and value
+  lines): the lines of a card are flex lines placed by a class on each
+  cell (`c-score`, `c-open`, `c-meta` ...) and two zero-height breaks: the
+  unit, its kind and its state; the title; Train, Test and the gap side by
+  side; the open items, branches and confirmed defaults; a muted last line.
+  The state on the first line is a copy in the unit's cell that only a
+  phone shows ("State:" for screen readers), and the State cell gives way.
+  The column names of the open items and the last line are hidden from
+  sight, not removed.
 - **Table semantics on a card**: a card's CSS display drops a table's
   semantics in some browsers, so rows and cells carry `role="row"`,
   `rowheader` and `cell`, and the card check holds them.
@@ -61,7 +71,7 @@ The amendment of ADR-040 holds them; in short:
 
 ## The page, measured in a browser
 
-Both pages were built from commit `1ea0837` at 2026-12-09 05:35 UTC: the
+Both pages were built from commit `d10949d` at 2026-12-09 06:11 UTC: the
 checkout's page ("live", nothing scored yet, the API answers of the
 fixtures) and the page of `progressgate.scored_repository` ("demo", four
 rows with rounds). Google Chrome 158.0.8127.91 for Windows, headless
@@ -77,34 +87,42 @@ is with the screenshots, in the notes folder of this group of sessions,
 
 ```text
 # WSL, in the worktree, after . scripts/env.sh:
-$ specfirst progress --out $S/live --api tests/unit/progress_fixtures/api --built-at 2026-12-09T05:35:00Z
-progress: 9 rows (9 not scored); commit 1ea083702742; API available; wrote .../live/index.html and .../live/progress.json
-$ python -m specfirst.progressgate demo $S/demo 2026-12-09T05:35:00Z
-progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit d44661a9da6a; API available; wrote .../demo/index.html and .../demo/progress.json
+$ specfirst progress --out $S/live --api tests/unit/progress_fixtures/api --built-at 2026-12-09T06:11:00Z
+progress: 9 rows (9 not scored); commit d10949dddb88; API available; wrote .../live/index.html and .../live/progress.json
+$ python -m specfirst.progressgate demo $S/demo 2026-12-09T06:11:00Z
+progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit 146a7ba6d326; API available; wrote .../demo/index.html and .../demo/progress.json
 # Windows, Git Bash, in $S:
 $ "/c/Program Files/nodejs/node.exe" shoot.mjs "$S/shots" "live=file:///$S/live/index.html" "demo=file:///$S/demo/index.html"
-live-390-light.png           doc 390/390   box [358, 358]   h 6223 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-live-390-light-noscript.png  doc 390/390   box [358, 358]   h 5971 rows 9 filters hidden | Turns stale 26 hours after the build |
-live-390-dark.png            doc 390/390   box [358, 358]   h 6223 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-live-1280-light.png          doc 1280/1280 box [1246, 1246] h 2230 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-live-1280-dark.png           doc 1280/1280 box [1246, 1246] h 2230 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-demo-390-light.png           doc 390/390   box [358, 358]   h 6340 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-demo-390-light-noscript.png  doc 390/390   box [358, 358]   h 6088 rows 9 filters hidden | Turns stale 26 hours after the build |
-demo-390-dark.png            doc 390/390   box [358, 358]   h 6340 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-demo-1280-light.png          doc 1280/1280 box [1246, 1246] h 2428 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-demo-1280-dark.png           doc 1280/1280 box [1246, 1246] h 2428 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-390-light.png           doc 390/390   box [358, 358]   h 4930 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-390-light-noscript.png  doc 390/390   box [358, 358]   h 4678 filters hidden | Turns stale 26 hours after the build |
+live-390-dark.png            doc 390/390   box [358, 358]   h 4930 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-1280-light.png          doc 1280/1280 box [1246, 1246] h 2230 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-1280-dark.png           doc 1280/1280 box [1246, 1246] h 2230 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-390-light.png           doc 390/390   box [358, 358]   h 5044 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-390-light-noscript.png  doc 390/390   box [358, 358]   h 4792 filters hidden | Turns stale 26 hours after the build |
+demo-390-dark.png            doc 390/390   box [358, 358]   h 5044 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-1280-light.png          doc 1280/1280 box [1246, 1246] h 2428 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-1280-dark.png           doc 1280/1280 box [1246, 1246] h 2428 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+
+live-390-*   cards 173 173 173 173 173 173 173 194 197
+live-1280-*  rows  56 56 56 56 56 76 56 76 55 | cols 307 118 88 88 93 80 110 88 97 82 95
+demo-390-*   cards 148 148 148 214 148 214 191 169 215
+demo-1280-*  rows  56 76 76 73 56 76 73 76 72 | cols 243 187 90 90 89 80 90 88 97 96 95
 ```
 
 "doc" is the document's `scrollWidth`/`clientWidth`, "box" the table
-box's: equal means nothing scrolls sideways, at either width. The column
-widths at 1280 px (demo): 243 187 90 90 89 80 90 88 97 96 95. The
-screenshots are with the coordinating session (the notes folder of this
-group, `site-2/`), not in the repository. A screenshot of a page with an
-inner scroll box shows the box's first screen only (lesson 121); at 1280
-px all nine rows fit in it.
+box's: equal means nothing scrolls sideways, at either width. "cards" are
+the heights of the rows in px. Before the compact card (commit `1ea0837`,
+the first screenshots) the demo page was 6340 px tall at 390 px and the
+live page 6223 px; the parts above and below the table did not change, so
+the cards then took 1296 and 1356 px more than now: about 2890 px for the
+demo's nine, against 1595 px now (55 %). The screenshots are with the
+coordinating session (the notes folder of this group, `site-2/`), not in
+the repository. A screenshot of a page with an inner scroll box shows the
+box's first screen only (lesson 121); at 1280 px all nine rows fit in it.
 
 The filters, exercised by the page's own script at 1280 px (one choice per
-control, then all reset):
+control, each followed by a reset; the resets are left out but the last):
 
 ```text
 live
@@ -120,11 +138,9 @@ demo
    (the same, with f-who="planted", the author of the scored copy's commit)
 ```
 
-(Each choice was followed by a reset; the resets are left out above but
-the last.)
-
 The freshness part of the script under node, as pages.yml runs it (node
-through WSL interop here, by hand; in CI on the runner):
+through WSL interop here, by hand, on the live page of commit `d10949d`;
+in CI on the runner):
 
 ```text
 $ python -m specfirst.progressgate stale <live>/index.html
@@ -156,6 +172,35 @@ Palette (dark, surface #1b1e23, ordinal ramp): 4 slots    #c4e1ff,#92c1fd,#64a1e
   [PASS] Single hue             hue spread 6 degrees
 ```
 
+## Review pass 1 and what changed
+
+The fresh-context reviewer signed `188aff3` (docs/reports/site-2.review.md,
+pass 1) with six findings, none blocking for that commit:
+
+1. The no-JS check held less than the amendment said. It now also holds:
+   no table, rows' group or box `hidden`; no rule of the stylesheet that
+   hides anything but the few named in `progressgate.MAY_HIDE`; each
+   score's change or "first", its split and "older code"; the gap's sign,
+   arrow and words; under each column of Overall its own classes with
+   their shares, the outputs in gold and the cells right. Five plants
+   more.
+2. The check of colours outside the tokens now finds any colour function
+   and any word in a property that takes a colour that is not one of a
+   short list of non-colours (`silver`, `navy`, `oklch(...)`); two plants
+   more. The pair `--control` on `--page` (the filter bar stands on the
+   page) is in PAIRS. The amendment says that PAIRS is a list kept by
+   hand.
+3. The width check now reads widths, flex bases and grid tracks in px,
+   rem, em and ch, a `repeat(N, ...)` N times, and refuses a rule after
+   the narrow block that touches the table; three plants more. The
+   amendment says that the gate does not resolve the cascade further and
+   that the browser measure is the evidence of the layout.
+4. The gate's descriptions name the right numbers of plants.
+5. The core and machine hashes and the branch tips are shown to 12
+   characters with the whole in a `title`.
+6. The commits after `188aff3` (the compact card and the above) are in
+   review pass 2, and the gate runs on `d10949d`.
+
 ## The gate
 
 GATE
@@ -166,8 +211,14 @@ GATE
   measured above, once, at two widths; a later change of the stylesheet
   needs that measure again (lesson 119).
 - The contrast check knows the pairs of tokens listed in
-  `progressgate.PAIRS`. A rule that sets a new token on a new background
-  needs a line there; a colour written outside the tokens fails the check.
+  `progressgate.PAIRS`, by hand. A rule that sets a new token on a new
+  background needs a line there. A colour outside the tokens fails the
+  check as hex, as a colour function or as a word in a property that
+  takes a colour; a colour in a property the check does not list passes.
+- The checks read the stylesheet's rules one by one and do not resolve
+  the cascade beyond what they name (a rule after the narrow block that
+  touches the table fails; a more specific rule elsewhere could still
+  undo one).
 - The filter part of the script runs in no automated check: pages.yml's
   node run covers the freshness part, and the filters were exercised by
   hand as shown above. With scripts off the filters are hidden, and the
