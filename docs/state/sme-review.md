@@ -1845,8 +1845,8 @@ docs/ and one line of CHANGELOG.md), "Numbers for the SME points", lines
   compute (ADR-045, decision 2 and "Not decided here").
 - Recommended: A, per recommendation, pending SME review (methods): the
   default of SAS PROC PHREG (ADR-045, decision 3), so a reproduction of a
-  CSR hazard ratio programmed with that procedure starts from the
-  likelihood it used; efron is one option away.
+  CSR hazard ratio programmed with that procedure and its default starts
+  from the likelihood it used; efron is one option away.
 - Current state: follows A on track/methods.
 - Numbers: with tied event times each option gives a different hazard
   ratio; without ties they agree. Pilot, hazard ratio against placebo:

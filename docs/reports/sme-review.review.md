@@ -2395,3 +2395,102 @@ the gate checks; not run".
   8.
 
 Verdict: NOT SIGNED (pass 15) of d1e2167; blocking: S66
+
+# Pass 16
+
+Reviewer: as in passes 7 to 15; same limits; no web. Date: 2026-12-09.
+
+Under review: `git diff d1e2167 a4697df -- docs/state/sme-review.md`, the
+answer to pass 15: seven hunks, the intro of "Track methods" and SME-79 to
+SME-84. `a4697df`, the tip of `track/base`, also commits pass 15 as
+written (this file at `a4697df` is the file at `d1e2167` with my text of
+pass 15 appended, compared byte for byte); the working tree equals
+`a4697df`. A bare ":N" is a line of the list at `a4697df` (2,035 lines).
+The sources are those of pass 15, at the same commits (`e5eaa43`,
+`b39a0f9`); `origin/track/methods` is still `b39a0f9`.
+
+## What I checked, and how
+
+The diff read in full; each new citation and decision number held to
+ADR-045 at `e5eaa43` (decision 1 :57-87, 2 :88-93, 3 :94-102, 8 :139-147;
+"Not decided here" :170-180; "Public references" :182-216), to the
+registry entries and to issue-32's review at `b39a0f9`; then the scripts
+of pass 15 again.
+
+    $ python -I: review file at a4697df == at d1e2167 + my pass 15
+    True
+    $ git diff d1e2167 a4697df -- docs/state/sme-review.md | grep -c "^@@"
+    7
+    $ python -I counts2.py docs/state/sme-review.md (at a4697df)
+    paragraph lines 37 to 44
+    total claimed 84 = sum of counts 84 = headings 84
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..84 each once: True
+    $ python -I: the fields of SME-79 to 84, and each "Where"
+    each: the six fields and the mark
+    79 :1837 ADR-045, decisions 2 and 3     80 :1860 decisions 1 and 3
+    81 :1881 decision 3, "Not decided here" 82 :1909 decisions 1 and 3
+    83 :1932 decision 1                     84 :1951 decision 8
+    $ bytes (python -I), at a4697df
+    docs/state/sme-review.md: bytes=112217 lines=2035 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1673, 1790 (the two SME headings of
+      pass 11), no new one
+
+## The findings of pass 15
+
+- S66, fixed. SME-81: "Where" (:1881-1885) calls statement 7 R's rule
+  in the project's own words, from the documentation and, where it is
+  silent, this case among them, from survival 3.8-12's results, as
+  statement 7 says (estimate.km_product_limit.yaml:86-89); A (:1886-1891)
+  cites the documentation for the line at 1/2 and a flat part, and for a
+  last part at 1/2 survival 3.8-12's result, with CAMIS, Reason 1, as
+  ADR-045's Context does (:34-37; secondary); "Recommended" (:1894-1899)
+  says the same, and that in this case A is one version's observed
+  behaviour, which ADR-045, decision 1 (:80-83), bears out.
+- S67, fixed. :1829-1830: "documents only after `e5eaa43`: docs/ and one
+  line of CHANGELOG.md", as `git diff --stat e5eaa43 b39a0f9` shows.
+- S68, fixed, each item:
+  - SME-79 (:1846-1849): PHREG's default, ADR-045, decision 3 (:94-95);
+    see S70 for one word. (:1842-1843): discrete as ties "exact", per
+    issue-32's review (issue-32.review.md:257-259) and the coxph
+    documentation (ADR-045:203-204). TIES=EXACT not offered: decision 2
+    (:90-93) and "Not decided here" (:172-174).
+  - SME-80 (:1866): "R "plain"; the SAS name was not checked".
+  - SME-82 (:1910-1915): the Wald limits and test from the observed
+    information, Cox (1972) and ADR-045, decision 1 (:75-76); the robust
+    variance and Firth's likelihood in "Not decided here" (:175); the
+    likelihood-ratio and score tests "not offered, and not in ADR-045",
+    which a search of ADR-045 for them confirms (pass 15).
+  - The intro (:1824-1825): the page as ADR-045 names it (:210-211).
+  - SME-84 (:1962-1964): the other options "would change nothing the
+    gate checks ...; they were not run".
+- S69, fixed. SME-82 (:1909) names statements 5 to 8 (the variance is
+  statement 5, model.cox_ph.yaml:64-68). The decisions are the right ones
+  at `e5eaa43`: ties, decision 2 (the numbered option and its values) and
+  3 (its default); the limits, decision 1 (the options `ci_transform`
+  and `confidence_level` with their values) and 3 (the defaults); the Cox
+  limits, decision 1 (Wald, observed information) and 3 (model-based, not
+  robust; every result missing); the log-rank test, decision 1 (the
+  hypergeometric variance, the strata, the Moore-Penrose inverse); the
+  gate's event, decision 8 (the reporting event on the pilot's ADTTE).
+- Nothing else changed: the seven hunks are these; the numbers, the
+  options' values and the counts are as pass 15 checked them.
+
+## New
+
+### S70 (does not block) SME-79: "the likelihood it used"
+
+Where: :1847-1849.
+
+What: "so a reproduction of a CSR hazard ratio programmed with that
+procedure starts from the likelihood it used". That holds for a CSR that
+kept PHREG's default; one that set TIES=EFRON or TIES=DISCRETE used
+another likelihood, which is the case the option exists for.
+
+Fix: "programmed with that procedure and its default".
+
+Verdict: SIGNED (pass 16) of a4697df
