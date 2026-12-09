@@ -64,17 +64,25 @@ The amendment of ADR-040 holds them; in short:
 Both pages were built from commit `1ea0837` at 2026-12-09 05:35 UTC: the
 checkout's page ("live", nothing scored yet, the API answers of the
 fixtures) and the page of `progressgate.scored_repository` ("demo", four
-rows with rounds). Chrome headless, driven over its DevTools protocol by a
-node script outside the repository, took each page at 390 and 1280 px,
-light and dark, and at 390 px light with scripts off, with reduced motion
-asked for. The script is not part of the gate.
+rows with rounds). Google Chrome 158.0.8127.91 for Windows, headless
+(`--headless=new`, a profile of its own in a scratch folder, extensions
+off), was driven over its DevTools protocol by a node script, shoot.mjs,
+under node v22.15.0 for Windows. For each page it set the viewport (390 px
+as a mobile device, 1280 px), `prefers-color-scheme` light or dark and
+`prefers-reduced-motion: reduce`, turned scripts off for one shot, loaded
+the file, measured, and took a full-height screenshot; then it exercised
+the filters. The script lies outside the repository and the gate; a copy
+is with the screenshots, in the notes folder of this group of sessions,
+`site-2/shoot.mjs`. `$S` is a scratch folder outside every checkout.
 
 ```text
+# WSL, in the worktree, after . scripts/env.sh:
 $ specfirst progress --out $S/live --api tests/unit/progress_fixtures/api --built-at 2026-12-09T05:35:00Z
 progress: 9 rows (9 not scored); commit 1ea083702742; API available; wrote .../live/index.html and .../live/progress.json
 $ python -m specfirst.progressgate demo $S/demo 2026-12-09T05:35:00Z
 progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit d44661a9da6a; API available; wrote .../demo/index.html and .../demo/progress.json
-$ node shoot.mjs shots live=file:///.../live/index.html demo=file:///.../demo/index.html
+# Windows, Git Bash, in $S:
+$ "/c/Program Files/nodejs/node.exe" shoot.mjs "$S/shots" "live=file:///$S/live/index.html" "demo=file:///$S/demo/index.html"
 live-390-light.png           doc 390/390   box [358, 358]   h 6223 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
 live-390-light-noscript.png  doc 390/390   box [358, 358]   h 5971 rows 9 filters hidden | Turns stale 26 hours after the build |
 live-390-dark.png            doc 390/390   box [358, 358]   h 6223 rows 9 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
@@ -130,9 +138,12 @@ stale rule by node: 0 problems; planted: a script that never says stale: found
 ```
 
 The bar's steps, through the ordinal checks of a palette validator (a
-script of the agent's tools, outside the repository and the gate):
+script of the agent's tools, outside the repository and the gate), run
+once per theme with the theme's card surface:
 
 ```text
+$ node validate_palette.js "#003b7a,#155aa7,#3d78c2,#6295d4" --ordinal --mode light --surface "#ffffff"
+$ node validate_palette.js "#c4e1ff,#92c1fd,#64a1ee,#4682cc" --ordinal --mode dark --surface "#1b1e23"
 Palette (light, surface #ffffff, ordinal ramp): 4 slots   #003b7a,#155aa7,#3d78c2,#6295d4
   [PASS] Lightness monotone     steps read light->dark
   [PASS] Adjacent dL            all gaps >= 0.06
