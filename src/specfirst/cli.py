@@ -9,7 +9,9 @@ read-1a adds score. read-2a adds run (the reader harness) and ask (the
 oracle). Issue #29 adds recompute (one standalone recomputation script per
 analysis, ADR-021). Issue #31 adds view (the review page of a built kit,
 ADR-022). read-2b adds unit (the hash of a unit, issue #46, ADR-031). site-1 adds
-progress (the progress page from git only, issue #48, ADR-040). The other
+progress (the progress page from git only, issue #48, ADR-040). real-6 adds reproduce
+(a reproduction kit built from its decisions and held to its reference ADaM, ADR-042).
+The other
 commands of PLAN.md section 12 (preview) arrive with the work packages that build them.
 """
 
@@ -166,6 +168,12 @@ def build_parser() -> argparse.ArgumentParser:
                              help="the build to recompute; default build/kits/<kit>")
     p_recompute.add_argument("--export", type=Path, metavar="DIR",
                              help="also copy the bundle to DIR/recompute-<kit>")
+
+    p_reproduce = commands.add_parser(
+        "reproduce", help="build a reproduction kit's ADaM from its decisions and hold it to "
+                          "the reference, dataset by dataset and variable by variable "
+                          "(real-6, ADR-042)")
+    p_reproduce.add_argument("kit", help="kit ID (tier D)")
 
     p_view = commands.add_parser(
         "view", help="write the review page of a built kit: the calculation first, a panel "
@@ -507,6 +515,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst.recompute import run as recompute
 
         return recompute.main(root, args.kit, args.build, args.export)
+    if args.command == "reproduce":
+        from specfirst import reproduce
+
+        return _heavy(root, "build", args.kit, build_dir(root),
+                      lambda: reproduce.run(root, args.kit))
     if args.command == "view":
         from specfirst.viewer import command as view
 

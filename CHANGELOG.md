@@ -51,7 +51,10 @@ first commit.
   `specfirst engines`.
 - The progress page (`specfirst progress`): one row per unit and table
   family with its newest scores, built from committed files and git only,
-  readable with scripts off, and its workflow for GitHub Pages.
+  readable with scripts off, and its workflow for GitHub Pages. From site-2
+  a dashboard: a card per row on a phone, light and dark themes, summary
+  tiles, the outputs of the newest rounds by class, filters, and
+  progress.json format 2 (ADR-040, amendment of site-2).
 - Version 4 of the standard as a draft (`catalog@4`, `open-default@4`, not
   frozen; no kit names it): the review state of a decision record,
   provisional house defaults, known ambiguous wording, the subjects of
@@ -97,6 +100,7 @@ first commit.
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
 - ADR-039: The round record: counts only, written once (read-1d)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 
 ### Standard versions frozen

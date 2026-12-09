@@ -125,6 +125,9 @@ def _set(path: str, value):
     (DEV, _set("conditions/unit", "3f2a"), "conditions.unit is not a SHA-256"),
     (DEV, _set("lines/1/build/twin/cells/right", 500), "is not a share"),
     (DEV, _set("lines/1/build/twin", None), "has no build.twin.cells"),
+    (DEV, _set("lines/1/build/twin/outputs", None), "has no build.twin.outputs"),
+    (DEV, _set("lines/1/build/twin/outputs/strict", 5), "not counts each within the next"),
+    (DEV, _set("lines/1/build/twin/outputs/produced", 6), "not counts each within the next"),
 ])
 def test_a_round_file_that_does_not_fit_its_place_is_refused(path, change, words):
     # The reading of this module, behind the kit-ID check alone: the round session's
@@ -157,6 +160,26 @@ def test_a_note_beside_the_records_is_not_a_record():
     assert roundfiles.is_note("docs/rounds/README.md")
     assert not roundfiles.is_note("docs/rounds/tfl-ae-summary/README.md")
     assert not roundfiles.is_note(DEV)
+
+
+def test_a_stray_file_beside_the_readme_is_refused_not_taken_as_a_note():
+    """The plant: a file directly in docs/rounds/ other than its README (review of
+    read-1d, P2-N3)."""
+    assert not roundfiles.is_note("docs/rounds/notes.txt")
+    with pytest.raises(roundfiles.RoundError, match="a round file is"):
+        roundfiles.parse("docs/rounds/notes.txt", b"{}")
+
+
+@pytest.mark.parametrize("path", ["docs/rounds/sf4k7mzq/round-001.json",
+                                  "docs/rounds/sf4k7mzq.json"])
+def test_an_error_never_repeats_a_kit_id_of_the_path(path):
+    """The plant: a kit ID as a folder or file name; the message shows that part as `?`
+    (review of read-1d, P2-N3)."""
+    assert roundfiles.KIT_ID.search(path)
+    with pytest.raises(roundfiles.RoundError) as raised:
+        roundfiles.parse(path, _bytes(_example()))
+    assert "sf4k7mzq" not in str(raised.value)
+    assert "docs/rounds/?" in str(raised.value)
 
 
 def test_the_scored_line_is_arm_r_on_docs_with_the_most_kits():
@@ -248,6 +271,15 @@ def test_the_gate_site_1_holds_each_acceptance_point():
                      "round files", "page", "ASCII"]
 
 
+def test_the_gate_site_2_holds_the_checks_of_site_1_and_three_more():
+    from specfirst import gates
+
+    names = [check.name for check in gates.GATES["site-2"]]
+    assert names == ["environment", "lint", "unit tests", "workflow", "same bytes, no network",
+                     "round files", "page", "no-JS reading", "card layout", "contrast",
+                     "ASCII"]
+
+
 # -- builds of a repository of the committed files ------------------------------------
 
 
@@ -270,6 +302,8 @@ def test_a_committed_round_record_is_scored_on_its_row(built):
     assert row["state"] == "scored on train or dev"
     assert row["train"]["text"] == "77.5%" and row["train"]["current"] is False
     assert row["train"]["line"]["adapter"] == "claude-code" and row["train"]["lines"] == 1
+    assert row["train"]["outputs"] == {"strict": 4, "lenient": 4, "produced": 4, "gold": 5}
+    assert data["format"] == 2
     assert row["test"] is None and row["current"] is False
     assert data["rounds"] == 1
     assert row["open"]["issues"] == 1
@@ -282,7 +316,7 @@ def test_the_page_reads_with_scripts_off_and_a_page_that_needs_them_fails(built)
     page = (out / "index.html").read_text(encoding="ascii")
     assert progressgate.scripts_off_problems(page, data) == []
     assert progressgate.scripts_off_problems(progressgate.scripted_rows(page), data)
-    assert "77.5% (first), dev, older code" in page
+    assert '<span class="v">77.5%</span><span class="d">first, dev, older code</span>' in page
 
 
 def test_the_page_fetches_nothing(built):
@@ -433,7 +467,10 @@ def test_scored_on_test_with_a_change_and_train_minus_test(root, tmp_path):
         "75.5%", "sealed", None)
     assert row["train_minus_test"] == {"points": "2.0", "not_comparable": []}
     page = (tmp_path / "site" / "index.html").read_text(encoding="ascii")
-    assert "77.5% (+2.5), dev" in page and "75.5% (first), sealed" in page
+    assert '<span class="v">77.5%</span><span class="d">+2.5 pts, dev</span>' in page
+    assert '<span class="v">75.5%</span><span class="d">first, sealed</span>' in page
+    assert '<span class="nw" aria-hidden="true">+2.0 &#9650;</span>' in page
+    assert "train 2.0 points higher than test" in page
 
     older = _example()
     older["round"] = 4
@@ -558,4 +595,140 @@ def test_a_unit_with_entries_only_on_a_track_branch(built, tmp_path, git):
     assert rows["tfl-vitals-by-visit"]["branches"] == []
     assert [b["name"] for b in data["inputs"]["branches"]] == ["track/example"]
     page = (tmp_path / "site" / "index.html").read_text(encoding="ascii")
-    assert "track/example (PR #9 open)" in page
+    assert '/tree/track/example">track/example</a>' in page
+    assert '/pull/9">PR #9</a> open</span>' in page
+
+
+# -- the page of site-2 (ADR-040, amendment of site-2) ---------------------------------
+
+
+@pytest.fixture(scope="module")
+def scored(root, tmp_path_factory):
+    """The page of a repository with round records on four rows, in four states."""
+    base = tmp_path_factory.mktemp("scored")
+    repo = progressgate.scored_repository(root, base / "repo")
+    data = progress.build(repo, base / "site", progress.Inputs(
+        api=FIXTURES / "api", built_at=progressgate.BUILT_AT))
+    return (base / "site" / "index.html").read_text(encoding="ascii"), data
+
+
+def test_the_scored_repository_puts_four_rows_in_their_states(scored):
+    _, data = scored
+    rows = {row["unit"]: row for row in data["rows"]}
+    assert rows["tfl-ae-summary"]["state"] == "scored on test"
+    assert rows["tfl-ae-summary"]["train_minus_test"] == {"points": "2.0", "not_comparable": []}
+    assert rows["tfl-demographics"]["state"] == "scored on train or dev"
+    assert rows["tfl-vitals-by-visit"]["state"] == "scored on train or dev"
+    assert rows["tfl-vitals-by-visit"]["test"]["current"] is False
+    assert rows["mod-ae-emergence"]["train"]["text"] == "80.0%"
+
+
+def test_the_overall_block_counts_four_classes_strict_first(scored):
+    page, data = scored
+    assert progressgate.overall_counts(data) == {
+        "train": {"strict": 10, "lenient": 3, "produced": 2, "not produced": 1},
+        "test": {"strict": 4, "lenient": 3, "produced": 1, "not produced": 2}}
+    shown = progressgate.plain(page[page.index('id="h-overall"'):])
+    assert "strict 10 (62.5%)" in shown and "not produced 2 (20.0%)" in shown
+    assert "Cells right: 966 of 1280 (75.5%)" in shown
+    bars = re.findall(r'<rect class="(c[1-4])" x="([0-9.]+)%" y="0" width="([0-9.]+)%"', page)
+    assert [b[0] for b in bars] == ["c1", "c2", "c3", "c4", "c1", "c2", "c3", "c4"]
+    ends = [float(x) + float(w) for _, x, w in bars]
+    assert ends[3] == ends[7] == 100.0
+
+
+def test_a_part_at_zero_draws_nothing_and_nothing_scored_says_so(root, tmp_path):
+    assert progress._bar([("strict", "c1", 0), ("lenient", "c2", 3)], 3).count("<rect") == 1
+    repo = progressgate.repository_with_rounds(root, tmp_path / "repo", [])
+    progress.build(repo, tmp_path / "site", progress.Inputs(built_at=progressgate.BUILT_AT))
+    page = (tmp_path / "site" / "index.html").read_text(encoding="ascii")
+    assert "Nothing is scored yet" in page and "<svg" not in page
+
+
+def test_the_tiles_are_counted_from_progress_json(scored):
+    _, data = scored
+    tiles = dict((label.split(" (")[0], number) for number, label in progress.tiles(data))
+    assert tiles["rows: 5 units, 4 table families"] == "9"
+    assert tiles["with a train or dev round"] == "4" and tiles["with a test round"] == "2"
+    assert tiles["not scored"] == "5" and tiles["open issues on units"] == "3"
+    unavailable = {**data, "inputs": {**data["inputs"], "api": {"state": "unavailable"}}}
+    assert ("-", "open issues on units (no API answers)") in progress.tiles(unavailable)
+
+
+def test_the_gap_has_a_sign_and_an_arrow_never_colour_alone():
+    assert progress._signed("2.0") == "+2.0 &#9650;"
+    assert progress._signed("-1.5") == "&#8722;1.5 &#9660;"
+    assert progress._signed("0.0") == "0.0 ="
+    assert "train 1.5 points lower than test" in progress._gap_cell(
+        {"points": "-1.5", "not_comparable": []})
+
+
+def test_the_scored_page_reads_without_scripts_and_each_plant_is_found(scored):
+    page, data = scored
+    assert progressgate.nojs_problems(page, data) == []
+    for name, plant in progressgate.NOJS_PLANTS:
+        planted = plant(page)
+        assert planted != page, name
+        assert progressgate.nojs_problems(planted, data), name
+
+
+def test_each_row_is_a_card_on_a_phone_and_each_plant_is_found(scored):
+    page, _ = scored
+    assert progressgate.card_problems(page) == []
+    for name, plant in progressgate.CARD_PLANTS:
+        planted = plant(page)
+        assert planted != page, name
+        assert progressgate.card_problems(planted), name
+
+
+def _with_rule(page: str, rule: str, narrow: bool = False) -> str:
+    """The page with one more rule, at the end of the stylesheet or of its narrow block."""
+    if not narrow:
+        return page.replace("</style>", rule + "\n</style>", 1)
+    return progressgate._narrow_edit(page, "  .units td.empty {",
+                                     "  " + rule + "\n  .units td.empty {")
+
+
+def test_the_forms_review_pass_4_named_are_read_as_they_mean(scored):
+    """Review pass 4 (P4-1, P4-2): a clip of none or auto, written as the template writes,
+    clips nothing; a column name that wraps (pre-wrap, pre-line) passes; text-wrap
+    nowrap, a fold hidden from screen readers and a note link after plain text are
+    found."""
+    page, data = scored
+    for rule in (".overall { clip-path: none; }", ".overall { clip: auto; }"):
+        assert progressgate.nojs_problems(_with_rule(page, rule), data) == [], rule
+    assert progressgate.nojs_problems(
+        _with_rule(page, ".units tbody { clip-path: inset(50%); }"), data)
+    for rule in (".units td.c-score::before { white-space: pre-wrap; }",
+                 ".units td.c-score::before { white-space: pre-line; }"):
+        assert progressgate.card_problems(_with_rule(page, rule, narrow=True)) == [], rule
+    assert progressgate.card_problems(_with_rule(
+        page, ".units td.c-score::before { text-wrap: nowrap; }", narrow=True))
+    assert progressgate.card_problems(page.replace(
+        '<details class="card fold"><summary>Notes</summary>',
+        '<details class="card fold" aria-hidden="true"><summary>Notes</summary>', 1))
+    assert progressgate.card_problems(page.replace(
+        '<sup class="nm"><a href="#note-', 'see <a href="#note-', 1))
+
+
+def test_the_colours_hold_in_both_themes_and_each_plant_is_found(scored):
+    page, _ = scored
+    themes = progressgate.themes(page)
+    assert set(themes) == {"light", "dark"} and themes["light"] != themes["dark"]
+    assert progressgate.contrast_problems(page) == []
+    for name, plant in progressgate.CONTRAST_PLANTS:
+        planted = plant(page)
+        assert planted != page, name
+        assert progressgate.contrast_problems(planted), name
+    assert round(progressgate.contrast("#000000", "#ffffff"), 2) == 21.0
+
+
+def test_the_filters_wait_for_the_script_and_the_script_writes_no_row(scored, root):
+    page, data = scored
+    template = (root / progress.TEMPLATE).read_text(encoding="ascii")
+    script = progress.inline_blocks(template, "script")[0]
+    assert "innerHTML" not in script and "insertRow" not in script
+    assert "createElement" not in script and "appendChild" not in script
+    assert 'id="filters" role="search" aria-label="Filter the rows" hidden>' in page
+    assert len(progressgate.body_rows(page)) == len(data["rows"])
+    assert "prefers-reduced-motion" in template and "prefers-color-scheme: dark" in template

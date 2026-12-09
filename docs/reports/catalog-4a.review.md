@@ -6,7 +6,7 @@
 - Commits reviewed: `ba054f6` (the part) against `f7eb999`, the track
   before catalog-4a (`git diff --shortstat f7eb999 ba054f6`: 57 files
   changed, 4299 insertions, 117 deletions), and `e26bf70` (the review
-  list's counts, the report, the state, lessons 99 to 104, now 127 to 132) against the
+  list's counts, the report, the state, lessons 99 to 104, now 149 to 154) against the
   merge `ab9c58a` (`git diff --shortstat ab9c58a e26bf70`: 5 files
   changed, 348 insertions, 12 deletions). `ab9c58a` merges main (ops-1,
   ADR-034) and is not reviewed here, except CLAUDE.md.
@@ -19,7 +19,7 @@
   catalog-4 at the end of ADR-003, the diff of PLAN.md sections 4.3, 4.4,
   5.1 and 5.2, the report docs/reports/catalog-4a.md at `e26bf70`, the
   section "catalog-4 (track catalog4)" of docs/state/std.md, lessons 99
-  to 104 (now 127 to 132), and the issues #34, #35, #36 and #42 (`gh issue view <n> --repo
+  to 104 (now 149 to 154), and the issues #34, #35, #36 and #42 (`gh issue view <n> --repo
   xjw1001001/specfirst`). The worktree holds uncommitted work of the
   author (docs/reports/catalog-4a.md modified; src/specfirst/compile/
   unconfirmed.py and tests/unit/test_unconfirmed.py untracked): every file
@@ -624,7 +624,7 @@ pass:
   raise. The plants write into `work`, a copy of standard/ under
   tmp_path (fixtures `clean` and `work`), never into the repository, so
   the two uses cannot meet; standard/ has catalog@1 to catalog@4 only.
-  Lesson 110 (now 133) says what happened and what changed; its rule (a part that
+  Lesson 110 (now 155) says what happened and what changed; its rule (a part that
   adds a version runs tests/defects first) is what the report's run
   does.
 - The merge. docs/lessons.md: `git show --cc 277106f --

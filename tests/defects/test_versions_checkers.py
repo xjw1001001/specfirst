@@ -187,7 +187,7 @@ DEFECTS = [
      "i01.zero-shown: the status 'maybe' is not one of"),
     ("an issue without a record",
      _record(lambda records: records[:] and [records.remove(r) for r in list(records)
-                                             if r["issue"] == 33]),
+                                             if r.get("issue") == 33]),  # pv.<slug>: none
      "backlog", "issue #33: no record in standard/BACKLOG.yaml"),
     ("a record accepted for a frozen version",
      _record(lambda records: records[0].__setitem__("status", "accepted")), "backlog",

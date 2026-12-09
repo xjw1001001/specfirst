@@ -50,7 +50,7 @@ def with_file(**changes):
     ("data", "message"),
     [
         (manifest(kit=1), "manifest format"),
-        (manifest(tier="D"), "tier"),
+        (manifest(tier="Z"), "tier"),
         (manifest(id="Demo Kit"), "id: must match"),
         (manifest(pins={"engines": {}, "sources": {"p7": "b" * 40}}), "pins.engines"),
         (manifest(pins={"engines": {"yamaa": "0.7.0"}, "sources": {"p7": "main"}}), "40 lower"),
