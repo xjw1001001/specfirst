@@ -23,8 +23,9 @@ reference, and the check must name it:
   input's. The kit itself has no input difference: on no row of ADAE or ADVS does
   admiral's ADSL give a variable of ADSL another value (its SAFFL differs for the 52 screen
   failures, who have no such row).
-- P10-ours: our ASEQ of ADVS emptied: the cells its entry explains hold other values than
-  the entry pins (review F3).
+- P10-ours: our ASEQ of ADVS emptied, the first review's EOSDT of the screen failures
+  moved 100 days, and our HEIGHTBL written as text: the cells their entries explain hold
+  other values, or values of another kind, than the entries pin (reviews F3 and N10).
 - P11-loop: VSSEQ and ADT of the end-of-treatment records made to follow each other, each
   the value of the record the other names (which holds on both sides): with AVAL and CHG,
   which follow VSSEQ, nothing grounds them (review F1).
@@ -33,10 +34,16 @@ reference, and the check must name it:
 - P13-follows: a regression explained by a `follows` whose cause differs on every row
   (review F5): our BASE moved on 40 records with `BASE follows ASEQ`, our SAFFL flipped for
   5 subjects with `SAFFL follows AGEGR1`. No other record has the row's ASEQ, nor the
-  row's AGEGR1 and subject; by AGEGR1 and SEX several do.
+  row's AGEGR1 and subject; by AGEGR1 and SEX several do. Records that copy each other,
+  all changed (review F6): SAFFL of the two subjects of a site and age group by SITEID;
+  ADY of one subject's three time points, each the next one's. A copy holds only a cell
+  that is equal, or that an entry other than a `follows` explains. The kit's AVAL filed
+  under another class than its cause's entry; and the first review's AVAL + 0.123 on the
+  1931 end-of-treatment records whose record differs.
 
-`test_our_values_are_those_the_comments_state` holds on our build what the comment of each
-pinned entry says ours holds (review N11); the report prints its lines.
+`test_our_values_are_those_the_comments_state` (id `ours-stated`, which the gate requires)
+holds on our build what the comment of each pinned entry says ours holds (review N11); the
+report prints its lines.
 
 These tests need `specfirst fetch` and R, and carry the marker `evidence`. Without the
 cache they are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
@@ -46,6 +53,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import datetime as dt
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -221,12 +229,35 @@ def with_built(pv: Pv, name: str, table: pa.Table, extra=()) -> rp.Explanation:
     return rp.explain(diffs, [*pv.entries, *extra], {**pv.sdtm, **pv.reference})
 
 
+def heads(made: rp.Explanation) -> list[str]:
+    """Each problem up to its second colon: where, and what (without keys or digests)."""
+    return [":".join(problem.split(":")[:2]) for problem in made.problems]
+
+
 def p10_ours(pv: Pv) -> None:
-    advs = pv.outcome.built["ADVS"]
+    advs, adsl = pv.outcome.built["ADVS"], pv.outcome.built["ADSL"]
     made = with_built(pv, "ADVS", with_column(advs, "ASEQ", [None] * advs.num_rows))
     entry = next(e for e in pv.entries if e.dataset == "ADVS" and e.variable == "ASEQ")
     assert any(problem.startswith(f"{entry.where}: our values in its ")
                and "are not those pinned" in problem for problem in made.problems), made.problems
+    # The first review's EOSDT of the screen failures moved 100 days.
+    dates, arms = adsl.column("EOSDT").to_pylist(), adsl.column("ARM").to_pylist()
+    moved = [day + dt.timedelta(days=100) if arm == "Screen Failure" and day else day
+             for day, arm in zip(dates, arms, strict=True)]
+    made = with_built(pv, "ADSL", with_column(adsl, "EOSDT", moved))
+    entry = next(e for e in pv.entries if e.dataset == "ADSL" and e.variable == "EOSDT")
+    assert heads(made) == [f"{entry.where}: our values in its 52 cells are not those pinned"], \
+        made.problems
+    # The second review's N10: our HEIGHTBL written as text, the same digits.
+    heights = [None if value is None else format(value, ".12g")
+               for value in adsl.column("HEIGHTBL").to_pylist()]
+    texted = adsl.set_column(adsl.column_names.index("HEIGHTBL"),
+                             pa.field("HEIGHTBL", pa.string()), pa.array(heights, pa.string()))
+    made = with_built(pv, "ADSL", texted)
+    assert heads(made) == ["adam.ADSL[6].HEIGHTBL: our values in its 306 cells are not those "
+                           "pinned"], made.problems
+    assert rp.compare("ADSL", pv.reference["adsl"], texted).built_sha256 != \
+        pv.outcome.diffs["ADSL"].built_sha256
 
 
 OF = {"by": ["USUBJID", "PARAMCD", "ATPTN"], "where": [{"column": "DTYPE", "missing": True}]}
@@ -287,6 +318,76 @@ def p13_follows(pv: Pv) -> None:
         assert [problem.split(":")[1] for problem in made.problems] == [
             f" 5 cells of the reference name {what} by AGEGR1 and {by[0]}",
             f" 5 cells of our build name {what} by AGEGR1 and {by[0]}"], made.problems
+    # The third review's F6, A: the two subjects of a site and age group, both flipped,
+    # copy each other's SAFFL by SITEID.
+    rows = adsl.to_pylist()
+    groups: dict[tuple, list[int]] = {}
+    for i, row in enumerate(rows):
+        groups.setdefault((row["SITEID"], row["AGEGR1"]), []).append(i)
+    pair = next(found for found in groups.values()
+                if len(found) == 2 and all(rows[i]["SAFFL"] == "Y" for i in found))
+    flags = adsl.column("SAFFL").to_pylist()
+    for i in pair:
+        flags[i] = "N"
+    ring = rp.Entry("ADSL", "SAFFL", "reference", "form", {
+        "kind": "follows", "cause": "AGEGR1", "of": {"by": ["SITEID"], "where": []}}, None, (),
+        "adam.ADSL[planted]")
+    made = with_built(pv, "ADSL", with_column(adsl, "SAFFL", flags), [ring])
+    assert heads(made) == [
+        f"adam.ADSL[planted]: 2 cells of {who} copy a record whose SAFFL differs and is "
+        "explained by no entry but a follows" for who in ("the reference", "our build")], \
+        made.problems
+    # F6, B: ADY + 1 on one subject's blood pressure at the visits the template numbers,
+    # each time point copying the next one's ADY of the same analysis visit (a ring of
+    # three).
+    advs_rows = advs.to_pylist()
+    theirs = {(r["USUBJID"], r["PARAMCD"], r["ATPTN"], r["VSSEQ"]): r
+              for r in pv.reference["advs"].to_pylist()
+              if r["DTYPE"] is None and r["VSSEQ"] is not None}
+    repeated = {(r["USUBJID"], r["PARAMCD"], r["ATPTN"], r["VSSEQ"]) for r in advs_rows
+                if r["DTYPE"] == "LOV"}
+    by_visit: dict[tuple, list[int]] = {}
+    for i, row in enumerate(advs_rows):
+        key = (row["USUBJID"], row["PARAMCD"], row["ATPTN"], row["VSSEQ"])
+        found = theirs.get(key)
+        if (row["USUBJID"] == "01-701-1015" and row["DTYPE"] is None
+                and row["ATPTN"] in (815, 816, 817) and found is not None
+                and found["AVISITN"] in (2, 4, 6, 12, 16, 20, 24, 26) and key not in repeated):
+            by_visit.setdefault((row["PARAMCD"], row["VISITNUM"]), []).append(i)
+    days = advs.column("ADY").to_pylist()
+    for i in [i for found in by_visit.values() if len(found) == 3 for i in found]:
+        days[i] += 1
+    turn = {815: 816, 816: 817, 817: 815}
+    rings = [rp.Entry("ADVS", "ADY", "reference", "form", {
+        "kind": "follows", "cause": "AVISITN",
+        "where": [{"column": "ATPTN", "equals": point}, {"column": "DTYPE", "missing": True}],
+        "of": {"by": ["USUBJID", "PARAMCD"], "where": [{"column": "ATPTN",
+                                                         "equals": turn[point]}]}},
+        None, (), f"adam.ADVS[planted {point}]") for point in turn]
+    made = with_built(pv, "ADVS", with_column(advs, "ADY", days), rings)
+    assert sorted(heads(made)) == sorted(
+        f"adam.ADVS[planted {point}]: 21 cells of {who} copy a record whose ADY differs and "
+        "is explained by no entry but a follows"
+        for point in turn for who in ("the reference", "our build")), made.problems
+    # The kit's AVAL filed under another class than its cause's entry (review N16).
+    aval = next(e for e in pv.entries
+                if e.dataset == "ADVS" and e.variable == "AVAL" and e.kind == "follows")
+    other = dataclasses.replace(aval, klass="template_rule", backlog=None)
+    made = pv.explain([other if e is aval else e for e in pv.entries])
+    assert heads(made) == [f"{aval.where}: 1726 cells follow VSSEQ where no entry of its "
+                           "class and backlog but a follows explains its cell (a loop, or "
+                           "none)"], made.problems
+    # The first review's AVAL + 0.123 on the 1931 end-of-treatment records whose record
+    # differs: not the AVAL of the record their VSSEQ names.
+    share = next(i.share for i in pv.outcome.explanation.explained
+                 if i.entry.where == "adam.ADVS[4].VSSEQ")
+    index = {key: i for i, key in enumerate(pv.outcome.diffs["ADVS"].built_rows)}
+    values = advs.column("AVAL").to_pylist()
+    for key in share:
+        values[index[key]] += 0.123
+    made = with_built(pv, "ADVS", with_column(advs, "AVAL", values))
+    assert heads(made) == [f"{aval.where}: 1931 cells of our build are not the AVAL of the "
+                           "record their VSSEQ names"], made.problems
 
 
 CASES = {"P1-value": p1_value, "P2-cell": p2_cell, "P3-entry": p3_entry, "P4-wide": p4_wide,
@@ -362,7 +463,8 @@ def our_values(diffs: dict, explanation: rp.Explanation, ds: pa.Table) -> list[t
     return found
 
 
-def test_our_values_are_those_the_comments_state(pv):
+@pytest.mark.parametrize("case", ["ours-stated"])
+def test_our_values_are_those_the_comments_state(case, pv):
     for text, held, total in our_values(pv.outcome.diffs, pv.outcome.explanation,
                                         pv.sdtm["ds"]):
         print(f"  {held} of {total}: {text}")

@@ -46,12 +46,15 @@ kind it takes). Its share is what it selects of the difference:
     follows        the cell is a copy: on each side, its value is that of the one other
                    row of the same side that has the row's values of `of.by` and of the
                    variable `cause` and meets the conditions `of.where` (the record the
-                   cause names). Every cell of its share is on a row where the cause
-                   differs too, and the cause's cell there is explained by an entry of
-                   the same class and backlog that is not `follows`, directly or through
-                   a chain of them (a loop grounds nothing): AVAL of an end-of-treatment
-                   record, the value of the record its VSSEQ names, where that record is
-                   another than the reference's
+                   cause names). The cell of that record is equal on both sides, or an
+                   entry that is not `follows` explains it, or the row is one only that
+                   side has: records that copy each other, all changed, hold nothing.
+                   Every cell of its share is on a row where the cause differs too, and
+                   the cause's cell there is explained by an entry of the same class and
+                   backlog that is not `follows`, directly or through a chain of them (a
+                   loop grounds nothing): AVAL of an end-of-treatment record, the value
+                   of the record its VSSEQ names, where that record is another than the
+                   reference's
 
 Several entries may share one place (the rows one side has, or the differing cells of a
 variable), each with its own class: every row or cell of the place is in the share of
@@ -270,12 +273,12 @@ def compare(dataset: str, reference, built, keys: tuple[str, ...] | None = None)
     keys = keys or KEYS[dataset]
     ours = built.select([name for name in built.column_names if not working(name)])
     ref_rows, our_rows = rows_of(reference, keys), rows_of(ours, keys)
-    kinds = {name: column_kind(ours, name) for name in ours.column_names}
+    built_kinds = {name: column_kind(ours, name) for name in ours.column_names}
     diff = DatasetDiff(dataset, keys, reference.num_rows, ours.num_rows,
                        reference_rows=ref_rows, built_rows=our_rows,
                        reference_columns=tuple(reference.column_names),
-                       built_columns=tuple(ours.column_names), built_kinds=kinds,
-                       built_sha256=rows_digest(our_rows, our_rows, kinds))
+                       built_columns=tuple(ours.column_names), built_kinds=built_kinds,
+                       built_sha256=rows_digest(our_rows, our_rows, built_kinds))
     diff.only_reference = sorted(set(ref_rows) - set(our_rows), key=_order)
     diff.only_built = sorted(set(our_rows) - set(ref_rows), key=_order)
     matched = sorted(set(ref_rows) & set(our_rows), key=_order)
@@ -509,6 +512,8 @@ class Explained:
     problems: list[str] = field(default_factory=list)
     share: set[tuple] = field(default_factory=set)  # the keys it explains
     ours: str | None = None  # the digest of our values in its share, for an entry that pins
+    # A `follows`: on each side, the row each cell of its share copies.
+    named: dict[str, dict[tuple, tuple]] = field(default_factory=dict)
 
 
 @dataclass
@@ -631,16 +636,18 @@ def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables, alone: bool = T
     elif kind == "input":
         found.problems.extend(_input_problems(entry, diff, share, inputs))
     elif kind == "follows":
-        found.problems.extend(_follows_problems(entry, diff, share))
+        found.problems.extend(_follows_problems(entry, diff, share, found.named))
     else:
         found.problems.append(f"the proof {kind} is not one of a variable on both sides")
     return found
 
 
-def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple]) -> list[str]:
+def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple],
+                      named: dict[str, dict[tuple, tuple]]) -> list[str]:
     """On each side, every cell of the share is the value of the one other row that has
     the row's values of `of.by` and of the cause and meets `of.where`; the cause differs
-    on each row of the share."""
+    on each row of the share. The rows found go into `named`, by side, for
+    `_copy_problems`."""
     problem = _proof_problem(entry.proof)
     if problem:
         return [problem]
@@ -649,8 +656,7 @@ def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple]) -> lis
     cause = diff.variables.get(cause_name)
     if cause is None or cause.side != "both":
         return [f"the cause {cause_name} is not a variable of both sides"]
-    named = [n for n in (cause_name, *by, *(c.column for c in where)) if n == name]
-    if named:
+    if name in (cause_name, *by, *(c.column for c in where)):
         return [f"the record of a follows is found by {name} itself"]
     problems = []
     bad = share - set(cause.differ)
@@ -668,6 +674,7 @@ def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple]) -> lis
             if row.get(cause_name) is not None and all(c.holds(row) for c in where):
                 records.setdefault(tuple(row.get(n) for n in link), []).append(key)
         none, several, other = set(), set(), set()
+        copies = named.setdefault(side, {})
         for key in share:
             row = rows[key]
             found = [k for k in records.get(tuple(row.get(n) for n in link), []) if k != key]
@@ -675,8 +682,10 @@ def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple]) -> lis
                 none.add(key)
             elif len(found) > 1:
                 several.add(key)
-            elif not same(row.get(name), rows[found[0]].get(name)):
-                other.add(key)
+            else:
+                copies[key] = found[0]
+                if not same(row.get(name), rows[found[0]].get(name)):
+                    other.add(key)
         who = "the reference" if side == "reference" else "our build"
         if none:
             problems.append(f"{len(none)} cells of {who} name no other record by "
@@ -784,6 +793,32 @@ def _grounded(by_variable: dict[tuple, list[Explained]], dataset: str, variable:
             found |= item.share & _grounded(by_variable, dataset, item.entry.proof["cause"],
                                             seen | {variable}, reason)
     return found
+
+
+def _copy_problems(items: list[Explained], diffs: dict[str, DatasetDiff]) -> None:
+    """Each record a `follows` copies, on each side: its cell is equal on both sides, or
+    explained by an entry that is not `follows`, or on a row only that side has (whose
+    entry holds it). A copy of a cell that only a `follows` explains holds nothing: records
+    that name each other, all changed, would explain each other."""
+    held: dict[tuple, set[tuple]] = {}
+    for item in items:
+        if item.entry.variable is not None and item.entry.kind != "follows":
+            held.setdefault((item.entry.dataset, item.entry.variable), set()).update(item.share)
+    for item in items:
+        entry = item.entry
+        if entry.kind != "follows" or item.problems or entry.dataset not in diffs:
+            continue
+        diff = diffs[entry.dataset]
+        differ = set(diff.variables[entry.variable].differ)
+        explained = held.get((entry.dataset, entry.variable), set())
+        for side in ("reference", "built"):
+            bad = {key for key, other in item.named.get(side, {}).items()
+                   if other in differ and other not in explained}
+            if bad:
+                who = "the reference" if side == "reference" else "our build"
+                item.problems.append(
+                    f"{len(bad)} cells of {who} copy a record whose {entry.variable} differs "
+                    f"and is explained by no entry but a follows: {_keys_text(bad)}")
 
 
 def _ground_problems(items: list[Explained]) -> None:
@@ -903,6 +938,7 @@ def explain(diffs: dict[str, DatasetDiff], entries: list[Entry],
                 _pin(entry, diffs[entry.dataset], item)
             made.explained.append(item)
             shared.setdefault(entry.place, []).append(item)
+    _copy_problems(made.explained, diffs)
     _ground_problems(made.explained)
     for place, items in sorted(shared.items(), key=lambda item: str(item[0])):
         if len(items) > 1 and all(item.entry.kind in SHARED for item in items):

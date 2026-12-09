@@ -640,6 +640,8 @@ REPRODUCTION_KIT = "pharmaverse-generic"
 REPRODUCE_DEFECTS = ("P1-value", "P2-cell", "P3-entry", "P4-wide", "P5-quote", "P6-anchor",
                      "P7-unanswered", "P8-relabel", "P9-input", "P10-ours", "P11-loop",
                      "P12-equal", "P13-follows")
+# With the test that our values are those the comments of the exceptions state.
+REPRODUCE_TESTS = (*REPRODUCE_DEFECTS, "ours-stated")
 
 
 def _reproduction_kit(ctx: Context) -> bool:
@@ -684,7 +686,7 @@ def _reproduce_again(ctx: Context) -> bool:
 
 
 def _reproduce_defects(ctx: Context) -> bool:
-    return _pytest(ctx, "tests/reproduce", "reproduce.xml", REPRODUCE_DEFECTS)
+    return _pytest(ctx, "tests/reproduce", "reproduce.xml", REPRODUCE_TESTS)
 
 
 def _defects_5b(ctx: Context) -> bool:

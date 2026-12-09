@@ -695,6 +695,28 @@ def test_a_follows_holds_where_its_cause_has_a_proof_of_its_class_and_backlog(tm
         for i, cause_of in (("[1]", "AVAL"), ("[2]", "VSSEQ"), ("[3].VISITNUM", "VSSEQ"))]
 
 
+def test_a_follows_copies_only_a_cell_that_is_equal_or_explained_otherwise(tmp_path):
+    # Review F6: the two subjects of a site copy each other's SAFFL, both changed in ours.
+    ref = adsl(SITEID=["1", "2", "1"], SAFFL=["Y", "Y", "Y"])
+    ours = adsl(SITEID=["1", "2", "1"], SAFFL=["N", "Y", "N"],
+                AGEGR1=["18-<65", ">=65", "18-<65"])
+    diff = {"ADSL": rp.compare("ADSL", ref, ours)}
+    relabel = {"variable": "AGEGR1", "class": "form",
+               "proof": {"kind": "relabel", "map": {"18-64": "18-<65", ">64": ">=65"}}}
+    ring = {"variable": "SAFFL", "class": "form",
+            "proof": {"kind": "follows", "cause": "AGEGR1", "of": {"by": ["SITEID"],
+                                                                   "where": []}}}
+    made = explain(diff, write_exceptions(tmp_path, {"ADSL": [relabel, ring]}))
+    assert made.problems == [
+        f"adam.ADSL[1]: 2 cells of {who} copy a record whose SAFFL differs and is explained "
+        f"by no entry but a follows: ('01',), ('03',)" for who in ("the reference", "our build")]
+    # The record copied has an entry of its own (a cells, pinned): the copy holds.
+    one = {**ring, "proof": {**ring["proof"], "where": [{"column": "USUBJID", "equals": "01"}]}}
+    cells = {"variable": "SAFFL", "class": "form",
+             "proof": {"kind": "cells", "where": [{"column": "USUBJID", "equals": "03"}]}}
+    assert explain(diff, write_exceptions(tmp_path, {"ADSL": [relabel, one, cells]})).ok
+
+
 def test_absent_selects_rows_the_other_side_has_no_match_for(tmp_path):
     # Our end-of-treatment rows: the reference has one only where it has a record of the
     # visits it takes (VISITNUM 8 here).
@@ -896,6 +918,7 @@ def test_real6_gate_has_the_checks_of_adr_042():
     assert names.index("kit") < names.index("reproduce") < names.index("P1 determinism")
     assert gates.REPRODUCTION_KIT == "pharmaverse-generic"
     assert len(set(gates.REPRODUCE_DEFECTS)) == len(gates.REPRODUCE_DEFECTS) == 13
+    assert gates.REPRODUCE_TESTS == (*gates.REPRODUCE_DEFECTS, "ours-stated")
 
 
 def test_the_p1_check_fails_on_a_second_report_that_differs(tmp_path, monkeypatch):

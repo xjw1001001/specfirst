@@ -177,6 +177,26 @@ The second review (pass 2) found one more way, closed the same way:
   (`test_an_export_reads_the_infinities_and_refuses_a_part_microsecond`,
   `test_the_r_export_stops_on_a_class_it_does_not_export`, which runs R).
 
+The third review (pass 3) found that a copy could still be circular:
+
+- F6: two records that name each other, both changed in our build, each
+  held the other's value, so `SAFFL follows AGEGR1` by SITEID explained
+  SAFFL flipped for the two subjects of a site and age group, and three
+  `ADY follows AVISITN`, each time point copying the next one's, explained
+  ADY moved on 63 rows. The record a `follows` copies must now have a cell
+  that is equal on both sides, or that an entry other than a `follows`
+  explains, or be a row only its side has
+  (`test_a_follows_copies_only_a_cell_that_is_equal_or_explained_otherwise`;
+  both attacks in P13-follows). The kit's two `follows` copy collected
+  records matched on both sides, whose AVAL is equal and whose CHG is
+  equal or explained by its own `cells` entry.
+- N14: this report quotes the gate's output only, no script outside the
+  checkout; the first review's EOSDT plant and the second's HEIGHTBL as
+  text are in P10-ours, its AVAL plant in P13-follows.
+- N15: the gate requires the test of our values by its id, `ours-stated`.
+- N16: P13 also files the kit's AVAL under another class than its cause's
+  entry; two line lengths and a name used twice in `compare`.
+
 ## The differences
 
 <<DIFFERENCES>>
@@ -189,108 +209,24 @@ them: `ours` in gold/exceptions.yaml is the digest of our values in its
 share, each value with its kind and the kind of its column, and a change
 of our build there fails it (ADR-042, decision 7). `blank` and `relabel`
 fix ours by the reference's value, and `follows` by the record its cause
-names. The kit has 35 pins in 14 entries, written from the build the
-entries were made on (its Parquet tables, the same the reviews read):
+names. The kit has 35 pins in 14 entries; report.json of the gate's run
+holds each entry's digest of our values (`ours`), and every pin is that
+digest:
 
-```text
-$ python pins.py <worktree> <saved tables>   (WSL, the project's environment)
-adam.ADAE[0].ASTDT: cells 11 sha256:d319602d90191684
-adam.ADAE[0].ASTDTF: cells 11 sha256:aae27d65a44ab374
-adam.ADAE[0].ASTDY: cells 11 sha256:6029456ea5253af8
-adam.ADAE[0].TRTEMFL: cells 11 sha256:104a23ce8809f5a6
-adam.ADAE[7].TRTP: not_reference 1 sha256:0a0b7d536bfa1c1d
-adam.ADAE[7].TRTA: not_reference 1 sha256:478413d8205175dd
-adam.ADAE[7].ITTFL: not_reference 1 sha256:e9a7f3438b267215
-adam.ADAE[7].AOCCFL: not_reference 1 sha256:8a9493cccba0bf7c
-adam.ADAE[7].AOCCSFL: not_reference 1 sha256:f8b9f69db456a9eb
-adam.ADAE[7].AOCCPFL: not_reference 1 sha256:f84606aa84a45468
-adam.ADSL[1]: cells 52 sha256:6f165c85346de92e
-adam.ADSL[6].RANDFL: not_reference 1 sha256:fb68869af9c8263c
-adam.ADSL[6].ITTFL: not_reference 1 sha256:fb68869af9c8263c
-adam.ADSL[6].DCSREAS: not_reference 1 sha256:7d234eb5a261f86f
-adam.ADSL[6].HEIGHTBL: not_reference 1 sha256:b458c1e0c27ef07a
-adam.ADSL[6].WEIGHTBL: not_reference 1 sha256:0777a1328d7643d8
-adam.ADSL[6].BMIBL: not_reference 1 sha256:6bacc9cae176444b
-adam.ADVS[2]: rows 326 sha256:38ba00686e98357f
-adam.ADVS[3]: rows 44 sha256:8a432912e6d0e481
-adam.ADVS[4].VSSEQ: cells 1931 sha256:e2891201fc09b8ba
-adam.ADVS[4].ADT: cells 1931 sha256:8f91e667331272eb
-adam.ADVS[4].ADY: cells 1931 sha256:db7c223973d4e32d
-adam.ADVS[4].VISIT: cells 1931 sha256:3084465b2fbffb89
-adam.ADVS[4].VISITNUM: cells 1931 sha256:d244c51667b83a30
-adam.ADVS[8].AVISIT: cells 4310 sha256:9419ce4fdf46f69f
-adam.ADVS[8].AVISITN: cells 4310 sha256:90c5a0f9ade1c05f
-adam.ADVS[8].ANL01FL: cells 4310 sha256:4b65a14759438c98
-adam.ADVS[9]: cells 4320 sha256:d8ff03fce98a6745
-adam.ADVS[11].AVISIT: cells 265 sha256:ab7f52ac72407603
-adam.ADVS[11].AVISITN: cells 265 sha256:7b5e8189f11fc429
-adam.ADVS[12]: cells 3048 sha256:a66eb75a0e59285b
-adam.ADVS[13]: cells 1463 sha256:dc8e602b7a33680d
-adam.ADVS[16]: cells 31722 sha256:f10c84f44c6e1b62
-adam.ADVS[23].ITTFL: not_reference 1 sha256:2a0ece2a7984e7cb
-adam.ADVS[23].AVALU: not_reference 1 sha256:15e90f932c74a31b
-ADSL built sha256:981f65c0429779fb
-ADAE built sha256:8af20790f60e3d23
-ADVS built sha256:32226caea3e7e8cd
-```
+<<PINS>>
 
-A pin holds our values to those of that build. What the comment of each
-pinned entry says they are is the test
-`test_our_values_are_those_the_comments_state` of
-tests/reproduce/test_reproduce_pharmaverse.py, which the gate runs on its
-own build (section "Planted defects"); its function `our_values` on the
-saved tables:
+A pin holds our values to those of the build its entry was written on.
+What the comment of each pinned entry says they are is the test
+`ours-stated` (`test_our_values_are_those_the_comments_state` in
+tests/reproduce/test_reproduce_pharmaverse.py), which the gate runs on its
+own build and requires by name. Its lines in the gate's run:
 
-```text
-$ python facts2.py <worktree> <saved tables>   (calls our_values of the test module)
-check: ok True
-  11 of 11: ADAE[0]: a start date with a year only: ASTDT, ASTDTF, ASTDY missing, TRTEMFL Y
-  52 of 52: ADSL[1]: a screen failure's EOSDT is the date of its disposition event
-  2449 of 2449: ADVS[2], [3], [4]: an end-of-treatment record holds VSSEQ's record's ADT, ADY, VISIT, VISITNUM, AVAL, CHG
-  4310 of 4310: ADVS[8]: an ambulatory ECG or retrieval visit is its own analysis visit, ANL01FL Y
-  23764 of 23764: ADVS[9]: CHG is AVAL - BASE wherever ours has it
-  265 of 265: ADVS[11]: a baseline from a screening visit is Baseline (0)
-  4511 of 4511: ADVS[12], [13]: ANL01FL Y on the baseline and after the treatment end
-  32092 of 32092: ADVS[16]: ASEQ numbers ours 1 to n in each subject (rows)
-```
+<<OURS>>
 
 The not_reference entries (the house's own variables) state no value: a
-pin alone holds them.
-
-The plants of the reviews' F3, F5 and N10 on these tables, each against
-the kit's entries with one dataset of ours changed (and, for F5, the
-review's entry added):
-
-```text
-$ python saved_check.py <worktree> <saved tables> plants
-check: ok True; 0 problems
-entries 240: {'catalog_gap': 63, 'form': 4, 'not_in_reference': 14, 'template_rule': 159}; pinned 35
---- D1 BASE follows ASEQ: ok False
-    adam.ADVS[D1]: 40 cells of the reference name no other record by ASEQ and USUBJID, PARAMCD: ...
-    adam.ADVS[D1]: 40 cells of our build name no other record by ASEQ and USUBJID, PARAMCD: ...
---- D2 SAFFL follows AGEGR1: ok False
-    adam.ADSL[D2]: 5 cells of the reference name no other record by AGEGR1 and USUBJID: ...
-    adam.ADSL[D2]: 5 cells of our build name no other record by AGEGR1 and USUBJID: ...
---- D2b SAFFL follows AGEGR1 by SEX: ok False
-    adam.ADSL[D2]: 5 cells of the reference name several records by AGEGR1 and SEX: ...
-    adam.ADSL[D2]: 5 cells of our build name several records by AGEGR1 and SEX: ...
---- AVAL + 0.123 on the 1931 LOV rows: ok False
-    adam.ADVS[5]: 1931 cells of our build are not the AVAL of the record their VSSEQ names: ...
---- AVAL + 0.123 on every LOV row: ok False
-    adam.ADVS[2]: our values in its 326 rows are not those pinned: sha256:c0de322be3f5f664, pinned sha256:38ba00686e98357f
-    adam.ADVS[3]: our values in its 44 rows are not those pinned: sha256:20d3875cc0ed5c5b, pinned sha256:8a432912e6d0e481
-    adam.ADVS[5]: 148 cells differ where VSSEQ does not: ...
-    adam.ADVS[5]: 2079 cells of our build are not the AVAL of the record their VSSEQ names: ...
---- EOSDT +100 days (screen failures): ok False
-    adam.ADSL[1]: our values in its 52 cells are not those pinned: sha256:745045ccf00cff26, pinned sha256:6f165c85346de92e
---- HEIGHTBL as text: ok False
-    adam.ADSL[6].HEIGHTBL: our values in its 306 cells are not those pinned: sha256:7c0b3d27d2b31bf6, pinned sha256:b458c1e0c27ef07a
-built ADSL digest sha256:981f65c0429779fb text sha256:56337ecd17b9d2ba
---- P12 plant: ok False
-    adam.ADVS[7]: 3 cells differ under the map, selected or of a value it names: ...
-```
-
-(Keys after the colon are cut here; the lines are the check's.)
+pin alone holds them. The reviews' plants of our values are P10-ours (our
+ASEQ emptied, the screen failures' EOSDT moved 100 days, HEIGHTBL written
+as text) and P13-follows (section "Planted defects").
 
 ## Domain points (per recommendation, pending SME review)
 
