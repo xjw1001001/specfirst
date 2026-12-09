@@ -186,7 +186,7 @@ planted "the CORE step of a gate takes no lock (amendment, item 6)" \
   'with open(os.devnull):' \
   "$T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs"
 
-planted "a slot the clean-clone script holds is reported free (lesson 121)" \
+planted "a slot the clean-clone script holds is reported free (lesson 126)" \
   src/specfirst/resources.py \
   '    if _locks_pid(lock) is not None or _keeper(lock) is not None:' \
   '    if _locks_pid(lock) is not None:' \

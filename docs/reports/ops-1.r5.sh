@@ -9,7 +9,7 @@
 # folder, copies the new test files in and runs the 24 new tests on that
 # code: each must fail. Part 2 runs the affected files on this checkout: all
 # must pass. Each pytest runs under `timeout`, and tests/conftest.py bounds
-# every wait in a test to 120 s (lesson 120). Nothing here is changed.
+# every wait in a test to 120 s (lesson 125). Nothing here is changed.
 set -u
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
   GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX GIT_CONFIG GIT_CONFIG_PARAMETERS \

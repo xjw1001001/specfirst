@@ -206,7 +206,7 @@ OPS_ACCEPTANCE = (
     "test_the_script_and_its_gate_run_on_the_processors_of_the_slot",
     "test_two_runs_of_core_never_overlap",
     "test_the_core_step_holds_the_core_lock_while_core_runs",
-    # lesson 121: a slot the clean-clone script holds is not reported free
+    # lesson 126: a slot the clean-clone script holds is not reported free
     "test_a_lock_kept_after_its_taker_ended_is_held",
     # review pass 3 of the amendment: the floor and reserve of slot 1, a wrapper of slot 1
     "test_slot_1_asks_the_floor_of_the_job_and_4_gb_more",
@@ -1193,6 +1193,15 @@ def _api(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _rounds(name: str) -> Callable[[Context], bool]:
+    """A check of read-1d (specfirst.score.roundgate), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.score import roundgate
+
+        return getattr(roundgate, name)(ctx.root, ctx.out)
+    return run
+
+
 _REAL1_CHECK = f"specfirst check {PILOT} --build build/p1/{PILOT}/first"
 
 
@@ -1761,6 +1770,25 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("no key", "a live run with a planted key: the files it wrote",
               _api("no_key")),
         Check("scratch removed", "the kits, tasks, runs and caches of the gate", _api("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # The round record (issue #47; docs/decisions/ADR-039.md): what a round of runs scored
+    # for one unit, as counts, written once after a content check; no committed round
+    # file ever changes. Kits 1 to 5 of the gate seed; no check calls a model.
+    "read-1d": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("content check", "specfirst.score.roundcheck.problems: the record of 25 runs on "
+              "5 kits; every refused kind planted, in the record and in a run", _rounds("content")),
+        Check("round record", "specfirst round record --unit tfl-ae-summary --round 1 --runs "
+              "RUNS --kits KITS --out DIR: lines, spread, gap, sets apart; written once; P1; "
+              "a module", _rounds("record_check")),
+        Check("rounds frozen", "specfirst round check; planted on a repository of its own",
+              _rounds("frozen")),
+        Check("scratch removed", "the kits, tasks and runs of the gate", _rounds("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

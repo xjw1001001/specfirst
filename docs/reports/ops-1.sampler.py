@@ -9,12 +9,12 @@ the load average and the processors busy in the whole machine. It writes
 samples.csv and, at the end or on SIGTERM, summary.txt with the peaks per
 holder and the lowest MemAvailable. It takes no lock and starts nothing.
 GB is 1000^3 bytes, as in specfirst.resources (the first hour sampled was
-printed in GiB under the label GB; docs/lessons.md, lesson 119).
+printed in GiB under the label GB; docs/lessons.md, lesson 124).
 
 /proc/locks leaves out a lock whose taker has ended, and its waiters: the
 lock of the clean-clone script, which `resources lock --fd N` takes for it.
 Then the holder is read from fdinfo (the lowest pid whose open file carries
-the lock), and the waiters are not counted (lesson 121).
+the lock), and the waiters are not counted (lesson 126).
 """
 import os
 import signal
@@ -135,7 +135,7 @@ def cpu_ticks():
 
 ncpu = os.cpu_count() or 1
 GB = 1000 ** 3  # every figure below is printed with " GB" beside it, and this is that GB
-UNITS = "units: GB = 1000^3 bytes, as specfirst.resources counts them (lesson 119)"
+UNITS = "units: GB = 1000^3 bytes, as specfirst.resources counts them (lesson 124)"
 peaks = {}  # holder name -> dict
 low = {"avail": None, "at": "", "holder": ""}
 stop = False
