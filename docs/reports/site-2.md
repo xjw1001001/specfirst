@@ -326,8 +326,8 @@ stopped on it.
 
 Main gained read-1d (`6b83949`: `specfirst.score.rounds` and its content
 check) and was merged into track/site (`f8bbdbf`). The lessons of read-1d
-are 119 to 123, so those of site-2 are now 124 to 127 (pass 1 of the
-review says "lesson 119": it is 124 now).
+are 119 to 123, so those of site-2 are now 124 to 127 (passes 1 and 3 of
+the review say "lesson 119": it is 124 now).
 
 - The page names the content check it ran, chosen from what the commit
   has (`roundfiles.content_check`); on the checkout's page: "0 round
@@ -387,8 +387,9 @@ merge. `b35ce42` to `c4e03a8` answer them:
 4. P3-4: `! important` and `!IMPORTANT`, `dvw`, `svw`, `lvw`, `vi`,
    `vmax` and `vmin`, a later rule by `[role`, `aria-hidden` on an element
    around the table or of it (a span aside), a closed `dialog` are found
-   (one plant, the section hidden from screen readers); `clip-path: none`
-   and `<caption class="vh">` are no longer refused. The other false
+   (one plant, the section hidden from screen readers); `<caption
+   class="vh">` is no longer refused, and `clip-path: none` was meant not
+   to be (pass 4 found that it still was; see below). The other false
    alarms stay, failing closed (Limits).
 5. P3-5: the table states its column count (`aria-colcount="11"`), and
    the card check holds it; one plant.
@@ -398,6 +399,41 @@ merge. `b35ce42` to `c4e03a8` answer them:
 The commits after `40d469b` (the merge, `roundfiles`, the answers to pass
 3) go to review pass 4, and the gate runs on the final commit.
 
+## Review pass 4 and what changed
+
+The reviewer signed `add5d03` (pass 4: the merge, the round reader, the
+answers to pass 3) with four findings, none blocking. The gate had not
+started on `add5d03` (its job still waited for the lock and was
+withdrawn), so `f6e258e` answers the two in the checks:
+
+1. P4-1: the exemption of `clip-path: none` and `clip: auto` gave back
+   the space before its look-ahead and refused them as the template
+   writes them; it reads `:(?!\s*(?:none|auto)\b)` now.
+2. P4-2: `white-space: pre-wrap` and `pre-line` on a column name pass
+   (they wrap); `text-wrap: nowrap` is found; a fold hidden from screen
+   readers (`aria-hidden`) is found; a link to a note is held by what
+   stands before it from the last tag on, so a link after plain text is
+   found.
+
+A unit test holds each
+(`test_the_forms_review_pass_4_named_are_read_as_they_mean`): the two clips and the two wrapping forms raise nothing; a
+clip of the rows' group, `text-wrap: nowrap`, a fold hidden from screen
+readers and a note link after plain text each raise a problem. Left, and
+written below: `nowrap` on the gap's cell itself or on a column name
+outside the narrow block, a later rule inside the narrow block (P3-3), a
+note link in a span inside `sup.nm` (refused, failing closed); P4-3 and
+P4-4 below.
+
+- P4-3 (a nit, a follow-up): `roundfiles._shown` hides the parts of a
+  path that have the form of a kit ID; read-1d's `shown_path` hides every
+  part that is not the folder, a catalog unit, a round file name or the
+  README. A folder named by a seed or a decision ID would show in the
+  page's build error, not in `round check`'s. Using read-1d's function
+  from roundfiles is the follow-up, for site or rounds, after both are
+  merged.
+- P4-4: Limits now say four widths; the review's own texts keep the
+  lesson numbers they had when written.
+
 ## The gate
 
 GATE
@@ -405,7 +441,7 @@ GATE
 ## Limits
 
 - The gate does not render the page. Widths, wrapping and the look are
-  measured above, once, at two widths; a later change of the stylesheet
+  measured above, once, at four widths (320 to 1280 px); a later change of the stylesheet
   needs that measure again (lesson 124).
 - The contrast check knows the pairs of tokens listed in
   `progressgate.PAIRS`, by hand. A rule that sets a new token on a new
