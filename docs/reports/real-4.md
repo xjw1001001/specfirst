@@ -112,10 +112,9 @@ A new entry changes `registry.json` and so `registry_sha256` in every
 generated kit.yaml and every reader task folder (CLAUDE.md, gotchas); an
 entry added does not fail read-2a's kept dry run (ADR-017). `display.pattern`
 itself is not changed: it binds that run. D6 (the minus sign of a value
-that rounds to zero) is a difference of display against statement 5 of
-`display.pattern`: it is classified (`formats`, a proof that builds the
-other rule) or becomes an option of a new entry, not a change of the
-existing one.
+that rounds to zero) needs no new entry: real-5b added
+`display.pattern.signed` for the same text in Table 14-3.11, named by an
+`other_build` proof; the first version of this paragraph missed it.
 
 ### Layout kinds
 
