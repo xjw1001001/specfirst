@@ -38,9 +38,9 @@ its source: check the source before acting on a point.
 SME-76 to SME-78), read 5 (SME-27, SME-54 to SME-56, SME-75), gen 4
 (SME-28, SME-29, SME-32 and SME-34), std 36 (SME-30, SME-31, SME-35 to
 SME-53 and SME-60 to SME-74). SME-54 to SME-78 come from branches not yet
-on `main` (track/score, track/real, track/catalog4, track/read,
-track/pvkit): each section says which, and at which commit the point was
-checked.
+on `main` (track/score, track/real, track/catalog4, track/pvkit), except
+SME-75 (track/read, on `main` since `bad3089`): each section says which,
+and at which commit the point was checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -693,18 +693,21 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Numbers: none. An SME should judge whether a delivered table would be
   expected to carry any of the left-out facts in its footnotes.
 
-### The reproduction kit pharmaverse-generic (track pvkit, real-6, ADR-042; at `9a44668`)
+### The reproduction kit pharmaverse-generic (pvkit, real-6, ADR-042)
+
+Checked at `9a44668` of track/pvkit.
 
 SME-76 to SME-78 are choices of real-6 per recommendation, pending SME
 review. They are decisions of the kit kits/pharmaverse-generic (tier D,
 PLAN.md 6.1: never a reading input), cited from the public admiral
-templates that built its reference ADaM: admiral v1.5.0 at `3d82115b`,
-on pharmaversesdtm 1.6.0 (`0357d9c`) and pharmaverseadam 1.4.0
-(`c7d3881`). Where a template's rule is no alternative of `catalog@3`,
-the gold takes the nearest one, the kit's gold/exceptions.yaml explains
-each difference it makes, and the missing alternative is a record
-`pv.<slug>` of standard/BACKLOG.yaml. All three are on track/pvkit, not
-yet on `main`.
+templates that built its reference ADaM, pharmaverseadam 1.4.0
+(`c7d3881`): admiral v1.5.0 at `3d82115b`, on pharmaversesdtm 1.5.0. The
+kit reads pharmaversesdtm 1.6.0 (`0357d9c`), whose data the kit reads
+are those of 1.5.0 (ADR-042, sources). Where a template's rule is no
+alternative of `catalog@3`, the gold takes the nearest one, the kit's
+gold/exceptions.yaml explains each difference it makes, and the missing
+alternative is a record `pv.<slug>` of standard/BACKLOG.yaml. All three
+are on track/pvkit, not yet on `main`.
 
 #### SME-76 `ae.start.imputation`: a start date with a year only
 
@@ -762,7 +765,9 @@ yet on `main`.
   standard/BACKLOG.yaml, `pv.eot-window`.
 - Options: A, `last_analysis_visit` with `after` 5: the last analysis
   visit whose AVISITN is greater than 5, whatever its date (the
-  treatment end date is not read). B, `last_on_treatment_value`. C,
+  treatment end date is not read). B, `last_on_treatment_value`: the last
+  post-baseline value on or before the date of last dose (it reads the
+  treatment end date). C,
   `none`. D, not in the catalog: as the template, the last record with
   4 < AVISITN <= 13, ANL01FL "Y" (on treatment) and no DTYPE, where
   AVISITN is the week number.
@@ -887,8 +892,8 @@ yet on `main`.
   list is also the owner's scope choice. Sources, as ADR-031 names them:
   ICH E9, section 5.1 (the analysis is specified before the data are
   seen); ICH E3, section 14; CDISC ARS v1, `mainListOfContents`.
-- Current state: follows A on track/read (not yet on `main`): every
-  generated kit holds the file.
+- Current state: follows A on `main` (track/read, merged in `bad3089`):
+  every generated kit holds the file.
 - Numbers: none; the answers name, they compute nothing.
 
 ## Track gen
