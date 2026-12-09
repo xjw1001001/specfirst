@@ -87,6 +87,7 @@ first commit.
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 
 ### Standard versions frozen
 
