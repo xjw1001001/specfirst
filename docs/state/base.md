@@ -80,8 +80,9 @@ the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
 
 The coordinating session's request of 2026-12-08, after an hour of the
 machine was measured (ADR-034, the amendment; the report, section 9).
-Approved by the base session for the owner on 2026-12-08. Status: built;
-the gates, the review and the merge follow.
+Approved by the base session for the owner on 2026-12-08. Status: merged
+to main on 2026-12-09, after the gates ops-1, base-0 and gen-1a on clean
+clones of `e2c19f2` and review pass 3, signed (docs/reports/ops-1.review.md).
 
 - Two slots: slot 0 `/run/lock/specfirst-heavy.lock` on processors 0 to 3,
   slot 1 `/run/lock/specfirst-heavy.1.lock` on 4 to 7. A job takes the
@@ -94,7 +95,18 @@ the gates, the review and the merge follow.
   once. `specfirst doctor` prints one line per slot and one for CORE.
 - A third slot waits for a run of CORE measured: the clean-clone gate
   gen-1a of this change ran on slot 0 under the sampler (report, section
-  9).
+  9.6). Its job took at most 2.63 GB, CORE 2.48 GB in two runs; with
+  three heavy jobs at once, `MemAvailable` stayed at 10.10 GB or more. The
+  third slot is a further amendment, proposed apart.
+- The rule for heavy work from this merge: `python -m specfirst.resources
+  hold JOB -- CMD`, or `specfirst gate`, `specfirst build` and
+  `scripts/clean_clone_gate.sh` by themselves; no `flock` or `taskset` by
+  hand. The interim forms by hand with `SPECFIRST_HEAVY_LOCK` rename the
+  slots in doctor (review G6); the interim slot 2 (`specfirst-heavy.2.lock`,
+  processors 8 to 11) is known to no code until the third slot is.
+- Open from the review, for the third slot: H1 (a test asserts more than
+  8 processors), H4 (`core_workers` counts the machine's processors, not
+  the slot's), and "3000 MB" in the amendment, which is MiB (3.15 GB).
 
 ## Open
 
