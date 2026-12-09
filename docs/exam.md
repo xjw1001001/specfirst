@@ -105,6 +105,12 @@ environment.
    seed's name; for a sealed seed, the freeze it serves (as the index names
    it); the round number (1 to 999, one that no unit has in
    docs/rounds/ yet); the cap in US dollars (an amount the owner approved).
+   A run starts only while what is spent and a reserve for the next run
+   stay under the cap; the reserve is the largest of twice the dearest run,
+   the bound of the request and USD 1 (`ledger.may_start`, ADR-016,
+   decision 7). A run the cap holds back is counted "not started" and fails
+   the job, so a cap under USD 1 or under the bound of one request starts
+   no run at all.
    Approve the review of the environment. The job's log gives counts only.
 7. **The records.** The job's one artifact, `exam-rounds`, holds one round
    record per unit (`<unit>/round-<NNN>.json`), each through #47's content

@@ -43,18 +43,19 @@ done the job reports which step is missing, writes no kit and ends well.
 
 ## Commands and output
 
-The light checks of the gate (those that write no kit), outside the heavy
-lock, before the gate:
+The checks of the gate exam-2 (all but doctor, the unit tests and the clean
+tree, which the clean-clone gate below runs), on slot 2 of the heavy lock,
+on the working tree of 0754d00 (main merged) with the fix below
+(2026-12-09):
 
 ```text
-$ bash light_sealgate.sh   # ruff, then sealgate's seeds_check, not_run_check,
-                           # refusals_check, workflow_check, done
-All checks passed!
-lint ok
+$ bash dev_sealgate.sh 2 sg3   # sealgate.seeds_check, not_run_check, refusals_check,
+                               # job_check, workflow_check, done, each in turn
 == seeds_check
   kits/seeds/ and every maintained file of the checkout: passes
   seeds: 0 encrypted (dev 0, test 0, sealed 0); no recipient yet
   a scratch state: two seeds encrypted to a throwaway key: passes
+  the seed opens with its key and is the seed of its index: passes
   planted, the seed file as a file: refused (notes.md: holds a seed in plaintext)
   planted, the seed as one line of a file: refused (notes.md: holds a seed in plaintext)
   planted, a kit's seed of a seen kit: refused (notes.md: holds a seed in plaintext)
@@ -63,8 +64,12 @@ lint ok
   planted, a second recipient: refused (kits/seeds/seeds.yaml has a recipient already; ...)
   planted, a seed of fewer than 32 characters: refused (the seed file holds fewer than 32 characters: ...)
   planted, a name written twice: refused (the seed 'dev-1' exists; ...)
+  planted, a train kit among a dev seed's kits: refused (kit 1 of the set is a train kit, not a dev kit)
+  planted, a sealed seed that names no freeze: refused (a sealed seed names the one freeze it serves ...)
+  planted, a freeze served by two sealed seeds: refused (the freeze gate-freeze-1 is served by the seed 'sealed-1' already; ...)
   planted, an index whose SHA-256 is not the seed's: refused (the seed 'dev-1' is not the one of kits/seeds/seeds.yaml (SHA-256 differs))
--- PASS seeds_check
+  planted, an index written by hand: a dev seed that names a freeze: refused (kits/seeds/seeds.yaml: seed 'dev-1': a dev seed serves no freeze)
+-- PASS seeds_check (33.9 s)
 == not_run_check
   no key pair, no seed, no secret: exit 0, 4 lines, no kit written
     ::notice title=exam::not run: kits/seeds/seeds.yaml names no recipient or no seed yet (docs/exam.md, steps 4 and 5)
@@ -78,15 +83,53 @@ lint ok
   the next step: exam: round: no kits, not run: passes
   the next step: exam: record: no kits, not run: passes
   planted, a key that is not the recipient's (fails, never reported): refused (exam: the key does not open the seed sealed-1, or the seed is not the one of its index)
--- PASS not_run_check
+-- PASS not_run_check (0.8 s)
 == refusals_check
-  planted, a train kit (no kit written): refused (exam: refused: kit 2 of the set is a train kit, not a dev kit)
-  planted, a kit on the seen list (no kit written): refused (exam: refused: kit 6 of the set is on the seen list)
-  planted, fewer than five kits (no kit written): refused (exam: refused: an exam takes at least 5 kits)
-  planted, a round number already recorded (no kit written): refused (exam: refused: round 2 is recorded already (1 unit))
-  planted, a sealed seed without a freeze tag (no kit written): refused (exam: refused: a sealed seed needs a freeze tag)
-  planted, a freeze tag with a dev seed (no kit written): refused (exam: refused: a freeze tag is for a sealed seed only)
--- PASS refusals_check
+  planted, a train kit (an index written by hand); no kit written: refused (exam: refused: kit 2 of the set is a train kit, not a dev kit)
+  planted, a kit of the seed on the seen list; no kit written: refused (exam: refused: kit 7 of the set is on the seen list)
+  planted, fewer than five kits (an index written by hand); no kit written: refused (exam: refused: an exam takes at least 5 kits)
+  planted, a round number already recorded; no kit written: refused (exam: refused: round 2 is recorded already (1 unit))
+  planted, a sealed seed without a freeze tag; no kit written: refused (exam: refused: a sealed seed needs a freeze tag)
+  planted, a sealed seed under another freeze; no kit written: refused (exam: refused: the seed sealed-1 serves another freeze)
+  planted, a freeze tag with a dev seed; no kit written: refused (exam: refused: a freeze tag is for a sealed seed only)
+-- PASS refusals_check (0.1 s)
+== job_check
+  exam kits: 5 sealed kits written: passes
+  exam round: the reader through a planted API, counts only: passes
+  exam record: 4 round records, written once: passes
+    mod-ae-emergence/round-001.json: split sealed, freeze gate-freeze-1, 0 kits, 0 lines, left out 5 (set_unknown 5)
+      #47's check of a committed record: passes
+    mod-populations/round-001.json: split sealed, freeze gate-freeze-1, 0 kits, 0 lines, left out 5 (set_unknown 5)
+      #47's check of a committed record: passes
+    mod-treatment/round-001.json: split sealed, freeze gate-freeze-1, 0 kits, 0 lines, left out 5 (set_unknown 5)
+      #47's check of a committed record: passes
+    tfl-ae-summary/round-001.json: split sealed, freeze gate-freeze-1, 0 kits, 0 lines, left out 5 (set_unknown 5)
+      #47's check of a committed record: passes
+  | exam: seed sealed-1 (sealed), 5 kits, round 1
+  | exam: sealed for the freeze gate-freeze-1
+  | exam: 5 kits written (sealed)
+  | exam: ok
+  | exam: round: 5 runs, 5 scored, 0 failed, 0 not started; USD 0.00 of a cap of USD 10.00
+  | exam: ok
+  | exam: record: mod-ae-emergence, round 1: 0 kits, 0 lines, 5 runs left out; the content check passed
+  | exam: record: mod-populations, round 1: 0 kits, 0 lines, 5 runs left out; the content check passed
+  | exam: record: mod-treatment, round 1: 0 kits, 0 lines, 5 runs left out; the content check passed
+  | exam: record: tfl-ae-summary, round 1: 0 kits, 0 lines, 5 runs left out; the content check passed
+  | exam: ok
+  | (1 mask commands, which the runner takes and never shows)
+  the job's log passes #47's content check (acceptance): passes
+  planted, a kit ID as a seed's name: refused (exam: log: line 13 holds a kit ID)
+  planted, a decision ID as a freeze tag: refused (exam: log: line 13 holds a decision ID)
+  planted, the SHA-256 of a kit.yaml as a freeze tag: refused (exam: log: line 13 holds the SHA-256 of a kit.yaml)
+  planted, a gold value as a seed's name: refused (exam: log: line 13 is not a line of the exam's own)
+  planted, a line of the seed: refused (exam: log: line 13 holds a line of the seed)
+  planted, a kit's seed: refused (exam: log: line 13 holds a line of the seed)
+  planted, the study ID: refused (exam: log: line 13 holds a kit ID)
+  planted, a canary of the kits: refused (exam: log: line 13 is not a line of the exam's own)
+  planted, a line of another form: refused (exam: log: line 13 is not a line of the exam's own)
+  planted, a mask of another string: refused (exam: log: line 13 is not a line of the exam's own)
+  planted, a second sealed exam of the freeze (acceptance): refused (exam: refused: a sealed round of the freeze gate-freeze-1 exists (4 records))
+-- PASS job_check (674.9 s)
 == workflow_check
   .github/workflows/exam.yml: passes
   planted, a second upload: refused (job exam, step 8: the one upload is the last step, ...)
@@ -94,14 +137,47 @@ lint ok
   planted, a key in the record step: refused (job exam, step 6: the step that holds SPECFIRST_SEED_KEY runs one of the scripts ...)
   planted, the kits copied into the records' folder: refused (job exam, step 3: the folder of the round records is named by RECORD_SCRIPT alone, ...)
   planted, no record step: refused (job exam: 0 steps run RECORD_SCRIPT and 1 upload; one of each: ...)
--- PASS workflow_check
+-- PASS workflow_check (0.1 s)
 == done
 removed /tmp/specfirst-exam2-...
--- PASS done
-LIGHT PASS
+-- PASS done (0.0 s)
+SEALGATE PASS
 ```
 
+The records score no line: each of the five runs is left out as
+`set_unknown`, since the API reader's `api.json` does not yet name its input
+selection (see Limits). The round step's "5 scored" is the harness's count
+of answers scored; the record's lines need the selection too.
+
+The first run of these checks on real kits (the run before, same slot) found
+a defect of the gate itself: its planted round had a cap of USD 1, under
+the reserve `ledger.may_start` holds for the next run (the largest of twice
+the dearest run, the bound of the request and USD 1). All five runs were
+"not started", no record was written, and so the second sealed exam was not
+refused:
+
+```text
+  exam round: the reader through a planted API, counts only: FAILS: exam: round: 5 runs, 0 scored, 0 failed, 5 not started; USD 0.00 of a cap of USD 1.00; exam: FAILED
+  exam record: 0 round records, written once: FAILS: exam: FAILED; exam: FAILED (RoundError)
+  planted, a second sealed exam of the freeze (acceptance): NOT REFUSED:
+-- FAIL job_check (810.1 s)
+SEALGATE FAIL
+```
+
+The planted round now takes the cap of read-2c's gate, USD 10
+(`sealgate.CAP_USD`; nothing is spent), docs/exam.md says in step 6 which cap
+starts a run, and lesson 129 says why the light tests missed it (the unit
+test of the round step stubs `ledger.run_round`).
+
 (Long problem lines shortened with "..." here; the gate log holds them whole.)
+
+The whole light unit suite on the tree of 433fb1d (exam-2, before main was
+merged), on slot 2:
+
+```text
+$ python -m pytest -m "not evidence" -q -p no:cacheprovider
+2478 passed, 77 deselected in 5823.54s (1:37:03)
+```
 
 The new `seen` count of the round records, planted first (R5): a pytest
 plugin that replaces `rounds.seen_of` by one that counts no kit as seen

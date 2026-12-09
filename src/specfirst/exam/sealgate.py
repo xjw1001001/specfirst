@@ -52,6 +52,7 @@ KITS = [1, 2, 3, 4, 5]  # the kits of the sealed seed
 DEV_KITS = [5, 7, 15, 16, 17]  # dev kits of a set by the split plan (genkits.SPLIT_PLAN)
 UNIT = "tfl-ae-summary"
 DATE = "2026-12-09"
+CAP_USD = 10.0  # of the planted round: nothing is spent
 _STATE: dict[str, object] = {}
 
 
@@ -339,7 +340,9 @@ def job_check(root: Path, out: Out) -> bool:
                        genkits.read_manifest(folder)["split"] for folder in folders} == {
                        "sealed"} else log[-3:])
     planted = _replies(root, folders)
-    code = job.run_round(root, "1", kits, work, 1.0, log.append, "live", planted)
+    # A run starts only while what is spent and a reserve of at least USD 1 for the next
+    # run stay under the cap (ledger.may_start): the cap of read-2c's gate, USD 10.
+    code = job.run_round(root, "1", kits, work, CAP_USD, log.append, "live", planted)
     good = _passes(out, "exam round: the reader through a planted API, counts only",
                    [] if code == 0 else log[-2:]) and good
     code = job.record_round(root, "1", kits, work, records, FREEZE, log.append)
