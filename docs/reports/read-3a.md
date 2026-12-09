@@ -61,7 +61,7 @@ asks the decisions the kit's gold marks `asked` (two on the unit kit), and
 an API run logs each of them, so the counts of asks and questions are
 gold's plus the planted one. The fourth was an assert that 102b6ea had
 left without `; a single run`. The gate read-3a's check `asks` had the
-same wrong count and now counts gold's asks too (lesson 126).
+same wrong count and now counts gold's asks too (lesson 129).
 
 The first run of the gate read-3a, in the worktree, failed two checks,
 each now planted in a unit test first (rule R5):
@@ -69,7 +69,7 @@ each now planted in a unit test first (rule R5):
 | Check | What it found | Fixed; planted in |
 |---|---|---|
 | repeats | the fix of K10 gave a line with no counted run (the round given again from its cache) every kit as its set: with no condition counted, `all` over no condition holds | a line with no counted run has no set; test_repeats.py `test_a_condition_with_no_counted_run_does_not_empty_the_set` |
-| budget | USD 2.10 spent and USD 1.80 held were refused under a cap of USD 3.90: 2.1 + 1.8 is 3.9000000000000004 in floating point | `runs.cap_problem` and `ledger.may_start` compare the sum rounded to 6 places; test_repeats.py `test_what_a_cap_charges`, test_ledger.py `test_a_run_that_fits_the_cap_to_the_cent_starts` (lesson 127) |
+| budget | USD 2.10 spent and USD 1.80 held were refused under a cap of USD 3.90: 2.1 + 1.8 is 3.9000000000000004 in floating point | `runs.cap_problem` and `ledger.may_start` compare the sum rounded to 6 places; test_repeats.py `test_what_a_cap_charges`, test_ledger.py `test_a_run_that_fits_the_cap_to_the_cent_starts` (lesson 130) |
 
 ## The merge of read-1d: the round record reads an API run as one
 
@@ -107,7 +107,7 @@ api: True | failure: rate_limited | calls: {'live': 1, 'stored': 0, 'retries': 5
 ```
 
 A run of test_rounds.py on `a5de975`, before the clean-clone gates,
-found one more assert that read-3a made stale (`1b25784`, lesson 129):
+found one more assert that read-3a made stale (`1b25784`, lesson 132):
 read-1d's `test_the_record_of_the_four_runs` held the four runs of its
 fixture (arms S and C, the stub's two runs of arm R) to provenance
 `unknown`, true only before read-3a; they are `none` (ADR-038, decision
