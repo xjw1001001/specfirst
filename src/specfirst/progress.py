@@ -804,7 +804,7 @@ def _row(row: dict, data: dict, built: int) -> str:
         f'<code title="{_e(row["hash"])}">{_e(row["hash"][:12])}</code>' if row["hash"] else
         NONE,
     ]
-    head = (f'<th scope="row"><code>{_e(row["unit"])}</code>'
+    head = (f'<th scope="row" role="rowheader"><code>{_e(row["unit"])}</code>'
             f'<span class="chip">{_e(row["kind"].replace("_", " "))}</span>'
             + (f'<span class="title">{_e(row["title"])}</span>' if row["title"] else "")
             + "</th>")
@@ -814,8 +814,9 @@ def _row(row: dict, data: dict, built: int) -> str:
         classes = " ".join(c for c in (css, "empty" if cell == NONE and name not in (
             "Train", "Test") else "") if c)
         shown = f' class="{classes}"' if classes else ""
-        tds.append(f'<td{shown} data-label="{_e(name)}"><div>{cell}</div></td>')
-    return (f'<tr data-kind="{_e(row["kind"])}" data-state="{_e(row["state"])}" '
+        tds.append(f'<td role="cell"{shown} data-label="{_e(name)}"><div>{cell}</div></td>')
+    # The roles keep the table's semantics where a card's CSS display drops them.
+    return (f'<tr role="row" data-kind="{_e(row["kind"])}" data-state="{_e(row["state"])}" '
             f'data-who="{_e(chr(10).join(row["contributors"]))}">{head}{"".join(tds)}</tr>')
 
 
@@ -930,7 +931,8 @@ def _table(data: dict, built: int) -> str:
         'placeholder="unit, title, branch, name"></div>'
         '<p id="f-shown" aria-live="polite"></p></div>')
     head = "".join(
-        f'<th scope="col">{_e(name)}{"&#160;" + _note(letter) if letter else ""}</th>'
+        f'<th scope="col" role="columnheader">{_e(name)}'
+        f'{"&#160;" + _note(letter) if letter else ""}</th>'
         for name, _, letter in COLUMNS)
     body = "\n".join(_row(row, data, built) for row in rows)
     notes = ('<ol class="notes" type="a">' + "".join(
@@ -938,8 +940,9 @@ def _table(data: dict, built: int) -> str:
     return "\n".join([
         '<section class="card flush" aria-labelledby="h-units">',
         '<h2 id="h-units">Units and table families</h2>', filters,
-        '<div class="tablebox"><table id="units" class="units">',
-        f"<thead><tr>{head}</tr></thead>", f"<tbody>\n{body}\n</tbody>",
+        '<div class="tablebox"><table id="units" class="units" role="table">',
+        f'<thead role="rowgroup"><tr role="row">{head}</tr></thead>',
+        f'<tbody role="rowgroup">\n{body}\n</tbody>',
         "</table></div>", notes, "</section>"])
 
 

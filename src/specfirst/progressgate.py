@@ -465,13 +465,14 @@ def static_text(page: str) -> str:
 
 def body_rows(page: str) -> list[str]:
     """The rows of the table's body, each from its `<tr ...>` to its `</tr>`."""
-    body = re.search(r"<tbody>(.*?)</tbody>", page, flags=re.S)
+    body = re.search(r"<tbody\b[^>]*>(.*?)</tbody>", page, flags=re.S)
     return re.findall(r"<tr\b[^>]*>.*?</tr>", body.group(1), flags=re.S) if body else []
 
 
 def row_of(rows: list[str], unit: str) -> str | None:
-    head = f'<th scope="row"><code>{html.escape(unit)}</code>'
-    mine = [r for r in rows if head in r]
+    head = re.compile(r'<th scope="row"[^>]*><code>' + re.escape(html.escape(unit))
+                      + "</code>")
+    mine = [r for r in rows if head.search(r)]
     return mine[0] if mine else None
 
 
@@ -502,7 +503,7 @@ def scripts_off_problems(page: str, data: dict) -> list[str]:
 
 def scripted_rows(page: str) -> str:
     """The plant: the rows written by a script instead of standing in the page."""
-    body = re.search(r"<tbody>(.*?)</tbody>", page, flags=re.S)
+    body = re.search(r"<tbody\b[^>]*>(.*?)</tbody>", page, flags=re.S)
     assert body is not None
     moved = json.dumps(body.group(1))
     return page.replace(body.group(0), "<tbody></tbody>").replace(
@@ -601,7 +602,7 @@ def nojs_problems(page: str, data: dict, built_at: str = BUILT_AT) -> list[str]:
 
 def hidden_row(page: str) -> str:
     """The plant: a row hidden until the script shows it."""
-    return page.replace("<tr data-kind=", "<tr hidden data-kind=", 1)
+    return re.sub(r"<tr\b(?=[^>]*data-kind=)", "<tr hidden", page, count=1)
 
 
 def scripted_score(page: str) -> str:
@@ -652,7 +653,8 @@ def card_problems(page: str) -> list[str]:
     """Under 43.75rem each row is a card (ADR-040, amendment of site-2): the narrow rule
     makes rows grid cards, hides the header row (visually) and shows each cell's column
     name from its data-label; the unit heads the card, its kind in the same cell; every cell
-    names its column; no fixed width beyond a phone outside the table's box."""
+    names its column and keeps its role; no fixed width beyond a phone outside the table's
+    box."""
     found = []
     if '<meta name="viewport" content="width=device-width, initial-scale=1">' not in page:
         found.append("no viewport meta element")
@@ -678,22 +680,30 @@ def card_problems(page: str) -> list[str]:
         unit = match.group(3) or match.group(5)
         if (value if unit != "px" else value / 16) > PHONE_REM:
             found.append(f"'{match.group(0)}': a fixed width beyond a phone ({PHONE_REM}rem)")
-    head = re.search(r"<thead><tr>(.*?)</tr></thead>", page, flags=re.S)
+    head = re.search(r"<thead\b[^>]*><tr\b[^>]*>(.*?)</tr></thead>", page, flags=re.S)
     headers = [plain(re.sub(r"<sup>.*?</sup>", "", h, flags=re.S))
-               for h in re.findall(r'<th scope="col">(.*?)</th>', head.group(1), flags=re.S)
-               ] if head else []
+               for h in re.findall(r'<th scope="col"[^>]*>(.*?)</th>', head.group(1),
+                                   flags=re.S)] if head else []
+    if 'role="table"' not in page or '<thead role="rowgroup"><tr role="row">' not in page:
+        found.append("the table or its header row without its role")
     if not headers:
         found.append("no header row")
     for row in body_rows(page):
-        unit = re.search(r'<th scope="row"><code>([^<]*)</code>', row)
+        unit = re.search(r'<th scope="row"[^>]*><code>([^<]*)</code>', row)
         name = unit.group(1) if unit else "?"
         cells = re.findall(r"<(th|td)\b([^>]*)>", row)
-        if not cells or cells[0] != ("th", ' scope="row"'):
+        if not cells or cells[0][0] != "th" or 'scope="row"' not in cells[0][1]:
             found.append(f"{name}: the row does not start with its unit")
             continue
+        # A card's CSS display drops the table's semantics: the roles keep them.
+        roles = [re.search(r'\brole="([^"]*)"', a) for _, a in cells]
+        if not re.match(r'<tr\b[^>]*\brole="row"', row) or [
+                r.group(1) if r else None for r in roles] != ["rowheader"] + ["cell"] * (
+                len(cells) - 1):
+            found.append(f"{name}: a row or cell without its role")
         if len(cells) != len(headers):
             found.append(f"{name}: {len(cells)} cells under {len(headers)} columns")
-        kind = re.search(r'<th scope="row">.*?</th>', row, flags=re.S)
+        kind = re.search(r'<th scope="row"[^>]*>.*?</th>', row, flags=re.S)
         if not kind or '<span class="chip">' not in kind.group(0):
             found.append(f"{name}: the unit's cell does not hold its kind")
         for number, (_, attrs) in enumerate(cells[1:], 1):
@@ -716,13 +726,19 @@ def without_narrow_rule(page: str) -> str:
 
 def cell_without_label(page: str) -> str:
     """The plant: the first cell of the body without its data-label."""
-    at = page.index("<tbody>")
+    at = page.index("<tbody")
     return page[:at] + re.sub(r' data-label="[^"]*"', "", page[at:], count=1)
 
 
 def label_not_its_column(page: str) -> str:
     """The plant: a cell that names another column."""
     return page.replace('data-label="Train"', 'data-label="Test"', 1)
+
+
+def cell_without_role(page: str) -> str:
+    """The plant: a cell of the body without its role, which a card's display drops."""
+    at = page.index("<tbody")
+    return page[:at] + page[at:].replace(' role="cell"', "", 1)
 
 
 def fixed_width(page: str) -> str:
@@ -844,6 +860,7 @@ CARD_PLANTS = (
     ("a cell without its label", cell_without_label),
     ("a label that is not its column's", label_not_its_column),
     ("a table with a fixed minimum width", fixed_width),
+    ("a cell without its role", cell_without_role),
 )
 
 
