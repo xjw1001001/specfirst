@@ -684,11 +684,52 @@ every answer is planted. What it adds:
 - The gate `read-3a` (src/specfirst/harness/gate3a.py).
 
 The fresh-context review of 8d1abea was not signed (K1 to K4 blocking,
-K5 to K10 not): every finding is fixed and planted, or answered
-(docs/reports/read-3a.md, "The review, pass 1"); the reviewer's second
-pass reads the fixes. The texts the fixes changed (ADR-038, decisions 2
+K5 to K10 not): every finding is fixed, planted or answered
+(docs/reports/read-3a.md, "The review, pass 1"), but for two plants
+(K14). The second pass, of `1660347`, `dd74383`'s gates.py, `a5de975`
+and `1b25784`, is signed; its findings K11 to K16 do not block and are
+open (below). The texts the fixes changed (ADR-038, decisions 2
 to 6; ADR-037, decision 14) were approved by the base session for the
 owner on 2026-12-08.
+
+Merging main brought read-1d's round record (`dd74383`). Its
+score/rounds.py told an API run by the file name api.json, which read-3a
+removed; with the base session's approval read-3a's commit `a5de975`
+reads an API run by its adapter and reads its asks (test_rounds.py
+`test_an_api_run_in_run_json_is_read_as_one`), and `1b25784` counts the
+runs of read-1d's own test as provenance `none`, not `unknown`. Its
+`cli_failure` does not yet refuse every run `runs.no_score` refuses; told
+to the rounds track.
+
+Open from the review's second pass (docs/reports/read-3a.review.md,
+"New findings"), none blocking, each with the time the reviewer gives:
+
+- K11, before the first live round: a CLI run whose out/decisions.jsonl
+  is missing or does not parse (`valid: false`) has no reason in
+  `runs.score_reasons`, so `run repeats` counts it with the house default
+  in place of each record lost (the API reader and the round record
+  leave such a run out).
+- K12, before a capped series runs unattended: `run arm --cap` does not
+  charge a folder whose run.json was never written (it is written last)
+  and writes over it; two capped series at once read the same spend;
+  `run probe` writes over probe-<task> with no cap.
+- K13, before the first live round: every `over_budget` line maps to
+  `no_end`, so "no price for <model>" leaves a run out for good under
+  that name; ADR-038, decision 3, does not name the case.
+- K14: plants still missing for the fallback bound of `api.preview`, the
+  version check of `ledger._kept_problems`, and `asks_of` in
+  `Scorer.score` for an API run (no test scores an API run through
+  `rounds.make`).
+- K15, before a round of API runs is recorded (rounds track):
+  `rounds.FAILURES` lacks `sealed` and `task_folder`, so the content
+  check makes `rounds.write` refuse a round with an API run that failed
+  so (loudly; no wrong record).
+- K16 (rounds track; the first point before a run is kept from read-3a
+  on): `rounds.provenance_of` reads the record only, so a kept run whose
+  record says `fresh` counts as fresh and live (K2 in the round record);
+  the line of `set_unknown` in the docstring of rounds.py still names
+  api.json, as what was before ADR-037, decision 13; `line_key` holds no
+  reader version (K7).
 
 Left for read-3 itself: the first live round. Its amount is the owner's
 (ADR-038, "The cost of the first live round": the next five dev kits of

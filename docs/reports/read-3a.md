@@ -34,7 +34,8 @@ planted scores. Model use: none. Spend: USD 0.
 
 The fresh-context reviewer found four blocking findings and six that do
 not block (docs/reports/read-3a.review.md). Each is fixed and planted
-first (rule R5), or answered:
+first (rule R5), or answered; the second pass found two plants still
+missing (K14, "The review, pass 2" below):
 
 | Finding | What changed | Planted in |
 | --- | --- | --- |
@@ -69,6 +70,82 @@ each now planted in a unit test first (rule R5):
 |---|---|---|
 | repeats | the fix of K10 gave a line with no counted run (the round given again from its cache) every kit as its set: with no condition counted, `all` over no condition holds | a line with no counted run has no set; test_repeats.py `test_a_condition_with_no_counted_run_does_not_empty_the_set` |
 | budget | USD 2.10 spent and USD 1.80 held were refused under a cap of USD 3.90: 2.1 + 1.8 is 3.9000000000000004 in floating point | `runs.cap_problem` and `ledger.may_start` compare the sum rounded to 6 places; test_repeats.py `test_what_a_cap_charges`, test_ledger.py `test_a_run_that_fits_the_cap_to_the_cent_starts` (lesson 127) |
+
+## The merge of read-1d: the round record reads an API run as one
+
+main gained read-1d, the round record (ADR-039), and was merged into
+track/read as `dd74383` (conflicts in gates.py, CLAUDE.md, the state file
+and the lessons; both sides kept, read-3a's lessons are now 124 to 127).
+read-1d's `score/rounds.py` told an API run by the file name `api.json`,
+which read-3a removed: an API run writes run.json. Such a run was read as
+a CLI run. With the base session's approval the fix is part of read-3a
+(`a5de975`), and nothing else of rounds.py changes:
+
+- `_record_of` takes `Run.api` from the record's `reader.adapter == "api"`;
+- `asks_of` (used by `Scorer.score`) reads the log of asks for both
+  readers, as an API run logs its asks from read-3a;
+- the paragraph "What a round takes" of the module docstring and the
+  message of `find_runs` no longer name `api.json` (the line of
+  `set_unknown` still names it, as what was before ADR-037, decision
+  13; K16).
+
+Planted first in test_rounds.py `test_an_api_run_in_run_json_is_read_as_one`
+(an API run record with the failure `rate_limited`, calls live 1 and
+retries 5, and one ask in its log). What the code read:
+
+```
+on dd74383 (the merge):
+api: False | failure: over_budget | calls: {'live': 0, 'stored': 0, 'retries': 0} | asks: [('pop.efficacy.rule', 'mod-populations')]
+E   AssertionError: assert ('over_budget...opulations')}) == ('rate_limite...opulations')})
+FAILED tests/unit/test_rounds.py::test_an_api_run_in_run_json_is_read_as_one
+with `_record_of` fixed and the asks of an API run not read:
+E     At index 2 diff: set() != {('pop.efficacy.rule', 'mod-populations')}
+1 failed
+on a5de975:
+api: True | failure: rate_limited | calls: {'live': 1, 'stored': 0, 'retries': 5} | asks: [('pop.efficacy.rule', 'mod-populations')]
+3 passed
+```
+
+A run of test_rounds.py on `a5de975`, before the clean-clone gates,
+found one more assert that read-3a made stale (`1b25784`, lesson 129):
+read-1d's `test_the_record_of_the_four_runs` held the four runs of its
+fixture (arms S and C, the stub's two runs of arm R) to provenance
+`unknown`, true only before read-3a; they are `none` (ADR-038, decision
+4), as round@0's schema already lists them:
+
+```
+    assert record["cost"]["runs"] == 4 and record["cost"]["provenance"]["unknown"] == 4
+E   assert (4 == 4 and 0 == 4)
+FAILED tests/unit/test_rounds.py::test_the_record_of_the_four_runs - assert (...
+1 failed, 22 passed in 1543.01s (0:25:43)
+```
+
+No round of API runs exists yet, so no record was wrong. The rounds
+track was told the names that changed. Not changed here: `cli_failure`
+of rounds.py does not refuse every run `runs.no_score` refuses (the
+isolation probe, a sealed build, a run with no end, a command problem);
+the rounds track has it.
+
+## The review, pass 2: signed
+
+The reviewer's second pass (docs/reports/read-3a.review.md, "Pass 2")
+read `1660347` against `c059435`, the resolution of gates.py in
+`dd74383`, `a5de975` and `1b25784`, from git and on trees of the
+commits. K1 to K4 are closed, each by a change whose plant fails when
+the change alone is undone; K5 to K10 are closed or answered, but for
+two plants (K14). What passed before reads as before: the kept dry run,
+the stub runs, a scored API run, the ledger's `scored`. Verdict:
+signed.
+
+Its new findings K11 to K16 do not block and are left open, with the
+time the reviewer gives (docs/state/read.md, section read-3): K11 (a
+CLI run whose decisions file is lost is counted) and K13 ("no price for
+<model>" read as `no_end`) before the first live round; K12 (what `run
+arm --cap` still does not see) before a capped series runs unattended;
+K14 (two plants of K9 and the scoring of an API run's asks in a round);
+K15 and K16 (the round record's failures and provenance; the rounds
+track) before a round of API runs is recorded and before a run is kept
+from read-3a on.
 
 ## Commands and output
 
