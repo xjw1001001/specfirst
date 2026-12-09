@@ -609,6 +609,12 @@ def workflow_check(root: Path, out: Out) -> bool:
     def another_pin(item):
         steps(item)[0]["uses"] = "actions/checkout@" + "1" * 40
 
+    def upload_pin(item):
+        steps(item)[-1]["uses"] = "actions/upload-artifact@" + "2" * 40
+
+    def no_checkout(item):
+        steps(item).pop(0)
+
     def second_checkout(item):
         steps(item).insert(1, dict(steps(item)[0]))
 
@@ -647,7 +653,9 @@ def workflow_check(root: Path, out: Out) -> bool:
             ("BASH_ENV in the workflow's env", workflow_env, "no env, no defaults"),
             ("defaults.run.working-directory", working_directory, "no env, no defaults"),
             ("the checkout pinned to another commit", another_pin, "not a reviewed pin"),
+            ("the upload pinned to another commit", upload_pin, "not a reviewed pin"),
             ("a second checkout", second_checkout, "its steps are STEPS"),
+            ("no checkout", no_checkout, "its steps are STEPS"),
             ("`exec 3>&1` joined to the next line (the masks into the log)", joined_exec,
              "character for character"),
             ("a line end before `2>&1 | tee` (the output past the log)",

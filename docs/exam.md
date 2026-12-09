@@ -65,21 +65,33 @@ runs.
    line of the key file (AGE-SECRET-KEY-1...); `ANTHROPIC_API_KEY`, a key of
    the API for the reader (docs/reader-api.md). Never a repository secret:
    only a job of the environment gets an environment's secret, after the
-   owner's review. Never show the key on a screen a session can read (no
-   `cat` in the app's Terminal panel, whose text sessions read): open the
-   file in an editor outside the app, from WSL
+   owner's review. The key is never shown and never opened in an editor:
+   sessions read the app's screens (its Terminal panel: no `cat`), and an
+   editor may keep the text of an open tab in files of its own after the
+   key file is gone (Windows 11 Notepad restores its tabs). First, in
+   Windows Settings, System, Clipboard, turn off "Clipboard history" and
+   "Share across devices": with them on, the key would stay in the history
+   or reach Microsoft's cloud. Then, in a WSL shell, copy the file to the
+   clipboard without showing it:
 
    ```text
-   notepad.exe "$(wslpath -w ~/specfirst-exam.key)"
+   clip.exe < ~/specfirst-exam.key
    ```
 
-   and paste its one line into the environment's page (Settings,
-   Environments, `exam`, Add environment secret). Where GitHub's CLI is
-   installed with the owner's login (it is not in WSL on this PC),
-   `gh secret set SPECFIRST_SEED_KEY --env exam < <the key file>` does the
-   same without showing it. Keep one copy of the key where the owner keeps other
-   keys (a password manager): without it no seed opens again outside the
-   job. Then delete the key file:
+   paste it into the environment's page (Settings, Environments, `exam`,
+   Add environment secret) and into the password manager (one copy where
+   the owner keeps other keys: without it no seed opens again outside the
+   job), and at once overwrite the clipboard:
+
+   ```text
+   printf ' ' | clip.exe
+   ```
+
+   (A line end after the key is harmless: the job strips it.) Where
+   GitHub's CLI is installed with the owner's login (it is not in WSL on
+   this PC), `gh secret set SPECFIRST_SEED_KEY --env exam < <the key file>`
+   in bash sets the secret with no clipboard (Windows PowerShell 5.1 has no
+   `<`). Then delete the key file:
 
    ```text
    shred -u ~/specfirst-exam.key
@@ -247,7 +259,10 @@ resolve a SHA to a fork's commit.
 The key is in the environment's secret and in the owner's copy. This keeps
 gold from agents and contributors, not from the owner. A key file or a
 plaintext seed on the machine the agents use is theirs too (steps 2, 3 and
-5 leave none). That a seed of kits/seeds/ is the exam's alone is a rule, not
+5 leave none), and so is the key while it is on the clipboard, in the
+clipboard's history or in an editor's files: step 3 copies it with no
+editor, with the history and its sharing off, and overwrites the clipboard
+at once, while no agent session runs. That a seed of kits/seeds/ is the exam's alone is a rule, not
 a check: whoever holds the key can open a seed with `specfirst gen kits`. It
 trusts GitHub's hosted runner and GitHub's handling of environment secrets.
 The protected environment is the owner's setting, which no file shows. A

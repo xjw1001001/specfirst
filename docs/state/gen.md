@@ -656,7 +656,8 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   Pass 2 (P2-F1: the workflow's keys and every step's `env`, word for
   word) and pass 3 (P3-F1: the reviewed pins and the order of the steps;
   P3-F2: every script character for character, lesson 154) are answered
-  too; a seed file's seed is 64 hexadecimal digits. Status: answered on
-  track/exam with main (real-6 and after) merged; review pass 4 and the
-  clean-clone gates of the final commit are next, and the merge waits for
-  catalog4 with exam-1.
+  too; a seed file's seed is 64 hexadecimal digits. Pass 4 (P4-F1: no
+  editor and no clipboard history for the key, docs/exam.md step 3) is
+  answered. Status: on track/exam with main (real-6 and after) merged;
+  review pass 5 and the clean-clone gates of the final commit are next,
+  and the merge waits for catalog4 with exam-1.

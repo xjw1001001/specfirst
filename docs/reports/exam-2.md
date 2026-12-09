@@ -29,7 +29,7 @@ done the job reports which step is missing, writes no kit and ends well.
 | N5 of read-1e | `seeds.kits_problems`, `seeds.freeze_problems` | the kits of a seed and a sealed seed's freeze, written once; a freeze has one sealed seed: two rounds' kit sets are equal or share no kit, with no ledger beside the sealed seeds |
 | counts only | `job.LINE_FORMS`, `job.say_checked`, `job.log_problems` | each line has a form of fixed words, integers, amounts and labels; it and each label go through #47's `roundcheck.why` against the kits' content, plus a block list of the seed's lines and the kits' seeds and IDs; a failing line is withheld and fails the job; the mask commands go to descriptor 3, past the log file |
 | not run | `job.not_run` | no recipient or no seed, no secret: a notice and a line each, no kit, exit 0; later steps say "not run" |
-| the workflow | `.github/workflows/exam.yml`, `exam.workflow` | workflow_dispatch on main, environment `exam`, one job at a time, fixed job and step keys, a checkout of main with the whole history and no credentials, pinned actions, the scripts of `RUN_SCRIPTS` word for word, keys in fixed scripts only, every step of the exam's own teed into exam.log, one upload (the round records) as the last step |
+| the workflow | `.github/workflows/exam.yml`, `exam.workflow` | workflow_dispatch on main, environment `exam`, one job at a time, fixed workflow, job and step keys, the steps of `STEPS` in order, a checkout of main at its reviewed pin with the whole history and no credentials, the scripts of `RUN_SCRIPTS` character for character with the `env` of `ENVS`, keys in fixed scripts only, every step of the exam's own teed into exam.log, one upload (the round records) as the last step |
 | `seen` in round records | `score.rounds.seen_of` | per line, of the kits it scored, how many the seen list marks for the unit (`splits.seen_count`) |
 | gate | `exam.sealgate`, `specfirst gate exam-2` | seeds (the checkout, its history, plants in files and in a scratch repository), not run, refusals (a second sealed exam on a committed record), the job's steps as processes on five dev kits of a throwaway seed (planted API), its captured output held to the check, the workflow; scratch removed |
 
@@ -320,6 +320,40 @@ findings:
 | P3-N6 old lesson numbers in passes 1 and 2 | the reviews' texts stay as written: their lessons 133, 134 and 135 are now 151, 152 and 153 | - |
 | P3-N7 main moved | merged again before the gates of the final commit | - |
 
+The gate's check of the workflow alone, and the three test files, on the
+answer to pass 3 (the plants of P3-F1 and P3-F2 among those the earlier
+passes planted):
+
+```text
+$ bash wfcheck.sh   # sealgate.workflow_check (light: no kit)
+  .github/workflows/exam.yml: passes
+  ...
+  planted, the checkout pinned to another commit: refused (job exam, step 1: the action actions/checkout@1111... is not a reviewed pin (...): a commit SHA may name a fork's commit)
+  planted, a second checkout: refused (job exam: its steps are STEPS of specfirst.exam.workflow, in order, each once: ...)
+  planted, `exec 3>&1` joined to the next line (the masks into the log): refused (job exam: its `run` scripts are RUN_SCRIPTS of specfirst.exam.workflow, character for character, ...)
+  planted, a line end before `2>&1 | tee` (the output past the log): refused (job exam: its `run` scripts are RUN_SCRIPTS ..., character for character, ...)
+  planted, an env on the checkout: refused (job exam, step 1: an action's step of the exam has no `env`)
+-- PASS workflow_check
+$ bash tests3.sh
+All checks passed!
+.github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+seeds: the history: 4453 blobs read
+seeds: ok
+153 passed in 59.19s
+```
+
+The fourth review (pass 4, on 13323db) judged P3-F1 and P3-F2 fixed and
+planted (24 edits of the workflow tried, none reached a step that holds the
+key) and did not sign for one finding:
+
+| Finding | Change | Planted (R5) |
+| --- | --- | --- |
+| P4-F1 the editor and the clipboard keep the key on the agents' machine | docs/exam.md step 3: no editor; `clip.exe < key file`, clipboard history and its sharing off first, the clipboard overwritten at once; "The limit" names the clipboard; ADR-041 decision 10 and point E | - (a step of the owner's, no code) |
+| P4-N1 the gate plants 2 of P3-F1's 4 | the gate plants the upload pinned to another commit and no checkout too | the two plants |
+| P4-N2 the key's variable in a step's name | none: masked, as P3-N2 | - |
+| P4-N3 no output for the pass-3 answer; a stale row | the output above; the workflow row of "What was built" | - |
+| P4-N4 `gh ... < file` in PowerShell | step 3 says bash | - |
+
 ## The gate on clean clones
 
 `scripts/clean_clone_gate.sh` on 0f15048, before the review's changes (one
@@ -331,7 +365,8 @@ GATE read-1d: PASS  (unit tests 1779 s; content check 534 s; round record 1015 s
 ```
 
 The chain started on a200136 was stopped after its first gate when pass 2
-changed code; the gates of the final commit follow below.
+changed code; that gate passed (`GATE exam-2: PASS`, unit tests 2110 s, the
+job 107 s). The gates of the final commit follow below.
 
 ## For the owner
 
@@ -341,7 +376,9 @@ changed code; the gates of the final commit follow below.
 - After the merge every checkout runs `make install` once: pyrage is new in
   the lock.
 - Keep the key and the seeds off this PC: put the key into the secret and a
-  password manager and delete the file; encrypt seeds with `--new`.
+  password manager through the clipboard as docs/exam.md step 3 says (no
+  editor, clipboard history off, the clipboard overwritten at once) and
+  delete the file; encrypt seeds with `--new`.
 - No sealed exam before ADR-037 decision 13 is on main; the job refuses one
   until then, and a dev or test exam gives counts of runs only.
 - An exam's round records come back as the artifact `exam-rounds`; they
