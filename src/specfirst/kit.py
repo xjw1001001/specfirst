@@ -131,6 +131,10 @@ class Kit:
     # place of a yamaa project (`build.compile`; a reproduction kit, ADR-042). Empty: the
     # kit's ADaM is built by its pinned project.
     compile: tuple[str, ...] = ()
+    # The key columns whose values a reproduction kit's report shows by their rank, `S<n>`,
+    # never as they are (`build.mask`; a subject identifier of a release with no licence,
+    # ADR-047, decision 8).
+    mask: tuple[str, ...] = ()
 
     def paths(self) -> set[str]:
         return {entry.path for entry in self.files}
@@ -219,6 +223,13 @@ def parse_kit(data: object) -> Kit:
                             "'standard', so the kit names both")
     sdtm = text(build, "sdtm", "build")
     reference = text(build, "reference", "build")
+    mask = build.get("mask", [])
+    if (not isinstance(mask, list) or len(set(map(str, mask))) != len(mask)
+            or not all(isinstance(n, str) and re.match(r"^[A-Z][A-Z0-9]*$", n) for n in mask)):
+        problems.append("build.mask: names key columns, each once, such as [USUBJID]")
+        mask = []
+    if mask and not compiled:
+        problems.append("build.mask: only a reproduction kit (build.compile) masks its keys")
     claims = build.get("claims")
     if claims is not None and not isinstance(claims, str):
         problems.append("build.claims: must be a folder or left out")
@@ -407,7 +418,7 @@ def parse_kit(data: object) -> Kit:
         claims=claims.rstrip("/") if claims else None,
         documents=tuple(documents), files=tuple(files), trace_gaps=dict(gaps),
         results=tuple(result_sets), exceptions=exceptions, decisions=decisions,
-        standard=standard, sockets=sockets, compile=compiled,
+        standard=standard, sockets=sockets, compile=compiled, mask=tuple(mask),
     )
 
 

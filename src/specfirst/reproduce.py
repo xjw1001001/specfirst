@@ -70,6 +70,7 @@ report prints every entry with its count.
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import re
@@ -221,7 +222,7 @@ def rows_of(table, keys: tuple[str, ...]) -> dict[tuple, dict]:
         key = tuple(DERIVED[name](row) if name in DERIVED and name not in row else row[name]
                     for name in keys)
         if key in found:
-            raise ReproduceError(f"the key {keys} = {key} is there twice")
+            raise ReproduceError(f"the key {keys} = {_shown(key)} is there twice")
         found[key] = row
     return found
 
@@ -518,10 +519,32 @@ def _selected(rows: dict[tuple, dict], conditions: list[Condition]) -> set[tuple
     return {key for key, row in rows.items() if all(c.holds(row) for c in conditions)}
 
 
+# The values a run shows by their rank and not as they are: value -> `S<n>` (`masks`).
+MASK: contextvars.ContextVar[dict[str, str] | None] = contextvars.ContextVar("mask",
+                                                                            default=None)
+
+
+def masks(columns: tuple[str, ...], *tables) -> dict[str, str]:
+    """Each value of the `columns` (`build.mask`) in any of the tables, sorted, to `S<n>`,
+    its place from 1: what a report shows of a subject of a release with no licence
+    (ADR-047, decision 8)."""
+    values = {str(v) for table in tables for name in columns if name in table.column_names
+              for v in table.column(name).to_pylist() if v is not None}
+    return {value: f"S{n}" for n, value in enumerate(sorted(values), 1)}
+
+
+def _shown(key: tuple) -> str:
+    """A row key as a report prints it, a masked value by its rank."""
+    mask = MASK.get()
+    if mask:
+        key = tuple(mask.get(part, part) if isinstance(part, str) else part for part in key)
+    return str(key)
+
+
 def _keys_text(keys: set[tuple] | list[tuple], limit: int = 3) -> str:
     shown = sorted(keys, key=_order)[:limit]
     more = len(keys) - len(shown)
-    return ", ".join(str(key) for key in shown) + (f" and {more} more" if more > 0 else "")
+    return ", ".join(_shown(key) for key in shown) + (f" and {more} more" if more > 0 else "")
 
 
 def _select(entry: Entry, rows: dict[tuple, dict], other: dict[tuple, dict]) -> set[tuple]:
@@ -1031,16 +1054,24 @@ def check(root: Path, kit: kits.Kit, folder: Path, sdtm: dict[str, object],
     outcome.pending = dict(made.pending)
     outcome.pending_problems = pending_problems(found, made.pending)
     outcome.warnings = list(made.warnings)
+    tables = {}
     for name in kit.compile:
         table = reference.get(reference_name(name))
         if table is None:
             raise ReproduceError(f"the kit has no reference {reference_name(name)} (.rda or "
                                  ".xpt)")
+        tables[name] = table
         outcome.built[name] = made.adam[name]
-        outcome.diffs[name] = compare(name, table, made.adam[name])
-    if entries is None:
-        entries = load_exceptions(folder / kit.exceptions) if kit.exceptions else []
-    outcome.explanation = explain(outcome.diffs, entries)
+    mask = masks(kit.mask, *tables.values(), *outcome.built.values()) if kit.mask else None
+    token = MASK.set(mask)
+    try:
+        for name, table in tables.items():
+            outcome.diffs[name] = compare(name, table, made.adam[name])
+        if entries is None:
+            entries = load_exceptions(folder / kit.exceptions) if kit.exceptions else []
+        outcome.explanation = explain(outcome.diffs, entries)
+    finally:
+        MASK.reset(token)
     outcome.backlog_problems = backlog_problems(root, entries)
     return outcome
 
