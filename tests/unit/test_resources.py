@@ -370,7 +370,7 @@ def test_the_lock_is_freed_when_its_holder_is_killed(lock, root, tmp_path):
 def test_a_lock_kept_after_its_taker_ended_is_held(lock, tmp_path):
     """The clean-clone script's lock: `resources lock --fd N` (here `flock 9`) takes it
     on the script's open file and ends. /proc/locks then leaves the lock out, and a
-    state read from it alone said "free" (lesson 112)."""
+    state read from it alone said "free" (lesson 121)."""
     started, go = tmp_path / "started", tmp_path / "go"
     lock.touch()
     keeper = subprocess.Popen(
@@ -793,7 +793,7 @@ def test_the_gate_check_passes_in_slot_1(machine, monkeypatch, slots, tmp_path):
     said: list[str] = []
     try:
         # Code that does not take slot 1 waits for slot 0, which the test holds:
-        # a short wait makes that a failure, not a wait (lesson 111).
+        # a short wait makes that a failure, not a wait (lesson 120).
         with resources.heavy("gate demo", lambda line: None, wait_s=10) as held:
             assert held.slot == 1
             assert resources.gate_check(machine.tmp, said.append) is True

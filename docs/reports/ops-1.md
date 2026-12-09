@@ -566,6 +566,10 @@ take a second job, measured first and without heavy work of this session.
 The decisions are the amendment of ADR-034; this section holds its
 evidence. Branch `track/ops`, from `main` `c523570`.
 
+The lessons of this change were written as 110 to 112. At the merge with
+main they became 119 to 121, since main had taken 110 to 118 meanwhile.
+The outputs quoted below and the review cite them by their first numbers.
+
 ### 9.1 The machine for one hour
 
 The sampler (docs/reports/ops-1.sampler.py) reads `/proc/locks` every 3
@@ -574,7 +578,7 @@ holder's process tree, and reads `MemAvailable`, swap, the load and the
 busy processors of the whole machine. It takes no lock and starts nothing.
 
 The hour ran an earlier copy of the sampler, in the session's scratch
-folder, that divided by 1024^3 and printed the result as GB (lesson 110).
+folder, that divided by 1024^3 and printed the result as GB (lesson 119).
 Its output, condensed where marked; every "GB" in this block is GiB:
 
 ```
@@ -656,8 +660,8 @@ CORE, and a third slot only after a run of CORE is measured (9.6).
 | The clean-clone script | one descriptor per slot from `resources slot-paths`, `resources lock --fd N --fd M --floor clean-clone`; an inherited descriptor of any slot is closed, and every step closes all of them |
 | doctor | `resources.report`: one line per slot, one for the lock of CORE |
 | The gate ops-1 | `gates.OPS_ACCEPTANCE`: 14 more tests named |
-| A holder that has ended | `resources._keeper`: the lock read from fdinfo when /proc/locks names no living taker (lesson 112) |
-| Tests that never wait for hours | tests/conftest.py: every wait in a test 120 s at most (lesson 111) |
+| A holder that has ended | `resources._keeper`: the lock read from fdinfo when /proc/locks names no living taker (lesson 121) |
+| Tests that never wait for hours | tests/conftest.py: every wait in a test 120 s at most (lesson 120) |
 | The sampler | docs/reports/ops-1.sampler.py |
 
 ### 9.3 The new tests fail on the code before them (rule R5)
@@ -714,7 +718,7 @@ holds the slot-0 file of its test folder in a child and then takes the
 lock in the test process. The old code knows no slot 1 and waited for that
 file with the default limit of 6 hours, while the outer `flock` held slot 1
 of the machine. Another session found it after an hour, with seven jobs
-queued behind it; the run was stopped (lesson 111). A regression of the
+queued behind it; the run was stopped (lesson 120). A regression of the
 new code would have done the same inside a gate. tests/conftest.py now
 gives every wait in a test at most 120 s, and that test waits 10 s. The
 reviewer of pass 3 found the same from the code (G8).
@@ -735,7 +739,7 @@ $ grep -c 00:3e:3 /proc/locks
 
 So `specfirst doctor` and the waiting message, which read /proc/locks
 alone, reported a slot held by a clean-clone gate as free; the code of
-ops-1 had the same gap (lesson 112). `resources._keeper` now reads the
+ops-1 had the same gap (lesson 121). `resources._keeper` now reads the
 lock from the fdinfo of the open files that carry it when /proc/locks
 names no living taker; `test_a_lock_kept_after_its_taker_ended_is_held`
 plants it with `flock 9` on a shell's open file, and the gate ops-1 names
@@ -749,7 +753,7 @@ whose takers lived, and the sampler found a holder in every sample.
 
 docs/reports/ops-1.planted.sh breaks one thing at a time in a throwaway
 clone of the final commit and runs the tests that must then fail: 12
-defects of ops-1, 12 of the amendment and lesson 112, and 9 from review
+defects of ops-1, 12 of the amendment and lesson 121, and 9 from review
 pass 3. The output, condensed to one line per defect (what is broken,
 then the count of the tests named; the full output gives each count and
 "caught" on lines of their own):
@@ -955,7 +959,7 @@ Review pass 3, a fresh-context reviewer, is in docs/reports/ops-1.review.md.
 Part 1 read `3d96f88` and found nine points, G1 to G9. Two were blocking:
 G8, a test that waited 6 hours on a regression, and G9, a slot held by
 the clean-clone script read as free. Both are fixed in `e53ad27`
-(lessons 111 and 112), and G1, G2, G5 and G7 in `317e265` and `e2c19f2`.
+(lessons 120 and 121), and G1, G2, G5 and G7 in `317e265` and `e2c19f2`.
 G3 and G4 are in this report (9.1, 9.6), and G6 is under "Not done".
 Part 2 read `e2c19f2`, the runs of 9.3 to 9.6, and CI. Its verdict:
 signed (pass 3) of `e2c19f2`, the code, the tests and the gates, with

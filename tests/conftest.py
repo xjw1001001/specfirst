@@ -42,7 +42,7 @@ def _a_heavy_lock_of_the_tests(tmp_path_factory, monkeypatch):
     And no wait in a test lasts hours: code that should have found a lock free,
     or held by its caller, and waits instead fails the test within two minutes.
     Under `flock` by hand the test run holds a slot of the machine all the
-    while (lesson 111).
+    while (lesson 120).
     """
     monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(tmp_path_factory.getbasetemp() / "heavy.lock"))
     monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "0")

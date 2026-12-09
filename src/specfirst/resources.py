@@ -491,7 +491,7 @@ def _keeper(lock: Path, proc: Path = Path("/proc")) -> int | None:
     it: Linux has no pid to show for it. That is the lock of the clean-clone
     script, which `resources lock --fd N` takes on the script's open file and
     ends. The fdinfo of an open file shows the locks granted on it, never a
-    wait (lesson 112).
+    wait (lesson 121).
     """
     key = _lock_key(lock)
     if key is None:
