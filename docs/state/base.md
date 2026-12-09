@@ -278,3 +278,29 @@ Next:
   parameter for the exported commit) is with the coordinating session.
 - CHANGELOG.md does not list ADR-043 (phmpt-assess, from main), so
   `python -m specfirst.release check` fails on main. ADR-040 is listed.
+
+### site-2: the page as a dashboard
+
+Asked by the owner through the coordinating session (2026-12-09), on
+`track/site`. Decisions: ADR-040, "Amendment of site-2". Evidence:
+docs/reports/site-2.md and site-2.gate.log. Review:
+docs/reports/site-2.review.md.
+
+- The page: a header with the commit linked and the freshness pill; seven
+  summary tiles; "Overall", the outputs of the newest round of each row by
+  class (strict, lenient, produced, not produced), one bar per column;
+  the table, a card per row under 43.75rem; lettered notes; "How to read
+  this page"; light and dark themes from the tokens of `:root`.
+- progress.json format 2: each score holds `outputs` (strict, lenient,
+  produced, gold of the scored line, `build.twin.outputs`). A scored line
+  whose outputs are missing or not nested stops the build.
+- The script labels freshness and filters rows; `progress.SCRIPT_SHA256`
+  pins it. pages.yml is unchanged: `progressgate stale` reads the pill's
+  class list.
+- The gate `site-2`: the checks of site-1, then "no-JS reading", "card
+  layout" and "contrast" (`specfirst.progressgate` nojs, cards, contrast),
+  each on the checkout's page and on a page with scored rounds
+  (`progressgate.scored_repository`). `python -m specfirst.progressgate
+  demo OUT [BUILT_AT]` builds that page, for screenshots.
+- Contrast pairs live in `progressgate.PAIRS`: a new pairing of tokens in
+  the stylesheet needs a line there.
