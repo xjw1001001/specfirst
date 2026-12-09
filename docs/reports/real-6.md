@@ -263,9 +263,9 @@ relation, and it was taken out too:
 - F10: `input` held the reference's value to a column of any table the
   check was given (the SDTM, admiral's ADSL, the compared datasets), and
   ours only to differ from it. One line explained our SAFFL flipped for 5
-  subjects (`SAFFL input admiral_adsl.SAFFL`), our TRTA of one subject
-  set to another arm, or pass 6's build with `VISIT input vs.VISIT`. No
-  entry of the kit used it; it is gone (ADR-042, decision 7, "Why no
+  subjects (`SAFFL input admiral_adsl.SAFFL`) or our TRTA of one subject
+  set to another arm, and two lines pass 6's build (`VISIT input
+  vs.VISIT`, `ADY input vs.VSDY`). No entry of the kit used it; it is gone (ADR-042, decision 7, "Why no
   input"), and an entry of it is refused. P9-input plants the refusal and
   the TRTA build, which fails on the kit's own entries.
 - N24: leftovers of `follows` in this report and of `input` in the kit's
@@ -274,6 +274,28 @@ relation, and it was taken out too:
   "What the checks do not cover" below).
 - N26: P11-copies' builds fail on the kit's entries at b9a644d too: they
   guard the kit; the removal of `follows` is planted by its refusal.
+
+The eighth review (pass 8) found that a relabel could merge two values:
+
+- F11: a relabel's map was held to be one to one only over the values of
+  the rows it selected, and its labels compared exactly. A relabel
+  {F: M} narrowed by `where` to the reference's F explained our SEX M for
+  all 179 female subjects, and the kit's AVISITN relabel with 6: 8 (its
+  `where` leaving out 0 and 8) or 6: 8.00000000001 explained our Week 6
+  numbered as Week 8 on 2296 records. The map is now one to one over the
+  reference's values on every matched row, selected or not, with labels
+  compared as the comparison compares values (ADR-042, decision 7).
+  P8-relabel plants the SEX and the Week 6 builds on the pinned data;
+  `test_a_relabel_is_one_to_one_on_the_rows_it_does_not_select` plants
+  both on small tables.
+- N27: the blank lines of reproduce.py are gone.
+- N28: a proof takes only the keys of its kind (`reproduce.PROOF_KEYS`);
+  a key of another proof, or of one taken out (`from`, `by`, `cause`), is
+  refused at load (`test_a_proof_takes_only_the_keys_of_its_kind`).
+- N29, N30: what a proof does not hold names a dropped record or
+  variable and the statements `ours-stated` has; the class `input` is
+  not held to a proof; the history of pass 7 says that pass 6's build
+  took two lines with `input`.
 
 ## The differences
 
@@ -286,8 +308,9 @@ variable only we have, rows only we have), the entry pins them: `ours` in
 gold/exceptions.yaml is the digest of our values in its share, each value
 with its kind and the kind of its column, and a change of our build there
 fails it (ADR-042, decision 7). `blank` and `relabel` fix ours by the
-reference's value. The kit has 37 pins in 16 entries; report.json of the gate's run
-holds each entry's digest of our values (`ours`), and every pin is that
+reference's value. The kit has 37 pins in 16 entries; report.json of the
+gate's run holds each entry's digest of our values (`ours`), and every pin
+is that
 digest:
 
 <<PINS>>

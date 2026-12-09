@@ -1943,3 +1943,263 @@ admiral_adsl and to our own ADSL, costs the kit nothing. N24 to N26 can
 follow. The signature, when given, covers the code, the kit and the
 ADR; the report's `<<...>>` sections and the gate's run come in a later
 pass.
+
+## Pass 8 (67c3e8d)
+
+Reviewer: a fresh-context agent, 2026-12-09. Subject: the answer to pass
+7, `git diff c9a1520 67c3e8d` (9 files, 466 insertions, 136 deletions;
+332 of the insertions are pass 7's text in this file, committed as the
+reviewer wrote it, no earlier line changed). `67c3e8d` is the head of
+`track/pvkit`, and the worktree was clean at it when I read it. File and
+line numbers are those of `67c3e8d`. docs/reports/real-6.md is a draft:
+its `<<...>>` sections wait for the gate run and are not judged.
+
+### Scope and method
+
+Read in full: passes 1 to 7; the diff; src/specfirst/reproduce.py;
+gold/exceptions.yaml; tests/reproduce/test_reproduce_pharmaverse.py (P1
+to P13 and `our_values`); the changed unit tests and those of the
+relabel; ADR-042 decisions 7, 8 and 12; docs/reports/real-6.md as
+written; the kit's README.md and the comments of kit.yaml; lesson 130;
+the ids of real-6 in gates.py (640-644); the pvkit section of
+docs/state/real.md. The executor's harness (sim_cases.py) was read and
+run as it is: it reads the saved tables and writes nothing.
+
+Not run, per the brief: the gate, `specfirst reproduce`, `specfirst
+build`, pytest of tests/reproduce, the clean-clone script; build/ was not
+touched. My scripts lived in a folder of my own in the session's scratch
+folder and read the saved Parquet tables of /root/pvkit/dev with the
+project's environment. Every plant below is a copy changed in memory,
+every planted entry was loaded from YAML text by `load_exceptions`, and
+"in memory" means a function or constant of `reproduce` replaced for the
+run.
+
+```text
+$ git diff --stat c9a1520 67c3e8d
+9 files changed, 466 insertions(+), 136 deletions(-)
+$ git diff --stat c9a1520 67c3e8d -- PLAN.md standard/ third_party/ env/ \
+    kits/pharmaverse-generic/gold/decisions
+(nothing)
+$ git diff --stat da974f5 67c3e8d -- PLAN.md standard/   (da974f5: origin/main, the merge base)
+PLAN.md: the row D of 6.1 and three rows of Appendix A; standard/BACKLOG.yaml only
+$ each of the 9 files at 67c3e8d: CR bytes, bytes above 0x7F, tabs, last byte
+cr=0 high=0 tab=0 last=0a (all 9); no data file among them
+$ python: kit.tracked_data_problems over asciicheck.maintained_files
+1402 maintained files, problems []
+$ python -m specfirst.lessons --against origin/main
+lessons: 130 rows, numbered 1 to 130, and none of the new ones is on origin/main
+$ ruff check src/specfirst/reproduce.py src/specfirst/gates.py <the two test files>
+All checks passed!
+$ ruff check --preview --select E303,E225 --output-format concise (not the project's rule set)
+src/specfirst/reproduce.py:607:1: too-many-blank-lines: Too many blank lines (6)
+src/specfirst/reproduce.py:692:1: too-many-blank-lines: Too many blank lines (8)
+$ . scripts/env.sh; pytest -q -p no:cacheprovider tests/unit/test_reproduce.py -rs
+41 passed in 8.94s
+$ search of src/, tests/, scripts/ and kits/ for InputTables, _input_problems, inputs=,
+  `input` as a proof kind, explain or pinned with a third argument
+(nothing); `input` is left in CLASSES (reproduce.py:108) and in the refusal's plants
+
+$ python sim_cases.py <worktree> /root/pvkit/dev        (the executor's harness)
+check: ok True; 0 problems; entries 240; pins 37
+P8-relabel, P9-input, P10-ours, P11-copies, P12-equal, P13-eot: as asserted
+our_values: 11 of 11, 52 of 52, 2449 of 2449 (ours), 2079 of 2079 (the reference's),
+  4310 of 4310, 23764 of 23764, 265 of 265, 4511 of 4511, 32092 of 32092
+$ python: P9-input with "input" put back into rp.PROOFS, in memory
+fails at its refusal: "DID NOT RAISE ReproduceError" (as committed, the refusal holds)
+
+$ python: the relabel's one-to-one test, the saved tables
+M1, our SEX F -> M for all 179 subjects whose SEX is F (both sides: F 179, M 127):
+  the kit's entries: ADSL.SEX: 179 of 306 cells differ
+  plus {variable: SEX, class: form, proof: {kind: relabel,
+        where: [{column: SEX, equals: F}], map: {F: M}}}: ok True; share 179
+  the same without `where`: "the map gives two values one label: it is not a relabel"
+M2, our AVISITN of the 2296 records of the reference's Week 6 set to 8, ours for WEEK 8
+  (the reference's AVISITN on matched rows -> ours: 0 -> 0, 2 -> 4, 4 -> 5, 6 -> 7,
+  8 -> 8, 12 -> 9, ..., 99 -> 9999; missing -> 0, 3.5, 6, 201 or missing)
+  the kit's entries: adam.ADVS[7]: 2296 cells differ under the map, ...
+  the kit's entries with its AVISITN relabel mapping 6 to 8 and its `where` AVISITN
+  in [2, 4, 6, 12, 16, 20, 24, 26, 99] (0 and 8 left out): ok True; the shares of
+  AVISITN 17002, 4310 and 265, as the kit's
+  the same map with the kit's `where` (AVISITN present): "two values one label"
+M3, the same build; the kit's AVISITN relabel as it is but for 6: 8.00000000001, its
+  own `where`: ok True
+our_values on the M1 and M2 builds: every claim holds on every row it is about
+the one-to-one test in memory over the reference values of every matched row and the
+  map's keys, labels compared by `same`: the kit ok True (its four relabels); M1, M2
+  and M3 "the map gives two values one label": (F, M), (6, 8), (6, 8)
+
+$ python: what load_exceptions accepts in a proof
+loaded: {kind: cells, from: admiral_adsl.SAFFL, by: [USUBJID]}; {kind: cells, cause:
+  VSSEQ, of: ...}; {kind: cells, map: ...}; {kind: not_built, where: ...};
+  {kind: cells, wher: ...}
+pass 7's SAFFL flipped for five subjects (admiral_adsl and the reference Y, ours N),
+  plus {variable: SAFFL, class: input, proof: {kind: cells, from: admiral_adsl.SAFFL,
+  by: [USUBJID], where: [{column: USUBJID, in: <the five>}]}}, pinned: ok True; 5
+our ADAE without the 3 records of 01-701-1015, plus {rows: reference, class:
+  template_rule, proof: {kind: rows, where: USUBJID 01-701-1015}}: ADAE[7]'s six pins
+  fail ("our values in its 1188 cells are not those pinned"); with every pin of ADAE
+  written again (rp.pinned): ok True, 6 pins changed
+```
+
+What holds, checked against the code and the data. The removal is
+complete in code and tests: `PROOFS`, `SHARED` and `PINNED` no longer
+name `input` (reproduce.py:109-114); `_input_problems`, `InputTables`
+and the input tables of `_prove`, `explain` and `pinned` are gone;
+`check` calls `explain(outcome.diffs, entries)` (999), and no caller in
+src/ or tests/ passes a third argument. admiral_adsl is still read with
+the reference folder and compared with nothing, as kit.yaml:43-45 now
+says. An entry of the proof `input` is refused when gold/exceptions.yaml
+is read ("proof.kind must be one of ...", reproduce.py:439-440), and
+P9-input fails if `input` comes back (above). Its second half, pass 7's
+TRTA build, fails on the kit's own entries with the one problem it
+asserts; like P11-copies, it guards the kit, not the removal. The kit
+passes with its 240 entries and 37 pins; P8 to P13 and `our_values` hold
+on the saved tables as the tests assert, and the unit tests pass (41: the
+test of `input` out, its refusal in). Decision 8 and the gate agree:
+P1-value to P13-eot and `ours-stated` (gates.py:640-644). Every pinned
+entry whose comment states our values has its claim in `our_values`
+(ADAE[0], ADSL[1], ADVS[2] to [5] and [10], [8], [9], [11], [12] and
+[13], [16]); the not_reference entries state none. "Why no input"
+(ADR-042.md:247-253) and lesson 130 say what happened. ASCII, LF, no data
+in git; against main PLAN.md changes in the approved rows only and
+standard/ in BACKLOG.yaml only, both untouched by the commit, so no
+frozen version moves; lessons numbered after main.
+
+### Findings
+
+#### Pass 7's findings
+
+- F10: closed, by taking the proof out (What holds). The class `input`
+  stays without a proof of its own: N30.
+- N24: closed but for one item. The report's present-tense `follows`
+  (real-6.md:284-289), the kit's texts (exceptions.yaml:21-24 and 34-40,
+  kit.yaml:43-45), P13-eot's description and `rows ={` are fixed; the two
+  runs of blank lines in reproduce.py are not (N27).
+- N25: stated in ADR-042 decision 7 ("What a proof does not hold",
+  255-263) and in the report (342-348), honestly for a `cells` entry and
+  for a relabel that permutes values. But the statement reads as if a
+  relabel that merges two values were refused, and it is not: F11. Its
+  other parts: N29.
+- N26: closed (real-6.md:275-276; ADR-042.md:242-243 now says the builds
+  fail "on the kit's entries").
+
+#### F11. A relabel's one-to-one test reads only the values it selects, compared exactly: a relabel that merges two values passes as `form`
+
+`_relabel_problems` (reproduce.py:628-632) builds its labels from the
+reference values of the rows the relabel selects and the map's keys, and
+groups them by Python equality. ADR-042 decision 7 (180-185), the
+module's docstring (39-43) and the function's own (610-613) state more:
+"the map, with the values it does not name left as they are, gives no two
+values one label", "values compared as the comparison sees them". Two
+gaps follow, each shown on the saved tables (M1 to M3 above).
+
+- A value the map leaves as it is counts only where the relabel selects
+  it. A relabel whose `where` leaves out the rows of the value its key is
+  mapped to merges two values and passes. M1: our SEX set to M for all
+  179 female subjects passes as `SEX form relabel {F: M}` with `where` SEX
+  equals F. M2: our AVISITN of the 2296 Week 6 records set to 8, the
+  number ours gives Week 8, passes once the kit's own AVISITN relabel maps
+  6 to 8 and its `where` leaves out the reference's 0 and 8, which ours
+  keeps. The unit test's own case (test_reproduce.py:284-288, "A -> B
+  beside a cell that keeps B") is the same with no `where`.
+- Labels are compared exactly, cells within 1e-10. M3: the same build
+  passes with the kit's AVISITN relabel as it is, its `where` included,
+  but for the label 6: 8.00000000001. The map holds on the Week 6 cells
+  (that label is 8 for the comparison), and the one-to-one test counts it
+  apart from the 8 of Week 8.
+
+Each build passes the check and `ours-stated`, so the gate would pass
+it. The proof's own claim is false there: the map, with the values it
+leaves as they are, gives two reference values (F and M; Week 6 and Week
+8) one label, and the check could see it, since every matched reference
+value is in the diff. A relabel takes no pin, and its one-to-one test is
+what makes the class `form` more than the writer's word. This is pass 1's
+F2 ("a code that means another visit passes as equal"), closed then for
+the rows of the map's keys (F2, N9) and not for the rows of its labels.
+"What a proof does not hold" names a relabel that swaps two values as
+the limit (ADR-042.md:259-260; real-6.md:344-345), which implies that
+one that merges them is refused.
+
+The kit's four relabels meet the stronger rule, so the fix costs the kit
+nothing. Fix: hold the one-to-one test over the reference values of every
+matched row, selected or not, together with the map's keys, and compare
+labels with `same` (pairwise; the values are few). In memory the kit
+passes and M1 to M3 fail (above). Plant M1's form (the unit test's A -> B
+with a `where` that leaves the B row out) and M3's label in a unit test,
+and M2 on the kit (P12-equal or P8-relabel).
+
+#### N27. N24's blank lines
+
+reproduce.py:601-606 and 685-691 still hold six and eight blank lines
+where `_follows_problems` and `_input_problems` were (ruff's preview rule
+E303 names 607 and 692), but the report lists them as done
+(real-6.md:271-272), as does the commit message.
+
+#### N28. A proof's keys are not checked
+
+`load_exceptions` checks an entry's keys (reproduce.py:432-435), not its
+proof's. Keys of the removed proofs load and are ignored: `from` and `by`
+of `input`, `cause` and `of` of `follows`; so do a `map` on a `cells`, a
+`where` on a `not_built`, and a misspelled `wher` (which fails closed on a
+`cells`). A writer who turns an `input` entry into a `cells` and keeps
+its `from` has a proof that reads as a checked relation: pass 7's SAFFL
+flipped for five subjects passes as `{class: input, proof: {kind: cells,
+from: admiral_adsl.SAFFL, by: [USUBJID], where: <the five>}}`, pinned,
+though admiral_adsl gives the five Y and ours N. A plain `cells` passes
+the same build (the limit decision 7 states), so the harm is the false
+appearance. Refuse, at load, keys outside the kind's own (`kind`, `side`,
+`where`, `absent`; `map` for a relabel).
+
+#### N29. What decision 7 says an entry does not hold
+
+- "any change of our build can be filed as one" (ADR-042.md:256-258;
+  real-6.md:342-344): a record or a variable our build drops is filed
+  under `rows` of the reference or `not_built`, and nothing of ours is
+  left to pin. A dropped record does meet the pins of the not_reference
+  variables, which cover every row we build: our ADAE without the 3
+  records of 01-701-1015 fails ADAE[7]'s six pins until they are written
+  again (above). Say both.
+- "the test `ours-stated` holds the comments that state our values"
+  (ADR-042.md:261-262; real-6.md:346-347) holds for the kit's comments as
+  they stand. A new pinned entry's comment is held by nothing until a
+  claim is written for it, and nothing asks for one (pass 7's N25: the
+  test knows both the entries and the claims). Say so, or make
+  `ours-stated` fail on an entry that pins and that no claim names, the
+  not_reference entries left out.
+
+#### N30. The class `input`, and words
+
+- ADR-042.md:186-187 and 252-253, exceptions.yaml:21-24: "an entry of
+  class `input` is a `cells`, pinned". Nothing holds it: an entry of
+  class `input` loads with any proof (relabel, blank, rows, not_built).
+  Refuse another proof for that class at load, or word it as the
+  writer's rule.
+- ADR-042.md:191 runs to 98 columns, and 213 breaks its sentence at 19
+  ("is written again,"); real-6.md:289 runs to 83 columns. All three are
+  new in this commit.
+- real-6.md:265-267: pass 6's build needed two lines, `VISIT input
+  vs.VISIT` and `ADY input vs.VSDY` (pass 7), not one.
+- docs/state/real.md:381-382 says there is no `follows`; it could say the
+  same of `input` (nothing there is false).
+
+### Verdict
+
+NOT SIGNED. Pass 7's F10 is closed by taking the proof out: `input` is
+no kind of `PROOFS`, no part of it is left in the code or the tests, an
+entry of it is refused at load and P9-input fails if it comes back, and
+the ADR, the report and the kit's texts say so. N25 and N26 are
+answered; N24 is closed but for the blank lines (N27). What the kit
+claims holds on the data: the 240 entries and 37 pins, every claim of
+`our_values`, P8 to P13 as asserted, and decision 8 and the gate's ids
+alike. One blocking finding remains (F11). The relabel's one-to-one test
+reads only the reference values of the rows it selects and compares
+labels exactly. So a relabel that merges two values passes as `form`:
+our SEX set to M for all 179 female subjects, with `where` on F; Week 6
+numbered as Week 8 on 2296 records, with the kit's AVISITN map and a
+narrowed `where`, or with its own `where` and a label 1e-11 from 8.
+ADR-042 decision 7 and the docstrings say that the map gives no two
+values one label, values compared as the comparison sees them. The fix
+is a few lines, and the kit's four relabels already meet it. N27 to N30
+can follow. The signature, when given, covers the code, the kit and the
+ADR; the report's `<<...>>` sections and the gate's run come in a later
+pass.

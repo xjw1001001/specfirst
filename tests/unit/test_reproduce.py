@@ -288,6 +288,45 @@ def test_a_relabel_holds_its_map_on_equal_cells_and_compares_values(tmp_path):
         "adam.ADSL[0]: the map gives two values one label: it is not a relabel"]
 
 
+def test_a_relabel_is_one_to_one_on_the_rows_it_does_not_select(tmp_path):
+    # Review F11 of real-6: a merge hidden by `where`. Our SEX M for every subject is no
+    # relabel {F: M} narrowed to the reference's F: its M stays M on the rows the
+    # selection leaves out.
+    sex = {"ADSL": rp.compare("ADSL", adsl(SEX=["M", "F", "F"]), adsl(SEX=["M", "M", "M"]))}
+    narrow = {"variable": "SEX", "class": "form", "proof": {
+        "kind": "relabel", "map": {"F": "M"}, "where": [{"column": "SEX", "equals": "F"}]}}
+    assert explain(sex, write_exceptions(tmp_path, {"ADSL": [narrow]})).problems == [
+        "adam.ADSL[0]: the map gives two values one label: it is not a relabel"]
+    # A label within the comparison's tolerance of a value the map leaves as it is: 6 is
+    # numbered as 8 on our side, where the reference has 8 on another row.
+    visits = {"ADSL": rp.compare("ADSL", adsl(VISN=[6.0, 8.0, 6.0]),
+                                 adsl(VISN=[8.0, 8.0, 8.0]))}
+    near = {"variable": "VISN", "class": "form", "proof": {
+        "kind": "relabel", "map": {6: 8.00000000001},
+        "where": [{"column": "VISN", "equals": 6}]}}
+    assert explain(visits, write_exceptions(tmp_path, {"ADSL": [near]})).problems == [
+        "adam.ADSL[0]: the map gives two values one label: it is not a relabel"]
+    # Renumbered one to one, with the same selection, it holds.
+    apart = {"ADSL": rp.compare("ADSL", adsl(VISN=[6.0, 8.0, 6.0]),
+                                adsl(VISN=[7.0, 8.0, 7.0]))}
+    assert explain(apart, write_exceptions(tmp_path, {"ADSL": [
+        {**near, "proof": {**near["proof"], "map": {6: 7}}}]})).ok
+
+
+@pytest.mark.parametrize(("proof", "extra"), [
+    ({"kind": "cells", "from": "admiral_adsl.SAFFL", "by": ["USUBJID"]}, "by, from"),
+    ({"kind": "cells", "map": {"N": "Y"}}, "map"),
+    ({"kind": "rows", "cause": "VSSEQ"}, "cause"),
+    ({"kind": "not_built", "where": [{"column": "SAFFL", "equals": "Y"}]}, "where"),
+])
+def test_a_proof_takes_only_the_keys_of_its_kind(tmp_path, proof, extra):
+    # Review N28 of real-6: a key of another proof, or of one taken out, was read by none.
+    assert set(rp.PROOF_KEYS) == set(rp.PROOFS)
+    with pytest.raises(rp.ReproduceError, match=f"takes no key {extra} "):
+        write_exceptions(tmp_path, {"ADSL": [{"variable": "SAFFL", "class": "form",
+                                              "proof": proof}]})
+
+
 def test_a_relabel_holds_its_map_on_every_row_of_a_value_it_names(tmp_path):
     # Review N9: the selection leaves out the row of a value the map names, where ours
     # keeps the reference's value; a relabel that reads our side.

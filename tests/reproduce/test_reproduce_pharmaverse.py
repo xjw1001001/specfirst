@@ -17,7 +17,11 @@ reference, and the check must name it:
 - P6-anchor: a citation moved to the lines above: its quote is not in them.
 - P7-unanswered: the record of ae.teae.end removed: the build leaves ADAE.TRTEMFL out, and
   it waits for a decision that applies.
-- P8-relabel: the relabel of a variable of the kit made to give two values one label.
+- P8-relabel: the relabel of a variable of the kit made to give two values one label;
+  a merge on rows the relabel does not select (review F11): our SEX M for every
+  subject under `SEX relabel {F: M}` narrowed to the reference's F, and our Week 6
+  numbered as Week 8 under the kit's AVISITN relabel with 6: 8.00000000001, a label
+  within the comparison's tolerance of 8.
 - P9-input: an entry of the proof `input` is refused: it held the reference to a column
   of any table it was given, and ours only to differ from it (review F10). The build the
   review explained with it, our TRTA of one subject set to another arm, fails on the
@@ -207,6 +211,27 @@ def p8_relabel(pv: Pv) -> None:
     made = pv.explain([planted if e is entry else e for e in pv.entries])
     assert f"{entry.where}: the map gives two values one label: it is not a relabel" \
         in made.problems
+    merge = "the map gives two values one label: it is not a relabel"
+    adsl = pv.outcome.built["ADSL"]
+    sex = adsl.column("SEX").to_pylist()
+    narrow = dataclasses.replace(entry, variable="SEX", where="planted.SEX", proof={
+        "kind": "relabel", "map": {"F": "M"}, "where": [{"column": "SEX", "equals": "F"}]})
+    made = with_built(pv, "ADSL", with_column(adsl, "SEX", ["M" if v == "F" else v
+                                                            for v in sex]), [narrow])
+    assert made.problems == [f"planted.SEX: {merge}"], made.problems
+    advs = pv.outcome.built["ADVS"]
+    numbers = advs.column("AVISITN").to_pylist()
+    assert 7 in numbers and 8 in numbers  # ours numbers Week 6 and Week 8 by their visit
+    merged = with_column(advs, "AVISITN", [8 if v == 7 else v for v in numbers])
+    visits = next(e for e in pv.entries
+                  if e.dataset == "ADVS" and e.variable == "AVISITN" and e.kind == "relabel")
+    assert any(problem.startswith(f"{visits.where}: ")
+               for problem in with_built(pv, "ADVS", merged).problems)
+    near = dataclasses.replace(visits, proof={
+        **visits.proof, "map": {**visits.proof["map"], 6: 8.00000000001}})
+    diffs = {**pv.outcome.diffs, "ADVS": rp.compare("ADVS", pv.reference["advs"], merged)}
+    made = rp.explain(diffs, [near if e is visits else e for e in pv.entries])
+    assert made.problems == [f"{visits.where}: {merge}"], made.problems
 
 
 def p9_input(pv: Pv) -> None:

@@ -379,8 +379,12 @@ admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
   37 pins hold our values where a proof leaves them open, and
   tests/reproduce holds what the entries' comments say they are (ADR-042,
   decision 7). There is no proof that a cell is a copy (no `follows`,
-  ADR-042 "Why no follows"); after a new version of the data an entry
-  without its pin reports the pin it needs (`ours: sha256:...`).
+  ADR-042 "Why no follows") or another input's value (no `input`, "Why
+  no input"); a relabel is one to one over every matched row, and a proof
+  takes only the keys of its kind. An entry is a claim of its writer
+  (ADR-042, "What a proof does not hold"). After a new version of the
+  data an entry without its pin reports the pin it needs
+  (`ours: sha256:...`).
 - standard/BACKLOG.yaml: 23 records `pv.<slug>` (no issue, a reason that
   names the file and line): seven for the therapeutic groups no unit of
   catalog@3 reaches, sixteen for the Generic sets' gaps (ADR-042, decision

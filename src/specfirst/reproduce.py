@@ -39,8 +39,12 @@ kind it takes). Its share is what it selects of the difference:
     relabel        on every matched row it selects, and on every matched row whose
                    reference value the map names, selected or not, the map applied to the
                    reference's value gives ours; the map, with the values it does not
-                   name left as they are, gives no two values one label. It reads the
-                   reference's side
+                   name left as they are, gives no two values of the reference's matched
+                   rows, selected or not, one label (labels compared as the comparison
+                   sees them). It reads the reference's side
+
+A proof takes only the keys of its kind (`PROOF_KEYS`): `where`, `absent` and `side` select
+rows; `map` is a relabel's; not_built and not_reference select nothing.
 
 Several entries may share one place (the rows one side has, or the differing cells of a
 variable), each with its own class: every row or cell of the place is in the share of
@@ -112,6 +116,9 @@ SHARED = ("rows", "cells", "blank", "relabel")
 # The proofs that leave our values open: their entries pin them (`ours`), as do entries
 # of the rows only our build has.
 PINNED = ("cells", "not_reference")
+SELECTS = ("kind", "side", "where", "absent")
+PROOF_KEYS = {"not_built": ("kind",), "not_reference": ("kind",), "rows": SELECTS,
+        "cells": SELECTS, "blank": SELECTS, "relabel": (*SELECTS, "map")}
 _PIN = re.compile(r"^sha256:[0-9a-f]{16}$")
 FORMAT = 0
 
@@ -391,6 +398,10 @@ def _names(item: dict) -> list[str] | None:
 
 
 def _proof_problem(proof: dict) -> str | None:
+    extra = set(proof) - set(PROOF_KEYS[proof["kind"]])
+    if extra:
+        return (f"the proof {proof['kind']} takes no key {', '.join(sorted(extra))} "
+                f"(it takes {', '.join(PROOF_KEYS[proof['kind']])})")
     if proof["kind"] == "relabel" and proof.get("side", "reference") != "reference":
         return "a relabel reads the reference's value: its side is the reference"
     absent = proof.get("absent")
@@ -600,8 +611,16 @@ def _prove(entry: Entry, diff: DatasetDiff, alone: bool = True) -> Explained:
     return found
 
 
-
-
+def _label_order(value: object) -> tuple:
+    """A sort key for values of any kind the comparison sees: numbers in their order, so
+    that two labels it sees as one stand side by side (the tolerance is a distance)."""
+    if value is None:
+        return (0, 0, 0.0, "")
+    if isinstance(value, bool):
+        return (1, 0, float(value), "")
+    if isinstance(value, float):
+        return (2, 1, 0.0, "") if value != value else (2, 0, value, "")
+    return (3, 0, 0.0, str(value))
 
 
 def _relabel_problems(entry: Entry, ref: dict[tuple, dict], ours: dict[tuple, dict],
@@ -609,8 +628,11 @@ def _relabel_problems(entry: Entry, ref: dict[tuple, dict], ours: dict[tuple, di
         -> list[str]:
     """The map gives ours on every selected matched row, equal or not, and on every
     matched row whose reference value it names, selected or not; with the values it does
-    not name left as they are, it gives no two values one label (values compared as the
-    comparison sees them: 4 and 4.0 are one)."""
+    not name left as they are, it gives no two values of the reference's matched rows,
+    selected or not, one label (review F11: a map that merges a value into one the rows
+    it does not select hold is not a relabel). Values and labels are compared as the
+    comparison sees them: 4 and 4.0 are one, and so are two numbers within its
+    tolerance."""
     mapping, name = entry.proof.get("map"), entry.variable
     if entry.side != "reference":
         return ["a relabel reads the reference's value: its side is the reference"]
@@ -625,10 +647,11 @@ def _relabel_problems(entry: Entry, ref: dict[tuple, dict], ours: dict[tuple, di
     def mapped(value: object) -> object:
         return plain.get(value, value)
 
-    labels: dict[object, set] = {}
-    for value in {ref[key][name] for key in selected} | set(plain):
-        labels.setdefault(mapped(value), set()).add(value)
-    if any(len(values) > 1 for values in labels.values()):
+    values = {ref[key][name] for key in matched} | set(plain)
+    labels = sorted(((mapped(value), value) for value in values),
+                    key=lambda pair: (_label_order(pair[0]), _label_order(pair[1])))
+    if any(same(one[0], two[0]) and not same(one[1], two[1])
+           for one, two in zip(labels, labels[1:], strict=False)):
         problems.append("the map gives two values one label: it is not a relabel")
     held = selected | {key for key in matched if ref[key][name] in plain}
     bad = {key for key in held if not same(mapped(ref[key][name]), ours[key][name])}
@@ -681,12 +704,6 @@ def _pin(entry: Entry, diff: DatasetDiff, found: Explained) -> None:
     elif entry.ours != made:
         found.problems.append(f"our values in its {what} are not those pinned: {made}, "
                               f"pinned {entry.ours}")
-
-
-
-
-
-
 
 
 def _shared_problems(place: tuple, diff: DatasetDiff, items: list[Explained]) -> list[str]:
