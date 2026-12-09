@@ -33,7 +33,7 @@ The amendment of ADR-040 holds them; in short:
   Branches, Confirmed, Contributors, Newest round, Unit hash. The kind sits
   in the unit's cell as a small label, and Current goes ("older code"
   stands in the score's cell). With 12 columns the table was 1386 px wide
-  in a box of 1204 px at 1280 px (lesson 119); with 11, details on second
+  in a box of 1204 px at 1280 px (lesson 124); with 11, details on second
   lines and wrapping headers it fits.
 - **The Overall classes** (decision 4): the scored line's
   `build.twin.outputs` (gold, produced, strict, lenient, nested as
@@ -140,7 +140,7 @@ The demo's nine cards took about 2890 px before the compact card and
 measures are those of `d10949d`, unchanged. The screenshots are with the
 coordinating session (the notes folder of this group, `site-2/3c1ba4d/`),
 not in the repository. A screenshot of a page with an inner scroll box
-shows the box's first screen only (lesson 121); at 1280 px all nine rows
+shows the box's first screen only (lesson 126); at 1280 px all nine rows
 fit in it.
 
 The filters, exercised by the page's own script at 1280 px (one choice per
@@ -300,7 +300,7 @@ contrast | a colour named in a longhand of a border -> a colour outside the toke
 
 A plant of the folds' own check was first not found: the edit script
 that wrote the check put `\bopen\b` in a string that was not raw, and
-Python made each `\b` a backspace (lesson 122). The test of the plants
+Python made each `\b` a backspace (lesson 127). The test of the plants
 stopped on it.
 
 ## The gate
@@ -311,7 +311,7 @@ GATE
 
 - The gate does not render the page. Widths, wrapping and the look are
   measured above, once, at two widths; a later change of the stylesheet
-  needs that measure again (lesson 119).
+  needs that measure again (lesson 124).
 - The contrast check knows the pairs of tokens listed in
   `progressgate.PAIRS`, by hand. A rule that sets a new token on a new
   background needs a line there. A colour outside the tokens fails the

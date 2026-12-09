@@ -130,9 +130,30 @@ def _set(path: str, value):
     (DEV, _set("lines/1/build/twin/outputs/produced", 6), "not counts each within the next"),
 ])
 def test_a_round_file_that_does_not_fit_its_place_is_refused(path, change, words):
+    # The reading of this module, behind the kit-ID check alone: the round session's
+    # content check (on main from read-1d) refuses some of these first, by its own words.
     record = change(_example()) if change else _example()
     with pytest.raises(roundfiles.RoundError, match=words):
+        roundfiles.parse(path, _bytes(record), roundfiles.kit_id_problems)
+    # The reading main runs (both checks) refuses each one too.
+    with pytest.raises(roundfiles.RoundError, match=f"{words}|the content check refuses it"):
         roundfiles.parse(path, _bytes(record))
+
+
+@pytest.mark.parametrize("path, change, words", [
+    (DEV, _set("schema", "specfirst/round@1"), "schema: schema: breaks `const`"),
+    (DEV, _set("conditions/unit", "3f2a"), "schema: conditions/unit: breaks `pattern`"),
+    (DEV, _set("lines/1/build/twin", None), "schema: lines/1/build: breaks `oneOf`"),
+    ("docs/rounds/tfl-nothing/round-001.json", _set("unit", "tfl-nothing"),
+     "unit: no unit of a catalog"),
+])
+def test_the_round_sessions_content_check_refuses_these_first_by_its_own_words(
+        path, change, words):
+    """With specfirst.score.rounds on main (read-1d), its content check runs before this
+    module's reading and refuses these planted records first."""
+    with pytest.raises(roundfiles.RoundError, match="the content check refuses it") as raised:
+        roundfiles.parse(path, _bytes(change(_example())))
+    assert words in str(raised.value)
 
 
 def test_a_note_beside_the_records_is_not_a_record():
@@ -379,7 +400,9 @@ def test_a_round_of_a_unit_with_no_row_stops_the_build(root, tmp_path):
     record = _example()
     record["unit"] = "tfl-nothing"
     repo = progressgate.repository_with_rounds(root, tmp_path / "repo", [record])
-    with pytest.raises(progress.ProgressError, match="a round of a unit with no entry"):
+    # the round session's content check (read-1d) refuses a unit of no catalog first
+    with pytest.raises(progress.ProgressError,
+                       match="a round of a unit with no entry|unit: no unit of a catalog"):
         progress.build(repo, tmp_path / "out", progress.Inputs(built_at=progressgate.BUILT_AT))
 
 
