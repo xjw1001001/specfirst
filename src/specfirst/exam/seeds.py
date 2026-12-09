@@ -52,6 +52,8 @@ from pathlib import Path
 
 import yaml
 
+from specfirst.score.roundcheck import FREEZE
+
 FOLDER = "kits/seeds"
 INDEX = f"{FOLDER}/seeds.yaml"
 README = f"{FOLDER}/README.md"
@@ -72,10 +74,12 @@ MAX_KITS = 50
 # A dev, test or sealed round record has at least 5 kits on each line (ADR-039,
 # decision 7): an exam of fewer kits could not be recorded.
 MIN_KITS = 5
-# A freeze tag: the form a round record takes (score.roundcheck.FREEZE, ADR-039), so that
-# every tag a seed serves can be recorded (a unit test holds the two equal).
-TAG = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
+# A freeze tag is the form a round record takes (ADR-039): one constant, so that every
+# tag a seed serves can be recorded.
+TAG = FREEZE
 TAG_WORDS = "a tag: lower case letters, digits and . _ -, from a letter"
+# A seed of the exam: one line of the alphabet the plaintext check finds inside a line.
+SEED_FORM = re.compile(r"[A-Za-z0-9_-]{32,}\n?")
 # The candidates of the plaintext check inside a line, and the kits of a set tried for
 # the seed of a seen kit (as #47's check tries them, score.roundcheck.SEED_KITS).
 RUN = re.compile(rb"[A-Za-z0-9_-]{32,}")
@@ -308,6 +312,11 @@ def history_problems(root: Path) -> tuple[list[str], int]:
     from specfirst.paths import git_env
 
     env = {**os.environ, **git_env(root)}
+    shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=root,
+                             capture_output=True, env=env, check=False)
+    if shallow.stdout.strip() != b"false":
+        return ["history: a shallow clone, or not a repository: the history is not all "
+                "here (a checkout with `fetch-depth: 0`)"], 0
     listed = subprocess.run(["git", "rev-list", "--objects", "--all"], cwd=root,
                             capture_output=True, env=env, check=False)
     if listed.returncode != 0:
@@ -471,6 +480,10 @@ def encrypt(root: Path, name: str, split: str, seed_file: str | None, kits: list
         raise SealError(f"the seed file holds fewer than {splits.MIN_SEED} characters: a "
                         "dev, test or sealed seed holds at least 128 bits of randomness. "
                         "Make one with: " + splits.SEED_COMMAND)
+    if not SEED_FORM.fullmatch(text):
+        raise SealError("a seed of the exam is one line of 32 or more of the characters "
+                        "A-Z a-z 0-9 _ -, which the plaintext check finds inside a line "
+                        "(`--new` makes one)")
     entry = {"split": split, "sha256": digest(text), "kits": list(kits), "freeze": freeze}
     same = sorted(other for other, item in seeds.items() if isinstance(item, dict)
                   and item.get("sha256") == entry["sha256"]

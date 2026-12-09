@@ -574,3 +574,377 @@ to those of the tag's commit, or state it.
 not signed. Eight findings must change first (F1 to F8); F1 to F3 are
 the ones that cost the owner the one sealed exam of a freeze or the
 secrecy of the seeds.
+
+## Pass 2
+
+Reviewer: a second agent with a fresh context, which wrote none of the
+work package and none of pass 1. Date: 2026-12-09. Commit reviewed:
+`a200136` on `track/exam` ("exam-2: answer the first review (F1 to F8,
+N1 to N9)"), the answer to pass 1 on `0f15048`: `git diff 0f15048
+a200136`, 19 files. The worktree was clean at `a200136` when the review
+began and when it ended (`git status`, Windows git), but for this
+section.
+
+The light checks ran under WSL in the worktree, in its own environment,
+writing nothing into it (PYTHONDONTWRITEBYTECODE=1, `ruff --no-cache`,
+pytest `-p no:cacheprovider`). Plants, throwaway keys, seeds made with
+`exam encrypt --new`, kits and scratch repositories were made under
+/tmp/review3, in exports of `a200136` (`git archive`, then `git init`
+and a commit), with the export first on PYTHONPATH and in SPECFIRST_ROOT
+(`specfirst.__file__` checked each time). Nothing was committed, pushed or
+posted; no model was called; nothing was spent; no real seed, key file or
+secret was looked for or opened. The scratch scripts named below lay in a
+scratch folder of the session, outside every checkout.
+
+### Files read, SHA-256 at a200136
+
+    2488ff221543fcafd17aa04c68e38e160e7760b885f4ead910ee25f0cbb44692  CLAUDE.md
+    d76b8bbdf85d5468459f42012c69567597dd56fc48c007cabf9c257a752c6b97  docs/reports/exam-2.review.md (pass 1)
+    92c1d9b4268359347e87c8916ae4927a8b2e477f0eac36c32061c24af7155c45  docs/reports/exam-2.md
+    3ebcd154af32627a5cef0689c4f52739b260e902ca17757ab4b0da6ed2b4a2b3  docs/decisions/ADR-041.md (10 to 16, E, G)
+    25d49979b50ca316cc08d9658a863ced1892fab646174daf6d6f6b1f0fe0f2d0  docs/exam.md
+    3e05708f8e17c0c9755c2f9b3efddd6f34f1752b49409c5e006c6281b4698491  src/specfirst/exam/seeds.py
+    5ba35b3ab46002e865b2cbff8a2f2b27ac7099c971d44b88bed5e1a2ec0eeecf  src/specfirst/exam/job.py
+    f8c3d6b5475c08edcc4442abe4d3f5ff7ee8ac27914953288915858358d5eefc  src/specfirst/exam/command.py
+    1da927a33a2f9d040d8269f2cdc4ba3ecb0390b58f86c6ea47e6c7637017b269  src/specfirst/exam/workflow.py
+    daf28b5ddfadb3022249b390d94ec54820195fb2f515a3e69c86cc5ad91d1259  src/specfirst/exam/sealgate.py
+    d61a3a21fda3a4a6434de6a18022009c62b195d400d7e3d6e9d809258d0bb3fb  .github/workflows/exam.yml
+    7f1bdbbfc9287452606bb2c57fb9428aa08d68c827773d62ebfd1a6b9946a82e  tests/unit/test_seeds.py
+    6fff25eb9cd9a6dcdc66fb606a4931ab73076a918b6011b13d032b691d255cdd  tests/unit/test_exam_job.py
+    5658f3aba2478927a8cc8f78224cbe6c175231a8475df642f05c611d1ac5aa12  tests/unit/test_exam_workflow.py
+    aeed6583d4264673608ac65eb9598a3442d403935088f527f8365900067df8eb  src/specfirst/score/rounds.py (make, write)
+    a900a13fd5828018bf61fd3c25290c4d86422f181fbce57e87174ad58338e6b1  src/specfirst/score/roundcheck.py (FREEZE)
+    cf6cecaaa1dbea3a92ee4c306c50ce3583f39f80f5ae5671adaa3b900c7bcf09  src/specfirst/harness/workflow.py (constants)
+    9cb5b15643abf4f291f7be77892b174bdddf02d12f3ec5d19dba5dba59ce6f83  src/specfirst/paths.py (repo_root, git_env)
+    ce69a11daa14f6b5767138939ffcb6da5c9853f83d1491606fef7ec09c83a401  src/specfirst/asciicheck.py (maintained_files)
+    dce1871e188a52942517e34047751e13d4b951fd16b81effd272732cd9dd70dc  src/specfirst/gen/command.py (outside_checkouts)
+    9c2183017a2c033def03c92bae2f69afe1947fac318c0c85eabdba8aa0153829  src/specfirst/gen/kits.py (kit_seed)
+    48947ca27fb14ab4fc333e9c2746155c2f3241adde81ac320c93a09709f308f3  src/specfirst/gen/splits.py (MIN_SEED)
+    49a8a1133a8676025e7cf330606c1eac33681941b2272ea4a9de6a67d8f9bd10  src/specfirst/cli.py (exam)
+    df8249142b004b4a719e85c22d68ade5c94311467f76895b2b6ad48280d600c9  src/specfirst/gates.py (exam-2)
+    a5ffd601a106d457cfb2e0fd34d34103ce231b0f6fc76bea2ec8358c376290d4  kits/seeds/README.md
+    3db126abfe49f837d8128c6071a29f526e3e53ca00e9830865168c629adf4031  kits/seeds/seeds.yaml
+    7e4c15a1feca0202281052957193fe3b45bbaa0f751b64655d3b4abc2f752d06  docs/lessons.md (134, 135)
+    298c003efbcd0465b44052a8ea60121068b26909a0b48b5083895b5a9e0c1062  docs/state/gen.md (exam)
+    74cd89692b14cfc19d45fb32ef5798ab760dae8461943c867b230c54f8e8ea58  .gitignore
+    9233b96b7a0a804955261c5d9a68fe724aeabed98161a6f89e29fd695c11ed00  scripts/env.sh
+
+Also read: the whole diff `0f15048..a200136`. No folder named reference,
+no seed file of the owner, no model API.
+
+### What was run
+
+1. Light, in the worktree (light.sh):
+
+       $ ruff check --no-cache .
+       All checks passed!
+       $ python history_cost.py .   # seeds.history_problems, timed, once more
+                                    # with one made-up seen row
+       as committed: 4350 blobs, 109.7 MB read from git cat-file --batch, 0 problems, 49.5 s
+       one made-up seen row: 4350 blobs, 109.7 MB read ..., 0 problems, 60.0 s
+       peak memory of this process: 235 MB
+       $ python -m specfirst exam check --history
+       seeds: 0 encrypted (dev 0, test 0, sealed 0); no recipient yet
+       seeds: the history: 4350 blobs read
+       seeds: ok                                          (exit 0, 70 s)
+       $ python -m specfirst exam workflow
+       .github/workflows/exam.yml: the key of the exam only in the step of
+       the environment exam, every action pinned, counts only   (exit 0)
+       $ python -m pytest -q -p no:cacheprovider tests/unit/test_seeds.py \
+           tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py
+       129 passed in 42.34s
+
+2. Plants (R5), each in a fresh copy of the export, then the test files
+   named (plants.py; the three files as committed in the export: 129
+   passed):
+
+       F1 TAG back to [A-Za-z0-9][A-Za-z0-9._@-]   6 failed: test_a_freeze_tag_is_one_a_round_
+                                                  record_takes; encrypt of catalog@4, Catalog-4,
+                                                  4-freeze; the job's FreezeTag of two of them
+       F2 `if SEALED_WAITS` made `if False`        1 failed: test_a_sealed_exam_waits_until_a_
+                                                  record_scores_the_api_runs
+       F2 the NO_LINE check removed                1 failed: test_the_record_step_writes_one_
+                                                  record_per_unit_and_prints_counts
+       F4 the index's one-seed check removed       1 failed: test_each_plant_is_found[one seed as
+                                                  a dev seed and a sealed seed]
+       F4 encrypt's check (`same`) removed         3 failed: test_a_sealed_seed_is_no_other_seed_
+                                                  of_the_index, each case
+       F4 the job's refusal removed                1 failed: test_one_seed_under_a_sealed_name_
+                                                  and_another_is_refused
+       F5 no run inside a line                     3 failed: [inside a line], [on a command
+                                                  line], the history test
+       F5 no 64-digit window of a hex run          1 failed: [in a run of hexadecimal digits]
+       F5 no set seed of a seen kit                1 failed: [the set seed of a seen kit]
+       F5 the history of HEAD only                 1 failed: test_a_seed_committed_and_removed_
+          (rev-list --no-walk HEAD)                       is_found_in_the_history
+       F7 any checkout `with`                      4 failed: credentials, another ref, a fork,
+                                                  the last commit only
+       F7 any job key                              3 failed: a container, services,
+                                                  continue-on-error on the job
+       F7 any step key                             1 failed: continue-on-error on the log's check
+       F7 any `run` script                         4 failed: a script of its own, the masks into
+                                                  the log, the records' folder in braces, from
+                                                  its parent
+       F8 the CLI prints the masks                 1 failed: test_exam_kits_writes_the_mask_
+                                                  commands_to_the_descriptor_it_is_given
+       F8 the job gives the masks to `say`         2 failed: test_the_mask_commands_go_to_their_
+                                                  own_channel, and the CLI test
+       N1 the PartialLine check removed            1 failed: test_the_record_step_...
+       N3 content_of read before the `try`         1 failed: test_an_error_reading_the_kits_
+                                                  prints_its_class_only
+
+3. The workflow check against changes outside the `run` scripts
+   (wf_probe.py, each on the committed exam.yml):
+
+       the workflow's env BASH_ENV                      passes the check
+       the kits step's env BASH_ENV                     passes the check
+       the kits step's env PYTHONPATH                   passes the check
+       the kits step's env LD_PRELOAD                   passes the check
+       the kits step's env SPECFIRST_ROOT               passes the check
+       the log step's SEED from another input           passes the check
+       the workflow's defaults.run.working-directory    passes the check
+       a second checkout, word for word, before kits    passes the check (main again: harmless)
+       control: working-directory on a step             refused (STEP_KEYS)
+       control: continue-on-error on a step             refused (STEP_KEYS)
+
+   The runner's `shell: bash` is `bash --noprofile --norc -eo pipefail
+   {0}`, a non-interactive shell:
+
+       $ BASH_ENV=any.sh bash --noprofile --norc -eo pipefail step.sh
+       BASH_ENV ran before the step script
+       the step script
+
+4. Descriptor 3, light (fd3.sh): an export with a throwaway key (`exam
+   keygen`, `exam recipient`) and a sealed seed from `exam encrypt sealed-r
+   --split sealed --kits "1 2 3 4 5" --freeze review-freeze-1 --new`;
+   workflow.KITS_SCRIPT and LOG_SCRIPT written out word for word and run
+   by `bash --noprofile --norc -eo pipefail`, GITHUB_ACTIONS=true, the
+   shell's stdout into runner.out (what the runner reads). SEALED_WAITS
+   refuses the sealed exam after the masks are written, so no kit is
+   made. The seed was compared in memory, never printed:
+
+       as committed: kits step exit 1; runner.out 5 lines, 1 mask command,
+         the seed, the first line; exam.log 4 lines, no mask command, no seed:
+           exam: seed sealed-r (sealed), 5 kits, round 1
+           exam: sealed for the freeze review-freeze-1
+           exam: refused: a sealed exam waits until a round record scores the reader's runs (ADR-037, decision 13)
+           exam: FAILED
+         log step (exit 0): exam: log: 4 lines, 0 problems / exam: ok
+       planted, KITS_SCRIPT without ` --mask-fd 3`: exam.log 5 lines, its
+         first the mask command; log step (exit 1): exam: log: 5 lines,
+         1 problems / exam: log: line 1 holds a line of the seed / exam: FAILED
+
+5. A shallow clone (shallow.sh): a scratch repository whose seed (made
+   with `--new`) was committed in a file and removed, then `git clone
+   --depth 1`; `seeds.history_problems` of each:
+
+       full: 4 blobs read, 1 problems (history: notes.md (blob ...): holds a seed in plaintext)
+       shallow: 3 blobs read, 0 problems    (is-shallow-repository: true)
+
+6. Heavy, slot 3 (`flock /run/lock/specfirst-heavy.3.lock taskset -c
+   12-15 env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.3.lock bash
+   heavy.sh`, under `setsid -w`; queued 15:51:28, slot taken 15:56:38,
+   left 16:03:02 UTC). An export with a commit, a throwaway key and a dev
+   seed from `exam encrypt dev-r --split dev --kits "5 6 7 15 16" --new`
+   (`exam check`: 1 encrypted, ok), and a copy of it with the plant
+   direct-print (job.write_kits prints `wrote kit <ID>` after each kit),
+   committed. Kit IDs replaced by the reviewer:
+
+       H1 as committed, KITS_SCRIPT and LOG_SCRIPT word for word:
+          kits step exit 0 (105 s), 5 dev kits; runner.out 4 lines, the
+          mask command first; exam.log 3 lines, no mask command, no seed,
+          no kit ID:
+            exam: seed dev-r (dev), 5 kits, round 1
+            exam: 5 kits written (dev)
+            exam: ok
+          log step exit 0: exam: log: 3 lines, 0 problems / exam: ok
+       H2 direct-print: kits step exit 0 (104 s); exam.log 8 lines, 5 of
+          them `wrote kit <a kit ID>`; log step exit 1:
+            exam: log: 8 lines, 5 problems
+            exam: log: line 2 holds a kit ID   (and lines 3 to 6)
+            exam: FAILED
+       H3 sealgate.job_check on the direct-print copy (heavy_gate.py: the
+          gate's code as committed, but its processes started without
+          `-I` and with PYTHONPATH on the copy, since `-I` would import the
+          worktree's installed specfirst instead (P2-N4); and, in the
+          gate's own process, job.SEALED_WAITS = None):
+            exam kits: 5 dev kits written, a process of its own: passes
+            exam round: the reader through a planted API, counts only: passes
+            exam record: 4 round records, written once: passes
+              (each: split dev, 0 kits, 0 lines, left out 5 (set_unknown 5);
+               #47's check of a committed record: passes)
+            a sealed exam waits while no record scores an API run
+              (job.SEALED_WAITS: None): FAILS: no record scores an API run:
+              job.SEALED_WAITS names the wait
+            | exam: seed dev-1 (dev), 5 kits, round 1
+            | wrote kit <a kit ID>          (five lines)
+            | exam: 5 kits written (dev)
+            | ... (the round and record lines of the report)
+            the seed's mask commands past the log: 1 in their own file, 0 in the log: passes
+            the job's log, the output of its processes, passes #47's content
+              check (acceptance): FAILS: exam: log: 15 lines, 5 problems;
+              exam: log: line 2 holds a kit ID; ...
+            planted, a kit ID printed past the job's printer ...: refused
+            (the eleven plants of the log, each refused)
+          -- FAIL job_check (157.5 s)
+
+7. R10 of the 19 files the commit changed (ascii_scan.py, on the
+   export): no byte outside ASCII, no CR, each ends with LF, no home
+   folder.
+
+Not run: `specfirst gate exam-2` and scripts/clean_clone_gate.sh (the
+brief forbids them; the clean-clone gates of the final commit run
+elsewhere now), the whole unit suite, and the gate's checks other than
+job_check (the report has them from slot 2; H3 reproduces job_check's
+other lines on a copy).
+
+### Pass 1's findings and notes, judged on the code of a200136
+
+- **F1 fixed.** `seeds.TAG` is the round record's form
+  `^[a-z][a-z0-9._-]{0,63}$`, a copy of `roundcheck.FREEZE` that a unit
+  test holds equal; `encrypt`, the index and the job (`FreezeTag`) refuse
+  `catalog@4`, `Catalog-4`, `4-freeze`, and LINE_FORMS takes its <TAG>
+  from it. Planted first (run 2). See P2-N1.
+- **F2 fixed.** A sealed seed is refused before any kit while
+  `job.SEALED_WAITS` is set (job.py:266-267); `exam record` keeps no
+  sealed record that scores no line (NO_LINE, job.py:499-500) and removes
+  what it wrote; docs/exam.md step 6, decision 14 and point E say no
+  sealed exam before ADR-037 decision 13. The gate ties the flag to its
+  dev records (sealgate.py:487-492). Planted: run 2 (both checks), run 4
+  (refused after the masks, before any kit), H3 (the tie fails with the
+  flag lifted while no record scores a line).
+- **F3 fixed**, as far as a guide can: steps 2 and 3 make the key while
+  no session runs, put it into the secret and a password manager and
+  `shred -u` the file; `encrypt --new` draws the seed in memory
+  (seeds.py:419-424) and writes only the `.age` file (its unit test; runs
+  4 and 6 used it); "The limit" names the agents' machine. See P2-N6.
+- **F4 fixed** in the index (`_index_problems`, one SHA-256 under two
+  names when one is sealed), in `encrypt` (`same`) and in the job
+  (job.py:260-264). Planted: three plants (run 2). A dev and a test entry
+  of one seed stay allowed: they run other kit numbers of one set, so
+  they share no kit.
+- **F5 fixed**, with the limits of decision 12. Every run of 32 or more
+  of A-Za-z0-9_- and every 64-digit window of a longer hexadecimal run is
+  hashed, with and without a line end, and tried as `<run>/kit-<n>` (n 1
+  to 200) against the seen list; `exam check --history` reads every blob
+  of every ref (`git rev-list --objects --all`), first in the job and in
+  the gate. Planted: four plants (run 2). Cost here: 4350 blobs, 110 MB,
+  50 s, 60 s with a seen row, 235 MB at peak (run 1): nothing for a
+  hosted runner. No false positive: a hit is a SHA-256 match. On GitHub's
+  runner `fetch-depth: 0` (held by CHECKOUT_WITH, and `exam workflow`
+  runs in the same step) fetches every branch and tag, so every public
+  branch is read: a seed on any of them stops the exams, as decision 12
+  says. See P2-N2 and P2-N3.
+- **F6 fixed.** job_check runs the kits, round and record steps each as a
+  process, stdout and stderr together, under GITHUB_ACTIONS=true, holds
+  that output to `job.log_lines`, and plants a kit ID printed past the
+  printer; CHECK_SCRIPT tees `exam check --history` and `exam workflow`
+  into exam.log, and their lines have forms (job.py:145-149); decision 15
+  and the guide name what stays outside. Planted: H2 and H3 (a kit ID
+  printed by job.write_kits fails the acceptance line and the log step).
+  See P2-N4.
+- **F7 partly fixed.** The job's keys (JOB_KEYS), the steps' keys
+  (STEP_KEYS), the checkout's `with` (CHECKOUT_WITH) and every `run`
+  script (RUN_SCRIPTS, word for word, in order) are held, and every plant
+  of pass 1's probe g5 is refused (run 2). The workflow's own keys and the
+  non-secret entries of a step's `env` are not (run 3): P2-F1.
+- **F8 fixed.** KITS_SCRIPT opens descriptor 3 on the step's stdout
+  (`exec 3>&1`), and `exam kits --mask-fd 3` writes the mask commands
+  there with os.write; `tee` never sees them. Run 4 and H1: the runner's
+  stream gets the one mask command, first, and exam.log has none and
+  passes `exam log`; without `--mask-fd 3` exam.log holds it and `exam
+  log` fails. Planted: two plants (run 2), and run 4. A descriptor that is
+  not open fails the step (OSError) rather than print the mask.
+- **N1 fixed:** PartialLine (job.py:496-498), planted (run 2); the rule
+  is stated in decision 11 and the guide.
+- **N2 fixed:** docs/exam.md step 6, its last sentences.
+- **N3 fixed:** `content_of` and `_kit_secrets` inside the `try` of
+  `run_round` and `record_round`, and `exam log` catches every error,
+  class names only; planted (run 2).
+- **N4 fixed:** cli.py's help names `record`.
+- **N5 fixed:** "What is in the repository" names the kits and the freeze.
+- **N6 fixed:** decision 10, the docstring of seeds.py, docs/exam.md.
+- **N7 open, as planned:** the report's clean-clone section has the gates
+  on `0f15048`; those of the final commit are running now, and the merge
+  waits for their PASS.
+- **N8 as before:** the committed test finds a seed once the index has
+  one; the plants show the check (run 2).
+- **N9 fixed:** stated in decision 16, docs/exam.md and the report.
+
+### New findings (must change before signing)
+
+#### P2-F1. The workflow check holds the scripts, not the environment they run in
+
+`workflow.problems` holds the job's keys, the steps' keys and every `run`
+script word for word, but of an `env` it reads only the values that name
+`secrets` (workflow.py:133-134, 153-154, 219-221), and it holds no
+top-level key of the workflow but `on`, `permissions`, `concurrency`,
+`jobs` and a secret in `env`. So each of these passes `specfirst exam
+workflow` (run 3) and brings other code, or another state, to a step that
+holds SPECFIRST_SEED_KEY: `BASH_ENV` in the workflow's `env` or in the
+`env` of the kits step (the runner's non-interactive `bash` sources it
+before the script, run 3); `PYTHONPATH` or `LD_PRELOAD` in the `env` of
+the kits step (`.venv/bin/python` then imports or loads that code with
+the key in its environment); `SPECFIRST_ROOT` there (`repo_root()` takes
+it, paths.py:25-27: another index, seen list and docs/rounds, so a
+committed sealed record is not found and a second sealed exam of the
+freeze is not refused); `defaults: {run: {working-directory: ...}}` at
+the top of the workflow (the setup step then installs another package).
+Decision 13 and the docstring say that with RUN_SCRIPTS "no other code
+runs beside a key", and the report's F7 row says the check holds fixed
+job and step keys: this is pass 1's F7 one level up. Fix: hold the
+workflow's top-level keys to a fixed set (`name`, `on`, `permissions`,
+`concurrency`, `jobs`: no `env`, no `defaults`), and each step's `env` to
+its committed mapping, names and values word for word (a fixed `env`
+beside each script of RUN_SCRIPTS); a plant each in test_exam_workflow.py
+and in the gate's workflow_check (BASH_ENV in the workflow's `env` and in
+a step's, SPECFIRST_ROOT on the kits step, `defaults.run.working-directory`).
+
+### Notes
+
+- **P2-N1.** Lesson 135 says "one constant, imported by both"; `seeds.TAG`
+  is a copy that a unit test holds equal to `roundcheck.FREEZE`. Import
+  it, or make the lesson say what was done.
+- **P2-N2.** The check inside a line reads runs of A-Za-z0-9_- (and
+  hexadecimal windows): a seed of other characters, which `encrypt
+  --seed-file` takes (any 32 characters), is found only as a whole file
+  or line. Refuse such a seed in `encrypt` (`--new` and SEED_COMMAND give
+  64 hexadecimal digits), or state it in decision 12 beside "retyped, cut
+  into pieces, or encoded".
+- **P2-N3.** `history_problems` reads the history the clone has: in a
+  shallow clone it says ok (run 5). The job is held to `fetch-depth: 0`,
+  so it is not affected; refusing or naming a shallow repository (`git
+  rev-parse --is-shallow-repository`) would make `exam check --history`
+  mean one thing everywhere. It also reads every local ref, `refs/stash`
+  and other tracks' branches included, so the gate's seeds check can fail
+  on another branch's blob: the intent for the job, worth a sentence for
+  the gate.
+- **P2-N4.** The gate starts each step as `python -I -u -c DRIVER`: `-I`
+  imports the installed specfirst, not the tree of `root` (one and the
+  same in a checkout's own environment; not with PYTHONPATH on another
+  tree, where H3 had to drop `-I` to run the plant at all). DRIVER calls
+  the job's functions, not `python -m specfirst exam <step>`, and not
+  under `exec 3>&1 ... | tee`: a stray print in command.main's `round` or
+  `record` branch would be found only by the workflow's own log step,
+  after the runner showed it. Putting `root/src` first on sys.path and
+  calling `command.main` would close both; run 4 and H1 show the shell
+  layer works today.
+- **P2-N5.** The acceptance "a second sealed exam is refused" is now shown
+  on a record the gate writes by hand (`{"conditions": {"split":
+  "sealed", "freeze": ...}}`, sealgate.py:319-323, 363-364), not on the
+  records of a sealed round (pass 1's run 7 showed that on `0f15048`;
+  SEALED_WAITS and NO_LINE stop it now). When the read track lifts
+  SEALED_WAITS, job_check should run its round on the sealed seed again
+  and refuse the second exam on those records.
+- **P2-N6.** Step 3 has the owner copy the key's line from a file on the
+  agents' machine. Printed by `cat` in a terminal that sessions can read
+  (the app's terminal panel), the line stays in its scrollback after the
+  file is shredded. The guide could say: a terminal no session reads, or
+  an editor, and clear the clipboard afterwards.
+
+### Verdict of pass 2
+
+F1 to F6 and F8 are fixed and each planted first; F7 is fixed for what
+pass 1 named, and P2-F1 must change first. The notes may follow.
+
+Verdict: not signed

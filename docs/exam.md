@@ -36,8 +36,9 @@ a row of a longer run of hexadecimal digits, with and without a line end,
 is hashed and compared with the index, and as `<run>/kit-<n>` (n 1 to 200)
 with the seen list, which finds the seed of the set of a seen kit. `specfirst exam check --history`
 reads every blob of every commit of the repository too: a seed committed
-once and removed later is still public. The job runs that first and stops on
-any finding. A unit test runs the check of the files, so CI fails on such a
+once and removed later is still public. A shallow clone, which has not all
+of the history, fails it. The job runs that first, on a checkout of the
+whole history, and stops on any finding. A unit test runs the check of the files, so CI fails on such a
 commit.
 
 ## The owner's steps, in order
@@ -64,9 +65,18 @@ runs.
    line of the key file (AGE-SECRET-KEY-1...); `ANTHROPIC_API_KEY`, a key of
    the API for the reader (docs/reader-api.md). Never a repository secret:
    only a job of the environment gets an environment's secret, after the
-   owner's review. Keep one copy of the key where the owner keeps other keys
-   (a password manager): without it no seed opens again outside the job.
-   Then delete the key file:
+   owner's review. Never show the key on a screen a session can read (no
+   `cat` in the app's Terminal panel, whose text sessions read): give the
+   file to GitHub's own command,
+
+   ```text
+   gh secret set SPECFIRST_SEED_KEY --env exam < ~/specfirst-exam.key
+   ```
+
+   or open it in an editor outside the app and paste the line into the
+   environment's page. Keep one copy of the key where the owner keeps other
+   keys (a password manager): without it no seed opens again outside the
+   job. Then delete the key file:
 
    ```text
    shred -u ~/specfirst-exam.key
@@ -102,8 +112,9 @@ runs.
      --freeze catalog-4 --new
    ```
 
-   (`--seed-file FILE` encrypts a seed that exists already, of at least 32
-   characters; delete the file afterwards.) A name, its kits and its freeze
+   (`--seed-file FILE` encrypts a seed that exists already: one line of 32
+   or more of the characters A-Z a-z 0-9 _ -, the form the plaintext check
+   finds inside a line; delete the file afterwards.) A name, its kits and its freeze
    are written once; a changed seed, other kits or another freeze is a new
    name, a freeze has one sealed seed, and a sealed seed is no other seed of
    the index (a kit's seed is `<seed>/kit-<n>` whatever the split). So every
@@ -216,10 +227,12 @@ setup step (pip, quiet).
 The log, held to counts, and the artifact `exam-rounds`: the round records of
 #47, written by `specfirst exam record` after their content check and
 uploaded only when every step passed. `specfirst exam workflow` holds the
-file to one job with fixed keys (no container, services or
-continue-on-error), a checkout of main with no credentials kept, the scripts
-of `workflow.RUN_SCRIPTS` word for word, and one upload, the last step, of
-the records' folder alone.
+file to fixed keys of the workflow (no `env`, no `defaults`) and one job with
+fixed keys (no container, services or continue-on-error), a checkout of main
+with no credentials kept, the scripts of `workflow.RUN_SCRIPTS` word for
+word, the `env` of each word for word (no `BASH_ENV`, `PYTHONPATH`,
+`SPECFIRST_ROOT` or other variable that brings other code or another state
+into a step), and one upload, the last step, of the records' folder alone.
 
 ## The limit, stated
 

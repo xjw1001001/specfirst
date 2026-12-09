@@ -270,6 +270,41 @@ answered in the code, its plant and the documents:
 Lessons 134 (a check of what a program shows reads the process's output) and
 135 (one form, one constant).
 
+The second review (pass 2 of docs/reports/exam-2.review.md, on a200136)
+judged F1 to F6, F8 and the notes fixed and planted, F7 partly, and did not
+sign for one new finding; its notes follow it:
+
+| Finding | Change | Planted (R5) |
+| --- | --- | --- |
+| P2-F1 the workflow's keys and the steps' `env` | the workflow has no key but `TOP_KEYS` (no `env`, no `defaults`); each `run` step's `env` is the one `workflow.ENVS` gives its script, word for word; an action's step has none | `BASH_ENV` in the workflow's env and on the kits step, `PYTHONPATH`, `LD_PRELOAD`, `SPECFIRST_ROOT`, a working directory for every run, an env on the record step and on the checkout |
+| P2-N1 one constant | `seeds.TAG` is `roundcheck.FREEZE` itself | the test holds them the same object |
+| P2-N2 a seed the check cannot find in a line | `encrypt` refuses a seed that is not one line of 32 or more of A-Z a-z 0-9 _ - | a seed with spaces, of two lines, with dots |
+| P2-N3 a shallow clone | `exam check --history` fails on a shallow clone | a clone of depth 1 |
+| P2-N4 the gate's processes | the driver refuses another tree's specfirst; decision 15 states that the gate calls the steps' functions and the review ran the scripts word for word | - |
+| P2-N5 the acceptance on a hand-made record | stated in decision 16, for the day `job.SEALED_WAITS` is lifted | - |
+| P2-N6 the key on a screen | docs/exam.md step 3: `gh secret set ... < key file`, never `cat` in the app's Terminal panel | - |
+
+The gate's check of the workflow alone, and the three test files, on the
+answer to pass 2:
+
+```text
+$ bash wfcheck.sh   # sealgate.workflow_check (light: no kit)
+  .github/workflows/exam.yml: passes
+  ...
+  planted, BASH_ENV on the kits step: refused (job exam, step 4: its `env` is {...}, word for word: no other variable ...)
+  planted, PYTHONPATH on the kits step: refused (job exam, step 4: its `env` is {...}, word for word: no other variable ...)
+  planted, SPECFIRST_ROOT on the kits step (another index, other records): refused (job exam, step 4: its `env` is {...}, ...)
+  planted, BASH_ENV in the workflow's env: refused (the workflow has the keys env; it has name, on, permissions, concurrency, jobs only (no env, no defaults))
+  planted, defaults.run.working-directory: refused (the workflow has the keys defaults; it has name, on, permissions, concurrency, jobs only (no env, no defaults))
+-- PASS workflow_check
+$ bash tests3.sh
+All checks passed!
+.github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+seeds: the history: 4377 blobs read
+seeds: ok
+140 passed in 39.85s
+```
+
 ## The gate on clean clones
 
 `scripts/clean_clone_gate.sh` on 0f15048, before the review's changes (one
@@ -280,7 +315,8 @@ GATE exam-2: PASS   (unit tests 1713 s; the job 135 s)
 GATE read-1d: PASS  (unit tests 1779 s; content check 534 s; round record 1015 s)
 ```
 
-The gates of the final commit follow below.
+The chain started on a200136 was stopped after its first gate when pass 2
+changed code; the gates of the final commit follow below.
 
 ## For the owner
 

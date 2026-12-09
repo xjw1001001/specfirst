@@ -397,11 +397,15 @@ import json
 import sys
 from pathlib import Path
 
+import specfirst
 from specfirst.exam import job, sealgate
 from specfirst.gen import kits as genkits
 
 step, given = sys.argv[1], json.loads(sys.argv[2])
 root = Path(given["root"])
+if not Path(specfirst.__file__).resolve().is_relative_to(root.resolve()):
+    print("exam: FAILED (NotThisCheckout)")  # the installed specfirst is another tree's
+    sys.exit(3)
 if step == "kits":
     with open(given["masks"], "a", encoding="ascii") as masks:
         code = job.write_kits(root, given["name"], Path(given["out"]), given["freeze"],
@@ -591,6 +595,17 @@ def workflow_check(root: Path, out: Out) -> bool:
         step(item, "exam kits")["run"] = step(item, "exam kits")["run"].replace(
             " --mask-fd 3", "")
 
+    def step_env(name, value):
+        def plant(item):
+            step(item, "exam kits")["env"][name] = value
+        return plant
+
+    def workflow_env(item):
+        item["env"] = {"BASH_ENV": "./notes.sh"}
+
+    def working_directory(item):
+        item["defaults"] = {"run": {"working-directory": "other"}}
+
     for name, plant, words in (
             ("a second upload", second_upload, "the one upload is the last step"),
             ("an upload of the kits", upload_kits, "the one upload is the last step"),
@@ -607,7 +622,13 @@ def workflow_check(root: Path, out: Out) -> bool:
             ("a container for the job", container, "no container"),
             ("the records' folder written as ${RUNNER_TEMP}/rounds", records_by_braces,
              "RUN_SCRIPTS"),
-            ("the mask commands into the log file", masks_in_the_log, "RUN_SCRIPTS")):
+            ("the mask commands into the log file", masks_in_the_log, "RUN_SCRIPTS"),
+            ("BASH_ENV on the kits step", step_env("BASH_ENV", "./notes.sh"), "its `env` is"),
+            ("PYTHONPATH on the kits step", step_env("PYTHONPATH", "other"), "its `env` is"),
+            ("SPECFIRST_ROOT on the kits step (another index, other records)",
+             step_env("SPECFIRST_ROOT", "other"), "its `env` is"),
+            ("BASH_ENV in the workflow's env", workflow_env, "no env, no defaults"),
+            ("defaults.run.working-directory", working_directory, "no env, no defaults")):
         item = yaml.safe_load(yaml.safe_dump(flow))
         plant(item)
         good = _holds(out, name, workflow.problems(yaml.safe_dump(item, sort_keys=False)),

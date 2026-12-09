@@ -172,7 +172,7 @@ def test_a_freeze_tag_is_one_a_round_record_takes():
     `conditions.freeze`, whose form the content check holds (ADR-039)."""
     from specfirst.score import roundcheck
 
-    assert seeds.TAG.pattern == roundcheck.FREEZE.pattern
+    assert seeds.TAG is roundcheck.FREEZE
     for tag in ("catalog-4", "catalog4.freeze_1", "f"):
         assert seeds.freeze_problems("sealed", tag) == []
         assert roundcheck.FREEZE.match(tag)
@@ -191,6 +191,20 @@ def test_a_sealed_seed_is_no_other_seed_of_the_index(tmp_path, first, second):
         seeds.encrypt(root, "two", second, str(_seed_file(tmp_path)), kits[second],
                       "catalog-5" if second == "sealed" else None)
     assert sorted(seeds.load(root)["seeds"]) == ["one"]
+
+
+@pytest.mark.parametrize("text", [
+    "a seed of more than thirty-two characters, with spaces\n",
+    "9a8b7c6d5e4f30211203f4e5d6c7b8a9\n9a8b7c6d5e4f30211203f4e5d6c7b8a9\n",
+    "9a8b7c6d5e4f30211203f4e5d6c7b8a9.dots\n",
+])
+def test_a_seed_the_check_could_not_find_inside_a_line_is_not_encrypted(tmp_path, text):
+    """Review P2-N2 of exam-2: the plaintext check finds a seed inside a line as a run of
+    A-Z a-z 0-9 _ -; a seed of other characters, or of two lines, is refused."""
+    root, _ = _root(tmp_path)
+    with pytest.raises(seeds.SealError, match="one line of 32 or more of the characters"):
+        seeds.encrypt(root, "dev", "dev", str(_seed_file(tmp_path, text)), DEV_KITS)
+    assert seeds.load(root)["seeds"] == {}
 
 
 def test_a_new_seed_is_made_in_memory_and_never_written_in_plaintext(tmp_path):
@@ -245,6 +259,10 @@ def test_a_seed_committed_and_removed_is_found_in_the_history(tmp_path):
     assert found[0].endswith("holds a seed in plaintext") and SEED.strip() not in found[0]
     lines = seeds.lines(root, history=True)
     assert lines[1] == f"seeds: the history: {read} blobs read" and lines[-1] == "seeds: FAILED"
+    # Review P2-N3: a shallow clone has not all of the history, and says so.
+    _git(tmp_path, "clone", "-q", "--depth", "1", root.as_uri(), "shallow")
+    found, read = seeds.history_problems(tmp_path / "shallow")
+    assert read == 0 and len(found) == 1 and "a shallow clone" in found[0], found
 
 
 def test_until_the_owner_made_the_key_the_folder_holds_no_seed():

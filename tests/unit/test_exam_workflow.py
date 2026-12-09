@@ -170,6 +170,17 @@ def _a_new_script(flow):
     _steps(flow).insert(2, {"name": "x", "shell": "bash", "run": "echo hello\n"})
 
 
+# Review P2-F1 of exam-2: a variable that brings other code or another state into a step.
+def _kits_env(name, value):
+    def plant(flow):
+        _step(flow, "exam kits")["env"][name] = value
+    return plant
+
+
+def _checkout_env(flow):
+    _steps(flow)[0]["env"] = {"GIT_DIR": "other"}
+
+
 PLANTS = {
     # YAML 1.1 reads the key `on` as true.
     "a push trigger": (_set([True, "push"], {"branches": ["main"]}), "by hand only"),
@@ -213,6 +224,17 @@ PLANTS = {
     "the records' folder from its parent": (_records_from_the_folder, "RUN_SCRIPTS"),
     "the mask commands into the log file": (_masks_in_the_log, "RUN_SCRIPTS"),
     "a script of its own": (_a_new_script, "RUN_SCRIPTS"),
+    "BASH_ENV in the workflow's env": (_set(["env"], {"BASH_ENV": "./x.sh"}),
+                                       "no env, no defaults"),
+    "a working directory for every run": (_set(["defaults"], {"run": {
+        "working-directory": "other"}}), "no env, no defaults"),
+    "BASH_ENV on the kits step": (_kits_env("BASH_ENV", "./x.sh"), "its `env` is"),
+    "PYTHONPATH on the kits step": (_kits_env("PYTHONPATH", "other"), "its `env` is"),
+    "LD_PRELOAD on the kits step": (_kits_env("LD_PRELOAD", "x.so"), "its `env` is"),
+    "SPECFIRST_ROOT on the kits step": (_kits_env("SPECFIRST_ROOT", "other"), "its `env` is"),
+    "an env on the record step": (_step_key("exam record", "env", {"ROUND": "1"}),
+                                  "its `env` is"),
+    "an env on the checkout": (_checkout_env, "an action's step of the exam has no `env`"),
     "another action": (_another_action, "the job runs a checkout, scripts and the upload"),
     "a secret to an action": (_with_secret, "a secret handed to an action"),
     "no bash": (_no_bash, "`shell: bash`"),

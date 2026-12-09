@@ -7,6 +7,7 @@ any other job, script or artifact:
 - the one trigger is `workflow_dispatch`; the workflow's permissions are
   `contents: read`, and no job widens them; one exam at a time (`concurrency`
   group `exam`, never cancelled);
+- the workflow has no key but TOP_KEYS (no `env`, no `defaults`);
 - one job, on a GitHub-hosted runner, that names the protected environment
   `exam` and whose `if` is, word for word, a `workflow_dispatch` of main; a job
   has no key but JOB_KEYS (no `container`, `services`, `continue-on-error`,
@@ -17,7 +18,9 @@ any other job, script or artifact:
   history for `exam check --history`);
 - the `run` scripts are RUN_SCRIPTS, word for word, in that order, each once: no
   other code runs in the job, and nothing but RECORD_SCRIPT writes the folder of the
-  records;
+  records; the `env` of each is the one ENVS gives it, word for word, and an action's
+  step has none, so no variable (BASH_ENV, PYTHONPATH, LD_PRELOAD, SPECFIRST_ROOT, ...)
+  brings other code or another state into a step;
 - what leaves the runner is the log, held to counts, and the round records of #47
   (`exam record`, after their content check): one upload, the last step, on success
   alone (no `if`), of the folder of the records only (UPLOAD_WITH), which no script but
@@ -67,6 +70,7 @@ API_KEY = "ANTHROPIC_API_KEY"
 CONCURRENCY = {"group": "exam", "cancel-in-progress": False}
 OK = (f"{PATH}: the key of the exam only in the step of the environment {ENVIRONMENT}, "
       "every action pinned, counts only")
+TOP_KEYS = ("name", "on", "permissions", "concurrency", "jobs")
 JOB_KEYS = ("if", "runs-on", "environment", "timeout-minutes", "permissions", "steps")
 STEP_KEYS = ("name", "uses", "with", "shell", "env", "run", "if")
 CHECKOUT_WITH = {"persist-credentials": False, "fetch-depth": 0}
@@ -105,6 +109,16 @@ SCRIPTS = {SEED_KEY: (KITS_SCRIPT, LOG_SCRIPT), API_KEY: (ROUND_SCRIPT,)}
 # Every `run` script of the job, in order.
 RUN_SCRIPTS = (SETUP_SCRIPT, CHECK_SCRIPT, KITS_SCRIPT, ROUND_SCRIPT, RECORD_SCRIPT,
                LOG_SCRIPT)
+_INPUT = "${{{{ inputs.{} }}}}"
+# The `env` of each script, word for word (none: no `env`).
+ENVS = {
+    KITS_SCRIPT: {SEED_KEY: "${{ secrets.SPECFIRST_SEED_KEY }}", "SEED": _INPUT.format("seed"),
+                  "ROUND": _INPUT.format("round"), "FREEZE": _INPUT.format("freeze")},
+    ROUND_SCRIPT: {API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}",
+                   "ROUND": _INPUT.format("round"), "CAP_USD": _INPUT.format("cap_usd")},
+    RECORD_SCRIPT: {"ROUND": _INPUT.format("round"), "FREEZE": _INPUT.format("freeze")},
+    LOG_SCRIPT: {SEED_KEY: "${{ secrets.SPECFIRST_SEED_KEY }}", "SEED": _INPUT.format("seed")},
+}
 
 
 def _value(name: str) -> str:
@@ -120,6 +134,11 @@ def problems(text: str) -> list[str]:
     if not isinstance(flow, dict) or not isinstance(flow.get("jobs"), dict):
         return ["not a workflow: no `jobs`"]
     found = []
+    extra = sorted(str(key) for key in flow
+                   if ("on" if key is True else key) not in TOP_KEYS)
+    if extra:
+        found.append(f"the workflow has the keys {', '.join(extra)}; it has "
+                     f"{', '.join(TOP_KEYS)} only (no env, no defaults)")
     triggers = flow.get("on", flow.get(True))  # YAML 1.1 reads the key `on` as true
     names = [triggers] if isinstance(triggers, str) else list(triggers or [])
     if names != ["workflow_dispatch"]:
@@ -181,6 +200,15 @@ def problems(text: str) -> list[str]:
                              "the log's check")
             if uses is not None and not PINNED.match(str(uses)):
                 found.append(f"{at}: the action {uses} is not pinned by a commit SHA")
+            if "run" in step:
+                expected = next((ENVS.get(item) for item in RUN_SCRIPTS
+                                 if _words(item) == _words(str(step.get("run")))), None)
+                if (step.get("env") or None) != expected:
+                    found.append(f"{at}: its `env` is {expected or 'none'}, word for word: "
+                                 "no other variable (BASH_ENV, PYTHONPATH, LD_PRELOAD, "
+                                 "SPECFIRST_ROOT, ...) reaches a step of the exam")
+            elif "env" in step:
+                found.append(f"{at}: an action's step of the exam has no `env`")
             if str(uses or "").startswith(CHECKOUT) and step.get("with") != CHECKOUT_WITH:
                 found.append(f"{at}: the checkout's `with` is {CHECKOUT_WITH}, word for "
                              "word: main as it is, no credentials kept, the whole history")
