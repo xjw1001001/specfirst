@@ -667,6 +667,36 @@ def test_each_row_is_a_card_on_a_phone_and_each_plant_is_found(scored):
         assert progressgate.card_problems(planted), name
 
 
+def _with_rule(page: str, rule: str, narrow: bool = False) -> str:
+    """The page with one more rule, at the end of the stylesheet or of its narrow block."""
+    if not narrow:
+        return page.replace("</style>", rule + "\n</style>", 1)
+    return progressgate._narrow_edit(page, "  .units td.empty {",
+                                     "  " + rule + "\n  .units td.empty {")
+
+
+def test_the_forms_review_pass_4_named_are_read_as_they_mean(scored):
+    """Review pass 4 (P4-1, P4-2): a clip of none or auto, written as the template writes,
+    clips nothing; a column name that wraps (pre-wrap, pre-line) passes; text-wrap
+    nowrap, a fold hidden from screen readers and a note link after plain text are
+    found."""
+    page, data = scored
+    for rule in (".overall { clip-path: none; }", ".overall { clip: auto; }"):
+        assert progressgate.nojs_problems(_with_rule(page, rule), data) == [], rule
+    assert progressgate.nojs_problems(
+        _with_rule(page, ".units tbody { clip-path: inset(50%); }"), data)
+    for rule in (".units td.c-score::before { white-space: pre-wrap; }",
+                 ".units td.c-score::before { white-space: pre-line; }"):
+        assert progressgate.card_problems(_with_rule(page, rule, narrow=True)) == [], rule
+    assert progressgate.card_problems(_with_rule(
+        page, ".units td.c-score::before { text-wrap: nowrap; }", narrow=True))
+    assert progressgate.card_problems(page.replace(
+        '<details class="card fold"><summary>Notes</summary>',
+        '<details class="card fold" aria-hidden="true"><summary>Notes</summary>', 1))
+    assert progressgate.card_problems(page.replace(
+        '<sup class="nm"><a href="#note-', 'see <a href="#note-', 1))
+
+
 def test_the_colours_hold_in_both_themes_and_each_plant_is_found(scored):
     page, _ = scored
     themes = progressgate.themes(page)

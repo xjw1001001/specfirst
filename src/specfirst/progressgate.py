@@ -660,7 +660,7 @@ def nojs_problems(page: str, data: dict, built_at: str = BUILT_AT) -> list[str]:
         if _HIDES.search(body):
             found += [f"a rule of the stylesheet hides '{part.strip()}'"
                       for part in selector.split(",") if part.strip() not in MAY_HIDE]
-        if re.search(r"(?<![a-z-])clip(?:-path)?\s*:\s*(?!none\b|auto\b)", body):
+        if re.search(r"(?<![a-z-])clip(?:-path)?\s*:(?!\s*(?:none|auto)\b)", body):
             found += [f"a rule of the stylesheet clips '{part.strip()}' to nothing"
                       for part in selector.split(",") if part.strip() not in MAY_CLIP]
     if f'<time datetime="{built_at}">' not in static:
@@ -911,8 +911,8 @@ def fold_problems(page: str) -> list[str]:
             continue
         if re.search(r"\bopen\b", fold.group(1)):
             found.append(f"the fold '{title}' is open by default")
-        if re.search(r"\shidden\b", fold.group(1)) or re.search(
-                r"<[a-z]+\b[^>]*\shidden\b", fold.group(2)):
+        if re.search(r'\shidden\b|\saria-hidden="true"', fold.group(1)) or re.search(
+                r'<[a-z]+\b[^>]*(?:\shidden\b|\saria-hidden="true")', fold.group(2)):
             found.append(f"the fold '{title}' or a part of it is hidden")
         if re.search(r'\sid="', fold.group(2)):
             found.append(f"the fold '{title}' repeats ids of its wide form")
@@ -922,9 +922,12 @@ def fold_problems(page: str) -> list[str]:
         found.append("the blocks under the table are not marked wide")
     # Every link to a note (the header row's letters, Overall's) is a letter in a <sup>
     # that a phone hides, since the notes it links to fold there.
-    for tag in re.findall(r'(<[a-z]+\b[^>]*>)\s*<a\b[^>]*\bhref="#note-', page):
-        if not re.match(r'<sup\b[^>]*\bclass="(?:[^"]*\s)?nm[\s"]', tag):
-            found.append(f"a note letter shown on a phone, where its note is folded: {tag}")
+    # What stands before each such link, from the last tag on, is that <sup> alone.
+    for link in re.finditer(r'<a\b[^>]*\bhref="#note-', page):
+        before = page[page.rfind("<", 0, link.start()):link.start()]
+        if not re.fullmatch(r'<sup\b[^>]*\bclass="(?:[^"]*\s)?nm[\s"][^>]*>\s*', before):
+            found.append(f"a note letter shown on a phone, where its note is folded: "
+                         f"{before.strip()[:60]}")
     return found
 
 
@@ -1058,8 +1061,8 @@ def card_problems(page: str) -> list[str]:
                              "readers too; hide it from sight only")
             # A name hidden from sight (clipped) takes no room on the card.
             if "td" in selector and "::before" in selector and re.search(
-                    r"white-space: (?:nowrap|pre)\b", body) and \
-                    "clip-path: inset(50%)" not in body:
+                    r"white-space: (?:nowrap|pre)(?![\w-])|text-wrap(?:-mode)?: nowrap",
+                    body) and "clip-path: inset(50%)" not in body:
                 found.append(f"{NARROW}: '{selector}' keeps a column's name on one line, "
                              "which can push its cell past the card")
     for selector, body in css_rules(without_blocks(css, ("@media (min-width", "@media print"))):
