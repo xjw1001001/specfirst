@@ -34,7 +34,9 @@ PINNED_AREAS = ("inputs", "gold/spec", "gold/reference", "gold/claims")
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
-_COMMIT = re.compile(r"^[0-9a-f]{40}$")
+# A source's pin: a git commit (40 hex digits), or the pin of a source of zips, the
+# SHA-256 of its zips (64; specfirst.sources.zips_pin, ADR-047).
+_COMMIT = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 # A version of the standard (ADR-020): catalog@<n> or <house>@<n>.
 _LABEL = re.compile(r"^[a-z][a-z0-9-]*@[1-9][0-9]*$")
 _PLAIN = re.compile(r"^[A-Za-z0-9_./-]+$")
@@ -189,7 +191,8 @@ def parse_kit(data: object) -> Kit:
         problems.append("pins.sources: name each source with its commit")
     for name, commit in commits.items():
         if not isinstance(commit, str) or not _COMMIT.match(commit):
-            problems.append(f"pins.sources.{name}: must be 40 lower-case hex digits")
+            problems.append(f"pins.sources.{name}: must be a commit (40 lower-case hex "
+                            "digits) or the pin of a source of zips (64)")
 
     build = data.get("build") if isinstance(data.get("build"), dict) else {}
     # Either a pinned yamaa project builds the ADaM, or the kit's decisions are compiled

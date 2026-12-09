@@ -185,7 +185,8 @@ def test_ci_skips_a_source_behind_terms_and_says_so(tmp_path, origin):
     assert not (cache / "demo").exists()  # nothing was fetched
     lines = text.splitlines()
     assert lines[1] == fetch.SKIP.format(name="demo", repository="example/demo")
-    assert "ci_fetchable is false (terms, a login or a registration)" in lines[1]
+    assert ("ci_fetchable is false (terms, a login, a registration or unclear terms for "
+            "reuse)") in lines[1]
     assert lines[2] == "skip demo:data.txt  its source is skipped"
     assert lines[3] == "fetch: every pin verified but those of 1 skipped source(s): demo"
 
