@@ -70,13 +70,13 @@ Two fixes came out of the first run on the real data, each with a test:
 
 - yamaa refused the DS of pharmaversesdtm (SCHEMA-12, DSSEQ an int32):
   an R integer is now read as int64, as the pilot's Parquet holds
-  (`specfirst.rda`; lesson 117).
+  (`specfirst.rda`; lesson 120).
 - Two averages of one subject and parameter fall on one date (01-708-1084):
   the record of an ADVS row without VSSEQ includes its analysis visit
   (`reproduce._record`; `test_two_averages_on_one_date_are_two_rows_by_their_analysis_visit`).
 
 The exceptions needed more forms of proof than one entry per variable
-(lesson 118), each planted first in tests/unit/test_reproduce.py:
+(lesson 121), each planted first in tests/unit/test_reproduce.py:
 
 - entries that share a place: ADVS.AVISIT differs for three reasons,
   each its own class (`test_entries_of_one_variable_share_its_differing_cells_each_cell_once`,

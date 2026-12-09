@@ -47,6 +47,9 @@ first commit.
   owners, the security policy, the lesson numbers check, `ci_fetchable`
   for sources, this changelog, and the engine manifest with
   `specfirst engines`.
+- The progress page (`specfirst progress`): one row per unit and table
+  family with its newest scores, built from committed files and git only,
+  readable with scripts off, and its workflow for GitHub Pages.
 
 ### Decision records
 
@@ -83,6 +86,7 @@ first commit.
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
+- ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
 
 ### Standard versions frozen
 

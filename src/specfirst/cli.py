@@ -8,9 +8,10 @@ gen-2a its actions kit, kits and verify; issue #30 the action separate.
 read-1a adds score. read-2a adds run (the reader harness) and ask (the
 oracle). Issue #29 adds recompute (one standalone recomputation script per
 analysis, ADR-021). Issue #31 adds view (the review page of a built kit,
-ADR-022). read-2b adds unit (the hash of a unit, issue #46, ADR-031). real-6 adds
-reproduce (a reproduction kit built from its decisions and held to its reference ADaM,
-ADR-042). The other
+ADR-022). read-2b adds unit (the hash of a unit, issue #46, ADR-031). site-1 adds
+progress (the progress page from git only, issue #48, ADR-040). real-6 adds reproduce
+(a reproduction kit built from its decisions and held to its reference ADaM, ADR-042).
+The other
 commands of PLAN.md section 12 (preview) arrive with the work packages that build them.
 """
 
@@ -44,6 +45,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     commands.add_parser("status", help="print the handover file of every track")
 
+    p_progress = commands.add_parser(
+        "progress", help="the progress page from git only: index.html and progress.json "
+        "(issue #48, ADR-040)")
+    p_progress.add_argument("--out", required=True, type=Path, help="the folder to write")
+    p_progress.add_argument("--rev", default="HEAD", help="the commit to read (default HEAD)")
+    p_progress.add_argument("--api", type=Path, default=None,
+                            help="a folder of saved API answers (pulls.jsonl, issues.jsonl)")
+    p_progress.add_argument("--built-at", default=None, metavar="YYYY-MM-DDTHH:MM:SSZ",
+                            help="the time of the build, UTC (default: the commit's time)")
     engines.add_parser(commands)
 
     p_gate = commands.add_parser("gate", help="run the gate of a work package")
@@ -430,6 +440,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                          ci=True if args.ci else None)
     if args.command == "status":
         return status.run(root)
+    if args.command == "progress":
+        from specfirst import progress
+
+        return progress.main(root, args.out, rev=args.rev, api=args.api,
+                             built_at=args.built_at)
     if args.command == "engines":
         return engines.command(root, args)
     if args.command == "gate":

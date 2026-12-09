@@ -211,3 +211,70 @@ Next:
   sources" (ADR-035, decision 6). No candidate is pinned.
 - The pull request path of the CI step (`--head`) has run in the unit
   tests only: the repository has had no pull request.
+
+## site
+
+Issue #48 (2026-12-08), work package site-1, branch `track/site`.
+Decisions: docs/decisions/ADR-040.md. Evidence: docs/reports/site-1.md and
+site-1.gate.log. Review: docs/reports/site-1.review.md.
+Status: the clean-clone gate site-1 PASS on `1465315` (2026-12-08;
+8 checks, every plant found; the merge of main `84981e7` included).
+The merge to main, its CI and the first run of pages.yml: under
+"After the merge" below.
+
+- `specfirst progress --out DIR [--rev REV] [--api DIR] [--built-at TIME]`
+  writes index.html and progress.json from committed files and git only
+  (`specfirst.progress`, template `viewer/progress.html`). progress.json
+  holds no build time; `--built-at` is the workflow's clock, shown on the
+  page only.
+- The round records (`specfirst/round@0`, ADR-039) are read by
+  `specfirst.roundfiles` only. The score of a round is the twin's gold
+  cells of arm R on docs. Test takes test or sealed. Pairing is
+  `units.pairing` itself. The fixtures are copies of the valid examples of
+  round.examples.json (tests/unit/progress_fixtures/rounds/). Once rounds
+  is on main, they may read that file instead.
+- The content check is `specfirst.score.rounds.content_problems` when it is
+  on the commit, always with `roundfiles.kit_id_problems` beside it. The
+  round session's check of a committed record passes a kit ID used as a
+  freeze tag (report, "The round session's check"; lesson 117). Until
+  rounds is on main, only the kit-ID check runs, and the page names which
+  check ran.
+- "Confirmed" counts the defaults of the newest house version that marks
+  provisional defaults (`defaults_schema: house-defaults.v1`, ADR-029). It
+  shows "-" until catalog4's open-default@4 is on main.
+- `.github/workflows/pages.yml`: the build job always runs, and runs the
+  page's script under node (`python -m specfirst.progressgate stale`; the
+  gate cannot, WSL has no node). The deploy job runs only when the
+  repository variable `PAGES_ENABLED` is `true` on main.
+- For the owner, in order (settings, rule 6):
+  1. Settings, Pages, Source "GitHub Actions".
+  2. The repository variable `PAGES_ENABLED` = `true`.
+  3. Run the workflow "pages" once on main.
+  ADR-040, "For the owner".
+- The gate `site-1`: `specfirst gate site-1`; the gate of record is
+  `scripts/clean_clone_gate.sh site-1`.
+
+After the merge:
+
+- Merged to main in `fd9886f` (2026-12-09 UTC), by `git commit-tree` from
+  the tree of the tip `7baa9bd`, right after `git merge-base --is-ancestor
+  origin/main` held (lesson 72); 0 lines of diff against the tip. main and
+  `track/site` pushed.
+- Runs on `fd9886f`, all success: ci (48194005376), reader (48194005659),
+  pages (48194005419).
+- pages on main: the build job is green. The API step, with the
+  read-only GITHUB_TOKEN of the build job, got its answers ("API
+  available"). The page has 9 rows, all "not scored". Node ran the
+  page's script: Fresh at 0, 25 and 26 h, Stale at 26 h 1 s, 27 h and
+  30 d, 0 problems, and its plant found. The push scan of the page: 2
+  files, 0 findings. The deploy job was skipped: `PAGES_ENABLED` is not
+  set. Nothing is published until the owner's three steps above.
+
+Next:
+
+- Once rounds is on main, its content check runs on the round files of
+  the commit by itself, and progress.json names it. The note for the
+  round session (a kit ID as a freeze tag passes its check; a `root`
+  parameter for the exported commit) is with the coordinating session.
+- CHANGELOG.md does not list ADR-043 (phmpt-assess, from main), so
+  `python -m specfirst.release check` fails on main. ADR-040 is listed.
