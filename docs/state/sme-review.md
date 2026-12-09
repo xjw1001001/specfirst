@@ -1824,8 +1824,9 @@ The R side cites the documentation of the R package survival. The SAS
 side is secondary, cited through PHUSE CAMIS, "R vs SAS survival"
 (https://psiaims.github.io/CAMIS/Comp/r-sas_survival.html, read
 2026-12-09); the SAS/STAT pages were not read. The pilot numbers are those
-of the gate's own event (SME-84), from the session's run at `e5eaa43`; no
-committed file at `e5eaa43` holds them.
+of the gate's own event (SME-84), each with the command that printed it:
+docs/reports/issue-32.md at `b39a0f9` (docs only after `e5eaa43`),
+"Numbers for the SME points", lines 152 to 327.
 
 #### SME-79 `model.cox_ph`, option `ties`: tied event times
 
@@ -1911,9 +1912,10 @@ committed file at `e5eaa43` holds them.
   when coxph warns: a number from a fit that did not converge is not
   given.
 - Current state: follows A on track/methods.
-- Numbers: none on the pilot (nothing is missing there). On a group
-  without an event coxph returns an estimate near -21 with a standard
-  error near 3e4 (review pass 1's probe), which is given as missing.
+- Numbers: none on the pilot (nothing is missing there). On the vector
+  "a group without an event" coxph warns that it did not converge and
+  returns a coefficient of -21.45 with a standard error of 28760; the
+  R engine gives every result missing (issue-32.md, lines 287 to 327).
 
 #### SME-83 `test.logrank`: the variance and the strata
 
@@ -1930,8 +1932,9 @@ committed file at `e5eaa43` holds them.
 - Recommended: A, per recommendation, pending SME review (methods):
   survdiff's default, the textbook log-rank test.
 - Current state: follows A on track/methods.
-- Numbers: equal to survdiff's on the pilot (3.2e-14 relative). Pilot
-  p-values: 8.18e-14 unstratified, 1.36e-13 stratified by SEX.
+- Numbers: equal to survdiff's on the pilot (3.2e-14 relative
+  unstratified, 3.5e-15 by SEX). Pilot p-values: 8.18e-14 unstratified,
+  1.36e-13 stratified by SEX.
 
 #### SME-84 The gate's own survival event
 
@@ -1947,9 +1950,10 @@ committed file at `e5eaa43` holds them.
   a test design and claims no study number: no CSR table of the pilot is
   a time-to-event table, and Figure 14-1 is not built here.
 - Current state: follows A on track/methods.
-- Numbers: none of the other options changes what the gate checks: the
-  engines agree, the ties apart, the scripts reproduce, the plants are
-  seen.
+- Numbers: the event has 152 events and 102 censored records in the
+  three arms. None of the other options changes what the gate checks:
+  the engines agree, the ties apart, the scripts reproduce, the plants
+  are seen.
 
 ## Answered by the owner before the rule (not counted above)
 
