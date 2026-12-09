@@ -618,6 +618,9 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
 - Gates on clean clones of `3907340` (the last commit that changes code):
   exam-1, read-2a, read-1a and gen-2a pass, 2208 unit tests each
   (docs/reports/exam-1.md, "The gate on clean clones"; logs
-  docs/reports/exam-1*.gate.log). The review is signed (pass 3). Before the
-  merge: merge main, write catalog@4's provenance, renumber lessons 110 and
-  111 after main's last, `make test` and `make lint` on the merge commit.
+  docs/reports/exam-1*.gate.log). The review is signed (pass 3). Main
+  `6b83949` (read-1d, #47) is merged into track/exam; its conflict in
+  src/specfirst/gates.py (both sides kept) means the touched gates run again
+  on clean clones before exam-1 merges. Lessons 110 and 111 of the review
+  are 124 and 125. Before the merge: catalog@4 on main, its provenance
+  written.

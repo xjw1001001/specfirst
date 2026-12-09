@@ -128,7 +128,7 @@ alone and are listed to prune (point D): `tfl.ae.socpt.sort`
 `95a2101919fb`, `pop.efficacy.rule` `a46c0db46b0c` and `trt.end.source`
 `04d7083c79e3` (catalog@3). The unit test
 `test_an_item_that_names_an_alternative_learned_on_a_study_cites_the_study`
-holds every version to the mechanical rule. Lesson 110. The searches cannot
+holds every version to the mechanical rule. Lesson 124. The searches cannot
 see a phrase the notes reword, or a pattern learned by reading the pilot's
 data rather than its words (Limits).
 
@@ -212,8 +212,16 @@ GATE exam-1: PASS
 
 An earlier chain on `930c35c` was stopped by the session that started it
 when `3907340` superseded that commit; stopping the chain's script hung up
-its running gate (lesson 111). No log of that run is kept and no result
+its running gate (lesson 125). No log of that run is kept and no result
 of it is claimed.
+
+track/exam then took main `6b83949` (read-1d, the round record of #47, and
+site-1, repo-1 and phmpt-assess before it). Its conflict in
+src/specfirst/gates.py, the gates of exam-1 and read-1d side by side, is
+resolved by keeping both; docs/lessons.md keeps main's rows 110 to 123,
+and this part's two lessons are now 124 and 125 (the review names them 110
+and 111). A conflict in src/ means the gates above are run again on the
+commit that merges into main.
 
 ## For the owner
 
@@ -238,7 +246,7 @@ blocking. What was done:
   Define-XML: a search of every file of `p7` and a mechanical pass over
   the alternatives only the pilot supports; sixteen items carry the study,
   nine alone (above); a unit test holds the rule; ADR-041 decision 5 and
-  point D, lesson 110 and docs/state/gen.md corrected.
+  point D, lesson 124 and docs/state/gen.md corrected.
 - F2, `{entry}` as evidence any item can give: it counts for the item's
   own entry only, and for a new or removed item only when the entry's file
   changed (`provenance.classify`; the whole history passes); decision 4 and
@@ -254,7 +262,7 @@ blocking. What was done:
   the Limits.
 - F7, the row before the reference: `seen add` writes the reference first
   (test `test_no_row_is_written_when_the_reference_cannot_be`).
-- F8, texts: decisions 7 and 8 and lesson 110 reworded.
+- F8, texts: decisions 7 and 8 and lesson 124 reworded.
 - F9, a killed run's scratch: `atexit` removes it after an interrupt (not
   after a kill).
 
