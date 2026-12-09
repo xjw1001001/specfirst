@@ -339,9 +339,27 @@ pytest tests/score -s -q`; P1 to P4, P3 holding `cut` and
 `design.features`): `4 passed in 4.81s`.
 
 The other nine gates, each on a clean clone of `66a3fe7`, each with
-`GATE <wp>: PASS`:
+`GATE <wp>: PASS`, each set against the last log of the same gate on
+`main`:
 
-PENDING-GATES
+| Gate | Log | Against `main`'s last log of the gate |
+| --- | --- | --- |
+| read-1c | docs/reports/read-1c.gate.log | a gate of this branch: the parts (docs/reports/read-1c.md, "The gate") |
+| read-1a | docs/reports/read-1c.read-1a.gate.log | docs/reports/std-2d.read-1a.gate.log: no check loses a line; "standard alone" adds the lines of the plan and of the parts of its four build scores of HAND01, "pilot" those of the parts; "kits of gen-2a" prints its 253 lines as on `main`, every kit and both sweeps (docs/reports/read-1c.md, "The gate") |
+| std-3 | docs/reports/read-1b.std-3.gate.log | docs/reports/std-3.gate.log: every check prints the same lines, among them those of "P1 of the loop", the 12 files of the demo folder each with its SHA-256 (decisions.view.json `39afd4f8...`, index.html `cf9cd8ed...`): H2 holds |
+| std-2d | docs/reports/read-1b.std-2d.gate.log | docs/reports/std-3.std-2d.gate.log: "by result", "matrix", "reproducible" and "planted defects" print the same lines; "matrix" writes the pilot's own matrix with SHA-256 `c9de2262...`, and the 137 builds in full give the same bytes; what differs is what was added since: the unit tests (2195 passed, not 1959) and the maintained files "kit" and "ASCII" check (1334, not 1302) |
+| std-2b | docs/reports/read-1b.std-2b.gate.log | docs/reports/std-3.std-2b.gate.log: every check prints the same lines; "rebuild" and "P1 of the diff" pass |
+| real-3 | PENDING-REAL-3 | |
+| real-5b | docs/reports/read-1b.real-5b.gate.log | docs/reports/std-2d.real-5b.gate.log: P1, P2, the trace, the results, the efficacy tables, E22, CMH, the decisions and the planted defects print the same lines; two counts of files differ, the maintained files "kit" checks for study data (1334, not 1262) and the Python files "pilot tests" compares with the sources (241, not 216): files added since, by the merges of `main` and by this branch |
+| read-2a | docs/reports/read-1b.read-2a.gate.log | docs/reports/read-2c.merged.read-2a.gate.log: no check loses a line; the build scores of arm S, arm C, the stub reader and the kept dry run add the lines of the plan and of the parts; "arm R, kept dry run" finds the kept run the same on every bound part (docs/reports/read-1c.md, "The gate") |
+| read-2c | docs/reports/read-1b.read-2c.gate.log | docs/reports/read-2c.merged.gate.log: every check prints the same lines but "no key", which reads 431 text files, not 422; "round" scores its five answered runs (planted answers, no call) with this branch's scorer and prints its 24 lines as on `main`: H1 holds |
+
+Each comparison is the output of docs/reports/read-1b.compare.sh, in
+docs/reports/read-1b.compare.log with its command. The script reads the
+two logs only; it masks times, temporary folders, free space, memory, the
+lock file of the slot and the name of the environment, and it counts the
+lines of the checks environment, unit tests and ASCII without showing
+them, since those print counts that grow with every merge of `main`.
 
 ## What it does not do
 
