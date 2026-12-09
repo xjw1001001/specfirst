@@ -1142,3 +1142,537 @@ around the history that no gate meets. F3 to F7 are closed.
 2026-12-08, reviewer: a fresh context (role `reviewer`).
 
 Verdict: NOT SIGNED
+
+## Pass 3 (bcc2e6e)
+
+- Commit reviewed: `bcc2e6e` (the fixes of pass 2), against `ce19e7d`
+  (pass 2): `git diff --stat ce19e7d bcc2e6e`, 12 files, 889 insertions,
+  62 deletions (475 of the insertions are the pass-2 section of this
+  file, appended with no line of passes 1 and 2 changed). HEAD of
+  `track/real` was `bcc2e6e` when this pass began; `319dcae` (issue #43,
+  committed during the pass; it changes csr.py by 5 lines and
+  docs/state/real.md) is not reviewed here.
+- Reviewer: a fresh context (reviewer B of the brief of pass 3). Passes 1
+  and 2 above are another reviewer's; I read them as such.
+- Date: 2026-12-08
+- The worktree: clean at the start but for reviewer A's file. While my
+  first batch waited for the lock, the coordinator reported uncommitted
+  issue #43 edits in the worktree (accepted.py, `judge_texts` of csr.py,
+  standard/accepted@1/, standard/BACKLOG.yaml, test_accepted.py,
+  test_csr_texts.py). Before the batch took the lock its scripts were
+  switched to an export of the commit (`git archive bcc2e6e`, Windows git,
+  into /root/scratch/review-refcheck-b-3/export; csr.py, references.py,
+  build.py, accepted.py and the two unit test files have their SHA-256 at
+  `bcc2e6e`). No run of this pass read the worktree's code; the code I read
+  by hand was read before those edits, and `git diff ce19e7d bcc2e6e`.
+  Those files were not read or touched.
+
+### What was read (pass 3)
+
+- The brief of pass 3; the sections "How to run things", "Additions to
+  'How to run things'" and "Output" of the briefs of passes 1 and 2;
+  passes 1 and 2 of this file; the authors' run of 11:28 to 11:30
+  (round5.out: ruff clean, 292 passed, D9, D11, D15, D16, D17: 5 passed).
+- `git diff ce19e7d bcc2e6e` in full. Line by line at `bcc2e6e`: csr.py
+  `judge`, `_printed_counts`, `MAX_SUB_TABLES`, `_sub_tables`,
+  `_printed_value`, `_prints`, `_registry_method`, `text_sha256`;
+  references.py `git_environment`, `history`, `_versions`,
+  `moved_problems`, `append_only_problems`, `read_jsonl`,
+  `signoff_problems`, `_cell_signoff_problems`, `cell_signoffs`,
+  `log_problems`, `checks`; build.py `csr_comparison`, `csr_against`,
+  `check`; methods.py `_reduced`, `chisq_p`, `fisher_exact_p`, `cmh_p`;
+  paths.py `git_env`; registry.py `load`; the entries `test.*` of
+  standard/methods/registry.json; tests/unit/test_csr_method.py and
+  test_references.py; ADR-032 decisions 6 to 8, "What needs the owner",
+  "The owner's answers", "Amendments after the second review pass";
+  docs/reports/issue-39.md ("What git history can and cannot hold", "The
+  class method_not_in_registry"); docs/state/real.md (the class);
+  kits/cdiscpilot01/README.md (the references); the CLAUDE.md gotcha;
+  lesson 115; .github/workflows/ci.yml (the two checkouts);
+  scripts/clean_clone_gate.sh (its clone); the classes of
+  kits/cdiscpilot01/gold/exceptions.yaml (146 reference_error, 49
+  rule_choice, none of the class).
+
+SHA-256 at `bcc2e6e` (`git show bcc2e6e:<file> | sha256sum`):
+
+| File | SHA-256 |
+| --- | --- |
+| src/specfirst/machine/csr.py | `4daad429b2abb1f694ff85c3b894a6a47fa89b04ae603381d39cde7a2dd66f00` |
+| src/specfirst/machine/references.py | `0e88a88d3992b43977f9645150b9a232e3854d63fff9c3eda2340ad9e3fb9b4c` |
+| src/specfirst/machine/build.py | `3c4d5231671f476e558de162ed5537cefd19ed6f8be55d77bf6449c8a3aea0d6` |
+| tests/unit/test_csr_method.py | `61ec21f5732292fab7314d43ce44a0932cd861529e2f2aa3b71db29c4de02697` |
+| tests/unit/test_references.py | `0181eb6c9abc035512459b4d4c2863714607eb0ebd00e831f699007c5c301ff5` |
+| kits/cdiscpilot01/kit.yaml | `c5a30a3799017244c67e2ba78cd4dc364becb740ab78a2a04cc58888ba69479c` |
+| kits/cdiscpilot01/gold/references.log.jsonl | `6aa0da06364edb0474aa35f5533b1dffb2d75af67313df41a60219a29fe5094a` |
+| kits/cdiscpilot01/gold/signoffs.jsonl | `f3a0f4193703b1bb9690cb830d9296e67aea2aa515d496e851c7398e4fc3b386` |
+| docs/decisions/ADR-032.md | `c12d13ed0372785aa901cf8117555367ca06f1b76c73944a16b75c0441b96b69` |
+| docs/reports/issue-39.md | `0eede96c5b08fb01a6ff95d0354b22f0284298e52d3e3eecb45da28670add37c` |
+| docs/state/real.md | `e089b97e0f5200f3deef0663cdc4832ef77add84a4ceb9107da8370b3ddcbcd5` |
+| kits/cdiscpilot01/README.md | `b0ff32e67f1e6948bbfc0b61fdf78cda0288f8189e334cb99560156ea3cab94b` |
+| CLAUDE.md | `cfeb9a2c0e253e01caccc7c0d2722f19ecd9de4edc889352e684947af183d378` |
+| docs/lessons.md | `cd243b1a48a09c5fc78c89c5ef9f41be0ad967838873a77283e2ddddf13ebcd3` |
+
+### What was run (rule R8, pass 3)
+
+The WSL scripts are in /root/scratch/review-refcheck-b-3 (proof.py,
+hist.py, plant.py, plants.sh, inner.sh, run.sh; inner2.sh and run2.sh for
+the second batch). Each batch is run from Git Bash as `MSYS_NO_PATHCONV=1
+wsl -d Ubuntu-24.04 -- bash -l run.sh`, which starts `cd
+/mnt/d/trial_work/specfirst-real && . scripts/env.sh && unset GIT_DIR
+GIT_WORK_TREE GIT_INDEX_FILE`, prints `GIT_ variables after env.sh: 0`,
+and runs everything else as one job under `flock
+/run/lock/specfirst-heavy.lock taskset -c 0-3 bash inner.sh`, with
+`PYTHONDONTWRITEBYTECODE=1`. No script ran `eval "$(python -m
+specfirst.paths)"`. Every run is on the export of `bcc2e6e`: pytest from
+its folder, the other scripts with `PYTHONPATH=<export>/src` (each prints
+`specfirst from /root/scratch/review-refcheck-b-3/export/src/specfirst`).
+Python 3.12.3, git 2.43.0. Batch 1 was queued 16:46:37 UTC, took the lock
+20:56:04 and released it 20:57:20.
+
+P3-R0. Scope (Windows git, no lock):
+
+```text
+$ git rev-parse ce19e7d:<f> bcc2e6e:<f>   for the three files of the kit the brief names
+kits/cdiscpilot01/kit.yaml                    c53503f6c71f... c53503f6c71f...  same
+kits/cdiscpilot01/gold/references.log.jsonl   9ba1bfd69af3... 9ba1bfd69af3...  same
+kits/cdiscpilot01/gold/signoffs.jsonl         037d7893cf85... 037d7893cf85...  same
+$ git diff --stat ce19e7d bcc2e6e -- kits/ standard/ PLAN.md
+ kits/cdiscpilot01/README.md | 6 +++++-
+$ git diff --check ce19e7d bcc2e6e; echo $?
+0
+$ (each file of the diff at bcc2e6e: bytes above 127, CR, final LF)
+12 files: non-ascii 0, CR 0, final LF True
+$ git diff ce19e7d bcc2e6e -- docs/reports/issue-39.review.md | grep -c '^-[^-]'
+0
+```
+
+(The three files' SHA-256 above are the ones pass 2 recorded at
+`ce19e7d`.)
+
+P3-R1. The two unit test files of the fix, on the export:
+
+```text
+$ python -m pytest tests/unit/test_csr_method.py tests/unit/test_references.py -q -p no:cacheprovider
+82 passed in 2.31s
+```
+
+P3-R2. The proof on planted inputs (`proof.py`; `csr.judge` called as
+tests/unit/test_csr_method.py calls it: one p-value cell made by
+`test.chisq` (B2), a decision record binding its analysis, pattern
+`X.XXXX`, the grid's counts the CSR's; "a sign-off given" is the pair
+(cell, `csr.text_sha256` of the CSR's text) in `signed`; problems cut at
+150 characters):
+
+```text
+== Q1 pass-2 P1: the pilot's printed counts of week 8 of Table 14-3.13, a sign-off given
+   7 categories x 3 arms, n 231, rows with counts 5, CSR p-value 0.2727
+Q1 the 7 printed rows named: ours '0.5901', CSR '0.2727'; classified {}; problems ["test.fisher.exact cannot be run on the CSR's printed counts, so the proof cannot rule it out: test.fisher.exact: more than 10000000 tables to sum; the"] (7.8 s)
+Q1 the 5 rows with counts named: ours '0.5901', CSR '0.2727'; classified {}; problems [(the same)] (7.7 s)
+   on these printed counts: test.chisq 0.5900600926419437
+   test.cmh, strata [] (the registry's default), general_association, table: 0.5931872930104807
+   test.cmh, strata [] (the registry's default), row_mean_scores, rank: 0.19422593401161745
+   test.cmh, strata [] (the registry's default), row_mean_scores, table: 0.2638454743347897
+== Q2 C3 on a table the proof can run: the sign-off decides
+Q2 no sign-off: ours '0.0126', CSR '0.0200'; classified {}; problems ['no sign-off of the cell by the owner or a clinical SME: the counts the page prints cannot rule out a method of the registry they cannot run (strata, a']
+Q2 a sign-off of the cell and the CSR's text: ours '0.0126', CSR '0.0200'; classified {'cell:Out1/r2/c4': 'method_not_in_registry'}; problems []
+Q2 a sign-off of the cell, another text: ours '0.0126', CSR '0.0200'; classified {}; problems ['no sign-off of the cell by the owner or a clinical SME: ...']
+== Q3 the CSR's value is test.cmh of the registry, strata [] (its default), on the printed counts
+   test.chisq 0.06496009630685964; n 60
+Q3 test.cmh general_association, table (0.06898130028183767), no sign-off: ours '0.0650', CSR '0.0690'; classified {}; problems ["cell:Out1/r2/c4: ours '0.0650', CSR '0.0690': the proof does not hold: no sign-off of the cell by the owner or a clinical SME: the counts the page prints cannot rule out a method of the registry they cannot run (strata, a model, a row, a population or a visit the page does not print); a line in the sign-offs with the cell, the class, the CSR's text by its hash (csr_sha256), the role and what was read"]
+Q3 test.cmh row_mean_scores, rank (0.02762133861735135), no sign-off: ours '0.0650', CSR '0.0276'; classified {}; problems ['no sign-off of the cell by the owner or a clinical SME: ...']
+Q3 test.cmh row_mean_scores, table (0.03441750743379059), no sign-off: ours '0.0650', CSR '0.0344'; classified {}; problems ["test.fisher.exact on rows r2, r4 and columns c1, c3 of the CSR's own printed counts gives 0.034425592579449195, which the CSR prints as '0.0344': the "]
+Q3 the same (row_mean_scores, rank), with a sign-off: ours '0.0650', CSR '0.0276'; classified {'cell:Out1/r2/c4': 'method_not_in_registry'}; problems []
+== Q4 tables the proof does not make from the printed counts
+Q4 CSR = test.chisq, the two active arms pooled: ours '0.0126', CSR '0.0052'; classified {}; problems ['no sign-off of the cell by the owner or a clinical SME: ...']
+Q4 CSR = test.chisq, two categories pooled: ours '0.0650', CSR '0.0126'; classified {}; problems ['no sign-off of the cell by the owner or a clinical SME: ...']
+Q5 CSR = test.chisq with a printed row our analysis leaves out (r4): ours '0.0290', CSR '0.0650'; classified {}; problems ['no sign-off of the cell by the owner or a clinical SME: ...']
+Q5b CSR = test.chisq of the three arms, our cell a test of arms 1 and 2 (c3 printed): ours '0.0384', CSR '0.0126'; classified {}; problems ['no sign-off of the cell by the owner or a clinical SME: ...']
+== Q6 the CSR's text read as one p-value (F10)
+   '0.0200': ('', '0.0200')      '< .001': ('<', '.001')     '<.001': ('<', '.001')
+   '> 0.999': ('>', '0.999')     '.05': ('', '.05')          '1.000': ('', '1.000')
+   '0.0200 [1]': None   '[1]0.0200': None   '2.31 (0.013)': None   '0.02*': None
+   'p=0.02': None       'NE': None          '0,020': None
+== Q7 F11: a named row of zeros, our raw result a number
+Q7: ours '0.0126', CSR '0.0200'; classified {}; problems ['the counts of rows r2, r3 and columns c1, c2, c3 are no table test.chisq reads']
+== Q8 the tables of the named counts are listed before the bound is held
+   8 rows x 3 columns: 988 tables listed, 988 by formula, 0.00 s
+   12 rows x 3 columns: 16332 tables listed, 16332 by formula, 0.02 s
+   16 rows x 3 columns: 262076 tables listed, 262076 by formula, 0.03 s
+   20 rows x 3 columns: 4194220 tables by formula
+   24 rows x 3 columns: 67108764 tables by formula
+Q8 20 rows named, 18 of them zero (the grid's and the CSR's): ours '0.0126', CSR '0.0200'; classified {}; problems ['the named counts make 4194220 tables of two or more rows and columns; the proof tries at most 256'] (0.5 s)
+   peak memory of the process: 829 MB before, 829 MB after
+== Q9 six categories by three arms, every table tried
+Q9 CSR '>.9999', a sign-off given: ours '0.9739', CSR '>.9999'; classified {}; problems ["test.fisher.exact on rows r2, r3, r4, r5, r6, r7 and columns c1, c2 of the CSR's own printed counts gives 1.0, which the CSR prints as '>.9999': the m"] (9.0 s)
+   228 tables, 456 values, 12.1 s
+   distinct values at 4 decimals: 187
+   CSR p-values at 2 decimals that some table's test gives: 55 of 99 (56%)
+   CSR p-values at 3 decimals that some table's test gives: 154 of 999 (15%)
+```
+
+(Lines that repeat a message are shortened to "..." here, timings under
+a second are left out, and the Q6 lines are set three to a line. The tables: Q1 the counts of week 8 of CSR
+Table 14-3.13 read from the parsed grid build/csr/cdiscpilot01/14-3.13.json
+(numbers only), our analysis made by `test.chisq` by our own error, as in
+pass 2's P1; Q2, Q4 (arms) and Q7 the invented 2 x 3 table of
+test_csr_method.py, [[3, 9, 12], [17, 11, 8]]; Q3, Q4 (categories), Q5
+and Q5b an invented 3 x 3 table of three ordered categories in three arms
+of 20, [[3, 9, 12], [10, 6, 5], [7, 5, 3]], `test.cmh` run by
+`methods.cmh_p` with one stratum, the arms as its groups and the
+categories, scored 1 to 3, as its values; Q5 names rows r2 and r3, Q5b
+columns c1 and c2, each the counts our analysis reads; Q9 an invented 6 x
+3 table of 40, [[1, 2, 3], [2, 1, 2], [3, 3, 1], [2, 3, 3], [3, 2, 2], [2,
+2, 3]]. The 829 MB peak was reached before Q8, in Q1 to Q7.)
+
+P3-R3. The history and the cell sign-offs (`hist.py`: scratch
+repositories under /root/scratch/review-refcheck-b-3/git made with the
+helpers of tests/unit/test_references.py, a demo kit whose output Out1
+has a reference; every git call with `references.git_environment`).
+Batch 1 stopped in H1 on my script's error (it cloned with `check=True`);
+the second batch (run2.sh, inner2.sh) was queued 20:58:11 UTC, took the
+lock 01:09:48 and released it 01:09:50:
+
+```text
+git git version 2.43.0 | GIT_ variables: []
+== H1 a grafts file (F13: GIT_NO_REPLACE_OBJECTS is set)
+H1 an earlier line edited, committed: sign-off problems 1, signed 1, by role {'reviewer': 1}
+      kits/demo/gold/signoffs.jsonl: a line of commit 7c6eea806e is changed or removed (...); th
+   rev-list of the file with .git/info/grafts naming HEAD without parents: 1 commits; stderr: 'hint: Support for <GIT_DIR>/info/grafts is deprecated\nhint: and will be removed '
+H1 the same repository with that grafts file: sign-off problems 0, signed 1, by role {'reviewer': 1}
+   clone --no-local with the grafts file in place: exit 128; stderr: 'hint: Support for <GIT_DIR>/info/grafts is deprecated | ... (cut at 300 characters, all hint lines)'
+H1 no grafts file in .git, GIT_GRAFT_FILE exported in the environment: sign-off problems 0, signed 1, by role {'reviewer': 1}
+   with .git/info/grafts again: rev-list of the file under git_environment: 1 commits; with GIT_GRAFT_FILE=/dev/null added: 2 commits
+== H2 replace refs (F13), another form than the unit test: replace --graft HEAD
+   rev-list of the file, replace refs followed: 1 commits; not followed: 2
+H2 the edit with HEAD replaced by a parentless copy: sign-off problems 1, signed 1, by role {'reviewer': 1}
+      kits/demo/gold/signoffs.jsonl: a line of commit 7c6eea806e is changed or removed (...); th
+== H3 partial clones without their remote (F12)
+H3 full clone, remote gone: sign-off problems 1, signed 1, by role {'reviewer': 1}
+      kits/demo/gold/signoffs.jsonl: a line of commit c5524db309 is changed or removed (...); th
+H3 partial clone (blob:none), remote gone: sign-off problems 1, signed 1, by role {'reviewer': 1}
+      kits/demo/gold/signoffs.jsonl: git cannot give its history (no repository, a shallow clone or a version it cannot show), which holds that earlier line
+H3b the file renamed with kit.yaml, its line edited (source): sign-off problems 1, signed 1, by role {'reviewer': 1}
+      kit.yaml of commit c5524db309 names gold/signoffs.jsonl as the sign-offs (build.signoffs), kit.yaml now gold/signed.jsonl: an append-only file never m
+H3b its partial clone, remote gone: sign-off problems 1, signed 1, by role {'reviewer': 1}
+      kits/demo/kit.yaml: git cannot give its history (no repository, a shallow clone or a version it cannot show), which holds that the sign-offs never mov
+H3c partial clone (tree:0), remote gone: sign-off problems 2, signed 1, by role {'reviewer': 1}
+      kits/demo/gold/signoffs.jsonl: git cannot give its history (...), which holds that earlier line
+      kits/demo/kit.yaml: git cannot give its history (...), which holds that the sign-offs never mov
+== H4 deleted in one commit, added again edited in the next
+Traceback (most recent call last): ...
+FileNotFoundError: [Errno 2] No such file or directory: '/root/scratch/review-refcheck-b-3/git/h4/checkout/kits/demo/gold/signoffs.jsonl'
+```
+
+(The "(...)" stand for the first 60 characters of the line, my own
+invented sign-off, which the check prints. H1: two commits, the second
+edits the first one's line (role owner to reviewer); a grafts file whose
+one line is HEAD's ID makes HEAD a root. H2: the same two commits, then
+`git replace --graft HEAD`. H3: the source has the same two commits and
+`uploadpack.allowFilter`; cloned with `--no-local` and with
+`--filter=blob:none` (H3c `--filter=tree:0`), then the source moved
+away. H3b: one commit moves the file with `git mv`, names the new path in
+kit.yaml and edits the line. H4 stopped on my script's error: `git rm` of
+the only file of gold/ removes the folder, and the script then wrote into
+it; H4 and H5 (a cell line end to end) did not run: "What was not
+checked".)
+
+P3-R4. The new unit tests against the fixes taken back one at a time
+(`plants.sh`): a copy of src/, standard/, kits/, pyproject.toml, PLAN.md
+and third_party/sources.yaml of the export, with tests/conftest.py, the
+two unit test files and a test that holds that `specfirst` is imported
+from the copy (it passed in every run); `plant.py` reverts one fix in
+the copy (each replaced text found exactly once); then `python -m pytest
+tests/unit -q -p no:cacheprovider` in the copy:
+
+```text
+base (bcc2e6e as it is)                    1 failed, 82 passed: test_the_proof_runs_every_value_of_every_option_the_registry_lists
+PL1  the sign-off condition removed        4 failed: + test_a_proof_that_does_not_hold[arguments17, 18, 19] (no sign-off; another text; another cell)
+PL2  a sign-off of the cell, any text      2 failed: + test_a_proof_that_does_not_hold[arguments18] (a sign-off of another text)
+PL3  PERSON_ROLES with reviewer            2 failed: + test_a_cell_sign_off_that_signs_nothing[line0] (reviewer)
+PL4  cell_signoffs takes every line        7 failed: + test_a_cell_sign_off_that_signs_nothing[line0 to line5]
+PL5  the whole table only (F8)             5 failed: + [arguments15] (chisq c1, c3), [arguments16] (Fisher c2, c3), test_a_category_left_out_by_the_csr_is_tried, test_the_tables_a_proof_tries_are_bounded
+PL6  no bound on the tables (F8)           2 failed: + test_the_tables_a_proof_tries_are_bounded
+PL7  a refusal skipped, whole and part (F9) 2 failed: + test_a_test_of_the_registry_that_cannot_be_run_is_not_ruled_out
+PL8  _PRINTED.search (F10)                 3 failed: + [arguments13, 14] (a statistic first; a mark after)
+PL9  no None check (F11)                   2 failed: + [arguments20] (a row of zeros)
+PL10 an unshown version read as deleted (F12) 2 failed: + test_a_partial_clone_without_its_remote_cannot_hold_the_history
+PL11 GIT_NO_REPLACE_OBJECTS removed (F13)  2 failed: + test_a_replaced_commit_does_not_hide_an_edit
+```
+
+(The output's FAILED lines, set one plant to a line; "+" lists what fails
+besides the base's one. The base's failure is the copy's, not the
+commit's: `registry.load` wants each method's test vectors under
+tests/methods/, which the copy lacks; on the whole export the test passes,
+P3-R1. PL7 reverts both places a refusal now fails the proof; PL4 drops
+`_cell_signoff_problems` from `cell_signoffs`.)
+
+### The findings of passes 1 and 2
+
+- F1 (blocking): closed. The approved text is true of the code: an entry
+  of the class holds only when `signed` holds the pair (the cell, the
+  SHA-256 of the CSR's text of the cell without blanks); `cell_signoffs`
+  gives a pair only for a line with exactly the five keys whose role is
+  `owner` or `clinical-sme`, whose class is the class and whose cell is a
+  cell of an output with a reference; `signoff_problems` reads both kinds
+  of line through `read_jsonl`, holds the cell lines to the same rules
+  and to the same history (append-only, never moved); `csr_comparison`
+  passes `cell_signoffs(root, kit)` to `csr_against`, and `csr.judge` to
+  `_printed_counts`, where the sign-off is asked last, only when no
+  computed condition failed, so a person's line never stands against a
+  test that gives the CSR's value. Planted: Q2 (no line, a line of another
+  text: fails; the line: holds); the unit tests of the line
+  (`test_a_cell_of_another_method_is_signed_off_by_a_person_s_role`, the
+  seven cases of `test_a_cell_sign_off_that_signs_nothing`; P3-R1), each
+  failing when its part of the fix is taken back (PL1 to PL4). It closes C3 as
+  pass 1 wrote it: on the pilot's own counts (pass 2's P1) the proof now
+  fails before any sign-off is asked, because the exact test cannot be
+  run on them (Q1, F9); on a table the proof can run, our own chi-square
+  in place of the CMH test of the registry holds only on a person's
+  statement that the reference's method is outside the registry. What
+  the computation still leaves to that statement without saying so is
+  F14.
+- F8 (blocking): closed for what it found. Both tests run on every table
+  of two or more named rows by two or more named columns, the whole table
+  first, at most 256 tables (`_sub_tables`); a hit names the rows and the
+  columns. Pass 2's P2 (two of three arms) and P2b (a category left out)
+  are the unit tests' cases and fail when the search is taken back (PL5);
+  the bound fails without it (PL6). The question of the brief: a printed
+  row our analysis leaves out is left to the person's sign-off in ADR-032
+  decision 8 ("a row our analysis leaves out") and in the state file ("a
+  row we leave out"), but not in the message the person reads, nor in the
+  docstring, which name "a row ... the page does not print". Left out
+  silently as well: a printed column our analysis leaves out (Q5b: our
+  cell a test of two arms, the CSR's of three), rows or arms pooled (Q4),
+  and `test.cmh` with the registry's default strata (Q3): F14.
+- F9 (blocking): closed. A `MethodError` of either test on the whole table
+  or on any table of the search fails the proof with "cannot be run ...,
+  so the proof cannot rule it out" (Q1 on the pilot's counts, 7.8 s;
+  PL7).
+- F10 (note): closed. `_PRINTED.fullmatch` on the text without blanks:
+  one number with a bound or none; a statistic, a mark before or after,
+  `p=`, a comma, a star or `NE` give None and fail the proof with the
+  reason (Q6; PL8). A blank between the bound and the number is read
+  (`< .001`), the text being squeezed first.
+- F11 (note): closed. A named table that `chisq_p` reads as no table
+  fails with "are no table test.chisq reads" (Q7; PL9). Both tests run on
+  the named counts before that check and give None, not an error, on a
+  table with fewer than two rows or columns once the empty ones go
+  (`_reduced`), so the TypeError cannot come back through the other.
+- F12 (note): closed. After a failed `git show`, `_versions` asks `git
+  ls-tree --name-only <commit> -- <path>`: a path the tree lists, or a
+  tree git cannot read, makes the history None, which
+  `append_only_problems` and now `moved_problems` report as a history git
+  cannot give. H3: pass 2's H1 (an edited line in a blob:none clone whose
+  remote is gone), which passed at `ce19e7d`, now gives "git cannot give
+  its history"; the full clone of the same catches the edit; pass 2's H1b
+  (the rename) in such a clone gives the same for kit.yaml; a tree:0
+  clone, both. PL10 fails the unit test. A commit that deleted the file
+  (the tree lists nothing) still counts as a version with no line; my run
+  of that case (H4) stopped on my script's error.
+- F13 (note): closed for replace refs. `git_environment` sets
+  `GIT_NO_REPLACE_OBJECTS=1`. H2, another form than the unit test (`git
+  replace --graft HEAD`: HEAD replaced by a copy without parents), lists
+  one commit with replace refs followed and two without, and the edit is
+  caught; PL11 fails the unit test. A grafts file is not covered by the
+  variable, and it matters as replace refs did: F15.
+
+### New findings (pass 3)
+
+#### F14 (not blocking): the computed proof leaves out a method of the registry and tables the printed counts make, and the message tells the person otherwise
+
+Where: src/specfirst/machine/csr.py, `_printed_counts` (the tests run:
+`tests = {"test.chisq": ..., "test.fisher.exact": ...}`; the message of a
+missing sign-off; the docstring's last condition); ADR-032 decision 8,
+the bullet "What the page cannot show, a person states".
+
+What: the person's line is asked for "what the page cannot show", and the
+message says "the counts the page prints cannot rule out a method of the
+registry they cannot run (strata, a model, a row, a population or a visit
+the page does not print)". The proof does not run everything the printed
+counts can run:
+
+- `test.cmh` is in the registry with `strata` default `[]`
+  (standard/methods/registry.json: statistics `general_association` and
+  `row_mean_scores`, scores `table` and `rank`). With no strata it runs on
+  the printed counts (`methods.cmh_p` with one stratum). A CSR value made
+  by it passes every computed condition and waits only on the line (Q3:
+  general association 0.0690 and row mean scores with rank scores 0.0276
+  against our chi-square 0.0650), and is classified with it. ADR-032 and
+  the message name the CMH test only as "a test on strata the page does
+  not print". On the pilot's week 8 the unstratified values are 0.5932,
+  0.1942 and 0.2638 (Q1): runnable, and none the CSR's 0.2727.
+- Tables of the printed counts that the named rows and columns do not
+  hold: a printed row or column our analysis leaves out (Q5, Q5b) and
+  rows or arms pooled (Q4). Each passes every computed condition.
+
+A person who reads the message takes as ruled out what the proof never
+ran; the line then classifies a cell whose reference was made by a method
+of the registry (Q3), or by a comparison or categories that are a rule
+choice (Q4, Q5, Q5b).
+
+Why not blocking: no cell of the class holds without a person's line,
+the line binds the CSR's text, the person reads the reference's footnote
+and the SAP, which name the method, and the pilot has no cell of the
+class. It is to be fixed before a person is asked for the first line.
+
+Fix: run `test.cmh` with `strata: []` under each of its statistics and
+scores on the printed counts, as `TABLE_TESTS` runs the two others (table
+scores need the values of the categories: the analysis's own, or state
+that they are not tried), and hold it in
+`test_the_proof_runs_every_value_of_every_option_the_registry_lists`; and
+say in the message, the docstring and decision 8 what the computation
+does not try (a printed row or column the named counts leave out, rows
+or arms pooled, a method on strata or a model), so that the line is
+asked for exactly that. Q3 to Q5b as unit tests.
+
+#### F15 (note): a grafts file, or GIT_GRAFT_FILE, still hides an edit
+
+Where: src/specfirst/machine/references.py, `git_environment`.
+
+What: git 2.43 still reads `.git/info/grafts` (with a deprecation hint)
+and a file named by `GIT_GRAFT_FILE`, which `git_environment` passes on
+from the caller's environment; `GIT_NO_REPLACE_OBJECTS` turns off
+neither. H1: an earlier line edited and committed fails the check; with a
+grafts file whose one line is HEAD's ID (HEAD made a root), `rev-list`
+lists one commit and the check passes; with no grafts file in .git and
+`GIT_GRAFT_FILE` exported naming one, it passes too. With
+`GIT_GRAFT_FILE=/dev/null` added to the variables of `git_environment`,
+`rev-list` lists both commits again.
+
+Does it matter: only in the repository that holds the file, or in a shell
+that exports the variable, as replace refs before F13's fix. A grafts
+file is not part of a clone, and `git clone --no-local` of that
+repository failed (exit 128), so the gates' clean clones do not inherit
+it. Fix: `"GIT_GRAFT_FILE": os.devnull` in `git_environment` beside
+`GIT_NO_REPLACE_OBJECTS`, with H1 as a unit test; or name grafts in the
+report's "It cannot hold".
+
+#### F16 (note): the search over tables refuses by coincidence, and lists every table before it holds the bound
+
+Where: src/specfirst/machine/csr.py, `_printed_counts` (the loop over
+`_sub_tables` and its message "the method is in the registry, and the
+difference is not one of method") and `_sub_tables`.
+
+What: (1) Up to 256 tables, each with two tests: on a 6 x 3 table of 40
+(Q9), 56% of the p-values a CSR can print at two decimals, and 15% at
+three, are some table's test at those decimals. Q3 shows one: the CSR's
+CMH row-mean-score value with table scores, 0.0344, is refused as
+"test.fisher.exact on rows r2, r4 and columns c1, c3 ... gives
+0.034425592579449195 ... the method is in the registry". The proof fails
+closed, but the message states as a fact what may be a coincidence of
+rounding, and a cell that is of the class, printed at two decimals on such
+a table, is refused more often than not. (2) `_sub_tables` builds the list
+before `MAX_SUB_TABLES` is held: 4,194,220 tables for 20 named rows of
+three columns (0.5 s, Q8; 18 of them zero, so both tests run on the whole
+table) and 67,108,764 for 24, where the count is
+(2^r - 1 - r)(2^c - 1 - c) and needs no list. (3) Cost: the full search on
+the 6 x 3 table of 40 took 12.1 s (456 tests); on the pilot's 7 x 3 table
+the exact test ran 7.8 s before it refused (Q1).
+
+Fix: count before listing; word a hit as "a test of the registry on
+these counts gives the CSR's text", which is what is shown. Neither lets
+a wrong cell pass.
+
+#### F17 (note; docs)
+
+- docs/reports/issue-39.md, "The class method_not_in_registry": "its C3
+  (the cell's analysis made by the CMH test) is too, but not as pass 2
+  read C3". Pass 1 wrote C3 as our chi-square, by our own error, where
+  the reference has the CMH test (pass-1 F1, third case: "Had our grid
+  shown Pearson's chi-square by mistake"), which is what pass 2 read; a
+  cell whose analysis is made by CMH is the authors' unit-test case
+  (pass 2's P1').
+- The same report, "It cannot hold": "the gates and CI run on full
+  clones". CI's test job checks out at depth 1 (.github/workflows/ci.yml,
+  `actions/checkout` with no `fetch-depth`); only the pushcheck job has
+  `fetch-depth: 0`. No CI job runs the history check on the repository
+  (the unit tests make their own), so the sentence holds for the gates
+  (`git clone --no-local` in scripts/clean_clone_gate.sh); the wording
+  was there before this commit.
+- ADR-032 decision 7: "that a line names a reference record and a role"
+  and "The report counts the sign-offs by role, and those by a person's
+  role ... apart": a cell line names a cell, and `signoff_problems` skips
+  cell lines before it counts roles, so `checks` prints "by a person's
+  role: 0" with an owner's cell line in the file
+  (`test_a_cell_of_another_method_is_signed_off_by_a_person_s_role` holds
+  the count to `{"reviewer": 1}` with a clinical SME's and an owner's cell
+  line beside one reviewer's grid line; P3-R1). The report's "No person
+  has signed a grid; the check's line says so" stays true.
+- Decision 8, the README and the message name the CSR's text "by its
+  hash"; `csr.text_sha256` hashes the text without its blanks, and the
+  message gives neither the hash nor that rule. A line hashed over the
+  text as printed ("< .001") signs nothing (it fails closed).
+
+### Answers to the brief of pass 3
+
+- F1, the approved text: true of the code, item by item (F1 above): the
+  line kind and its five keys (`CELL_SIGNOFF_KEYS`, read by `read_jsonl`
+  as the second shape of the file), the roles (`PERSON_ROLES`, a reviewer's
+  line refused with "the reviewer states no method"), the CSR's text by its
+  hash (`text_sha256`: without blanks), a sign-off of another text that
+  signs nothing, and "a person's statement never stands against a test
+  that gives the reference's value" (the sign-off is asked last). It
+  closes C3: the pilot's own case fails on the exact test's refusal (Q1),
+  and on a table the proof can run our error passes only on a person's
+  line (Q2). What the line is asked for is F14.
+- F8: closed; what is left out and where it is (not) stated: F8 above
+  and F14.
+- F9: closed. F10, F11, F12: closed. F13: closed for replace refs; the
+  grafts file matters in the repository that holds it, not in a clone
+  (F15).
+- The docs at `bcc2e6e`: ADR-032 (decisions 7 and 8, point 6, the
+  approval, "Amendments after the second review pass") is true of the
+  code but for F14 (the CMH test without strata and the tables the named
+  counts leave out are not named) and F17 (decision 7's count of
+  sign-offs; the hash without blanks). docs/reports/issue-39.md: true but
+  for F17 (the account of pass 1's C3; "CI runs on full clones").
+  docs/state/real.md, kits/cdiscpilot01/README.md, the CLAUDE.md gotcha
+  and lesson 115: true of the code (the README's "by its hash": F17).
+- Unchanged: kit.yaml, gold/references.log.jsonl and gold/signoffs.jsonl
+  have the same blobs at `ce19e7d` and `bcc2e6e` (P3-R0), so the five
+  records, the re-lock and pass 1's five sign-offs of the grids stand as
+  pass 2 checked them.
+
+### What was not checked (pass 3)
+
+- H4 (the file deleted in one commit and added again, edited, in the
+  next) and H5 (a cell line end to end: the file, `cell_signoffs`,
+  `judge`; an edited committed cell line) of hist.py: the second batch
+  stopped at H4 on my script's error after 4 h 11 min in the lock's queue
+  and 2 s with the lock; not queued a third time. H4 checks a case that,
+  if `_versions` read it wrongly, fails closed ("cannot give its
+  history"), and reading the code it does not (an empty `ls-tree` is a
+  deletion, as at `ce19e7d`, where pass 1's B4 caught it). H5's parts are
+  held by the unit tests of P3-R1 and by Q2; an edited committed cell
+  line is held by the same `append_only_problems` over every line of the
+  file.
+- The full unit suite, ruff, the planted defects of tests/defects and the
+  gates: the authors' run of `bcc2e6e` (round5.out, read) and the runs on
+  the merge commit. In the copies of P3-R4 the test of the registry's
+  options fails for want of tests/methods/ (explained there); on the full
+  export it passes.
+- `specfirst check cdiscpilot01`: `bcc2e6e` changes no kit file and no
+  grid, and the pilot has no entry of the class (`cell_signoffs` gives it
+  an empty set).
+- Whether the person's duty is wanted (approved, ADR-032 point 6), and
+  issue #43 (reviewer A).
+
+### Signature (pass 3)
+
+SIGNED. The three blocking findings of pass 2 are closed: F1, as pass 1
+wrote C3, by the approved sign-off of a cell by the owner or a clinical
+SME, which the code asks for last and only by those roles, bound to the
+CSR's text; F8 by the tests on every table of the named rows and columns
+(at most 256); F9 by a refusal that fails the proof. Each fix fails its
+unit tests when taken back (P3-R4), and the notes F10 to F13 are closed,
+F13 for replace refs. New: F14 (not blocking) asks that the computed
+proof also run `test.cmh` with the registry's default strata, or that the
+message and decision 8 name it with the tables the named counts leave
+out, before a person is asked for the first line; F15 to F17 are notes
+(grafts; the search's coincidences and its list before the bound; four
+points of wording). The kit's records and sign-offs are unchanged since
+pass 2.
+
+2026-12-08, reviewer: a fresh context (role `reviewer`).
+
+Verdict: SIGNED
