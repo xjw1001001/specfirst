@@ -382,9 +382,22 @@ path) and the two new plants sound, and did not sign for one finding:
 | P5-N4 no test of the key's line end | `test_a_key_pasted_with_a_line_end_opens_the_seed` (LF, CRLF, two LF, blanks) | the key not stripped: 4 failed |
 | P5-N5 the other texts of the limit | ADR-041's Consequences, the report's Limits and kits/seeds/README.md name the clipboard, an editor and a browser too | - |
 
+The sixth review (pass 6, on cc69436) signed: P5-F1 fixed, P5-N1 to P5-N5
+answered, no finding that must change. Its notes, answered in the next
+commit (pass 7 reviews that change alone):
+
+| Note | Change |
+| --- | --- |
+| P6-N1 a password manager on another device has no route for the key | step 3: the vault opened in the same private window or in its own program; "another device" dropped |
+| P6-N2 `ANTHROPIC_API_KEY` left on the clipboard | step 3: overwrite the clipboard again if it went through it, then close the window |
+| P6-N3 cut output without a mark | the plant's output above says which lines it shows |
+| P6-N4 the owner's Windows session while steps 2 and 3 run | none: outside the guide; the limit trusts the owner's own machine |
+| P6-N5 the key on the clipboard itself | ADR-041's Consequences, the report's Limits and kits/seeds/README.md name it |
+
 ```text
 $ bash plant_strip.sh   # seeds._identity without .strip(), on a copy in /tmp
 planted: the key is not stripped
+...   (the last three lines of the output: two of the four FAILED lines)
 FAILED tests/unit/test_seeds.py::test_a_key_pasted_with_a_line_end_opens_the_seed[around2]
 FAILED tests/unit/test_seeds.py::test_a_key_pasted_with_a_line_end_opens_the_seed[around3]
 4 failed, 65 deselected in 0.74s
@@ -435,7 +448,7 @@ job 107 s). The gates of the final commit follow below.
 - The owner holds the key: the job keeps seeds, kits and gold from agents
   and contributors, not from the owner, and trusts GitHub's hosted runner.
   A key file or a plaintext seed on the machine the agents use would be
-  theirs too, and so would the key in the clipboard's history, an
+  theirs too, and so would the key on the clipboard or in its history, an
   editor's files or a browser's saved session (docs/exam.md, step 3,
   leaves none).
 - A sealed exam runs main as it is, not the commit of its freeze tag.

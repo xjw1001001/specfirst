@@ -659,6 +659,8 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   too; a seed file's seed is 64 hexadecimal digits. Passes 4 and 5 (P4-F1,
   P5-F1: the key goes into the secret with no editor, no clipboard history
   and in a private window of the browser, docs/exam.md step 3) are
-  answered. Status: on track/exam with main (real-6 and after) merged;
-  review pass 6 and the clean-clone gates of the final commit are next,
-  and the merge waits for catalog4 with exam-1.
+  answered. Review pass 6 signed cc69436; its notes P6-N1 to P6-N5 are
+  answered in docs/exam.md step 3 and the texts of the limit, which pass 7
+  reviews alone. Status: on track/exam with main (real-6 and after)
+  merged; the clean-clone gates of the final commit are next, and the
+  merge waits for catalog4 with exam-1.

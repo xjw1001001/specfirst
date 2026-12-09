@@ -87,17 +87,20 @@ runs.
    ```
 
    paste it into the private window's page (Add environment secret) and
-   into the password manager, and at once overwrite the clipboard (the
+   into the password manager, and at once overwrite the clipboard. The
    password manager is the owner's one copy, without which no seed opens
-   again outside the job: one locked by its own master password, or on
-   another device; not the browser's saved passwords on this PC):
+   again outside the job: one locked by its own master password, its vault
+   opened in the same private window or in its own program; not the
+   browser's saved passwords on this PC.
 
    ```text
    printf ' ' | clip.exe
    ```
 
-   Add `ANTHROPIC_API_KEY` in the same private window, then close it. (A
-   line end after the key is harmless: the job strips it.) Where
+   Add `ANTHROPIC_API_KEY` in the same private window; if it went through
+   the clipboard, overwrite the clipboard again as above. Then close the
+   private window. (A line end after the key is harmless: the job strips
+   it.) Where
    GitHub's CLI is installed with the owner's login (it is not in WSL on
    this PC), `gh secret set SPECFIRST_SEED_KEY --env exam < <the key file>`
    in bash sets the secret with no clipboard (Windows PowerShell 5.1 has no
