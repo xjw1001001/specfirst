@@ -57,8 +57,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from fractions import Fraction
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 
 import yaml
