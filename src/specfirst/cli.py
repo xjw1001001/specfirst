@@ -401,7 +401,7 @@ def _heavy(root: Path, job: str, name: str, writes: Path, run: Callable[[], int]
 
     places = [("the build path", writes), ("the temporary folder", Path(tempfile.gettempdir()))]
     try:
-        with resources.heavy(f"{job} {name}", checkout=root.name):
+        with resources.heavy(f"{job} {name}", checkout=root.name, floor_of=job):
             for line in resources.require(job, places):
                 print(f"resources: {line}")
             sys.stdout.flush()

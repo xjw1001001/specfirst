@@ -219,12 +219,21 @@ def test_free_bytes_asks_the_nearest_folder_that_exists(tmp_path):
     assert resources.free_bytes(tmp_path / "not" / "yet" / "made") == resources.free_bytes(tmp_path)
 
 
-def test_the_report_gives_numbers_and_the_state_of_the_lock(machine, monkeypatch, tmp_path):
+def test_the_report_gives_numbers_and_a_line_per_slot_and_for_core(machine, monkeypatch,
+                                                                    tmp_path):
     monkeypatch.setattr(resources.os, "statvfs", fake_statvfs({}, default_gb=912.7))
+    monkeypatch.setattr(resources.os, "cpu_count", lambda: 32)
+    monkeypatch.delenv("SPECFIRST_HEAVY_SLOTS", raising=False)
     lines = resources.report(tmp_path)
     assert lines[0].startswith("912.7 GB free on the build path; 912.7 GB free on the temporary "
                                "folder; 15.8 GB of memory available")
-    assert lines[1] == f"heavy lock {resources.lock_file()}: free"
+    first, second = resources.slot_files()
+    assert lines[1:] == [f"heavy lock slot 0 {first} (processors 0-3): free",
+                         f"heavy lock slot 1 {second} (processors 4-7): free",
+                         f"CORE lock {resources.core_lock_file()}: free"]
+    with resources.heavy("report demo", lambda line: None):
+        assert resources.report(tmp_path)[1] == (f"heavy lock slot 0 {first} (processors 0-3): "
+                                                 "held by the caller")
 
 
 # -- the heavy-job lock ------------------------------------------------------------
@@ -253,11 +262,28 @@ def until(done, seconds: float = 20.0) -> bool:
 
 @pytest.fixture
 def lock(tmp_path, monkeypatch) -> Path:
+    """One slot: the tests of the lock itself, as flock(1) and the code share it."""
     path = tmp_path / "lockdir" / "heavy.lock"
     path.parent.mkdir()
     monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(path))
-    monkeypatch.delenv("SPECFIRST_HEAVY_WAIT", raising=False)
+    monkeypatch.setenv("SPECFIRST_HEAVY_SLOTS", "1")
     return path
+
+
+@pytest.fixture
+def slots(tmp_path, monkeypatch) -> list[Path]:
+    """The two slots of the heavy lock (the amendment of ADR-034), files of the test.
+
+    No reserve of memory for slot 1 unless a test plants one, and no
+    processors set unless a test asks (tests/conftest.py turns that off). A
+    wait in this process lasts at most two minutes (tests/conftest.py).
+    """
+    path = tmp_path / "lockdir" / "heavy.lock"
+    path.parent.mkdir()
+    monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(path))
+    monkeypatch.setenv("SPECFIRST_HEAVY_SLOTS", "2")
+    monkeypatch.setenv("SPECFIRST_SLOT_RESERVE", "0")
+    return [path, path.with_name("heavy.1.lock")]
 
 
 def a_holder(tmp_path: Path, name: str) -> tuple[str, Path, Path]:
@@ -341,6 +367,26 @@ def test_the_lock_is_freed_when_its_holder_is_killed(lock, root, tmp_path):
         os.killpg(holder.pid, signal.SIGKILL)
 
 
+def test_a_lock_kept_after_its_taker_ended_is_held(lock, tmp_path):
+    """The clean-clone script's lock: `resources lock --fd N` (here `flock 9`) takes it
+    on the script's open file and ends. /proc/locks then leaves the lock out, and a
+    state read from it alone said "free" (lesson 126)."""
+    started, go = tmp_path / "started", tmp_path / "go"
+    lock.touch()
+    keeper = subprocess.Popen(
+        ["bash", "-c", f"exec 9<'{lock}' && flock -x 9 && : > '{started}' && "
+                       f"while [ ! -e '{go}' ]; do sleep 0.05; done"])
+    try:
+        assert until(started.exists)
+        assert subprocess.run(["flock", "-n", str(lock), "true"]).returncode == 1  # held
+        expected = f"held by pid {keeper.pid} (bash), on an open file whose taker has ended"
+        assert resources._state(lock) == expected
+    finally:
+        go.write_text("", encoding="ascii")
+        keeper.wait(timeout=20)
+    assert resources._state(lock) == "free"
+
+
 def test_the_wait_has_a_limit(lock, root, tmp_path):
     script, started, go = a_holder(tmp_path, "slow")
     holder = subprocess.Popen(["flock", str(lock), "sh", "-c", script])
@@ -382,7 +428,8 @@ def test_in_one_process_the_lock_is_taken_once(lock):
     said: list[str] = []
     with resources.heavy("outer", said.append) as outer:
         assert outer.fd is not None and resources.holding_ancestor(lock) == os.getpid()
-        assert resources.report()[1] == f"heavy lock {lock}: held by the caller"
+        assert resources.report()[1].startswith(f"heavy lock slot 0 {lock} (processors ")
+        assert resources.report()[1].endswith("): held by the caller")
         with resources.heavy("inner", said.append) as inner:
             assert inner.fd is None and inner.ancestor == os.getpid()
         assert resources.read_holder(lock)["job"] == "outer"  # the inner job left the note
@@ -471,6 +518,288 @@ def test_the_wait_in_the_main_thread_ends_by_an_alarm_and_restores_the_handler(l
         assert resources._flock_within(second, 5) is True
     finally:
         os.close(second)
+
+
+# -- two slots and the CORE lock (the amendment of ADR-034) ------------------------
+
+
+def released(*holders: tuple[subprocess.Popen, Path]) -> None:
+    for _, go in holders:
+        go.write_text("", encoding="ascii")
+    for process, _ in holders:
+        process.wait(timeout=20)
+
+
+def held_by_hand(path: Path, tmp_path: Path, name: str) -> tuple[subprocess.Popen, Path]:
+    script, started, go = a_holder(tmp_path, name)
+    process = subprocess.Popen(["flock", str(path), "sh", "-c", script])
+    assert until(started.exists)
+    return process, go
+
+
+def test_the_slots_are_the_lock_and_a_numbered_file_beside_it(monkeypatch, tmp_path):
+    monkeypatch.delenv("SPECFIRST_HEAVY_SLOTS", raising=False)
+    monkeypatch.delenv("SPECFIRST_HEAVY_LOCK")
+    assert resources.SLOTS == 2
+    if resources.DEFAULT_LOCK.parent.is_dir():
+        assert resources.slot_files() == [Path("/run/lock/specfirst-heavy.lock"),
+                                          Path("/run/lock/specfirst-heavy.1.lock")]
+        assert resources.core_lock_file() == Path("/run/lock/specfirst-core.lock")
+    monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(tmp_path / "x.lock"))
+    assert resources.slot_files() == [tmp_path / "x.lock", tmp_path / "x.1.lock"]
+    assert resources.core_lock_file() == tmp_path / "specfirst-core.lock"
+    monkeypatch.setenv("SPECFIRST_HEAVY_SLOTS", "1")
+    assert resources.slot_files() == [tmp_path / "x.lock"]
+    for bad in ("0", "two", "-1", "1.5"):
+        monkeypatch.setenv("SPECFIRST_HEAVY_SLOTS", bad)
+        with pytest.raises(Refused, match="SPECFIRST_HEAVY_SLOTS"):
+            resources.slot_files()
+    # Slot k runs on processors 4k to 4k+3, those the machine has.
+    assert resources.slot_cpus(0, 32) == [0, 1, 2, 3]
+    assert resources.slot_cpus(1, 32) == [4, 5, 6, 7]
+    assert resources.slot_cpus(1, 6) == [4, 5]
+    assert resources.slot_cpus(1, 4) == []
+
+
+@pytest.mark.parametrize("first", ["hand", "code"])
+def test_with_slot_0_held_a_second_job_takes_slot_1_at_once(slots, root, tmp_path, first):
+    env = environment(slots[0], root)
+    order = tmp_path / "order"
+    script, started, go = a_holder(tmp_path, "first")
+    command = (["flock", str(slots[0]), "sh", "-c", script] if first == "hand"
+               else hold("first", "sh", "-c", script))
+    one = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL)
+    try:
+        assert until(started.exists)
+        began = time.monotonic()
+        two = subprocess.run(hold("second", "sh", "-c", f"echo second >> '{order}'"), env=env,
+                             capture_output=True, text=True, timeout=30)
+        seconds = time.monotonic() - began
+        assert not resources.holder_file(slots[1]).exists()  # its note went with it
+    finally:
+        released((one, go))
+    assert two.returncode == 0, two.stdout + two.stderr
+    assert seconds < 10 and "waiting" not in two.stdout
+    assert f"heavy lock {slots[1]}: taken (slot 1)" in two.stdout
+    assert order.read_text(encoding="ascii").split() == ["second", "first"]
+
+
+@pytest.mark.parametrize("freed", [0, 1])
+def test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed(slots, root, tmp_path,
+                                                                          freed):
+    env = environment(slots[0], root)
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    ran = tmp_path / "ran"
+    try:
+        job = subprocess.Popen(hold("third", "sh", "-c", f"echo yes > '{ran}'"), env=env,
+                               stdout=subprocess.PIPE, text=True)
+        time.sleep(0.5)
+        assert job.poll() is None and not ran.exists()  # it waits
+        released(holders[freed])
+        out = job.communicate(timeout=30)[0]
+    finally:
+        released(*holders)
+    assert job.returncode == 0 and ran.exists(), out
+    assert (f"heavy lock {slots[0]}: held by pid {holders[0][0].pid} (flock), wrapped by hand; "
+            f"heavy lock {slots[1]}: held by pid {holders[1][0].pid} (flock), wrapped by hand; "
+            "waiting up to 360 min") in out
+    assert f"heavy lock {slots[freed]}: taken after " in out and f"(slot {freed})" in out
+
+
+def test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0(slots, root, tmp_path,
+                                                                         monkeypatch):
+    """Slot 1 asks the job's floor of memory and a reserve for the job in slot 0 to grow."""
+    monkeypatch.setenv("SPECFIRST_SLOT_RESERVE", "99999")
+    env = environment(slots[0], root)
+    holder = held_by_hand(slots[0], tmp_path, "slot0")
+    ran = tmp_path / "ran"
+    try:
+        job = subprocess.Popen(hold("big", "sh", "-c", f"echo yes > '{ran}'"), env=env,
+                               stdout=subprocess.PIPE, text=True)
+        time.sleep(1.0)
+        assert job.poll() is None and not ran.exists()  # slot 1 was free, and not kept
+        assert not resources.holder_file(slots[1]).exists()
+        released(holder)
+        out = job.communicate(timeout=30)[0]
+    finally:
+        released(holder)
+    assert job.returncode == 0 and ran.exists(), out
+    assert f"heavy lock {slots[1]}: free, but " in out
+    assert "needed with the reserve of 99999 GB of slot 1 (SPECFIRST_SLOT_RESERVE)" in out
+    assert f"heavy lock {slots[0]}: taken after " in out and "(slot 0)" in out
+
+
+def test_slot_1_asks_the_floor_of_the_job_and_4_gb_more(machine, slots, tmp_path, monkeypatch,
+                                                        capsys):
+    """Item 3 of the amendment: the job's own floor of memory and the reserve, 4 GB by default.
+
+    At 4.5 GB available a gate (floor 1 GB) does not keep slot 1, 5 GB being
+    needed, and is refused with the reason; a job without a floor keeps it
+    (4 GB). `specfirst gate` and `build` ask slot 1 with the floor of their job.
+    """
+    monkeypatch.delenv("SPECFIRST_SLOT_RESERVE")
+    monkeypatch.setenv("SPECFIRST_HEAVY_WAIT", "1")
+    assert resources.SLOT_RESERVE_GB == 4.0
+    machine.meminfo.write_text(f"MemAvailable: {int(4.5 * GB) // 1024} kB\n", encoding="ascii")
+    why = "4.5 GB of memory available, 5 GB needed with the reserve of 4 GB of slot 1"
+    holder = held_by_hand(slots[0], tmp_path, "slot0")
+    try:
+        ran: list[int] = []
+        code = cli._heavy(machine.tmp, "gate", "demo", machine.tmp / "build",
+                          lambda: ran.append(1))
+        lines = capsys.readouterr().out.splitlines()
+        assert code == resources.REFUSED and ran == [], lines
+        assert lines[0] == f"heavy lock {slots[1]}: free, but {why}; waiting for slot 0"
+        # The refusal, maybe hours later, still says why slot 1 was not kept.
+        assert lines[-1].startswith("refused: gate demo: no slot of the heavy lock ")
+        assert lines[-1].endswith(f"; heavy lock {slots[1]}: free, but {why}")
+        said: list[str] = []
+        with resources.heavy("no floor", said.append) as held:
+            assert held.slot == 1
+        assert said == [f"heavy lock {slots[1]}: taken (slot 1)"]
+    finally:
+        released(holder)
+
+
+def test_a_reserve_or_floor_that_cannot_be_read_refuses_the_job_at_once(slots, monkeypatch):
+    """Read when the job starts, whether slot 0 is free or not (review G5 of the amendment)."""
+    said: list[str] = []
+    monkeypatch.setenv("SPECFIRST_SLOT_RESERVE", "lots")
+    with pytest.raises(Refused, match="^refused: early: SPECFIRST_SLOT_RESERVE: 'lots' is not "
+                                      "a number of GB$"):
+        resources.acquire("early", said.append)
+    monkeypatch.setenv("SPECFIRST_SLOT_RESERVE", "0")
+    monkeypatch.setenv("SPECFIRST_FLOORS", "gate.memory=much")
+    with pytest.raises(Refused, match="^refused: early: SPECFIRST_FLOORS: cannot read "
+                                      "'gate.memory=much'"):
+        resources.acquire("early", said.append, floor_of="gate")
+    assert said == [] and not slots[0].exists()  # no slot was asked
+
+
+def test_a_job_under_a_wrapper_of_slot_1_takes_no_slot(slots, root, tmp_path):
+    """`flock <slot 1> ...` by hand is found as well as slot 0: no second slot, no wait."""
+    holder = held_by_hand(slots[0], tmp_path, "slot0")
+    try:
+        done = subprocess.run(["flock", str(slots[1]), *hold("inner", "echo", "ran inside")],
+                              env=environment(slots[0], root, SPECFIRST_HEAVY_WAIT="2"),
+                              capture_output=True, text=True, timeout=30)
+    finally:
+        released(holder)
+    assert done.returncode == 0, done.stdout + done.stderr
+    lines = done.stdout.splitlines()
+    assert lines[-1] == "ran inside"
+    assert lines[-2].startswith(f"heavy lock {slots[1]}: held by the caller (pid ")
+
+
+def test_with_no_slot_free_in_time_the_job_is_refused(slots, root, tmp_path):
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    ran = tmp_path / "ran"
+    try:
+        done = subprocess.run(hold("late", "sh", "-c", f"echo yes > '{ran}'"),
+                              env=environment(slots[0], root, SPECFIRST_HEAVY_WAIT="0.4"),
+                              capture_output=True, text=True, timeout=30)
+    finally:
+        released(*holders)
+    assert done.returncode == 75 and not ran.exists()
+    assert (f"refused: late: no slot of the heavy lock ({slots[0]}, {slots[1]}) was free "
+            "after 0 s") in done.stdout
+
+
+SHOW_CPUS = [sys.executable, "-c", "import os; print(sorted(os.sched_getaffinity(0)))"]
+needs_eight = pytest.mark.skipif((os.cpu_count() or 1) < 8 or not hasattr(os, "sched_getaffinity"),
+                                 reason="processors 0 to 7 are needed")
+
+
+@needs_eight
+def test_a_job_runs_on_the_processors_of_its_slot(slots, root, tmp_path, monkeypatch,
+                                                  every_processor):
+    assert len(every_processor) > 8  # neither set below is the one the job starts with
+    monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")
+    env = environment(slots[0], root)
+    alone = subprocess.run(hold("alone", *SHOW_CPUS), env=env, capture_output=True, text=True,
+                           timeout=30)
+    assert alone.stdout.splitlines()[-1] == "[0, 1, 2, 3]", alone.stdout + alone.stderr
+    assert f"heavy lock {slots[0]}: taken (slot 0, processors 0-3)" in alone.stdout
+    holder = held_by_hand(slots[0], tmp_path, "slot0")
+    try:
+        beside = subprocess.run(hold("beside", *SHOW_CPUS), env=env, capture_output=True,
+                                text=True, timeout=30)
+    finally:
+        released(holder)
+    assert beside.stdout.splitlines()[-1] == "[4, 5, 6, 7]", beside.stdout + beside.stderr
+    assert f"heavy lock {slots[1]}: taken (slot 1, processors 4-7)" in beside.stdout
+
+
+@needs_eight
+def test_in_one_process_the_processors_come_back_when_the_slot_goes(slots, monkeypatch,
+                                                                    every_processor):
+    monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")
+    before = os.sched_getaffinity(0)
+    assert before == every_processor and {0, 1, 2, 3} < before
+    with resources.heavy("pinned", lambda line: None) as held:
+        assert held.slot == 0 and os.sched_getaffinity(0) == {0, 1, 2, 3}
+    assert os.sched_getaffinity(0) == before
+
+
+def test_two_runs_of_core_never_overlap(slots, tmp_path):
+    core = resources.core_lock_file()
+    assert core == slots[0].parent / "specfirst-core.lock"
+    holder = held_by_hand(core, tmp_path, "core")
+    said: list[str] = []
+    try:
+        with pytest.raises(Refused, match=f"refused: a second run: the CORE lock {core} was "
+                                          "not free after"):
+            with resources.core_lock("a second run", said.append, wait_s=0.3):
+                pass
+    finally:
+        released(holder)
+    assert said == [f"CORE lock {core}: held by pid {holder[0].pid} (flock), wrapped by hand; "
+                    "waiting up to 0 s"]
+    said.clear()
+    with resources.core_lock("the step", said.append) as outer:
+        assert outer.fd is not None
+        with resources.core_lock("a run of the step", said.append) as inner:
+            assert inner.fd is None  # held by this process: not taken again, and nothing said
+    assert said == [f"CORE lock {core}: taken"]
+    assert subprocess.run(["flock", "-n", str(core), "true"]).returncode == 0
+
+
+def test_a_run_of_core_holds_the_core_lock(machine, monkeypatch, root, tmp_path, slots):
+    """`cdisccore.validate` outside a gate (`specfirst gen check`) takes it too."""
+    python = tmp_path / "core" / "bin" / "python"
+    source = tmp_path / "core" / "source"
+    python.parent.mkdir(parents=True)
+    source.mkdir()
+    python.write_text("", encoding="ascii")
+    (source / "core.py").write_text("", encoding="ascii")
+    monkeypatch.setattr(cdisccore, "python_path", lambda root: python)
+    monkeypatch.setattr(cdisccore, "source_dir", lambda root: source)
+    held: list[bool] = []
+
+    def run(*args, **kwargs):
+        held.append(resources.holding_ancestor(resources.core_lock_file()) == os.getpid())
+        return SimpleNamespace(returncode=1)
+
+    monkeypatch.setattr(cdisccore.subprocess, "run", run)
+    with pytest.raises(cdisccore.CoreError, match="exited 1"):
+        cdisccore.validate(root, [], tmp_path / "report")
+    assert held == [True]
+    assert resources.holding_ancestor(resources.core_lock_file()) is None
+
+
+def test_the_gate_check_passes_in_slot_1(machine, monkeypatch, slots, tmp_path):
+    monkeypatch.setattr(resources.os, "statvfs", fake_statvfs({}, default_gb=912.7))
+    holder = held_by_hand(slots[0], tmp_path, "slot0")
+    said: list[str] = []
+    try:
+        # Code that does not take slot 1 waits for slot 0, which the test holds:
+        # a short wait makes that a failure, not a wait (lesson 125).
+        with resources.heavy("gate demo", lambda line: None, wait_s=10) as held:
+            assert held.slot == 1
+            assert resources.gate_check(machine.tmp, said.append) is True
+    finally:
+        released(holder)
+    assert said[-1] == f"heavy lock {slots[1]}: held for this run by pid {os.getpid()}"
 
 
 # -- the check `resources` of the gate ops-1 ---------------------------------------

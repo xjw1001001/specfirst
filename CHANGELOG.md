@@ -45,7 +45,9 @@ first commit.
 - For the shared machine: floors of free disk and memory for the heavy
   commands, the heavy lock taken by the gate, the build and the
   clean-clone script, and the scan of what a push sends (a pre-push hook
-  and a CI job).
+  and a CI job). The heavy lock has two slots, each with its own
+  processors, and a run of CDISC CORE holds a lock of its own (the
+  amendment of ADR-034).
 - For contributors and releases: the contributor guide, issue forms, code
   owners, the security policy, the lesson numbers check, `ci_fetchable`
   for sources, this changelog, and the engine manifest with
@@ -89,7 +91,9 @@ first commit.
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
+- ADR-039: The round record: counts only, written once (read-1d)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 - ADR-045: Survival conventions in the method registry (issue #32)
 
 ### Standard versions frozen
