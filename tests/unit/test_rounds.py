@@ -96,10 +96,11 @@ def test_the_record_of_the_four_runs(root, made):
     assert record["left_out"] == {"kit_missing": 0, "kit_differs": 0, "set_unknown": 0,
                                   "not_current": 0, "failed": {}, "kits_without_run": 0}
     assert all(line["spread"] is None for line in record["lines"])  # one kit, under five
-    # No scored run of arm R is fresh: the stub writes no model text, and a record made
-    # before read-3 says nothing of where its answers came from (unknown, never fresh).
+    # No scored run of arm R is fresh: the stub writes no model text. From read-3a every
+    # record says where its answers came from, and no model read arms S and C or the
+    # stub's plan: `none` (ADR-038, decision 4; a record made before it is unknown).
     assert record["replay_only"] is True
-    assert record["cost"]["runs"] == 4 and record["cost"]["provenance"]["unknown"] == 4
+    assert record["cost"]["runs"] == 4 and record["cost"]["provenance"]["none"] == 4
     assert record["cost"]["calls"] == {"live": 0, "stored": 0, "retries": 0}
     assert all(line["seen"] is None for line in record["lines"])
     assert rounds.content_problems(record) == []
