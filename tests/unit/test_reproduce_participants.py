@@ -125,6 +125,51 @@ def test_a_pin_of_fewer_than_ten_values_is_refused(tmp_path):
         "value of one participant (ADR-047, decision 8)"]
 
 
+def test_a_small_share_pins_its_column(tmp_path):
+    column = {"ADSL": [{**ROWS["ADSL"][0], "pin": "column"}]}
+    assert participants(tmp_path, 9, column) == []  # all ten of our rows
+    cells = {"ADSL": [{"variable": "ARM", "class": "catalog_gap", "backlog": "ph.demo",
+                       "proof": {"kind": "cells", "where": [{"column": "AGE", "equals": 70.0}]}}]}
+    reference = pa.table({"USUBJID": [f"P-{n:03d}" for n in range(12)],
+                          "AGE": [70.0, 70.0] + [30.0] * 10, "ARM": [""] * 2 + ["A"] * 10})
+    built = reference.set_column(2, "ARM", pa.array(["A", "B"] + ["A"] * 10))
+    diffs = {"ADSL": rp.compare("ADSL", reference, built)}
+
+    def problems(adam: dict, table: pa.Table = built) -> list[str]:
+        entries = rp.pinned(diffs, rp.load_exceptions(write(tmp_path, adam)))
+        made = {"ADSL": rp.compare("ADSL", reference, table)}
+        explanation = rp.explain(made, entries)
+        return explanation.problems + rp.participant_problems(entries, explanation,
+                                                              ("USUBJID",))
+    # Planted: two cells of two subjects pinned by one digest.
+    assert problems(cells) == [
+        "adam.ADSL[0]: its pin stands for 2 value(s), fewer than 10: it could stand for a "
+        "value of one participant (ADR-047, decision 8)"]
+    column = {"ADSL": [{**cells["ADSL"][0], "pin": "column"}]}
+    assert problems(column) == []
+    # The pin of the column fails on a change of ours in the share; out of it a change
+    # makes a cell differ that the entry does not select.
+    changed = reference.set_column(2, "ARM", pa.array(["A", "C"] + ["A"] * 10))
+    found = problems(column, changed)
+    assert len(found) == 1 and "our values in its 12 cells are not those pinned" in found[0], \
+        found
+    changed = reference.set_column(2, "ARM", pa.array(["A", "B"] + ["A"] * 9 + ["C"]))
+    assert problems(column, changed) == [
+        "adam.ADSL[0]: 1 differing cells not selected: ('P-011',)"]
+
+
+@pytest.mark.parametrize("entry, says", [
+    ({"variable": "ARM", "proof": {"kind": "not_reference"}}, "'pin: column' pins our column"),
+    ({"variable": "ARM", "proof": {"kind": "blank"}}, "'pin: column' pins our column"),
+    ({"rows": "reference", "proof": {"kind": "rows"}}, "'pin: column' pins our column"),
+    ({"variable": "ARM", "proof": {"kind": "cells"}, "pin": "rows"}, "'pin' is share or"),
+])
+def test_pin_column_stands_only_where_a_share_is_pinned(tmp_path, entry, says):
+    item = {"class": "template_rule", "pin": "column", **entry}
+    with pytest.raises(rp.ReproduceError, match=says):
+        rp.load_exceptions(write(tmp_path, {"ADSL": [item]}))
+
+
 @pytest.mark.parametrize("test, says", [
     ({"column": "USUBJID", "matches": "^P-0"}, "a condition with a value of USUBJID, a "
      "column that names a participant"),

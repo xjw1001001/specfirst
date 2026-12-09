@@ -27,22 +27,36 @@ Result: the FOIA releases on phmpt.org as a test source of specfirst
 ## In progress: phmpt-1, point B (from 2026-12-09)
 
 Started on the base session's word of 2026-12-09: ADR-042 is on main
-(37d4aeb), merged into this branch. Decision record: ADR-047, proposed;
-its decisions 2, 5, 6 and 7 (the entry of a source of zips, the header of
-`sources.yaml`, the quote of a sponsor program, PLAN.md appendix A) and 4
-(Pilot 7's second pin deferred) wait for the owner, through the base
-session, and nothing is pinned before that answer. Done: the two candidate
-rows of ADR-043 in `third_party/SOURCES.md`; the directories of the three
-zips read by range (no member read; all Deflate, no Deflate64); the code
-that needs no pin, with unit tests on files made in the tests: a source of
-zips in `specfirst.sources` and its fetch in `specfirst.fetch` (no source
-of zips is in `sources.yaml` yet), `specfirst.xpt` (pandas reads IBM's
-zero as 2**-260, read here as 0), `.xpt` in `specfirst reproduce`,
-`build.mask` (keys shown as `S<n>`), backlog records `ph.<slug>`. Next,
-after the answer: the `sources.yaml` entry and its header, appendix A and
-its test, the quote check of point C, the first fetch and `kit lock`,
-then the kit and the gate phmpt-1. The base session is told before the
-merge to main and before any spend.
+(37d4aeb), merged into this branch. Decision record: ADR-047, accepted:
+its points A to E approved by the base session for the owner on
+2026-12-09, as recommended. Spend: 0 USD.
+
+Done:
+
+- The source of zips `phmpt-p201` in `third_party/sources.yaml` (two
+  zips, URL, size and ETag; `ci_fetchable: false`), its header, its row
+  in PLAN.md appendix A and in `third_party/SOURCES.md`; a changed zip
+  fails `fetch` with the words the base gave (who pins it again).
+- The fetch by member: 44 members of the two zips, read by range from the
+  S3 objects only, pinned by SHA-256 in the kit (`specfirst kit lock`);
+  `fetch --verify` holds them. BNT162-01: nothing fetched, listed or read.
+- The kit `kits/mrna-1273-p201-d57` (tier D): DM, DS, EX, SV, VS and AE
+  in; the sponsor's ADSL, ADAE and ADVS and 35 of its programs as the
+  reference; 30 decision records quoting the programs by names only
+  (decision 6, held by the record check with a plant); keys masked as
+  `S<n>`; `build.keys` (ADVS by USUBJID, PARAMCD, VSSEQ: the sponsor's has
+  no DTYPE or ATPTN).
+- gold/exceptions.yaml: every difference explained (311 entries, 45
+  pins). The exceptions name no participant: no condition on an
+  identifying column or with a date, no pin of fewer than ten values;
+  `pin: column` for a share smaller than that (the TRTA of two events of
+  ADAE), added to ADR-047, decision 8.
+- standard/BACKLOG.yaml: the twelve datasets the kit does not build and
+  17 gaps of the catalog (`ph.<slug>`).
+- The gate phmpt-1 and tests/phmpt (H1 to H8, `ours-stated`).
+
+Next: the gate phmpt-1 and its clean-clone run, the report and its
+review, then the base session is told before the merge to main.
 
 What point B must do, from ADR-043 and the review (the list it started
 from):

@@ -56,7 +56,10 @@ one entry each. A condition names a column of the side it reads.
 Our values. A proof reads the reference's side; where it leaves ours open (`PINNED`: the
 cells of `cells`, a variable only we have, rows only we have) the entry pins
 them: `ours` is the digest of our values in its share (`digest`: each value with its
-kind, and the kind of the column), and a change of our build there fails the entry. A
+kind, and the kind of the column), and a change of our build there fails the entry. An
+entry with `pin: column` pins its variable's column in our build, every row (an entry of
+rows: all our rows), not its share: a share of fewer than `FEWEST_PINNED` values in a kit
+of real participants (ADR-047, decision 8). A
 pin holds our values to those of the build the entry was written on, whose values the
 comment of the entry states; it does not show that they are right. A blank or a relabel
 fixes ours by the reference's value. No proof says that a cell is a copy of another
@@ -365,6 +368,7 @@ class Entry:
     sources: tuple[str, ...]
     where: str
     ours: str | None = None  # the pin of our values in its share
+    pin: str = "share"  # what `ours` pins: its share, or with `pin: column` every row
 
     @property
     def kind(self) -> str:
@@ -448,7 +452,7 @@ def load_exceptions(path: Path) -> list[Entry]:
             if not isinstance(item, dict):
                 raise ReproduceError(f"{where}: expected a mapping")
             unknown = set(item) - {"variable", "variables", "rows", "class", "proof",
-                                   "backlog", "sources", "ours"}
+                                   "backlog", "sources", "ours", "pin"}
             if unknown:
                 raise ReproduceError(f"{where}: unknown key {', '.join(sorted(unknown))}")
             klass, proof = item.get("class"), item.get("proof")
@@ -476,15 +480,21 @@ def load_exceptions(path: Path) -> list[Entry]:
                                      "the side of 'rows')")
             side = rows or proof.get("side", "reference")
             pins = _pins(item, names, where)
+            pin = item.get("pin", "share")
+            if pin not in ("share", "column"):
+                raise ReproduceError(f"{where}: 'pin' is share or column")
             for name in names or [None]:
                 entry = Entry(dataset, name, side, klass, proof, item.get("backlog"),
                               tuple(item.get("sources") or ()),
                               f"{where}.{name}" if item.get("variables") else where,
-                              pins.get(name))
+                              pins.get(name), pin)
                 if entry.ours is not None and not entry.pins:
                     raise ReproduceError(f"{where}: 'ours' pins our values where the proof "
                                          f"leaves them open ({', '.join(PINNED)}, rows only "
                                          "we have)")
+                if pin == "column" and not (entry.pins and entry.kind != "not_reference"):
+                    raise ReproduceError(f"{where}: 'pin: column' pins our column where the "
+                                         "proof pins a share (cells, rows only we have)")
                 entry.conditions()  # each condition must parse
                 entry.absent()
                 found.append(entry)
@@ -725,11 +735,12 @@ def _pin(entry: Entry, diff: DatasetDiff, found: Explained) -> None:
     rows = diff.built_rows
     kinds = diff.built_kinds
     if entry.variable is None:
-        made, what = rows_digest(rows, found.share, kinds), f"{len(found.share)} rows"
-        found.values = len(found.share)
+        keys = set(rows) if entry.pin == "column" else found.share
+        made, what = rows_digest(rows, keys, kinds), f"{len(keys)} rows"
+        found.values = len(keys)
     elif entry.variable not in diff.built_columns:
         return
-    elif entry.kind == "not_reference":
+    elif entry.kind == "not_reference" or entry.pin == "column":
         made = cells_digest(rows, rows, entry.variable, kinds[entry.variable])
         what, found.values = f"{len(rows)} cells", len(rows)
     else:
@@ -839,7 +850,8 @@ def pinned(diffs: dict[str, DatasetDiff], entries: list[Entry]) -> list[Entry]:
 
 # A kit whose subjects are masked (`build.mask`) holds real participants: its exceptions
 # name no participant (ADR-047, decision 8). A pin of fewer values than this could stand
-# for a value of one participant; a condition holds no value of an identifying column
+# for a value of one participant: an entry whose share is smaller pins its variable's
+# column instead (`pin: column`). A condition holds no value of an identifying column
 # and no date (a column may still be tested for missing or present, or matched by).
 FEWEST_PINNED = 10
 IDENTIFYING = ("USUBJID", "SUBJID", "SITEID", "INVID", "INVNAM", "RANDNUM")

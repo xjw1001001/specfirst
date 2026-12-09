@@ -1,0 +1,478 @@
+# Differences between our build and the reference ADaM of this kit (phmpt-1,
+# ADR-047, decision 8; the form of ADR-042, decision 7). `specfirst reproduce
+# mrna-1273-p201-d57` fails on a difference that is not listed here, on an
+# entry that explains nothing, on a selection that is not exact, on a row or
+# cell two entries explain, and on a proof that does not hold
+# (specfirst.reproduce).
+#
+# The reference is the sponsor's: its ADSL, ADAE and ADVS of the Day 57 cut of
+# mRNA-1273-P201, made by the SAS programs the kit names as its documents
+# (kit.yaml, `documents`; a line cited is theirs, in
+# gold/reference/programs/). The subjects are real participants: this file
+# names none (ADR-047, decision 8). Its conditions hold dataset and variable
+# names, controlled terms, parameter codes, visit names and flags; a
+# condition holds no value of an identifying column and no date; a pin
+# stands for ten values or more. The report names a row by its masked key
+# S<n>.
+#
+# adam: one list per dataset of `build.compile`. An entry names
+#   variable  a variable of the dataset, or
+#   variables a list of them, one entry each, or
+#   rows      reference | built: the rows only that side has (proof `rows`)
+#   class     why it differs:
+#               catalog_gap       the program applies a rule no decision or
+#                                 alternative of catalog@3 states; `backlog`
+#                                 names its record in standard/BACKLOG.yaml
+#               template_rule     the program's own way where no decision of
+#                                 the catalog is at stake: a variable it adds
+#                                 or keeps, a name or a code of its own
+#               form              the same content in another form: another
+#                                 text or number for the same value, an empty
+#                                 text for a missing value
+#               input             the program read an input the kit does not
+#                                 hold (SUPPAE; a VS without some records)
+#               not_in_reference  a variable of ours the reference does not
+#                                 have
+#   proof     a kind the check runs (specfirst.reproduce, PROOFS), with what
+#             it needs: `where`, a list of conditions on one side's rows
+#             (`side`: reference, the default, or built), each a column and
+#             one of equals, in, missing, present, matches; `absent`, the
+#             columns `by` and the conditions `where` of rows the other side
+#             does not have; `map` for relabel (side reference)
+#   backlog   the record of a catalog gap
+#   ours      where the proof leaves our values open (cells,
+#             not_reference, rows only we have): the pin of our values in
+#             its share, the digest specfirst.reproduce.digest gives; for a
+#             list `variables`, one per name. A change of our build there
+#             fails the entry. The comment above an entry says what ours
+#             holds; the pin holds it to the build it was written on.
+#   pin       column: the pin is of the variable's column in our build, every
+#             row, for a share of fewer than ten values (ADR-047, decision 8)
+#   sources   the lines of the programs that show it, for a reader; not
+#             checked
+#
+# Several entries may share the differing cells of a variable, or the rows one
+# side has: each cell or row in exactly one; a variable has one relabel at
+# most.
+exceptions: 0
+adam:
+  ADAE:
+    # 84 records of AE the program leaves out: it reads SUPPAE and keeps a
+    # record whose REMOVEFL is not Y (L64-L72, L107). The kit holds no SUPPAE
+    # and ours no variable that tells them apart, so the entry takes every row
+    # only ours has. They are records of category REACTOGENICITY (84 of the 153
+    # of AE); ours holds them as it holds every record of AE.
+    - rows: built
+      class: input
+      ours: "sha256:01351b61605bc19c"
+      proof: {kind: rows, side: built, absent: {by: [USUBJID, AESEQ]}}
+      sources: ["3819222-3819230-a20.txt L64-L72", "3819222-3819230-a20.txt L105-L110"]
+    # Two events that start on the day of the first dose, before it by time,
+    # not treatment-emergent on either side (ae.teae.start): the program's TRTA
+    # is the treatment of the dose an event follows, missing before the first
+    # (the macro trta); ours is TRT01A on every record. Two cells: the entry
+    # pins the column.
+    - variable: TRTA
+      class: catalog_gap
+      pin: column
+      ours: "sha256:c6c1e8230e51e293"
+      backlog: ph.trta-by-dose
+      proof: {kind: cells, where: [{column: TRTEMFL, equals: ""}]}
+      sources: ["3819489-3819494-mad.txt L143-L263", "3819222-3819230-a20.txt L336"]
+    # The same two events: the program writes TRTEMFL as an empty text, ours
+    # leaves it missing.
+    - variable: TRTEMFL
+      class: form
+      proof: {kind: blank}
+      sources: ["3819222-3819230-a20.txt L202-L210"]
+    # A complete start date: the program's imputation flag is an empty text,
+    # ours missing.
+    - variable: ASTDTF
+      class: form
+      proof: {kind: blank}
+      sources: ["3819222-3819230-a20.txt L123-L161"]
+    # The variables of AE the program keeps (it starts from AE).
+    - variables: [AESPID, AECAT, AELLT, AELLTCD, AEPTCD, AEHLT, AEHLTCD, AEHLGT, AEHLGTCD,
+                  AEBDSYCD, AESOCCD, AESCONG, AESDISAB, AESHOSP, AESLIFE, AESMIE,
+                  AEACNOTH, AEOUTSP, AERELNST, AEREFID, AELNKGRP, AETOXGR, AEENRF, AEDUR,
+                  AESTDTC, AEENDTC, AESTDY, AEENDY]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819222-3819230-a20.txt L105-L110"]
+    # The variables of SUPPAE it adds, and a flag of an event that led to the
+    # end of the study (DS).
+    - variables: [AESOFL, AEHSTDTC, AEHENDTC, AEMAFL, AEDISFL]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819222-3819230-a20.txt L64-L72", "3819222-3819230-a20.txt L112-L116",
+                "3819222-3819230-a20.txt L308-L333"]
+    # A hospital stay in an intensive care unit, from HO.
+    - variables: [ICUAD, ICUDAY]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819222-3819230-a20.txt L91-L102"]
+    # The analysis severity from the toxicity grade and the relatedness copied
+    # from AE, each with a number, and the number of TRTA.
+    - variables: [ASEV, ASEVN, AREL, ARELN, TRTAN]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819222-3819230-a20.txt L212-L216", "3819222-3819230-a20.txt L233-L235",
+                "3819489-3819494-mad.txt L143-L263"]
+    - variables: [ASTDTM, ASTTM, ASTTMF, AENDTM, AENTM]
+      class: catalog_gap
+      backlog: ph.ae-datetimes
+      proof: {kind: not_built}
+      sources: ["3819222-3819230-a20.txt L118-L121", "3819222-3819230-a20.txt L162-L169"]
+    - variables: [ASTAGE, ASTAGEN, MDOSREF, MRDSTDY, MRDENDY, D28FL]
+      class: catalog_gap
+      backlog: ph.dose-reference
+      proof: {kind: not_built}
+      sources: ["3819222-3819230-a20.txt L171-L173", "3819222-3819230-a20.txt L187-L200",
+                "3819222-3819230-a20.txt L237-L275"]
+    - variables: [ATOXGR, ATOXGRN, TOXGGR1, TOXGGR1N]
+      class: catalog_gap
+      backlog: ph.ae-toxicity-grade
+      proof: {kind: not_built}
+      sources: ["3819222-3819230-a20.txt L218-L231"]
+    # The variables of the program's ADSL it adds to every record.
+    - variables: [SUBJID, SITEID, COUNTRY, AGE, AGEU, AGEGR1, AGEGR1N, AGEGR2, AGEGR2N,
+                  SEX, RACE, RACESPY, ETHNIC, TRT01P, TRT01PN, TRT01A, TRT01AN, TRTSDTM,
+                  TRTEDTM, TR01SDT, TR01SDTM, TR01EDT, TR01EDTM, DOSE1FL, DOSE2FL,
+                  DOSE2DT, DOS2DTM, DOSEROFL, RANDFL, COMPLFL, SAR1FL, SAR2FL, SARAFL,
+                  FASBABFL, FASNABFL, FASNA2FL, PPBABFL, PPNABFL, PPNAB2FL, PPBD29FL,
+                  PPBD57FL, PPND29FL, PPND57FL, PN2D29FL, PN2D57FL, DVBABFL, DVNABFL,
+                  D29W7DFL, SENTLFL, COV19BL, COV19FL]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819222-3819230-a20.txt L105-L110", "3819222-3819230-a20.txt L335",
+                "3819222-3819230-a20.txt L343-L349", "3819489-3819494-mad.txt L65-L80"]
+    # The house's own: the treatment variables of an occurrence record, the
+    # randomized set, the study day of the end and the occurrence flags of the
+    # AE tables.
+    - variables: [TRTP, ITTFL, TRTSDT, TRTEDT, AENDY, AOCCFL, AOCCSFL, AOCCPFL]
+      class: not_in_reference
+      ours:
+        TRTP: "sha256:c6c1e8230e51e293"
+        ITTFL: "sha256:01432619e9bb9716"
+        TRTSDT: "sha256:a6a5f46c665f3948"
+        TRTEDT: "sha256:551bcef5f10065b9"
+        AENDY: "sha256:0ea6bf8fb070bfbf"
+        AOCCFL: "sha256:53944f54cb278b11"
+        AOCCSFL: "sha256:603eb2785a011713"
+        AOCCPFL: "sha256:1d7cdb643f170cb4"
+      proof: {kind: not_reference}
+  ADSL:
+    # 490 subjects of DM not randomized (RANDFL N): the program's ADSL holds a
+    # subject enrolled who is not a screen failure, or is dosed; ours every
+    # subject of DM.
+    - rows: built
+      class: catalog_gap
+      ours: "sha256:a0968fcd2d633cc2"
+      backlog: ph.adsl-enrolled-subjects
+      proof: {kind: rows, side: built, where: [{column: RANDFL, equals: N}]}
+      sources: ["3819344-3819357-ad.txt L332-L333"]
+    # The age groups: the program's by the age cohort (SUPPDM), ours by the
+    # stated cuts at 18 and 55 (demo.age.groups); on the 600 subjects the two
+    # give the same group.
+    - variable: AGEGR1
+      class: form
+      proof: {kind: relabel, map: {">=18 and <55 Years": "18-<55", ">=55 Years": ">=55"}}
+      sources: ["3819344-3819357-ad.txt L307-L315"]
+    # A subject who did not discontinue: the program writes an empty text,
+    # ours leaves DCSREAS missing.
+    - variable: DCSREAS
+      class: form
+      proof: {kind: blank, side: built, where: [{column: DCSREAS, missing: true}]}
+      sources: ["3819344-3819357-ad.txt L467-L482"]
+    # A subject who discontinued: the program writes the reason in proper case,
+    # or a text for DSDECOD; ours writes DSDECOD.
+    - variable: DCSREAS
+      class: form
+      proof: {kind: relabel, where: [{column: DCSREAS, matches: "."}],
+              map: {"Lost to Follow-Up": "LOST TO FOLLOW-UP",
+              "Withdrawal of Consent (COVID-19 Non-Infection Related)": "WITHDRAWAL COVID"}}
+      sources: ["3819344-3819357-ad.txt L467-L482"]
+    # The dates of the first dose under the names of period 01; ours names
+    # them TRTSDT and TRTSDTM (TRTSDTM equal).
+    - variables: [TR01SDT, TR01SDTM]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819344-3819357-ad.txt L350-L353", "3819344-3819357-ad.txt L374"]
+    - variables: [TR01EDT, TR01EDTM, TRTEDTM]
+      class: catalog_gap
+      backlog: ph.trt-end-rfxendtc
+      proof: {kind: not_built}
+      sources: ["3819344-3819357-ad.txt L355-L358", "3819344-3819357-ad.txt L375"]
+    - variables: [SAR1FL, SAR2FL, SARAFL, SAR1ERS, SAR2ERS, SAFEREAS, FASBABFL, FASBABRS,
+                  FASNABFL, FASNABRS, FASNA2FL, PPBABFL, PPBABERS, PPNABFL, PPNABERS,
+                  PPNAB2FL, PPNAB2ER, PPBD29FL, PPBD29ER, PPBD57FL, PPBD57ER, PPND29FL,
+                  PPND29ER, PPND57FL, PPND57ER, PN2D29FL, PN2D29ER, PN2D57FL, PN2D57ER,
+                  DVBABFL, DVNABFL, COMPLFL]
+      class: catalog_gap
+      backlog: ph.adsl-vaccine-sets
+      proof: {kind: not_built}
+      sources: ["3819344-3819357-ad.txt L393-L448", "3819344-3819357-ad.txt L525-L535",
+                "3819212-3819221-a10.txt L30-L389"]
+    - variables: [DOSE1FL, DOSE2FL, DOSE2DT, DOS2DTM, DOSEROFL, EOTDT, EOTDY, EOTSTT,
+                  DCTREAS, DCTREASP, D29W7DFL]
+      class: catalog_gap
+      backlog: ph.adsl-vaccination-schedule
+      proof: {kind: not_built}
+      sources: ["3819344-3819357-ad.txt L360-L372", "3819344-3819357-ad.txt L388-L391",
+                "3819344-3819357-ad.txt L398-L401", "3819344-3819357-ad.txt L484-L499",
+                "3819212-3819221-a10.txt L30-L118", "3819212-3819221-a10.txt L385-L386"]
+    - variables: [CUTOFFDT, RFICDT, DTHDT, DTHAUTOP, EOSDY]
+      class: catalog_gap
+      backlog: ph.adsl-dates
+      proof: {kind: not_built}
+      sources: ["3819344-3819357-ad.txt L341-L348", "3819344-3819357-ad.txt L365-L367",
+                "3819344-3819357-ad.txt L455-L456"]
+    - variables: [COV19BL, COV19FL]
+      class: catalog_gap
+      backlog: ph.adsl-sars-cov-2
+      proof: {kind: not_built}
+      sources: ["3819344-3819357-ad.txt L292-L305"]
+    # The numbers of the age group and of the arms, and a second age group by
+    # cohort.
+    - variables: [AGEGR1N, AGEGR2, AGEGR2N, TRT01PN, TRT01AN]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819344-3819357-ad.txt L307-L330", "3819344-3819357-ad.txt L458-L460"]
+    # Variables of DM, SUPPDM and RP the program keeps or adds, and the
+    # specified reason of discontinuation.
+    - variables: [COUNTRY, RFXSTDTC, RACESPY, RANDNUM, PROTVER, PREVSCR, SENTLFL, CHILDBP,
+                  CBNRS, DCSREASP]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819344-3819357-ad.txt L221-L294", "3819344-3819357-ad.txt L480"]
+    # The house's own: the arm code and the reference start from DM, the
+    # randomized set, the race group (not pooled: the race), the first dose
+    # date and its imputation flag, and the date of the last dose
+    # (trt.end.source last_ex_end_date).
+    - variables: [ARMCD, RFSTDTC, ITTFL, RACEGR1, TRTSDT, TRTSTMF, TRTEDT]
+      class: not_in_reference
+      ours:
+        ARMCD: "sha256:2462ac201a1ebcfb"
+        RFSTDTC: "sha256:83fd84f72c3c3a4f"
+        ITTFL: "sha256:fad38c981e27c791"
+        RACEGR1: "sha256:91b4db1ffacff225"
+        TRTSDT: "sha256:e7ced20e122e6497"
+        TRTSTMF: "sha256:728ba90243dad2f3"
+        TRTEDT: "sha256:09e1ae9f1d56b6aa"
+      proof: {kind: not_reference}
+  ADVS:
+    # The records of the 490 subjects ADSL leaves out (ITTFL N): ADVS holds
+    # the subjects of the program's ADSL.
+    - rows: built
+      class: catalog_gap
+      ours: "sha256:fbfc208c55744857"
+      backlog: ph.adsl-enrolled-subjects
+      proof: {kind: rows, side: built, where: [{column: ITTFL, equals: N}]}
+      sources: ["3819306-3819316-a20.txt L137-L141", "3819344-3819357-ad.txt L332-L333"]
+    # The records of category REACTOGENICITY, each without a visit in VS: the
+    # program leaves them out.
+    - rows: built
+      class: catalog_gap
+      ours: "sha256:005e18f02ce42c06"
+      backlog: ph.vs-records-left-out
+      proof: {kind: rows, side: built, where: [{column: VISIT, missing: true}]}
+      sources: ["3819306-3819316-a20.txt L130-L135"]
+    # The records VSALL, each not done (VSSTAT): the program leaves a record
+    # not done out; ours keeps it, AVAL missing.
+    - rows: built
+      class: catalog_gap
+      ours: "sha256:bf41a0ddcac27311"
+      backlog: ph.vs-records-left-out
+      proof: {kind: rows, side: built, where: [{column: PARAMCD, equals: VSALL}]}
+      sources: ["3819306-3819316-a20.txt L130-L135"]
+    # The records of the visit Previous Screening of randomized subjects, each
+    # dated before the subject's informed consent: no line of the program leaves
+    # them out (it reads its VS and SUPPVS); the VS of the kit holds them.
+    - rows: built
+      class: input
+      ours: "sha256:f72f54cbfbc9c614"
+      proof: {kind: rows, side: built,
+              where: [{column: VISIT, equals: Previous Screening},
+              {column: ITTFL, equals: "Y"}]}
+      sources: ["3819306-3819316-a20.txt L121-L141"]
+    # A record before the first dose, at screening or before the dose on day 1:
+    # the program's TRTA is the treatment of the dose a record follows, missing
+    # before the first (the macro trta); ours is TRT01A on every record.
+    - variable: TRTA
+      class: catalog_gap
+      ours: "sha256:439193270fc3addf"
+      backlog: ph.trta-by-dose
+      proof: {kind: cells, where: [{column: VISIT, matches: "^Screening"}]}
+      sources: ["3819489-3819494-mad.txt L143-L263", "3819306-3819316-a20.txt L441"]
+    - variable: TRTA
+      class: catalog_gap
+      ours: "sha256:8e6da88e51f064b0"
+      backlog: ph.trta-by-dose
+      proof: {kind: cells, where: [{column: VISIT, equals: Visit 1 Day 1},
+              {column: VSTPT, equals: PRE-DOSE}]}
+      sources: ["3819489-3819494-mad.txt L143-L263", "3819306-3819316-a20.txt L441"]
+    # A scheduled record after baseline: the program's analysis visit is Day
+    # and the day of its visit's name, ours the visit's name (bds.window.table
+    # nominal_visit). No relabel: the program gives an unscheduled record the
+    # same analysis visits.
+    - variable: AVISIT
+      class: form
+      ours: "sha256:cf03e2776e3e96aa"
+      proof: {kind: cells, where: [{column: VISIT, matches: "^Visit [0-9]+ Day [0-9]+$"},
+              {column: ABLFL, equals: ""}]}
+      sources: ["3819306-3819316-a20.txt L307-L311"]
+    # A screening record that is our baseline of the parameter's records of no
+    # time point, where the program's baseline is the record before the dose on
+    # day 1: the program takes one baseline by parameter, ours one by time point
+    # (bds.timepoint.handling per_timepoint; one_per_visit refuses a visit with
+    # two time points). Ours: ABLFL Y, AVISIT Baseline, AVISITN 0, ANL01FL Y.
+    - variables: [ABLFL, AVISIT, AVISITN, ANL01FL]
+      class: catalog_gap
+      ours:
+        ABLFL: "sha256:2db7ffe93b87d216"
+        AVISIT: "sha256:e9c8dde614605efc"
+        AVISITN: "sha256:117d02c486e03fbd"
+        ANL01FL: "sha256:2db7ffe93b87d216"
+      backlog: ph.bds-baseline-across-timepoints
+      proof: {kind: cells, side: built, where: [{column: ABLFL, equals: "Y"}],
+              absent: {by: [USUBJID, PARAMCD, VSSEQ],
+              where: [{column: ABLFL, equals: "Y"}]}}
+      sources: ["3819306-3819316-a20.txt L269-L287", "3819306-3819316-a20.txt L307-L309"]
+    # The baseline: the program numbers it 1, ours 0.
+    - variable: AVISITN
+      class: form
+      proof: {kind: relabel, where: [{column: AVISIT, equals: Baseline}], map: {1: 0}}
+      sources: ["3819306-3819316-a20.txt L26-L38", "3819306-3819316-a20.txt L309",
+                "3819306-3819316-a20.txt L322"]
+    # An unscheduled record: the program gives it the analysis visit of a
+    # window of the study day, and ANL01FL where no scheduled record of the
+    # analysis visit and time point has a value; ours gives it no analysis visit
+    # (bds.window.table nominal_visit).
+    - variables: [AVISIT, AVISITN]
+      class: catalog_gap
+      ours:
+        AVISIT: "sha256:e0f16491002a8daf"
+        AVISITN: "sha256:b0ad8df1718ee257"
+      backlog: ph.bds-unscheduled-windows
+      proof: {kind: cells, where: [{column: VISIT, matches: Unsch},
+              {column: AVISIT, matches: "."}]}
+      sources: ["3819306-3819316-a20.txt L312-L341"]
+    - variable: ANL01FL
+      class: catalog_gap
+      ours: "sha256:9ec23c70fe868389"
+      backlog: ph.bds-unscheduled-windows
+      proof: {kind: cells, where: [{column: VISIT, matches: Unsch},
+              {column: ANL01FL, equals: "Y"}]}
+      sources: ["3819306-3819316-a20.txt L366-L379"]
+    # A record of no analysis visit on both sides: the program writes an empty
+    # text, ours leaves AVISIT missing.
+    - variable: AVISIT
+      class: form
+      proof: {kind: blank, side: built, where: [{column: AVISIT, missing: true}],
+              absent: {by: [USUBJID, PARAMCD, VSSEQ],
+              where: [{column: AVISIT, matches: "."}]}}
+      sources: ["3819306-3819316-a20.txt L307-L341"]
+    # A record that is not baseline: an empty text, ours missing.
+    - variable: ABLFL
+      class: form
+      proof: {kind: blank, side: built, where: [{column: ABLFL, missing: true}]}
+      sources: ["3819306-3819316-a20.txt L269-L287"]
+    # A record not flagged on both sides: an empty text, ours missing.
+    - variable: ANL01FL
+      class: form
+      proof: {kind: blank, side: built, where: [{column: ANL01FL, missing: true}],
+              absent: {by: [USUBJID, PARAMCD, VSSEQ],
+              where: [{column: ANL01FL, equals: "Y"}]}}
+      sources: ["3819306-3819316-a20.txt L424-L434"]
+    # A record of a time point with no baseline of its own (after the dose, and
+    # before it where the parameter has no record before the dose on day 1):
+    # ours has no BASE and no CHG; the program's BASE is the baseline of the
+    # parameter.
+    - variables: [BASE, CHG]
+      class: catalog_gap
+      ours:
+        BASE: "sha256:832b6dc86b16b911"
+        CHG: "sha256:832b6dc86b16b911"
+      backlog: ph.bds-baseline-across-timepoints
+      proof: {kind: cells, side: built, where: [{column: BASE, missing: true}]}
+      sources: ["3819306-3819316-a20.txt L269-L301", "3819306-3819316-a20.txt L343-L349"]
+    # A record of no time point: ours BASE is the value of our baseline of the
+    # records of no time point (a screening record), and CHG from it; the
+    # program's the record before the dose on day 1. They differ where the two
+    # values do.
+    - variable: BASE
+      class: catalog_gap
+      ours: "sha256:b3f5bf2193453b71"
+      backlog: ph.bds-baseline-across-timepoints
+      proof: {kind: cells, where: [{column: VSTPT, equals: ""}],
+              absent: {by: [USUBJID, PARAMCD, VSSEQ, BASE]}}
+      sources: ["3819306-3819316-a20.txt L269-L301"]
+    - variable: CHG
+      class: catalog_gap
+      ours: "sha256:dd84d64236828c8f"
+      backlog: ph.bds-baseline-across-timepoints
+      proof: {kind: cells, where: [{column: VSTPT, equals: ""}],
+              absent: {by: [USUBJID, PARAMCD, VSSEQ, CHG]}}
+      sources: ["3819306-3819316-a20.txt L343-L349"]
+    # The variables of the program's ADSL it adds to every record.
+    - variables: [SUBJID, SITEID, COUNTRY, AGE, AGEU, AGEGR1, AGEGR1N, AGEGR2, AGEGR2N,
+                  SEX, RACE, RACESPY, ETHNIC, TRT01P, TRT01PN, TRT01A, TRT01AN, TRTSDTM,
+                  TRTEDTM, TR01SDT, TR01SDTM, TR01EDT, TR01EDTM, DOSE1FL, DOSE2FL,
+                  DOSE2DT, DOS2DTM, DOSEROFL, RANDFL, COMPLFL, SAR1FL, SAR2FL, SARAFL,
+                  FASBABFL, FASNABFL, FASNA2FL, PPBABFL, PPNABFL, PPNAB2FL, PPBD29FL,
+                  PPBD57FL, PPND29FL, PPND57FL, PN2D29FL, PN2D57FL, DVBABFL, DVNABFL,
+                  D29W7DFL, SENTLFL, COV19BL, COV19FL]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819306-3819316-a20.txt L106-L109", "3819306-3819316-a20.txt L440-L455",
+                "3819489-3819494-mad.txt L65-L80"]
+    # The variables of VS and SUPPVS the program keeps, and the number of
+    # TRTA.
+    - variables: [VSDTC, VSLOC, VSLOCSP, VSSTRESC, VSTPT, TRTAN]
+      class: template_rule
+      proof: {kind: not_built}
+      sources: ["3819306-3819316-a20.txt L121-L145", "3819489-3819494-mad.txt L143-L263"]
+    - variables: [ADTM, ATM]
+      class: catalog_gap
+      backlog: ph.bds-datetimes
+      proof: {kind: not_built}
+      sources: ["3819306-3819316-a20.txt L147-L150"]
+    - variables: [ASTAGE, ASTAGEN, MDOSREF, MRDDY]
+      class: catalog_gap
+      backlog: ph.dose-reference
+      proof: {kind: not_built}
+      sources: ["3819306-3819316-a20.txt L159-L206"]
+    - variables: [ATOXDSCL, ATOXDSCH, ATOXGRL, ATOXGRLN, ATOXGRH, ATOXGRHN, BTOXGRL,
+                  BTOXGRLN, BTOXGRH, BTOXGRHN, SHIFT1, SHIFT2, ANL02FL, ANL03FL]
+      class: catalog_gap
+      backlog: ph.vs-toxicity-grade
+      proof: {kind: not_built}
+      sources: ["3819306-3819316-a20.txt L207-L266", "3819306-3819316-a20.txt L279-L282",
+                "3819306-3819316-a20.txt L352-L354", "3819306-3819316-a20.txt L381-L409",
+                "3819306-3819316-a20.txt L432-L433"]
+    - variables: [AWRANGE, AWTARGET, AWTDIFF]
+      class: catalog_gap
+      backlog: ph.bds-unscheduled-windows
+      proof: {kind: not_built}
+      sources: ["3819306-3819316-a20.txt L65-L90", "3819306-3819316-a20.txt L357-L363"]
+    - variable: PCHG
+      class: catalog_gap
+      backlog: ph.bds-pchg
+      proof: {kind: not_built}
+      sources: ["3819306-3819316-a20.txt L343-L349"]
+    # The house's own: the treatment variables of a BDS record, the randomized
+    # set, ASEQ, the time point (the program keeps VSTPT), the unit of AVAL, and
+    # DTYPE (missing on every record: bds.eot.record none).
+    - variables: [TRTP, ITTFL, TRTSDT, TRTEDT, ASEQ, ATPT, ATPTN, AVALU, DTYPE]
+      class: not_in_reference
+      ours:
+        TRTP: "sha256:cf0dca372d6400ac"
+        ITTFL: "sha256:be39e37d789aa32e"
+        TRTSDT: "sha256:15a7aeaaabd5a9ba"
+        TRTEDT: "sha256:640c21d0a9499115"
+        ASEQ: "sha256:e9da989f53080578"
+        ATPT: "sha256:d8ae52743659f3f5"
+        ATPTN: "sha256:3b44f09f4611b65a"
+        AVALU: "sha256:ccaa4ba370e90055"
+        DTYPE: "sha256:1ad5441b01572287"
+      proof: {kind: not_reference}

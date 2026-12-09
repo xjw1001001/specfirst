@@ -663,49 +663,75 @@ REPRODUCE_DEFECTS = ("P1-value", "P2-cell", "P3-entry", "P4-wide", "P5-quote", "
 REPRODUCE_TESTS = (*REPRODUCE_DEFECTS, "ours-stated")
 
 
-def _reproduction_kit(ctx: Context) -> bool:
-    """The reproduction kit assembles from the cache at its pinned hashes; git holds none of
-    its data or programs."""
-    from specfirst import kit
+def _kit_assembles(kit_id: str) -> Callable[[Context], bool]:
+    def check(ctx: Context) -> bool:
+        """The reproduction kit assembles from the cache at its pinned hashes; git holds
+        none of its data or programs."""
+        from specfirst import kit
 
-    names = asciicheck.maintained_files(ctx.root)
-    problems = kit.tracked_data_problems(ctx.root, names)
-    for problem in problems:
-        ctx.out(f"data in git: {problem}")
-    ctx.out(f"data in git (E20): {len(names)} maintained files checked, "
-            f"{len(problems)} problems")
-    return kit.run_assemble(ctx.root, REPRODUCTION_KIT, ctx.out) == 0 and not problems
+        names = asciicheck.maintained_files(ctx.root)
+        problems = kit.tracked_data_problems(ctx.root, names)
+        for problem in problems:
+            ctx.out(f"data in git: {problem}")
+        ctx.out(f"data in git (E20): {len(names)} maintained files checked, "
+                f"{len(problems)} problems")
+        return kit.run_assemble(ctx.root, kit_id, ctx.out) == 0 and not problems
 
-
-def _reproduce(ctx: Context) -> bool:
-    from specfirst import reproduce
-
-    code = reproduce.run(ctx.root, REPRODUCTION_KIT, ctx.out)
-    report = reproduce.work_dir(ctx.root, REPRODUCTION_KIT) / "report.json"
-    if code == 0 and report.is_file():
-        ctx.made["reproduce"] = report.read_text(encoding="ascii")
-    return code == 0
+    return check
 
 
-def _reproduce_again(ctx: Context) -> bool:
-    """A second run, from a fresh read of every .rda file, writes the same report."""
-    from specfirst import reproduce
+def _reproduces(kit_id: str) -> Callable[[Context], bool]:
+    def check(ctx: Context) -> bool:
+        from specfirst import reproduce
 
-    first = ctx.made.get("reproduce")
-    if first is None:
-        ctx.out("no report of the first run to compare with")
-        return False
-    code = reproduce.run(ctx.root, REPRODUCTION_KIT, lambda line: None)
-    second = (reproduce.work_dir(ctx.root, REPRODUCTION_KIT) / "report.json").read_text(
-        encoding="ascii")
-    same = second == first
-    ctx.out(f"report.json of the second run: {len(second)} bytes, "
-            f"{'the same as' if same else 'NOT the same as'} the first")
-    return code == 0 and same
+        code = reproduce.run(ctx.root, kit_id, ctx.out)
+        report = reproduce.work_dir(ctx.root, kit_id) / "report.json"
+        if code == 0 and report.is_file():
+            ctx.made[f"reproduce {kit_id}"] = report.read_text(encoding="ascii")
+        return code == 0
+
+    return check
+
+
+def _reproduces_again(kit_id: str) -> Callable[[Context], bool]:
+    def check(ctx: Context) -> bool:
+        """A second run, from a fresh read of every data file, writes the same report."""
+        from specfirst import reproduce
+
+        first = ctx.made.get(f"reproduce {kit_id}")
+        if first is None:
+            ctx.out("no report of the first run to compare with")
+            return False
+        code = reproduce.run(ctx.root, kit_id, lambda line: None)
+        second = (reproduce.work_dir(ctx.root, kit_id) / "report.json").read_text(
+            encoding="ascii")
+        same = second == first
+        ctx.out(f"report.json of the second run: {len(second)} bytes, "
+                f"{'the same as' if same else 'NOT the same as'} the first")
+        return code == 0 and same
+
+    return check
+
+
+_reproduction_kit = _kit_assembles(REPRODUCTION_KIT)
+_reproduce = _reproduces(REPRODUCTION_KIT)
+_reproduce_again = _reproduces_again(REPRODUCTION_KIT)
 
 
 def _reproduce_defects(ctx: Context) -> bool:
     return _pytest(ctx, "tests/reproduce", "reproduce.xml", REPRODUCE_TESTS)
+
+
+PHMPT_KIT = "mrna-1273-p201-d57"
+# phmpt-1 (ADR-047): the defects planted in the kit of the PHMPT release, each of which
+# `specfirst reproduce` must name (tests/phmpt); with `ours-stated`, as real-6's.
+PHMPT_DEFECTS = ("H1-value", "H2-cell", "H3-entry", "H4-quote", "H5-anchor", "H6-pin",
+                 "H7-condition", "H8-mask")
+PHMPT_TESTS = (*PHMPT_DEFECTS, "ours-stated")
+
+
+def _phmpt_defects(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/phmpt", "phmpt.xml", PHMPT_TESTS)
 
 
 def _defects_5b(ctx: Context) -> bool:
@@ -1480,6 +1506,28 @@ GATES: dict[str, tuple[Check, ...]] = {
               "report.json", _reproduce_again),
         Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/reproduce -s -q",
               _reproduce_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # phmpt-1 (ADR-047): a reproduction kit on the FDA release of mRNA-1273-P201 (Day 57,
+    # BLA 125752 S3) on phmpt.org, fetched by member from the S3 objects and never
+    # committed. The kit assembles from the cache and git holds none of its data (kit);
+    # its decisions compiled over catalog@3 and open-default@3 build ADSL, ADAE and ADVS
+    # on the sponsor's SDTM, held to the sponsor's ADaM, every difference explained with
+    # a proof, every gold record citing a sponsor's program by names only, and no
+    # exception naming a participant (reproduce); a second run writes the same report
+    # (P1); the checks fail on defects planted for them (planted defects).
+    "phmpt-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("kit", f"specfirst kit assemble {PHMPT_KIT}", _kit_assembles(PHMPT_KIT)),
+        Check("reproduce", f"specfirst reproduce {PHMPT_KIT}", _reproduces(PHMPT_KIT)),
+        Check("P1 determinism", f"specfirst reproduce {PHMPT_KIT} again: the same "
+              "report.json", _reproduces_again(PHMPT_KIT)),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/phmpt -s -q",
+              _phmpt_defects),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

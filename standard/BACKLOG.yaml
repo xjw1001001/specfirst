@@ -410,3 +410,54 @@ records:
   - {id: ph.adslsf, layer: catalog, target: "units of the subjects who failed screening (ADSLSF)",
      kind: add entries, status: open, adr: ADR-047,
      reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819302-3819305-a20.txt L1-L138: ADSLSF, which the kit does not build"}
+  - {id: ph.adsl-enrolled-subjects, layer: catalog, target: "the subjects of ADSL",
+     kind: add an entry, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L332-L333: ADSL holds a subject enrolled who is not a screen failure, or is dosed (the screen failures go to ADSLSF, ph.adslsf), and ADVS the subjects of ADSL (3819306-3819316-a20.txt L137-L141); the catalog's ADSL holds every subject of DM"}
+  - {id: ph.trt-end-rfxendtc, layer: catalog, target: trt.end.source,
+     kind: add an alternative, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L355-L358 and L375: TR01EDT, TR01EDTM and TRTEDTM from DM.RFXENDTC; no alternative of trt.end.source reads RFXENDTC"}
+  - {id: ph.adsl-vaccine-sets, layer: catalog, target: "analysis sets of a vaccine trial",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L393-L448 and L525-L535, 3819212-3819221-a10.txt L30-L389: the solicited safety sets, the full analysis and per-protocol sets of the immunogenicity analyses by day, their reasons of exclusion, the flags of a deviation's impact on them, and the completers"}
+  - {id: ph.adsl-vaccination-schedule, layer: catalog, target: "the doses of a vaccination schedule",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L360-L372, L388-L391, L398-L401 and L484-L499, 3819212-3819221-a10.txt L30-L118 and L385-L386: flags of dose 1 and dose 2, the date of dose 2, a dosing error, a dose 2 out of its window, and the end of treatment at dose 2 with its status and reason"}
+  - {id: ph.adsl-dates, layer: catalog, target: "dates of ADSL",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L341-L348, L365-L367 and L455-L456: the data cutoff, informed consent and death dates, the study day of the end of study, and whether an autopsy was done"}
+  - {id: ph.adsl-sars-cov-2, layer: catalog, target: "the SARS-CoV-2 status of a subject",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L292-L305: the SARS-CoV-2 status at baseline (MB) and a flag of COVID-19 infection (MB, AE)"}
+  - {id: ph.trta-by-dose, layer: catalog, target: "TRTA of an occurrence or a BDS record",
+     kind: add an entry, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819489-3819494-mad.txt L143-L263: TRTA is the treatment of the dose a record follows, missing before the first dose; the house's TRTA is TRT01A on every record"}
+  - {id: ph.ae-datetimes, layer: catalog, target: "the start and end datetimes of an adverse event",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L118-L121 and L162-L169: ASTDTM, ASTTM and ASTTMF (H, the time of the first dose for a start completed to its date), AENDTM, AENTM"}
+  - {id: ph.dose-reference, layer: catalog, target: "the dose a record follows",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L171-L200 and L237-L275, 3819306-3819316-a20.txt L159-L206: the vaccination or follow-up stage, the most recent dose, the study day from it and a flag of 28 days after a dose"}
+  - {id: ph.ae-toxicity-grade, layer: catalog, target: "the toxicity grade of an adverse event",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L218-L231: ATOXGR and its number from AETOXGR, and a group of grades below 3 and from 3"}
+  - {id: ph.vs-toxicity-grade, layer: catalog, target: "the toxicity grade of a vital sign",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L207-L266, L279-L282, L352-L354, L381-L409 and L432-L433: the grades of a low and a high value by parameter, at the record and at baseline, their shifts, and ANL02FL and ANL03FL on the worst grade of an analysis visit"}
+  - {id: ph.vs-records-left-out, layer: catalog, target: "the records of VS in ADVS",
+     kind: add an entry, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L130-L135: ADVS leaves out the records of VS of category REACTOGENICITY (they go to ADAR, ph.adar) and those not done (VSSTAT); the catalog keeps every record"}
+  - {id: ph.bds-baseline-across-timepoints, layer: catalog, target: bds.timepoint.handling,
+     kind: add an alternative, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L269-L301 and L366-L379: one baseline by parameter, the last record on or before the first dose (on its date only PRE-DOSE), and the analysis records by time point; per_timepoint takes a baseline by time point and one_per_visit refuses a visit with two time points"}
+  - {id: ph.bds-unscheduled-windows, layer: catalog, target: bds.window.table,
+     kind: add an alternative, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L65-L90 and L307-L363: a scheduled record's analysis visit by its visit name, an unscheduled record's by windows of the study day, none for one before a later record of its subject, and the window variables AWRANGE, AWTARGET and AWTDIFF; nominal_visit gives an unscheduled record no analysis visit"}
+  - {id: ph.bds-scheduled-then-earliest, layer: catalog, target: bds.window.tiebreak,
+     kind: add an alternative, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L366-L379: ANL01FL on one record by parameter, analysis visit and time point, a scheduled record first and then the earliest; no alternative of bds.window.tiebreak prefers a scheduled record"}
+  - {id: ph.bds-datetimes, layer: catalog, target: "the datetime of a BDS record",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L147-L150: ADTM and ATM of a record with a time"}
+  - {id: ph.bds-pchg, layer: catalog, target: "the percent change from baseline (PCHG)",
+     kind: add an entry, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L343-L349: PCHG of a record after baseline, where BASE is not 0"}
