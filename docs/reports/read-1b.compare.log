@@ -124,3 +124,68 @@ planted defects: lines old 225, new 225; only old 0, only new 0
 cache untouched: lines old 21, new 21; only old 0, only new 0
 ASCII: lines old 24, new 24; only old 5, only new 5
 
+$ bash docs/reports/read-1b.compare.sh docs/reports/std-3.std-2d.gate.log docs/reports/read-1b.std-2d.gate.log
+checks: old 11, new 11; only old: []; only new: []
+environment: lines old 18, new 18; only old 0, only new 0
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+unit tests: lines old 32, new 35; only old 20, only new 23
+kit: lines old 5, new 5; only old 1, only new 1
+    -study data in git (E20): 1302 maintained files checked, 0 problems
+    +study data in git (E20): 1334 maintained files checked, 0 problems
+by result: lines old 86, new 86; only old 0, only new 0
+matrix: lines old 263, new 263; only old 0, only new 0
+reproducible: lines old 4, new 4; only old 0, only new 0
+planted defects: lines old 26, new 26; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 16, new 16; only old 3, only new 3
+
+$ bash docs/reports/read-1b.compare.sh docs/reports/std-2c2.real-3.0529164.gate.log docs/reports/read-1b.real-3.gate.log
+checks: old 19, new 19; only old: []; only new: []
+environment: lines old 16, new 18; only old 0, only new 2
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+registry: lines old 20, new 20; only old 0, only new 0
+unit tests: lines old 29, new 35; only old 19, only new 25
+method vectors: lines old 38, new 38; only old 0, only new 0
+kit: lines old 5, new 5; only old 1, only new 1
+    -study data in git (E20): 1242 maintained files checked, 0 problems
+    +study data in git (E20): 1334 maintained files checked, 0 problems
+P1 determinism: lines old 78, new 78; only old 0, only new 0
+P2 reproduction: lines old 17, new 17; only old 0, only new 0
+trace of the grids: lines old 53, new 53; only old 0, only new 0
+results: lines old 51, new 51; only old 0, only new 0
+grids: lines old 79, new 79; only old 0, only new 0
+recompute: lines old 78, new 78; only old 0, only new 0
+review: lines old 10, new 10; only old 0, only new 0
+decisions: lines old 7, new 7; only old 0, only new 0
+pilot tests: lines old 59, new 59; only old 1, only new 1
+    -compared 215 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+    +compared 241 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+planted defects: lines old 225, new 225; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 24, new 24; only old 2, only new 2
+
+$ bash docs/reports/read-1b.compare.sh docs/reports/read-2c.merged.gate.log docs/reports/read-1b.read-2c.gate.log
+checks: old 18, new 18; only old: []; only new: []
+environment: lines old 18, new 18; only old 0, only new 0
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+unit tests: lines old 34, new 35; only old 22, only new 23
+answer schema: lines old 8, new 8; only old 0, only new 0
+conversion: lines old 60, new 60; only old 0, only new 0
+read back: lines old 9, new 9; only old 0, only new 0
+request: lines old 8, new 8; only old 0, only new 0
+cache: lines old 8, new 8; only old 0, only new 0
+round: lines old 24, new 24; only old 0, only new 0
+replay: lines old 15, new 15; only old 0, only new 0
+failures: lines old 24, new 24; only old 0, only new 0
+ledger: lines old 13, new 13; only old 0, only new 0
+workflow: lines old 22, new 22; only old 0, only new 0
+no key: lines old 7, new 7; only old 1, only new 1
+    -422 text files of the checkout: 0 hold a text of the shape of a key of the API
+    +431 text files of the checkout: 0 hold a text of the shape of a key of the API
+scratch removed: lines old 4, new 4; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 23, new 23; only old 2, only new 2
+

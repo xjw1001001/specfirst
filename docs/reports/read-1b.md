@@ -349,7 +349,7 @@ The other nine gates, each on a clean clone of `66a3fe7`, each with
 | std-3 | docs/reports/read-1b.std-3.gate.log | docs/reports/std-3.gate.log: every check prints the same lines, among them those of "P1 of the loop", the 12 files of the demo folder each with its SHA-256 (decisions.view.json `39afd4f8...`, index.html `cf9cd8ed...`): H2 holds |
 | std-2d | docs/reports/read-1b.std-2d.gate.log | docs/reports/std-3.std-2d.gate.log: "by result", "matrix", "reproducible" and "planted defects" print the same lines; "matrix" writes the pilot's own matrix with SHA-256 `c9de2262...`, and the 137 builds in full give the same bytes; what differs is what was added since: the unit tests (2195 passed, not 1959) and the maintained files "kit" and "ASCII" check (1334, not 1302) |
 | std-2b | docs/reports/read-1b.std-2b.gate.log | docs/reports/std-3.std-2b.gate.log: every check prints the same lines; "rebuild" and "P1 of the diff" pass |
-| real-3 | PENDING-REAL-3 | |
+| real-3 | docs/reports/read-1b.real-3.gate.log | docs/reports/std-2c2.real-3.0529164.gate.log: P1, P2, the trace of the grids, the results, the grids, the recompute, the review, the decisions and the planted defects print the same lines; what differs is what was added since: two lines of "environment" (the free disk and memory, and the slot of the heavy lock: ADR-034), the unit tests (2195 passed, not 1800), the maintained files "kit" checks for study data (1334, not 1242) and the Python files "pilot tests" compares with the sources (241, not 215) |
 | real-5b | docs/reports/read-1b.real-5b.gate.log | docs/reports/std-2d.real-5b.gate.log: P1, P2, the trace, the results, the efficacy tables, E22, CMH, the decisions and the planted defects print the same lines; two counts of files differ, the maintained files "kit" checks for study data (1334, not 1262) and the Python files "pilot tests" compares with the sources (241, not 216): files added since, by the merges of `main` and by this branch |
 | read-2a | docs/reports/read-1b.read-2a.gate.log | docs/reports/read-2c.merged.read-2a.gate.log: no check loses a line; the build scores of arm S, arm C, the stub reader and the kept dry run add the lines of the plan and of the parts; "arm R, kept dry run" finds the kept run the same on every bound part (docs/reports/read-1c.md, "The gate") |
 | read-2c | docs/reports/read-1b.read-2c.gate.log | docs/reports/read-2c.merged.gate.log: every check prints the same lines but "no key", which reads 431 text files, not 422; "round" scores its five answered runs (planted answers, no call) with this branch's scorer and prints its 24 lines as on `main`: H1 holds |
@@ -360,6 +360,15 @@ two logs only; it masks times, temporary folders, free space, memory, the
 lock file of the slot and the name of the environment, and it counts the
 lines of the checks environment, unit tests and ASCII without showing
 them, since those print counts that grow with every merge of `main`.
+
+After the gates, `main` was merged into the branch twice: `ba10a99`
+(read-2b, repo-1, site-1, read-1d, methods, ops' amendment of ADR-034)
+and `cf5b83b` (site-2). Git merged every file of `src/` and `tests/`;
+the conflicts were in documents only (CLAUDE.md, docs/lessons.md and
+docs/state/read.md in the first, docs/lessons.md in the second), and this
+branch's lessons follow those of `main`, as 131 to 133. By the base
+session's rule the gates above hold for the merge, with `make test` and
+`make lint` run again on it.
 
 ## What it does not do
 
