@@ -61,7 +61,8 @@ planted() { # <what is broken> <file> <old> <new> <tests...>
 }
 
 ALL="$T/test_resources.py $T/test_gate_progress.py $T/test_clean_clone.py $T/test_pushcheck.py $T/test_ops_gate.py
-  $T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs"
+  $T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs
+  $T/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot"
 echo
 echo "== nothing planted: $ALL"
 # shellcheck disable=SC2086
@@ -293,12 +294,40 @@ planted "cancel stops a holder without --holder (second amendment, item 5)" \
 
 planted "cancel stops a process whose pid was used again (second amendment, item 5)" \
   src/specfirst/resources.py \
-  $'        if start is None or process_start(pid) != start:\n' $'        if start is None:\n' \
+  $'        if process_start(pid) != start:\n' $'        if False:\n' \
   "$T/test_resources.py::test_cancel_stops_no_process_but_the_one_recorded"
 
 planted "cancel stops the job's process only, not those under it (second amendment, item 5)" \
   src/specfirst/resources.py $'        for member in _tree(pid):\n' $'        for member in [pid]:\n' \
   "$T/test_resources.py::test_cancel_stops_a_holder_only_with_holder"
+
+# Review pass 4 of the second amendment.
+planted "slots 2 and 3 run on the processors of slot 1 (review J6)" \
+  src/specfirst/resources.py $'    cpus = slot_cpus(slot)\n    if not cpus:\n        return []\n' \
+  $'    cpus = slot_cpus(min(slot, 1))\n    if not cpus:\n        return []\n' \
+  "$T/test_resources.py::test_slots_2_and_3_run_on_processors_8_to_15"
+
+planted "a job of the code that took its slot leaves its waiting note (review J2)" \
+  src/specfirst/resources.py $'    finally:\n        _remove_waiting(holder)\n' \
+  $'    finally:\n        pass\n' \
+  "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
+
+planted "cancel keeps a note whose pid is another process's now (review J2)" \
+  src/specfirst/resources.py \
+  $'            _forget(path, pid)\n            out(f"not stopped: {name}: the process is not the one' \
+  $'            out(f"not stopped: {name}: the process is not the one' \
+  "$T/test_resources.py::test_cancel_stops_no_process_but_the_one_recorded"
+
+planted "cancel calls a note with no checkout a job of another checkout (review J3 a)" \
+  src/specfirst/resources.py $'                   else "its checkout is not recorded" if not recorded\n' \
+  $'                   else "a job of another checkout" if not recorded\n' \
+  "$T/test_resources.py::test_cancel_stops_only_its_own_job_and_by_its_exact_name"
+
+planted "a job of hold names no checkout (review J3 c)" \
+  src/specfirst/resources.py \
+  $'        with heavy(args.job, checkout=here.name if here is not None else None,\n' \
+  $'        with heavy(args.job, checkout=None,\n' \
+  "$T/test_resources.py::test_of_two_heavy_jobs_the_second_waits_then_runs"
 
 echo
 echo "planted defects not caught: $not_caught"

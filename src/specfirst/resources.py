@@ -1043,14 +1043,17 @@ def _forget(path: Path, pid: int) -> None:
 
 def cancel(job: str, holder: bool = False, out: Callable[[str], None] = say,
            root: Path | None = None) -> int:
-    """Stop the jobs named `job`, the name as given, of this checkout; how many were stopped.
+    """Stop the jobs named `job`, the name as given, of this checkout; how many were signalled.
 
     The second amendment of ADR-034. A job's note names its checkout (the full
-    path, `root`) and its process with its start. A job of another checkout is
-    never stopped, nor a process that is not the one recorded (a pid is used
-    again), nor a job that holds a slot unless `holder`. SIGTERM goes to the
-    job's process and every process under it; the clean-clone script then
-    deletes its clone and lets its slot go. `root`: this checkout (`code_root`).
+    path, `root`) and its process with its start. A job of another checkout, or
+    whose checkout is not recorded, is never stopped, nor a process that is not
+    the one recorded (a pid is used again), nor a job that holds a slot unless
+    `holder`. SIGTERM goes to the job's process and every process under it; the
+    clean-clone script then deletes its clone and lets its slot go, which can
+    take minutes. A note that names no live job (its process has ended, or its
+    pid is another process's now) is removed: a job ended by a signal leaves
+    its note (review J2 of pass 4). `root`: this checkout (`code_root`).
     """
     mine = root if root is not None else code_root()
     stopped = 0
@@ -1065,16 +1068,24 @@ def cancel(job: str, holder: bool = False, out: Callable[[str], None] = say,
                                          "not recorded")
         name = f"pid {pid}: {job}, {what}, in {place}"
         if mine is None or not recorded or Path(recorded) != Path(mine):
-            out(f"not stopped: {name}: a job of another checkout")
+            why = ("this code is not in a checkout" if mine is None
+                   else "its checkout is not recorded" if not recorded
+                   else "a job of another checkout")
+            out(f"not stopped: {name}: {why}")
             continue
         if not _alive(pid):
             _forget(path, pid)
             out(f"not stopped: {name}: it has ended (its note is removed)")
             continue
         start = note.get("start")
-        if start is None or process_start(pid) != start:
-            why = "its start time is not recorded" if start is None else "its start time differs"
-            out(f"not stopped: {name}: the process is not the one recorded ({why})")
+        if start is None:
+            out(f"not stopped: {name}: the process is not the one recorded (its start time is "
+                "not recorded)")
+            continue
+        if process_start(pid) != start:
+            _forget(path, pid)
+            out(f"not stopped: {name}: the process is not the one recorded (its start time "
+                "differs; its note is removed)")
             continue
         if holds and not holder:
             out(f"not stopped: {name}: a holder is stopped only with --holder")
@@ -1084,7 +1095,7 @@ def cancel(job: str, holder: bool = False, out: Callable[[str], None] = say,
                 with contextlib.suppress(OSError):
                     os.kill(member, signal.SIGTERM)
         _forget(path, pid)
-        out(f"stopped {name}; and every process under it")
+        out(f"SIGTERM sent to {name}; and to every process under it")
         stopped += 1
     if not named:
         out(f"no job named '{job}' of this checkout holds or waits for a slot")
@@ -1231,7 +1242,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         rest = args.rest[1:] if args.rest[:1] == ["--"] else args.rest
         if not rest:
             parser.error("hold: no command")
-        with heavy(args.job, floor_of=args.job if args.job in FLOORS else None):
+        # The note names the checkout, as a gate's does (review J3 c of pass 4).
+        here = code_root()
+        with heavy(args.job, checkout=here.name if here is not None else None,
+                   floor_of=args.job if args.job in FLOORS else None):
             sys.stdout.flush()
             return subprocess.call(rest)
     except Refused as error:

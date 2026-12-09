@@ -7,9 +7,11 @@
 #
 # Nothing in the repository this file is in is changed. A scratch clone and a
 # bare scratch remote borrow its objects (--shared: nothing is written
-# there); `origin` of the clone is set to the scratch remote and checked
-# before every push. The setting is made in the clone's own config, and two
-# linked worktrees are added to the clone: one at this checkout's HEAD (it
+# there); `origin` of the clone is set to the scratch remote, and the URL a
+# push uses (`get-url --push`) is checked before every push (lesson 150;
+# review J7 of pass 4). The scratch folder is deleted on any exit. The
+# setting is made in the clone's own config, and two linked worktrees are
+# added to the clone: one at this checkout's HEAD (it
 # has scripts/hooks/pre-push), one at the commit before the hook was added
 # (859570a^). Neither has an environment, so a hook that runs stops the push
 # with its line "no specfirst environment".
@@ -25,6 +27,12 @@ head="$(git -C "$here" rev-parse HEAD)"
 before="$(git -C "$here" rev-parse 859570a^)" || exit 1
 W="$(mktemp -d "${TMPDIR:-/tmp}/ops-hooks.XXXXXX")" || exit 1
 R="$(cygpath -m "$W")/remote.git"
+cleanup() {
+  cd / || return
+  case "$W" in */ops-hooks.*) rm -rf -- "$W" ;; esac
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
 show() { sed "s#$(cygpath -m "$W")#<scratch>#g; s#$W#<scratch>#g"; }
 
 run() {
@@ -45,7 +53,7 @@ run() {
     echo
     echo "== $wt at $(git rev-parse --short HEAD): scripts/hooks/pre-push $([ -f scripts/hooks/pre-push ] && echo present || echo absent)"
     echo demo > hook-demo.md && git add hook-demo.md && git commit -q -m demo || return 1
-    [ "$(git remote get-url origin)" = "$R" ] || { echo "origin is not the scratch remote" >&2; return 1; }
+    [ "$(git remote get-url --push origin)" = "$R" ] || { echo "origin is not the scratch remote" >&2; return 1; }
     git push origin "HEAD:refs/heads/$wt" 2>&1 | show
     echo "exit ${PIPESTATUS[0]}"
     echo "-- the same from a subfolder (docs/)"
@@ -54,7 +62,3 @@ run() {
 }
 
 run
-status=$?
-cd / || exit 1
-case "$W" in */ops-hooks.*) rm -rf -- "$W" ;; esac
-exit "$status"
