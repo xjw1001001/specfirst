@@ -162,6 +162,26 @@ def test_a_note_beside_the_records_is_not_a_record():
     assert not roundfiles.is_note(DEV)
 
 
+def test_a_stray_file_beside_the_readme_is_refused_not_taken_as_a_note():
+    """The plant: a file directly in docs/rounds/ other than its README (review of
+    read-1d, P2-N3)."""
+    assert not roundfiles.is_note("docs/rounds/notes.txt")
+    with pytest.raises(roundfiles.RoundError, match="a round file is"):
+        roundfiles.parse("docs/rounds/notes.txt", b"{}")
+
+
+@pytest.mark.parametrize("path", ["docs/rounds/sf4k7mzq/round-001.json",
+                                  "docs/rounds/sf4k7mzq.json"])
+def test_an_error_never_repeats_a_kit_id_of_the_path(path):
+    """The plant: a kit ID as a folder or file name; the message shows that part as `?`
+    (review of read-1d, P2-N3)."""
+    assert roundfiles.KIT_ID.search(path)
+    with pytest.raises(roundfiles.RoundError) as raised:
+        roundfiles.parse(path, _bytes(_example()))
+    assert "sf4k7mzq" not in str(raised.value)
+    assert "docs/rounds/?" in str(raised.value)
+
+
 def test_the_scored_line_is_arm_r_on_docs_with_the_most_kits():
     record = _example()
     other = json.loads(json.dumps(_scored(record)))
