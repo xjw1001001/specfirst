@@ -544,3 +544,115 @@ it is not part of 49fc996.
 Verdict on the delta 19c631b..49fc996: no blocking finding; P2-4
 resolved; P2-5 to P2-7 non-blocking. Not signed: the report
 docs/reports/site-1.md is still to be read.
+
+### Pass 2, last part: 49fc996..5ce12ac and the report
+
+Read: the diff 49fc996..1465315 (progress.py, gates.py, test_progress.py,
+CHANGELOG.md, docs/lessons.md rows 116 to 118, this review's third-delta
+notes), and 5ce12ac: docs/reports/site-1.md, docs/reports/site-1.gate.log
+and the section "site" of docs/state/base.md. 1465315..5ce12ac changes no
+file under src/, tests/, viewer/, .github/, docs/decisions/ or
+CHANGELOG.md, so the gate of 1465315 is the gate of the code signed.
+
+```text
+$ git show 1465315:docs/reports/site-1.review.md | diff - docs/reports/site-1.review.md
+(no difference: the third-delta notes were committed unchanged)
+$ python -m pytest tests/unit/test_progress.py -q -p no:cacheprovider \
+    -k names_the_check_it_ran -o "pythonpath=/tmp/rv7/old/src tests"
+  (49fc996's src/ and its fixtures exported to /tmp/rv7/old)
+E  AssertionError: ... 'specfirst.score.rounds.content_problems (on the checkout)
+   and specfirst.roundfiles.kit_id_problems'.startswith(... '(on the commit) and')
+1 failed, 48 deselected in 4.99s
+$ python -m pytest tests/unit/test_progress.py -q -p no:cacheprovider -k names_the_check_it_ran
+1 passed, 48 deselected in 5.69s
+$ python -m specfirst.release check
+release: [Unreleased]: git added ADR-043 in the history up to HEAD; the changelog
+  does not list them
+release: FAILED
+$ python <scratch>/review/probe7.py
+fixture dev-table-family.json is a valid instance unchanged: True
+fixture sealed-table-family.json is a valid instance unchanged: True
+fixture train-module.json is a valid instance unchanged: True
+catalog4 catalog@4 open-default@4 problems []
+  mod-treatment {'confirmed': 6, 'pending': 0, 'of': 6, ...}
+  mod-populations {'confirmed': 4, 'pending': 2, 'of': 6, ...}
+  ... (the nine rows of the report's section on catalog4, the same numbers)
+  tfl-ae-summary {'confirmed': 6, 'pending': 1, 'of': 7, ...}
+$ (cd /tmp && PYTHONPATH=/tmp/rv7/rounds/src SPECFIRST_ROOT=/tmp/rv7/rounds \
+    python <scratch>/review/probe8.py)   (123d7de's src, standard, skills exported)
+dev-table-family -> []
+sealed-table-family -> []
+train-module -> []
+planted freeze tag sf4k7mzq -> []
+planted note in kits -> ['schema: kits: breaks `additionalProperties`',
+  'kits (key): refused, a string outside the closed lists',
+  'kits/? (value): refused, a string outside the closed lists']
+```
+
+The delta 49fc996..1465315.
+
+- P2-5. Resolved. `_rounds` returns the name of the check it ran on the
+  export (progress.py, `_rounds` and `collect`); the second call without
+  a root is gone. The new test fails on 49fc996's code with the name
+  "(on the checkout)", as my probe6 of the third delta did, and passes on
+  1465315: a real plant.
+- P2-6. Resolved for this work package: CHANGELOG.md lists ADR-040 under
+  "Decision records" and the page under "Added"; `release check` now
+  names only ADR-043, which came from main.
+- P2-7. Resolved: the gate's text says "the script is the pinned one".
+- Lessons 116 to 118 say what the review found (the scratch folder in
+  progress.json, the kit ID as a freeze tag, the plant that edited the
+  built page) and the check that now catches each; they follow main's
+  115.
+
+The report docs/reports/site-1.md.
+
+- R8: the gate is shown with its command line and an excerpt of its
+  output. Every line of the excerpt (report lines 74 to 113) is a line of
+  docs/reports/site-1.gate.log, with the same numbers: commit 1465315
+  (clean), 2272 passed and 77 deselected, the seven workflow plants, the
+  same bytes, the unreadable branch, the round files with the content
+  check named, the page with each plant, ASCII 1388 files, eight PASS
+  lines and "GATE site-1: PASS". The log itself shows the environment
+  (three system-package notes, which the report states) and each check in
+  full.
+- The rows of pass 1 (findings 1 to 7) and of pass 2 (P2-1 to P2-7) are
+  true of the code as I read and ran it in each delta. The numbers of
+  finding 5's row (77.5% (+2.5), dev; 75.5% (first), sealed; 2.0) are
+  the assertions of `test_scored_on_test_with_a_change_and_train_minus_test`.
+  P2-5's "fails on 49fc996" I reproduced above.
+- "The round session's check" and "Confirmed and pending on catalog4's
+  house": I reproduced both outputs (probe7, probe8), the same lines. The
+  report gives these two outputs without their exact command; R8 is better
+  served with the commands written out (non-blocking).
+- The fixtures are the three valid instances of round.examples.json at
+  123d7de, unchanged, as the report and the fixtures' README say.
+- The section "site" of docs/state/base.md agrees with the report and
+  ADR-040, and leaves the merge, main's CI and the first run of pages.yml
+  for "After the merge".
+
+Non-blocking notes on the report (text only):
+
+- "Limits", second item: "A change of the script shows in the gate as a
+  change of the template only; its behaviour shows on the next run of
+  pages.yml." Since P2-1 a change of the script fails the gate (its
+  SHA-256 is not the pin) until the pin and `progress.freshness` change
+  with it; what only pages.yml shows is whether the new script and the
+  rule agree. ADR-040 "Not covered" already says it that way; the report
+  should use the same words.
+- "The commits after 1465315 change this report, the review, the state
+  and nothing else": 5ce12ac also adds docs/reports/site-1.gate.log, and
+  it does not change the review.
+
+Not reviewed: the clean-clone run itself (I read its log, not the run);
+the first run of pages.yml on GitHub, which the report and the state
+leave for after the merge.
+
+No blocking finding remains. Pass 1's blocking finding 1 and pass 2's
+blocking P2-1 are fixed and each has a plant that is the real case; the
+gate site-1 passed on a clean clone of 1465315, and 5ce12ac adds only the
+report, the gate log and the state.
+
+Commit signed: 5ce12acfaba282f4605c30901374c40b251b9076 (track/site; its code is that of 1465315dcea567e0b50cd45f737ef3bae31b1cde, gate site-1 PASS on a clean clone)
+
+Verdict: SIGNED

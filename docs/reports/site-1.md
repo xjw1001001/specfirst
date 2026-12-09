@@ -115,8 +115,9 @@ GATE site-1: PASS
 
 `specfirst doctor` notes three system packages newer than env/system.lock
 (ca-certificates, git, libssl-dev); notes, not failures, and the same on
-every checkout of the machine. The commits after `1465315` change this
-report, the review, the state and nothing else. Earlier runs, queued on
+every checkout of the machine. The commits after `1465315` add this
+report, the gate log, the state and the review's sign-off, and nothing
+else. Earlier runs, queued on
 `19c631b` (slot 0), `8d028cc` and `49fc996` (slot 2), were each stopped
 while they still waited, before they took the lock: main was merged first,
 by the rule that saves the lock, and the review's points P2-4 to P2-7
@@ -179,7 +180,32 @@ On the tree of origin/track/rounds (123d7de) exported to /tmp, its
 `content_problems` passes the three fixtures, and it also passes the planted
 record: a sealed round with freeze tag `sf4k7mzq`. A committed record comes
 with no kits, so the check does not know that string is a kit ID, and the
-string has the form of a freeze tag:
+string has the form of a freeze tag. The command, under WSL in the
+worktree after `. scripts/env.sh`:
+
+```
+mkdir -p /tmp/site-theirs
+( eval "$(python -m specfirst.paths)" && git archive --format=tar 123d7de ) | tar -x -C /tmp/site-theirs
+SPECFIRST_ROOT=/tmp/site-theirs PYTHONPATH=/tmp/site-theirs/src python - <<'EOF'
+import json
+from importlib import import_module
+theirs = import_module("specfirst.score.rounds")
+base = "tests/unit/progress_fixtures/rounds/"
+for name in ("dev-table-family", "sealed-table-family", "train-module"):
+    record = json.load(open(base + name + ".json", encoding="ascii"))
+    print(name, "->", theirs.content_problems(record))
+record = json.load(open(base + "dev-table-family.json", encoding="ascii"))
+record["conditions"]["split"] = "sealed"
+record["conditions"]["freeze"] = "sf4k7mzq"
+record["kits"]["by_split"] = {"sealed": record["kits"]["count"]}
+print("planted freeze tag sf4k7mzq ->", theirs.content_problems(record))
+record["kits"]["planted_note"] = "the kit sf4k7mzq"
+print("planted note in kits ->", theirs.content_problems(record))
+EOF
+rm -rf /tmp/site-theirs
+```
+
+Its output:
 
 ```
 dev-table-family -> []
@@ -196,7 +222,27 @@ note for the round session is with the coordinating session.
 
 Main has no house version that marks provisional defaults, so the column
 says "-". On the tree of origin/track/catalog4 (56a054b, open-default@4,
-`defaults_schema: house-defaults.v1`), `progress.review_counts` reads:
+`defaults_schema: house-defaults.v1`), `progress.review_counts` reads. The
+command, under WSL in the worktree after `. scripts/env.sh`:
+
+```
+python - <<'EOF'
+import tempfile
+from pathlib import Path
+from specfirst import progress
+git = progress.Git(Path("."))
+rev = git.text("rev-parse", "56a054b").strip()
+with tempfile.TemporaryDirectory() as scratch:
+    git.export(rev, ("standard", "skills"), Path(scratch))
+    tree = progress.read_tree(Path(scratch), want_default=False)
+    print("origin/track/catalog4", rev[:12], "newest catalog", tree.catalog.label,
+          "newest house", tree.house.label, "problems", tree.problems)
+    for unit in tree.catalog.units:
+        print(unit, progress.review_counts(tree, unit))
+EOF
+```
+
+Its output:
 
 ```
 origin/track/catalog4 56a054b8751c newest catalog catalog@4 newest house open-default@4 problems []
@@ -216,9 +262,10 @@ tfl-vitals-by-visit {'confirmed': 8, 'pending': 0, 'of': 8, 'house': 'open-defau
 - Until `specfirst.score.rounds` is on main, only the kit-ID check runs on
   a round record (no schema, no closed lists). The import switches by
   itself, and the page names the check that ran.
-- The node run of the script is in pages.yml, not in the gate. A change of
-  the script shows in the gate as a change of the template only; its
-  behaviour shows on the next run of pages.yml.
+- The node run of the script is in pages.yml, not in the gate. The gate
+  sees a change of the script as a script that is not the pinned one; that
+  the pinned script and `progress.freshness` say the same is held by node
+  on each run of pages.yml, before the upload (ADR-040, "Not covered").
 - The no-network cut under CI (not root) is a refusing socket in Python.
   git, which the build also runs, is not cut, and it runs no remote
   command.
