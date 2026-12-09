@@ -650,6 +650,15 @@ Worktree `specfirst-rounds`, branch `track/rounds`. ADR-039; report
 docs/reports/read-1d.md; review docs/reports/read-1d.review.md; gate
 `specfirst gate read-1d`. Read docs/rounds/README.md first.
 
+Where it stands (read-1d, issue #47):
+
+- Review signed on c94a4ed (pass 2; pass 1 not signed, F1 to F3 fixed).
+- Clean-clone gate read-1d passed on f0a3e66 (2026-12-09, slot 3; 2319
+  unit tests, 33 plants found). Run 1 on 0804890 failed one test:
+  CLAUDE.md had 60 lines (lesson 123).
+- No round file is committed: the gate writes its rounds to scratch, and
+  the first committed round comes from read-3's fresh runs (issue #40).
+
 What exists:
 
 - `src/specfirst/score/rounds.py`: `specfirst round record|check`; the
@@ -686,3 +695,14 @@ Left open, for whoever takes them up:
 - For the read track, not fixed here: `canary.Canaries.find` misses a string
   that is a canary piece alone when the piece begins or ends with a blank
   (lesson 122); the round check has its own matcher.
+- For site: `roundfiles.is_note` takes any file directly in docs/rounds/ as
+  a note, and `roundfiles.parse` starts its errors with the raw path
+  (review P2-N3; `round check` refuses both cases).
+- For CI: the unit-test job checks out one commit, so the history half of
+  the checkout's round check reads one commit there (review P2-N4;
+  `fetch-depth: 0` would close it).
+- For the owner, before read-3 commits dev rounds: two records of one unit
+  and split whose kit sets differ by one kit give that kit's counts by
+  difference. The report recommends that for each line of a unit and split
+  the kit sets of any two rounds be equal or disjoint, held in read-3's
+  ledger of runs (review N5; read-1d.md, "For the owner").

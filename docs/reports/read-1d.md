@@ -180,8 +180,48 @@ before it, in the commit after 0804890; nothing else changed. The shells
 give 21 decisions, the same count as before the given decisions became
 pairs of decision and unit (N8; review P2-N5).
 
-Run 2, on the commit that joins the bullet: (filled from the same log when
-it has run)
+Run 2, on f0a3e66, the commit that joins the bullet. A first try on slot 1
+was ended four minutes in, before its checks began, by another session that
+took its holder for a waiting job of its own (the coordinating session
+traced it); it ran again on slot 3, queued 04:55:55Z, run 04:58:05Z to
+06:14:23Z (2026-12-09). All 33 plants were found. From
+build/gates/read-1d/clone/gate.log:
+
+```
+$ specfirst gate read-1d --clean
+gate read-1d at commit f0a3e66db965f0369572013dfb3c21454898ae36 (clean)
+...
+2319 passed, 77 deselected in 1881.73s (0:31:21)
+-- PASS unit tests (1884.4 s)
+...
+the record of tfl-ae-summary on 5 kits: 0 problems
+the same record as a sealed round with its freeze tag: 0 problems
+...
+-- PASS content check (783.0 s)
+...
+given by design: person {'decisions': 5, 'value': {'of': 5, 'right': 5}}, extra:shells {'decisions': 21, 'value': {'of': 21, 'right': 21}}
+written again: exit 1 (round record: tfl-ae-summary/round-001.json exists: a round record is written once)
+made again from the same runs: the same bytes
+...
+-- PASS round record (1606.6 s)
+...
+  problems that repeat a planted string or a folder of the machine: 0
+-- PASS rounds frozen (1.2 s)
+...
+PASS  environment          0.7 s
+PASS  pins                 2.1 s
+PASS  lint                 0.2 s
+PASS  unit tests        1884.4 s
+PASS  content check      783.0 s
+PASS  round record      1606.6 s
+PASS  rounds frozen        1.2 s
+PASS  scratch removed      0.2 s
+PASS  cache untouched      0.5 s
+PASS  ASCII                0.0 s
+GATE read-1d: PASS
+
+clean clone gate read-1d: PASS (clone: /tmp/specfirst-clean-lM5SL9/specfirst)
+```
 
 ## Found on the way, fixed here
 
