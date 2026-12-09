@@ -26,7 +26,10 @@ first commit.
 - The decision catalog, its standard form, the compiler, and the house
   standard `open-default`, in three frozen versions.
 - The method registry with numbered semantics and test vectors, the
-  model-based methods and the repeated-measures model included.
+  model-based methods and the repeated-measures model included; the
+  survival methods (the Kaplan-Meier estimate, the log-rank test, the Cox
+  model with its ties as an option) and curve data compared as multisets
+  per time.
 - The study generator for a parallel-group design: SDTM checked with CDISC
   CORE, gold by construction, a twin, probes, and documents in standard and
   natural form.
@@ -87,6 +90,7 @@ first commit.
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-045: Survival conventions in the method registry (issue #32)
 
 ### Standard versions frozen
 

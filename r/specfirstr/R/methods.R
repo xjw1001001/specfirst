@@ -227,3 +227,186 @@ m_anova_oneway_p <- function(groups) {
   g <- factor(rep(seq_len(k), lengths(groups)))
   stats::anova(stats::lm(y ~ g))[["Pr(>F)"]][1]
 }
+
+# ---- estimate.km_product_limit, test.logrank (issue #32, ADR-045) ------------------------
+#
+# Written from the statements in base R, not with the survival package: the
+# recomputation scripts of issue #29 take survival::survfit and survdiff, and
+# the two must not share an implementation. The rule of the median follows
+# survival::quantile.survfit (its function findq) step by step, as statement 7
+# says.
+
+KM_TRANSFORMS <- c("log_log", "log", "linear")
+HALF_TOLERANCE <- 2^-26  # statement 7: sqrt(.Machine$double.eps)
+
+# Statement 1: the records with a time and a censor value; list(time, event).
+time_records <- function(time, censor, where = "time-to-event") {
+  if (length(time) != length(censor)) fail(where, ": the times and censor values differ in length")
+  if (is.character(time) || is.character(censor)) {
+    fail(where, ": a time and a censor value are numbers")
+  }
+  keep <- !is.na(time) & !is.na(censor)
+  time <- as.numeric(time[keep])
+  censor <- as.numeric(censor[keep])
+  if (any(!is.finite(time)) || any(!is.finite(censor))) {
+    fail(where, ": a time or censor value is not finite")
+  }
+  if (any(time < 0)) fail(where, ": a negative time")
+  list(time = time, event = censor == 0)
+}
+
+# Statements 2, 3 and 5: one row per distinct time, with n, d, c, S and V (NaN where S is 0).
+km_table <- function(time, censor) {
+  r <- time_records(time, censor, "estimate.km_product_limit")
+  times <- sort(unique(r$time))
+  n_all <- length(r$time)
+  rows <- data.frame(time = times, n = 0, d = 0, c = 0, s = 1, v = 0)
+  n <- n_all
+  s <- 1
+  v <- 0
+  for (i in seq_along(times)) {
+    at <- r$time == times[i]
+    d <- sum(at & r$event)
+    c <- sum(at & !r$event)
+    if (d > 0) {
+      s <- s * ((n - d) / n)
+      v <- if (is.nan(v) || n == d) NaN else v + d / (n * (n - d))
+    }
+    rows$n[i] <- n
+    rows$d[i] <- d
+    rows$c[i] <- c
+    rows$s[i] <- s
+    rows$v[i] <- v
+    n <- n - d - c
+  }
+  rows
+}
+
+# Statement 4: the data of the curve, one row per time and mark, the censored row of a
+# time first (the Python engine writes the event row first; statement 4 says the order
+# within a time is not a semantic option).
+km_curve <- function(time, censor) {
+  table <- km_table(time, censor)
+  out <- list()
+  for (i in seq_len(nrow(table))) {
+    if (table$c[i] > 0) {
+      out[[length(out) + 1]] <- list(time = table$time[i], mark = "censored",
+                                     count = table$c[i], s = table$s[i], n = table$n[i])
+    }
+    if (table$d[i] > 0) {
+      out[[length(out) + 1]] <- list(time = table$time[i], mark = "event",
+                                     count = table$d[i], s = table$s[i], n = table$n[i])
+    }
+  }
+  out
+}
+
+# Statement 6: the pointwise limits, NaN where missing.
+km_limits <- function(s, v, transform, z) {
+  if (is.nan(v) || s == 0) return(c(NaN, NaN))
+  root <- sqrt(v)
+  if (transform == "linear") {
+    low <- s - z * s * root
+    high <- s + z * s * root
+  } else if (transform == "log") {
+    low <- s * exp(-z * root)
+    high <- s * exp(z * root)
+  } else if (transform == "log_log") {
+    if (s == 1) return(c(NaN, NaN))
+    log_s <- log(s)
+    g <- log(-log_s)
+    h <- z * root / abs(log_s)
+    low <- exp(-exp(g + h))
+    high <- exp(-exp(g - h))
+  } else {
+    fail("estimate.km_product_limit: unknown ci_transform '", transform, "'")
+  }
+  c(min(max(low, 0), 1), min(max(high, 0), 1))
+}
+
+# Statement 7: the median of a curve given at every time of the records (NaN missing).
+km_median <- function(times, curve) {
+  x <- c(0, times)
+  y <- c(0, 1 - curve)
+  present <- y[!is.na(y)]
+  if (length(present) == 0 || max(present) < 0.5) return(NA_real_)
+  dups <- duplicated(y)  # NA and NaN count as equal to themselves only
+  x <- x[!dups]
+  y <- y[!dups]
+  ok <- !is.na(y)
+  first <- which(ok & y + HALF_TOLERANCE >= 0.5)
+  second <- which(ok & y - HALF_TOLERANCE >= 0.5)
+  a <- if (length(first)) x[first[which.min(y[first] + HALF_TOLERANCE)]] else NA_real_
+  b <- if (length(second)) x[second[which.min(y[second] - HALF_TOLERANCE)]] else NA_real_
+  last <- y[length(y)]
+  if (!is.na(a) && !is.na(last) && abs(0.5 - last) < HALF_TOLERANCE) {
+    return((a + times[length(times)]) / 2)
+  }
+  if (is.na(a) || is.na(b)) return(NA_real_)
+  (a + b) / 2
+}
+
+m_km_summary <- function(time, censor, ci_transform = "log_log", confidence_level = 95) {
+  if (!ci_transform %in% KM_TRANSFORMS) {
+    fail("estimate.km_product_limit: unknown ci_transform '", ci_transform, "'")
+  }
+  table <- km_table(time, censor)
+  out <- list(n_events = sum(table$d), n_censored = sum(table$c), median = NA_real_,
+              median_lower_cl = NA_real_, median_upper_cl = NA_real_)
+  if (nrow(table) == 0) return(out)
+  z <- stats::qnorm((1 + as.numeric(confidence_level) / 100) / 2)
+  limits <- mapply(function(s, v) km_limits(s, v, ci_transform, z), table$s, table$v)
+  out$median <- km_median(table$time, table$s)
+  out$median_lower_cl <- km_median(table$time, limits[1, ])
+  out$median_upper_cl <- km_median(table$time, limits[2, ])
+  out
+}
+
+# test.logrank. group: the index of a record's group (NA for none) among `groups`
+# groups; strata: a stratum key per record (NA where a stratum column is missing), or
+# NULL for one stratum.
+m_logrank_p <- function(time, censor, group, groups, strata = NULL) {
+  if (is.null(strata)) strata <- rep("", length(time))
+  if (length(unique(c(length(time), length(censor), length(group), length(strata)))) != 1) {
+    fail("test.logrank: the records' columns differ in length")
+  }
+  if (is.character(time) || is.character(censor)) fail("test.logrank: a time and a censor value are numbers")
+  keep <- !is.na(time) & !is.na(censor) & !is.na(group) & !is.na(strata)
+  r0 <- time_records(time[keep], censor[keep], "test.logrank")
+  member <- as.integer(group[keep])
+  key <- strata[keep]
+  present <- sort(unique(member))
+  if (length(present) < 2 || !any(r0$event)) return(NA_real_)
+  position <- match(member, present)
+  r <- length(present)
+  u <- numeric(r)
+  v <- matrix(0, r, r)
+  for (stratum in sort(unique(key), method = "radix")) {
+    here <- key == stratum
+    times <- r0$time[here]
+    events <- r0$event[here]
+    g <- position[here]
+    for (t in sort(unique(times[events]))) {
+      at_risk <- times >= t
+      died <- times == t & events
+      n <- sum(at_risk)
+      d <- sum(died)
+      n_g <- vapply(seq_len(r), function(i) sum(at_risk & g == i), 0)
+      d_g <- vapply(seq_len(r), function(i) sum(died & g == i), 0)
+      u <- u + d_g - d * n_g / n
+      if (n > 1) {
+        w <- d * (n - d) / (n - 1)
+        share <- n_g / n
+        v <- v + w * (diag(share, r) - outer(share, share))
+      }
+    }
+  }
+  s <- svd(v)
+  tolerance <- max(s$d) * max(dim(v)) * 2^-52
+  kept <- s$d > tolerance
+  df <- sum(kept)
+  if (df == 0) return(NA_real_)
+  inverse <- s$v[, kept, drop = FALSE] %*% (t(s$u[, kept, drop = FALSE]) / s$d[kept])
+  statistic_value <- as.numeric(t(u) %*% inverse %*% u)
+  stats::pchisq(statistic_value, df, lower.tail = FALSE)
+}

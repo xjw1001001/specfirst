@@ -37,9 +37,10 @@ DESCRIPTION_PREFIX = "Method registry: "
 # The parameters of `programmingCode` (context REGISTRY_CONTEXT) that name columns
 # of the analysis dataset: the terms of a model (ADR-015), with the visit of a model
 # for repeated measures and the columns whose effect differs by visit, and the strata
-# of a stratified test (amendment of real-5b). They are read like a variable: `reads`
-# gives them the role "model".
-MODEL_TERMS = ("factors", "covariates", "visit", "by_visit", "strata")
+# of a stratified test (amendment of real-5b), and the censor column of a time-to-event
+# method (issue #32, ADR-045). They are read like a variable: `reads` gives them the role
+# "model".
+MODEL_TERMS = ("factors", "covariates", "visit", "by_visit", "strata", "censor")
 COMPARATORS = ("EQ", "NE", "IN", "NOTIN", "GT", "GE", "LT", "LE")
 LOGICAL = ("AND", "OR", "NOT")
 ROLES = ("NUMERATOR", "DENOMINATOR")
@@ -211,8 +212,9 @@ def clause_problems(clause: dict) -> list[str]:
 def reads(event: Event, analysis_id: str, subject_key: str) -> list[tuple[str, str, str]]:
     """What an analysis reads: sorted (role, dataset, variable).
 
-    Roles: variable, set, subset, grouping, model (a factor or a covariate
-    of a model-based method, ADR-015), and key for the subject key of every
+    Roles: variable, set, subset, grouping, model (a column of MODEL_TERMS: a
+    factor or a covariate of a model-based method, ADR-015, the strata of a test,
+    the censor column of a time-to-event method), and key for the subject key of every
     dataset that is read. These are the `reads` edges of PLAN.md section
     4.2, which real-3 puts into the graph.
     """
@@ -233,7 +235,8 @@ def reads(event: Event, analysis_id: str, subject_key: str) -> list[tuple[str, s
 
 
 def model_terms(analysis: dict) -> list[str]:
-    """The columns an analysis names as the factors and covariates of its model."""
+    """The columns an analysis names in a parameter of MODEL_TERMS: the terms of its
+    model, its strata, its censor column."""
     code = analysis.get("programmingCode") or {}
     if code.get("context") != REGISTRY_CONTEXT:
         return []

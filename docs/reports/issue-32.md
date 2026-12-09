@@ -1,0 +1,108 @@
+# Issue #32 Survival conventions: report
+
+Date: 2026-12-09. Branch: `track/methods`, cut from `main` at `da974f5`.
+Issue #32 of `xjw1001001/specfirst`: survival conventions as numbered
+options with vectors (Cox ties, Kaplan-Meier rows at a tied time compared
+as a set, the confidence interval of the median, the log-rank test and its
+stratified form). Decisions: docs/decisions/ADR-045.md (proposed to the
+base session, which approves the decision records of this wave for the
+owner).
+
+## Verdict
+
+GATE-VERDICT
+
+## What the issue asks for, and where it stands
+
+| The issue asks | Where it stands |
+| --- | --- |
+| Cox ties a numbered option, with tied-time vectors | `model.cox_ph`, option `ties` (breslow, efron, discrete), statement 3 writes each likelihood; 15 vectors: one data set with tied event times under all three ties, one without ties under efron and discrete |
+| Vectors where each pair of ties gives different hazard ratios | the check `survival` of tests/methods: on each data set with tied event times every pair of the three values differs, and without ties they agree; on the pilot's ADTTE (S3) the three hazard ratios of each arm differ |
+| KM rows at a tied time compared as a set | `specfirst.machine.kmdata` (statement 4 of `estimate.km_product_limit`); tests/unit/test_kmdata.py |
+| A KM comparison that passes on two outputs differing only in order within a tied time | the Python and R implementations list the rows of a tied time in opposite orders; the vectors (16 cases) and the pilot (S2, 3 arms, 19 tied times with an event and a censored record) pass as multisets and fail by place; the same comparison fails on a censored record counted as an event and on a row moved to another time |
+| The CI of the median: method and transform | `estimate.km_product_limit`: Brookmeyer and Crowley on the pointwise limits, option `ci_transform` (log_log, log, linear) and `confidence_level` (90, 95, 99); statement 7 writes R's rule for the median and its limits |
+| Log-rank against stratified log-rank | `test.logrank`, option `strata` (columns); 12 vectors, stratified and not |
+| Each option citing a public source | every statement of the three entries names its source (ADR-045, "Public references") |
+| Vectors and oracles | tests/methods/oracle_survival.py, in exact fractions and 60-digit decimals; it shares no code with survival, the engines or numpy |
+| Templates in `specfirst.recompute` | R scripts with survfit, survdiff and coxph (`rwrite.py`); tests/unit/test_recompute_survival.py and the pilot (S4) |
+| A planted defect for each new checker (R5) | the table "Planted defects" |
+| A gate | `specfirst gate issue-32` |
+
+## What a change of the registry does to kept records
+
+Read on 2026-12-08 and 2026-12-09 against `main` at `da974f5` and every
+`origin/track/*` branch. Three entries are added; no statement of an
+existing entry changes.
+
+| Record | How it is bound to the registry | Effect |
+| --- | --- | --- |
+| read-2a's kept dry run (ADR-017, ADR-031) | by the entries its slice reaches: count.subjects, display.pattern, display.round.half_even, percent.subjects | none of them changes: not stale. The machine hash changes, so the record is reported `not current`, not failed (ADR-031). |
+| read-2c's kept replies (ADR-037) | the key is the SHA-256 of the request; registry.json is not in it | no replay misses (the store holds no reply on any branch). |
+| rounds (ADR-039, track rounds) | a run counts when its kit.yaml and its unit, core and machine hashes are the checkout's | no committed round record exists. A run made before this merge is `not current` afterwards (the machine changes); a kit generated again has a new `pins.registry_sha256`, so a run on the old copy is `kit_differs`. |
+| exam (ADR-041, track exam) | kits/seen.yaml names kits by seed | none; a sealed round as for rounds. |
+| generated kits, reader task folders | `pins.registry_sha256`; registry.json copied | both change, as after every change of the registry. |
+
+No kept record fails and no replay misses. The base session was told of
+the numbers taken (the three entries, rules I20 to I23, ADR-045, the gate
+`issue-32`) before the work began.
+
+## The entries
+
+| Entry | Kind, engines | Results | Options |
+| --- | --- | --- | --- |
+| `estimate.km_product_limit` | descriptive; Python and base R | n_events, n_censored, median, median_lower_cl, median_upper_cl | censor, ci_transform, confidence_level |
+| `test.logrank` | test; Python and base R | p_value | censor, strata |
+| `model.cox_ph` | model; R only (survival::coxph) | estimate, se, hazard_ratio, lower_cl, upper_cl, p_value | censor, factors, covariates, strata, reference, ties, confidence_level |
+
+Rules I20 to I23 of standard/methods/README.md: the time is the analysis
+variable, the censor value the column the option `censor` names (0 an
+event, CNSR of the ADaM BDS for time-to-event analyses), anything else
+censored; a record with a missing time or censor value is left out.
+
+## Planted defects
+
+Each checker first failed on its plant (rule R5); the gate runs them all.
+
+| Checker | Plant | Seen by |
+| --- | --- | --- |
+| ties apart | the ties fixed at each value (the R engine given another ties) | `model-vectors` (the vectors with each option fixed); S5 on the pilot (A_COX_BRESLOW run as efron: `differs`) |
+| the transform and the level of the limits | fixed at log_log, at 95 | `survival` (all KM cases with another value differ); S5 (A_KM run with log: `differs`) |
+| the risk set at a tied time | a censored record at an event time left out of the risk set | `survival` |
+| curve data compared as multisets | a censored record counted as an event; the censored rows moved to another time | `survival`, tests/unit/test_kmdata.py; S2 (day 64 of Placebo) |
+| the stratified log-rank test | never stratified | `survival`; S5 (A_LR_SEX run without strata: `differs`) |
+| the R engine's Cox fit | coxph.control that warns (lesson 119) | tests/unit/test_survival_engines.py (a hazard ratio for each ties, held to the oracle) |
+
+## Choices per recommendation, pending SME review
+
+Sent to the base session on 2026-12-09 for docs/state/sme-review.md:
+
+1. The ties of the Cox model default to breslow (SAS PROC PHREG's
+   default); efron (R's default) and discrete are values; PHREG's
+   TIES=EXACT is not offered (coxph does not compute it).
+2. The limits of the Kaplan-Meier estimate default to the transform
+   log_log (SAS PROC LIFETEST's default) and the level 95.
+3. The median and its limits by R's rule (quantile.survfit), also where
+   SAS reports a limit as not estimable.
+4. The Cox model: Wald limits and test, the model-based variance; a fit
+   without a finite maximum or with any warning of coxph makes every
+   result of the analysis missing.
+5. The log-rank test: the hypergeometric variance, the Moore-Penrose
+   inverse, degrees of freedom the rank; the stratified test sums over the
+   strata.
+6. The survival event of the gate: the pilot's ADTTE, PARAMCD TTDE,
+   SAFFL = Y, the arms by TRTA, the log-rank test stratified by SEX, the
+   Cox model against Placebo. It is our own event and claims no CSR number.
+
+## Commands and outputs
+
+COMMANDS-AND-OUTPUTS
+
+## Not done here
+
+- The SAS rule for a median limit that is not estimable, and PHREG's
+  TIES=EXACT, as option values (ADR-045, "Not decided here").
+- A figure or table of time to event in a kit (the pilot's Figure 14-1):
+  track real.
+- CHANGELOG.md does not list ADR-043 (track phmpt, on `main` since
+  2026-12-08), so `python -m specfirst.release check` fails on `main` and
+  here; that line is not this track's.

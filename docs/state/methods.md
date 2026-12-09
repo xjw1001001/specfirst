@@ -1,0 +1,47 @@
+# Track methods
+
+Result: the method registry grows by issue: entries with numbered
+statements, vectors computed again another way, templates of the
+recomputation scripts, and a gate per issue (PLAN.md section 7.3).
+
+## In progress
+
+- issue-32 (2026-12-09): survival conventions (docs/decisions/ADR-045.md,
+  proposed to the base session). The registry gains
+  `estimate.km_product_limit` (Python and base R), `test.logrank` (Python
+  and base R, stratified by the option `strata`) and `model.cox_ph` (R
+  only, survival::coxph, its ties an option: breslow, efron, discrete);
+  rules I20 to I23 of standard/methods/README.md; the curve data of a
+  Kaplan-Meier estimate compared as multisets per group and time
+  (`specfirst.machine.kmdata`); the exact oracle
+  tests/methods/oracle_survival.py; R templates of the recomputation
+  scripts (survfit, survdiff, coxph); the gate `issue-32` with
+  tests/survival, a reporting event of our own on the pilot's ADTTE.
+  Report: docs/reports/issue-32.md. The impact on the kept records
+  (read-2a's dry run, read-2c's replies, the rounds, the exam) is in the
+  report's first section: none fails, none misses.
+
+## Choices per recommendation, pending SME review
+
+Listed in ADR-045, decision 3, and in the report; the base session numbers
+them in docs/state/sme-review.md.
+
+## Open
+
+- The SAS rule for a median limit that is not estimable, and PHREG's
+  TIES=EXACT, are not option values (ADR-045, "Not decided here").
+- No kit builds a time-to-event output yet; the pilot's Figure 14-1 (the
+  Kaplan-Meier curves of the first dermatologic event) is the track real's,
+  when it builds figures.
+- CHANGELOG.md does not list ADR-043 (track phmpt, on main since
+  2026-12-08): `python -m specfirst.release check` fails on it; a release
+  needs the line (not this track's file to fix).
+
+## How to run
+
+```bash
+. scripts/env.sh
+SPECFIRST_STRICT=1 python -m pytest tests/methods -s -q      # the vectors, with R
+SPECFIRST_STRICT=1 python -m pytest tests/survival -s -q     # the pilot's ADTTE (fetch cache)
+specfirst gate issue-32                                      # takes the heavy lock
+```

@@ -1,4 +1,5 @@
-"""The R scripts: Fisher's exact test, CMH, ANCOVA and the mixed model (ADR-021, decision 3).
+"""The R scripts: Fisher's exact test, CMH, ANCOVA, the mixed model and the survival
+methods (ADR-021, decision 3; issue #32, ADR-045).
 
 The locked R library reads no Parquet, so an R script reads the CSV copies
 that `adam_csv.py` writes from the reference ADaM, every column as text,
@@ -32,6 +33,13 @@ Types = Callable[[str, str], str]
 COMPARISONS = {"GT": ">", "GE": ">=", "LT": "<", "LE": "<="}
 MODELS = {"model.ancova.lsmeans", "model.ancova.pairwise", "model.ancova.dose_response",
           "model.mmrm.lsmeans", "model.mmrm.pairwise"}
+# The survival methods (issue #32): their registry options as R survival names them.
+KM_CONF_TYPE = {"log_log": "log-log", "log": "log", "linear": "plain"}
+COX_TIES = {"breslow": "breslow", "efron": "efron", "discrete": "exact"}
+KM_OPERATIONS = ("n_events", "n_censored", "median", "median_lower_cl", "median_upper_cl")
+COX_OPERATIONS = {"estimate": "b", "se": "se", "hazard_ratio": "exp(b)",
+                  "lower_cl": "exp(b - z * se)", "upper_cl": "exp(b + z * se)",
+                  "p_value": "2 * stats::pnorm(-abs(b / se))"}
 # The registry operations of a model, in the order of emmeans' summary columns.
 EMMEANS = {"lsmean": "emmean", "estimate": "estimate", "se": "SE", "lower_cl": "lower.CL",
            "upper_cl": "upper.CL", "p_value": "p.value"}
@@ -143,6 +151,12 @@ class RWriter:
             return self.fisher(), "test.fisher.exact"
         if methods == ["test.cmh"]:
             return self.cmh(), "test.cmh"
+        if methods == ["estimate.km_product_limit"]:
+            return self.km(), "estimate.km_product_limit"
+        if methods == ["test.logrank"]:
+            return self.logrank(), "test.logrank"
+        if methods == ["model.cox_ph"]:
+            return self.cox(), "model.cox_ph"
         if len(methods) == 1 and methods[0] in MODELS:
             if methods[0].startswith("model.ancova"):
                 return self.ancova(methods[0]), methods[0]
@@ -151,10 +165,11 @@ class RWriter:
 
     def preamble(self, packages: list[str]) -> list[str]:
         versions = ", ".join(f"{p} {self.versions.get(p)}" for p in packages)
+        locks = "env/system.lock" if packages == ["survival"] else "env/r-packages.lock"
         lines = header(self.a, self.kit_id,
                        f"Rscript {self.a.id}.R <folder of the CSV copies of the reference ADaM> "
                        "<output CSV>", f"R {self.versions.get('R')}"
-                       + (f", {versions}" if packages else "") + " (env/r-packages.lock)")
+                       + (f", {versions}" if packages else "") + f" ({locks})")
         lines += ["args <- commandArgs(trailingOnly = TRUE)", "adam <- args[1]"]
         for dataset in self.datasets:
             name = frame(dataset)
@@ -501,3 +516,191 @@ class RWriter:
         body += self.model_rows(method, reference=reference)
         body += ["", *self.footer("rows")]
         return "\n".join(self.preamble(["mmrm", "emmeans"]) + body) + "\n"
+
+    # -- the survival methods (rules I20 to I23, issue #32) --------------------------
+    def time_to_event(self, method: str) -> list[str]:
+        """Rule I20: the time (the analysis variable) and the censor value of each record."""
+        a = self.a
+        censor = [str(c) for c in a.options[method]["censor"]]
+        if len(censor) != 1:
+            raise NotCovered(f"{method}: the option censor names one column, not {len(censor)}")
+        for column in (a.variable, censor[0]):
+            if self.types(a.dataset, column) != "number":
+                raise NotCovered(f"the time-to-event column {column} is not a number column")
+            self.column(a.dataset, column, "records")
+        n = statement(self.registry, "estimate.km_product_limit", "The records are those")
+        lines = comment(f"Rule I20 (estimate.km_product_limit, statement {n}): the time is "
+                        f"{a.dataset}.{a.variable}, the censor value {a.dataset}.{censor[0]} "
+                        f"({a.option_sources[method]['censor']}); 0 marks an event, any other "
+                        "number a censored record; a record without either is left out")
+        lines.append(f"records <- records[!is.na(records${a.variable}) & "
+                     f"!is.na(records${censor[0]}), ]")
+        lines.append(f"stopifnot(all(records${a.variable} >= 0))  # a negative time is an error")
+        lines.append(f"records$EVENT <- as.numeric(records${censor[0]} == 0)")
+        return lines
+
+    def km(self) -> str:
+        a = self.a
+        method = "estimate.km_product_limit"
+        options, source = a.options[method], a.option_sources[method]
+        if any(not g.by_group or g.data_driven for g in a.groupings):
+            raise NotCovered("the Kaplan-Meier estimate is covered by groupings of defined "
+                             "groups with results by group")
+        body = self.records()
+        body += self.time_to_event(method)
+        names = []
+        for i, g in enumerate(a.groupings):
+            names.append(f"g{i + 1}")
+            body += self.membership(g, "records", a.dataset, names[-1])
+        body += ["", *self.decisions.above([a.id])]
+        body += comment("Rule I10: the cells, one per combination of groups")
+        if names:
+            grid = ", ".join(f"{n} = colnames({n})" for n in names)
+            body.append(f"cells <- expand.grid({grid}, stringsAsFactors = FALSE)")
+        else:
+            body.append("cells <- data.frame(row.names = 1L)")
+        transform, level = str(options["ci_transform"]), options["confidence_level"]
+        cite = {key: statement(self.registry, method, start) for key, start in (
+            ("risk", "At a time t"), ("product", "The estimate S(t)"), ("greenwood", "V(t)"),
+            ("limits", "The pointwise limits"), ("median", "The median of a curve"),
+            ("summary", "median is the median"), ("empty", "A cell without records"))}
+        body += comment(f"Statements {cite['risk']}, {cite['product']} and {cite['greenwood']}: "
+                        "survival::survfit, the product-limit estimate with a record censored "
+                        "at t at risk at t, and Greenwood's variance. Statement "
+                        f"{cite['limits']}: ci_transform {transform} ({source['ci_transform']}), "
+                        f"conf.type {KM_CONF_TYPE[transform]}; confidence_level {level} "
+                        f"({source['confidence_level']}). Statements {cite['median']} and "
+                        f"{cite['summary']}: the median and its limits by quantile.survfit; "
+                        f"statement {cite['empty']}: a cell without records")
+        mask = " & ".join(f"{n}[, cells${n}[i]]" for n in names) or "TRUE"
+        body.append("values <- sapply(seq_len(nrow(cells)), function(i) {")
+        body.append(f"  x <- records[{mask}, , drop = FALSE]")
+        body.append("  if (nrow(x) == 0) {")
+        body.append("    return(c(n_events = 0, n_censored = 0, median = NA, median_lower_cl = NA, "
+                    "median_upper_cl = NA))")
+        body.append("  }")
+        body.append(f"  fit <- survival::survfit(survival::Surv({a.variable}, EVENT) ~ 1, "
+                    f"data = x, conf.type = {lit(KM_CONF_TYPE[transform])}, "
+                    f"conf.int = {num(level)} / 100)")
+        body.append("  q <- stats::quantile(fit, probs = 0.5, conf.int = TRUE)")
+        body.append("  c(n_events = sum(x$EVENT), n_censored = sum(1 - x$EVENT), "
+                    "median = q$quantile[[1]], median_lower_cl = q$lower[[1]], "
+                    "median_upper_cl = q$upper[[1]])")
+        body.append("})")
+        groups = ", ".join(f"group{i + 1} = cells${n}" for i, n in enumerate(names))
+        parts = []
+        for op in a.operations:
+            if op.operation not in KM_OPERATIONS:
+                raise NotCovered(f"the operation {op.operation} of {method}")
+            parts.append(f"data.frame(operation_id = {lit(op.id)}"
+                         + (f", {groups}" if groups else "")
+                         + f", value = num(values[{lit(op.operation)}, ]))")
+        body.append("rows <- rbind(")
+        body += [f"  {p}{',' if i + 1 < len(parts) else ''}" for i, p in enumerate(parts)]
+        body.append(")")
+        body += ["", *self.footer("rows")]
+        return "\n".join(self.preamble(["survival"]) + body) + "\n"
+
+    def logrank(self) -> str:
+        a = self.a
+        method = "test.logrank"
+        options, source = a.options[method], a.option_sources[method]
+        if len(a.groupings) != 1 or a.groupings[0].by_group or a.groupings[0].data_driven:
+            raise NotCovered("the log-rank test is covered with one compared grouping of "
+                             "defined groups")
+        strata = [str(s) for s in options["strata"]]
+        body = self.records()
+        body += self.time_to_event(method)
+        body += self.membership(a.groupings[0], "records", a.dataset, "member")
+        body.append("stopifnot(all(rowSums(member) <= 1))  # a record in two groups is an error")
+        body.append("records$TRT <- factor(apply(member, 1, function(m) colnames(member)[m][1]), "
+                    "levels = colnames(member))")
+        body += ["", *self.decisions.above([a.id])]
+        listed = "c(" + ", ".join(lit(s) for s in ["TRT", *strata]) + ")"
+        cite = {key: statement(self.registry, method, start) for key, start in (
+            ("records", "The records are those"), ("risk", "Within a stratum"),
+            ("sum", "U is the vector"), ("statistic", "The statistic is"),
+            ("missing", "The result is missing"))}
+        body += comment(f"Statement {cite['records']}: a record without a group or without a "
+                        "value of a strata column is left out; statement "
+                        f"{cite['sum']}: a group without records is left out")
+        body.append(f"d <- records[stats::complete.cases(records[{listed}]), ]")
+        body.append("d$TRT <- droplevels(d$TRT)")
+        terms = "TRT" + (f" + survival::strata({', '.join(strata)})" if strata else "")
+        body += comment(f"Statements {cite['risk']} to {cite['statistic']}: survival::survdiff "
+                        "(rho 0), the log-rank test with the hypergeometric variance, "
+                        + (f"stratified by {', '.join(strata)} " if strata else "not stratified ")
+                        + f"(strata, {source['strata']}); its degrees of freedom as "
+                        "print.survdiff counts them, the groups with expected events less 1. "
+                        f"Statement {cite['missing']}: fewer than 2 groups or no event gives a "
+                        "missing result")
+        body.append("p <- NA")
+        body.append("if (nlevels(d$TRT) >= 2 && sum(d$EVENT) > 0) {")
+        body.append(f"  fit <- survival::survdiff(survival::Surv({a.variable}, EVENT) ~ {terms}, "
+                    "data = d)")
+        body.append("  df <- sum(rowSums(as.matrix(fit$exp)) > 0) - 1")
+        body.append("  if (df > 0) p <- stats::pchisq(fit$chisq, df, lower.tail = FALSE)")
+        body.append("}")
+        body.append(f"rows <- data.frame(operation_id = {lit(a.operations[0].id)}, "
+                    f"group1 = {lit('*')}, value = num(p))")
+        body += ["", *self.footer("rows")]
+        return "\n".join(self.preamble(["survival"]) + body) + "\n"
+
+    def cox(self) -> str:
+        a = self.a
+        method = "model.cox_ph"
+        options, source = a.options[method], a.option_sources[method]
+        if len(a.groupings) != 1 or not a.groupings[0].by_group:
+            raise NotCovered("the Cox model is covered with one grouping, results by group")
+        factors = [str(f) for f in options["factors"]]
+        covariates = [str(c) for c in options["covariates"]]
+        strata = [str(s) for s in options["strata"]]
+        for column in covariates:
+            if self.types(a.dataset, column) != "number":
+                raise NotCovered(f"the model column {column} is not a number column")
+            self.column(a.dataset, column, "records")
+        body = self.records()
+        body += self.time_to_event(method)
+        cite = {key: statement(self.registry, method, start) for key, start in (
+            ("records", "The model records"), ("model", "The model: the hazard"),
+            ("ties", "At an event time t"), ("fit", "The coefficients are"),
+            ("groups", "The option reference"), ("wald", "lower_cl and upper_cl"))}
+        body += comment(f"{method}, statement {cite['records']}: the model records belong to a "
+                        "group and have a value of "
+                        + ", ".join([a.variable, *factors, *covariates, *strata]))
+        body += self.model_records([a.variable, *factors, *covariates, *strata])
+        body += ["", *self.decisions.above([a.id])]
+        for f in factors:
+            body.append(f"stopifnot(length(unique(d${f})) > 1)  # statement {cite['model']}: a "
+                        "factor of one level would be left out")
+        reference = str(options["reference"])
+        body += comment(f"Statement {cite['groups']}: each group against {reference} "
+                        f"({source['reference']}), the groups without model records left out")
+        body.append(f"d$TRT <- stats::relevel(droplevels(d$TRT), ref = {lit(reference)})")
+        terms = " + ".join(["TRT", *factors, *covariates]
+                           + ([f"survival::strata({', '.join(strata)})"] if strata else []))
+        ties = str(options["ties"])
+        body += comment(f"Statements {cite['model']} to {cite['fit']}: survival::coxph, "
+                        + (f"a baseline per stratum of {', '.join(strata)}, " if strata else "")
+                        + f"ties {ties} ({source['ties']}), ties = {lit(COX_TIES[ties])} in "
+                        "coxph; the model-based variance")
+        body.append(f"fit <- survival::coxph(survival::Surv({a.variable}, EVENT) ~ {terms}, "
+                    f"data = d, ties = {lit(COX_TIES[ties])})")
+        body.append("group <- levels(d$TRT)[-1]")
+        body.append("b <- stats::coef(fit)[paste0(\"TRT\", group)]")
+        body.append("se <- sqrt(diag(stats::vcov(fit)))[paste0(\"TRT\", group)]")
+        level = options["confidence_level"]
+        body += comment(f"Statement {cite['wald']}: Wald limits at the level {level} "
+                        f"({source['confidence_level']}) and the Wald test, not adjusted")
+        body.append(f"z <- stats::qnorm((1 + {num(level)} / 100) / 2)")
+        parts = []
+        for op in a.operations:
+            if op.operation not in COX_OPERATIONS:
+                raise NotCovered(f"the operation {op.operation} of {method}")
+            parts.append(f"data.frame(operation_id = {lit(op.id)}, group1 = group, "
+                         f"value = num({COX_OPERATIONS[op.operation]}))")
+        body.append("rows <- rbind(")
+        body += [f"  {p}{',' if i + 1 < len(parts) else ''}" for i, p in enumerate(parts)]
+        body.append(")")
+        body += ["", *self.footer("rows")]
+        return "\n".join(self.preamble(["survival"]) + body) + "\n"

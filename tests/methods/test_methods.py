@@ -9,10 +9,17 @@
                       fisher.test is looser than statement 5
     fisher-limit      the R implementation refuses more tables than its limit
 
+    survival          issue #32: the ties of the Cox model, the curve data of the
+                      Kaplan-Meier estimate compared as multisets
+                      (specfirst.machine.kmdata), and the planted defects of
+                      the survival methods
+
 Numbers must agree within a relative 1e-12, well inside the 1e-9 of rule R11.
 The mixed model for repeated measures is the exception: its expected values
 come from a second optimization (oracle_mmrm), and the two maxima of the
-restricted likelihood agree to about 1e-8; there the tolerance is 1e-6.
+restricted likelihood agree to about 1e-8; there the tolerance is 1e-6. The
+Cox model's maximum (survival::coxph, Newton-Raphson to a relative change of
+1e-12 in the log partial likelihood) holds to COX_TOLERANCE.
 A test that needs R is skipped where R is not installed, except under
 SPECFIRST_STRICT=1 (set by the gate), where it fails: a gate never passes by
 skipping.
@@ -26,14 +33,17 @@ from fractions import Fraction
 from pathlib import Path
 
 import oracle
+import oracle_survival
 import pytest
 
-from specfirst.machine import methods, registry, rengine
+from specfirst.machine import kmdata, methods, registry, rengine
 from specfirst.paths import repo_root
 
 TOLERANCE = 1e-12
 # model.mmrm.*: two optimizations of the restricted likelihood (oracle_mmrm, mmrm).
 MMRM_TOLERANCE = 1e-6
+# model.cox_ph: coxph's iterations against the oracle's maximum (oracle_survival).
+COX_TOLERANCE = 1e-9
 ROOT = repo_root(Path(__file__).resolve().parent)
 
 
@@ -64,6 +74,13 @@ def python_result(method: str, case: dict) -> dict:
         return {"p_value": methods.fisher_exact_p(given["table"])}
     if method == "test.cmh":
         return {"p_value": methods.cmh_p(given["strata"], given.get("values"), **options)}
+    if method == "estimate.km_product_limit":
+        return methods.km_summary(given["time"], given["censor"], **options)
+    if method == "test.logrank":
+        groups = list(given["groups"])
+        index = [groups.index(g) if g in groups else None for g in given["group"]]
+        return {"p_value": methods.logrank_p(given["time"], given["censor"], index, len(groups),
+                                             logrank_strata(case))}
     if method == "display.round.half_away_from_zero":
         return {"text": methods.round_half_away(given["value"], given["decimals"])}
     if method == "display.round.half_even":
@@ -75,6 +92,17 @@ def python_result(method: str, case: dict) -> dict:
         return {"text": methods.pattern_text(given["value"], given["pattern"], zero_sign="kept",
                                              **options)}
     raise AssertionError(f"no Python implementation of {method}")
+
+
+def logrank_strata(case: dict) -> list | None:
+    """The stratum of each record of a test.logrank case: its values of the columns the
+    option strata names, None where one is missing; None for one stratum."""
+    names = list((case.get("options") or {}).get("strata") or [])
+    if not names:
+        return None
+    columns = [case["input"]["strata"][name] for name in names]
+    return [None if any(value in (None, "") for value in values)
+            else tuple(str(value) for value in values) for values in zip(*columns, strict=True)]
 
 
 def differences(expected: dict, found: dict, tolerance: float = TOLERANCE) -> list[str]:
@@ -158,11 +186,27 @@ def exact_arithmetic(tmp_path) -> list[str]:
 
 
 MODEL_METHODS = ("model.ancova.lsmeans", "model.ancova.pairwise", "model.ancova.dose_response",
-                 "model.mmrm.lsmeans", "model.mmrm.pairwise")
+                 "model.cox_ph", "model.mmrm.lsmeans", "model.mmrm.pairwise")
 
 
 def model_tolerance(method: str) -> float:
+    if method == "model.cox_ph":
+        return COX_TOLERANCE
     return MMRM_TOLERANCE if method.startswith("model.mmrm.") else TOLERANCE
+
+
+def options_used(file: dict) -> list[str]:
+    """Every value of every option with values is given by some vector of the file."""
+    problems = []
+    for name, option in registry.load(ROOT).methods[file["method"]].options.items():
+        if "values" not in option:
+            continue
+        used = {json.dumps((case.get("options") or {}).get(name, option["default"]))
+                for case in file["cases"]}
+        if len(used) != len(option["values"]):
+            problems.append(f"{file['method']}: the vectors give option {name} "
+                            f"{len(used)} of its {len(option['values'])} values")
+    return problems
 
 
 def model_vectors(tmp_path) -> list[str]:
@@ -192,36 +236,30 @@ def model_vectors(tmp_path) -> list[str]:
             problems += [f"{file['method']}, {case['name']}: {problem}" for problem in
                          differences(case["expected"], found[(file["method"], index)],
                                      model_tolerance(file["method"]))]
-    known = registry.load(ROOT).methods
     for file in files:
-        for name, option in known[file["method"]].options.items():
-            if "values" not in option:
-                continue
-            used = {json.dumps((case.get("options") or {}).get(name, option["default"]))
-                    for case in file["cases"]}
-            if len(used) != len(option["values"]):
-                problems.append(f"{file['method']}: the vectors give option {name} "
-                                f"{len(used)} of its {len(option['values'])} values")
+        problems += options_used(file)
     print(f"model-based methods in R: {count} cases of {len(files)} methods, {len(problems)} "
           "differences")
-    planted = {"model.ancova.lsmeans": ("weights", "equal"),
-               "model.ancova.pairwise": ("df", "residual"),
-               "model.ancova.dose_response": ("dose", "group_rank"),
-               "model.mmrm.lsmeans": ("at", "last"),
-               "model.mmrm.pairwise": ("df", "kenward_roger_linear")}
+    planted = {"model.ancova.lsmeans": [("weights", "equal")],
+               "model.ancova.pairwise": [("df", "residual")],
+               "model.ancova.dose_response": [("dose", "group_rank")],
+               "model.cox_ph": [("ties", "breslow"), ("ties", "efron"), ("ties", "discrete")],
+               "model.mmrm.lsmeans": [("at", "last")],
+               "model.mmrm.pairwise": [("df", "kenward_roger_linear")]}
     for file in files:
-        option, fixed = planted[file["method"]]
-        changed = [dict(case, options={**(case.get("options") or {}), option: fixed})
-                   for case in file["cases"]]
-        wrong = rengine.run_vectors(ROOT, tmp_path / f"planted-{option}",
-                                    [dict(file, cases=changed)])
-        seen = sum(bool(differences(case["expected"], wrong[(file["method"], index)],
-                                    model_tolerance(file["method"])))
-                   for index, case in enumerate(file["cases"]))
-        print(f"planted: {file['method']} always with {option} = {fixed}: {seen} cases differ")
-        if not seen:
-            problems.append(f"{file['method']}: the vectors do not see option {option} "
-                            f"fixed at {fixed}")
+        for option, fixed in planted[file["method"]]:
+            changed = [dict(case, options={**(case.get("options") or {}), option: fixed})
+                       for case in file["cases"]]
+            wrong = rengine.run_vectors(ROOT, tmp_path / f"planted-{option}-{fixed}",
+                                        [dict(file, cases=changed)])
+            seen = sum(bool(differences(case["expected"], wrong[(file["method"], index)],
+                                        model_tolerance(file["method"])))
+                       for index, case in enumerate(file["cases"]))
+            print(f"planted: {file['method']} always with {option} = {fixed}: {seen} cases "
+                  "differ")
+            if not seen:
+                problems.append(f"{file['method']}: the vectors do not see option {option} "
+                                f"fixed at {fixed}")
     return problems
 
 
@@ -297,9 +335,155 @@ def fisher_limit(tmp_path) -> list[str]:
     return problems
 
 
+def _file(method: str) -> dict:
+    return next(file for file in vector_files() if file["method"] == method)
+
+
+def _seen(file: dict, cases: list[dict]) -> int:
+    """How many cases the vectors of `file` see differ, through the Python implementation."""
+    return sum(bool(differences(case["expected"], python_result(file["method"], changed)))
+               for case, changed in zip(file["cases"], cases, strict=True))
+
+
+def _tied_censored(case: dict) -> list[int]:
+    """The places of the censored records whose time is also an event time."""
+    time, censor = case["input"]["time"], case["input"]["censor"]
+    events = {t for t, c in zip(time, censor, strict=True) if t is not None and c == 0}
+    return [i for i, (t, c) in enumerate(zip(time, censor, strict=True))
+            if t in events and c not in (None, 0)]
+
+
+def _with(case: dict, **given) -> dict:
+    return dict(case, input={**case["input"], **given})
+
+
+def survival(tmp_path) -> list[str]:
+    """Issue #32: the ties of the Cox model, the curve data, the planted defects.
+
+    The ties: on records with tied event times every pair of the three values
+    of the option ties gives a different hazard ratio, and without tied event
+    times they agree (model.cox_ph, statement 3). The curve data
+    (estimate.km_product_limit, statement 4): the rows of the Python and R
+    implementations and of the exact oracle are the same multiset per time
+    (specfirst.machine.kmdata), though the two implementations list the rows of
+    a tied time in opposite orders, so that a comparison by place fails. The
+    planted defects (rule R5), each in the inputs or the options, never in the
+    implementations, must be seen by the vectors: the transform or the level
+    always the default; a censored record at an event time not at risk at it,
+    or counted as an event; the log-rank test never stratified.
+    """
+    problems = []
+    km, logrank, cox = (_file(name) for name in (
+        "estimate.km_product_limit", "test.logrank", "model.cox_ph"))
+    problems += options_used(km)
+
+    # The ties of the Cox model.
+    by_data: dict[str, dict[str, dict]] = {}
+    for case in cox["cases"]:
+        options = dict(case.get("options") or {})
+        ties = options.pop("ties", "breslow")
+        by_data.setdefault(json.dumps([case["input"], options], sort_keys=True), {})[ties] = case
+    apart = together = 0
+    for cases in by_data.values():
+        if len(cases) < 2:
+            continue
+        tied = any(len([1 for t, c in zip(case["input"]["time"], case["input"]["censor"],
+                                           strict=True) if t == u and c == 0]) > 1
+                   for case in cases.values() for u in set(case["input"]["time"]))
+        ratios = {ties: case["expected"]["hazard_ratio"] for ties, case in cases.items()}
+        for a, b in [(a, b) for a in ratios for b in ratios if a < b]:
+            for group, value in ratios[a].items():
+                other = ratios[b][group]
+                if value is None or other is None:
+                    continue
+                differ = abs(value - other) > 1e-6 * max(abs(value), abs(other))
+                if differ != tied:
+                    problems.append(f"model.cox_ph: ties {a} and {b} give hazard ratios "
+                                    f"{value!r} and {other!r} for {group}"
+                                    + (" on tied event times" if tied else " without ties"))
+        if tied and len(cases) == 3:
+            apart += 1
+        if not tied:
+            together += 1
+    print(f"model.cox_ph: {apart} data sets with tied event times under all three ties, "
+          f"{together} without ties under two or more")
+    if not apart or not together:
+        problems.append("model.cox_ph: no vectors show the ties apart and together")
+
+    # The curve data, compared as multisets per time.
+    curve_cases = [{"name": case["name"], "input": case["input"]} for case in km["cases"]]
+    need_r()
+    in_r = rengine.run_vectors(ROOT, tmp_path / "km_curve",
+                               [{"method": "km_curve", "cases": curve_cases}])
+    reordered = 0
+    for index, case in enumerate(km["cases"]):
+        given = case["input"]
+        python_rows = kmdata.rows(methods.km_curve(given["time"], given["censor"]))
+        exact_rows = kmdata.rows(oracle_survival.curve_rows(given["time"], given["censor"]))
+        found = in_r[("km_curve", index)]
+        r_rows = [] if not found["time"] else [
+            {"group": "", "time": found["time"][k],
+             "mark": "event" if found["event"][k] == 1 else "censored",
+             "count": found["count"][k], "s": found["s"][k], "n": found["n"][k]}
+            for k in sorted(found["time"], key=int)]
+        for who, rows in (("Python", python_rows), ("R", r_rows)):
+            problems += [f"curve data, {case['name']}: {who}: {problem}"
+                         for problem in kmdata.problems(rows, exact_rows)]
+        places = [(row["time"], row["mark"]) for row in python_rows]
+        if places != [(row["time"], row["mark"]) for row in r_rows]:
+            reordered += 1
+    print(f"curve data: {len(km['cases'])} cases, the rows of a tied time in another order "
+          f"in R in {reordered}")
+    if not reordered:
+        problems.append("curve data: no case has the rows of a tied time in another order")
+    tied_case = next(case for case in km["cases"] if _tied_censored(case))
+    given = tied_case["input"]
+    honest = kmdata.rows(methods.km_curve(given["time"], given["censor"]))
+    as_event = [0 if i in _tied_censored(tied_case) else c for i, c in enumerate(given["censor"])]
+    moved = [dict(row, time=row["time"] - 0.5) if row["mark"] == "censored" else row
+             for row in honest]
+    for name, rows in (("a censored record counted as an event",
+                        kmdata.rows(methods.km_curve(given["time"], as_event))),
+                       ("the censored rows moved to another time", moved)):
+        seen = kmdata.problems(rows, honest)
+        print(f"planted in the curve data: {name}: {len(seen)} times differ")
+        if not seen:
+            problems.append(f"curve data: kmdata does not see {name}")
+
+    # The planted defects of the Kaplan-Meier estimate and the log-rank test.
+    plants = []
+    for option, fixed in (("ci_transform", "log_log"), ("confidence_level", 95)):
+        plants.append((km, f"{option} always {fixed}",
+                       [dict(case, options={**(case.get("options") or {}), option: fixed})
+                        for case in km["cases"]]))
+    early = []
+    for case in km["cases"]:
+        moved_to = set(_tied_censored(case))
+        early.append(_with(case, time=[t - 0.5 if i in moved_to else t
+                                       for i, t in enumerate(case["input"]["time"])]))
+    plants.append((km, "a censored record at an event time not at risk at it", early))
+    plants.append((km, "a censored record at an event time counted as an event",
+                   [_with(case, censor=[0 if i in set(_tied_censored(case)) else c
+                                        for i, c in enumerate(case["input"]["censor"])])
+                    for case in km["cases"]]))
+    plants.append((logrank, "never stratified",
+                   [dict(case, options={**(case.get("options") or {}), "strata": []})
+                    for case in logrank["cases"]]))
+    plants.append((logrank, "a censored record at an event time not at risk at it",
+                   [_with(case, time=[t - 0.5 if i in set(_tied_censored(case)) else t
+                                      for i, t in enumerate(case["input"]["time"])])
+                    for case in logrank["cases"]]))
+    for file, name, cases in plants:
+        seen = _seen(file, cases)
+        print(f"planted: {file['method']}, {name}: {seen} cases differ")
+        if not seen:
+            problems.append(f"{file['method']}: the vectors do not see {name}")
+    return problems
+
+
 CASES = {"python-vectors": python_vectors, "r-vectors": r_vectors,
          "exact-arithmetic": exact_arithmetic, "fisher-r": fisher_r,
-         "fisher-limit": fisher_limit, "model-vectors": model_vectors}
+         "fisher-limit": fisher_limit, "model-vectors": model_vectors, "survival": survival}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))

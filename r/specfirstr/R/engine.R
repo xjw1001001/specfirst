@@ -262,6 +262,44 @@ population <- function(eng, analysis, grouping) {
 # stratum that occurs, rows the groups of the one compared grouping, columns the
 # distinct values of the analysis variable, increasing; counts of subjects. A record
 # with a missing stratum value is left out; a subject with two records is an error.
+# The times and censor values of some records (rule I20).
+time_to_event <- function(eng, analysis, rows, censor) {
+  where <- paste0("analysis '", analysis$id, "'")
+  censor <- unlist(censor)
+  if (length(censor) != 1) fail(where, ": the option censor names one column, not ",
+                                length(censor))
+  list(time = eng_numbers(eng, analysis$dataset, analysis$variable)[rows],
+       censor = eng_numbers(eng, analysis$dataset, censor)[rows])
+}
+
+# test.logrank on the records of one cell (rule I22).
+logrank_cell <- function(eng, analysis, rows, compared, chosen) {
+  where <- paste0("analysis '", analysis$id, "'")
+  if (length(compared) != 1) {
+    fail(where, ": the log-rank test compares one grouping, found ", length(compared))
+  }
+  dataset <- analysis$dataset
+  tte <- time_to_event(eng, analysis, rows, chosen$censor)
+  groups <- members(eng, dataset, compared[[1]], rows)
+  index <- rep(NA_integer_, length(rows))
+  for (g in seq_along(groups)) {
+    mask <- groups[[g]]$mask
+    if (any(!is.na(index[mask]))) {
+      fail(where, ": a record belongs to two groups of ", compared[[1]]$id)
+    }
+    index[mask] <- g
+  }
+  strata <- NULL
+  names <- unlist(chosen$strata)
+  if (length(names) > 0) {
+    columns <- lapply(names, function(name) eng_text(eng, dataset, name)[rows])
+    missing <- Reduce(`|`, lapply(columns, function(v) is.na(v) | v == ""))
+    strata <- do.call(paste, c(columns, sep = "\r"))
+    strata[missing] <- NA_character_
+  }
+  m_logrank_p(tte$time, tte$censor, index, length(groups), strata)
+}
+
 strata_tables <- function(eng, analysis, rows, compared, strata) {
   dataset <- analysis$dataset
   variable <- analysis$variable
@@ -464,6 +502,7 @@ run_analysis <- function(eng, analysis) {
   percents <- list()
   for (cell in cells(eng, dataset, rows, by)) {
     summary <- NULL
+    survival_summary <- NULL
     for (item in bound) {
       groups <- cell$labels
       method <- item$method
@@ -478,6 +517,18 @@ run_analysis <- function(eng, analysis) {
       } else if (method == "percent.subjects") {
         percents[[length(percents) + 1]] <- list(groups = groups, item = item)
         next
+      } else if (method == "estimate.km_product_limit") {
+        if (is.null(survival_summary)) {  # rules I20 and I21
+          chosen <- options[[method]]
+          tte <- time_to_event(eng, analysis, cell$rows, chosen$censor)
+          survival_summary <- m_km_summary(tte$time, tte$censor,
+                                           chosen$ci_transform %||% "log_log",
+                                           as.numeric(chosen$confidence_level %||% 95))
+        }
+        value <- survival_summary[[item$name]]
+      } else if (method == "test.logrank") {
+        value <- logrank_cell(eng, analysis, cell$rows, compared, options[[method]])
+        groups <- c(groups, compared_labels)
       } else if (method %in% c("test.chisq", "test.fisher.exact")) {
         table <- test_table(eng, analysis, cell$rows, compared)
         value <- if (method == "test.chisq") m_chisq_p(table) else m_fisher_p(table)
@@ -601,6 +652,23 @@ run_model <- function(eng, analysis, rows, ordered, bound, options) {
     }
     result <- m_ancova_pairwise(y, group, ids, options$reference, factors, covariates, df,
                                 level)
+    for (g in groups) {
+      if (g$key == options$reference) next
+      add(list(label(g)), function(name) result[[g$key]][[name]])
+    }
+    return(found)
+  }
+  if (method == "model.cox_ph") {
+    # Rule I23: the time and censor value of rule I20; strata columns as text.
+    if (!options$reference %in% ids) {
+      fail(where, ": the reference group ", options$reference, " is not a group of ",
+           grouping$id)
+    }
+    tte <- time_to_event(eng, analysis, rows, options$censor)
+    strata <- list()
+    for (name in unlist(options$strata)) strata[[name]] <- eng_text(eng, dataset, name)[rows]
+    result <- m_cox_ph(tte$time, tte$censor, group, ids, options$reference, factors,
+                       covariates, strata, options$ties %||% "breslow", level)
     for (g in groups) {
       if (g$key == options$reference) next
       add(list(label(g)), function(name) result[[g$key]][[name]])
