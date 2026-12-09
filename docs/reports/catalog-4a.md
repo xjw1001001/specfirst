@@ -21,11 +21,15 @@ Commits: `ba054f6` (the part), `ab9c58a` (merges main: ops-1, ADR-034),
 `e26bf70` (the review list's counts; this report, the state, the
 lessons), `38df336` (merges main: the SME review list), `b2bff06` (the
 review's fixes, pass 1, and the SME points), `4519a55` (the plants of a
-version nobody has; found by the gate on a clean clone, lesson 113),
+version nobody has; found by the gate on a clean clone, lesson 133),
 `3467677` (the pilot's facts and their script), `277106f` (merges main:
-std-3; the lessons of catalog-4a are now 104 to 110, and 107 to 113 after the merge of read-2c), then a commit of
-documents only: this report's tests, gate and review, the gate logs, the
-review's second pass.
+std-3; the lessons of catalog-4a become 104 to 110), `abc6ec3` (the
+review's second pass and its fixes), `56a054b` (merges main: read-2c;
+the lessons become 107 to 113), `97612c7` (merges main: read-2b,
+repo-1, site-1, read-1d, the amendment of ADR-034; the lessons become
+127 to 133), then commits of documents only: the changelog's lines of
+ADR-029 and ADR-030, this report's tests, gate and review, the gate
+logs, and the review's last look.
 
 ## What the part makes
 
@@ -469,8 +473,39 @@ Line 229 is the assertion that S9, whose SCREEN FAILURE record is of
 another category, stays in ADSL under `exclude_screen_failures`: with the
 old filter it is taken out. tests/defects/test_versions_checkers.py and
 tests/unit/test_edit.py (std-3, from main) are in the run because the
-gate on a clean clone of `b2bff06` failed in the first (lesson 113) and
+gate on a clean clone of `b2bff06` failed in the first (lesson 133) and
 the second reads the records this part changed.
+
+The second pass of the review asked for one more plant (G7): each
+spelling stands on its own. A second run under the heavy lock, on the
+worktree at `56a054b` (the merge of read-2c), 2026-12-08, the same
+script's form: in a copy of the standard, `scrnfail` out of the house
+layer without ARMNRS and `Notassgn` out of RANDFL's list of
+adam/adsl.yaml, then the arm-code tests on the copy
+(`SPECFIRST_ROOT="$copy" python -m pytest -q -p no:cacheprovider -rf
+tests/unit/test_catalog4_on_tiny.py -k arm_code`), then the files of the
+second pass's fixes on the worktree (tests/unit/test_catalog4.py,
+test_catalog4_on_tiny.py, test_reviewlist.py):
+
+```
+== lock taken 13:08:19
+planted in adsl-without-armnrs.yaml: DM.ARMCD IN ('SCRNFAIL', 'Scrnfail')
+planted in adsl.yaml: 'NOTASSGN', 'notassgn')
+== planted: scrnfail out of the layer, Notassgn out of RANDFL (expect 2 failed)
+tests/unit/test_catalog4_on_tiny.py:277: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_catalog4_on_tiny.py::test_without_armnrs_a_screen_failure_is_known_by_its_arm_code[scrnfail]
+FAILED tests/unit/test_catalog4_on_tiny.py::test_an_arm_code_that_is_no_arm_is_no_randomization[Notassgn]
+2 failed, 8 passed, 14 deselected in 6.00s
+== the files of the fixes on the worktree (expect all passed)
+........................................................................ [ 71%]
+.............................                                            [100%]
+101 passed in 236.51s (0:03:56)
+== done 13:12:32
+```
+
+Exactly the two tests of the two spellings fail; the other eight arm-code
+tests, the other spellings, pass on the planted copy.
 
 ## The gate
 
