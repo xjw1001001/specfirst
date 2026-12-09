@@ -376,14 +376,11 @@ admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
   `bds.eot.record` with `after` 5 (SME-78), in docs/state/sme-review.md.
 - Every difference is explained in gold/exceptions.yaml (240 entries):
   catalog_gap 63, template_rule 159, form 4, not_in_reference 14, input 0;
-  35 pins hold our values where a proof leaves them open, and
+  37 pins hold our values where a proof leaves them open, and
   tests/reproduce holds what the entries' comments say they are (ADR-042,
-  decision 7). A `follows` names the record its cause names (`of`, keys
-  only, the subject among them; the cause picks one of several) and
-  holds the cell to it on both sides, and that record's cell must be
-  equal, explained by an entry that is not `follows`, or on a row only
-  its side has; after a new version of the data an entry without its pin
-  reports the pin it needs (`ours: sha256:...`).
+  decision 7). There is no proof that a cell is a copy (no `follows`,
+  ADR-042 "Why no follows"); after a new version of the data an entry
+  without its pin reports the pin it needs (`ours: sha256:...`).
 - standard/BACKLOG.yaml: 23 records `pv.<slug>` (no issue, a reason that
   names the file and line): seven for the therapeutic groups no unit of
   catalog@3 reaches, sixteen for the Generic sets' gaps (ADR-042, decision

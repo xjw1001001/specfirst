@@ -29,7 +29,7 @@ In short, what the kit shows (ADR-042, decision 12):
 - Every other difference has an entry in gold/exceptions.yaml whose proof
   holds: 240 entries, 63 `catalog_gap`, 159 `template_rule`, 4 `form`,
   14 `not_in_reference`, none `input`. Where a proof leaves our values
-  open, 35 pins hold them, and a test holds what the entries' comments
+  open, 37 pins hold them, and a test holds what the entries' comments
   say they are (section "Our values").
 - The catalog gaps are sixteen records `pv.<slug>` in
   standard/BACKLOG.yaml, each citing the line of admiral 1.5.0's template;
@@ -103,10 +103,11 @@ The exceptions needed more forms of proof than one entry per variable
 - entries that share a place: ADVS.AVISIT differs for three reasons,
   each its own class (`test_entries_of_one_variable_share_its_differing_cells_each_cell_once`,
   `test_entries_share_the_rows_one_side_has`);
-- `follows`: AVAL and CHG of an end-of-treatment record are, on each side,
-  those of the record its VSSEQ names, and differ where that record does
-  (`test_a_follows_is_the_value_of_the_record_its_cause_names_on_each_side`,
-  `test_a_follows_holds_where_its_cause_has_a_proof_of_its_class_and_backlog`);
+- no `follows`: AVAL and CHG of an end-of-treatment record are `cells`,
+  pinned, selected by `absent` on their own value; that they are, on each
+  side, those of the record its VSSEQ names is the test `ours-stated`
+  (`test_a_follows_is_no_proof_and_a_copied_value_is_cells_selected_by_it`;
+  "Why no follows" below);
 - `absent`: our end-of-treatment record repeats a record the reference does
   not take, or the reference has none at all
   (`test_absent_selects_rows_the_other_side_has_no_match_for`);
@@ -114,7 +115,10 @@ The exceptions needed more forms of proof than one entry per variable
   (`test_a_list_of_variables_is_one_entry_for_each`).
 
 The first review (pass 1) found that the check could be satisfied without
-an explanation, and each way is closed now, with its plant:
+an explanation, and each way is closed now, with its plant. (The fixes of
+passes 1 to 5 below name the proof `follows` and the cases P11-loop and
+P13-follows as they stood then; after pass 6 the proof is gone and the
+cases are P11-copies and P13-eot.)
 
 - F1: two `follows` that name each other explained any two variables that
   differ together. A `follows` now holds only where its cause's cell is
@@ -234,6 +238,24 @@ The fifth review (pass 5) found that the cause need not pick the record:
 - N19: the unit test's comment and docs/state/real.md say what the
   check accepts.
 
+The sixth review (pass 6) found one more way, and the proof was taken out:
+
+- F9: a cause that stands for a key (PARAM, one value per parameter, with
+  PARAMCD out of `of.by`) picks among several records what the key would,
+  so pass 5's attack E passed again: 528 collected pulse records given the
+  day and visit of our end-of-treatment record. Five reviews in a row had
+  found one more way past `follows`, each closed by one more rule, and
+  none of the rules showed that a cell is a copy. The proof is gone
+  (ADR-042, decision 7, "Why no follows"): AVAL and CHG of the
+  end-of-treatment records are `cells` entries, pinned, selected by
+  `absent` on their own value, with their sources; the test `ours-stated`
+  holds, on our side and on the reference's, that an end-of-treatment
+  record of a collected value holds the values of the record its VSSEQ
+  names. P11-copies plants the builds of passes 2 to 6 (each fails on the
+  kit's own entries) and refuses a `follows`; P13-eot plants the pins of
+  AVAL and CHG and the reference's claim. The findings N20 to N23 were on
+  `follows` and go with it.
+
 ## The differences
 
 <<DIFFERENCES>>
@@ -246,7 +268,7 @@ them: `ours` in gold/exceptions.yaml is the digest of our values in its
 share, each value with its kind and the kind of its column, and a change
 of our build there fails it (ADR-042, decision 7). `blank` and `relabel`
 fix ours by the reference's value, and `follows` by the record its cause
-names. The kit has 35 pins in 14 entries; report.json of the gate's run
+names. The kit has 37 pins in 16 entries; report.json of the gate's run
 holds each entry's digest of our values (`ours`), and every pin is that
 digest:
 
@@ -263,7 +285,8 @@ own build and requires by name. Its lines in the gate's run:
 The not_reference entries (the house's own variables) state no value: a
 pin alone holds them. The reviews' plants of our values are P10-ours (our
 ASEQ emptied, the screen failures' EOSDT moved 100 days, HEIGHTBL written
-as text) and P13-follows (section "Planted defects").
+as text) and P13-eot (AVAL and CHG of the end-of-treatment records;
+section "Planted defects").
 
 ## Domain points (per recommendation, pending SME review)
 
@@ -302,10 +325,10 @@ SME-76 to SME-78 in docs/state/sme-review.md.
   test data. It says nothing of reading: no reader task is made from it
   (ADR-041, ADR-042 decision 1).
 - A proof selects rows by values of one side, or by what the other side
-  lacks (`absent`). A `follows` shows that a cell is a copy of the record
-  its cause names, on each side; that the record ours names is the wrong
-  one is its cause's entry's claim (here a `cells` with `absent`). The
-  kit's entries were written to the data they explain: a new version of
+  lacks (`absent`). No proof shows that a cell is a copy of another
+  record's: where the kit's comments say so (the end-of-treatment
+  records), the test `ours-stated` holds it on both sides, outside the
+  check. The kit's entries were written to the data they explain: a new version of
   either package will move counts, and the check then fails until the
   entries are written again.
 - Our values in an explained cell are held by a pin, not by a rule: a

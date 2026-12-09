@@ -638,8 +638,8 @@ REPRODUCTION_KIT = "pharmaverse-generic"
 # real-6 (ADR-042): the defects planted in the reproduction kit's records, exceptions and
 # data, each of which `specfirst reproduce` must name (tests/reproduce).
 REPRODUCE_DEFECTS = ("P1-value", "P2-cell", "P3-entry", "P4-wide", "P5-quote", "P6-anchor",
-                     "P7-unanswered", "P8-relabel", "P9-input", "P10-ours", "P11-loop",
-                     "P12-equal", "P13-follows")
+                     "P7-unanswered", "P8-relabel", "P9-input", "P10-ours", "P11-copies",
+                     "P12-equal", "P13-eot")
 # With the test that our values are those the comments of the exceptions state.
 REPRODUCE_TESTS = (*REPRODUCE_DEFECTS, "ours-stated")
 

@@ -1325,3 +1325,289 @@ PARAM`). Two rules close it, and the kit's entries already meet them
 (F8). N18 and N19 can follow. The signature, when given, covers the
 code, the kit and the ADR; the report's `<<...>>` sections and the
 gate's run come in a later pass.
+
+## Pass 6 (b9a644d)
+
+Reviewer: a fresh-context agent, 2026-12-08. Subject: the answer to pass
+5, `git diff 1d3dd6f b9a644d` (9 files, 444 insertions, 55 deletions; 247
+of the insertions are pass 5's text in this file). `b9a644d` is the head
+of `track/pvkit`, and the worktree was clean at it when I read it. File
+and line numbers are those of `b9a644d`. docs/reports/real-6.md is a
+draft: its `<<...>>` sections wait for the gate run and are not judged.
+
+### Scope and method
+
+Read in full: passes 1 to 5; the diff; in src/specfirst/reproduce.py the
+module's docstring, `KEYS`, `rows_of`, `compare`, `Entry`,
+`_proof_problem`, `load_exceptions`, `_prove`, `_of_problem`,
+`_follows_problems`, `_relabel_problems`, `_copy_problems`, `_grounded`,
+`_ground_problems` and `explain`; gold/exceptions.yaml (its header and
+the entries of ADVS); P13 of tests/reproduce/test_reproduce_pharmaverse.py;
+the changed unit tests; ADR-042 decision 7; the changed parts of
+docs/reports/real-6.md and its "What the checks do not cover"; the
+changed lines of docs/state/real.md; lesson 128; admiral 1.5.0's
+inst/templates/ad_advs.R L125-L290 in the cache. The executor's harness
+(sim_cases.py) was read and run as it is; my scripts load the test module
+the same way and call its cases with a `Pv` made of the saved tables.
+
+Not run, per the brief: the gate, `specfirst reproduce`, `specfirst
+build`, pytest of tests/reproduce, the clean-clone script; build/ was not
+touched. My scripts lived in a folder of my own in the session's scratch
+folder and read the saved Parquet tables of /root/pvkit/dev with the
+project's environment. Every plant below is a copy changed in memory,
+every planted entry was loaded from YAML text by `load_exceptions`, and
+"in memory" below means a function of `reproduce` replaced for the run.
+
+```text
+$ git diff --stat 1d3dd6f b9a644d
+9 files changed, 444 insertions(+), 55 deletions(-)
+$ git diff --stat 1d3dd6f b9a644d -- PLAN.md standard/ third_party/ env/ \
+    kits/pharmaverse-generic/kit.yaml kits/pharmaverse-generic/gold/decisions
+(nothing)
+$ git diff da974f5 b9a644d -- PLAN.md      (da974f5: origin/main, the merge base)
+the row D of 6.1 and three rows of Appendix A
+$ git diff --stat da974f5 b9a644d -- standard/
+standard/BACKLOG.yaml only
+$ each of the 9 files at b9a644d: CR bytes, bytes above 0x7F, tabs, last byte
+cr=0 high=0 tab=0 last=0a (all 9); no data file among them
+$ python -m specfirst.lessons --against origin/main
+lessons: 128 rows, numbered 1 to 128, and none of the new ones is on origin/main
+$ ruff check src/specfirst/reproduce.py src/specfirst/gates.py <the two test files>
+All checks passed!
+$ . scripts/env.sh; pytest -q -p no:cacheprovider tests/unit/test_reproduce.py -rs
+44 passed in 13.35s
+
+$ python sim_cases.py <worktree> /root/pvkit/dev        (the executor's harness)
+check: ok True; 0 problems; entries 240; pins 35
+P8-relabel, P9-input, P10-ours, P11-loop, P12-equal, P13-follows: as asserted
+our_values: 11 of 11, 52 of 52, 2449 of 2449, 4310 of 4310, 23764 of 23764,
+  265 of 265, 4511 of 4511, 32092 of 32092
+
+$ python: P13-follows with each new rule taken out, in memory
+the keys rule of _of_problem out: stops at test_reproduce_pharmaverse.py:441
+  (plant D): D is refused all the same, "6 cells of the reference find their
+  record by 'of' alone, not by PARAM", and of our build
+the "by 'of' alone" problems dropped: stops at 322 (pass 4's D2, whose assert
+  now names them too)
+the same, dropped for plant E's two entries only: stops at 470, no problem
+  (plant E passes)
+
+$ python: pass 5's plant E (528 collected PULSE records of 176 subjects that the
+  reference's end-of-treatment record repeats, given the ADY and VISIT of ours)
+pass 5's entry ([ADY, VISIT] follows PARAM, of.by [USUBJID, PARAMCD, ATPTN],
+  of.where DTYPE LOV): "528 cells of the reference find their record by 'of'
+  alone, not by PARAM", and of our build, ADY and VISIT
+plant E', the same build; the entry with PARAMCD moved out of `of.by`:
+  {variables: [ADY, VISIT], class: form, proof: {kind: follows, cause: PARAM,
+   where: [{column: PARAMCD, equals: PULSE}, {column: DTYPE, missing: true}],
+   of: {by: [USUBJID, ATPTN], where: [{column: DTYPE, equals: LOV}]}}}
+  ok True; share 528 each; the same row copied on both sides on 528 of 528
+  e.g. 01-701-1015, PULSE 815, VSSEQ 71, ADT 2014-03-26: ours ADY 84 -> 182,
+  VISIT WEEK 12 -> WEEK 26 (the reference's 84, WEEK 12; ADT unchanged)
+our_values on the E' build: every claim holds on every row it is about
+end-of-treatment records of a subject and time point with a pulse one: the
+  reference 4 (567 of 567), ours 3 (672 of 672)
+rows only the reference has: AVERAGE 20060, ATPTN missing on all; MAP, BMI and
+  BSA without DTYPE 12305, their end-of-treatment rows 945
+
+$ python: plant D'', pass 5's plant D (our ABLFL Y on 3887 PULSE records of weeks
+  4 to 26, 226 subjects) with PARAMCD moved out of `of.by`:
+  {variable: ABLFL, class: form, proof: {kind: follows, cause: PARAM,
+   where: [{column: PARAMCD, equals: PULSE}, {column: DTYPE, missing: true},
+           {column: AVISIT, in: [Week 4, ..., Week 26]}],
+   of: {by: [USUBJID, ATPTN], where: [{column: AVISIT, in: [Baseline, Week 2]},
+                                      {column: ANL01FL, equals: "Y"}]}}}
+b9a644d: refused at load, "'of' reads AVISIT, ANL01FL, not a key of ADVS"
+the keys rule out, in memory: ok True; share 3887; the same row on both sides 0
+
+$ python: the rule proposed under F9, in memory (on every cell of the share, the
+  row copied on the reference's side is not the row copied on ours)
+the kit: ok True; ADVS[5] AVAL and ADVS[10] CHG: the same row on both sides
+  0 of 1726 each
+plant E': "528 cells copy the same record on both sides", ADY and VISIT
+plant D'' with the keys rule out: ok True (the keys rule is still needed)
+the unit test's fixture of a copy of a pinned cell (test_reproduce.py:724-729):
+  ok at b9a644d; under the rule, "1 cells copy the same record on both sides"
+```
+
+What holds, checked against the code and the data. The kit passes with
+its 240 entries and 35 pins; P8 to P13 and `our_values` hold on the
+saved tables as the tests assert. `_of_problem` (reproduce.py:652-666)
+runs when gold/exceptions.yaml is read (505-510) and again in the proof
+(683-685), so D's entry written in the file does not load. The "by
+'of' alone" rule (698-709, 719-721) counts, on each side, the records
+`of` finds without the cause, rows only that side has included, and
+needs two besides the row. The kit's two `follows` meet both rules. The admiral template
+justifies them: ad_advs.R L250-L261 (`derive_extreme_records` by
+subject, parameter and time point, `filter_add` with `is.na(DTYPE)`)
+adds a copy of the last collected record that qualifies and sets only
+AVISIT, AVISITN and DTYPE, so its VSSEQ, AVAL and CHG (derived before,
+L218-L223) are that record's, and VSSEQ, unique within a subject, names
+it; ours holds the same (`ours-stated`, 2449 of 2449). ASCII, LF, no
+data in git; PLAN.md changed in the approved rows only, standard/ in
+BACKLOG.yaml only, no frozen version touched; lessons numbered after
+main.
+
+### Findings
+
+#### Pass 5's findings
+
+- F8: closed for the two forms it named. D is refused at load ("'of'
+  reads AVISIT, ANL01FL, not a key of ADVS"), E in the proof ("528 cells
+  of the reference find their record by 'of' alone, not by PARAM", and
+  of our build). P13 plants both, and E tests its rule: with that rule
+  dropped for E's entries, P13 stops at test_reproduce_pharmaverse.py:470
+  with no problem. D does not test its rule: with the keys rule out, D
+  is still refused, by the other rule, and P13 stops at 441 only on the
+  message (N20). Not closed for a cause that stands for a key: F9.
+- N18: closed. The rules on `of` run when the file is read, and the unit
+  tests assert it (test_reproduce.py:637-641, 736-748). `_RECORD`, a key
+  that is no column, passes at load and is refused when run
+  (test_reproduce.py:642-644); see N22.
+- N19: closed. The unit test's F7 case names no donor, and
+  docs/state/real.md:381-386 names the row only one side has.
+
+#### F9. A cause that stands for a key picks what the key would: PARAM by USUBJID and ATPTN explains pass 5's plant E again
+
+The rule of F8 (reproduce.py:698-709) asks that `of`, without the
+cause, find two records or more besides the row, and that the cause pick
+one. It does not ask that the cause pick by anything a key would not.
+PARAM has one value per PARAMCD on each side (it differs from the
+reference only by the case of the pulse unit, the relabel at
+exceptions.yaml:311-315). So an entry that moves PARAMCD from `of.by`
+into the cause meets the rule and copies the record that `of` with
+PARAMCD would have found alone. Nothing compares the row copied on the
+reference's side with the row copied on ours. Where they are one row,
+the cell differs only because that row's cell differs, and
+`_copy_problems` (830-853) accepts a copy of a cell that any entry other
+than a `follows` explains, a pinned `cells` included.
+
+Shown on the saved tables (plant E' above). Pass 5's plant E gives 528
+collected pulse records of 176 subjects, those the reference's
+end-of-treatment record repeats, the study day and visit of our
+end-of-treatment record. It passes with pass 5's entry once PARAMCD
+leaves `of.by`. `of` (USUBJID and ATPTN; DTYPE LOV) finds the
+end-of-treatment records of the subject at the time point, one per
+parameter (four on the reference's side, with MAP; three on ours), and
+PARAM picks the pulse one: the same row on both sides on 528 of 528. That row's ADY and VISIT are pinned by ADVS[4]
+(exceptions.yaml:217-231), and PARAM's cell is explained by its relabel
+of class `form`, the class of the entry. `ours-stated` holds on that
+build, so the gate would pass it.
+
+What the proof claims is false. ADY and VISIT of a collected record are
+not copies of the end-of-treatment record: the template copies the other
+way (ad_advs.R L250-L261). And `form` calls a change of content (day 84
+to 182, WEEK 12 to WEEK 26, the date unchanged) a difference of form.
+This is F8's E with the key moved into the cause; pass 5's "a cause with
+one value per group then finds several" was meant to refuse that cause.
+The texts claim more than the check:
+
+- ADR-042.md:192-193 and 250-254 ("picked by keys and the cause");
+- 255-257 ("What remains is a limit of any copy rule");
+- reproduce.py:49-51, lesson 128 and real-6.md:224-231.
+
+On the brief's calibration: "a `follows` that copies, by keys and a
+cause that picks among several, a record whose value is equal or
+otherwise explained" is the intended mechanism. E' meets those words.
+But its cause picks nothing a key does not, and both sides copy one
+record. A rule on the code closes it at no cost to the kit, so by the
+brief's own test I count it blocking.
+
+Fix: the cause names another record. On every cell of the share, the row
+copied on the reference's side is not the row copied on ours (rows
+compared by their keys). Where both sides copy one record, the cause's
+difference changed nothing in which record is copied, so it cannot be
+why the cell differs: the cell differs because that record's cell does,
+and that is a claim for an entry of the row's own (a pinned `cells`). In
+memory (above) the kit passes, its two `follows` copying another row on
+each side on 1726 of 1726 cells each, and E' fails. Pass 5's E and pass
+3's A and B are same-row cases too. The unit test that accepts a copy of
+a pinned cell (test_reproduce.py:724-729) is a same-row case and must
+take another form: a copy of another row on each side. Plant E' in P13
+and in a unit test, and say the rule in ADR-042 decision 7, the module's
+docstring and the report.
+
+With that rule I found no false `follows` on these tables:
+
+- a relabelled cause (AVISIT, AVISITN, PARAM, AGEGR1) groups the matched
+  rows alike on both sides, so it copies the same row or none; the
+  values ours gives where the reference has none (AMBUL ECG 6,
+  RETRIEVAL 201, a screening baseline 0) are no value of a map;
+- ASEQ is unique within a subject on both sides;
+- a cause whose differing cells are missing on one side (ANL01FL, CHG of
+  ADVS[9], the ADAE dates and TRTEMFL, EOSDT) names nothing on that
+  side;
+- in ADSL a record of the row's subject is the row itself;
+- what is left is the end-of-treatment cells: VSSEQ, ADT, ADY, VISIT
+  and VISITNUM of ADVS[4], and AVAL and CHG that follow VSSEQ there.
+  That is the kit's own relation: each side copies the record it
+  repeats, which holds of every variable the template copies and fails
+  on the reference's side for one it sets.
+
+What remains after it is the limit ADR-042 now states. The keys rule
+stays needed: D'' (above) passes without it, the proposed rule included.
+
+#### N20. P13's plant D does not show that the keys rule is needed
+
+With the keys rule out, D is refused by the "by 'of' alone" rule, and
+P13 fails only because the message differs (above). D'' (D with PARAMCD
+moved out of `of.by`) is refused by the keys rule alone: it passes with
+the rule out, with the rule F9 proposes as well. Plant D'' in P13 (and
+keep D, or let it assert both messages), so that the keys rule has a
+plant only it catches (rule R5).
+
+#### N21. What a `follows` shows, in the report, the ADR and the module
+
+- real-6.md:304-307, "What the checks do not cover", still says that a
+  `follows` "shows that a cell is a copy of the record its cause names".
+  That is the opposite of the limit at real-6.md:229-231 and
+  ADR-042.md:255-257; pass 5 asked for the limit in this section.
+- real-6.md:157-158: "a cause many rows share finds several" (PARAM,
+  shared by every pulse record of a subject, finds one in E').
+- reproduce.py:46 and ADR-042.md:187 define the proof as "the cell is a
+  copy"; with the limit stated, say that the cell is held to the value
+  of the record copied.
+- ADR-042.md:193 breaks the sentence at 28 columns.
+
+#### N22. The kit's two `follows` carry no source; `_RECORD` at load
+
+- exceptions.yaml:232-236 and 272-276 have no `sources`, and
+  ADR-042.md:257 rests the limit on "the entry's comment and its
+  source". The comment (212-216) and the source of ADVS[4] (L250-L261)
+  justify them (What holds). Give each its own: L250-L261, and L218-L223
+  for CHG.
+- `_of_problem` takes `KEYS[dataset]`, so `_RECORD`, a key made from
+  the row and no column, passes at load and is refused only when run.
+  Give `load_exceptions` the keys less `DERIVED`; ADR-042's "keys only"
+  means USUBJID, PARAMCD, DTYPE and ATPTN in ADVS.
+
+#### N23. A copy of a row only one side has
+
+`_copy_problems` (reproduce.py:846-848) accepts any copy of a row only
+its side has, and the "by 'of' alone" rule counts such rows. The kit's
+records copied are matched ones (ADR-042.md:243-244). On these tables I
+found no pair to stand for each other: every collected record of a
+parameter we build is matched; the reference's averages have no time
+point (ATPTN missing on 20060 of 20060) and its rows of MAP, BMI and BSA
+are parameters ours lacks; and no subject has end-of-treatment rows only
+the reference has and rows only ours has (pass 5). Requiring a matched
+record would close it at no cost to the kit (pass 5 said so).
+
+### Verdict
+
+NOT SIGNED. Pass 5's F8 is closed for the two forms it named. `of`
+reads keys only (checked at load and in the proof) and must find
+several records without the cause (in the proof); plant E fails without
+the second, and the kit's entries meet both. N18 and N19 are closed. What the kit
+claims holds on the data: the 240 entries and 35 pins, every claim of
+`our_values`, P8 to P13 as asserted, and the admiral template's lines for
+its two `follows`. One blocking finding remains (F9). A cause that stands
+for a key meets the new rule: PARAM, one value per parameter, with
+PARAMCD moved out of `of.by`, picks the end-of-treatment record that the
+key would, the same row on both sides. So pass 5's plant E (528
+collected pulse records given that record's day and visit) passes as
+`[ADY, VISIT] follows PARAM` of class `form`. One rule closes it: the
+two sides copy different records. The kit's entries meet it (1726 of
+1726 each). N20 to N23 can follow. The signature, when given, covers the
+code, the kit and the ADR; the report's `<<...>>` sections and the gate's
+run come in a later pass.

@@ -43,21 +43,6 @@ kind it takes). Its share is what it selects of the difference:
                    reference's side
     input          on every cell of its share the reference's value is that of another
                    input's column (`from`, joined by `by`), and ours is not
-    follows        the cell is a copy: on each side, its value is that of the one other
-                   row of the same side that has the row's values of `of.by` (which name
-                   the subject, the dataset's first key) and of the variable `cause` and
-                   meets the conditions `of.where` (the record the cause names). `of`
-                   reads keys of the dataset only, and finds without the cause several
-                   records, of which the cause picks one. The cell of that record is
-                   equal on both sides, or an entry that is not `follows` explains it,
-                   or the row is one only that side has: records that copy each other,
-                   all changed, hold nothing.
-                   Every cell of its share is on a row where the cause differs too, and
-                   the cause's cell there is explained by an entry of the same class and
-                   backlog that is not `follows`, directly or through a chain of them (a
-                   loop grounds nothing): AVAL of an end-of-treatment record, the value
-                   of the record its VSSEQ names, where that record is another than the
-                   reference's
 
 Several entries may share one place (the rows one side has, or the differing cells of a
 variable), each with its own class: every row or cell of the place is in the share of
@@ -71,8 +56,9 @@ them: `ours` is the digest of our values in its share (`digest`: each value with
 kind, and the kind of the column), and a change of our build there fails the entry. A
 pin holds our values to those of the build the entry was written on, whose values the
 comment of the entry states; it does not show that they are right. A blank or a relabel
-fixes ours by the reference's value; a `follows` holds ours to the value of the record
-its cause names, as it holds the reference's.
+fixes ours by the reference's value. No proof says that a cell is a copy of another
+record's: such a cell is `cells`, pinned, and the test of the kit holds what its comment
+says (ADR-042, decision 7).
 
 An entry has a class (`CLASSES`) and, for a gap of the catalog, the record of
 standard/BACKLOG.yaml that asks for it (`backlog`). The check says what holds; the
@@ -122,12 +108,11 @@ def _record(row: dict) -> object:
 
 DERIVED: dict[str, Callable[[dict], object]] = {"_RECORD": _record}
 CLASSES = ("catalog_gap", "template_rule", "form", "input", "not_in_reference")
-PROOFS = ("not_built", "not_reference", "rows", "cells", "blank", "relabel", "input",
-          "follows")
+PROOFS = ("not_built", "not_reference", "rows", "cells", "blank", "relabel", "input")
 # The proofs whose entries may share a place.
-SHARED = ("rows", "cells", "blank", "relabel", "input", "follows")
+SHARED = ("rows", "cells", "blank", "relabel", "input")
 # The proofs that leave our values open: their entries pin them (`ours`), as do entries
-# of the rows only our build has. A `follows` holds ours to the record its cause names.
+# of the rows only our build has.
 PINNED = ("cells", "input", "not_reference")
 _PIN = re.compile(r"^sha256:[0-9a-f]{16}$")
 FORMAT = 0
@@ -389,13 +374,6 @@ class Entry:
         return (tuple(found["by"]),
                 [condition(item, self.where) for item in found.get("where") or []])
 
-    def of(self) -> tuple[tuple[str, ...], list[Condition]]:
-        """A `follows`: the columns `by` its record shares with the row, and the
-        conditions `where` that record meets."""
-        found = self.proof["of"]
-        return (tuple(found["by"]),
-                [condition(item, self.where) for item in found.get("where") or []])
-
     @property
     def place(self) -> tuple:
         return (self.dataset, self.variable, None if self.variable else self.side)
@@ -415,15 +393,6 @@ def _names(item: dict) -> list[str] | None:
 
 
 def _proof_problem(proof: dict) -> str | None:
-    if proof["kind"] == "follows":
-        if not isinstance(proof.get("cause"), str):
-            return "follows names its 'cause', a variable of both sides"
-        found = proof.get("of")
-        if not (isinstance(found, dict) and not set(found) - {"by", "where"}
-                and isinstance(found.get("by"), list) and found["by"]
-                and all(isinstance(name, str) for name in found["by"])):
-            return ("follows names 'of': 'by', the columns the record its cause names shares "
-                    "with the row, and 'where', the conditions that record meets")
     if proof["kind"] == "relabel" and proof.get("side", "reference") != "reference":
         return "a relabel reads the reference's value: its side is the reference"
     absent = proof.get("absent")
@@ -502,12 +471,6 @@ def load_exceptions(path: Path) -> list[Entry]:
                                          "we have)")
                 entry.conditions()  # each condition must parse
                 entry.absent()
-                if entry.kind == "follows":
-                    entry.of()
-                    if dataset in KEYS:
-                        problem = _of_problem(entry, KEYS[dataset])
-                        if problem:
-                            raise ReproduceError(f"{where}: {problem}")
                 found.append(entry)
     return found
 
@@ -519,8 +482,6 @@ class Explained:
     problems: list[str] = field(default_factory=list)
     share: set[tuple] = field(default_factory=set)  # the keys it explains
     ours: str | None = None  # the digest of our values in its share, for an entry that pins
-    # A `follows`: on each side, the row each cell of its share copies.
-    named: dict[str, dict[tuple, tuple]] = field(default_factory=dict)
 
 
 @dataclass
@@ -642,93 +603,13 @@ def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables, alone: bool = T
         found.problems.extend(_relabel_problems(entry, ref, ours, matched, selected, share))
     elif kind == "input":
         found.problems.extend(_input_problems(entry, diff, share, inputs))
-    elif kind == "follows":
-        found.problems.extend(_follows_problems(entry, diff, share, found.named))
     else:
         found.problems.append(f"the proof {kind} is not one of a variable on both sides")
     return found
 
 
-def _of_problem(entry: Entry, keys: tuple[str, ...]) -> str | None:
-    """`of` of a `follows` reads keys of the dataset only, the subject (its first key)
-    among `by`: the record copied is one of the row's own subject, picked by keys and the
-    cause, never by a value that may differ (reviews F7, F8)."""
-    by, where = entry.of()
-    if entry.variable in (entry.proof["cause"], *by, *(c.column for c in where)):
-        return f"the record of a follows is found by {entry.variable} itself"
-    if keys[0] not in by:
-        return (f"'of.by' leaves out {keys[0]}: a follows copies a record of the row's own "
-                "subject")
-    read = [n for n in (*by, *(c.column for c in where)) if n not in keys]
-    if read:
-        return (f"'of' reads {', '.join(dict.fromkeys(read))}, not a key of "
-                f"{entry.dataset}: the record copied is picked by keys and the cause")
-    return None
 
 
-def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple],
-                      named: dict[str, dict[tuple, tuple]]) -> list[str]:
-    """On each side, every cell of the share is the value of the one other row that has
-    the row's values of `of.by` and of the cause and meets `of.where`, among several that
-    `of` alone finds (the cause picks it); `of` reads keys only; the cause differs on each
-    row of the share. The rows found go into `named`, by side, for `_copy_problems`."""
-    problem = _proof_problem(entry.proof)
-    if problem:
-        return [problem]
-    name, cause_name = entry.variable, entry.proof["cause"]
-    by, where = entry.of()
-    cause = diff.variables.get(cause_name)
-    if cause is None or cause.side != "both":
-        return [f"the cause {cause_name} is not a variable of both sides"]
-    problem = _of_problem(entry, diff.keys)
-    if problem:
-        return [problem]
-    problems = []
-    bad = share - set(cause.differ)
-    if bad:
-        problems.append(f"{len(bad)} cells differ where {cause_name} does not: "
-                        f"{_keys_text(bad)}")
-    columns = set(diff.reference_columns) & set(diff.built_columns)
-    lost = [n for n in (*by, *(c.column for c in where)) if n not in columns]
-    if lost:
-        return [*problems, f"'of' names {', '.join(lost)}, not a column of both sides"]
-    link = (*by, cause_name)
-    for side, rows in (("reference", diff.reference_rows), ("built", diff.built_rows)):
-        records: dict[tuple, list[tuple]] = {}
-        alone: dict[tuple, set[tuple]] = {}  # the records `of` finds without the cause
-        for key, row in rows.items():
-            if row.get(cause_name) is not None and all(c.holds(row) for c in where):
-                records.setdefault(tuple(row.get(n) for n in link), []).append(key)
-                alone.setdefault(tuple(row.get(n) for n in by), set()).add(key)
-        none, several, other, unpicked = set(), set(), set(), set()
-        copies = named.setdefault(side, {})
-        for key in share:
-            row = rows[key]
-            found = [k for k in records.get(tuple(row.get(n) for n in link), []) if k != key]
-            if len(alone.get(tuple(row.get(n) for n in by), set()) - {key}) < 2:
-                unpicked.add(key)
-            if not found:
-                none.add(key)
-            elif len(found) > 1:
-                several.add(key)
-            else:
-                copies[key] = found[0]
-                if not same(row.get(name), rows[found[0]].get(name)):
-                    other.add(key)
-        who = "the reference" if side == "reference" else "our build"
-        if unpicked:
-            problems.append(f"{len(unpicked)} cells of {who} find their record by 'of' alone, "
-                            f"not by {cause_name}: {_keys_text(unpicked)}")
-        if none:
-            problems.append(f"{len(none)} cells of {who} name no other record by "
-                            f"{cause_name} and {', '.join(by)}: {_keys_text(none)}")
-        if several:
-            problems.append(f"{len(several)} cells of {who} name several records by "
-                            f"{cause_name} and {', '.join(by)}: {_keys_text(several)}")
-        if other:
-            problems.append(f"{len(other)} cells of {who} are not the {name} of the record "
-                            f"their {cause_name} names: {_keys_text(other)}")
-    return problems
 
 
 def _relabel_problems(entry: Entry, ref: dict[tuple, dict], ours: dict[tuple, dict],
@@ -810,68 +691,10 @@ def _pin(entry: Entry, diff: DatasetDiff, found: Explained) -> None:
                               f"pinned {entry.ours}")
 
 
-def _grounded(by_variable: dict[tuple, list[Explained]], dataset: str, variable: str,
-              seen: frozenset, reason: tuple) -> set[tuple]:
-    """The differing cells of a variable that an entry other than `follows` of the class
-    and backlog `reason` explains, or a `follows` of them whose cause's cell on the row is
-    grounded in turn; a loop grounds nothing."""
-    found: set[tuple] = set()
-    for item in by_variable.get((dataset, variable), []):
-        if (item.entry.klass, item.entry.backlog) != reason:
-            continue
-        if item.entry.kind != "follows":
-            found |= item.share
-        elif variable not in seen:
-            found |= item.share & _grounded(by_variable, dataset, item.entry.proof["cause"],
-                                            seen | {variable}, reason)
-    return found
 
 
-def _copy_problems(items: list[Explained], diffs: dict[str, DatasetDiff]) -> None:
-    """Each record a `follows` copies, on each side: its cell is equal on both sides, or
-    explained by an entry that is not `follows`, or on a row only that side has (whose
-    entry holds it). A copy of a cell that only a `follows` explains holds nothing: records
-    that name each other, all changed, would explain each other."""
-    held: dict[tuple, set[tuple]] = {}
-    for item in items:
-        if item.entry.variable is not None and item.entry.kind != "follows":
-            held.setdefault((item.entry.dataset, item.entry.variable), set()).update(item.share)
-    for item in items:
-        entry = item.entry
-        if entry.kind != "follows" or item.problems or entry.dataset not in diffs:
-            continue
-        diff = diffs[entry.dataset]
-        differ = set(diff.variables[entry.variable].differ)
-        explained = held.get((entry.dataset, entry.variable), set())
-        for side in ("reference", "built"):
-            bad = {key for key, other in item.named.get(side, {}).items()
-                   if other in differ and other not in explained}
-            if bad:
-                who = "the reference" if side == "reference" else "our build"
-                item.problems.append(
-                    f"{len(bad)} cells of {who} copy a record whose {entry.variable} differs "
-                    f"and is explained by no entry but a follows: {_keys_text(bad)}")
 
 
-def _ground_problems(items: list[Explained]) -> None:
-    """Each cell a `follows` explains: its cause's cell on the row has a proof of its own,
-    of the same class and backlog."""
-    by_variable: dict[tuple, list[Explained]] = {}
-    for item in items:
-        if item.entry.variable is not None:
-            by_variable.setdefault((item.entry.dataset, item.entry.variable), []).append(item)
-    for item in items:
-        entry = item.entry
-        if entry.kind != "follows" or not item.share or item.problems:
-            continue
-        cause = entry.proof["cause"]
-        bad = item.share - _grounded(by_variable, entry.dataset, cause,
-                                     frozenset({entry.variable}),
-                                     (entry.klass, entry.backlog))
-        if bad:
-            item.problems.append(f"{len(bad)} cells follow {cause} where no entry of its class "
-                                 f"and backlog but a follows explains its cell (a loop, or "
-                                 f"none): {_keys_text(bad)}")
 
 
 def _shared_problems(place: tuple, diff: DatasetDiff, items: list[Explained]) -> list[str]:
@@ -970,8 +793,6 @@ def explain(diffs: dict[str, DatasetDiff], entries: list[Entry],
                 _pin(entry, diffs[entry.dataset], item)
             made.explained.append(item)
             shared.setdefault(entry.place, []).append(item)
-    _copy_problems(made.explained, diffs)
-    _ground_problems(made.explained)
     for place, items in sorted(shared.items(), key=lambda item: str(item[0])):
         if len(items) > 1 and all(item.entry.kind in SHARED for item in items):
             made.unexplained.extend(_shared_problems(place, diffs[place[0]], items))

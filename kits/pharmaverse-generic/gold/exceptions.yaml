@@ -28,8 +28,7 @@
 #             one of equals, in, missing, present, matches; `absent`, the
 #             columns `by` and the conditions `where` of rows the other side
 #             does not have; `map` for relabel (side reference); `from`
-#             (<input>.<column>) and `by` for input; `cause` and `of` (`by`,
-#             `where`) for follows: the record the cause names
+#             (<input>.<column>) and `by` for input
 #   backlog   the record of a catalog gap
 #   ours      where the proof leaves our values open (cells, input,
 #             not_reference, rows only we have): the pin of our values in
@@ -42,10 +41,7 @@
 #             reader; not checked
 #
 # Several entries may share the differing cells of a variable, or the rows one
-# side has: each cell or row in exactly one. A `follows` holds where, on each
-# side, the cell is the value of the record its cause names, among the
-# records of the row's subject that `of` finds by keys, and its cause has a
-# proof of its own of the same class and backlog. The programs are
+# side has: each cell or row in exactly one. The programs are
 # admiral 1.5.0's templates (kit.yaml, `documents`); a line is theirs.
 exceptions: 0
 adam:
@@ -212,8 +208,9 @@ adam:
     # Our end-of-treatment record repeats another record than the
     # reference's when the record it repeats is not one the template takes.
     # Ours holds the values of the record it repeats: VSSEQ, ADT, ADY, VISIT,
-    # VISITNUM, AVAL and CHG are that record's. AVAL and CHG follow VSSEQ: on
-    # each side they are those of the record VSSEQ names.
+    # VISITNUM, AVAL and CHG are that record's, on each side. AVAL and CHG
+    # differ where the two records' values do: our end-of-treatment rows
+    # whose value the reference's end-of-treatment record has not.
     - variables: [VSSEQ, ADT, ADY, VISIT, VISITNUM]
       class: catalog_gap
       ours:
@@ -231,9 +228,12 @@ adam:
       sources: ["ad_advs.R L250-L261"]
     - variable: AVAL
       class: catalog_gap
+      ours: "sha256:8a0730953667b646"
       backlog: pv.eot-window
-      proof: {kind: follows, cause: VSSEQ, where: [{column: DTYPE, equals: LOV}],
-              of: {by: [USUBJID, PARAMCD, ATPTN], where: [{column: DTYPE, missing: true}]}}
+      proof: {kind: cells, side: built, where: [{column: DTYPE, equals: LOV}],
+              absent: {by: [USUBJID, PARAMCD, ATPTN, AVAL],
+                       where: [{column: DTYPE, equals: LOV}]}}
+      sources: ["ad_advs.R L250-L261"]
     # The analysis visit: in title case and numbered by week in the
     # template (99 for the end of treatment, 9999 ours).
     - variable: AVISIT
@@ -271,9 +271,12 @@ adam:
       sources: ["ad_advs.R L133-L142", "ad_advs.R L218-L223"]
     - variable: CHG
       class: catalog_gap
+      ours: "sha256:ba3ee94b719e76fb"
       backlog: pv.eot-window
-      proof: {kind: follows, cause: VSSEQ, where: [{column: DTYPE, equals: LOV}],
-              of: {by: [USUBJID, PARAMCD, ATPTN], where: [{column: DTYPE, missing: true}]}}
+      proof: {kind: cells, side: built, where: [{column: DTYPE, equals: LOV}],
+              absent: {by: [USUBJID, PARAMCD, ATPTN, CHG],
+                       where: [{column: DTYPE, equals: LOV}]}}
+      sources: ["ad_advs.R L218-L223", "ad_advs.R L250-L261"]
     # A baseline record from a screening visit keeps its visit's analysis
     # visit (none: SCREEN, L134) in the template; ours names it Baseline.
     - variables: [AVISIT, AVISITN]
