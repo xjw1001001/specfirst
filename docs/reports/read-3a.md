@@ -60,7 +60,7 @@ asks the decisions the kit's gold marks `asked` (two on the unit kit), and
 an API run logs each of them, so the counts of asks and questions are
 gold's plus the planted one. The fourth was an assert that 102b6ea had
 left without `; a single run`. The gate read-3a's check `asks` had the
-same wrong count and now counts gold's asks too (lesson 121).
+same wrong count and now counts gold's asks too (lesson 126).
 
 The first run of the gate read-3a, in the worktree, failed two checks,
 each now planted in a unit test first (rule R5):
@@ -68,7 +68,7 @@ each now planted in a unit test first (rule R5):
 | Check | What it found | Fixed; planted in |
 |---|---|---|
 | repeats | the fix of K10 gave a line with no counted run (the round given again from its cache) every kit as its set: with no condition counted, `all` over no condition holds | a line with no counted run has no set; test_repeats.py `test_a_condition_with_no_counted_run_does_not_empty_the_set` |
-| budget | USD 2.10 spent and USD 1.80 held were refused under a cap of USD 3.90: 2.1 + 1.8 is 3.9000000000000004 in floating point | `runs.cap_problem` and `ledger.may_start` compare the sum rounded to 6 places; test_repeats.py `test_what_a_cap_charges`, test_ledger.py `test_a_run_that_fits_the_cap_to_the_cent_starts` (lesson 122) |
+| budget | USD 2.10 spent and USD 1.80 held were refused under a cap of USD 3.90: 2.1 + 1.8 is 3.9000000000000004 in floating point | `runs.cap_problem` and `ledger.may_start` compare the sum rounded to 6 places; test_repeats.py `test_what_a_cap_charges`, test_ledger.py `test_a_run_that_fits_the_cap_to_the_cent_starts` (lesson 127) |
 
 ## Commands and output
 
