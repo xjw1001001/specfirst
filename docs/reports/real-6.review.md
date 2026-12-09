@@ -2742,3 +2742,314 @@ gate's ids alike. No blocking finding remains. N33 (a plant for the
 keying by kind) and N34 can follow. The signature covers the code, the
 kit and ADR-042 as they stand at `d804a73`; the report's `<<...>>`
 sections and the gate's run come in a later pass.
+
+## Pass 11 (db2abe0)
+
+Reviewer: a fresh-context agent, 2026-12-09; the closing pass. Subject:
+the commits after pass 10's signature, `git diff d804a73 db2abe0` on
+real-6's files: `408c674` (N33, N34, the plant of tests/defects),
+`e1585df` (A5), the merges `5993a20` (ops, `5b02b63`) and `403896e`
+(site-2, `b58f27f`), and `db2abe0`, which fills the report from the
+clean-clone gates of `403896e` and adds "Numbers for SME-76 to SME-78";
+and docs/reports/real-6.md as it stands at `db2abe0`, held to those
+gates' outputs. `db2abe0` is the head of `track/pvkit`, origin/main is
+`b58f27f`, and the worktree was clean when I read it. Line numbers are
+those of `db2abe0`. real-6's lessons are 131 to 147 now: pass 10's 124 to
+138 are n + 7.
+
+### Scope and method
+
+Read: pass 10 in full and the verdicts of passes 1 to 9; the diff of
+real-6's files since `d804a73`; docs/reports/real-6.md in full; in
+reproduce.py `compare`, `_squeeze`, `_kinded`, `_relabel_problems`,
+`_pin` and `explain`; `backlog.problems`; A5-adapted of tests/pilot
+(`_code_lines`, `a5_adapted`) and the brief's helper, which uses them;
+SME-76 to SME-78 in docs/state/sme-review.md; the catalog@3 entry
+bds.unscheduled.use; and, in the fetch cache, read only, the lines the
+report cites of admiral 1.5.0's ad_advs.R (L128-L145, L180-L262) and
+ad_adae.R (L77-L82). The clean-clone outputs of `403896e` in
+build/gates/<wp>/ (clean-clone.log, clone/gate.log, reproduce.xml,
+pilot.xml) for real-6, real-2, repo-1 and std-2c1, and the worktree's own
+run on `d804a73` (build/gates/real-6/gate.log), were read and not
+changed.
+
+Not run, per the brief: the gate, `specfirst reproduce`, `specfirst
+build`, pytest of tests/reproduce or tests/pilot, the clean-clone script;
+build/ was not touched. My scripts lived in a folder of my own in the
+session's scratch folder. Those on data read the saved Parquet tables of
+/root/pvkit/dev with the project's environment and the worktree's code;
+their comparison is the gate's (the three built digests below are pass
+10's, and the 240 entries hold in the same classes). Every plant is in
+memory: `_kinded` undone by a pytest plugin that replaces it in
+`specfirst.reproduce`; `d804a73`'s reproduce.py, taken from git, loaded
+under another name beside the worktree's.
+
+```text
+$ python3 rerun.py <worktree> docs/reports/real-6.md
+  (each `$ ` line of the report's code blocks run again under WSL in the worktree after
+  `. scripts/env.sh`; a git command in a subshell after `eval "$(python -m specfirst.paths)"`)
+21 commands, 0 differ        (every output as the report prints it, line for line)
+$ head build/gates/<wp>/clean-clone.log; tail build/gates/<wp>/clone/gate.log
+  (real-6, real-2, repo-1, std-2c1)
+each: commit 403896e394a8..., git clone --no-local, checkout --detach 403896e, a new
+  environment installed and fetched; heavy lock /run/lock/specfirst-heavy.2.lock held by
+  the caller; "gate <wp> at commit 403896e... (clean)"; GATE <wp>: PASS
+  (real-6 10 checks, real-2 15, repo-1 12, std-2c1 19)
+real-2 pilot.xml: tests="6" failures="0" errors="0", test_pilot[A5-adapted] among them
+repo-1: "lessons: 147 rows, numbered 1 to 147"; std-2c1: "backlog: 0 problems" (105 records)
+$ head -1, tail -14 and grep FAILED of build/gates/real-6/gate.log    (the worktree's run)
+gate real-6 at commit d804a73... (clean); FAIL unit tests: 1 failed, 2364 passed;
+  test_a_planted_defect_is_named[an issue without a record], KeyError: 'issue'
+  (test_versions_checkers.py:190); the nine other checks PASS
+$ git diff --stat 403896e db2abe0
+docs/reports/real-6.md, docs/state/real.md only
+
+$ . scripts/env.sh; pytest -q -p no:cacheprovider tests/unit/test_reproduce.py \
+    tests/defects/test_versions_checkers.py
+70 passed in 40.71s            (test_reproduce.py: 46 collected)
+$ the same on test_reproduce.py with -p undo_kinded (`_kinded` gives (False, value)), -k relabel
+1 failed, 3 passed: test_a_relabel_is_one_to_one_on_the_rows_it_does_not_select,
+  assert [] == ["adam.ADSL[0]: 1 cells differ under the map, ...: ('01',)",
+               "adam.ADSL[0]: the map names values no differing cell has: ['True']"]
+$ python: the plant "an issue without a record", old and new, on a copy of standard/
+BACKLOG.yaml: 105 records, 23 without an issue; r["issue"] == 33: KeyError 'issue';
+  r.get("issue") == 33 removes i33.labels, i33.time-of-day, i33.compare-check;
+  backlog.problems: clean copy [], planted ['issue #33: no record in standard/BACKLOG.yaml']
+
+$ python -I a5.py  (tests/pilot's _code_lines, COMPARED_SOURCES; the cached files' union)
+reproduce.py at db2abe0: 1   shutil.rmtree(work,ignore_errors=True)  <- yamaa
+reproduce.py at d804a73: 3   the same, ifnamenotinreference.column_names: (p7),
+                             return"".join(str(text).split()) (p7)
+rda.py 1, tests/unit/test_reproduce.py 1, tests/reproduce/test_reproduce_pharmaverse.py 0;
+  no file of src/ or tests/ but the two recorded ones shares more than 2
+code points (all 0x110000) where "".join(s.split()) and re.sub(r"\s+", "", s) differ: none
+$ python -I shared.py <worktree> <cache> src/specfirst/reproduce.py      (the brief's helper)
+yamaa:evaluations/harbor/grade.py: shutil.rmtree(work,ignore_errors=True)
+$ python: compare() of d804a73 and of db2abe0 on the saved tables
+ADSL, ADAE, ADVS: the rows only one side has, the variables in order, each one's side,
+  kinds and differing keys, built_sha256: equal; built_sha256 ADSL 981f65c0429779fb,
+  ADAE 8af20790f60e3d23, ADVS 32226caea3e7e8cd; explain: ok True, 240 entries,
+  catalog_gap 63, form 4, not_in_reference 14, template_rule 159
+
+$ python sme.py    (the saved tables, the kit's exceptions, the worktree's code)
+SME-76: AESTDTC of four digits on 11 records; ADAE differs in ASTDT, ASTDTF, ASTDY and
+  TRTEMFL only, 11 cells each, each exactly those 11; ours (None, None, None, 'Y') on all
+  11; the reference 1 January of the year (1977 to 2007), ASTDTF M, TRTEMFL missing,
+  every date before TRTSDT
+ADVS reference: collected 29643 and end of treatment of a collected parameter 2079, all
+  matched; only the reference: 20060 AVERAGE, 13250 of MAP, BMI, BSA (12305 collected,
+  945 LOV), nothing else
+ADVS ours: 29643 collected, 2449 LOV, no other row, no MAP, BMI or BSA; only ours: 370,
+  all LOV; our 2449 LOV less the 370 are the reference's 2079, row for row
+rows of built: 326 [pv.eot-window] + 44 [pv.bds-visits-by-name] = the 370; the 44 repeat
+  AMBUL ECG REMOVAL (44); the 326 RETRIEVAL 160, WEEK 6 122, WEEK 16 22, WEEK 8 11,
+  WEEK 24 11
+VSSEQ differs on 1931 rows, all matched LOV rows; ADT, ADY, VISIT, VISITNUM: the same 1931;
+  AVAL 1726 and CHG [pv.eot-window] 1726, the same rows, within the 1931; on the other 148
+  none of VSSEQ, ADT, ADY, VISIT, VISITNUM, AVAL, CHG differs
+the 4310: AMBUL ECG PLACEMENT 2060, AMBUL ECG REMOVAL 1890, RETRIEVAL 360; the reference
+  AVISIT, AVISITN, ANL01FL missing on all; ours AVISIT = VISIT, AVISITN = VISITNUM,
+  ANL01FL Y on all
+CHG [pv.bds-visits-by-name] 4320: the 4310 and UNSCHEDULED 3.1 (10); the reference's CHG
+  missing on all 4320, ours AVAL - BASE on all
+the 265: ours Baseline, 0; the reference SCREENING 1 (264) or 2 (1), ABLFL Y, no AVISIT
+$ python: VS of the saved inputs, records and records with VISITDY, by VISIT
+UNSCHEDULED 3.1: 10, 0; every other visit (SCREENING 1 and 2, BASELINE, AMBUL ECG
+  PLACEMENT and REMOVAL, WEEK 2 to 26, RETRIEVAL): VISITDY on every record
+
+$ git diff --stat b58f27f db2abe0
+26 files changed, 7717 insertions(+), 23 deletions(-)   (pass 10's 25 and the plant's file)
+$ each of the 26: the changed lines of `git diff 283e431 d804a73` and `git diff b58f27f db2abe0`
+equal in 17, CHANGELOG.md, cli.py and gates.py among them (main changed them since 283e431);
+  different in the 9 real-6 changed after d804a73 (ADR-042, lessons.md, real-6.md,
+  real-6.review.md, real.md, exceptions.yaml, reproduce.py, the two test files), none of
+  which main changed
+$ python: docs/lessons.md at db2abe0 against b58f27f and d804a73
+main's file is a prefix, byte for byte (rows 1 to 130); d804a73's rows 124 to 138 are rows
+  131 to 145, each with every number 124 to 138 in it moved by 7 (15 of 15); 146 and 147
+  new; numbered 1 to 147 without a gap
+$ python -m specfirst.lessons --against origin/main
+lessons: 147 rows, numbered 1 to 147, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records,
+  the engine manifest
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 31 commits, 161 files, 9486 lines scanned; 0 findings
+$ each of the 26 files at db2abe0 (git blobs): CR bytes, bytes above 0x7F, tabs, last byte
+cr=0 high=0 tab=0 last=0a (all 26)
+$ python -m specfirst.asciicheck
+ASCII check: 1427 files checked, 0 with non-ASCII bytes
+$ ruff check, and --preview --select E301,E302,E303,E305,E225,E501:
+  reproduce.py and the two test files
+All checks passed! (both)
+$ ADR-042.md at d804a73 and db2abe0, word by word
+the same words
+```
+
+What holds, checked against the code, the logs and the data.
+
+The report and the gate. Every command of the report prints, run again,
+what the report shows. The logs are those of `403896e` on clean clones:
+each clean-clone.log clones the repository afresh, checks out `403896e`,
+installs and fetches into a new environment, and each gate.log names
+that commit. The gate real-6 and the three touched gates pass, real-2
+with A5-adapted among its pilot tests. `403896e` is the last commit with
+code: `db2abe0` changes the report and real.md only. The run the report
+says failed is the worktree's on `d804a73`: one test of tests/defects,
+the nine other checks passed (real-6.md:339-342). The verdict's counts
+hold on the data: the reference's 29643 collected records and its 2079
+end-of-treatment records of a collected parameter are all matched, the
+other 33310 are averages (20060) and records of MAP, BMI and BSA (13250),
+and ours has 370 end-of-treatment records more.
+
+The numbers for SME-76 to SME-78. Each count is printed by the command
+under it, and each sentence holds on the saved tables. Most of it the
+log carries too: an entry alone at its place selects exactly the
+differing cells, so ADAE's four entries share one set of 11 and the five
+of `[VSSEQ, ADT, ADY, VISIT, VISITNUM]` one set of 1931. SME-76: the 11
+are exactly the records whose AESTDTC has four digits, and ADAE differs
+nowhere else; ours leaves ASTDT, ASTDTF and ASTDY missing with TRTEMFL Y,
+the reference completes to 1 January (M) with no flag. SME-78: the
+derivation "2449 - 370 = 2079 are matched" assumes that every row only
+ours has is an end-of-treatment record of a collected parameter. It
+holds: our ADVS has no average and no MAP, BMI or BSA, the 370 are all
+LOV, and our 2449 less the 370 are the reference's 2079 row for row. The
+326 and the 44 are the two `rows` shares, and the 44 repeat a record of
+AMBUL ECG REMOVAL. VSSEQ, ADT, ADY, VISIT and VISITNUM differ on the
+same 1931 rows; AVAL and pv.eot-window's CHG on the same 1726, within
+them; on the other 148 nothing of the record differs. SME-77: the 4310
+are the AMBUL ECG and RETRIEVAL records, which ours gives their visit and
+ANL01FL Y and the reference none; CHG's 4320 are those and the 10 of
+UNSCHEDULED 3.1, missing in the reference and AVAL - BASE in ours; the
+265 are baselines of a screening visit that ours calls Baseline. What
+these counts are counts of is N35.
+
+The other prose. The reworded sentence on the pins (real-6.md:411-414)
+is what the code does: `explain` calls `_pin` on each entry that pins
+and whose proof holds otherwise (reproduce.py:785-786); `_pin` makes the
+digest of our values in its share and adds a problem where it is not
+`ours`, or where there is no `ours` (698-717); the report counts an entry
+with a problem as a proof failed (1151). So "0 proofs failed" in the
+gate's run says each of the 37 pins (16 entries, the command's count) is
+its digest. "Planted defects": reproduce.xml holds the fourteen ids,
+none failed; the table follows the test module's docstring and, for P1,
+P2 and P7, the reports the log prints (P1: TRTEMFL differs on 15 records
+where its entry selects 11, the three AOCC pins fail, two record
+problems); test_reproduce.py has 46 tests. "The gate" (slot 2, held by
+the caller, in each clean-clone.log), "Review" and "For the base
+session" (whose git commands print what is shown) are borne out. The
+history after pass 10 (328-352) is right where it can be checked (N36).
+
+The commits. `compare` (reproduce.py:283-292) reads the names from
+`diff.reference_columns` and `diff.built_columns`, which the constructor
+just above sets to `tuple(reference.column_names)` and
+`tuple(ours.column_names)` (275-279): the same names in the same order,
+so the same variables are compared, in the same order, with the same
+sides; on the saved tables `d804a73`'s `compare` and this one give equal
+diffs and digests. `_squeeze` (874-879) removes, by `\s+`, what
+`str.split()` splits on, for every code point. By A5's own functions
+reproduce.py shares 1 line, where it shared 3, and no file that is not
+recorded shares more than 2, as real-2's clean clone prints. The plant
+of tests/defects (test_versions_checkers.py:188-191) reads
+`r.get("issue")`: the old form raises KeyError on the 23 records
+`pv.<slug>`, the new one removes the three records of issue 33, and
+`backlog.problems` names "issue #33: no record in standard/BACKLOG.yaml",
+which the test asserts; backlog.py's own reads of `record['issue']` are
+guarded (93, 140).
+
+The merges. `git diff b58f27f db2abe0` names pass 10's 25 files and
+test_versions_checkers.py. File by file, real-6's patch against main
+after the merges is the one it had at `d804a73` against `283e431`, but
+in the nine files real-6 changed after `d804a73`, none of which main
+changed; CHANGELOG.md, cli.py and gates.py, which main changed, carry
+real-6's patch unchanged on main's text. docs/lessons.md keeps main's
+130 rows byte for byte, and real-6's follow as 131 to 147, their
+cross-references moved with them (141: "lessons 136, 138 to 140"; 142:
+"lesson 141"; 145: "lesson 143's fix"; main's lessons 26 and 88 cited
+as they were). The report's lessons point at the right rows (103:
+132, R integers as int64; 109: 133, entries that share a place; 325: 144,
+`_order`; 619: 146, the plant; 348 and 620: 147, A5); real.md cites 147,
+ADR-042 none. The lesson and release checks pass. ASCII, LF, no data and
+no user path in a commit (pushcheck, 31 commits); PLAN.md's patch is pass
+10's (the approved rows), and against main standard/ changes in
+BACKLOG.yaml only, so no frozen version moves.
+
+### Findings
+
+#### Pass 10's findings
+
+- N33: closed. test_reproduce.py:327-335 plants a flag as a key ({true:
+  5} against the reference's VISN 1). As committed it passes; with
+  `_kinded` undone it fails with no problem where two are asserted, as
+  real-6.md:332-335 says.
+- N34: closed. ADR-042 decisions 6 and 7 are rewrapped with the same
+  words (164-168, 183-198), the paragraph of P9-input in the report too
+  (276-279), and gold/exceptions.yaml:44-47 says that a variable has one
+  relabel at most.
+
+#### N35. SME-77's numbers are those of its gap, not of unscheduled visits
+
+real-6.md:499-505 gives as SME-77's numbers (`bds.unscheduled.use`)
+every entry of the gap pv.bds-visits-by-name: 44 rows, 4310 cells each
+of AVISIT, AVISITN and ANL01FL, 4320 of CHG, 265 each of AVISIT and
+AVISITN. Each count and each parenthesis holds. But the catalog calls a
+visit unscheduled when it has no VISITDY or its name holds UNSCHED (the
+fixed rule `unscheduled_visit`,
+standard/catalog@3/entries/bds.unscheduled.use.yaml:11-16), and in the
+kit's VS that is UNSCHEDULED 3.1 alone: 10 records, none with VISITDY.
+AMBUL ECG PLACEMENT, AMBUL ECG REMOVAL, RETRIEVAL and the screening
+visits have VISITDY on every record. So of the gap's differences only the
+10 CHG cells of UNSCHEDULED 3.1 lie on records of an unscheduled visit.
+The 4310 cells, the 265 baselines and the 44 rows are records of
+planned visits that the template's rule on names (ad_advs.R L134: no
+AVISIT for SCREEN, UNSCHED, RETRIEVAL or AMBUL) leaves without an
+analysis visit and our nominal visits keep: the gap's other target,
+`bds.window.table`. Likewise 160 of SME-78's 326 rows repeat a RETRIEVAL
+record, which that rule would leave out as well as the upper bound: the
+split 326 and 44 is the kit's choice of entry, not one cause each. An
+SME who reads 4310, 4320 and 265 as the reach of `compete` reads the
+reach of the names; that of the unscheduled records is 10 cells of CHG.
+On its side, docs/state/sme-review.md:758-760 (the base session's text,
+not real-6's) says of SME-77 "Numbers: none on this data", which leaves
+out those 10 cells. Not blocking: no count or sentence is wrong. Fix:
+one sentence in the SME-77 paragraph that says which cells are of the
+unscheduled visit (CHG, 10) and which of the visits the template names
+no analysis visit for (the rest), and a word to the base session for its
+line of SME-77.
+
+#### N36. Words and smaller points
+
+- real-6.md:482: "ours leaves the three dates missing": ASTDTF is the
+  date's imputation flag and ASTDY a day; "the three variables".
+- real-6.md:596-597: "std-2c1 (the backlog check on catalog@3)": the
+  check (gates.py:309) reads standard/BACKLOG.yaml whatever the catalog,
+  and catalog-2a and catalog-2b run the same function (gates.py:275);
+  std-2c1 stands for the three, which a word could say.
+- real-6.md:344-347: the clean-clone runs of `5993a20` (real-6 passed,
+  real-2 failed A5-adapted) have no output in the report or in
+  build/gates, where the runs of `403896e` replaced them. The failure is
+  borne out by `d804a73`'s reproduce.py, which shares 3 lines (above);
+  real-6's pass there is the executor's word. The gates of `403896e`,
+  which the report shows, supersede both.
+- docs/state/real.md:400-401 says that pass 11 "read the filled report";
+  once this pass is in, it can say what the pass signed.
+
+### Verdict
+
+SIGNED `db2abe0`. The report is the gate's: every command it shows, run
+again, prints what it prints, and the logs are those of `403896e` on
+clean clones, where real-6, real-2, repo-1 and std-2c1 pass. The numbers
+for SME-76 to SME-78 are the commands' and hold on the saved tables,
+including the derivation "2449 - 370 = 2079", whose assumption (every
+row only ours has is an end-of-treatment record of a collected
+parameter) is true. The reworded sentence on the pins is what `_pin` and
+the count of failed proofs do. The commits after `d804a73` change no
+value: `compare` and `_squeeze` behave as before on every input and on
+the data, reproduce.py shares 1 line with the cached sources, and the
+plant of tests/defects reads a record without an issue and still names
+what it plants. N33 and N34 are closed, N33 with a plant that fails with
+`_kinded` undone. The merges keep main whole, real-6's lessons follow as
+131 to 147 and every reference points at its row; ASCII, LF, no data, no
+user path, PLAN.md and standard/ as approved. No blocking finding. N35
+(what SME-77's counts are counts of) and N36 (words) can follow; N35
+should reach the base session before it cites the numbers.
