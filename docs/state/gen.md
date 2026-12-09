@@ -622,8 +622,8 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   `6b83949` (read-1d, #47) is merged into track/exam; its conflict in
   src/specfirst/gates.py (both sides kept) means the touched gates run again
   on clean clones before exam-1 merges. Lessons 110 and 111 of the review
-  are 127 and 128 (renumbered after ops' merge). Before the merge: catalog@4
-  on main, its provenance written.
+  are 131 and 132 (renumbered after the merges of ops and site-2). Before
+  the merge: catalog@4 on main, its provenance written.
 - exam-2 (issue #57; ADR-041, decisions 10 to 16; docs/exam.md;
   docs/reports/exam-2.md): seed files encrypted with pyrage 1.4.0 to the
   owner's key (kits/seeds/, no recipient and no seed yet), the job
@@ -642,6 +642,6 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   read-1e's `conditions.kit_sets` (round@0, ADR-046) is on main,
   `job.record_round` passes `kit_sets="seeds"` to `rounds.make`, with a test.
   Status: committed and pushed with main (ops, `5b02b63`) merged; CI green;
-  the gate's checks pass on slot 2 after the fix of lesson 129 (the planted
+  the gate's checks pass on slot 2 after the fix of lesson 133 (the planted
   round's cap); the clean-clone gates and the review are next, and the
   merge waits for catalog4 with exam-1.

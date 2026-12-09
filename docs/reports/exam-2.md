@@ -166,7 +166,7 @@ SEALGATE FAIL
 
 The planted round now takes the cap of read-2c's gate, USD 10
 (`sealgate.CAP_USD`; nothing is spent), docs/exam.md says in step 6 which cap
-starts a run, and lesson 129 says why the light tests missed it (the unit
+starts a run, and lesson 133 says why the light tests missed it (the unit
 test of the round step stubs `ledger.run_round`).
 
 (Long problem lines shortened with "..." here; the gate log holds them whole.)
