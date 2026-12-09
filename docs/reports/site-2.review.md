@@ -1003,3 +1003,328 @@ numbers and checks are and do, but for "nothing scrolls sideways" under
 neither the data nor progress.json.
 
 Verdict: SIGNED (40d469b)
+
+## Pass 4
+
+Reviewed commit: `add5d03` (track/site); its code is that of `c4e03a8`
+(`git diff --stat c4e03a8..add5d03`: ADR-040, docs/reports/site-2.md and
+this file). Range: `git diff 40d469b..add5d03`: the merge of main with
+read-1d (`f8bbdbf`, a), roundfiles after read-1d's review P2-N3
+(`e064a01`, b), the scored copy's freeze tags and the answers to pass 3
+(`b35ce42`, `10ec8ac`, `c4e03a8`, c), the docs (`3e508d1`, `add5d03`, d);
+`f6ff519` commits the pass-3 text, the same bytes as written. Every
+result below comes from a clone detached at `add5d03` (`/tmp/rv/clone4`),
+the code of `40d469b` and of `e064a01` exported beside it for the data
+comparisons.
+
+### What was read
+
+- `git diff 40d469b..add5d03` for site-2's files: progress.py
+  (`aria-colcount`), viewer/progress.html (the gap's name above its
+  value, `nowrap` gone from the column names), progressgate.py (the
+  `aria-hidden`, `dialog`, `caption` and clip changes of `nojs_problems`;
+  `fold_problems`' hidden, ids and note-letter rules; the one-line rule
+  for column names; viewport units; `!important` in any spelling;
+  `[role` after the narrow block; `aria-colcount`; `_round`'s freeze tag;
+  the seven new plants), roundfiles.py (`NOTES`, `is_note`, `parse` with
+  `_shown`), gates.py, tests/unit/test_progress.py, ADR-040 (decisions 6
+  and 7), docs/reports/site-2.md (the measure at four widths, "The merge
+  of main (read-1d) and the round reader", "Review pass 3 and what
+  changed", Limits), docs/lessons.md.
+- The merge: `git show --cc f8bbdbf` (one resolution, docs/lessons.md),
+  what it took from each parent (below); from main, the parts that read
+  docs/rounds/ (`roundcheck.committed_problems`, `shown_path`, NOTE),
+  `rounds.content_problems`, docs/rounds/README.md, and read-1d's review
+  P2-N3.
+- The screenshots at `c4e03a8` (notes folder, `site-2/c4e03a8/`): the
+  demo's last cards at 320 and 360 px, cut at full size.
+
+### Commands and their output
+
+```text
+$ git checkout --quiet add5d03 && git log --oneline -1   (in the clone)
+add5d03 site-2: ADR-040, a line wrapped
+specfirst from /tmp/rv/clone4/src/specfirst/__init__.py
+$ python -m pytest tests/unit/test_progress.py -q -p no:cacheprovider
+.....................................................................    [100%]
+69 passed in 37.73s
+exit 0
+$ python -m pytest tests/unit/test_schemas.py -q -p no:cacheprovider
+160 passed in 7.39s
+$ ruff check .
+All checks passed!
+exit 0
+$ python -m specfirst.asciicheck
+ASCII check: 1402 files checked, 0 with non-ASCII bytes
+exit 0
+$ python -m specfirst.progressgate
+== workflow
+.github/workflows/pages.yml: 0 problems
+  planted: an action pinned by tag: found
+  planted: a deploy job without the variable: found
+  planted: contents: write: found
+  planted: a build job with a condition: found
+  planted: an API step that stops the build: found
+  planted: no push scan of the page: found
+  planted: no stale rule by node: found
+== twice
+  planted: a connection under the cut: refused (socket.gaierror: [Errno -3] Temporary failure in name resolution)
+  first build: exit 0: progress: 9 rows (9 not scored); commit add5d0374ff1; API available; wrote ...
+  second build: exit 0: progress: 9 rows (9 not scored); commit add5d0374ff1; API available; wrote ...
+  third, other API answers build: exit 0: progress: 9 rows (9 not scored); commit add5d0374ff1; API available; wrote ...
+  index.html and progress.json of the two builds: the same bytes
+  planted: other API answers: progress.json differs
+  track/unreadable, a standard that cannot be read: problem 'standard/versions.yaml cannot be read (FileNotFoundError)'; two builds: the same bytes; a folder of the build named: no
+== rounds
+  the content check: specfirst.score.rounds.content_problems (on the checkout) and specfirst.roundfiles.kit_id_problems
+  the dev example of round@0 committed, with a README beside it: exit 0; tfl-ae-summary train 77.5%, state scored on train or dev, records read 1
+  planted: a sealed round with a kit ID as its freeze tag, committed: exit 1: progress: docs/rounds/tfl-ae-summary/round-001.json: the content check refuses it: conditions/freeze (value): a kit ID; conditions/freeze (value): refused, a string of the form of a kit ID; files written: none
+== page
+  build: exit 0: progress: 9 rows (9 not scored); commit add5d0374ff1; API available; wrote ...
+  scripts off: 9 rows, 0 problems
+  planted: rows written by a script: 9 problems (found)
+  planted: a committed template whose script says Fresh when stale: build exit 0
+  the script is the pinned one: 0 problems; planted: 1 found
+    planted: the page's script (SHA-256 c29ac54b1881) is not the one whose rule progress.freshness holds (34f6bd8a0ed5)
+  the label: 0 problems; planted: 1 found
+    planted: data-stale-hours ['2600']: not 26
+  the rule at 0 h, 25 h, 26 h, 26 h 1 s, 27 h, 30 d: 0 problems; planted: 2 found
+    planted: 26 h 1 s after the build: Fresh, 26 h; not Stale, 26 h
+    planted: 27 h after the build: Fresh, 27 h; not Stale, 27 h
+  pushcheck folder: 2 files, 0 findings
+  planted: an e-mail address in the page: 1 findings
+  kit IDs on the page: 0; planted: 1 found
+== nojs
+  the checkout's page: build exit 0: ...; the scored page: build exit 0: ... (commit 1660f5ba65ce)
+  the checkout's page: 0 problems
+  the scored page: 0 problems
+  planted on the scored page: (the 13 plants of pass 3): found, each
+  planted on the scored page: the units' section hidden from screen readers: found
+== cards
+  the checkout's page: build exit 0: ...; the scored page: build exit 0: ...
+  the checkout's page: 0 problems
+  the scored page: 0 problems
+  planted on the scored page: (the 29 plants of pass 3): found, each
+  planted on the scored page: the gap's name beside its value: found
+  planted on the scored page: the column names kept on one line: found
+  planted on the scored page: the standard's fold hidden: found
+  planted on the scored page: the notes' fold keeping the ids of the wide notes: found
+  planted on the scored page: a note letter shown on a phone: found
+  planted on the scored page: the table without its column count: found
+== contrast
+  light: 23 tokens; the closest pair --bar-4 on --surface, 3.10:1
+  dark: 23 tokens; the closest pair --muted on --none-bg, 5.96:1
+  the page: 0 problems
+  planted on the page: (the 7 plants of pass 3): found, each
+exit 0
+$ python -m specfirst.lessons
+lessons: 127 rows, numbered 1 to 127
+$ wc -l < CLAUDE.md
+59
+```
+
+The lines "(the N plants of pass 3): found, each" stand for the lines
+quoted in pass 3, which the run printed again, each "found". The run
+also started tests/unit/test_rounds.py beside test_schemas.py; that file
+generates a kit and makes runs in its fixtures, which read-1d's lesson
+119 keeps under the heavy lock, so the reviewer stopped that process
+(exit 143) and ran test_schemas.py alone. The clean-clone gate runs the
+whole suite.
+
+The merge, against each parent (in the clone):
+
+```text
+$ git diff --stat 93d04eb f8bbdbf -- <main's files: src/specfirst/score, cli.py, schemas.py, standard, docs/rounds, ADR-039, ADR-016, test_rounds.py, test_schemas.py, pushcheck-allow.txt, CLAUDE.md, read-1d's state and reports>
+(nothing: the merge holds them as main has them)
+$ git diff 40d469b f8bbdbf -- src/specfirst/progress.py src/specfirst/progressgate.py src/specfirst/roundfiles.py viewer docs/decisions/ADR-040.md docs/state/base.md | wc -l
+0
+$ git diff 93d04eb f8bbdbf -- src/specfirst/gates.py | grep -c '^[+-]'   (site's lines added to main's)
+39
+$ git diff da974f5 40d469b -- src/specfirst/gates.py | grep -c '^[+-]'  (site's own change since the base)
+39
+```
+
+docs/reports/site-2.md changes in the merge by its four lesson numbers, and
+tests/unit/test_progress.py takes main's change of it (read-1d's
+`7783b0d`, the tests that read both ways); `git show --cc` has one
+resolution, docs/lessons.md (read-1d's 119 to 123, site-2's 124 to 127).
+
+The reviewer's probes (scripts in the scratch folder, run from the clone;
+pages built at 2026-12-09T10:00:00Z with the API fixtures; abridged where
+marked):
+
+```text
+== 1. the pin
+pin equal: True ; script unchanged since 188aff3: True
+== 2. the pages
+scored page twice (seed 9, Pacific/Auckland, C.UTF-8, another folder): True
+non-ASCII: False style attributes: 0
+round_check (live and scored): specfirst.score.rounds.content_problems (on the checkout) and specfirst.roundfiles.kit_id_problems
+live page says: <li>0 round records read; each passed the content check <code>specfirst.score.rounds.content_problems (on the checkout) and specfirst.roundfiles.kit_id_problems</code>.</li>
+freeze tags in the scored repository: train None, train None, dev None, sealed 'freeze-1', dev None, train None, test None
+files in the checkout's docs/rounds: ['docs/rounds/README.md']
+== 3. the data: collect() by three codes, same repositories
+scored repository : e064a01 vs add5d03 (c) the same bytes: True 14317 bytes
+scored repository : 40d469b vs add5d03, the differences: [('/inputs/round_check', 'specfirst.roundfiles.kit_id_problems (until specfirst.score.rounds is on main)', 'specfirst.score.rounds.content_problems (on the checkout) and specfirst.roundfiles.kit_id_problems')]
+the clone at add5d03 : e064a01 vs add5d03 (c) the same bytes: True 13719 bytes
+the clone at add5d03 : 40d469b vs add5d03, the differences: (the same one difference)
+written progress.json equals collect(): True
+== 4. baseline and each new plant's problems (all of them)
+baseline nojs: [] cards: [] contrast: []; live: the same
+nojs | the units' section hidden from screen readers: 1: the table is inside an element hidden or closed: <section class="card flush" aria-labelledby="h-uni
+cards | the gap's name beside its value: 1: ...: no the gap's name above its value, so it fits a third of a narrow card (.units td.c-gap::before {display: block})
+cards | the column names kept on one line: 1: ...: '.units td::before' keeps a column's name on one line, which can push its cell past the card
+cards | the standard's fold hidden: 1: the fold 'The standard' or a part of it is hidden
+cards | the notes' fold keeping the ids of the wide notes: 1: the fold 'Notes' repeats ids of its wide form
+cards | a note letter shown on a phone: 1: a note letter shown on a phone, where its note is folded: <sup>
+cards | the table without its column count: 1: the table does not state its 11 columns (aria-colcount)
+(every plant of the three lists changes the page; none raises)
+== 5. ids, links, the table
+ids: 20, duplicates: [] (both pages); note links: 6, each in <sup class="nm">
+table tag: <table id="units" class="units" role="table" aria-colcount="11">
+== 6. roundfiles: notes, places, kit IDs (parse with b"{}" or a record of another schema)
+docs/rounds/README.md: note=True
+docs/rounds/notes.txt, docs/rounds/.gitkeep, docs/rounds/readme.md, docs/rounds/sub/README.md,
+  docs/rounds/tfl-ae-summary/README.md, docs/rounds/tfl-ae-summary/.gitkeep: note=False,
+  parse -> <path>: a round file is docs/rounds/<unit>/round-<NNN>.json
+docs/rounds/<kit ID>/round-001.json -> docs/rounds/?/round-001.json: not a record of specfirst/round@0
+docs/rounds/<kit ID>.json -> docs/rounds/?: a round file is docs/rounds/<unit>/round-<NNN>.json
+docs/rounds/x-<kit ID>-y/round-001.json -> docs/rounds/?/round-001.json: not a record of specfirst/round@0
+docs/rounds/<kit ID in capitals>/round-001.json -> docs/rounds/?/round-001.json: a round file is ...
+docs/rounds/seed-20261201/round-001.json -> docs/rounds/seed-20261201/round-001.json: not a record of specfirst/round@0
+```
+
+The pass-3 probes again, and probes of the new rules (no-JS, card and
+contrast checks together; "PASSES" is a defect or a sound rule the checks
+do not see):
+
+```text
+now found (pass 3's misses): a fold hidden by its attribute; a fold's content in a <div hidden>;
+  the notes' fold with the wide list's ids; a note marker without class nm; a closed <dialog>
+  around the section; aria-hidden on the section; ! important; !IMPORTANT; [role="row"] after
+  the narrow block; 100dvw; 100vmax; 100svw; aria-hidden on a td or on a cell's div
+now passing (pass 3's false alarms): <caption class="vh"> in the table; an open <dialog>
+still passing (cascade, Limits): .wide { display: block } or .tiles { grid-template-columns: 1fr }
+  at the end of the narrow block; div.grid2 { display: grid } before it;
+  .units td.c-gap::before { display: inline } at the end of the narrow block
+still refused (Limits): 50vw; min(30rem, 90vw); !important inside the narrow block; a later td rule
+.tile { clip-path: none; }  -> found: a rule of the stylesheet clips '.tile' to nothing
+.tile { clip: auto; }       -> found: a rule of the stylesheet clips '.tile' to nothing
+.tile{clip-path:none}       -> []
+the rule's regex (?<![a-z-])clip(?:-path)?\s*:\s*(?!none\b|auto\b) on 'clip-path: none': match 'clip-path:'
+new rules, misses:
+  white-space: nowrap on .units td.c-gap (inherited by its ::before): PASSES
+  white-space: nowrap on .units td::before outside the narrow block: PASSES
+  text-wrap: nowrap; text-wrap-mode: nowrap on .units td::before: PASSES
+  ' <a href="#note-e">see note e</a>' after the text of a heading: PASSES
+  aria-hidden="true" on a fold: PASSES
+new rules, false alarms:
+  white-space: pre-wrap; white-space: pre-line on .units td::before: found (keeps a column's name on one line)
+  a note link in a <span> inside <sup class="nm">: found
+```
+
+The cards measured in a browser, by hand, outside the gate, as in pass 3
+(the reviewer's script, Chrome 158 headless through its DevTools
+protocol, mobile emulation under 700 px) on the scored and live pages
+built above; "gap12" is the scored page with tfl-vitals-by-visit's gap
+made "-12.5 (down)"; "spill" the most that any shown row or cell of the
+table reaches past its own box (scrollWidth - clientWidth):
+
+```text
+page   width  doc        spill  gap      right (cell / content / border)
+plain  320    320/320    0      75/75    287 / 287 / 304
+plain  360    360/360    0      89/89    327 / 327 / 344
+plain  390    390/390    0      99/99    357 / 357 / 374
+gap12  320    320/320    0      75/75
+gap12  360    360/360    0      89/89
+gap12  390    390/390    0      99/99
+plain  700    700/700    0      folds shown, the wide blocks and the letters none, tiles in 3 rows
+plain  701    701/701    0      folds none, the wide blocks shown
+plain  1280   1280/1280  0      height 2428, tiles in one row
+live   320 360 390 1280: doc equal to the width, spill 0; heights 3815, 3476, 3339, 2236
+```
+
+### What holds
+
+- P3-1 is fixed. The gap's name stands above its value on a card, the
+  column names may wrap, and at 320, 360 and 390 px the gap cell fits
+  its third (75, 89 and 99 px of content in boxes of the same width), no
+  cell or row spills, and the page does not scroll sideways, with "+3.0"
+  or "-12.5" (pass 3: 112 px of content, 324/320 and 332/320). The
+  screenshots at 320 and 360 px show "Train - test" over "+3.0 (up)"
+  inside the card. The heights are the report's at each width; at 1280
+  px the scored page is 2428 px as before, and the live page 2236 (6 px
+  more, the longer name of the content check).
+- Each of the 7 new plants raises one problem, and it names the defect
+  planted. The gates.py texts give 14 and 35 plants, as the lists hold.
+- P3-2 is answered (each of its four cases is now found), P3-5 too
+  (`aria-colcount="11"`, held, one plant), P3-6 too; P3-3 is written in
+  the amendment and the Limits; P3-4 in part (P4-1, P4-2).
+- The data: (c) changes no byte of progress.json: `collect()` by the
+  code of `e064a01` and of `add5d03` gives the same bytes on the scored
+  repository and on the checkout. Over the whole range the one change
+  is `inputs.round_check`, now read-1d's check: the page names it ("each
+  passed the content check specfirst.score.rounds.content_problems (on
+  the checkout) and specfirst.roundfiles.kit_id_problems"), on the
+  checkout's page and on the scored one. The scored copy's rounds name a
+  freeze tag on the sealed round only, as read-1d's check asks; the page
+  reads no freeze tag, and the rounds check's plant is refused for its
+  kit ID by both checks, without printing it.
+- The merge brought main's files as main has them, left site-2's code,
+  template, ADR-040 and state untouched, and its gates.py is main's plus
+  site-2's own 39 lines; the report changed by its four lesson numbers,
+  test_progress.py by main's own change. The lessons are numbered 1 to
+  127, and CLAUDE.md is 59 lines.
+- docs/rounds/ is now read alike by the page and by read-1d: the README
+  beside the unit folders is the only note for both
+  (`roundfiles.NOTES`, `roundcheck.NOTE`), and any other file at any depth
+  stops the page's build by its place, where `round check` refuses it;
+  before `e064a01` the page skipped every file directly in docs/rounds/.
+  The checkout holds the README only, so the page reads 0 records as
+  before. read-1d's checks take from roundfiles its `KIT_ID` only, which
+  is unchanged. A kit ID in a path is shown as `?` in every error of
+  `parse`, also as part of a name or in capitals.
+
+### Findings
+
+- P4-1. Not blocking. progressgate, `nojs_problems`: the clip rule's
+  exemption of `none` and `auto` does not work on the stylesheet as it
+  is written. In `(?<![a-z-])clip(?:-path)?\s*:\s*(?!none\b|auto\b)` the
+  second `\s*` gives back the space, and the lookahead then sees " none",
+  so `clip-path: none` and `clip: auto` (with the space that `css_rules`
+  keeps, as the template writes) are still refused; only `clip-path:none`
+  passes. The report's answer to P3-4 says `clip-path: none` is no longer
+  refused. Write `:(?!\s*(?:none|auto)\b)` and hold the sound forms in a
+  unit test.
+- P4-2. Not blocking. The new rules hold what is planted, in the forms
+  planted. The note-letter rule reads the tag just before `<a
+  href="#note-`, so a link to a note after text (a heading's or a
+  paragraph's "see note e") passes, and a link inside a `<span>` in
+  `<sup class="nm">` is refused. The one-line rule reads `td ...
+  ::before` rules of the narrow block with `white-space: nowrap` or
+  `pre`: `nowrap` on `.units td.c-gap` (which its `::before` inherits),
+  on `.units td::before` outside the narrow block (which applies on a
+  phone too), and `text-wrap: nowrap` pass, and `pre-wrap` and
+  `pre-line`, which wrap, are refused (`pre\b` matches before the
+  hyphen). The fold rule does not see `aria-hidden="true"` on a fold. A
+  later rule in the narrow block that sets the gap's name inline again
+  passes, as the Limits say of the cascade. None of these is on the page;
+  the measure above is the evidence for P3-1.
+- P4-3. Nit, for the coordinating session. `roundfiles._shown` hides
+  parts of the form of a kit ID only, where read-1d's `shown_path` shows
+  `?` for every part that is not the folder, a unit of the catalogs, a
+  round file's name or the note: a folder named by a seed or a decision
+  ID would stand in the page's build error (and the Pages workflow's
+  log) and not in `round check`'s. P2-N3 asked for kit IDs, which hold.
+- P4-4. Nits in the docs: the report's Limits still say the widths were
+  "measured above, once, at two widths" (four now); besides pass 1, pass
+  3 of this file also says "lesson 119" for the measure in a browser,
+  which is lesson 124 since the merge (the passes above are left as
+  written).
+
+The amendment's decisions 6 and 7 say truly what the page and the checks
+do, but for the clip exemption (P4-1) and the forms of P4-2. (c) and (d)
+change neither the data nor progress.json; the merge changes
+`inputs.round_check` only, to read-1d's content check.
+
+Verdict: SIGNED (add5d03)
