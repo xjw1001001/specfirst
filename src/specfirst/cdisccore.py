@@ -421,6 +421,20 @@ def validate(
     source = source_dir(root)
     if not python.is_file() or not (source / "core.py").is_file():
         raise CoreError("CDISC CORE is not installed; run make install")
+    # One run of CORE at a time in the machine, whatever slots of the heavy lock
+    # the jobs that start them hold (the amendment of ADR-034). The step of a gate
+    # that starts runs in parallel holds the lock around them: then it is not taken.
+    try:
+        with resources.core_lock(f"CDISC CORE on {out.name}"):
+            return _validate(python, source, datasets, out, define, standard, version,
+                             terminology)
+    except resources.Refused as error:
+        raise CoreError(str(error)) from None
+
+
+def _validate(python: Path, source: Path, datasets: list[Path], out: Path,
+              define: Path | None, standard: str, version: str,
+              terminology: tuple[str, ...]) -> Report:
     try:
         # A run that starts without the memory for its workers takes other jobs of the
         # machine down with it (docs/lessons.md, lesson 32): refuse it instead.

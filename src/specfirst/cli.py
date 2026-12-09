@@ -8,8 +8,9 @@ gen-2a its actions kit, kits and verify; issue #30 the action separate.
 read-1a adds score. read-2a adds run (the reader harness) and ask (the
 oracle). Issue #29 adds recompute (one standalone recomputation script per
 analysis, ADR-021). Issue #31 adds view (the review page of a built kit,
-ADR-022). The other commands of PLAN.md
-section 12 (preview, rebuild) arrive with the work packages that build them.
+ADR-022). read-2b adds unit (the hash of a unit, issue #46, ADR-031). site-1 adds
+progress (the progress page from git only, issue #48, ADR-040). The other
+commands of PLAN.md section 12 (preview) arrive with the work packages that build them.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from specfirst import __version__, doctor, fetch, gates, status
+from specfirst import __version__, doctor, engines, fetch, gates, status
 from specfirst.paths import build_dir, repo_root
 
 
@@ -36,6 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_fetch.add_argument("--only", nargs="+", metavar="NAME", help="only these sources")
     p_fetch.add_argument("--verify", action="store_true", help="verify the cache, download nothing")
+    p_fetch.add_argument("--ci", action="store_true",
+                         help="skip, and name, every source with ci_fetchable: false "
+                              "(the default when the environment says CI=true)")
 
     p_status = commands.add_parser(
         "status", help="print the handover file of every track, or the review list")
@@ -45,6 +49,17 @@ def build_parser() -> argparse.ArgumentParser:
              "house version and the records of the kits nobody confirmed (ADR-030)")
     p_status.add_argument("--out", type=Path, metavar="FILE",
                           help="with --review: write the list to this file")
+
+    p_progress = commands.add_parser(
+        "progress", help="the progress page from git only: index.html and progress.json "
+        "(issue #48, ADR-040)")
+    p_progress.add_argument("--out", required=True, type=Path, help="the folder to write")
+    p_progress.add_argument("--rev", default="HEAD", help="the commit to read (default HEAD)")
+    p_progress.add_argument("--api", type=Path, default=None,
+                            help="a folder of saved API answers (pulls.jsonl, issues.jsonl)")
+    p_progress.add_argument("--built-at", default=None, metavar="YYYY-MM-DDTHH:MM:SSZ",
+                            help="the time of the build, UTC (default: the commit's time)")
+    engines.add_parser(commands)
 
     p_gate = commands.add_parser("gate", help="run the gate of a work package")
     p_gate.add_argument("wp", help="work package, for example base-0")
@@ -231,11 +246,23 @@ def build_parser() -> argparse.ArgumentParser:
         help='ask about one decision: `ask "<question>" --decision ID --run RUN --task TASK`')
     p_ask.add_argument("rest", nargs=argparse.REMAINDER)
 
+    p_unit = commands.add_parser(
+        "unit", add_help=False,
+        help="the hash of a unit: `unit hash UNIT|core|machine|all`, `unit current RUN`, "
+             "`unit pair RUN RUN --unit UNIT` (see `unit --help`)")
+    p_unit.add_argument("rest", nargs=argparse.REMAINDER)
+
     p_pushcheck = commands.add_parser(
         "pushcheck", add_help=False,
         help="scan what a push sends for host paths, secrets and data files: "
              "`pushcheck hook|commits|tree|files|folder|ci` (see `pushcheck --help`)")
     p_pushcheck.add_argument("rest", nargs=argparse.REMAINDER)
+
+    p_round = commands.add_parser(
+        "round", add_help=False,
+        help="the round record, counts only, written once: `round record --unit U --round N "
+             "--runs DIR...`, `round check` (see `round --help`)")
+    p_round.add_argument("rest", nargs=argparse.REMAINDER)
     return parser
 
 
@@ -381,7 +408,7 @@ def _heavy(root: Path, job: str, name: str, writes: Path, run: Callable[[], int]
 
     places = [("the build path", writes), ("the temporary folder", Path(tempfile.gettempdir()))]
     try:
-        with resources.heavy(f"{job} {name}", checkout=root.name):
+        with resources.heavy(f"{job} {name}", checkout=root.name, floor_of=job):
             for line in resources.require(job, places):
                 print(f"resources: {line}")
             sys.stdout.flush()
@@ -393,6 +420,10 @@ def _heavy(root: Path, job: str, name: str, writes: Path, run: Callable[[], int]
 
 def main(argv: Sequence[str] | None = None) -> int:
     given = list(sys.argv[1:] if argv is None else argv)
+    if given and given[0] == "unit":
+        from specfirst.harness import units as harness_units
+
+        return harness_units.main(repo_root(), given[1:])
     if given and given[0] in ("run", "ask"):
         # The rest goes to the harness as it is: the REMAINDER of a subparser drops a
         # rest that starts with an option (`ask --run RUN "<question>"`).
@@ -405,18 +436,30 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst import pushcheck
 
         return pushcheck.main(given[1:])
+    if given and given[0] == "round":
+        from specfirst.score import rounds
+
+        return rounds.main(repo_root(), given[1:])
     args = build_parser().parse_args(given)
     root = repo_root()
     if args.command == "doctor":
         return doctor.run(root)
     if args.command == "fetch":
-        return fetch.run(root, only=args.only, verify_only=args.verify)
+        return fetch.run(root, only=args.only, verify_only=args.verify,
+                         ci=True if args.ci else None)
     if args.command == "status":
         if args.review:
             from specfirst.compile import reviewlist
 
             return reviewlist.run(root, target=args.out)
         return status.run(root)
+    if args.command == "progress":
+        from specfirst import progress
+
+        return progress.main(root, args.out, rev=args.rev, api=args.api,
+                             built_at=args.built_at)
+    if args.command == "engines":
+        return engines.command(root, args)
     if args.command == "gate":
         if args.wp not in gates.GATES:
             return gates.run_gate(root, args.wp, require_clean=args.clean)

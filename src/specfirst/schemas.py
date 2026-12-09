@@ -9,8 +9,9 @@ standard/versions.yaml names the record schema of each catalog version
 (`record_schema`). ADR-029 adds the three schemas of version 4:
 decision-record.v2 (the review state), catalog-entry.v2 (known ambiguous
 wording) and house-defaults.v1 (provisional defaults); `catalog.yaml` names
-the entry schema and `house.yaml` the defaults schema. Changing a schema
-needs an ADR (PLAN.md section 13.2).
+the entry schema and `house.yaml` the defaults schema. ADR-039 adds round,
+the round record of docs/rounds/ (issue #47). Changing a schema needs an ADR
+(PLAN.md section 13.2).
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from specfirst.paths import repo_root
 
 NAMES = ("decision-record", "ard", "grid", "graph", "catalog-entry", "catalog-entry.v1",
          "house-defaults", "decision-record.v1", "decision-record.v2", "catalog-entry.v2",
-         "house-defaults.v1")
+         "house-defaults.v1", "round")
 
 
 def schema_id(name: str) -> str:

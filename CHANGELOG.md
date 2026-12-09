@@ -1,0 +1,126 @@
+# Changelog
+
+Every release of specfirst is recorded here: what was added, the decision
+records (ADRs) merged, the versions of the standard frozen, the gates that
+passed, and the schema versions that changed.
+
+The form is Keep a Changelog 1.1.0 (https://keepachangelog.com/en/1.1.0/).
+Versions follow Semantic Versioning 2.0.0 (https://semver.org/spec/v2.0.0.html):
+0.MINOR.PATCH while the project is a prototype, and within 0.x a MINOR step
+may change a format. A release is never replaced; a fix is a new release
+(docs/decisions/ADR-036.md). `python -m specfirst.release check` holds this
+file to git: the decision records of a section are those git added in its
+range.
+
+## [Unreleased]
+
+No version has been released yet: this section holds everything since the
+first commit.
+
+### Added
+
+- The kit of CDISCPILOT01: ADaM rebuilt from SDTM with public
+  specifications, two result engines (Python and R), the grids of the
+  safety and efficacy tables that are built so far with their cell-level
+  trace, and every difference from a reference classified.
+- The decision catalog, its standard form, the compiler, and the house
+  standard `open-default`, in three frozen versions.
+- The method registry with numbered semantics and test vectors, the
+  model-based methods and the repeated-measures model included.
+- The study generator for a parallel-group design: SDTM checked with CDISC
+  CORE, gold by construction, a twin, probes, and documents in standard and
+  natural form.
+- The scorer (reading, build, attribution), the reader harness with its
+  isolation checks, run records with the hash of each unit, the input set
+  of a run and leak proofs, and a kept dry run.
+- The reader through the public API: answers read back by slot type, a
+  cache of answers with a replay that sends nothing, failures recorded and
+  never scored, and a cost ledger per round.
+- Review tools: a standalone recomputation script per analysis, the
+  calculation-first review page, the check by result,
+  `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
+- For the shared machine: floors of free disk and memory for the heavy
+  commands, the heavy lock taken by the gate, the build and the
+  clean-clone script, and the scan of what a push sends (a pre-push hook
+  and a CI job). The heavy lock has two slots, each with its own
+  processors, and a run of CDISC CORE holds a lock of its own (the
+  amendment of ADR-034).
+- For contributors and releases: the contributor guide, issue forms, code
+  owners, the security policy, the lesson numbers check, `ci_fetchable`
+  for sources, this changelog, and the engine manifest with
+  `specfirst engines`.
+- The progress page (`specfirst progress`): one row per unit and table
+  family with its newest scores, built from committed files and git only,
+  readable with scripts off, and its workflow for GitHub Pages.
+
+### Decision records
+
+- ADR-000: Bootstrap choices of base-0
+- ADR-001: The yamaa wheel with our own runner, and the choices of real-1
+- ADR-002: Our own R result engine, and the choices of real-2
+- ADR-003: Layout spec v0 is our own format, and the choices of real-3a
+- ADR-004: Catalog, standard form, compiler and house standard (std-1)
+- ADR-005: Adverse event summary first (a slice through real-3, gen and read)
+- ADR-006: CDISC CORE in the environment (gen-1a)
+- ADR-007: The choices of gen-2a (gold and verification for the adverse event summary)
+- ADR-008: The choices of read-1a (the scorer for the adverse event summary)
+- ADR-009: The documents of a kit (gen-3a), and how a model reaches them
+- ADR-010: The harness of read-2a, and how the reader reaches a model
+- ADR-011: Organ class and term stay data-driven; only groupings of the subject population are listed
+- ADR-012: Efficacy first (a slice of real-5 on CDISCPILOT01)
+- ADR-013: The repository is public
+- ADR-014: A decision without a value is pending, and the rest is built
+- ADR-015: Model-based methods, our own reporting event and the CSR as the reference of a grid (real-5a)
+- ADR-016: The first scores of the slice on dev kits, and the pilot as a reading task
+- ADR-017: A kept run of the reader, bound by bytes where the slice reaches and by version where it does not
+- ADR-019: P4 on a reference study: one class per decision instead of a failure
+- ADR-020: catalog@2 and open-default@2: what goes in, how each version is kept, and what stays on catalog@1
+- ADR-021: A generated, standalone recomputation script per analysis (issue #29)
+- ADR-022: A calculation-first review view and a study decision sheet (issue #31)
+- ADR-023: The probes follow the decisions of a kit (gen-2b)
+- ADR-024: Version 3 of the standard (std-2c)
+- ADR-025: The check by result on the pilot (std-2a)
+- ADR-026: `specfirst rebuild --diff` on compiled builds (std-2b)
+- ADR-027: The identifiability matrix of the pilot (std-2d)
+- ADR-028: The edit loop (std-3) and how its gate reads "equal" (issue #45)
+- ADR-031: Run record version 2: the hash of a unit, the input set of a run, and leak proofs that do not rely on the reader
+- ADR-034: Resource gates in code, a scan of what a push sends, a bounded end of the clean-clone script (issues #49 and #54, review finding N1 of clone-cleanup)
+- ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
+- ADR-036: Releases, the changelog and the engine manifest (issue #56)
+- ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
+- ADR-039: The round record: counts only, written once (read-1d)
+- ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
+
+### Standard versions frozen
+
+- `catalog@1` and `open-default@1`, 2026-11-17.
+- `catalog@2` and `open-default@2`, 2026-11-21.
+- `catalog@3` and `open-default@3`, 2026-12-05.
+
+### Gates passed
+
+Each on a clean clone, with its report and its signed review under
+docs/reports/:
+
+- base: `base-0`
+- real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
+  `issue-29`, `issue-31`
+- std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
+  `std-2d`, `std-3`
+- gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
+- read: `read-1a`, `read-2a`, `read-2b`, `read-2c`
+- ops: `ops-1`
+- repo: `repo-1`
+
+### Schema versions
+
+- `decision-record`: version 0, and version 1 from `catalog@3`.
+- `catalog-entry`: version 0, and version 1 from `catalog@3`.
+- `ard`, `grid`, `graph`, `house-defaults`: version 0.
+- Kit manifest (`kit.yaml`): format 0 for a kit of real data, format 1 for
+  a generated kit.
+- Layout: version 0. Binding of a kept run: format 1.
+- Engine manifest (`env/engines.json`): format 1.
+
+[Unreleased]: https://github.com/xjw1001001/specfirst/commits/main

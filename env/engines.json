@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "repository": "https://github.com/xjw1001001/specfirst",
+  "entries": [
+    {"asset": "core-requirements.lock", "kind": "file", "license": "MIT", "name": "env/core-requirements.lock", "sha256": "d90ef34c553df4ce7318c955e426d82ee4c04cee719a77038ef62993ec86b124", "source": "env/core-requirements.lock", "version": "d90ef34c553d"},
+    {"asset": "core-sdist.txt", "kind": "file", "license": "MIT", "name": "env/core-sdist.txt", "sha256": "c9f21a973762a50edfaf037ab66598768b01f9682af5bb9d6e773b591df038c1", "source": "env/core-sdist.txt", "version": "c9f21a973762"},
+    {"asset": "core-source.txt", "kind": "file", "license": "MIT", "name": "env/core-source.txt", "sha256": "c5eea4f009254c90c89160a4d9586a4c054c19c38a415a36f9dcc91c2aebedda", "source": "env/core-source.txt", "version": "v1.0.0 f3282a0d870bbdf57e326e9992cceea3ed0d9af5"},
+    {"asset": "r-packages.lock", "kind": "file", "license": "MIT", "name": "env/r-packages.lock", "sha256": "da0e23f50b9945f01a1deb3c9eee76f28f7248030b541fdf3081305c047d82fe", "source": "env/r-packages.lock", "version": "da0e23f50b99"},
+    {"asset": "r-repo.txt", "kind": "file", "license": "MIT", "name": "env/r-repo.txt", "sha256": "fe939ffb0ef37f1ae21edcc149f2eb7045df3ed2cb422feb50596c76c294d10d", "source": "env/r-repo.txt", "version": "2026-11-10"},
+    {"asset": "r-version.txt", "kind": "file", "license": "MIT", "name": "env/r-version.txt", "sha256": "a0818bb6f17fe905b6b73eae1b09ef5ae5fee8a2ca274b359ba8679ea5306943", "source": "env/r-version.txt", "version": "4.6.2-1.2404.0"},
+    {"asset": "requirements.lock", "kind": "file", "license": "MIT", "name": "env/requirements.lock", "sha256": "595a534d3aa28977c338fe8e49f42cb46ba4eb77666375e07f0f3caccbba19d7", "source": "env/requirements.lock", "version": "595a534d3aa2"},
+    {"asset": "system.lock", "kind": "file", "license": "MIT", "name": "env/system.lock", "sha256": "fd4a834cd8627294ce8a6d9a449590e3e4246736772ce26ba644b2bb7ccdbfb1", "source": "env/system.lock", "version": "fd4a834cd862"},
+    {"asset": "registry.json", "kind": "file", "license": "MIT", "name": "standard/methods/registry.json", "sha256": "00378d07862e1508bab1617bacf0eb8d8f3b9853a2f4cc7115545374dc503389", "source": "standard/methods/registry.json", "version": "00378d07862e"},
+    {"asset": "yamaa-0.7.0-cp312-abi3-manylinux_2_28_x86_64.whl", "kind": "wheel", "license": "MIT", "name": "yamaa", "sha256": "39bfd94c81930fb9ceb8632084fea2006ec0f886fa7d232053c40b7fb9f2e341", "source": "https://files.pythonhosted.org/packages/db/71/c6c454c547eef353a1c2b5009869cd92b3c2aeee2dfb1f24f0e421d917d7/yamaa-0.7.0-cp312-abi3-manylinux_2_28_x86_64.whl", "version": "0.7.0"}
+  ],
+  "superseded": []
+}

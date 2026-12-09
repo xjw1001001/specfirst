@@ -8,6 +8,8 @@
       inputs/house/             the house standard: document, parent specs, templates
       inputs/docs/              protocol.md and sap.md in natural form (document IDs
                                 protocol and sap)
+      inputs/person/            outputs.yaml and start.yaml: what a person states before
+                                the analysis (specfirst.gen.person; issue #51, ADR-031)
       gold/design.yaml  probes.jsonl  truth/     from the generator of the data
       gold/decisions.jsonl      the decision vector: value, status, class, statement,
                                 citations, binds, identifiable
@@ -79,6 +81,7 @@ from specfirst.gen import (
     decisions,
     documents,
     gold,
+    person,
     pgfix,
     probes,
     reference,
@@ -347,6 +350,8 @@ def _generate(root: Path, seed: str, out: Path, split: str, with_r: bool, say: O
         "properties": properties,
     }
     records = read_decisions(out)
+    # What a person states before the analysis, from gold by a fixed rule (issue #51).
+    person.write(out, design, manifest["outputs"], records)
     (out / documents.SUMMARY).write_text(
         documents.summary(manifest, design, records, manifest["probes"]["visible"],
                           manifest["probes"]["twin"]), encoding="ascii", newline="\n")
@@ -419,6 +424,8 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
                  for problem in items]
     if held_out(design, values) and manifest["split"] != "sealed":
         problems.append(f"a {manifest['split']} kit has a factor that an exam holds out")
+    problems += [f"person inputs: {problem}" for problem in person.problems(
+        kit_dir, design, manifest.get("outputs") or [], records)]
     say(f"kit {manifest['id']} ({manifest['split']}): {len(manifest['files'])} files have the "
         f"hashes of {MANIFEST}; {len(records)} decision records fit the schema; documents "
         f"of the tier {manifest['documents']['tier']}: {counted['recovered']} of "

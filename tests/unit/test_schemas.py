@@ -15,7 +15,7 @@ from specfirst import schemas
 
 EXAMPLES = ("decision-record", "ard", "grid", "graph-node", "graph-edge", "catalog-entry",
             "catalog-entry.v1", "house-defaults", "decision-record.v1", "decision-record.v2",
-            "catalog-entry.v2", "house-defaults.v1")
+            "catalog-entry.v2", "house-defaults.v1", "round")
 
 
 def examples(root, name: str) -> dict:
