@@ -188,7 +188,19 @@ def test_a_changed_object_fails_and_nothing_of_it_is_read(tmp_path, data, http, 
     web = http(data)
     result = fetch.fetch_zip_source(src, tmp_path, {DM: sha(TEXT)}, http=web)
     assert not result.ok and says in result.detail
+    assert result.detail.startswith("source demo-zips, zip demo-040125.zip: ")
     assert web.ranges == [] and not (tmp_path / src.name / DM).exists()
+
+
+def test_a_changed_etag_says_who_pins_it_again(tmp_path, data):
+    """Every track's clean-clone gate fetches the source: the failure says what to do."""
+    (src,) = source_of(data).sources
+    result = fetch.fetch_zip_source(src, tmp_path, {DM: sha(TEXT)},
+                                    http=FakeHttp(data, etag="0" * 32))
+    assert result.detail == (
+        f"source demo-zips, zip demo-040125.zip: the object changed: ETag {'0' * 32}, pinned "
+        f"{ETAG}; pinned again by track phmpt (sources.yaml, then `specfirst kit lock`); tell "
+        "base (ADR-047)")
 
 
 def test_an_object_that_changes_while_it_is_read_leaves_nothing(tmp_path, data):

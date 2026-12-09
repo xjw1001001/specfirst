@@ -33,8 +33,16 @@ its decisions 2, 5, 6 and 7 (the entry of a source of zips, the header of
 (Pilot 7's second pin deferred) wait for the owner, through the base
 session, and nothing is pinned before that answer. Done: the two candidate
 rows of ADR-043 in `third_party/SOURCES.md`; the directories of the three
-zips read by range (no member read; all Deflate, no Deflate64). The base
-session is told before the merge to main and before any spend.
+zips read by range (no member read; all Deflate, no Deflate64); the code
+that needs no pin, with unit tests on files made in the tests: a source of
+zips in `specfirst.sources` and its fetch in `specfirst.fetch` (no source
+of zips is in `sources.yaml` yet), `specfirst.xpt` (pandas reads IBM's
+zero as 2**-260, read here as 0), `.xpt` in `specfirst reproduce`,
+`build.mask` (keys shown as `S<n>`), backlog records `ph.<slug>`. Next,
+after the answer: the `sources.yaml` entry and its header, appendix A and
+its test, the quote check of point C, the first fetch and `kit lock`,
+then the kit and the gate phmpt-1. The base session is told before the
+merge to main and before any spend.
 
 What point B must do, from ADR-043 and the review (the list it started
 from):

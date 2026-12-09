@@ -1386,6 +1386,7 @@ Section 17 records what the review settled. These remain.
 | pharmaversesdtm | pharmaverse/pharmaversesdtm | 0357d9c44f22d2665db2c746fc7aa13b01be736b | Apache-2.0; CDISC pilot sets under CDISC terms | SDTM test data, the input of the reproduction kit pharmaverse-generic (real-6, ADR-042) |
 | pharmaverseadam | pharmaverse/pharmaverseadam | c7d3881173b01504286cf6784622420401ddaa41 | Apache-2.0 | ADaM test data made by the admiral templates, the reference of pharmaverse-generic (real-6) |
 | admiral | pharmaverse/admiral | 3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a | Apache-2.0 | the ADaM templates the gold decisions of pharmaverse-generic cite, and admiral_adsl (real-6) |
+| PHMPT release, mRNA-1273-P201 | https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/ | md-production-040125.zip (698950743 bytes, ETag 7a19867c785081d4fe530e5e9f444cb6-41) and md-production-050125.zip (835113192 bytes, ETag dad719eeeb532a16e5f71a466f5468d8-49); each member by SHA-256 in kits/mrna-1273-p201-d57/kit.yaml | no licence found: fetch, never redistribute (ADR-043) | SDTM, ADaM and programs of the reproduction kit mrna-1273-p201-d57 (phmpt-1) |
 
 base-0 confirms every license again and records it in
 `third_party/SOURCES.md`.

@@ -304,18 +304,24 @@ class RangeFile(io.RawIOBase):
         return count
 
 
-def object_problem(item: Zip, status: int, headers: Mapping[str, str]) -> str | None:
+# What a changed object asks for: every track's clean-clone gate fetches the source, so the
+# failure says who pins it again and how (ADR-047, the base session's note of 2026-12-09).
+REPIN = ("pinned again by track phmpt (sources.yaml, then `specfirst kit lock`); tell base "
+         "(ADR-047)")
+
+
+def object_problem(source: str, item: Zip, status: int,
+                   headers: Mapping[str, str]) -> str | None:
     """Why the zip on the web is not the pinned object, from its headers; None if it is."""
     fields = {key.lower(): value for key, value in headers.items()}
+    where = f"source {source}, zip {item.file}"
     if status != 200:
-        return f"{item.file}: answered {status}, not 200"
+        return f"{where}: answered {status}, not 200"
     length, etag = fields.get("content-length"), str(fields.get("etag", "")).strip('"')
     if str(length) != str(item.size):
-        return (f"{item.file}: the object changed: {length} bytes, pinned {item.size}; "
-                "pin it again on purpose (ADR-047)")
+        return f"{where}: the object changed: {length} bytes, pinned {item.size}; {REPIN}"
     if etag != item.etag:
-        return (f"{item.file}: the object changed: ETag {etag or 'none'}, pinned {item.etag}; "
-                "pin it again on purpose (ADR-047)")
+        return f"{where}: the object changed: ETag {etag or 'none'}, pinned {item.etag}; {REPIN}"
     return None
 
 
@@ -382,7 +388,7 @@ def fetch_zip_source(src: Source, cache: Path, named: Mapping[str, str],
             item = src.zip_of(stem)
             assert item is not None
             status, headers = http.head(item.url)
-            problem = object_problem(item, status, headers)
+            problem = object_problem(src.name, item, status, headers)
             if problem:
                 return Result(src.name, False, "error", problem)
             raw = io.BufferedReader(RangeFile(http, item), buffer_size=RANGE_BLOCK)

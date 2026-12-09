@@ -55,6 +55,7 @@ repository at the pinned commit on 2026-11-11.
 | pharmaversesdtm | https://github.com/pharmaverse/pharmaversesdtm | 0357d9c44f22d2665db2c746fc7aa13b01be736b | Apache-2.0; CDISC pilot sets under CDISC terms | Tag v1.6.0. API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2.0)". `README.md`: "Some test datasets have been sourced from the CDISC pilot project" and "other datasets have been constructed ad-hoc by the {admiral} team". |
 | pharmaverseadam | https://github.com/pharmaverse/pharmaverseadam | c7d3881173b01504286cf6784622420401ddaa41 | Apache-2.0 | Tag v1.4.0. API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2)". `README.md`: the ADaM "is populated by an script that executes the `{admiral}`" templates and those of six extension packages. |
 | admiral | https://github.com/pharmaverse/admiral | 3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a | Apache-2.0 | Tag v1.5.0. `LICENSE.md` is Apache License 2.0; `DESCRIPTION`: "License: Apache License (>= 2)". `R/data.R` on `admiral_adsl`: "Derived from the `dm` and `ds` datasets using `{admiral}`". |
+| phmpt-p201 | https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/ | zips md-production-040125.zip (698950743 bytes, ETag 7a19867c785081d4fe530e5e9f444cb6-41) and md-production-050125.zip (835113192 bytes, ETag dad719eeeb532a16e5f71a466f5468d8-49); the kits pin it as b12f95f73b3920fb860df93296ffea68d8f630e7bdf23c07e01a33202068b428 (`zips_pin`) | no licence found: fetch, never redistribute (ADR-043) | The evidence of the candidate row "PHMPT Full Productions" below, read 2026-12-08: no terms of use, no licence for the sponsors' documents, programs or datasets. Both objects answered 200 with these sizes and ETags on 2026-12-08 and 2026-12-09. |
 
 The last three rows were the candidates pharmaversesdtm and pharmaverseadam
 of issue #55 and a third source added with them; real-6 pinned them for
@@ -68,6 +69,16 @@ packages' license says, as for p7 and phuse: fetched, never committed. The
 kit pins 15 of their files by SHA-256 (`kits/pharmaverse-generic/kit.yaml`):
 six SDTM sets, three ADaM sets, `admiral_adsl`, three templates and two
 functions of admiral.
+
+The row `phmpt-p201` is the candidate "PHMPT Full Productions" below,
+pinned by phmpt-1 (ADR-047) on 2026-12-09 with the base session's approval
+for the owner. It is a source of zips, not a repository: `specfirst fetch`
+reads only the members the kit `mrna-1273-p201-d57` names, by HTTP range
+from the S3 objects phmpt.org links (never from phmpt.org), after each
+zip's size and ETag are found as pinned; each member is pinned by SHA-256 in
+`kits/mrna-1273-p201-d57/kit.yaml`. Nothing of it is committed, and no
+report quotes more of it than ADR-043's decision 1 allows. Its
+`ci_fetchable` is false: its terms for reuse are unclear.
 
 Note on ars and c360i. The plan lists "CC BY 4.0 for content" for the two
 CDISC repositories. At the pinned commits only the MIT `LICENSE` file states
@@ -111,13 +122,16 @@ candidates of this table, pharmaversesdtm 1.6.0 and pharmaverseadam 1.4.0,
 are pinned since real-6 (2026-12-08) and have their rows under "Pinned
 sources", with the evidence quoted here. The rows of the PHMPT releases and
 of Pilot 7's PHMPT reproduction are those of ADR-043, read on 2026-12-08,
-written here by phmpt-1 before its pin (ADR-047).
+written here by phmpt-1 before its pin (ADR-047). The first is pinned since
+phmpt-1 as `phmpt-p201`, with its row under "Pinned sources"; the second is
+not pinned (ADR-047, decision 4).
 
 The rules for every new source (ADR-035):
 
 1. A row here with the evidence of its terms, quoted, before a pin.
 2. `ci_fetchable` in `sources.yaml`: `false` for a source behind terms, a
-   login or a registration. `specfirst fetch` skips such a source in CI
+   login or a registration, or one whose terms for reuse are unclear
+   (ADR-043, ADR-047). `specfirst fetch` skips such a source in CI
    and names it; on the owner's machine it is held to its pin like any
    other.
 3. Nothing is redistributed from a source without an open license, and no
