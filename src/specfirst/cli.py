@@ -8,8 +8,9 @@ gen-2a its actions kit, kits and verify; issue #30 the action separate.
 read-1a adds score. read-2a adds run (the reader harness) and ask (the
 oracle). Issue #29 adds recompute (one standalone recomputation script per
 analysis, ADR-021). Issue #31 adds view (the review page of a built kit,
-ADR-022). The other commands of PLAN.md
-section 12 (preview, rebuild) arrive with the work packages that build them.
+ADR-022). read-2b adds unit (the hash of a unit, issue #46, ADR-031). site-1 adds
+progress (the progress page from git only, issue #48, ADR-040). The other
+commands of PLAN.md section 12 (preview) arrive with the work packages that build them.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from specfirst import __version__, doctor, fetch, gates, status
+from specfirst import __version__, doctor, engines, fetch, gates, status
 from specfirst.paths import build_dir, repo_root
 
 
@@ -36,8 +37,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_fetch.add_argument("--only", nargs="+", metavar="NAME", help="only these sources")
     p_fetch.add_argument("--verify", action="store_true", help="verify the cache, download nothing")
+    p_fetch.add_argument("--ci", action="store_true",
+                         help="skip, and name, every source with ci_fetchable: false "
+                              "(the default when the environment says CI=true)")
 
     commands.add_parser("status", help="print the handover file of every track")
+
+    p_progress = commands.add_parser(
+        "progress", help="the progress page from git only: index.html and progress.json "
+        "(issue #48, ADR-040)")
+    p_progress.add_argument("--out", required=True, type=Path, help="the folder to write")
+    p_progress.add_argument("--rev", default="HEAD", help="the commit to read (default HEAD)")
+    p_progress.add_argument("--api", type=Path, default=None,
+                            help="a folder of saved API answers (pulls.jsonl, issues.jsonl)")
+    p_progress.add_argument("--built-at", default=None, metavar="YYYY-MM-DDTHH:MM:SSZ",
+                            help="the time of the build, UTC (default: the commit's time)")
+    engines.add_parser(commands)
 
     p_gate = commands.add_parser("gate", help="run the gate of a work package")
     p_gate.add_argument("wp", help="work package, for example base-0")
@@ -98,6 +113,43 @@ def build_parser() -> argparse.ArgumentParser:
                            help="also build the edited vector in full and hold the rebuild to it")
     p_rebuild.add_argument("--out", type=Path, metavar="DIR",
                            help="the folder of the diffs; default build/rebuild/<study>")
+    p_rebuild.add_argument("--random", type=int, default=0, metavar="N",
+                           help="also N random edits of one to three decisions, seeded (std-3)")
+    p_rebuild.add_argument("--seed", default="std-3", metavar="TEXT",
+                           help="the seed of --random (default std-3)")
+    p_rebuild.add_argument("--strict", action="store_true",
+                           help="also fail on a predicted cell that did not change (the strict "
+                                "reading of PLAN.md 13.4, ADR-028)")
+
+    p_edit = commands.add_parser(
+        "edit", help="the edit loop: change one decision, log it, rebuild, diff, and write "
+                     "the page with the Decisions and Changes views (std-3)")
+    p_edit.add_argument("study", help="cdiscpilot01, sep01, or the folder of a generated kit")
+    p_edit.add_argument("--folder", type=Path, metavar="DIR",
+                        help="the folder of the log, the diffs and the page; default "
+                             "build/edit/<study>")
+    p_edit.add_argument("--list", nargs="?", const="", default=None, metavar="ID",
+                        help="print the vector in standard form; with an entry ID, its "
+                             "alternatives")
+    p_edit.add_argument("--set", nargs=3, metavar=("ID", "UNIT", "VALUE"),
+                        help="give a decision a value, as JSON")
+    p_edit.add_argument("--reason", help="why the decision changes: goes into the log")
+    p_edit.add_argument("--show", action="store_true",
+                        help="with --set: only show the old and the new statement")
+    p_edit.add_argument("--full", action="store_true",
+                        help="with --set: also build the edited vector in full, the referee "
+                             "of the prediction")
+    p_edit.add_argument("--statement",
+                        help="with --set: the statement of a custom edit, in words, when no "
+                             "catalog alternative fits")
+    p_edit.add_argument("--fragment", type=Path, metavar="FILE",
+                        help="with a custom edit: a hand-written fragment kept with its "
+                             "proposal (not built)")
+    p_edit.add_argument("--by", help="who makes the edit: goes into the log")
+    p_edit.add_argument("--time", help="the time of the log line (default: the clock, UTC); "
+                                       "a scripted demo fixes it")
+    p_edit.add_argument("--page", action="store_true",
+                        help="write the page again from the files of the folder")
 
     p_recompute = commands.add_parser(
         "recompute", help="write one standalone recomputation script per analysis of a built "
@@ -186,6 +238,12 @@ def build_parser() -> argparse.ArgumentParser:
         "ask", add_help=False,
         help='ask about one decision: `ask "<question>" --decision ID --run RUN --task TASK`')
     p_ask.add_argument("rest", nargs=argparse.REMAINDER)
+
+    p_unit = commands.add_parser(
+        "unit", add_help=False,
+        help="the hash of a unit: `unit hash UNIT|core|machine|all`, `unit current RUN`, "
+             "`unit pair RUN RUN --unit UNIT` (see `unit --help`)")
+    p_unit.add_argument("rest", nargs=argparse.REMAINDER)
 
     p_pushcheck = commands.add_parser(
         "pushcheck", add_help=False,
@@ -349,6 +407,10 @@ def _heavy(root: Path, job: str, name: str, writes: Path, run: Callable[[], int]
 
 def main(argv: Sequence[str] | None = None) -> int:
     given = list(sys.argv[1:] if argv is None else argv)
+    if given and given[0] == "unit":
+        from specfirst.harness import units as harness_units
+
+        return harness_units.main(repo_root(), given[1:])
     if given and given[0] in ("run", "ask"):
         # The rest goes to the harness as it is: the REMAINDER of a subparser drops a
         # rest that starts with an option (`ask --run RUN "<question>"`).
@@ -366,9 +428,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "doctor":
         return doctor.run(root)
     if args.command == "fetch":
-        return fetch.run(root, only=args.only, verify_only=args.verify)
+        return fetch.run(root, only=args.only, verify_only=args.verify,
+                         ci=True if args.ci else None)
     if args.command == "status":
         return status.run(root)
+    if args.command == "progress":
+        from specfirst import progress
+
+        return progress.main(root, args.out, rev=args.rev, api=args.api,
+                             built_at=args.built_at)
+    if args.command == "engines":
+        return engines.command(root, args)
     if args.command == "gate":
         if args.wp not in gates.GATES:
             return gates.run_gate(root, args.wp, require_clean=args.clean)
@@ -403,7 +473,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst.edit import rebuild
 
         return rebuild.main(root, args.study, args.edit, args.set, args.decisions, args.diff,
-                            args.full, args.out)
+                            args.full, args.out, random_edits=args.random, seed=args.seed,
+                            strict=args.strict)
+    if args.command == "edit":
+        from specfirst.edit import loop
+
+        return loop.main(root, args.study, args.folder, args.set, args.reason, args.statement,
+                         args.fragment, args.full, args.show,
+                         args.list or None, args.list is not None, args.page, args.time,
+                         args.by)
     if args.command == "recompute":
         from specfirst.recompute import run as recompute
 

@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from specfirst import asciicheck, doctor, fetch, pushcheck, resources
+from specfirst import asciicheck, doctor, fetch, pushcheck, repogate, resources
 from specfirst.compile import gate as std1
 from specfirst.paths import build_dir, git_env
 
@@ -122,7 +122,9 @@ def _environment(ctx: Context) -> bool:
 
 
 def _pins(ctx: Context) -> bool:
-    return fetch.run(ctx.root, verify_only=True, out=ctx.out) == 0
+    # Every pin, whatever the environment says: a gate verifies a source behind terms too
+    # (ADR-035, decision 5).
+    return fetch.run(ctx.root, verify_only=True, out=ctx.out, ci=False) == 0
 
 
 def _lint(ctx: Context) -> bool:
@@ -158,6 +160,15 @@ def _ascii(ctx: Context) -> bool:
 def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[[Context], bool]:
     """A check that takes the checkout and a line printer."""
     return lambda ctx: run(ctx.root, ctx.out)
+
+
+def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
+    """A check of specfirst.progressgate (gate site-1), imported when it runs."""
+    def run(root: Path, out: Callable[[str], None]) -> bool:
+        from specfirst import progressgate
+
+        return getattr(progressgate, name)(root, out)
+    return run
 
 
 # ops-1 (issues #49 and #54, review finding N1 of clone-cleanup): the tests that
@@ -865,6 +876,115 @@ def _rebuild_defects(ctx: Context) -> bool:
     return _pytest(ctx, "tests/rebuild", "rebuild.xml", REBUILD_DEFECTS)
 
 
+# std-3 (PLAN.md section 13.4; ADR-028; issue #45): the edit loop. The demo script on the
+# pilot; its three scripted edits by decision; the random edits held to full builds; the
+# defects planted for the reading of "equal", the log, the custom flag and the page.
+EDIT_DEMO = "scripts/edit_demo.sh"
+EDIT_THREE = (("ae.teae.end", "mod-ae-emergence"), ("demo.age.groups", "mod-demographics"),
+              ("tfl.columns.total", "tfl-ae-summary"))
+EDIT_RANDOM = ((PILOT, 8), ("sep01", 12))
+EDIT_DEFECTS = ("E1-pilot", "E2-wide", "E3-missing", "E4-strict", "E5-random", "L1-loop",
+                "L2-line", "L3-last", "L4-removed", "L5-diff", "L6-old", "L7-unflagged",
+                "L8-no-statement", "L9-page", "L10-missed", "L11-again", "L12-folder")
+
+
+def _edit_demo_run(ctx: Context, number: int) -> tuple[int, Path]:
+    """The demo script in a new folder of the gate's own."""
+    import shutil
+
+    folder = ctx.log_dir / f"demo-{number}"
+    shutil.rmtree(folder, ignore_errors=True)
+    path = f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}"
+    return ctx.command(["bash", EDIT_DEMO, str(folder)], env={"PATH": path}), folder
+
+
+def _edit_demo(ctx: Context) -> bool:
+    """The gate text of std-3, on the folder the demo script writes. For the three scripted
+    edits every observed change is predicted, the observed diff being the full build of
+    the edited vector, which the rebuild equals byte for byte; the surplus (predicted,
+    unchanged) is printed by output and fails nothing (ADR-028, decision 1). The edit with
+    no catalog alternative is flagged as custom, keeps its hand-written fragment (section
+    7.6, step 2) and files a proposal. The log is written,
+    and the folder has no problem (`loop.folder_problems`: the log, the records, the
+    page)."""
+    import json
+
+    from specfirst.edit import loop, rebuild
+
+    code, folder = _edit_demo_run(ctx, 1)
+    if code != 0:
+        ctx.out(f"{EDIT_DEMO}: exit {code}")
+        return False
+    problems = loop.folder_problems(ctx.root, PILOT, folder)
+    entries = loop.read_log(folder)
+    ctx.out(f"the log: {len(entries)} lines, {folder / loop.LOG}")
+    scripted = entries[:len(EDIT_THREE)]
+    if [(e.get("id"), e.get("unit")) for e in scripted] != list(EDIT_THREE):
+        problems.append("the first three lines of the log are not the three scripted edits")
+    for entry in scripted:
+        made = json.loads((folder / entry["diff"]).read_text(encoding="ascii"))
+        cells = made["surplus"]["cells"]
+        ctx.out(f"edit {entry['n']} {entry['id']}: observed by the "
+                f"{'full build' if made.get('referee') == 'full' else 'rebuild'}; "
+                f"{cells['caught']} of {cells['changed']} changed cells predicted"
+                f"{rebuild.places_text(rebuild.place_counts(made))}; "
+                f"{cells['surplus']} of {cells['predicted']} predicted cells unchanged; "
+                f"equal (the strict reading): {'yes' if rebuild.equal(made) else 'no'}")
+        for line in rebuild.surplus_lines(made)[3:]:
+            ctx.out(line)
+        if made.get("referee") != "full" or made.get("full") != []:
+            problems.append(f"edit {entry['n']}: not held to a full build that it equals")
+        problems += [f"edit {entry['n']}: {problem}" for problem in rebuild.problems(made)]
+    customs = [e for e in entries[len(EDIT_THREE):] if e.get("kind") == "custom"]
+    if len(customs) != 1 or len(entries) != len(EDIT_THREE) + 1:
+        problems.append("the log does not end with the one custom edit of the demo")
+    for entry in customs:
+        ctx.out(f"edit {entry['n']} {entry['id']}: flagged as custom ({entry['why']}); "
+                f"proposal {entry['proposal']}; fragment {entry.get('fragment', 'none')}")
+        if "fragment" not in entry:
+            problems.append("the custom edit of the demo does not keep its fragment")
+    for problem in problems:
+        ctx.out(f"problem: {problem}")
+    return not problems
+
+
+def _edit_demo_again(ctx: Context) -> bool:
+    """P1 of the loop (rule R4): the demo again, by other processes, in another folder:
+    the log, the records, the diffs, the views, the proposal and the page are the same
+    bytes. The SHA-256 of each file is printed, so that two runs can be compared."""
+    import hashlib
+
+    first = ctx.log_dir / "demo-1"
+    code, second = _edit_demo_run(ctx, 2)
+    if code != 0 or not first.is_dir():
+        ctx.out(f"{EDIT_DEMO}: exit {code}")
+        return False
+    names = sorted({path.relative_to(folder).as_posix() for folder in (first, second)
+                    for path in folder.rglob("*") if path.is_file()})
+    same = bool(names)
+    for name in names:
+        one, two = first / name, second / name
+        equal = one.is_file() and two.is_file() and one.read_bytes() == two.read_bytes()
+        digest = hashlib.sha256(two.read_bytes()).hexdigest() if two.is_file() else "-"
+        ctx.out(f"P1 {name}: {'the same bytes' if equal else 'DIFFERENT'}, sha256 {digest}")
+        same = same and equal
+    return same
+
+
+def _edit_random(ctx: Context) -> bool:
+    """Issue #45, item 4: a seeded sample of random edits of one to three decisions, each
+    rebuilt from what the graph reaches and held to the full build of its vector."""
+    from specfirst.edit import rebuild
+
+    codes = [rebuild.main(ctx.root, name, None, None, None, False, True, None, out=ctx.out,
+                          random_edits=count) for name, count in EDIT_RANDOM]
+    return all(code == 0 for code in codes)
+
+
+def _edit_defects(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/edit", "edit.xml", EDIT_DEFECTS)
+
+
 # std-2d (PLAN.md section 13.4; ADR-025, decision 1; ADR-027): the identifiability matrix of
 # the pilot's own vector on the frozen version 3.
 SEPARATION_DEFECTS = ("C1-sep01", "S1-rebuild", "S2-record", "S3-reach")
@@ -1033,6 +1153,24 @@ def _harness(name: str) -> Callable[[Context], bool]:
         from specfirst.harness import gate
 
         return getattr(gate, name)(ctx.root, ctx.out)
+    return run
+
+
+def _harness2b(name: str) -> Callable[[Context], bool]:
+    """A check of read-2b (specfirst.harness.gate2b), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.harness import gate2b
+
+        return getattr(gate2b, name)(ctx.root, ctx.out)
+    return run
+
+
+def _api(name: str) -> Callable[[Context], bool]:
+    """A check of the reader through the API (specfirst.harness.apigate), by its name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.harness import apigate
+
+        return getattr(apigate, name)(ctx.root, ctx.out)
     return run
 
 
@@ -1334,6 +1472,29 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # std-3 (PLAN.md section 13.4; ADR-028; issue #45): the edit loop. "For the three
+    # scripted edits, the changed cells predicted from the graph equal the observed diff"
+    # is read as ADR-028, decision 1, reads it: every observed change is predicted, the
+    # observed diff is the full build of the edited vector, and the predicted cells that do
+    # not change are printed by output (three edits). "An edit with no catalog alternative
+    # is flagged as custom and files a proposal. The log is written": the fourth edit of
+    # the demo and the log of its folder (three edits). The demo again gives the same bytes
+    # (P1); random edits of one to three decisions are held to their full builds; the
+    # checks fail on the defects planted for them.
+    "std-3": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("three edits", f"bash {EDIT_DEMO} build/gates/std-3/demo-1", _edit_demo),
+        Check("P1 of the loop", f"bash {EDIT_DEMO} build/gates/std-3/demo-2: the same bytes",
+              _edit_demo_again),
+        Check("random edits", f"specfirst rebuild {PILOT}|sep01 --random N --full",
+              _edit_random),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/edit -s -q", _edit_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # std-2d (PLAN.md section 13.4; ADR-025, decision 1; ADR-027): the gate of std-2 on the
     # frozen version 3. For every pilot decision the catalog covers, the compiled fragment
     # leaves the ADaM unchanged (by result); the identifiability matrix of the pilot's own
@@ -1515,6 +1676,121 @@ GATES: dict[str, tuple[Check, ...]] = {
               "--kit KIT --score", _harness("arm_r")),
         Check("scratch removed", "the kit, tasks and runs of the gate", _harness("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # read-2b (issues #46, #51 and #44; docs/decisions/ADR-031.md): every run record
+    # names the exact units it was made with, the inputs it got and what its builder
+    # opened; a person's inputs come from gold by a fixed rule; gold has no influence on
+    # a task. The kit is that of read-2a. No check calls a model.
+    "read-2b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("unit hashes", "specfirst unit hash all; one line of a note, a line ending, a "
+              "stale record, the pairing rule", _harness2b("unit_hashes")),
+        Check("person inputs", "specfirst.gen.person: inputs/person/ of kit 4 of the gate "
+              "seed, and the check of the generator on planted ones",
+              _harness2b("person_inputs")),
+        Check("input sets", "specfirst run task KIT --inputs docs|person|extra:shells",
+              _harness2b("input_sets")),
+        Check("allow list", "specfirst.harness.task.considered: every file of the kit, by "
+              "kind, per stage and input set", _harness2b("allow_list")),
+        Check("scrambled gold", "specfirst.harness.leak: the task of the kit and of its "
+              "scrambled copy; the stub reader on both", _harness2b("scrambled")),
+        Check("trace", "specfirst.harness.trace: what the steps before a run open",
+              _harness2b("traced")),
+        Check("run record", "specfirst run arm KIT --arm S --inputs ...: record version 2",
+              _harness2b("records")),
+        Check("kept dry run", "specfirst unit current src/specfirst/harness/kept/R-...; its "
+              "task from the scrambled copy", _harness2b("kept")),
+        Check("scratch removed", "the kit, tasks and runs of the gate", _harness("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # The reader through the public API (issues #41 and #53; docs/decisions/ADR-037.md):
+    # answers in name/value text read back by slot type; a cache by request hash and a
+    # replay that sends nothing; a stop on a rate limit, a refusal or a schema error
+    # recorded as a failure, never scored as empty output; a cost ledger per round. No
+    # check calls the API: every answer is planted, on the ten kits of the gate seed.
+    "read-2c": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("answer schema", "specfirst.harness.answers: the reply schema against the "
+              "documented limits of structured outputs", _api("schema")),
+        Check("conversion", "specfirst.harness.answers.conversion: the gold of the ten gate "
+              "kits, the kept dry run, the pilot's records, a probe of every slot",
+              _api("conversion")),
+        Check("read back", "specfirst.harness.answers.record_of: the examples of issue #41",
+              _api("read_back")),
+        Check("request", "specfirst.harness.api.build_request: the request of kit 4 and "
+              "its key", _api("request")),
+        Check("cache", "specfirst.harness.api.Cache: written once; what it refuses",
+              _api("cache")),
+        Check("round", "specfirst run round 6: six kits, five answered, one stopped on a "
+              "rate limit after five retries (planted answers)", _api("round_")),
+        Check("replay", "specfirst run round 6-replay; specfirst run replay: from the "
+              "cache, byte for byte, nothing sent", _api("replay")),
+        Check("failures", "specfirst run api: a planted refusal, max_tokens stop, HTTP 400 "
+              "and spend limit; the settings `fallback` and `stop`", _api("failures")),
+        Check("ledger", "specfirst.harness.ledger.problems: the sums against the run "
+              "records; the cap", _api("ledger_check")),
+        Check("workflow", "specfirst run workflow: .github/workflows/reader.yml",
+              _api("workflow_check")),
+        Check("no key", "a live run with a planted key: the files it wrote",
+              _api("no_key")),
+        Check("scratch removed", "the kits, tasks, runs and caches of the gate", _api("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #48 (docs/decisions/ADR-040.md): the progress page from git only. Each check of
+    # specfirst.progressgate plants its defect; the builds run in processes of their own
+    # with the network cut.
+    "site-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("workflow", "python -m specfirst.progressgate workflow: pages.yml; seven "
+              "planted workflows", _root_check(_progressgate("workflow_check"))),
+        Check("same bytes, no network", "python -m specfirst.progressgate twice: two builds "
+              "in two processes; a connection under the cut; other API answers; a branch "
+              "whose standard cannot be read", _root_check(_progressgate("twice_check"))),
+        Check("round files", "python -m specfirst.progressgate rounds: a record of round@0 "
+              "committed with a README beside it; a sealed one with a kit ID as its freeze "
+              "tag", _root_check(_progressgate("rounds_check"))),
+        Check("page", "python -m specfirst.progressgate page: scripts off; stale after 26 "
+              "hours (the script is the pinned one, the label, the rule; node runs it in "
+              "pages.yml); pushcheck folder; kit IDs; each planted",
+              _root_check(_progressgate("page_check"))),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issues #58, #55 and #56 (docs/decisions/ADR-035.md and ADR-036.md): the numbers of
+    # the lessons, the issue forms and CODEOWNERS, the sources CI may not fetch, the engine
+    # manifest with its fetch and its pin, and the checks of a release. Each check of
+    # specfirst.repogate plants its defect. "engines fetch" downloads one wheel by its
+    # pinned URL (about 6 MB) into a scratch folder; nothing else leaves the checkout.
+    "repo-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("lessons", "python -m specfirst.lessons; a number twice, a number left out, "
+              "a number main has", _root_check(repogate.lessons_check)),
+        Check("issue forms and owners", "specfirst.repogate.community_check: the required "
+              "fields of each form; CODEOWNERS for each path CLAUDE.md names",
+              _root_check(repogate.community_check)),
+        Check("sources in CI", "specfirst fetch --ci: a source with ci_fetchable: false is "
+              "skipped and named", _root_check(repogate.sources_check)),
+        Check("study data in git", "specfirst.kit.tracked_data_problems on the maintained "
+              "files; a data file in a new kit folder", _root_check(repogate.tracked_check)),
+        Check("engine manifest", "specfirst engines manifest --check",
+              _root_check(repogate.manifest_check)),
+        Check("engines fetch", "specfirst engines fetch, then --verify; a wrong SHA-256; "
+              "a pin of a superseded entry", _root_check(repogate.engines_check)),
+        Check("release", "python -m specfirst.release check; the changelog without a "
+              "decision record", _root_check(repogate.release_check)),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
 }

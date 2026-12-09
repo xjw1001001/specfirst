@@ -132,3 +132,149 @@ with ADR numbers reserved so that none collide:
   catalog4's schema changes; the public texts of #58; settings (ruleset,
   Pages, secrets, private vulnerability reporting); tags and releases;
   each new source of #55.
+
+
+## repo-1 (track repo): issues #58, #55, #56
+
+Handover of the work package repo-1 (branch `track/repo`, from `main`
+`ba9e1bb`; ADR-035 and ADR-036). Evidence: docs/reports/repo-1.md and the
+gate logs it names. Review: docs/reports/repo-1.review.md. The public
+texts (CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, the issue forms,
+the pull request template, CODEOWNERS, CITATION.cff) and the candidate
+table of third_party/SOURCES.md were approved on 2026-12-07 by the
+owner's standing answer, through the base session (ADR-035).
+
+Passed:
+
+- Gates on clean clones of `043b22c`, the merge of main with read-2c:
+  repo-1 PASS (12 checks, every plant seen) and base-0 PASS
+  (docs/reports/repo-1.merged.gate.log, repo-1.merged.base-0.gate.log);
+  repo-1 also passed on `e300810` (docs/reports/repo-1.gate.log). CI on
+  `043b22c` green (run 48061428170). Review signed (passes 2 to 4).
+  The merge of read-2b after it had no conflict in src/ or tests/; make
+  test and make lint passed on it (docs/reports/repo-1.md). This track's
+  lessons are 110 to 115.
+- Merged to main as `e0ff2ab` (2026-12-08); CI on main green (run
+  48173050390: 2200 passed, pushcheck 0 findings; `reader` 48173050405).
+- Lesson numbers (#58): `tests/unit/test_lessons.py` holds
+  docs/lessons.md to 1, 2, 3, ... on every commit; `python -m
+  specfirst.lessons --against origin/main` compares what a branch added
+  with main, and is the last step of CI's job `checks` (a pull request
+  fails, a track branch gets a warning, main is not compared). The file
+  has a fifth column, "Split", optional.
+- `ci_fetchable` (#55): required for every source of
+  third_party/sources.yaml; `specfirst fetch --ci`, or `CI=true`, skips a
+  source that has `false` and names it.
+- The engine manifest (#56): env/engines.json, written by `specfirst
+  engines manifest --write`; `specfirst engines fetch [--verify]`,
+  `assets`, `pin KIT`. CHANGELOG.md and `python -m specfirst.release check
+  [TAG]`. .github/workflows/release.yml runs on a tag `v*` only.
+
+What every session needs to know:
+
+- After a change of a lock file in env/ or of
+  standard/methods/registry.json: `specfirst engines manifest --write` and
+  commit env/engines.json. No unit test fails when it is stale; the gate
+  repo-1 and the release check do.
+- A new decision record gets its line in CHANGELOG.md under
+  "Unreleased", "Decision records" (`python -m specfirst.release adrs`
+  prints the lines). No unit test fails without it; the gate repo-1 and
+  the release check do.
+- A lesson is a new row at the end of docs/lessons.md. After merging
+  main, renumber the rows you added to follow main's last; CI warns on a
+  track branch until then. Two branches that each append a row conflict
+  in git first: keep both rows, main's first, and renumber yours. Never
+  renumber a row of main (the check fails on it).
+- A manifest of sources written by a test needs `ci_fetchable`
+  (tests/toy_kit.py has it).
+
+Open, the owner's own acts (ADR-035 and ADR-036, "The owner's acts"; none
+is done):
+
+- Private vulnerability reporting: off until the owner switches it on;
+  SECURITY.md, the forms' contact link and CODE_OF_CONDUCT.md point at it.
+- A ruleset for `main`: CODEOWNERS has no effect without one, and a
+  ruleset that requires a pull request would stop the sessions' direct
+  pushes to `main` unless the owner's role may bypass it.
+- The first tag (the first run of release.yml), immutable releases,
+  Zenodo and the DOI.
+- Registering with the NIDA Data Share and with Project Data Sphere
+  before either is pinned.
+- Three lines for PLAN.md (sections 2.4, 6.1 and 12), proposed at the end
+  of ADR-035; not made.
+
+Next:
+
+- `specfirst engines pin` into a kept run's binding, after the harness
+  identifiers of issue #46 (ADR-036, decision 7). No kit is pinned yet.
+- A kit on a candidate source: first a pin, with its row under "Pinned
+  sources" (ADR-035, decision 6). No candidate is pinned.
+- The pull request path of the CI step (`--head`) has run in the unit
+  tests only: the repository has had no pull request.
+
+## site
+
+Issue #48 (2026-12-08), work package site-1, branch `track/site`.
+Decisions: docs/decisions/ADR-040.md. Evidence: docs/reports/site-1.md and
+site-1.gate.log. Review: docs/reports/site-1.review.md.
+Status: the clean-clone gate site-1 PASS on `1465315` (2026-12-08;
+8 checks, every plant found; the merge of main `84981e7` included).
+The merge to main, its CI and the first run of pages.yml: under
+"After the merge" below.
+
+- `specfirst progress --out DIR [--rev REV] [--api DIR] [--built-at TIME]`
+  writes index.html and progress.json from committed files and git only
+  (`specfirst.progress`, template `viewer/progress.html`). progress.json
+  holds no build time; `--built-at` is the workflow's clock, shown on the
+  page only.
+- The round records (`specfirst/round@0`, ADR-039) are read by
+  `specfirst.roundfiles` only. The score of a round is the twin's gold
+  cells of arm R on docs. Test takes test or sealed. Pairing is
+  `units.pairing` itself. The fixtures are copies of the valid examples of
+  round.examples.json (tests/unit/progress_fixtures/rounds/). Once rounds
+  is on main, they may read that file instead.
+- The content check is `specfirst.score.rounds.content_problems` when it is
+  on the commit, always with `roundfiles.kit_id_problems` beside it. The
+  round session's check of a committed record passes a kit ID used as a
+  freeze tag (report, "The round session's check"; lesson 117). Until
+  rounds is on main, only the kit-ID check runs, and the page names which
+  check ran.
+- "Confirmed" counts the defaults of the newest house version that marks
+  provisional defaults (`defaults_schema: house-defaults.v1`, ADR-029). It
+  shows "-" until catalog4's open-default@4 is on main.
+- `.github/workflows/pages.yml`: the build job always runs, and runs the
+  page's script under node (`python -m specfirst.progressgate stale`; the
+  gate cannot, WSL has no node). The deploy job runs only when the
+  repository variable `PAGES_ENABLED` is `true` on main.
+- For the owner, in order (settings, rule 6):
+  1. Settings, Pages, Source "GitHub Actions".
+  2. The repository variable `PAGES_ENABLED` = `true`.
+  3. Run the workflow "pages" once on main.
+  ADR-040, "For the owner".
+- The gate `site-1`: `specfirst gate site-1`; the gate of record is
+  `scripts/clean_clone_gate.sh site-1`.
+
+After the merge:
+
+- Merged to main in `fd9886f` (2026-12-09 UTC), by `git commit-tree` from
+  the tree of the tip `7baa9bd`, right after `git merge-base --is-ancestor
+  origin/main` held (lesson 72); 0 lines of diff against the tip. main and
+  `track/site` pushed.
+- Runs on `fd9886f`, all success: ci (48194005376), reader (48194005659),
+  pages (48194005419).
+- pages on main: the build job is green. The API step, with the
+  read-only GITHUB_TOKEN of the build job, got its answers ("API
+  available"). The page has 9 rows, all "not scored". Node ran the
+  page's script: Fresh at 0, 25 and 26 h, Stale at 26 h 1 s, 27 h and
+  30 d, 0 problems, and its plant found. The push scan of the page: 2
+  files, 0 findings. The deploy job was skipped: `PAGES_ENABLED` is not
+  set. Nothing is published until the owner's three steps above.
+
+Next:
+
+- Once rounds is on main, its content check runs on the round files of
+  the commit by itself, and progress.json names it. The note for the
+  round session (a kit ID as a freeze tag passes its check; a `root`
+  parameter for the exported commit) is with the coordinating session.
+- CHANGELOG.md does not list ADR-043 (phmpt-assess, from main), so
+  `python -m specfirst.release check` fails on main. ADR-040 is listed.

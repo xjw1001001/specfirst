@@ -5,6 +5,41 @@ first for the slice "adverse event summary first" (ADR-005).
 
 ## Passed
 
+- read-2b (2026-12-08): the hash of a unit, the input set of a run, leak
+  proofs that do not rely on the reader (issues #46, #51 and #44,
+  ADR-031; section "read-2b" below). run.json is record version 2
+  (`units`, `core`, `machine`, `inputs`), binding.json of a kept run
+  format 2; `specfirst unit hash|current|pair`; `--inputs
+  docs|person|extra:<names>`; a generated kit holds inputs/person/
+  (generator `read-2b.1`); the builder takes a file of a kit only through
+  the allow list; a scrambled copy of gold gives the same task bytes; a
+  trace of what the steps before a run open. The kept dry run is
+  `R-task-65d0aae26078` (below). Report: docs/reports/read-2b.md. Review:
+  docs/reports/read-2b.review.md (pass 1 of `b7a5e59` not signed, H1 to
+  H3; pass 2, part 1 of `8b55e5c`, P2-H1; signed in pass 2, part 2, for
+  `854c01c`, the code of `e6a98d1`). The gates
+  read-2b (15 of 15), read-2a (19 of 19), read-1a (14 of 14), gen-2a (13
+  of 13), gen-3a (15 of 15) and read-2c (18 of 18) passed on clean clones
+  of `e6a98d1`, the merge of main `9d41fad`. Merged into main as
+  `bad3089` (2026-12-08; track/read at `467ad17`); CI on main green (runs
+  48137276232, ci, and 48137276071, reader). Model use: the kept dry run
+  made again once, USD 0.7842. With record version 2 on main, read-2c's
+  open step (an API run's keys into run.json) can be taken up.
+
+- read-2c (2026-12-08): the reader through the public API (issues #41 and
+  #53, ADR-037; section "read-2c" below). Answers come back as name/value
+  text, are read back by slot type and converted without loss (393
+  existing records, 260 probes); a failed run is recorded with its kind
+  and never scored; answers are cached by request key and replayed byte
+  for byte; each round has a ledger held to its run records; the workflow
+  `reader.yml` has a replay job and a live job held by `specfirst run
+  workflow`. Report: docs/reports/read-2c.md. Review:
+  docs/reports/read-2c.review.md (pass 1 of `3db80fe` not signed, F1 to
+  F3 blocking; pass 2 signed). The gates read-2c (18 of 18) and read-2a
+  (19 of 19) passed on clean clones of `59f40a3` and of the merge of main
+  `ceca528`. Model use: none; spend: USD 0. No live call: the owner's
+  environment, key and amount come first.
+
 - adr-017 (2026-11-20): carries out ADR-017, which the owner approved for
   the slice only (2026-11-19). A kept dry run of arm R is bound by bytes to
   everything the reader of the slice reads and the check scores or scans
@@ -248,6 +283,18 @@ the files of read that this needs. Report: docs/reports/gen-2b.md.
   reported to the base session; 22 of 23 values (`disp.status.record`
   wrong, as in every run before), 21 of 21 cells on the visible data and
   on the twin. Report: docs/reports/std-2d.md.
+- read-2b (2026-12-07): the kept dry run of arm R is now
+  `R-task-65d0aae26078`, made with `--keep` (a cap of USD 5), in place of
+  `R-task-aa55fc6174d0`: its record is version 2 (units, core, machine,
+  inputs) and its binding.json format 2, and the generator `read-2b.1`
+  changed its task (the version of the generator stands in every SDTM
+  file of a kit and its Define-XML; inputs/person/ is not in a task of
+  the set `docs`). The owner's standing
+  pre-approval of kept dry-run remakes, confirmed by the base session as
+  the only remake of the part. 23 turns, 82.3 s, USD 0.7842, reported to
+  the base session; 22 of 23 values (`disp.status.record` wrong, as in
+  every run before), 21 of 21 cells on the visible data and on the twin.
+  Report: docs/reports/read-2b.md.
 - `score.kit` reads the parameters of a kit from its log of probes, as the
   matrix does, not from its design.
 - The decision vectors of 5 of the 10 kits of the gate seed changed
@@ -256,6 +303,87 @@ the files of read that this needs. Report: docs/reports/gen-2b.md.
   that follow SDTMIG v3.4 (and the premise its row of `probes.REACHES`
   names); every other read decision is separated, or the kit is not
   written.
+
+## read-2b: unit hashes, input sets, leak proofs (harness-ids, 2026-12-07)
+
+Issues #46, #51 and #44; docs/decisions/ADR-031.md; report
+docs/reports/read-2b.md; gate `specfirst gate read-2b`.
+
+- run.json is record version 2 (`record.RECORD`): the fields of version 1
+  and `units` ({unit: SHA-256}, the units in scope), `core`, `machine`,
+  `inputs`: {`set`, `items`: [{`name`, `sha256`}], `selection`,
+  `considered`: {`taken`, `refused`} by kind of kit file, `trace`: {`kit`,
+  `gold`, `sealed`, `problems`}}. task.json of a run has `inputs` too. A
+  field added later (api-prep's failure and refusal fields of #41 and #53,
+  `provenance` of #40) needs no new version as long as no reader of a
+  record depends on its absence; say so in docs/state when one is added.
+- The hash of a unit (`harness/units.py`; `specfirst unit hash
+  UNIT|core|machine|all [--files]`): SHA-256 over a sorted manifest of
+  (path, SHA-256) of its entries with their notes, phrasings and
+  templates, its declaration and the catalog `terms` of its entries, its
+  probes rows, its house defaults, the house ARS and layout templates of
+  a table family (and `ars/common.yaml`), `skills/<unit>/`, and the files
+  `units.<unit>.code` of catalog.yaml names (no frozen version names any:
+  the key comes with the next draft version of the catalog). A file of a
+  version of the standard stands as `catalog/...` or `house/...`, and the
+  sentence of a rendered skill that names the versions is normalized: a
+  unit has the same hash in another version when its content is the same
+  (the gate copies the standard to `@99` and checks it). CRLF is read as
+  LF; dot files, Thumbs.db, desktop.ini, .pyc/.pyo/.orig/.rej/.swp and
+  names ending in `~` are skipped. `core` is skills/core-reader/,
+  `machine` is src/specfirst/compile/ and src/specfirst/machine/.
+- Two scores pair for a unit only when the unit hash, `core`, `machine`,
+  the input selection and the model are equal, and also the arm, the
+  stage, the condition and the reader adapter (`units.SAME`; a run of the
+  api reader never pairs with one of the CLI; a record that names a model
+  and no adapter counts as `claude-code`, the CLI's; one that names no
+  reader at all pairs with nothing) (`units.pairing`;
+  `specfirst unit pair RUN RUN --unit UNIT` says "not comparable" and
+  why). A score is current when the hashes of its record are those of the
+  checkout (`specfirst unit current RUN...`); a record of version 1 holds
+  no hash and is never current. The round record (#47) reads both.
+- Input sets (`harness/task.py`: `INPUT_SETS`, `Inputs`, `EXTRAS`):
+  `--inputs docs|person|extra:<names>` on `specfirst run task` and `run
+  arm`. `docs` is the task of before, byte for byte. `person` adds the
+  kit's inputs/person/outputs.yaml and start.yaml; `extra:shells` adds the
+  blank shells of gold (inputs/extra/shells/). `define` is in the registry
+  and no generated kit has the file: a run that names it is refused. The
+  selection is `<set>/<sorted names>` (`docs`, `person/outputs,start`,
+  `extra/outputs,shells,start`).
+- A generated kit holds inputs/person/ from generator `read-2b.1` on
+  (`gen/person.py`): the planned outputs (those gold includes) and the
+  answers to three questions asked before a run (comparator, analysis
+  sets, data cutoff), each a statement of the design. `specfirst gen verify`
+  refuses a derived value, another key, another question, another file.
+  A reader cites them as document `answers`, anchor `person/outputs` or
+  `person/start`. Limit, for #47: the reading score still counts a
+  `study_input` value that was not asked as a guess, so a score of the set
+  `person` on such a decision is not yet comparable with `docs`.
+- The builder takes a file of a kit only through the allow list
+  (`task.considered`: every file kit.yaml lists, by kind, with its place
+  in the task or refused). It lists no folder of the kit, so a file that
+  kit.yaml does not list is never taken; a path not in normal form (`..`,
+  `.`, an empty part, a backslash) is of no kind and refused.
+- Leak proofs that do not rely on the reader: `harness/leak.py` (a
+  scrambled copy of a kit, every field of gold's decisions and of the
+  oracle's answers changed but which decision it is, gives the same task
+  bytes; `leaky_build` is the plant) and `harness/trace.py` (an audit hook
+  records what the steps before a run open and list; twin/, the seed's
+  folder, another kit beside the kit and unlisted files of gold/ are
+  problems of the run). A run with a trace problem starts no reader and
+  fails. The trace does not see reads by a C library or a subprocess, a
+  process cache filled earlier, `dir_fd` names, or case differences
+  (ADR-031, decision 11).
+- The canary scan draws no canary from `design.features` of a kit's
+  kit.yaml (`runs.design_features`): the pilot's folder states the
+  features of the design from read-1b (issue #38), and the task gives
+  them to the reader (score-parts, its review's F10, through the base).
+- PLAN.md sections 8, 11.1 and 11.2 carry ADR-031's text (point B,
+  approved 2026-12-07 by the owner's standing answer, through the base).
+- The kept dry run stays on the set `docs` (ADR-031, decision 8). Its
+  binding.json is format 2 and holds the record's `units`, `core` and
+  `machine`; when they are no longer those of the checkout the gate says
+  `not current` and does not fail.
 
 ## Open
 
@@ -435,3 +563,83 @@ How to run things:
 - The planted-defect pattern of rule R5 is in use already:
   `tests/unit/test_evidence_checks.py` and the invalid examples in
   `standard/schemas/examples/`.
+
+## read-2c: the reader through the public API (track api, issues #41 and #53)
+
+Worktree `specfirst-api`, branch `track/api`. ADR-037; report
+docs/reports/read-2c.md; review docs/reports/read-2c.review.md; gate
+`specfirst gate read-2c`; the guide for contributors and the owner's steps:
+docs/reader-api.md. No call to the API was made and no key exists: every
+answer of the tests and the gate is planted.
+
+What exists (`src/specfirst/harness/`, each module says what it does):
+
+- `answers.py` (#41): the answer form and its JSON schema (no union, no
+  optional parameter); `schema_problems` against the documented limits of
+  structured outputs; the read-back by slot type (`record_of`,
+  `read_reply`); the conversion check (`conversion`) and its probes.
+- `api.py` (#53): the request of a task (version `api-1`), its key, the
+  cache (append only), replay and live, the failure kinds, `api.json`,
+  `api.score` (a failed run has no score), the planted reader
+  (`planted_reply`) and planted transport (`Planted`).
+- `ledger.py`: the ledger of a round, its check against the run records,
+  the cap rule (ADR-016, decision 7, extended), a kept round and its
+  replay from the store.
+- `workflow.py`: the rules of `.github/workflows/reader.yml`.
+- `apicommand.py`: `specfirst run api|round|replay|workflow`.
+- `apigate.py`: the checks of the gate read-2c.
+- `replies/`: the store of answers on gate kits; empty (no live round).
+
+Left open, for whoever takes them up:
+
+- Record version 2 (read-2b, harness-ids): once it is on main, the keys of
+  `api.json` go into `run.json` at the top level (ADR-037, decision 13;
+  harness-ids saw no clash), `runs.score` reads an API run, and an API run
+  gets the canary scan, the check of the task folder, `inputs.trace`, and
+  the log of an `asked` answer as an ask. `reader.adapter: "api"` is
+  always written: version 2 pairs runs by it.
+- The owner's acts before any live round: the environment `reader-live`
+  with a required reviewer, the key as its secret, an amount
+  (docs/reader-api.md). The first live call may change the parameters of
+  ADR-037, decision 6, the bound of a request, or the transport: a new
+  adapter version.
+- `custom:` records (26 of the pilot's 74) have no answer form: no catalog
+  entry types their slots.
+- Found while building the conversion check, not fixed here (the compile
+  and harness checks are other parts'): `records.statement_problems`
+  compares a statement with its rendering after collapsing blanks, and
+  `outputs.problems` does not compare a reader's statement with its value
+  at all. Two of the 23 records of the kept dry run state a text slot
+  without its double quotes and pass today's checks.
+- Encrypting the answers on dev and test kits is issue #57.
+
+The first review of commit `3db80fe` was not signed (F1 to F3 blocking): a reply
+with no decision, or with an answer not read back, could be scored with the
+house defaults. Fixed with plants for each finding F1 to F10 (the report's
+table); a run is now scored only when every answer of its reply was read back
+into valid output files (`api.no_score`, and `ledger.entry` by it). The live
+job starts its cache from a copy of the store, and its step's script is held
+word for word by `specfirst run workflow`. The second review signed; its
+notes G1 to G6 are open (the report, "Found, not fixed here"):
+
+- G1, a precondition of the first live round: carry out ADR-037,
+  decision 15 (decided 2026-12-08 through the base session). Of the
+  problems `outputs.problems` finds, only a second record of a key and a
+  key the task does not ask make an API run `invalid_output`; a citation
+  or an unmapped line whose anchor the document lacks leaves it scored, as
+  for the CLI reader. Today every problem voids the run (`api.run`, the
+  `invalid` branch, and `api.no_score`). Plant "one citation of an anchor
+  the document lacks" in the gate check "failures" and in test_api.py.
+  The review's addendum (docs/reports/read-2c.review.md) adds two points:
+  "any other" problem covers more than anchors (an answer read back
+  cleanly can still break the record schema, such as "stated" with
+  `source: house_default` or "stated" with no citation), so decision 15
+  should say which are meant, with a plant; and decisions 2 and 10,
+  `api.no_score` and `ledger.entry` change in the same commit.
+- G2: hold the key step whole in `workflow.problems` (its keys, its `env`
+  names, no `shell`, no `defaults`); plant `BASH_ENV` and `shell`.
+- G3: send a request only while a floor of time is left; say what the
+  timeout bounds.
+- G4: a unit test of the early `run round --keep` refusal.
+- G5: refuse a round name that is not a plain file name.
+- G6: wording in ledger.py and decision 10.

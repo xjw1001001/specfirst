@@ -5,6 +5,12 @@
 # section 2.1, E20). SOURCES.md is the readable record with the licenses as
 # confirmed in base-0. A test keeps this file, SOURCES.md and appendix A of
 # PLAN.md in agreement.
+#
+# `ci_fetchable` (issue #55, docs/decisions/ADR-035.md): true for a source that
+# anyone can fetch without accepting terms, logging in or registering; false
+# otherwise. `specfirst fetch --ci` skips a source that has false and says so.
+# Every source states it. A new source enters this file only after the owner
+# has checked its terms as SOURCES.md quotes them.
 
 sources:
   - name: p7
@@ -13,6 +19,7 @@ sources:
     commit: 213cb6ab3adc51abe4295cbbc546c0e6d46c3df8
     license: MIT for code; study data excluded
     used_for: pilot specs and data, claims, verifier, kn189, kn564
+    ci_fetchable: true
 
   - name: yamaa
     title: yamaa
@@ -20,6 +27,7 @@ sources:
     commit: 93a6757594988fddc9b05d220d5f53deb5085d50
     license: MIT
     used_for: documentation of the SDTM and ADaM engine; the engine itself is yamaa 0.7.0 from PyPI
+    ci_fetchable: true
 
   - name: ars
     title: CDISC ARS
@@ -27,6 +35,7 @@ sources:
     commit: 2c9b4b68724386e8f91dc576724855af7fafac65
     license: MIT for code, CC BY 4.0 for content
     used_for: ARS model and examples
+    ci_fetchable: true
 
   - name: p6
     title: Pilot 6
@@ -34,6 +43,7 @@ sources:
     commit: a4f85c95cfef1f6aa27795362630f8ae43210185
     license: "no license file: fetch, never redistribute"
     used_for: CSR, SAP, table programs
+    ci_fetchable: true
 
   - name: atorus
     title: Atorus replication
@@ -41,6 +51,7 @@ sources:
     commit: fc8d658d7709aac0cccd753d0ca9ae6726090a61
     license: MIT
     used_for: R programs and notes for the 30 CSR tables
+    ci_fetchable: true
 
   - name: phuse
     title: PHUSE scripts
@@ -48,6 +59,7 @@ sources:
     commit: 398a6d33ced9359ffb58c46650a6d488811176b1
     license: MIT-style for code; pilot data under CDISC terms
     used_for: other editions of the pilot ADaM, with ADLBCPV and ADLBHPV
+    ci_fetchable: true
 
   - name: c360i
     title: CDISC 360i
@@ -55,6 +67,7 @@ sources:
     commit: 24bd98bdcea3db3046436e6a749bbbc92196fe12
     license: MIT for code, CC BY 4.0 for content
     used_for: pilot USDM JSON and protocol
+    ci_fetchable: true
 
   - name: acdc
     title: AC/DC
@@ -62,6 +75,7 @@ sources:
     commit: 739344ca31203bb502efeee2b855286e17977be6
     license: MIT
     used_for: method library, eSAP schema
+    ci_fetchable: true
 
   - name: siera
     title: siera
@@ -69,6 +83,7 @@ sources:
     commit: 9208a9b6a00876f13d2b17f01aa318290c066674
     license: MIT
     used_for: candidate base for the R engine
+    ci_fetchable: true
 
   - name: cardinal
     title: cardinal
@@ -76,6 +91,7 @@ sources:
     commit: b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5
     license: Apache-2.0
     used_for: FDA safety table templates
+    ci_fetchable: true
 
   - name: pharma-skills
     title: pharma-skills
@@ -83,6 +99,7 @@ sources:
     commit: e5db96d54ef5a79cbfd06e2339a3351e4583f8da
     license: MIT per skill folder
     used_for: skill format, benchmark runner, simulator
+    ci_fetchable: true
 
   - name: pharmaverseraw
     title: pharmaverseraw
@@ -90,6 +107,7 @@ sources:
     commit: e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b
     license: Apache-2.0
     used_for: raw data and annotated CRFs for pilot domains (M3)
+    ci_fetchable: true
 
   - name: c360i-pocs
     title: 360i proofs of concept
@@ -97,6 +115,7 @@ sources:
     commit: 9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e
     license: MIT
     used_for: USDM to CRF (ODM) generation (M3)
+    ci_fetchable: true
 
 # Files pinned by SHA-256 on top of their commit.
 files:
