@@ -481,6 +481,18 @@ def test_round_record_refuses_a_freeze_tag_and_writes_nothing(root, runs_dir, ki
                     "record, ADR-041); round record takes no --freeze"]
 
 
+def test_a_round_holds_an_api_run_that_failed_sealed_or_without_its_task_folder(root):
+    """K15 of read-3a's review: an API run fails as `sealed` (a sealed build) or
+    `task_folder` (no task folder); a round that holds one is written, with the kind
+    counted, not refused as a kind outside the closed lists."""
+    for kind in ("sealed", "task_folder"):
+        assert kind in rounds.API_FAILURES and kind in rounds.FAILURES
+        planted = copy.deepcopy(_valid_examples(root)[0])
+        planted["lines"][0]["failed"] = {kind: 1}
+        planted["left_out"]["failed"] = {kind: 1}
+        assert rounds.content_problems(planted) == [], kind
+
+
 def test_the_kit_sets_of_a_round_pair_with_its_split(root, made):
     """The content check (ADR-046, decision 8): train with null, sealed with "seeds", dev or
     test with "ledger" or "seeds"; each wrong pairing planted."""

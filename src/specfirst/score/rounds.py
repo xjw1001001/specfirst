@@ -109,7 +109,9 @@ CLI_FAILURES = ("trace", "canary", "tools_changed", "task", "command", "invalid_
                 "over_budget")
 API_FAILURES = tuple(sorted({*apis.RETRIED, *apis.NOT_SENT, *apis.BY_STATUS.values(),
                              "spend_limit", "http_error", "refusal", "max_tokens",
-                             "unexpected_stop", "invalid_response", "invalid_output"}))
+                             "unexpected_stop", "invalid_response", "invalid_output",
+                             # read-3a: a sealed build, no task folder (K15 of its review)
+                             "sealed", "task_folder"}))
 FAILURES = tuple(sorted({*CLI_FAILURES, *API_FAILURES}))
 LEFT_OUT = ("kit_missing", "kit_differs", "set_unknown", "not_current")
 # What a person's outputs.yaml states: the planned outputs (ADR-031, decision 6).
