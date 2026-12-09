@@ -51,7 +51,7 @@
       "items": { "$ref": "#/$defs/line" }
     },
     "ceiling": {
-      "description": "Per stage: arm C on the input set docs, the parser on the standard form, which must score 100%. pilot_p2: the gold decisions' own reproduction share on the pilot; named, and empty until a round holds the pilot.",
+      "description": "Per stage: arm C on the input set docs, the parser on the standard form, which must score 100%. pilot_p2: the gold decisions' own reproduction share on the pilot, {right, of}; null until a round holds the pilot.",
       "type": "object",
       "propertyNames": { "enum": ["C", "T"] },
       "additionalProperties": {
@@ -62,7 +62,7 @@
           "kits": { "$ref": "#/$defs/count" },
           "values": { "$ref": "#/$defs/ratio" },
           "cells_twin": { "$ref": "#/$defs/ratio" },
-          "pilot_p2": { "type": ["null", "object"] }
+          "pilot_p2": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/ratio" } ] }
         }
       }
     },
@@ -83,7 +83,7 @@
     },
     "cost": { "$ref": "#/$defs/cost" },
     "replay_only": {
-      "description": "No scored run of arm R is fresh (issue #40, ADR-038): replayed, stored, none or unknown only; no spread between calls can show.",
+      "description": "No scored run of arm R is fresh (issue #40, ADR-038): replayed, stored, none or unknown only; no spread between calls can show. A CLI run made before read-3 is unknown, so not fresh, though its call counts as live in cost.calls.",
       "type": "boolean"
     }
   },

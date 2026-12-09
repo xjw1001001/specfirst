@@ -277,8 +277,7 @@ def _place_problems(record: dict, names: Labels, catalog_kinds: dict[str, str]) 
     if unit not in names.units:
         found.append("unit: no unit of a catalog")
     elif catalog_kinds.get(str(unit)) not in (None, record.get("kind")):
-        found.append(f"kind: the unit is a {catalog_kinds.get(str(unit))}, not "
-                     f"{record.get('kind')}")
+        found.append("kind: not the kind of its unit in the catalog")
     held = record.get("conditions") or {}
     if held.get("catalog") not in names.catalogs:
         found.append("conditions/catalog: not a catalog label of standard/versions.yaml")
@@ -298,20 +297,21 @@ def _place_problems(record: dict, names: Labels, catalog_kinds: dict[str, str]) 
     for archetype in ((record.get("kits") or {}).get("by_archetype") or {}):
         if archetype not in names.archetypes:
             found.append("kits/by_archetype: a key is no archetype")
-    return found + split_problems(record) + few_kits(record)
+    return found + split_problems(record) + few_kits(record, names.all())
 
 
-def few_kits(record: dict) -> list[str]:
+def few_kits(record: dict, known: frozenset[str] = frozenset()) -> list[str]:
     """ADR-016, decision 4: the scores of kits outside train are given summed over the
     kits; the cell counts of one kit can narrow its table decisions. In a round of dev,
-    test or sealed kits, a line or a ceiling scores none or at least MIN_SPREAD kits."""
+    test or sealed kits, a line or a ceiling scores none or at least MIN_SPREAD kits. A
+    ceiling key outside the closed lists (`known`) is shown as `?`."""
     split = (record.get("conditions") or {}).get("split")
     if split == TRAIN:
         return []
     found = []
     places = [(f"lines/{number}", line) for number, line in
               enumerate(record.get("lines") or []) if isinstance(line, dict)]
-    places += [(f"ceiling/{stage}", item) for stage, item in
+    places += [(f"ceiling/{stage if stage in known else '?'}", item) for stage, item in
                sorted((record.get("ceiling") or {}).items()) if isinstance(item, dict)]
     for where, item in places:
         kits = item.get("kits")
@@ -344,6 +344,8 @@ def problems(root: Path, record: dict, secrets: Secrets | None = None,
     refused key in a path is shown as `?`."""
     from specfirst import __version__
 
+    if not isinstance(record, dict):
+        return ["the record is not a JSON object"]
     secrets = secrets or Secrets(decision_ids=decision_ids(root))
     found: list[str] = []
     names = labels(root)
@@ -367,7 +369,11 @@ def problems(root: Path, record: dict, secrets: Secrets | None = None,
             allowed = allowed | {held["specfirst"]}
     catalog, _ = unit_hashes.pair(root)
     kinds = {name: str(unit.kind) for name, unit in catalog.units.items()}
-    found += _place_problems(record, names, kinds)
+    try:
+        found += _place_problems(record, names, kinds)
+    except (AttributeError, KeyError, TypeError, ValueError):  # one plain line, no raise
+        found.append("the record is not of the shape of round@0 (its schema problems say "
+                     "where)")
     known = allowed | hashes
 
     def shown_of(path: Iterable) -> str:
@@ -397,18 +403,30 @@ def problems(root: Path, record: dict, secrets: Secrets | None = None,
 # ---- committed records ---------------------------------------------------------------------
 
 
-def name_problems(relative: str, record: dict) -> list[str]:
+NOTE = "README.md"  # the one file of docs/rounds/ that is no record, beside the unit folders
+
+
+def shown_path(relative: str, units: frozenset[str] = frozenset()) -> str:
+    """A path under docs/rounds/ as a problem may print it: the folder, a unit of the
+    catalogs, a round file's name and the note; any other part as `?` (lesson 120)."""
+    parts = relative.split("/")
+    head = len(rounds.FOLDER)
+    return "/".join(part if (number < head and part == rounds.FOLDER[number])
+                    or part in units or FILE.match(part) or part == NOTE else "?"
+                    for number, part in enumerate(parts))
+
+
+def name_problems(relative: str, record: dict, units: frozenset[str] = frozenset()) -> list[str]:
     """A file docs/rounds/<unit>/round-<NNN>.json names the record's unit and round."""
     parts = relative.split("/")
+    shown = shown_path(relative, units)
     if len(parts) != 4 or parts[:2] != list(rounds.FOLDER) or not FILE.match(parts[3]):
-        return [f"{relative}: a round file is docs/rounds/<unit>/round-<NNN>.json"]
+        return [f"{shown}: a round file is docs/rounds/<unit>/round-<NNN>.json"]
     found = []
     if parts[2] != record.get("unit"):
-        found.append(f"{relative}: in the folder of {parts[2]}, a record of "
-                     f"{record.get('unit')}")
+        found.append(f"{shown}: the record names another unit than its folder")
     if int(FILE.match(parts[3]).group(1)) != record.get("round"):
-        found.append(f"{relative}: named round {parts[3][6:9]}, a record of round "
-                     f"{record.get('round')}")
+        found.append(f"{shown}: the record names another round than its file")
     return found
 
 
@@ -420,52 +438,69 @@ def _git(root: Path, *args: str) -> str:
     return done.stdout
 
 
-def history_problems(root: Path) -> list[str]:
+def _raw_changes(text: str) -> Iterator[tuple[str, str, str, str]]:
+    """(commit, status, new blob, path) of `git log --raw -z --format=@%H`: the paths
+    as they are, never quoted, whatever bytes they hold."""
+    commit, info = "", None
+    for token in text.split("\0"):
+        if info is not None:  # the path of the entry before it
+            fields = info.split()
+            yield commit, fields[4][0], fields[3], token
+            info = None
+            continue
+        for piece in token.split("\n"):
+            if piece.startswith("@"):
+                commit = piece[1:]
+            elif piece.startswith(":"):
+                info = piece
+
+
+def history_problems(root: Path, units: frozenset[str] = frozenset()) -> list[str]:
     """Every change of a round file in the history HEAD reaches: only additions, each path
-    with one content. A merge is read against each of its parents (`-m`), renames as a
-    deletion and an addition."""
+    with one content. Every commit is read, side branches too (`--full-history`), a merge
+    against each of its parents (`-m`), renames as a deletion and an addition; paths are
+    read unquoted (`-z`) and shown by `shown_path`."""
     folder = "/".join(rounds.FOLDER) + "/"
-    text = _git(root, "log", "-m", "--no-renames", "--raw", "--no-abbrev", "--format=@%H",
-                "HEAD", "--", folder)
+    text = _git(root, "log", "-m", "--full-history", "--no-renames", "--raw", "--no-abbrev",
+                "-z", "--format=@%H", "HEAD", "--", folder)
     found: list[str] = []
     blobs: dict[str, set[str]] = {}
-    commit = ""
-    for line in text.splitlines():
-        if line.startswith("@"):
-            commit = line[1:]
-            continue
-        if not line.startswith(":"):
-            continue
-        info, _, path = line.partition("\t")
-        fields = info.split()
-        status, new = fields[4][0], fields[3]
+    for commit, status, new, path in _raw_changes(text):
         if not FILE.match(path.rsplit("/", 1)[-1]):
             continue
         if status == "A":
             blobs.setdefault(path, set()).add(new)
         else:
             what = {"M": "changed", "D": "deleted", "T": "changed in type"}.get(status, status)
-            found.append(f"{path}: {what} in {commit[:12]}; a round file is written once")
-    found += [f"{path}: added with {len(held)} contents; a round file is written once"
-              for path, held in sorted(blobs.items()) if len(held) > 1]
+            found.append(f"{shown_path(path, units)}: {what} in {commit[:12]}; a round file "
+                         "is written once")
+    found += [f"{shown_path(path, units)}: added with {len(held)} contents; a round file is "
+              "written once" for path, held in sorted(blobs.items()) if len(held) > 1]
     return sorted(set(found))
 
 
 def committed_problems(root: Path) -> list[str]:
-    """Every round file of the checkout: its name, its schema and closed lists, no secret
-    of the catalog; and its history (`history_problems`)."""
+    """Every file of docs/rounds/ at any depth but the note beside the unit folders: its
+    name, its canonical text, its schema and closed lists, no secret of the catalog; and
+    the history (`history_problems`). A problem shows its path by `shown_path`."""
     found = []
     base = root.joinpath(*rounds.FOLDER)
-    for path in sorted(base.glob("*/*")) if base.is_dir() else []:
+    units = labels(root).units if base.is_dir() else frozenset()
+    note = "/".join((*rounds.FOLDER, NOTE))
+    for path in sorted(p for p in base.rglob("*") if p.is_file()) if base.is_dir() else []:
         relative = path.relative_to(root).as_posix()
-        try:
-            record = json.loads(path.read_text(encoding="ascii"))
-        except (OSError, ValueError) as error:
-            found.append(f"{relative}: {error}")
+        if relative == note:
             continue
-        if path.read_text(encoding="ascii") != rounds.text_of(record):
-            found.append(f"{relative}: not in the canonical form (sorted keys, indent 1)")
-        found += name_problems(relative, record)
-        found += [f"{relative}: {problem}"
-                  for problem in problems(root, record, strict=False)]
-    return found + history_problems(root)
+        shown = shown_path(relative, units)
+        try:
+            text = path.read_text(encoding="ascii")
+            record = json.loads(text)
+        except (OSError, ValueError):
+            found.append(f"{shown}: a round file is docs/rounds/<unit>/round-<NNN>.json, "
+                         "ASCII JSON")
+            continue
+        if text != rounds.text_of(record):
+            found.append(f"{shown}: not in the canonical form (sorted keys, indent 1)")
+        found += name_problems(relative, record if isinstance(record, dict) else {}, units)
+        found += [f"{shown}: {problem}" for problem in problems(root, record, strict=False)]
+    return found + history_problems(root, units)

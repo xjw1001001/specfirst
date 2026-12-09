@@ -46,6 +46,7 @@ KITS = 5  # train kits: a spread shows from five
 OTHER_SEED = "read-1d"  # its kit 1 is the fifth train kit
 DEV = 5  # kit 5 of the gate seed: a dev kit
 UNIT = "tfl-ae-summary"
+KIT_FORM = "sf4k7mzq"  # of the form of a kit ID (site-1's plant), no kit's
 MODULE = "mod-ae-emergence"
 SETS = ("docs", "person", "extra:shells")
 _STATE: dict[str, object] = {}
@@ -206,7 +207,7 @@ def content(root: Path, out: Out) -> bool:
         planted.append(_holds(out, f"{reason}, in the record", found))
     # A committed record is checked with no kit given (lesson 117): the form of a kit ID.
     record_ = copy.deepcopy(honest_sealed)
-    record_["conditions"]["freeze"] = "sf4k7mzq"
+    record_["conditions"]["freeze"] = KIT_FORM
     found = [p for p in rounds.content_problems(record_) if "the form of a kit ID" in p]
     planted.append(_holds(out, "a freeze tag of the form of a kit ID, no kit given", found))
     try:
@@ -361,13 +362,14 @@ def frozen(root: Path, out: Out) -> bool:
     _git(repo, "init", "--quiet", "-b", "main")
     _commit(repo, "round-001.json", "{}\n", "round 1")
     _commit(repo, "round-002.json", "{}\n", "round 2")
-    honest = roundcheck.history_problems(repo)
+    units = frozenset({UNIT})
+    honest = roundcheck.history_problems(repo, units)
     out(f"a repository of two rounds: {len(honest)} problems")
     planted = []
 
     def plant(name: str, steps: Callable[[], None], wanted: str) -> None:
         steps()
-        hits = [p for p in roundcheck.history_problems(repo) if wanted in p]
+        hits = [p for p in roundcheck.history_problems(repo, units) if wanted in p]
         planted.append(_holds(out, name, hits))
 
     _git(repo, "branch", "start")
@@ -392,7 +394,96 @@ def frozen(root: Path, out: Out) -> bool:
         _git(repo, "merge", "--quiet", "-s", "ours", "-m", "merge", "side")
 
     plant("one round file added twice, a merge keeps one", two_contents, "round-004.json")
-    return not found and not honest and all(planted)
+    _git(repo, "reset", "--quiet", "--hard", "start")
+
+    def merge_alone() -> None:  # review of read-1d, N2
+        _git(repo, "checkout", "--quiet", "-b", "other", "start")
+        (repo / "other.txt").write_text("other\n", encoding="ascii")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "--quiet", "-m", "other")
+        _git(repo, "checkout", "--quiet", "main")
+        _git(repo, "merge", "--quiet", "--no-ff", "--no-commit", "other")
+        (repo / "docs" / "rounds" / UNIT / "round-001.json").write_text(
+            '{"merge": 1}\n', encoding="ascii", newline="\n")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "--quiet", "-m", "a merge that alone changes round 1")
+
+    plant("a merge that alone changes a round file", merge_alone, "round-001.json: changed")
+    _git(repo, "reset", "--quiet", "--hard", "start")
+
+    def quoted() -> None:  # review of read-1d, N3: git quotes this path unless -z
+        folder = repo / "docs" / "rounds" / 'a"b'
+        folder.mkdir()
+        (folder / "round-001.json").write_text("{}\n", encoding="ascii", newline="\n")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "--quiet", "-m", "a folder git quotes")
+        _git(repo, "rm", "--quiet", "-r", 'docs/rounds/a"b')
+        _git(repo, "commit", "--quiet", "-m", "delete it")
+
+    plant("a round file in a folder git quotes, deleted", quoted,
+          "docs/rounds/?/round-001.json: deleted")
+    files_held = _committed_files(root, out)
+    return not found and not honest and all(planted) and files_held
+
+
+def _committed_files(root: Path, out: Out) -> bool:
+    """`committed_problems` on a repository of its own, the standard of the checkout linked
+    in: every file of docs/rounds/ but the note is held to its name, its canonical text and
+    the content check, and no problem repeats a refused string (review of read-1d, F1 and
+    F3)."""
+    repo = _scratch() / "committed"
+    repo.mkdir()
+    _git(repo, "init", "--quiet", "-b", "main")
+    (repo / "standard").symlink_to(root / "standard", target_is_directory=True)
+    examples = root / "standard" / "schemas" / "examples" / "round.examples.json"
+    dev = json.loads(examples.read_text(encoding="ascii"))["valid"][0]["instance"]
+    text = rounds.text_of(dev)
+
+    def put(relative: str, content: str) -> None:
+        path = repo / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="ascii", newline="\n")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "--quiet", "-m", relative)
+
+    put("docs/rounds/README.md", "# Round records\n")
+    put(f"docs/rounds/{UNIT}/round-001.json", text)
+    honest = roundcheck.committed_problems(repo)
+    out(f"a repository of a committed dev round and the note: {len(honest)} problems")
+    _git(repo, "branch", "start")
+    sealed = copy.deepcopy(dev)
+    sealed["conditions"].update({"split": "sealed", "freeze": KIT_FORM})
+    sealed["kits"]["by_split"] = {"sealed": sealed["kits"]["count"]}
+    sealed["round"] = 9
+    shape = "a round file is docs/rounds/<unit>/round-<NNN>.json"
+    plants = [
+        ("a record directly in docs/rounds/", "docs/rounds/round-009.json",
+         rounds.text_of(sealed), f"docs/rounds/round-009.json: {shape}"),
+        ("a freeze tag of the form of a kit ID, committed", "docs/rounds/round-009.json",
+         rounds.text_of(sealed), "docs/rounds/round-009.json: conditions/freeze (value): "
+         "refused, a string of the form of a kit ID"),
+        ("a round file misnamed", f"docs/rounds/{UNIT}/round-2.json", text,
+         f"docs/rounds/{UNIT}/?: {shape}"),
+        ("a round file one folder deeper", f"docs/rounds/{UNIT}/deeper/round-001.json", text,
+         f"docs/rounds/{UNIT}/?/round-001.json: {shape}"),
+        ("a round file not in the canonical form", f"docs/rounds/{UNIT}/round-004.json",
+         json.dumps({**dev, "round": 4}), f"docs/rounds/{UNIT}/round-004.json: not in the "
+         "canonical form"),
+        ("a round file in the folder of no unit, named as a kit ID",
+         f"docs/rounds/{KIT_FORM}/round-001.json", text,
+         "docs/rounds/?/round-001.json: the record names another unit than its folder"),
+    ]
+    held, repeated = [], []
+    for name, relative, content, wanted in plants:
+        put(relative, content)
+        found = roundcheck.committed_problems(repo)
+        held.append(_holds(out, name, [p for p in found if p.startswith(wanted)]))
+        repeated += [p for p in found if KIT_FORM in p or str(repo) in p]
+        _git(repo, "reset", "--quiet", "--hard", "start")
+        _git(repo, "clean", "--quiet", "-fdx")
+    out(f"  problems that repeat a planted string or a folder of the machine: "
+        f"{len(repeated)}")
+    return not honest and all(held) and not repeated
 
 
 def done(root: Path, out: Out) -> bool:

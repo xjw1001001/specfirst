@@ -303,13 +303,20 @@ def build_counts(score, outputs: set[str] | None, extra_units: dict[str, str],
     return found
 
 
-def reading_counts(result, unit: str, asked: set, given: set[str]) -> tuple[dict, dict]:
+Given = set[tuple[str, str | None]]  # (decision, unit); no unit: given for every unit
+
+
+def is_given(key: tuple, given: Given) -> bool:
+    return (key[0], key[1]) in given or (key[0], None) in given
+
+
+def reading_counts(result, unit: str, asked: set, given: Given) -> tuple[dict, dict]:
     """The reading of a unit's decisions, and of those its inputs give by design."""
     from specfirst.score.reading import DIMENSIONS
 
     items = [item for item in result.reading.decisions if item.key[1] == unit]
-    read = [item for item in items if item.key[0] not in given]
-    held = [item for item in items if item.key[0] in given]
+    read = [item for item in items if not is_given(item.key, given)]
+    held = [item for item in items if is_given(item.key, given)]
     by_class: dict[str, dict] = {}
     for item in read:
         row = by_class.setdefault(item.gold_class or "unknown", {
@@ -412,7 +419,7 @@ class Scorer:
     prove: bool
     kits: dict[str, object] = field(default_factory=dict)
     machines: dict[str, object] = field(default_factory=dict)
-    shells: dict[tuple[str, str], set[str]] = field(default_factory=dict)
+    shells: dict[tuple[str, str], Given] = field(default_factory=dict)
 
     def kit(self, folder: Path):
         from specfirst.score import kit as kitscore
@@ -445,16 +452,17 @@ class Scorer:
                             prove=self.prove)
         return kit, machine, case, result, asked
 
-    def shell_given(self, kit, machine, case) -> set[str]:
+    def shell_given(self, kit, machine, case) -> Given:
         """The decisions whose other values change the rows or the columns of an output of
-        the kit on its visible data: a shell shows them (ADR-031, point D, Q3)."""
+        the kit on its visible data: a shell shows them (ADR-031, point D, Q3). By
+        (decision, unit): a decision of two units may change a shell for one of them."""
         from specfirst.compile import compiler
         from specfirst.score import build, scorer
 
         key = (kit.id, case.stage)
         if key not in self.shells:
             data, gold = scorer.staged(machine, case, "visible")
-            found: set[str] = set()
+            found: Given = set()
             for record in case.gold:
                 if record.get("unit") not in case.units or record.get("value") is None:
                     continue
@@ -468,18 +476,20 @@ class Scorer:
                                          made.failure, made.not_produced)
                     if any(not (output.produced and output.rows_equal
                                 and output.columns_equal) for output in scored.outputs):
-                        found.add(record["id"])
+                        found.add(ident)
                         break
             self.shells[key] = found
         return self.shells[key]
 
 
-def given_of(selection: str, shells: Callable[[], set[str]]) -> set[str]:
-    """The decisions a selection gives by design (ADR-031, point D, Q3)."""
+def given_of(selection: str, shells: Callable[[], Given]) -> Given:
+    """The decisions a selection gives by design (ADR-031, point D, Q3), as (decision,
+    unit); a person's outputs.yaml gives its decisions for every unit."""
     if selection == CEILING_SET or not selection:
         return set()
     names = selection.partition("/")[2].split(",")
-    given = set(GIVEN_BY_OUTPUTS) if "outputs" in names else set()
+    given: Given = ({(ident, None) for ident in GIVEN_BY_OUTPUTS} if "outputs" in names
+                    else set())
     if SHELLS in names:
         given |= shells()
     return given

@@ -660,9 +660,16 @@ What exists:
   refused kinds with their reason, five kits outside train) and the check
   of committed round files and of git history.
 - `src/specfirst/score/roundgate.py`: the checks of the gate read-1d, on
-  kits 1 to 5 of the gate seed (25 runs, no model).
+  five train kits of the gate seeds (25 runs) and one dev kit (one run), no
+  model.
 - `standard/schemas/round.schema.json` (`specfirst/round@0`) and its
   examples.
+- Site's reader (`specfirst.roundfiles`, site-1) runs this content check
+  before its own reading, beside its kit-ID check. The content check reuses
+  `roundfiles.KIT_ID`: a string of the form of a kit ID is refused with no
+  kit given (site-1's lesson 117). tests/unit/test_progress.py tests site's
+  reading behind the kit-ID check alone and holds this check's own words
+  for four plants (7783b0d; approved through the coordinating session).
 
 Left open, for whoever takes them up:
 
@@ -670,7 +677,7 @@ Left open, for whoever takes them up:
   `build.planning` from `BuildScore` (they are typed in round@0).
 - catalog4 (ADR-029) on main: fill `reading.review`.
 - read-3 (issue #40): `provenance` in run.json or api.json; the writer
-  reads a string or a dict with `kind`.
+  reads a string or a dict with `source` (`provenance_of`).
 - exam (issue #37): fill `seen` per line.
 - API runs are `set_unknown` until ADR-037, decision 13 gives api.json
   the keys of record version 2.

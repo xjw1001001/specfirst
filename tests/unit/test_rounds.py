@@ -13,6 +13,7 @@ import json
 import shutil
 from fractions import Fraction
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -283,6 +284,60 @@ def test_a_freeze_tag_of_the_form_of_a_kit_id_is_refused_without_its_kit(root):
         assert rounds.content_problems(planted) == [], tag
 
 
+KIT_FORM = "sf4k7mzq"  # of the form of a kit ID (site-1's plant), no kit's
+
+
+def _valid_examples(root: Path) -> list[dict]:
+    path = root / "standard" / "schemas" / "examples" / "round.examples.json"
+    return [e["instance"] for e in json.loads(path.read_text(encoding="ascii"))["valid"]]
+
+
+def test_no_problem_of_a_committed_record_repeats_what_it_refuses(root):
+    """The kind and a ceiling key of a record are shown as fixed words or `?`, never as
+    they stand (ADR-039, decision 7; review of read-1d, F1)."""
+    planted = copy.deepcopy(_valid_examples(root)[0])  # a dev round
+    planted["kind"] = KIT_FORM
+    planted["ceiling"][KIT_FORM] = {**planted["ceiling"]["C"], "kits": 1}
+    found = rounds.content_problems(planted)
+    assert any(p.startswith("kind: ") for p in found), found
+    assert any(p.startswith("ceiling/?/kits: 1") for p in found), found
+    assert not any(KIT_FORM in p for p in found), found
+
+
+def test_a_record_of_another_shape_gives_problems_not_an_error(root):
+    """One plain line per problem, whatever the shape (review of read-1d, N1)."""
+    dev = _valid_examples(root)[0]
+    shapes = [lambda r: r.update({"unit": [UNIT]}),
+              lambda r: r["lines"][0].update({"selection": {"docs": 1}}),
+              lambda r: r.update({"lines": {"0": r["lines"][0]}}),
+              lambda r: r.update({"lines": ["docs"]}),
+              lambda r: r.update({"ceiling": [1]}),
+              lambda r: r.update({"conditions": "dev"}),
+              lambda r: r.update({"kits": {"by_split": ["dev"]}})]
+    for number, change in enumerate(shapes):
+        planted = copy.deepcopy(dev)
+        change(planted)
+        found = rounds.content_problems(planted)
+        assert found and all(isinstance(p, str) for p in found), number
+    assert rounds.content_problems([dev]) == ["the record is not a JSON object"]
+
+
+def test_a_decision_a_shell_gives_is_given_for_its_unit_only():
+    """Given decisions are pairs (decision, unit); a pair with no unit is given for every
+    unit (tfl.output.include). Review of read-1d, N8."""
+    def item(ident: str, unit: str):
+        return SimpleNamespace(key=(ident, unit), gold_class="house_default",
+                               gold_status=None, value=True, marks=lambda: {})
+
+    result = SimpleNamespace(reading=SimpleNamespace(
+        decisions=[item("d.x", UNIT), item("d.x", MODULE)],
+        unmapped=SimpleNamespace(given=0, gold=0, hits=0)))
+    for given, held in (({("d.x", MODULE)}, 0), ({("d.x", UNIT)}, 1), ({("d.x", None)}, 1),
+                        (set(), 0)):
+        reading, counts = rounds.reading_counts(result, UNIT, set(), given)
+        assert (reading["decisions"], counts["decisions"]) == (1 - held, held), given
+
+
 def test_a_planted_label_of_the_input_is_refused_before_the_write(root, runs_dir, kits_dir,
                                                                   kit_dir, tmp_path):
     """Issue #47, acceptance 2: a kit ID or a decision value in the input. The writer takes
@@ -420,11 +475,12 @@ def test_a_spread_needs_five_kits_and_is_in_whole_percent():
 
 
 def test_what_a_selection_gives_by_design():
-    shells = {"tfl.ae.summary.rows"}
+    shells = {("tfl.ae.summary.rows", UNIT)}
     assert rounds.given_of("docs", lambda: shells) == set()
-    assert rounds.given_of("person/outputs,start", lambda: shells) == {"tfl.output.include"}
+    assert rounds.given_of("person/outputs,start", lambda: shells) == {
+        ("tfl.output.include", None)}
     assert rounds.given_of("extra/outputs,shells,start", lambda: shells) == {
-        "tfl.output.include", "tfl.ae.summary.rows"}
+        ("tfl.output.include", None), ("tfl.ae.summary.rows", UNIT)}
     assert roundcheck.selections() == {"docs", "person/outputs,start",
                                        "extra/define,outputs,start",
                                        "extra/outputs,shells,start",
@@ -467,6 +523,76 @@ def test_the_history_holds_every_round_file_written_once(repo, git):
     _round(repo, git, '{"main": 1}\n', "round 4 on main", "round-004.json")
     git(repo, "merge", "--quiet", "-s", "ours", "-m", "merge", "side")
     assert any("round-004.json" in p for p in roundcheck.history_problems(repo))
+
+
+def test_the_history_reads_every_merge_and_every_path(repo, git):
+    """A merge that alone changes a round file; a folder whose name git quotes (review of
+    read-1d, N2 and N3). A folder that is no unit is shown as `?`."""
+    units = frozenset({UNIT})
+    _round(repo, git, "{}\n", "round 1")
+    git(repo, "checkout", "--quiet", "-b", "side")
+    (repo / "other.txt").write_text("other\n", encoding="ascii")
+    git(repo, "add", "-A")
+    git(repo, "commit", "--quiet", "-m", "other")
+    git(repo, "checkout", "--quiet", "main")
+    git(repo, "merge", "--quiet", "--no-ff", "--no-commit", "side")
+    (repo / "docs" / "rounds" / UNIT / "round-001.json").write_text('{"merge": 1}\n',
+                                                                     encoding="ascii")
+    git(repo, "add", "-A")
+    git(repo, "commit", "--quiet", "-m", "a merge that alone changes round 1")
+    found = roundcheck.history_problems(repo, units)
+    assert any(p.startswith(f"docs/rounds/{UNIT}/round-001.json: changed in") for p in found)
+    quoted = repo / "docs" / "rounds" / 'a"b'
+    quoted.mkdir()
+    (quoted / "round-001.json").write_text("{}\n", encoding="ascii")
+    git(repo, "add", "-A")
+    git(repo, "commit", "--quiet", "-m", "a folder git quotes")
+    git(repo, "rm", "--quiet", "-r", 'docs/rounds/a"b')
+    git(repo, "commit", "--quiet", "-m", "delete it")
+    found = roundcheck.history_problems(repo, units)
+    assert any(p.startswith("docs/rounds/?/round-001.json: deleted in") for p in found), found
+
+
+def _commit_file(repo: Path, git, relative: str, text: str) -> None:
+    path = repo / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="ascii", newline="\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "--quiet", "-m", relative)
+
+
+def test_every_file_of_the_folder_of_rounds_is_checked(root, repo, git):
+    """README.md beside the unit folders is the one note; every other file of docs/rounds/,
+    at any depth, is held to its name, its canonical text and the content check, and a
+    problem shows a folder that is no unit as `?` (review of read-1d, F1 and F3)."""
+    (repo / "standard").symlink_to(root / "standard", target_is_directory=True)
+    dev = _valid_examples(root)[0]
+    text = rounds.text_of(dev)
+    _commit_file(repo, git, "docs/rounds/README.md", "# Round records\n")
+    _commit_file(repo, git, f"docs/rounds/{UNIT}/round-001.json", text)
+    assert roundcheck.committed_problems(repo) == []
+    sealed = copy.deepcopy(dev)
+    sealed["conditions"].update({"split": "sealed", "freeze": KIT_FORM})
+    sealed["kits"]["by_split"] = {"sealed": sealed["kits"]["count"]}
+    sealed["round"] = 9
+    _commit_file(repo, git, "docs/rounds/round-009.json", rounds.text_of(sealed))
+    _commit_file(repo, git, f"docs/rounds/{UNIT}/round-2.json", text)
+    _commit_file(repo, git, f"docs/rounds/{UNIT}/deeper/round-001.json", text)
+    _commit_file(repo, git, f"docs/rounds/{UNIT}/round-004.json",
+                 json.dumps({**dev, "round": 4}))
+    _commit_file(repo, git, f"docs/rounds/{KIT_FORM}/round-001.json", text)
+    found = roundcheck.committed_problems(repo)
+    shape = "a round file is docs/rounds/<unit>/round-<NNN>.json"
+    for wanted in (f"docs/rounds/round-009.json: {shape}",
+                   "docs/rounds/round-009.json: conditions/freeze (value): refused, a "
+                   "string of the form of a kit ID",
+                   f"docs/rounds/{UNIT}/?: {shape}",
+                   f"docs/rounds/{UNIT}/?/round-001.json: {shape}",
+                   f"docs/rounds/{UNIT}/round-004.json: not in the canonical form",
+                   "docs/rounds/?/round-001.json: the record names another unit than its "
+                   "folder"):
+        assert any(p.startswith(wanted) for p in found), (wanted, found)
+    assert not any(KIT_FORM in p or str(repo) in p for p in found), found
 
 
 def test_the_checkout_holds_no_round_file_that_fails(root):
