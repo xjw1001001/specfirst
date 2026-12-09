@@ -1,0 +1,74 @@
+name: Method semantics
+description: >-
+  Propose a method for the registry, or an option of one: what it computes, its
+  options as numbered statements, and test vectors.
+title: "[methods] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The method registry gives every statistical method numbered semantics and
+        test vectors (PLAN.md section 7.3). A method is accepted when its vectors
+        pass in every engine that implements it.
+
+        Public sources only (CONTRIBUTING.md, "Clean room").
+  - type: input
+    id: method
+    attributes:
+      label: Method
+      description: The ID of the registry entry, or a proposed ID in the form of the existing ones.
+      placeholder: test.fisher.exact
+    validations:
+      required: true
+  - type: textarea
+    id: computes
+    attributes:
+      label: What it computes
+      description: >-
+        The inputs it takes, the results it gives, and each rule as one numbered
+        statement: missing values, ties, empty cells, rounding. If the entry
+        exists, name the statement that is wrong or missing.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: >-
+        Each option with its values and the default. Two values count as two only
+        when a vector below gives them different results.
+      placeholder: |
+        quantile_definition: sas5 (default) | r7
+    validations:
+      required: true
+  - type: textarea
+    id: vectors
+    attributes:
+      label: Test vectors
+      description: >-
+        Invented inputs with the expected result for each option value, and how
+        the expected value was obtained: by hand, or with named software and its
+        version. Include an edge case (an empty cell, a tie, a missing value).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Public sources
+      description: >-
+        Where the definition comes from: a guideline, a textbook, the
+        documentation or the code of a public package, with version and place.
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean-room
+    attributes:
+      label: Clean room
+      options:
+        - label: >-
+            Everything in this issue comes from public sources or is invented for
+            it. Nothing comes from an employer's or a sponsor's studies, tools or
+            documents.
+          required: true

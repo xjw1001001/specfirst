@@ -1,0 +1,208 @@
+{
+ "condition": "notes",
+ "id": "task-65d0aae26078",
+ "inputs": {
+  "items": [],
+  "selection": "docs",
+  "set": "docs"
+ },
+ "keys": [
+  [
+   "trt.planned.source",
+   "mod-treatment"
+  ],
+  [
+   "trt.actual.source",
+   "mod-treatment"
+  ],
+  [
+   "trt.start.source",
+   "mod-treatment"
+  ],
+  [
+   "trt.end.source",
+   "mod-treatment"
+  ],
+  [
+   "trt.date.imputation",
+   "mod-treatment"
+  ],
+  [
+   "date.studyday.origin",
+   "mod-treatment"
+  ],
+  [
+   "pop.randomized.rule",
+   "mod-populations"
+  ],
+  [
+   "pop.safety.rule",
+   "mod-populations"
+  ],
+  [
+   "pop.safety.grouping",
+   "mod-populations"
+  ],
+  [
+   "pop.efficacy.rule",
+   "mod-populations"
+  ],
+  [
+   "disp.status.record",
+   "mod-populations"
+  ],
+  [
+   "ae.start.imputation",
+   "mod-ae-emergence"
+  ],
+  [
+   "ae.teae.start",
+   "mod-ae-emergence"
+  ],
+  [
+   "ae.teae.end",
+   "mod-ae-emergence"
+  ],
+  [
+   "ae.teae.no_start",
+   "mod-ae-emergence"
+  ],
+  [
+   "ae.related.values",
+   "mod-ae-emergence"
+  ],
+  [
+   "tfl.output.include",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.population",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.columns.arms",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.columns.total",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.percent.format",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.rounding.rule",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.ae.summary.rows",
+   "tfl-ae-summary"
+  ]
+ ],
+ "manifest": {
+  "TASK.md": "d328664335ad868fc5af40b5f17dc771fdccadd84ea22f0ac1df46b0560c60fc",
+  "inputs/data/sdtm/ae.json": "0430c695ed74a53096e316703edd405e7681552d364ba3b51bdcd7ed3b649eb5",
+  "inputs/data/sdtm/ae.parquet": "d123a5e1b31bd4cd1f1c112cb246d660e557c1b38ed3d7964abbfdf69ff83a5b",
+  "inputs/data/sdtm/define.xml": "0774be71ab624ecfec69cedd9e490f76d83760944256cae01e84cc29c3f525e2",
+  "inputs/data/sdtm/dm.json": "5142314f5f5b38b99bdec83ad2d106ba4fc595b8925a15faa09b6d0f9b744aca",
+  "inputs/data/sdtm/dm.parquet": "a121668b66762356a7acbb53606409b089791d098a3d25ea018014a87be66a5c",
+  "inputs/data/sdtm/ds.json": "5e78c9dcc163862746ec28753ebe4953eb24c2910b89e438dfceb02439bca5a9",
+  "inputs/data/sdtm/ds.parquet": "f192b99a9ec610807c2b9321262d2dcb35c1a04ce762455f3ee03e6d88a2cde0",
+  "inputs/data/sdtm/ex.json": "7be732c52fb36aaeb981aa2e8ff4e3ebc5d44ec8d43defd3b37dd922b5bd4d38",
+  "inputs/data/sdtm/ex.parquet": "501758b9060e877b1b63e4b49398e96d4ec19306997987968c26de86bf6566a3",
+  "inputs/data/sdtm/se.json": "3095ae867e6a5196741d16e08a35ec0dbb8a0a1342ac1aa75b895f905a6d4943",
+  "inputs/data/sdtm/se.parquet": "78ef7bdc37bf52362fbd1a9d0eb267147631826337b9830d2f0f389e509f09b9",
+  "inputs/data/sdtm/sv.json": "c9a672640b33de552535513c7d9592dafcb3a495ba8e01a81a88a8b85cdf4376",
+  "inputs/data/sdtm/sv.parquet": "986b5923428feead36d362be7ae5e51716841ec19ad9ef29d073074c51249254",
+  "inputs/data/sdtm/ta.json": "27994648db039809362ddcd04dca1a6bb470d3beb278c97cf803ebb4157fa0cd",
+  "inputs/data/sdtm/ta.parquet": "e1578e7ff14eb4c5c9b037ce412e22620d22a20f4631a77dbf0124c6e81c432d",
+  "inputs/data/sdtm/te.json": "922e33b7dac7c27ca2efaf3b52d456ec066b7b31c81a82bc6c24bddbfc6c6fc6",
+  "inputs/data/sdtm/te.parquet": "4ee31dad2993245e1d4a571d6230eb93abea96027081cf614427f349ef20d1ae",
+  "inputs/data/sdtm/ts.json": "50e869e1554c625060fe27f8508b5576f57f1fc7fd2d48a9f83fb519951dfd4e",
+  "inputs/data/sdtm/ts.parquet": "88ba83eb4782ae9d1a1d09064953b131d7fc52c0b5f0c7ca985f09eda135b0e4",
+  "inputs/data/sdtm/tv.json": "744d3483585cb5e6a16ad871954f2c229d27bb0af1bd4112320e235035ccc8fd",
+  "inputs/data/sdtm/tv.parquet": "42a677bce4db13c4fa96a7ee8b4124e51e06986d8657e2682011f6e19324d942",
+  "inputs/data/sdtm/vs.json": "5470b129ea6aa5388e74015af0ec95a4f1bff4001fb1dbff3b14ba7b1056cfe4",
+  "inputs/data/sdtm/vs.parquet": "362fa27dafd60ef78873dc75462798385585387dbba6835930acfe7dfdaae6e5",
+  "inputs/docs/protocol.md": "c3bc412abb2203abcc8303b9f7c4df6ba2ce5e8df37ec49f2bdc20d06dae4207",
+  "inputs/docs/sap.md": "e53c2f96b184c0317540fd1f263ab85c86dec01626580984f31a03bc93ad83a5",
+  "inputs/house/README.md": "6b1e5dcbe8453073c5f3a30a8845867de54f8800ee5d4e89dd946808cd715229",
+  "inputs/house/STANDARD.md": "a5fd57e3805e927a5fe57048cab92cbe959aa08d48d7fa6f3274a66dfdf19473",
+  "inputs/house/adam/adae.yaml": "b75279b6fe075b6cdcdaa2afae3e75cacbdd63aa63629778668ddc4941b3ed4c",
+  "inputs/house/adam/adsl.yaml": "882c0625a8286f52f29cbedeab2c5d19cc3dec8d4b0864c9bc334fe6ef6bff4e",
+  "inputs/house/adam/advs-without-visitdy.yaml": "0bef1b702a489249245c699ab50ac69c423f6e9c48ef0e140b7a1bf2110b1a02",
+  "inputs/house/adam/advs.yaml": "bdb4c4587a45033a53e48e1b95e2b2ed16d0b45709998037d6713457b1950217",
+  "inputs/house/ars/ae-soc-pt.yaml": "b3a10a75d15da18bb5c40bb28dbeeaa34cb2ee96c2bab820c1175236c156b463",
+  "inputs/house/ars/ae-summary.yaml": "5198778140a70b7de2d224b7b668528cb35e5b0f40ad030338e1fbf129703aca",
+  "inputs/house/ars/common.yaml": "a028dd8a17c7890f569fb9d5b6e7558f5c7fef6b89dbfd99d40a4f473481e702",
+  "inputs/house/ars/demographics.yaml": "e31a0c03d9736ceb2487c0afa4937dbd689a30d8073be0daa5892a1576ff4d88",
+  "inputs/house/ars/vitals-by-visit.yaml": "079e6aa96321033be1eebb29f061b001dcc558f2eb9ebf9cfcc4bdd4da899caa",
+  "inputs/house/defaults.yaml": "26b17bebb6ce14c09604dad0e922118ce3330d90666bff4b3c2c1af9d302666d",
+  "inputs/house/house.yaml": "4da92339a1f125a6aaf97544ecc37c682e943610a858e6d4dadf92d291f88b13",
+  "inputs/house/layout/ae-soc-pt.yaml": "9df59191243c670c0b5fe7a5b1f3d8a870d2a919435b2d2208f69bb3736c3e74",
+  "inputs/house/layout/ae-summary.yaml": "267964ce06dff857b84ab8cdbde3896f00bda29a51e7d877f8e610fe0182ec78",
+  "inputs/house/layout/demographics.yaml": "1145b30c60f35d2f9e8aa6995d33034a9b12c7f42ec39f4cda5156b08744e9cb",
+  "inputs/house/layout/vitals-by-visit.yaml": "842199913a3911e18a200f2d2be5ca1ce44fdcfbf6635a5d31e9e23a5b2b5788",
+  "knowledge/core-reader/SKILL.md": "72dc98a791d80744b027e23f1d1739c831b9ca32b942ef7ec529375cad9bb9d5",
+  "knowledge/mod-ae-emergence/SKILL.md": "e7791954c07c844e9751e3c18a82f32cdb4648eea21cf2c120947f4b0929c38d",
+  "knowledge/mod-populations/SKILL.md": "4547b0ce44bcbd13173dfcda9f5407b1b77e4b0e2b6cb1edbb8d2fb5a4086e30",
+  "knowledge/mod-treatment/SKILL.md": "4ac512ac3a53fd2783980705702a6c2d3c22c5c7354a632089ee996728c0b081",
+  "knowledge/tfl-ae-summary/SKILL.md": "8578b2d33eacad77f2fd62592de238c76670b35f3f4012c078e5a427c3177fce",
+  "standard/catalog/catalog.yaml": "99d6e54890b87beaf8773b6637dc3d601defd2d4433f0700928cd3bffd92ba20",
+  "standard/catalog/entries/ae.related.values.yaml": "7b568f33f9bc9a14b77f869a633943fa319b53877f62497b24377253228f5bdd",
+  "standard/catalog/entries/ae.start.imputation.yaml": "970e308affe19034b050f57cadb43ccfdb3288b2dab6abc5fd033f55c0fe3f8d",
+  "standard/catalog/entries/ae.teae.end.yaml": "43f7cdb444c47b7d4b0b3b46ca12cb1a54db14aebcd03631e6bdb9c17b2c0420",
+  "standard/catalog/entries/ae.teae.no_start.yaml": "4d64d9f04949fcc52085bb04a4f6945662200134c579cb90ec3e27c40e8fe9f0",
+  "standard/catalog/entries/ae.teae.start.yaml": "175a8febfa697e44ce428d7fcc17151217f3a2cad9f905ad818e0d2e0d7bf056",
+  "standard/catalog/entries/bds.baseline.rule.yaml": "a2835e72105a858dc45d667eaef69ccd5fd68cf6fc21d921241a8013c0689aa8",
+  "standard/catalog/entries/bds.eot.record.yaml": "5a46144b31483a28eefe592120f13d7f3f6eea36ccc899204c9da8c5d1e743e0",
+  "standard/catalog/entries/bds.timepoint.handling.yaml": "041d853f5e587645af1b9b162753d00a6960313880833d96c11a8e9478089a90",
+  "standard/catalog/entries/bds.unscheduled.use.yaml": "5ae2ade930ea04237e9a66606c83b69e54cd642c65548edf4cf3680213b8c9b9",
+  "standard/catalog/entries/bds.window.table.yaml": "a1606ddb64eaaf527374f7c36d05306d9a48f7107f21d7a64a125a1177929f2b",
+  "standard/catalog/entries/bds.window.tiebreak.yaml": "2225004f09898f14f21895b5f120bf0cff17c4ec894a0bd1cad26d0603486246",
+  "standard/catalog/entries/date.studyday.origin.yaml": "106b1ad40dae971814ef927def14133b01c8e5fbd968955d17f33dc2e2ff155c",
+  "standard/catalog/entries/demo.age.groups.yaml": "bde1ce8e5b06f71ee17ae2a411bc8523166854db8ce620bb03463282d82cbf70",
+  "standard/catalog/entries/demo.baseline.record.yaml": "f3428ed7dcb881ac02fa1fa643dcbb1eaf5895cc8feda1b59d1efc292809a6c8",
+  "standard/catalog/entries/demo.bmi.rule.yaml": "de991faf5157b9b15823bf9c5dfb0d5c62bf07da36ee8e302b8c8f23c0e05f7f",
+  "standard/catalog/entries/demo.race.pooling.yaml": "5505b306ea6eaba6f8b147f54fd99d66e0241595e87645c367dcd13cfc8a0ab7",
+  "standard/catalog/entries/disp.status.record.yaml": "b1f1a998eb6f7898e89b601b2d7cfa0f5972bdc3e8f1f2f022bdfd2d711df55a",
+  "standard/catalog/entries/pop.efficacy.rule.yaml": "0cbc2789dad233971598241aeda628efd865793b0d71fbafa8ae09664ad2af95",
+  "standard/catalog/entries/pop.randomized.rule.yaml": "8c7bf29bd2c8eb512b5fb0a80f48c05613bda31979cda35f7f99f1c83a4693c8",
+  "standard/catalog/entries/pop.safety.grouping.yaml": "46d6a2b33b77a09e24e3412d7062b51c238309750e6c66d15cba0234462ca36e",
+  "standard/catalog/entries/pop.safety.rule.yaml": "8dc229812836653e3f9bfd0b79e417ffe3df1f2e85bebe988ca4e72b639d431a",
+  "standard/catalog/entries/tfl.ae.socpt.counts.yaml": "1408d98644145badf6126ca71513126b6d8533ee678d0a43328adf5283318103",
+  "standard/catalog/entries/tfl.ae.socpt.sort.yaml": "624ebb70e84601c81e8aaad44cb4e5d5023c2ab28bd717dbb1041cf0c25fb1b6",
+  "standard/catalog/entries/tfl.ae.socpt.threshold.yaml": "a047531a364bfd6ee3720b1d65cf5e18925cbbb0e199e8dde8b89213f386fe96",
+  "standard/catalog/entries/tfl.ae.summary.rows.yaml": "0730f3c166d93c201747a7ab1d76b877aa57b3728c532e4d82e6c9c185134617",
+  "standard/catalog/entries/tfl.columns.arms.yaml": "c5016a39cba713034e57dc5d125b14bc49e5f5cd91f35da434c2948b69b4dc9a",
+  "standard/catalog/entries/tfl.columns.total.yaml": "8e23e17d3e7b1494dca015feed35756efca4cc6fcaa9ecd9ec2b6114ba00678f",
+  "standard/catalog/entries/tfl.decimals.rule.yaml": "984d9bb879e3803d6294c7b0d6a0b2acceb0356c9cdc1843d34e473ddf7493ae",
+  "standard/catalog/entries/tfl.demog.rows.yaml": "4027e98a2f19e67165d44c76caf4449df02d2b98123b7df2146c468ba2f83276",
+  "standard/catalog/entries/tfl.demog.stats.yaml": "c50590f1c7131cadd29b1c1febb5922cdf706472356bd421858cb3c66fccdbbe",
+  "standard/catalog/entries/tfl.denominator.yaml": "42c162f55bb63df2326e18ac6f71454f8cf50bf834ffe7e4cf48d2db2528d53d",
+  "standard/catalog/entries/tfl.output.include.yaml": "4fff05f66116cc962da3f4bbf930ebfd1619d496f20bf083e5a91efc181b62ad",
+  "standard/catalog/entries/tfl.percent.format.yaml": "730c986ecbde9ee1b4a0aca7b4541ebc002b612e0f203dc7e38da25624651ea2",
+  "standard/catalog/entries/tfl.population.yaml": "f59bec79c765cce34988e700fe2fe73ad4b3b7eac60d138c085ce14d12024b42",
+  "standard/catalog/entries/tfl.pvalue.format.yaml": "db3724b70dc13957ac1eff860b5595038ef083e654f9724be3844abde7a02533",
+  "standard/catalog/entries/tfl.quantile.definition.yaml": "b24aaff9794fd4d0c4f9aae80ecb72d2ec54f16e42e8e67b5e8f1774453752a9",
+  "standard/catalog/entries/tfl.rounding.rule.yaml": "a28fbdc999c96a488ece491b80448c446ca06fe32c9d34d784738ab6bfca3cea",
+  "standard/catalog/entries/tfl.tests.include.yaml": "2a4d15b007e2a809032286a0f818b47f130393d09c532c62a94592a37500153d",
+  "standard/catalog/entries/tfl.vs.layout.yaml": "1af19914ef6ee702f31a02b0158ce8d2e447b1c8d1720419e444e3ae14a4367f",
+  "standard/catalog/entries/tfl.vs.scope.yaml": "f5124aa89ee13410ac59c896d35afb5889cf1851aca94401e354197ee9498da8",
+  "standard/catalog/entries/trt.actual.source.yaml": "fe4f8fd6f295e9d7bfa3ff6af266863bfd9ba09914549324da5629bebe691619",
+  "standard/catalog/entries/trt.date.imputation.yaml": "7750eadf3de969361fe3aab9afa0100fa3dbdf31edeeba5cb7acc25030bcaa53",
+  "standard/catalog/entries/trt.end.source.yaml": "deff359c1987f6688fa32b57d752308cf0dae175aeb0b0fb8a062296557255c1",
+  "standard/catalog/entries/trt.planned.source.yaml": "0f0de2ed88d8c62ad0f7bd55ef1685975f845563cc3656c323961fce2bfb70d0",
+  "standard/catalog/entries/trt.start.source.yaml": "522f5ff3d364414f5abebdffd280819c85584d6f0eefe655c40d12600dc6daa2",
+  "standard/methods/registry.json": "00378d07862e1508bab1617bacf0eb8d8f3b9853a2f4cc7115545374dc503389",
+  "standard/schemas/decision-record.v1.schema.json": "d8e8f13e5be06dd4d02dda61f35c08668d8e981776b993dd7cc42cd8515198b6"
+ },
+ "stage": "C",
+ "units": [
+  "mod-treatment",
+  "mod-populations",
+  "mod-ae-emergence",
+  "tfl-ae-summary"
+ ]
+}

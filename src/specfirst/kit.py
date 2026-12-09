@@ -615,9 +615,11 @@ def tracked_data_problems(root: Path, names: list[str]) -> list[str]:
     such a folder, no file may have the suffix of a data or document format,
     be a Define-XML or other ODM file (an XML document with the root element
     ODM, in UTF-8 or UTF-16, under any name), or be byte for byte a file that
-    a kit of tier B or C or third_party/sources.yaml pins. A study document
-    retyped or converted to another format is beyond these checks, and so is
-    an ODM file in another encoding or compressed.
+    a kit of tier B or C or third_party/sources.yaml pins. A folder whose
+    manifest says tier A is spared the suffixes only: its fixtures are data
+    of our own, and the tier is what its own manifest says (issue #55). A
+    study document retyped or converted to another format is beyond these
+    checks, and so is an ODM file in another encoding or compressed.
     """
     problems = []
     tiers: dict[str, str] = {}
@@ -643,10 +645,8 @@ def tracked_data_problems(root: Path, names: list[str]) -> list[str]:
                                 "and the files of our own its manifest names (the exceptions, "
                                 "the layouts), nothing else")
                 continue
-        if tier == "A":
-            continue
         path = root / name
-        if path.suffix.lower() in DATA_SUFFIXES:
+        if tier != "A" and path.suffix.lower() in DATA_SUFFIXES:
             problems.append(f"{name}: study data or a study document in git")
         elif path.is_file():
             data = path.read_bytes()

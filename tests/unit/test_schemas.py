@@ -14,7 +14,7 @@ from jsonschema import Draft202012Validator
 from specfirst import schemas
 
 EXAMPLES = ("decision-record", "ard", "grid", "graph-node", "graph-edge", "catalog-entry",
-            "catalog-entry.v1", "house-defaults", "decision-record.v1")
+            "catalog-entry.v1", "house-defaults", "decision-record.v1", "round")
 
 
 def examples(root, name: str) -> dict:
