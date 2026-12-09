@@ -958,7 +958,8 @@ def _table(data: dict, built: int) -> str:
     return "\n".join([
         '<section class="card flush" aria-labelledby="h-units">',
         '<h2 id="h-units">Units and table families</h2>', filters,
-        '<div class="tablebox"><table id="units" class="units" role="table">',
+        '<div class="tablebox"><table id="units" class="units" role="table" '
+        f'aria-colcount="{len(COLUMNS)}">',
         f'<thead role="rowgroup"><tr role="row">{head}</tr></thead>',
         f'<tbody role="rowgroup">\n{body}\n</tbody>',
         "</table></div>", notes, "</section>"])

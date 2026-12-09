@@ -1815,13 +1815,13 @@ GATES: dict[str, tuple[Check, ...]] = {
               _root_check(_progressgate("page_check"))),
         Check("no-JS reading", "python -m specfirst.progressgate nojs: rows and the table "
               "or what holds them not hidden or clipped, values with their qualifiers, the gap's "
-              "sign, build time, rule, Overall per column, filters hidden, labels; thirteen "
+              "sign, build time, rule, Overall per column, filters hidden, labels; fourteen "
               "plants",
               _root_check(_progressgate("nojs_check"))),
         Check("card layout", "python -m specfirst.progressgate cards: the compact card's "
               "lines, data-label, role and column number per cell, the state on top, what each "
               "side hides, no width beyond a phone, nothing that undoes the narrow rule, the "
-              "folds and the tiles of a phone; twenty-nine plants",
+              "folds and the tiles of a phone; thirty-five plants",
               _root_check(_progressgate("cards_check"))),
         Check("contrast", "python -m specfirst.progressgate contrast: the token pairs of "
               "both themes (WCAG 2 AA), the bar's order, no colour outside the tokens as hex, "

@@ -644,20 +644,23 @@ def nojs_problems(page: str, data: dict, built_at: str = BUILT_AT) -> list[str]:
         found.append("no section of the units' table")
     else:
         for tag in re.findall(r'<([a-z]+)\b[^>]*\bclass="(?:[^"]*\s)?vh[\s"]', units.group(0)):
-            if tag != "span":
+            if tag not in ("span", "caption"):
                 found.append(f"a <{tag}> of the table clipped to nothing (class vh)")
+        for tag in re.findall(r'<([a-z]+)\b[^>]*\saria-hidden="true"', units.group(0)):
+            if tag != "span":
+                found.append(f"a <{tag}> of the table hidden from screen readers")
     # Every element around the table: none hidden, none a closed details element.
     bare = re.sub(r"<!--.*?-->", "", static, flags=re.S)
     table = bare.find('<table id="units"')
     for tag in open_elements(bare, table) if table >= 0 else []:
-        if re.search(r"\shidden\b", tag) or (
-                tag.startswith("<details") and not re.search(r"\sopen\b", tag)):
+        if re.search(r'\shidden\b|\saria-hidden="true"', tag) or (
+                re.match(r"<(?:details|dialog)\b", tag) and not re.search(r"\sopen\b", tag)):
             found.append(f"the table is inside an element hidden or closed: {tag[:50]}")
     for selector, body in css_rules("\n".join(progress.inline_blocks(page, "style"))):
         if _HIDES.search(body):
             found += [f"a rule of the stylesheet hides '{part.strip()}'"
                       for part in selector.split(",") if part.strip() not in MAY_HIDE]
-        if re.search(r"(?<![a-z-])clip(?:-path)?\s*:", body):
+        if re.search(r"(?<![a-z-])clip(?:-path)?\s*:\s*(?!none\b|auto\b)", body):
             found += [f"a rule of the stylesheet clips '{part.strip()}' to nothing"
                       for part in selector.split(",") if part.strip() not in MAY_CLIP]
     if f'<time datetime="{built_at}">' not in static:
@@ -736,6 +739,13 @@ def section_hidden(page: str) -> str:
     """The plant: the units' section hidden until a script shows it."""
     return page.replace('<section class="card flush" aria-labelledby="h-units">',
                         '<section class="card flush" aria-labelledby="h-units" hidden>', 1)
+
+
+def section_unread(page: str) -> str:
+    """The plant: the units' section hidden from screen readers."""
+    return page.replace('<section class="card flush" aria-labelledby="h-units">',
+                        '<section class="card flush" aria-labelledby="h-units" '
+                        'aria-hidden="true">', 1)
 
 
 def table_folded(page: str) -> str:
@@ -832,6 +842,8 @@ CARD_RULES = (
     (".units td.c-state", ("display: none",), "the State cell giving way to the first line"),
     (".units td.c-score", ("order: 2", "flex: 1 1 0"), "Train and Test side by side"),
     (".units td.c-gap", ("order: 2", "flex: 1 1 0"), "the gap beside the scores"),
+    (".units td.c-gap::before", ("display: block",),
+     "the gap's name above its value, so it fits a third of a narrow card"),
     (".units tbody tr::before", ("order: 3", "flex-basis: 100%"),
      "a break after the scores"),
     (".units td.c-open", ("order: 4",), "open items and branches on one line"),
@@ -899,10 +911,20 @@ def fold_problems(page: str) -> list[str]:
             continue
         if re.search(r"\bopen\b", fold.group(1)):
             found.append(f"the fold '{title}' is open by default")
+        if re.search(r"\shidden\b", fold.group(1)) or re.search(
+                r"<[a-z]+\b[^>]*\shidden\b", fold.group(2)):
+            found.append(f"the fold '{title}' or a part of it is hidden")
+        if re.search(r'\sid="', fold.group(2)):
+            found.append(f"the fold '{title}' repeats ids of its wide form")
         if whole is None or plain(fold.group(2)) != plain(whole.group(1)):
             found.append(f"the fold '{title}' does not hold the text of its wide form")
     if '<div class="grid2 wide">' not in page:
         found.append("the blocks under the table are not marked wide")
+    head = re.search(r"<thead\b.*?</thead>", page, flags=re.S)
+    for sup in re.findall(r"<sup\b[^>]*>", head.group(0) if head else ""):
+        if not re.search(r'\bclass="(?:[^"]*\s)?nm[\s"]', sup):
+            found.append(f"a note letter of the header row shown on a phone, where its note "
+                         f"is folded: {sup}")
     return found
 
 
@@ -921,6 +943,23 @@ def fold_missing(page: str) -> str:
     """The plant: no fold for the standard."""
     return re.sub(r'<details class="card fold"><summary>The standard</summary>.*?</details>',
                   "", page, count=1, flags=re.S)
+
+
+def fold_hidden(page: str) -> str:
+    """The plant: the standard's fold hidden."""
+    return page.replace('<details class="card fold"><summary>The standard</summary>',
+                        '<details class="card fold" hidden><summary>The standard</summary>', 1)
+
+
+def fold_with_ids(page: str) -> str:
+    """The plant: the notes' fold keeping the ids of the wide notes."""
+    at = page.index('<details class="card fold"><summary>Notes</summary>')
+    return page[:at] + page[at:].replace("<li>", '<li id="note-a">', 1)
+
+
+def marker_without_class(page: str) -> str:
+    """The plant: a note letter of the header row that a phone shows."""
+    return page.replace('<sup class="nm">', "<sup>", 1)
 
 
 def fold_open(page: str) -> str:
@@ -1017,6 +1056,10 @@ def card_problems(page: str) -> list[str]:
                     r"display: none|content: none|content: \"\"|visibility: hidden", body):
                 found.append(f"{NARROW}: '{selector}' takes a column's name from screen "
                              "readers too; hide it from sight only")
+            if "td" in selector and "::before" in selector and re.search(
+                    r"white-space: (?:nowrap|pre)\b", body):
+                found.append(f"{NARROW}: '{selector}' keeps a column's name on one line, "
+                             "which can push its cell past the card")
     for selector, body in css_rules(without_blocks(css, ("@media (min-width", "@media print"))):
         for prop, value in re.findall(r"([a-z-]+)\s*:\s*([^;]+)", body):
             if prop not in WIDTHS:
@@ -1028,12 +1071,13 @@ def card_problems(page: str) -> list[str]:
             if _fixed_rem(value) > PHONE_REM:
                 found.append(f"'{selector} {{{prop}: {value.strip()}}}': a fixed width beyond "
                              f"a phone ({PHONE_REM}rem)")
-            if re.search(r"(?<![\w.-])[0-9.]+vw\b", value):
-                found.append(f"'{selector} {{{prop}: {value.strip()}}}': a width in vw, which "
-                             "counts the scroll bar and not the padding")
+            if re.search(r"(?<![\w.-])[0-9.]+[dsl]?(?:vw|vi|vmax|vmin)\b", value):
+                found.append(f"'{selector} {{{prop}: {value.strip()}}}': a width in viewport "
+                             "units, which count the scroll bar and not the padding")
     for selector, body in css_rules(css):
         for prop, value in re.findall(r"([a-z-]+)\s*:\s*([^;]+)", body):
-            if "!important" in value and selector != "[hidden]" and prop not in (
+            if re.search(r"!\s*important", value, flags=re.I) and selector != "[hidden]" \
+                    and prop not in (
                     "animation", "transition", "scroll-behavior"):
                 found.append(f"'{selector} {{{prop}: {value.strip()}}}': !important can undo "
                              "the narrow rule from anywhere")
@@ -1041,7 +1085,8 @@ def card_problems(page: str) -> list[str]:
         after = css[css.index(NARROW) + len(NARROW):]
         after = after[after.index("{") + len(narrow) + 2:]
         later = [s for s, _ in css_rules(after) if re.search(
-            r"\.units|\.tablebox|#units|(?<![\w.#-])(?:table|thead|tbody|tr|th|td)\b", s)]
+            r"\.units|\.tablebox|#units|\[role|(?<![\w.#-])(?:table|thead|tbody|tr|th|td)\b",
+            s)]
         if later:
             found.append(f"rules after {NARROW} that may undo it: {', '.join(later)}")
     head = re.search(r"<thead\b[^>]*><tr\b[^>]*>(.*?)</tr></thead>", page, flags=re.S)
@@ -1055,6 +1100,9 @@ def card_problems(page: str) -> list[str]:
     elif re.findall(r'<th scope="col"[^>]*\baria-colindex="([0-9]+)"', head.group(1)) != [
             str(n) for n in range(1, len(headers) + 1)]:
         found.append("a header without its column's number (aria-colindex)")
+    count = re.search(r'<table\b[^>]*\baria-colcount="([0-9]+)"', page)
+    if headers and (count is None or int(count.group(1)) != len(headers)):
+        found.append(f"the table does not state its {len(headers)} columns (aria-colcount)")
     for row in body_rows(page):
         unit = re.search(r'<th scope="row"[^>]*><code>([^<]*)</code>', row)
         name = unit.group(1) if unit else "?"
@@ -1119,6 +1167,11 @@ def cell_without_label(page: str) -> str:
 def label_not_its_column(page: str) -> str:
     """The plant: a cell that names another column."""
     return page.replace('data-label="Train"', 'data-label="Test"', 1)
+
+
+def table_without_count(page: str) -> str:
+    """The plant: the table without its column count."""
+    return page.replace(' aria-colcount="11"', "", 1)
 
 
 def cell_without_number(page: str) -> str:
@@ -1385,6 +1438,7 @@ NOJS_PLANTS = (
     ("the table inside a closed details element", table_folded),
     ("a rule that hides the rows, without spaces", rows_hidden_tightly),
     ("the rows clipped to nothing", rows_clipped),
+    ("the units' section hidden from screen readers", section_unread),
 )
 CARD_PLANTS = (
     ("no narrow rule", without_narrow_rule),
@@ -1416,6 +1470,14 @@ CARD_PLANTS = (
     ("a width in vw", width_in_vw),
     ("a rule before the narrow block with !important", important_before_narrow),
     ("a rule after the narrow block that names the table by its id", table_after_narrow),
+    ("the gap's name beside its value", lambda p: _narrow_edit(
+        p, "  .units td.c-gap::before { display: block; margin-right: 0; }\n", "")),
+    ("the column names kept on one line", lambda p: _narrow_edit(
+        p, "content: attr(data-label);", "content: attr(data-label); white-space: nowrap;")),
+    ("the standard's fold hidden", fold_hidden),
+    ("the notes' fold keeping the ids of the wide notes", fold_with_ids),
+    ("a note letter of the header row shown on a phone", marker_without_class),
+    ("the table without its column count", table_without_count),
 )
 
 
@@ -1429,6 +1491,8 @@ def _round(name: str, unit: str, number: int, split: str, hashes: dict, right: i
     record = example_round(name)
     record["unit"], record["round"] = unit, number
     record["conditions"].update(hashes, split=split)
+    if split != "sealed":  # only a sealed round names its freeze tag (round@0, read-1d)
+        record["conditions"]["freeze"] = None
     record["kits"]["by_split"] = {split: record["kits"]["count"]}
     line, _ = roundfiles.scored_line(record["lines"])
     line["build"]["twin"]["cells"]["right"] = right
