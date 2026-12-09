@@ -8,6 +8,7 @@ dose, N, analysis set, method or number).
 from __future__ import annotations
 
 import copy
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -377,6 +378,7 @@ def test_the_same_facts_written_otherwise_stay_accepted_pass_3(catalogue, delive
     ("column", "Placebo (N: 86)", "Placebo (n: 86)", "n"),
     ("column", "Placebo N:86", "Placebo n:86", "n"),
     ("column", "Placebo (N 86)", "Placebo (n 86)", "n"),
+    ("column", "Placebo N 86", "Placebo n 86", "n"),  # pass 4, cn5
     ("title", "Margin +/-0.5 at Week 24", "Margin -0.5 at Week 24", "number"),
     ("title", f"Change {MINUS}{NB}4 at Week 24", "Change 4 at Week 24", "number"),
 ])
@@ -386,12 +388,81 @@ def test_a_column_label_or_a_title_of_pass_3(catalogue, kind, delivered, built, 
 
 
 def test_the_marks_of_a_footnote(catalogue):
+    # the numbers (each once), the marks and the listed words, in the order they stand
     assert accepted.marks_of(catalogue, "Margin +/-0.5, 95% CI, Week-24, 8-16, CIBIC+, "
                              "p<=0.05, chi-square, least squares means, less than one, "
-                             "score+4, post less base, minus 2") == (
-        PM, "%", "-", "-", chr(0x2264), "+", "less", "one", "minus", "minus")
+                             "score+4, post less base, minus 2, 4 or less") == (
+        PM, "0.5", "95", "%", "-", "24", "8", "-", "16", chr(0x2264), "0.05", "less", "one",
+        "+", "4", "minus", "minus", "2", "less")
     assert accepted.numbers_of(f"+/-0.5, {PM} 1, -/+2, +3, <= -4, x-2, 1-5, 8 - 16, -0") == (
         "+-0.5", "+-1", "-+2", "3", "<=-4", "2", "1", "5", "8", "-16", "0")
+
+
+# Review of issue #43, pass 4: a bound, a sign or a number in words read apart from its
+# number (F23); a negated relation and a superscript after the fold (F24); words of a
+# relation or a number the lists lacked (F25); digits after a decimal comma (o9); a count
+# with a blank (cn6).
+@pytest.mark.parametrize(("delivered", "built", "reason"), [
+    ("[1] ANCOVA; a response is 4 points or more.",
+     "[1] ANCOVA; a response is more than 4 points.", "mark"),
+    ("[1] ANCOVA; 4 points or greater.", "[1] ANCOVA; greater than 4 points.", "mark"),
+    ("[1] ANCOVA; p less than or equal to 0.05.", "[1] ANCOVA; p less than 0.05.", "mark"),
+    ("[1] ANCOVA; a change of 4 points or less.", "[1] ANCOVA; a change of minus 4 points.",
+     "mark"),
+    ("[1] ANCOVA; 5% or 10 points.", "[1] ANCOVA; 5 points or 10%.", "mark"),
+    ("[1] ANCOVA; minus 4 at Week 8 and 2 at Week 24.",
+     "[1] ANCOVA; 4 at Week 8 and minus 2 at Week 24.", "mark"),
+    ("[1] ANCOVA; at least 4 points at Week 8 and 2 points at Week 24.",
+     "[1] ANCOVA; 4 points at Week 8 and at least 2 points at Week 24.", "mark"),
+    (f"[1] ANCOVA, p {chr(0x2260)} 0.05.", "[1] ANCOVA, p = 0.05.", "mark"),
+    (f"[1] ANCOVA at 10{chr(0x207B)}{chr(0xB3)}.", f"[1] ANCOVA at 10{chr(0x207B)}{chr(0xB2)}.",
+     "mark"),
+    (f"[1] ANCOVA, {chr(0xBD)} dose.", f"[1] ANCOVA, {chr(0xBC)} dose.", "mark"),
+    ("[1] ANCOVA, subjects aged under 65.", "[1] ANCOVA, subjects aged over 65.", "mark"),
+    ("[1] ANCOVA, the first 2 visits.", "[1] ANCOVA, the last 2 visits.", "mark"),
+    ("[1] ANCOVA, fourteen days.", "[1] ANCOVA, thirty days.", "mark"),
+    ("[1] ANCOVA, p 0,05.", "[1] ANCOVA, p 0,5.", "mark"),
+    ("[1] ANCOVA; N 86.", "[1] ANCOVA; n 86.", "n"),
+])
+def test_what_pass_4_of_the_review_found_differs(catalogue, delivered, built, reason):
+    assert accepted.verdict(catalogue, "footnote", delivered, built) == Verdict(
+        DIFFERS, reason=reason)
+    assert accepted.verdict(catalogue, "footnote", built, delivered) == Verdict(
+        DIFFERS, reason=reason)
+
+
+@pytest.mark.parametrize(("delivered", "built"), [
+    ("[1] ANCOVA, p != 0.05.", f"[1] ANCOVA, p {chr(0x2260)} 0.05."),
+    ("[1] ANCOVA; 4 points or more at Week 24.", "[1] By ANCOVA; 4 points or more, Week 24."),
+    ("[1] ANCOVA; p less than or equal to 0.05.", "[1] By ANCOVA, p less than or equal to 0.05."),
+])
+def test_the_same_facts_written_otherwise_stay_accepted_pass_4(catalogue, delivered, built):
+    found = accepted.verdict(catalogue, "footnote", delivered, built)
+    assert found == Verdict(ACCEPTED, ("footnote_reworded",))
+
+
+def test_the_words_of_a_relation_or_a_number_are_the_catalogue_s(catalogue):
+    """Review of issue #43, pass 4, F25: the lists stand in the frozen version, not in the
+    code: a word they lack is not read (the limit)."""
+    pair = ("[1] ANCOVA, subjects aged under 65.", "[1] ANCOVA, subjects aged over 65.")
+    assert accepted.verdict(catalogue, "footnote", *pair).reason == "mark"
+    fewer = dataclasses.replace(catalogue, relation_words=tuple(
+        word for word in catalogue.relation_words if word not in ("under", "over")))
+    assert accepted.verdict(fewer, "footnote", *pair) == Verdict(ACCEPTED, ("footnote_reworded",))
+
+
+def test_a_number_said_again_is_read_once_the_known_gap(catalogue):
+    """The limit of the catalogue (ADR-032, amendments after the fourth review pass;
+    BACKLOG i43.read-once): a number is read where it first stands, so a bound around a
+    number said before is not read where it stands. Every number read where it stands
+    would read it, but would also take the pilot's accepted footnote 1 of Table 14-3.11
+    (the CSR says a number twice, ours once). The verdict it gets today: accepted."""
+    bound = ("[1] ANCOVA at Week 4: responders improve by 4 points or more.",
+             "[1] ANCOVA at Week 4: responders improve by more than 4 points.")
+    assert accepted.verdict(catalogue, "footnote", *bound) == Verdict(
+        ACCEPTED, ("footnote_reworded",))
+    apart = (bound[0].replace("Week 4", "Week 24"), bound[1].replace("Week 4", "Week 24"))
+    assert accepted.verdict(catalogue, "footnote", *apart).reason == "mark"
 
 
 def test_an_arm_code_in_a_footnote_is_its_arm(catalogue):
@@ -408,7 +479,8 @@ def test_a_verdict_names_every_fact_that_differs(catalogue):
     found = accepted.verdict(catalogue, "footnote", "[1] ANCOVA at Week 24.",
                              "[1] ANOVA at Week 16, not adjusted.")
     assert found == Verdict(DIFFERS, reason="method")
-    assert found.facts == ("method", "number", "negation")
+    # the numbers stand in the sequence of marks too (review of issue #43, pass 4, F23)
+    assert found.facts == ("method", "number", "mark", "negation")
 
 
 def test_a_number_is_its_value_however_it_is_written(catalogue):
@@ -494,6 +566,8 @@ def test_an_entry_without_a_rule_and_a_rule_without_an_entry_are_refused():
      "names the dose level low_dose and high_dose"),
     (lambda data: data.update(dose_levels={}), "'dose_levels' maps a term to its wordings"),
     (lambda data: data.update(negations=[]), "negations"),
+    (lambda data: data.update(relation_words=[]), "relation_words"),
+    (lambda data: data["number_words"].append("one hundred"), "'number_words' lists single"),
 ])
 def test_a_catalogue_of_another_shape_is_refused(change, message):
     data = copy.deepcopy(raw())

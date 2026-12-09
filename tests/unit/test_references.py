@@ -337,7 +337,8 @@ def test_a_cell_sign_off_that_signs_nothing(tmp_path, line, message):
 
 
 def test_the_check_of_a_kit_counts_the_sign_offs_by_role(tmp_path):
-    root, _, path = signed(tmp_path, signoff())
+    # review of issue #39, pass 4, F18: a cell signed off by a person's role is counted
+    root, _, path = signed(tmp_path, signoff(), cell_signoff(role="owner"))
     said: list[str] = []
     # The log does not hold the record yet: the record was written by hand.
     assert references.checks(root, "demo", said.append) is False
@@ -349,7 +350,7 @@ def test_the_check_of_a_kit_counts_the_sign_offs_by_role(tmp_path):
     assert references.checks(root, "demo", said.append) is True
     assert said[-1] == ("references: 1 records for 1 outputs with a reference; 1 of them "
                         "signed off at their present grid (grid sign-offs by role: reviewer "
-                        "1; by a person's role: 0); 0 cells signed off by a person's role; "
+                        "1; by a person's role: 0); 1 cells signed off by a person's role; "
                         "pass")
     path.write_text("", encoding="ascii")
     said.clear()

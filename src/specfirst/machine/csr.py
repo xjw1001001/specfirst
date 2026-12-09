@@ -364,8 +364,8 @@ def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, t
     - the CSR's text is one p-value, and no test of TABLE_TESTS on those counts, nor on
       any table of two or more of their rows by two or more of their columns, is that
       value at the CSR's own decimals: neither the same method printed with fewer
-      decimals, nor another method the registry has, nor a test of two arms or without
-      a category gives the CSR's text;
+      decimals, nor the other test of TABLE_TESTS, nor a test of two arms or without a
+      category gives the CSR's text;
     - a line of the kit's sign-offs by the owner or a clinical SME names the cell and the
       CSR's text by its hash, the SHA-256 of the text without its blanks (`text_sha256`;
       `signed`): what the computation does not try, a person states. It does not try

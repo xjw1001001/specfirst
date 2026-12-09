@@ -245,7 +245,7 @@ def test_the_pinned_trees_are_those_of_the_tag():
         "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601",
         "catalog@3": "4e3a7bd1e61b2d0646d93b49d08093b985891832",
         "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf",
-        "accepted@1": "998a847917a65489d6579ad75c95312d586095ff"}
+        "accepted@1": "40fa9f03a2aa38072edbc3218de07391de9d2c6f"}
 
 
 def test_scores_are_comparable_only_over_kept_decisions(house2):

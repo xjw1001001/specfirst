@@ -409,7 +409,21 @@ Other open points:
   a range with a dash against words, "treated as" (the set `treated`).
   "less" with no "than" after it reads as "minus" (the pilot's CSR writes
   "minus" where ours has "less"); a plus written onto a word with no digit
-  after it ("CIBIC+") is part of the word.
+  after it ("CIBIC+") is part of the word. After the fourth review pass
+  (F23 to F26, lesson 117): the numbers, the marks and the words stand in
+  one sequence in the order of the text ("4 or more" is not "more than
+  4"; "less" after "or" is a bound), and the words are the catalogue's
+  lists `relation_words` (39) and `number_words` (37), per recommendation,
+  pending SME review (SME-57); a negated relation sign keeps its stroke as
+  "!", a superscript digit is read after its fold, the digits after a
+  decimal comma as written, and "N 86" is a count. Known gap, kept: a
+  number said again is read once, so a bound around it where it stands
+  again is not read (BACKLOG `i43.read-once`, with a unit test of today's
+  verdict). Reading every number where it stands refuses footnote 1 of
+  Table 14-3.11 (the CSR says a number twice, ours once); the base
+  session's answer of 2026-12-09 was to keep read-once then. The limit
+  also names a qualifier that moves, interval brackets, a marker not read
+  and "MITT" in capitals.
 - A text that differs needs one entry in the section `texts` of
   gold/exceptions.yaml: `part`, `csr_sha256` (the CSR's text by its hash,
   never its words: rule 4), `ours_sha256` (our text by its hash: when our
@@ -472,8 +486,9 @@ Other open points:
   (each parsed grid held against an image of its page, made with pdftoppm
   into build/). No person has signed one yet; the check's line says how
   many sign-offs of grids are by a person's role, and how many cells a
-  person's role signed off (review of issue #39, pass 3, F17). No grafts
-  file is read by the history check (pass 3, F15).
+  person's role signed off (review of issue #39, pass 3, F17; held by a
+  unit test with a cell line, pass 4, F18). No grafts file is read by the
+  history check (pass 3, F15).
 - The class `method_not_in_registry` and its proof `printed_counts`
   (PLAN.md 4.8): the test is the registry method of the cell's analysis
   (B2), our counts are the printed ones, the test on them is our raw

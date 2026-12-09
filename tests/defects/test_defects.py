@@ -55,7 +55,8 @@ the kit's exceptions, `results.agreement` for rule R11).
                  after a colon or a method in the possessive, a number without
                  the sign the CSR's has or with a minus where the CSR's has
                  "+/-", a qualifier of a set apart from its name, a bound in
-                 words, a footnote left out,
+                 words, a bound around another side of its number ("4 or
+                 more" against "more than 4"), a footnote left out,
                  another word in a title, another analysis set behind the
                  cells, a dose in a column label; in the reference, another
                  population line, another method in a footnote, a dose in a
@@ -2149,6 +2150,17 @@ def d15_texts(pilot: Pilot, tmp_path) -> list[str]:
             data=event(lambda d: _footnote(
                 d, "Fn_ANCOVA_3", lambda text: text + " Responders: p greater than 0.05.")))
 
+    # Review of issue #43, pass 4, F23: the words of a bound in another order around the
+    # same number (the numbers, marks and words in one sequence).
+    def at_least(made: dict) -> None:
+        made["footnotes"][2] += " Responders: an improvement of 4 points or more."
+
+    planted("a footnote with a bound around another side of its number",
+            "footnote 3: differs from the CSR (mark)", table=table(at_least),
+            data=event(lambda d: _footnote(
+                d, "Fn_ANCOVA_3",
+                lambda text: text + " Responders: an improvement of more than 4 points.")))
+
     # In the exceptions: the one entry of `texts`, for footnote [1] of Table 14-3.13.
     [entry] = second.texts[CIBIC_OUTPUT]
     no_class = "footnote 1: differs from the CSR (method): a difference with no class"
@@ -2199,12 +2211,13 @@ def d15_texts(pilot: Pilot, tmp_path) -> list[str]:
         planted(name, "the entry is for another text of ours (ours_sha256)", second,
                 CIBIC_OUTPUT, data=ours(change))
     # The entry made again for our footnote with a week added (review of issue #43, pass 2,
-    # F15): the footnotes then differ in a number too, which the proof does not cover.
+    # F15): the footnotes then differ in a number too, which the proof does not cover (and
+    # so in the sequence of numbers and marks, pass 4, F23).
     week = ours(lambda text: text + " At Week 8.")
     [made] = [text for text in _compared(second, CIBIC_OUTPUT, data=week).texts
               if text.part == "footnote 1"]
     planted("the entry made again for our footnote with a week",
-            "differ in more than their method (number)", second, CIBIC_OUTPUT, data=week,
+            "differ in more than their method (number, mark)", second, CIBIC_OUTPUT, data=week,
             texts=[{**entry, "ours_sha256": csr.text_sha256(made.ours)}])
     return problems
 

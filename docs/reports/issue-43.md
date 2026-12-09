@@ -21,15 +21,19 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
 - The catalogue is `standard/accepted@1/`: five entries (`arm_code_vs_name`,
   `same_dose_and_n`, `case_and_punctuation`, `same_analysis_set`,
   `footnote_reworded`), 13 dose units, 9 analysis sets, 53 methods, 4 dose
-  levels and 10 negation words in its vocabularies. It is a version of the
-  standard (ADR-020): frozen, git tree
-  `998a847917a65489d6579ad75c95312d586095ff`. Another arm, dose, N or
+  levels and 10 negation words in its vocabularies, and two lists of 39
+  words of a relation or a sign and 37 words of a number. It is a version
+  of the standard (ADR-020): frozen, git tree
+  `40fa9f03a2aa38072edbc3218de07391de9d2c6f`. Another arm, dose, N or
   number, another analysis set or method of the vocabularies, and a
   negation more or less, are never accepted. What a footnote or a
-  population line holds besides the facts read (a mark that may carry a
-  value, a word of a relation or a number) is compared as it stands, so a
-  form the readers miss still differs. The limit: a word outside the
-  vocabularies is not read, and facts are read, not their roles (ADR-032,
+  population line holds besides the facts read (its numbers, a mark that
+  may carry a value, a word of the two lists) is compared as it stands,
+  in one sequence in the order of the text, so a form the readers miss
+  still differs and "4 or more" is not "more than 4". The limit: a word
+  outside the vocabularies and the lists is not read, a number said again
+  is read once (a bound around it where it stands again is not read:
+  BACKLOG `i43.read-once`), and facts are read, not their roles (ADR-032,
   decision 1; the catalogue's header).
 - On the pilot's five efficacy outputs: 42 texts, 26 identical, 15 accepted
   (`footnote_reworded` 10, `same_analysis_set` 5), 1 differs, with its
@@ -195,6 +199,31 @@ rules refused two of its own footnotes (Table 14-3.11's "minus" against our
 with no "than" after it now reads as "minus", "minus" and "plus" count as
 words of a sign, and a plus written onto a word with no digit after it is
 part of the word, each held by a unit test both ways.
+
+Pass 4 found the marks read apart from the numbers: "4 points or more"
+was "more than 4 points", and "4 or less" was the sign "minus" (F23). The
+numbers, the marks and the words now stand in one sequence in the order
+of the text, "less" after "or" is a bound, and the words are two lists of
+the catalogue (`relation_words`, `number_words`; F25), wider than the
+code's were. `test_what_pass_4_of_the_review_found_differs` holds each
+form of pass 4 both ways, and the plant "a footnote with a bound around
+another side of its number" in D15. One gap is kept: a number said again
+is read once, where it first stands, so "Week 4: 4 points or more"
+against "Week 4: more than 4 points" is accepted. Reading every number
+where it stands refuses that pair, but refuses footnote 1 of Table
+14-3.11 too, where the CSR says a number twice and ours once, accepted
+today; the base session's answer of 2026-12-09 was to keep read-once
+then, and record the gap (standard/BACKLOG.yaml, `i43.read-once`;
+`test_a_number_said_again_is_read_once_the_known_gap`). The two
+readings on the pilot's 42 texts, in memory (scratch script, no CSR
+text printed):
+
+```text
+read-once total: {'identical': 26, 'accepted': 15, 'differs': 1}
+strict total: {'identical': 26, 'accepted': 14, 'differs': 2}
+verdicts that moved: 1
+    ('Out14-3-11', 'footnote 1') ('accepted', '', ('footnote_reworded',), ()) -> ('differs', 'mark', (), ('mark',))
+```
 
 ## Planted defects
 

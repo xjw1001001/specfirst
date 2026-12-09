@@ -293,7 +293,10 @@ records:
      reason: "the closed list of accepted text differences, five entries, with the vocabularies of analysis sets and methods its rules read"}
   - {id: i43.header-rule, issue: 43, layer: code, target: specfirst.machine.accepted,
      kind: add a check, status: done, version: accepted@1, adr: ADR-032,
-     reason: "another arm, dose, N or number, another analysis set or method the vocabularies name, and a negation more or less, are never accepted; what a footnote or a population line holds besides the facts read (marks, words of a relation or a number) is compared as it stands (a word no vocabulary names is not read; facts, not their roles); titles, column labels, population lines and footnotes get a verdict"}
+     reason: "another arm, dose, N or number, another analysis set or method the vocabularies name, and a negation more or less, are never accepted; what a footnote or a population line holds besides the facts read (its numbers, marks, and the words of the lists relation_words and number_words) is compared as it stands, in one sequence in the order of the text (a word no vocabulary or list names is not read; facts, not their roles); titles, column labels, population lines and footnotes get a verdict"}
+  - {id: i43.read-once, issue: 43, layer: code, target: specfirst.machine.accepted (marks_of),
+     kind: read a fact, status: open, adr: ADR-032,
+     reason: "a known gap of accepted@1 (review of issue #43, pass 4): a number said again is read once, where it first stands, so a bound around it where it stands again is not read; 'Week 4: 4 points or more' against 'Week 4: more than 4 points' is accepted (tests/unit/test_accepted.py, test_a_number_said_again_is_read_once_the_known_gap). Every number read where it stands reads it, but takes the accepted footnote 1 of the pilot's Table 14-3.11, where the CSR says a number twice and ours once; a later version may read a number where it stands next to a relation or a sign only"}
   - {id: i43.completeness, issue: 43, layer: code, target: specfirst.machine.csrparse,
      kind: add a check, status: done, version: accepted@1, adr: ADR-032,
      reason: "every word of a CSR page stands in exactly one field of its parsed grid"}

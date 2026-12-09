@@ -8,6 +8,7 @@ planted defects.
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -222,6 +223,15 @@ def test_the_missing_sign_off_says_what_the_proof_did_not_try():
     assert ("did not try test.cmh (with strata or without), a model, a printed row or column "
             "the named cells leave out, rows or arms pooled") in problem
     assert f"the SHA-256 of the text without its blanks, {csr.text_sha256(THEIRS)}" in problem
+
+
+def test_the_hash_a_missing_sign_off_asks_for_is_of_the_text_without_its_blanks():
+    """Review of issue #39, pass 4, F18: a CSR text with a blank, whose hash as printed
+    is another."""
+    theirs = "< 0.0001"
+    [problem] = judged(**printing(theirs), signed=set()).problems
+    assert csr.text_sha256(theirs) in problem
+    assert hashlib.sha256(theirs.encode("ascii")).hexdigest() not in problem
 
 
 def test_the_exceptions_file_holds_the_class_to_its_proof(tmp_path):

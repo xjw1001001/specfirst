@@ -100,7 +100,9 @@ The first five are the fresh-context reviewer's (role `reviewer`), each
 parsed grid held against an image of its page made with poppler's
 pdftoppm (not pdftotext): docs/reports/issue-39.review.md. No person has
 signed a grid; the check's line says so ("by a person's role: 0"), and a
-person's sign-off is one more line.
+person's sign-off is one more line. The count of cells a person's role
+signed off, on the same line, is held by a unit test with a cell line
+(review pass 4, F18).
 
 ## What git history can and cannot hold
 
@@ -154,7 +156,8 @@ missing sign-off says what the computation did not try (the CMH test with
 strata or without, a model, a printed row or column the named cells leave
 out, rows or arms pooled, another population or visit) and gives the hash
 the line must hold, the SHA-256 of the CSR's text without its blanks
-(review pass 3, F14, F17). After pass 2 (F8 to F11) the
+(review pass 3, F14, F17; a unit test with a text that holds a blank
+fails on the hash as printed, pass 4, F18). After pass 2 (F8 to F11) the
 tests also run on every table of two or more of the named rows by two or
 more of the named columns (a test of two arms, a category left out, each
 a planted case), a test of the registry that cannot be run fails the

@@ -16,22 +16,34 @@
 # a population line. A number is read with the relation and the sign written
 # before it, across any blank ("+/-" is the plus-minus sign), and the numbers of
 # a footnote in the order each first stands. What a footnote or a population
-# line holds besides those facts is compared as it stands, in its order: every
-# mark that may carry a value (any character but a letter, a digit, a blank and
-# the punctuation . , ; : ( ) [ ] { } and quotes; a hyphen inside a word, or
-# a plus written onto one with no digit after it ("CIBIC+"), is part of it)
-# and the words of a relation, a sign or a number ("less", "greater",
-# "minus", "one", "two", ...; "less" with no "than" after it is "minus")
-# outside the wordings below. So a form of a sign, a bound or a relation the
+# line holds besides those facts is compared as it stands, in one sequence in
+# the order of the text: its numbers (each once, where it first stands; the
+# digits after a comma between digits as written), every mark that may carry a
+# value (any character but a letter, a digit, a blank and the punctuation
+# . , ; : ( ) [ ] { } and quotes; a hyphen inside a word, or a plus written
+# onto one with no digit after it ("CIBIC+"), is part of it), and the words of
+# the lists relation_words and number_words below, outside the wordings of the
+# vocabularies ("less" with no "than" after it and no "or" before it is
+# "minus"). The text is read after its compatibility fold (a superscript digit
+# is a digit), the stroke of a negated relation sign kept as "!". So "4 or
+# more" is not "more than 4", and a form of a sign, a bound or a relation the
 # rules do not read still makes the texts differ.
 #
 # The limit: the rules read a set, a method, a dose level or a negation only by
-# the words of the vocabularies below. A word no vocabulary names (the terms of
-# a model, say, or a method this version does not list, or one misspelt) is not
-# read, so two footnotes that differ only by such words are accepted; a number
-# said again is read once; facts are read, not the roles they stand in (two
-# sets, methods or arms named in exchanged roles, or a negation that moves,
-# are the same facts) (ADR-032, decision 1; PLAN.md section 4.8).
+# the words of the vocabularies below, and a relation, a sign or a number in
+# words only by the two lists. A word they do not name (the terms of a model,
+# say, a method this version does not list, a misspelt one, "excluded" or
+# "unstratified", a unit in words) is not read, so two footnotes that differ
+# only by such words are accepted. A number said again is read once, where it
+# first stands, so a bound around it where it stands again is not read ("Week
+# 4: 4 points or more" against "Week 4: more than 4 points" is accepted; to
+# read every number where it stands would take an accepted footnote of the
+# pilot; BACKLOG i43.read-once). Facts are read, not the roles they stand in:
+# two sets, methods or arms named in exchanged roles, and a negation or a
+# qualifier of a set that moves to another set or another word, are the same
+# facts. Brackets are punctuation, not the open or closed end of an interval; a
+# marker the rules do not read (a letter before the text) is no marker; "MITT"
+# in capitals names no set (ADR-032, decision 1; PLAN.md section 4.8).
 #
 # Adding an entry, a unit or a wording is a new version of this catalogue, with
 # a record in standard/BACKLOG.yaml and an ADR (ADR-020, decision 4).
@@ -345,3 +357,19 @@ dose_levels:
 # population line holds outside the wordings above is a fact of it; "n't" and
 # "cannot" are read as "not".
 negations: [not, "no", non, none, without, excluding, except, never, neither, nor]
+
+# The words of a relation or a sign, and the words of a number. Wherever they
+# stand outside the wordings above, they are compared as they stand, in one
+# sequence with the numbers and the marks of the text, in their order ("4 or
+# more" is not "more than 4"); "less" with no "than" after it and no "or" before
+# it is read as "minus" (a difference). A relation, a sign or a number in a word
+# these lists lack is not read (the limit).
+relation_words: [less, greater, more, fewer, least, most, below, above, under, over,
+                 exceed, exceeds, exceeding, exceeded, higher, lower, smaller, larger,
+                 maximum, minimum, minus, plus, equal, equals, up, beyond, within,
+                 inclusive, exclusive, increase, increased, decrease, decreased,
+                 improvement, improved, worsening, worsened, negative, positive]
+number_words: [zero, one, two, three, four, five, six, seven, eight, nine, ten, eleven,
+               twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen,
+               nineteen, twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety,
+               hundred, thousand, half, twice, once, first, second, third, last]
