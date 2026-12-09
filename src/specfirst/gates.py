@@ -1791,7 +1791,8 @@ GATES: dict[str, tuple[Check, ...]] = {
               _root_check(_progressgate("nojs_check"))),
         Check("card layout", "python -m specfirst.progressgate cards: the compact card's "
               "lines, data-label and role per cell, the state on top, no width beyond a "
-              "phone, nothing after the narrow rule; fifteen plants",
+              "phone, nothing after the narrow rule, the folds and the tiles of a phone; "
+              "twenty-one plants",
               _root_check(_progressgate("cards_check"))),
         Check("contrast", "python -m specfirst.progressgate contrast: the token pairs of "
               "both themes (WCAG 2 AA), the bar's order, no colour outside the tokens in any "

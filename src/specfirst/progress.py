@@ -713,7 +713,14 @@ NOTES = (
 
 
 def _note(letter: str) -> str:
-    return f'<sup><a href="#note-{letter}" aria-label="note {letter}">{letter}</a></sup>'
+    return (f'<sup class="nm"><a href="#note-{letter}" aria-label="note {letter}">{letter}</a>'
+            "</sup>")
+
+
+def _fold(title: str, inner: str) -> str:
+    """A block as a closed details element, shown on a phone in place of its wide form
+    (class wide): one line until it is opened; the same content, without ids."""
+    return f'<details class="card fold"><summary>{_e(title)}</summary>{inner}</details>'
 
 
 def _share(part: int, whole: int) -> str:
@@ -943,8 +950,10 @@ def _table(data: dict, built: int) -> str:
         f'{"&#160;" + _note(letter) if letter else ""}</th>'
         for name, _, letter in COLUMNS)
     body = "\n".join(_row(row, data, built) for row in rows)
-    notes = ('<ol class="notes" type="a">' + "".join(
-        f'<li id="note-{letter}">{_e(text)}</li>' for letter, text in NOTES) + "</ol>")
+    notes = ('<ol class="notes wide" type="a">' + "".join(
+        f'<li id="note-{letter}">{_e(text)}</li>' for letter, text in NOTES) + "</ol>\n"
+        + _fold("Notes", '<ol class="notes" type="a">' + "".join(
+            f"<li>{_e(text)}</li>" for _, text in NOTES) + "</ol>"))
     return "\n".join([
         '<section class="card flush" aria-labelledby="h-units">',
         '<h2 id="h-units">Units and table families</h2>', filters,
@@ -1014,26 +1023,31 @@ def _about(data: dict) -> str:
                        for b in inputs["branches"]) or "none"
     api = ("from the GitHub API, read-only" if inputs["api"]["state"] == "available"
            else "not available: " + inputs["api"]["reason"])
-    return "\n".join([
-        '<div class="grid2">',
-        '<section class="card" aria-labelledby="h-standard">',
-        '<h2 id="h-standard">The standard</h2>',
+    standard = "".join([
         f"<p>Default pair: <code>{_e(std['default']['catalog'])}</code> with "
         f"<code>{_e(std['default']['house'])}</code>. Newest: "
         f"<code>{_e(std['newest']['catalog'])}</code>, "
         f"<code>{_e(std['newest']['house'])}</code>.</p>",
         f"<ul>{versions}</ul>",
         f"<p>Shared components:</p><ul>{shared}</ul>",
-        f"<p>Review backlog, standard/BACKLOG.yaml: {backlog}.</p></section>",
-        '<section class="card" aria-labelledby="h-built">',
-        '<h2 id="h-built">How this page was built</h2><ul>',
+        f"<p>Review backlog, standard/BACKLOG.yaml: {backlog}.</p>"])
+    built = "".join([
+        "<ul>",
         f"<li>From the commit <code>{_e(data['head']['commit'])}</code> only: committed "
         "files and git log, no run folder, no kit.</li>",
         f"<li>{data['rounds']} round records read; each passed the content check "
         f"<code>{_e(inputs['round_check'])}</code>.</li>",
         f"<li>Track branches read from git: {listed}.</li>",
-        f"<li>Branch and pull request state: {_e(api)}.</li></ul></section>",
+        f"<li>Branch and pull request state: {_e(api)}.</li></ul>"])
+    return "\n".join([
+        '<div class="grid2 wide">',
+        '<section class="card" aria-labelledby="h-standard">',
+        f'<h2 id="h-standard">The standard</h2>{standard}</section>',
+        '<section class="card" aria-labelledby="h-built">',
+        f'<h2 id="h-built">How this page was built</h2>{built}</section>',
         "</div>",
+        _fold("The standard", standard),
+        _fold("How this page was built", built),
         '<details class="card" id="decisions"><summary>Decision records '
         f"({len(data['decisions'])})</summary>",
         f'<ul class="cols">{decisions}</ul></details>',

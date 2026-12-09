@@ -560,10 +560,11 @@ def _scored_cells(row: dict) -> list[str]:
 # The rules of the stylesheet that may hide something: an element marked hidden (the
 # filter bar without its script), the wide table's copy of the state, and on a card the
 # State cell (its copy stands on the first line), the open items' line break and a cell
-# with nothing to show. Any other rule that hides (display none, visibility hidden,
+# with nothing to show; the folds on a wide screen, and on a phone the wide blocks they
+# fold (the card check holds that each fold holds its block) and the note markers. Any other rule that hides (display none, visibility hidden,
 # opacity 0) could hide rows or values until a script shows them.
 MAY_HIDE = ("[hidden]", ".units th .m", ".units td.c-state", ".units td.c-open br",
-            ".units td.empty")
+            ".units td.empty", ".fold", ".wide", ".nm")
 _HIDES = re.compile(r"display: none|visibility: hidden|opacity: 0(?:[;\s]|$)")
 
 
@@ -771,7 +772,93 @@ CARD_RULES = (
     (".units td.c-meta", ("order: 6", "color: var(--muted)"), "a muted last line"),
     (".units td.empty", ("display: none",), "a cell with nothing to show left out"),
     (".tablebox", ("overflow: visible",), "no box that scrolls sideways"),
+    (".tiles", ("grid-template-columns: repeat(3, minmax(0, 1fr))",), "three tiles to a row"),
+    (".wide", ("display: none",), "the wide blocks giving way to their folds"),
+    (".fold", ("display: block",), "the folds shown"),
 )
+# On a phone the notes and the two blocks under the table are closed details elements
+# (class fold), one line each, in place of their wide forms (class wide): (the fold's
+# summary, the pattern of the wide form's content).
+FOLDS = (
+    ("Notes", r'<ol class="notes wide" type="a">(.*?)</ol>'),
+    ("The standard", r'<h2 id="h-standard">The standard</h2>(.*?)</section>'),
+    ("How this page was built",
+     r'<h2 id="h-built">How this page was built</h2>(.*?)</section>'),
+)
+
+
+def _font_rem(rules: list[tuple[str, str]], selector: str) -> float | None:
+    sizes = [float(m.group(1)) for s, b in rules if s == selector
+             for m in [re.search(r"font-size: ([0-9.]+)rem", b)] if m]
+    return sizes[-1] if sizes else None
+
+
+def fold_problems(page: str) -> list[str]:
+    """Each fold present, closed, holding the same text as its wide form, which a wide
+    screen shows and a phone hides; the folds hidden on a wide screen; on a phone the tiles'
+    numbers and labels smaller than on a wide screen."""
+    found = []
+    css = "\n".join(progress.inline_blocks(page, "style"))
+    narrow = css_block(css, NARROW)
+    wide = css_rules(css.replace(NARROW + " {" + narrow + "}", "", 1) if narrow else css)
+    if not _rule(wide, ".fold", "display: none"):
+        found.append("the folds are not hidden on a wide screen (.fold {display: none})")
+    small = css_rules(narrow or "")
+    for selector in (".tile .n", ".tile .l"):
+        big, phone = _font_rem(wide, selector), _font_rem(small, selector)
+        if big is None or phone is None or phone >= big:
+            found.append(f"{NARROW}: {selector} not smaller than on a wide screen "
+                         f"({phone} rem against {big} rem)")
+    for title, pattern in FOLDS:
+        fold = re.search(r'<details class="card fold"([^>]*)><summary>' + re.escape(title)
+                         + r"</summary>(.*?)</details>", page, flags=re.S)
+        whole = re.search(pattern, page, flags=re.S)
+        if fold is None:
+            found.append(f"no fold '{title}' for a phone")
+            continue
+        if re.search(r"open", fold.group(1)):
+            found.append(f"the fold '{title}' is open by default")
+        if whole is None or plain(fold.group(2)) != plain(whole.group(1)):
+            found.append(f"the fold '{title}' does not hold the text of its wide form")
+    if '<div class="grid2 wide">' not in page:
+        found.append("the blocks under the table are not marked wide")
+    return found
+
+
+def fold_missing(page: str) -> str:
+    """The plant: no fold for the standard."""
+    return re.sub(r'<details class="card fold"><summary>The standard</summary>.*?</details>',
+                  "", page, count=1, flags=re.S)
+
+
+def fold_open(page: str) -> str:
+    """The plant: the notes' fold open by default."""
+    return page.replace('<details class="card fold"><summary>Notes</summary>',
+                        '<details class="card fold" open><summary>Notes</summary>', 1)
+
+
+def fold_short(page: str) -> str:
+    """The plant: a note left out of the notes' fold."""
+    at = page.index('<details class="card fold"><summary>Notes</summary>')
+    end = page.index("</ol>", at)
+    last = page.rindex("<li>", at, end)
+    return page[:last] + page[end:]
+
+
+def wide_kept(page: str) -> str:
+    """The plant: the wide blocks shown on a phone beside their folds."""
+    return _narrow_edit(page, "  .wide, .nm { display: none; }", "  .nm { display: none; }")
+
+
+def tiles_four_tall(page: str) -> str:
+    """The plant: the tiles without their phone rule, as many to a row as fit."""
+    return _narrow_edit(page, "  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr));",
+                        "  .tiles {")
+
+
+def tiles_large(page: str) -> str:
+    """The plant: the tiles' numbers as large on a phone as on a wide screen."""
+    return _narrow_edit(page, "  .tile .n { font-size: 1.375rem; }", "")
 # The class that places each column's cell on its line of a card, after the unit's.
 CARD_CLASS = ("c-state", "c-score", "c-score", "c-gap", "c-open", "c-branch", "c-conf",
               "c-meta", "c-meta", "c-meta")
@@ -817,6 +904,7 @@ def card_problems(page: str) -> list[str]:
         for selector, declarations, what in CARD_RULES:
             if not _rule(rules, selector, *declarations):
                 found.append(f"{NARROW}: no {what} ({selector} {{{'; '.join(declarations)}}})")
+        found += fold_problems(page)
         for selector, body in rules:
             if "td" in selector and "::before" in selector and re.search(
                     r"display: none|content: none|content: \"\"|visibility: hidden", body):
@@ -834,7 +922,7 @@ def card_problems(page: str) -> list[str]:
         if later:
             found.append(f"rules after {NARROW} that may undo it: {', '.join(later)}")
     head = re.search(r"<thead\b[^>]*><tr\b[^>]*>(.*?)</tr></thead>", page, flags=re.S)
-    headers = [plain(re.sub(r"<sup>.*?</sup>", "", h, flags=re.S))
+    headers = [plain(re.sub(r"<sup\b[^>]*>.*?</sup>", "", h, flags=re.S))
                for h in re.findall(r'<th scope="col"[^>]*>(.*?)</th>', head.group(1),
                                    flags=re.S)] if head else []
     if 'role="table"' not in page or '<thead role="rowgroup"><tr role="row">' not in page:
@@ -1138,6 +1226,12 @@ CARD_PLANTS = (
     ("a grid of fixed tracks wider than a phone", fixed_tracks),
     ("a width in characters wider than a phone", width_in_ch),
     ("a rule after the narrow block that undoes it", rule_after_narrow),
+    ("no fold for the standard", fold_missing),
+    ("the notes' fold open by default", fold_open),
+    ("a note left out of the notes' fold", fold_short),
+    ("the wide blocks shown on a phone beside their folds", wide_kept),
+    ("the tiles without their phone rule", tiles_four_tall),
+    ("the tiles' numbers as large as on a wide screen", tiles_large),
 )
 
 
