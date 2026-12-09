@@ -324,6 +324,15 @@ def test_a_relabel_is_one_to_one_on_the_rows_it_does_not_select(tmp_path):
         "adam.ADSL[0]: 1 cells differ under the map, selected or of a value it names: "
         "('02',)"]
     assert not rp.same(True, 1.0) and not rp.same(False, 0.0) and rp.same(True, True)
+    # Nor is a flag as a key (review N33 of real-6): true: 5 names no 1, so the
+    # reference's 1 stays 1 under the map, our 5 differs, and the key is unused.
+    keyed = {"ADSL": rp.compare("ADSL", adsl(VISN=[1.0, 4.0, 6.0]),
+                                adsl(VISN=[5.0, 4.0, 6.0]))}
+    key = {"variable": "VISN", "class": "form",
+           "proof": {"kind": "relabel", "map": {True: 5}}}
+    assert explain(keyed, write_exceptions(tmp_path, {"ADSL": [key]})).problems == [
+        "adam.ADSL[0]: 1 cells differ under the map, selected or of a value it names: "
+        "('01',)", "adam.ADSL[0]: the map names values no differing cell has: ['True']"]
     # Renumbered one to one, with the same selection, it holds.
     apart = {"ADSL": rp.compare("ADSL", adsl(VISN=[6.0, 8.0, 6.0]),
                                 adsl(VISN=[7.0, 8.0, 7.0]))}

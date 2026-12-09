@@ -265,10 +265,10 @@ relation, and it was taken out too:
   ours only to differ from it. One line explained our SAFFL flipped for 5
   subjects (`SAFFL input admiral_adsl.SAFFL`) or our TRTA of one subject
   set to another arm, and two lines pass 6's build (`VISIT input
-  vs.VISIT`, `ADY input vs.VSDY`). No entry of the kit used it; it is
-  gone (ADR-042, decision 7, "Why no input"), and an entry of it is
-  refused. P9-input plants the refusal and
-  the TRTA build, which fails on the kit's own entries.
+  vs.VISIT`, `ADY input vs.VSDY`). No entry of the kit used it; it is gone
+  (ADR-042, decision 7, "Why no input"), and an entry of it is refused.
+  P9-input plants the refusal and the TRTA build, which fails on the kit's
+  own entries.
 - N24: leftovers of `follows` in this report and of `input` in the kit's
   texts; the P13 docstring; blank lines in reproduce.py.
 - N25: what a proof does not hold is stated (ADR-042, decision 7, and
@@ -316,6 +316,22 @@ values:
   explains; stated in ADR-042, decision 7, "What a proof does not hold".
 - N32: line breaks; lesson 137 names the digests that moved (ADAE's six
   variables only we have and its built digest).
+
+The tenth review (pass 10) signed `d804a73`, after the merges of main
+(real-6's lessons renumbered 124 to 138) and the line of ADR-042 in
+CHANGELOG.md, with two findings that do not block:
+
+- N33: the keying by kind had no plant (rule R5): with `_kinded` undone,
+  P8 and the unit tests passed. The unit test of the relabel now plants a
+  flag as a key (true: 5 against the reference's 1), which fails with it
+  undone.
+- N34: three paragraphs broken inside a sentence, rewrapped; the header
+  of gold/exceptions.yaml says that a variable has one relabel.
+
+The gate's first run on `d804a73` failed one test outside tests/unit: a
+plant of tests/defects read the issue of every backlog record, and the
+records `pv.<slug>` have none. The plant reads it with `get` (lesson
+139); the gate's other nine checks passed in that run.
 
 ## The differences
 

@@ -42,8 +42,9 @@
 #             reader; not checked
 #
 # Several entries may share the differing cells of a variable, or the rows one
-# side has: each cell or row in exactly one. The programs are
-# admiral 1.5.0's templates (kit.yaml, `documents`); a line is theirs.
+# side has: each cell or row in exactly one; a variable has one relabel at most
+# (ADR-042, decision 7). The programs are admiral 1.5.0's templates (kit.yaml,
+# `documents`); a line is theirs.
 exceptions: 0
 adam:
   ADAE:
