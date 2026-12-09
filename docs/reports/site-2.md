@@ -57,9 +57,10 @@ The amendment of ADR-040 holds them; in short:
   lines): the lines of a card are flex lines placed by a class on each
   cell (`c-score`, `c-open`, `c-meta` ...) and two zero-height breaks: the
   unit, its kind and its state; the title; Train, Test and the gap side by
-  side; the open items, branches and confirmed defaults; a muted last line,
-  the newest round first. The state on the first line is a copy in the unit's cell that only a
-  phone shows ("State:" for screen readers), and the State cell gives way.
+  side, the gap's name above its value; the open items, branches and
+  confirmed defaults; a muted last line, the newest round first. The state
+  on the first line is a copy in the unit's cell that only a phone shows
+  ("State:" for screen readers), and the State cell gives way.
   The column names of the open items and the last line are hidden from
   sight, not removed.
 - **The phone's tiles and folds** (decision 6; asked by the coordinating
@@ -85,60 +86,78 @@ The amendment of ADR-040 holds them; in short:
 
 ## The page, measured in a browser
 
-Both pages were built from commit `3c1ba4d` at 2026-12-09 08:00 UTC: the
+Both pages were built from commit `c4e03a8` at 2026-12-09 10:00 UTC: the
 checkout's page ("live", nothing scored yet, the API answers of the
 fixtures) and the page of `progressgate.scored_repository` ("demo", four
 rows with rounds). Google Chrome 158.0.8127.91 for Windows, headless
 (`--headless=new`, a profile of its own in a scratch folder, extensions
 off), was driven over its DevTools protocol by a node script, shoot.mjs,
-under node v22.15.0 for Windows. For each page it set the viewport (390 px
-as a mobile device, 1280 px), `prefers-color-scheme` light or dark and
-`prefers-reduced-motion: reduce`, turned scripts off for one shot, loaded
-the file, measured, and took a full-height screenshot; then it exercised
-the filters. The script lies outside the repository and the gate; a copy
-is with the screenshots, in the notes folder of this group of sessions,
-`site-2/3c1ba4d/shoot.mjs`. `$S` is a scratch folder outside every
-checkout.
+under node v22.15.0 for Windows. For each page it set the viewport (320,
+360 and 390 px as a mobile device, 1280 px), `prefers-color-scheme` light
+or dark and `prefers-reduced-motion: reduce`, turned scripts off for one
+shot, loaded the file, measured, and took a full-height screenshot; then
+it exercised the filters. The script lies outside the repository and the
+gate; a copy is with the screenshots, in the notes folder of this group of
+sessions, `site-2/c4e03a8/shoot.mjs`. `$S` is a scratch folder outside
+every checkout.
 
 ```text
 # WSL, in the worktree, after . scripts/env.sh:
-$ specfirst progress --out $S/live --api tests/unit/progress_fixtures/api --built-at 2026-12-09T08:00:00Z
-progress: 9 rows (9 not scored); commit 3c1ba4d51ed1; API available; wrote .../live/index.html and .../live/progress.json
-$ python -m specfirst.progressgate demo $S/demo 2026-12-09T08:00:00Z
-progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit adf769b263b2; API available; wrote .../demo/index.html and .../demo/progress.json
+$ specfirst progress --out $S/live --api tests/unit/progress_fixtures/api --built-at 2026-12-09T10:00:00Z
+progress: 9 rows (9 not scored); commit c4e03a873844; API available; wrote .../live/index.html and .../live/progress.json
+$ python -m specfirst.progressgate demo $S/demo 2026-12-09T10:00:00Z
+progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit 177665ebc993; API available; wrote .../demo/index.html and .../demo/progress.json
 # Windows, Git Bash, in $S:
-$ "/c/Program Files/nodejs/node.exe" shoot.mjs "$S/shots" "live=file:///$S/live/index.html" "demo=file:///$S/demo/index.html"
-live-390-light.png           doc 390/390   box [358, 358]   h 3339 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-live-390-light-noscript.png  doc 390/390   box [358, 358]   h 3087 filters hidden | Turns stale 26 hours after the build |
-live-390-dark.png            doc 390/390   box [358, 358]   h 3339 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-live-1280-light.png          doc 1280/1280 box [1246, 1246] h 2230 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-live-1280-dark.png           doc 1280/1280 box [1246, 1246] h 2230 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-demo-390-light.png           doc 390/390   box [358, 358]   h 3723 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-demo-390-light-noscript.png  doc 390/390   box [358, 358]   h 3471 filters hidden | Turns stale 26 hours after the build |
-demo-390-dark.png            doc 390/390   box [358, 358]   h 3723 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-demo-1280-light.png          doc 1280/1280 box [1246, 1246] h 2428 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
-demo-1280-dark.png           doc 1280/1280 box [1246, 1246] h 2428 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+$ WIDTHS=320,360,390,1280 "/c/Program Files/nodejs/node.exe" shoot.mjs "$S/shots" "live=file:///$S/live/index.html" "demo=file:///$S/demo/index.html"
+live-320-light.png           doc 320/320   box [288, 288]   spill 0 h 3815 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-320-dark.png            doc 320/320   box [288, 288]   spill 0 h 3815 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-360-light.png           doc 360/360   box [328, 328]   spill 0 h 3476 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-360-dark.png            doc 360/360   box [328, 328]   spill 0 h 3476 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-390-light.png           doc 390/390   box [358, 358]   spill 0 h 3339 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-390-light-noscript.png  doc 390/390   box [358, 358]   spill 0 h 3087 filters hidden | Turns stale 26 hours after the build |
+live-390-dark.png            doc 390/390   box [358, 358]   spill 0 h 3339 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-1280-light.png          doc 1280/1280 box [1246, 1246] spill 0 h 2236 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+live-1280-dark.png           doc 1280/1280 box [1246, 1246] spill 0 h 2236 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-320-light.png           doc 320/320   box [288, 288]   spill 0 h 4146 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-320-dark.png            doc 320/320   box [288, 288]   spill 0 h 4146 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-360-light.png           doc 360/360   box [328, 328]   spill 0 h 3854 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-360-dark.png            doc 360/360   box [328, 328]   spill 0 h 3854 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-390-light.png           doc 390/390   box [358, 358]   spill 0 h 3725 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-390-light-noscript.png  doc 390/390   box [358, 358]   spill 0 h 3473 filters hidden | Turns stale 26 hours after the build |
+demo-390-dark.png            doc 390/390   box [358, 358]   spill 0 h 3725 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-1280-light.png          doc 1280/1280 box [1246, 1246] spill 0 h 2428 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
+demo-1280-dark.png           doc 1280/1280 box [1246, 1246] spill 0 h 2428 filters shown  | Fresh: built 0 h ago; stale after 26 hours | Showing 9 of 9 rows.
 
+live-320-*   cards 197 197 218 197 197 218 197 218 197
+live-360-*   cards 173 173 173 173 173 218 173 194 197
 live-390-*   cards 173 173 173 173 173 173 173 194 197
 live-1280-*  rows  56 56 56 56 56 76 56 76 55 | cols 307 118 88 88 93 80 110 88 97 82 95
-demo-390-*   cards 148 148 148 214 148 214 190 169 214
+demo-320-*   cards 172 172 193 214 172 235 215 193 232
+demo-360-*   cards 148 148 148 214 148 235 215 169 232
+demo-390-*   cards 148 148 148 214 148 214 191 169 215
 demo-1280-*  rows  56 76 76 73 56 76 73 76 72 | cols 243 187 90 90 89 80 90 88 97 96 95
 ```
 
 "doc" is the document's `scrollWidth`/`clientWidth`, "box" the table
-box's: equal means nothing scrolls sideways, at either width. "cards" are
-the heights of the rows in px. At 390 px the pages were, in px:
+box's: equal means nothing scrolls sideways, at any of the four widths.
+"spill" is the most that the content of a card, of its unit's cell or of
+another cell reaches past its own box (`scrollWidth - clientWidth`), in
+px; at `3c1ba4d` it was 13, 23 and 37 at 390, 360 and 320 px, and the
+document was 324 px wide at 320 (review pass 3, P3-1). "cards" are the
+heights of the rows in px. At 390 px the pages were, in px:
 
 | Commit | What changed | live | demo |
 | --- | --- | --- | --- |
 | `1ea0837` | the first screenshots | 6223 | 6340 |
 | `d10949d` | the compact card | 4930 | 5044 |
-| `3c1ba4d` | the tiles three to a row and the four folds | 3339 | 3723 |
+| `3c1ba4d` | the tiles three to a row and the three folds | 3339 | 3723 |
+| `c4e03a8` | the gap's name above its value | 3339 | 3725 |
 
 The demo's nine cards took about 2890 px before the compact card and
-1593 px now (55 %); the tiles and the folds took the rest. The 1280 px
-measures are those of `d10949d`, unchanged. The screenshots are with the
-coordinating session (the notes folder of this group, `site-2/3c1ba4d/`),
+1595 px now (55 %); the tiles and the folds took the rest. At 1280 px the
+live page is 6 px taller than at `d10949d`: "How this page was built" now
+names read-1d's content check, a longer name. The screenshots are with the
+coordinating session (the notes folder of this group, `site-2/c4e03a8/`),
 not in the repository. A screenshot of a page with an inner scroll box
 shows the box's first screen only (lesson 126); at 1280 px all nine rows
 fit in it.
@@ -303,6 +322,82 @@ that wrote the check put `\bopen\b` in a string that was not raw, and
 Python made each `\b` a backspace (lesson 127). The test of the plants
 stopped on it.
 
+## The merge of main (read-1d) and the round reader
+
+Main gained read-1d (`6b83949`: `specfirst.score.rounds` and its content
+check) and was merged into track/site (`f8bbdbf`). The lessons of read-1d
+are 119 to 123, so those of site-2 are now 124 to 127 (pass 1 of the
+review says "lesson 119": it is 124 now).
+
+- The page names the content check it ran, chosen from what the commit
+  has (`roundfiles.content_check`); on the checkout's page: "0 round
+  records read; each passed the content check
+  `specfirst.score.rounds.content_problems (on the checkout) and
+  specfirst.roundfiles.kit_id_problems`.", no longer the
+  fallback "until specfirst.score.rounds is on main". read-1d's check
+  takes no `root`, so it reads the standard of the checkout that runs it.
+- read-1d's check holds that only a sealed round names its freeze tag.
+  The scored copy of the gate (`progressgate.scored_repository`) turned
+  the sealed example into a test round and kept its tag, and the check
+  refused it: the scored page did not build, and three tests and the
+  checks nojs and cards stopped on it. `_round` now clears the tag of a
+  round that is not sealed.
+- From the review of read-1d (P2-N3), in `roundfiles`: `is_note` takes
+  the README of docs/rounds/ only (`NOTES`), so any other file there is
+  read as a record and stops the build by its place; and `parse` names a
+  file by its path with a part of the form of a kit ID shown as `?`, so
+  no error repeats a kit ID. Plants: a stray file beside the README; a
+  kit ID as a folder and as a file name.
+
+After the merge, in WSL, on `c4e03a8`:
+
+```text
+$ ruff check .
+All checks passed!
+$ python -m specfirst.asciicheck
+ASCII check: 1402 files checked, 0 with non-ASCII bytes
+$ python -m pytest tests/unit/test_progress.py -q
+69 passed in 159.05s (0:02:39)
+$ python -m specfirst.progressgate        # workflow twice rounds page nojs cards contrast
+...
+  the content check: specfirst.score.rounds.content_problems (on the checkout) and specfirst.roundfiles.kit_id_problems
+...
+exit 0; 77 lines of plants, none NOT FOUND
+```
+
+## Review pass 3 and what changed
+
+The reviewer signed `40d469b` (pass 3: the folds and tiles and the
+answers to pass 2) with six findings; P3-1 was to be fixed before the
+merge. `b35ce42` to `c4e03a8` answer them:
+
+1. P3-1, the gap overflowed its third of a card: the column names were
+   kept on one line (`white-space: nowrap`, added for P2-5), and "Train -
+   test" with "+2.0" and its arrow did not fit. On a card the gap's name
+   now stands above its value, and no column name in sight is kept on one
+   line (a name hidden from sight takes no room). The measure above, at
+   320, 360 and 390 px, shows no spill; two plants.
+2. P3-2: a fold may be neither hidden nor hold a part that is, nor hold
+   ids (the wide notes keep them); every link to a note, in the header
+   row and on Overall, is a letter in a `<sup class="nm">` that a phone
+   hides; three plants. The first form of the last rule read the header
+   row only, and its plant, which takes the class off the first letter
+   (Overall's), was not found; the rule reads every link to a note now.
+3. P3-3, the cascade inside the narrow block: not held; Limits says so.
+4. P3-4: `! important` and `!IMPORTANT`, `dvw`, `svw`, `lvw`, `vi`,
+   `vmax` and `vmin`, a later rule by `[role`, `aria-hidden` on an element
+   around the table or of it (a span aside), a closed `dialog` are found
+   (one plant, the section hidden from screen readers); `clip-path: none`
+   and `<caption class="vh">` are no longer refused. The other false
+   alarms stay, failing closed (Limits).
+5. P3-5: the table states its column count (`aria-colcount="11"`), and
+   the card check holds it; one plant.
+6. P3-6: the report's "four folds" are three (with "How to read this
+   page", which was one before); the ADR's long line is wrapped.
+
+The commits after `40d469b` (the merge, `roundfiles`, the answers to pass
+3) go to review pass 4, and the gate runs on the final commit.
+
 ## The gate
 
 GATE
@@ -320,8 +415,11 @@ GATE
   drop-shadow(...)`, say) passes, and a gradient fails even of tokens.
 - The checks read the stylesheet's rules one by one and do not resolve
   the cascade beyond what they name (a rule after the narrow block that
-  touches the table fails, as does `!important`; a more specific rule
-  before it could still undo one). The width check fails closed on some
+  touches the table fails, as does `!important`; a later rule inside the
+  narrow block, or a more specific rule before it, could still undo one).
+  Some sound rules fail closed: a width in vw under 100, a later rule that
+  names `td` for another table, `summary::-webkit-details-marker` hidden,
+  a print rule that hides the filters. The width check fails closed on some
   sound forms (`max()`, a `grid` shorthand with rows, the top and bottom
   of a margin shorthand counted with its sides). Ways to hide the table
   other than those named (a height or font size of 0, a transform) pass
@@ -341,8 +439,16 @@ GATE
 - The amendment of ADR-040 (as sent, then brought in line with the final
   design: the kind in the unit's cell, 11 columns, empty cells left out
   of a card, the roles, the scored page in the gate).
-- The screenshots, in `site-2/3c1ba4d/` of the notes folder (those of
-  `d10949d` in `site-2/`), for the check before the merge.
+- The screenshots, in `site-2/c4e03a8/` of the notes folder (those of
+  `3c1ba4d` and of `d10949d` beside them), for the check before the
+  merge.
+- site-2 changes code (gates.py among it): its merge waits for the hold
+  on code merges to be lifted.
+- For read-1e (track/rounds, not merged), whichever merges second: rounds
+  adds `kit_sets` to the three fixtures of tests/unit/progress_fixtures/
+  rounds/ and to one test of test_progress.py, and the sealed record of
+  the plant `with_kit_id` (progressgate) then needs `kit_sets: "seeds"`,
+  so that it fails for its kit ID alone.
 - The amendment's decisions 6 and 7 now also say what the folds, the
   tiles, the column numbers and review pass 2 changed.
 - pages.yml deploys on every push to main now that `PAGES_ENABLED` is
