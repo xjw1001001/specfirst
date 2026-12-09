@@ -55,7 +55,29 @@ In short, what the kit shows (ADR-042, decision 12):
 
 ## The data
 
-<<DATA>>
+Three public sources, each fetched by `specfirst fetch` into the ignored
+cache and pinned by commit in third_party/sources.yaml (ADR-035 format),
+with a row each in PLAN.md Appendix A and third_party/SOURCES.md:
+
+| Source | Tag | Commit | Licence | What the kit takes |
+| --- | --- | --- | --- | --- |
+| pharmaversesdtm | v1.6.0 | 0357d9c44f22d2665db2c746fc7aa13b01be736b | Apache-2.0; the CDISC pilot sets under CDISC's terms | data/dm, ex, ds, sv, vs, ae (.rda) |
+| pharmaverseadam | v1.4.0 | c7d3881173b01504286cf6784622420401ddaa41 | Apache-2.0 | data/adsl, adae, advs (.rda) |
+| admiral | v1.5.0 | 3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a | Apache-2.0 | data/admiral_adsl.rda; inst/templates/ad_adsl.R, ad_adae.R, ad_advs.R; R/derive_var_trtemfl.R, R/derive_vars_dtm.R |
+
+kit.yaml names each of the 15 files by source, path and SHA-256;
+`specfirst kit assemble` copies them into build/kits/pharmaverse-generic/
+and refuses a file whose hash differs. Git holds none of them (the gate's
+check "kit", E20). The SDTM of pharmaversesdtm that comes from the CDISC
+pilot, and what pharmaverseadam and admiral_adsl derive from it, stay
+under CDISC's terms: fetched, never committed; whether those terms allow
+even that is the owner's check (section "For the owner").
+
+The .rda files are read through base R (`r/rda_export.R`, ADR-042
+decision 3): base R's `load()` reads each file, and jsonlite from the
+locked R library writes its columns as JSON with their types, labels and
+missing values (a double as its exact hexadecimal text); `specfirst.rda`
+makes Arrow tables of them. No R package was installed.
 
 ## The comparison and the proofs
 
