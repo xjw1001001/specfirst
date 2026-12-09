@@ -44,6 +44,7 @@ from pathlib import Path
 
 from specfirst import schemas
 from specfirst.compile import versions
+from specfirst.harness import canary
 from specfirst.harness import record as runrecord
 from specfirst.harness import task as tasks
 from specfirst.harness import units as unit_hashes
@@ -135,6 +136,32 @@ def labels(root: Path) -> Labels:
 # ---- what must never be committed ----------------------------------------------------------
 
 
+class CanaryList:
+    """The canaries of the runs of a round, each as it stands without the blanks at its
+    edges: a piece of a long line (specfirst.harness.canary.pieces) may begin or end with
+    a blank, and a record string that is the piece alone has none."""
+
+    def __init__(self, items: dict[str, str] | None = None):
+        self.items = dict(items or {})  # text -> the label of its source
+        self.finder = canary.Finder(sorted(t for t in self.items if len(t) >= canary.MIN))
+        self.short = sorted(t for t in self.items if len(t) < canary.MIN)
+
+    @classmethod
+    def of(cls, lists: list) -> CanaryList:
+        items: dict[str, str] = {}
+        for listed in lists:
+            for item in listed.items.values():
+                text = canary.squeeze(item.text)
+                if text:
+                    items.setdefault(text, item.source.rsplit(":", 1)[0])
+        return cls(items)
+
+    def find(self, text: str) -> list[str]:
+        """The canaries that stand in a text, sorted."""
+        text = canary.squeeze(text)
+        return sorted(self.finder.found(text) | {t for t in self.short if t in text})
+
+
 @dataclass
 class Secrets:
     """What the kits of a round hold that a record must not."""
@@ -144,7 +171,7 @@ class Secrets:
     seed_shas: set[str] = field(default_factory=set)
     decision_ids: set[str] = field(default_factory=set)
     values: set[str] = field(default_factory=set)
-    canaries: list = field(default_factory=list)  # specfirst.harness.canary.Canaries
+    canaries: CanaryList = field(default_factory=CanaryList)
 
 
 def _texts(value: object) -> Iterator[str]:
@@ -175,6 +202,7 @@ def secrets_of(root: Path, kit_folders: list[Path]) -> Secrets:
     from specfirst.machine.canonical import sha256_file
 
     found = Secrets(decision_ids=decision_ids(root))
+    drawn = []
     for folder in kit_folders:
         manifest = genkits.read_manifest(folder)
         kit_sha = sha256_file(folder / genkits.MANIFEST)
@@ -185,7 +213,8 @@ def secrets_of(root: Path, kit_folders: list[Path]) -> Secrets:
         for record in genkits.read_decisions(folder):
             found.values.update(text for text in _texts(record.get("value")) if text)
             found.decision_ids.add(str(record.get("id")))
-        found.canaries.append(runs.kit_canaries(root, folder, [], "R", kit_sha, None))
+        drawn.append(runs.kit_canaries(root, folder, [], "R", kit_sha, None))
+    found.canaries = CanaryList.of(drawn)
     return found
 
 
@@ -209,10 +238,9 @@ def why(text: str, secrets: Secrets) -> str:
         return "a decision ID"
     if text in secrets.values:
         return "a string of a gold decision value"
-    for canaries in secrets.canaries:
-        hit = canaries.find(text)
-        if hit:
-            return f"a string of a run's canary list (from {hit[0].source.rsplit(':', 1)[0]})"
+    hits = secrets.canaries.find(text)
+    if hits:
+        return f"a string of a run's canary list (from {secrets.canaries.items[hits[0]]})"
     if HEX64.match(text):
         return "a SHA-256 that is no hash of this checkout"
     return OUTSIDE

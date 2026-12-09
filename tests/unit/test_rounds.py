@@ -239,6 +239,20 @@ def test_no_problem_repeats_what_it_refuses(root, made, kit_dir):
     assert not any(text in found for text in texts)
 
 
+def test_a_canary_piece_with_a_blank_at_its_edge_is_found():
+    """A long line's canary pieces are cut every 80 characters and may end in a blank; a
+    record string that is the piece alone has none (found by the gate's first run)."""
+    piece = "the window of treatment-emergent events ends thirty days after "
+    listed = canary.Canaries([canary.Canary(piece, "kit:gold/docs/sap.md:12")])
+    assert listed.find(piece.strip()) == []  # the harness's matcher misses it
+    found = roundcheck.CanaryList.of([listed])
+    assert found.find(piece.strip()) == [piece.strip()]
+    assert found.find(f"a line that holds {piece.strip()}, and more") == [piece.strip()]
+    assert found.items[piece.strip()] == "kit:gold/docs/sap.md"
+    assert roundcheck.why(piece.strip(), roundcheck.Secrets(canaries=found)) == (
+        "a string of a run's canary list (from kit:gold/docs/sap.md)")
+
+
 def _copy_run(runs_dir: Path, name: str, into: Path, change) -> Path:
     target = into / name
     shutil.copytree(runs_dir / name, target)

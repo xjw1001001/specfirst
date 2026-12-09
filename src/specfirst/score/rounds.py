@@ -710,7 +710,7 @@ def _line(key: tuple, line: dict, kits_of: dict[str, dict], ceiling: dict, kind:
 def _cost_total(cost: dict) -> dict:
     empty = {"runs": 0, "usd": 0.0, "usd_recorded": 0.0,
              "tokens": {kind: 0 for kind in TOKENS}, "turns": 0,
-             "calls": {"live": 0, "replayed": 0}, "refusals": 0,
+             "calls": {"live": 0, "stored": 0, "retries": 0}, "refusals": 0,
              "provenance": {kind: 0 for kind in PROVENANCE}}
     _add(empty, cost)
     return empty
