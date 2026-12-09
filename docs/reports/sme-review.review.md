@@ -2740,3 +2740,96 @@ Not in this pass: real-6.md:816-820 leaves the heading of PLAN.md section
 6 ("three tiers") to the base session; that is PLAN.md's, not the list's.
 
 Verdict: NOT SIGNED (pass 17) of 2530cf6; blocking: S71
+
+# Pass 18
+
+Reviewer: as in passes 7 to 17; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-09.
+
+Under review: `git diff 7646d2c 6f9601c -- docs/state/sme-review.md`, the
+answer to pass 17: four hunks, in SME-76's Numbers, SME-77's Recommended
+and Numbers, and SME-51's Numbers. `6f9601c` changes that file only, and
+this file is at `6f9601c` as pass 17 committed it (`7646d2c`). A bare ":N"
+is a line of the list at `6f9601c` (2,076 lines). The sources are those of
+pass 17, at `d8684a4`, which `main` took unchanged.
+
+## What I checked, and how
+
+The diff read in full; each new sentence held to the lines pass 17 cited
+for it (real-6.md:541-547, 557-564, 795-798; advs.yaml:315-322;
+bds.window.table.yaml:41-42; knowledge/bds.unscheduled.use.md:30-32;
+exceptions.yaml:51-56; real-6.review.md:3254-3257, N38); then the scripts.
+
+    $ git diff --name-only 7646d2c 6f9601c
+    docs/state/sme-review.md
+    $ git diff 7646d2c 6f9601c -- docs/state/sme-review.md | grep -c "^@@"
+    4
+    $ git diff --quiet 7646d2c 6f9601c -- docs/reports/sme-review.review.md
+    $ echo $?
+    0
+    $ python -I counts2.py docs/state/sme-review.md (at 6f9601c)
+    paragraph lines 37 to 45
+    total claimed 84 = sum of counts 84 = headings 84
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..84 each once: True
+    $ bytes (python -I), at 6f9601c and in the working tree
+    docs/state/sme-review.md: bytes=115067 lines=2076 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :743 (90), :1714, :1831 (the two old
+      headings, 9 lines down)
+
+## Pass 17's findings
+
+- S71: closed. SME-77 (:773-779) no longer gives the gap's cells to
+  SME-51 alone: AVISIT, AVISITN and ANL01FL of the 4310, the 265 and the
+  44 to the template's rule by name on planned visits (real-6.md:561-563;
+  N38 says that much holds for those, real-6.review.md:3257-3260), the
+  4320 CHG cells, 10 on UNSCHEDULED 3.1, to where each side derives CHG
+  (real-6.md:541-547, 563-564, 795-798). "which neither SME-51 nor this
+  decision moves" holds: ours derives CHG whatever the analysis visit
+  (advs.yaml:315-322), so no subset of visits moves it, and on this data
+  `compete` and `excluded` give the same ADVS (real-6.md:559-560).
+  SME-51 (:1549-1552), the sentence asked about: ", from where each side
+  derives CHG, which neither option here moves (ours derives it whatever
+  the analysis visit)" is true for both options: B (slots for the subset
+  of visits and the analysis visit's name and number, :1533-1534) changes
+  which records have an analysis visit, and CHG reads none (N38). It is
+  my wording of pass 17, and it reads twice: see S74 (c).
+- S72: closed. :740: "ours leaves ASTDT, ASTDTF and ASTDY missing"
+  (exceptions.yaml:54-55; real-6.md:496); :741-742: "began in a year
+  before the treatment start", what exceptions.yaml:52-54 and
+  real-6.review.md:90 say.
+- S73: closed. :761-763: "under `nominal_visit` (SME-51) a post-baseline
+  unscheduled record gets no analysis visit with either" is
+  bds.window.table.yaml:41-42, knowledge/bds.unscheduled.use.md:30-32 and
+  real-6.md:557-559; "B leaves them out of baseline too" still holds
+  (bds.unscheduled.use.yaml:9).
+
+Nothing else changed: the four hunks are these lines; the counts, the
+other points and the rest of the subsection are as pass 17 read them.
+
+## New
+
+### S74 (does not block) Wrapping and two words
+
+Where: :743; :763-764; :774; :1549-1552.
+
+What: (a) :743 is 90 columns, the one line over 79 that is not a heading;
+:764 ("too. Source: admiral v1.5.0,") and :1552 are short lines. (b)
+SME-77 (:774), my wording of pass 17: "the 4310" and "the 265 baselines"
+have no antecedent in SME-77; they are SME-51's (:1545-1553). (c) SME-51
+(:1549-1552), my wording too: "ours derives CHG on them and on the 10
+unscheduled records, the template does not (4320 cells), from where each
+side derives CHG" says the cause twice.
+
+Fix: (a) wrap :743-744 and :763-766 and :1549-1553 again. (b) "AVISIT,
+AVISITN and ANL01FL of the 4310 records of the ambulatory ECG and
+retrieval visits, the 265 baselines from a screening visit and the 44
+end-of-treatment records". (c) "ours derives CHG on them and on the 10
+unscheduled records, the template does not (4320 cells), and neither
+option here moves that: ours derives CHG whatever the analysis visit".
+
+Verdict: SIGNED (pass 18) of 6f9601c
