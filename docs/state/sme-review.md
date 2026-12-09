@@ -12,7 +12,8 @@ files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
-SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 (2026-12-08);
+SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
+(2026-12-08);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -33,12 +34,13 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-75 points: track real 30 (SME-01 to SME-26, SME-33, SME-57 to SME-59),
-read 5 (SME-27, SME-54 to SME-56, SME-75), gen 4 (SME-28, SME-29, SME-32
-and SME-34), std 36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to
-SME-74). SME-54 to SME-75 come from branches not yet on `main`
-(track/score, track/real, track/catalog4, track/read): each section says
-which, and at which commit the point was checked.
+78 points: track real 33 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+SME-76 to SME-78), read 5 (SME-27, SME-54 to SME-56, SME-75), gen 4
+(SME-28, SME-29, SME-32 and SME-34), std 36 (SME-30, SME-31, SME-35 to
+SME-53 and SME-60 to SME-74). SME-54 to SME-78 come from branches not yet
+on `main` (track/score, track/real, track/catalog4, track/read,
+track/pvkit): each section says which, and at which commit the point was
+checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -690,6 +692,93 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   wording.
 - Numbers: none. An SME should judge whether a delivered table would be
   expected to carry any of the left-out facts in its footnotes.
+
+### The reproduction kit pharmaverse-generic (track pvkit, real-6, ADR-042; at `9a44668`)
+
+SME-76 to SME-78 are choices of real-6 per recommendation, pending SME
+review. They are decisions of the kit kits/pharmaverse-generic (tier D,
+PLAN.md 6.1: never a reading input), cited from the public admiral
+templates that built its reference ADaM: admiral v1.5.0 at `3d82115b`,
+on pharmaversesdtm 1.6.0 (`0357d9c`) and pharmaverseadam 1.4.0
+(`c7d3881`). Where a template's rule is no alternative of `catalog@3`,
+the gold takes the nearest one, the kit's gold/exceptions.yaml explains
+each difference it makes, and the missing alternative is a record
+`pv.<slug>` of standard/BACKLOG.yaml. All three are on track/pvkit, not
+yet on `main`.
+
+#### SME-76 `ae.start.imputation`: a start date with a year only
+
+- Question: How is a partial adverse event start date completed, and is
+  a date with a known year only completed too?
+- Where: ADR-042, decision 5;
+  kits/pharmaverse-generic/gold/decisions/generic.jsonl, record
+  `ae.start.imputation`; gold/exceptions.yaml, ADAE, entry 0;
+  standard/BACKLOG.yaml, `pv.ae-start-year-only`.
+- Options: A, `first_of_month_not_before_first_dose`: a known month is
+  completed with its first day, or with the treatment start date when it
+  falls in that month; a date with an unknown month is not completed.
+  B, `first_of_month`, without the treatment start. C, `not_completed`.
+  D, not in the catalog: as the template, an unknown month is completed
+  too, with the first of January or the treatment start in that year
+  (`highest_imputation = "M"`, `min_dates = exprs(TRTSDT)`).
+- Recommended: A, per recommendation, pending SME review (pvkit): the
+  alternative nearest the template. Source: admiral v1.5.0,
+  inst/templates/ad_adae.R L77-L82.
+- Current state: follows A on track/pvkit; D is the backlog record
+  `pv.ae-start-year-only`.
+- Numbers: 11 AE records with a start year only (years 1977 to 2007, all
+  before treatment) differ from the reference in ASTDT, ASTDTF, ASTDY and
+  TRTEMFL; each difference is explained (exceptions, ADAE, entry 0). An
+  SME should judge whether a start date with a year only should be
+  completed at all.
+
+#### SME-77 `bds.unscheduled.use`: unscheduled records for baseline only
+
+- Question: Do records of unscheduled visits compete for baseline, for
+  analysis visits, or for baseline only?
+- Where: ADR-042, decision 5; generic.jsonl, record `bds.unscheduled.use`;
+  standard/BACKLOG.yaml, `pv.bds-visits-by-name` (target
+  `bds.window.table and bds.unscheduled.use`).
+- Options: A, `compete`: they compete for baseline and for analysis
+  visits. B, `excluded`: used for neither. C, not in the catalog: as the
+  template, they compete for baseline (ABLFL reads every record on or
+  before TRTSDT, whatever the visit) but get no analysis visit (no AVISIT
+  for a VISIT that holds SCREEN, UNSCHED, RETRIEVAL or AMBUL).
+- Recommended: A, per recommendation, pending SME review (pvkit). The
+  record's statement is the catalog's rendering of `compete`, which the
+  record check requires word for word. Source: admiral v1.5.0,
+  inst/templates/ad_advs.R L133-L137 (analysis visits) and L185-L195
+  (baseline).
+- Current state: follows A on track/pvkit; C is the backlog record
+  `pv.bds-visits-by-name`.
+- Numbers: none on this data. ABLFL is equal on both sides, and the 10
+  records of UNSCHEDULED 3.1 have no analysis visit on either side. An
+  SME should judge whether "baseline only" deserves its own alternative.
+
+#### SME-78 `bds.eot.record`: which visits the end-of-treatment record reads
+
+- Question: Which record does the end-of-treatment record repeat?
+- Where: ADR-042, decision 5; generic.jsonl, record `bds.eot.record`;
+  standard/BACKLOG.yaml, `pv.eot-window`.
+- Options: A, `last_analysis_visit` with `after` 5: the last analysis
+  visit whose AVISITN is greater than 5, whatever its date (the
+  treatment end date is not read). B, `last_on_treatment_value`. C,
+  `none`. D, not in the catalog: as the template, the last record with
+  4 < AVISITN <= 13, ANL01FL "Y" (on treatment) and no DTYPE, where
+  AVISITN is the week number.
+- Recommended: A, per recommendation, pending SME review (pvkit). The
+  kit's AVISITN is VISITNUM (`bds.window.table`, nominal visit), and
+  WEEK 4 is VISITNUM 5 in pharmaversesdtm's VS, so `after` 5 is the
+  template's lower bound. The upper bound (week 13) and the treatment end
+  have no slot. Source: admiral v1.5.0, inst/templates/ad_advs.R
+  L250-L261 (the filter) and L138-L142 (AVISITN).
+- Current state: follows A on track/pvkit; D is the backlog record
+  `pv.eot-window`.
+- Numbers: of the 2079 end-of-treatment records matched by key, 1931
+  repeat a different record from the reference's, and 370 are the kit's
+  only; each difference is explained by an exact proof (exceptions). An
+  SME should judge whether an end-of-treatment record should read the
+  treatment end date.
 
 ## Track read
 
