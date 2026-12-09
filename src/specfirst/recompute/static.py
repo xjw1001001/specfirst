@@ -85,6 +85,8 @@ R_BASE = {"commandArgs", "file.path", "as.numeric", "ifelse", "is.na", "sprintf"
           "droplevels", "sort", "length", "nlevels", "list", "match", "summary", "update",
           "as.data.frame", "setdiff", "c", "us", "toep", "abs", "as.character", "return",
           "expand.grid", "sum", "sqrt", "diag", "exp", "as.matrix",
+          # the Cox model's statement 8 (issue #32): a warning of coxph gives no fit
+          "tryCatch", "is.null", "rep",
           "num"}  # num: the script's own writer of a number
 R_FORBIDDEN = {"source", "sys.source", "eval", "evalq", "parse", "str2lang", "str2expression",
                "system", "system2", "shell", "Sys.setenv", ".libPaths", "library", "require",

@@ -30,7 +30,8 @@ them in docs/state/sme-review.md.
 
 ## Open
 
-- The SAS rule for a median limit that is not estimable, and PHREG's
+- The SAS rule for a median where the curve stays at 1/2 to the last time
+  (not estimable), and PHREG's
   TIES=EXACT, are not option values (ADR-045, "Not decided here").
 - No kit builds a time-to-event output yet; the pilot's Figure 14-1 (the
   Kaplan-Meier curves of the first dermatologic event) is the track real's,

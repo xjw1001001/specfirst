@@ -16,10 +16,10 @@ GATE-VERDICT
 
 | The issue asks | Where it stands |
 | --- | --- |
-| Cox ties a numbered option, with tied-time vectors | `model.cox_ph`, option `ties` (breslow, efron, discrete), statement 3 writes each likelihood; 15 vectors: one data set with tied event times under all three ties, one without ties under efron and discrete |
+| Cox ties a numbered option, with tied-time vectors | `model.cox_ph`, option `ties` (breslow, efron, discrete), statement 3 writes each likelihood; 16 vectors: one data set with tied event times under all three ties, one without ties under all three |
 | Vectors where each pair of ties gives different hazard ratios | the check `survival` of tests/methods: on each data set with tied event times every pair of the three values differs, and without ties they agree; on the pilot's ADTTE (S3) the three hazard ratios of each arm differ |
 | KM rows at a tied time compared as a set | `specfirst.machine.kmdata` (statement 4 of `estimate.km_product_limit`); tests/unit/test_kmdata.py |
-| A KM comparison that passes on two outputs differing only in order within a tied time | the Python and R implementations list the rows of a tied time in opposite orders; the vectors (16 cases) and the pilot (S2, 3 arms, 19 tied times with an event and a censored record) pass as multisets and fail by place; the same comparison fails on a censored record counted as an event and on a row moved to another time |
+| A KM comparison that passes on two outputs differing only in order within a tied time | the Python and R implementations list the rows of a tied time in opposite orders; the vectors (17 cases) and the pilot (S2, 3 arms, 19 tied times with an event and a censored record) pass as multisets and fail by place; the same comparison fails on a censored record counted as an event and on a row moved to another time |
 | The CI of the median: method and transform | `estimate.km_product_limit`: Brookmeyer and Crowley on the pointwise limits, option `ci_transform` (log_log, log, linear) and `confidence_level` (90, 95, 99); statement 7 writes R's rule for the median and its limits |
 | Log-rank against stratified log-rank | `test.logrank`, option `strata` (columns); 12 vectors, stratified and not |
 | Each option citing a public source | every statement of the three entries names its source (ADR-045, "Public references") |
@@ -98,10 +98,12 @@ Each checker first failed on its plant (rule R5); the gate runs them all.
 | --- | --- | --- |
 | ties apart | the ties fixed at each value (the R engine given another ties) | `model-vectors` (the vectors with each option fixed); S5 on the pilot (A_COX_BRESLOW run as efron: `differs`) |
 | the transform and the level of the limits | fixed at log_log, at 95 | `survival` (all KM cases with another value differ); S5 (A_KM run with log: `differs`) |
-| the risk set at a tied time | a censored record at an event time left out of the risk set | `survival` |
+| the risk set at a tied time | a censored record at an event time left out of the risk set (moved half a unit earlier) | `survival`: 1 KM case (its median is 5, and 2 under the plant; review finding F3) and 7 log-rank cases |
 | curve data compared as multisets | a censored record counted as an event; the censored rows moved to another time | `survival`, tests/unit/test_kmdata.py; S2 (day 64 of Placebo) |
 | the stratified log-rank test | never stratified | `survival`; S5 (A_LR_SEX run without strata: `differs`) |
 | the R engine's Cox fit | coxph.control that warns (lesson 119) | tests/unit/test_survival_engines.py (a hazard ratio for each ties, held to the oracle) |
+| the Cox script, statement 8 | the template before the review (F6): coxph's estimate for a group without an event, a stop without the reference | tests/unit/test_recompute_survival.py (every result missing; a group without records missing, the others given) |
+| the R engine on a cell without records | the R `km_table` before the review (F1) | `r-vectors` (the case "no records") |
 
 ## Choices per recommendation, pending SME review
 
@@ -113,7 +115,8 @@ Sent to the base session on 2026-12-09 for docs/state/sme-review.md:
 2. The limits of the Kaplan-Meier estimate default to the transform
    log_log (SAS PROC LIFETEST's default) and the level 95.
 3. The median and its limits by R's rule (quantile.survfit), also where
-   SAS reports a limit as not estimable.
+   the curve stays at 1/2 to the last time, where SAS reports the median
+   itself as not estimable (CAMIS, secondary).
 4. The Cox model: Wald limits and test, the model-based variance; a fit
    without a finite maximum or with any warning of coxph makes every
    result of the analysis missing.
@@ -124,13 +127,30 @@ Sent to the base session on 2026-12-09 for docs/state/sme-review.md:
    SAFFL = Y, the arms by TRTA, the log-rank test stratified by SEX, the
    Cox model against Placebo. It is our own event and claims no CSR number.
 
+## The review, pass 1
+
+A fresh-context reviewer read `da974f5..eed957e`
+(docs/reports/issue-32.review.md) and did not sign: three findings block.
+What was done with each, in the commit after `eed957e`:
+
+| Finding | What was done |
+| --- | --- |
+| F1 (blocking): the R `km_table` stops on a cell without records (`data.frame` with a column of length 0 and one of length 1), so `r-vectors` failed and an arm without records would stop the R engine | the columns are made with the length of the times; `r-vectors` now passes, the case "no records" among them |
+| F2 (blocking): the plant "a censored record at an event time not at risk at it" moved a time of 0 to -0.5, and the Python function raised on the negative time | the plant moves only a time of at least 0.5 (`_censored_before`); a time is never negative, so a record at 0 cannot carry the plant |
+| F3 (blocking): no Kaplan-Meier vector saw that plant | a vector where it changes the median (5, and 2 under the plant; survfit gives 5); the check `survival` sees it in 1 KM case and 7 log-rank cases |
+| F4: the SAS claim named a limit of the median where CAMIS says SAS reports the median itself as not estimable; the claim that SAS and R order the rows of a tied time apart had no source | ADR-045, this report and docs/state/methods.md say what CAMIS says (its page read again on 2026-12-09); the row-order claim is taken out |
+| F5: `80f6b22`, whose median followed survival's own function, is on origin/track/methods; a merge commit would make it reachable from main | put to the base session: a squash merge into main keeps it off main; a force push of the track branch is the owner's call |
+| F6: the Cox script did not carry out statement 8 (a group without an event, a reference without records) | the template checks the conditions of statement 8 before the fit, a warning of coxph gives no fit (`tryCatch`; the static check allows `tryCatch`, `is.null` and `rep`), and a group without records gets missing results; tests/unit/test_recompute_survival.py |
+| F7: a comment of engine.R above the wrong function; no breslow case on the data without ties; the scripts' check of a negative time on other records than the engines' | the comment moved; the case added (the three ties agree there); each script checks the time on the records its method uses: the cell (KM), the records with a group and strata (log-rank), the model records (Cox) |
+
 ## Commands and outputs
 
 COMMANDS-AND-OUTPUTS
 
 ## Not done here
 
-- The SAS rule for a median limit that is not estimable, and PHREG's
+- The SAS rule for a median where the curve stays at 1/2 to the last time
+  (not estimable), and PHREG's
   TIES=EXACT, as option values (ADR-045, "Not decided here").
 - A figure or table of time to event in a kit (the pilot's Figure 14-1):
   track real.

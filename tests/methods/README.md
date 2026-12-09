@@ -16,7 +16,7 @@ engine tests have those.
 
 | File | Content |
 | --- | --- |
-| `*.json` | the vectors: 240 cases for 19 entries, 73 of them for the six model-based entries |
+| `*.json` | the vectors: 242 cases for 19 entries, 74 of them for the six model-based entries |
 | `oracle.py` | the expected values computed again, with fractions and closed forms; used by no engine |
 | `oracle_models.py` | the same for the model-based entries: least squares in exact fractions, LS means and contrasts from their coefficient vectors, the t distribution from its closed form (ADR-015); shares nothing with lm, emmeans or car |
 | `oracle_mmrm.py` | the same for the mixed model for repeated measures (amendment of real-5b to ADR-015): the restricted likelihood maximized by Fisher scoring in numpy, in the entries of the covariance matrix, which it is linear in; the adjusted covariance of Kenward and Roger and the degrees of freedom written out from their formulas; shares no code with mmrm, TMB or emmeans. No closed form exists: it agrees with the R implementation to about 1e-8 |

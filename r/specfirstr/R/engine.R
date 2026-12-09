@@ -258,10 +258,6 @@ population <- function(eng, analysis, grouping) {
   eng$populations[[analysis$id]]
 }
 
-# The tables of a stratified test on the records of one cell (rule I12d): one per
-# stratum that occurs, rows the groups of the one compared grouping, columns the
-# distinct values of the analysis variable, increasing; counts of subjects. A record
-# with a missing stratum value is left out; a subject with two records is an error.
 # The times and censor values of some records (rule I20).
 time_to_event <- function(eng, analysis, rows, censor) {
   where <- paste0("analysis '", analysis$id, "'")
@@ -300,6 +296,10 @@ logrank_cell <- function(eng, analysis, rows, compared, chosen) {
   m_logrank_p(tte$time, tte$censor, index, length(groups), strata)
 }
 
+# The tables of a stratified test on the records of one cell (rule I12d): one per
+# stratum that occurs, rows the groups of the one compared grouping, columns the
+# distinct values of the analysis variable, increasing; counts of subjects. A record
+# with a missing stratum value is left out; a subject with two records is an error.
 strata_tables <- function(eng, analysis, rows, compared, strata) {
   dataset <- analysis$dataset
   variable <- analysis$variable

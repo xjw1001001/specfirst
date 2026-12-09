@@ -357,6 +357,15 @@ def _with(case: dict, **given) -> dict:
     return dict(case, input={**case["input"], **given})
 
 
+def _censored_before(case: dict) -> dict:
+    """The plant "a censored record at an event time not at risk at it": each such record
+    moved half a unit earlier, so that it leaves the risk set before the event. A record at
+    time 0 stays: a time is never negative (statement 1), so the plant cannot reach it."""
+    moved = set(_tied_censored(case))
+    return _with(case, time=[t - 0.5 if i in moved and t >= 0.5 else t
+                             for i, t in enumerate(case["input"]["time"])])
+
+
 def survival(tmp_path) -> list[str]:
     """Issue #32: the ties of the Cox model, the curve data, the planted defects.
 
@@ -456,12 +465,8 @@ def survival(tmp_path) -> list[str]:
         plants.append((km, f"{option} always {fixed}",
                        [dict(case, options={**(case.get("options") or {}), option: fixed})
                         for case in km["cases"]]))
-    early = []
-    for case in km["cases"]:
-        moved_to = set(_tied_censored(case))
-        early.append(_with(case, time=[t - 0.5 if i in moved_to else t
-                                       for i, t in enumerate(case["input"]["time"])]))
-    plants.append((km, "a censored record at an event time not at risk at it", early))
+    plants.append((km, "a censored record at an event time not at risk at it",
+                   [_censored_before(case) for case in km["cases"]]))
     plants.append((km, "a censored record at an event time counted as an event",
                    [_with(case, censor=[0 if i in set(_tied_censored(case)) else c
                                         for i, c in enumerate(case["input"]["censor"])])
@@ -470,9 +475,7 @@ def survival(tmp_path) -> list[str]:
                    [dict(case, options={**(case.get("options") or {}), "strata": []})
                     for case in logrank["cases"]]))
     plants.append((logrank, "a censored record at an event time not at risk at it",
-                   [_with(case, time=[t - 0.5 if i in set(_tied_censored(case)) else t
-                                      for i, t in enumerate(case["input"]["time"])])
-                    for case in logrank["cases"]]))
+                   [_censored_before(case) for case in logrank["cases"]]))
     for file, name, cases in plants:
         seen = _seen(file, cases)
         print(f"planted: {file['method']}, {name}: {seen} cases differ")

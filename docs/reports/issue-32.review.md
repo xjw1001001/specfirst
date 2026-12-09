@@ -1,0 +1,313 @@
+# Issue #32 Survival conventions: independent review, pass 1
+
+Reviewer: an independent agent with a fresh context (rule R7), which wrote
+none of the work. Date: 2026-12-09. Reviewed: branch `track/methods`,
+`da974f5..eed957e` (commit `80f6b22`, the survival conventions, and its
+child `eed957e`, ADR-045 accepted and the median of both engines written
+again from statement 7), against `main` at `da974f5`.
+
+Read: CLAUDE.md; issue #32 and its comment (gh issue view 32 --comments);
+docs/decisions/ADR-045.md; docs/reports/issue-32.md (a draft: its verdict
+and "Commands and outputs" are open, which is not a finding);
+docs/state/methods.md; docs/lessons.md (rows 119 to 121);
+standard/methods/README.md (rules I20 to I23); the three new entries
+`estimate.km_product_limit`, `test.logrank`, `model.cox_ph`; the three
+vector files; src/specfirst/machine/{methods,kmdata,ard,ars,registry}.py;
+r/specfirstr/R/{methods,models,engine,vectors}.R, run.R, README.md;
+src/specfirst/recompute/{rwrite,static,generate}.py; src/specfirst/gates.py
+(gate `issue-32`); tests/methods/{oracle,oracle_survival,test_methods}.py
+and README.md; tests/survival/test_survival_pilot.py;
+tests/unit/{test_kmdata,test_survival_engines,test_recompute_survival}.py;
+src/specfirst/harness/api.py (`prompt_files`) and the kept binding.json of
+read-2a; env/engines.json. R survival 3.8-12's own `quantile.survfit`,
+`doquant`, `findq` and `survfit_confint` were printed from the pinned
+installation to check statements 6 and 7; the CAMIS page
+https://psiaims.github.io/CAMIS/Comp/r-sas_survival.html was read for the
+SAS claims.
+
+Probes, all under WSL as `MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -u root --
+bash <script>`, each script starting `cd /mnt/d/trial_work/specfirst-methods
+&& . scripts/env.sh` and running `nice -n 10 taskset -c 6`; scripts and
+outputs in the reviewer's scratch folder, nothing written to the checkout
+but this file, nothing to the fetch cache (read only). No gate, no full
+suite.
+
+```
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_kmdata.py
+6 passed in 2.79s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_survival_engines.py
+5 passed in 27.10s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_recompute_survival.py
+4 passed in 9.74s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_registry.py
+26 passed in 6.36s
+```
+
+## Findings
+
+### F1 (blocking): the R engine fails on a Kaplan-Meier cell without records
+
+r/specfirstr/R/methods.R:263, in `km_table`:
+`rows <- data.frame(time = times, n = 0, d = 0, c = 0, s = 1, v = 0)`. With
+no records (or none with a time and a censor value) `times` has length 0
+and `data.frame` refuses a column of length 1 beside one of length 0.
+Statement 9 and rule I21 say such a cell gives the counts 0 and the median
+and its limits missing; the Python engine does (`km empty: {'n_events': 0,
+...}`), the R engine stops. The two vectors "no records" and "records
+without a time only" (tests/methods/estimate_km_product_limit.json) take
+this path, so the R vector run aborts as a whole:
+
+```
+$ Rscript --vanilla r/specfirstr/run.R --vectors km_in.json km_out.json   # the 16 KM cases
+Error in data.frame(time = times, n = 0, d = 0, c = 0, s = 1, v = 0) :
+  arguments imply differing number of rows: 0, 1
+Calls: run_vectors ... vector_result -> m_km_summary -> km_table -> data.frame
+exit 1
+$ Rscript --vanilla r/specfirstr/run.R --vectors km_rest.json km_rest_out.json   # without the two
+R vectors: 14 cases of 1 methods
+exit 0
+$ Rscript --vanilla r/specfirstr/run.R --vectors curve_in.json curve_out.json   # km_curve, 16 inputs
+Error in data.frame(time = times, n = 0, d = 0, c = 0, s = 1, v = 0) : ...
+Calls: run_vectors ... vector_result -> km_curve -> km_table -> data.frame
+exit 1
+```
+
+So the gate's check "method vectors" fails twice: `r-vectors` (all R
+vectors in one run) and `survival` (tests/methods/test_methods.py:416 hands
+every KM input to `km_curve` in R). In a build, an arm of defined groups
+with no record in the analysis set stops the R engine for the whole event.
+The report's line "the vectors (16 cases) ... pass as multisets" cannot
+hold yet. No test of the engines has an empty cell.
+
+Fix: build the frame with `numeric(length(times))` columns (or return the
+empty result before it), and add an empty cell to
+tests/unit/test_survival_engines.py (a third arm with no record), so that
+both engines are held to rule I21 on an event, not only on vectors.
+
+### F2 (blocking): a plant of the check `survival` raises instead of counting
+
+tests/methods/test_methods.py:458-464 plants "a censored record at an event
+time not at risk at it" by moving each such censored record to `t - 0.5`.
+The vector "a time of 0" has an event and a censored record at time 0; the
+plant gives it the time -0.5, and `methods.km_summary` raises, as statement
+1 asks (src/specfirst/machine/methods.py:327). `_seen` does not catch it,
+so the check errors. The same construction, run by hand:
+
+```
+KM ci_transform always log_log: 3
+KM confidence_level always 95: 1
+...
+  File ".../src/specfirst/machine/methods.py", line 327, in time_records
+    raise MethodError(f"{where}: a negative time, {t!r}")
+specfirst.machine.methods.MethodError: estimate.km_product_limit: a negative time, -0.5
+```
+
+Fix: plant the move only where it stays at or above 0 (or move the record
+to the midpoint between the previous distinct time and t, and leave out a
+tied time 0).
+
+### F3 (blocking): the Kaplan-Meier vectors do not see the risk-set plant
+
+With the case of F2 left out, no Kaplan-Meier vector changes when the
+censored records of a tied time leave its risk set: their results are the
+counts, the median and its limits, and none of the medians moves. The
+log-rank vectors see the same plant.
+
+```
+KM cases where the plant would give a negative time: ['a time of 0']
+KM censored at an event time not at risk (other cases): 0
+LR censored at an event time not at risk: 7
+KM censored at an event time counted as an event: 9
+LR never stratified: 3
+```
+
+So rule R5 is not met for the convention the issue names first for the
+Kaplan-Meier estimate (statement 2, "a record censored at t is at risk at
+t"): the check `survival` asks `seen > 0` for this plant and would fail once
+F2 is fixed, and the vector named "events and censored records at the same
+times: the censored records at risk" does not separate the two rules. The
+report ("Planted defects", row "the risk set at a tied time", "Seen by
+`survival`"; "Each checker first failed on its plant") and ADR-045 decision
+6 claim more than the vectors show. The curve data (kmdata, n(t) and S(t))
+do separate it, but they are not this plant.
+
+Fix: add a vector whose median moves, for example time
+[1, 2, 2, 2, 2, 2, 5, 6], censor [0, 0, 0, 1, 1, 1, 0, 0]: median 5 under
+statement 2, 2 when the three censored records leave the risk set at 2. R
+survival agrees with 5:
+
+```
+at risk (statement 2): {'n_events': 5, 'n_censored': 3, 'median': 5.0, 'median_lower_cl': 1.0, 'median_upper_cl': None}
+planted, censored before the events at 2: {..., 'median': 2.0, 'median_lower_cl': 1.0, 'median_upper_cl': None}
+survival::survfit + quantile (log-log): quantile 5, lower 1, upper NA
+```
+
+### F4 (not blocking): a SAS claim the cited source does not make
+
+ADR-045, Context (lines 33-35): "SAS reports the upper limit as not
+estimable where the curve stays at 1/2 to the last time, as the CAMIS
+comparison describes"; decision 3 and the report's choice 3: "also where
+SAS reports a limit as not estimable"; ADR "Not decided here", the report's
+"Not done here" and docs/state/methods.md: "The SAS rule for a median limit
+that is not estimable". The CAMIS page says the opposite quantity: in its
+example S(t) is 1/2 from day 87 to the censored last time 118; R gives the
+median (87 + 118) / 2 = 102.5, while SAS, which looks for the first time
+with an estimate below 0.5, reports the median itself as not evaluable
+(NE). The page says nothing of the limits there. Also, "A listing or the
+data of a figure may still put the censored row before or after the event
+row; SAS and R differ" (ADR Context; the kmdata docstring) has no cited
+source; the issue only says reference outputs may list either order.
+
+Fix: say that SAS reports the median as not estimable there (the vector
+"the curve ends at 1/2: the median is halfway to the last time" is the
+case: 3 by statement 7, NE in SAS), and frame the SME point (SME-79 to
+SME-84) on the median; write "programs may differ" for the row order, or
+cite a source.
+
+### F5 (not blocking): the translated median is in the pushed history
+
+The tree at `eed957e` holds no code of survival: no `findq`, `doquant`,
+`survfit_confint`, `coxph.fit` or `approx(` call (but pytest.approx)
+anywhere in the checkout, and the new
+`km_median` (src/specfirst/machine/methods.py:384,
+r/specfirstr/R/methods.R:329) is written in terms of C, from statement 7.
+It follows statement 7 (the point (0, 1); the first point of each value,
+missing values one value; a and b the times of the largest values at most
+1/2 + 2^-26 and 1/2 - 2^-26; the last-point rule with T) and gives
+survival's own answers, rising and missing values included:
+
+```
+R km_median against survival's findq: 19928 curves, 0 differ
+Python km_median against survival's findq: 19928 curves, 0 differ
+```
+
+(random curves on 0..12 with values in {1, 0.9, 0.75, 0.6, 0.5, 0.5 +/- 1e-9,
+0.4, 0.25, 0.1, 0, NaN}, a third of them falling.) But `80f6b22`, whose
+`km_median` followed `findq` step by step (the report says so), is on
+`origin/track/methods` (`git branch -r --contains 80f6b22`), and a merge
+commit into `main`, as this repository merges tracks, makes it reachable
+from `main` too. ADR-045 decision 1 ("No code of survival is copied or
+translated into specfirst") holds for the tree, not for the history.
+
+Fix: merge this work package into `main` as one squashed commit (the tree of
+`eed957e` on `da974f5`), or rewrite the branch (a force push: the owner's
+act), and say which in the report's "Licence of survival".
+
+### F6 (not blocking): the Cox script does not carry out statement 8
+
+src/specfirst/recompute/rwrite.py:649 (`cox`) fits `survival::coxph` and writes
+its coefficients whatever the data. Where statement 8 makes every result
+missing (the engine returns NA: probe "cox group without event" and "cox
+factor level without event" give NA for every operation), the script writes
+numbers, so a correct ARD is reported `differs`; without the reference's
+records `relevel` stops the script. On a group without an event:
+
+```
+warning: Ran out of iterations and did not converge
+coef -21.44992 se 28762.08
+```
+
+The ANCOVA templates have the same kind of gap (a `stopifnot` for a factor
+of one level), so this follows the house's practice, and a false `differs`
+is seen, not hidden. Fix: write NA rows in the script when the reference has
+no model records, fewer than 2 groups or no event remain, a group has no
+event, or coxph warns; or state the gap in the report.
+
+### F7 (not blocking): minor gaps
+
+- r/specfirstr/R/engine.R:261-266: the comment of `strata_tables` ("The
+  tables of a stratified test ...") now stands above `time_to_event`;
+  `strata_tables` lost it. Move it back.
+- The data set without tied event times in tests/methods/model_cox_ph.json
+  is given under efron and discrete only. Statement 3 says the three are
+  equal there; a breslow case on the same records would let the check
+  `survival` show all three together, as it shows them apart.
+- The scope of "a negative time is an error" differs: the engines check the
+  records of a cell (Kaplan-Meier) or the model records (Cox), the scripts
+  every record of the analysis set (`stopifnot(all(records$AVAL >= 0))`),
+  so a negative time outside every group fails only the script. Statement 1
+  speaks of "the records" of the cell; either is defensible, but say which.
+
+## Answers to the questions of the brief
+
+1. Acceptance of #32. Pairs of ties: on the tied data set of
+   model_cox_ph.json the hazard ratios are 0.8318 (breslow), 0.8369
+   (efron), 0.7902 (discrete), each confirmed by `survival::coxph` called
+   directly (largest relative difference 1.9e-15); on the pilot's ADTTE the
+   three ties give 4.983/5.026/5.074 (High Dose) and 4.119/4.148/4.176 (Low
+   Dose). KM comparison by multiset: tests/unit/test_kmdata.py (6 passed)
+   passes on swapped and reversed rows and fails on a censored record
+   counted as an event and on a row moved to another time;
+   test_survival_engines.py's curve test holds the R and Python rows apart
+   by place and equal as multisets. Options of the CI of the median: the
+   transform (log_log, log, linear) and the level (90, 95, 99), every value
+   in a vector; the method is Brookmeyer-Crowley, fixed, not an option.
+   Stratified log-rank: option `strata`, three stratified vectors. Each
+   statement cites a public source; the SAS ones are secondary (F4). Held
+   back by F1 to F3.
+2. Statements. Kaplan-Meier and Greenwood (statements 2, 3, 5) and the three
+   transforms (statement 6) are right and agree with `survfit_confint` of
+   3.8-12 (its log-log limits at S = 1 are p, not missing; this changes no
+   median, since findq drops them as duplicates of (0, 1)). Statement 7
+   matches `findq` (printed above; F5's 19928 curves). Every KM vector
+   agrees with `survfit` + `quantile` called directly; every log-rank
+   vector with `survdiff` (largest relative difference 4.1e-16); every Cox
+   vector with `coxph` (6.2e-13 at the engine's tight control, 1.6e-9 at
+   coxph's default). The three Cox
+   likelihoods of statement 3 are those of Breslow, Efron and the discrete
+   (conditional logistic) model, and coxph's "exact" is PHREG's
+   TIES=DISCRETE, as CAMIS also says. SAS: F4.
+3. The oracle imports only itertools, decimal, fractions, `oracle` and
+   `oracle_models` (stdlib only); no numpy, no engine, no survival. It
+   agrees with every expected value of the three files (worst relative
+   difference 0). By hand: case 1 of the KM vectors, log-log, lower limit
+   at t = 1: S 0.9, V 1/90, g -2.2504, h 1.9609, L 0.473 <= 1/2, so the
+   lower median is 1; upper limit at t = 7 is 0.5865, at t = 8 0.4748, so
+   8; both as the file says.
+4. Engines. Missing time or censor value left out, censor values 2 and 0.5
+   censor, negative and infinite times and text are errors in both engines
+   (probe); a group without events in the log-rank test is counted; the Cox
+   model gives missing results for a group without an event and for a
+   factor level without an event (monotone likelihood through coxph's
+   warning); a coefficient near 0 (-3.1e-06) is not taken for one. Empty
+   cells: F1.
+5. Plants. Seen: ci_transform fixed (3 cases), level fixed (1), censored
+   counted as an event (9), never stratified (3), the log-rank risk set
+   (7); kmdata's plants (unit tests). Not seen: F2, F3. The plants are
+   defects real input or a real implementation can carry (an option
+   ignored, CNSR misread, censoring put before the events).
+6. Templates. The KM, log-rank and Cox scripts call survfit/quantile,
+   survdiff and coxph with the options of the ARS, independently of the
+   engines; the log-rank degrees of freedom are print.survdiff's. The
+   static allow-list adds only calls the templates write (`Surv`,
+   `survfit`, `survdiff`, `coxph`, `strata`, `quantile`, `pchisq`,
+   `qnorm`, `coef`, `vcov`, `relevel`; `expand.grid`, `sum`, `sqrt`,
+   `diag`, `exp`, `as.matrix`). `survival::strata()` qualified works in
+   both formulas (same chisq and coefficient as `strata()`). The 1e-6
+   tolerance: coxph's default control against the tight one differs by at
+   most 1.4e-10 on the pilot and 1.6e-9 on the vectors, so 1e-6 is safe.
+   Statement 8 in the Cox script: F6.
+7. Existing methods: unchanged. `ars.MODEL_TERMS` gains `censor`, read only
+   when an analysis names that parameter; `registry.COLUMN_OPTIONS`
+   narrows a test's column options to strata and censor (test.cmh has only
+   strata; test_registry.py 26 passed); ard.py and engine.R add branches
+   only; vectors.R reads `y` after the Cox branch, as before for the other
+   models.
+8. Kept records: right. read-2a's binding names count.subjects,
+   display.pattern, display.round.half_even, percent.subjects, whose files
+   the diff does not touch; read-2c's request holds the notes, documents,
+   catalog and entries, not registry.json (`api.prompt_files`); the machine
+   hash changes, so earlier runs are `not current`; env/engines.json
+   supersedes main's registry (00378d07...) by the new one. The pilot facts
+   of the ADR hold: 254 records, 152 events, 70 event times, 40 tied, 28
+   times with an event and a censored record (19 within arms), day 28
+   both.
+9. No key, e-mail address, Windows user path or non-ASCII byte in the added
+   lines (`LC_ALL=C grep` count 0; no CR). Claims beyond the code: F3 (the
+   KM plant), F1 (the 16 cases pass), F4 (SAS).
+
+## Verdict
+
+not signed: F1, F2 and F3 are blocking. A second pass needs the R engine's
+empty cell, a risk-set plant that runs and is seen, and the vectors run in
+R; F4 to F7 can be fixed in the same pass or recorded.

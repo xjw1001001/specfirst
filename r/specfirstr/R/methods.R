@@ -260,7 +260,8 @@ km_table <- function(time, censor) {
   r <- time_records(time, censor, "estimate.km_product_limit")
   times <- sort(unique(r$time))
   n_all <- length(r$time)
-  rows <- data.frame(time = times, n = 0, d = 0, c = 0, s = 1, v = 0)
+  none <- numeric(length(times))  # a cell without records gives no row (statement 9)
+  rows <- data.frame(time = times, n = none, d = none, c = none, s = none + 1, v = none)
   n <- n_all
   s <- 1
   v <- 0

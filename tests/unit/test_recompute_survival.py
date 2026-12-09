@@ -51,9 +51,9 @@ def parameters(**options) -> dict:
             "parameters": [{"name": k, "value": v} for k, v in options.items()]}
 
 
-def survival_event(km=None, logrank=None, cox=None) -> dict:
+def survival_event(km=None, logrank=None, cox=None, arms=("A", "B")) -> dict:
     arm = [{"id": f"Arm_{a}", "name": a, "order": i, **cond("ARM", "EQ", a)}
-           for i, a in enumerate(("A", "B"), start=1)]
+           for i, a in enumerate(arms, start=1)]
     names = {"M_KM": ("estimate.km_product_limit", (
         "Number of events", "Number of censored records", "Median survival time",
         "Lower confidence limit of the median survival time",
@@ -131,13 +131,15 @@ def test_what_the_templates_do_not_cover():
         script(data, "An_KM")
 
 
-def run_r(tmp_path: Path, text: str, name: str) -> dict[tuple[str, str], str]:
-    folder = tmp_path / "csv"
+def run_r(tmp_path: Path, text: str, name: str,
+          adtte: dict | None = None) -> dict[tuple[str, str], str]:
+    adtte = adtte or ADTTE
+    folder = tmp_path / f"csv-{name}"
     folder.mkdir(exist_ok=True)
     with open(folder / "adtte.csv", "w", encoding="ascii", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(list(ADTTE))
-        for row in zip(*ADTTE.values(), strict=True):
+        writer.writerow(list(adtte))
+        for row in zip(*adtte.values(), strict=True):
             writer.writerow(["" if v is None else v for v in row])
     path, out = tmp_path / f"{name}.R", tmp_path / f"{name}.csv"
     path.write_text(text, encoding="ascii")
@@ -201,3 +203,36 @@ def test_coxph_reproduces_the_oracle(tmp_path):
                               "p_value"), start=1):
         got = found[(f"M_Cox_{k}", "Arm_B")]
         assert close(got, expected[name]["Arm_B"], 1e-6), (name, got, expected[name])
+
+
+@pytest.mark.skipif(not HAVE_R, reason="Rscript is not installed")
+def test_the_cox_script_carries_out_statement_8(tmp_path):
+    """model.cox_ph, statement 8 (review finding F6): before, a group without an event gave
+    coxph's estimate near -21 where the ARD is missing, and a reference without model
+    records stopped the script."""
+    without_event = dict(ADTTE, CNSR=[c if arm == "A" else 1
+                                      for arm, c in zip(ADTTE["ARM"], ADTTE["CNSR"],
+                                                        strict=True)])
+    found = run_r(tmp_path, script(survival_event(), "An_Cox")[0], "no_event", without_event)
+    assert len(found) == 6 and all(value == "" for value in found.values()), found
+    without_reference = dict(ADTTE, ARM=["B"] * 18)
+    found = run_r(tmp_path, script(survival_event(), "An_Cox")[0], "no_reference",
+                  without_reference)
+    assert len(found) == 6 and all(value == "" for value in found.values()), found
+    # A group of the grouping without records: its results missing, the others' given.
+    found = run_r(tmp_path, script(survival_event(arms=("A", "B", "C")), "An_Cox")[0],
+                  "three_groups")
+    assert len(found) == 12
+    assert all(found[(f"M_Cox_{k}", "Arm_C")] == "" for k in range(1, 7))
+    assert all(found[(f"M_Cox_{k}", "Arm_B")] != "" for k in range(1, 7))
+
+
+@pytest.mark.skipif(not HAVE_R, reason="Rscript is not installed")
+def test_a_negative_time_outside_the_cells_does_not_stop_a_script(tmp_path):
+    """Review finding F7: the scripts check a time on the records the engines use. A record
+    outside the analysis set with a negative time stops neither."""
+    negative = dict(ADTTE, AVAL=ADTTE["AVAL"][:17] + [-1])  # the record with SAFFL N
+    for analysis, name in (("An_KM", "km"), ("An_LR", "logrank"), ("An_Cox", "cox")):
+        found = run_r(tmp_path, script(survival_event(), analysis)[0], f"negative_{name}",
+                      negative)
+        assert found

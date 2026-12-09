@@ -532,10 +532,10 @@ class RWriter:
         lines = comment(f"Rule I20 (estimate.km_product_limit, statement {n}): the time is "
                         f"{a.dataset}.{a.variable}, the censor value {a.dataset}.{censor[0]} "
                         f"({a.option_sources[method]['censor']}); 0 marks an event, any other "
-                        "number a censored record; a record without either is left out")
+                        "number a censored record; a record without either is left out; a "
+                        "negative time of a record the method uses is an error")
         lines.append(f"records <- records[!is.na(records${a.variable}) & "
                      f"!is.na(records${censor[0]}), ]")
-        lines.append(f"stopifnot(all(records${a.variable} >= 0))  # a negative time is an error")
         lines.append(f"records$EVENT <- as.numeric(records${censor[0]} == 0)")
         return lines
 
@@ -575,6 +575,7 @@ class RWriter:
         mask = " & ".join(f"{n}[, cells${n}[i]]" for n in names) or "TRUE"
         body.append("values <- sapply(seq_len(nrow(cells)), function(i) {")
         body.append(f"  x <- records[{mask}, , drop = FALSE]")
+        body.append(f"  stopifnot(all(x${a.variable} >= 0))  # a negative time is an error")
         body.append("  if (nrow(x) == 0) {")
         body.append("    return(c(n_events = 0, n_censored = 0, median = NA, median_lower_cl = NA, "
                     "median_upper_cl = NA))")
@@ -625,6 +626,7 @@ class RWriter:
                         "value of a strata column is left out; statement "
                         f"{cite['sum']}: a group without records is left out")
         body.append(f"d <- records[stats::complete.cases(records[{listed}]), ]")
+        body.append(f"stopifnot(all(d${a.variable} >= 0))  # a negative time is an error")
         body.append("d$TRT <- droplevels(d$TRT)")
         terms = "TRT" + (f" + survival::strata({', '.join(strata)})" if strata else "")
         body += comment(f"Statements {cite['risk']} to {cite['statistic']}: survival::survdiff "
@@ -664,19 +666,31 @@ class RWriter:
         cite = {key: statement(self.registry, method, start) for key, start in (
             ("records", "The model records"), ("model", "The model: the hazard"),
             ("ties", "At an event time t"), ("fit", "The coefficients are"),
-            ("groups", "The option reference"), ("wald", "lower_cl and upper_cl"))}
+            ("groups", "The option reference"), ("wald", "lower_cl and upper_cl"),
+            ("missing", "Every result is missing"))}
         body += comment(f"{method}, statement {cite['records']}: the model records belong to a "
                         "group and have a value of "
                         + ", ".join([a.variable, *factors, *covariates, *strata]))
         body += self.model_records([a.variable, *factors, *covariates, *strata])
+        body.append(f"stopifnot(all(d${a.variable} >= 0))  # a negative time is an error")
         body += ["", *self.decisions.above([a.id])]
         for f in factors:
             body.append(f"stopifnot(length(unique(d${f})) > 1)  # statement {cite['model']}: a "
                         "factor of one level would be left out")
         reference = str(options["reference"])
         body += comment(f"Statement {cite['groups']}: each group against {reference} "
-                        f"({source['reference']}), the groups without model records left out")
-        body.append(f"d$TRT <- stats::relevel(droplevels(d$TRT), ref = {lit(reference)})")
+                        f"({source['reference']}); a group without model records gives missing "
+                        f"results. Statement {cite['missing']}: every result missing without "
+                        "model records of the reference, without a second group, when a group "
+                        "with model records has no event (no finite maximum), when coxph warns, "
+                        "or when a coefficient of a group is not estimable")
+        body.append(f"group <- setdiff(levels(d$TRT), {lit(reference)})")
+        body.append("present <- levels(droplevels(d$TRT))")
+        body.append("events <- sapply(present, function(g) sum(d$EVENT[d$TRT == g]))")
+        body.append("fit <- NULL")
+        body.append(f"if ({lit(reference)} %in% present && length(present) >= 2 && "
+                    "all(events > 0)) {")
+        body.append(f"  d$TRT <- stats::relevel(droplevels(d$TRT), ref = {lit(reference)})")
         terms = " + ".join(["TRT", *factors, *covariates]
                            + ([f"survival::strata({', '.join(strata)})"] if strata else []))
         ties = str(options["ties"])
@@ -684,11 +698,20 @@ class RWriter:
                         + (f"a baseline per stratum of {', '.join(strata)}, " if strata else "")
                         + f"ties {ties} ({source['ties']}), ties = {lit(COX_TIES[ties])} in "
                         "coxph; the model-based variance")
-        body.append(f"fit <- survival::coxph(survival::Surv({a.variable}, EVENT) ~ {terms}, "
-                    f"data = d, ties = {lit(COX_TIES[ties])})")
-        body.append("group <- levels(d$TRT)[-1]")
-        body.append("b <- stats::coef(fit)[paste0(\"TRT\", group)]")
-        body.append("se <- sqrt(diag(stats::vcov(fit)))[paste0(\"TRT\", group)]")
+        body.append(f"  fit <- tryCatch(survival::coxph(survival::Surv({a.variable}, EVENT) ~ "
+                    f"{terms}, data = d, ties = {lit(COX_TIES[ties])}), "
+                    "warning = function(w) NULL)")
+        body.append("}")
+        body.append("b <- rep(NA, length(group))")
+        body.append("se <- rep(NA, length(group))")
+        body.append("if (!is.null(fit)) {")
+        body.append("  b <- as.numeric(stats::coef(fit)[paste0(\"TRT\", group)])")
+        body.append("  se <- as.numeric(sqrt(diag(stats::vcov(fit)))[paste0(\"TRT\", group)])")
+        body.append("  if (any(is.na(b[group %in% present]))) {  # not estimable")
+        body.append("    b <- rep(NA, length(group))")
+        body.append("    se <- rep(NA, length(group))")
+        body.append("  }")
+        body.append("}")
         level = options["confidence_level"]
         body += comment(f"Statement {cite['wald']}: Wald limits at the level {level} "
                         f"({source['confidence_level']}) and the Wald test, not adjusted")
