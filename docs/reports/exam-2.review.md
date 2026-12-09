@@ -1940,3 +1940,242 @@ the agents' machine, and "The limit", decision 10 and point E need the
 same words. The notes may follow.
 
 Verdict: not signed
+
+## Pass 6
+
+Reviewer: a sixth agent with a fresh context, which wrote none of the
+work package and none of passes 1 to 5. Date: 2026-12-09. Commit
+reviewed: `cc69436` on `track/exam` ("exam-2: answer review pass 5
+(P5-F1, P5-N1 to P5-N5)"), one commit on `efcd02f`. `git diff efcd02f
+cc69436` covers seven files: docs/exam.md (step 3, "The limit, stated"),
+docs/decisions/ADR-041.md (decision 10, the Consequences, point E),
+docs/reports/exam-2.md (the output of the pass-4 answer, the pass-5
+table and its output, "For the owner", "Limits"),
+docs/reports/exam-2.review.md (pass 5 added at the end, nothing above it
+changed), docs/state/gen.md, kits/seeds/README.md and
+tests/unit/test_seeds.py (one new test). Nothing under src/, .github/,
+env/ or scripts/ changed (`git diff --stat efcd02f cc69436 -- src .github
+env scripts` is empty). origin/main (the local ref, no fetch) is an
+ancestor of `cc69436` (`git merge-base --is-ancestor`, exit 0). The
+worktree was clean when the review began (`git status`, Windows git) and
+still is, apart from this section.
+
+The light checks ran under WSL, as root, in the worktree, in its own
+environment (`specfirst.__file__` the worktree's), and wrote nothing into
+it (PYTHONDONTWRITEBYTECODE=1, `ruff --no-cache`, pytest `-p
+no:cacheprovider`). The plants ran in copies of an export of `cc69436`
+(`git archive` by Windows git) under /tmp/review7, one copy per plant,
+with that copy first on PYTHONPATH and in SPECFIRST_ROOT
+(`specfirst.__file__` checked each time); /tmp/review7 was removed at the
+end. The scripts lay in a scratch folder of the session, outside every
+checkout. Nothing was committed, pushed or posted; no model was called;
+nothing was spent. No clipboard was read or written, and no Windows
+setting, browser profile or file of another program was opened. No real
+seed, key file or secret was looked for: the keys are the throwaway keys
+the tests make.
+
+### Files read, SHA-256 at cc69436
+
+    2488ff221543fcafd17aa04c68e38e160e7760b885f4ead910ee25f0cbb44692  CLAUDE.md
+    b34c410a4c440dbcd14287674819d22a79ba6f75999cbdf3b99d4c1fac0e8e84  docs/reports/exam-2.review.md (passes 1 to 5)
+    e4042e38f1a18d5f04d641a36f46ed8e45e83a3c83f01a4b0c881d9e6171350d  docs/reports/exam-2.md (the review and what changed, For the owner, Limits)
+    7b5b1c43b3bca713e3e7a95a013d2a10b4471d36541e2ac28173d2605237a222  docs/decisions/ADR-041.md (10, Consequences, E)
+    86c8e529e9b91bcff176232341b8ba9e40f9ab341f1f875a0c70875c820b06c6  docs/exam.md
+    160e4a431b4f542fb48eef1be3c29d31d8927b535f85b57208fd4ff8d8afdeff  kits/seeds/README.md
+    47b6c49aafecd8cf805b761bee671b69863792bcbf2cb2a3f63bd9916d6e1964  docs/state/gen.md (the diff)
+    452117888389652cca6f5a8170ef041a2ed04695c262fbdced97474fa708c575  tests/unit/test_seeds.py (the helpers, the new test)
+    def9fb594e8e2dccd93fe175a94df0f3eece715a037d96298f1be785afa08449  tests/conftest.py
+    63e5f27d1a09e371d3534e3ffae04f76795eaf7b397830d60a36a0f54e58b789  src/specfirst/exam/seeds.py (IDENTITY, _identity, open_seed)
+    4b717b193b3ec8f17db549903389bab205dc80820e90c8715cd885ca05924a3b  src/specfirst/exam/sealgate.py (docstring, _holds, workflow_check)
+    86ad3810b398c30bd6e57c3a2bcf030e6bf1bbf2a5c3b92a4a597503ce4a3826  docs/reader-api.md (the owner's steps)
+
+Run, not read again, each with the SHA-256 of pass 5: job.py
+(5ba35b3a...), workflow.py (77469c5c...), .github/workflows/exam.yml
+(d61a3a21...), test_exam_job.py (339f5532...), test_exam_workflow.py
+(6eef0e2c...), scripts/env.sh (9233b96b...); seeds.py, sealgate.py and
+CLAUDE.md above have pass 5's too. I also read the whole diff
+`efcd02f..cc69436`. I opened no folder named reference, no seed file of
+the owner's and no model API.
+
+### What was run
+
+1. Light, in the worktree (light.sh, 18:21 to 18:23 UTC):
+
+       $ ruff check --no-cache .
+       All checks passed!
+       $ python -m pytest -q -p no:cacheprovider tests/unit/test_seeds.py \
+           tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py
+       157 passed in 41.84s
+       $ python -m specfirst exam workflow
+       .github/workflows/exam.yml: the key of the exam only in the step of
+       the environment exam, every action pinned, counts only   (exit 0)
+       $ python -m specfirst.lessons --against origin/main
+       lessons: 154 rows, numbered 1 to 154, and none of the new ones is on origin/main
+       $ python wfcheck.py   # sealgate.workflow_check(repo_root(), print), then done
+         .github/workflows/exam.yml: passes
+         ... (23 plants, each refused, the lines of pass 5's run 2)
+       no scratch folder was made
+       workflow_check: PASS
+       $ python -m specfirst exam check --history
+       seeds: 0 encrypted (dev 0, test 0, sealed 0); no recipient yet
+       seeds: the history: 4508 blobs read
+       seeds: ok                                          (exit 0, 75 s)
+
+   157 is pass 5's 153 and the four cases of the new test, the count of
+   the report's tests3.sh.
+
+2. The strip of the key, planted (plants.sh, plant.py). In a copy each,
+   line 513 of seeds.py, `value = environ.get(KEY_VARIABLE, "").strip()`,
+   made weaker; then `pytest -k
+   test_a_key_pasted_with_a_line_end_opens_the_seed`, whose cases around0
+   to around3 put LF, CRLF, two LF, and blanks on both sides around the
+   throwaway key:
+
+       committed     .strip()            4 passed
+       no-strip      (none)              4 failed: around0, around1, around2, around3
+       rstrip        .rstrip()           1 failed: around3 (the blanks before the key)
+       strip-lf      .strip("\n")        2 failed: around1 (CRLF), around3
+       rstrip-crlf   .rstrip("\r\n")     1 failed: around3
+
+   Without the strip all four cases fail, as the report says, and each
+   weaker strip fails at least one.
+
+3. R10 (ascii_scan.py) of the seven files the commit changed: no byte
+   outside ASCII, no CR, each ends with LF, no home folder.
+
+Not run: `specfirst gate exam-2` and scripts/clean_clone_gate.sh (the
+brief forbids them), the whole unit suite, and the gate's checks other
+than workflow_check. No code, workflow or lock changed since `efcd02f`,
+and since pass 4 (run 6 there: seeds, not run, refusals, workflow) only
+workflow_check, run above. No heavy job was run, and slot 3 was not
+taken.
+
+### Step 3, read as the owner reads it
+
+In order, docs/exam.md lines 64-108:
+
+1. The rule and its reason: the key never goes on a screen a session
+   reads, into an editor, or into a page of the browser's usual window,
+   since an editor's files and a browser's saved session are on C:, which
+   every session reads through /mnt/c. The step no longer says the key is
+   never shown (pass 5): the one place it is shown is the secret's box of
+   the private window, while no session runs.
+2. Clipboard history and sharing across devices off in Settings, with the
+   caveat that the names may differ.
+3. No other program that keeps the clipboard (a clipboard manager, Phone
+   Link, a remote desktop).
+4. A private window (InPrivate, Incognito, a private window of Firefox),
+   signed in, on the environment's page, before the key is copied, so the
+   key is on the clipboard for the shortest time.
+5. `clip.exe < ~/specfirst-exam.key` in a WSL shell. It prints nothing,
+   so even in the app's Terminal panel no line of the key appears; the
+   file's line end comes along and the job strips it (run 2).
+6. The paste into the page (Add environment secret) and into the password
+   manager, then at once `printf ' ' | clip.exe`.
+7. ANTHROPIC_API_KEY in the same window, then the window closed.
+8. The `gh` route where it is installed, then `shred -u` of the key file.
+
+Each instruction can be followed on this PC (`clip.exe` is on WSL's
+path and `gh` is not, pass 5), but for one alternative in a parenthesis
+(P6-N1). After the last of them the key is in the environment's secret
+and in the owner's password manager, and nowhere on this PC where the
+guide put it: no file (shredded), no editor, nothing on the clipboard or
+in its history, and no session file of a browser (a private window of
+Edge, Chrome or Firefox writes none, and the usual window never had the
+key). The guide's own instructions make no other copy.
+
+Outside the package's scope, and not raised as findings: the owner's
+Windows session while steps 2 and 3 run. That covers a process left
+running that reads the clipboard, the screen or another program's
+memory, a screen recorder, the memory of the browser or of the password
+manager, Windows' page file, and a closed private tab that the browser
+keeps in memory while another private window of it stays open. The guide
+creates none of them; at most they belong in the stated limit (P6-N4).
+
+### P5-F1 and the notes of pass 5, judged on cc69436
+
+- **P5-F1 fixed.** Step 3 has the owner open a private window before the
+  key is copied, paste both secrets there and close it, and it forbids a
+  page of the browser's usual window, with the reason (a saved session on
+  C:). "The limit, stated" names the browser's saved session beside the
+  clipboard, its history and an editor's files, and says step 3 pastes
+  the key in a private window. ADR-041 decision 10 names the private
+  window and review P5-F1; point E says "into a private window of the
+  browser"; the Consequences, the report's "For the owner" and "Limits",
+  and kits/seeds/README.md name the browser's saved session. The texts
+  agree with the guide and with each other.
+- **P5-N1 answered.** Step 3 names the kind: one locked by its own master
+  password, or on another device, not the browser's saved passwords on
+  this PC. See P6-N1 for "on another device".
+- **P5-N2 answered.** Step 3 names the other programs that keep the
+  clipboard and says the names in Settings may differ.
+- **P5-N3 answered.** The report has the block of the pass-4 answer
+  (wfcheck.sh and tests3.sh, the two plants of P4-N1 among the 23, as
+  run 1 here prints them), and the pass-5 answer has its own block. See
+  P6-N3.
+- **P5-N4 answered.** `test_a_key_pasted_with_a_line_end_opens_the_seed`
+  holds the strip: without it the four cases fail, and each weaker strip
+  fails at least one (run 2).
+- **P5-N5 answered.** ADR-041's Consequences, the report's Limits and
+  kits/seeds/README.md now name the clipboard's history, an editor's
+  files and a browser's saved session. See P6-N5.
+
+### New findings (must change before signing)
+
+None. Nothing in `cc69436` breaks a goal or an acceptance point of #57 or
+a rule of CLAUDE.md.
+
+### Notes
+
+- **P6-N1.** Step 3 allows a password manager "on another device" but
+  gives no route to it. With sharing across devices off and no Phone
+  Link or remote desktop running, this PC's clipboard reaches no other
+  device, and the key is never shown, so it cannot be typed there
+  either. An owner whose only password manager is on a phone cannot
+  follow step 3 as written. Either drop "or on another device", or say
+  how (its web vault, opened in the same private window).
+- **P6-N2.** ANTHROPIC_API_KEY is added after the clipboard is
+  overwritten. If it comes through the clipboard (copied from the
+  provider's console), it stays there for any later process of the
+  owner's Windows session. It is not the seed's key and opens no seed,
+  kit or gold, so this lies outside #57's goals (docs/reader-api.md adds
+  the same secret the same way). "And overwrite the clipboard again"
+  after it would close it.
+- **P6-N3.** R8: the report's block for the pass-5 answer shows two of
+  the four FAILED lines of plant_strip.sh (around2, around3) and the
+  count "4 failed", with no mark that lines were cut; run 2 here prints
+  all four. Show the four lines or mark the cut.
+- **P6-N4.** "The limit, stated" says whom the job keeps gold from and
+  what it trusts (GitHub's hosted runner and its handling of secrets),
+  but not that steps 2 and 3 trust the owner's Windows session while
+  they run: no process an earlier session left running (a background
+  job, a scheduled task), no screen recorder, nothing that reads another
+  program's memory. One clause would state it. The guide creates none of
+  this, so it is not a finding.
+- **P6-N5.** ADR-041's Consequences, the report's Limits and
+  kits/seeds/README.md name "the key in the clipboard's history" but not
+  the key on the clipboard itself, which docs/exam.md's limit names first
+  and step 3 overwrites. Narrower, not wrong.
+
+### Verdict of pass 6
+
+P5-F1 is fixed. Step 3 now takes the key through the clipboard into a
+private window opened before the copy and closed after it, never into a
+page of the browser's usual window. "The limit, stated", decision 10,
+point E, the Consequences, the report and the README say the same. Read
+in order, each instruction of step 3 can be followed on this PC (but for
+the "another device" of P6-N1) and leaves the key nowhere on the machine
+the agents use. P5-N1 to P5-N5 are answered, and the new test holds the
+strip of the key: without the strip, or with a weaker one, it fails
+(run 2). The earlier fixes hold on `cc69436`: the three test files,
+ruff, `exam workflow`, workflow_check with its 23 plants, `exam check
+--history` and the lessons check pass (run 1), and no code, workflow or
+lock changed since pass 5. The notes may follow.
+
+This signature is for `cc69436`. A later commit that only adds the
+clean-clone gates of the final commit to the report (pass 1's N7) and
+updates docs/state/gen.md, or that merges main without touching the
+package's files, leaves it standing. A change of code, of the workflow,
+of docs/exam.md or of ADR-041 needs another pass.
+
+Verdict: signed
