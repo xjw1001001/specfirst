@@ -340,7 +340,11 @@ def test_of_two_heavy_jobs_the_second_waits_then_runs(lock, root, tmp_path, firs
         if first == "code":
             note = json.loads(resources.holder_file(lock).read_text(encoding="utf-8"))
             assert note["pid"] == one.pid and note["job"] == "first"
-            assert set(note) == {"pid", "job", "since"}
+            # The second amendment: the checkout the code runs from and the start of the
+            # process, for `cancel`; no command line.
+            assert set(note) == {"pid", "job", "since", "root", "start"}
+            assert note["root"] == str(resources.code_root())
+            assert note["start"] == resources.process_start(one.pid)
         go.write_text("", encoding="ascii")
         out_two = two.communicate(timeout=20)[0]
         out_one = one.communicate(timeout=20)[0]
@@ -785,6 +789,7 @@ def test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so(slots, root, tm
         note = resources.waiting_folder() / f"{job.pid}.json"
         assert until(note.exists)
         recorded = json.loads(note.read_text(encoding="ascii"))
+        began = resources.process_start(job.pid)  # while it lives
         done = subprocess.run([sys.executable, "-m", "specfirst.resources", "cancel", "mine"],
                               env=env, capture_output=True, text=True, timeout=30)
         code = job.wait(timeout=20)
@@ -792,7 +797,7 @@ def test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so(slots, root, tm
                                env=env, capture_output=True, text=True, timeout=30)
     finally:
         released(*holders)
-    assert recorded["root"] == str(root) and recorded["start"] == resources.process_start(job.pid)
+    assert recorded["root"] == str(root) and began is not None and recorded["start"] == began
     assert done.returncode == 0, done.stdout + done.stderr
     assert done.stdout.splitlines() == [f"stopped pid {job.pid}: mine, waiting for a slot, in "
                                         f"{root.name}; and every process under it"]

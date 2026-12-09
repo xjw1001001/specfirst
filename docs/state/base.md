@@ -52,9 +52,11 @@ the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
   WSL, `SPECFIRST_WSL_DISTRO`); scripts/pushcheck-allow.txt; the CI job
   `pushcheck`, separate from `checks`.
 - `make hooks` sets `core.hooksPath` for the repository and every worktree.
-  `make install` does not call it in this wave: the base session runs
-  `make hooks` once, after the eight sessions of the wave have merged.
-  Until then the CI job `pushcheck` is the only check of a push.
+  `make install` does not call it in this wave. The base session set it
+  in the shared repository on 2026-12-09: each worktree runs the hook of
+  its own branch, one whose branch predates the hook runs none, and one
+  without an environment has its pushes stopped until `make install`
+  (docs/reports/ops-1.hooks-worktrees.sh; report, section 10.6).
 - For the owner: GitHub push protection, an optional setting. The commit
   `1ad238e` on main holds a Windows user folder name in two lines of
   docs/reports/read-2a.review.md; the tree no longer does (report,
@@ -113,10 +115,33 @@ signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
 - A job queued by hand (`flock` without `-n`) on slot 1 takes it before
   any job of the code, which asks slot 1 every 5 s: gen-1a waited 86
   minutes and lost slot 1 to a job queued after it (report, "Not done").
-  A lesson and a check of it come with the second amendment.
-- Open from the review, for the second amendment: H1 (a test asserts more than
-  8 processors), H4 (`core_workers` counts the machine's processors, not
-  the slot's), and "3000 MB" in the amendment, which is MiB (3.15 GB).
+  Lesson 127 and its check: the second amendment (below).
+- From the review: H1 (a test asserts more than 8 processors), H4
+  (`core_workers` counts the machine's processors, not the slot's), and
+  "3000 MB" in the amendment, which is MiB (3.15 GB): done in the second
+  amendment (below).
+
+### ops-1, second amendment: four slots, `cancel`, the queue by hand named
+
+The coordinating session's request of 2026-12-09 (ADR-034, the second
+amendment; the report, section 10). Approved by the base session for the
+owner on 2026-12-09. Status: on `track/ops`; the gates on clean clones and
+the review are next, and the base session is told before the merge.
+
+- Four slots: slot k is `/run/lock/specfirst-heavy.<k>.lock` (slot 0
+  `specfirst-heavy.lock`) on processors 4k to 4k+3, the files and
+  processors of the slots run by hand until now. The reserve is
+  unchanged. No form by hand is needed from this merge.
+- `python -m specfirst.resources cancel JOB [--holder]`: stops the jobs of
+  that exact name whose recorded checkout is the caller's, after checking
+  the process's start time; a holder only with `--holder`; SIGTERM to the
+  process and every process under it. A job of the code that waits for a
+  slot leaves a note in `/run/lock/specfirst-waiting/`.
+- `specfirst doctor` and the waiting line name the jobs that wait for a
+  slot by hand (`resources.waiting_by_hand`, lesson 127).
+- The CORE step counts the processors of its slot (H4); the tests of the
+  processors skip by count (H1); ADR-034 says 3000 MiB (3.15 GB).
+- CI: the job `checks` checks out with `fetch-depth: 0`.
 
 ## Open
 

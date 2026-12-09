@@ -1131,8 +1131,11 @@ only main's docs to it.
 - The CI job on GitHub is shown passing. Its failing case is the unit test
   on a planted event file: a planted path is not pushed to a public
   repository to see a job fail.
-- `core.hooksPath` is not set in the shared repository. Until it is, no
-  push from this machine runs the hook, and the CI job is the only check.
+- `core.hooksPath` was not set in the shared repository until 2026-12-09:
+  until then no push from this machine ran the hook, and the CI job was
+  the only check. The base session set it that day (section 10.6). A
+  worktree whose branch predates the hook (859570a) runs none until it
+  merges main.
 - Item 4 of issue #49 (an exported kit) waits for `specfirst kit export`.
   `specfirst pushcheck folder DIR` is ready for it; the check of the pins
   is not built.
@@ -1159,16 +1162,18 @@ only main's docs to it.
   own creates `specfirst-heavy.1.1.lock` as slot 1. After the merge the
   rule is `python -m specfirst.resources hold JOB -- CMD`, or gate, build
   and the clean-clone script by themselves. The interim slot 2 by hand
-  (`specfirst-heavy.2.lock`, processors 8 to 11, with the variable) is
-  known to no code until the second amendment (four slots).
+  (`specfirst-heavy.2.lock`, processors 8 to 11, with the variable) was
+  known to no code until the second amendment: from it, slots 2 and 3 are
+  slots of the code (section 10).
 - The sampler follows one lock file: a job in slot 1 is not seen by a
   sampler of slot 0. The lock of CORE is re-entered per process, not per
   thread; threads that run CORE take it once around all of them (G7). The
-  tests of the processors need 8 processors and are skipped on a smaller
-  machine, as on CI.
+  tests of the processors need more than 8 processors (more than 16 for
+  slots 2 and 3) and are skipped on a smaller machine, as on CI.
 - From review pass 3, part 2, not blocking:
-  - H1: two tests of the processors assert more than 8 processors; on a
-    machine of exactly 8 they fail. To change with the second amendment.
+  - H1: two tests of the processors asserted more than 8 processors; on a
+    machine of exactly 8 they failed. Done in the second amendment: they
+    skip by count (section 10.1).
   - H2: a wait in the test process lasts 120 s at most, but the jobs a
     test starts in a subprocess (`environment()`, the fixture of the
     clean-clone script) have no SPECFIRST_HEAVY_WAIT and are bounded only
@@ -1176,10 +1181,11 @@ only main's docs to it.
     not killed. It waits on a lock file of the test, never on a slot of
     the machine.
   - H4: `gen.gate.core_workers` counts the processors of the machine
-    (32), not those of the job's slot (4); today memory alone holds CORE
-    to two runs. To change with the second amendment.
+    (32), not those of the job's slot (4); memory alone held CORE to two
+    runs. Done in the second amendment: it counts the slot's (section
+    10.1).
 - ADR-034's amendment says "3000 MB" a run of CORE; the constant is in
-  MiB (3.15 GB). Its correction goes with the second amendment.
+  MiB (3.15 GB). Corrected by item 6 of the second amendment.
 - A job that waits by hand (`flock` without `-n`) sleeps in the kernel
   and is woken the moment the slot is let go. A job of the code does the
   same on slot 0 only (5 s at a time, item 2 of the amendment); slot 1 it
@@ -1187,15 +1193,18 @@ only main's docs to it.
   against a waiter by hand. In the interim this happened to the gates of
   9.8: gen-1a waited for either slot from 03:31 UTC; slot 1 came free at
   04:15:01 and went to a job queued by hand at 04:11:56. The rule (no
-  `flock` by hand) ends it. Among jobs of the code, slot 1 goes to the
-  first that asks after it is let go, not to the one that waited longest.
+  `flock` by hand) ends it, and from the second amendment `specfirst
+  doctor` and the waiting line name the waiters by hand (lesson 127,
+  section 10). Among jobs of the code, a slot after the first goes to the
+  first that asks after it is let go, not to the one that waited longest
+  (lesson 108).
 
 ## For the owner
 
 1. `core.hooksPath`: the base session answered on 2026-12-07 that
    `make install` does not call `make hooks` in this wave, and that it
-   runs `make hooks` once, after the eight sessions of the wave have
-   merged. That is what is built.
+   runs `make hooks` once. It set `core.hooksPath scripts/hooks` in the
+   shared repository on 2026-12-09 (section 10.6).
 2. GitHub push protection (a setting of the repository): recommended.
 3. (Optional.) The commit `1ad238e` on main holds a Windows user folder name in two
    lines of docs/reports/read-2a.review.md. The tree no longer does. To
