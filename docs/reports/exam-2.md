@@ -382,18 +382,6 @@ path) and the two new plants sound, and did not sign for one finding:
 | P5-N4 no test of the key's line end | `test_a_key_pasted_with_a_line_end_opens_the_seed` (LF, CRLF, two LF, blanks) | the key not stripped: 4 failed |
 | P5-N5 the other texts of the limit | ADR-041's Consequences, the report's Limits and kits/seeds/README.md name the clipboard, an editor and a browser too | - |
 
-The sixth review (pass 6, on cc69436) signed: P5-F1 fixed, P5-N1 to P5-N5
-answered, no finding that must change. Its notes, answered in the next
-commit (pass 7 reviews that change alone):
-
-| Note | Change |
-| --- | --- |
-| P6-N1 a password manager on another device has no route for the key | step 3: the vault opened in the same private window or in its own program; "another device" dropped |
-| P6-N2 `ANTHROPIC_API_KEY` left on the clipboard | step 3: overwrite the clipboard again if it went through it, then close the window |
-| P6-N3 cut output without a mark | the plant's output above says which lines it shows |
-| P6-N4 the owner's Windows session while steps 2 and 3 run | none: outside the guide; the limit trusts the owner's own machine |
-| P6-N5 the key on the clipboard itself | ADR-041's Consequences, the report's Limits and kits/seeds/README.md name it |
-
 ```text
 $ bash plant_strip.sh   # seeds._identity without .strip(), on a copy in /tmp
 planted: the key is not stripped
@@ -405,6 +393,29 @@ $ bash tests3.sh
 All checks passed!
 157 passed in 43.15s
 ```
+
+The sixth review (pass 6, on cc69436) signed: P5-F1 fixed, P5-N1 to P5-N5
+answered, no finding that must change. Its notes, answered in the next
+commit (pass 7 reviews that change alone):
+
+| Note | Change |
+| --- | --- |
+| P6-N1 a password manager on another device has no route for the key | step 3: the vault opened in the same private window or in its own program; "another device" dropped |
+| P6-N2 `ANTHROPIC_API_KEY` left on the clipboard | step 3: overwrite the clipboard again if it went through it, then close the window |
+| P6-N3 cut output without a mark | the plant's output just above says which lines it shows |
+| P6-N4 the owner's Windows session while steps 2 and 3 run | none in pass 6's answer; pass 7 (P7-N4) asked for the limit to say it, and docs/exam.md "The limit, stated" now does |
+| P6-N5 the key on the clipboard itself | ADR-041's Consequences, the report's Limits and kits/seeds/README.md name it |
+
+The seventh review (pass 7, on c68320a) signed: docs only, P6-N1, P6-N2,
+P6-N3 and P6-N5 answered, P6-N4 declined with a reason. Its notes, answered
+in the next commit (pass 8 reviews docs/exam.md step 3 alone):
+
+| Note | Change |
+| --- | --- |
+| P7-N1 the pass-6 block before the pass-5 output | moved after it |
+| P7-N2 the vault opened after the copy | step 3 in lettered steps a to f, in the owner's order: the vault opened in b, before the copy in c |
+| P7-N3 "in its own program" on this PC | step 3: the password manager's web vault in the private window, encrypted by its service; not a vault file or program on this PC; ADR-041 point E says so |
+| P7-N4 the reason for P6-N4 in no text; gen.md's wording | "The limit, stated" says steps 2 and 3 trust the owner's own Windows session; gen.md names where each note is answered |
 
 ## The gate on clean clones
 
