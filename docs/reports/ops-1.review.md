@@ -1926,3 +1926,89 @@ docs/state/base.md, for the amendment of a third slot. No blocking finding
 remains.
 
 Verdict: SIGNED (pass 3) of b8ffb2d (code of record e2c19f2)
+
+#### Check of the merge of main
+
+Written 2026-12-09 (UTC). The subject is two commits:
+- 78f2b27 merges origin/main (da974f5) into track/ops (b8ffb2d).
+- 6ec672d commits the check of H3 above.
+
+Main had moved since c523570 (repo-1, phmpt-assess, site-1), and its code
+in cli.py and gates.py came with it. Windows git, reading only:
+
+```text
+$ git log --format='%h %p' -1 78f2b27; git rev-parse --short=7 origin/main; git merge-base b8ffb2d origin/main
+78f2b27 b8ffb2d da974f5
+da974f5
+c523570                                   (the base of this change)
+$ git diff --name-only origin/main 78f2b27, less the files c523570..b8ffb2d changes
+CHANGELOG.md
+$ the files only main changed, where 78f2b27 differs from origin/main
+CHANGELOG.md
+$ the files only the branch changed, where 78f2b27 differs from b8ffb2d
+docs/reports/ops-1.md  docs/reports/ops-1.planted.sh  docs/reports/ops-1.r5.sh
+docs/reports/ops-1.sampler.py  src/specfirst/resources.py  tests/conftest.py
+tests/unit/test_resources.py
+$ the files both changed: the changed lines of each side (sorted), against what 78f2b27 adds to the other side
+CLAUDE.md, docs/state/base.md, src/specfirst/cli.py: equal, both ways
+src/specfirst/gates.py: equal, but for "# lesson 112: ..." now "# lesson 121: ..."
+docs/lessons.md: main's rows kept; the rows 110-112 of b8ffb2d are 119-121, equal but for the number
+$ git diff -U0 b8ffb2d 78f2b27 -- (the seven files above, and gates.py)     (every changed line)
+"lesson 110" -> "lesson 119", "lesson 111" -> "lesson 120", "lesson 112" -> "lesson 121";
+in ops-1.md also a note at the head of section 9 on the old numbers
+$ git grep -nE "lesson(s)? (11[0-9]|12[0-9])|lessons? [0-9, and]*1(1[0-9]|2[01])\b" 78f2b27 -- src tests scripts CLAUDE.md docs/state docs/decisions docs/reports/ops-1.*
+the old numbers remain only at ops-1.md:790 and :902, inside quoted output; the rest cite 119-121,
+and docs/state/base.md:271 cites main's lesson 117
+$ git diff origin/main 78f2b27 -- CHANGELOG.md
++  and a CI job). The heavy lock has two slots, each with its own
++  processors, and a run of CDISC CORE holds a lock of its own (the
++  amendment of ADR-034).
+$ git diff --stat 78f2b27 6ec672d; git status --short
+ docs/reports/ops-1.review.md | 42 ++++++++++++++++++++++++++++++++++++++++++
+(no output: the check of H3 is committed as it was left)
+```
+
+`r43.sh` is light: no test suite and no lock of the machine. It runs the
+two checks the coordinating session named at HEAD, and the release check
+also on origin/main, in a throwaway clone of da974f5:
+
+```text
+== HEAD: python -m specfirst.lessons --against origin/main --head HEAD
+lessons: 121 rows, numbered 1 to 121, and none of the new ones is on origin/main
+== HEAD: python -m specfirst.release check
+release: [Unreleased]: git added ADR-043 in the history up to HEAD; the changelog does not list them
+release: FAILED
+== origin/main (da974f5): python -m specfirst.release check
+release: [Unreleased]: git added ADR-043 in the history up to HEAD; the changelog does not list them
+release: FAILED
+== origin/main: python -m specfirst.lessons --against HEAD --head HEAD
+lessons: 118 rows, numbered 1 to 118, and none of the new ones is on HEAD
+```
+
+- The merge keeps every change of each side. Only lines of this branch
+  were edited, and only to renumber its three lessons. The note at the
+  head of section 9 explains the old numbers in the quoted outputs and in
+  this review.
+- The release check fails on origin/main exactly as on HEAD, on ADR-043,
+  which main added. The merge adds no ADR. That check runs in
+  release.yml, on a tag only, and in main's gate repo-1. It does not run
+  in the workflow ci, so it is main's to fix before a tag. It is not a
+  finding of this change.
+- The new form is already in use. In build/amend3.planted.out, the `hold`
+  of planted.sh takes "slot 1, processors 4-7" itself. In
+  build/amend3.gen-1a.out, the script waits, naming both holders from
+  their notes (the clean-clone gate of read-1a on slot 0, the `hold` on
+  slot 1).
+
+When this was written, these were still running on 6ec672d:
+- the workflow ci (the workflow reader had passed);
+- the planted run (its first 10 plants caught);
+- the clean-clone gates ops-1, base-0 and gen-1a.
+
+They are not part of this check. The coordinating session reads their
+outputs, build/amend3.{planted,ops-1,base-0,gen-1a}.out.
+
+The merge itself raises no finding.
+
+Verdict: SIGNED (pass 3) of 6ec672d for the merge of main, on the
+condition that CI and the three gates on 6ec672d pass

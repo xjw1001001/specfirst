@@ -981,6 +981,87 @@ and the job `pushcheck`) on every push of `track/ops` for the amendment:
 The tests of the processors are among the skipped on CI (fewer than 8
 processors there); they ran in 9.3 and in the gates.
 
+### 9.8 The merge of main, and the gates in the new form
+
+Main moved 20 commits while the amendment was made (repo-1, phmpt-assess,
+site-1). `78f2b27` merges it into `track/ops`; only docs/lessons.md
+conflicted (main took 110 to 118, so the amendment's lessons are 119 to
+121), and CHANGELOG.md gains a sentence on the two slots and the lock of
+CORE. `6ec672d` adds the reviewer's check of H3.
+
+```
+$ python -m specfirst.lessons --against origin/main --head HEAD
+lessons: 121 rows, numbered 1 to 121, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: [Unreleased]: git added ADR-043 in the history up to HEAD; the changelog does not list them
+release: FAILED
+```
+
+The release check fails the same way on `origin/main` (`da974f5`): main's
+changelog does not list ADR-043 (phmpt-assess). The check runs on a tag
+and in the gate repo-1, not in CI; it is left to main.
+
+The gates ran again on clean clones of `6ec672d`, in the form of the rule
+this merge brings: no `flock` and no `taskset` by hand, each job takes a
+free slot itself. Two chains, started at 03:31:11 UTC:
+
+```
+$ python -m specfirst.resources hold ops-planted -- bash docs/reports/ops-1.planted.sh
+$ bash scripts/clean_clone_gate.sh ops-1
+$ bash scripts/clean_clone_gate.sh base-0
+```
+```
+$ bash scripts/clean_clone_gate.sh gen-1a
+```
+
+| Job | Slot | Waited | Ran (UTC) | Result |
+| --- | --- | --- | --- | --- |
+| planted defects | 1 | no | 03:31:11 to 03:40:30 | 33 of 33 caught; with nothing planted 149 passed |
+| ops-1 | 1 | no | 03:40:30 to 04:15:01 | PASS |
+| gen-1a | 1 | 86 min | about 04:57 to 06:09:48 | PASS; the lock of CORE taken in slot 1 |
+| base-0 | 1 | 113 min | about 06:10 to 06:50:42 | PASS |
+
+```
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+planted defects not caught: 0
+
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+commit:     6ec672dcf23beaaa2c534f153c32e1e30036b668
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 774397); not taken again
+-- PASS unit tests (1757.5 s)
+-- PASS planted defects (46.2 s)
+clean clone gate ops-1: PASS
+
+heavy lock /run/lock/specfirst-heavy.1.lock: taken after 86 min (slot 1, processors 4-7)
+commit:     6ec672dcf23beaaa2c534f153c32e1e30036b668
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 751935); not taken again
+-- PASS unit tests (1592.2 s)
+CORE lock /run/lock/specfirst-core.lock: taken
+-- PASS CDISC CORE (2317.0 s)
+clean clone gate gen-1a: PASS
+
+heavy lock /run/lock/specfirst-heavy.1.lock: taken after 113 min (slot 1, processors 4-7)
+commit:     6ec672dcf23beaaa2c534f153c32e1e30036b668
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 794764); not taken again
+-- PASS unit tests (1593.7 s)
+-- PASS evidence tests (604.7 s)
+clean clone gate base-0: PASS
+```
+
+Every job asked slot 0 and slot 1. Slot 0 was held all the while: by
+read-1a's clean-clone gate until about 03:52, then by catalog4's chain
+of gates, wrapped by hand. The gate inside each clean-clone script found
+the slot held by the script and took none. When ops-1 let slot 1 go at
+04:15:01, it went to read-1d's gate, queued there by hand at 04:11:56,
+not to gen-1a, which had waited since 03:31 (under "Not done"); gen-1a
+took it when read-1d's gate ended, and base-0 when gen-1a's ended. The
+logs: docs/reports/ops-1.merge.*.gate.log.
+
+CI of `6ec672d` (run 48221412439): success, 2269 passed, 26 skipped, 77
+deselected; `pushcheck` success. The reviewer's check of the merge, in
+docs/reports/ops-1.review.md: signed of `6ec672d`, on the condition that
+CI and the three gates pass, as they did.
+
 ## Not done, and limits
 
 - The CI job on GitHub is shown passing. Its failing case is the unit test
@@ -1015,7 +1096,7 @@ processors there); they ran in 9.3 and in the gates.
   rule is `python -m specfirst.resources hold JOB -- CMD`, or gate, build
   and the clean-clone script by themselves. The interim slot 2 by hand
   (`specfirst-heavy.2.lock`, processors 8 to 11, with the variable) is
-  known to no code until the further amendment of a third slot.
+  known to no code until the second amendment (four slots).
 - The sampler follows one lock file: a job in slot 1 is not seen by a
   sampler of slot 0. The lock of CORE is re-entered per process, not per
   thread; threads that run CORE take it once around all of them (G7). The
@@ -1023,7 +1104,7 @@ processors there); they ran in 9.3 and in the gates.
   machine, as on CI.
 - From review pass 3, part 2, not blocking:
   - H1: two tests of the processors assert more than 8 processors; on a
-    machine of exactly 8 they fail. To change with the third slot.
+    machine of exactly 8 they fail. To change with the second amendment.
   - H2: a wait in the test process lasts 120 s at most, but the jobs a
     test starts in a subprocess (`environment()`, the fixture of the
     clean-clone script) have no SPECFIRST_HEAVY_WAIT and are bounded only
@@ -1032,9 +1113,18 @@ processors there); they ran in 9.3 and in the gates.
     the machine.
   - H4: `gen.gate.core_workers` counts the processors of the machine
     (32), not those of the job's slot (4); today memory alone holds CORE
-    to two runs. To change with the third slot.
+    to two runs. To change with the second amendment.
 - ADR-034's amendment says "3000 MB" a run of CORE; the constant is in
-  MiB (3.15 GB). Its correction goes with the amendment of a third slot.
+  MiB (3.15 GB). Its correction goes with the second amendment.
+- A job that waits by hand (`flock` without `-n`) sleeps in the kernel
+  and is woken the moment the slot is let go. A job of the code does the
+  same on slot 0 only (5 s at a time, item 2 of the amendment); slot 1 it
+  asks every 5 s (`SLOT_POLL_S`) with `flock -n`, so it never wins slot 1
+  against a waiter by hand. In the interim this happened to the gates of
+  9.8: gen-1a waited for either slot from 03:31 UTC; slot 1 came free at
+  04:15:01 and went to a job queued by hand at 04:11:56. The rule (no
+  `flock` by hand) ends it. Among jobs of the code, slot 1 goes to the
+  first that asks after it is let go, not to the one that waited longest.
 
 ## For the owner
 
