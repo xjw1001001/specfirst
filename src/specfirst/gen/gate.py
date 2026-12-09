@@ -38,7 +38,7 @@ from pathlib import Path
 import yaml
 
 import specfirst
-from specfirst import cdisccore
+from specfirst import cdisccore, resources
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import datasetjson, pgfix, present, probes, sdtm, study, terms
 from specfirst.gen import design as designs
@@ -531,8 +531,20 @@ def core_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SEED
 
     The reports of CORE are copied to `keep`, whatever the check says: the
     scratch folder is removed after the gate, and a report is the evidence
-    for every line the check prints.
+    for every line the check prints. The step holds the lock of CORE around
+    all its runs: two gates in two slots of the heavy lock never run CORE at
+    once (the amendment of ADR-034, lesson 32).
     """
+    try:
+        with resources.core_lock("the CORE step of a gate", out):
+            return _core_check(root, out, folder, seeds, keep)
+    except resources.Refused as error:
+        out(str(error))
+        return False
+
+
+def _core_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...],
+                keep: Path | None) -> bool:
     catalog = catalogs.load(catalogs.default_dir(root))
     label = study.catalog_label(catalog)
     explained = load_explained()

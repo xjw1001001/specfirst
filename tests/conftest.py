@@ -35,10 +35,34 @@ def _a_heavy_lock_of_the_tests(tmp_path_factory, monkeypatch):
     """No test takes the heavy-job lock of the machine (specfirst.resources).
 
     Code under test that takes the lock, in this process or in one it starts,
-    gets a file of this test session. A suite that runs under the machine's
-    lock therefore never waits for it a second time.
+    gets a file of this test session (and its slots and CORE lock beside it).
+    A suite that runs under the machine's lock therefore never waits for it a
+    second time. Nor does a slot taken in a test move this process or a test's
+    command to the processors of that slot: a test that tests it asks for it.
+    And no wait in a test lasts hours: code that should have found a lock free,
+    or held by its caller, and waits instead fails the test within two minutes.
+    Under `flock` by hand the test run holds a slot of the machine all the
+    while (lesson 125).
     """
     monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(tmp_path_factory.getbasetemp() / "heavy.lock"))
+    monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "0")
+    monkeypatch.setenv("SPECFIRST_HEAVY_WAIT", "120")
+
+
+@pytest.fixture
+def every_processor():
+    """This process, and what it starts, on every processor of the machine during the test.
+
+    A test of the processors of a slot then never starts on the processors it
+    expects, as a run under `taskset -c 4-7` or in slot 0 would (review G1 of
+    the amendment of ADR-034): the set seen is the one the code set.
+    """
+    before = os.sched_getaffinity(0)
+    os.sched_setaffinity(0, range(os.cpu_count() or 1))
+    try:
+        yield os.sched_getaffinity(0)
+    finally:
+        os.sched_setaffinity(0, before)
 
 
 @pytest.fixture

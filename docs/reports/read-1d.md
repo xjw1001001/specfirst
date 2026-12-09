@@ -258,7 +258,8 @@ $ python -m specfirst.progressgate rounds
 exit 0
 ```
 
-  (on 7783b0d; to be run again on the merge commit into main).
+  (on 7783b0d; run again on 0f916b2, whose tree the merge commit 6b83949
+  takes: the same lines, exit 0).
 - `scripts/pushcheck-allow.txt` names one more placeholder address, the
   one lesson 121 quotes (a reserved `.invalid` domain; fa03091). The scan
   reads every commit a push sends, and the lesson stands in a commit

@@ -658,6 +658,12 @@ Where it stands (read-1d, issue #47):
   CLAUDE.md had 60 lines (lesson 123).
 - No round file is committed: the gate writes its rounds to scratch, and
   the first committed round comes from read-3's fresh runs (issue #40).
+- Merged to main in 6b83949 (2026-12-09 UTC), by `git commit-tree` from
+  the tree of the tip 0f916b2, right after `git merge-base --is-ancestor
+  origin/main` held (lesson 72); 0 lines of diff against the tip. main and
+  `track/rounds` pushed. Runs on 6b83949, all success: ci (48242643423),
+  reader (48242643491), pages (48242643707). `progressgate rounds` exit 0
+  on 0f916b2, whose tree the merge takes.
 
 What exists:
 

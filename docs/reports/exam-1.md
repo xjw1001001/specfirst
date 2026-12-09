@@ -212,7 +212,7 @@ GATE exam-1: PASS
 
 An earlier chain on `930c35c` was stopped by the session that started it
 when `3907340` superseded that commit; stopping the chain's script hung up
-its running gate (lesson 125). No log of that run is kept and no result
+its running gate (lesson 128). No log of that run is kept and no result
 of it is claimed.
 
 track/exam then took main `6b83949` (read-1d, the round record of #47, and
@@ -246,7 +246,7 @@ blocking. What was done:
   Define-XML: a search of every file of `p7` and a mechanical pass over
   the alternatives only the pilot supports; sixteen items carry the study,
   nine alone (above); a unit test holds the rule; ADR-041 decision 5 and
-  point D, lesson 124 and docs/state/gen.md corrected.
+  point D, lesson 127 and docs/state/gen.md corrected.
 - F2, `{entry}` as evidence any item can give: it counts for the item's
   own entry only, and for a new or removed item only when the entry's file
   changed (`provenance.classify`; the whole history passes); decision 4 and
@@ -262,7 +262,7 @@ blocking. What was done:
   the Limits.
 - F7, the row before the reference: `seen add` writes the reference first
   (test `test_no_row_is_written_when_the_reference_cannot_be`).
-- F8, texts: decisions 7 and 8 and lesson 124 reworded.
+- F8, texts: decisions 7 and 8 and lesson 127 reworded.
 - F9, a killed run's scratch: `atexit` removes it after an interrupt (not
   after a kill).
 
