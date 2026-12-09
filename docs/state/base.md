@@ -290,7 +290,10 @@ docs/reports/site-2.review.md.
   summary tiles; "Overall", the outputs of the newest round of each row by
   class (strict, lenient, produced, not produced), one bar per column;
   the table, a card per row under 43.75rem; lettered notes; "How to read
-  this page"; light and dark themes from the tokens of `:root`.
+  this page"; light and dark themes from the tokens of `:root`. On a
+  phone the tiles stand three to a row and the notes, "The standard" and
+  "How this page was built" fold (`progress._fold`, classes `fold` and
+  `wide`).
 - progress.json format 2: each score holds `outputs` (strict, lenient,
   produced, gold of the scored line, `build.twin.outputs`). A scored line
   whose outputs are missing or not nested stops the build.
