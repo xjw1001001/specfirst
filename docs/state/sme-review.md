@@ -13,7 +13,7 @@ point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
-(2026-12-08);
+(2026-12-08), SME-79 to SME-84 (2026-12-09);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -34,13 +34,14 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-78 points: track real 33 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+84 points: track real 33 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
 SME-76 to SME-78), read 5 (SME-27, SME-54 to SME-56, SME-75), gen 4
 (SME-28, SME-29, SME-32 and SME-34), std 36 (SME-30, SME-31, SME-35 to
-SME-53 and SME-60 to SME-74). SME-54 to SME-78 come from branches not yet
-on `main` (track/score, track/real, track/catalog4, track/pvkit), except
-SME-75 (track/read, on `main` since `bad3089`): each section says which,
-and at which commit the point was checked.
+SME-53 and SME-60 to SME-74), methods 6 (SME-79 to SME-84). SME-54 to
+SME-84 come from branches not yet on `main` (track/score, track/real,
+track/catalog4, track/pvkit, track/methods), except SME-75 (track/read,
+on `main` since `bad3089`): each section says which, and at which commit
+the point was checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -1808,6 +1809,147 @@ catalog-4d).
   heading is on `main`.
 - Numbers: none changes; a build on catalog@4 lists these decisions as
   unconfirmed (ADR-030).
+
+## Track methods
+
+### Survival methods (issue #32, ADR-045; at `e5eaa43`)
+
+Checked at `e5eaa43` of track/methods (review pass 3 signed it;
+the clean-clone gate issue-32 passed 11/11 on it). Not yet on `main`.
+
+SME-79 to SME-84 are choices of issue #32 per recommendation, pending SME
+review: three methods of the registry, `estimate.km_product_limit`,
+`test.logrank` and `model.cox_ph`, written from their public definitions.
+The R side cites the documentation of the R package survival. The SAS
+side is secondary, cited through PHUSE CAMIS, "R vs SAS survival"
+(https://psiaims.github.io/CAMIS/Comp/r-sas_survival.html, read
+2026-12-09); the SAS/STAT pages were not read. The pilot numbers are those
+of the gate's own event (SME-84), from the session's run at `e5eaa43`; no
+committed file at `e5eaa43` holds them.
+
+#### SME-79 `model.cox_ph`, option `ties`: tied event times
+
+- Question: Which partial likelihood does the Cox model use where events
+  share a time?
+- Where: ADR-045; standard/methods/model.cox_ph.yaml, statement 3 and
+  option `ties` (default `breslow`).
+- Options: A, `breslow` (Breslow 1974; SAS PROC PHREG's default,
+  TIES=BRESLOW, secondary). B, `efron` (Efron 1977; the default of R
+  survival::coxph). C, `discrete`, the conditional logistic likelihood
+  (SAS TIES=DISCRETE, which is R's ties "exact", per CAMIS and the coxph
+  documentation). Not offered: SAS TIES=EXACT, Kalbfleisch and Prentice's
+  exact marginal likelihood, which R survival does not compute (ADR-045,
+  "Not decided here").
+- Recommended: A, per recommendation, pending SME review (methods): the
+  default of the SAS procedure most CSRs were programmed with, so a
+  reproduction of a CSR hazard ratio starts from the likelihood it most
+  likely used; efron is one option away.
+- Current state: follows A on track/methods.
+- Numbers: with tied event times each option gives a different hazard
+  ratio; without ties they agree. Pilot, hazard ratio against placebo:
+  Low Dose 4.1191 (A), 4.1477 (B), 4.1757 (C); High Dose 4.9834,
+  5.0260, 5.0736 (about 0.7 to 1.8 per cent apart).
+
+#### SME-80 `estimate.km_product_limit`: the transform and level of the limits
+
+- Question: On which scale are the pointwise limits of the Kaplan-Meier
+  curve, and so the limits of the median, computed, and at which level?
+- Where: ADR-045; standard/methods/estimate.km_product_limit.yaml,
+  statement 6, options `ci_transform` (default `log_log`) and
+  `confidence_level` (default 95; 90, 95 or 99).
+- Options: A, `log_log` (SAS PROC LIFETEST's default, CONFTYPE=LOGLOG,
+  secondary). B, `log` (R survival::survfit's default, conf.type "log").
+  C, `linear` (R "plain", SAS LINEAR). The limits of the median follow
+  Brookmeyer and Crowley (1982) on the pointwise limits.
+- Recommended: A at 95, per recommendation, pending SME review
+  (methods): SAS's default, and its pointwise limits stay inside [0, 1]
+  without clipping.
+- Current state: follows A at 95 on track/methods.
+- Numbers: the limits of the median change, not the median. Pilot,
+  median (limits) in days: Low Dose 33 (27, 48) under A, 33 (28, 51)
+  under B, 33 (27, 48) under C; High Dose 36 (23, 46), 36 (25, 47),
+  36 (24, 46); Placebo missing (its curve stays above 1/2).
+
+#### SME-81 `estimate.km_product_limit`: a curve that stays at 1/2
+
+- Question: What is the median where the Kaplan-Meier curve stays at
+  exactly 1/2 to the last time?
+- Where: ADR-045, decision 3 and "Not decided here";
+  estimate.km_product_limit.yaml, statement 7 (R's documented rule of
+  quantile.survfit, in the project's own words). Not an option value.
+- Options: A, R's rule: the time where the line at 1/2 meets the curve,
+  the midpoint of a flat part at 1/2, and, where the curve stays at
+  exactly 1/2 to the last time, the midpoint of that last part
+  (quantile.survfit's documentation; CAMIS, Reason 1). B, SAS's rule: the
+  first time the curve is below 1/2, so where it stays at 1/2 to the last
+  time the median itself is reported not estimable, NE (CAMIS, Reason 1,
+  secondary).
+- Recommended: A, per recommendation, pending SME review (methods): it is
+  documented with its tolerance, and the recomputation scripts check it
+  against survival itself.
+- Current state: follows A on track/methods; B is not an option.
+- Numbers: only a curve that ends at exactly 1/2 differs. The vector
+  "the curve ends at 1/2" (times 1 to 4, events at 1 and 2) gives 3
+  under A and NE under B. No arm of the pilot's event is in that case.
+
+#### SME-82 `model.cox_ph`: limits, test, and results not given
+
+- Question: Which limits and test does the Cox model report, and when are
+  its results missing?
+- Where: ADR-045; model.cox_ph.yaml, statements 6 to 8.
+- Options: A, Wald limits and the Wald test from the model-based
+  (observed information) variance, as coxph's summary prints by default
+  (its documentation; Cox 1972; Kalbfleisch and Prentice 2002). Not
+  offered: a robust (sandwich) variance (coxph robust = TRUE, PHREG
+  COVS), likelihood-ratio or score tests, Firth's penalized likelihood
+  (ADR-045, "Not decided here"). That PHREG's default output is the same
+  was not checked.
+- Recommended: A, per recommendation, pending SME review (methods), with
+  every result missing when the likelihood has no finite maximum (a group
+  with records and no event), when the reference or a second group has no
+  records, when there is no event, when a coefficient is not estimable, or
+  when coxph warns: a number from a fit that did not converge is not
+  given.
+- Current state: follows A on track/methods.
+- Numbers: none on the pilot (nothing is missing there). On a group
+  without an event coxph returns an estimate near -21 with a standard
+  error near 3e4 (review pass 1's probe), which is given as missing.
+
+#### SME-83 `test.logrank`: the variance and the strata
+
+- Question: Which variance does the log-rank test use at tied times, and
+  how are strata combined?
+- Where: ADR-045; standard/methods/test.logrank.yaml, statements 1 to 5,
+  option `strata`.
+- Options: A, the hypergeometric variance at tied times (Mantel 1966; Peto
+  and Peto 1972), as R survdiff with rho = 0 computes it; the statistic
+  with the Moore-Penrose inverse and its rank as degrees of freedom, as
+  `test.cmh`; stratified: U and V summed over the strata. Not offered:
+  weighted tests (Peto-Peto, Fleming-Harrington; ADR-045, "Not decided
+  here"). That SAS LIFETEST uses the same variance was not checked.
+- Recommended: A, per recommendation, pending SME review (methods):
+  survdiff's default, the textbook log-rank test.
+- Current state: follows A on track/methods.
+- Numbers: equal to survdiff's on the pilot (3.2e-14 relative). Pilot
+  p-values: 8.18e-14 unstratified, 1.36e-13 stratified by SEX.
+
+#### SME-84 The gate's own survival event
+
+- Question: Is the event the gate uses on the pilot a fair test of the
+  three methods?
+- Where: ADR-045; tests/survival/test_survival_pilot.py.
+- Options: A, the pilot's ADTTE, PARAMCD TTDE (time to the first
+  dermatologic event), the analysis set SAFFL = "Y", groups by TRTA, the
+  log-rank test unstratified and stratified by SEX, the Cox model against
+  Placebo under each `ties`. Others: TRTP instead of TRTA, another
+  analysis set, other strata.
+- Recommended: A, per recommendation, pending SME review (methods). It is
+  a test design and claims no study number: no CSR table of the pilot is
+  a time-to-event table, and Figure 14-1 is not built here.
+- Current state: follows A on track/methods.
+- Numbers: none of the other options changes what the gate checks: the
+  engines agree, the ties apart, the scripts reproduce, the plants are
+  seen.
 
 ## Answered by the owner before the rule (not counted above)
 
