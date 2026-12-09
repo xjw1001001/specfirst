@@ -436,7 +436,67 @@ Limits; P4-3 and P4-4 below.
 
 ## The gate
 
-GATE
+On a clean clone of `e262c73` (the fixes of review pass 4; what follows
+it on the branch changes docs only, apart from the merge of main below),
+from the worktree, on slot 2 of the heavy lock by hand, as the
+coordinating session's rule for slots 2 and 3 says:
+
+```
+flock /run/lock/specfirst-heavy.2.lock taskset -c 8-11 env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.2.lock scripts/clean_clone_gate.sh site-2 "" e262c7378f87cec19e9cb493b11738f0b8534aa8
+```
+
+The job waited for the slot until after main's amendment of ADR-034 was
+merged into the worktree, so the script that ran was the amended one; it
+counted the slot as its own ("heavy lock
+/run/lock/specfirst-heavy.2.lock: held by the caller ... not taken
+again") and gated the commit it was given. Its own output ends
+`clean_clone_gate exit 0`. Its log is docs/reports/site-2.gate.log; the
+summary:
+
+```
+gate site-2 at commit e262c7378f87cec19e9cb493b11738f0b8534aa8 (clean)
+2336 passed, 77 deselected in 1369.08s (0:22:49)
+  the content check: specfirst.score.rounds.content_problems (on the checkout) and specfirst.roundfiles.kit_id_problems
+  light: 23 tokens; the closest pair --bar-4 on --surface, 3.10:1
+  dark: 23 tokens; the closest pair --muted on --none-bg, 5.96:1
+PASS  environment          0.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        1370.4 s
+PASS  workflow             0.1 s
+PASS  same bytes, no network     17.0 s
+PASS  round files          3.9 s
+PASS  page                 6.0 s
+PASS  no-JS reading        6.5 s
+PASS  card layout          6.3 s
+PASS  contrast             3.7 s
+PASS  ASCII                0.0 s
+GATE site-2: PASS
+```
+
+Each check of site-2 finds all its plants on both pages: no-JS reading
+14 of 14, card layout 35 of 35, contrast 7 of 7; the checks of site-1
+find theirs as in site-1's gate.
+
+### Main merged again after the gate
+
+`fa42f5a` merges main at `5b02b63` (ops' amendment of ADR-034: two slots
+of the heavy lock, a lock of CORE). Only docs/lessons.md conflicted: ops
+took 124 to 126, so site-2's lessons are 127 to 130. Nothing in src/ or
+tests/ conflicted (`src/specfirst/gates.py` merged by itself and holds
+both). By the coordinating session's rule, `make test` and `make lint` on
+the merge commit keep the gate of `e262c73`:
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1414 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 130 rows, numbered 1 to 130, and none of the new ones is on origin/main
+$ python -m specfirst.resources hold gate -- make test
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+2359 passed, 77 deselected in 5597.28s (1:33:17)
+```
 
 ## Limits
 

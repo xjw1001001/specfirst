@@ -326,7 +326,13 @@ Next:
 Asked by the owner through the coordinating session (2026-12-09), on
 `track/site`. Decisions: ADR-040, "Amendment of site-2". Evidence:
 docs/reports/site-2.md and site-2.gate.log. Review:
-docs/reports/site-2.review.md.
+docs/reports/site-2.review.md (five passes; pass 5 signed `e262c73`).
+Status: the clean-clone gate site-2 PASS on `e262c73` (2026-12-09; 11
+checks, every plant found); main's amendment of ADR-034 merged after it
+(`fa42f5a`), with `make test` and `make lint` on the merge commit. The
+follow-ups: read-1e's `kit_sets` on the plant `with_kit_id` of
+`progressgate` for whichever of site and rounds merges second; P4-3, the
+round reader's paths through read-1d's `shown_path`.
 
 - The page: a header with the commit linked and the freshness pill; seven
   summary tiles; "Overall", the outputs of the newest round of each row by
