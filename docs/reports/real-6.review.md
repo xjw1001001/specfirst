@@ -3470,3 +3470,29 @@ review file shows. Every command of the report prints what it shows; the
 lesson check passes; the change is docs only, ASCII and LF, with no user
 path. No blocking finding. N39 (lesson 148's check should name reads
 through other variables) and N40 (two wordings) can follow.
+
+### Addendum (07c7ad7)
+
+`07c7ad7` answers N39 and N40 in docs/reports/real-6.md,
+docs/state/real.md and lesson 148; `fadb750` before it commits pass 13 as
+written, the draft byte for byte. Checked: the diff `fadb750 07c7ad7`;
+the kit's compiled ADVS (compete) again, the paths from CHG to `_ELIG`;
+every command of the report run again (rerun.py: 23 commands, 0 differ);
+the lesson check (148 rows, numbered 1 to 148); the three files at
+`07c7ad7` (no CR, no byte above 0x7F, no tab, last byte LF) and the added
+lines (no user folder, e-mail address or token).
+
+- N39: closed. CHG reads AVAL, BASE and `_POST`; `_POST` and AVAL do not
+  reach `_ELIG`, and the one path is CHG -> BASE -> ABLFL -> `_BLRN` ->
+  `_BLCAND` -> `_ELIG`. So "CHG's own derivation does not read it; CHG
+  reads it only through BASE, that is through which records compete for
+  baseline" (real-6.md:554-556) is true, and so is lesson 148's "directly
+  or through what it reads (CHG through BASE and ABLFL)"
+  (docs/lessons.md:154).
+- N40: closed. real-6.md:557 says "a post-baseline unscheduled record";
+  docs/state/real.md:402 says "mostly".
+- The Review section (847-851) and docs/state/real.md:406-408 state pass
+  13 as it reads: it signed `789a7af` with N39 and N40, which do not
+  block. "The reviewer of pass 13 read the answer" is this addendum.
+
+The answer holds: no finding.
