@@ -130,7 +130,7 @@ Each checker first failed on its plant (rule R5); the gate runs them all.
 | the risk set at a tied time | a censored record at an event time left out of the risk set (moved half a unit earlier) | `survival`: 1 KM case (its median is 5, and 2 under the plant; review finding F3) and 7 log-rank cases |
 | curve data compared as multisets | a censored record counted as an event; the censored rows moved to another time | `survival`, tests/unit/test_kmdata.py; S2 (day 64 of Placebo) |
 | the stratified log-rank test | never stratified | `survival`; S5 (A_LR_SEX run without strata: `differs`) |
-| the R engine's Cox fit | coxph.control that warns (lesson 127) | tests/unit/test_survival_engines.py (a hazard ratio for each ties, held to the oracle) |
+| the R engine's Cox fit | coxph.control that warns (lesson 131) | tests/unit/test_survival_engines.py (a hazard ratio for each ties, held to the oracle) |
 | the Cox script, statement 8 | the template before the review (F6): coxph's estimate for a group without an event, a stop without the reference | tests/unit/test_recompute_survival.py (every result missing; a group without records missing, the others given) |
 | the R engine on a cell without records | the R `km_table` before the review (F1) | `r-vectors` (the case "no records") |
 
@@ -375,7 +375,7 @@ repository root from `__file__`, a `write_text` in ASCII, a
 `csv.DictReader` and a `csv.writer` line. They were idioms, not copied;
 `e9a63b1` words them otherwise and the file shares none. The issue-32
 gate has no pilot check, which is why its clean-clone run did not see it
-(lesson 132).
+(lesson 136).
 
 Then main 5b02b63 (ops, the amendment of ADR-034) was merged as
 `74022ac`: CHANGELOG.md (ADR-043 of main and ADR-045 both kept) and
@@ -392,6 +392,15 @@ worktree (`--clean`), one after the other in heavy slot 0 (the gate takes
 its slot itself): real-5b on `74022ac`, issue-29 on `0a50e75`, the
 commit of review pass 4 (docs only). Both passed; the section "Commands
 and outputs" shows them.
+
+Main moved again meanwhile: b58f27f (site-2, the progress page as a
+dashboard) was merged into the branch after `13c33db`. Only
+docs/lessons.md conflicted: site-2's rows are 127 to 130, so this track's
+follow as 131 to 136, and the lessons this report names are numbered so.
+src/specfirst/gates.py (site-2's gate added beside issue-32's) merged
+without a conflict; nothing of src/ or tests/ conflicted, so by the base
+session's rule `make test` and `make lint` on that merge stand for the
+gates (section "Commands and outputs").
 
 ## Commands and outputs
 
