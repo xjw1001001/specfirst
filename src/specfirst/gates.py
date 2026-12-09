@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from specfirst import asciicheck, doctor, fetch, pushcheck, resources
+from specfirst import asciicheck, doctor, fetch, pushcheck, repogate, resources
 from specfirst.compile import gate as std1
 from specfirst.paths import build_dir, git_env
 
@@ -122,7 +122,9 @@ def _environment(ctx: Context) -> bool:
 
 
 def _pins(ctx: Context) -> bool:
-    return fetch.run(ctx.root, verify_only=True, out=ctx.out) == 0
+    # Every pin, whatever the environment says: a gate verifies a source behind terms too
+    # (ADR-035, decision 5).
+    return fetch.run(ctx.root, verify_only=True, out=ctx.out, ci=False) == 0
 
 
 def _lint(ctx: Context) -> bool:
@@ -158,6 +160,15 @@ def _ascii(ctx: Context) -> bool:
 def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[[Context], bool]:
     """A check that takes the checkout and a line printer."""
     return lambda ctx: run(ctx.root, ctx.out)
+
+
+def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
+    """A check of specfirst.progressgate (gate site-1), imported when it runs."""
+    def run(root: Path, out: Callable[[str], None]) -> bool:
+        from specfirst import progressgate
+
+        return getattr(progressgate, name)(root, out)
+    return run
 
 
 # ops-1 (issues #49 and #54, review finding N1 of clone-cleanup): the tests that
@@ -1765,6 +1776,54 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("scratch removed", "the kits, tasks, runs and caches of the gate",
               _read3a("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #48 (docs/decisions/ADR-040.md): the progress page from git only. Each check of
+    # specfirst.progressgate plants its defect; the builds run in processes of their own
+    # with the network cut.
+    "site-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("workflow", "python -m specfirst.progressgate workflow: pages.yml; seven "
+              "planted workflows", _root_check(_progressgate("workflow_check"))),
+        Check("same bytes, no network", "python -m specfirst.progressgate twice: two builds "
+              "in two processes; a connection under the cut; other API answers; a branch "
+              "whose standard cannot be read", _root_check(_progressgate("twice_check"))),
+        Check("round files", "python -m specfirst.progressgate rounds: a record of round@0 "
+              "committed with a README beside it; a sealed one with a kit ID as its freeze "
+              "tag", _root_check(_progressgate("rounds_check"))),
+        Check("page", "python -m specfirst.progressgate page: scripts off; stale after 26 "
+              "hours (the script is the pinned one, the label, the rule; node runs it in "
+              "pages.yml); pushcheck folder; kit IDs; each planted",
+              _root_check(_progressgate("page_check"))),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issues #58, #55 and #56 (docs/decisions/ADR-035.md and ADR-036.md): the numbers of
+    # the lessons, the issue forms and CODEOWNERS, the sources CI may not fetch, the engine
+    # manifest with its fetch and its pin, and the checks of a release. Each check of
+    # specfirst.repogate plants its defect. "engines fetch" downloads one wheel by its
+    # pinned URL (about 6 MB) into a scratch folder; nothing else leaves the checkout.
+    "repo-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("lessons", "python -m specfirst.lessons; a number twice, a number left out, "
+              "a number main has", _root_check(repogate.lessons_check)),
+        Check("issue forms and owners", "specfirst.repogate.community_check: the required "
+              "fields of each form; CODEOWNERS for each path CLAUDE.md names",
+              _root_check(repogate.community_check)),
+        Check("sources in CI", "specfirst fetch --ci: a source with ci_fetchable: false is "
+              "skipped and named", _root_check(repogate.sources_check)),
+        Check("study data in git", "specfirst.kit.tracked_data_problems on the maintained "
+              "files; a data file in a new kit folder", _root_check(repogate.tracked_check)),
+        Check("engine manifest", "specfirst engines manifest --check",
+              _root_check(repogate.manifest_check)),
+        Check("engines fetch", "specfirst engines fetch, then --verify; a wrong SHA-256; "
+              "a pin of a superseded entry", _root_check(repogate.engines_check)),
+        Check("release", "python -m specfirst.release check; the changelog without a "
+              "decision record", _root_check(repogate.release_check)),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
 }

@@ -1,0 +1,25 @@
+# How to cite specfirst (Citation File Format 1.2.0, https://citation-file-format.github.io/).
+# `version` is the version of pyproject.toml; `python -m specfirst.release check`
+# holds the two together. A DOI is added here when the owner has connected
+# Zenodo and published a release (docs/decisions/ADR-036.md).
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "specfirst: a spec-first framework for clinical analysis and reporting"
+abstract: >-
+  Decisions of a clinical study go in as data, specifications are compiled
+  from them, and analysis datasets and tables are built and checked against
+  public reference studies and generated studies.
+authors:
+  - given-names: "Jingwei"
+    family-names: "Xiong"
+    website: "https://github.com/xjw1001001"
+version: "0.0.0"
+license: MIT
+repository-code: "https://github.com/xjw1001001/specfirst"
+keywords:
+  - clinical trials
+  - CDISC
+  - ADaM
+  - analysis results
+  - reproducibility
