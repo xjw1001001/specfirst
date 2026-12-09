@@ -6,7 +6,8 @@ frozen catalog and house (`standard`), each record citing the line of the public
 that built the reference (the admiral templates for pharmaverseadam). The check:
 
     assemble   the pinned files from the fetch cache, every SHA-256 checked
-    read       every .rda file of the kit through base R (`specfirst.rda`)
+    read       every .rda file of the kit through base R (`specfirst.rda`), every .xpt
+               file through pandas (`specfirst.xpt`, phmpt-1)
     compile    the decision records over the kit's standard (`score.candidate.Machine`,
                the chain of the scorer: the compiler, yamaa), the datasets that
                `build.compile` names, on the kit's SDTM
@@ -79,7 +80,7 @@ from pathlib import Path
 import yaml
 
 from specfirst import kit as kits
-from specfirst import rda
+from specfirst import rda, xpt
 from specfirst.machine.compare import kind as storage_kind
 from specfirst.paths import build_dir
 
@@ -825,14 +826,21 @@ def load(root: Path, kit_id: str) -> kits.Kit:
 
 def read_folder(root: Path, kit: kits.Kit, folder: str, work: Path,
                 dest: Path | None = None) -> dict[str, object]:
-    """Every .rda file the kit lists under `folder`, by its stem, as Arrow tables; from the
-    assembled kit in `dest` (build/kits/<kit> unless given)."""
+    """Every .rda and .xpt file the kit lists under `folder`, by its stem, as Arrow tables;
+    from the assembled kit in `dest` (build/kits/<kit> unless given). A stem twice is
+    refused."""
     dest = dest or kits.assembled_dir(root, kit.id)
     found = {}
     for item in sorted(kit.files, key=lambda item: item.path):
-        if item.path.startswith(folder + "/") and item.path.endswith(".rda"):
-            stem = item.path[len(folder) + 1:-len(".rda")]
-            found[stem] = rda.read_one(root, dest / item.path, work / folder)
+        if not item.path.startswith(folder + "/") or "/" in item.path[len(folder) + 1:]:
+            continue
+        stem, _, suffix = item.path[len(folder) + 1:].rpartition(".")
+        if suffix not in ("rda", "xpt"):
+            continue
+        if stem in found:
+            raise ReproduceError(f"{folder}: two files hold the dataset {stem}")
+        found[stem] = (rda.read_one(root, dest / item.path, work / folder) if suffix == "rda"
+                       else xpt.read_one(dest / item.path))
     return found
 
 
@@ -1026,7 +1034,8 @@ def check(root: Path, kit: kits.Kit, folder: Path, sdtm: dict[str, object],
     for name in kit.compile:
         table = reference.get(reference_name(name))
         if table is None:
-            raise ReproduceError(f"the kit has no reference {reference_name(name)}.rda")
+            raise ReproduceError(f"the kit has no reference {reference_name(name)} (.rda or "
+                                 ".xpt)")
         outcome.built[name] = made.adam[name]
         outcome.diffs[name] = compare(name, table, made.adam[name])
     if entries is None:
@@ -1059,7 +1068,7 @@ def run(root: Path, kit_id: str, out: Out = print) -> int:
         sdtm = read_folder(root, kit, kit.sdtm, work)
         reference = read_folder(root, kit, kit.reference, work)
         outcome = check(root, kit, folder, sdtm, reference)
-    except (rda.RdaError, ReproduceError, OSError, yaml.YAMLError) as error:
+    except (rda.RdaError, xpt.XptError, ReproduceError, OSError, yaml.YAMLError) as error:
         out(f"reproduce {kit_id}: {error}")
         return 1
     lines = report_lines(outcome)
