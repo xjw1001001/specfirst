@@ -42,7 +42,9 @@ first commit.
 - For the shared machine: floors of free disk and memory for the heavy
   commands, the heavy lock taken by the gate, the build and the
   clean-clone script, and the scan of what a push sends (a pre-push hook
-  and a CI job).
+  and a CI job). The heavy lock has two slots, each with its own
+  processors, and a run of CDISC CORE holds a lock of its own (the
+  amendment of ADR-034).
 - For contributors and releases: the contributor guide, issue forms, code
   owners, the security policy, the lesson numbers check, `ci_fetchable`
   for sources, this changelog, and the engine manifest with
