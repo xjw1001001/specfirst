@@ -1672,3 +1672,454 @@ Fix: when the subsection is next brought to `b2bff06` or later: the
 commit, SME-61's (c), and the current state of SME-64 and SME-74.
 
 Verdict: SIGNED (pass 12) of 8e731bd
+
+# Pass 13
+
+Reviewer: as in passes 7 to 12, an agent with a fresh context, which
+wrote none of the list; same limits: nothing read outside the checkout,
+other branches through git only. Date: 2026-12-09.
+
+Under review: `git diff origin/main 9af9d6a`, `origin/main` being
+`93d04eb`: CHANGELOG.md, two lines added (ADR-039, ADR-043), and
+docs/state/sme-review.md in three places: the dates of the header
+(:15-16), the count paragraph (:37-43) and the subsection of SME-76 to
+SME-78 (:696-781). The list on `main` is the list of `8e731bd`, signed in
+pass 12 (`git diff 8e731bd origin/main -- docs/state/sme-review.md` is
+empty); the working tree equals `9af9d6a` for both files. A bare ":N" is
+a line of the list at `9af9d6a` (1,877 lines). S56 and S57 are taken
+(passes 11 and 12): the findings of this pass start at S58.
+
+Sources: `origin/track/pvkit` at `9a44668`, the commit the subsection
+names. The branch has moved on to `7d9634b`, eight commits that answer
+real-6's review passes 1 to 8; I read them for what the points state
+beyond their commit. generic.jsonl, BACKLOG.yaml, the kit's README and
+PLAN.md are the same at both; gold/exceptions.yaml and ADR-042 (decisions
+7, 10, 11 and 12; not 5) changed. catalog@3 on `origin/main`: the entries
+ae.start.imputation, bds.unscheduled.use, bds.eot.record and
+bds.window.table, the same at `9a44668`. The admiral templates are in the
+fetch cache, outside the checkout, and were not opened: their line
+numbers are held to the kit's files at `9a44668` and to real-6's review,
+pass 1 (docs/reports/real-6.review.md at `7d9634b`), which read them in
+the cache and found every line citation of the gold records, the
+exceptions and the backlog reasons right (:119-125 there). Line numbers
+of the pvkit files below are those of `9a44668` unless `7d9634b` is
+named.
+
+## What I checked, and how
+
+Windows git in the checkout; my scripts (counts.py, adrs.py and the byte
+check) lived in a scratch folder outside it; the release check ran under
+WSL, reading the checkout.
+
+1. The facts of SME-76 to 78, each opened with `git show` at `9a44668`:
+   ADR-042 (decisions 4, 5, 7, 10 to 12); generic.jsonl; gold/
+   exceptions.yaml; the 23 `pv.*` records of standard/BACKLOG.yaml
+   (:296-367); the kit's README.md and kit.yaml (tier, pins, standard);
+   PLAN.md 6.1 (the row D); `reproduce.record_problems` and
+   `machine.decisions.catalog_problems` (the statement is held with
+   `!=`: word for word). On `origin/main`: the four catalog@3 entries and
+   their knowledge files; open-default@3 adam/advs.yaml (ABLFL, CHG,
+   AVISIT). At `7d9634b`: ADR-042, exceptions.yaml, real-6.review.md.
+
+       $ git diff --stat origin/main HEAD          (the bars cut short)
+        CHANGELOG.md             |   2 +
+        docs/state/sme-review.md | 103 +++...+++----
+        2 files changed, 98 insertions(+), 7 deletions(-)
+       $ git log --oneline 9a44668..origin/track/pvkit | wc -l
+       8
+       $ git diff --stat 9a44668 origin/track/pvkit -- \
+           kits/pharmaverse-generic/gold/decisions/generic.jsonl \
+           standard/BACKLOG.yaml kits/pharmaverse-generic/README.md PLAN.md
+       (nothing)
+       $ git diff --stat 9a44668 origin/main -- <the four catalog@3 entries>
+       (nothing)
+       $ python -I: the records of generic.jsonl at 9a44668 (abridged)
+       ae.start.imputation {"rule": "first_of_month_not_before_first_dose"}
+         stated; ad-adae L77-L82: 'highest_imputation = "M",',
+         'min_dates = exprs(TRTSDT)'
+       bds.window.table {"rule": "nominal_visit"} stated
+       bds.unscheduled.use {"rule": "compete"} stated; ad-advs L130-L143:
+         'str_detect(VISIT, "SCREEN|UNSCHED|RETRIEVAL|AMBUL") ~
+         NA_character_,'; L185-L195: 'filter = (!is.na(AVAL) & ADT <=
+         TRTSDT & !is.na(BASETYPE) & is.na(DTYPE))'
+       bds.eot.record {"rule": "last_analysis_visit", "after": 5} stated;
+         ad-advs L250-L261: 'filter_add = (4 < AVISITN & AVISITN <= 13 &
+         ANL01FL == "Y" & is.na(DTYPE)),', 'DTYPE = "LOV"'
+       $ git grep -n -E "1977|2007|UNSCHEDULED 3.1|2079|1931|\b370\b" \
+           9a44668 -- kits/pharmaverse-generic docs/decisions/ADR-042.md \
+           standard/BACKLOG.yaml src/specfirst/reproduce.py \
+           tests/reproduce tests/unit/test_reproduce.py
+       (nothing)
+       $ the same at origin/track/pvkit, docs/reports/real-6*.md and the
+         kit (abridged)
+       real-6.review.md:69  ADVS ref 65032 built 32092 matched 31722
+                            only_ref 33310 only_built 370; equal 9
+       real-6.review.md:70  differ {ASEQ: 31722,
+                            ADT/ADY/VSSEQ/VISIT/VISITNUM: 1931 each, ...
+       real-6.review.md:82  ours: collected 29643, LOV 2449 (2079
+                            matched, 370 only ours)
+       real-6.review.md:90  year-only AE starts: 11, years 1977 to 2007,
+                            each before the TRTSDT year;
+       real-6.review.md:96  our end-of-treatment rows that differ (1931
+                            matched) or are ours only (370),
+       real-6.review.md:334 build gives the 10 UNSCHEDULED records no
+                            analysis visit either, so no
+       exceptions.yaml:52   years (1977 to 2007) are each before the
+                            treatment start, so ASTDT is
+       ADR-042.md:365       (12305) with their end-of-treatment records
+                            (945). Ours has 370
+       $ git grep -n "UNSCHEDULED 3.1" 9a44668 -- docs/reports/std-2a.md
+       docs/reports/std-2a.md:279:  BASELINE (3) -> Baseline (0) 2783;
+         UNSCHEDULED 3.1 (3.1) -> (none) ()        (the pilot's ADVS)
+
+2. The header and the count paragraph, by script: the paragraph's ranges
+   per track against the `#### SME-<n>` headings under each `## Track`;
+   then where each commit the sections name stands.
+
+       $ python -I counts.py docs/state/sme-review.md
+       total claimed 78 = sum of counts 78 = headings 78
+       real count 33 ranges give 33 headings under it 33 same set True
+       read count 5 ranges give 5 headings under it 5 same set True
+       gen count 4 ranges give 4 headings under it 4 same set True
+       std count 36 ranges give 36 headings under it 36 same set True
+       numbers 1..78 each once: True
+       $ python -I: the fields of SME-76, 77 and 78
+       each: Question, Where, Options, Recommended, Current state,
+         Numbers; the mark "per recommendation, pending SME review"
+       $ git merge-base --is-ancestor <c> origin/main, for each commit
+       52548be no; 7a5a9ce no; f44c176 yes; e26bf70 no; b2bff06 no;
+       9a44668 no
+       $ git merge-base --is-ancestor origin/track/read origin/main
+       yes (c523570)
+       $ git log -1 --format='%h %ad %s' --date=iso bad3089
+       bad3089 2026-12-08 14:01:27 -0500 Merge track/read: read-2b, unit
+         hashes, input sets, leak proofs (issues #46, #51 and #44,
+         ADR-031; review signed)
+       $ git log --format='%h %ad %s' --date=iso origin/main..HEAD -- \
+           docs/state/sme-review.md
+       21dc760 2026-12-08 19:12:34 -0500 sme-review: SME-76 to SME-78,
+         the choices of real-6 (track pvkit, at 9a44668)
+
+3. CHANGELOG, by script: each `- ADR-nnn: title` line against the first
+   line of `origin/main:docs/decisions/ADR-nnn.md`; then the release
+   check under WSL.
+
+       $ python -I adrs.py CHANGELOG.md
+       items 36 first line 56 last line 91
+       ascending, no repeat: True
+       DIFFERS 89 '# ADR-039: The round record: counts only, written
+         once (read-1d)' '# ADR-039: The round record: counts only,
+         written once (read-1d, issue #47)'
+       mismatches 1
+       on main, not listed: []
+       listed, not on main: []
+       $ python -m specfirst.release check; python -m specfirst.release adrs
+       release: the checkout holds: one version (0.0.0), the changelog
+         and its decision records, the engine manifest
+       - ADR-039: The round record: counts only, written once (read-1d)
+       - ADR-040: A progress page built from git only, on GitHub Pages
+         (issue #48)
+       - ADR-043: The FOIA releases on phmpt.org as a test source
+         (phmpt-assess)
+
+4. Bytes, by script (`python -I`, reading the blobs at HEAD and the
+   files in the working tree; the same for both):
+
+       CHANGELOG.md: bytes=6616 lines=124 high=0 cr=0 tab=0
+         other_ctrl=0 last=0a
+       docs/state/sme-review.md: bytes=103439 lines=1877 high=0 cr=0
+         tab=0 other_ctrl=0 last=0a; over 79 columns: :696, 1668, 1785
+
+## What holds
+
+- The intro (:698-707): tier D and "never a reading input" (PLAN.md 6.1,
+  the row D, on track/pvkit only); the three pins (kit.yaml:31-33;
+  ADR-042, decision 4); the nearest alternative, an exception for each
+  difference and a record `pv.<slug>` per gap (ADR-042, decision 5);
+  `9a44668` is on `origin/track/pvkit` only. See S60.
+- SME-76 (:709-733): each place of "Where" (ADR-042:112-144;
+  generic.jsonl:16; exceptions.yaml:42-50, the first entry of ADAE;
+  BACKLOG.yaml:321-323); A, B and C as the entry (entries/
+  ae.start.imputation.yaml:5-13, with "A date with an unknown month is
+  not completed"); D as the backlog reason, with the record's two quotes;
+  A the nearest, since `min_dates = exprs(TRTSDT)` is A's treatment
+  start; L77-L82 as the record, the exception and the backlog; 11 records
+  and the four variables (exceptions.yaml:42-49; ADR-042:143, 253;
+  real-6.review.md:68). See S61.
+- SME-77 (:735-756): "Where", and the backlog's target "bds.window.table
+  and bds.unscheduled.use" (BACKLOG.yaml:345-347, so since `9a44668`); A
+  and B as the entry (bds.unscheduled.use.yaml:5-9); C as the record's two
+  quotes; the statement held word for word; L133-L137 as ADR-042:145-151
+  and the AVISIT entry (exceptions.yaml:185), inside the record's
+  L130-L143; L185-L195; ABLFL equal (ADR-042:288-290). See S61, S62.
+- SME-78 (:758-781): A as the entry (bds.eot.record.yaml:13-21: greater
+  than `after`, "whatever its date: the treatment end date is not read");
+  5 fits the slot (int, min 0); D as the record's quote and
+  BACKLOG.yaml:351-353; AVISITN is VISITNUM under `nominal_visit`
+  (generic.jsonl:23; catalog@3 bds.window.table.yaml:38-42) and WEEK 4 is
+  VISITNUM 5 (README.md:29; ADR-042:155; the relabel 4: 5 of
+  exceptions.yaml:189); no slot for the upper bound or the treatment end
+  (BACKLOG.yaml:353); L250-L261 and L138-L142 as the exceptions (:161,
+  :190). The numbers agree: 1931 = 1484 + 247 + 200 and 370 = 33 + 133 +
+  160 + 44 (real-6.review.md:96-98). See S61, S63, S64.
+- Header and counts: 78 = 33 + 5 + 4 + 36; each number from 1 to 78 is
+  one heading, under the track that counts it; SME-76 to 78 were added on
+  2026-12-08 (`21dc760`). See S59.
+- CHANGELOG: ADR-039 and ADR-043 are on `main`; the list is in number
+  order and lists every decision record on `main`. See S58.
+- Both files: ASCII, LF, a final newline.
+
+## Findings
+
+### S58 (blocking) CHANGELOG: the line of ADR-039 is not its title
+
+Where: CHANGELOG.md:89.
+
+What: "- ADR-039: The round record: counts only, written once (read-1d,
+issue #47)". The first line of docs/decisions/ADR-039.md on `main` is
+"# ADR-039: The round record: counts only, written once (read-1d)", and
+`python -m specfirst.release adrs` prints it so. ADR-036, decision 1
+(:35-36), makes the part "a list of `- ADR-nnn: title`"; the other 35
+lines are their titles to the character (ADR-040's "(issue #48)" is in
+its title). The release check passes because it holds the numbers only.
+That ADR-039 is issue #47's is true (its status line), but not its title.
+
+Fix: "- ADR-039: The round record: counts only, written once (read-1d)".
+
+### S59 (blocking) The count paragraph: track/read is on `main`
+
+Where: :40-42; SME-75 (:890), outside the diff, says the same.
+
+What: "SME-54 to SME-78 come from branches not yet on `main`
+(track/score, track/real, track/catalog4, track/read, track/pvkit)".
+SME-75's commit `f44c176` is on `main` since `bad3089` (Merge track/read:
+read-2b, 2026-12-08 14:01 -0500), and `origin/track/read` is an ancestor
+of `origin/main` (src/specfirst/gen/person.py, which SME-75 names, is on
+`main`). `21dc760` rewrote the paragraph five hours later and kept
+track/read. SME-75 still says "follows A on track/read (not yet on
+`main`)". The other commits the sections name (`7a5a9ce`, `52548be`,
+`e26bf70`, `b2bff06`, `9a44668`) are not on `main`.
+
+Fix: "SME-54 to SME-74 and SME-76 to SME-78 come from branches not yet
+on `main` (track/score, track/real, track/catalog4, track/pvkit); read-2b
+(SME-75) is on `main` since `bad3089`"; and in SME-75, "follows A on
+`main` (read-2b, merged in `bad3089`)".
+
+### S60 (does not block) The intro: what the reference was built from
+
+Where: :700-703.
+
+What: "the public admiral templates that built its reference ADaM:
+admiral v1.5.0 at `3d82115b`, on pharmaversesdtm 1.6.0 (`0357d9c`) and
+pharmaverseadam 1.4.0 (`c7d3881`)". Read as written, the templates built
+the reference on pharmaversesdtm 1.6.0. They built it from 1.5.0
+(ADR-042:32-35, from pharmaverseadam's NEWS.md); 1.6.0 is the kit's
+input, pinned because the six files it reads did not change (ADR-042:
+101-105; README.md:6-8; real-6's review could not check that claim,
+real-6.review.md N8).
+
+Fix: "the admiral v1.5.0 templates (`3d82115b`) that built its
+reference, pharmaverseadam 1.4.0 (`c7d3881`), from pharmaversesdtm 1.5.0;
+the kit reads pharmaversesdtm 1.6.0 (`0357d9c`), whose six files it reads
+did not change (ADR-042, decision 4)".
+
+### S61 (does not block) Numbers that no file at `9a44668` holds
+
+Where: SME-76 :729-730 (1977 to 2007); SME-77 :754-755 (the 10 records
+of UNSCHEDULED 3.1); SME-78 :777-779 (2079, 1931, 370).
+
+What: none of these stands in a file of `9a44668` (the git grep above).
+They come from real-6's review, pass 1 (real-6.review.md:69-98 and :334
+on track/pvkit), run on a build of the `d1d565d` vector; `9a44668`
+changed docs only (ADR-042, real.md, README.md, a backlog reason), so the
+build is the same. At `7d9634b` the kit holds 1977 to 2007
+(exceptions.yaml:50-55) and 2079 and 370 (ADR-042:359-367); 1931 is in
+the review only. The visit name UNSCHEDULED 3.1 is recorded for the
+pilot's ADVS (std-2a.md:279-280, 10 records), not for this kit; the
+review says "the 10 UNSCHEDULED records". As S45 for the pilot's numbers
+of catalog@4.
+
+Fix: name the source in "Numbers" (real-6's review, pass 1; at
+`7d9634b` also exceptions.yaml and ADR-042, decision 12), and drop "3.1"
+or cite std-2a.md for it.
+
+### S62 (does not block) SME-77: why A, and the CHG of the unscheduled records
+
+Where: :747-751 and :754-755.
+
+What: (a) "Recommended" gives no reason for A over B, where SME-76 and
+SME-78 do. The reason is in catalog@3: under `nominal_visit` "A record of
+an unscheduled visit has no analysis visit" (bds.window.table.yaml:
+41-42; knowledge/bds.unscheduled.use.md:30-32), so on this kit A gives
+C's result and B would keep these records from baseline. (b) "the 10
+records ... have no analysis visit on either side" is true, but their
+CHG differs: ours is AVAL - BASE, the reference has none. The entry CHG
+with VISIT `^(AMBUL ECG|RETRIEVAL|UNSCHED)` (exceptions.yaml:199-204,
+`cells`: it selects no equal cell) explains it under
+`pv.bds-visits-by-name`, the record of C; the comment at `7d9634b` says
+so ("and on the unscheduled visits", exceptions.yaml:252-255). The
+house's CHG reads no `_ELIG` (open-default@3 adam/advs.yaml:315-322), so
+the choice of A or B does not move it: "none on this data" holds for the
+choice, not for the records.
+
+Fix: (a) "the nearest: with `nominal_visit` an unscheduled record has no
+analysis visit whatever is chosen, so A gives the template's result on
+this kit"; (b) add "their CHG differs (ours AVAL - BASE, the reference
+none), whatever is chosen here, filed under `pv.bds-visits-by-name`".
+
+### S63 (does not block) SME-78: B by its id only
+
+Where: :765.
+
+What: the point asks whether an end-of-treatment record "should read the
+treatment end date" (:780-781), and B, `last_on_treatment_value`, is the
+catalog's alternative that does: "the last non-missing post-baseline
+value on or before the treatment end date", with no lower bound
+(bds.eot.record.yaml:6-12). A and D are stated; B is not.
+
+Fix: state B as A is stated.
+
+### S64 (does not block) SME-78 beyond `9a44668`: 44 of the 370, and `follows`
+
+Where: :777-779.
+
+What: at `9a44668` one `rows` entry files all 370 rows only ours has
+under `pv.eot-window` (exceptions.yaml:150-161), and AVAL and CHG of the
+1931 rows are explained by `follows` (:173-176, 205-208). real-6's
+review found that 44 of the 370 repeat an AMBUL ECG REMOVAL record
+(VISITNUM 6), which the template leaves out because that visit has no
+analysis visit, not by its window (N1b, real-6.review.md:254-261); D as
+:766-768 states it, read on the kit's AVISITN, would keep them. At
+`7d9634b` they are a second entry under `pv.bds-visits-by-name`
+(exceptions.yaml:198-208; ADR-042:365-367: 326 and 44), and `follows` is
+gone (ADR-042:235, "Why no `follows`"): AVAL and CHG are `cells`
+entries, pinned (:230-237, 273-280). The point's text holds at its
+commit; it is what the next update must change.
+
+Fix: when the subsection is brought to `7d9634b` or later: "370 are the
+kit's only: 326 by the window, and 44 that repeat an ambulatory ECG
+record, which the template gives no analysis visit (SME-77's C)".
+
+Style: :696 is 89 columns, the only new line over 79 (a subsection
+heading, which need not keep an ID: "### pharmaverse-generic (track
+pvkit, real-6, ADR-042; at `9a44668`)" fits); :16 is a short line.
+
+Verdict: NOT SIGNED (pass 13) of 9af9d6a; blocking: S58, S59
+
+# Pass 14
+
+Reviewer: as in passes 7 to 13; same limits. Date: 2026-12-09.
+
+Under review: `git diff 9af9d6a 1b05eef -- CHANGELOG.md
+docs/state/sme-review.md`, the answer to pass 13. `1b05eef`, the tip of
+`track/base`, also commits pass 13 as written (this file at `1b05eef` is
+the file at `9af9d6a` with my text of pass 13 appended, compared byte for
+byte); the working tree equals `1b05eef`. A bare ":N" is a line of the
+list at `1b05eef` (1,882 lines). Refs as read: `origin/main` `93d04eb`,
+`origin/track/pvkit` `7d9634b`; the sources are those of pass 13.
+
+## What I checked, and how
+
+The diff, read in full (one hunk of CHANGELOG.md, four of the list); then
+the scripts of pass 13 again on the blobs at `1b05eef`, and each new
+statement against its source with `git show`.
+
+    $ git diff --stat 9af9d6a 1b05eef
+     CHANGELOG.md                      |   2 +-
+     docs/reports/sme-review.review.md | 333 +++...+++
+     docs/state/sme-review.md          |  33 ++--
+     3 files changed, 353 insertions(+), 15 deletions(-)
+    $ python -I adrs.py CHANGELOG.md (at 1b05eef)
+    items 36 first line 56 last line 91
+    ascending, no repeat: True
+    89 - ADR-039: The round record: counts only, written once (read-1d)
+        # ADR-039: The round record: counts only, written once (read-1d)
+    mismatches 0
+    on main, not listed: []
+    listed, not on main: []
+    $ python -I counts.py docs/state/sme-review.md (at 1b05eef)
+    total claimed 78 = sum of counts 78 = headings 78
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    numbers 1..78 each once: True
+    $ python -I: the fields of SME-75 to 78
+    each: Question, Where, Options, Recommended, Current state, Numbers;
+      the mark "per recommendation, pending SME review"
+    $ grep -n -E "not yet|track/read|bad3089" docs/state/sme-review.md
+      (abridged)
+    40-42  ... (track/score, track/real, track/catalog4, track/pvkit),
+           except SME-75 (track/read, on `main` since `bad3089`) ...
+    710    are on track/pvkit, not yet on `main`.
+    875    ### read-2b (track read, ADR-031; at `f44c176`)
+    895    - Current state: follows A on `main` (track/read, merged in
+           `bad3089`):
+    (the other "not yet on `main`" lines: track/real :636, 665, 690;
+    track/score :825, 847, 869; track/catalog4 :1560)
+    $ bytes (python -I), at 1b05eef
+    CHANGELOG.md: bytes=6605 lines=124 high=0 cr=0 tab=0 last=0a
+    docs/state/sme-review.md: bytes=103711 lines=1882 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1673, 1790 (the two SME headings of
+      pass 11)
+    docs/reports/sme-review.review.md: bytes=103387 lines=2007 high=0
+      cr=0 tab=0 last=0a; over 79 columns: none
+
+## The findings of pass 13
+
+- S58, fixed. CHANGELOG.md:89 is ADR-039's title to the character; all
+  36 lines equal the first lines of their records on `main`, in number
+  order.
+- S59, fixed. :40-42 name track/score, track/real, track/catalog4 and
+  track/pvkit, "except SME-75 (track/read, on `main` since `bad3089`)";
+  SME-75 (:895-896) follows A "on `main` (track/read, merged in
+  `bad3089`)". Both hold: `f44c176` and `origin/track/read` are
+  ancestors of `origin/main`, merged in `bad3089`; the other commits the
+  sections name are not on `main`, and every other "not yet on `main`"
+  of the list names one of them.
+- S60, fixed. :702-706: the templates, admiral v1.5.0 at `3d82115b`,
+  built pharmaverseadam 1.4.0 (`c7d3881`) on pharmaversesdtm 1.5.0
+  (ADR-042:32-35 at `9a44668`); the kit reads 1.6.0 (`0357d9c`;
+  kit.yaml:31), whose data it reads are those of 1.5.0 (ADR-042:101-105;
+  README.md:6-8). See S65 (a) for the citation.
+- S61, open; does not block, as S45. The answer says the points cite
+  real-6's review pass 1 for these numbers; they do not: SME-76 to 78
+  (:712-784) name no review, only "exceptions". The numbers hold in that
+  review (pass 13), which a later update can name.
+- S62 and S64, open; do not block. Deferred to the update at pvkit's
+  signed commit; real-6 is not signed yet (its review's last verdict,
+  pass 8 of `67c3e8d`, is NOT SIGNED; real-6.review.md:2187 at
+  `7d9634b`). The points hold at `9a44668`.
+- S63, fixed. :768-770: B, `last_on_treatment_value`, "the last
+  post-baseline value on or before the date of last dose (it reads the
+  treatment end date)". See S65 (b).
+- Style, fixed. :696 is 69 columns, and the commit stands on :698,
+  "Checked at `9a44668` of track/pvkit.", so the header's "each section
+  says which, and at which commit" still holds.
+- Nothing else changed: the diff of the list has these four hunks only;
+  SME-76, 77 and the rest of SME-78 are the text pass 13 reviewed.
+
+## New
+
+### S65 (does not block) Two words of the fixes
+
+Where: :706 and :769.
+
+What: (a) "(ADR-042, sources)": ADR-042 has no part of that name (its
+parts are Context, Decisions, Consequences, Public references and For
+the owner). The statement is decision 4, "The pins" (:101-105 at
+`9a44668`), which the kit's README repeats (:6-8); real-6's review could
+not check it (N8: the shallow clone in the cache lacks `f36cb47`).
+(b) "the date of last dose" is the wording the catalog lists as words to
+look for
+(knowledge/bds.eot.record.md:15-16), not B's statement, "the last
+non-missing post-baseline value on or before the treatment end date"
+(entries/bds.eot.record.yaml:7). In this kit the treatment end date is
+the latest end date of an exposure record with a dose (generic.jsonl:4,
+`trt.end.source` `last_ex_end_date`), so the words hold here.
+
+Fix: (a) "(ADR-042, decision 4)"; (b) none needed; the statement's words
+would be closer to the catalog. Style: :770 is a short line ("treatment
+end date). C,").
+
+Verdict: SIGNED (pass 14) of 1b05eef
