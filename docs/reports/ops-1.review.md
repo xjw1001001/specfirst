@@ -1884,3 +1884,45 @@ MB, and a third heavy job left out. H1, H2 and H4 are recommendations.
 Verdict: SIGNED (pass 3) of e2c19f2, the code, tests and gates. Section 9.6
 of the report is signed only as corrected for H3: the commit that adds
 sections 9.3 to 9.6 needs a check of H3 and nothing else.
+
+#### Check of H3 on b8ffb2d
+
+b8ffb2d adds sections 9.3 to 9.7 of the report, the three gate logs and
+ops-1.cases.sh, commits this file as it was left, and updates
+docs/state/base.md. As asked, I checked H3 and nothing else.
+
+```text
+$ git diff --stat e2c19f2 b8ffb2d -- src tests scripts .github Makefile
+(no output: no code, test, script, CI or Makefile change)
+$ git show b8ffb2d:docs/reports/ops-1.md | grep -n "CORE_RUN_MEMORY_MB\|3000 M"     (cut)
+646:half the free memory allows at 3000 MiB (3.15 GB) each (2 at the median above), so
+925:  available when the first started (01:46:36), and it counts 3000 MiB
+926:  (`CORE_RUN_MEMORY_MB`, 3.15 GB) a run. That is 2.9 times what one run
+1032:- ADR-034's amendment says "3000 MB" a run of CORE; the constant is in
+$ git show b8ffb2d:docs/reports/ops-1.md | grep -n "7\.5 GB\|13\.6\|about twice\|For all 83"
+(no output)
+```
+
+Section 9.6, read against the data of part 2:
+- (a) It says 14.57 GB was available at 01:46:36, when the first run of
+  CORE started, which is the sampler's figure.
+- (b) It says 3000 MiB (`CORE_RUN_MEMORY_MB`, 3.15 GB) a run: 2.9 times
+  one run alone (1.09 GB) and 2.5 times a run of two (1.24 GB). 9.1 says
+  "3000 MiB (3.15 GB)". The ADR's "3000 MB" is listed under "Not done"
+  (line 1032).
+- (c) It says slot 1 held ops-1 until 01:38, base-0 until 02:30:38, and
+  another session's gen-2a gate from 02:30:42.
+- (d) It names the interim third slot (heavy.2.lock, processors 8 to 11)
+  as held all along. read-2a's gate held it from 02:03:56, and before that
+  a process the review could not name. It says the 10.10 GB low point had
+  three heavy jobs, and at most 6.53 GB of 16.63 GB in use. The line
+  "7.5 GB for a third" is gone.
+- (e) The command block shows the one `flock` on slot 1 as run (R5, the
+  planted run, then ops-1 and base-0), and the `flock` on slot 0 with the
+  sampler, with the output files left out.
+
+H3: resolved. H1, H2, H4 and G6 are under "Not done" in the report and in
+docs/state/base.md, for the amendment of a third slot. No blocking finding
+remains.
+
+Verdict: SIGNED (pass 3) of b8ffb2d (code of record e2c19f2)
