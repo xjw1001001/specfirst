@@ -371,9 +371,9 @@ admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
   build/reproduce/pharmaverse-generic/); the gate `specfirst gate real-6`;
   report docs/reports/real-6.md, review real-6.review.md.
 - Gold: 30 records, each stated one citing the template's lines. Three are
-  domain points, per recommendation, pending SME review
-  (`ae.start.imputation`, `bds.unscheduled.use`, `bds.eot.record` with
-  `after` 5), sent to the base session for docs/state/sme-review.md.
+  domain points, per recommendation, pending SME review:
+  `ae.start.imputation` (SME-76), `bds.unscheduled.use` (SME-77) and
+  `bds.eot.record` with `after` 5 (SME-78), in docs/state/sme-review.md.
 - Every difference is explained in gold/exceptions.yaml (239 entries):
   catalog_gap 60, template_rule 161, form 4, not_in_reference 14, input 0.
 - standard/BACKLOG.yaml: 23 records `pv.<slug>` (no issue, a reason that

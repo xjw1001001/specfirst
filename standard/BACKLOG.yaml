@@ -342,9 +342,9 @@ records:
   - {id: pv.adsl-region, layer: catalog, target: "the region of a subject",
      kind: add an entry, status: open, adr: ADR-042,
      reason: "admiral 1.5.0 inst/templates/ad_adsl.R L59-L65 and L283: REGION1 from COUNTRY"}
-  - {id: pv.bds-visits-by-name, layer: catalog, target: bds.window.table,
+  - {id: pv.bds-visits-by-name, layer: catalog, target: "bds.window.table and bds.unscheduled.use",
      kind: add an alternative, status: open, adr: ADR-042,
-     reason: "admiral 1.5.0 inst/templates/ad_advs.R L133-L142: no analysis visit for a visit whose name holds SCREEN, UNSCHED, RETRIEVAL or AMBUL; nominal_visit keeps every post-baseline visit, the ambulatory ECG and retrieval visits included (their AVISIT, AVISITN, ANL01FL and CHG)"}
+     reason: "admiral 1.5.0 inst/templates/ad_advs.R L133-L142: no analysis visit for a visit whose name holds SCREEN, UNSCHED, RETRIEVAL or AMBUL, while the baseline reads every record on or before the treatment start (L185-L195); so unscheduled records compete for baseline only, which no alternative of bds.unscheduled.use states (the gold takes compete, SME-77), and nominal_visit keeps every post-baseline visit, the ambulatory ECG and retrieval visits included (their AVISIT, AVISITN, ANL01FL and CHG)"}
   - {id: pv.bds-on-treatment, layer: catalog, target: "mod-bds-visits: the records analyzed (ONTRTFL, ANL01FL)",
      kind: add an entry, status: open, adr: ADR-042,
      reason: "admiral 1.5.0 inst/templates/ad_advs.R L159-L164 and L233-L242: ONTRTFL from the treatment start to the treatment end date (a record of the baseline visit on the start date is not on treatment) and ANL01FL only on records on treatment with an analysis visit; the catalog flags the last record of every analysis visit, baseline and records after the treatment end date included"}

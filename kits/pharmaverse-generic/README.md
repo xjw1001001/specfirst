@@ -24,9 +24,9 @@ method made from the same public SDTM (real-6, docs/decisions/ADR-042.md).
   decisions 10 and 11).
 
 Three records are domain points, taken per recommendation, pending SME
-review (ADR-042, decision 5): `ae.start.imputation`,
-`bds.unscheduled.use` and `bds.eot.record` (`after` 5: WEEK 4 is VISITNUM
-5 in this VS).
+review (ADR-042, decision 5; docs/state/sme-review.md):
+`ae.start.imputation` (SME-76), `bds.unscheduled.use` (SME-77) and
+`bds.eot.record` (SME-78; `after` 5: WEEK 4 is VISITNUM 5 in this VS).
 
 This folder holds `kit.yaml`, this README and the two files of our own
 above. The data and the programs stay in the fetch cache:
