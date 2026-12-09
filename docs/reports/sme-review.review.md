@@ -2005,3 +2005,121 @@ heading, which need not keep an ID: "### pharmaverse-generic (track
 pvkit, real-6, ADR-042; at `9a44668`)" fits); :16 is a short line.
 
 Verdict: NOT SIGNED (pass 13) of 9af9d6a; blocking: S58, S59
+
+# Pass 14
+
+Reviewer: as in passes 7 to 13; same limits. Date: 2026-12-09.
+
+Under review: `git diff 9af9d6a 1b05eef -- CHANGELOG.md
+docs/state/sme-review.md`, the answer to pass 13. `1b05eef`, the tip of
+`track/base`, also commits pass 13 as written (this file at `1b05eef` is
+the file at `9af9d6a` with my text of pass 13 appended, compared byte for
+byte); the working tree equals `1b05eef`. A bare ":N" is a line of the
+list at `1b05eef` (1,882 lines). Refs as read: `origin/main` `93d04eb`,
+`origin/track/pvkit` `7d9634b`; the sources are those of pass 13.
+
+## What I checked, and how
+
+The diff, read in full (one hunk of CHANGELOG.md, four of the list); then
+the scripts of pass 13 again on the blobs at `1b05eef`, and each new
+statement against its source with `git show`.
+
+    $ git diff --stat 9af9d6a 1b05eef
+     CHANGELOG.md                      |   2 +-
+     docs/reports/sme-review.review.md | 333 +++...+++
+     docs/state/sme-review.md          |  33 ++--
+     3 files changed, 353 insertions(+), 15 deletions(-)
+    $ python -I adrs.py CHANGELOG.md (at 1b05eef)
+    items 36 first line 56 last line 91
+    ascending, no repeat: True
+    89 - ADR-039: The round record: counts only, written once (read-1d)
+        # ADR-039: The round record: counts only, written once (read-1d)
+    mismatches 0
+    on main, not listed: []
+    listed, not on main: []
+    $ python -I counts.py docs/state/sme-review.md (at 1b05eef)
+    total claimed 78 = sum of counts 78 = headings 78
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    numbers 1..78 each once: True
+    $ python -I: the fields of SME-75 to 78
+    each: Question, Where, Options, Recommended, Current state, Numbers;
+      the mark "per recommendation, pending SME review"
+    $ grep -n -E "not yet|track/read|bad3089" docs/state/sme-review.md
+      (abridged)
+    40-42  ... (track/score, track/real, track/catalog4, track/pvkit),
+           except SME-75 (track/read, on `main` since `bad3089`) ...
+    710    are on track/pvkit, not yet on `main`.
+    875    ### read-2b (track read, ADR-031; at `f44c176`)
+    895    - Current state: follows A on `main` (track/read, merged in
+           `bad3089`):
+    (the other "not yet on `main`" lines: track/real :636, 665, 690;
+    track/score :825, 847, 869; track/catalog4 :1560)
+    $ bytes (python -I), at 1b05eef
+    CHANGELOG.md: bytes=6605 lines=124 high=0 cr=0 tab=0 last=0a
+    docs/state/sme-review.md: bytes=103711 lines=1882 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1673, 1790 (the two SME headings of
+      pass 11)
+    docs/reports/sme-review.review.md: bytes=103387 lines=2007 high=0
+      cr=0 tab=0 last=0a; over 79 columns: none
+
+## The findings of pass 13
+
+- S58, fixed. CHANGELOG.md:89 is ADR-039's title to the character; all
+  36 lines equal the first lines of their records on `main`, in number
+  order.
+- S59, fixed. :40-42 name track/score, track/real, track/catalog4 and
+  track/pvkit, "except SME-75 (track/read, on `main` since `bad3089`)";
+  SME-75 (:895-896) follows A "on `main` (track/read, merged in
+  `bad3089`)". Both hold: `f44c176` and `origin/track/read` are
+  ancestors of `origin/main`, merged in `bad3089`; the other commits the
+  sections name are not on `main`, and every other "not yet on `main`"
+  of the list names one of them.
+- S60, fixed. :702-706: the templates, admiral v1.5.0 at `3d82115b`,
+  built pharmaverseadam 1.4.0 (`c7d3881`) on pharmaversesdtm 1.5.0
+  (ADR-042:32-35 at `9a44668`); the kit reads 1.6.0 (`0357d9c`;
+  kit.yaml:31), whose data it reads are those of 1.5.0 (ADR-042:101-105;
+  README.md:6-8). See S65 (a) for the citation.
+- S61, open; does not block, as S45. The answer says the points cite
+  real-6's review pass 1 for these numbers; they do not: SME-76 to 78
+  (:712-784) name no review, only "exceptions". The numbers hold in that
+  review (pass 13), which a later update can name.
+- S62 and S64, open; do not block. Deferred to the update at pvkit's
+  signed commit; real-6 is not signed yet (its review's last verdict,
+  pass 8 of `67c3e8d`, is NOT SIGNED; real-6.review.md:2187 at
+  `7d9634b`). The points hold at `9a44668`.
+- S63, fixed. :768-770: B, `last_on_treatment_value`, "the last
+  post-baseline value on or before the date of last dose (it reads the
+  treatment end date)". See S65 (b).
+- Style, fixed. :696 is 69 columns, and the commit stands on :698,
+  "Checked at `9a44668` of track/pvkit.", so the header's "each section
+  says which, and at which commit" still holds.
+- Nothing else changed: the diff of the list has these four hunks only;
+  SME-76, 77 and the rest of SME-78 are the text pass 13 reviewed.
+
+## New
+
+### S65 (does not block) Two words of the fixes
+
+Where: :706 and :769.
+
+What: (a) "(ADR-042, sources)": ADR-042 has no part of that name (its
+parts are Context, Decisions, Consequences, Public references and For
+the owner). The statement is decision 4, "The pins" (:101-105 at
+`9a44668`), which the kit's README repeats (:6-8); real-6's review could
+not check it (N8: the shallow clone in the cache lacks `f36cb47`).
+(b) "the date of last dose" is the wording the catalog lists as words to
+look for
+(knowledge/bds.eot.record.md:15-16), not B's statement, "the last
+non-missing post-baseline value on or before the treatment end date"
+(entries/bds.eot.record.yaml:7). In this kit the treatment end date is
+the latest end date of an exposure record with a dose (generic.jsonl:4,
+`trt.end.source` `last_ex_end_date`), so the words hold here.
+
+Fix: (a) "(ADR-042, decision 4)"; (b) none needed; the statement's words
+would be closer to the catalog. Style: :770 is a short line ("treatment
+end date). C,").
+
+Verdict: SIGNED (pass 14) of 1b05eef

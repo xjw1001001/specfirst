@@ -703,7 +703,7 @@ PLAN.md 6.1: never a reading input), cited from the public admiral
 templates that built its reference ADaM, pharmaverseadam 1.4.0
 (`c7d3881`): admiral v1.5.0 at `3d82115b`, on pharmaversesdtm 1.5.0. The
 kit reads pharmaversesdtm 1.6.0 (`0357d9c`), whose data the kit reads
-are those of 1.5.0 (ADR-042, sources). Where a template's rule is no
+are those of 1.5.0 (ADR-042, decision 4). Where a template's rule is no
 alternative of `catalog@3`, the gold takes the nearest one, the kit's
 gold/exceptions.yaml explains each difference it makes, and the missing
 alternative is a record `pv.<slug>` of standard/BACKLOG.yaml. All three
@@ -767,10 +767,9 @@ are on track/pvkit, not yet on `main`.
   visit whose AVISITN is greater than 5, whatever its date (the
   treatment end date is not read). B, `last_on_treatment_value`: the last
   post-baseline value on or before the date of last dose (it reads the
-  treatment end date). C,
-  `none`. D, not in the catalog: as the template, the last record with
-  4 < AVISITN <= 13, ANL01FL "Y" (on treatment) and no DTYPE, where
-  AVISITN is the week number.
+  treatment end date). C, `none`. D, not in the catalog: as the
+  template, the last record with 4 < AVISITN <= 13, ANL01FL "Y" (on
+  treatment) and no DTYPE, where AVISITN is the week number.
 - Recommended: A, per recommendation, pending SME review (pvkit). The
   kit's AVISITN is VISITNUM (`bds.window.table`, nominal visit), and
   WEEK 4 is VISITNUM 5 in pharmaversesdtm's VS, so `after` 5 is the
