@@ -1056,8 +1056,10 @@ def card_problems(page: str) -> list[str]:
                     r"display: none|content: none|content: \"\"|visibility: hidden", body):
                 found.append(f"{NARROW}: '{selector}' takes a column's name from screen "
                              "readers too; hide it from sight only")
+            # A name hidden from sight (clipped) takes no room on the card.
             if "td" in selector and "::before" in selector and re.search(
-                    r"white-space: (?:nowrap|pre)\b", body):
+                    r"white-space: (?:nowrap|pre)\b", body) and \
+                    "clip-path: inset(50%)" not in body:
                 found.append(f"{NARROW}: '{selector}' keeps a column's name on one line, "
                              "which can push its cell past the card")
     for selector, body in css_rules(without_blocks(css, ("@media (min-width", "@media print"))):
