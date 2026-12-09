@@ -2156,3 +2156,360 @@ other word.
 2026-12-09, reviewer: a fresh context (role `reviewer`).
 
 Verdict: SIGNED
+
+## Pass 5 (f876276)
+
+- Commits reviewed: `c8aeead` (the fixes of pass 4 of issues #43 and
+  #39) and `f876276` (ADR-032 Point 9 and a section of
+  docs/reports/issue-43.md), against `8d2e4df` (pass 4). The brief named
+  `c8aeead`; the head of `track/real` moved to `f876276` during the
+  pass, and the coordinator asked for the section under that name. `git
+  diff --stat c8aeead f876276`: ADR-032.md 8 lines and issue-43.md 74
+  lines added, nothing removed, nothing under src/, tests/, kits/ or
+  standard/. `git diff --stat 8d2e4df f876276`: 19 files, 1828
+  insertions, 139 deletions; of them issue #43's (accepted.py,
+  standard/accepted@1/, standard/versions.yaml, versions.py,
+  standard/BACKLOG.yaml, test_accepted.py, test_versions.py, D15's new
+  plant, issue-43.md and its review, lesson 117) are reviewer A's and not
+  reviewed here.
+- Reviewer: a fresh context (reviewer B of the brief of pass 5). Passes 1
+  to 4 above are another reviewer's; I read them as such.
+- Date: 2026-12-09
+- The worktree: HEAD `c8aeead` when the pass began and `f876276` when the
+  run started and after it; `git status --short` empty before the run;
+  after it only docs/reports/issue-43.review.md is modified (reviewer A's
+  pass, at work in the same worktree; my run writes no tracked file).
+  The unit tests, the plants and my cases run on an export of `c8aeead`
+  (`git archive`, Windows git, extracted into
+  /root/scratch/review-refcheck-b-5/export); the planted defects D15 and
+  D17 and the pilot's sign-off check run in the worktree at `f876276`,
+  whose code is that of `c8aeead` (D17 and the check need the git
+  history).
+
+### What was read (pass 5)
+
+- The brief of pass 5 and the coordinator's message (the new head); the
+  sections "How to run things", "Additions to 'How to run things'" and
+  "Output" of the briefs of passes 1 to 4 (the lock lines replaced by
+  pass 5's); pass 4 of this file in full (F18); the authors' run
+  (refcheck.authors-run-pass5.txt: strict9 and which9, issue #43's;
+  round9b, ruff and the ASCII check clean, nine unit test files 446
+  passed, D9, D11, D15, D16, D17 5 passed, slot 0 through main's hold).
+- `git diff 8d2e4df c8aeead` of src/specfirst/machine/csr.py,
+  references.py, tests/unit/test_references.py,
+  tests/unit/test_csr_method.py, docs/reports/issue-39.md and kits/ in
+  full; of docs/decisions/ADR-032.md, docs/state/real.md, docs/lessons.md
+  and tests/defects/test_defects.py in full, to see what of issue #39
+  they touch; `git diff c8aeead f876276` of ADR-032.md (Point 9).
+- Line by line at `c8aeead`: csr.py `TABLE_TESTS`, `_printed_counts` (its
+  docstring and the message of a missing sign-off), `_printed_value`,
+  `text_sha256`, the message of `cells_reproduced` in `judge_texts`;
+  references.py `signoff_problems`, `_cell_signoff_problems`,
+  `cell_signoffs`, `checks`; test_csr_method.py (the helpers `judged`
+  and `printing`, the two tests of the message);
+  test_references.py (the helpers `signed`, `signoff`, `cell_signoff`,
+  `test_the_check_of_a_kit_counts_the_sign_offs_by_role`);
+  test_accepted.py `test_a_verdict_names_every_fact_that_differs`; D15's
+  plant "the entry made again for our footnote with a week"; ADR-032
+  decision 8 (the clause "no test of the proof") and "Amendments after
+  the fourth review pass" (its first paragraph).
+
+SHA-256 at `c8aeead` (`git show c8aeead:<file> | sha256sum`; the first
+five also in the export; the files of the kit, references.py and build.py
+as pass 4 recorded them at `8d2e4df`):
+
+| File | SHA-256 |
+| --- | --- |
+| src/specfirst/machine/csr.py | `efbe3ddcb2b9849e43fedc10fc1db61fbc4bc6102521d2129ee2ab39e320163e` |
+| src/specfirst/machine/references.py | `ea58f04919b2b8c49be50edd69b1c4896c4bd13070aabbd7558866081eafaceb` |
+| tests/unit/test_csr_method.py | `71f4215d35412e3c9026b71165458f7d2e441ee28dcf65361ad76bd69b8498f2` |
+| tests/unit/test_references.py | `1492c9b9cae12685ed8d21a302d88eb76a2ddc9d790fc972b3f237767b6655d5` |
+| tests/defects/test_defects.py | `9c5c7e3856fe3c3c6faab7d985ed92eb8789a5b2a37ddf6a074cbf3b8c080894` |
+| src/specfirst/machine/build.py | `3c4d5231671f476e558de162ed5537cefd19ed6f8be55d77bf6449c8a3aea0d6` |
+| kits/cdiscpilot01/kit.yaml | `c5a30a3799017244c67e2ba78cd4dc364becb740ab78a2a04cc58888ba69479c` |
+| kits/cdiscpilot01/gold/references.log.jsonl | `6aa0da06364edb0474aa35f5533b1dffb2d75af67313df41a60219a29fe5094a` |
+| kits/cdiscpilot01/gold/signoffs.jsonl | `f3a0f4193703b1bb9690cb830d9296e67aea2aa515d496e851c7398e4fc3b386` |
+| docs/decisions/ADR-032.md | `8ad4d40b7f4743733416d8c330c07a2884c1f1ba9d4c7f3ced67f702496a30e3` |
+| docs/reports/issue-39.md | `20cd1108d6f85992948f385036f809b82f4fac7ba45b0d794014564514d06da8` |
+| docs/state/real.md | `1e2bfa84d58c842fb0e041b04250a03ac13f43bb8ad74bd79677276feeb1d71b` |
+
+### What was run (rule R8, pass 5)
+
+The scripts are in the session's scratchpad, folder b5 (prep.sh,
+dryplant.sh, plant.py, scen.py, inner.sh, outer.sh); outputs and copies
+under /root/scratch/review-refcheck-b-5. Each is run from Git Bash as
+`MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash -l <script>`; each starts
+`cd /mnt/d/trial_work/specfirst-real && . scripts/env.sh && unset GIT_DIR
+GIT_WORK_TREE GIT_INDEX_FILE` (GIT_ variables 0 every time). No script ran
+`eval "$(python -m specfirst.paths)"`. Python 3.12.3, git 2.43.0,
+`PYTHONDONTWRITEBYTECODE=1`. Everything that runs a test, a plant, a case
+or a check is one job, inner.sh, started as a background job through
+main's slot hold (outer.sh: `env -u SPECFIRST_HEAVY_LOCK -u
+SPECFIRST_HEAVY_SLOTS python3 <scratchpad>/resmain/resources.py hold
+review -- bash inner.sh`, output locked.out); prep.sh and dryplant.sh
+only extract, copy, lint and replace text (no lock).
+
+P5-R0. Scope (Windows git, no lock):
+
+```text
+$ git rev-parse --short=12 {8d2e4df,c8aeead}:<f>
+kits/cdiscpilot01/kit.yaml                   c53503f6c71f  c53503f6c71f
+kits/cdiscpilot01/gold/references.log.jsonl  9ba1bfd69af3  9ba1bfd69af3
+kits/cdiscpilot01/gold/signoffs.jsonl        037d7893cf85  037d7893cf85
+kits/cdiscpilot01/README.md                  bab7dd3640b9  bab7dd3640b9
+src/specfirst/machine/csrparse.py            7e45a8c8c8fc  7e45a8c8c8fc
+src/specfirst/machine/references.py          841a2fdbf2ac  841a2fdbf2ac
+src/specfirst/machine/build.py               4416cccecb2b  4416cccecb2b
+src/specfirst/machine/methods.py             ca974aaaef92  ca974aaaef92
+src/specfirst/gates.py                       bc4b62e8d397  bc4b62e8d397
+src/specfirst/kit.py                         72f3a64756ca  72f3a64756ca
+src/specfirst/cli.py                         acea7fb75b86  acea7fb75b86
+src/specfirst/paths.py                       56eae4a7a609  56eae4a7a609
+standard/methods                             795292bddcce  795292bddcce
+standard/schemas                             5103b93b8350  5103b93b8350
+PLAN.md                                      33eae5772ffd  33eae5772ffd
+$ git diff 8d2e4df c8aeead -- src/specfirst/machine/csr.py | grep -c '^[+-][^+-]'
+4
+$ git diff 8d2e4df c8aeead -- src/specfirst/machine/csr.py
+@@ -364,8 +364,8 @@ def _printed_counts(...)
+-      decimals, nor another method the registry has, nor a test of two arms or without
+-      a category gives the CSR's text;
++      decimals, nor the other test of TABLE_TESTS, nor a test of two arms or without a
++      category gives the CSR's text;
+$ git diff --stat c8aeead f876276 -- src tests kits standard PLAN.md docs/reports/issue-39.md docs/state
+(nothing)
+$ git diff --stat c8aeead f876276
+ docs/decisions/ADR-032.md |  8 +++++
+ docs/reports/issue-43.md  | 74 +++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 82 insertions(+)
+$ git rev-parse c8aeead:standard/accepted@1 f876276:standard/accepted@1
+40fa9f03a2aa38072edbc3218de07391de9d2c6f
+40fa9f03a2aa38072edbc3218de07391de9d2c6f
+$ git diff 8d2e4df c8aeead -- docs/reports/issue-39.review.md | grep -c '^-[^-]'
+0
+$ git diff --check 8d2e4df f876276 -- <csr.py, the two unit test files, issue-39.md, ADR-032.md, real.md>; echo $?
+0
+$ git grep -n -i "another method the registry has\|other method the registry\|every method of the registry\|any method of the registry\|other test of TABLE_TESTS" f876276 -- src/specfirst/machine/csr.py docs/decisions/ADR-032.md docs/reports/issue-39.md docs/state/real.md kits/cdiscpilot01/README.md tests/unit/test_csr_method.py
+f876276:docs/decisions/ADR-032.md:667:`TABLE_TESTS`, not every method of the registry.
+f876276:src/specfirst/machine/csr.py:367:      decimals, nor the other test of TABLE_TESTS, nor a test of two arms or without a
+```
+
+(The hit in ADR-032 is the amendment that records the fix; the one in
+csr.py is the fix. The diff of
+references.py, kits/ and csrparse.py is empty; csr.py changes by the two
+docstring lines only, so `_printed_counts`, `text_sha256` and the message
+of `cells_reproduced` are the code pass 4 signed.)
+
+P5-R1. The export, ruff and the bytes (prep.sh, no lock):
+
+```text
+$ ruff check src/specfirst/machine/csr.py src/specfirst/machine/references.py tests/unit/test_csr_method.py tests/unit/test_references.py tests/defects/test_defects.py
+All checks passed!
+$ (bytes above 127, CR, final LF of csr.py, the two unit test files, test_defects.py, ADR-032.md,
+   issue-39.md, real.md, lessons.md)
+8 files, faults 0
+$ dryplant.sh   (each plant's text found exactly once; the copy parses; restored)
+planted F18-cells-zero: 1 replacement(s) ... planted F18-hash-of-ours: 1 replacement(s); restored
+```
+
+P5-R2. Under the heavy lock (inner.sh through outer.sh; queued 13:33:23
+UTC behind two other sessions' jobs, slot taken 14:03:43, released
+14:06:16):
+
+```text
+heavy lock /run/lock/specfirst-heavy.lock: taken after 29 min (slot 0, processors 0-3)
+== slot taken 14:03:43 UTC; GIT_ variables: 0
+== R1 the export of c8aeead
+specfirst from /root/scratch/review-refcheck-b-5/export/src/specfirst/__init__.py
+$ python -m pytest -q -p no:cacheprovider --tb=short tests/unit/test_csr_method.py tests/unit/test_references.py \
+    tests/unit/test_build.py "tests/unit/test_accepted.py::test_a_verdict_names_every_fact_that_differs"
+108 passed in 23.47s
+== R2 plants, each in the copy: test_csr_method.py and test_references.py
+specfirst from /root/scratch/review-refcheck-b-5/plant/src/specfirst/__init__.py
+planted base: 0 replacement(s)
+86 passed in 2.75s
+planted F18-cells-zero: 1 replacement(s)
+FAILED tests/unit/test_references.py::test_the_check_of_a_kit_counts_the_sign_offs_by_role
+1 failed, 85 passed in 2.53s
+planted F18-cells-any-line: 1 replacement(s)
+FAILED tests/unit/test_references.py::test_the_check_of_a_kit_counts_the_sign_offs_by_role
+1 failed, 85 passed in 3.03s
+planted F18-hash-as-printed: 1 replacement(s)
+FAILED tests/unit/test_csr_method.py::test_the_hash_a_missing_sign_off_asks_for_is_of_the_text_without_its_blanks
+1 failed, 85 passed in 2.65s
+planted F18-hash-stripped: 1 replacement(s)
+FAILED tests/unit/test_csr_method.py::test_the_hash_a_missing_sign_off_asks_for_is_of_the_text_without_its_blanks
+1 failed, 85 passed in 2.96s
+planted F18-text-sha256-as-printed: 1 replacement(s)
+FAILED tests/unit/test_csr_method.py::test_the_hash_a_missing_sign_off_asks_for_is_of_the_text_without_its_blanks
+1 failed, 85 passed in 2.26s
+planted F18-hash-of-ours: 1 replacement(s)
+FAILED tests/unit/test_csr_method.py::test_the_missing_sign_off_says_what_the_proof_did_not_try
+FAILED tests/unit/test_csr_method.py::test_the_hash_a_missing_sign_off_asks_for_is_of_the_text_without_its_blanks
+2 failed, 84 passed in 2.39s
+== R3 my cases (scen.py, on the export)
+== T1 the CSR text of the new unit test, and others with blanks
+T1 '< 0.0001': printed ('<', '0.0001'); problems 1; asks for a sign-off True; gives text_sha256 True; == squeezed True; gives as printed False
+   signed with the hash it gives: classified {'cell:Out1/r2/c4': 'method_not_in_registry'}, problems 0; with the hash as printed: classified {}, problems 1
+T1 '<0.0001': printed ('<', '0.0001'); problems 1; asks for a sign-off True; gives text_sha256 True; == squeezed True; gives as printed False
+   signed with the hash it gives: classified {'cell:Out1/r2/c4': 'method_not_in_registry'}, problems 0; with the hash as printed: classified {'cell:Out1/r2/c4': 'method_not_in_registry'}, problems 0
+T1 ' 0.0200 ': printed ('', '0.0200'); problems 1; asks for a sign-off True; gives text_sha256 True; == squeezed True; gives as printed False
+   signed with the hash it gives: classified {'cell:Out1/r2/c4': 'method_not_in_registry'}, problems 0; with the hash as printed: classified {}, problems 1
+T1 '0.02 00': printed ('', '0.0200'); problems 1; asks for a sign-off True; gives text_sha256 True; == squeezed True; gives as printed False
+   signed with the hash it gives: classified {'cell:Out1/r2/c4': 'method_not_in_registry'}, problems 0; with the hash as printed: classified {}, problems 1
+T1 '<\t.001': printed ('<', '.001'); problems 1; asks for a sign-off True; gives text_sha256 True; == squeezed True; gives as printed False
+   signed with the hash it gives: classified {'cell:Out1/r2/c4': 'method_not_in_registry'}, problems 0; with the hash as printed: classified {}, problems 1
+== T2 the check's line, cell lines of several kinds (helpers of test_references)
+T2 a reviewer's grid line only: True | ...by a person's role: 0); 0 cells signed off by a person's role; pass
+T2 and an owner's cell line: True | ...by a person's role: 0); 1 cells signed off by a person's role; pass
+T2 and an owner's and an SME's line, same cell and text: True | ...by a person's role: 0); 1 cells signed off by a person's role; pass
+T2 and two cells: True | ...by a person's role: 0); 2 cells signed off by a person's role; pass
+T2 and a reviewer's cell line: False | ...by a person's role: 0); 0 cells signed off by a person's role; FAIL
+T2 and a cell line of another class: False | ...by a person's role: 0); 0 cells signed off by a person's role; FAIL
+== R4 the worktree (f876276): the planted defects D15 and D17, and the pilot's sign-off check
+specfirst from /mnt/d/trial_work/specfirst-real/src/specfirst/__init__.py
+$ SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -p no:cacheprovider --tb=short -k "D15 or D17"
+defects exit 0
+unchanged, Out14-3-01: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-03: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-05: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-11: 7 texts, 5 identical, 2 accepted {'footnote_reworded': 1, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-13: 8 texts, 6 identical, 1 accepted {'same_analysis_set': 1}, 1 differ, 1 classified; 0 problems
+(D15: 30 lines "planted, ...: 1 problems", among them:)
+planted, a footnote with a bound around another side of its number: 1 problems, for example: footnote 3: differs from the CSR (mark): a difference with no class
+planted, the entry made again for our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the footnotes differ in more than their method (number, mark), which cells_reproduced d
+unchanged, Out14-3-01: grid bb796f877f7e, 0 problems
+unchanged, Out14-3-03: grid eab44485ab6d, 0 problems
+unchanged, Out14-3-05: grid 3622626110ec, 0 problems
+unchanged, Out14-3-11: grid d08558c106ab, 0 problems
+unchanged, Out14-3-13: grid 3417b204c4ce, 0 problems
+unchanged: 5 records, 5 signed off at their present grid, by role {'reviewer': 5}; 0 problems
+(D17: 12 lines "planted, ...: 1 problems": a cell of the parsed grid changed; another parser, poppler,
+ source behind the same grid; a record of another page; the record left out; an earlier sign-off
+ changed; removed; a sign-off by a person's name; for no reference; a re-pinned grid without a new
+ sign-off; the sign-offs moved to another file)
+2 passed, 114 deselected in 66.06s (0:01:06)
+S10 references: 5 records for 5 outputs with a reference; 5 of them signed off at their present grid (grid sign-offs by role: reviewer 5; by a person's role: 0); 0 cells signed off by a person's role; pass
+S10 result True (35.0 s)
+== released 14:06:16 UTC
+```
+
+(The plants: plant.py restores csr.py and references.py of a full copy
+of the export from the export, then replaces one text, found exactly
+once, and the two unit test files run in the copy. F18-cells-zero is the
+authors' plant, `cells = 0` in `checks`; F18-cells-any-line counts one
+cell more than `cell_signoffs` gives; F18-hash-as-printed is the
+authors' plant (pass 4's F14-hash-with-blanks), the message giving the
+SHA-256 of the CSR's text as printed; F18-hash-stripped gives the SHA-256
+of the text with its outer blanks taken off only; F18-text-sha256-as-printed
+changes `text_sha256` itself to keep the blanks, so the check and the
+message agree with each other and not with decision 8; F18-hash-of-ours
+gives the hash of our text. scen.py calls `csr.judge` through the helpers
+of test_csr_method.py (the invented 2 x 3 table, `test.chisq`, pattern
+`X.XXXX`) with no sign-off, then with a sign-off holding the hash the
+message gives and one holding the SHA-256 of the text as printed; and
+`references.checks` on scratch repositories made with the helpers of
+test_references.py, the log holding the record. S10 runs
+`references.checks` of the worktree on its own kit and history, git read
+only.)
+
+### The finding of pass 4
+
+- F18 (note): closed, point by point.
+  (1) The docstring of `csr._printed_counts` now says "nor the other
+  test of TABLE_TESTS" where it said "nor another method the registry
+  has" (P5-R0): it no longer claims more than the loop runs (`tests`,
+  the two of `TABLE_TESTS`), and its last condition names `test.cmh` as
+  not tried. No other text of my scope says the proof runs every method
+  of the registry (P5-R0, the grep); ADR-032 decision 8 said it rightly
+  already.
+  (2) `test_the_check_of_a_kit_counts_the_sign_offs_by_role` writes an
+  owner's cell line beside the reviewer's grid line and holds the check's
+  line to "1 cells signed off by a person's role". `cells = 0` fails it,
+  as the authors say, and so does a count one too high (P5-R2,
+  F18-cells-zero, F18-cells-any-line). The line counts distinct cells
+  and texts and no line that signs nothing: an owner's and an SME's line
+  for one cell and text are 1, two cells 2, a reviewer's cell line or one
+  of another class 0 and the check fails (T2).
+  (3) `test_the_hash_a_missing_sign_off_asks_for_is_of_the_text_without_its_blanks`
+  judges the CSR text "< 0.0001" without a sign-off; the one problem is
+  the missing sign-off (the text is read as a bound, no table of the
+  invented counts is below it: T1), and the test holds it to
+  `text_sha256` of the text and not to the SHA-256 as printed. The
+  message giving the hash as printed fails it, as the authors say, and
+  so do the outer blanks taken off only, and `text_sha256` itself
+  keeping the blanks, which the older test could not see (P5-R2). On
+  four texts with a blank (a blank after the bound, a leading and a
+  trailing blank, one inside the number, a tab after the bound) the hash
+  the message gives signs the cell and the hash as printed does not (T1).
+- Nothing else of issue #39 changed: kit.yaml, gold/references.log.jsonl,
+  gold/signoffs.jsonl, the kit's README.md, references.py, csrparse.py,
+  build.py, gates.py, kit.py, cli.py, paths.py, methods.py,
+  standard/methods/, standard/schemas/ and PLAN.md have the blobs of
+  `8d2e4df` (P5-R0); csr.py differs by the two docstring lines only, so
+  the code of `printed_counts` and the message of `cells_reproduced` are
+  the same. The pilot's sign-off check passes at `f876276` (S10: five
+  records, five signed off at their present grid by the role
+  `reviewer`, no person's grid sign-off, no cell), and D17's twelve
+  planted cases fail the check (P5-R2, R4).
+- The new expectations of issue #43's F23. `test_a_verdict_names_every_fact_that_differs`
+  passes with "mark" after "number" (P5-R2, R1). D15's plant "the entry
+  made again for our footnote with a week" now expects "(number, mark)",
+  and the run prints exactly that (R4): the message is built from the
+  facts of the verdict after the method (`judge_texts`, unchanged), so
+  only the facts moved; the old expectation, "(number)", is no substring
+  of the new message, and the new one holds both facts. The proof still
+  fails
+  there for the reason pass 2 of issue #43 asked (the footnotes differ in
+  more than their method). D15's unchanged lines give the pilot's 42
+  verdicts as the authors' run does (26 identical, 15 accepted, 1
+  differs and classified).
+
+### New findings (pass 5)
+
+None.
+
+### Answers to the brief of pass 5
+
+- F18, first point: true (P5-R0).
+- F18, second point: true; the authors' plant `cells = 0` fails the test,
+  and so does mine (P5-R2).
+- F18, third point: true; the authors' plant (the hash as printed in the
+  message) fails the test, and so do two of mine the older test passed
+  (P5-R2); the code is right on texts with blanks of four kinds (T1).
+- Nothing else of issue #39 changed (P5-R0, S10, D17); the two
+  expectations of F23 hold the same message code (R1, R4).
+- `f876276` adds ADR-032 Point 9 and a section of issue-43.md and nothing
+  of issue #39: Point 9 records an approval of the base session of the
+  diff `8d2e4df` to `c8aeead` and names the tree of `accepted@1` at both
+  commits (P5-R0); whether the approval was given is not a thing I can
+  check.
+
+### What was not checked (pass 5)
+
+- The full unit suite, the planted defects D9, D11 and D16, and the
+  gates: the authors' run (round9b, read: nine unit test files 446
+  passed, five defects passed, on the tree of `c8aeead`), and the
+  clean-clone gate of the merge (F11).
+- Issue #43's changes (accepted.py, standard/accepted@1/, its pins, their
+  tests, D15's new plant, issue-43.md and the section `f876276` adds):
+  reviewer A. Of them I read only what the brief names for issue #39
+  (the two expectations of F23).
+- The five grids against their pages: unchanged since pass 1 signed
+  them (the same records and the same grid hashes, D17's unchanged
+  lines).
+
+### Signature (pass 5)
+
+SIGNED. F18 is closed at `c8aeead`, and `f876276` changes no code: the
+docstring of `_printed_counts` claims no more than the proof runs, and the
+two numbers pass 4 found unheld are each held by a unit test that fails
+when the number is wrong (the authors' two plants and four of mine). Nothing
+that pass 4 signed changed: the kit's records, log and sign-offs, the
+history check and the code of `printed_counts` have the same blobs, the
+pilot's sign-off check passes, and D15 and D17 pass at `f876276`. No new
+findings.
+
+2026-12-09, reviewer: a fresh context (role `reviewer`).
+
+Verdict: SIGNED

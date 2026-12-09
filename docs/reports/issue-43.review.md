@@ -2964,3 +2964,901 @@ Write them into the limit or read them.
   risk difference, which a footnote may state beside another test.
 
 Verdict: NOT SIGNED
+
+## Pass 5 (f876276)
+
+- Commits reviewed: `c8aeead` (c8aeeadcfe0f4ca813b58c375ff8df43f7b34de2,
+  the fixes of pass 4) and `f876276`
+  (f876276ecba2570e2dca5b7f9facae10d2b5478e, docs only: Point 9 of
+  ADR-032 and the report's section "Numbers for SME-57 and SME-58").
+  `git diff --stat 8d2e4df c8aeead`: 19 files, 1746 insertions, 139
+  deletions; of them docs/reports/issue-39.md, issue-39.review.md, the
+  docstring of `csr._printed_counts`, test_csr_method.py and
+  test_references.py are issue #39's (reviewer B's) and were read only
+  where #43 rests on them, and issue-43.review.md gains pass 4's section.
+  `git diff --stat c8aeead f876276`: ADR-032.md (8 lines) and
+  docs/reports/issue-43.md (74 lines), nothing under src/, tests/ or
+  standard/ (run 27). The worktree was clean at `f876276` before my runs.
+- Reviewer: reviewer A of the brief of pass 5, a fresh context that knows
+  passes 1 to 4 from this file only; it wrote neither the work nor those
+  passes.
+- Date: 2026-12-09
+
+### What I read
+
+The brief of pass 5 and the coordinator's addition to it (the head moved
+to `f876276`; its new report section is to be checked too), with the
+sections "How to run things", "Additions to 'How to run things'" and
+"Output" of the briefs of passes 1 to 4, as amended by the brief's
+"Running things in pass 5"; passes 1 to 4 above (pass 4 in full, passes
+1 to 3 by their findings); CLAUDE.md; `git diff 8d2e4df f876276` for
+every file of issue #43: accepted.py (then the whole module again),
+accepted.yaml (the header, the statements of the entries, the two new
+lists) and README.md of standard/accepted@1/, versions.yaml,
+versions.py, test_versions.py, BACKLOG.yaml (`i43.header-rule`,
+`i43.read-once`), ADR-032 (decisions 1 and 2, Point 9, the block
+"Amendments after the fourth review pass"), docs/reports/issue-43.md
+("Verdict", "The catalogue and its rules", "Numbers for SME-57 and
+SME-58", "Planted defects", "The gates"), docs/state/real.md, lesson
+117, tests/unit/test_accepted.py, D15 of tests/defects/test_defects.py;
+`csr.judge_texts` (for the cells the entry of `texts` binds); the
+authors' run (`refcheck.authors-run-pass5.txt`, which the brief names).
+No CSR footnote is quoted here, and my runs printed the pilot's texts
+only as parts, verdicts, reasons, the facts that differ, counts and
+booleans. I never listed, opened or searched a folder named
+`reference`: I listed build/kits/cdiscpilot01/gold/ once, its first ten
+names only, to find the ARD folder; my runs read the parsed grids of
+build/csr/cdiscpilot01 (whose hashes are the kit's records, run 29), and
+D15 reads the pinned CSR through specfirst's own code (run 32).
+
+SHA-256 at `f876276` (`git show f876276:<file> | sha256sum`) of the
+files this pass quotes:
+
+```text
+58fedc6e7ba75d58b0f1abce8eb3f846c44b757c2050105c812f38b2a9cceb65  src/specfirst/machine/accepted.py
+efbe3ddcb2b9849e43fedc10fc1db61fbc4bc6102521d2129ee2ab39e320163e  src/specfirst/machine/csr.py
+1fde92522028b6d9d575d7a54fe0f992bfd259560ef87c210827d6509af1a97b  standard/accepted@1/accepted.yaml
+90b2e715aa21fca12f1fb803f0c1e58545b10b1e70bcc36a5f4f5fbf8617f2f2  standard/accepted@1/README.md
+e7ce5c26e950548c86db860ac9ab8d26c65a245627ed3b510e54ea71bfefbbb9  standard/versions.yaml
+323f9bdc686525b52b3d00bb1bad1db695050536e156d0d59a3ae49193276438  src/specfirst/compile/versions.py
+199cd1a8b729609c0408cd23b1d4ff0212220deae7f4a97352516a8479338f10  standard/BACKLOG.yaml
+de68f6b2a2f1d775c35679927064efe6c1592859cef5746228b404e54543f98b  docs/decisions/ADR-032.md
+eb1cffdb73221b5eb5580eb13cab3a1eec732f85fec85863e123711dedeccccd  docs/reports/issue-43.md
+1e2bfa84d58c842fb0e041b04250a03ac13f43bb8ad74bd79677276feeb1d71b  docs/state/real.md
+5583eebe3f7be63f38fa2efd5023b202e60eb9397aa9b329235e2fc809534af0  docs/lessons.md
+79dd2fdb598bb26e70905957d73e1e417bed546b52d71f57db9981c532c5ec3b  tests/unit/test_accepted.py
+2df87f9d3349de3e150a9982b033e811fd3cceeec7f8b66baa4604d1c7864e19  tests/unit/test_versions.py
+9c5c7e3856fe3c3c6faab7d985ed92eb8789a5b2a37ddf6a074cbf3b8c080894  tests/defects/test_defects.py
+0209ca5ac0498122be6becb79d09dcac7aedf031812d00259f7cde6aa1afd650  kits/cdiscpilot01/gold/exceptions.yaml
+```
+
+### What I ran
+
+As in pass 4: Python under WSL (Ubuntu-24.04, root), each script a file
+in my scratch folder, copied to /root/scratch/review-refcheck-a-5 and
+started from Git Bash with `MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 --
+bash -l <script>`, each beginning `cd /mnt/d/trial_work/specfirst-real &&
+. scripts/env.sh && unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE` (`env |
+grep '^GIT_'` printed nothing in each). Git ran from Windows (Git Bash),
+except the one line of the report's own command in run 30, which runs
+`eval "$(python -m specfirst.paths)"` and git in a subshell and nothing
+else, as the command is written (no GIT_ variable was left after it).
+Every plant is made in memory; no file of the worktree was changed
+except this one. Runs 27 to 31 are small reads (no build, no test suite,
+no gate: calls of `specfirst.machine.accepted` on my strings, and the
+pilot compared in memory as pass 4's run 24 did, 8 s) and took no lock;
+run 32 is the one heavy run, under main's slot hold. Numbering goes on
+from pass 4 (runs 22 to 26).
+
+Run 27, the head, the scope and the frozen trees (Windows git, in the
+worktree):
+
+```text
+$ git rev-parse HEAD; git status --porcelain
+f876276ecba2570e2dca5b7f9facae10d2b5478e
+$ git log --oneline 8d2e4df..HEAD
+f876276 ADR-032: Point 9 (pass-4 changes approved); issue-43 report: numbers for SME-57 and SME-58
+c8aeead Issues #43, #39: fourth review pass answered (one sequence, word lists, read-once gap)
+$ git diff --stat c8aeead f876276
+ docs/decisions/ADR-032.md |  8 +++++
+ docs/reports/issue-43.md  | 74 +++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 82 insertions(+)
+$ for p in standard/schemas standard/methods standard/catalog@1 standard/catalog@2 standard/catalog@3 \
+    standard/houses/open-default@1 standard/houses/open-default@2 standard/houses/open-default@3; do
+    echo "$p $(git rev-parse 9d41fad:$p) $(git rev-parse f876276:$p)"; done
+standard/schemas 5103b93b83506129dea76cbc9bd7ec1b266b5239 5103b93b83506129dea76cbc9bd7ec1b266b5239
+standard/methods 795292bddccea2b814ae381414b244434be93895 795292bddccea2b814ae381414b244434be93895
+standard/catalog@1 a25d42c08d37352131b9320a62c7fa2ce266cb9b a25d42c08d37352131b9320a62c7fa2ce266cb9b
+standard/catalog@2 1a3dcc6575849a57f47257b8daaf5eb30d995be9 1a3dcc6575849a57f47257b8daaf5eb30d995be9
+standard/catalog@3 4e3a7bd1e61b2d0646d93b49d08093b985891832 4e3a7bd1e61b2d0646d93b49d08093b985891832
+standard/houses/open-default@1 7ac0f4fc4d76333817b6e3edf21e156afec38ef4 7ac0f4fc4d76333817b6e3edf21e156afec38ef4
+standard/houses/open-default@2 550cb664b4d64a304f9d14bbd995379d16602601 550cb664b4d64a304f9d14bbd995379d16602601
+standard/houses/open-default@3 c2f4f54558cf046792a3297e5f281f36360153bf c2f4f54558cf046792a3297e5f281f36360153bf
+$ git rev-parse 8d2e4df:standard/accepted@1 c8aeead:standard/accepted@1 f876276:standard/accepted@1
+998a847917a65489d6579ad75c95312d586095ff
+40fa9f03a2aa38072edbc3218de07391de9d2c6f
+40fa9f03a2aa38072edbc3218de07391de9d2c6f
+$ git diff -U0 9d41fad f876276 -- PLAN.md | grep '^-' | grep -v '^---' | wc -l
+0
+$ git diff --stat 8d2e4df f876276 -- PLAN.md standard/schemas standard/methods src/specfirst/machine/csrparse.py
+(nothing)
+$ git diff --stat 8d2e4df f876276 -- kits/ src/specfirst/machine/build.py src/specfirst/gates.py
+(nothing)
+$ grep -c 40fa9f03a2aa38072edbc3218de07391de9d2c6f standard/versions.yaml src/specfirst/compile/versions.py \
+    tests/unit/test_versions.py docs/reports/issue-43.md docs/decisions/ADR-032.md
+standard/versions.yaml:1
+src/specfirst/compile/versions.py:1
+tests/unit/test_versions.py:1
+docs/reports/issue-43.md:2
+docs/decisions/ADR-032.md:1
+$ grep -c 998a847917a65489d6579ad75c95312d586095ff (the same five files)
+standard/versions.yaml:0
+src/specfirst/compile/versions.py:0
+tests/unit/test_versions.py:0
+docs/reports/issue-43.md:0
+docs/decisions/ADR-032.md:1
+```
+
+The one old tree left is in Point 8 of ADR-032, which names the tree it
+approved.
+
+Run 28, `accepted.verdict(catalogue, kind, delivered, built, arms)` on
+invented pairs, each computed with the two sides swapped too (the same
+verdict every time: no line printed "SWAPPED"). Columns: tag | kind |
+delivered | built | verdict; with more than one fact that differs, the
+facts follow the reason. `<U+XXXX>` is the character the script wrote
+by code point. Tags of pass 4 are kept for its pairs; g, x, y and s are
+new. The last block replaces `accepted.marks_of` in memory by the
+`marks_of` of `8d2e4df` (the module of that commit, `git show
+8d2e4df:src/specfirst/machine/accepted.py`, loaded beside the real one)
+and runs the 15 pairs of `test_what_pass_4_of_the_review_found_differs`
+and the two sentences of D15's new plant under it (a = accepted, d =
+differs):
+
+```text
+$ python pairs5.py accepted_8d2e4df.py
+catalogue: accepted@1 relation_words 39 number_words 37 | code lists left: []
+-- pass 4's pairs of F23 (a bound or a sign in words against its number)
+b1    footnote   | [1] ANCOVA; responders improve by 4 points or more. | [1] ANCOVA; responders improve by more than 4 points. | differs (mark)
+b1b   footnote   | [1] ANCOVA; responders: a change of 4 or greater. | [1] ANCOVA; responders: a change greater than 4. | differs (mark)
+b1c   footnote   | [1] ANCOVA; responders: a change of 4 or above. | [1] ANCOVA; responders: a change above 4. | differs (mark)
+b2    footnote   | [1] ANCOVA; significant when p is less than or equal to 0.05. | [1] ANCOVA; significant when p is less than 0.05. | differs (mark)
+b2b   footnote   | [1] ANCOVA; significant when p is less than or equal to 0.05. | [1] ANCOVA; significant when p is less than 0.05 or equal to it. | differs (mark)
+b3    footnote   | [1] ANCOVA; responders: a change of 4 points or less. | [1] ANCOVA; responders: a change of minus 4 points. | differs (mark)
+b3b   footnote   | [1] ANCOVA; responders: a change of 4 points or less. | [1] ANCOVA; responders: a change of less than 4 points. | differs (mark)
+b3c   footnote   | [1] ANCOVA; responders: a change of 4 points or less. | [1] ANCOVA; responders: a change of 4 points less. | differs (mark)
+b4    footnote   | [1] ANCOVA; responders improve by 5% or 10 points. | [1] ANCOVA; responders improve by 5 points or 10%. | differs (mark)
+b5    footnote   | [1] ANCOVA; a change of minus 4 at Week 8 and 2 at Week 24. | [1] ANCOVA; a change of 4 at Week 8 and minus 2 at Week 24. | differs (mark)
+b5b   footnote   | [1] ANCOVA; at least 4 points at Week 8 and 2 points at Week 24. | [1] ANCOVA; 4 points at Week 8 and at least 2 points at Week 24. | differs (mark)
+b5c   footnote   | [1] ANCOVA; 5% at Week 8 and minus 2 at Week 24. | [1] ANCOVA; minus 5 at Week 8 and 2% at Week 24. | differs (mark)
+U9    footnote   | [1] ANCOVA; a change of at least 4 points. | [1] ANCOVA; a change of more than 4 points. | differs (mark)
+-- pass 4's pairs of F24 (the fold), o9 (F20), cn5 and cn6 (F21)
+f1    footnote   | [1] ANCOVA; two-sided test of p <U+2260> 0. | [1] ANCOVA; two-sided test of p = 0. | differs (mark)
+f1b   footnote   | [1] ANCOVA; two-sided test of p <U+2260> 0. | [1] ANCOVA; two-sided test of p != 0. | accepted footnote_reworded
+f1c   footnote   | [1] ANCOVA; p <U+2260> 0.5. | [1] ANCOVA; p == 0.5. | differs (mark)
+f2    footnote   | [1] ANCOVA; p <U+226E> 0.05. | [1] ANCOVA; p < 0.05. | differs (number; facts number,mark)
+f3    footnote   | [1] ANCOVA; alpha 10<U+207B><U+00B3>. | [1] ANCOVA; alpha 10<U+207B><U+00B2>. | differs (mark)
+f4    footnote   | [1] ANCOVA; a dose of <U+00BD> tablet. | [1] ANCOVA; a dose of <U+00BC> tablet. | differs (mark)
+f6    footnote   | [1] ANCOVA; p 0,05. | [1] ANCOVA; p 0,005. | differs (number; facts number,mark)
+f7    footnote   | [1] ANCOVA; p 0,05. | [1] ANCOVA; p 0 05. | differs (mark)
+o9    footnote   | [1] ANCOVA; p 0,05. | [1] ANCOVA; p 0,5. | differs (mark)
+cn5   column     | Placebo N 86 | Placebo n 86 | differs (n)
+cn6   footnote   | [1] ANCOVA; N 86. | [1] ANCOVA; n 86. | differs (n)
+cn4   title      | Placebo N 86 | Placebo n 86 | accepted case_and_punctuation
+-- pass 4's pairs of F25 (words of a relation or a number), now in the lists or named
+w1    footnote   | [1] ANCOVA; subjects aged under 65. | [1] ANCOVA; subjects aged over 65. | differs (mark)
+w2    footnote   | [1] ANCOVA; responders: a decrease of at least 4 points. | [1] ANCOVA; responders: an increase of at least 4 points. | differs (mark)
+w2b   footnote   | [1] ANCOVA; responders: an improvement of at least 4 points. | [1] ANCOVA; responders: a worsening of at least 4 points. | differs (mark)
+w3n   footnote   | [1] ANCOVA; a negative change of 4 points. | [1] ANCOVA; a positive change of 4 points. | differs (mark)
+w4    footnote   | [1] ANCOVA; values up to 14 days after the last dose. | [1] ANCOVA; values beyond 14 days after the last dose. | differs (mark)
+w4b   footnote   | [1] ANCOVA; values within 14 days after the last dose. | [1] ANCOVA; values from 14 days after the last dose. | differs (mark)
+w5    footnote   | [1] ANCOVA; window of fourteen days at Week 24. | [1] ANCOVA; window of thirty days at Week 24. | differs (mark)
+w6    footnote   | [1] ANCOVA; Days 1 to 14 inclusive. | [1] ANCOVA; Days 1 to 14 exclusive. | differs (mark)
+w7    footnote   | [1] ANCOVA; the first 2 visits. | [1] ANCOVA; the last 2 visits. | differs (mark)
+w8    footnote   | [1] ANCOVA; subjects with missing baseline are excluded. | [1] ANCOVA; subjects with missing baseline are included. | accepted footnote_reworded
+w9    footnote   | [1] ANCOVA; unstratified. | [1] ANCOVA; stratified. | accepted footnote_reworded
+w10   footnote   | [1] ANCOVA; doses of 10 milligrams. | [1] ANCOVA; doses of 10 micrograms. | accepted footnote_reworded
+-- pass 4's pairs of F26 (named by the limit now)
+q5    footnote   | [1] ANCOVA on the modified ITT population; counts on the safety population. | [1] ANCOVA on the ITT population; counts on the modified safety population. | accepted footnote_reworded
+q6    footnote   | [1] ANCOVA on the modified ITT population. | [1] ANCOVA on the ITT population, the model modified for site. | accepted footnote_reworded
+f5    footnote   | [1] ANCOVA; BMI classes [18.5, 25) and [25, 30). | [1] ANCOVA; BMI classes (18.5, 25] and (25, 30]. | accepted footnote_reworded
+k8    footnote   | a ANCOVA at Week 24. | b ANCOVA at Week 24. | accepted footnote_reworded
+q8    footnote   | [1] ANCOVA. | [1] ANCOVA on the MITT population. | accepted footnote_reworded
+q7    footnote   | [1] ANCOVA on the ITT population. | [1] ANCOVA on the MITT population. | differs (analysis_set)
+-- the read-once gap (BACKLOG i43.read-once) and its neighbours
+g0    footnote   | [1] ANCOVA at Week 4: responders improve by 4 points or more. | [1] ANCOVA at Week 4: responders improve by more than 4 points. | accepted footnote_reworded
+g0b   footnote   | [1] ANCOVA at Week 24: responders improve by 4 points or more. | [1] ANCOVA at Week 24: responders improve by more than 4 points. | differs (mark)
+g1    footnote   | [1] ANCOVA at Weeks 2 and 4: a change of minus 2 and 4 points. | [1] ANCOVA at Weeks 2 and 4: a change of 2 and minus 4 points. | accepted footnote_reworded
+g1x   footnote   | [1] ANCOVA at Weeks 2 and 4: a change of -2 and 4 points. | [1] ANCOVA at Weeks 2 and 4: a change of 2 and -4 points. | differs (number)
+g2    footnote   | [1] ANCOVA at Weeks 5 and 10: responders improve by 5% or 10 points. | [1] ANCOVA at Weeks 5 and 10: responders improve by 5 points or 10%. | accepted footnote_reworded
+g3    footnote   | [1] ANCOVA; 4 visits; responders improve on at least 4. | [1] ANCOVA; at least 4 visits; responders improve on 4. | differs (mark)
+-- new: words the lists lack that carry the bound ('or', 'than')
+x1    footnote   | [1] ANCOVA; responders: a change of 4 points or less. | [1] ANCOVA; responders: a change of 4 points less than at baseline. | accepted footnote_reworded
+x1o   footnote   | [1] ANCOVA; responders: a value of 4 or less. | [1] ANCOVA; responders: a value 4 less than the value at baseline. | accepted footnote_reworded
+x2    footnote   | [1] ANCOVA; responders improve by 4 points or more. | [1] ANCOVA; responders improve by 4 points more than at baseline. | accepted footnote_reworded
+-- new: inflections and words the lists lack (the limit names them in general)
+x3    footnote   | [1] ANCOVA; a score that increases by 4 points. | [1] ANCOVA; a score that decreases by 4 points. | accepted footnote_reworded
+x3b   footnote   | [1] ANCOVA; a score that improves by 4 points. | [1] ANCOVA; a score that worsens by 4 points. | accepted footnote_reworded
+x3c   footnote   | [1] ANCOVA; an increasing dose of 10 mg. | [1] ANCOVA; a decreasing dose of 10 mg. | accepted footnote_reworded
+x4    footnote   | [1] ANCOVA; the highest dose, 10 mg. | [1] ANCOVA; the lowest dose, 10 mg. | accepted footnote_reworded
+x5    footnote   | [1] ANCOVA; the fourth of 6 visits. | [1] ANCOVA; the fifth of 6 visits. | accepted footnote_reworded
+x6    footnote   | [1] ANCOVA; an improvement of 5 percent. | [1] ANCOVA; an improvement of 5 points. | accepted footnote_reworded
+x7    footnote   | [1] ANCOVA; values between 4 and 8. | [1] ANCOVA; values outside 4 and 8. | accepted footnote_reworded
+-- new: numbers, counts and relations read otherwise than stated
+y1    footnote   | [1] ANCOVA; p 0,050. | [1] ANCOVA; p 50. | accepted footnote_reworded
+y1b   footnote   | [1] ANCOVA; margin 0,500. | [1] ANCOVA; margin 500. | accepted footnote_reworded
+y1c   footnote   | [1] ANCOVA; p 0,050. | [1] ANCOVA; p 0,05. | differs (number; facts number,mark)
+y2    column     | Placebo N86 | Placebo n86 | accepted case_and_punctuation
+y2b   column     | Placebo N (86) | Placebo n (86) | accepted case_and_punctuation
+y2c   footnote   | [1] ANCOVA; N86. | [1] ANCOVA; n86. | accepted footnote_reworded
+y2d   column     | Placebo (N=86) | Placebo N 86 | accepted same_dose_and_n
+y3    footnote   | [1] ANCOVA; significant at p = <0.05. | [1] ANCOVA; significant at p <= 0.05. | accepted footnote_reworded
+y3b   footnote   | [1] ANCOVA; significant at p=<0.05. | [1] ANCOVA; significant at p<0.05. | differs (number; facts number,mark)
+-- the same facts written otherwise (refusals that cost, for the record)
+s1    footnote   | [1] ANCOVA; responders improve by 4 points or more. | [1] ANCOVA; responders improve by at least 4 points. | differs (mark)
+s2    footnote   | [1] ANCOVA at Week 24; 4 points or more. | [1] ANCOVA; 4 points or more at Week 24. | differs (number; facts number,mark)
+s3    footnote   | [1] ANCOVA; responders improve by 4 points or more. | [1] ANCOVA; responders improve by 4 points and more. | accepted footnote_reworded
+-- what the reading functions give
+  '4 points or more': numbers ('4',) marks ('4', 'more') counts []
+  'more than 4 points': numbers ('4',) marks ('more', '4') counts []
+  '4 points or less': numbers ('4',) marks ('4', 'less') counts []
+  '4 points less than at baseline': numbers ('4',) marks ('4', 'less') counts []
+  'Weeks 2 and 4: minus 2 and 4': numbers ('2', '4') marks ('2', '4', 'minus') counts []
+  'Weeks 2 and 4: 2 and minus 4': numbers ('2', '4') marks ('2', '4', 'minus') counts []
+  'p 0,050': numbers ('50',) marks ('50',) counts []
+  'p 0,05': numbers ('0', '5') marks ('0', ',', '05') counts []
+  'p 50': numbers ('50',) marks ('50',) counts []
+  'p <U+2260> 0': numbers ('0',) marks ('<U+2260>', '0') counts []
+  'p != 0': numbers ('0',) marks ('<U+2260>', '0') counts []
+  'p = <0.05': numbers ('<=0.05',) marks ('<U+2264>', '0.05') counts []
+  'p <= 0.05': numbers ('<=0.05',) marks ('<U+2264>', '0.05') counts []
+  'N86': numbers ('86',) marks ('86',) counts []
+  'N 86': numbers ('86',) marks ('86',) counts ['N=86']
+  'follow-up of 4 weeks': numbers ('4',) marks ('up', '4') counts []
+-- the shape of the two lists (parse)
+  empty relation_words: refused: ...accepted@1: relation_words: expected a list of texts
+  a phrase in number_words: refused: ...accepted@1: 'number_words' lists single words
+  a hyphenated word: refused: ...accepted@1: 'relation_words' lists single words
+  no number_words key: refused: ...accepted@1: number_words: expected a list of texts
+  a word in capitals: loaded; relation_words 40 number_words 37; Beneath read as ['beneath']
+  a word twice: loaded; relation_words 40 number_words 37
+-- planted: the marks of 8d2e4df (apart from the numbers, the code's lists) in place of marks_of; the pairs of the new unit tests and of D15's new plant
+  x1 under the marks of 8d2e4df: differs (mark)
+  x2 under the marks of 8d2e4df: accepted footnote_reworded
+  y1 under the marks of 8d2e4df: accepted footnote_reworded
+  the code of f876276: d d d d d d d d d d d d d d d d  (accepted 0 of 16)
+  planted: marks_of of 8d2e4df: a a a a a a a a a a a a a a d a  (accepted 15 of 16)
+  marks_of of 8d2e4df on '... minus 2, 4 or less': ('minus', 'minus') | now: ('4', 'less')
+```
+
+Run 29, the frozen version and the pilot's five outputs compared in
+memory the way the gate compares them (`build.csr_against`), with pass
+4's run 24 script made over (pilot5.py): the events, layouts, decision
+records and exceptions of the worktree's kit folder at `f876276` (no
+file of the kit changed since pass 4, run 27), the catalogue the kit
+names, the gold ARD of the build in build/kits/cdiscpilot01 (its events
+are byte for byte the worktree's, line 9) and the parsed grids of
+build/csr/cdiscpilot01. `csr.judge_texts` is wrapped to count the cells
+the entry of `texts` binds, as it computes them. Then three readers of
+the marks of my own, put in place of `accepted.marks_of` in memory:
+`sequence(...)` is the code of `marks_of` at `f876276` with two
+switches, and with both off it gives the code's sequence on every
+footnote and population line of the pilot (line "the model 'once'
+equals the code"). "strict" puts a number said again into the sequence
+each time it stands (the reading the base session asked the authors to
+try); "adjacent" puts it in again only where a mark or a listed word is
+next to it in the sequence (the reading BACKLOG `i43.read-once` leaves
+to a later version); "or-bound" makes a relation word after "or" one
+token with it ("or more", "or less"), read-once kept. A tuple of the
+"verdicts that moved" lines carries the output's count of problems, so
+the six texts of Out14-3-11 other than footnote 1 are listed with an
+unchanged status. The plants add a sentence of mine to our footnote 3
+of Out14-3-01 (the event) and one to the CSR's parsed footnote 3:
+
+```text
+$ python pilot5.py accepted_8d2e4df.py
+== the frozen version
+tree_hash(standard/accepted@1): 40fa9f03a2aa38072edbc3218de07391de9d2c6f
+versions.PINNED:               40fa9f03a2aa38072edbc3218de07391de9d2c6f
+versions.yaml:                 40fa9f03a2aa38072edbc3218de07391de9d2c6f frozen
+test_versions.py holds it:     True
+frozen_problems: []
+kit.accepted accepted@1; entries 5 units 13 sets 9 qualifiers 6 methods 53 levels 4 negations 10 relation_words 39 number_words 37
+catalogue problem: None
+events of the build equal the worktree's: 2 of 2
+Out14-3-01: grid of build/csr bb796f877f7e, record bb796f877f7e
+Out14-3-03: grid of build/csr eab44485ab6d, record eab44485ab6d
+Out14-3-05: grid of build/csr 3622626110ec, record 3622626110ec
+Out14-3-11: grid of build/csr d08558c106ab, record d08558c106ab
+Out14-3-13: grid of build/csr 3417b204c4ce, record 3417b204c4ce
+== P0 unchanged (the code of f876276)
+unchanged Out14-3-01: texts 9 {'identical': 5, 'accepted': 4, 'differs': 0} by entry {'footnote_reworded': 3, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 1 = accepted:footnote_reworded
+    footnote 2 = accepted:footnote_reworded
+    footnote 3 = accepted:footnote_reworded
+    population = accepted:same_analysis_set
+unchanged Out14-3-03: texts 9 {'identical': 5, 'accepted': 4, 'differs': 0} by entry {'footnote_reworded': 3, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 1 = accepted:footnote_reworded
+    footnote 2 = accepted:footnote_reworded
+    footnote 3 = accepted:footnote_reworded
+    population = accepted:same_analysis_set
+unchanged Out14-3-05: texts 9 {'identical': 5, 'accepted': 4, 'differs': 0} by entry {'footnote_reworded': 3, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 1 = accepted:footnote_reworded
+    footnote 2 = accepted:footnote_reworded
+    footnote 3 = accepted:footnote_reworded
+    population = accepted:same_analysis_set
+unchanged Out14-3-11: texts 7 {'identical': 5, 'accepted': 2, 'differs': 0} by entry {'footnote_reworded': 1, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 1 = accepted:footnote_reworded
+    population = accepted:same_analysis_set
+unchanged Out14-3-13: texts 8 {'identical': 6, 'accepted': 1, 'differs': 1} by entry {'same_analysis_set': 1} classified {'footnote 1': 'reference_error'}; 0 problems
+    footnote 1 = differs:method facts ('method',)
+    population = accepted:same_analysis_set
+total {'identical': 26, 'accepted': 15, 'differs': 1}
+cells bound by the entry of `texts` (bound, of them differing, of them classified): {'footnote 1': (3, 3, 3)}
+== the model 'once' equals the code on the pilot's accepted and differing texts:
+    True
+== strict (every number where it stands): {'identical': 26, 'accepted': 14, 'differs': 2}; verdicts that moved: 7
+    ('Out14-3-11', 'column 1'): ('identical', (), '') -> ('identical', (), '')
+    ('Out14-3-11', 'column 2'): ('identical', (), '') -> ('identical', (), '')
+    ('Out14-3-11', 'column 3'): ('identical', (), '') -> ('identical', (), '')
+    ('Out14-3-11', 'footnote 1'): ('accepted', ('footnote_reworded',), '') -> ('differs', (), 'mark')
+    ('Out14-3-11', 'population'): ('accepted', ('same_analysis_set',), '') -> ('accepted', ('same_analysis_set',), '')
+    ('Out14-3-11', 'title 1'): ('identical', (), '') -> ('identical', (), '')
+    ('Out14-3-11', 'title 2'): ('identical', (), '') -> ('identical', (), '')
+    the gap pair (Week 4): differs | x1 accepted x2 accepted b3c differs g1 differs
+== adjacent (a number said again read where a mark or a listed word stands next to it): {'identical': 26, 'accepted': 15, 'differs': 1}; verdicts that moved: 0
+    the gap pair (Week 4): differs | x1 accepted x2 accepted b3c differs g1 differs
+== or-bound ('or' before a relation word is part of it; read-once kept): {'identical': 26, 'accepted': 15, 'differs': 1}; verdicts that moved: 0
+    the gap pair (Week 4): differs | x1 differs x2 differs b3c differs g1 accepted
+    (the code of f876276) the gap pair: accepted | x1 accepted x2 accepted b3c differs g1 accepted
+Out14-3-11 footnote 1, CSR: numbers where they stand 2, distinct 1, said more than once 1
+Out14-3-11 footnote 1, ours: numbers where they stand 1, distinct 1, said more than once 0
+== plants on Out14-3-01 (a sentence of mine added to ours and to the CSR's footnote)
+D15 new plant, CSR '4 points or more', ours 'more than 4 points': texts 9 {'identical': 5, 'accepted': 3, 'differs': 1} by entry {'footnote_reworded': 2, 'same_analysis_set': 1} classified {}; 1 problems
+    footnote 3 = differs:mark facts ('mark',)
+    problem: footnote 3: differs from the CSR (mark): a difference with no class
+V1 (x1) CSR '4 points or less', ours '4 points less than at baseline': texts 9 {'identical': 5, 'accepted': 4, 'differs': 0} by entry {'footnote_reworded': 3, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 3 = accepted:footnote_reworded
+V2 (the gap) CSR 'Week 4: 4 points or more', ours 'Week 4: more than 4 points': texts 9 {'identical': 5, 'accepted': 4, 'differs': 0} by entry {'footnote_reworded': 3, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 3 = accepted:footnote_reworded
+V3 (g1) CSR 'minus 2 and 4', ours '2 and minus 4' at Weeks 2 and 4: texts 9 {'identical': 5, 'accepted': 4, 'differs': 0} by entry {'footnote_reworded': 3, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 3 = accepted:footnote_reworded
+V4 (y1) CSR 'p 0,050', ours 'p 50': texts 9 {'identical': 5, 'accepted': 4, 'differs': 0} by entry {'footnote_reworded': 3, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 3 = accepted:footnote_reworded
+V5 (x3) CSR 'increases', ours 'decreases': texts 9 {'identical': 5, 'accepted': 4, 'differs': 0} by entry {'footnote_reworded': 3, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 3 = accepted:footnote_reworded
+D15 new plant under the marks of 8d2e4df (planted defect): texts 9 {'identical': 5, 'accepted': 4, 'differs': 0} by entry {'footnote_reworded': 3, 'same_analysis_set': 1} classified {}; 0 problems
+    footnote 3 = accepted:footnote_reworded
+P0 under the marks of 8d2e4df equals P0 now: True
+== the marks on the pilot (counts and booleans only)
+  Out14-3-01 footnote 1: footnote_reworded; sequence CSR 1, ours 1, equal True; listed words in it 0
+  Out14-3-01 footnote 2: footnote_reworded; sequence CSR 2, ours 2, equal True; listed words in it 1
+  Out14-3-01 footnote 3: footnote_reworded; sequence CSR 1, ours 1, equal True; listed words in it 0
+  Out14-3-01 population: same_analysis_set; sequence CSR 0, ours 0, equal True; listed words in it 0
+  Out14-3-03 footnote 1: footnote_reworded; sequence CSR 1, ours 1, equal True; listed words in it 0
+  Out14-3-03 footnote 2: footnote_reworded; sequence CSR 2, ours 2, equal True; listed words in it 1
+  Out14-3-03 footnote 3: footnote_reworded; sequence CSR 1, ours 1, equal True; listed words in it 0
+  Out14-3-03 population: same_analysis_set; sequence CSR 0, ours 0, equal True; listed words in it 0
+  Out14-3-05 footnote 1: footnote_reworded; sequence CSR 1, ours 1, equal True; listed words in it 0
+  Out14-3-05 footnote 2: footnote_reworded; sequence CSR 2, ours 2, equal True; listed words in it 1
+  Out14-3-05 footnote 3: footnote_reworded; sequence CSR 1, ours 1, equal True; listed words in it 0
+  Out14-3-05 population: same_analysis_set; sequence CSR 0, ours 0, equal True; listed words in it 0
+  Out14-3-11 footnote 1: footnote_reworded; sequence CSR 2, ours 2, equal True; listed words in it 1
+  Out14-3-11 population: same_analysis_set; sequence CSR 0, ours 0, equal True; listed words in it 0
+  Out14-3-13 population: same_analysis_set; sequence CSR 0, ours 0, equal True; listed words in it 0
+```
+
+The script took 8 s (`time`: real 0m8.171s). Out14-3-11, footnote 1
+under "strict": the CSR's text holds one number in two places, ours in
+one; it is the one text whose status moves (accepted to differs, by
+`mark`), as the authors' run says. "adjacent" and "or-bound" move no
+status of the 42.
+
+Run 29b, two plants under the classified entry of Out14-3-13 (the entry
+made again for the new texts, as a person remaking it would: our text's
+and the CSR's SHA-256), and the two readers of run 29 together
+(pilot5b.py runs pilot5.py first and drops its output):
+
+```text
+$ python pilot5b.py accepted_8d2e4df.py
+Q6 ours + ' Responders: 4 or more.', CSR + ' Responders: more than 4.', entry remade: texts 8 {'identical': 6, 'accepted': 1, 'differs': 1} by entry {'same_analysis_set': 1} classified {}; 1 problems
+    footnote 1 = differs:method facts ('method', 'mark')
+    problem: footnote 1: differs from the CSR (method): the proof does not hold: the footnotes differ in more than their method (mark), which cells_reproduced does not prove
+Q7 ours + ' Responders: 4 or less.', CSR + ' Responders: 4 less than at baseline.', entry remade: texts 8 {'identical': 6, 'accepted': 1, 'differs': 1} by entry {'same_analysis_set': 1} classified {'footnote 1': 'reference_error'}; 0 problems
+    footnote 1 = differs:method facts ('method',)
+adjacent and or-bound together: status moved on the pilot: 0 of 42
+  gap differs x1 differs x2 differs b3c differs g1 differs g2 differs b1 differs same accepted
+  (code) gap accepted x1 accepted x2 accepted b3c differs g1 accepted g2 accepted b1 differs same accepted
+```
+
+Run 30, the command of the report's new section "Numbers for SME-57 and
+SME-58", as written there (its Python and its git line), then a few
+more reads of the same catalogue:
+
+```text
+$ . scripts/env.sh && unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+$ python - <<'PY' ... PY            (the report's block, unchanged)
+analysis sets: 9
+methods: 53
+negation words: 10
+relation_words: 39
+number_words: 37
+Mantel Haenszel wording: cmh <- cochran mantel haenszel
+Mantel Haenszel wording: cmh <- mantel haenszel
+Mantel Haenszel wording: mantel_haenszel_chi_square <- mantel haenszel chi square
+Mantel Haenszel wording: mantel_haenszel_chi_square <- mantel haenszel chi squared
+read: 'Cochran-Mantel-Haenszel test' -> ['cmh']
+read: 'Mantel-Haenszel test' -> ['cmh']
+read: 'Mantel-Haenszel chi-square test' -> ['mantel_haenszel_chi_square']
+$ (eval "$(python -m specfirst.paths)" && git rev-parse c8aeead:standard/accepted@1)
+40fa9f03a2aa38072edbc3218de07391de9d2c6f
+$ env | grep '^GIT_' || echo "(no GIT_ variables after the subshell)"
+(no GIT_ variables after the subshell)
+$ python - <<'PY' ... PY            (mine)
+the five terms of use among the 53: [True, True, True, True, True] ; methods without them: 48
+wordings of methods: 107 ; distinct terms: 53
+sets: ['safety', 'intent_to_treat', 'full_analysis', 'per_protocol', 'completers', 'randomized', 'enrolled', 'efficacy', 'treated']
+read: 'Mantel-Haenszel chi-squared test' -> ['mantel_haenszel_chi_square']
+read: 'Cochran-Mantel-Haenszel chi-square test' -> ['cmh', 'mantel_haenszel_chi_square']
+read: 'Mantel Haenszel test of general association' -> ['cmh', 'cmh_general_association']
+read: 'the Mantel-Haenszel estimate and the CMH test' -> ['cmh']
+```
+
+The output is the report's, line for line. "Its entry binds 3 p-values"
+is run 29's `(3, 3, 3)`: three cells bound, all three differing, all
+three classified.
+
+Run 31, rule 4: every run of four words (lower case, letters and digits)
+of the footnotes of the five parsed CSR grids, searched in the lines
+`c8aeead` and `f876276` add to every file but the two review files
+(`git diff -U0 8d2e4df f876276 -- . ':!docs/reports/issue-43.review.md'
+':!docs/reports/issue-39.review.md'`, the "+" lines; pass 4 searched its
+own section); only counts, line numbers and booleans printed:
+
+```text
+$ python rule4.py added.txt
+4-grams of the five CSR pages' footnotes: 96; lines: 505; lines with one: 2 [95, 297]
+$ python rule4j.py added.txt
+joined: words 5733; 4-grams shared with a CSR footnote 1; of them in our own footnotes in git 1; longest run shared 4 words
+outside our footnotes: 0 ; each holds 'minus' and with 'less' for it is ours: True
+$ python rule4b.py added.txt 95 297
+line 95: longest run shared 4; 4-grams shared 1; all in our own footnotes: True
+line 297: longest run shared 4; 4-grams shared 1; all in our own footnotes: True
+```
+
+Line 95 is lesson 117 and line 297 the docstring of `marks_of`; each
+shares one run of four words with a CSR footnote, and it is a run of our
+own footnotes (gold/events, in git). No longer run of a CSR footnote is
+in the diff. The same search over this section's final text is given
+after run 32.
+
+Run 32, the heavy run: ruff, the ASCII check, the three unit files the
+change touches and D15, through main's slot hold (no flock, taskset or
+SPECFIRST_HEAVY_LOCK of mine), as a background job with its own output
+files; the launcher run32.sh:
+
+```text
+$ env -u SPECFIRST_HEAVY_LOCK -u SPECFIRST_HEAVY_SLOTS python3 \
+    /mnt/c/Users/11764/AppData/Local/Temp/claude/s/314556960102/scratchpad/resmain/resources.py \
+    hold review -- bash /root/scratch/review-refcheck-a-5/heavy5.sh
+heavy lock /run/lock/specfirst-heavy.lock: held by pid 1124245: clean-clone read-3a in specfirst-read, since 2026-12-09T13:26:47Z; heavy lock /run/lock/specfirst-heavy.1.lock: held by pid 1102027: gate issue-29 in specfirst-methods, since 2026-12-09T12:36:27Z; waiting up to 360 min
+heavy lock /run/lock/specfirst-heavy.lock: taken after 24 min (slot 0, processors 0-3)
+hold exit 0 end 2026-12-09T14:03:34Z
+lock taken 2026-12-09T14:00:50Z pid 1191527 ppid 1176778
+affinity: pid 1191527's current affinity list: 0-3
+(no GIT_ variables)
+(no SPECFIRST_HEAVY variables)
+$ ruff check .
+All checks passed!
+$ python -m specfirst.asciicheck
+ASCII check: 1342 files checked, 0 with non-ASCII bytes
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_accepted.py tests/unit/test_csr_texts.py tests/unit/test_versions.py
+exit 0
+250 passed in 88.73s (0:01:28)
+units done 2026-12-09T14:02:46Z
+$ SPECFIRST_STRICT=1 python -m pytest -p no:cacheprovider tests/defects -s -q -k D15
+exit 0
+1 passed, 115 deselected in 45.04s
+done 2026-12-09T14:03:33Z
+$ grep -E "^(---|unchanged|planted)" heavy5-d15.out | cut -c1-240
+--- D15-texts
+unchanged, Out14-3-01: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-03: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-05: 9 texts, 5 identical, 4 accepted {'footnote_reworded': 3, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-11: 7 texts, 5 identical, 2 accepted {'footnote_reworded': 1, 'same_analysis_set': 1}, 0 differ, 0 classified; 0 problems
+unchanged, Out14-3-13: 8 texts, 6 identical, 1 accepted {'same_analysis_set': 1}, 1 differ, 1 classified; 0 problems
+planted, a footnote that names another method: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
+planted, a footnote that names another analysis set: 1 problems, for example: footnote 1: differs from the CSR (analysis_set): a difference with no class
+planted, a footnote with another number: 1 problems, for example: footnote 3: differs from the CSR (number): a difference with no class
+planted, a footnote naming another analysis set after a colon: 1 problems, for example: footnote 1: differs from the CSR (analysis_set): a difference with no class
+planted, a footnote naming a method in the possessive: 1 problems, for example: footnote 3: differs from the CSR (method): a difference with no class
+planted, a footnote left out: 1 problems, for example: the grid has 2 footnotes, the CSR 3
+planted, another week in a title: 1 problems, for example: title 2: differs from the CSR (number): a difference with no class
+planted, another analysis set behind the cells: 1 problems, for example: population: differs from the CSR (analysis_set): a difference with no class
+planted, a dose in a column label: 1 problems, for example: column 2: differs from the CSR (dose): a difference with no class
+planted, another population line in the CSR: 1 problems, for example: population: differs from the CSR (analysis_set): a difference with no class
+planted, another method in a footnote of the CSR: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
+planted, a dose in a column label of the CSR: 1 problems, for example: column 1: differs from the CSR (dose): a difference with no class
+planted, a footnote with a number without its sign: 1 problems, for example: footnote 3: differs from the CSR (number): a difference with no class
+planted, a footnote with a minus where the CSR's has a plus-minus: 1 problems, for example: footnote 1: differs from the CSR (number): a difference with no class
+planted, a footnote naming a qualifier of a set apart from its name: 1 problems, for example: footnote 1: differs from the CSR (analysis_set): a difference with no class
+planted, a footnote with another bound in words: 1 problems, for example: footnote 3: differs from the CSR (mark): a difference with no class
+planted, a footnote with a bound around another side of its number: 1 problems, for example: footnote 3: differs from the CSR (mark): a difference with no class
+planted, the entry left out: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
+planted, the entry for another text of the CSR: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of the CSR (csr_sha256)
+planted, the entry for a decision that binds no cell of the grid: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: custom:eff-mmrm-covariance binds no analysis of a cell of the grid nor its method
+planted, the entry for a decision that is no record: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: no decision record custom:none
+planted, the entry of another class: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: cells_reproduced proves a reference_error
+planted, the p-values of the footnote without their entries: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: cell:Out14-3-13/r10/c4 differs from the CSR by more than its display; cell:Out14-3-13/
+planted, an entry for a text that does not differ: 1 problems, for example: title 1: an exception for a text that does not differ from the CSR by more than the catalogue of accepted differences accepts
+planted, an entry for a footnote the catalogue accepts: 1 problems, for example: footnote 2: an exception for a text that does not differ from the CSR by more than the catalogue of accepted differences accepts
+planted, our footnote naming Fisher's exact test: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): our text changed, and the entry is made agai
+planted, our footnote naming the CMH test of general association: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): our text changed, and the en
+planted, our footnote with a level: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): our text changed, and the entry is made again for
+planted, our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): our text changed, and the entry is made again for
+planted, the entry made again for our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the footnotes differ in more than their method (number, mark), which cells_reproduced d
+$ grep -c "^planted" heavy5-d15.out; grep "^planted" heavy5-d15.out | grep -vc "1 problems"; grep -c "^unchanged" heavy5-d15.out
+30
+0
+5
+```
+
+The first three lines are the hold's own (launch.out), the rest the
+script's (heavy5.out) and the lines of D15's output (heavy5-d15.out). The
+five "unchanged" lines give the 42 verdicts: 26 identical, 15 accepted,
+1 differs and is classified, 0 problems. The 30 plants are each refused
+with one problem: the plant of `c8aeead` ("a bound around another side
+of its number") by `mark`, and "the entry made again for our footnote
+with a week" now with "(number, mark)". The three unit files: 250
+passed, 23 more than pass 4's run 26 (227): the 15 pairs of
+`test_what_pass_4_of_the_review_found_differs`, the 3 of
+`..._stay_accepted_pass_4`, the lists' test, the read-once test, the 2
+shape refusals and the column pair cn5. Held 14:00:50Z to 14:03:34Z on
+slot 0 (processors 0 to 3) after 24 min of waiting on the module; the
+hold ended with exit 0.
+
+Run 34, after it: no process of mine left (the launcher, the hold's
+python and the script under it), and no lock line names them:
+
+```text
+$ bash left.sh
+1176757 gone
+1176778 gone
+1191527 gone
+== processes whose command line names scratchpad/a5, review-refcheck-a-5 or resmain hold review:
+1173816 python3 /mnt/c/Users/11764/AppData/Local/Temp/claude/s/314556960102/scratchpad/resmain/resources.py hold review -- bash
+count 1
+== lock lines naming my pids:
+none
+```
+
+Pid 1173816 is not one of mine (my launcher was 1176757, the hold's
+python 1176778, my script 1191527); a moment later it had no command
+line any more. I ended no process in this pass.
+
+Run 33, rule 4 again, over this section's final text with this block
+still empty, line by line and with the lines joined (the same 4-grams);
+only counts:
+
+```text
+$ python rule4.py pass5.md
+4-grams of the five CSR pages' footnotes: 96; lines: 893; lines with one: 0 []
+$ python rule4j.py pass5.md
+joined: words 10671; 4-grams shared with a CSR footnote 0; of them in our own footnotes in git 0; longest run shared 0 words
+outside our footnotes: 0 ; each holds 'minus' and with 'less' for it is ours: True
+```
+
+### The findings of passes 1 to 4
+
+F1 to F10, F12 to F19 and F22 were closed by passes 2 to 4. The others:
+
+- F11 (not blocking for this pass; for the merge): open. "The gates" of
+  docs/reports/issue-43.md still reads "Added after the clean-clone gates
+  of the final commit.", and "Planted defects" still holds the authors'
+  run after pass 2 (at `319dcae`), whose D15 lines lack the plants of
+  `c549c6b` and `c8aeead` (a minus where the CSR's has "+/-", a qualifier
+  apart from its set, a bound in words, a bound around another side of
+  its number) and still end the last plant with "(number)" where D15 now
+  prints "(number, mark)". The run of this state is in the authors'
+  notes outside the repository and in the new section "Numbers for
+  SME-57 and SME-58" (the five "unchanged" lines only). For me to close
+  it, the final report must hold, for the commit that is merged (after
+  main is merged into the track): (1) under "Planted defects", the
+  command `SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D9
+  or D11 or D15 or D16 or D17"` with the date, the slot line and its
+  whole D15 and D16 output (every "unchanged" and "planted" line,
+  including the four plants above and "(number, mark)") and its pass
+  line, with the full unit suite's count, `ruff check .` and the ASCII
+  check; (2) under "The gates", `scripts/clean_clone_gate.sh issue-43`
+  (and the gate issue-39 if it is run on the same commit) with the
+  commit hash, the date, the exit status and the gate's own summary of
+  every check from build/gates/issue-43/clone/gate.log, among them the
+  `specfirst check cdiscpilot01` lines of the five outputs (the 42 text
+  verdicts and the classified footnote); (3) the sentence of "Verdict"
+  ("The gate runs on clean clones are in 'The gates'") then true, and
+  "The pilot" either given that run's lines or marked as the first run
+  of `34eda90` with a pointer to them.
+- F20 (not blocking): closed. o9, "p 0,05" against "p 0,5", differs by
+  `mark` (run 28), as do f6 and f7, and the unit test holds o9 both ways.
+  The digits after a comma are as written only when the comma is not
+  followed by exactly three digits: F29.
+- F21 (not blocking): closed for the forms it named. "Placebo N 86"
+  against "Placebo n 86" as a column label (cn5) and "N 86" against "n
+  86" in a footnote (cn6) differ by `n` (run 28); "(N=86)" against "N 86"
+  is accepted `same_dose_and_n` (y2d), which says the same. A count
+  written onto its letter or with a bracket between is still not read:
+  F30.
+- F23 (blocking in pass 4): closed. Every pair of pass 4 differs by
+  `mark` (run 28: b1, b1b, b1c, b2, b2b, b3, b3b, b3c, b4, b5, b5b, b5c,
+  and the control U9), the plant of D15 differs on the pilot (run 29),
+  and under the classified entry of Out14-3-13, "4 or more" against
+  "more than 4" with the entry made again now fails the proof ("the
+  footnotes differ in more than their method (mark)", Q6 of run 29b).
+  `marks_of` does what the brief says: one sequence of the numbers (by
+  value, each once), the marks and the listed words, sorted by place in
+  `_plain(text)`; the `_MARK_FORMS` keep the length (the places of
+  `plain` are those of `base`), and "less" after "or" stays "less" (b3,
+  b3c). The fix is held by checks that fail without it: with the
+  `marks_of` of `8d2e4df` in its place, 15 of 16 pairs (the 15 of
+  `test_what_pass_4_of_the_review_found_differs` and D15's plant) are
+  accepted, the one that differs being the count "N 86", which `_COUNT`
+  reads and not the marks; D15's plant then passes on the pilot with 0
+  problems; and `test_the_marks_of_a_footnote` expects "less" for "4 or
+  less" where `8d2e4df` gave "minus" (run 28, last block; run 29). By my
+  reading of the two functions, the new `marks_of` refuses everything
+  the old one refused (the old marks and words are each a subsequence of
+  the new sequence; the fold and the comma only add marks), except where
+  "or less" stands against "less than" after the same number, which the
+  "or" rule made equal (x1, F27). The one-sequence reading moves no
+  pilot verdict (run 29, P0; run 32, D15). What F23's family still
+  leaves: the recorded read-once gap (F28) and "or" and "than", which
+  the lists do not hold (F27).
+- F24 (not blocking): closed. U+2260 is "!=" after the fold (f1 differs
+  from "p = 0", f1c from "==", f1b equals "!="), U+226E differs from "<"
+  (f2), a superscript digit and a vulgar fraction are read after the
+  fold and differ from another (f3, f4); each is a pair of the unit test,
+  both ways.
+- F25 (not blocking): closed. `relation_words` (39) and `number_words`
+  (37) are lists of accepted.yaml, read by `parse` and carried in
+  `Catalogue`; the code's own lists are gone (run 28, first line).
+  `parse` refuses an empty list, a missing key, a phrase and a
+  hyphenated word, and folds a word in capitals (run 28; a word listed
+  twice loads, which changes nothing). The unit test with
+  `dataclasses.replace` shows the verdict follows the catalogue's list.
+  Pass 4's w1 to w7 now differ; w8 to w10 are named in the header
+  ("excluded", "unstratified", a unit in words). Words the lists lack are
+  under the limit's first clause (x3 to x7; F31).
+- F26 (not blocking): closed. A qualifier that moves (q5, q6), the
+  brackets of an interval (f5), a marker the rules do not read (k8) and
+  "MITT" in capitals (q8) are still accepted and are now named by the
+  header of accepted.yaml and ADR-032 decision 1; the module docstring
+  names all but "MITT" (F31).
+
+### New findings
+
+#### F27 (not blocking): "or" and "than" are not read, so "4 points or more" is "4 points more than at baseline", and "4 points or less" is "4 points less than at baseline"
+
+Where: `marks_of` ("less" after "or" is "less", and so is "less" before
+"than"); `relation_words` lacks "or" and "than".
+
+A bound in words after its number ("4 points or more", at least 4) and a
+difference in words after the same number ("4 points more than at
+baseline", baseline plus 4) give the same sequence ("4", "more"), and so
+do "4 points or less" and "4 points less than at baseline" ("4",
+"less"): x1, x1o and x2 of run 28 are accepted, V1 on the pilot passes
+with 0 problems (run 29), and under the classified entry of Out14-3-13
+the pair keeps the class with 0 problems (Q7, run 29b). x1 is new with
+this commit: at `8d2e4df` "or less" was "minus" and "less than" was
+"less", so x1 differed (run 28, last block); the "or" rule that closed
+b3 and b3c opened it. The limit's first clause covers it as written
+("a relation, a sign or a number in words only by the two lists"; the
+two footnotes differ only by "or" and "than at baseline", words the
+lists lack), so it is not a blocking gap; but it is the case pass 4's
+F23 asked to read ("'or more', 'or less', 'or greater', ... after a
+number as an inclusive bound"), and reading it costs nothing on the
+pilot: a relation word after "or" taken with it as one token ("or
+more", "or less") moves no status of the 42 and makes x1, x2 and b3c
+differ (run 29, "or-bound"; run 29b). Read it so, with a pair in
+test_accepted.py, or name "or" and "than" in the limit.
+
+#### F28 (not blocking): the read-once gap is wider than "a bound": a sign in words or a percent around a number said again is not read where it stands either
+
+Where: the limit in the header of accepted.yaml, ADR-032 decision 1,
+the module docstring, BACKLOG `i43.read-once` ("so a bound around it
+where it stands again is not read").
+
+The gap is recorded, its cause stated ("a number said again is read
+once, where it first stands"), and the unit test holds today's verdict
+(g0 accepted; g0b, with another week, differs). What stands around the
+number said again is read in the sequence but not tied to it, and that
+holds for every token, not only a bound: "at Weeks 2 and 4: minus 2 and
+4" against "... 2 and minus 4" (g1; with "-" the number fact holds it,
+g1x) and "at Weeks 5 and 10: 5% or 10 points" against "... 5 points or
+10%" (g2) are accepted, and V3 passes on the pilot. Write "a bound, a
+sign or a mark around it". The reading the BACKLOG leaves to a later
+version, a number said again read where a mark or a listed word stands
+next to it in the sequence, moves no status of the 42 in my model and
+makes g0, g1 and g2 differ (run 29, "adjacent"; with "or-bound" too,
+run 29b, 0 of 42): the stricter reading costs footnote 1 of Table
+14-3.11, this one does not, so it may be taken in accepted@1 before the
+freeze rather than later. Either is the authors' call; the gap is
+written down.
+
+#### F29 (blocking): a decimal comma before three digits is read as a thousands separator, so "p 0,050" is "p 50"; the documents say the digits after a decimal comma stand as written
+
+Where: `_NUMBER` (the group `grouped`, `\d{1,3}(?:,\d{3})+`), read by
+`numbers_of` and `marks_of`; the claims: the header of the frozen
+accepted.yaml ("its numbers (each once, where it first stands; the
+digits after a comma between digits as written)"), ADR-032 decision 2
+("the digits after a comma between digits as written, "0,05" is not
+"0,5"") and its block "Amendments after the fourth review pass" ("the
+digits after a decimal comma are taken as written"), the docstring of
+`marks_of`, docs/state/real.md.
+
+o9's fix keeps the digits after a comma as written only when the comma
+is not followed by exactly three digits. "0,050" matches `grouped` and
+is read as 50 by both readers, with no comma mark: "p 0,050" against "p
+50" and "margin 0,500" against "margin 500" are accepted (y1, y1b of
+run 28; V4 passes on the pilot with 0 problems, run 29), and "0,050"
+against "0,05" differs although both say 0.05 (y1c). The case is the
+usual one, not a corner: a p-value or an estimate printed to three
+decimals with a decimal comma ("0,001", "0,050", "0,123") is always read
+as a thousands group, and a first group "0" is never one. The reading
+was there before this commit (pass 1's F2 brought in "1,000" as 1000;
+the marks of `8d2e4df` accept y1 too, run 28), but the claim that the
+digits after a decimal comma stand as written is this commit's, it is
+false of the code, and it stands in the header of a version that is
+frozen at the merge. The acceptance it lets through needs our footnote
+to state the thousandfold number, which is rare; the claim is what
+blocks, under this pass's rule. Fix: let `grouped` start with a group
+other than "0" (`[1-9]\d{0,2}(?:,\d{3})+`), so "0,050" is "0", ",",
+"050"; and write in the header and decision 2 what is left: a comma
+before exactly three digits after a first group of one to three digits
+is read as joining groups of three ("1,000" is 1000), so "1,500" written
+with a decimal comma is 1500 (the limit). Plant y1 both ways in
+test_accepted.py.
+
+#### F30 (not blocking): a count written onto its letter or with a bracket between them is no count
+
+Where: `_COUNT` (a letter, then "=", ":" or a blank, then digits);
+`_case_and_punctuation`.
+
+"Placebo N86" against "Placebo n86" and "Placebo N (86)" against
+"Placebo n (86)" as column labels are accepted `case_and_punctuation`,
+and "N86" against "n86" in a footnote `footnote_reworded` (y2, y2b, y2c
+of run 28): no count is read on either side, and the entry holds no
+case. The header rule ("another N in a column label" is never accepted)
+and decision 2 ("the counts with their letter") do not hold for these
+forms. They are not forms a table prints a count in, so I do not hold
+the pass on them; but they are known now, and the authors re-pin the
+catalogue for F29 anyway: name them in the limit ("a count is read with
+'=', ':' or a blank between its letter and its digits"), or keep the
+case of a lone "N" or "n" before a number in `_case_and_punctuation`
+(pass 3's other option).
+
+#### F31 (not blocking): notes for the record
+
+- The statement of `footnote_reworded` in the frozen accepted.yaml still
+  says "the same numbers (in the order each first stands ...)" and "the
+  same marks and words of a relation or a number in the same order",
+  two sequences apart; the code holds one sequence (the header and
+  ADR-032's table of entries say so). The code is the stricter: b1 meets
+  the statement and is refused. Bring the statement to the rule with
+  the re-pin of F29.
+- The module docstring's limit names the qualifier that moves, the
+  brackets and the unread marker, not "MITT" in capitals (the header and
+  decision 1 do).
+- docs/reports/issue-43.md says `test_what_pass_4_of_the_review_found_differs`
+  "holds each form of pass 4 both ways"; it holds 15 pairs. b1c, b2b,
+  b3b, b3c, b5c, f1c, w2, w2b, w3n, w4, w4b and w6 differ (run 28) but
+  have no pair of their own (the listed words are held by the pinned
+  tree; "4 or less" by `test_the_marks_of_a_footnote`).
+- The lists are not even in their inflections: "increase" and
+  "increased" but not "increases", "increasing", "improves", "worsens";
+  "higher" and "lower" but not "highest" and "lowest"; "first" to
+  "third" and "last" but not "fourth"; no "percent", "between",
+  "outside" (x3 to x7 accepted, V5 on the pilot). The limit names them;
+  SME-57 may want the forms filled in.
+- "p = <0.05" is read "<=0.05" (`_MARK_FORMS` and `_RELATIONS` take "=<"
+  across a blank), so it equals "p <= 0.05" (y3); "p=<0.05" differs from
+  "p<0.05" (y3b). That "=<" is "<=" is written in decision 2; that a
+  label's "=" before a printed "<0.05" makes it inclusive is a reading
+  for SME-57.
+- "Cochran-Mantel-Haenszel chi-square test" names both `cmh` and
+  `mantel_haenszel_chi_square` (two overlapping wordings, both read; run
+  30), so it differs from "CMH test" toward `differs`. That name is a
+  usual one for the CMH statistic; for SME-57, beside the report's
+  sentence that the Mantel-Haenszel chi-square is a test of linear
+  association and no CMH statistic.
+
+### The questions of the brief, pass 5
+
+1. F23 is closed (above): the numbers, marks and listed words are one
+   sequence in the order of the text, every pair of pass 4 differs, and
+   checks that fail without the fix hold it (unit pairs, D15's plant,
+   the marks of a footnote).
+2. Each gap I know of. Pass 4's: read now (b*, f1 to f4, f6, f7, o9,
+   cn5, cn6, w1 to w7), or named in the limit (w8 to w10, q5 to q8, f5,
+   k8, the read-once gap g0); the authors' refusals of the same (s1, s2;
+   "8-16" against "8 to 16") move no pilot verdict. New ones: F27 (read
+   as the limit says, better read: no pilot cost), F28 (named by its
+   cause; wording), F29 (neither read nor named, and a claim the code
+   does not keep: blocking), F30 (neither, in forms no table uses: to be
+   named), F31 (named, or notes).
+3. What the documents claim, against the code. True: decision 1's two
+   lists and the limit (but for F28's wording and F29); decision 2's
+   marks paragraph but for "the digits after a comma between digits as
+   written" (F29); the fold (U+2260 is "!=", U+226E "!<", superscripts,
+   fractions); "less" after "or"; "N 86" a count; the block "Amendments
+   after the fourth review pass" but for "the digits after a decimal
+   comma are taken as written" (F29); Point 9 names the tree on disk;
+   BACKLOG `i43.header-rule` and `i43.read-once`; README; the state
+   file's paragraph (but its "the digits after a decimal comma as
+   written", F29); lesson 117's addition; the report's new paragraphs
+   (but F31's "each form"). Not true: F29's sentences; the frozen
+   statement of `footnote_reworded` describes a looser rule than the
+   code (F31, safe side).
+4. The stricter reading. My "strict" model (run 29) moves exactly one
+   status of the 42, footnote 1 of Table 14-3.11, accepted to differs
+   by `mark`; the CSR's text holds one number in two places, ours in
+   one; the gap pair differs under it. So read-once is kept on the
+   reason the authors give, and the gap is written where they say:
+   ADR-032 decision 1 (and the amendments block), the header of
+   accepted.yaml, the module docstring, BACKLOG `i43.read-once` (status
+   open), docs/reports/issue-43.md, docs/state/real.md, and
+   `test_a_number_said_again_is_read_once_the_known_gap`, which passes
+   (run 32) with the verdict `accepted`. A narrower reading closes the
+   gap at no pilot cost (F28).
+5. ADR-032, decisions 1 and 2 and the block "Amendments after the
+   fourth review pass", sentence by sentence: as in 3. Decision 2's
+   "So does a bound on another side of its number ('4 or more' against
+   'more than 4')" holds (run 28); its general "A form of a sign, a
+   bound or a relation the readers do not read ... still makes the texts
+   differ" is bounded by the limit's clause on words the lists lack
+   (F27, x3 to x7), which decision 1 states.
+6. The tree of standard/accepted@1/ is `40fa9f03...` on disk
+   (`versions.tree_hash`), in git at `c8aeead` and `f876276`, in
+   versions.yaml (status frozen), `versions.PINNED`, test_versions.py,
+   the report (twice) and ADR-032's Point 9 (runs 27, 29);
+   `frozen_problems` is empty; schemas, methods, the other frozen
+   versions, csrparse.py, the kit, build.py and gates.py are unchanged,
+   and PLAN.md loses no line against main's `9d41fad` (run 27).
+7. The pilot: the 42 verdicts are unchanged, 26 identical, 15 accepted
+   (`footnote_reworded` 10, `same_analysis_set` 5), 1 differs and is
+   classified (`reference_error`), 0 problems (run 29, P0; run 32, D15).
+   Lesson 117 is extended with pass 4's turn and the rule for a reading
+   that costs the reference's own verdicts.
+8. F11: open, for the merge; what the final report must hold is above.
+9. The new section "Numbers for SME-57 and SME-58" (the coordinator's
+   addition): its command, run as written, prints its block line for
+   line (run 30): 9 analysis sets, 53 methods, 10 negation words, 39
+   relation_words, 37 number_words, the four Mantel-Haenszel wordings
+   (two of `cmh`, two of `mantel_haenszel_chi_square`), the three reads,
+   and the tree `40fa9f03...`. Its sentences hold: the 53 include the
+   five terms of use (48 methods without them); "Mantel-Haenszel" alone
+   reads `cmh`; "Mantel-Haenszel chi-square" is not also read as `cmh`,
+   because the wording "mantel haenszel" stands inside it
+   (`_phrases`); the five "unchanged" lines are D15's (the authors' run;
+   mine, run 32, prints the same); 16 texts are decided by the
+   vocabularies (5 population lines, 10 footnotes, the classified
+   footnote), and the entry binds 3 p-values, all three differing by
+   their display and classified (run 29). Whether the Mantel-Haenszel
+   chi-square is no CMH statistic is SME-57's (F31).
+
+### What I did not check (pass 5)
+
+- Issue #39 (reviewer B's): the hunks of csr.py in `_printed_counts`,
+  test_csr_method.py, test_references.py, docs/reports/issue-39.md and
+  the sign-offs.
+- `specfirst build` and `specfirst check cdiscpilot01` of the worktree
+  (D15 builds the kit afresh and compares the five outputs as the gate
+  does); the gate issue-43, the clean-clone gates and the full unit suite
+  (F11); D9, D11, D16 and D17, which `c8aeead` does not touch for #43
+  (the authors' run has them: 5 passed).
+- The pages themselves (B's sign-offs hold the grids to them), and the
+  arm map from a `design` record (no kit has one).
+- Whether the words of the two lists and the Mantel-Haenszel wordings
+  are right (SME-57), and the approval recorded as Point 9 beyond its
+  text.
+
+Verdict: NOT SIGNED

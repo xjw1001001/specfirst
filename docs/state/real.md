@@ -423,7 +423,15 @@ Other open points:
   Table 14-3.11 (the CSR says a number twice, ours once); the base
   session's answer of 2026-12-09 was to keep read-once then. The limit
   also names a qualifier that moves, interval brackets, a marker not read
-  and "MITT" in capitals.
+  and "MITT" in capitals. After the fifth review pass (F27 to F31): a
+  comma joins groups of three digits only after a first group that is
+  not 0 ("0,050" is not 50); a word of a relation after "or" is read
+  with it ("4 points or more" is not "4 points more than at baseline"),
+  which also reads the gap's example of pass 4, so the gap's example is
+  now "Weeks 2 and 4: more than 2 and 4 points" against "2 and more than
+  4 points" (a bound, a sign or a mark around a number said again). The
+  limit adds "than", "percent", "1,500" with a decimal comma, and the
+  counts "N86" and "N (86)". Reviewer B signed pass 5 of issue #39.
 - A text that differs needs one entry in the section `texts` of
   gold/exceptions.yaml: `part`, `csr_sha256` (the CSR's text by its hash,
   never its words: rule 4), `ours_sha256` (our text by its hash: when our
