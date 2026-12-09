@@ -1194,7 +1194,7 @@ only main's docs to it.
   9.8: gen-1a waited for either slot from 03:31 UTC; slot 1 came free at
   04:15:01 and went to a job queued by hand at 04:11:56. The rule (no
   `flock` by hand) ends it, and from the second amendment `specfirst
-  doctor` and the waiting line name the waiters by hand (lesson 127,
+  doctor` and the waiting line name the waiters by hand (lesson 149,
   section 10). Among jobs of the code, a slot after the first goes to the
   first that asks after it is let go, not to the one that waited longest
   (lesson 108).

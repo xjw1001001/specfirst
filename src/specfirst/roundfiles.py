@@ -56,6 +56,7 @@ SCORED_SELECTION = "docs"
 SCORED_DATASET = "twin"
 KEY_FIELDS = ("selection", "arm", "stage", "condition", "adapter", "model")
 THEIRS = "specfirst.score.rounds"
+NOTES = ("README.md",)  # the files directly in docs/rounds/ that are notes, not records
 
 
 class RoundError(ValueError):
@@ -144,6 +145,9 @@ class Round:
     lines: int  # lines of arm R on docs
     right: int | None  # the twin's gold cells right, of `of`, on the scored line
     of: int | None
+    # The scored line's outputs on the twin: gold, produced, strict and lenient, nested
+    # (ADR-040, amendment of site-2); None with the cells.
+    outputs: dict | None = None
 
     @property
     def unit_hash(self) -> str:
@@ -186,17 +190,44 @@ def _cells(line: dict | None) -> tuple[int | None, int | None]:
     return right, of
 
 
+OUTPUT_CLASSES = ("strict", "lenient", "produced", "gold")  # each within the next
+
+
+def _outputs(line: dict | None) -> dict | None:
+    """The scored line's outputs on the twin (`specfirst.score.build`: a strict output is
+    lenient, a lenient one produced, a produced one in gold; outputs that wait are not in
+    gold). None when the line has no build, as its cells."""
+    if line is None or line.get("build") is None:
+        return None
+    data = line["build"].get(SCORED_DATASET)
+    outputs = data.get("outputs") if isinstance(data, dict) else None
+    if not isinstance(outputs, dict):
+        raise RoundError(f"the scored line has no build.{SCORED_DATASET}.outputs")
+    counts = [outputs.get(name) for name in OUTPUT_CLASSES]
+    nested = all(a <= b for a, b in zip(counts, counts[1:], strict=False)) \
+        if all(_count(n) for n in counts) else False
+    if not nested:
+        raise RoundError(f"build.{SCORED_DATASET}.outputs of the scored line: strict, "
+                         f"lenient, produced, gold {counts!r} are not counts each within "
+                         "the next")
+    return dict(zip(OUTPUT_CLASSES, counts, strict=True))
+
+
 def is_note(path: str) -> bool:
-    """A file directly in docs/rounds/ (its README) is no record: the round session's
-    `roundcheck.committed_problems` reads `docs/rounds/*/*` too."""
-    return path.startswith(FOLDER + "/") and path.count("/") == FOLDER.count("/") + 1
+    """A note directly in docs/rounds/, by its name (NOTES), is no record. Any other file
+    there is read as one and refused by its place, so a stray file stops the build (review
+    of read-1d, P2-N3)."""
+    return path in {f"{FOLDER}/{name}" for name in NOTES}
 
 
 def parse(path: str, data: bytes, check: Callable[[dict], list[str]] | None = None) -> Round:
-    """One committed round file, by its path from the root and its bytes."""
+    """One committed round file, by its path from the root and its bytes. A message names
+    the file by its path, a part with the form of a kit ID shown as `?` (review of read-1d,
+    P2-N3)."""
     parts = path.split("/")
     prefix = FOLDER.split("/")
-    place = f"{path}: a round file is {FOLDER}/<unit>/round-<NNN>.json"
+    shown = _shown(tuple(parts))
+    place = f"{shown}: a round file is {FOLDER}/<unit>/round-<NNN>.json"
     if parts[:len(prefix)] != prefix or len(parts) != len(prefix) + 2:
         raise RoundError(place)
     unit, name = parts[-2], parts[-1]
@@ -206,41 +237,43 @@ def parse(path: str, data: bytes, check: Callable[[dict], list[str]] | None = No
     try:
         record = json.loads(data.decode("ascii"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise RoundError(f"{path}: not ASCII JSON ({error})") from None
+        raise RoundError(f"{shown}: not ASCII JSON ({error})") from None
     if not isinstance(record, dict):
-        raise RoundError(f"{path}: not a JSON object")
+        raise RoundError(f"{shown}: not a JSON object")
     found = (check or content_check()[1])(record)
     if found:
-        raise RoundError(f"{path}: the content check refuses it: " + "; ".join(found))
+        raise RoundError(f"{shown}: the content check refuses it: " + "; ".join(found))
     if record.get("schema") != SCHEMA:
-        raise RoundError(f"{path}: not a record of {SCHEMA}")
+        raise RoundError(f"{shown}: not a record of {SCHEMA}")
     if record.get("unit") != unit:
-        raise RoundError(f"{path}: names the unit {record.get('unit')!r}, its folder {unit!r}")
+        raise RoundError(f"{shown}: names the unit {record.get('unit')!r}, its folder "
+                         f"{_shown((unit,))!r}")
     if not _count(record.get("round")) or record["round"] != int(matched.group(1)):
-        raise RoundError(f"{path}: names the round {record.get('round')!r}")
+        raise RoundError(f"{shown}: names the round {record.get('round')!r}")
     if record.get("kind") not in KINDS:
-        raise RoundError(f"{path}: kind {record.get('kind')!r} is not one of {', '.join(KINDS)}")
+        raise RoundError(f"{shown}: kind {record.get('kind')!r} is not one of {', '.join(KINDS)}")
     conditions = record.get("conditions")
     if not isinstance(conditions, dict):
-        raise RoundError(f"{path}: no conditions")
+        raise RoundError(f"{shown}: no conditions")
     if conditions.get("split") not in SPLITS:
-        raise RoundError(f"{path}: conditions.split {conditions.get('split')!r} is not one "
+        raise RoundError(f"{shown}: conditions.split {conditions.get('split')!r} is not one "
                          f"of {', '.join(SPLITS)}")
     for name in ("unit", "core", "machine"):
         if not HEX64.match(str(conditions.get(name) or "")):
-            raise RoundError(f"{path}: conditions.{name} is not a SHA-256")
+            raise RoundError(f"{shown}: conditions.{name} is not a SHA-256")
     lines = record.get("lines")
     if not isinstance(lines, list):
-        raise RoundError(f"{path}: no lines")
+        raise RoundError(f"{shown}: no lines")
     line, count = scored_line(lines)
     try:
         right, of = _cells(line)
+        outputs = _outputs(line)
     except RoundError as error:
-        raise RoundError(f"{path}: {error}") from None
+        raise RoundError(f"{shown}: {error}") from None
     return Round(path=path, unit=unit, kind=record["kind"], number=record["round"],
                  split=conditions["split"], conditions=conditions,
                  line=None if line is None else {k: line.get(k) for k in KEY_FIELDS},
-                 lines=count, right=right, of=of)
+                 lines=count, right=right, of=of, outputs=outputs)
 
 
 def newest(rounds: list[Round], splits: tuple[str, ...]) -> tuple[Round | None, Round | None]:

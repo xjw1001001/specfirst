@@ -115,7 +115,7 @@ signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
 - A job queued by hand (`flock` without `-n`) on slot 1 takes it before
   any job of the code, which asks slot 1 every 5 s: gen-1a waited 86
   minutes and lost slot 1 to a job queued after it (report, "Not done").
-  Lesson 127 and its check: the second amendment (below).
+  Lesson 149 and its check: the second amendment (below).
 - From the review: H1 (a test asserts more than 8 processors), H4
   (`core_workers` counts the machine's processors, not the slot's), and
   "3000 MB" in the amendment, which is MiB (3.15 GB): done in the second
@@ -138,7 +138,7 @@ the review are next, and the base session is told before the merge.
   process and every process under it. A job of the code that waits for a
   slot leaves a note in `/run/lock/specfirst-waiting/`.
 - `specfirst doctor` and the waiting line name the jobs that wait for a
-  slot by hand (`resources.waiting_by_hand`, lesson 127).
+  slot by hand (`resources.waiting_by_hand`, lesson 149).
 - The CORE step counts the processors of its slot (H4); the tests of the
   processors skip by count (H1); ADR-034 says 3000 MiB (3.15 GB).
 - CI: the job `checks` checks out with `fetch-depth: 0`.
@@ -156,6 +156,13 @@ the review are next, and the base session is told before the merge.
 - The Ubuntu distribution has no Linux user; the environment is root's.
 - `evidence/csr_hylaw_spike.py` holds typed-in CSR values: decide before
   the repository becomes public (report, finding 11).
+- After site-2 (2026-12-09): P4-3 of its review, the round reader of the
+  progress page (`roundfiles._shown`) hides only the parts of a path that
+  have the form of a kit ID, while read-1d's `shown_path` hides every part
+  that is not the folder, a catalog unit, a round file name or the README;
+  roundfiles should use read-1d's function. And read-1e's `kit_sets` on
+  the plant `with_kit_id` of `progressgate` ("seeds", so the kit-ID check
+  alone catches it): site-2 merged first, so it goes with rounds' merge.
 
 ## Next
 
@@ -345,3 +352,38 @@ Next:
   parameter for the exported commit) is with the coordinating session.
 - CHANGELOG.md does not list ADR-043 (phmpt-assess, from main), so
   `python -m specfirst.release check` fails on main. ADR-040 is listed.
+
+### site-2: the page as a dashboard
+
+Asked by the owner through the coordinating session (2026-12-09), on
+`track/site`. Decisions: ADR-040, "Amendment of site-2". Evidence:
+docs/reports/site-2.md and site-2.gate.log. Review:
+docs/reports/site-2.review.md (five passes; pass 5 signed `e262c73`).
+Status: the clean-clone gate site-2 PASS on `e262c73` (2026-12-09; 11
+checks, every plant found); main's amendment of ADR-034 merged after it
+(`fa42f5a`), with `make test` and `make lint` on the merge commit. The
+follow-ups: read-1e's `kit_sets` on the plant `with_kit_id` of
+`progressgate` for whichever of site and rounds merges second; P4-3, the
+round reader's paths through read-1d's `shown_path`.
+
+- The page: a header with the commit linked and the freshness pill; seven
+  summary tiles; "Overall", the outputs of the newest round of each row by
+  class (strict, lenient, produced, not produced), one bar per column;
+  the table, a card per row under 43.75rem; lettered notes; "How to read
+  this page"; light and dark themes from the tokens of `:root`. On a
+  phone the tiles stand three to a row and the notes, "The standard" and
+  "How this page was built" fold (`progress._fold`, classes `fold` and
+  `wide`).
+- progress.json format 2: each score holds `outputs` (strict, lenient,
+  produced, gold of the scored line, `build.twin.outputs`). A scored line
+  whose outputs are missing or not nested stops the build.
+- The script labels freshness and filters rows; `progress.SCRIPT_SHA256`
+  pins it. pages.yml is unchanged: `progressgate stale` reads the pill's
+  class list.
+- The gate `site-2`: the checks of site-1, then "no-JS reading", "card
+  layout" and "contrast" (`specfirst.progressgate` nojs, cards, contrast),
+  each on the checkout's page and on a page with scored rounds
+  (`progressgate.scored_repository`). `python -m specfirst.progressgate
+  demo OUT [BUILT_AT]` builds that page, for screenshots.
+- Contrast pairs live in `progressgate.PAIRS`: a new pairing of tokens in
+  the stylesheet needs a line there.
