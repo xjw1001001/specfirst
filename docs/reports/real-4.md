@@ -1,0 +1,358 @@
+# real-4 The 16 descriptive CSR tables (D1): report
+
+Date: 2026-12-09. Branch: `track/real4`, cut from `main` `da974f5`.
+Work package real-4 of PLAN.md section 13.3 (delivery D1, node N2). This
+file holds the plan of the work package so far; the gate evidence, the
+classes of the differences and the review follow in later sections.
+
+## Status
+
+- Step 1, the inventory: this section ("Plan: the inventory"). No code yet.
+- Step 2, the fan-out: proposed to the base session ("Plan: the fan-out");
+  the base session decides the number of sessions and the order.
+- Nothing is built, compared or classified yet. No difference has a class.
+
+## What was read, and how
+
+- PLAN.md sections 2.3, 3 (E22 to E28), 4.8, 7.3, 7.4, 13.3 and appendix D;
+  docs/state/real.md (Next, the handovers of real-3, real-3a, real-5a,
+  real-5b, issue #27); docs/lessons.md; ADR-003 with all its amendments,
+  ADR-012, ADR-021, ADR-022; `kits/cdiscpilot01/kit.yaml`;
+  `src/specfirst/machine/layout.py` (the docstring is the format) and the
+  registry `standard/methods/`; the house templates of `open-default@3`.
+- The work of the session refcheck as pushed on `origin/track/real`
+  (`319dcae`, read only): ADR-032, `specfirst.machine.csrparse`,
+  `references`, `accepted`, `standard/accepted@1/accepted.yaml`, and its
+  sections of docs/state/real.md. real-4 plans against it; it is not on
+  main yet.
+- The CSR pages of the 16 tables, 89 pages in all, read as text with
+  poppler 24.02.0 (`pdftotext -layout`, one page at a time) from the pinned
+  `CSR.pdf` of Pilot 6 (SHA-256 `0cab016c...d842d`, the hash kit.yaml
+  pins). The text was written to a scratch folder outside every checkout
+  and is not committed (rule 4). This report describes the tables in its
+  own words and quotes no footnote.
+- The columns of the reference ADaM datasets ADSL, ADLBC, ADLBH, ADVS and
+  ADQSADAS, and the file lists of the pinned ADaM and SDTM folders of Pilot
+  7 (read only, from the fetch cache).
+
+## Plan: the inventory
+
+### Where the kit stands
+
+`kits/cdiscpilot01/kit.yaml` lists 10 outputs. None of them is one of the
+16 tables of appendix D.1:
+
+- Five are outputs of CDISC's ARS example (`common-safety-displays`), with
+  their own layouts: the demographics `Out14-1-1`, the adverse event
+  summary `Out14-3-1-1`, adverse events by organ class and term
+  `Out14-3-2-1`, and the vital signs `Out14-3-3-1a` and `Out14-3-3-1b`.
+  Their reference is the example's formatted values, not the CSR. Three of
+  them carry content close to CSR tables (14-2.01, 14-5.01, 14-7.01 and
+  14-7.02), on other rows, columns and populations; their analyses are not
+  the CSR's and are not reused as such.
+- Five are D2 tables of the slice `efficacy-first` (real-5a, real-5b):
+  14-3.01, 14-3.03, 14-3.05, 14-3.11 and 14-3.13, each with a CSR
+  reference of one page (`reference: {csr, page, table}`).
+- E24 (14-2.01) and E25 (14-5.01) reproduced two D1 tables with the
+  evidence spikes, not with the machine (ADR-021, decision 2). They are the
+  starting point of two families and give their targets: 244 and 1,175
+  printed cells.
+
+So all 16 tables are new to the kit: an ARS reporting event, layouts,
+decision records, CSR references and, for two tables, ADaM specs of our
+own.
+
+### Per table
+
+Pages are those of `CSR.pdf` (appendix D). "Exists" and "new" are measured
+against `main` `da974f5` and refcheck's branch. The layout kinds and rules
+named here (K1 to K9, P1 to P10, D1 to D6) are listed in the next
+subsections.
+
+| Table | Pages | Population (header N) | Datasets | Methods (registry) | Layout | Display | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 14-1.01 Populations | 43 (1) | all subjects; N by planned arm, total column | ADSL (ITTFL, SAFFL, EFFFL, COMP24FL; study completion from the disposition variables, to confirm) | count.subjects, percent.subjects: exist | analyses block, total column: exist | percent without decimals inside "( %)": a pattern, exists | One row per analysis set; one row has no flag of its own in ADSL. |
+| 14-1.02 End of study | 44 (1) | ITT; total column | ADSL (COMP24FL, DCREASCD, DISCONFL) | count, percent, Fisher exact (any r x c, exact): exist | groups blocks with defined groups, a group of zero records kept (rule I8), total column: exist; p-values on chosen rows of a groups block: new (K5) | p-value at 4 decimals with a lower bound text without a leading zero: `below` exists; a count of zero shown with its zero percent here, not alone | Which rows carry a test, and on which table (all reasons, or one reason against the rest), is read from the SAP and the printed counts first. A footnote marker stands in a row label. |
+| 14-1.03 Subjects by site | 45 (1) | all subjects; total group | ADSL (SITEID, SITEGR1, ITTFL, EFFFL, COMP24FL) | count.subjects: exists | three columns per arm and per total (`within`) with one row per site: new (K6); the pooled site as a second stub column: new (K4); a total row: new (K6) | counts only | `within` admits header and by_groups blocks only today. |
+| 14-2.01 Demographics | 46 to 48 (3) | ITT; total column | ADSL (AGE, AGEGR1, SEX, RACE, ETHNIC, MMSETOT, DURDIS, DURDSGR1, EDUCLVL, WEIGHTBL, HEIGHTBL, BMIBL, BMIBLGR1) | summary.continuous (no quartiles), count, percent, ANOVA, chi-square: exist | statistics and groups blocks, total column, extra p-value column: exist; a characteristic's p-value on its "n" row as well as on its first group: new (K5) | fixed decimals per statistic: exist; percent below 1 shown with a bound: `below` exists, to confirm on a percent; a count of zero shown alone: `zero` exists | E24: 244 of 244. Race is shown as origin (E15), a custom grouping from RACE and ETHNIC. A block splits across a page break. |
+| 14-3.10 ADAS-Cog over time | 58 (1) | efficacy | ADQSADAS (AVAL, BASE, CHG, AVISIT, DTYPE for LOCF, the window variables) | summary.continuous: exists | statistics as columns, arm and visit as rows: new (K1); the windowed and the LOCF visits as rows of one arm | minima and maxima without decimals, the rest fixed | The baseline mean and SD among the subjects with the visit are a second analysis per row (BASE). |
+| 14-4.01 Exposure | 62 (1) | completers at week 24 and safety, side by side | ADSL (AVGDD, CUMDOSE, COMP24FL, SAFFL) | summary.continuous: exists | two column sets, each the arms of another analysis set under its spanner with its own header count: new (K3) | fixed decimals | No total column. |
+| 14-5.01 TEAE by SOC and PT | 63 to 78 (16) | safety | ADAE (TRTEMFL, AEBODSYS, AEDECOD), ADSL | count.subjects, percent.subjects, Fisher exact 2 x 2 per row: exist; count of events: new (`count.records`, named by the house template but not in the registry) | terms block with nested terms, organ class A to Z, terms by the count of the high dose (`descending_in_column`), the cell of a zero, an overall row: exist; the events beside the subjects under each arm (one cell, or two columns per arm): to settle (K6) | p-values: bounds above 0.99, an asterisk below 0.15, trailing zeros dropped, rounded twice (E25): new (D1 to D4); terms cut at 38 or 40 characters: new (D5) | E25: 1,175 of 1,175 with the three display rules. A long label wraps onto a second line of the page. An empty p-value where both arms have no subject. |
+| 14-5.02 Serious TEAE | 79 (1) | safety | ADAE (AESER), ADSL | as 14-5.01 | as 14-5.01 | as 14-5.01 | Two column labels of the page have a typing error (a doubled bracket, a missing blank); the comparison of texts under `accepted@1` decides whether they are accepted or need a `texts` entry. |
+| 14-6.01 Lab continuous by visit | 80 to 94 (15) | safety | ADLBC, ADLBH (PARCAT1, PARAM, AVISIT, AVAL, BASE, CHG, ABLFL, AENTMTFL) | summary.continuous (n, mean, SD): exists | per arm three columns (N, mean (SD) of the value, of the change); one row per visit under a parameter under a lab category: new (K2, K4); analyses of two datasets in one output: to verify (K9) | fixed decimals; a mean change that rounds to zero keeps its minus sign on the page, against statement 5 of `display.pattern` (D6) | A last on-treatment row ("End") with a footnote marker in its label. |
+| 14-6.02 Lab beyond normal range | 95 to 96 (2) | safety; N in the arm's spanner | ADLBC, ADLBH (ANRIND or the reference range variables, on-treatment records) | count, percent with the denominator of subjects with an assessment, Fisher exact 3 x 3 (E27): exist | three columns per arm (low, normal, high) with the count in the spanner, one row per parameter under a lab category, a p-value column: new (K4, K8), `within` with a groups block (K6) | p-value at 3 decimals, trailing zeros kept; a count of zero shown alone | E27: the 3 x 3 reading gives all 59 printed p-values on the printed counts. One category per subject and parameter (the most extreme, to confirm). |
+| 14-6.03 Lab change from previous visit | 97 to 98 (2) | safety | a dataset the reference ADaM lacks (E28) | as 14-6.02 | as 14-6.02 | as 14-6.02 | See "The two tables of E28". |
+| 14-6.04 Lab shifts by visit | 99 to 131 (33) | safety; N in the arm's spanner; only subjects with a baseline | ADLBC, ADLBH (BNRIND or the threshold ranges A1LO, A1HI, ANRIND, AVISIT) | count, percent of the column's n: exist | per arm two columns (baseline normal, baseline high); per parameter and week a row "n" and one row per category reached: new (K2, K4); rows shown only where a category occurs: new (K7) | counts with integer percents | Which variables carry the "threshold ranges" is read from the SAP and the data. No p-value. |
+| 14-7.01 Vital signs, baseline and end | 139 to 143 (5) | safety | ADVS (PARAM, ATPT, AVISIT, AVAL) | summary.continuous: exists | statistics as columns; rows measure, position, arm, time: new (K1, K4); the arm's N in a body column: new (K4) | fixed decimals | End of treatment is the last on-treatment value up to week 24. |
+| 14-7.02 Vital signs, change | 144 to 147 (4) | safety | ADVS (CHG) | summary.continuous: exists | as 14-7.01 | fixed decimals | |
+| 14-7.03 Weight | 148 (1) | safety | ADVS (weight: AVAL and CHG) | summary.continuous: exists | as 14-7.01, two measures | fixed decimals | |
+| 14-7.04 Concomitant medications | 149 to 150 (2) | safety | a dataset from SDTM CM (E28) | count.subjects, percent.subjects: exist | terms block, class A to Z, medication by the placebo count (`descending_in_column`), an overall row: exist | integer percents; a count of zero shown alone | See "The two tables of E28". No footnote. |
+
+Pages by table: 1, 1, 1, 3, 1, 1, 16, 1, 15, 2, 2, 33, 5, 4, 1, 2: 89 pages.
+
+### Methods
+
+Every statistical method the 16 tables need is in the registry today:
+`count.subjects`, `percent.subjects` (with a referenced denominator),
+`summary.continuous`, `test.chisq`, `test.anova.oneway` and
+`test.fisher.exact` (exact for any r x c table, E27). D1 needs no model and
+no CMH test.
+
+New entries (none is added before the session methods, issue #32, has
+merged; the base session sets the order):
+
+| Entry | Kind | For | What it fixes |
+| --- | --- | --- | --- |
+| `count.records` | descriptive, Python and R | 14-5.01, 14-5.02 | The number of records of the cell (the events), not of subjects. The house template `open-default@3/ars/common.yaml` names it already (`Mth_EventCount`); the registry has no entry, so the house's events column cannot be built today. Needs vectors and a template of `specfirst.recompute` (ADR-021). |
+| a p-value display entry (or options of one) | display | 14-1.02, 14-2.01, 14-5.0x, 14-6.02, 14-6.03 | D1 a bound text above the largest shown (above 0.99); D2 a flag appended below a threshold (an asterisk below 0.15); D3 trailing zeros dropped or kept, the leading zero of a bound dropped or kept; D4 rounding twice, to 4 and then to 3 decimals (E25). The lower bound exists as the part key `below`. |
+| a truncation entry | display | 14-5.0x, 14-7.04 | D5 a term cut at a number of characters (E25: 38 or 40). |
+
+A new entry changes `registry.json` and so `registry_sha256` in every
+generated kit.yaml and every reader task folder (CLAUDE.md, gotchas); an
+entry added does not fail read-2a's kept dry run (ADR-017). `display.pattern`
+itself is not changed: it binds that run. D6 (the minus sign of a value
+that rounds to zero) is a difference of display against statement 5 of
+`display.pattern`: it is classified (`formats`, a proof that builds the
+other rule) or becomes an option of a new entry, not a change of the
+existing one.
+
+### Layout kinds
+
+Measured against `specfirst.machine.layout` on `main`. The list in
+docs/state/real.md ("Next": a total column, threshold rules, sorts other
+than A to Z, p-value formats) is out of date: the amendment of std-2c to
+ADR-003 (2026-12-05) built the total column, the threshold of a terms
+block, the sorts `descending` and `descending_in_column`, the cell of a
+count of zero (`zero`) and the lower bound of a p-value (`below`).
+
+What the 16 tables still need:
+
+| Kind | What | Tables |
+| --- | --- | --- |
+| K1 | Statistics as columns: the rows are the groups of one or more row groupings (arm and visit; measure, position, arm and time), the columns the statistics of one or more analyses, with spanners over some | 14-3.10, 14-7.01, 14-7.02, 14-7.03 |
+| K2 | One row per pair of row groups (parameter and visit) whose cells are statistics in columns within each arm (count; mean and SD of the value; of the change), and rows of categories under a pair (the shifts) | 14-6.01, 14-6.04 |
+| K3 | Column sets: two blocks of columns, each the arms of another analysis set under its spanner, each with its own header count | 14-4.01 |
+| K4 | Levels of the stub: more than one level of row heading (lab category, parameter, visit, statistic; measure, position, arm, time) and stub cells beside the label (the pooled site; the arm's N in the body). Grid schema version 0 has `section`, `label` and `indent` only: the levels are written into those (joined texts), or the schema changes (an ADR the owner approves). ADR-044 proposes the first. | 14-1.03, 14-6.0x, 14-7.01 to 14-7.03 |
+| K5 | Extra cells on chosen rows of a groups block, not only its first row: the p-value on the "n" row of a characteristic, on chosen categories | 14-1.02, 14-2.01 |
+| K6 | `within` together with a groups block and a total row (three counts per arm, one row per site); and the cell of a terms block across two sub-columns per arm (subjects and events) | 14-1.03, 14-5.0x, 14-6.02, 14-6.03 |
+| K7 | Rows of a group shown only when it occurs: a category reached by no subject at that week has no row | 14-6.04 |
+| K8 | The count of an arm inside its spanner label: the grid keeps it as a header cell (ADR-003, decision 4); the comparison maps the CSR's spanner to label and count | 14-6.02, 14-6.03, 14-6.04 |
+| K9 | Analyses of two datasets in one output (chemistry from ADLBC, hematology from ADLBH): an analysis names its dataset, so the ARS file allows it; the builder, the trace and the recomputation are to be verified on it | 14-6.01 to 14-6.04 |
+
+Each kind lands with its unit tests and a planted layout that must fail
+(rule R5), in an amendment of real-4 to ADR-003, as real-5a, real-5b, issue
+#31, real-3 and std-2c did.
+
+### The parser of the CSR pages
+
+`specfirst.machine.csrparse` (refcheck, format 1) reads one page per
+output; it cuts a line into tokens of words joined by single blanks and
+places a token in the nearest column, and it holds that every word of the
+page stands in exactly one field. The 89 pages need, beyond it:
+
+| Need | What the pages show | Tables |
+| --- | --- | --- |
+| P1 | A table over several pages: the header and the titles repeat, the body goes on, a block or a parameter's rows split across a page break, the page number of the page header changes | 14-2.01, 14-5.01, 14-6.01, 14-6.02, 14-6.03, 14-6.04, 14-7.01, 14-7.02, 14-7.04 |
+| P2 | Cells and labels joined by a single blank (a label running into the first count; a count running into a mean), so tokens cannot be cut at two blanks: the columns come from the places of the header's labels | 14-3.10, 14-6.01, 14-7.01 to 14-7.03, some lines of 14-6.02 to 14-6.04 |
+| P3 | Cells with blanks inside them (a mean and its SD in brackets, padded unevenly by pdftotext) | 14-6.01, 14-6.02 to 14-6.04 |
+| P4 | A row label wrapped onto one or two more lines without cells (at the left margin or under the label) | 14-5.0x, 14-6.02, 14-6.03, 14-7.01 to 14-7.03 |
+| P5 | A header of several lines: spanners with an underline of `_` or `-`, sub-labels under each arm, the count inside a spanner, a header of the row labels over two lines, a header with a spanner inside dashes | 14-1.03, 14-3.10, 14-4.01, 14-5.0x, 14-6.0x, 14-7.0x |
+| P6 | Stub columns: two to five fields of the row heading side by side (pooled site and site; parameter, week and category; measure, position, arm, N and time) | 14-1.03, 14-6.04, 14-7.01 to 14-7.03 |
+| P7 | Section headings without cells, one of them underlined by a line of dashes | 14-6.01 to 14-6.04 |
+| P8 | Footnotes marked `[n]`, `NOTE:`, `NOTES:`, several `Note:` lines, a footnote without a marker, a footnote marker inside a row label | all |
+| P9 | A title over two lines; a table without footnotes | 14-6.03; 14-3.10, 14-7.04 |
+| P10 | Typing errors of the page kept as printed (a doubled bracket in a count, a missing blank in an arm's label) | 14-5.02 |
+
+Two constraints come with refcheck's records. Any change of csrparse.py
+moves the parser's SHA-256 in the five reference records of the efficacy
+tables: the parser must give the same five grids (their hashes stay, so
+their sign-offs stand) and the records are re-pinned with a reason. And
+the completeness check must hold on every one of the 89 pages: a word in
+no field or in two fails the parse.
+
+A multi-page table needs a reference record that names its pages: the
+`references` block of kit.yaml names one `page` today.
+
+### The two tables of E28
+
+- **14-7.04, concomitant medications.** SDTM CM is in the kit already
+  (`inputs/data/sdtm/cm.parquet`, pinned). The work: a yamaa spec of our
+  own for an ADCM-like dataset, from the SAP; what counts as concomitant
+  (taken during treatment, or any record) and how a missing class is shown
+  are decided against the CSR's own counts (the overall row; the class
+  shown for records without a class). The kit has no place yet for a spec
+  of our own beside Pilot 7's: a new folder of the kit (proposed
+  `gold/adam/`) and a build step that runs it after Pilot 7's project
+  (ADR-044). Its trace must reach the SDTM columns like every other.
+- **14-6.03, change from the previous visit.** No source in the kit holds
+  the dataset. Atorus reads two datasets for it and a copy of them is in
+  the PHUSE repository, in another edition of the pilot ADaM (E28); both
+  are hints, not truth (E22). The work: the definition of a clinically
+  significant change from the previous visit, read from the SAP, written
+  as a yamaa spec of our own over ADLBC and ADLBH (or LB), and held
+  against the CSR's printed counts and its p-values (the exact 3 x 3 test,
+  E27). If the SAP leaves the definition open and the counts cannot settle
+  it in time, the table moves to D2 and D1 ships without it (PLAN.md
+  section 15). Reading the PHUSE copy would be a new source: nothing may be
+  written into the fetch cache, so it is read on its public page at a
+  named commit as a hint only, and nothing of it is imported; pinning it is
+  the base session's call (question 3 below).
+
+### Decisions that will meet node N2
+
+None is decided here; each will be classified by recommendation with its
+proof (N2 as the owner set it for this wave) and sent to the base session
+as an SME point when a family has the proof. Known before any build:
+
+- E25, rounding a p-value twice and cutting terms at 38 or 40 characters
+  (14-5.01, 14-5.02): gold's rule or the CSR's.
+- E27, the reading of "abnormal" for the exact test (3 x 3 against 3 x 2)
+  in 14-6.02 and 14-6.03.
+- E26, the baseline of a lab value (the last value before the first dose,
+  unscheduled included, against Visit 1) where 14-6.01 and 14-6.04 show
+  one.
+- E15, race shown as origin in 14-2.01 (a custom grouping).
+- D6, the minus sign of a value that rounds to zero (14-6.01).
+- The definitions of E28 (14-6.03, 14-7.04).
+- Which rows of 14-1.02 carry a test, and on which table.
+
+### What other gates meet
+
+- `gates.RECOMPUTE_ANALYSES` is 69, the analyses of the kit's three
+  events. Every new event changes it, and the gates that count it
+  (issue-29, real-3) with it; `gates.PILOT_GRIDS`, `EFFICACY_GRIDS`,
+  `REAL5B_GRIDS` and refcheck's `gates.TEXTS` are per output and do not
+  change.
+- The review page of issue #31 (5.6 MB with five outputs) grows with every
+  output that has a panel per number. With 16 tables and several
+  thousand printed numbers it needs a measurement before the gate.
+- A new registry entry changes every generated kit.yaml and every reader
+  task folder (`registry_sha256`), as above.
+
+## Plan: the fan-out
+
+Proposed to the base session on 2026-12-09; the base session decides the
+number of sessions, the order and when each starts. real-4 starts no
+session itself.
+
+### The parts
+
+PLAN.md asks for 4 to 6 sessions by table family. Proposed: four family
+sessions, and this session for the shared pieces and the integration.
+
+| Part | Tables | Pages | Datasets | What is hardest |
+| --- | --- | --- | --- | --- |
+| real-4a, ADSL | 14-1.01, 14-1.02, 14-1.03, 14-2.01, 14-4.01 | 7 | ADSL | five layouts of four shapes (K3, K5, K6); E24 is its start |
+| real-4b, class and term | 14-5.01, 14-5.02, 14-7.04 | 19 | ADAE, ADSL, SDTM CM | the p-value and truncation rules (E25), an ADCM spec of our own (E28) |
+| real-4c, statistics by visit | 14-3.10, 14-7.01, 14-7.02, 14-7.03 | 11 | ADQSADAS, ADVS | statistics as columns (K1), windowed and LOCF visits, end of treatment |
+| real-4d, laboratory | 14-6.01, 14-6.02, 14-6.03, 14-6.04 | 52 | ADLBC, ADLBH | the most pages, two datasets per table, E27, a dataset of our own (E28) |
+
+If a fifth session fits the machine, real-4d splits into 14-6.01 and
+14-6.04 (real-4d, which then owns the lab decision records: baseline, the
+window during treatment, the end of treatment) and 14-6.02 and 14-6.03
+(real-4e, which reads them). With fewer sessions, the order below holds.
+
+### What each part touches, alone
+
+Each part works in its own worktree on a branch cut from `track/real4`
+after the shared pieces (below) have landed there, and merges
+`track/real4` again when a shared piece it needs lands. A part writes only:
+
+- `kits/cdiscpilot01/gold/events/csr-<part>.json`: its reporting event;
+- `kits/cdiscpilot01/gold/layout/Out14-<n>-<nn>.yaml`: its outputs'
+  layouts (Out14-1-01, Out14-2-01, Out14-5-01 and so on; not to be
+  confused with the example's Out14-1-1);
+- `kits/cdiscpilot01/gold/decisions/csr-<part>.jsonl`: its decision
+  records;
+- `kits/cdiscpilot01/gold/exceptions/csr-<part>.yaml`: the differences of
+  its outputs, once the exceptions file is split (shared piece 4);
+- `kits/cdiscpilot01/gold/adam/<dataset>.yaml`: its specs of our own
+  (real-4b ADCM, real-4d the change from the previous visit);
+- its block of `kits/cdiscpilot01/kit.yaml` (below);
+- `tests/unit/test_real4_<part>.py`, `docs/reports/real-4<x>.md`, and
+  notes in the shared notes folder; its lessons go into its report, and
+  this session numbers them into docs/lessons.md at integration.
+
+The one file two parts touch is kit.yaml: this session writes one
+`results` entry per part, between marker comments, with the part's event
+and an empty list of outputs, and a part edits only its own entry. The
+`references` block is written only by `specfirst kit lock cdiscpilot01
+--references`; when two parts' records meet at a merge, this session runs
+the lock again (it writes the same hashes when the grids are the same, and
+their sign-offs stand). `gold/signoffs.jsonl` is append-only: when two
+parts append at its end, git asks for the merge by hand, and the merge
+keeps both lines, which the check holds (ADR-032, decision 7).
+
+Everything else is this session's alone: `csrparse.py`, `csr.py`,
+`references.py`, `layout.py`, `grid.py`, `render.py`, `shells.py`, the
+registry and its engines, `specfirst.recompute`, `gates.py`, PLAN.md,
+ADRs, CLAUDE.md, docs/lessons.md, docs/state/real4.md and this report. A
+part that needs a change there asks this session through the base session
+and merges it from `track/real4`.
+
+### The shared pieces, first, in this order
+
+0. Wait for refcheck to merge (ADR-032; issues #43 and #39). Until then
+   nothing of csr.py, the reference records or gold/exceptions.yaml
+   changes. Meanwhile: ADR-044 drafted (below), and a parse of the 89
+   pages tried in a scratch copy, outside the repository, to size P1 to
+   P10.
+1. Merge main into `track/real4`. The parser (P1 to P10): every page of
+   the 16 tables parsed with completeness; a reference names its pages
+   (`pages: [first, last]` beside `page`); the five efficacy grids
+   unchanged; planted defects (a dropped column, row, continuation page,
+   wrapped label line). The records of the five efficacy outputs re-pinned
+   with a reason.
+2. The kit scaffolding: one `results` entry per part in kit.yaml; the
+   exceptions file split by part (`exceptions` a list, like `decisions`);
+   the folder `gold/adam/` for specs of our own and the build step that
+   runs them; the gate `real-4` in `gates.py`, which takes its outputs
+   from kit.yaml and asks for all 16 (its counts are pinned at
+   integration). The parts can start here.
+3. The layout kinds, each with tests and a planted layout, in the order
+   the parts need them: K5 and K4 (real-4a, real-4b), K6 and K8 (real-4a,
+   real-4b, real-4d), K1 (real-4c), K3 (real-4a), K2, K7 and K9 (real-4d).
+   Each lands on `track/real4` as it passes, and the base session is told.
+4. The registry entries, after methods has merged: `count.records`
+   (real-4b), the p-value display rules D1 to D4 (real-4b; real-4a and
+   real-4d use D3), the truncation D5 (real-4b), with vectors, the R
+   implementation, recomputation templates, `registry.json` and
+   `env/engines.json` written again.
+5. Integration: the parts merged into `track/real4` one at a time, the
+   references locked, the counts of the gate pinned, `RECOMPUTE_ANALYSES`
+   and the other gates' counts updated, the review page measured; the gate
+   on a clean clone; the fresh-context review; this session tells the base
+   session before it merges to main.
+
+### Order of the parts
+
+real-4a and real-4b first: they start from E24 and E25, and their kinds
+(K4, K5, K6) come first. real-4c next (K1). real-4d last: the most pages,
+the dataset of E28 and the riskiest table (14-6.03, which may move to D2).
+If all four start at once, they share the heavy lock slots; a build of the
+pilot kit runs both engines on every event of the kit.
+
+### ADR-044
+
+Reserved for real-4. Proposed content, for the base session to approve
+when the text is ready: the reference of a table over several pages and
+the parser's needs P1 to P10; the levels of the stub within grid schema
+version 0 (K4); specs of our own for data the reference ADaM lacks, their
+folder in the kit and their build step (an addition to the kit layout of
+PLAN.md section 8, as ADR-001 to ADR-003 made); the exceptions file split
+by part; the new registry entries; the parts real-4a to real-4d, merged
+into `track/real4` and not into main, with one gate and one review for
+real-4. The layout kinds go into an amendment of real-4 to ADR-003.
+
+### Questions for the base session
+
+1. The split: four parts as above, or five with the laboratory split.
+2. The order and the start: all parts once shared piece 2 has landed, or
+   real-4a and real-4b first.
+3. The PHUSE copy of the datasets of 14-6.03 (E28): read as a hint on its
+   public page at a named commit (nothing fetched or imported), or pinned
+   as a source by whoever may write the fetch cache, or not read.
+4. Whether the parts' merges into `track/real4` need a review of their
+   own (rule R7 applies to the work package; a reviewer per part would
+   also sign the parsed grids of its pages against their images, as
+   ADR-032 asks, 89 pages in all).
