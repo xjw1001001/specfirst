@@ -356,9 +356,14 @@ Other open points:
   maxima of the vital signs, the Fisher p-value of 1), 4 by floating error
   at a half; the 6 minima and maxima of height follow the SAP's template
   (custom:demog-decimals).
-- Layout kinds not built yet: a total column, threshold rules; the sort of
-  rows other than A to Z. Display rules that are not registry entries yet:
-  p-value formats and the truncation of long terms (E25).
+- Layout kinds: the total column, the threshold of a terms block, the sorts
+  by frequency, the cell of a count of zero and the lower bound of a
+  p-value (`below`) exist since the amendment of std-2c to ADR-003
+  (2026-12-05). What the 16 tables of real-4 still need (K1 to K9), and the
+  display rules that are not registry entries yet (the rest of the p-value
+  formats, the truncation of long terms, E25), are listed in
+  docs/reports/real-4.md and docs/state/real4.md (real-4 runs in its own
+  worktree on `track/real4`, from 2026-12-09).
 
 ## Handed over by real-3
 

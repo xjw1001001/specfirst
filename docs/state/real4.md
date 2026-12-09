@@ -42,11 +42,28 @@ difference and its proof, every cell traced. Worktree
     (P6); the five efficacy grids must stay byte for byte.
   - E28: 14-7.04 from SDTM CM (in the kit) through a spec of our own;
     14-6.03 needs a definition from the SAP, a spec of our own, and may
-    move to D2 (PLAN.md section 15).
-- Step 2, the fan-out: proposed to the base session on 2026-12-09
-  ("Plan: the fan-out"): four parts (real-4a ADSL, real-4b class and term,
-  real-4c statistics by visit, real-4d laboratory), the shared pieces
-  first by this session, four questions. Waiting for its answer.
+    move to D2 (PLAN.md section 15). PHUSE (`phuse`, `398a6d3`) and
+    Atorus (`atorus`, `fc8d658`) are pinned sources: their copies and
+    programs are hints, read from the fetch cache through specfirst's own
+    fetch and readers, never written there by hand; the CSR is the only
+    reference.
+  - refcheck's parser (`319dcae`), run in a scratch copy on the 89 pages:
+    8 parse complete, 81 fail in the header (no line of counts 26, a count
+    inside a spanner 37, a line of sub-labels 16, a typing error 1, stub
+    columns 1).
+- Step 2, the fan-out: agreed by the base session on 2026-12-09 (report,
+  "The base session's answers"). Four parts: real-4a ADSL (14-1.01,
+  14-1.02, 14-1.03, 14-2.01, 14-4.01), real-4b class and term (14-5.01,
+  14-5.02, 14-7.04), real-4c statistics by visit (14-3.10, 14-7.01 to
+  14-7.03), real-4d laboratory (14-6.01 to 14-6.04; a split decided when
+  it is about to start). This session owns every shared file and builds
+  the shared pieces first; the base session makes the parts' worktrees
+  from `track/real4` and starts them: real-4a and real-4b when shared
+  piece 2 is pushed (this session tells it), real-4c when its layout
+  kinds are in, real-4d last. One fresh-context review per part before it
+  merges into `track/real4` (it signs the part's parsed grids against the
+  page images, and its exceptions), and one final review of real-4 before
+  main.
 - Waiting for refcheck (`origin/track/real`, ADR-032) to merge: until then
   `specfirst.machine.csr`, the reference records and
   gold/exceptions.yaml do not change here.
@@ -55,14 +72,17 @@ difference and its proof, every cell traced. Worktree
 
 ## Next
 
-- On the base session's answer: draft ADR-044 (references over several
-  pages, levels of the stub, specs of our own in the kit, exceptions by
-  part, the registry entries, the parts) and the amendment of real-4 to
-  ADR-003 (the layout kinds); send the texts to the base session.
+- Draft ADR-044 (references over several pages, levels of the stub, specs
+  of our own in the kit, exceptions by part, the registry entries, the
+  parts) and send it to the base session; the layout kinds go into an
+  amendment of real-4 to ADR-003 as each is built.
 - Once refcheck is on main: merge main, then the shared pieces 1 and 2 of
-  the report (the parser, the kit scaffolding and the gate), so the parts
-  can start; then the layout kinds in the order the parts need them; the
-  registry entries after methods.
-- Heavy jobs only under a heavy lock slot (the base session's slots 0 to
-  2; slot 0 alone for CDISC CORE). `make install` was run here once, under
-  slot 1 (2026-12-09, `doctor: ok`).
+  the report (the parser, the kit scaffolding and the gate), and tell the
+  base session when piece 2 is pushed; then the layout kinds in the order
+  the parts need them; the registry entries after methods.
+- Heavy jobs only under a heavy lock slot. Until the gates of ops' base-0
+  and gen-1a have started, a job queued by hand goes on slot 2 (`taskset
+  -c 8-11`) or slot 3 (`taskset -c 12-15`), whichever has the shorter
+  queue in /proc/locks, with `SPECFIRST_HEAVY_LOCK` set to the slot's
+  lock; slot 0 is for CDISC CORE alone, which no real-4 job needs. `make
+  install` was run here once, under slot 1 (2026-12-09, `doctor: ok`).

@@ -8,8 +8,9 @@ classes of the differences and the review follow in later sections.
 ## Status
 
 - Step 1, the inventory: this section ("Plan: the inventory"). No code yet.
-- Step 2, the fan-out: proposed to the base session ("Plan: the fan-out");
-  the base session decides the number of sessions and the order.
+- Step 2, the fan-out: proposed to the base session ("Plan: the fan-out")
+  and agreed on 2026-12-09, with its answers to the four questions
+  ("The base session's answers").
 - Nothing is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -213,10 +214,15 @@ measured yet.
   against the CSR's printed counts and its p-values (the exact 3 x 3 test,
   E27). If the SAP leaves the definition open and the counts cannot settle
   it in time, the table moves to D2 and D1 ships without it (PLAN.md
-  section 15). Reading the PHUSE copy would be a new source: nothing may be
-  written into the fetch cache, so it is read on its public page at a
-  named commit as a hint only, and nothing of it is imported; pinning it is
-  the base session's call (question 3 below).
+  section 15), and this report records the move. The PHUSE repository is a
+  pinned source already (`phuse`, commit `398a6d3`, third_party/SOURCES.md
+  and PLAN.md appendix A; the first version of this section said it would
+  be a new one, which was wrong). Its copy of the two datasets is read from
+  the fetch cache through specfirst's own fetch and readers, a zip in
+  memory, as a hint only: nothing is written into the cache by hand,
+  nothing of its data is committed, and the CSR stays the only reference
+  (the base session's answer 3). Atorus's programs are pinned too
+  (`atorus`, `fc8d658`).
 
 ### Decisions that will meet node N2
 
@@ -369,10 +375,38 @@ real-4. The layout kinds go into an amendment of real-4 to ADR-003.
 1. The split: four parts as above, or five with the laboratory split.
 2. The order and the start: all parts once shared piece 2 has landed, or
    real-4a and real-4b first.
-3. The PHUSE copy of the datasets of 14-6.03 (E28): read as a hint on its
-   public page at a named commit (nothing fetched or imported), or pinned
-   as a source by whoever may write the fetch cache, or not read.
+3. The PHUSE copy of the datasets of 14-6.03 (E28): how it may be read.
 4. Whether the parts' merges into `track/real4` need a review of their
    own (rule R7 applies to the work package; a reviewer per part would
    also sign the parsed grids of its pages against their images, as
    ADR-032 asks, 89 pages in all).
+
+### The base session's answers (2026-12-09, for the owner)
+
+The inventory, the plan, this session's ownership of the shared files and
+the order are agreed.
+
+1. Four parts. Whether real-4d splits is decided when it is about to
+   start; it starts last, when the parser and the layout kinds are known.
+   The heavy lock slots, not the sessions, are the limit.
+2. real-4a and real-4b start once shared piece 2 is done; real-4c when the
+   layout kinds it needs are in; real-4d last. This session tells the base
+   session when piece 2 is pushed; the base session makes the parts'
+   worktrees from `track/real4` and starts the sessions.
+3. PHUSE is a pinned source (above): its ADLBCPV and ADLBHPV are read from
+   the fetch cache through specfirst's own fetch and readers, as a hint
+   only; the cache is never written by hand, the data are never
+   committed, a zip is read in memory, and the CSR stays the only
+   reference. If 14-6.03 cannot be settled from the SAP and the CSR, it
+   moves to D2 and the report records the move.
+4. Both: one fresh-context review per part before it merges into
+   `track/real4`, which signs the part's parsed grids against the page
+   images (ADR-032) and its exceptions; then one final fresh-context
+   review of real-4 as a whole (shared pieces, integration, gate) before
+   main.
+
+Heavy jobs: slot 3 is open (`taskset -c 12-15`, lock
+`/run/lock/specfirst-heavy.3.lock`); until the gates of ops' base-0 and
+gen-1a have started, a job queued by hand goes on slot 2 or 3, whichever
+has the shorter queue, with the slot's `SPECFIRST_HEAVY_LOCK`. No real-4
+job needs CDISC CORE.
