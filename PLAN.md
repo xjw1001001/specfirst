@@ -510,6 +510,12 @@ a decision, a phrasing or a data pattern the catalog lacks, add it to the
 catalog and the generator. Do not tune reading knowledge on Tier B or C.
 They are the honest test of transfer.
 
+The FOIA releases on phmpt.org (ADR-043) add four COVID-19 vaccine trials
+to Tier C: their SDTM, the sponsors' ADaM and programs, SAPs and CSRs, with
+no licence; fetched, never committed. mRNA-1273-P201, mRNA-1273-P301 and
+C4591001 serve reproduction (ADR-042). BNT162-01 is held out for reading:
+nobody reads it before its exam.
+
 ### 6.2 Design model
 
 `design.yaml` is the generator's internal description of a study. Its terms

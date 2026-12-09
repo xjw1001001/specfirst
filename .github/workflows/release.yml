@@ -1,0 +1,72 @@
+# A release (issue #56, docs/decisions/ADR-036.md).
+#
+# Runs only on a tag vX.Y.Z, and a tag is the owner's act (PLAN.md section
+# 2.1, rule 6): nothing here runs on a branch, a pull request or a schedule.
+# It holds the tagged commit to the rules of a release, builds the wheel, the
+# sdist and the engine files, and leaves them on a DRAFT release. Publishing
+# the draft is the owner's act too; with immutable releases switched on, the
+# published release and its assets can no longer change.
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.repository == 'xjw1001001/specfirst'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # the draft release and its assets; nothing else is written
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0 # the tags and the history: the changelog is held to git log
+          persist-credentials: false
+      - name: Python environment from the lock file
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --require-hashes --only-binary=:all: -r env/requirements.lock
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --no-build-isolation -e .
+      - name: ASCII check
+        run: .venv/bin/python -m specfirst.asciicheck
+      - name: Lint
+        run: .venv/bin/python -m ruff check .
+      - name: Unit tests
+        run: .venv/bin/python -m pytest -m "not evidence" -q
+      - name: The tagged commit is that release
+        # One version, the tag's; the changelog has its section with a date; the
+        # decision records of that section are those git added since the last
+        # release; env/engines.json is the manifest of this commit and continues
+        # the one of the last release.
+        run: .venv/bin/python -m specfirst.release check "$GITHUB_REF_NAME"
+      - name: Wheel and sdist
+        run: |
+          .venv/bin/python -m pip wheel --quiet --disable-pip-version-check --no-deps \
+            --no-build-isolation --wheel-dir dist .
+          .venv/bin/python -c "from setuptools import build_meta; print(build_meta.build_sdist('dist'))"
+      - name: Engine files
+        # Every file of the manifest by its SHA-256, then under its asset name
+        # next to engines.json; then fetched once more from those assets alone,
+        # as a reader of the release will.
+        run: |
+          .venv/bin/specfirst engines fetch --to build/engines
+          .venv/bin/specfirst engines fetch --to build/engines --verify
+          .venv/bin/specfirst engines assets dist --to build/engines
+          cp env/engines.json dist/engines.json
+          .venv/bin/specfirst engines fetch --from dist --to build/engines-from-assets
+          (cd dist && sha256sum -- * > ../build/SHA256SUMS && mv ../build/SHA256SUMS .)
+          cat dist/SHA256SUMS
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .venv/bin/python -m specfirst.release notes "$GITHUB_REF_NAME" > build/notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file build/notes.md dist/*

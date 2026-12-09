@@ -678,4 +678,4 @@ Left open, for whoever takes them up:
   end-to-end row per round and input set, after score-parts is on main.
 - For the read track, not fixed here: `canary.Canaries.find` misses a string
   that is a canary piece alone when the piece begins or ends with a blank
-  (lesson 113); the round check has its own matcher.
+  (lesson 122); the round check has its own matcher.
