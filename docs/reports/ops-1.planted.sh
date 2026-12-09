@@ -236,6 +236,11 @@ planted "the reserve and the floor are read only when slot 1 is asked (review G5
   $'    locks = slot_files()\n' \
   "$T/test_resources.py::test_a_reserve_or_floor_that_cannot_be_read_refuses_the_job_at_once"
 
+planted "the helper pins itself, not the script's shell (review G1)" \
+  src/specfirst/resources.py '    cpus = _pin(slot, 0 if pid is None else pid)' \
+  '    cpus = _pin(slot, 0)' \
+  "$T/test_clean_clone.py::test_the_script_and_its_gate_run_on_the_processors_of_the_slot"
+
 planted "the script drops the reason the slots cannot be read (review G5 a)" \
   scripts/clean_clone_gate.sh '"slot-paths): ${slots:-no output}" >&2' '"slot-paths)" >&2' \
   "$T/test_clean_clone.py::test_slots_that_cannot_be_read_stop_the_script_with_the_reason"
