@@ -86,6 +86,7 @@ first commit.
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
+- ADR-039: The round record: counts only, written once (read-1d, issue #47)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 
