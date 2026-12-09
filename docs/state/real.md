@@ -406,6 +406,10 @@ admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
   pass 13 signed the answer 789a7af with N39 (CHG reads `_ELIG` through
   BASE) and N40 (wording), answered after it with its words
   (real-6.review.md).
+- Merged to main as 37d4aeb on 2026-12-09 (parents b58f27f and d8684a4,
+  the tree of d8684a4); CI on main at 37d4aeb passed: ci 48342796287,
+  reader 48342796284, pages 48342796278. The base session holds SME-76 to
+  SME-78 at d8684a4, SME-77 with "none on this data".
 - Only the pilot's gates run A5-adapted of tests/pilot, which holds every
   Python file of src/ and tests/ to the cached sources: real-2 is a touched
   gate of every change that adds one (lesson 147;
