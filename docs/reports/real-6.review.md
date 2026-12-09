@@ -2483,3 +2483,262 @@ relabel per place and no flag in a map, already meets them. N31 and N32
 can follow. The signature, when given, covers the code, the kit and the
 ADR; the report's `<<...>>` sections and the gate's run come in a later
 pass.
+
+## Pass 10 (d804a73)
+
+Reviewer: a fresh-context agent, 2026-12-09. Subject: the answer to pass
+9, `git diff 7d9634b 917b88e` (8 files, 382 insertions, 24 deletions; 280
+of the insertions are pass 9's text in this file, committed as the
+reviewer wrote it, no earlier line changed); the merges of origin/main in
+`4dceee1` (read-1d) and `65b01da` (`283e431`, the SME list to SME-84);
+and `d804a73`, which lists ADR-042 in CHANGELOG.md. `d804a73` is the head
+of `track/pvkit`, origin/main is `283e431`, and the worktree was clean at
+`d804a73` when I read it and when I wrote this. File and line numbers are
+those of `d804a73`. Since the merge, real-6's lessons 119 to 133, as
+passes 1 to 9 cite them, are lessons 124 to 138 (n + 5); this pass uses
+the new numbers. docs/reports/real-6.md is a draft: its `<<...>>`
+sections wait for the gate run, which was running in the worktree while
+I worked, and are not judged.
+
+### Scope and method
+
+Read in full: passes 1 to 9; the diff `7d9634b..917b88e`;
+src/specfirst/reproduce.py; tests/reproduce/test_reproduce_pharmaverse.py
+(P1 to P13, `our_values`, the docstring); the relabel tests of
+tests/unit/test_reproduce.py; docs/decisions/ADR-042.md;
+docs/reports/real-6.md as written; the pvkit section of
+docs/state/real.md; lessons 124 to 138; the header and the four relabels
+of gold/exceptions.yaml. For the merges: `git diff 283e431 d804a73` file
+by file, and in full its parts of gates.py, cli.py, kit.py,
+compile/backlog.py, CHANGELOG.md, docs/lessons.md and
+docs/state/real.md. The executor's harness (sim_cases.py) was read (it
+reads the saved tables and writes nothing) and run as it is.
+`7d9634b`'s reproduce.py, taken from git into my scratch folder, was
+loaded beside the worktree's code.
+
+Not run, per the brief: the gate, `specfirst reproduce`, `specfirst
+build`, pytest of tests/reproduce, the clean-clone script; build/ was not
+touched. My scripts lived in a folder of my own in the session's scratch
+folder and read the saved Parquet tables of /root/pvkit/dev with the
+project's environment. Every plant below is a copy changed in memory, and
+every planted entry was loaded from YAML text by `load_exceptions`
+together with the kit's own entries (new ones appended), pinned as a
+writer pins them where its proof pins. For rule R5, each part of the fix
+was undone in a copy of reproduce.py loaded in memory as
+`specfirst.reproduce`; the worktree's file was not changed.
+
+```text
+$ git log --first-parent --oneline 7d9634b..d804a73
+d804a73 real-6: list ADR-042 in the changelog
+65b01da Merge origin/main (the SME list to SME-84) into track/pvkit
+4dceee1 Merge origin/main (read-1d) into track/pvkit
+917b88e real-6: one relabel at a place, a flag apart from a number (the ninth review's F12)
+$ git diff --stat 7d9634b 917b88e
+8 files changed, 382 insertions(+), 24 deletions(-)
+$ git diff --stat 283e431 d804a73
+25 files changed, 7100 insertions(+), 22 deletions(-)        (real-6's files only)
+$ real-6's patch against its base before the merges (da974f5..917b88e) and after them
+  (283e431..65b01da), the changed lines of each file compared
+24 files, 7099 insertions and 22 deletions each; equal in 22 files; docs/lessons.md and
+  real-6.md differ by lesson numbers only (real-6.md: 120, 121, 132 -> 125, 126, 137)
+$ git diff 283e431 d804a73 -- gates.py CHANGELOG.md docs/lessons.md docs/state/real.md
+additions only: gates.py real-6's REPRODUCE_DEFECTS, REPRODUCE_TESTS, its four checks
+  and the gate "real-6" (main's `_rounds` and gate "read-1d" as on main); CHANGELOG.md
+  the line of ADR-042; lessons.md rows 124 to 138; real.md the section pvkit
+$ git diff --stat 283e431 d804a73 -- standard/ env/
+standard/BACKLOG.yaml only
+$ git diff 283e431 d804a73 -- PLAN.md
+the row D of 6.1 and three rows of Appendix A
+$ python: docs/lessons.md at d804a73 against 283e431 and 917b88e
+main's file is the first 129 lines, byte for byte (rows 1 to 123 unchanged); real-6's
+  15 rows of 917b88e (119 to 133) are rows 124 to 138, each equal to its old row with
+  every number 119 to 133 in it moved by 5 (15 of 15); "lesson 88" in row 127 kept
+$ grep -n -i lesson docs/reports/real-6.md docs/state/real.md docs/decisions/ADR-042.md
+real-6.md:95 lesson 125 (R integers as int64), :101 lesson 126 (entries that share a
+  place), :317 lesson 137 (`_order`); real.md and ADR-042 cite no lesson of real-6
+$ python -m specfirst.lessons --against origin/main
+lessons: 138 rows, numbered 1 to 138, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision
+  records, the engine manifest
+$ each of the 25 files at d804a73 (git blobs): CR bytes, bytes above 0x7F, tabs, last byte
+cr=0 high=0 tab=0 last=0a (all 25)
+$ python: kit.tracked_data_problems over asciicheck.maintained_files
+1412 maintained files, problems []
+$ ruff check, the project's rules and --preview --select E301,E302,E303,E305,E225,E501:
+  reproduce.py, gates.py, the two test files
+All checks passed! (both)
+$ . scripts/env.sh; pytest -q -p no:cacheprovider tests/unit/test_reproduce.py
+46 passed in 12.64s
+
+$ python sim_cases.py <worktree> /root/pvkit/dev        (the executor's harness)
+check: ok True; 0 problems; entries 240; pins 37
+P8-relabel, P9-input, P10-ours, P11-copies, P12-equal, P13-eot: as asserted
+our_values: 11 of 11, 52 of 52, 2449 of 2449, 2079 of 2079, 4310 of 4310,
+  23764 of 23764, 265 of 265, 4511 of 4511, 32092 of 32092
+$ python: 7d9634b's reproduce.py and d804a73's, the saved tables
+both ok True; every variable's differing keys and the rows only one side has: equal;
+  the shares and counts of the 240 entries: equal; each entry's conditions select the
+  same rows; the 37 digests of ours equal, every pin of exceptions.yaml is its digest,
+  and rp.pinned writes the 37 pins; built_sha256 equal (ADSL 981f65c0429779fb,
+  ADAE 8af20790f60e3d23, ADVS 32226caea3e7e8cd)
+the kinds of value on the matched cells, both sides: None, float, str; no flag
+
+$ python: pass 9's builds at d804a73 (ours-stated holds on each)
+S1 our SEX U for all 306 + {F: U} where SEX F and {M: U} where SEX M:
+  "ADSL.SEX: 2 relabels (adam.ADSL[7], adam.ADSL[8]), one map is allowed", alone
+S2 Week 2 numbered 5 + the kit's AVISITN relabel split, {2: 5} where AVISITN 2:
+  "ADVS.AVISITN: 2 relabels (adam.ADVS[7], adam.ADVS[24]), one map is allowed", alone
+B1 Weeks 2 and 4 numbered 1 (5231 records) + the kit's map with 2: 1, 4: true:
+  "adam.ADVS[7]: 2495 cells differ under the map ...", alone (the Week 4 records)
+B1' the same build with 2: true, 4: 1: 2736 cells differ under the map
+B0 Week 2 numbered 0 + 2: false: 2736 cells differ under the map
+O1 Week 2 numbered 201 + 2: 201: ok True (N31, stated now)
+$ python: the one-relabel rule in other forms
+S1 with {M: U} of class template_rule; S1 with no `where` on either; S1 as one entry
+  `variables: [SEX, SEX]`; S2 with {2: 5} a list entry of class template_rule:
+  each "<dataset>.<variable>: 2 relabels (...), one map is allowed"
+$ python: one relabel, other routes (a planted build, or the kit's)
+None: Week 2 missing, 2: null                    the map gives two values one label
+NaN: Weeks 2 and 4 NaN, 2: .nan, 4: .nan         the map gives two values one label
+NaN: Week 2 NaN, 2: .nan                         ok True (no other NaN: no merge)
+NaN as a key, .nan: 3                            the map names values no differing cell has
+Week 2 numbered 5, 2: 5.00000000001              the map gives two values one label
+the key 2.00000000001 for 2                      2736 cells differ under the map; unused
+the key '2' for 2; the label '4'; Week 2 numbered 5 with the label '5'
+                                                 2736 cells differ under the map (each)
+the reference's Week 2 set to 1, true: 4 for 2  2736 cells differ; unused ['True']
+  the same with 1: 4                             ok True
+S3 our SEX U + {F: U} where SEX F and a `cells` where SEX M, pinned: ok True (shares
+  179 and 127); the same build with one `cells`, pinned: ok True
+$ python: rule R5, each part of the fix undone in memory
+the one-relabel rule out: P8 fails at test_reproduce_pharmaverse.py:242 (problems []),
+  the unit test at test_reproduce.py:315
+`same` without its flag clause: P8 fails at 250 (problems []), the unit test at 323
+`_kinded` returning (False, value): P8, the three relabel unit tests and the kit pass;
+  the flag key above (true: 4 for the reference's 1): ok True
+```
+
+What holds, checked against the code and the data. `same`
+(reproduce.py:157-169) now holds a flag equal to a flag only. That
+changes one pair of kinds, a flag beside a number, and nothing else:
+`compare` never meets it, since a boolean column beside a number column
+differs in kind and every cell then differs before `same` is asked
+(294-302), and a column of kind null holds None only; a condition
+(330-332) meets it only where its value and the column are a flag and a
+number, and the kit's conditions select the same rows as at `7d9634b`;
+the digest
+tagged a flag apart before (`_canon`, 172-184). On the saved tables the
+comparison, the 240 shares, the 37 digests and the three `built_sha256`
+are those of `7d9634b`, and no matched cell holds a flag. `_kinded`
+(619-622) keys the relabel's map, its values, `held` and `unused` by
+flag or not (652-675), so a flag key names no number (the plant above).
+The sort of labels (625-634) groups None, flags, numbers and texts, and
+`same` now holds only within a group, so labels it sees as one stand side
+by side; B1 fails because the label true does not give our 1, which is
+what P8 asserts, and decision 6 says. The one-relabel rule (756-759)
+counts the relabels of a place whatever their class, `where` or form (a
+list entry, the same variable named twice) and fails the run with one
+line; S1 and S2 fail with that line alone. The kit, with one relabel at
+each of ADSL.AGEGR1, ADVS.AVISIT, ADVS.AVISITN and ADVS.PARAM and no flag
+in a map, passes unchanged.
+
+No other route to a merge by one relabel that I tried passes: None, NaN,
+a label within the tolerance, a key within it, a key or a label of
+another kind than the column (above). By the code, inside a relabel a
+date is its ISO text (`_plain`), so a relabel can state that a column
+went from date to text; that merges nothing, and such a variable differs
+on every cell.
+What is left is N31's form: a label that is a value ours gives rows
+another entry explains. S3 merges F and M in ours with a relabel and a
+pinned `cells`, as O1 merges Week 2 and a retrieval visit; the relabel's
+claim over the reference's values holds, the same build passes with one
+`cells` (the writer's claim decision 7 states), and ADR-042.md:273-277
+now says so.
+
+P1 to P13 and `ours-stated` match decision 8 (ADR-042.md:279-287):
+gates.py:640-644 names P1-value to P13-eot and `ours-stated`, and CASES
+of the test module holds the same thirteen. P8's description (20-26)
+names its new plants. P8 to P13 fail on the saved tables as asserted;
+P1 to P7 were not run here and are as at `7d9634b` (the diff of the test
+module touches P8 and the docstring only); the gate runs them. Each part
+of the fix but `_kinded` fails a plant when undone (N33).
+
+The merges. `git diff 283e431 d804a73` names real-6's 25 files only, and
+real-6's patch against main after the merges is, file by file, the patch
+it had against its old base, but for the lesson numbers and the line of
+CHANGELOG.md: the merges took main whole, lost or altered none of its
+content, and changed nothing of real-6's but its numbers. gates.py keeps
+read-1d's `_rounds` and gate "read-1d" beside REPRODUCE_DEFECTS and
+REPRODUCE_TESTS. docs/lessons.md keeps main's 123 rows byte for byte, and
+real-6's rows follow as 124 to 138, their cross-references moved with
+them (134: "lessons 129, 131 to 133"; 135: "lesson 134"; 138: "lesson
+136"). The report's three lessons point at the right rows; the state and
+the ADR cite none. CHANGELOG.md:91 lists ADR-042 with its title, and the
+release check of gate repo-1 passes. ASCII, LF, no data in git; against
+main PLAN.md changes in the approved rows only and standard/ in
+BACKLOG.yaml only, so no frozen version moves; lessons numbered after
+main's 123.
+
+### Findings
+
+#### Pass 9's findings
+
+- F12: closed. Two relabels at one place are refused whatever their
+  class and `where`, a flag is not a number in `same`, and the map is
+  keyed by kind; S1, S2 and B1 fail for the reasons P8 and the unit test
+  assert, and each of the first two parts fails a plant when undone. The
+  kit's differences, shares, digests and pins do not move. The merge of
+  S1 is still possible in N31's form (S3), which decision 7 now states.
+- N31: answered in proportion: the sentence pass 9 proposed is in
+  "What a proof does not hold" (ADR-042.md:273-277), and the report's
+  "What the checks do not cover" points to it (389-390).
+- N32: answered: real-6.md:265-271 is wrapped, "every pin is that
+  digest:" is one line (332-333), and lesson 137 names the digests that
+  moved, as pass 9 measured. The rewrap left a short line (N34).
+
+#### N33. The keying by kind has no plant (rule R5)
+
+`_kinded` (reproduce.py:619-622) keeps a flag key of a relabel's map from
+naming a number (652-675); the report counts it in F12's fix
+(real-6.md:311-312). With it undone in memory, P8, the three relabel unit
+tests and the kit pass; only my plant fails: the reference's Week 2 set
+to 1 and the kit's AVISITN map with true: 4 in place of 2: 4 passes,
+though decision 6 holds a flag and a number apart. B1 and the unit
+test's flag are labels, which `same` refuses on its own. The code as
+committed is right, and the route needs a flag written as a key in a map
+of numbers; what is missing is the plant. Fix: one case in
+`test_a_relabel_is_one_to_one_on_the_rows_it_does_not_select`, e.g. the
+reference's VISN [1.0, 4.0, 6.0] against ours [5.0, 4.0, 6.0] with
+{true: 5}, asserting "the map names values no differing cell has:
+['True']" and the cell that differs under the map.
+
+#### N34. Words
+
+- ADR-042.md:167 (55 columns) and 189 (19 columns, "9, F12). A proof")
+  break their paragraphs inside a sentence, and real-6.md:270 (42
+  columns) is N32's rewrap; all three are new since `7d9634b`.
+- gold/exceptions.yaml:44-45 says that several entries may share a
+  place, and not that a place has one relabel; the check says it when it
+  refuses. A word there would tell the writer first.
+
+### Verdict
+
+SIGNED. Pass 9's F12 is closed: a place has one relabel, whatever the
+class and selection of its entries; `same` holds a flag apart from a
+number, which changes no other comparison (on the saved tables the
+comparison, the 240 shares, the 37 pins and the three digests of the
+build are those of `7d9634b`); and the map is keyed by kind. S1, S2 and
+B1 fail for the reasons asserted, and None, NaN, the tolerance and keys
+or labels of another kind give no merge; what remains is N31's form,
+which ADR-042 decision 7 now states. N31 and N32 are answered in
+proportion. The merges of read-1d and of the SME list keep main whole:
+the branch adds only real-6's 25 files, gates.py keeps read-1d's checks,
+main's lessons stand and real-6's follow as 124 to 138 with their
+references, and CHANGELOG.md lists ADR-042 as the release check wants.
+What the kit claims holds on the data: the 240 entries and 37 pins, every
+claim of `our_values`, P8 to P13 as asserted, and decision 8 and the
+gate's ids alike. No blocking finding remains. N33 (a plant for the
+keying by kind) and N34 can follow. The signature covers the code, the
+kit and ADR-042 as they stand at `d804a73`; the report's `<<...>>`
+sections and the gate's run come in a later pass.
