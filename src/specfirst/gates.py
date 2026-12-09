@@ -163,7 +163,7 @@ def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[
 
 
 def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
-    """A check of specfirst.progressgate (gate site-1), imported when it runs."""
+    """A check of specfirst.progressgate (gates site-1, site-2), imported when it runs."""
     def run(root: Path, out: Callable[[str], None]) -> bool:
         from specfirst import progressgate
 
@@ -1851,6 +1851,41 @@ GATES: dict[str, tuple[Check, ...]] = {
               "hours (the script is the pinned one, the label, the rule; node runs it in "
               "pages.yml); pushcheck folder; kit IDs; each planted",
               _root_check(_progressgate("page_check"))),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # ADR-040, amendment of site-2: the page as a dashboard. The checks of site-1, then the
+    # reading without scripts, the cards of a phone and the colours of both themes, each on
+    # the checkout's page and on a page with scored rounds, each with its plants.
+    "site-2": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("workflow", "python -m specfirst.progressgate workflow: pages.yml; seven "
+              "planted workflows", _root_check(_progressgate("workflow_check"))),
+        Check("same bytes, no network", "python -m specfirst.progressgate twice: two builds "
+              "in two processes; a connection under the cut; other API answers; a branch "
+              "whose standard cannot be read", _root_check(_progressgate("twice_check"))),
+        Check("round files", "python -m specfirst.progressgate rounds: a record of round@0 "
+              "committed with a README beside it; a sealed one with a kit ID as its freeze "
+              "tag", _root_check(_progressgate("rounds_check"))),
+        Check("page", "python -m specfirst.progressgate page: scripts off; stale after 26 "
+              "hours (the script is the pinned one, the label, the rule; node runs it in "
+              "pages.yml); pushcheck folder; kit IDs; each planted",
+              _root_check(_progressgate("page_check"))),
+        Check("no-JS reading", "python -m specfirst.progressgate nojs: rows and the table "
+              "or what holds them not hidden or clipped, values with their qualifiers, the gap's "
+              "sign, build time, rule, Overall per column, filters hidden, labels; fourteen "
+              "plants",
+              _root_check(_progressgate("nojs_check"))),
+        Check("card layout", "python -m specfirst.progressgate cards: the compact card's "
+              "lines, data-label, role and column number per cell, the state on top, what each "
+              "side hides, no width beyond a phone, nothing that undoes the narrow rule, the "
+              "folds and the tiles of a phone; thirty-five plants",
+              _root_check(_progressgate("cards_check"))),
+        Check("contrast", "python -m specfirst.progressgate contrast: the token pairs of "
+              "both themes (WCAG 2 AA), the bar's order, no colour outside the tokens as hex, "
+              "a colour function or a word in a property that takes a colour; seven plants",
+              _root_check(_progressgate("contrast_check"))),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
     # Issues #58, #55 and #56 (docs/decisions/ADR-035.md and ADR-036.md): the numbers of

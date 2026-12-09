@@ -51,7 +51,10 @@ first commit.
   `specfirst engines`.
 - The progress page (`specfirst progress`): one row per unit and table
   family with its newest scores, built from committed files and git only,
-  readable with scripts off, and its workflow for GitHub Pages.
+  readable with scripts off, and its workflow for GitHub Pages. From site-2
+  a dashboard: a card per row on a phone, light and dark themes, summary
+  tiles, the outputs of the newest rounds by class, filters, and
+  progress.json format 2 (ADR-040, amendment of site-2).
 
 ### Decision records
 
