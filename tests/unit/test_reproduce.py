@@ -879,5 +879,29 @@ def test_a_backlog_record_of_a_gap_has_no_issue_and_names_its_public_source(monk
         "pv.vague-source: a record pv.<slug> names its public source in its reason (a file "
         "and a line, or an address)",
         # an ID that is not pv.<slug> is held to the rules of i<issue>.<slug>
-        "pv.Bad_Slug: an ID is i<issue>.<slug> or pv.<slug>", "pv.Bad_Slug: no issue",
+        "pv.Bad_Slug: an ID is i<issue>.<slug>, pv.<slug> or ph.<slug>",
+        "pv.Bad_Slug: no issue",
         "pv.Bad_Slug: the issue is a number", "pv.no-target: no target"]
+
+
+def test_a_gap_of_a_phmpt_kit_is_a_record_ph_held_like_pv(monkeypatch):
+    """ADR-047, decision 8: ph.<slug>, the gap of a reproduction kit of a PHMPT release."""
+    from specfirst.compile import backlog, versions
+
+    good = {"id": "ph.adlb", "layer": "catalog", "target": "ADLB", "kind": "add a dataset",
+            "status": "open", "adr": "ADR-047",
+            "reason": "https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/"
+                      "md-production-040125.zip holds the reference ADLB"}
+    monkeypatch.setattr(versions, "load", lambda root: {})
+    monkeypatch.setattr(backlog, "load", lambda root: [good])
+    assert backlog.problems(Path("."), issues=()) == []
+    assert "  ph.adlb (ph) ADLB" in backlog.summary(Path("."))
+    planted = [{**good, "id": "ph.with-issue", "issue": 3},
+               {**good, "id": "ph.vague", "reason": "the sponsor does it otherwise"},
+               {**good, "id": "px.other"}]
+    monkeypatch.setattr(backlog, "load", lambda root: [good, *planted])
+    found = backlog.problems(Path("."), issues=())
+    assert "ph.with-issue: a record ph.<slug> has no issue" in found
+    assert ("ph.vague: a record ph.<slug> names its public source in its reason (a file and "
+            "a line, or an address)") in found
+    assert "px.other: an ID is i<issue>.<slug>, pv.<slug> or ph.<slug>" in found

@@ -4,8 +4,9 @@
 standard. The issue keeps the discussion; the record keeps the state:
 
     id        i<issue>.<slug>, for example i01.zero-shown; or pv.<slug>, a gap
-              a reproduction kit found (ADR-042), with no issue
-    issue     the GitHub issue number (not for pv.<slug>)
+              a reproduction kit found (ADR-042), with no issue; or ph.<slug>,
+              one a reproduction kit of a PHMPT release found (ADR-047)
+    issue     the GitHub issue number (not for pv.<slug> or ph.<slug>)
     layer     catalog | house | schema | docs | code
     target    an entry, an alternative, a default, a file
     kind      what the change is: add an alternative, change a default, ...
@@ -13,8 +14,8 @@ standard. The issue keeps the discussion; the record keeps the state:
     version   accepted and done: the version label it is for (versions.yaml)
     for       waits: the work package or track it waits for
     reason    why, in a few words; required for waits and rejected, and for
-              pv.<slug>, where it names the public source of the gap: a file
-              and a line (R/adsl.R L70) or an address
+              pv.<slug> and ph.<slug>, where it names the public source of the
+              gap: a file and a line (R/adsl.R L70) or an address
     adr       the ADR that settles it
 
 A record `accepted` for a version that is frozen is a problem: at the
@@ -37,8 +38,9 @@ STATUSES = ("open", "accepted", "done", "waits", "rejected")
 # The issues ADR-020 takes up: the review of std-1 at node N1, #28 and #33.
 ISSUES = (*range(1, 25), 28, 33)
 _ID = re.compile(r"^i[0-9]{2}c?\.[a-z0-9]+(-[a-z0-9]+)*$")
-# A gap a reproduction kit found (ADR-042): no issue, its public source in `reason`.
-_PV = re.compile(r"^pv\.[a-z0-9]+(-[a-z0-9]+)*$")
+# A gap a reproduction kit found (ADR-042; ph: of a PHMPT release, ADR-047): no issue,
+# its public source in `reason`.
+_PV = re.compile(r"^(?:pv|ph)\.[a-z0-9]+(-[a-z0-9]+)*$")
 # A public source as a reason names it: a file and a line (R/adsl.R L70) or an address.
 _SOURCE = re.compile(r"https://\S+|[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*\.[A-Za-z]+ L[0-9]+")
 _FIELDS = ("id", "issue", "layer", "target", "kind", "status", "version", "for", "reason",
@@ -76,7 +78,7 @@ def problems(root: Path, issues: tuple[int, ...] = ISSUES) -> list[str]:
         name = str(record.get("id"))
         gap = bool(_PV.match(name))
         if not gap and not _ID.match(name):
-            found.append(f"{name}: an ID is i<issue>.<slug> or pv.<slug>")
+            found.append(f"{name}: an ID is i<issue>.<slug>, pv.<slug> or ph.<slug>")
         for key in sorted(set(record) - set(_FIELDS)):
             found.append(f"{name}: unknown field '{key}'")
         for key in ("layer", "target", "kind", "status", "adr", *(() if gap else ("issue",))):
@@ -84,10 +86,10 @@ def problems(root: Path, issues: tuple[int, ...] = ISSUES) -> list[str]:
                 found.append(f"{name}: no {key}")
         if gap:
             if record.get("issue") is not None:
-                found.append(f"{name}: a record pv.<slug> has no issue")
+                found.append(f"{name}: a record {name[:2]}.<slug> has no issue")
             if not _SOURCE.search(str(record.get("reason") or "")):
-                found.append(f"{name}: a record pv.<slug> names its public source in its "
-                             "reason (a file and a line, or an address)")
+                found.append(f"{name}: a record {name[:2]}.<slug> names its public source "
+                             "in its reason (a file and a line, or an address)")
         elif not isinstance(record.get("issue"), int):
             found.append(f"{name}: the issue is a number")
         elif not name.startswith(f"i{record['issue']:02d}"):
@@ -137,7 +139,8 @@ def summary(root: Path) -> list[str]:
             lines.append(f"{layer}, {status}:")
             for record in chosen:
                 where = record.get("version") or record.get("for") or ""
-                issue = f"#{record['issue']}" if record.get("issue") is not None else "pv"
+                issue = (f"#{record['issue']}" if record.get("issue") is not None
+                         else str(record["id"])[:2])
                 lines.append(f"  {record['id']} ({issue}) {record.get('target')}"
                              + (f" [{where}]" if where else ""))
     return lines
