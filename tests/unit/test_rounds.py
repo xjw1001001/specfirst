@@ -101,8 +101,25 @@ def test_the_record_of_the_four_runs(root, made):
     assert record["replay_only"] is True
     assert record["cost"]["runs"] == 4 and record["cost"]["provenance"]["unknown"] == 4
     assert record["cost"]["calls"] == {"live": 0, "stored": 0, "retries": 0}
-    assert all(line["seen"] is None for line in record["lines"])
+    # The checkout's seen list marks no kit of the gate seed (issue #37).
+    assert all(line["seen"] == {"seen": 0, "of": line["kits"]} for line in record["lines"])
     assert rounds.content_problems(record) == []
+
+
+def test_a_kit_on_the_seen_list_counts_as_seen_for_its_unit_only(root, runs_dir, kits_dir,
+                                                                 kit_dir, monkeypatch):
+    """Issue #37 on the round record: `seen` counts, per line, the kits the seen list marks
+    for the record's unit (by seed_sha256); a kit seen for another unit is not seen here."""
+    kit_sha = str(genkits.read_manifest(kit_dir)["seed_sha256"])
+    row = {"kit": kit_sha, "split": "dev", "unit": UNIT, "by": "person", "read": "records",
+           "date": "2026-12-09"}
+    monkeypatch.setattr(rounds.seenlist, "load", lambda _root: [row])
+    record = rounds.make(root, UNIT, 1, [runs_dir], kits_dir).record
+    scored = [line for line in record["lines"] if line["kits"]]
+    assert scored and all(line["seen"] == {"seen": 1, "of": 1} for line in scored)
+    other = rounds.make(root, MODULE, 1, [runs_dir], kits_dir).record
+    assert all(line["seen"] == {"seen": 0, "of": line["kits"]} for line in other["lines"])
+    assert kit_sha not in json.dumps(record) and rounds.content_problems(record) == []
 
 
 def test_the_set_person_counts_what_it_gives_apart(made):

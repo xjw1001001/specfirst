@@ -1,0 +1,185 @@
+"""The rules of .github/workflows/exam.yml (issue #57; docs/decisions/ADR-041.md): the
+committed file passes, and each plant breaks one rule that `problems` names (R5)."""
+
+from __future__ import annotations
+
+import pytest
+import yaml
+
+from specfirst.exam import workflow
+from specfirst.paths import repo_root
+
+
+def _flow() -> dict:
+    return yaml.safe_load((repo_root() / workflow.PATH).read_text(encoding="ascii"))
+
+
+def _text(flow: dict) -> str:
+    return yaml.safe_dump(flow, sort_keys=False)
+
+
+def _steps(flow: dict) -> list[dict]:
+    return flow["jobs"]["exam"]["steps"]
+
+
+def _step(flow: dict, words: str) -> dict:
+    return next(step for step in _steps(flow) if words in str(step.get("run") or ""))
+
+
+def test_the_committed_workflow_keeps_its_rules():
+    assert workflow.check(repo_root()) == []
+    assert workflow.problems(_text(_flow())) == []
+
+
+def _set(path, value):
+    def plant(flow):
+        target = flow
+        for key in path[:-1]:
+            target = target[key]
+        target[path[-1]] = value
+    return plant
+
+
+def _second_job(flow):
+    flow["jobs"]["other"] = {"runs-on": "ubuntu-24.04", "steps": [{"run": "true",
+                                                                   "shell": "bash"}]}
+
+
+def _upload(flow):
+    _steps(flow).append({"uses": "actions/upload-artifact@" + "c" * 40,
+                         "with": {"path": "kits"}})
+
+
+def _upload_of(key, value):
+    def plant(flow):
+        if value is None:
+            _steps(flow)[-1].pop(key)
+        else:
+            _steps(flow)[-1][key] = value
+    return plant
+
+
+def _no_upload(flow):
+    _steps(flow).pop()
+
+
+def _upload_not_last(flow):
+    steps = _steps(flow)
+    steps.insert(len(steps) - 2, steps.pop())
+
+
+def _records_elsewhere(flow):
+    _step(flow, "exam check")["run"] += 'ls "$RUNNER_TEMP/rounds"' + chr(10)
+
+
+def _key_in_record_step(flow):
+    _step(flow, "exam record")["env"]["SPECFIRST_SEED_KEY"] = (
+        "${{ secrets.SPECFIRST_SEED_KEY }}")
+
+
+def _unpinned(flow):
+    _steps(flow)[0]["uses"] = "actions/checkout@v6"
+
+
+def _keeps_credentials(flow):
+    _steps(flow)[0]["with"] = {}
+
+
+def _another_action(flow):
+    _steps(flow).append({"uses": "some/action@" + "d" * 40})
+
+
+def _with_secret(flow):
+    _steps(flow).append({"uses": "actions/checkout@" + "e" * 40,
+                         "with": {"persist-credentials": False,
+                                  "token": "${{ secrets.SPECFIRST_SEED_KEY }}"}})
+
+
+def _no_bash(flow):
+    _step(flow, "exam kits").pop("shell")
+
+
+def _expression(flow):
+    step = _step(flow, "exam check")
+    step["run"] += 'echo "${{ inputs.seed }}"\n'
+
+
+def _names_key(flow):
+    _step(flow, "exam check")["run"] += 'echo "$SPECFIRST_SEED_KEY" | wc -c\n'
+
+
+def _hands_on(flow):
+    _step(flow, "exam check")["run"] += 'echo "x=1" >> "$GITHUB_ENV"\n'
+
+
+def _wrong_secret_name(flow):
+    step = _step(flow, "exam kits")
+    step["env"]["KEY"] = step["env"].pop("SPECFIRST_SEED_KEY")
+
+
+def _key_in_another_script(flow):
+    _step(flow, "exam check")["env"] = {"SPECFIRST_SEED_KEY":
+                                        "${{ secrets.SPECFIRST_SEED_KEY }}"}
+
+
+def _both_keys(flow):
+    _step(flow, "exam kits")["env"]["ANTHROPIC_API_KEY"] = "${{ secrets.ANTHROPIC_API_KEY }}"
+
+
+def _job_env(flow):
+    flow["jobs"]["exam"]["env"] = {"K": "${{ secrets.SPECFIRST_SEED_KEY }}"}
+
+
+def _changed_script(flow):
+    _step(flow, "exam kits")["run"] = _step(flow, "exam kits")["run"].replace(
+        "2>&1 | tee", "2>&1 | tee /dev/stderr | tee")
+
+
+PLANTS = {
+    # YAML 1.1 reads the key `on` as true.
+    "a push trigger": (_set([True, "push"], {"branches": ["main"]}), "by hand only"),
+    "write permissions": (_set(["permissions"], {"contents": "write"}), "contents: read"),
+    "job permissions": (_set(["jobs", "exam", "permissions"], "write-all"),
+                        "its permissions are"),
+    "no concurrency": (lambda flow: flow.pop("concurrency"), "one exam at a time"),
+    "a second job": (_second_job, "2 jobs"),
+    "another environment": (_set(["jobs", "exam", "environment"], "reader-live"),
+                            "names the environment exam"),
+    "another condition": (_set(["jobs", "exam", "if"], "github.event_name == "
+                               "'workflow_dispatch'"), "word for word"),
+    "self-hosted": (_set(["jobs", "exam", "runs-on"], "self-hosted"), "GitHub-hosted"),
+    "a second upload": (_upload, "the one upload is the last step"),
+    "an upload of the kits": (_upload_of("with", {"name": "exam-rounds", "path": "kits",
+                                                   "if-no-files-found": "ignore"}),
+                              "the one upload is the last step"),
+    "an upload whatever the job did": (_upload_of("if", "always()"),
+                                       "the one upload is the last step"),
+    "an upload with an env": (_upload_of("env", {"X": "1"}), "the one upload is the last step"),
+    "no upload": (_no_upload, "one of each"),
+    "an upload before the log check": (_upload_not_last, "the one upload is the last step"),
+    "the records named by another script": (_records_elsewhere,
+                                            "named by RECORD_SCRIPT alone"),
+    "a key in the record step": (_key_in_record_step, "runs one of the scripts"),
+    "unpinned": (_unpinned, "not pinned"),
+    "credentials": (_keeps_credentials, "keeps no credentials"),
+    "another action": (_another_action, "the job runs a checkout, scripts and the upload"),
+    "a secret to an action": (_with_secret, "a secret handed to an action"),
+    "no bash": (_no_bash, "`shell: bash`"),
+    "an expression": (_expression, "an expression inside a `run` script"),
+    "a script names a key": (_names_key, "a script names SPECFIRST_SEED_KEY"),
+    "GITHUB_ENV": (_hands_on, "writes GITHUB_ENV"),
+    "a secret under another name": (_wrong_secret_name, "`KEY: ${{ secrets."),
+    "the key in another script": (_key_in_another_script, "runs one of the scripts"),
+    "both keys": (_both_keys, "no step holds both keys"),
+    "a secret in the job's env": (_job_env, "a secret in the `env` of the job"),
+    "a changed script": (_changed_script, "runs one of the scripts"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(PLANTS))
+def test_each_plant_is_found(name):
+    flow = _flow()
+    plant, expected = PLANTS[name]
+    plant(flow)
+    found = workflow.problems(_text(flow))
+    assert any(expected in line for line in found), found

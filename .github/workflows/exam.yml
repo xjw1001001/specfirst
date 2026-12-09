@@ -1,0 +1,117 @@
+# The exam: kits from a sealed seed, the reader on them, counts only (issue #57;
+# docs/decisions/ADR-041.md; docs/exam.md).
+#
+# By hand only (workflow_dispatch, on main). The job decrypts one seed of
+# kits/seeds/ with the key in the secret SPECFIRST_SEED_KEY, takes the kits that
+# kits/seeds/seeds.yaml names for it, refuses a kit on the seen list, a train
+# kit, a round number already recorded, a sealed seed under another freeze and a
+# second sealed exam of a freeze, writes the kits in the runner's temporary
+# folder, runs the reader through the API on them with the key in the secret
+# ANTHROPIC_API_KEY, writes the round records of #47 after their content check,
+# and holds its own log to the content check. Both secrets belong to the environment `exam`, which
+# the owner creates with themself as required reviewer before adding them: the
+# job waits for that review, and a job started from a fork never gets a secret.
+# Nothing of a kit, a seed or gold leaves the runner: the log gives counts only,
+# and the one artifact is the round records. Before the owner's steps are done
+# (no key pair, no seed, no secret), the job says which and ends without a kit.
+#
+# `specfirst exam workflow` holds this file to its rules (specfirst.exam.workflow).
+name: exam
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "The name of a seed of kits/seeds/seeds.yaml"
+        required: true
+        type: string
+      freeze:
+        description: "A sealed seed: the freeze it serves (seeds.yaml); empty for dev or test"
+        required: false
+        type: string
+      round:
+        description: "The round number, 1 to 999, not yet in docs/rounds/ (each unit's record)"
+        required: true
+        type: string
+      cap_usd:
+        description: "The cap of the round in US dollars (the owner's approved amount)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exam
+  cancel-in-progress: false
+
+jobs:
+  exam:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: exam
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Python environment from the lock file
+        shell: bash
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --require-hashes --only-binary=:all: -r env/requirements.lock
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps \
+            --no-build-isolation -e .
+      - name: The seeds and this workflow
+        shell: bash
+        run: |
+          .venv/bin/python -m specfirst exam check
+          .venv/bin/python -m specfirst exam workflow
+      - name: The kits of the exam, from the sealed seed
+        shell: bash
+        env:
+          SPECFIRST_SEED_KEY: ${{ secrets.SPECFIRST_SEED_KEY }}
+          SEED: ${{ inputs.seed }}
+          ROUND: ${{ inputs.round }}
+          FREEZE: ${{ inputs.freeze }}
+        run: |
+          .venv/bin/python -m specfirst exam kits "$SEED" --round "$ROUND" \
+            ${FREEZE:+--freeze "$FREEZE"} --out "$RUNNER_TEMP/kits" \
+            2>&1 | tee -a "$RUNNER_TEMP/exam.log"
+      - name: The reader on the kits of the exam
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ROUND: ${{ inputs.round }}
+          CAP_USD: ${{ inputs.cap_usd }}
+        run: |
+          .venv/bin/python -m specfirst exam round "$ROUND" --kits "$RUNNER_TEMP/kits" \
+            --work "$RUNNER_TEMP/work" --cap "$CAP_USD" 2>&1 | tee -a "$RUNNER_TEMP/exam.log"
+      - name: The round records of the exam, after their content check
+        shell: bash
+        env:
+          ROUND: ${{ inputs.round }}
+          FREEZE: ${{ inputs.freeze }}
+        run: |
+          .venv/bin/python -m specfirst exam record "$ROUND" --kits "$RUNNER_TEMP/kits" \
+            --work "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/rounds" \
+            ${FREEZE:+--freeze "$FREEZE"} 2>&1 | tee -a "$RUNNER_TEMP/exam.log"
+      - name: The content check of this job's log
+        if: always()
+        shell: bash
+        env:
+          SPECFIRST_SEED_KEY: ${{ secrets.SPECFIRST_SEED_KEY }}
+          SEED: ${{ inputs.seed }}
+        run: |
+          touch "$RUNNER_TEMP/exam.log"
+          mkdir -p "$RUNNER_TEMP/kits"
+          .venv/bin/python -m specfirst exam log "$RUNNER_TEMP/exam.log" --seed "$SEED" \
+            --kits "$RUNNER_TEMP/kits"
+      - name: The round records, to be committed by hand into docs/rounds/
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: exam-rounds
+          path: ${{ runner.temp }}/rounds
+          if-no-files-found: ignore

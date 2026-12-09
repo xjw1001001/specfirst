@@ -32,7 +32,10 @@ line; such a file must lie outside every checkout, because the seeds of dev,
 test and sealed kits are secrets (PLAN.md sections 6.7 and 8). The seed is
 then the whole content of the file, a line end included, so that
 `seed_sha256` of the manifest is what `sha256sum` says of the seed file.
-The gate seeds are development seeds and are in `specfirst.gen.gate`.
+The gate seeds are development seeds and are in `specfirst.gen.gate`. A seed
+file kits/seeds/<name>.age is the exception: encrypted to the key of the exam,
+it is committed, and opens only where SPECFIRST_SEED_KEY holds that key (issue
+#57, specfirst.exam.seeds).
 """
 
 from __future__ import annotations
@@ -52,23 +55,40 @@ class SeedError(ValueError):
     """The seed cannot be taken as given."""
 
 
+def outside_checkouts(path: Path, root: Path | None = None) -> None:
+    """Raise SeedError when `path` lies inside `root` or inside any checkout."""
+    path = Path(path).expanduser().resolve()
+    inside = [root.resolve()] if root is not None and root.resolve() in (
+        path, *path.parents) else []
+    # Another worktree or clone is a checkout as well: its mark is an entry `.git`.
+    inside += [folder for folder in path.parents if (folder / ".git").exists()]
+    if inside:
+        raise SeedError(f"{path} is inside the checkout {inside[0]}; a seed file stays outside "
+                        "every repository (PLAN.md section 6.7)")
+
+
 def read_seed(root: Path, seed: str | None, seed_file: str | None) -> str:
     """The seed text: from the command line, or the content of a file outside every checkout.
 
     The content is taken byte for byte: the SHA-256 that a manifest gives
-    for the seed is the SHA-256 of the seed file (PLAN.md section 6.7).
+    for the seed is the SHA-256 of the seed file (PLAN.md section 6.7). A file
+    kits/seeds/<name>.age of the checkout is a seed encrypted to the key of the
+    exam (issue #57, ADR-041): it is decrypted in memory with the key in
+    SPECFIRST_SEED_KEY and held to the SHA-256 of kits/seeds/seeds.yaml.
     """
     if (seed is None) == (seed_file is None):
         raise SeedError("give exactly one of --seed and --seed-file")
     if seed is not None:
         return seed
     path = Path(seed_file).expanduser().resolve()
-    inside = [root.resolve()] if root.resolve() in (path, *path.parents) else []
-    # Another worktree or clone is a checkout as well: its mark is an entry `.git`.
-    inside += [folder for folder in path.parents if (folder / ".git").exists()]
-    if inside:
-        raise SeedError(f"{path} is inside the checkout {inside[0]}; a seed file stays outside "
-                        "every repository (PLAN.md section 6.7)")
+    if path.suffix == ".age":
+        from specfirst.exam import seeds
+
+        try:
+            return seeds.open_seed(root, seeds.name_of_file(root, path))
+        except (seeds.SealError, OSError) as error:
+            raise SeedError(str(error)) from error
+    outside_checkouts(path, root)
     try:
         text = path.read_bytes().decode("ascii")
     except UnicodeDecodeError as error:

@@ -65,11 +65,14 @@ The scores of a unit's line (PLAN.md section 9):
 
 `replay_only` is true when no scored run of arm R is fresh.
 
+`seen` (issue #37, ADR-041): of the kits a line scored, how many the checkout's seen list
+(kits/seen.yaml) marks for the unit, as {seen, of} (`specfirst.gen.splits.seen_count`,
+by the kits' `seed_sha256`; never a hash in the record).
+
 Places named and left empty until the part that fills them is on main: `parts`,
 `verdicts`, `planning` (ADR-033, score-parts), `review` (ADR-029, catalog4),
-`pilot_p2` (the pilot's own reproduction), `seen` (issue #37, exam: {seen, of} per line,
-from `specfirst.gen.splits.seen_count`). `content_problems` is the content check as site
-(issue #48) and exam (issue #57) call it on a record they keep.
+`pilot_p2` (the pilot's own reproduction). `content_problems` is the content check as
+site (issue #48) and exam (issue #57) call it on a record they keep.
 """
 
 from __future__ import annotations
@@ -83,6 +86,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from specfirst.gen import kits as genkits
+from specfirst.gen import splits as seenlist
 from specfirst.harness import api as apis
 from specfirst.harness import runs as runsmod
 from specfirst.harness import task as tasks
@@ -542,6 +546,7 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
     lines: dict[tuple, dict] = {}
     per_kit: dict[tuple, dict[str, dict]] = {}  # line -> kit -> {cells_twin, values}
     kits_seen: dict[str, tuple[str, str]] = {}
+    kit_seeds: dict[str, str] = {}  # kit ID -> its seed_sha256, for the seen list
     splits: dict[str, str] = {}  # kit folder -> its split, of every run past kit_differs
     fresh_r = 0  # scored runs of arm R whose answers were fresh
     # Every kit folder the round names: what the content check holds the record against.
@@ -591,6 +596,7 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         kit, machine, case, result, asked = scorer_of.score(run, folder)
         fresh_r += made.get("arm") == "R" and provenance_of(made) == "fresh"
         kits_seen[kit.id] = (str(kit.manifest.get("split")), str(kit.manifest.get("archetype")))
+        kit_seeds[kit.id] = str(kit.manifest.get("seed_sha256"))
         outputs_of = {str(item["id"]): str(item["unit"])
                       for item in kit.manifest.get("outputs") or []}
         given = given_of(str(key[0]), lambda kit=kit, machine=machine, case=case:
@@ -628,7 +634,9 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         share["values"][0] += values[0]
         share["values"][1] += values[1]
     ceiling = _ceilings(per_kit)
-    record_lines = [_line(key, line, per_kit.get(key, {}), ceiling, kind)
+    rows = seenlist.load(root)
+    record_lines = [_line(key, line, per_kit.get(key, {}), ceiling, kind,
+                          seen_of(rows, unit, [kit_seeds[ident] for ident in per_kit.get(key, {})]))
                     for key, line in sorted(lines.items(), key=lambda item: json.dumps(
                         item[0], sort_keys=True))]
     if not splits:
@@ -689,7 +697,14 @@ def _share(pairs: Iterable[list[int]]) -> Fraction | None:
     return Fraction(right, of) if of else None
 
 
-def _line(key: tuple, line: dict, kits_of: dict[str, dict], ceiling: dict, kind: str) -> dict:
+def seen_of(rows: list[dict], unit: str, kit_sha256s: Iterable[str]) -> dict:
+    """Of the kits of a line, how many the seen list marks for the unit (issue #37)."""
+    seen, of = seenlist.seen_count(rows, unit, kit_sha256s)
+    return {"seen": seen, "of": of}
+
+
+def _line(key: tuple, line: dict, kits_of: dict[str, dict], ceiling: dict, kind: str,
+          seen: dict) -> dict:
     shown = dict(zip(KEY_FIELDS, key, strict=True))
     found = {**shown, "runs": line.get("runs", 0), "kits": len(kits_of),
              "failed": dict(sorted((line.get("failed") or {}).items()))}
@@ -713,7 +728,7 @@ def _line(key: tuple, line: dict, kits_of: dict[str, dict], ceiling: dict, kind:
                                else whole_percent(theirs) - whole_percent(ours))
         found["gap"] = gap
     found["cost"] = _rounded(_cost_total(line.get("cost") or {}))
-    found["seen"] = None
+    found["seen"] = seen
     return found
 
 

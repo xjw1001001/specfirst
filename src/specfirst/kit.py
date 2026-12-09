@@ -475,6 +475,10 @@ def assemble(root: Path, kit: Kit, dest: Path | None = None) -> list[str]:
     return verify_assembled(kit, dest)
 
 
+# kits/<name>/ is a kit folder, but kits/seeds/: the encrypted seeds of the exam
+# (issue #57, specfirst.exam.seeds). No kit has this name.
+SEEDS_FOLDER = "seeds"
+
 # Formats of study data and study documents. A kit of real data or real
 # documents (tiers B and C) keeps them in the fetch cache, never in git.
 DATA_SUFFIXES = frozenset({
@@ -548,7 +552,8 @@ def tracked_data_problems(root: Path, names: list[str]) -> list[str]:
     for name in names:
         parts = name.split("/")
         tier = None
-        if parts[0] == "kits" and len(parts) >= 3:
+        # kits/seeds/ is no kit: it holds the encrypted seeds of the exam (issue #57).
+        if parts[0] == "kits" and len(parts) >= 3 and parts[1] != SEEDS_FOLDER:
             kit_id = parts[1]
             if kit_id not in tiers:
                 own[kit_id] = {"kit.yaml", "README.md"}

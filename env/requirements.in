@@ -13,6 +13,9 @@ numpy==2.5.4
 # Shared formats
 jsonschema
 
+# The exam: seed files encrypted in the age format (issue #57, ADR-041)
+pyrage==1.4.0
+
 # Development and build
 pytest
 ruff

@@ -50,6 +50,12 @@ first commit.
 - The progress page (`specfirst progress`): one row per unit and table
   family with its newest scores, built from committed files and git only,
   readable with scripts off, and its workflow for GitHub Pages.
+- For held-out kits: where each item of the reading notes was learned
+  (`standard/provenance/`), the list of dev and test kits read beyond their
+  scores (`kits/seen.yaml`), and the exam: seeds encrypted to the owner's
+  key (`kits/seeds/`) and a job by hand in a protected environment that
+  refuses train, seen and recorded kits and a second sealed exam of a
+  freeze, runs the reader and returns round records, counts only.
 
 ### Decision records
 
@@ -87,6 +93,7 @@ first commit.
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-041: Where each reading rule was learned, and which held-out kits are seen (exam-1, issue #37)
 
 ### Standard versions frozen
 

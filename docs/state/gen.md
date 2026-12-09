@@ -624,3 +624,20 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   on clean clones before exam-1 merges. Lessons 110 and 111 of the review
   are 124 and 125. Before the merge: catalog@4 on main, its provenance
   written.
+- exam-2 (issue #57; ADR-041, decisions 10 to 16; docs/exam.md;
+  docs/reports/exam-2.md): seed files encrypted with pyrage 1.4.0 to the
+  owner's key (kits/seeds/, no recipient and no seed yet), the job
+  .github/workflows/exam.yml (kits, round, record, log, one upload: the
+  round records), the gate exam-2 (a throwaway key pair, planted API
+  answers; no model is called). Until the owner's steps (ADR-041 point E)
+  the job reports which is missing, writes no kit and passes. Every
+  checkout runs `make install` once after the merge (pyrage). Limit: the
+  API reader's api.json has no input selection or unit hashes (ADR-037,
+  decision 13, read track), so a record of the job counts its runs
+  `set_unknown`. PLAN.md text (point G) waits for the base session.
+  Review N5 of read-1e (issue #52) holds by construction: each seed names
+  its kits, a sealed seed its one freeze, written once; a freeze has one
+  sealed seed (ADR-041, decision 11; agreed with the rounds session, its
+  option S1). A seed of kits/seeds/ is the exam's alone. Follow-up: when
+  read-1e's `conditions.kit_sets` (round@0, ADR-046) is on main,
+  `job.record_round` passes `kit_sets="seeds"` to `rounds.make`, with a test.

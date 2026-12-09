@@ -23,3 +23,10 @@ schema standard/schemas/round.schema.json, `specfirst/round@0`).
 - A line is a set of runs that pair (ADR-031, decision 3). The sets `person`
   and `extra` are lines of their own, and what they give by design is counted
   in `given`, not in `reading` (ADR-031, point D, Q3).
+- `seen`, per line: of the kits the line scored, how many the seen list
+  (kits/seen.yaml) marks for the unit (issue #37, ADR-041, decision 8).
+- The exam's job (.github/workflows/exam.yml, issue #57, docs/exam.md) writes
+  its records with `specfirst exam record`, uploads them as its one artifact,
+  and the owner commits them here. A sealed record of a freeze makes the job
+  refuse a second sealed exam of that freeze, and every round number here
+  is refused for the next exam.

@@ -256,6 +256,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="the round record, counts only, written once: `round record --unit U --round N "
              "--runs DIR...`, `round check` (see `round --help`)")
     p_round.add_argument("rest", nargs=argparse.REMAINDER)
+
+    p_exam = commands.add_parser(
+        "exam", add_help=False,
+        help="the seeds of the exam, encrypted, and its job: `exam check|keygen|recipient|"
+             "encrypt|kits|round|log|workflow` (issue #57; see `exam --help`)")
+    p_exam.add_argument("rest", nargs=argparse.REMAINDER)
     return parser
 
 
@@ -433,6 +439,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst.score import rounds
 
         return rounds.main(repo_root(), given[1:])
+    if given and given[0] == "exam":
+        from specfirst.exam import command as exam_command
+
+        return exam_command.main(repo_root(), given[1:])
     args = build_parser().parse_args(given)
     root = repo_root()
     if args.command == "doctor":
