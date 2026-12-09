@@ -3053,3 +3053,230 @@ what it plants. N33 and N34 are closed, N33 with a plant that fails with
 user path, PLAN.md and standard/ as approved. No blocking finding. N35
 (what SME-77's counts are counts of) and N36 (words) can follow; N35
 should reach the base session before it cites the numbers.
+
+## Pass 12 (c2f54b6)
+
+Reviewer: a fresh-context agent, 2026-12-09. Subject: the answer to pass
+11's findings N35 and N36, `git diff db2abe0 c2f54b6`: `7311398` appends
+pass 11, `c2f54b6` changes docs/reports/real-6.md and docs/state/real.md.
+`c2f54b6` is the head of `track/pvkit`, origin/main is `b58f27f`, and the
+worktree was clean. Line numbers are those of `c2f54b6`.
+
+### Scope and method
+
+Read: pass 11 in full; the diff; in real-6.md the Verdict, the paragraph
+on `5993a20` (345-366), "Numbers for SME-76 to SME-78" (485-597), the
+touched gates (641-645), "For the base session" and "Review";
+docs/state/real.md:398-404; SME-77 in docs/state/sme-review.md on
+track/base (739-760; 754-756 at `21dc760`); the catalog@3 entry
+bds.unscheduled.use and its template, the template nominal_visit of
+bds.window.table, the filter of bds.eot.record's last_analysis_visit,
+and in open-default@3's ADVS the working values and variables that read
+`_ELIG`, and BASE and CHG; gates.py (std-2c1 and the backlog check),
+compile/backlog.py, scripts/clean_clone_gate.sh; in the fetch cache, read
+only, admiral 1.5.0's ad_advs.R L126-L145 and L180-L262. Pass 11's
+scripts in the scratch folder were read before use: rerun.py I copied to
+a folder of my own; for sme.py and visitdy.py I wrote scripts of my own
+on the same saved tables of /root/pvkit/dev, with the project's
+environment and the worktree's code.
+
+Not run, per the brief: the gate, `specfirst reproduce`, `specfirst
+build`, pytest, the clean-clone script; build/ was read, not changed.
+What `excluded` would build (N37) is drawn from the specs and the saved
+tables, not from a build. Pass 11's text in `7311398` is the draft its
+reviewer left in the scratch folder but for two parentheses of its
+command block, shortened with the same facts; I take it as that
+reviewer's.
+
+```text
+$ python3 rerun.py <worktree> docs/reports/real-6.md
+  (each `$ ` line of the report's code blocks run again under WSL in the worktree after
+  `. scripts/env.sh`; a git command in a subshell after `eval "$(python -m specfirst.paths)"`)
+23 commands, 0 differ        (the two new ones among them: the VS visits read from vs.rda,
+                              the grep of the two kept outputs of 5993a20)
+$ head, grep and ls -l of /root/pvkit/cc-5993a20-real-6.out and cc-5993a20-real-2.out
+each: "clean clone gate <wp>", commit 5993a20..., git clone --no-local, a new environment,
+  "gate <wp> at commit 5993a20... (clean)"
+real-6: the ten checks PASS, GATE real-6: PASS
+real-2: FAIL pilot tests, the 14 other checks PASS; "E AssertionError:
+  src/specfirst/reproduce.py: shares 3 lines with cached sources, ... and is not in SOURCES.md"
+written 06:46 and 07:22, before the runs of 403896e kept beside them (08:15 to 09:53)
+$ sed -n 133p scripts/clean_clone_gate.sh
+rm -rf "$here/build/gates/$wp/clone"
+$ python sme77.py <worktree> /root/pvkit/dev    (saved tables, the kit's exceptions, our code)
+VS unscheduled by the catalog's rule (VISITDY missing, or UNSCHED in VISIT): UNSCHEDULED 3.1 10,
+  no other visit
+VS named by the template's rule: SCREENING 1 3044, SCREENING 2 2496, AMBUL ECG PLACEMENT 2060,
+  AMBUL ECG REMOVAL 1890, RETRIEVAL 360, UNSCHEDULED 3.1 10
+the 4310 (one share for AVISIT, AVISITN and ANL01FL): PLACEMENT 2060, REMOVAL 1890,
+  RETRIEVAL 360, each with VISITDY; the reference's AVISIT, AVISITN, ANL01FL missing on all;
+  ours AVISIT = VISIT and ANL01FL Y on all
+the 4320 CHG: the 4310 and the 10 rows of UNSCHEDULED 3.1, exactly; the reference's CHG missing
+  on all, ours AVAL - BASE on all
+the 265: ours Baseline, 0, ABLFL Y; the reference SCREENING 1 (264) or 2 (1), ABLFL Y, no
+  AVISIT; each with VISITDY
+the 10 rows of UNSCHEDULED 3.1: one subject, one date, 15 days after TRTSDT; they differ in
+  ASEQ (10), PARAM (3) and CHG (10) only; ABLFL, AVISIT, AVISITN, ANL01FL missing on both sides
+ours: ABLFL Y on 3048 rows, none of them of an unscheduled visit; 2449 LOV rows, none of them
+  repeating one
+the 326 [pv.eot-window] by VISIT: RETRIEVAL 160, WEEK 6 122, WEEK 16 22, WEEK 24 11, WEEK 8 11;
+  the reference's rows of RETRIEVAL without DTYPE: AVISITN missing on all 468
+$ python rows44.py <worktree> /root/pvkit/dev
+the 44 [pv.bds-visits-by-name]: AMBUL ECG REMOVAL, VISITNUM 6; none of them has in ours another
+  post-baseline record of its parameter and time point, of a visit the rule does not name,
+  with AVISITN > 5
+$ grep: what reads _ELIG, and where BASE and CHG are derived
+catalog@3/templates/bds.unscheduled.use.yaml: _ELIG 'Y' (compete), _SCHED (excluded); nothing else
+open-default@3/adam/advs.yaml: _ELIG read at 284 (_BLCAND), 333 (AVISIT), 346 (AVISITN),
+  360 (_EOTCAND), 369 (_ANLCAND); BASE 306-313 (MAX(AVAL) where ABLFL = 'Y');
+  CHG 315-322 ("_POST = 'Y' AND AVAL IS NOT NULL AND BASE IS NOT NULL" then AVAL - BASE)
+catalog@3/templates/bds.eot.record.yaml:59: last_analysis_visit reads _ELIG and _AVISITNPB > after
+catalog@3/templates/bds.window.table.yaml:69-92: nominal_visit, _AVISITPB and _AVISITNPB
+  only where _SCHED = 'Y'; no template of catalog@3 derives BASE or CHG
+admiral ad_advs.R: L134 (no AVISIT for SCREEN|UNSCHED|RETRIEVAL|AMBUL), L138-L142 (AVISITN
+  for BASELINE and WEEK n only), L220-L223 (CHG only where AVISITN > 0)
+$ python -m specfirst.lessons --against origin/main
+lessons: 147 rows, numbered 1 to 147, and none of the new ones is on origin/main
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 33 commits, 164 files, 9881 lines scanned; 0 findings
+$ python -m specfirst.asciicheck
+ASCII check: 1427 files checked, 0 with non-ASCII bytes
+$ git diff --stat db2abe0 c2f54b6
+docs/reports/real-6.md, docs/reports/real-6.review.md, docs/state/real.md only
+$ the three files at c2f54b6 (git blobs): CR bytes, bytes above 0x7F, tabs, last byte
+cr=0 high=0 tab=0 last=0a (all three)
+$ git diff db2abe0 c2f54b6: added lines that name a user folder, an e-mail address or a token
+none
+```
+
+What holds, checked against the code, the logs and the data.
+
+The new blocks. Both print, run again, what the report shows. The VS
+command reads vs.rda of the fetch cache through `specfirst.rda` into a
+temporary folder, and its counts are those of the saved input VS. The
+two kept outputs are whole runs of the clean-clone script on `5993a20`,
+written before the runs of `403896e` beside them: real-6 passed its ten
+checks; real-2 failed its pilot tests only, A5-adapted, with reproduce.py
+sharing 3 lines, as real-6.md:345-348 says. The script removes
+build/gates/<wp>/clone/ when it starts (clean_clone_gate.sh:133), so "a
+later run replaces" it is what it does.
+
+SME-77, the counts. The catalog's rule is quoted rightly
+(bds.unscheduled.use.yaml:11-16), and on this VS it calls UNSCHEDULED
+3.1 alone unscheduled, 10 records. L134 is the template's rule by name.
+The screening, ambulatory ECG and retrieval visits have a VISITDY on
+every record. 2060 + 1890 + 360 = 4310, and the 4310 cells of AVISIT,
+AVISITN and ANL01FL are exactly those records; the 4320 of CHG are those
+and the 10 of UNSCHEDULED 3.1, missing in the reference and AVAL - BASE
+in ours; the 265 are baselines of SCREENING 1 or 2 that ours calls
+Baseline; ABLFL is equal (the gate's line, real-6.md:390);
+`bds.window.table` is a target of pv.bds-visits-by-name
+(BACKLOG.yaml:345). The 44 hinge on the rule by name: none of them has
+another record that could be its end-of-treatment value. What does not
+hold is what the paragraph makes of the 10 CHG cells (N37).
+
+SME-78. 160 of the 326 repeat a RETRIEVAL record, and the template's
+end-of-treatment filter (4 < AVISITN <= 13, L250-L261) cannot take one:
+RETRIEVAL has no AVISITN there. The sentence holds.
+
+The other edits. The Verdict paragraph and "Review" state pass 11 as it
+reads: it signed `db2abe0`, ran each command of the report again, and
+left N35 and N36 not blocking. The std-2c1 wording is the code: std-2c1
+runs `_catalog3()` (gates.py:1629), whose check "backlog" (309) reads
+`backlog.FILE`, standard/BACKLOG.yaml (compile/backlog.py:34).
+real-6.md:496-497 names the three variables. docs/state/real.md:400-404
+names pass 11's verdict. Only docs change; ASCII, LF, no user path, and
+the lesson check passes.
+
+### Findings
+
+#### Pass 11's findings
+
+- N35: answered in part. The paragraph now says which cells lie on which
+  records, and each of its counts holds (above). Its conclusion about
+  the 10 CHG cells, and the word to the base session built on it, do not
+  (N37).
+- N36: closed. real-6.md:496-497 names ASTDT, ASTDTF and ASTDY;
+  real-6.md:644-645 says the backlog check reads standard/BACKLOG.yaml;
+  real-6.md:353-366 shows the kept output of both runs on `5993a20`,
+  which bears out real-6's pass there; docs/state/real.md:400-404 names
+  what pass 11 signed.
+
+#### N37. The 10 CHG cells are not reached by `bds.unscheduled.use` (blocking)
+
+real-6.md:545-546 says "So on this data `bds.unscheduled.use` reaches 10
+cells, the CHG of the 10 unscheduled records", and real-6.md:778-780
+tells the base session that SME-77's "Numbers: none on this data"
+"misses 10 cells: the CHG of the 10 records of UNSCHEDULED 3.1". The code
+and the data do not bear this out.
+
+The decision writes one working value, `_ELIG`: 'Y' under compete,
+`_SCHED` under excluded (catalog@3/templates/bds.unscheduled.use.yaml).
+`_ELIG` is read by the baseline candidates, AVISIT, AVISITN and the
+end-of-treatment and analysis candidates (open-default@3/adam/advs.yaml:
+284, 333, 346, 360, 369) and by the filter of last_analysis_visit
+(bds.eot.record.yaml:59). CHG does not read it: CHG is AVAL - BASE on
+every post-baseline record with a BASE (advs.yaml:315-322). On this data
+the 10 records are post-baseline (one subject, 15 days after TRTSDT), so
+neither alternative makes them baseline candidates; no baseline of ours lies
+on an unscheduled record, so no BASE moves; and under nominal_visit
+their `_AVISITPB` and `_AVISITNPB` are missing whatever `_ELIG` is
+(bds.window.table.yaml:69-92), so AVISIT, AVISITN and ANL01FL stay
+missing and no end-of-treatment record can repeat them. With `excluded`
+in place of `compete`, our ADVS would be the same on this data: the
+decision changes no cell, and the template's "baseline only" would not
+either. The base session's line (sme-review.md:758-760 on track/base:
+"Numbers: none on this data. ABLFL is equal on both sides, and the 10
+records of UNSCHEDULED 3.1 have no analysis visit on either side") is
+right, with its reason.
+
+The 10 cells differ because of where CHG is derived: ours on every
+post-baseline record, the template only where AVISITN > 0 (ad_advs.R
+L220-L223), and AVISITN only for BASELINE and WEEK n (L138-L142). On
+these 10 records both sides agree that there is no analysis visit; CHG's
+scope alone makes the difference. Pass 11 took the first step (N35:
+"that of the unscheduled records is 10 cells of CHG", and the 10 cells
+that "Numbers: none on this data" "leaves out"); it was wrong there, and
+the answer took it over. Blocking: the base session will cite this
+section, and the bullet asks it to give SME-77 ten cells its decision
+does not produce.
+
+Fix: say that the 10 CHG cells lie on the records of UNSCHEDULED 3.1 but
+come from where CHG is derived (ours: every post-baseline record with a
+BASE; the template: AVISITN > 0), which no alternative of
+bds.unscheduled.use moves, so that on this data the decision changes no
+cell; and turn the word to the base session around: "Numbers: none on
+this data" stands. docs/state/real.md:402-403 ("10 CHG cells are
+unscheduled records") can say "lie on".
+
+#### N38. Smaller points (not blocking)
+
+- The CHG of the 4310 needs CHG's scope too: ours would keep AVAL - BASE
+  on those records if they had no analysis visit, since CHG reads no
+  AVISIT; there the template's visit rules and its CHG scope together
+  make the difference. "The 4310, the 265 and the 44 come from the
+  template's rule by name" (real-6.md:547-549) holds for AVISIT, AVISITN,
+  ANL01FL, the 265 and the 44; "the other cells" (real-6.md:780-782)
+  takes in the CHG of the 4310 as well. standard/BACKLOG.yaml:347 (not
+  in this diff) lists CHG among what nominal_visit keeps; whether CHG's
+  scope wants a word there or a record of its own is the track std's.
+- real-6.md:20-22 and 825-826 say pass 12 ends the review file; with
+  this verdict a further pass will.
+- docs/state/real.md:403: "N36 (wording)"; N36 also held the output of
+  the runs on `5993a20` and the state, as real-6.md:823-825 says.
+
+### Verdict
+
+NOT SIGNED `c2f54b6`. N36 is closed: the two wordings are right, the
+kept output of the runs on `5993a20` is shown and is what the files
+hold, and the state names pass 11's verdict. N35's counts hold on the
+saved tables and the logs: UNSCHEDULED 3.1 is the one unscheduled visit
+by the catalog's rule, 4310 = 2060 + 1890 + 360, the 4320 are those and
+its 10, the 265 are screening baselines, ABLFL is equal, and 160 of
+SME-78's 326 repeat a RETRIEVAL record. Both new command blocks print
+what the report shows; the change is docs only, ASCII and LF, with no
+user path, and the lesson check passes. One blocking finding: N37, the
+claim that `bds.unscheduled.use` reaches the 10 CHG cells of UNSCHEDULED
+3.1 and the word to the base session that its "Numbers: none on this
+data" misses them; CHG does not read the decision, and on this data the
+decision changes no cell. N38 can follow.
