@@ -367,9 +367,11 @@ def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, t
       decimals, nor another method the registry has, nor a test of two arms or without
       a category gives the CSR's text;
     - a line of the kit's sign-offs by the owner or a clinical SME names the cell and the
-      CSR's text by its hash (`signed`): what the page cannot show (a method of the
-      registry on strata, a model, a row, a population or a visit it does not print), a
-      person states.
+      CSR's text by its hash, the SHA-256 of the text without its blanks (`text_sha256`;
+      `signed`): what the computation does not try, a person states. It does not try
+      test.cmh (with strata or without, under any statistic or scores), a model, a
+      printed row or column the named cells leave out, rows or arms pooled, another
+      population or visit (review of issue #39, pass 3, F14).
 
     Each test runs once on each table: the registry lists one value for each of its
     options.
@@ -446,12 +448,13 @@ def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, t
                        "bound before it or not, and nothing else (F10)")
         return reasons
     # Every table of two or more of the named rows by two or more of the named columns: a
-    # comparison of two arms, a category left out (review of issue #39, F8).
-    parts = _sub_tables(len(table), len(table[0]))
-    if len(parts) > MAX_SUB_TABLES:
-        return reasons + [f"the named counts make {len(parts)} tables of two or more rows "
+    # comparison of two arms, a category left out (review of issue #39, F8). Counted before
+    # they are listed (pass 3, F16).
+    many = _sub_table_count(len(table), len(table[0]))
+    if many > MAX_SUB_TABLES:
+        return reasons + [f"the named counts make {many} tables of two or more rows "
                           f"and columns; the proof tries at most {MAX_SUB_TABLES}"]
-    for row_set, column_set in parts:
+    for row_set, column_set in _sub_tables(len(table), len(table[0])):
         whole = len(row_set) == len(table) and len(column_set) == len(table[0])
         where = "the CSR's own printed counts" if whole else (
             f"rows {', '.join(proof['rows'][at] for at in row_set)} and columns "
@@ -466,23 +469,36 @@ def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, t
                 return reasons + [f"{other} cannot be run on {where}, so the proof cannot "
                                   f"rule it out: {error}"]
             if value is not None and _prints(printed, value):
+                # What is shown is that a test of the registry gives the CSR's text, not
+                # that the CSR was made by it: printed with few decimals, it may agree by
+                # rounding alone (review of issue #39, pass 3, F16).
                 hits.append(f"{other} on {where} gives {value!r}, which the CSR prints as "
-                            f"{theirs!r}: the method is in the registry, and the difference "
-                            "is not one of method")
+                            f"{theirs!r}: a test of the registry on these counts gives the "
+                            "CSR's text, so the proof cannot rule it out")
         if hits:
             return reasons + hits
     if not reasons and (entry["cell"], text_sha256(theirs)) not in signed:
-        # What the page cannot show, a person states (review of issue #39, F1).
-        reasons.append("no sign-off of the cell by the owner or a clinical SME: the counts "
-                       "the page prints cannot rule out a method of the registry they cannot "
-                       "run (strata, a model, a row, a population or a visit the page does "
-                       "not print); a line in the sign-offs with the cell, the class, the "
-                       "CSR's text by its hash (csr_sha256), the role and what was read")
+        # What the computation does not try, a person states (review of issue #39, F1, pass
+        # 3, F14).
+        reasons.append("no sign-off of the cell by the owner or a clinical SME: the proof "
+                       f"ran {' and '.join(TABLE_TESTS)} on the named counts and on every "
+                       "table of two or more of their rows by two or more of their columns, "
+                       "and did not try test.cmh (with strata or without), a model, a "
+                       "printed row or column the named cells leave out, rows or arms "
+                       "pooled, or another population or visit; a line in the sign-offs "
+                       "with the cell, the class, the CSR's text by its hash (csr_sha256: "
+                       "the SHA-256 of the text without its blanks, "
+                       f"{text_sha256(theirs)}), the role and what was read")
     return reasons
 
 
 # How many tables of the named counts printed_counts tries at most: each runs two tests.
 MAX_SUB_TABLES = 256
+
+
+def _sub_table_count(rows: int, columns: int) -> int:
+    """How many tables `_sub_tables` lists, without listing them."""
+    return (2 ** rows - 1 - rows) * (2 ** columns - 1 - columns)
 
 
 def _sub_tables(rows: int, columns: int) -> list[tuple[tuple[int, ...], tuple[int, ...]]]:

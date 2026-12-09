@@ -119,9 +119,14 @@ person's sign-off is one more line.
   history); a shallow clone, which has lost the earlier versions, or a
   partial clone that cannot reach the remote holding them: the check
   fails there (a version git lists and cannot show is no deletion; review
-  pass 2, F12), and the gates and CI run on full clones. Replace refs are
-  not followed, so a commit replaced in one clone does not hide an edit
-  (F13). Each is a unit test of tests/unit/test_references.py.
+  pass 2, F12), and the clean-clone gates run on full clones
+  (scripts/clean_clone_gate.sh, `git clone --no-local`). CI's test job
+  checks out at depth 1 and runs no history check of this repository: the
+  unit tests make repositories of their own (review pass 3, F17). Replace
+  refs are not followed, and no grafts file is read (`.git/info/grafts`,
+  `GIT_GRAFT_FILE`), so a commit replaced or grafted in one clone does not
+  hide an edit (F13; pass 3, F15). Each is a unit test of
+  tests/unit/test_references.py.
 
 ## The class method_not_in_registry
 
@@ -137,19 +142,28 @@ cells are not the counts the analysis reads, when the reference prints
 our value with fewer decimals, when another test of the registry gives
 the reference's value (Fisher's exact), when the test gives neither text,
 when the cell shows more than one result, and when the test cannot be
-run. Pass 1's C1 and C2 are among them; its C3 (the cell's analysis made
-by the CMH test) is too, but not as pass 2 read C3 (finding F1 of pass
-2): our analysis a chi-square by our own error and the reference's a CMH
-test on strata the page does not print. Nothing the page shows tells
-those apart, so the proof also needs a sign-off of the cell by the owner
-or a clinical SME (ADR-032, decision 8); without it, or with a sign-off
-of another text of the cell, it fails. After pass 2 (F8 to F11) the
+run. Pass 1's C1 and C2 are among them. Its C3 is our grid showing a
+chi-square by our own error where the reference has the CMH test on
+strata the page does not print (pass 1, F1, third case; pass 2, P1);
+the cell whose analysis is made by the CMH test is a case of the authors'
+unit tests (review pass 3, F17). Nothing the page shows tells C3 from a
+method outside the registry, so the proof also needs a sign-off of the
+cell by the owner or a clinical SME (ADR-032, decision 8); without it, or
+with a sign-off of another text of the cell, it fails. The message of a
+missing sign-off says what the computation did not try (the CMH test with
+strata or without, a model, a printed row or column the named cells leave
+out, rows or arms pooled, another population or visit) and gives the hash
+the line must hold, the SHA-256 of the CSR's text without its blanks
+(review pass 3, F14, F17). After pass 2 (F8 to F11) the
 tests also run on every table of two or more of the named rows by two or
 more of the named columns (a test of two arms, a category left out, each
 a planted case), a test of the registry that cannot be run fails the
 proof (the exact test past its limit, as on the pilot's counts of Table
 14-3.13), the reference's text must be one p-value, and named counts
-that are no table say so. The class and the proof go together both ways
+that are no table say so. The tables are counted before they are listed
+(pass 3, F16), and a hit is worded as what it shows: a test of the
+registry gives the CSR's text, which may be a coincidence of rounding,
+and the proof fails closed. The class and the proof go together both ways
 in the exceptions file. `test_the_proof_runs_every_value_of_every_option_the_registry_lists`
 holds that each of the two tests has one value per option in the
 registry: a new value fails it until the proof runs that value too.

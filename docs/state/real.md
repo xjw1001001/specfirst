@@ -395,7 +395,21 @@ Other open points:
   `cells_reproduced` holds only when the method is the one fact that
   differs (`Verdict.facts`). A number said again is read once (the
   limit). The parsed grid's `header` and `source` are compared with
-  nothing: a word moved there is caught by nothing (F6).
+  nothing: a word moved there is caught by nothing (F6). After the third
+  review pass (F18 to F22, lesson 117): the marks before a number are read
+  across any blank, "+/-" is the plus-minus sign; a footnote's qualifiers
+  are a fact of its sets wherever they stand; and what a footnote or a
+  population line holds besides the facts read is compared as it stands
+  (`accepted.marks_of`: marks that may carry a value, words of a relation
+  or a number), so a form a reader misses differs rather than passes
+  (reason `mark`). Also: "n't", "cannot", "none", diacritics, lower-case
+  and glued abbreviations ("mITT"), markers "(a)" and "Notes:", "N: 86",
+  and the wordings Mantel-Haenszel, Mantel-Haenszel chi-square and Welch
+  t test (SME-57: 53 methods, 10 negations). Refused although the same:
+  a range with a dash against words, "treated as" (the set `treated`).
+  "less" with no "than" after it reads as "minus" (the pilot's CSR writes
+  "minus" where ours has "less"); a plus written onto a word with no digit
+  after it ("CIBIC+") is part of the word.
 - A text that differs needs one entry in the section `texts` of
   gold/exceptions.yaml: `part`, `csr_sha256` (the CSR's text by its hash,
   never its words: rule 4), `ours_sha256` (our text by its hash: when our
@@ -457,7 +471,9 @@ Other open points:
   `reviewer`; a role, never a person. The first five are the reviewer's
   (each parsed grid held against an image of its page, made with pdftoppm
   into build/). No person has signed one yet; the check's line says how
-  many sign-offs are by a person's role.
+  many sign-offs of grids are by a person's role, and how many cells a
+  person's role signed off (review of issue #39, pass 3, F17). No grafts
+  file is read by the history check (pass 3, F15).
 - The class `method_not_in_registry` and its proof `printed_counts`
   (PLAN.md 4.8): the test is the registry method of the cell's analysis
   (B2), our counts are the printed ones, the test on them is our raw
@@ -465,8 +481,10 @@ Other open points:
   nor on any table of two or more of their rows by two or more of their
   columns, is the reference's value at its own decimals; a test that
   cannot be run fails the proof. `judge` takes the event's methods
-  (`ars_methods`) for that. What the page cannot show (a CMH test on
-  strata it does not print, a model, a row we leave out) a person states:
+  (`ars_methods`) for that. What the computation does not try (the CMH
+  test with strata or without, a model, a printed row or column the named
+  cells leave out, rows or arms pooled, another population or visit; the
+  message lists them and gives the hash; pass 3, F14) a person states:
   an entry of the class also needs a line of gold/signoffs.jsonl that
   signs its cell off, by `owner` or `clinical-sme`, with the CSR's text by
   its hash (`references.cell_signoffs`; `judge` takes them as `signed`). Elements of the class are `no_gold`

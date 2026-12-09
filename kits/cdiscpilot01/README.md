@@ -129,8 +129,9 @@ record's grid>, "role": owner | clinical-sme | reviewer, "compared": <what with
 what>}`. A role, never a person's name. A cell of the class
 `method_not_in_registry` (the pilot has none) needs a line there too, by
 the owner or a clinical SME only: `{"cell": <cell>, "class":
-"method_not_in_registry", "csr_sha256": <the CSR's text of the cell by its
-hash>, "role": owner | clinical-sme, "stated": <what was read>}`. Both files are append-only: no
+"method_not_in_registry", "csr_sha256": <the SHA-256 of the CSR's text of
+the cell without its blanks, which the check's message gives>, "role": owner |
+clinical-sme, "stated": <what was read>}`. Both files are append-only: no
 earlier line changes, goes or moves (a new line may stand anywhere, as a
 merge puts it), and neither file moves to another name; the check holds
 every earlier version in git history against the file.

@@ -20,13 +20,17 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
   gold/exceptions.yaml, with one class of PLAN.md 4.8 and a proof that holds.
 - The catalogue is `standard/accepted@1/`: five entries (`arm_code_vs_name`,
   `same_dose_and_n`, `case_and_punctuation`, `same_analysis_set`,
-  `footnote_reworded`), 13 dose units, 9 analysis sets, 51 methods, 4 dose
-  levels and 9 negation words in its vocabularies. It is a version of the
+  `footnote_reworded`), 13 dose units, 9 analysis sets, 53 methods, 4 dose
+  levels and 10 negation words in its vocabularies. It is a version of the
   standard (ADR-020): frozen, git tree
-  `861480e839a09bf1a5bb781b564cef753ec506d6`. Another arm, dose, N or
+  `998a847917a65489d6579ad75c95312d586095ff`. Another arm, dose, N or
   number, another analysis set or method of the vocabularies, and a
-  negation more or less, are never accepted. The limit: a word outside the
-  vocabularies is not read (ADR-032, decision 1; the catalogue's header).
+  negation more or less, are never accepted. What a footnote or a
+  population line holds besides the facts read (a mark that may carry a
+  value, a word of a relation or a number) is compared as it stands, so a
+  form the readers miss still differs. The limit: a word outside the
+  vocabularies is not read, and facts are read, not their roles (ADR-032,
+  decision 1; the catalogue's header).
 - On the pilot's five efficacy outputs: 42 texts, 26 identical, 15 accepted
   (`footnote_reworded` 10, `same_analysis_set` 5), 1 differs, with its
   class: footnote [1] of Table 14-3.13, `reference_error`, proof
@@ -45,7 +49,7 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
 | --- | --- |
 | A closed catalogue of accepted text differences, versioned with the standard, one rule a script decides per entry | `standard/accepted@1/accepted.yaml`, frozen (ADR-032, decision 1; `standard/versions.yaml`, `versions.PINNED`); the rules are `specfirst.machine.accepted.RULES`, one per entry, and `accepted.load` refuses an entry without its rule and a rule without its entry |
 | First entries `arm_code_vs_name`, `same_dose_and_n`, `case_and_punctuation`, `footnote_reworded` | all four, and a fifth, `same_analysis_set`, for the population line (ADR-032, decision 1) |
-| The header rule: another dose, N or arm is never accepted | `accepted._NEVER`: per kind, the facts that no entry may change (column: arm, dose, n with its letter; footnote: marker, analysis set, method, arm, dose, number, negation; population: analysis set, method, number, negation; title: number) (decision 2) |
+| The header rule: another dose, N or arm is never accepted | `accepted._NEVER`: per kind, the facts that no entry may change (column: arm, dose, n with its letter; footnote: marker, analysis set with its qualifiers, method, arm, dose, n, number, mark, negation; population: analysis set, method, number, mark, negation; title: number) (decision 2) |
 | Each accepted difference names its entry and is counted by entry; an entry not in the catalogue fails | the verdict names its entries; `Comparison.by_entry()`; the check's line counts by entry; an entry cannot be written by hand: the verdict is computed (decision 3) |
 | Footnotes and population lines compared; the CSR's text stays in the cache | `csr.compare` (titles, footnotes, columns, population); the section `texts` names the CSR's text by its SHA-256, never by its words; the check prints verdicts and reasons, never a CSR footnote (decision 3, rule 4) |
 | Completeness of the reference | `csrparse.completeness`: every word of the page in exactly one field (decision 5) |
@@ -174,6 +178,23 @@ number, set or method at all (the empty set of facts equals itself); it
 now asks for at least one fact, and a footnote with none is accepted only
 when it is the reference's. And an arm whose dose was written two ways was
 not found in the arm map; doses are now read in one form on both sides.
+
+Three review passes each found forms of a fact the rules did not read (a
+number's sign behind "+/-" or a no-break space, a qualifier apart from its
+set, a possessive, a set after a colon): lessons 116 and 117. After pass 3
+the readers take those forms, and what they do not take is compared as it
+stands (`accepted.marks_of`): the marks that may carry a value and the
+words of a relation or a number, in their order. A form a reader misses
+then makes the texts differ rather than pass; the cost is that some texts
+saying the same are refused (a range "8-16" against "8 to 16", "treated
+as" read as the set `treated`), which a new version of the catalogue or
+our own footnote can follow. `test_what_pass_3_of_the_review_found_differs`
+holds each form of pass 3 both ways. The first run of the pilot under these
+rules refused two of its own footnotes (Table 14-3.11's "minus" against our
+"less", and the "+" of the name "CIBIC+" in ours for Table 14-3.13); "less"
+with no "than" after it now reads as "minus", "minus" and "plus" count as
+words of a sign, and a plus written onto a word with no digit after it is
+part of the word, each held by a unit test both ways.
 
 ## Planted defects
 

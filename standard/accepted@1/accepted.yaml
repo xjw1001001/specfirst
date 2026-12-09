@@ -9,18 +9,29 @@
 #
 # Never accepted, whatever the entry (the header rule and its like for
 # footnotes and population lines; ADR-032, decision 2): another arm, another
-# dose, another N in a column label; another analysis set, another method,
-# another arm or dose level, another dose, another number or another number of
-# negations in a footnote, or another count or marker of it; another analysis
-# set, method, number or number of negations in a population line. A number is
-# read with the relation and the sign written before it, and the numbers of a
-# footnote in the order each first stands.
+# dose, another N in a column label; another analysis set, another qualifier of
+# a set, another method, another arm or dose level, another dose, another
+# number or another number of negations in a footnote, or another count or
+# marker of it; another analysis set, method, number or number of negations in
+# a population line. A number is read with the relation and the sign written
+# before it, across any blank ("+/-" is the plus-minus sign), and the numbers of
+# a footnote in the order each first stands. What a footnote or a population
+# line holds besides those facts is compared as it stands, in its order: every
+# mark that may carry a value (any character but a letter, a digit, a blank and
+# the punctuation . , ; : ( ) [ ] { } and quotes; a hyphen inside a word, or
+# a plus written onto one with no digit after it ("CIBIC+"), is part of it)
+# and the words of a relation, a sign or a number ("less", "greater",
+# "minus", "one", "two", ...; "less" with no "than" after it is "minus")
+# outside the wordings below. So a form of a sign, a bound or a relation the
+# rules do not read still makes the texts differ.
 #
 # The limit: the rules read a set, a method, a dose level or a negation only by
 # the words of the vocabularies below. A word no vocabulary names (the terms of
-# a model, say, or a method this version does not list) is not read, so two
-# footnotes that differ only by such words are accepted, and a number said
-# again is read once (ADR-032, decision 1; PLAN.md section 4.8).
+# a model, say, or a method this version does not list, or one misspelt) is not
+# read, so two footnotes that differ only by such words are accepted; a number
+# said again is read once; facts are read, not the roles they stand in (two
+# sets, methods or arms named in exchanged roles, or a negation that moves,
+# are the same facts) (ADR-032, decision 1; PLAN.md section 4.8).
 #
 # Adding an entry, a unit or a wording is a new version of this catalogue, with
 # a record in standard/BACKLOG.yaml and an ADR (ADR-020, decision 4).
@@ -72,9 +83,11 @@ entries:
       The two footnotes have the same marker, hold the same numbers (in the
       order each first stands, with the relation and the sign before each, the
       marker apart), the same doses and the same counts, name the same
-      analysis sets, methods and dose levels of the vocabularies below, hold
-      as many negations outside those wordings, and hold at least one number,
-      dose, set, method or dose level.
+      analysis sets, methods and dose levels of the vocabularies below and the
+      same qualifiers of a set wherever they stand, hold as many negations
+      outside those wordings and the same marks and words of a relation or a
+      number in the same order, and hold at least one number, dose, set,
+      method or dose level.
     sources:
       - "ICH E3, section 14: the tables of the report"
 
@@ -84,10 +97,13 @@ units: [mg/kg, mg/m2, mg/mL, mg/day, mcg/kg, mcg, mg, ug, kg, g, mL, L, IU]
 
 # The analysis sets. A text names a set by one of its names alone on a
 # population line (the words of `set_words` taken away), by a name wherever it
-# stands in a footnote, and by an abbreviation anywhere (as written, case
-# held). A qualifier before or after a name or an abbreviation, a word joined
-# to an abbreviation by a hyphen, or the name of another set after an
-# abbreviation makes another set, which no term names. Hyphens are read as
+# stands in a footnote, and by an abbreviation anywhere (as written or in lower
+# case). A word joined to an abbreviation by a hyphen ("m-ITT") or written onto
+# it in lower case ("mITT"), or the name of another set after an abbreviation,
+# makes another set, which no term names. On a population line a qualifier
+# before or after a name or an abbreviation does too; in a footnote the
+# qualifiers it holds, wherever they stand, are a fact of its sets ("subjects
+# evaluable for safety" is not the safety population). Hyphens are read as
 # blanks; case is not held for names.
 analysis_sets:
   set_words: [population, analysis set, set, subjects, patients, participants]
@@ -134,7 +150,8 @@ analysis_sets:
 # as continuous or as categorical, comparisons in pairs, p-values adjusted for
 # multiplicity or not). A text names a term by one of its wordings. Hyphens are
 # read as blanks, case is not held and a possessive is read without its "'s"
-# ("Dunnett's test" names dunnett); a wording that stands inside a longer one
+# ("Dunnett's test" names dunnett), and diacritics are dropped ("Scheffe" with
+# its accent is Scheffe); a wording that stands inside a longer one
 # is not read again, so "not adjusted for multiplicity" is never read as
 # "adjusted for multiplicity", and two wordings that only overlap are both
 # read.
@@ -150,8 +167,8 @@ methods:
                mixed model repeated measures]
     source: "standard/methods: model.mmrm.lsmeans, model.mmrm.pairwise"
   cmh:
-    wordings: [CMH, Cochran Mantel Haenszel]
-    source: "standard/methods: test.cmh"
+    wordings: [CMH, Cochran Mantel Haenszel, Mantel Haenszel]
+    source: "standard/methods: test.cmh; SAS/STAT, the FREQ procedure, Cochran-Mantel-Haenszel statistics (the Mantel-Haenszel test of 2 x 2 x K tables)"
   cmh_row_mean_scores:
     wordings: [row mean scores, row mean score]
     source: "standard/methods: test.cmh, option statistic; SAS/STAT, the FREQ procedure, Cochran-Mantel-Haenszel statistics"
@@ -164,6 +181,9 @@ methods:
   chi_square:
     wordings: [chi square, chi squared, Pearson chi square, Pearson chi squared]
     source: "standard/methods: test.chisq"
+  mantel_haenszel_chi_square:
+    wordings: [Mantel Haenszel chi square, Mantel Haenszel chi squared]
+    source: "SAS/STAT, the FREQ procedure, CHISQ option: the Mantel-Haenszel chi-square, a test of linear association (the registry has no such option)"
   fisher_exact:
     wordings: [Fisher exact, Fishers exact]
     source: "standard/methods: test.fisher.exact"
@@ -203,6 +223,9 @@ methods:
   t_test:
     wordings: [t test, Student t test, Students t test, two sample t test]
     source: "SAS/STAT, the TTEST procedure"
+  welch_t_test:
+    wordings: [Welch t test, Welch test]
+    source: "SAS/STAT, the TTEST procedure: the Satterthwaite test for unequal variances (Welch)"
   wilcoxon_rank_sum:
     wordings: [Wilcoxon rank sum, Wilcoxon test, Mann Whitney, Mann Whitney U]
     source: "SAS/STAT, the NPAR1WAY procedure: Wilcoxon scores"
@@ -319,5 +342,6 @@ dose_levels:
     source: "CDISCPILOT01, DM.ARM: Xanomeline High Dose; ICH E4: dose-response"
 
 # The words that turn a statement round. How many of them a footnote or a
-# population line holds outside the wordings above is a fact of it.
-negations: [not, "no", non, without, excluding, except, never, neither, nor]
+# population line holds outside the wordings above is a fact of it; "n't" and
+# "cannot" are read as "not".
+negations: [not, "no", non, none, without, excluding, except, never, neither, nor]

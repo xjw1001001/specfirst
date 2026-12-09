@@ -92,7 +92,8 @@ def test_the_registry_method_on_the_printed_counts_gives_ours_and_not_the_refere
 @pytest.mark.parametrize(("arguments", "message"), [
     # The report's p-value is the registry's on its own counts: no difference of method.
     ({"ours": "0.9999", "theirs": OURS, "entry": {**ENTRY, "csr": OURS}},
-     f"which the CSR prints as {OURS!r}: the method is in the registry"),
+     f"which the CSR prints as {OURS!r}: a test of the registry on these counts gives the "
+     "CSR's text"),
     ({"ours": "0.9999", "theirs": OURS, "entry": {**ENTRY, "csr": OURS}},
      f"gives {OURS!r}, the grid '0.9999': the cell is not that method on those counts"),
     # Our counts are not the printed ones: a difference of inputs.
@@ -200,6 +201,27 @@ def test_the_tables_a_proof_tries_are_bounded(monkeypatch):
             "tries at most 2") in found.problems[0]
     assert csr._sub_tables(2, 3)[0] == ((0, 1), (0, 1, 2))  # the whole table first
     assert len(csr._sub_tables(3, 3)) == 16
+    # Counted before they are listed (review of issue #39, pass 3, F16).
+    for rows, columns in ((2, 2), (2, 3), (3, 3), (4, 3), (5, 4)):
+        assert csr._sub_table_count(rows, columns) == len(csr._sub_tables(rows, columns))
+
+    def never(rows: int, columns: int) -> list:
+        raise AssertionError("the tables were listed before they were counted")
+
+    monkeypatch.setattr(csr, "_sub_tables", never)
+    assert "the proof tries at most 2" in judged().problems[0]
+
+
+def test_the_missing_sign_off_says_what_the_proof_did_not_try():
+    """Review of issue #39, pass 3, F14 and F17: the person is asked for exactly what the
+    computation leaves out, and given the hash a line must hold."""
+    found = judged(signed=set())
+    assert found.classified == {}
+    [problem] = found.problems
+    assert "ran test.chisq and test.fisher.exact on the named counts" in problem
+    assert ("did not try test.cmh (with strata or without), a model, a printed row or column "
+            "the named cells leave out, rows or arms pooled") in problem
+    assert f"the SHA-256 of the text without its blanks, {csr.text_sha256(THEIRS)}" in problem
 
 
 def test_the_exceptions_file_holds_the_class_to_its_proof(tmp_path):

@@ -282,7 +282,6 @@ def test_what_pass_2_of_the_review_found_differs(catalogue, delivered, built, re
     ("[1] Two-sided p < .05.", "[1] Two-sided at p<0.050."),
     ("[1] Change of -2.5.", f"[1] A change of {chr(0x2212)}2.5."),
     ("[1] Responders: change <= -4.", f"[1] Responders: a change {chr(0x2264)} -4."),
-    ("[1] Weeks 8-16.", "[1] From week 8 to week 16."),
     ("[1] ANCOVA; analysis population: efficacy.", "[1] ANCOVA in the efficacy population."),
     ("[1] Fisher's exact test.", "[1] Fisher exact test."),
     ("[1] By Dunnett's test.", "[1] By the test of Dunnett."),
@@ -292,6 +291,107 @@ def test_what_pass_2_of_the_review_found_differs(catalogue, delivered, built, re
 def test_the_same_facts_written_otherwise_stay_accepted(catalogue, delivered, built):
     assert accepted.verdict(catalogue, "footnote", delivered, built) == Verdict(
         ACCEPTED, ("footnote_reworded",))
+
+
+NB, THIN, MINUS, PM = chr(0xA0), chr(0x2009), chr(0x2212), chr(0xB1)
+
+
+# Review of issue #43, pass 3: forms the rules of pass 2 did not read (F18 to F21).
+@pytest.mark.parametrize(("delivered", "built", "reason"), [
+    # F18: a plus-minus in ASCII, a sign or a relation behind a no-break or thin space
+    ("[1] Margin +/-0.5 at Week 24.", "[1] Margin -0.5 at Week 24.", "number"),
+    ("[1] Margin +-0.5 at Week 24.", "[1] Margin -0.5 at Week 24.", "number"),
+    ("[1] Day 168 +/- 14 visit window.", "[1] Day 168 -14 visit window.", "number"),
+    (f"[1] Margin of {MINUS}{NB}0.5 at Week 24.", "[1] Margin of 0.5 at Week 24.", "number"),
+    (f"[1] Margin of -{THIN}0.5 at Week 24.", "[1] Margin of 0.5 at Week 24.", "number"),
+    (f"[1] p{NB}<{NB}0.05 at Week 24.", "[1] The 0.05 level at Week 24.", "number"),
+    # F19: a qualifier anywhere in a footnote
+    ("[1] Subjects evaluable for safety at Week 24.", "[1] Safety population at Week 24.",
+     "analysis_set"),
+    ("[1] The ITT population (modified), Week 24.", "[1] The ITT population, Week 24.",
+     "analysis_set"),
+    ("[1] Intent-to-treat population, modified, Week 24.",
+     "[1] Intent-to-treat population, Week 24.", "analysis_set"),
+    # F20: glued and lower-case abbreviations, contractions, "none", diacritics, markers,
+    # two wordings of methods
+    ("[1] mITT population, Week 24.", "[1] ITT population, Week 24.", "analysis_set"),
+    ("[1] itt population, Week 24.", "[1] saf population, Week 24.", "analysis_set"),
+    ("[1] ANCOVA isn't adjusted at Week 24.", "[1] ANCOVA adjusted at Week 24.", "negation"),
+    (f"[1] ANCOVA isn{chr(0x2019)}t adjusted at Week 24.", "[1] ANCOVA adjusted at Week 24.",
+     "negation"),
+    ("[1] ANCOVA cannot be adjusted at Week 24.", "[1] ANCOVA can be adjusted at Week 24.",
+     "negation"),
+    ("[1] ANCOVA; none at Week 24.", "[1] ANCOVA; all at Week 24.", "negation"),
+    (f"[1] Scheff{chr(0xE9)} test at Week 24.", "[1] Tukey test at Week 24.", "method"),
+    ("(a) ANCOVA at Week 24.", "(b) ANCOVA at Week 24.", "marker"),
+    ("a) ANCOVA at Week 24.", "b) ANCOVA at Week 24.", "marker"),
+    ("[1] Mantel-Haenszel chi-square test.", "[1] Pearson chi-square test.", "method"),
+    ("[1] Welch's t-test.", "[1] Student's t-test.", "method"),
+    # F21: the count's letter whatever stands between it and the number
+    ("[1] ANCOVA; N: 86.", "[1] ANCOVA; n: 86.", "n"),
+    # what the readers do not read is compared as it stands (`marks_of`)
+    ("[1] p less than 0.05, ANCOVA.", "[1] p greater than 0.05, ANCOVA.", "mark"),
+    ("[1] One-sided ANCOVA, p 0.05.", "[1] Two-sided ANCOVA, p 0.05.", "mark"),
+    ("[1] ANCOVA at 1e-3.", "[1] ANCOVA at 1e3.", "mark"),
+    ("[1] ANCOVA from Day-1.", "[1] ANCOVA from Day 1.", "mark"),
+    ("[1] ANCOVA, 0.05 > p.", "[1] ANCOVA, 0.05 < p.", "mark"),
+    ("[1] ANCOVA, p != 0.05.", "[1] ANCOVA, p = 0.05.", "mark"),
+    ("[1] ANCOVA, 5% level.", "[1] ANCOVA, 5 level.", "mark"),
+    ("[1] ANCOVA, p 0,05.", "[1] ANCOVA, p 0 05.", "mark"),
+    # a range written with a dash and in words: refused, toward `differs`
+    ("[1] ANCOVA, weeks 8-16.", "[1] ANCOVA, from week 8 to week 16.", "mark"),
+    # a sign in words, which the number does not carry; a bound against a difference; a
+    # plus before a number, written onto a word
+    ("[1] ANCOVA, a change of minus 4.", "[1] ANCOVA, a change of 4.", "mark"),
+    ("[1] ANCOVA, a score less than 4.", "[1] ANCOVA, a score minus 4.", "mark"),
+    ("[1] ANCOVA, a score of plus 4.", "[1] ANCOVA, a score of 4.", "mark"),
+    ("[1] ANCOVA, score+4.", "[1] ANCOVA, score 4.", "mark"),
+])
+def test_what_pass_3_of_the_review_found_differs(catalogue, delivered, built, reason):
+    assert accepted.verdict(catalogue, "footnote", delivered, built) == Verdict(
+        DIFFERS, reason=reason)
+    assert accepted.verdict(catalogue, "footnote", built, delivered) == Verdict(
+        DIFFERS, reason=reason)
+
+
+@pytest.mark.parametrize(("delivered", "built"), [
+    ("[1] Margin +/- 0.5 at Week 24.", f"[1] Margin {PM}0.5 at Week 24."),
+    ("[1] Modified ITT population, Week 24.", "[1] ITT population (modified), Week 24."),
+    (f"[1] Scheff{chr(0xE9)} test at Week 24.", "[1] Scheffe test at Week 24."),
+    ("NOTE: ANCOVA at Week 24.", "Note: ANCOVA at Week 24."),
+    ("Notes: ANCOVA at Week 24.", "Note: ANCOVA at Week 24."),
+    ("[1] LS means from ANCOVA, Week 24.", "[1] Least squares means from ANCOVA, Week 24."),
+    (f"[1] ANCOVA, p{NB}<{NB}0.05.", "[1] By ANCOVA, p < 0.05."),
+    # a difference in words, as the pilot's CSR and our footnote write it; a plus written
+    # onto a name, the instrument "CIBIC+" (a word no vocabulary names: the limit)
+    ("Note: The change at Week 24 is the score at the visit minus the baseline score.",
+     "Note: The change at Week 24 is the score at the visit less the baseline score."),
+    ("[1] ANCOVA of the CIBIC+ values at Week 24.", "[1] ANCOVA of the values at Week 24."),
+])
+def test_the_same_facts_written_otherwise_stay_accepted_pass_3(catalogue, delivered, built):
+    found = accepted.verdict(catalogue, "footnote", delivered, built)
+    assert found == Verdict(ACCEPTED, ("footnote_reworded",))
+
+
+@pytest.mark.parametrize(("kind", "delivered", "built", "reason"), [
+    ("column", "Placebo (N: 86)", "Placebo (n: 86)", "n"),
+    ("column", "Placebo N:86", "Placebo n:86", "n"),
+    ("column", "Placebo (N 86)", "Placebo (n 86)", "n"),
+    ("title", "Margin +/-0.5 at Week 24", "Margin -0.5 at Week 24", "number"),
+    ("title", f"Change {MINUS}{NB}4 at Week 24", "Change 4 at Week 24", "number"),
+])
+def test_a_column_label_or_a_title_of_pass_3(catalogue, kind, delivered, built, reason):
+    assert accepted.verdict(catalogue, kind, delivered, built) == Verdict(DIFFERS, reason=reason)
+    assert accepted.verdict(catalogue, kind, built, delivered) == Verdict(DIFFERS, reason=reason)
+
+
+def test_the_marks_of_a_footnote(catalogue):
+    assert accepted.marks_of(catalogue, "Margin +/-0.5, 95% CI, Week-24, 8-16, CIBIC+, "
+                             "p<=0.05, chi-square, least squares means, less than one, "
+                             "score+4, post less base, minus 2") == (
+        PM, "%", "-", "-", chr(0x2264), "+", "less", "one", "minus", "minus")
+    assert accepted.numbers_of(f"+/-0.5, {PM} 1, -/+2, +3, <= -4, x-2, 1-5, 8 - 16, -0") == (
+        "+-0.5", "+-1", "-+2", "3", "<=-4", "2", "1", "5", "8", "-16", "0")
 
 
 def test_an_arm_code_in_a_footnote_is_its_arm(catalogue):
@@ -327,7 +427,7 @@ def test_a_number_is_its_value_however_it_is_written(catalogue):
 
 
 def test_a_footnote_without_a_fact_is_never_accepted_as_reworded(catalogue):
-    found = accepted.verdict(catalogue, "footnote", "[1] A subject is counted once.",
+    found = accepted.verdict(catalogue, "footnote", "[1] A subject is counted in its group.",
                              "[1] Percentages are based on the column header.")
     assert found == Verdict(DIFFERS, reason="text")
 

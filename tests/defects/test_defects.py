@@ -53,7 +53,9 @@ the kit's exceptions, `results.agreement` for rule R11).
                  ADR-032): in our event, a footnote that names another method,
                  another analysis set or another number, one that names a set
                  after a colon or a method in the possessive, a number without
-                 the sign the CSR's has, a footnote left out,
+                 the sign the CSR's has or with a minus where the CSR's has
+                 "+/-", a qualifier of a set apart from its name, a bound in
+                 words, a footnote left out,
                  another word in a title, another analysis set behind the
                  cells, a dose in a column label; in the reference, another
                  population line, another method in a footnote, a dose in a
@@ -2120,6 +2122,32 @@ def d15_texts(pilot: Pilot, tmp_path) -> list[str]:
             "footnote 3: differs from the CSR (number)", table=table(threshold),
             data=event(lambda d: _footnote(d, "Fn_ANCOVA_3",
                                            lambda text: text + " Responders: change <=4.")))
+
+    # Review of issue #43, pass 3: a plus-minus in ASCII (F18), a qualifier apart from its
+    # set (F19), a bound in words (the marks and words `marks_of` compares).
+    def margin(made: dict) -> None:
+        made["footnotes"][0] += " Margin: +/-0.5."
+
+    planted("a footnote with a minus where the CSR's has a plus-minus",
+            "footnote 1: differs from the CSR (number)", table=table(margin),
+            data=event(lambda d: _footnote(d, "Fn_ANCOVA_1",
+                                           lambda text: text + " Margin: -0.5.")))
+
+    def evaluable(made: dict) -> None:
+        made["footnotes"][0] += " Analysis on subjects evaluable for safety."
+
+    planted("a footnote naming a qualifier of a set apart from its name",
+            "footnote 1: differs from the CSR (analysis_set)", table=table(evaluable),
+            data=event(lambda d: _footnote(
+                d, "Fn_ANCOVA_1", lambda text: text + " Analysis on the safety population.")))
+
+    def bound(made: dict) -> None:
+        made["footnotes"][2] += " Responders: p less than 0.05."
+
+    planted("a footnote with another bound in words",
+            "footnote 3: differs from the CSR (mark)", table=table(bound),
+            data=event(lambda d: _footnote(
+                d, "Fn_ANCOVA_3", lambda text: text + " Responders: p greater than 0.05.")))
 
     # In the exceptions: the one entry of `texts`, for footnote [1] of Table 14-3.13.
     [entry] = second.texts[CIBIC_OUTPUT]

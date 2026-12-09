@@ -293,7 +293,7 @@ records:
      reason: "the closed list of accepted text differences, five entries, with the vocabularies of analysis sets and methods its rules read"}
   - {id: i43.header-rule, issue: 43, layer: code, target: specfirst.machine.accepted,
      kind: add a check, status: done, version: accepted@1, adr: ADR-032,
-     reason: "another arm, dose, N or number, another analysis set or method the vocabularies name, and a negation more or less, are never accepted (a word no vocabulary names is not read); titles, column labels, population lines and footnotes get a verdict"}
+     reason: "another arm, dose, N or number, another analysis set or method the vocabularies name, and a negation more or less, are never accepted; what a footnote or a population line holds besides the facts read (marks, words of a relation or a number) is compared as it stands (a word no vocabulary names is not read; facts, not their roles); titles, column labels, population lines and footnotes get a verdict"}
   - {id: i43.completeness, issue: 43, layer: code, target: specfirst.machine.csrparse,
      kind: add a check, status: done, version: accepted@1, adr: ADR-032,
      reason: "every word of a CSR page stands in exactly one field of its parsed grid"}

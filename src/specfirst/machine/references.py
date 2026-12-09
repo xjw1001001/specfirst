@@ -257,10 +257,11 @@ GIT_PLACE = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
 
 def git_environment(root: Path) -> dict[str, str]:
     """The environment for git on the checkout `root`, and on no other repository. Replace
-    refs are not followed: a commit replaced in one clone would show another history
-    there (review of issue #39, pass 2, F13)."""
+    refs are not followed, and no grafts file is read (.git/info/grafts or
+    GIT_GRAFT_FILE): either would show another history in one clone (review of issue #39,
+    pass 2, F13; pass 3, F15)."""
     return {**{key: value for key, value in os.environ.items() if key not in GIT_PLACE},
-            **git_env(root), "GIT_NO_REPLACE_OBJECTS": "1"}
+            **git_env(root), "GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": os.devnull}
 
 
 def history(root: Path, relative: str) -> list[tuple[str, list[str]]] | None:
@@ -499,7 +500,10 @@ def checks(root: Path, kit_id: str, out: Out = print) -> bool:
         out(f"references: {problem}")
     roles = ", ".join(f"{role} {number}" for role, number in by_role.items()) or "none"
     persons = sum(number for role, number in by_role.items() if role != "reviewer")
+    # The cells signed off are counted apart (review of issue #39, pass 3, F17).
+    cells = len(cell_signoffs(root, kit))
     out(f"references: {len(kit.references)} records for {len(with_reference)} outputs with a "
-        f"reference; {signed} of them signed off at their present grid (sign-offs by role: "
-        f"{roles}; by a person's role: {persons}); {'pass' if not wrong else 'FAIL'}")
+        f"reference; {signed} of them signed off at their present grid (grid sign-offs by "
+        f"role: {roles}; by a person's role: {persons}); {cells} cells signed off by a "
+        f"person's role; {'pass' if not wrong else 'FAIL'}")
     return not wrong

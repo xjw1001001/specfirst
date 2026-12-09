@@ -348,8 +348,9 @@ def test_the_check_of_a_kit_counts_the_sign_offs_by_role(tmp_path):
     said.clear()
     assert references.checks(root, "demo", said.append) is True
     assert said[-1] == ("references: 1 records for 1 outputs with a reference; 1 of them "
-                        "signed off at their present grid (sign-offs by role: reviewer 1; by "
-                        "a person's role: 0); pass")
+                        "signed off at their present grid (grid sign-offs by role: reviewer "
+                        "1; by a person's role: 0); 0 cells signed off by a person's role; "
+                        "pass")
     path.write_text("", encoding="ascii")
     said.clear()
     assert references.checks(root, "demo", said.append) is False
@@ -414,6 +415,25 @@ def test_a_replaced_commit_does_not_hide_an_edit(tmp_path):
     stand_in = out("commit-tree", out("rev-parse", "HEAD^{tree}"), "-m", "the first")
     out("replace", first, stand_in)
     assert out("replace", "-l") == first
+    assert any("is append-only" in problem
+               for problem in references.signoff_problems(root, kit)[0])
+
+
+@pytest.mark.parametrize("where", ["info", "variable"])
+def test_a_grafts_file_does_not_hide_an_edit(tmp_path, monkeypatch, where):
+    """Review of issue #39, pass 3, F15: a grafts file that makes HEAD a root would hide
+    the commit with the earlier line, in .git/info/grafts or named by GIT_GRAFT_FILE."""
+    root, kit, path = signed(tmp_path, signoff(role="owner"))
+    path.write_text(signoff() + "\n", encoding="ascii", newline="\n")
+    root_with_git(root)
+    head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], check=True,
+                          capture_output=True, text=True,
+                          env=references.git_environment(root)).stdout.strip()
+    grafts = root / ".git" / "info" / "grafts" if where == "info" else tmp_path / "grafts"
+    grafts.parent.mkdir(parents=True, exist_ok=True)
+    grafts.write_text(head + "\n", encoding="ascii", newline="\n")
+    if where == "variable":
+        monkeypatch.setenv("GIT_GRAFT_FILE", str(grafts))
     assert any("is append-only" in problem
                for problem in references.signoff_problems(root, kit)[0])
 
