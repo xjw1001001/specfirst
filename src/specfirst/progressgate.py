@@ -1,4 +1,4 @@
-"""The checks of the progress page (gate site-1; issue #48, ADR-040).
+"""The checks of the progress page (gates site-1 and site-2; issue #48, ADR-040).
 
 Each check below holds one acceptance point of issue #48 and has a planted
 defect that it must find (rule R5):
@@ -27,8 +27,23 @@ defect that it must find (rule R5):
     push scan       `specfirst pushcheck folder` finds nothing in the output
     workflow        .github/workflows/pages.yml follows the rules of issue #48
 
-`python -m specfirst.progressgate CHECK...` runs the checks named
-(workflow, twice, rounds, page).
+The page of the amendment of site-2 (ADR-040), on the checkout's page and on a
+page with scored rounds (`scored_repository`):
+
+    no-JS reading   with the script removed every row is shown, none hidden, with
+                    its state, scores, gap and hash; the time of the build, the
+                    freshness rule and the Overall numbers stand as text; the
+                    filter bar is hidden and each control labelled
+    card layout     under 43.75rem each row is a card: the narrow rule, a
+                    data-label on each cell equal to its column, the unit on top,
+                    no fixed width beyond a phone
+    contrast        each pair of colour tokens at its minimum (WCAG 2 AA) in the
+                    light and the dark theme, the bar's classes ordered strict
+                    first, no colour outside the tokens
+
+`python -m specfirst.progressgate CHECK...` runs the checks named (workflow,
+twice, rounds, page, nojs, cards, contrast); `... demo OUT [BUILT_AT]` builds
+the scored page into OUT.
 """
 
 from __future__ import annotations
@@ -448,17 +463,35 @@ def static_text(page: str) -> str:
     return re.sub(r"<script>.*?</script>", "", page, flags=re.S)
 
 
+def body_rows(page: str) -> list[str]:
+    """The rows of the table's body, each from its `<tr ...>` to its `</tr>`."""
+    body = re.search(r"<tbody>(.*?)</tbody>", page, flags=re.S)
+    return re.findall(r"<tr\b[^>]*>.*?</tr>", body.group(1), flags=re.S) if body else []
+
+
+def row_of(rows: list[str], unit: str) -> str | None:
+    head = f'<th scope="row"><code>{html.escape(unit)}</code>'
+    mine = [r for r in rows if head in r]
+    return mine[0] if mine else None
+
+
+def plain(text: str) -> str:
+    """The text of markup, as a reader sees it: tags dropped, references resolved."""
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text)).split())
+
+
 def scripts_off_problems(page: str, data: dict) -> list[str]:
     """The page with its scripts removed still shows every row with its state, and the
     time of the build (issue #48, acceptance 2)."""
     static = static_text(page)
-    rows = re.findall(r"<tr>(.*?)</tr>", static, flags=re.S)
+    rows = body_rows(static)
     found = []
     for row in data["rows"]:
-        mine = [r for r in rows if f"<code>{html.escape(row['unit'])}</code>" in r]
-        if not mine:
+        mine = row_of(rows, row["unit"])
+        if mine is None:
             found.append(f"{row['unit']}: no row without scripts")
-        elif f'<span class="state">{html.escape(row["state"])}</span>' not in mine[0]:
+        elif not re.search(r'<span class="pill [^"]*">' + re.escape(html.escape(row["state"]))
+                           + "</span>", mine):
             found.append(f"{row['unit']}: its state is not shown without scripts")
     if not re.search(r'<time datetime="[0-9TZ:-]+">', static):
         found.append("the time of the build is not shown without scripts")
@@ -475,6 +508,480 @@ def scripted_rows(page: str) -> str:
     return page.replace(body.group(0), "<tbody></tbody>").replace(
         "</main>", f"<script>document.querySelector('tbody').innerHTML = {moved};</script>"
         "</main>")
+
+
+# -- the page of site-2: the reading without scripts, the cards, the colours ---------
+#
+# ADR-040, amendment of site-2. The checks read the markup and the stylesheet; no browser
+# renders the page here (WSL has none). The screenshots of the report show the rendering.
+
+
+def _scored_cells(row: dict) -> list[str]:
+    """What a row must show of its scores, gap and hash, as progress.json holds them."""
+    shown = []
+    for column in ("train", "test"):
+        score = row[column]
+        if not score:
+            continue
+        shown.append(score["text"] if score["text"] is not None
+                     else f"round {score['round']:03d}: no score")
+        if score.get("change"):
+            shown.append(score["change"]["points"])
+    gap = row["train_minus_test"]
+    if gap:
+        shown.append("not comparable" if gap["points"] is None else gap["points"].lstrip("-"))
+    if row["hash"]:
+        shown.append(row["hash"][:12])
+    return shown
+
+
+def overall_counts(data: dict) -> dict:
+    """The four classes of each column, summed from progress.json here, not by the page's
+    own code: what the Overall block must print."""
+    found = {}
+    for column in ("train", "test"):
+        outputs = [r[column]["outputs"] for r in data["rows"] if r[column]
+                   and r[column].get("outputs") and r[column]["outputs"]["gold"]]
+        found[column] = {
+            "strict": sum(o["strict"] for o in outputs),
+            "lenient": sum(o["lenient"] - o["strict"] for o in outputs),
+            "produced": sum(o["produced"] - o["lenient"] for o in outputs),
+            "not produced": sum(o["gold"] - o["produced"] for o in outputs),
+        } if outputs else None
+    return found
+
+
+def nojs_problems(page: str, data: dict, built_at: str = BUILT_AT) -> list[str]:
+    """The page read with its script removed (ADR-040, amendment of site-2): every row shown
+    and none hidden, each with its state, scores, gap and hash; the time of the build; the
+    freshness rule; the Overall numbers as text; the filter bar hidden, since its controls
+    need the script; each control labelled."""
+    static = static_text(page)
+    found = scripts_off_problems(page, data)
+    rows = body_rows(static)
+    for row in data["rows"]:
+        mine = row_of(rows, row["unit"])
+        if mine is None:
+            continue
+        tag = re.match(r"<tr\b[^>]*>", mine)
+        if tag and re.search(r"\shidden\b", tag.group(0)):
+            found.append(f"{row['unit']}: the row is hidden without scripts")
+        text = plain(mine)
+        found += [f"{row['unit']}: '{want}' is not in its row without scripts"
+                  for want in _scored_cells(row) if want not in text]
+        if row["hash"] and f'title="{row["hash"]}"' not in mine:
+            found.append(f"{row['unit']}: the whole unit hash is not in its title")
+    if f'<time datetime="{built_at}">' not in static:
+        found.append("the time of the build is not shown without scripts")
+    pill = re.search(r'<span id="freshness"[^>]*>(.*?)</span>', static, flags=re.S)
+    if not pill or f"{progress.STALE_HOURS} hours" not in plain(pill.group(1)):
+        found.append("the freshness pill does not give the rule without scripts")
+    block = re.search(r'id="h-overall".*?</section>', static, flags=re.S)
+    shown = plain(block.group(0)) if block else ""
+    counts = overall_counts(data)
+    if not any(counts.values()):
+        if "Nothing is scored yet" not in shown:
+            found.append("Overall: nothing is scored, and the block does not say so")
+    for column, classes in counts.items():
+        for name, count in (classes or {}).items():
+            if not re.search(rf"(?<!not )(?<![a-z]){re.escape(name)} {count} \(", shown):
+                found.append(f"Overall, {column}: '{name} {count}' is not printed")
+    bar = re.search(r'<div\b[^>]*\bid="filters"[^>]*>', static)
+    if bar is None:
+        found.append("no filter bar")
+    elif not re.search(r"\shidden\b", bar.group(0)):
+        found.append("the filter bar is shown without scripts, where its controls do nothing")
+    labelled = set(re.findall(r'<label for="([^"]+)"', static))
+    for control in re.findall(r"<(?:select|input|textarea)\b[^>]*>", static):
+        named = re.search(r'\bid="([^"]+)"', control)
+        if not named or named.group(1) not in labelled:
+            found.append(f"a control without a label: {control[:40]}")
+    return found
+
+
+def hidden_row(page: str) -> str:
+    """The plant: a row hidden until the script shows it."""
+    return page.replace("<tr data-kind=", "<tr hidden data-kind=", 1)
+
+
+def scripted_score(page: str) -> str:
+    """The plant: the first score left empty for the script to write."""
+    return re.sub(r'<span class="v">[^<]*</span>', '<span class="v"></span>', page, count=1)
+
+
+def shown_filters(page: str) -> str:
+    """The plant: the filter bar shown without the script."""
+    return page.replace(' aria-label="Filter the rows" hidden>', ' aria-label="Filter the rows">',
+                        1)
+
+
+def unlabelled_control(page: str) -> str:
+    """The plant: a control whose label is gone."""
+    return re.sub(r'<label for="f-kind">[^<]*</label>', "", page, count=1)
+
+
+NARROW = "@media (max-width: 43.75rem)"
+PHONE_REM = 20  # a fixed width beyond this (320 px) does not fit the narrowest phone
+
+
+def css_block(css: str, prelude: str) -> str | None:
+    """The text inside the braces of the first block that starts with `prelude`."""
+    start = css.find(prelude)
+    if start < 0:
+        return None
+    opened = css.find("{", start)
+    depth = 0
+    for at in range(opened, len(css)):
+        depth += {"{": 1, "}": -1}.get(css[at], 0)
+        if depth == 0:
+            return css[opened + 1:at]
+    return None
+
+
+def css_rules(css: str) -> list[tuple[str, str]]:
+    """(selector, declarations) of the plain rules of a block, whitespace made single."""
+    return [(" ".join(s.split()), " ".join(b.split()))
+            for s, b in re.findall(r"([^{}]+)\{([^{}]*)\}", css)]
+
+
+def _rule(rules: list[tuple[str, str]], selector: str, *declarations: str) -> bool:
+    return any(selector in s and all(d in b for d in declarations) for s, b in rules)
+
+
+def card_problems(page: str) -> list[str]:
+    """Under 43.75rem each row is a card (ADR-040, amendment of site-2): the narrow rule
+    makes rows grid cards, hides the header row (visually) and shows each cell's column
+    name from its data-label; the unit heads the card with its kind beside it; every cell
+    names its column; no fixed width beyond a phone outside the table's box."""
+    found = []
+    if '<meta name="viewport" content="width=device-width, initial-scale=1">' not in page:
+        found.append("no viewport meta element")
+    css = "\n".join(progress.inline_blocks(page, "style"))
+    narrow = css_block(css, NARROW)
+    if narrow is None:
+        found.append(f"no rule {NARROW}: on a phone the table stays a table")
+    else:
+        rules = css_rules(narrow)
+        for selector, declarations, what in (
+                (".units tbody tr", ("display: grid",), "rows as grid cards"),
+                (".units thead", ("position: absolute", "clip-path: inset(50%)"),
+                 "the header row hidden from sight, kept for screen readers"),
+                ("td:not(.kind)::before", ("content: attr(data-label)",),
+                 "each value with its column's name"),
+                (".units tbody th", ("grid-row: 1",), "the unit on top"),
+                ("td.kind", ("grid-row: 1",), "the kind beside the unit"),
+                (".tablebox", ("overflow: visible",), "no box that scrolls sideways")):
+            if not _rule(rules, selector, *declarations):
+                found.append(f"{NARROW}: no {what} ({selector} {{{'; '.join(declarations)}}})")
+    for match in re.finditer(r"(?<![-\w(])(min-width|width)\s*:\s*([0-9.]+)(px|rem|em)\b|"
+                             r"minmax\(\s*([0-9.]+)(px|rem|em)", css):
+        value = float(match.group(2) or match.group(4))
+        unit = match.group(3) or match.group(5)
+        if (value if unit != "px" else value / 16) > PHONE_REM:
+            found.append(f"'{match.group(0)}': a fixed width beyond a phone ({PHONE_REM}rem)")
+    head = re.search(r"<thead><tr>(.*?)</tr></thead>", page, flags=re.S)
+    headers = [plain(re.sub(r"<sup>.*?</sup>", "", h, flags=re.S))
+               for h in re.findall(r'<th scope="col">(.*?)</th>', head.group(1), flags=re.S)
+               ] if head else []
+    if not headers:
+        found.append("no header row")
+    for row in body_rows(page):
+        unit = re.search(r'<th scope="row"><code>([^<]*)</code>', row)
+        name = unit.group(1) if unit else "?"
+        cells = re.findall(r"<(th|td)\b([^>]*)>", row)
+        if not cells or cells[0] != ("th", ' scope="row"'):
+            found.append(f"{name}: the row does not start with its unit")
+            continue
+        if len(cells) != len(headers):
+            found.append(f"{name}: {len(cells)} cells under {len(headers)} columns")
+        if len(cells) > 1 and 'class="kind"' not in cells[1][1]:
+            found.append(f"{name}: the second cell is not the kind")
+        for number, (_, attrs) in enumerate(cells[1:], 1):
+            label = re.search(r'\bdata-label="([^"]*)"', attrs)
+            if label is None:
+                found.append(f"{name}: cell {number + 1} has no data-label")
+            elif number < len(headers) and html.unescape(label.group(1)) != headers[number]:
+                found.append(f"{name}: cell {number + 1} says '{label.group(1)}', its column "
+                             f"is '{headers[number]}'")
+    return found
+
+
+def without_narrow_rule(page: str) -> str:
+    """The plant: the stylesheet without its rule for phones."""
+    css = "\n".join(progress.inline_blocks(page, "style"))
+    inner = css_block(css, NARROW)
+    assert inner is not None, "the page has no narrow rule to take away"
+    return page.replace(NARROW + " {" + inner + "}", "", 1)
+
+
+def cell_without_label(page: str) -> str:
+    """The plant: the first cell of the body without its data-label."""
+    at = page.index("<tbody>")
+    return page[:at] + re.sub(r' data-label="[^"]*"', "", page[at:], count=1)
+
+
+def label_not_its_column(page: str) -> str:
+    """The plant: a cell that names another column."""
+    return page.replace('data-label="Train"', 'data-label="Test"', 1)
+
+
+def fixed_width(page: str) -> str:
+    """The plant: a table with a fixed minimum width, wider than a phone."""
+    return page.replace("</style>", ".units { min-width: 60rem; }\n</style>", 1)
+
+
+# The colour tokens of the stylesheet and the pairs in which the page shows them: text on
+# its backgrounds at 4.5:1 (WCAG 2 AA), focus rings, control borders and the bar's classes
+# at 3:1 (non-text contrast). Each pair holds in the light and the dark theme.
+TEXT, NON_TEXT = 4.5, 3.0
+PAIRS = (
+    *((fg, bg, TEXT) for fg in ("text", "muted", "link")
+      for bg in ("page", "surface", "surface-2")),
+    ("muted", "none-bg", TEXT),
+    *((f"{k}-fg", f"{k}-bg", TEXT) for k in ("test", "train", "none", "branch", "stale")),
+    *(("focus", bg, NON_TEXT) for bg in ("page", "surface", "surface-2")),
+    ("control", "surface", NON_TEXT),
+    *((f"bar-{n}", "surface", NON_TEXT) for n in (1, 2, 3, 4)),
+)
+BAR_STEPS = ("bar-1", "bar-2", "bar-3", "bar-4")  # strict first: the most contrast first
+DARK = "@media (prefers-color-scheme: dark)"
+_HEX = r"#[0-9a-fA-F]{6}"
+
+
+def luminance(colour: str) -> float:
+    """The relative luminance of WCAG 2 of a colour #rrggbb."""
+    channels = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(one: str, two: str) -> float:
+    light, dark = sorted((luminance(one), luminance(two)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def themes(page: str) -> dict[str, dict[str, str]]:
+    """The colour tokens of the light theme (the first :root block) and of the dark one
+    (the :root block of the dark media rule)."""
+    css = "\n".join(progress.inline_blocks(page, "style"))
+    dark_media = css_block(css, DARK)
+    found = {}
+    for name, block in (("light", css_block(css, ":root")),
+                        ("dark", css_block(dark_media, ":root") if dark_media else None)):
+        found[name] = dict(re.findall(r"--([a-z0-9-]+)\s*:\s*(" + _HEX + r")\s*;", block or ""))
+    return found
+
+
+def contrast_problems(page: str) -> list[str]:
+    """Every pair of PAIRS at its minimum in both themes; the bar's steps ordered by their
+    contrast with the surface, strict first, in both; no colour written outside the tokens
+    (ADR-040, amendment of site-2)."""
+    found = []
+    tokens = themes(page)
+    for theme, values in tokens.items():
+        missing = sorted({n for pair in PAIRS for n in pair[:2]} - set(values))
+        if missing:
+            found.append(f"{theme}: no colour token {', '.join(missing)}")
+            continue
+        for fg, bg, minimum in PAIRS:
+            ratio = contrast(values[fg], values[bg])
+            if ratio < minimum:
+                found.append(f"{theme}: --{fg} on --{bg} is {ratio:.2f}:1, under {minimum}:1")
+        steps = [contrast(values[n], values["surface"]) for n in BAR_STEPS]
+        if any(a <= b for a, b in zip(steps, steps[1:], strict=False)):
+            found.append(f"{theme}: the bar's classes are not ordered by contrast, strict "
+                         f"first ({', '.join(f'{s:.2f}' for s in steps)})")
+    css = "\n".join(progress.inline_blocks(page, "style"))
+    for prelude in (DARK, ":root"):
+        inner = css_block(css, prelude)
+        if inner is not None:
+            css = css.replace(inner, "", 1)
+    for stray in re.findall(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(|:\s*(?:white|black|"
+                            r"red|green|blue|gray|grey|orange|yellow|purple)\b", css):
+        found.append(f"a colour outside the tokens: {stray.strip()}")
+    for stray in re.findall(r'\s(?:fill|stroke|color|bgcolor)="[^"]*"', page):
+        found.append(f"a colour in the markup, outside the tokens: {stray.strip()}")
+    return found
+
+
+def with_token(page: str, theme: str, name: str, value: str) -> str:
+    """A plant: one colour token of one theme set to `value`."""
+    css = "\n".join(progress.inline_blocks(page, "style"))
+    block = css_block(css, ":root") if theme == "light" else css_block(
+        css_block(css, DARK) or "", ":root")
+    assert block, f"no {theme} theme"
+    changed = re.sub(rf"(--{re.escape(name)}\s*:\s*){_HEX}", rf"\g<1>{value}", block, count=1)
+    assert changed != block, f"no token --{name} in the {theme} theme"
+    return page.replace(block, changed, 1)
+
+
+def swapped_steps(page: str) -> str:
+    """The plant: two steps of the bar swapped in the light theme."""
+    light = themes(page)["light"]
+    swapped = with_token(page, "light", "bar-2", light["bar-3"])
+    return with_token(swapped, "light", "bar-3", light["bar-2"])
+
+
+def stray_colour(page: str) -> str:
+    """The plant: a colour written outside the tokens."""
+    return page.replace("</style>", ".tile { color: #777777; }\n</style>", 1)
+
+
+CONTRAST_PLANTS = (
+    ("a muted text too light", lambda p: with_token(p, "light", "muted", "#9aa1aa")),
+    ("a dark theme's link too dark", lambda p: with_token(p, "dark", "link", "#2d5da8")),
+    ("two steps of the bar swapped", swapped_steps),
+    ("a colour outside the tokens", stray_colour),
+)
+NOJS_PLANTS = (
+    ("a row hidden until the script shows it", hidden_row),
+    ("a score written by the script", scripted_score),
+    ("the filter bar shown without the script", shown_filters),
+    ("a control without a label", unlabelled_control),
+)
+CARD_PLANTS = (
+    ("no narrow rule", without_narrow_rule),
+    ("a cell without its label", cell_without_label),
+    ("a label that is not its column's", label_not_its_column),
+    ("a table with a fixed minimum width", fixed_width),
+)
+
+
+# -- a page with scores, for the checks above and for screenshots ----------------------
+
+
+def _round(name: str, unit: str, number: int, split: str, hashes: dict, right: int,
+           outputs: tuple[int, int, int, int]) -> dict:
+    """An example of round@0 made over: its unit, number, split, hashes, the cells right
+    of its scored line and its outputs (strict, lenient, produced, gold)."""
+    record = example_round(name)
+    record["unit"], record["round"] = unit, number
+    record["conditions"].update(hashes, split=split)
+    record["kits"]["by_split"] = {split: record["kits"]["count"]}
+    line, _ = roundfiles.scored_line(record["lines"])
+    line["build"]["twin"]["cells"]["right"] = right
+    line["build"]["twin"]["outputs"].update(zip(roundfiles.OUTPUT_CLASSES, outputs,
+                                                strict=True))
+    return record
+
+
+def scored_repository(root: Path, into: Path) -> Path:
+    """A repository of the commit's files with round records on four rows, each in another
+    state: tfl-ae-summary scored on test (train, dev, sealed; a gap), tfl-demographics on
+    dev only, tfl-vitals-by-visit with a test round on older code, and the module
+    mod-ae-emergence on train on older code."""
+    base = repository_with_rounds(root, into.parent / (into.name + "-hashes"), [])
+    now = {unit: current_hashes(base, unit) for unit in ("tfl-ae-summary", "tfl-demographics")}
+    older = example_round()["conditions"]
+    older = {name: older[name] for name in ("unit", "core", "machine")}
+    records = [
+        _round("dev-table-family", "tfl-ae-summary", 1, "train", now["tfl-ae-summary"], 300,
+               (3, 4, 4, 5)),
+        _round("dev-table-family", "tfl-ae-summary", 2, "dev", now["tfl-ae-summary"], 310,
+               (4, 4, 5, 5)),
+        _round("sealed-table-family", "tfl-ae-summary", 3, "sealed", now["tfl-ae-summary"],
+               302, (3, 4, 4, 5)),
+        _round("dev-table-family", "tfl-demographics", 1, "dev", now["tfl-demographics"], 352,
+               (4, 5, 5, 5)),
+        _round("dev-table-family", "tfl-vitals-by-visit", 1, "train", older, 240,
+               (2, 3, 4, 5)),
+        _round("sealed-table-family", "tfl-vitals-by-visit", 2, "test", older, 228,
+               (1, 3, 4, 5)),
+        _round("train-module", "mod-ae-emergence", 1, "train", older, 64, (0, 1, 1, 1)),
+    ]
+    return repository_with_rounds(root, into, records)
+
+
+def _held(name: str, page: str, problems: Callable[[str], list[str]],
+          plants: tuple, out: Callable[[str], None]) -> bool:
+    """One page held to a check, and each plant of the check found on it."""
+    found = problems(page)
+    out(f"  {name}: {len(found)} problems")
+    for problem in found:
+        out(f"    {problem}")
+    ok = not found
+    for what, plant in plants:
+        planted = plant(page)
+        caught = planted != page and bool(problems(planted))
+        out(f"  planted on {name}: {what}: {'found' if caught else 'NOT FOUND'}")
+        ok = ok and caught
+    return ok
+
+
+def _two_pages(root: Path, scratch: Path, out: Callable[[str], None]
+               ) -> list[tuple[str, str, dict]]:
+    """The page of the checkout's HEAD, and the page of a repository with scored rounds."""
+    pages = []
+    for name, folder, repository in (
+            ("the checkout's page", "checkout", root),
+            ("the scored page", "scored", scored_repository(root, scratch / "scored"))):
+        site = scratch / f"site-{folder}"
+        done = run_build(repository, site, api=root / FIXTURES / "api")
+        out(f"  {name}: build exit {done.returncode}: {done.stdout.strip()}")
+        if done.returncode != 0:
+            out(done.stderr.strip())
+            return []
+        pages.append((name, (site / "index.html").read_text(encoding="ascii"),
+                      json.loads((site / "progress.json").read_text(encoding="ascii"))))
+    return pages
+
+
+def nojs_check(root: Path, out: Callable[[str], None]) -> bool:
+    """The reading without scripts, on both pages; the plants on the scored page."""
+    with tempfile.TemporaryDirectory(prefix="specfirst-progress-nojs-") as scratch:
+        pages = _two_pages(root, Path(scratch), out)
+        ok = bool(pages)
+        for name, page, data in pages:
+            plants = NOJS_PLANTS if name == "the scored page" else ()
+            ok = _held(name, page, lambda p, d=data: nojs_problems(p, d), plants, out) and ok
+    return ok
+
+
+def cards_check(root: Path, out: Callable[[str], None]) -> bool:
+    """The card layout, on both pages; the plants on the scored page."""
+    with tempfile.TemporaryDirectory(prefix="specfirst-progress-cards-") as scratch:
+        pages = _two_pages(root, Path(scratch), out)
+        ok = bool(pages)
+        for name, page, _ in pages:
+            plants = CARD_PLANTS if name == "the scored page" else ()
+            ok = _held(name, page, card_problems, plants, out) and ok
+    return ok
+
+
+def contrast_check(root: Path, out: Callable[[str], None]) -> bool:
+    """The colour tokens of the page of the checkout's HEAD, and their plants."""
+    with tempfile.TemporaryDirectory(prefix="specfirst-progress-contrast-") as scratch:
+        site = Path(scratch) / "site"
+        done = run_build(root, site, api=root / FIXTURES / "api")
+        out(f"  build: exit {done.returncode}: {done.stdout.strip()}")
+        if done.returncode != 0:
+            out(done.stderr.strip())
+            return False
+        page = (site / "index.html").read_text(encoding="ascii")
+        for theme, values in themes(page).items():
+            worst = min(((contrast(values[f], values[b]) / m, f, b) for f, b, m in PAIRS
+                         if f in values and b in values), default=None)
+            if worst:
+                out(f"  {theme}: {len(values)} tokens; the closest pair --{worst[1]} on "
+                    f"--{worst[2]}, {contrast(values[worst[1]], values[worst[2]]):.2f}:1")
+        return _held("the page", page, contrast_problems, CONTRAST_PLANTS, out)
+
+
+def demo_command(argv: list[str]) -> int:
+    """`python -m specfirst.progressgate demo OUT [BUILT_AT]`: the scored page of the
+    checks above, built into OUT (for the screenshots of the report)."""
+    if len(argv) not in (1, 2):
+        print("usage: python -m specfirst.progressgate demo OUT [YYYY-MM-DDTHH:MM:SSZ]")
+        return 2
+    from specfirst.paths import repo_root
+
+    root = repo_root()
+    with tempfile.TemporaryDirectory(prefix="specfirst-progress-demo-") as scratch:
+        repository = scored_repository(root, Path(scratch) / "scored")
+        done = run_build(repository, Path(argv[0]), api=root / FIXTURES / "api",
+                         built_at=argv[1] if len(argv) == 2 else BUILT_AT)
+    print(done.stdout.strip() or done.stderr.strip())
+    return done.returncode
 
 
 # The times after the build at which the label is read, and what it must say.
@@ -574,7 +1081,8 @@ def stale_problems(page: str, node_path: str) -> list[str]:
     found = []
     for shown, after, word in AFTER_BUILD:
         seen = run_freshness(page, after, node_path)
-        if not seen.get("text", "").startswith(word + ":") or seen.get("cls") != word.lower():
+        if not seen.get("text", "").startswith(word + ":") \
+                or word.lower() not in str(seen.get("cls", "")).split():
             found.append(f"{shown} after the build: '{seen.get('text')}' "
                          f"{seen.get('error', '')}, not {word}")
     return found
@@ -689,11 +1197,14 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["stale"]:
         return stale_command(argv[1:])
+    if argv[:1] == ["demo"]:
+        return demo_command(argv[1:])
     from specfirst.paths import repo_root
 
     root = repo_root()
     checks = {"workflow": workflow_check, "twice": twice_check, "rounds": rounds_check,
-              "page": page_check}
+              "page": page_check, "nojs": nojs_check, "cards": cards_check,
+              "contrast": contrast_check}
     chosen = argv or list(checks)
     unknown = [c for c in chosen if c not in checks]
     if unknown:

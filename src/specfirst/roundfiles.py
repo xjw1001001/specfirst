@@ -144,6 +144,9 @@ class Round:
     lines: int  # lines of arm R on docs
     right: int | None  # the twin's gold cells right, of `of`, on the scored line
     of: int | None
+    # The scored line's outputs on the twin: gold, produced, strict and lenient, nested
+    # (ADR-040, amendment of site-2); None with the cells.
+    outputs: dict | None = None
 
     @property
     def unit_hash(self) -> str:
@@ -184,6 +187,29 @@ def _cells(line: dict | None) -> tuple[int | None, int | None]:
         raise RoundError(f"build.{SCORED_DATASET}.cells of the scored line: right {right!r} "
                          f"of {of!r} is not a share")
     return right, of
+
+
+OUTPUT_CLASSES = ("strict", "lenient", "produced", "gold")  # each within the next
+
+
+def _outputs(line: dict | None) -> dict | None:
+    """The scored line's outputs on the twin (`specfirst.score.build`: a strict output is
+    lenient, a lenient one produced, a produced one in gold; outputs that wait are not in
+    gold). None when the line has no build, as its cells."""
+    if line is None or line.get("build") is None:
+        return None
+    data = line["build"].get(SCORED_DATASET)
+    outputs = data.get("outputs") if isinstance(data, dict) else None
+    if not isinstance(outputs, dict):
+        raise RoundError(f"the scored line has no build.{SCORED_DATASET}.outputs")
+    counts = [outputs.get(name) for name in OUTPUT_CLASSES]
+    nested = all(a <= b for a, b in zip(counts, counts[1:], strict=False)) \
+        if all(_count(n) for n in counts) else False
+    if not nested:
+        raise RoundError(f"build.{SCORED_DATASET}.outputs of the scored line: strict, "
+                         f"lenient, produced, gold {counts!r} are not counts each within "
+                         "the next")
+    return dict(zip(OUTPUT_CLASSES, counts, strict=True))
 
 
 def is_note(path: str) -> bool:
@@ -235,12 +261,13 @@ def parse(path: str, data: bytes, check: Callable[[dict], list[str]] | None = No
     line, count = scored_line(lines)
     try:
         right, of = _cells(line)
+        outputs = _outputs(line)
     except RoundError as error:
         raise RoundError(f"{path}: {error}") from None
     return Round(path=path, unit=unit, kind=record["kind"], number=record["round"],
                  split=conditions["split"], conditions=conditions,
                  line=None if line is None else {k: line.get(k) for k in KEY_FIELDS},
-                 lines=count, right=right, of=of)
+                 lines=count, right=right, of=of, outputs=outputs)
 
 
 def newest(rounds: list[Round], splits: tuple[str, ...]) -> tuple[Round | None, Round | None]:

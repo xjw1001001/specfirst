@@ -1,7 +1,8 @@
 """`specfirst progress --out DIR`: the progress page, built from git only (issue #48, ADR-040).
 
 It writes `index.html` (self-contained: inline CSS, one small inline script,
-nothing fetched) and `progress.json` from committed files only:
+nothing fetched; a dashboard that reads on a phone, in a light and a dark theme, the
+amendment of site-2) and `progress.json` from committed files only:
 
 - the tree of one commit (`--rev`, default HEAD), exported by `git archive`
   into a scratch folder: the versions of the standard, the catalog's units
@@ -40,13 +41,14 @@ from fractions import Fraction
 from math import floor
 from pathlib import Path
 from string import Template
+from urllib.parse import quote
 
 import yaml
 
 from specfirst import roundfiles
 from specfirst.paths import git_env
 
-FORMAT = 1  # of progress.json
+FORMAT = 2  # of progress.json; 2 adds `outputs` to each score (ADR-040, site-2)
 STALE_HOURS = 26  # a daily build and slack for a late scheduled run (issue #48, item 3)
 TEMPLATE = "viewer/progress.html"
 OUT_FILES = ("index.html", "progress.json")
@@ -133,10 +135,11 @@ def freshness(built_ms: int, now_ms: int, limit_hours: int = STALE_HOURS) -> tup
 
 
 # The SHA-256 of the one script of viewer/progress.html (the ASCII text between its tags): the
-# script whose rule `freshness` is. A change of the script is a change of this pin and of
-# `freshness` in the same commit. The gate holds the page's script to it, so a changed
-# template is seen (review of site-1, pass 2, P2-1); pages.yml runs the script under node.
-SCRIPT_SHA256 = "d5f329c9da5bfd6e608f266b822542e9ba94015d8329305333ac48130c5cc982"
+# script whose rule `freshness` is, and the filter of the rows (ADR-040, amendment of site-2).
+# A change of the script is a change of this pin, and of `freshness` when the rule changes, in
+# the same commit. The gate holds the page's script to it, so a changed template is seen
+# (review of site-1, pass 2, P2-1); pages.yml runs the script under node.
+SCRIPT_SHA256 = "34f6bd8a0ed53ff38662e6bf76a582809e3b296f9c299e2a4f21ed1a22d79979"
 
 
 # -- the standard of one tree -------------------------------------------------------
@@ -330,6 +333,7 @@ def _score(newest: roundfiles.Round | None, before: roundfiles.Round | None,
     found: dict = {"round": newest.number, "split": newest.split,
                    "line": newest.line, "lines": newest.lines,
                    "cells": {"right": newest.right, "of": newest.of},
+                   "outputs": newest.outputs,
                    "text": percent_text(share) if share is not None else None,
                    "current": bool(current_hash) and newest.unit_hash == current_hash,
                    "file": newest.path}
@@ -641,25 +645,111 @@ def collect(root: Path, inputs: Inputs | None = None) -> dict:
 
 
 # -- the page -----------------------------------------------------------------------
+#
+# The page of the amendment of site-2 (ADR-040): a header with the provenance and the
+# freshness pill, summary tiles, the Overall block, the table (a card per row under
+# 43.75rem), lettered notes, "How to read this page" and the rest. Everything below is
+# a function of progress.json, the time of the build and the template.
 
 
 def _e(value: object) -> str:
     return html.escape(str(value), quote=True)
 
 
+def _url(*parts: str) -> str:
+    from specfirst.engines import REPOSITORY
+
+    return _e("/".join((REPOSITORY, *(quote(p, safe="/") for p in parts))))
+
+
+def _time_text(stamp: str | None) -> str:
+    return (stamp or "").replace("T", " ").replace("Z", " UTC")
+
+
+STATE_CLASS = {"no entries": "st-empty", "on a track branch only": "st-branch",
+               "not scored": "st-none", "scored on train or dev": "st-train",
+               "scored on test": "st-test"}
+# The four classes of the outputs of a score, strict first (ADR-040, amendment of site-2):
+# (name, css class, the count from `outputs`).
+CLASSES = (("strict", "c1", lambda o: o["strict"]),
+           ("lenient", "c2", lambda o: o["lenient"] - o["strict"]),
+           ("produced", "c3", lambda o: o["produced"] - o["lenient"]),
+           ("not produced", "c4", lambda o: o["gold"] - o["produced"]))
+SPLITS_SHOWN = (("train", "Train or dev"), ("test", "Test"))
+# The columns, in the order of a card: (header, cell class, note letter).
+COLUMNS = (("Unit", "", ""), ("Kind", "kind", ""), ("State", "", ""), ("Train", "num", "a"),
+           ("Test", "num", "a"), ("Train - test", "num", "b"), ("Open", "", "c"),
+           ("Branches", "", "d"), ("Confirmed", "num", ""), ("Contributors", "", ""),
+           ("Newest round", "", ""), ("Unit hash", "", ""))
+NOTES = (
+    ("a", "Train, Test: the newest round on train or dev kits, and on test or sealed kits: "
+     "the share of the twin's gold cells right on the line of the reader's arm R on the "
+     "documents alone (input set docs), with its change in points against the round "
+     "before in the same column, or 'first'. The split is named when it is dev or sealed; "
+     "'older code' when the round's unit hash is not the current one; 'no score' for a "
+     "round without such a line. When a round has more than one such line, the one with "
+     "the most kits."),
+    ("b", "Train - test: the difference in points, with its sign and an arrow (up when train "
+     "is higher), only for two rounds that the pairing rule of ADR-031 allows; otherwise "
+     "'not comparable', with the reasons in progress.json."),
+    ("c", "Open: open records of standard/BACKLOG.yaml that name the unit or one of its "
+     "entries, and open issues labelled with the unit (from the GitHub API). An issue with "
+     "two such labels counts on both rows, and twice in the tile."),
+    ("d", "Branches: unmerged branches track/* with commits that change the unit's files, "
+     "with the state of their newest pull request (from the GitHub API)."),
+    ("e", "Overall: the outputs of the newest round of each row in the column, summed, in "
+     "four classes. Strict: its rows, columns and every cell equal gold's. Lenient: every "
+     "gold cell present and equal, more rows or columns allowed. Produced: built, not "
+     "lenient. Not produced: in gold, not built. Outputs that wait for a decision are left "
+     "out (ADR-014); rounds on older code count too."),
+)
+
+
+def _note(letter: str) -> str:
+    return f'<sup><a href="#note-{letter}" aria-label="note {letter}">{letter}</a></sup>'
+
+
+def _share(part: int, whole: int) -> str:
+    return percent_text(Fraction(part, whole)) if whole else "-"
+
+
+def _signed(points: str) -> str:
+    """A difference in points as the page prints it: sign, number, arrow."""
+    if points.startswith("-"):
+        return f"&#8722;{_e(points[1:])} &#9660;"
+    if points.strip("0.") == "":
+        return f"{_e(points)} ="
+    return f"+{_e(points)} &#9650;"
+
+
 def _score_cell(score: dict | None) -> str:
     if not score:
-        return "-"
+        return '<span class="muted">-</span>'
     if score.get("text") is None:
         return _e(f"round {score['round']:03d}: no score")
-    text = score["text"]
     change = score.get("change")
-    text += f" ({change['points']})" if change else " (first)"
+    detail = [f"{change['points']} pts" if change else "first"]
     if score["split"] in ("dev", "sealed"):
-        text += f", {score['split']}"
+        detail.append(score["split"])
     if not score["current"]:
-        text += ", older code"
-    return _e(text)
+        detail.append("older code")
+    return (f'<span class="v">{_e(score["text"])}</span>'
+            f'<span class="d">{_e(", ".join(detail))}</span>')
+
+
+def _gap_cell(gap: dict | None) -> str:
+    if not gap:
+        return '<span class="muted">-</span>'
+    points = gap["points"]
+    if points is None:
+        return "not comparable"
+    if points.strip("0.-") == "":
+        said = "train equal to test"
+    else:
+        side = "lower" if points.startswith("-") else "higher"
+        said = f"train {points.lstrip('-')} points {side} than test"
+    return (f'<span aria-hidden="true">{_signed(points)}</span>'
+            f'<span class="vh">{_e(said)}</span>')
 
 
 def _age(seconds: int) -> str:
@@ -667,121 +757,269 @@ def _age(seconds: int) -> str:
     return f"{hours} h" if hours < 48 else f"{hours // 24} d"
 
 
-def _row(row: dict, built: int) -> str:
+def _row(row: dict, data: dict, built: int) -> str:
     review = row["review"]
-    gap = row["train_minus_test"]
     opened = row["open"]
-    open_text = f"backlog {len(opened['backlog'])}" + (
-        f", issues {opened['issues']}" if opened["issues"] is not None else "")
-    branches = ", ".join(
-        b["name"] + (f" (PR #{b['pr']['number']} {b['pr']['state']})"
-                     if b["pr"] and b["pr"]["number"] else
-                     " (no pull request)" if b["pr"] else "")
-        for b in row["branches"]) or "-"
+    backlog = opened["backlog"]
+    open_parts = [f'<span title="{_e(", ".join(backlog))}">backlog {len(backlog)}</span>'
+                  if backlog else "backlog 0"]
+    if opened["issues"] is not None:
+        issues = f"issues {opened['issues']}"
+        open_parts.append(
+            f'<a href="{_url("issues")}?q=is%3Aissue+is%3Aopen+label%3A{_e(row["unit"])}">'
+            f"{issues}</a>" if opened["issues"] else issues)
+    branches = []
+    for branch in row["branches"]:
+        link = f'<a href="{_url("tree", branch["name"])}">{_e(branch["name"])}</a>'
+        pr = branch["pr"]
+        if pr and pr["number"]:
+            link += (f' <a href="{_url("pull", str(pr["number"]))}">PR #{pr["number"]}</a> '
+                     f"{_e(pr['state'])}")
+        elif pr:
+            link += ' <span class="muted">no pull request</span>'
+        branches.append(f"<li>{link}</li>")
     newest = row["newest_round"]
     if newest and newest["committed"]:
         age = _age(built - seconds_of(newest["committed"]))
-        fresh = f"{newest['committed'][:10]} ({age} before the build)"
+        fresh = (f'<a href="{_url("blob", data["head"]["commit"], newest["file"])}">'
+                 f"{_e(newest['committed'][:10])}</a> ({_e(age)} before the build)")
     else:
-        fresh = "-"
-    current = {None: "-", True: "yes", False: "older code"}[row["current"]]
+        fresh = '<span class="muted">-</span>'
     cells = [
-        f'<th scope="row"><code>{_e(row["unit"])}</code><br><small>{_e(row["title"])}</small></th>',
-        _e(row["kind"].replace("_", " ")),
-        f'<span class="state">{_e(row["state"])}</span>',
-        f'<code title="{_e(row["hash"])}">{_e(row["hash"][:12])}</code>' if row["hash"] else "-",
+        f'<span class="chip">{_e(row["kind"].replace("_", " "))}</span>',
+        f'<span class="pill {STATE_CLASS.get(row["state"], "st-none")}">'
+        f'{_e(row["state"])}</span>',
         _score_cell(row["train"]),
         _score_cell(row["test"]),
-        current,
-        _e(gap["points"]) if gap and gap["points"] is not None else
-        ("not comparable" if gap else "-"),
-        f"{review['confirmed']} of {review['of']}" if review and review["of"] else "-",
-        _e(open_text),
-        _e(", ".join(row["contributors"]) or "-"),
-        _e(branches),
-        _e(fresh),
+        _gap_cell(row["train_minus_test"]),
+        ", ".join(open_parts),
+        f"<ul>{''.join(branches)}</ul>" if branches else '<span class="muted">-</span>',
+        f"{review['confirmed']} of {review['of']}" if review and review["of"] else
+        '<span class="muted">-</span>',
+        _e(", ".join(row["contributors"])) or '<span class="muted">-</span>',
+        fresh,
+        f'<code title="{_e(row["hash"])}">{_e(row["hash"][:12])}</code>' if row["hash"] else
+        '<span class="muted">-</span>',
     ]
-    return "<tr>" + "".join(c if c.startswith("<th") else f"<td>{c}</td>" for c in cells) \
-        + "</tr>"
+    head = (f'<th scope="row"><code>{_e(row["unit"])}</code>'
+            + (f'<span class="title">{_e(row["title"])}</span>' if row["title"] else "")
+            + "</th>")
+    tds = []
+    for (name, css, _), cell in zip(COLUMNS[1:], cells, strict=True):
+        shown = f' class="{css}"' if css else ""
+        tds.append(f'<td{shown} data-label="{_e(name)}"><div>{cell}</div></td>')
+    return (f'<tr data-kind="{_e(row["kind"])}" data-state="{_e(row["state"])}" '
+            f'data-who="{_e(chr(10).join(row["contributors"]))}">{head}{"".join(tds)}</tr>')
 
 
-COLUMNS = ("Unit", "Kind", "State", "Unit hash", "Train (change)", "Test (change)", "Current",
-           "Train - test", "Confirmed", "Open", "Contributors", "Branches", "Newest round")
+def overall(data: dict) -> dict:
+    """The Overall block's numbers: for train and test, the rows with a score whose
+    outputs are known, the four classes, the outputs in gold, and the cells right."""
+    found = {}
+    for column, _ in SPLITS_SHOWN:
+        scores = [r[column] for r in data["rows"]
+                  if r[column] and r[column].get("outputs") and r[column]["outputs"]["gold"]]
+        found[column] = {
+            "rows": len(scores),
+            "classes": [(name, css, sum(count(s["outputs"]) for s in scores))
+                        for name, css, count in CLASSES],
+            "gold": sum(s["outputs"]["gold"] for s in scores),
+            "right": sum(s["cells"]["right"] for s in scores),
+            "cells": sum(s["cells"]["of"] for s in scores)}
+    return found
 
 
-def _body(data: dict, built: int) -> str:
-    parts = ['<div class="wide"><table>',
-             "<thead><tr>" + "".join(f'<th scope="col">{c}</th>' for c in COLUMNS)
-             + "</tr></thead><tbody>"]
-    parts += [_row(row, built) for row in data["rows"]]
-    parts.append("</tbody></table></div>")
-    parts.append("<h2>What the columns say</h2><dl>")
-    legend = [
-        ("State", "one of: " + "; ".join(data["states"]) + ". On a track branch only: "
-         "entries on an unmerged branch track/*, none on this commit. Scored on test: a test "
-         "round on the current unit hash; a test round on older code counts as scored on "
-         "train or dev."),
+def _bar(classes: list, gold: int) -> str:
+    """One stacked bar of the four classes as SVG: widths in percent of gold, from the
+    rounded running sums, so the parts add up to the whole; a part at zero draws nothing."""
+    rects, before = [], 0
+    for name, css, count in classes:
+        if not count:
+            continue
+        start = _tenths(Fraction(before, gold) * 100)
+        before += count
+        end = _tenths(Fraction(before, gold) * 100)
+        rects.append(f'<rect class="{css}" x="{start / 10:g}%" y="0" '
+                     f'width="{(end - start) / 10:g}%" height="12">'
+                     f"<title>{_e(name)}: {count} of {gold} outputs ({_share(count, gold)})"
+                     "</title></rect>")
+    return ('<div class="bar"><svg aria-hidden="true" focusable="false" '
+            'xmlns="http://www.w3.org/2000/svg">' + "".join(rects) + "</svg></div>")
+
+
+def _overall(data: dict) -> str:
+    numbers = overall(data)
+    parts = ['<section class="card" aria-labelledby="h-overall">',
+             f'<h2 id="h-overall">Overall {_note("e")}</h2>']
+    if not any(numbers[c]["rows"] for c, _ in SPLITS_SHOWN):
+        parts.append("<p>Nothing is scored yet: no unit or table family has a round record "
+                     "with a score.</p></section>")
+        return "\n".join(parts)
+    parts.append('<div class="overall">')
+    for column, title in SPLITS_SHOWN:
+        found = numbers[column]
+        rows = found["rows"]
+        parts.append(f'<div class="split"><h3>{title} <span class="muted">{rows} '
+                     f"{'row' if rows == 1 else 'rows'}</span></h3>")
+        if not rows:
+            parts.append(f"<p>No row has a {title.lower()} round with a score yet.</p></div>")
+            continue
+        parts.append(_bar(found["classes"], found["gold"]))
+        parts.append('<ul class="legend">' + "".join(
+            f'<li><span class="sw {css}" aria-hidden="true"></span>{_e(name)} '
+            f'<span class="num">{count} ({_share(count, found["gold"])})</span></li>'
+            for name, css, count in found["classes"]) + "</ul>")
+        parts.append(f'<p class="muted">Of {found["gold"]} outputs in gold. Cells right: '
+                     f'{found["right"]} of {found["cells"]} '
+                     f'({_share(found["right"], found["cells"])}).</p></div>')
+    parts.append("</div></section>")
+    return "\n".join(parts)
+
+
+def tiles(data: dict) -> list[tuple[str, str]]:
+    """The summary tiles: (number, label), counted from progress.json."""
+    rows = data["rows"]
+    families = sum(1 for r in rows if r["kind"] == "table_family")
+    api = data["inputs"]["api"]["state"] == "available"
+    issues = sum(r["open"]["issues"] or 0 for r in rows) if api else None
+    return [
+        (str(len(rows)), f"rows: {len(rows) - families} units, {families} table families"),
+        (str(sum(1 for r in rows if r["train"])), "with a train or dev round"),
+        (str(sum(1 for r in rows if r["test"])), "with a test round"),
+        (str(sum(1 for r in rows if r["state"] == "not scored")), "not scored"),
+        (str(data["backlog"].get("open", 0)), "open backlog records"),
+        ("-" if issues is None else str(issues), "open issues on units"
+         + ("" if api else " (no API answers)")),
+        (str(sum(1 for b in data["inputs"]["branches"] if not b["merged"])),
+         "track branches in flight"),
+    ]
+
+
+def _tiles(data: dict) -> str:
+    return ('<ul class="tiles" aria-label="Summary">' + "".join(
+        f'<li class="tile"><span class="n">{_e(n)}</span><span class="l">{_e(label)}</span>'
+        "</li>" for n, label in tiles(data)) + "</ul>")
+
+
+def _option(value: str, shown: str | None = None) -> str:
+    return f'<option value="{_e(value)}">{_e(shown if shown is not None else value)}</option>'
+
+
+def _table(data: dict, built: int) -> str:
+    rows = data["rows"]
+    kinds = sorted({r["kind"] for r in rows})
+    names = sorted({n for r in rows for n in r["contributors"]})
+    filters = (
+        '<div class="filters" id="filters" role="search" aria-label="Filter the rows" hidden>'
+        '<div class="field"><label for="f-kind">Kind</label><select id="f-kind">'
+        + _option("", "All kinds") + "".join(_option(k, k.replace("_", " ")) for k in kinds)
+        + '</select></div><div class="field"><label for="f-state">State</label>'
+        '<select id="f-state">' + _option("", "All states")
+        + "".join(_option(s) for s in data["states"])
+        + '</select></div><div class="field"><label for="f-who">Contributor</label>'
+        '<select id="f-who">' + _option("", "Anyone") + "".join(_option(n) for n in names)
+        + '</select></div><div class="field grow"><label for="f-text">Search</label>'
+        '<input id="f-text" type="search" autocomplete="off" '
+        'placeholder="unit, title, branch, name"></div>'
+        '<p id="f-shown" aria-live="polite"></p></div>')
+    head = "".join(
+        f'<th scope="col">{_e(name)}{" " + _note(letter) if letter else ""}</th>'
+        for name, _, letter in COLUMNS)
+    body = "\n".join(_row(row, data, built) for row in rows)
+    notes = ('<ol class="notes" type="a">' + "".join(
+        f'<li id="note-{letter}">{_e(text)}</li>' for letter, text in NOTES) + "</ol>")
+    return "\n".join([
+        '<section class="card flush" aria-labelledby="h-units">',
+        '<h2 id="h-units">Units and table families</h2>', filters,
+        '<div class="tablebox"><table id="units" class="units">',
+        f"<thead><tr>{head}</tr></thead>", f"<tbody>\n{body}\n</tbody>",
+        "</table></div>", notes, "</section>"])
+
+
+def _howto(data: dict) -> str:
+    meanings = {
+        "no entries": "the unit has no entry in the catalog of this commit or of an unmerged "
+                      "track branch.",
+        "on a track branch only": "entries on an unmerged branch track/*, none on this "
+                                  "commit.",
+        "not scored": "entries on this commit, no round record.",
+        "scored on train or dev": "round records, but no test round on the current unit "
+                                  "hash; a test round on older code counts here.",
+        "scored on test": "the newest round on test or sealed kits is on the current unit "
+                          "hash."}
+    states = "".join(
+        f'<dt><span class="pill {STATE_CLASS[s]}">{_e(s)}</span></dt><dd>'
+        f"{_e(meanings.get(s, ''))}</dd>" for s in data["states"])
+    terms = [
         ("Unit hash", "the hash of the unit on this commit against the default pair of the "
-         "standard (specfirst unit hash, ADR-031)."),
-        ("Train, Test", "the newest round on train or dev, and on test or sealed kits (the "
-         "split is named when it is dev or sealed): the share of the twin's gold cells right "
-         "on the line of the reader's arm R on the documents alone (input set docs), with "
-         "its change in points against the round before; when a round has more than one "
-         "such line, the one with the most kits. 'Older code' when the round's unit hash "
-         "is not the current one; 'no score' for a round with no such line."),
-        ("Train - test", "only for two rounds that the pairing rule of ADR-031 allows."),
+         "standard (specfirst unit hash, ADR-031); the first 12 characters, the whole hash in "
+         "its title."),
         ("Confirmed", "of the unit's entries with a house default in the newest house "
          "version, those not marked provisional (ADR-029); '-' until a version marks them."),
-        ("Open", "open records of standard/BACKLOG.yaml that name the unit or one of its "
-         "entries, and open issues labelled with the unit (from the API)."),
         ("Contributors", "author names of the commits that changed the unit's files, from "
          "git log."),
-        ("Branches", "unmerged branches track/* with commits that change the unit's files, "
-         "with their pull request state (from the API)."),
+        ("Newest round", "the date its file was committed, and how long before the build."),
+        ("Freshness", f"the page does not update itself. With scripts on, the pill says Fresh "
+         f"or Stale: a build more than {data['stale_hours']} hours old is stale. With "
+         "scripts off it gives the rule, and the time of the build stands above it."),
+        ("Filters", "with scripts on, the filters above the table hide rows by kind, state, "
+         "contributor and text; nothing else changes. With scripts off every row is shown "
+         "and the filters are not."),
+        ("On a phone", "each row is a card: the unit and its kind on top, then the columns "
+         "in the same order, each with its name."),
     ]
-    parts += [f"<dt>{_e(t)}</dt><dd>{_e(d)}</dd>" for t, d in legend]
-    parts.append("</dl>")
+    return "\n".join([
+        '<details class="card" id="howto"><summary>How to read this page</summary>',
+        "<h3>States</h3>", f'<dl class="states">{states}</dl>',
+        "<h3>Columns and more</h3>", '<dl class="states">' + "".join(
+            f"<dt>{_e(t)}</dt><dd>{_e(d)}</dd>" for t, d in terms) + "</dl>",
+        "<p>The notes under the table, lettered, say what the scores, the gap, the open "
+        "items, the branches and the Overall block count.</p>", "</details>"])
 
-    shared = data["shared"]
-    parts.append("<h2>Shared components</h2><ul>")
-    parts += [f"<li>{_e(n)}: <code>{_e((h or '-')[:12])}</code></li>"
-              for n, h in shared.items()]
-    parts.append("</ul>")
+
+def _about(data: dict) -> str:
     std = data["standard"]
-    parts.append("<h2>Versions of the standard</h2>")
-    parts.append(f"<p>Default pair: <code>{_e(std['default']['catalog'])}</code> with "
-                 f"<code>{_e(std['default']['house'])}</code>. Newest: "
-                 f"<code>{_e(std['newest']['catalog'])}</code>, "
-                 f"<code>{_e(std['newest']['house'])}</code>.</p><ul>")
-    parts += [f"<li><code>{_e(v['label'])}</code>: {_e(v['status'])}"
-              + (f", {_e(v['date'])}" if v["date"] else "") + "</li>"
-              for v in std["versions"]]
-    parts.append("</ul>")
-    parts.append("<h2>Review backlog</h2><p>standard/BACKLOG.yaml: " + _e(", ".join(
-        f"{n} {s}" for s, n in data["backlog"].items() if n) or "no records") + ".</p>")
-    parts.append(f"<h2>Decision records</h2><p>{len(data['decisions'])} records in "
-                 "docs/decisions/.</p><ul class=\"cols\">")
-    parts += [f"<li>{_e(d['title'] or d['id'])}</li>" for d in data["decisions"]]
-    parts.append("</ul>")
-    parts.append("<h2>Track handovers</h2><ul>")
-    parts += [f"<li>docs/state/{_e(s['file'])}: {_e(s['title'])}</li>"
-              for s in data["state_files"]]
-    parts.append("</ul>")
     inputs = data["inputs"]
-    parts.append("<h2>How this page was built</h2><ul>")
-    parts.append(f"<li>From the commit <code>{_e(data['head']['commit'])}</code> only: "
-                 "committed files and git log, no run folder, no kit.</li>")
-    parts.append(f"<li>{data['rounds']} round records read; each passed the content check "
-                 f"<code>{_e(inputs['round_check'])}</code>.</li>")
+    shared = "".join(f"<li>{_e(n)}: <code>{_e((h or '-')[:12])}</code></li>"
+                     for n, h in data["shared"].items())
+    versions = "".join(f"<li><code>{_e(v['label'])}</code>: {_e(v['status'])}"
+                       + (f", {_e(v['date'])}" if v["date"] else "") + "</li>"
+                       for v in std["versions"])
+    backlog = _e(", ".join(f"{n} {s}" for s, n in data["backlog"].items() if n)
+                 or "no records")
+    decisions = "".join(f"<li>{_e(d['title'] or d['id'])}</li>" for d in data["decisions"])
+    handovers = "".join(f"<li>docs/state/{_e(s['file'])}: {_e(s['title'])}</li>"
+                        for s in data["state_files"])
     listed = ", ".join(f"{b['name']} {b['commit'][:7]}" + (" (merged)" if b["merged"] else "")
                        for b in inputs["branches"]) or "none"
-    parts.append(f"<li>Track branches read from git: {_e(listed)}.</li>")
-    parts.append("<li>Branch and pull request state: " + _e(
-        "from the GitHub API, read-only" if inputs["api"]["state"] == "available"
-        else "not available: " + inputs["api"]["reason"]) + ".</li>")
-    parts.append("<li>The machine-readable form: <a href=\"progress.json\">progress.json"
-                 "</a>.</li></ul>")
-    return "\n".join(parts)
+    api = ("from the GitHub API, read-only" if inputs["api"]["state"] == "available"
+           else "not available: " + inputs["api"]["reason"])
+    return "\n".join([
+        '<div class="grid2">',
+        '<section class="card" aria-labelledby="h-standard">',
+        '<h2 id="h-standard">The standard</h2>',
+        f"<p>Default pair: <code>{_e(std['default']['catalog'])}</code> with "
+        f"<code>{_e(std['default']['house'])}</code>. Newest: "
+        f"<code>{_e(std['newest']['catalog'])}</code>, "
+        f"<code>{_e(std['newest']['house'])}</code>.</p>",
+        f"<ul>{versions}</ul>",
+        f"<p>Shared components:</p><ul>{shared}</ul>",
+        f"<p>Review backlog, standard/BACKLOG.yaml: {backlog}.</p></section>",
+        '<section class="card" aria-labelledby="h-built">',
+        '<h2 id="h-built">How this page was built</h2><ul>',
+        f"<li>From the commit <code>{_e(data['head']['commit'])}</code> only: committed "
+        "files and git log, no run folder, no kit.</li>",
+        f"<li>{data['rounds']} round records read; each passed the content check "
+        f"<code>{_e(inputs['round_check'])}</code>.</li>",
+        f"<li>Track branches read from git: {_e(listed)}.</li>",
+        f"<li>Branch and pull request state: {_e(api)}.</li></ul></section>",
+        "</div>",
+        '<details class="card" id="decisions"><summary>Decision records '
+        f"({len(data['decisions'])})</summary>",
+        f'<ul class="cols">{decisions}</ul></details>',
+        '<details class="card" id="handovers"><summary>Track handovers '
+        f"({len(data['state_files'])})</summary>",
+        f"<ul>{handovers}</ul></details>"])
 
 
 def _csp_hash(text: str) -> str:
@@ -801,15 +1039,22 @@ def render(data: dict, built_at: str, template: str) -> str:
     api = data["inputs"]["api"]
     values = {
         "built_iso": built_at,
-        "built_text": built_at.replace("T", " ").replace("Z", " UTC"),
+        "built_text": _time_text(built_at),
         "built_ms": str(built * 1000),
         "stale_hours": str(data["stale_hours"]),
+        "head_full": _e(head["commit"]),
         "head_short": _e(head["commit"][:12]),
-        "head_time": _e((head["time"] or "").replace("T", " ").replace("Z", " UTC")),
+        "head_url": _url("commit", head["commit"]),
+        "head_iso": _e(head["time"] or ""),
+        "head_text": _e(_time_text(head["time"])),
         "api_line": _e("Branch and pull request state come from the GitHub API."
                        if api["state"] == "available" else
                        "Branch and pull request state are not shown: " + api["reason"] + "."),
-        "body": _body(data, built),
+        "tiles": _tiles(data),
+        "overall": _overall(data),
+        "table": _table(data, built),
+        "howto": _howto(data),
+        "about": _about(data),
         "csp": "",
     }
     page = Template(template).substitute(values)

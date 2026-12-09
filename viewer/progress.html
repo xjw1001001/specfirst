@@ -1,53 +1,199 @@
 <!DOCTYPE html>
-<!-- The template of the progress page (issue #48, ADR-040), filled by
-     specfirst.progress.render. Self-contained: inline CSS, one inline script,
-     nothing fetched; the Content-Security-Policy allows nothing else. The
-     page reads with scripts off: the script only turns the freshness label
-     into "Fresh" or "Stale". -->
+<!-- The template of the progress page (issue #48, ADR-040 and its amendment of
+     site-2), filled by specfirst.progress.render. Self-contained: inline CSS,
+     one inline script, nothing fetched; the Content-Security-Policy allows
+     nothing else. Phones first: under 43.75rem (700 px) each row of the table
+     is a card. Every colour is a token of :root, in a light and a dark theme
+     (specfirst.progressgate holds their contrast). The page reads with scripts
+     off: the script only turns the freshness pill into "Fresh" or "Stale" and
+     filters the rows; it never writes a row, and the filter bar stays hidden
+     without it. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <title>specfirst: progress</title>
 <style>
-body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #1b1b1b; background: #fff; line-height: 1.4; }
-h1 { font-size: 1.5rem; margin: 0 0 0.5rem 0; }
-h2 { font-size: 1.15rem; margin-top: 2rem; }
-code { font-family: ui-monospace, monospace; font-size: 0.9em; }
-small { color: #555; }
-.wide { overflow-x: auto; }
-table { border-collapse: collapse; font-size: 0.9rem; }
-th, td { border: 1px solid #ccc; padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
-thead th { background: #f0f0f0; }
-.state, th code { white-space: nowrap; }
-#freshness { font-weight: bold; }
-.stale { color: #a00000; }
-.fresh { color: #006400; }
-dt { font-weight: bold; margin-top: 0.4rem; }
-dd { margin-left: 1rem; }
-ul.cols { columns: 2 24rem; }
+:root {
+  color-scheme: light dark;
+  --page: #eef0f3;
+  --surface: #ffffff;
+  --surface-2: #f5f6f8;
+  --text: #1a1d21;
+  --muted: #555d68;
+  --border: #d4d8de;
+  --control: #6b7380;
+  --link: #0b57b0;
+  --focus: #0b57b0;
+  --test-bg: #dcf2e3;
+  --test-fg: #14522c;
+  --train-bg: #dde8fa;
+  --train-fg: #133f78;
+  --none-bg: #eceef1;
+  --none-fg: #3c434c;
+  --branch-bg: #eee4fa;
+  --branch-fg: #4a2580;
+  --stale-bg: #fcebc6;
+  --stale-fg: #6a4100;
+  --bar-1: #003b7a;
+  --bar-2: #155aa7;
+  --bar-3: #3d78c2;
+  --bar-4: #6295d4;
+  --radius: 12px;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
 @media (prefers-color-scheme: dark) {
-  body { color: #e6e6e6; background: #141414; }
-  th, td { border-color: #444; }
-  thead th { background: #262626; }
-  small { color: #aaa; }
-  .stale { color: #ff7b7b; }
-  .fresh { color: #7bd88f; }
+  :root {
+    --page: #111317;
+    --surface: #1b1e23;
+    --surface-2: #22262c;
+    --text: #e8eaed;
+    --muted: #a5acb6;
+    --border: #343941;
+    --control: #818994;
+    --link: #8cb9ff;
+    --focus: #8cb9ff;
+    --test-bg: #163a25;
+    --test-fg: #a8e8bc;
+    --train-bg: #1a3156;
+    --train-fg: #bcd5fb;
+    --none-bg: #2a2e35;
+    --none-fg: #d2d7de;
+    --branch-bg: #33244d;
+    --branch-fg: #dcc8fb;
+    --stale-bg: #4a3306;
+    --stale-fg: #fbd88c;
+    --bar-1: #c4e1ff;
+    --bar-2: #92c1fd;
+    --bar-3: #64a1ee;
+    --bar-4: #4682cc;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--sans); font-size: 1rem; line-height: 1.5; color: var(--text); background: var(--page); overflow-wrap: anywhere; }
+.wrap { max-width: 82rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
+a { color: var(--link); text-underline-offset: 0.15em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+code { font-family: var(--mono); font-size: 0.875em; overflow-wrap: anywhere; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 650; letter-spacing: -0.01em; }
+h2 { margin: 0 0 1rem; font-size: 1.125rem; line-height: 1.3; font-weight: 650; }
+h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
+p { margin: 0 0 0.75rem; }
+.muted { color: var(--muted); }
+sup a { font-size: 0.75rem; font-weight: 600; text-decoration: none; padding: 0 0.125rem; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.top { margin-bottom: 1.5rem; }
+.top .sub { margin: 0.375rem 0 0; color: var(--muted); max-width: 46rem; }
+.prov { margin: 0.875rem 0 0.625rem; color: var(--muted); font-size: 0.9375rem; }
+.api { margin: 0.625rem 0 0; color: var(--muted); font-size: 0.875rem; }
+.pill { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.625rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; line-height: 1.5; white-space: nowrap; background: var(--none-bg); color: var(--none-fg); }
+.pill::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
+#freshness { white-space: normal; }
+.pill.fresh, .pill.st-test { background: var(--test-bg); color: var(--test-fg); }
+.pill.stale { background: var(--stale-bg); color: var(--stale-fg); }
+.pill.st-train { background: var(--train-bg); color: var(--train-fg); }
+.pill.st-branch { background: var(--branch-bg); color: var(--branch-fg); }
+.pill.st-empty { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+.chip { display: inline-block; padding: 0 0.5rem; border-radius: 6px; font-size: 0.75rem; line-height: 1.6; color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); white-space: nowrap; }
+.tiles { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.125rem; }
+.tile .n { display: block; font-size: 1.875rem; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tile .l { display: block; margin-top: 0.375rem; font-size: 0.8125rem; line-height: 1.35; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem; }
+.overall { display: grid; gap: 1.5rem 2rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.overall p { font-size: 0.875rem; }
+.split h3 .muted { font-weight: 400; }
+.bar { height: 12px; border-radius: 6px; overflow: hidden; background: var(--surface-2); line-height: 0; }
+.bar svg { display: block; width: 100%; height: 12px; }
+.bar rect { stroke: var(--surface); stroke-width: 2px; }
+rect.c1 { fill: var(--bar-1); }
+rect.c2 { fill: var(--bar-2); }
+rect.c3 { fill: var(--bar-3); }
+rect.c4 { fill: var(--bar-4); }
+.sw { flex: none; align-self: center; width: 0.75rem; height: 0.75rem; border-radius: 3px; }
+.sw.c1 { background: var(--bar-1); }
+.sw.c2 { background: var(--bar-2); }
+.sw.c3 { background: var(--bar-3); }
+.sw.c4 { background: var(--bar-4); }
+.legend { list-style: none; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.25rem 1.25rem; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); font-size: 0.875rem; }
+.legend li { display: flex; align-items: baseline; gap: 0.5rem; }
+.legend .num { margin-left: auto; font-variant-numeric: tabular-nums; }
+.filters { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-end; margin-bottom: 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; flex: 1 1 9rem; min-width: 0; }
+.field.grow { flex: 2 1 14rem; }
+.field label { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+select, input { font: inherit; font-size: 0.9375rem; color: var(--text); background: var(--surface); border: 1px solid var(--control); border-radius: 8px; padding: 0.375rem 0.5rem; min-height: 2.25rem; width: 100%; }
+#f-shown { flex-basis: 100%; margin: 0; font-size: 0.875rem; color: var(--muted); }
+.tablebox { overflow: auto; max-height: 80vh; border: 1px solid var(--border); border-radius: 8px; }
+.units { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+.units th, .units td { padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.units thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--muted); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.units tbody tr:last-child > * { border-bottom: 0; }
+.units tbody th { font-weight: 400; min-width: 11rem; }
+.units tbody th code { font-weight: 600; }
+.units .title { display: block; color: var(--muted); font-size: 0.8125rem; }
+.units .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.units .d { display: block; color: var(--muted); font-size: 0.75rem; }
+.units ul { list-style: none; margin: 0; padding: 0; }
+.units td code { white-space: nowrap; }
+.notes { margin: 1rem 0 0; padding-left: 1.5rem; font-size: 0.8125rem; color: var(--muted); }
+.notes li { margin: 0.25rem 0; }
+details.card > summary { cursor: pointer; font-weight: 650; font-size: 1.0625rem; }
+details.card[open] > summary { margin-bottom: 1rem; }
+dl.states { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; margin: 0 0 1rem; }
+dl.states dd { margin: 0; }
+.grid2 { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.grid2 .card { margin-bottom: 0; }
+.grid2 ul { margin: 0; padding-left: 1.25rem; font-size: 0.875rem; }
+.grid2 p { font-size: 0.875rem; }
+ul.cols { columns: 2 16rem; }
+.foot { margin-top: 1.5rem; font-size: 0.875rem; color: var(--muted); }
+@media (max-width: 43.75rem) {
+  .card { padding: 1rem; }
+  .card.flush { background: transparent; border: 0; padding: 0; }
+  .tablebox { overflow: visible; max-height: none; border: 0; border-radius: 0; }
+  .units, .units tbody, .units tr, .units th, .units td { display: block; }
+  .units thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .units tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; padding: 0.75rem 1rem; margin-bottom: 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .units tbody th, .units tbody td { min-width: 0; padding: 0.375rem 0; border: 0; }
+  .units tbody th { grid-column: 1; grid-row: 1; font-size: 1rem; }
+  .units td.kind { grid-column: 2; grid-row: 1; text-align: right; }
+  .units td:not(.kind) { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-top: 1px solid var(--border); text-align: right; }
+  .units td:not(.kind)::before { content: attr(data-label); flex: none; color: var(--muted); font-size: 0.8125rem; text-align: left; }
+  .units .num { white-space: normal; }
+  .units td ul { text-align: right; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 </style>
 </head>
 <body>
-<header>
-<h1>specfirst: progress</h1>
-<p>Built <time datetime="${built_iso}">${built_text}</time> from commit <code>${head_short}</code> (committed ${head_time}).
-<span id="freshness" data-built-ms="${built_ms}" data-stale-hours="${stale_hours}">The page does not update itself: a build more than ${stale_hours} hours old is stale.</span></p>
-<p>${api_line}</p>
-<p>One row per unit and table family of the decision catalog. Every number comes from files committed to the repository and from git; nothing here is typed by hand.</p>
+<div class="wrap">
+<header class="top">
+<h1>specfirst progress</h1>
+<p class="sub">One row per unit and table family of the decision catalog. Every number comes from files committed to the repository and from git; nothing here is typed by hand.</p>
+<p class="prov">Commit <a href="${head_url}"><code title="${head_full}">${head_short}</code></a> <span aria-hidden="true">&#183;</span> committed <time datetime="${head_iso}">${head_text}</time> <span aria-hidden="true">&#183;</span> built <time datetime="${built_iso}">${built_text}</time></p>
+<p><span id="freshness" class="pill" data-built-ms="${built_ms}" data-stale-hours="${stale_hours}">Turns stale ${stale_hours} hours after the build</span></p>
+<p class="api">${api_line}</p>
 </header>
 <main>
-${body}
+${tiles}
+${overall}
+${table}
+${howto}
+${about}
 </main>
+<footer class="foot">
+<p>The same data, machine-readable: <a href="progress.json">progress.json</a>. The page fetches nothing and does not update itself.</p>
+</footer>
+</div>
 <script>
 (function () {
   "use strict";
@@ -64,8 +210,45 @@ ${body}
   var hours = age > 0 ? Math.floor(age / 3600000) : 0;
   var stale = age > limit * 3600000;
   label.textContent = (stale ? "Stale: " : "Fresh: ") + "built " + hours +
-    " h ago; a build more than " + limit + " hours old is stale.";
-  label.className = stale ? "stale" : "fresh";
+    " h ago; stale after " + limit + " hours";
+  label.className = "pill " + (stale ? "stale" : "fresh");
+}());
+(function () {
+  "use strict";
+  var bar = document.getElementById("filters");
+  var table = document.getElementById("units");
+  if (!bar || !table || !table.tBodies.length) {
+    return;
+  }
+  var kind = document.getElementById("f-kind");
+  var state = document.getElementById("f-state");
+  var who = document.getElementById("f-who");
+  var text = document.getElementById("f-text");
+  var shown = document.getElementById("f-shown");
+  var rows = table.tBodies[0].rows;
+  function apply() {
+    var want = text.value.trim().toLowerCase();
+    var count = 0;
+    for (var i = 0; i < rows.length; i += 1) {
+      var row = rows[i];
+      var names = (row.getAttribute("data-who") || "").split("\n");
+      var keep = (!kind.value || row.getAttribute("data-kind") === kind.value) &&
+        (!state.value || row.getAttribute("data-state") === state.value) &&
+        (!who.value || names.indexOf(who.value) >= 0) &&
+        (!want || row.textContent.toLowerCase().indexOf(want) >= 0);
+      row.hidden = !keep;
+      if (keep) {
+        count += 1;
+      }
+    }
+    shown.textContent = "Showing " + count + " of " + rows.length + " rows.";
+  }
+  kind.addEventListener("change", apply);
+  state.addEventListener("change", apply);
+  who.addEventListener("change", apply);
+  text.addEventListener("input", apply);
+  bar.hidden = false;
+  apply();
 }());
 </script>
 </body>
