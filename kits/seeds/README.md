@@ -32,5 +32,7 @@ job's first step, reads every blob of the history too.
 
 The limit: the owner holds the key, so this keeps gold from agents and
 contributors, not from the owner; a key file or a plaintext seed on the
-machine the agents use would be theirs too; and it trusts GitHub's hosted
+machine the agents use would be theirs too, and so would the key in the
+clipboard's history, an editor's files or a browser's saved session
+(docs/exam.md, step 3, leaves none); and it trusts GitHub's hosted
 runner (docs/exam.md, "The limit, stated").

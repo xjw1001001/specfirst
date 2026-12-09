@@ -65,29 +65,39 @@ runs.
    line of the key file (AGE-SECRET-KEY-1...); `ANTHROPIC_API_KEY`, a key of
    the API for the reader (docs/reader-api.md). Never a repository secret:
    only a job of the environment gets an environment's secret, after the
-   owner's review. The key is never shown and never opened in an editor:
-   sessions read the app's screens (its Terminal panel: no `cat`), and an
-   editor may keep the text of an open tab in files of its own after the
-   key file is gone (Windows 11 Notepad restores its tabs). First, in
-   Windows Settings, System, Clipboard, turn off "Clipboard history" and
-   "Share across devices": with them on, the key would stay in the history
-   or reach Microsoft's cloud. Then, in a WSL shell, copy the file to the
-   clipboard without showing it:
+   owner's review. The key never goes on a screen a session reads (the
+   app's Terminal panel: no `cat`), into an editor, or into a page of the
+   browser's usual window: an editor may keep an open tab's text in files
+   of its own after the key file is gone (Windows 11 Notepad restores its
+   tabs), and a browser may keep what was typed into a page in its saved
+   session, both on C:, which every session reads through /mnt/c. First,
+   in Windows Settings, System, Clipboard, turn off clipboard history and
+   the clipboard's sharing across devices (on this version "Clipboard
+   history" and "Share across devices"; the names may differ): with them
+   on, the key would stay in the history or reach Microsoft's cloud. No
+   other program that keeps the clipboard may run (a clipboard manager,
+   Phone Link, a remote desktop). Open a private window of the browser
+   (InPrivate in Edge, Incognito in Chrome, a private window in Firefox),
+   which saves no session, sign in to GitHub there and open the
+   environment's page (Settings, Environments, `exam`). Then, in a WSL
+   shell, copy the file to the clipboard without showing it:
 
    ```text
    clip.exe < ~/specfirst-exam.key
    ```
 
-   paste it into the environment's page (Settings, Environments, `exam`,
-   Add environment secret) and into the password manager (one copy where
-   the owner keeps other keys: without it no seed opens again outside the
-   job), and at once overwrite the clipboard:
+   paste it into the private window's page (Add environment secret) and
+   into the password manager, and at once overwrite the clipboard (the
+   password manager is the owner's one copy, without which no seed opens
+   again outside the job: one locked by its own master password, or on
+   another device; not the browser's saved passwords on this PC):
 
    ```text
    printf ' ' | clip.exe
    ```
 
-   (A line end after the key is harmless: the job strips it.) Where
+   Add `ANTHROPIC_API_KEY` in the same private window, then close it. (A
+   line end after the key is harmless: the job strips it.) Where
    GitHub's CLI is installed with the owner's login (it is not in WSL on
    this PC), `gh secret set SPECFIRST_SEED_KEY --env exam < <the key file>`
    in bash sets the secret with no clipboard (Windows PowerShell 5.1 has no
@@ -260,8 +270,9 @@ The key is in the environment's secret and in the owner's copy. This keeps
 gold from agents and contributors, not from the owner. A key file or a
 plaintext seed on the machine the agents use is theirs too (steps 2, 3 and
 5 leave none), and so is the key while it is on the clipboard, in the
-clipboard's history or in an editor's files: step 3 copies it with no
-editor, with the history and its sharing off, and overwrites the clipboard
+clipboard's history, in an editor's files or in a browser's saved session:
+step 3 copies it with no editor, with the history and its sharing off,
+pastes it in a private window of the browser, and overwrites the clipboard
 at once, while no agent session runs. That a seed of kits/seeds/ is the exam's alone is a rule, not
 a check: whoever holds the key can open a seed with `specfirst gen kits`. It
 trusts GitHub's hosted runner and GitHub's handling of environment secrets.

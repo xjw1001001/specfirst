@@ -354,6 +354,45 @@ key) and did not sign for one finding:
 | P4-N3 no output for the pass-3 answer; a stale row | the output above; the workflow row of "What was built" | - |
 | P4-N4 `gh ... < file` in PowerShell | step 3 says bash | - |
 
+The gate's check of the workflow alone on the answer to pass 4 (the two
+plants of P4-N1 among the 23):
+
+```text
+$ bash wfcheck.sh   # sealgate.workflow_check (light: no kit)
+  .github/workflows/exam.yml: passes
+  ...
+  planted, the upload pinned to another commit: refused (job exam, step 8: the action actions/upload-artifact@2222... is not a reviewed pin (...): a commit SHA may name a fork's commit)
+  planted, no checkout: refused (job exam: its steps are STEPS of specfirst.exam.workflow, in order, each once: ...)
+  ...
+-- PASS workflow_check
+$ bash tests3.sh
+153 passed in 44.10s
+```
+
+The fifth review (pass 5, on efcd02f) judged P4-F1 fixed (a key with LF,
+CRLF, two LF or blanks around it opens the seed; `clip.exe` is on WSL's
+path) and the two new plants sound, and did not sign for one finding:
+
+| Finding | Change | Planted (R5) |
+| --- | --- | --- |
+| P5-F1 a page of the browser's usual window may keep the pasted key in its saved session on C: | docs/exam.md step 3: both secrets in a private window of the browser, closed after; "The limit", ADR-041 decision 10, point E and its Consequences | - (a step of the owner's, no code) |
+| P5-N1 which password manager | step 3: one locked by its own master password, or on another device; not the browser's saved passwords on this PC | - |
+| P5-N2 other programs that keep the clipboard; the names in Settings | step 3: no clipboard manager, Phone Link or remote desktop; the names may differ by version | - |
+| P5-N3 no output for the pass-4 answer | the output above | - |
+| P5-N4 no test of the key's line end | `test_a_key_pasted_with_a_line_end_opens_the_seed` (LF, CRLF, two LF, blanks) | the key not stripped: 4 failed |
+| P5-N5 the other texts of the limit | ADR-041's Consequences, the report's Limits and kits/seeds/README.md name the clipboard, an editor and a browser too | - |
+
+```text
+$ bash plant_strip.sh   # seeds._identity without .strip(), on a copy in /tmp
+planted: the key is not stripped
+FAILED tests/unit/test_seeds.py::test_a_key_pasted_with_a_line_end_opens_the_seed[around2]
+FAILED tests/unit/test_seeds.py::test_a_key_pasted_with_a_line_end_opens_the_seed[around3]
+4 failed, 65 deselected in 0.74s
+$ bash tests3.sh
+All checks passed!
+157 passed in 43.15s
+```
+
 ## The gate on clean clones
 
 `scripts/clean_clone_gate.sh` on 0f15048, before the review's changes (one
@@ -377,7 +416,8 @@ job 107 s). The gates of the final commit follow below.
   the lock.
 - Keep the key and the seeds off this PC: put the key into the secret and a
   password manager through the clipboard as docs/exam.md step 3 says (no
-  editor, clipboard history off, the clipboard overwritten at once) and
+  editor, clipboard history off, a private window of the browser, the
+  clipboard overwritten at once) and
   delete the file; encrypt seeds with `--new`.
 - No sealed exam before ADR-037 decision 13 is on main; the job refuses one
   until then, and a dev or test exam gives counts of runs only.
@@ -395,7 +435,9 @@ job 107 s). The gates of the final commit follow below.
 - The owner holds the key: the job keeps seeds, kits and gold from agents
   and contributors, not from the owner, and trusts GitHub's hosted runner.
   A key file or a plaintext seed on the machine the agents use would be
-  theirs too.
+  theirs too, and so would the key in the clipboard's history, an
+  editor's files or a browser's saved session (docs/exam.md, step 3,
+  leaves none).
 - A sealed exam runs main as it is, not the commit of its freeze tag.
 - A seed found in the history stops every exam until the owner has the
   history rewritten.

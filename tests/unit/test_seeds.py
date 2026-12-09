@@ -83,6 +83,16 @@ def test_without_the_key_the_message_says_where_the_key_lives(tmp_path):
     assert "not-a-key" not in str(caught.value)
 
 
+@pytest.mark.parametrize("around", [("", "\n"), ("", "\r\n"), ("", "\n\n"), ("  ", " \n")])
+def test_a_key_pasted_with_a_line_end_opens_the_seed(tmp_path, around):
+    """Review P5-N4 of exam-2: the secret may hold the key file's line end, or the
+    blanks of a paste (docs/exam.md, step 3); the job strips them."""
+    root, environ = _sealed(tmp_path)
+    key = environ[seeds.KEY_VARIABLE]
+    assert seeds.open_seed(root, "dev", {seeds.KEY_VARIABLE: around[0] + key + around[1]}) \
+        == seeds.open_seed(root, "dev", environ)
+
+
 def test_a_seed_whose_hash_is_not_the_index_is_refused(tmp_path):
     root, environ = _sealed(tmp_path)
     index = seeds.load(root)

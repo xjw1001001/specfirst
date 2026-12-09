@@ -1676,3 +1676,267 @@ clipboard and in Notepad's saved session on the agents' machine). The
 notes may follow.
 
 Verdict: not signed
+
+## Pass 5
+
+Reviewer: a fifth agent with a fresh context, which wrote none of the
+work package and none of passes 1 to 4. Date: 2026-12-09. Commit
+reviewed: `efcd02f` on `track/exam` ("exam-2: answer review pass 4
+(P4-F1, P4-N1 to P4-N4)"), one commit on `13323db`. `git diff 13323db
+efcd02f` covers six files: docs/exam.md (step 3, "The limit, stated"),
+docs/decisions/ADR-041.md (decision 10, point E), docs/reports/exam-2.md
+(the pass-4 table, the pass-3 output, the workflow row, "For the owner"),
+docs/reports/exam-2.review.md (pass 4), docs/state/gen.md, and
+src/specfirst/exam/sealgate.py (two plants in workflow_check). No test,
+workflow or other code changed. origin/main (the local ref, no fetch) is an
+ancestor of `efcd02f` (`git merge-base --is-ancestor`, exit 0). The
+worktree was clean when the review began (`git status`, Windows git) and
+still is, apart from this section.
+
+The light checks ran under WSL in the worktree, in its own environment
+(`specfirst.__file__` the worktree's), and wrote nothing into it
+(PYTHONDONTWRITEBYTECODE=1, `ruff --no-cache`, pytest `-p
+no:cacheprovider`). Plants and probes ran in an export of `efcd02f` (`git
+archive` by Windows git) under /tmp/review6, one copy per plant, with that
+copy first on PYTHONPATH (`specfirst.__file__` checked each time). The
+scripts were in a scratch folder of the session, outside every checkout.
+Nothing was committed, pushed or posted. No model was called and nothing
+was spent. No clipboard was read or written: `clip.exe` was looked up
+with `command -v` and never run. No Windows setting and no file of
+another program was opened. No real seed, key file or secret was looked
+for: the probe's key is a throwaway made in the probe, and its seed is
+the SHA-256 of a made-up string.
+
+### Files read, SHA-256 at efcd02f
+
+    2488ff221543fcafd17aa04c68e38e160e7760b885f4ead910ee25f0cbb44692  CLAUDE.md
+    f21b8413f1345b336745586464de6c5db440195766748c205dbf5e8fa75fc699  docs/reports/exam-2.review.md (passes 1 to 4)
+    fde8bfcba7b4e6acd5bbbf0bd412b5ec592512057e66a75cebab128bfd7397e4  docs/reports/exam-2.md
+    8ec9643b10e9d2fc1087c67e419339baeed7546ff781d51a1745dfafa194eb5e  docs/decisions/ADR-041.md (10 to 16, Consequences, E)
+    4a7fd0486eacb3f2f25e9a57fdb23d6ffb025a85e30c14450f27d3665439afa6  docs/exam.md
+    74c88f24abb0a2404cc76fbdc0b5569d29ce2ea0ad5092a3e5298729713eff2a  docs/state/gen.md (the diff)
+    63e5f27d1a09e371d3534e3ffae04f76795eaf7b397830d60a36a0f54e58b789  src/specfirst/exam/seeds.py (docstring, constants, keygen, encrypt, _identity, open_seed)
+    5ba35b3ab46002e865b2cbff8a2f2b27ac7099c971d44b88bed5e1a2ec0eeecf  src/specfirst/exam/job.py
+    77469c5c9a7590f818dcca07a6d23fd7de12c4b69a07391dbf80e29cba98c34e  src/specfirst/exam/workflow.py
+    4b717b193b3ec8f17db549903389bab205dc80820e90c8715cd885ca05924a3b  src/specfirst/exam/sealgate.py (_holds, workflow_check)
+    f8c3d6b5475c08edcc4442abe4d3f5ff7ee8ac27914953288915858358d5eefc  src/specfirst/exam/command.py (keygen's message)
+    d61a3a21fda3a4a6434de6a18022009c62b195d400d7e3d6e9d809258d0bb3fb  .github/workflows/exam.yml
+    e39d2c1b650e5eec5217ee483ed5ae6ad535dd2605184d5c66d43af1bb7c123b  tests/unit/test_seeds.py (run; searched for the key's variable)
+    339f5532c0193aae2022ced8f48c6583aee08e5be06c6cf3d50988d5b95148fb  tests/unit/test_exam_job.py (run; likewise)
+    6eef0e2cc3d3660e5a0f355c93e837dbdb4ab9d108fb2490040e3d7600778096  tests/unit/test_exam_workflow.py (run; likewise)
+    9233b96b7a0a804955261c5d9a68fe724aeabed98161a6f89e29fd695c11ed00  scripts/env.sh
+    a5ffd601a106d457cfb2e0fd34d34103ce231b0f6fc76bea2ec8358c376290d4  kits/seeds/README.md
+    6bb78faab47a859447ee209675fe0d6ecdb4d76006d4823ef18fa52999c24474  .github/workflows/ci.yml (the setup lines)
+
+seeds.py, workflow.py, command.py, exam.yml, the three test files,
+env.sh and CLAUDE.md have the same SHA-256 they had in pass 4. I also
+read the whole diff `13323db..efcd02f`. I opened no folder named
+reference, no seed file of the owner's and no model API.
+
+### What was run
+
+1. Light, in the worktree (light.sh, 18:05 to 18:08 UTC):
+
+       $ command -v clip.exe
+       /mnt/c/Windows/system32/clip.exe
+       $ command -v powershell.exe
+       /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+       $ command -v gh; command -v gh.exe
+       (neither found, exit 1: as step 3 says, no gh in WSL here)
+       $ ruff check --no-cache .
+       All checks passed!
+       $ python -m specfirst exam workflow
+       .github/workflows/exam.yml: the key of the exam only in the step of
+       the environment exam, every action pinned, counts only   (exit 0)
+       $ python -m specfirst.lessons --against origin/main
+       lessons: 154 rows, numbered 1 to 154, and none of the new ones is on origin/main
+       $ python -m specfirst exam check --history
+       seeds: 0 encrypted (dev 0, test 0, sealed 0); no recipient yet
+       seeds: the history: 4495 blobs read
+       seeds: ok                                          (exit 0, 78 s)
+       $ python -m pytest -q -p no:cacheprovider tests/unit/test_seeds.py \
+           tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py
+       153 passed in 42.15s
+
+   The count is still pass 4's 153: the answer adds no unit test, because
+   the two new plants are the gate's.
+
+2. `sealgate.workflow_check` alone, light, on the export as committed
+   (wfplant.py, variant `committed`):
+
+       .github/workflows/exam.yml: passes
+       ... (the 21 plants of passes 1 to 3, each refused, as in pass 4)
+       planted, the upload pinned to another commit: refused (job exam, step 8: the action actions/upload-artifact@2222... is not a reviewed pin ...)
+       planted, no checkout: refused (job exam: its steps are STEPS of specfirst.exam.workflow, in order, each once: ...)
+       workflow_check: PASS
+
+   That is 23 plants, each refused. Through `workflow.problems` alone, the
+   upload at another pin gives 2 problems (STEPS and the reviewed pin) and
+   no checkout gives 1 (STEPS).
+
+3. Plants of the check itself (R5). Each ran in its own copy of the
+   export, with workflow.py edited and workflow_check run on that copy:
+
+       no-pin    `elif uses is not None and uses not in (CHECKOUT_USES, UPLOAD_USES):`
+                 made `elif False:`
+                 planted, the checkout pinned to another commit: NOT REFUSED: job exam: its steps are STEPS ...
+                 planted, the upload pinned to another commit: NOT REFUSED: job exam: its steps are STEPS ...
+                 the other 21 refused; workflow_check: FAIL
+       no-steps  `if shape != list(STEPS):` made `if False:`
+                 planted, a second checkout: NOT REFUSED (no problem at all)
+                 planted, no checkout: NOT REFUSED (no problem at all)
+                 the other 21 refused; workflow_check: FAIL
+       neither   both edits: those four plants NOT REFUSED; the upload at
+                 another pin and no checkout each give 0 problems
+
+   Each new plant fails when its own rule is taken out. The gate's words
+   (`not a reviewed pin`, `its steps are STEPS`) tie each plant to that
+   rule: with the pin rule out, STEPS still refuses the upload at another
+   pin, and the gate does not count that refusal for the pin plant.
+
+4. The key with a line end after it (probe_key.py, on the export). The
+   probe makes a throwaway key and encrypts a made-up seed to it. It then
+   sets SPECFIRST_SEED_KEY to the key alone; the key with LF (what `clip.exe
+   < key file` puts on the clipboard: the file's own line end); with CRLF
+   (what a browser's form sends for a line break); with two LF; and with
+   spaces around it. Each value opens the seed through `seeds._identity`
+   and gives back the seed. `job.not_run` reads an empty value, a line end
+   alone and a space as unset: the not-run notice, not a failure. Both
+   read the variable with `.strip()` (seeds.py:513, job.py:296).
+
+5. R10 (ascii_scan.py) of the six files the answer changed: no byte
+   outside ASCII, no CR, each ends with LF, no home folder.
+
+Not run: `specfirst gate exam-2` and scripts/clean_clone_gate.sh (the
+brief forbids them), the whole unit suite, and the gate's checks other
+than workflow_check (seeds, not run, refusals, the job). Since pass 4
+(run 6 there, on 13323db) no code but workflow_check has changed, and the
+answer adds no test. No heavy job was run, and slot 3 was not taken.
+
+### P4-F1 and the notes of pass 4, judged on efcd02f
+
+- **P4-F1: the editor and the clipboard are fixed.** Step 3 now opens
+  the key in no editor, so Notepad and its restored tabs are gone from the
+  route. The clipboard route as written works on this PC:
+  - `clip.exe` is on WSL's PATH (run 1). It reads standard input and puts
+    it on the Windows clipboard without showing it.
+  - The key file is ASCII, so the code page `clip.exe` takes for text
+    without a byte order mark changes nothing.
+  - The file's line end comes along, and the job strips it (run 4).
+  - Clipboard history and its sharing are turned off first (Windows 11:
+    Settings, System, Clipboard, "Clipboard history" and "Share across
+    devices"), so the key gets no history entry and does not leave the PC
+    through the cloud clipboard.
+  - `printf ' ' | clip.exe` then replaces the one item the clipboard
+    holds, so no later process of the owner's Windows session finds the
+    key there (`powershell.exe` is on the WSL PATH, run 1).
+
+  "The limit, stated" names the clipboard, its history and an editor's
+  files beside the key file. ADR-041 decision 10 ("no editor ... and no
+  clipboard history") and point E ("through the clipboard, with no
+  editor, with clipboard history and its sharing off, and the clipboard
+  is overwritten at once") agree with the guide; decision 10 says it in
+  fewer words. What step 3 still leaves on the agents' machine is the
+  browser page the key is pasted into: P5-F1.
+- **P4-N1 answered.** The gate also plants the upload pinned to another
+  commit and no checkout. Both are refused (run 2), and each fails when
+  its rule is taken out (run 3). The gate's list now matches the
+  "Planted" column of P3-F1.
+- **P4-N2 stated** in the report's table: the key's value in a step's
+  name is masked and no code receives it, as P3-N2 said. The rule "a
+  step's name holds no `${{`" is not taken; it is a note, and it stays one.
+- **P4-N3 answered for the pass-3 answer.** The report now has the block
+  of wfcheck.sh and tests3.sh output, and the workflow row of "What was
+  built" matches decision 13. The answer to pass 4 has no output of its
+  own in the report: P5-N3.
+- **P4-N4 answered.** Step 3 now reads "in bash ... (Windows PowerShell
+  5.1 has no `<`)".
+
+### New findings (must change before signing)
+
+#### P5-F1. Step 3 pastes the key into a browser page, whose saved session keeps it on the agents' machine
+
+Step 3 has the owner paste the key into the environment's page in their
+browser (Settings, Environments, `exam`, Add environment secret). The
+secret's value box on that page is a text area, and it shows what is
+pasted in clear.
+
+Chromium browsers (Edge, Chrome) and Firefox keep the text typed or
+pasted into a page's text area in the tab's saved state. Within seconds
+they write that state to the session files of the browser profile, under
+the owner's AppData, so that a restart, a crash restore or Back shows the
+text again. The page's entry stays in the tab's history after the form is
+sent, and in the list of recently closed tabs after the tab is closed.
+That is the class of P4-F1's Notepad tabs: a copy of the key in another
+program's files on C:, which `shred -u` does not touch. It is readable by
+every session that runs as the owner's Windows user, or as root in WSL
+through /mnt/c. With Claude in Chrome, an agent session also acts in the
+owner's own browser, where Back on that tab could show the form again.
+Whether GitHub's form opts out of that saved state (`autocomplete="off"`
+on the form) cannot be seen without opening the owner's browser profile,
+which the brief forbids, and the guide should not rest on it.
+
+So for step 3 these claims are not yet shown: "steps 2, 3 and 5 leave
+none" (docs/exam.md, "The limit, stated"), "the key never stays on the
+agents' machine" (ADR-041, point E), and decision 10. And "The key is
+never shown" (step 3) is not true: the page shows it. That is harmless
+only because no session runs at that moment.
+
+Fix, a few words:
+- Open the environment's page in a private window (InPrivate,
+  Incognito, Private Browsing), which keeps a page's state in memory
+  only. Sign in there, add both secrets (ANTHROPIC_API_KEY too), close
+  the window, then overwrite the clipboard.
+- Say that the key is shown only in the secret's box of that window.
+- Name the browser's saved session beside the clipboard and the editor
+  in "The limit, stated", decision 10 and point E.
+
+The `gh` route avoids both the clipboard and the browser, where `gh` is
+installed.
+
+### Notes
+
+- **P5-N1.** Step 3 keeps "one copy where the owner keeps other keys"
+  in a password manager. That copy is away from the agents' machine only
+  in a vault locked by its own master password, or on another device. A
+  browser's saved passwords on this PC can be opened by any process of
+  the owner's Windows user, and a root session in WSL starts such
+  processes through interop (`powershell.exe` is on its PATH, run 1).
+  One clause in step 3 could say which kind of password manager.
+- **P5-N2.** A clipboard tool of the owner's own keeps its own copy
+  whatever the Windows setting: a clipboard manager, or a remote-desktop
+  or phone link that shares the clipboard. The guide could add "with no
+  such tool running". "Share across devices" is Windows 11's label;
+  Windows 10 says "Sync across devices", and this PC's build may word it
+  otherwise. That page was not checked, because the brief forbids opening
+  Settings.
+- **P5-N3.** R8: the report shows no output for the answer to pass 4
+  (the two new plants refused, and each failing without its rule). Runs
+  2 and 3 above, or the gate log of the final commit, can serve.
+- **P5-N4.** The guide's "A line end after the key is harmless: the job
+  strips it" holds (run 4), but no test holds it. A case in test_seeds.py
+  with the throwaway key and a trailing LF and CRLF would catch a change
+  to the `.strip()` of seeds.py:513.
+- **P5-N5.** "The limit" still names only "a key file or a plaintext
+  seed" in three other places: ADR-041's Consequences, the report's
+  Limits and kits/seeds/README.md. docs/exam.md now also names the
+  clipboard and an editor's files, and after P5-F1 will name the browser
+  too. The three are not wrong, only narrower.
+
+### Verdict of pass 5
+
+P4-F1's editor and clipboard are fixed: no editor, history and sharing
+turned off, the key copied with `clip.exe` (on the PATH here), and the
+clipboard overwritten. The job takes the key with the line end that the
+copy brings (run 4). The guide, "The limit", decision 10 and point E
+agree. P4-N1 to P4-N4 are answered or stated, and the two new plants are
+refused, each failing when its rule is taken out (runs 2 and 3). The
+earlier fixes hold on `efcd02f` (run 1: tests, ruff, `exam workflow`,
+`exam check --history`, the lessons check).
+
+One finding must change first: P5-F1, a few words of step 3. The browser
+page the key is pasted into keeps it in the profile's session files on
+the agents' machine, and "The limit", decision 10 and point E need the
+same words. The notes may follow.
+
+Verdict: not signed
