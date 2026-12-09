@@ -460,6 +460,32 @@ def test_a_comma_joins_groups_of_three_after_a_first_group_that_is_not_0(catalog
         ACCEPTED, ("footnote_reworded",))
 
 
+# Review of issue #43, pass 6: a qualifier of a set alone was taken for the fact the rule
+# asks for (F32). It is a fact that must be the same, not one that lets the rule decide.
+@pytest.mark.parametrize(("delivered", "built"), [
+    ("[1] Primary endpoint: change from baseline in the total score.",
+     "[1] Primary endpoint: percent change from baseline in the subscale."),
+    ("[1] Secondary analysis: subjects who completed the study.",
+     "[1] Secondary analysis: subjects who discontinued early."),
+    ("[1] Primary analysis.", "[1] Primary analysis with imputation of missing values."),
+    ("[a] Data restricted to the pooled sites.", "[a] Data restricted to the largest sites."),
+])
+def test_a_qualifier_alone_is_no_fact_the_rule_holds(catalogue, delivered, built):
+    assert accepted.verdict(catalogue, "footnote", delivered, built) == Verdict(
+        DIFFERS, reason="text")
+    assert accepted.verdict(catalogue, "footnote", built, delivered) == Verdict(
+        DIFFERS, reason="text")
+
+
+def test_a_qualifier_beside_another_fact(catalogue):
+    assert accepted.verdict(catalogue, "footnote", "[1] Primary endpoint: ANCOVA at Week 24.",
+                            "[1] Primary endpoint, ANCOVA, Week 24.") == Verdict(
+        ACCEPTED, ("footnote_reworded",))
+    assert accepted.verdict(catalogue, "footnote", "[1] Primary endpoint: ANCOVA at Week 24.",
+                            "[1] Secondary endpoint: ANCOVA at Week 24.") == Verdict(
+        DIFFERS, reason="analysis_set")
+
+
 @pytest.mark.parametrize(("delivered", "built"), [
     ("[1] ANCOVA, p != 0.05.", f"[1] ANCOVA, p {chr(0x2260)} 0.05."),
     ("[1] ANCOVA; 4 points or more at Week 24.", "[1] By ANCOVA; 4 points or more, Week 24."),
@@ -498,6 +524,20 @@ def test_a_number_said_again_is_read_once_the_known_gap(catalogue):
         apart = (one.replace("Weeks 2 and 4", "Weeks 8 and 24"),
                  other.replace("Weeks 2 and 4", "Weeks 8 and 24"))
         assert accepted.verdict(catalogue, "footnote", *apart).reason == "mark", one
+
+
+def test_a_word_of_a_relation_after_and_is_read_apart_the_known_gap(catalogue):
+    """The limit of the catalogue (ADR-032, amendments after the sixth review pass; BACKLOG
+    i43.and-bound): "and" before a word of `relation_words` is not read with it as "or" is
+    (pass 6, F33), so a bound written "4 points and more" is accepted against a difference,
+    "4 points more than at baseline": they differ only by words the lists lack. The
+    verdict it gets today: accepted; written with "or", the mark differs."""
+    bound, difference = ("[1] ANCOVA; responders improve by 4 points and more.",
+                         "[1] ANCOVA; responders improve by 4 points more than at baseline.")
+    assert accepted.verdict(catalogue, "footnote", bound, difference) == Verdict(
+        ACCEPTED, ("footnote_reworded",))
+    assert accepted.verdict(catalogue, "footnote", bound.replace(" and ", " or "),
+                            difference).reason == "mark"
 
 
 def test_an_arm_code_in_a_footnote_is_its_arm(catalogue):

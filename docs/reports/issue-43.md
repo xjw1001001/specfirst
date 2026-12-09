@@ -260,6 +260,34 @@ fixed total: {'identical': 26, 'accepted': 15, 'differs': 1}
 verdicts that moved: 0
 ```
 
+Pass 6 found a qualifier of a set ("primary", "secondary", "restricted")
+taken for the one fact `footnote_reworded` asks for: two footnotes with
+the same qualifier and no number, set, method, arm or dose were accepted
+as reworded (F32). The rule now asks for a fact besides a qualifier; a
+qualifier is still a fact that must be the same. The tree of
+`accepted@1` does not move.
+`test_a_qualifier_alone_is_no_fact_the_rule_holds` holds four such pairs
+both ways, `test_a_qualifier_beside_another_fact` a qualifier with a
+method and a number, and D15 plants such a pair on the pilot ("a
+footnote of a qualifier of a set and other words"). Planted first: the
+four pairs fail on the rule of `e8bf4db` and pass on the fix (in memory,
+no lock), and D15 with the rule of `e8bf4db` put back in memory misses
+the new plant and fails, while on the fix it passes with all 31 of its
+plants each refused with one problem (under the slot hold). The limit
+names two more gaps (F33, F34): "and" before a word of a relation is
+read apart from it, so "4 points and more", a bound, is accepted against
+"4 points more than at baseline" (BACKLOG `i43.and-bound`;
+`test_a_word_of_a_relation_after_and_is_read_apart_the_known_gap`), and
+around a number said again a word of the lists is not read either. The
+fix moves no verdict of the pilot's 42 texts (in memory, the rule of
+`e8bf4db` against the fix):
+
+```text
+today total: {'identical': 26, 'accepted': 15, 'differs': 1}
+fixed total: {'identical': 26, 'accepted': 15, 'differs': 1}
+verdicts that moved: 0
+```
+
 The two readings of the gap, run again on the fixed code (the strict
 reading taking the same "or" rule), give the totals above: the strict
 reading still refuses footnote 1 of Table 14-3.11, so read-once stays.

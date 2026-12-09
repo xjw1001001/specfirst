@@ -431,7 +431,21 @@ Other open points:
   now "Weeks 2 and 4: more than 2 and 4 points" against "2 and more than
   4 points" (a bound, a sign or a mark around a number said again). The
   limit adds "than", "percent", "1,500" with a decimal comma, and the
-  counts "N86" and "N (86)". Reviewer B signed pass 5 of issue #39.
+  counts "N86" and "N (86)". Reviewer B signed pass 5 of issue #39. After
+  the sixth review pass (F32 to F34): a qualifier of a set alone is no
+  fact the rule of `footnote_reworded` can hold (it must still be the
+  same; lesson 120); "and" before a word of a relation is read apart from
+  it (BACKLOG `i43.and-bound`, a unit test of today's verdict), and around
+  a number said again a word of the lists is not read either; code only,
+  the tree does not move.
+  The branch (2026-12-09): `origin/track/real` is at `3088171`, whose
+  review text names the Windows user folder in two lines (lesson 119);
+  `e8bf4db` is the same commit with `<user>` there. To rewrite the public
+  branch is the owner's decision (held, base's answer of 2026-12-09):
+  push nothing on top of `3088171`; a push before the owner answers goes
+  to a new branch `track/refcheck` after `specfirst pushcheck commits
+  origin/main..HEAD` shows 0 findings, base told first, and main merges
+  from there.
 - A text that differs needs one entry in the section `texts` of
   gold/exceptions.yaml: `part`, `csr_sha256` (the CSR's text by its hash,
   never its words: rule 4), `ours_sha256` (our text by its hash: when our
@@ -441,8 +455,9 @@ Other open points:
   `cells_reproduced` (SME-58).
 - A new entry, unit or wording of the catalogue is `accepted@2`, with a
   BACKLOG record and an ADR. `footnote_reworded` asks for at least one
-  fact (a number, an analysis set or a method of the vocabularies); a
-  footnote without one is accepted only when it is the reference's.
+  fact (a number, an analysis set or a method of the vocabularies; a
+  qualifier alone is none); a footnote without one is accepted only when
+  it is the reference's.
 - `specfirst.machine.csrparse` is the parser (format 1): header, titles,
   population, stub, columns, lines, footnotes, source. Completeness:
   every word of the page stands in exactly one field, and the check fails

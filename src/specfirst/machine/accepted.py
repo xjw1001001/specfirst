@@ -36,8 +36,8 @@ like for footnotes and population lines):
 
 A number is read where it touches letters ("Week24" holds 24), with a point
 before its first digit (".05" is 0.05), with commas between groups of three
-digits after a first group that is not 0 ("1,000" is 1000; "0,050" is 0, a
-comma and 050), and as written when it has two points or more
+digits after a first group that does not begin with 0 ("1,000" is 1000;
+"0,050" is 0, a comma and 050), and as written when it has two points or more
 ("14.3.01"). The sign and the relation written before it are part of it,
 across any blank ("<= -4", "p<0.05", a minus sign or a dash of a PDF, "+/-"
 the plus-minus sign), unless the dash joins it to a letter, a digit or a
@@ -71,9 +71,11 @@ a word that no vocabulary and no list names. The terms of a model, a method or
 an analysis set the vocabularies do not list, a qualifier they do not list, a
 relation, a sign or a number in a word the lists lack ("than", "percent") and a
 word misspelt are not read, so two footnotes that differ only by such words are
-accepted. A number said again is read once, where it first stands, so a bound,
-a sign or a mark around it where it stands again is not read (BACKLOG
-i43.read-once). A comma before three digits after a first group of one to three
+accepted. A word of a relation after "and" is read apart from it, so "4 points
+and more", a bound, is "4 points more than at baseline" (review of issue #43,
+pass 6, F33). A number said again is read once, where it first stands, so a
+bound, a sign, a mark or a word of the lists around it where it stands again is
+not read (BACKLOG i43.read-once). A comma before three digits after a first group of one to three
 digits, the first not 0, joins groups of three, so "1,500" written with a
 decimal comma is 1500. A count is read with "=", ":" or a blank between its
 letter and its digits: "N86" and "N (86)" are no count. Facts are read, not the
@@ -81,7 +83,8 @@ roles they stand in: two sets, methods or arms named in exchanged roles, and a
 negation or a qualifier that moves, are the same facts. Brackets are
 punctuation, not the ends of an interval; a marker `_MARKER` does not read is
 no marker; "MITT" in capitals names no set. A footnote without any fact is
-never accepted as reworded: a script cannot decide it.
+never accepted as reworded: a script cannot decide it. A qualifier names no
+set: it must be the same, but it is no such fact (pass 6, F32).
 """
 
 from __future__ import annotations
@@ -122,6 +125,8 @@ _NUMBER = re.compile(r"(?<![0-9.])(?:(?P<grouped>[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+
 # A count with its letter: "N=86", "n: 86", "(N 86)", "N 86" (review of issue #43, pass 3,
 # F21; pass 4).
 _COUNT = re.compile(r"\(?\s*(?<![A-Za-z0-9])([Nn])(?:\s*[=:]\s*|\s+(?=\d))(\d+)\s*\)?")
+# The label a footnote's qualifiers of a set take among its sets (`facts`).
+_QUALIFIED = "qualified: "
 # A footnote's own marker: a bracketed label ("[1]", "[a]"), asterisks or daggers, "Note:"
 # (review of issue #43, pass 2, F16).
 # "(a)", "a)" and "Notes:" in any case too (pass 3, F20, F22).
@@ -596,7 +601,7 @@ def facts(catalogue: Catalogue, kind: str, text: str, arms: Sequence[Arm] = ()) 
             # A qualifier anywhere is a fact of the footnote's sets (pass 3, F19).
             qualifiers = qualifiers_of(catalogue, body)
             if qualifiers:
-                found["analysis_set"] |= {"qualified: " + " ".join(qualifiers)}
+                found["analysis_set"] |= {_QUALIFIED + " ".join(qualifiers)}
             # An arm by its code is its arm's name (review of issue #43, pass 2, F16).
             named = with_names(body, arms)
             found["arm"] = levels_of(catalogue, named) | arms_of(catalogue, body, arms)
@@ -665,7 +670,10 @@ def _same_analysis_set(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> 
 
 def _footnote_reworded(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> str:
     found = facts(catalogue, "footnote", text, arms)
-    if any(found[key] for key in ("analysis_set", "method", "arm", "dose", "number")):
+    # A qualifier names no set: it must be the same, but it is no fact the rule can hold
+    # (review of issue #43, pass 6, F32).
+    sets = {term for term in found["analysis_set"] if not term.startswith(_QUALIFIED)}
+    if sets or any(found[key] for key in ("method", "arm", "dose", "number")):
         return found["marker"] + "|" + _fact_form(found)
     return text  # no fact a script can hold: never accepted as reworded
 

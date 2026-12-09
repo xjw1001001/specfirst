@@ -56,7 +56,8 @@ the kit's exceptions, `results.agreement` for rule R11).
                  the sign the CSR's has or with a minus where the CSR's has
                  "+/-", a qualifier of a set apart from its name, a bound in
                  words, a bound around another side of its number ("4 or
-                 more" against "more than 4"), a footnote left out,
+                 more" against "more than 4"), a qualifier of a set and other
+                 words with no other fact, a footnote left out,
                  another word in a title, another analysis set behind the
                  cells, a dose in a column label; in the reference, another
                  population line, another method in a footnote, a dose in a
@@ -2160,6 +2161,22 @@ def d15_texts(pilot: Pilot, tmp_path) -> list[str]:
             data=event(lambda d: _footnote(
                 d, "Fn_ANCOVA_3",
                 lambda text: text + " Responders: an improvement of more than 4 points.")))
+
+    # Review of issue #43, pass 6, F32: a qualifier of a set alone is no fact the rule of
+    # `footnote_reworded` can hold; each footnote keeps its own marker.
+    from specfirst.machine import accepted
+
+    def qualified(text: str, words: str) -> str:
+        marker = accepted._MARKER.match(text)
+        return (marker.group() if marker else "") + "Secondary analysis: subjects who " + words
+
+    def only_a_qualifier(made: dict) -> None:
+        made["footnotes"][2] = qualified(made["footnotes"][2], "completed the study.")
+
+    planted("a footnote of a qualifier of a set and other words",
+            "footnote 3: differs from the CSR (text)", table=table(only_a_qualifier),
+            data=event(lambda d: _footnote(
+                d, "Fn_ANCOVA_3", lambda text: qualified(text, "discontinued early."))))
 
     # In the exceptions: the one entry of `texts`, for footnote [1] of Table 14-3.13.
     [entry] = second.texts[CIBIC_OUTPUT]
