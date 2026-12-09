@@ -452,6 +452,35 @@ def test_where_answers_came_from_and_what_calls_were_made():
                               api=True)["calls"]["stored"] == 4
 
 
+def test_an_api_run_in_run_json_is_read_as_one(tmp_path):
+    """read-3a (ADR-038, decision 3): an API run writes run.json, record version 2, and
+    logs its asks as the CLI reader's are logged. The reader's adapter says it is an API
+    run: its failure, its calls and its asks are read as an API run's."""
+    made = {"record_version": 2, "arm": "R", "stage": "C", "kit": {"id": "sfaaaaaa"},
+            "reader": {"adapter": "api", "model": "claude-opus-5-5"},
+            "provenance": {"source": "fresh", "id": None}, "passed": False,
+            "failure": {"kind": "rate_limited"},
+            "calls": {"live": 1, "stored": 0, "retries": 5}, "usd_recorded": 0.0}
+    folder = tmp_path / "api-run"
+    folder.mkdir()
+    (folder / "run.json").write_text(json.dumps(made), encoding="utf-8")
+    (folder / "asks.jsonl").write_text(json.dumps(
+        {"n": 1, "decision": "pop.efficacy.rule", "unit": "mod-populations",
+         "question": "?"}) + "\n", encoding="utf-8")
+    (run,) = rounds.find_runs([folder])
+    units_of = {"pop.efficacy.rule": ["mod-populations"]}
+    read = (rounds.failure_of(run), rounds.cost_counts(run.record, run.api)["calls"],
+            rounds.asks_of(run, units_of))
+    assert read == ("rate_limited", {"live": 1, "stored": 0, "retries": 5},
+                    {("pop.efficacy.rule", "mod-populations")})
+    assert run.api
+    cli = {**made, "reader": {"model": "claude-opus-5-5"}, "failure": None}
+    (folder / "run.json").write_text(json.dumps(cli), encoding="utf-8")
+    (run,) = rounds.find_runs([folder])
+    assert not run.api
+    assert rounds.asks_of(run, units_of) == {("pop.efficacy.rule", "mod-populations")}
+
+
 def test_a_cli_run_that_did_not_pass_has_the_first_kind_that_holds():
     honest = {"passed": True}
     assert rounds.cli_failure(honest) is None
