@@ -637,3 +637,369 @@ than the checks hold in P2-1 to P2-3; the report's Limits say part of it.
 (a) and (b) change neither the data nor progress.json.
 
 Verdict: SIGNED (35e60b4)
+
+## Pass 3
+
+Reviewed commit: `40d469b` (track/site); its code is that of `3c1ba4d`
+(`git diff --stat 3c1ba4d..40d469b`: ADR-040, docs/lessons.md,
+docs/reports/site-2.md, docs/state/base.md). Range: `git diff
+35e60b4..40d469b`: the phone's tiles and folds (`cf7a930`, a), the answers
+to the findings of pass 2 (`3c1ba4d`, b), the docs (`40d469b`, c); `48f41e4`
+commits the pass-2 text, the same bytes as written (compared with `cmp`).
+Every result below comes from a clone detached at `40d469b`
+(`/tmp/rv/clone3`), the code of `35e60b4` exported beside it for the data
+comparison. Two commits came on track/site after `40d469b` (`f8bbdbf`, a
+merge of main, and `e064a01`); they are not reviewed here.
+
+### What was read
+
+- `git diff 35e60b4..40d469b`: progress.py (`_note` with class `nm`,
+  `_fold`, `_row` with `aria-colindex` and the space before the `<br>`,
+  `COLUMNS` with `c-new`, `_table`'s two forms of the notes, `_about`'s
+  two blocks and their folds), viewer/progress.html (`.fold` outside the
+  narrow block; in it the tiles, `.wide, .nm`, `.fold`, `c-new`, `nowrap`
+  on the column names), progressgate.py (`WIDE_HIDES`, `PHONE_HIDES`,
+  `MAY_CLIP`, `open_elements`, the new parts of `nojs_problems`,
+  `without_blocks`, `FOLDS`, `fold_problems`, `_font_rem`, `WIDTHS`,
+  `_fixed_rem` with `min()` and `clamp()`, the vw, `!important` and
+  later-rule tests, the `aria-colindex` tests, `COLOUR_PROPERTIES`,
+  `NOT_COLOURS`, the guard on "Cells right", the 19 new plants), gates.py,
+  ADR-040 (decisions 6 and 7), lesson 122, docs/reports/site-2.md (the
+  tiles and folds, the measures, "Review pass 2 and what changed", the
+  Limits), docs/state/base.md. tests/unit/test_progress.py is unchanged in
+  the range; its plant tests run over the three plant lists, so they take
+  the new plants in.
+- The screenshots at `3c1ba4d` (notes folder, `site-2/3c1ba4d/`): the
+  demo's 390 px light page cut into parts at full size, the live page's
+  last cards and folds, against the old `d10949d` ones (`site-2/`).
+
+### Commands and their output
+
+```text
+$ git checkout --quiet 40d469b && git log --oneline -1   (in the clone)
+40d469b site-2: the amendment, report, lesson 122 and state for the phone's folds and tiles and review pass 2
+specfirst from /tmp/rv/clone3/src/specfirst/__init__.py
+$ python -m pytest tests/unit/test_progress.py -q -p no:cacheprovider
+..............................................................           [100%]
+62 passed in 23.39s
+exit 0
+$ ruff check .
+All checks passed!
+exit 0
+$ python -m specfirst.asciicheck
+ASCII check: 1392 files checked, 0 with non-ASCII bytes
+exit 0
+$ python -m specfirst.progressgate page nojs cards contrast
+== page
+  build: exit 0: progress: 9 rows (9 not scored); commit 40d469b8bd6c; API available; wrote ...
+  scripts off: 9 rows, 0 problems
+  planted: rows written by a script: 9 problems (found)
+  planted: a committed template whose script says Fresh when stale: build exit 0
+  the script is the pinned one: 0 problems; planted: 1 found
+    planted: the page's script (SHA-256 c29ac54b1881) is not the one whose rule progress.freshness holds (34f6bd8a0ed5)
+  the label: 0 problems; planted: 1 found
+    planted: data-stale-hours ['2600']: not 26
+  the rule at 0 h, 25 h, 26 h, 26 h 1 s, 27 h, 30 d: 0 problems; planted: 2 found
+    planted: 26 h 1 s after the build: Fresh, 26 h; not Stale, 26 h
+    planted: 27 h after the build: Fresh, 27 h; not Stale, 27 h
+  pushcheck folder: 2 files, 0 findings
+  planted: an e-mail address in the page: 1 findings
+  kit IDs on the page: 0; planted: 1 found
+== nojs
+  the checkout's page: build exit 0: progress: 9 rows (9 not scored); commit 40d469b8bd6c; API available; wrote ...
+  the scored page: build exit 0: progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit 2356e3702b29; API available; wrote ...
+  the checkout's page: 0 problems
+  the scored page: 0 problems
+  planted on the scored page: a row hidden until the script shows it: found
+  planted on the scored page: a score written by the script: found
+  planted on the scored page: the filter bar shown without the script: found
+  planted on the scored page: a control without a label: found
+  planted on the scored page: the rows' group hidden until a script shows it: found
+  planted on the scored page: a rule of the stylesheet that hides the rows: found
+  planted on the scored page: the gap with the other sign, arrow and words: found
+  planted on the scored page: a sealed score whose split is not named: found
+  planted on the scored page: the Overall's columns under each other's headings: found
+  planted on the scored page: the units' section hidden: found
+  planted on the scored page: the table inside a closed details element: found
+  planted on the scored page: a rule that hides the rows, without spaces: found
+  planted on the scored page: the rows clipped to nothing: found
+== cards
+  the checkout's page: build exit 0: progress: 9 rows (9 not scored); commit 40d469b8bd6c; API available; wrote ...
+  the scored page: build exit 0: progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit 2356e3702b29; API available; wrote ...
+  the checkout's page: 0 problems
+  the scored page: 0 problems
+  planted on the scored page: no narrow rule: found
+  planted on the scored page: a cell without its label: found
+  planted on the scored page: a label that is not its column's: found
+  planted on the scored page: a table with a fixed minimum width: found
+  planted on the scored page: a cell without its role: found
+  planted on the scored page: a card whose first line lacks the state: found
+  planted on the scored page: Train and Test on lines of their own: found
+  planted on the scored page: the open items on two lines: found
+  planted on the scored page: the muted cells not last: found
+  planted on the scored page: column names removed for screen readers: found
+  planted on the scored page: an empty Train left out of its card: found
+  planted on the scored page: a cell without its line's class: found
+  planted on the scored page: a grid of fixed tracks wider than a phone: found
+  planted on the scored page: a width in characters wider than a phone: found
+  planted on the scored page: a rule after the narrow block that undoes it: found
+  planted on the scored page: no fold for the standard: found
+  planted on the scored page: the notes' fold open by default: found
+  planted on the scored page: a note left out of the notes' fold: found
+  planted on the scored page: the wide blocks shown on a phone beside their folds: found
+  planted on the scored page: the tiles without their phone rule: found
+  planted on the scored page: the tiles' numbers as large as on a wide screen: found
+  planted on the scored page: the state's copy shown on a wide screen too: found
+  planted on the scored page: the State column hidden on a wide screen too: found
+  planted on the scored page: the newest round not first on the last line: found
+  planted on the scored page: a cell without its column's number: found
+  planted on the scored page: a padding wider than a phone: found
+  planted on the scored page: a width in vw: found
+  planted on the scored page: a rule before the narrow block with !important: found
+  planted on the scored page: a rule after the narrow block that names the table by its id: found
+== contrast
+  build: exit 0: progress: 9 rows (9 not scored); commit 40d469b8bd6c; API available; wrote ...
+  light: 23 tokens; the closest pair --bar-4 on --surface, 3.10:1
+  dark: 23 tokens; the closest pair --muted on --none-bg, 5.96:1
+  the page: 0 problems
+  planted on the page: a muted text too light: found
+  planted on the page: a dark theme's link too dark: found
+  planted on the page: two steps of the bar swapped: found
+  planted on the page: a colour outside the tokens: found
+  planted on the page: a colour named, in a border: found
+  planted on the page: a colour by a function of CSS Color 4: found
+  planted on the page: a colour named in a longhand of a border: found
+exit 0
+```
+
+The reviewer's probes (scripts in the scratch folder, run from the clone;
+pages built at 2026-12-09T08:00:00Z with the API fixtures; each new plant
+with every problem it raises; abridged where marked):
+
+```text
+== 1. the pin
+pin equal: True ; script unchanged since 188aff3: True
+== 2. the pages
+scored page twice (seed 9, Pacific/Auckland, C.UTF-8, another folder): True
+non-ASCII: False style attributes: 0
+== 3. the data: collect() by the code of 35e60b4 and of 40d469b, same repositories
+scored repository : progress.json the same bytes: True 14191 bytes
+the clone at 40d469b : progress.json the same bytes: True 13593 bytes
+written progress.json equals collect(): True
+== 4. baseline and each new plant's problems (all of them)
+baseline nojs: [] cards: [] contrast: []
+live nojs: [] cards: [] contrast: []
+nojs | the units' section hidden: 1: the table is inside an element hidden or closed: <section class="card flush" aria-labelledby="h-uni
+nojs | the table inside a closed details element: 1: the table is inside an element hidden or closed: <details>
+nojs | a rule that hides the rows, without spaces: 1: a rule of the stylesheet hides '.units tbody'
+nojs | the rows clipped to nothing: 1: a <tbody> of the table clipped to nothing (class vh)
+cards | no fold for the standard: 1: no fold 'The standard' for a phone
+cards | the notes' fold open by default: 1: the fold 'Notes' is open by default
+cards | a note left out of the notes' fold: 1: the fold 'Notes' does not hold the text of its wide form
+cards | the wide blocks shown on a phone beside their folds: 1: ...: no the wide blocks giving way to their folds (.wide {display: none})
+cards | the tiles without their phone rule: 1: ...: no three tiles to a row (.tiles {grid-template-columns: repeat(3, minmax(0, 1fr))})
+cards | the tiles' numbers as large as on a wide screen: 1: ...: .tile .n not smaller than on a wide screen (None rem against 1.875 rem)
+cards | the state's copy shown on a wide screen too: 1: '.units th .m' is not hidden on a wide screen
+cards | the State column hidden on a wide screen too: 1: '.units td.c-state' is hidden on a wide screen, not on a phone only
+cards | the newest round not first on the last line: 1: ...: no the newest round first on the last line (.units td.c-meta.c-new {order: 6})
+cards | a cell without its column's number: 1: mod-treatment: a cell without its column's number (aria-colindex)
+cards | a padding wider than a phone: 1: '.overall {padding-left: 25rem}': a fixed width beyond a phone (20rem)
+cards | a width in vw: 1: '.overall {width: 100vw}': a width in vw, which counts the scroll bar and not the padding
+cards | a rule before the narrow block with !important: 1: '.units tbody tr {display: table-row !important}': !important can undo the narrow rule from anywhere
+cards | a rule after the narrow block that names the table by its id: 1: rules after @media (max-width: 43.75rem) that may undo it: #units tr
+contrast | a colour named in a longhand of a border: 1: a colour outside the tokens: '.tile {border-inline-start: 2px solid teal}'
+(every plant of the three lists changes the page; none raises)
+== 5. ids, links, folds (the same on the live page)
+scored ids: 20 duplicates: []
+scored in-page links: note-a 2, note-b 1, note-c 1, note-d 1, note-e 1; missing targets: []
+scored aria references missing: []
+scored folds: 3 ['Notes', 'The standard', 'How this page was built'] ids inside folds: [[], [], []]
+scored sup markers: 6, all <sup class="nm">
+scored wide elements: ['<ol class="notes wide" type="a">', '<div class="grid2 wide">']
+scored #note-a..#note-e: target in a wide block; links outside .nm: 0
+@media preludes: dark, (max-width: 43.75rem), reduced motion (no print rule)
+== 6. aria-colindex
+header: 1 Unit, 2 State, 3 Train, 4 Test, 5 Train - test, 6 Open, 7 Branches, 8 Confirmed, 9 Contributors, 10 Newest round, 11 Unit hash
+every row, both pages: th 1, td 2..11 in column order: True (18 rows)
+hidden on a card (scored): ['2', '5', '7', '8', '10'] ... ['2', '7', '8'] (the State cell and the empty ones)
+aria-colcount on the table: False
+Open cell textContent: 'backlog 0 issues 1'
+```
+
+The pass-2 probes again, on this commit (abridged):
+
+```text
+no-JS: <section hidden> (either place), <main hidden>, the table in a closed details,
+  display:none without a space, the .vh clip on the tbody, content-visibility: hidden: found
+cards: the wide .units th .m rule removed; #units tbody tr after the narrow block;
+  !important before it; padding-left: 25rem; width: 100vw; grid: auto / repeat(4, 12rem): found
+contrast: border-top-color: silver; border-inline-start: ... navy; scrollbar-color: gray white;
+  -webkit-tap-highlight-color: red; color: CanvasText; border-top: ... red: found
+sound rules that now pass: wavy, groove, from-font, box-shadow of tokens, min(100%, 30rem),
+  minmax(min(22rem, 100%), 1fr), clamp(12rem, 50%, 40rem), flex: 1 1 22rem,
+  @media (min-width: 60rem) { .grid2 {grid-template-columns: 1fr 24rem} }
+still refused: linear-gradient() of tokens (the Limits say so);
+  @media (min-width: 60rem) { .units tbody th {min-width: 22rem} } after the narrow block (the later-rule test);
+  summary::-webkit-details-marker { display: none }; @media print { .filters { display: none } } (no-JS check)
+```
+
+New probes of the new rules ("PASSES" is a defect or a sound rule the
+checks do not see; "found" is a problem raised; no-JS, card and contrast
+checks together):
+
+```text
+misses
+  a fold hidden by its attribute (<details class="card fold" hidden>): PASSES
+  a fold's content inside a <div hidden>: PASSES
+  the notes' fold holding the wide list with its ids (each note id twice): PASSES
+  a note marker without class nm (a link to a target a phone hides): PASSES
+  .wide { display: block } at the end of the narrow block: PASSES
+  div.grid2 { display: grid } before the narrow block (more specific than .wide): PASSES
+  .tiles { grid-template-columns: 1fr } at the end of the narrow block: PASSES
+  .tiles .n { font-size: 2.5rem } at the end of the narrow block: PASSES
+  details.fold { display: none } at the end of the narrow block: found
+  the section in a closed <dialog>; aria-hidden="true" on the section: PASSES
+  ! important (with a space); !IMPORTANT: PASSES
+  [role="row"] { display: table-row } or main * { display: revert } after the narrow block: PASSES
+  width: 100dvw; min-width: 100vmax: PASSES
+false positives
+  <caption class="vh"> in the table (a sound pattern): found
+  .tile { clip-path: inset(0 round 8px) }; .tile { clip-path: none }: found
+  width: 50vw; width: min(30rem, 90vw): found
+  .units tbody tr { display: flex !important } inside the narrow block: found
+  td in a later reduced-motion rule; .foot td after the narrow block: found
+  margin: 12rem auto 0; an open details around the table: PASSES (right)
+```
+
+The cards measured in a browser, by hand, outside the gate: a script of
+the reviewer's (node for Windows driving Chrome 158 headless through its
+DevTools protocol, a profile in the scratch folder) on the scored page
+built above, at each width with mobile emulation under 700 px. "plain" is
+the page; "gap12" the same with tfl-vitals-by-visit's gap made "-12.5
+(down)"; "wrap" the same with `white-space: nowrap` taken out of
+`.units td::before` and the CSP's style hash written again. "doc" is the
+document's scrollWidth/clientWidth; "gap" the gap cell's
+scrollWidth/clientWidth; "right" the gap cell's right edge, the card's
+content edge and the card's border, in px:
+
+```text
+page   width  doc        gap      right (cell / content / border)
+plain  320    324/320    112/75   287 / 287 / 304
+plain  360    360/360    112/89   327 / 327 / 344
+plain  390    390/390    112/99   357 / 357 / 374
+gap12  320    332/320    119/75
+gap12  360    360/360    119/89
+gap12  390    390/390    119/99
+wrap   320    320/320    75/75
+wrap   360    360/360    89/89
+wrap   390    390/390    99/99
+plain  700    700/700    folds shown (60 px each), .wide and .nm display none, tiles in 3 rows
+plain  701    701/701    folds display none, the wide blocks shown
+plain  1280   1280/1280  height 2428 (as at d10949d), folds display none, tiles in one row
+```
+
+### What holds
+
+- The data: (a), (b) and (c) change no number. `collect()` by the code of
+  `35e60b4` and of `40d469b` writes the same progress.json bytes on the
+  scored repository and on the checkout, and the build writes what
+  `collect()` gives; progress.py's changes are markup only. The script and
+  its pin are those of pass 1; the scored page is the same bytes in two
+  processes; ASCII, no style attribute.
+- Each of the 19 new plants (4 no-JS, 14 card, 1 contrast) raises one
+  problem, and it names the defect planted. The gates.py texts give 13, 29
+  and 7 plants, as the lists hold; the plant tests read the lists.
+- The request (a), at 390 px: the seven tiles stand three to a row in
+  three short rows (3, 3, 1), the number at 1.375 rem and the label at
+  0.75 rem (1.875 and 0.8125 on a wide screen); the notes, "The standard"
+  and "How this page was built" are closed `details`, one line each (60 px
+  in Chrome), in the place of their wide forms, which a phone does not
+  show. At 1280 px the page is as before: the only new rule outside the
+  narrow block is `.fold { display: none; }` (and `.fold` added to two
+  font rules), the heights are those of `d10949d` (2230 and 2428), the
+  folds are `display: none` and the wide blocks shown. The switch is at
+  700 px and 701 px exactly, both forms in the same media query.
+- Scripts off: a `details` opens without a script; the folds hold the
+  same text as their wide forms (held by the card check), and the script,
+  unchanged since `188aff3`, does not know them.
+- Read once per layout: in each layout one form is `display: none`, so it
+  is out of the accessibility tree and out of find-in-page; no id is twice
+  in the page (the folds hold none); the six note links all sit in
+  `<sup class="nm">`, which a phone hides where their targets fold, so no
+  link on a phone leads to a hidden note. The notes name their columns in
+  their text ("Train, Test: ...", "Open: ..."), so they read on a phone
+  without the letters.
+- `aria-colindex` is right: the header numbers 1 to 11 in the order of
+  `COLUMNS`, every row's header cell 1 and its cells 2 to 11 in the same
+  order, on both pages; the cells a card hides (State, the empty ones)
+  keep their numbers, so the cells shown stay under their own headers.
+  The open items read "backlog 0 issues 1"; the newest round comes first
+  on the last line (screenshots); "Cells right" with no cells expects
+  "-", as `_share` prints.
+- P2-1 to P2-6 are answered as the report says, checked by the pass-2
+  probes again above, but for two false alarms of P2-3 that remain (P3-4).
+
+### Findings
+
+- P3-1. Not blocking for `40d469b`; to fix before the merge. The
+  template's narrow block, `.units td::before { ... white-space: nowrap;
+  ... }` (new in `3c1ba4d`): with the column name kept on one line,
+  "Train - test +2.0 (up)" has no break left, and the gap cell, a third of
+  its line with `min-width: 0`, is 112 px of content in a box of 99 px at
+  390 px, 89 at 360 and 75 at 320. At 390 px the arrow ends 13 px past the
+  cell, inside the card's padding (the report's own screenshot shows it at
+  the card's edge); at 360 px it lies on the card's border; at 320 px it
+  passes the window and the page scrolls sideways (doc 324/320; 332/320
+  with a gap of "-12.5 (down)"), against "nothing scrolls sideways" in the
+  amendment and the 20 rem the card check takes as the narrowest phone.
+  With the label free to wrap, as at `d10949d`, the cell fits at all three
+  widths and the page is 320/320. No check renders, so the gate passes;
+  the report measured 390 and 1280 px only (lesson 119 asks for each
+  width). Let the gap's label wrap (no `nowrap` on `td.c-gap::before`),
+  or give the gap its own line, and measure at 360 and 320 px as well.
+- P3-2. Not blocking. `fold_problems` holds that each fold is present,
+  closed and holds its text, not that it can be seen or that it is
+  without ids: `<details class="card fold" hidden>` (which `[hidden] {
+  display: none !important }` hides on a phone, where the wide form is
+  hidden too) and a fold's content inside `<div hidden>` pass every check;
+  a fold that keeps its wide form's ids (each `note-x` twice) passes,
+  though the docstring and the report say "without ids"; a note marker
+  without class `nm` (a link a phone shows to a note it hides) passes. The
+  page has none of these today. Refuse `hidden` on and in a fold and any
+  `id=` in it, and every `href="#note-` outside a `<sup class="nm">`.
+- P3-3. Not blocking. The cascade inside the narrow block: `CARD_RULES`
+  and the tile and fold rules are held as present, not as winning. A later
+  rule in the same block (`.wide { display: block }`, `.tiles {
+  grid-template-columns: 1fr }`, `.tiles .n { font-size: 2.5rem }`) or a
+  more specific rule before it (`div.grid2 { display: grid }`) undoes one
+  and passes. The Limits name "a more specific rule before it" only; add
+  the later rule in the block, or hold that no later rule of the block
+  sets the same property on the same selector.
+- P3-4. Not blocking. The new rules, both ways, in small forms. Misses:
+  `! important` with a space and `!IMPORTANT` (both valid CSS); a later
+  rule that names the rows by `[role="row"]` or `main *`; `100dvw` and
+  `100vmax`; a `<dialog>` around the table, and `aria-hidden="true"` on
+  the section (a screen reader would lose the table). False alarms: a
+  visually hidden `<caption class="vh">` (a sound pattern for the table's
+  name) and any `clip-path`, even `none` or a rounded `inset()`; `50vw`
+  and `min(30rem, 90vw)`; `!important` inside the narrow block; a later
+  rule that names `td` anywhere (a reduced-motion rule, `.foot td`). Still
+  from P2-3: `summary::-webkit-details-marker { display: none }` and a
+  print rule that hides the filters fail the no-JS check; the report's
+  answer to P2-3 ("fewer false alarms (wide-only and print rules ...)")
+  holds for the width check, not for that one.
+- P3-5. Nit. With `aria-colindex` and cells out of the accessibility tree
+  on a card, `aria-colcount="11"` on the table would state the number of
+  columns; ARIA asks for it when not all columns are present. Not tried
+  with a screen reader.
+- P3-6. Nits in the docs: the report's table of heights says "the four
+  folds" (three: Notes, The standard, How this page was built; "How to
+  read this page" was closed before); ADR-040 decision 6 has a new prose
+  line of 99 characters.
+
+The amendment's decisions 6 and 7 say truly what the folds, tiles, column
+numbers and checks are and do, but for "nothing scrolls sideways" under
+390 px (P3-1) and the holds of P3-2 and P3-3. (a), (b) and (c) change
+neither the data nor progress.json.
+
+Verdict: SIGNED (40d469b)
