@@ -13,10 +13,13 @@ any other job, script or artifact:
   has no key but JOB_KEYS (no `container`, `services`, `continue-on-error`,
   `strategy`, `defaults` or `env`), a step none but STEP_KEYS, and the one `if` of
   a step is `always()` on the step of the log's check;
-- every action is pinned by a commit SHA; the checkout's `with` is CHECKOUT_WITH
+- the steps are STEPS, in that order, each once: the checkout (CHECKOUT_USES), the
+  scripts, the upload (UPLOAD_USES); an action is the reviewed pin itself, not any
+  commit SHA (a SHA may name a fork's commit); the checkout's `with` is CHECKOUT_WITH
   word for word (no other `ref` or `repository`, no credentials kept, the whole
   history for `exam check --history`);
-- the `run` scripts are RUN_SCRIPTS, word for word, in that order, each once: no
+- the `run` scripts are RUN_SCRIPTS, character for character (bash ends a command at
+  a line end: a moved line end changes what a script does), in that order, each once: no
   other code runs in the job, and nothing but RECORD_SCRIPT writes the folder of the
   records; the `env` of each is the one ENVS gives it, word for word, and an action's
   step has none, so no variable (BASH_ENV, PYTHONPATH, LD_PRELOAD, SPECFIRST_ROOT, ...)
@@ -74,6 +77,9 @@ TOP_KEYS = ("name", "on", "permissions", "concurrency", "jobs")
 JOB_KEYS = ("if", "runs-on", "environment", "timeout-minutes", "permissions", "steps")
 STEP_KEYS = ("name", "uses", "with", "shell", "env", "run", "if")
 CHECKOUT_WITH = {"persist-credentials": False, "fetch-depth": 0}
+# The reviewed pins (a change of one is a change of this file, reviewed as such).
+CHECKOUT_USES = "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"  # v6.1.0
+UPLOAD_USES = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"  # v7.0.2
 SETUP_SCRIPT = (
     'python3 --version\n'
     'python3 -m venv .venv\n'
@@ -109,8 +115,10 @@ SCRIPTS = {SEED_KEY: (KITS_SCRIPT, LOG_SCRIPT), API_KEY: (ROUND_SCRIPT,)}
 # Every `run` script of the job, in order.
 RUN_SCRIPTS = (SETUP_SCRIPT, CHECK_SCRIPT, KITS_SCRIPT, ROUND_SCRIPT, RECORD_SCRIPT,
                LOG_SCRIPT)
+# Every step of the job, in order: its action (`uses`) or its script (`run`).
+STEPS = (CHECKOUT_USES, *RUN_SCRIPTS, UPLOAD_USES)
 _INPUT = "${{{{ inputs.{} }}}}"
-# The `env` of each script, word for word (none: no `env`).
+# The `env` of each script, key for key and value for value (none: no `env`).
 ENVS = {
     KITS_SCRIPT: {SEED_KEY: "${{ secrets.SPECFIRST_SEED_KEY }}", "SEED": _INPUT.format("seed"),
                   "ROUND": _INPUT.format("round"), "FREEZE": _INPUT.format("freeze")},
@@ -177,12 +185,17 @@ def problems(text: str) -> list[str]:
                          f"{', '.join(JOB_KEYS)} only (no container, services, "
                          "continue-on-error, strategy, defaults or env)")
         steps = job.get("steps") or []
-        scripts = [_words(str(step.get("run"))) for step in steps
-                   if isinstance(step, dict) and "run" in step]
-        if scripts != [_words(item) for item in RUN_SCRIPTS]:
+        scripts = [step.get("run") for step in steps if isinstance(step, dict) and "run" in step]
+        if scripts != list(RUN_SCRIPTS):
             found.append(f"{where}: its `run` scripts are RUN_SCRIPTS of "
-                         "specfirst.exam.workflow, word for word, in order, each once: no "
-                         "other code runs beside the keys")
+                         "specfirst.exam.workflow, character for character, in order, each "
+                         "once: no other code runs beside the keys, and no line end moves")
+        shape = [step.get("uses", step.get("run")) if isinstance(step, dict) else None
+                 for step in steps]
+        if shape != list(STEPS):
+            found.append(f"{where}: its steps are STEPS of specfirst.exam.workflow, in "
+                         f"order, each once: the checkout {CHECKOUT_USES}, the scripts, the "
+                         f"upload {UPLOAD_USES}; no other action, pin or step")
         uploads = records = 0
         for number, step in enumerate(steps, start=1):
             at = f"{where}, step {number}"
@@ -194,15 +207,17 @@ def problems(text: str) -> list[str]:
             if extra:
                 found.append(f"{at}: the keys {', '.join(extra)}; a step of the exam has "
                              f"{', '.join(STEP_KEYS)} only (no continue-on-error)")
-            if "if" in step and (step.get("if") != "always()" or _words(
-                    str(step.get("run"))) != _words(LOG_SCRIPT)):
+            if "if" in step and (step.get("if") != "always()" or step.get("run") != LOG_SCRIPT):
                 found.append(f"{at}: the one `if` of a step is `always()`, on the step of "
                              "the log's check")
             if uses is not None and not PINNED.match(str(uses)):
                 found.append(f"{at}: the action {uses} is not pinned by a commit SHA")
+            elif uses is not None and uses not in (CHECKOUT_USES, UPLOAD_USES):
+                found.append(f"{at}: the action {uses} is not a reviewed pin "
+                             f"({CHECKOUT_USES} or {UPLOAD_USES}): a commit SHA may name a "
+                             "fork's commit")
             if "run" in step:
-                expected = next((ENVS.get(item) for item in RUN_SCRIPTS
-                                 if _words(item) == _words(str(step.get("run")))), None)
+                expected = ENVS.get(step.get("run"))
                 if (step.get("env") or None) != expected:
                     found.append(f"{at}: its `env` is {expected or 'none'}, word for word: "
                                  "no other variable (BASH_ENV, PYTHONPATH, LD_PRELOAD, "
@@ -227,7 +242,7 @@ def problems(text: str) -> list[str]:
             script = str(step.get("run") or "")
             if RECORDS in script:
                 records += 1
-                if _words(script) != _words(RECORD_SCRIPT):
+                if script != RECORD_SCRIPT:
                     found.append(f"{at}: the folder of the round records is named by "
                                  "RECORD_SCRIPT alone, so that nothing else reaches the upload")
             if "run" in step and step.get("shell") != "bash":
@@ -254,7 +269,7 @@ def problems(text: str) -> list[str]:
                 held.append(name)
                 if "run" not in step or uses is not None:
                     found.append(f"{at}: a key goes to a `run` step, never to an action")
-                elif _words(script) not in {_words(item) for item in SCRIPTS[name]}:
+                elif script not in SCRIPTS[name]:
                     found.append(f"{at}: the step that holds {name} runs one of the scripts "
                                  "of specfirst.exam.workflow.SCRIPTS and no other")
                 else:

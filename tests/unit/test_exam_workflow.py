@@ -181,6 +181,34 @@ def _checkout_env(flow):
     _steps(flow)[0]["env"] = {"GIT_DIR": "other"}
 
 
+# Review P3-F1 of exam-2: the reviewed pins, the steps in their order.
+def _pin(index, sha):
+    def plant(flow):
+        name = _steps(flow)[index]["uses"].split("@")[0]
+        _steps(flow)[index]["uses"] = f"{name}@{sha}"
+    return plant
+
+
+def _second_checkout(flow):
+    _steps(flow).insert(1, dict(_steps(flow)[0]))
+
+
+def _no_checkout(flow):
+    _steps(flow).pop(0)
+
+
+def _swapped(flow):
+    steps = _steps(flow)
+    steps[1], steps[2] = steps[2], steps[1]
+
+
+# Review P3-F2 of exam-2: bash ends a command at a line end.
+def _moved_line_end(words, old, new):
+    def plant(flow):
+        _step(flow, words)["run"] = _step(flow, words)["run"].replace(old, new)
+    return plant
+
+
 PLANTS = {
     # YAML 1.1 reads the key `on` as true.
     "a push trigger": (_set([True, "push"], {"branches": ["main"]}), "by hand only"),
@@ -235,6 +263,22 @@ PLANTS = {
     "an env on the record step": (_step_key("exam record", "env", {"ROUND": "1"}),
                                   "its `env` is"),
     "an env on the checkout": (_checkout_env, "an action's step of the exam has no `env`"),
+    "the checkout pinned to another commit": (_pin(0, "1" * 40), "not a reviewed pin"),
+    "the upload pinned to another commit": (_pin(-1, "2" * 40), "not a reviewed pin"),
+    "a second checkout": (_second_checkout, "its steps are STEPS"),
+    "no checkout": (_no_checkout, "its steps are STEPS"),
+    "two scripts swapped": (_swapped, "in order, each once"),
+    "`exec 3>&1` joined to the next line": (
+        _moved_line_end("exam kits", "exec 3>&1\n", "exec 3>&1 "), "character for character"),
+    "a line end before the tee of the kits": (
+        _moved_line_end("exam kits", " \\\n  2>&1 | tee", "\n  2>&1 | tee"),
+        "character for character"),
+    "a line end before the tee of the round": (
+        _moved_line_end("exam round", " 2>&1 | tee", "\n2>&1 | tee"),
+        "character for character"),
+    "a line end before the tee of the record": (
+        _moved_line_end("exam record", " 2>&1 | tee", "\n2>&1 | tee"),
+        "character for character"),
     "another action": (_another_action, "the job runs a checkout, scripts and the upload"),
     "a secret to an action": (_with_secret, "a secret handed to an action"),
     "no bash": (_no_bash, "`shell: bash`"),

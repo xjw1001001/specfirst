@@ -606,6 +606,23 @@ def workflow_check(root: Path, out: Out) -> bool:
     def working_directory(item):
         item["defaults"] = {"run": {"working-directory": "other"}}
 
+    def another_pin(item):
+        steps(item)[0]["uses"] = "actions/checkout@" + "1" * 40
+
+    def second_checkout(item):
+        steps(item).insert(1, dict(steps(item)[0]))
+
+    def joined_exec(item):
+        step(item, "exam kits")["run"] = step(item, "exam kits")["run"].replace(
+            "exec 3>&1\n", "exec 3>&1 ")
+
+    def line_end_before_tee(item):
+        step(item, "exam round")["run"] = step(item, "exam round")["run"].replace(
+            " 2>&1 | tee", "\n2>&1 | tee")
+
+    def checkout_env(item):
+        steps(item)[0]["env"] = {"GIT_DIR": "other"}
+
     for name, plant, words in (
             ("a second upload", second_upload, "the one upload is the last step"),
             ("an upload of the kits", upload_kits, "the one upload is the last step"),
@@ -628,7 +645,14 @@ def workflow_check(root: Path, out: Out) -> bool:
             ("SPECFIRST_ROOT on the kits step (another index, other records)",
              step_env("SPECFIRST_ROOT", "other"), "its `env` is"),
             ("BASH_ENV in the workflow's env", workflow_env, "no env, no defaults"),
-            ("defaults.run.working-directory", working_directory, "no env, no defaults")):
+            ("defaults.run.working-directory", working_directory, "no env, no defaults"),
+            ("the checkout pinned to another commit", another_pin, "not a reviewed pin"),
+            ("a second checkout", second_checkout, "its steps are STEPS"),
+            ("`exec 3>&1` joined to the next line (the masks into the log)", joined_exec,
+             "character for character"),
+            ("a line end before `2>&1 | tee` (the output past the log)",
+             line_end_before_tee, "character for character"),
+            ("an env on the checkout", checkout_env, "an action's step of the exam has no")):
         item = yaml.safe_load(yaml.safe_dump(flow))
         plant(item)
         good = _holds(out, name, workflow.problems(yaml.safe_dump(item, sort_keys=False)),

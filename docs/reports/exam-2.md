@@ -305,6 +305,21 @@ seeds: ok
 140 passed in 39.85s
 ```
 
+The third review (pass 3, on 168796d, the merge of real-6) judged P2-F1
+fixed and planted and the merge sound, and did not sign for two new
+findings:
+
+| Finding | Change | Planted (R5) |
+| --- | --- | --- |
+| P3-F1 any SHA passes as a pin; the action steps are free | each action is its reviewed pin (`workflow.CHECKOUT_USES`, `UPLOAD_USES`); the steps are `workflow.STEPS`, in order, each once | the checkout and the upload pinned to other commits, a second checkout, no checkout, two scripts swapped |
+| P3-F2 scripts compared with line ends folded | every `run` is compared character for character; lesson 154 | `exec 3>&1` joined to the next line; a line end before the `2>&1 \| tee` of the kits, the round and the record |
+| P3-N1, P3-N2 YAML tricks, a secret in a step's name | none: GitHub refuses such a file, and masks a secret no code receives | - |
+| P3-N3 the test of one constant | the test reads the module's source for the import and `TAG = FREEZE` | - |
+| P3-N4 a seed glued to other characters | a seed file's seed is 64 hexadecimal digits on one line, which the check finds glued to anything | a seed glued on both sides; seeds of other forms refused |
+| P3-N5 `gh` is not in WSL here | docs/exam.md step 3: the editor route first, `gh` where it is installed | - |
+| P3-N6 old lesson numbers in passes 1 and 2 | the reviews' texts stay as written: their lessons 133, 134 and 135 are now 151, 152 and 153 | - |
+| P3-N7 main moved | merged again before the gates of the final commit | - |
+
 ## The gate on clean clones
 
 `scripts/clean_clone_gate.sh` on 0f15048, before the review's changes (one

@@ -23,7 +23,8 @@ from specfirst.gen.command import SeedError, read_seed
 from specfirst.gen.rng import seed_sha256
 from specfirst.paths import repo_root
 
-SEED = "9a8b7c6d5e4f30211203f4e5d6c7b8a9-an-exam-seed-of-a-test\n"
+# A seed of the exam: 64 hexadecimal digits on one line (seeds.SEED_FORM).
+SEED = "9a8b7c6d5e4f30211203f4e5d6c7b8a9" "0123456789abcdef0123456789abcdef\n"
 HEX_SEED = hashlib.sha256(b"test_seeds: a seed of 64 hexadecimal digits").hexdigest() + "\n"
 OTHER = hashlib.sha256(b"test_seeds: the seed of a seen kit only").hexdigest()
 DEV_KITS = [5, 6, 7, 15, 16]  # dev kits of a set by the split plan
@@ -170,9 +171,15 @@ def test_a_freeze_has_one_sealed_seed(tmp_path):
 def test_a_freeze_tag_is_one_a_round_record_takes():
     """Review F1 of exam-2: a sealed seed's tag ends in the round record's
     `conditions.freeze`, whose form the content check holds (ADR-039)."""
+    import inspect
+
     from specfirst.score import roundcheck
 
-    assert seeds.TAG is roundcheck.FREEZE
+    # One constant, not a copy (review P3-N3: `re` caches compiled patterns, so a copy of
+    # the pattern would be the same object too).
+    source = inspect.getsource(seeds)
+    assert "from specfirst.score.roundcheck import FREEZE\n" in source
+    assert "\nTAG = FREEZE\n" in source and seeds.TAG is roundcheck.FREEZE
     for tag in ("catalog-4", "catalog4.freeze_1", "f"):
         assert seeds.freeze_problems("sealed", tag) == []
         assert roundcheck.FREEZE.match(tag)
@@ -197,12 +204,16 @@ def test_a_sealed_seed_is_no_other_seed_of_the_index(tmp_path, first, second):
     "a seed of more than thirty-two characters, with spaces\n",
     "9a8b7c6d5e4f30211203f4e5d6c7b8a9\n9a8b7c6d5e4f30211203f4e5d6c7b8a9\n",
     "9a8b7c6d5e4f30211203f4e5d6c7b8a9.dots\n",
+    "9a8b7c6d5e4f30211203f4e5d6c7b8a9-an-exam-seed-of-a-test\n",
+    "9A8B7C6D5E4F30211203F4E5D6C7B8A90123456789ABCDEF0123456789ABCDEF\n",
+    "9a8b7c6d5e4f30211203f4e5d6c7b8a90123456789abcdef0123456789abcdef00\n",
 ])
 def test_a_seed_the_check_could_not_find_inside_a_line_is_not_encrypted(tmp_path, text):
-    """Review P2-N2 of exam-2: the plaintext check finds a seed inside a line as a run of
-    A-Z a-z 0-9 _ -; a seed of other characters, or of two lines, is refused."""
+    """Reviews P2-N2 and P3-N4 of exam-2: the plaintext check finds a seed of 64
+    hexadecimal digits inside any line, glued to any other characters; a seed of
+    another form, or of two lines, is refused."""
     root, _ = _root(tmp_path)
-    with pytest.raises(seeds.SealError, match="one line of 32 or more of the characters"):
+    with pytest.raises(seeds.SealError, match="64 hexadecimal digits on one line"):
         seeds.encrypt(root, "dev", "dev", str(_seed_file(tmp_path, text)), DEV_KITS)
     assert seeds.load(root)["seeds"] == {}
 
@@ -326,6 +337,11 @@ def _plant_inside_a_line(root, tmp_path):
     return "test_x.py: holds a seed in plaintext"
 
 
+def _plant_glued(root, tmp_path):
+    (root / "notes.md").write_text(f"x = seed-{SEED.strip()}xyz_more\n", encoding="ascii")
+    return "notes.md: holds a seed in plaintext"
+
+
 def _plant_command_line(root, tmp_path):
     (root / "notes.md").write_text(f"run --seed={SEED.strip()} --out x\n", encoding="ascii")
     return "notes.md: holds a seed in plaintext"
@@ -386,6 +402,7 @@ PLANTS = {
     "seen kit seed": _plant_seen_kit_seed,
     "inside a line": _plant_inside_a_line,
     "on a command line": _plant_command_line,
+    "glued to other characters": _plant_glued,
     "in a run of hexadecimal digits": _plant_hex_run,
     "the set seed of a seen kit": _plant_seen_set_seed,
     "private key": _plant_private_key,

@@ -948,3 +948,411 @@ F1 to F6 and F8 are fixed and each planted first; F7 is fixed for what
 pass 1 named, and P2-F1 must change first. The notes may follow.
 
 Verdict: not signed
+
+## Pass 3
+
+Reviewer: a third agent with a fresh context, which wrote none of the
+work package and none of passes 1 and 2. Date: 2026-12-09. Commit
+reviewed: `168796d` on `track/exam`, the merge of origin/main `37d4aeb`
+(real-6) into `9c987de` ("exam-2: answer review pass 2 (P2-F1, P2-N1 to
+P2-N6)"): the answer is `git diff a200136 9c987de` (9 files), the merge
+brings 29 files of main and had conflicts in CHANGELOG.md and
+docs/lessons.md. The worktree was clean at `168796d` when the review
+began and when it ended (`git status`, Windows git), but for this
+section.
+
+The light checks ran under WSL in the worktree, in its own environment,
+writing nothing into it (PYTHONDONTWRITEBYTECODE=1, `ruff --no-cache`,
+pytest `-p no:cacheprovider`). Probes, plants, a throwaway key, a seed
+made with `exam encrypt --new` and scratch repositories lay under
+/tmp/review4, in exports of `168796d` (`git archive` by Windows git; `git
+init` and one commit where a repository was needed), with the export first
+on PYTHONPATH and in SPECFIRST_ROOT (`specfirst.__file__` checked each
+time). The scratch scripts named below lay in a scratch folder of the
+session, outside every checkout. Nothing was committed, pushed or posted;
+no model was called; nothing was spent; no real seed, key file or secret
+was looked for or opened.
+
+### Files read, SHA-256 at 168796d
+
+    2488ff221543fcafd17aa04c68e38e160e7760b885f4ead910ee25f0cbb44692  CLAUDE.md
+    f8acff18669aa19123d4dd83fae8ff8fdc98a800c809df13d548f5a1bf5e6917  docs/reports/exam-2.review.md (passes 1 and 2)
+    35fa6ea4df301dee9c09898c7caedbb16c00850ef50dcf695a9701e895e2f2c6  docs/reports/exam-2.md (commands, the review)
+    830cccfeae4a5354346feeb073d405d9078f3841d8739b99191ee47da32a7085  docs/decisions/ADR-041.md (10 to 16, E)
+    74f99dd8c892b4ec0752cca1659983268b5dca9078a62a9af8ec1e25e46f3348  docs/exam.md
+    7757c62cc95c09077fa79f0a45639eac1ba774a2cc161333f916f5b6578ecac0  src/specfirst/exam/workflow.py
+    af28dd1054b60442b766ce1ede95fc29f0331949a402661d0c49e9a54ffba920  src/specfirst/exam/seeds.py
+    1ff62851941baf0e8ddcb9d308281b5599d74ef414f48d9f13452d36b15d581a  src/specfirst/exam/sealgate.py
+    f8c3d6b5475c08edcc4442abe4d3f5ff7ee8ac27914953288915858358d5eefc  src/specfirst/exam/command.py
+    5ba35b3ab46002e865b2cbff8a2f2b27ac7099c971d44b88bed5e1a2ec0eeecf  src/specfirst/exam/job.py (write_kits)
+    cf6cecaaa1dbea3a92ee4c306c50ce3583f39f80f5ae5671adaa3b900c7bcf09  src/specfirst/harness/workflow.py (constants, _words)
+    d61a3a21fda3a4a6434de6a18022009c62b195d400d7e3d6e9d809258d0bb3fb  .github/workflows/exam.yml
+    754bf8117d153fbfae52aefcdd4d7b648ee7fddd1ed36cdc5427d8578cf8b1c7  tests/unit/test_exam_workflow.py
+    59764ba42e856dadfc6fdefd2d5af8c35cf1218753bea90b8712005ce6bb1d3b  tests/unit/test_seeds.py
+    9e55f5b30f233321c79ae4eae3df0e52eadd7b1e56cc8ef1b0975a9b5fb7269e  src/specfirst/gates.py (exam-2)
+    f48b353885e4e41671832f39ed405c627a8c5ec1aed50121a799c2200ce514a3  src/specfirst/cli.py (the merge)
+    084c1f022be7ac126d4d61d6341f5912e282ca1fcefa25c09ba9275d428b447b  src/specfirst/kit.py (the merge)
+    cea07cdd64937b73bc630ae338e77969b053b0b56ba977aae9332334393d6458  docs/lessons.md (131 to 153)
+    842f6eed91066ecda3cfa48a4469661322c2153914d7f724223b0bf374a70723  CHANGELOG.md
+    96d1cf3b7a81581cd984400b2226fbc7f3d517a6db332e61e8fae238ad3eaae8  docs/reports/exam-1.md (lesson references)
+    607da585ec5968e95b6742221bf8e3ab9af00777c73b22ce9ae2d9da2cfe4d4b  docs/state/gen.md (exam)
+    9233b96b7a0a804955261c5d9a68fe724aeabed98161a6f89e29fd695c11ed00  scripts/env.sh
+
+Also read: the whole diff `a200136..9c987de`; the merge's diffs against
+both parents for CHANGELOG.md, docs/lessons.md, docs/reports/exam-1.md,
+docs/reports/exam-2.md, docs/state/gen.md, src/specfirst/cli.py and
+src/specfirst/kit.py; `git log 37d4aeb..origin/main`. No folder named
+reference, no seed file of the owner, no model API.
+
+### What was run
+
+1. Light, in the worktree (light.sh, plants.sh):
+
+       $ ruff check --no-cache .
+       All checks passed!
+       $ python -m pytest -q -p no:cacheprovider tests/unit/test_seeds.py \
+           tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py
+       140 passed in 48.89s
+       $ python -m specfirst exam workflow
+       .github/workflows/exam.yml: the key of the exam only in the step of
+       the environment exam, every action pinned, counts only   (exit 0)
+       $ python -m specfirst exam check --history
+       seeds: 0 encrypted (dev 0, test 0, sealed 0); no recipient yet
+       seeds: the history: 4411 blobs read
+       seeds: ok                                          (exit 0, 107 s)
+       $ python -m specfirst.lessons --against origin/main
+       lessons: 153 rows, numbered 1 to 153, and none of the new ones is on origin/main
+       $ python -m specfirst exam --help
+       ... {check,keygen,recipient,encrypt,kits,round,record,log,workflow}
+       $ python -m pytest -q -p no:cacheprovider tests/unit/test_kit.py
+       36 passed in 24.15s
+       $ python -m specfirst.asciicheck
+       ASCII check: 1458 files checked, 0 with non-ASCII bytes
+       $ command -v gh
+       (none: gh is not on WSL's PATH here)
+
+2. Plants (R5) of the answer to pass 2, each in a copy of an export with
+   one commit (plants.sh, plant.py). As committed, in the copy:
+   test_exam_workflow.py 50 passed; the five tests of test_seeds.py named
+   below 5 passed.
+
+       no-top-keys         workflow.py: the TOP_KEYS check `if extra:` made `if False:`
+                           2 failed: [BASH_ENV in the workflow's env],
+                           [a working directory for every run]
+       no-run-step-env     workflow.py: `if (step.get("env") or None) != expected:`
+                           made `if False:`
+                           5 failed: [BASH_ENV on the kits step], [LD_PRELOAD ...],
+                           [PYTHONPATH ...], [SPECFIRST_ROOT ...], [an env on the
+                           record step]
+       no-action-step-env  workflow.py: `elif "env" in step:` made `elif False:`
+                           1 failed: [an env on the checkout]
+       no-seed-form        seeds.py: the SEED_FORM check of `encrypt` removed
+                           3 failed: test_a_seed_the_check_could_not_find_inside_a_
+                           line_is_not_encrypted, each case
+       no-shallow-check    seeds.py: the `--is-shallow-repository` check removed
+                           1 failed: test_a_seed_committed_and_removed_is_found_in_
+                           the_history
+       tag-a-copy          seeds.py: `TAG = re.compile(<the same pattern>)` in place
+                           of `TAG = FREEZE`
+                           5 passed (P3-N3)
+
+3. Edits of .github/workflows/exam.yml against the check (wf_probe.py):
+   each edited file through `workflow.problems` and through `python -m
+   specfirst exam workflow` with SPECFIRST_ROOT on a folder that holds it;
+   the two agree on every edit. Refused (exit 1), each with the problem
+   line of its rule:
+
+       A1  BASH_ENV in the workflow's env       A8   defaults on the job
+       A2  BASH_ENV on the kits step            A9   env on the checkout step
+       A3  PYTHONPATH on the kits step          A10  BASH_ENV on the log step
+       A4  LD_PRELOAD on the kits step          A11  PIP_INDEX_URL on the setup step
+       A5  SPECFIRST_ROOT on the kits step      A12  SEED of the kits step from
+       A6  defaults.run.working-directory            another input
+       A7  env on the job                       A13  working-directory on the kits step
+                                                A14  `shell: bash {0}` on the kits step
+       B4  a merge key `<<: {working-directory: other}` on the kits step
+
+   Pass (exit 0, the OK line):
+
+       B1  two `env` keys on the kits step, `{BASH_ENV: ./notes.sh}` first
+       B2  two `SEED` keys in the kits step's env, another input first
+       B3  a merge key `<<: {env: {BASH_ENV: ./notes.sh}}` beside the kits
+           step's own env
+       B5  `on: push` and a quoted `"on":` with the dispatch
+       B6  `yes: push` before `on:`
+       B7  a step's `name: >-` whose line is `#${{ secrets.SPECFIRST_SEED_KEY }}`
+       B8  `persist-credentials: no`, `fetch-depth: false` (the checkout reads
+           them as false and 0 too: harmless)
+       C1  the checkout's `uses: actions/checkout@` with 40 other hexadecimal
+           digits (0123456789abcdef0123456789abcdef01234567)
+       C2  the upload's `uses: actions/upload-artifact@` likewise
+       C3  a second checkout step, word for word, between the check step and
+           the kits step
+       C4  no checkout step
+       D1  KITS_SCRIPT with `exec 3>&1` and the next line joined into one line
+       D2  KITS_SCRIPT with a line end in place of its last `\`-continuation
+           (before `2>&1 | tee`)
+       D3  ROUND_SCRIPT with a line end before `2>&1 | tee`
+       D4  RECORD_SCRIPT with a line end before `2>&1 | tee`
+       D5  CHECK_SCRIPT with a line end before the first `2>&1 | tee`
+
+   The committed `run` scripts are RUN_SCRIPTS byte for byte (each of the
+   six: True), so an exact comparison would pass the committed file.
+
+4. The `run` scripts of the committed file and of D1 to D4, extracted from
+   the edited YAML and run as the runner runs them (lines.sh): `bash
+   --noprofile --norc -eo pipefail`, stdin /dev/null, GITHUB_ACTIONS=true,
+   stdout and stderr of the shell into runner-<step>.out (what the runner
+   shows), in an export with a throwaway key (`exam keygen`, `exam
+   recipient`) and a sealed seed `exam encrypt sealed-r --split sealed
+   --kits "1 2 3 4 5" --freeze review-freeze-1 --new`. job.SEALED_WAITS
+   refuses it after the mask command and before any kit, so the round and
+   record steps say "no kits, not run": no kit, no API. Each step was run
+   whatever the exit of the one before (the runner would skip the round
+   and record steps after a failed kits step, and run the log step,
+   `always()`). The seed was compared in memory, never shown:
+
+       committed: kits exit 1 (the refusal), round 0, record 0, log 0
+         exam.log 6 lines, 0 hold a line of the seed: the kits step's 4
+           (seed sealed-r ..., sealed for the freeze ..., refused: a sealed
+           exam waits ..., FAILED), the round's 1, the record's 1
+         runner-kits.out 5 lines: the mask command first, then the 4
+         log step: exam: log: 6 lines, 0 problems / exam: ok
+       D1: kits exit 1, round 0, record 0, log 1
+         exam.log 7 lines, 1 holds a line of the seed: line 1 is the mask
+           command
+         log step: exam: log: 7 lines, 1 problems / exam: log: line 1 holds
+           a line of the seed / exam: FAILED
+       D2: kits exit 1, round 0, record 0, log 0
+         exam.log 2 lines (the round's and the record's): none of the kits
+           step's 4 lines, which reach runner-kits.out only
+         log step: exam: log: 2 lines, 0 problems / exam: ok
+       D3: exam.log 5 lines, no line of the round step (it is in
+         runner-round.out only); log step: exam: log: 5 lines, 0 problems /
+         exam: ok
+       D4: exam.log 5 lines, no line of the record step (runner-record.out
+         only); log step: exam: log: 5 lines, 0 problems / exam: ok
+
+5. Small probes (probe2.py), made-up seeds only:
+
+       a  re.compile(r"^[a-z][a-z0-9._-]{0,63}$") is roundcheck.FREEZE: True
+          (re's cache gives the compiled object again); pass 1's form: False
+       b  seeds.candidates of a line, as the plaintext check reads it:
+            64 hex (--new)           SEED = "<seed>"  seed-<seed>  kit_<seed>  <seed>-x
+                                     found            found        found       found
+            40 of A-Za-z0-9 (a       found            NOT found    NOT found   NOT found
+            --seed-file SEED_FORM takes)
+       c  the gate's DRIVER under `python -I -B` with a root that is not the
+          installed tree: exit 3: exam: FAILED (NotThisCheckout)
+
+6. Heavy, slot 3 (lock3.sh: `flock /run/lock/specfirst-heavy.3.lock
+   taskset -c 12-15 env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.3.lock
+   bash heavy.sh`, output /tmp/review4-heavy.out; queued 16:37:05 UTC): the
+   gate's checks seeds_check, not_run_check, refusals_check, workflow_check
+   and done, called in turn by a driver (heavy_driver.py, not `specfirst
+   gate`) on an export with one commit; then workflow_check on copies with
+   the plants no-top-keys, no-run-step-env and no-action-step-env of run 2.
+   Slot taken 17:24:22, left 17:24:33 UTC (11 s, after 47 minutes in the
+   queue behind a holder that /proc/locks does not show here):
+
+       as committed:
+         seeds_check PASS (0.9 s; every line as in the report, the export's
+           history 1237 blobs), not_run_check PASS, refusals_check PASS
+         workflow_check PASS: .github/workflows/exam.yml passes, and each of
+           its 16 plants is refused, the five of P2-F1 among them
+         done PASS
+       no-top-keys:        workflow_check FAIL: planted, BASH_ENV in the
+                           workflow's env: NOT REFUSED; planted,
+                           defaults.run.working-directory: NOT REFUSED
+       no-run-step-env:    workflow_check FAIL: BASH_ENV, PYTHONPATH and
+                           SPECFIRST_ROOT on the kits step: NOT REFUSED
+       no-action-step-env: workflow_check PASS (the gate has no plant of an
+                           action's env; the unit test has one, run 2)
+
+Not run: `specfirst gate exam-2` and scripts/clean_clone_gate.sh (the
+brief forbids them; the clean-clone gates of the final commit are the
+author's), the whole unit suite, tests/unit/test_rounds.py, and
+`sealgate.job_check`: no code of the job changed since pass 2's H3 ran it,
+the merge changed nothing under src/specfirst/exam/, and from an export
+with the worktree's environment its driver now stops at NotThisCheckout
+(run 5c), as P2-N4 asked.
+
+### P2-F1 and the notes of pass 2, judged on the code of 168796d
+
+- **P2-F1 fixed, as named.** The workflow has no key but TOP_KEYS (no
+  `env`, no `defaults`; YAML 1.1's `True` taken as `on`); each `run`
+  step's `env` is the mapping ENVS gives its script, names and values word
+  for word; an action's step has no `env`; the job has no `env` or
+  `defaults` (JOB_KEYS). Every vector of pass 2's run 3 is refused, and so
+  are their neighbours (run 3, A1 to A14): BASH_ENV in the workflow, the
+  job, the kits and the log steps; PYTHONPATH, LD_PRELOAD, SPECFIRST_ROOT;
+  `defaults` at either level; a variable of the setup step; another input
+  as SEED; `working-directory`; another `shell`. Planted first: three
+  plants of the check, each failing its tests (run 2), and the gate's
+  plants (run 6). The keys of the workflow, the job, the steps, `env`,
+  `with` and `shell` hold. What does not hold is the class of P2-F1 one
+  step over: the actions' own code (P3-F1) and the line ends of the
+  scripts (P3-F2).
+- **P2-N1 answered** in the code: `TAG = FREEZE`, imported from
+  `score.roundcheck`; lesson 153 now says what was done. See P3-N3 for
+  what the test can tell.
+- **P2-N2 answered:** `encrypt` refuses a seed that is not one line of 32
+  or more of A-Z a-z 0-9 _ - (SEED_FORM, after the length check), decision
+  12 and docs/exam.md step 5 say so; planted (run 2). See P3-N4.
+- **P2-N3 answered:** `history_problems` fails on a shallow clone, or a
+  folder that is not a repository, before it reads anything; decision 12
+  and docs/exam.md say so; planted (run 2). The worktree's history reads
+  as before (run 1: 4411 blobs, ok).
+- **P2-N4 answered and stated:** the driver refuses a specfirst that is
+  not the checkout's own (run 5c); decision 15 says the gate calls the
+  steps' functions and that the scripts are held by `exam workflow`. P3-F2
+  shows what that leaves: a change of a script's line ends reaches nothing
+  that checks it.
+- **P2-N5 stated** in decision 16 (ADR-041, the last sentences of 16).
+- **P2-N6 answered:** step 3 gives the key file to `gh secret set
+  SPECFIRST_SEED_KEY --env exam < ~/specfirst-exam.key`, or an editor
+  outside the app; the key file holds the one key line (`seeds.keygen`)
+  and `_identity` strips its line end, so the secret works either way. See
+  P3-N5.
+
+### The merge 168796d
+
+- CHANGELOG.md: against main the merge adds exam's bullet "For held-out
+  kits ..." and the line of ADR-041; against 9c987de it adds main's line
+  of ADR-042. Both sides kept, nothing dropped, the ADR lines in order.
+- docs/lessons.md: main's rows 131 to 148 (real-6) unchanged; exam's five
+  rows follow as 149 to 153, word for word but for the number (131 to 149,
+  ..., 135 to 153). References: docs/reports/exam-1.md lines 215, 249, 265
+  (150, 149, 149); docs/reports/exam-2.md lines 214, 270-271 (151; 152 and
+  153); docs/state/gen.md line 625 (149 and 150) and line 655 ("Lessons
+  151 to 153", which was "134 and 135": now all three of exam-2's, 151
+  included, which is right). No file of docs/, src/ or tests/ names 131
+  to 135 for exam's lessons; "lesson 132" and "lesson 133" in
+  docs/reports/real-6.md (lines 104, 110) are real-6's own rows. The
+  lessons check passes against origin/main (run 1). See P3-N6.
+- Main changed nothing under src/specfirst/exam/, the workflow or the
+  three test files; kit.py keeps exam's SEEDS_FOLDER beside tier D; cli.py
+  adds `reproduce` beside `exam`. On the merge: the three files, test_kit.py,
+  ruff, the ASCII check, `exam workflow` and `exam check --history` on the
+  merged history pass (run 1), and so do the gate's checks of exam-2 other
+  than the job (run 6). Nothing main brought breaks exam-2.
+- origin/main has moved on to `a257938` (docs only since `37d4aeb`:
+  PLAN.md, docs/state/base.md, real.md, sme-review.md and
+  docs/reports/sme-review.review.md; no lesson row); see P3-N7.
+
+### New findings (must change before signing)
+
+#### P3-F1. The check holds the form of an action's pin, not the reviewed pin, nor where the actions stand
+
+`workflow.problems` asks of `uses` only that it match PINNED (any 40
+hexadecimal digits, harness/workflow.py:41) and start with
+`actions/checkout@` or `actions/upload-artifact@` (workflow.py:201-224);
+it holds neither the commit nor the number and place of the action steps.
+So `exam workflow` passes the checkout pinned to any other 40 digits (C1),
+the upload likewise (C2), a second checkout before the kits step (C3) and
+no checkout (C4). GitHub resolves `actions/checkout@<sha>` to a commit
+anywhere in that repository's network, a fork's commit or a pull request's
+head included (an "imposter commit"), so the 40 digits do not say whose
+code runs; even another real commit of actions/checkout is a version no
+review saw. The checkout runs first in the job, before the setup step: its
+code can change the checked-out tree that `pip install -e .` then installs,
+or write `$GITHUB_ENV` (PYTHONPATH and the like for every later step, the
+variables P2-F1 just closed in the YAML), so the kits step and the log
+step run that code with SPECFIRST_SEED_KEY, and the round step with
+ANTHROPIC_API_KEY. An upload of another commit runs last, with no key, but
+the sealed kits and their gold are still in $RUNNER_TEMP/kits: "nothing of
+a kit ... leaves the runner" then rests on code no one read. The OK line
+says "every action pinned"; decision 13 says "actions pinned" and "no other
+code runs beside a key". Fix: hold `uses` word for word to the reviewed
+pins (constants beside RUN_SCRIPTS, changed only by a reviewed change of
+the code), and the steps to one fixed sequence (the checkout, once and
+first; the six scripts; the upload, last); a plant each in
+test_exam_workflow.py and in the gate's workflow_check (another SHA for
+the checkout and for the upload, a second checkout, none).
+
+#### P3-F2. "Word for word" folds the line ends that bash reads
+
+The `run` scripts are compared as `_words` (harness/workflow.py:60-62:
+`\`-newline and every blank folded into one space), and so is the lookup
+of ENVS (workflow.py:180-185, 204-205, 230). Bash reads a line end as the
+end of a command, so an edit that only moves line ends passes `exam
+workflow` (run 3, D1 to D5) and changes what the step does (run 4, the
+real CLI on a throwaway sealed seed):
+- D1 joins `exec 3>&1` to the next line: inside the pipeline that command
+  runs in a subshell, so descriptor 3 is the pipe into `tee`, and the
+  seed's mask command is written to exam.log on the runner's disk, as
+  before F8's fix. The log step then fails the job, at its end: in an
+  exam whose kits are written, the round has been paid and the records
+  written by then, and none is uploaded.
+- D2 to D5 end the command before `2>&1 | tee`: the step's whole output,
+  stdout and stderr, goes to the runner's log and never into exam.log, so
+  the log step checks nothing of it and passes ("2 lines, 0 problems" with
+  the kits step's lines missing). That is F6's acceptance ("the job's
+  whole log passes #47's content check") undone for the kits, round,
+  record or check step; today the printer keeps those lines to counts, and
+  the log step is the one check of anything printed past it.
+
+The gate's job_check calls the steps' functions, not the scripts (P2-N4,
+decision 15), so nothing else sees the shell layer. Fix: compare each
+`run`, and the key of the ENVS lookup, exactly (`step["run"] == script`:
+the committed file already gives the constants byte for byte, run 3);
+keep `_words` for expressions only; a plant each for D1 and D3 at least,
+in test_exam_workflow.py and in the gate's workflow_check.
+
+### Notes
+
+- **P3-N1.** PyYAML and GitHub's parser read some files differently, and
+  `exam workflow` passes files GitHub refuses: a key written twice (B1,
+  B2, B5: PyYAML keeps the last; GitHub's parser stops on "'env' is
+  already defined"), a merge key (B3: PyYAML merges, the step's own `env`
+  winning; GitHub's parser takes anchors but not `<<`, and were it to, the
+  same `env` would win), a top-level `yes:` (B6: PyYAML reads True, which
+  the check takes as `on`; GitHub reads an unknown key). Such a file never starts a job, so none of them is a
+  bypass. A loader that refuses duplicate keys and merge keys would make
+  the check pass only files that GitHub reads as it does.
+- **P3-N2.** The count of `secrets` skips every text line that starts with
+  `#`, inside a block scalar too: a step's `name: >-` whose line is
+  `#${{ secrets.SPECFIRST_SEED_KEY }}` passes (B7). GitHub evaluates
+  `secrets` in a step's name and masks it in the log; no code gets it.
+  Counting `secrets` in the parsed values instead of the text lines would
+  close it.
+- **P3-N3.** `seeds.TAG is roundcheck.FREEZE` cannot tell the import from a
+  copy of the same pattern: `re.compile` gives the cached object again (run
+  5a; the plant tag-a-copy passes, run 2). The code imports the constant
+  and the test fails on any copy that differs, which is what matters; the
+  report's "the test holds them the same object" claims a little more than
+  the test can show.
+- **P3-N4.** SEED_FORM takes any 32 or more of A-Za-z0-9_-, and the check
+  finds such a seed inside a line only between characters outside that
+  alphabet: a seed of `--seed-file` that is not 64 hexadecimal digits is
+  not found glued to a letter, digit, `_` or `-` (`seed-<seed>`,
+  `kit_<seed>`, run 5b); a 64-digit seed is, through the hexadecimal
+  windows. Hold SEED_FORM to 64 hexadecimal digits and a line end (what
+  `--new` and SEED_COMMAND write), or add "glued to characters of its
+  alphabet" to the limits of decision 12 and to `encrypt`'s message.
+- **P3-N5.** On this machine `gh` is not on WSL's PATH (run 1), and the key
+  file of step 2 is in WSL's home; step 3's command then stops at "command
+  not found" and the owner takes the editor route. The guide could say
+  where `gh` runs (logged in, with the right to set an environment's
+  secret), or give the editor route first.
+- **P3-N6.** Passes 1 and 2 cite lessons by the numbers of their commits:
+  "lesson 133" (pass 1, line 6) and the file lists' "row 133", "(134,
+  135)", and P2-N1's "Lesson 135". Since the merge these are 151, 152 and
+  153. A review record stays as written for its commit; this note maps
+  them.
+- **P3-N7.** origin/main is `a257938`, past the merged `37d4aeb` by docs
+  only; the merge before exam-2 goes to main takes it, with no conflict
+  expected in exam's files and no lesson to renumber.
+
+### Verdict of pass 3
+
+P2-F1 is fixed as named and planted first; P2-N1 to P2-N6 are answered or
+stated; the merge kept both sides, its lesson numbers and their references
+hold, and nothing main brought breaks exam-2's tests or checks. Two new
+findings must change first: P3-F1 (an action of any commit, or a checkout
+anywhere, passes the check and runs before the key's steps) and P3-F2 (a
+change of a script's line ends passes the check and sends the seed's mask
+into exam.log or a step's output past the log's check). The notes may
+follow.
+
+Verdict: not signed

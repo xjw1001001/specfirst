@@ -78,8 +78,9 @@ MIN_KITS = 5
 # tag a seed serves can be recorded.
 TAG = FREEZE
 TAG_WORDS = "a tag: lower case letters, digits and . _ -, from a letter"
-# A seed of the exam: one line of the alphabet the plaintext check finds inside a line.
-SEED_FORM = re.compile(r"[A-Za-z0-9_-]{32,}\n?")
+# A seed of the exam: 64 hexadecimal digits on one line (`secrets.token_hex(32)`), which
+# the plaintext check finds inside any line, glued to any other characters (HEX_RUN).
+SEED_FORM = re.compile(r"[0-9a-f]{64}\n?")
 # The candidates of the plaintext check inside a line, and the kits of a set tried for
 # the seed of a seen kit (as #47's check tries them, score.roundcheck.SEED_KITS).
 RUN = re.compile(rb"[A-Za-z0-9_-]{32,}")
@@ -481,9 +482,9 @@ def encrypt(root: Path, name: str, split: str, seed_file: str | None, kits: list
                         "dev, test or sealed seed holds at least 128 bits of randomness. "
                         "Make one with: " + splits.SEED_COMMAND)
     if not SEED_FORM.fullmatch(text):
-        raise SealError("a seed of the exam is one line of 32 or more of the characters "
-                        "A-Z a-z 0-9 _ -, which the plaintext check finds inside a line "
-                        "(`--new` makes one)")
+        raise SealError("a seed of the exam is 64 hexadecimal digits on one line, which the "
+                        "plaintext check finds inside any line (`--new` makes one; so does: "
+                        + splits.SEED_COMMAND + ")")
     entry = {"split": split, "sha256": digest(text), "kits": list(kits), "freeze": freeze}
     same = sorted(other for other, item in seeds.items() if isinstance(item, dict)
                   and item.get("sha256") == entry["sha256"]

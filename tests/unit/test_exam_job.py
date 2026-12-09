@@ -17,7 +17,8 @@ from specfirst.gen import splits
 from specfirst.gen.rng import seed_sha256
 from specfirst.score import roundcheck
 
-SEED = "9a8b7c6d5e4f30211203f4e5d6c7b8a9-an-exam-seed-of-a-test\n"
+# A seed of the exam: 64 hexadecimal digits on one line (seeds.SEED_FORM).
+SEED = "9a8b7c6d5e4f30211203f4e5d6c7b8a9" "0123456789abcdef0123456789abcdef\n"
 TAG = "catalog-4-freeze"
 
 

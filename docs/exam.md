@@ -66,15 +66,18 @@ runs.
    the API for the reader (docs/reader-api.md). Never a repository secret:
    only a job of the environment gets an environment's secret, after the
    owner's review. Never show the key on a screen a session can read (no
-   `cat` in the app's Terminal panel, whose text sessions read): give the
-   file to GitHub's own command,
+   `cat` in the app's Terminal panel, whose text sessions read): open the
+   file in an editor outside the app, from WSL
 
    ```text
-   gh secret set SPECFIRST_SEED_KEY --env exam < ~/specfirst-exam.key
+   notepad.exe "$(wslpath -w ~/specfirst-exam.key)"
    ```
 
-   or open it in an editor outside the app and paste the line into the
-   environment's page. Keep one copy of the key where the owner keeps other
+   and paste its one line into the environment's page (Settings,
+   Environments, `exam`, Add environment secret). Where GitHub's CLI is
+   installed with the owner's login (it is not in WSL on this PC),
+   `gh secret set SPECFIRST_SEED_KEY --env exam < <the key file>` does the
+   same without showing it. Keep one copy of the key where the owner keeps other
    keys (a password manager): without it no seed opens again outside the
    job. Then delete the key file:
 
@@ -112,9 +115,10 @@ runs.
      --freeze catalog-4 --new
    ```
 
-   (`--seed-file FILE` encrypts a seed that exists already: one line of 32
-   or more of the characters A-Z a-z 0-9 _ -, the form the plaintext check
-   finds inside a line; delete the file afterwards.) A name, its kits and its freeze
+   (`--seed-file FILE` encrypts a seed that exists already: 64 hexadecimal
+   digits on one line, the form `--new` and `secrets.token_hex(32)` make,
+   which the plaintext check finds inside any line; delete the file
+   afterwards.) A name, its kits and its freeze
    are written once; a changed seed, other kits or another freeze is a new
    name, a freeze has one sealed seed, and a sealed seed is no other seed of
    the index (a kit's seed is `<seed>/kit-<n>` whatever the split). So every
@@ -228,11 +232,15 @@ The log, held to counts, and the artifact `exam-rounds`: the round records of
 #47, written by `specfirst exam record` after their content check and
 uploaded only when every step passed. `specfirst exam workflow` holds the
 file to fixed keys of the workflow (no `env`, no `defaults`) and one job with
-fixed keys (no container, services or continue-on-error), a checkout of main
-with no credentials kept, the scripts of `workflow.RUN_SCRIPTS` word for
-word, the `env` of each word for word (no `BASH_ENV`, `PYTHONPATH`,
-`SPECFIRST_ROOT` or other variable that brings other code or another state
-into a step), and one upload, the last step, of the records' folder alone.
+fixed keys (no container, services or continue-on-error), its steps in a
+fixed order (`workflow.STEPS`): the checkout at its reviewed pin, of main,
+with no credentials kept; the scripts of `workflow.RUN_SCRIPTS`, character
+for character (bash ends a command at a line end), the `env` of each word
+for word (no `BASH_ENV`, `PYTHONPATH`, `SPECFIRST_ROOT` or other variable
+that brings other code or another state into a step); and one upload at its
+reviewed pin, the last step, of the records' folder alone. An action pinned
+to another commit is refused even when its SHA looks right: GitHub may
+resolve a SHA to a fork's commit.
 
 ## The limit, stated
 
