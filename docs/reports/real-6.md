@@ -153,8 +153,9 @@ The second review (pass 2) found one more way, closed the same way:
   `follows` now states the relation it claims: `of` names the record its
   cause names (`by`, the columns it shares with the row; `where`, the
   conditions it meets), and on each side the cell must be the value of
-  the one other row found so. A cause unique to its row finds no other
-  row; a cause many rows share finds several. Its cause's cell must also
+  the one other row of the row's own subject found so (`of.by` names the
+  subject: pass 4, F7). A cause unique to its row finds no other row; a
+  cause many rows share finds several. Its cause's cell must also
   be explained by an entry of the same class and backlog. The kit's two
   `follows` (AVAL and CHG of the end-of-treatment records, each following
   VSSEQ to the collected record) hold it on both sides, and take no pin
@@ -196,6 +197,19 @@ The third review (pass 3) found that a copy could still be circular:
 - N15: the gate requires the test of our values by its id, `ours-stated`.
 - N16: P13 also files the kit's AVAL under another class than its cause's
   entry; two line lengths and a name used twice in `compare`.
+
+The fourth review (pass 4) found that the record copied could be another
+subject's:
+
+- F7: nothing tied the record a `follows` copies to the row's subject.
+  ASEQ differs on every matched row of ADVS, so with `of.by: [PARAMCD]`
+  and a donor subject named in `of.where`, each side found a record of
+  the donor, and both held their value: one entry explained our ABLFL set
+  to Y on six screening records of 01-701-1015. `of.by` must now name the
+  subject, the dataset's first key ("'of.by' leaves out USUBJID"). The
+  kit's two `follows` already did; P13-follows plants the attack (and
+  SAFFL by SEX or SITEID now fails the same way), with a unit test.
+- N17: the ADR's last long lines rewrapped.
 
 ## The differences
 

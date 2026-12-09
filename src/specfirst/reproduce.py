@@ -44,11 +44,12 @@ kind it takes). Its share is what it selects of the difference:
     input          on every cell of its share the reference's value is that of another
                    input's column (`from`, joined by `by`), and ours is not
     follows        the cell is a copy: on each side, its value is that of the one other
-                   row of the same side that has the row's values of `of.by` and of the
-                   variable `cause` and meets the conditions `of.where` (the record the
-                   cause names). The cell of that record is equal on both sides, or an
-                   entry that is not `follows` explains it, or the row is one only that
-                   side has: records that copy each other, all changed, hold nothing.
+                   row of the same side that has the row's values of `of.by` (which name
+                   the subject, the dataset's first key) and of the variable `cause` and
+                   meets the conditions `of.where` (the record the cause names). The
+                   cell of that record is equal on both sides, or an entry that is not
+                   `follows` explains it, or the row is one only that side has: records
+                   that copy each other, all changed, hold nothing.
                    Every cell of its share is on a row where the cause differs too, and
                    the cause's cell there is explained by an entry of the same class and
                    backlog that is not `follows`, directly or through a chain of them (a
@@ -658,6 +659,10 @@ def _follows_problems(entry: Entry, diff: DatasetDiff, share: set[tuple],
         return [f"the cause {cause_name} is not a variable of both sides"]
     if name in (cause_name, *by, *(c.column for c in where)):
         return [f"the record of a follows is found by {name} itself"]
+    subject = diff.keys[0]
+    if subject not in by:
+        return [f"'of.by' leaves out {subject}: a follows copies a record of the row's own "
+                "subject"]
     problems = []
     bad = share - set(cause.differ)
     if bad:

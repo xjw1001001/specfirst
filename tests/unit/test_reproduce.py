@@ -696,25 +696,39 @@ def test_a_follows_holds_where_its_cause_has_a_proof_of_its_class_and_backlog(tm
 
 
 def test_a_follows_copies_only_a_cell_that_is_equal_or_explained_otherwise(tmp_path):
-    # Review F6: the two subjects of a site copy each other's SAFFL, both changed in ours.
-    ref = adsl(SITEID=["1", "2", "1"], SAFFL=["Y", "Y", "Y"])
-    ours = adsl(SITEID=["1", "2", "1"], SAFFL=["N", "Y", "N"],
-                AGEGR1=["18-<65", ">=65", "18-<65"])
-    diff = {"ADSL": rp.compare("ADSL", ref, ours)}
-    relabel = {"variable": "AGEGR1", "class": "form",
-               "proof": {"kind": "relabel", "map": {"18-64": "18-<65", ">64": ">=65"}}}
-    ring = {"variable": "SAFFL", "class": "form",
-            "proof": {"kind": "follows", "cause": "AGEGR1", "of": {"by": ["SITEID"],
-                                                                   "where": []}}}
-    made = explain(diff, write_exceptions(tmp_path, {"ADSL": [relabel, ring]}))
+    # Review F6: three time points of one visit copy each other's ADY, all changed in ours.
+    keys = ("USUBJID", "PARAMCD", "ATPTN")
+    points = {"USUBJID": ["01"] * 3, "PARAMCD": ["DIABP"] * 3, "ATPTN": [815.0, 816.0, 817.0]}
+    diff = {"ADVS": rp.compare("ADVS", table(**points, AVISITN=[2.0] * 3, ADY=[10.0] * 3),
+                               table(**points, AVISITN=[4.0] * 3, ADY=[11.0] * 3), keys)}
+    relabel = {"variable": "AVISITN", "class": "form",
+               "proof": {"kind": "relabel", "map": {2: 4}}}
+    turn = {815.0: 816.0, 816.0: 817.0, 817.0: 815.0}
+
+    def ring(point):
+        return {"variable": "ADY", "class": "form", "proof": {
+            "kind": "follows", "cause": "AVISITN",
+            "where": [{"column": "ATPTN", "equals": point}],
+            "of": {"by": ["USUBJID", "PARAMCD"],
+                   "where": [{"column": "ATPTN", "equals": turn[point]}]}}}
+
+    made = explain(diff, write_exceptions(tmp_path, {"ADVS": [relabel, *map(ring, turn)]}))
     assert made.problems == [
-        f"adam.ADSL[1]: 2 cells of {who} copy a record whose SAFFL differs and is explained "
-        f"by no entry but a follows: ('01',), ('03',)" for who in ("the reference", "our build")]
+        f"adam.ADVS[{i}]: 1 cells of {who} copy a record whose ADY differs and is explained "
+        f"by no entry but a follows: ('01', 'DIABP', {point})"
+        for i, point in enumerate(turn, start=1) for who in ("the reference", "our build")]
     # The record copied has an entry of its own (a cells, pinned): the copy holds.
-    one = {**ring, "proof": {**ring["proof"], "where": [{"column": "USUBJID", "equals": "01"}]}}
-    cells = {"variable": "SAFFL", "class": "form",
-             "proof": {"kind": "cells", "where": [{"column": "USUBJID", "equals": "03"}]}}
-    assert explain(diff, write_exceptions(tmp_path, {"ADSL": [relabel, one, cells]})).ok
+    cells = {"variable": "ADY", "class": "form", "proof": {
+        "kind": "cells", "where": [{"column": "ATPTN", "in": [816.0, 817.0]}]}}
+    assert explain(diff, write_exceptions(tmp_path, {"ADVS": [relabel, ring(815.0),
+                                                              cells]})).ok
+    # Review F7: the record copied is one of the row's own subject, by the dataset's first
+    # key; a donor subject chosen by `of.where` is no record of the row.
+    donor = {**ring(815.0), "proof": {**ring(815.0)["proof"], "of": {
+        "by": ["PARAMCD"], "where": [{"column": "ATPTN", "equals": 816.0}]}}}
+    assert explain(diff, write_exceptions(tmp_path, {"ADVS": [relabel, donor, cells]})) \
+        .problems == ["adam.ADVS[1]: 'of.by' leaves out USUBJID: a follows copies a record "
+                      "of the row's own subject"]
 
 
 def test_absent_selects_rows_the_other_side_has_no_match_for(tmp_path):

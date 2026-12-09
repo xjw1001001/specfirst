@@ -34,12 +34,14 @@ reference, and the check must name it:
 - P13-follows: a regression explained by a `follows` whose cause differs on every row
   (review F5): our BASE moved on 40 records with `BASE follows ASEQ`, our SAFFL flipped for
   5 subjects with `SAFFL follows AGEGR1`. No other record has the row's ASEQ, nor the
-  row's AGEGR1 and subject; by AGEGR1 and SEX several do. Records that copy each other,
-  all changed (review F6): SAFFL of the two subjects of a site and age group by SITEID;
-  ADY of one subject's three time points, each the next one's. A copy holds only a cell
-  that is equal, or that an entry other than a `follows` explains. The kit's AVAL filed
-  under another class than its cause's entry; and the first review's AVAL + 0.123 on the
-  1931 end-of-treatment records whose record differs.
+  row's AGEGR1 and subject. A record of another subject (review F7): by SEX; our ABLFL Y
+  on six screening records of a subject, each the ABLFL of a donor subject's record by
+  PARAMCD and ASEQ; SAFFL of the two subjects of a site by SITEID: `of.by` must name the
+  subject. Records that copy each other, all changed (review F6): ADY of one subject's
+  three time points, each the next one's. A copy holds only a cell that is equal, or
+  that an entry other than a `follows` explains. The kit's AVAL filed under another class
+  than its cause's entry; and the first review's AVAL + 0.123 on the 1931
+  end-of-treatment records whose record differs.
 
 `test_our_values_are_those_the_comments_state` (id `ours-stated`, which the gate requires)
 holds on our build what the comment of each pinned entry says ours holds (review N11); the
@@ -310,16 +312,38 @@ def p13_follows(pv: Pv) -> None:
     for i in range(5):
         flags[i] = "N" if flags[i] == "Y" else "Y"
     planted = with_column(adsl, "SAFFL", flags)
-    for by, what in ((["USUBJID"], "no other record"), (["SEX"], "several records")):
-        d2 = rp.Entry("ADSL", "SAFFL", "reference", "form", {
-            "kind": "follows", "cause": "AGEGR1", "of": {"by": by, "where": []}}, None, (),
-            "adam.ADSL[planted]")
-        made = with_built(pv, "ADSL", planted, [d2])
-        assert [problem.split(":")[1] for problem in made.problems] == [
-            f" 5 cells of the reference name {what} by AGEGR1 and {by[0]}",
-            f" 5 cells of our build name {what} by AGEGR1 and {by[0]}"], made.problems
+    d2 = rp.Entry("ADSL", "SAFFL", "reference", "form", {
+        "kind": "follows", "cause": "AGEGR1", "of": {"by": ["USUBJID"], "where": []}}, None,
+        (), "adam.ADSL[planted]")
+    made = with_built(pv, "ADSL", planted, [d2])
+    assert [problem.split(":")[1] for problem in made.problems] == [
+        f" 5 cells of {who} name no other record by AGEGR1 and USUBJID"
+        for who in ("the reference", "our build")], made.problems
+    # By SEX, records of other subjects: the record copied is one of the row's own subject
+    # (review F7).
+    d2 = dataclasses.replace(d2, proof={**d2.proof, "of": {"by": ["SEX"], "where": []}})
+    assert heads(with_built(pv, "ADSL", planted, [d2])) == [
+        "adam.ADSL[planted]: 'of.by' leaves out USUBJID"]
+    # The fourth review's F7, C: our ABLFL Y on six screening records of a subject, each
+    # the ABLFL of a donor subject's record of the same parameter and ASEQ.
+    advs_rows = advs.to_pylist()
+    flags = advs.column("ABLFL").to_pylist()
+    screening = [i for i, row in enumerate(advs_rows)
+                 if row["USUBJID"] == "01-701-1015" and row["DTYPE"] is None
+                 and (row["VISIT"] or "").startswith("SCREENING") and row["ABLFL"] is None][:6]
+    assert len(screening) == 6
+    for i in screening:
+        flags[i] = "Y"
+    donor = rp.Entry("ADVS", "ABLFL", "reference", "template_rule", {
+        "kind": "follows", "cause": "ASEQ",
+        "where": [{"column": "USUBJID", "equals": "01-701-1015"}],
+        "of": {"by": ["PARAMCD"], "where": [{"column": "USUBJID", "equals": "01-701-1034"}]}},
+        None, (), "adam.ADVS[planted]")
+    made = with_built(pv, "ADVS", with_column(advs, "ABLFL", flags), [donor])
+    assert heads(made) == ["adam.ADVS[planted]: 'of.by' leaves out USUBJID"], made.problems
     # The third review's F6, A: the two subjects of a site and age group, both flipped,
-    # copy each other's SAFFL by SITEID.
+    # copy each other's SAFFL by SITEID. A record of another subject: refused (F7) before
+    # its copy is read; B below is a ring within one subject.
     rows = adsl.to_pylist()
     groups: dict[tuple, list[int]] = {}
     for i, row in enumerate(rows):
@@ -333,10 +357,7 @@ def p13_follows(pv: Pv) -> None:
         "kind": "follows", "cause": "AGEGR1", "of": {"by": ["SITEID"], "where": []}}, None, (),
         "adam.ADSL[planted]")
     made = with_built(pv, "ADSL", with_column(adsl, "SAFFL", flags), [ring])
-    assert heads(made) == [
-        f"adam.ADSL[planted]: 2 cells of {who} copy a record whose SAFFL differs and is "
-        "explained by no entry but a follows" for who in ("the reference", "our build")], \
-        made.problems
+    assert heads(made) == ["adam.ADSL[planted]: 'of.by' leaves out USUBJID"], made.problems
     # F6, B: ADY + 1 on one subject's blood pressure at the visits the template numbers,
     # each time point copying the next one's ADY of the same analysis visit (a ring of
     # three).

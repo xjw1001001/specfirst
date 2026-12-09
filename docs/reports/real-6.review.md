@@ -872,3 +872,209 @@ explain it, and ours is then held by nothing (F6). The fix is small and
 the kit's own entries meet it. The N points can follow. The signature,
 when given, covers the code, the kit and the ADR; the report's `<<...>>`
 sections and the gate's run come in a later pass.
+
+## Pass 4 (510e2ed)
+
+Reviewer: a fresh-context agent, 2026-12-08. Subject: the answer to pass
+3, `git diff a69edb1 510e2ed` (8 files, 480 insertions, 135 deletions).
+`510e2ed` is the head of `track/pvkit`, and the worktree was clean at it
+when I read it and when I wrote this. File and line numbers are those of
+`510e2ed`. docs/reports/real-6.md is a draft: its `<<...>>` sections wait
+for the gate run in progress and are not judged.
+
+### Scope and method
+
+Read in full: passes 1 to 3; the diff; in src/specfirst/reproduce.py the
+module's docstring, `Entry`, `load_exceptions`, `Explained`, `_prove`,
+`_follows_problems`, `_relabel_problems`, `_pin`, `_grounded`,
+`_copy_problems`, `_ground_problems`, `_shared_problems`, `explain`,
+`pinned` and `report_data`; gold/exceptions.yaml (its header and the
+entries of ADVS); P10 to P13 and `our_values` of
+tests/reproduce/test_reproduce_pharmaverse.py; the new unit test; ADR-042
+decisions 7, 8 and 12; docs/reports/real-6.md as written; lesson 126.
+Read in part: gates.py (`junit_problems`, `_pytest`, real-6's checks) and
+scripts/env.sh. The executor's harness (sim_cases.py in the session's
+scratch folder) loads the test module and calls P8 to P13 and
+`our_values` with a `Pv` made of the saved tables; it changes nothing,
+and I ran it as it is.
+
+Not run, per the brief: the gate, `specfirst reproduce`, `specfirst
+build`, pytest of tests/reproduce, the clean-clone script; build/ was not
+touched. My scripts lived in a folder of my own in the session's scratch
+folder and read the saved Parquet tables of /root/pvkit/dev with the
+project's environment. Every plant below is a copy changed in memory.
+
+```text
+$ git diff --stat a69edb1 510e2ed
+8 files changed, 480 insertions(+), 135 deletions(-)
+$ git diff --stat a69edb1 510e2ed -- PLAN.md standard/ third_party/ env/ kits/
+(nothing)
+$ each of the 8 files at 510e2ed: CR bytes, bytes above 0x7F, tabs, last byte
+cr=0 high=0 tab=0 last=0a (all 8)
+$ python -m specfirst.lessons --against origin/main
+lessons: 126 rows, numbered 1 to 126, and none of the new ones is on origin/main
+$ ruff check src/specfirst/reproduce.py src/specfirst/gates.py <the two test files>
+All checks passed!
+$ . scripts/env.sh; pytest -q -p no:cacheprovider tests/unit/test_reproduce.py -rs
+44 passed in 16.33s
+
+$ python sim_cases.py <worktree> /root/pvkit/dev        (the executor's harness)
+check: ok True; 0 problems; entries 240; pins 35
+P8-relabel, P9-input, P10-ours, P11-loop, P12-equal, P13-follows: as asserted
+our_values: 11 of 11, 52 of 52, 2449 of 2449, 4310 of 4310, 23764 of 23764,
+  265 of 265, 4511 of 4511, 32092 of 32092
+
+$ python: the rows the kit's two follows copy (Explained.named), saved tables
+ADVS[5] AVAL, 1726 cells: the reference's 1726 records all matched, AVAL equal
+  on 1726; ours 1726 matched, AVAL equal on 1726; the same row on both sides 0
+ADVS[10] CHG, 1726 cells: the reference's 1726 matched, CHG equal on 1726; ours
+  1726 matched, CHG equal on 1546 and in the share of ADVS[9] on 180; the same
+  row on both sides 0
+$ python: P13 with reproduce._copy_problems made a no-op
+fails its assert at test_reproduce_pharmaverse.py:336 (plant A): no problem
+(with the check in place: as asserted)
+
+$ python: plant C, our ABLFL Y on six screening records of 01-701-1015 (PULSE,
+  VSSEQ 47 to 49, VISITNUM 2; SYSBP, VSSEQ 86 to 88, VISITNUM 1; ATPTN 815
+  to 817; ours ASEQ 50 to 52 and 92 to 94, the reference's 171 to 173 and
+  226 to 228)
+the kit's entries: ADVS.ABLFL: 6 of 31722 cells differ: ...
+plus, loaded from YAML by load_exceptions:
+  {variable: ABLFL, class: template_rule, proof: {kind: follows, cause: ASEQ,
+   where: [{column: USUBJID, equals: 01-701-1015}],
+   of: {by: [PARAMCD], where: [{column: USUBJID, equals: 01-701-1034}]}}}
+  ok True; share 6. On our side each cell copies 01-701-1034's baseline
+  record of its parameter and time point (ABLFL Y on both sides); on the
+  reference's, that subject's Week 2 record (ABLFL missing on both sides)
+the same, `where` narrowed to the six (VSSEQ in [47, 48, 49, 86, 87, 88]): ok True
+the same, of.by [PARAMCD, ATPTN]: ok True
+the same, of.by [USUBJID, PARAMCD], no of.where: "6 cells of the reference
+  name no other record by ASEQ and USUBJID, PARAMCD", and of our build
+the same, class catalog_gap, backlog pv.eot-window: "6 cells follow ASEQ
+  where no entry of its class and backlog but a follows explains its cell"
+the relation of the first form on the subject's other matched rows: holds
+  on 93, breaks on 11
+our_values on the planted build: every claim holds on every row it is about
+```
+
+What holds, checked against the code and the data. The kit passes with
+its 240 entries and 35 pins, and P8 to P13 and `our_values` hold on the
+saved tables as the tests assert. The rows the kit's two `follows` copy
+are what ADR-042.md:240-243 and real-6.md:190-192 say: collected records
+matched on both sides, never the same row on both, AVAL equal on all, CHG
+equal or in the pinned `cells` ADVS[9]. Plant A of P13 fails by the new
+check only. Lessons numbered after main, ASCII, LF, no data in git;
+PLAN.md, standard/, third_party/, env/ and the kit untouched by the
+commit.
+
+### Findings
+
+#### Pass 3's findings
+
+- F6: closed for the case it named. `_copy_problems`
+  (reproduce.py:798-821) takes, on each side, the row each cell of a
+  `follows` copies (`Explained.named`, filled at 677-688), and fails a
+  copy of a row whose cell differs and is in no share but a `follows`'.
+  Each row it accepts holds our value: an equal cell is the reference's
+  value, a `cells` or `input` share is pinned, a `relabel` or `blank`
+  share is fixed by the reference, a row only ours has is pinned whole by
+  its `rows` entry (`rows_digest`), and a row only the reference has is
+  the reference's own. A chain of copies is refused (the kit has none).
+  The order, `_copy_problems` before `_ground_problems` (941-942), is
+  right: each adds problems and skips an entry that has one, and any
+  problem fails the run, so the order decides only which message an
+  entry wrong both ways shows; `_grounded` reads shares whatever their
+  problems, which opens nothing for the same reason. P13's planted
+  entries are `Entry` objects of a form `load_exceptions` accepts
+  (`form`, `template_rule`, `catalog_gap` with its backlog; `of` given),
+  and each new plant fails with exactly the problems it asserts: A and B
+  by the copy, the AVAL under `template_rule` by the class rule, AVAL +
+  0.123 by the relation. The unit test (test_reproduce.py:698-717) fails
+  both sides of a ring and accepts the copy of a pinned cell.
+  ADR-042.md:190-193, the module's docstring (reproduce.py:49-51), lesson
+  126 and real-6.md:186-188 say what the code does. But the row copied
+  may still be any record of another subject: F7.
+- N14: closed in what is written: no script outside the checkout is
+  named; the evidence waits for the gate run (`<<PINS>>`, `<<OURS>>`).
+- N15: closed. The test is the parametrized id `ours-stated`
+  (test_reproduce_pharmaverse.py:466), which the gate requires
+  (gates.py:644, 689) and `junit_problems` checks as `[ours-stated]`
+  (113-115); test_reproduce.py:921 holds the tuple.
+- N16: closed in part. P13 files the kit's AVAL under `template_rule`
+  (test_reproduce_pharmaverse.py:372-379), and `compare` names
+  `built_kinds`. The lines: N17.
+
+#### F7. A `follows` whose `of` leaves out the subject copies a record of another subject: ASEQ and a donor named in `of.where` explain a regression
+
+`_follows_problems` (reproduce.py:670-688) finds, on each side, the one
+other row with the row's values of `of.by` and of the cause that meets
+`of.where`, and `_copy_problems` asks that row's cell to be held. Nothing
+asks that row to be a record of the row's own subject. ADVS.ASEQ differs
+on all 31722 matched rows, numbers a subject's records 1 to n in ours and
+among the template's records in the reference, and is explained by a
+`cells` of class `template_rule` without backlog (exceptions.yaml:318-322).
+With `of.by` [PARAMCD] and an `of.where` that names another subject, each
+side finds the one record of that subject with the row's parameter and
+that side's ASEQ: two different records of the donor, each with a cell
+equal on both sides. A cell of ours set to the value of the donor's
+record on our side, where the reference's value is that of its other
+record, is a held copy on each side; the cause differs and is grounded;
+the entry passes.
+
+Shown on the saved tables (plant C above): our analysis-baseline flag
+set on six screening records of 01-701-1015, a second baseline for each
+of their parameters and time points, is caught by the kit's entries and
+passes with one entry loaded from YAML. `ours-stated` holds on that
+build, so the gate would pass it, and the class it is filed under
+(`template_rule`) is chosen by the cause, not by what changed. The
+entry's `where` can be narrowed to the six records and still pass, so
+holding the copy on every selected row, equal or not, as N9 did for the
+relabel, would not close it alone. This is F5's case, a cause that
+differs everywhere, in a third form: pass 2's "ASEQ or AGEGR1 can ground
+nothing (the row found is the row itself, or not one)" holds only for a
+`by` that includes the subject (pass 3), and F6's rule holds the value
+copied, not where it is copied from. The texts claim more than the
+check: real-6.md:156-157 ("A cause unique to its row finds no other
+row": ASEQ, unique within its subject, finds exactly one row of the
+donor), and ADR-042.md:227-243 rests `follows` on "one record of its
+subject, parameter and time point", which the check does not require.
+
+The kit's two `follows` have `of.by` [USUBJID, PARAMCD, ATPTN]
+(exceptions.yaml:235, 275).
+
+Fix: a `follows` copies a record of the row's own subject: `of.by` holds
+USUBJID (the first of `KEYS[dataset]`), refused at load and in the
+proof. ASEQ then names no other row and AGEGR1 none in ADSL; plant C
+with `of.by` [USUBJID, PARAMCD] fails with "no other record" (above), as
+pass 3's A and pass 2's D2 would. The kit's entries meet it. Plant C in
+P13 and in a unit test, and say the rule in ADR-042 decision 7, the
+module's docstring and the report (156-157, 186-192). Within one subject
+I looked for a plant on these tables and found none: a cause that
+differs on a matched record is ASEQ (one record each), a relabel (the
+same grouping of the matched rows on both sides), a `cells` whose
+reference value is missing (the reference's row then names nothing), or
+a variable of the end-of-treatment records (VSSEQ, ADT, ADY, VISIT,
+VISITNUM), which name the record repeated, the kit's own relation.
+
+#### N17. Two lines of ADR-042
+
+ADR-042.md:353 runs to 81 columns (the rewrap of pass 3's N16 moved the
+long line down), and 196-198 wrap at 41 columns in the middle of a
+sentence; real-6.md:197-198 says the line lengths were fixed.
+
+### Verdict
+
+NOT SIGNED. Pass 3's F6 is closed for the case it named: a `follows`
+now copies only a cell that something other than a `follows` holds, so
+records that copy each other, all changed, explain nothing, and the
+order of the checks is sound; N14 and N15 are closed, N16 in part. What
+the kit claims holds on the data: the 240 entries and 35 pins, every
+claim of `our_values`, and the rows its two `follows` copy, as ADR-042
+and the report now say. One blocking finding remains: with an `of` that
+leaves out the subject, a `follows` copies a record of another subject
+chosen by `of.where`, and ASEQ, which differs everywhere, lets it explain
+a regression of our build (F7, plant C: six screening records flagged as
+baseline pass with one line). The fix is one rule the kit's entries
+already meet. N17 can follow. The signature, when given, covers the
+code, the kit and the ADR; the report's `<<...>>` sections and the gate's
+run come in a later pass.
