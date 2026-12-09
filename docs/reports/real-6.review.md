@@ -360,3 +360,277 @@ data already passes; F3 needs at least the disclosure, better the
 two-sided proofs. The N points can follow. The signature, when given,
 covers the code, the kit and the ADR; the report's `<<...>>` sections and
 the gate's run come in a later pass.
+
+## Pass 2 (eae6ba2)
+
+Reviewer: a fresh-context agent, 2026-12-08. Subject: the answer to pass
+1, `git diff d1d565d 27271cc` (14 files, 1316 insertions, 127 deletions;
+it takes in `9a44668`, which pass 1 read and did not review); the merge
+of origin/main (site-1) in `818bc58`; and `git diff 818bc58 eae6ba2`
+(docs only: PLAN.md section 6's heading back to main's text, ADR-042's
+status and "For the owner", the report's section "The data"). File and
+line numbers are those of `eae6ba2`, the head of `track/pvkit`. The
+worktree holds one uncommitted change, the report's section "For the base
+session"; I read it, and what of it I could check holds (generic.jsonl
+and BACKLOG.yaml unchanged since `9a44668`, the PLAN.md rows, the 23
+records), but it is not part of the subject.
+
+### Scope and method
+
+Read in full: pass 1; the three diffs above; in src/specfirst/reproduce.py
+every function the diff touches, and `explain`, `_prove`, `_select`,
+`_relabel_problems`, `_column_problems`, `_pin`, `_grounded`,
+`_ground_problems`, `pinned`, `check`, `run`, `report_data`;
+gold/exceptions.yaml; tests/reproduce/test_reproduce_pharmaverse.py; the
+diff of tests/unit/test_reproduce.py; ADR-042 decisions 5, 7, 8 and 10 to
+12 and "For the owner"; docs/reports/real-6.md as written (its `<<...>>`
+sections not judged). Read in part: gates.py (real-6's checks, and the
+part of site-1 the merge brought), cli.py (the merged docstring and
+`reproduce`), docs/lessons.md rows 116 to 123, third_party/sources.yaml,
+r/rda_export.R and rda.py by search, and ad_advs.R L128-L200 and
+L246-L262 in the cache. A search for `pinned(` in src/ and tests/ finds it
+in tests/unit/test_reproduce.py only (46, 322, 330): neither the gate, the
+CLI nor `check` calls it, so no pin is ever made by the check itself.
+
+Not run, per the brief: the gate, `specfirst reproduce`, `specfirst
+build`, tests/reproduce, the clean-clone script (a gate of real-6 was
+running in the worktree). My scripts lived in the session's scratch folder
+outside the worktree and read the saved Parquet tables of /root/pvkit/dev
+with the project's environment; every plant below is a copy changed in
+memory. "Pinned" below means the new entry's `ours` set by `rp.pinned` on
+the planted tables, as a writer would record it.
+
+```text
+$ git log --oneline --first-parent d1d565d..eae6ba2
+eae6ba2 real-6: PLAN.md section 6's heading back to its text (...); the report's data section
+818bc58 Merge origin/main into track/pvkit: site-1 (conflicts in cli.py and docs/lessons.md ...)
+27271cc real-6: the review's pass 1: follows grounded, the relabel on every selected cell, ...
+9a44668 real-6: the SME numbers 76 to 78; pv.bds-visits-by-name names bds.unscheduled.use too
+$ git diff --stat da974f5 818bc58        (da974f5 = origin/main, the merge's second parent)
+24 files changed, 4343 insertions(+), 23 deletions(-)        (real-6's files only)
+$ git diff --stat 27271cc 818bc58
+site-1's files, and cli.py (docstring), docs/lessons.md (real-6's rows now 119 to 123),
+docs/reports/real-6.md (lessons 120 and 121); reproduce.py untouched; gates.py: site-1's
+`_progressgate` and gate "site-1" only
+$ git diff da974f5 eae6ba2 -- PLAN.md
+the row D of 6.1 and three rows of Appendix A; the heading of section 6 as on main
+$ git diff --stat da974f5 eae6ba2 -- standard/
+standard/BACKLOG.yaml only
+$ git diff --stat 9a44668 eae6ba2 -- kits/pharmaverse-generic/gold/decisions/generic.jsonl standard/BACKLOG.yaml
+(nothing)
+$ each of the 24 files real-6 changes, at eae6ba2: CR bytes, bytes above 0x7F, tabs, last byte
+cr=0 high=0 tab=0 last=0a (all 24)
+$ python -m specfirst.lessons --against origin/main
+lessons: 123 rows, numbered 1 to 123, and none of the new ones is on origin/main
+$ pytest -q -p no:cacheprovider tests/unit/test_reproduce.py   (WSL, the venv)
+38 passed in 12.11s
+
+$ python: compare() and explain(load_exceptions(exceptions.yaml at eae6ba2)), saved tables
+entries 240: template_rule 159, catalog_gap 63, not_in_reference 14, form 4; ok True
+entries that pin 37, pins written 37; each pin against the digest the tables give: 37 of 37
+ADVS matched 31722 = 29643 collected + 2079 LOV; only the reference 33310 = 20060 AVERAGE
+  (6835 of them MAP/BMI/BSA) + 12305 MAP/BMI/BSA without DTYPE + 945 their LOV;
+  only ours 370 = 326 (ADVS[2], pv.eot-window) + 44 (ADVS[3], pv.bds-visits-by-name)
+equal: ADSL 22, ADAE 16, ADVS 9 (ABLFL ATPT BASE SAFFL STUDYID TRTA TRTEDT TRTP TRTSDT)
+the 52 screen failures: rows of ADAE and of ADVS, ours and the reference's: 0
+backlog.problems []; reproduce.backlog_problems []; 16 records named by entries; 23 pv.*
+
+$ python: the comments' claims about ours, on the shares explain gives
+ADAE[0]: ASTDT, ASTDTF, ASTDY missing on 11 of 11; TRTEMFL Y on 11 of 11
+ADSL[1]: EOSDT the DS disposition date on 52 of 52; the reference's missing on 52
+ADVS: each of our 2449 LOV rows copies AVAL, ADT, ADY, VISIT, VISITNUM, CHG and BASE of
+  the record of its VSSEQ (2449 of 2449); each of the reference's 2079 LOV rows of a
+  collected parameter copies AVAL, ADT, VISITNUM, CHG and BASE of its own (2079 of 2079)
+ADVS[4]: 1931 rows; the record repeated is RETRIEVAL 200, else after the treatment end
+  595, else after week 12 1136; AMBUL 0
+ADVS[2]: 326 = RETRIEVAL 160 + after the treatment end 166; ADVS[3]: 44, each VISITNUM 6
+ADVS[8]: 4310 cells each; ours AVISIT = VISIT, AVISITN = VISITNUM, ANL01FL Y: 4310 of 4310
+ADVS[11]: 265 of 265 (missing -> Baseline, missing -> 0); ADVS[12] 3048 and ADVS[13] 1463,
+  each missing -> Y; ADVS[13] after TRTEDT: 1463 of 1463
+ours CHG = AVAL - BASE on 23764 of 23764 rows with CHG; ASEQ 1..n in 254 of 254 subjects
+
+$ python: plants on the saved tables (the kit's entries unless said)
+pass 1, AVAL + 0.123 on the 1931 LOV rows whose VSSEQ differs:
+  adam.ADVS[5]: our values in its 1931 cells are not those pinned: sha256:32ab7ad2d4cc2059,
+  pinned sha256:7ee0d538247a9405
+pass 1, EOSDT + 100 days for the screen failures:
+  adam.ADSL[1]: our values in its 52 cells are not those pinned: sha256:5766c13be080fc9e, ...
+P12, three WEEK 4 records of ours numbered 4 (01-701-1015, DIABP, ATPTN 815 to 817):
+  adam.ADVS[7]: 3 selected cells differ under the map: ...        (the only problem)
+P11, ADAE[0] as follows: ASTDT -> TRTEMFL, the others -> ASTDT:
+  four problems, each "11 cells follow ... where no entry but a follows explains its cell"
+D1, our BASE + 1 on 40 matched collected rows of ADVS:
+  the kit's entries: ADVS.BASE: 40 of 31722 cells differ
+  plus {variable: BASE, class: template_rule, proof: {kind: follows, cause: ASEQ}}, pinned:
+  ok True
+D2, our SAFFL flipped for the first 5 subjects of ADSL:
+  plus {variable: SAFFL, class: form, proof: {kind: follows, cause: AGEGR1}}, pinned: ok True
+E1, P12's plant; the AVISITN relabel with side built, where AVISITN in the map's values,
+  the key 2 dropped, and {kind: cells, where: [{column: AVISITN, equals: 2}]}, pinned:
+  ok True (and ok True on the unplanted build)
+E2, every WEEK 4 record of 01-701-1015 numbered 4; the relabel narrowed by
+  {column: USUBJID, matches: "^(?!01-701-1015$)"}, that subject's differing cells as cells:
+  ok True
+the map on every matched row whose reference value it names, selected or not: broken 0 for
+  each of the kit's four relabels (ADSL[0], ADVS[6], ADVS[7], ADVS[15])
+the kit's follows: AVAL (where LOV) selects 2079 rows, VSSEQ differs on 1931; CHG selects
+  2079, AVAL differs on 1726; each catalog_gap pv.eot-window, as its cause's entry
+HEIGHTBL of our ADSL written as text with the same digits: ok True; built_sha256 unchanged
+```
+
+What holds, checked against the code and the data. Every count of ADR-042
+decision 12, of the report and of docs/state/real.md: 240 entries by class,
+29643 + 2079 = 31722, 370 = 326 + 44, 37 pins in 16 entries, the equal
+variables it names, and the 52 screen failures with no row of ADAE or ADVS.
+The 37 pins are the saved tables' own, and each comment's claim about ours
+is true on them. `pinned()` is used by the tests only. The order of checks
+in `explain` (a pin is compared only when `_prove` found no problem,
+reproduce.py:805-806; grounding after it, 809) opens no hole: an entry with
+a problem fails the run whether or not its pin is compared, and report.json
+then shows `ours: null` for it, the same on both runs of P1. The digest is
+deterministic: keys sorted by `_order`, columns by name, numbers by
+`format(.12g)`, and the pins the executor wrote in another process are
+the ones I made. The merge `818bc58` took site-1 whole and changed no line
+of real-6's code. The report's section "The data" holds: the three commits
+are those of third_party/sources.yaml, 15 files, `%a` hexadecimal doubles
+and jsonlite in r/rda_export.R, E20 in PLAN.md. ASCII, LF, no data in git,
+no frozen version touched, PLAN.md inside the approved rows.
+
+### Findings
+
+#### Pass 1's findings
+
+- F1: closed as pass 1 asked. `_grounded` and `_ground_problems`
+  (reproduce.py:680-710) count a cell of a `follows` only where the
+  cause's cell on that row is in the share of an entry that is not
+  `follows`, directly or through a chain; `seen` stops a loop and still
+  takes the other shares of a variable on it. Planted: a two-entry loop and
+  a chain whose root misses a row (tests/unit/test_reproduce.py:563-594),
+  and P11-loop, which fails for that reason only (its shares and pins are
+  unchanged). But see F5.
+- F2: closed. The map holds on every selected matched cell
+  (reproduce.py:631), one-to-one with the identity on the values it does
+  not name, compared with `_plain` (617-630). Planted:
+  test_reproduce.py:257-287 and P12-equal, which fails with the one
+  message it asserts. See N9 for a selection that leaves rows out.
+- F3: closed by pins and the disclosure pass 1 asked for at least
+  (ADR-042.md:198-211; real-6.md:150-207 and 250-253). Every cell of ours
+  is now equal to the reference's, fixed by it through a map or a blank,
+  or pinned (`Entry.pins`, reproduce.py:350-353). Pass 1's three plants
+  fail, each by its pin (above; P10-ours on the kit).
+- F4: closed: test_reproduce.py:257-260 (the map check) and 393-427
+  (answered twice, the SHA-256, no document, no program, the house
+  quote), each asserting its message.
+- N1 closed (ADVS[3]; ADVS[11] under pv.bds-visits-by-name). N2 a to g
+  and i closed; h by putting the heading back (eae6ba2) and listing it for
+  the base session (ADR-042.md:370-372), which keeps PLAN.md inside the
+  rows approved. N3 closed (`_column_problems`, reproduce.py:641-657;
+  `proof.side` at load, 446-450). N4 closed (report.json holds
+  `built_sha256` and each entry's `ours`, 1120 and 1126; but see N10).
+  N5 in part (N12). N6 closed. N7 closed by `9a44668`
+  (BACKLOG.yaml:345-347; ADR-042 decision 5, SME-77; ad_advs.R L185-L195
+  is the ABLFL derivation with no visit condition, as cited). N8: the
+  pinned derive_vars_dtm.R is now named in exceptions.yaml:65 (`sources`,
+  not checked); accepted.
+
+#### F5. A `follows` grounds on any cause that differs on the row: a cause that differs everywhere explains any difference of its dataset
+
+F1's fix asks of a cause only that it differ on the row
+(reproduce.py:600-603) and that its cell there be in the share of an
+entry that is not `follows` (680-691). ADSL.AGEGR1 differs on 306 of 306
+rows and its relabel (exceptions.yaml:119-122) shares them all; ADVS.ASEQ
+differs on 31722 of 31722 and its `cells` (315-319) shares them all. So a
+`follows` naming either grounds every cell of every variable of its
+dataset, and a `follows` without `where` is held to no selection
+(reproduce.py:572: only `cells` or a narrowed entry must select every
+differing cell). A regression of our build that the kit's entries catch
+passes with one line that reads as a reason (D1: our BASE moved on 40
+rows, `BASE follows ASEQ`; D2: our safety flag flipped for 5 subjects,
+`SAFFL follows AGEGR1`; each ok True). The pin does not help: a new entry
+is written with its pin, as any entry is. This is the failure pass 1's F1
+named ("any two variables that differ on the same rows can be filed this
+way") in another form, and ADR-042.md:185-188 and the report
+(real-6.md:245-247) present `follows` as a reason ("consequence",
+"cause"), not as co-occurrence.
+
+The kit's own two `follows` are true on the data: every LOV row of either
+side copies AVAL and CHG of the record its VSSEQ names (2449 of 2449 ours,
+2079 of 2079 the reference's).
+
+Fix, better: give `follows` the relation it claims, for instance
+`of: {by: [USUBJID, PARAMCD, ATPTN], where: [{column: DTYPE, missing:
+true}]}`: on every cell of the share, on each side, the value is that of
+the other row found by `by` and the cause's value among the rows meeting
+`where`. The kit's two `follows` hold it (above; CHG can then follow
+VSSEQ), their pins become a proof of ours, and ASEQ or AGEGR1 can ground
+nothing (the row found is the row itself, or not one). At least: refuse a
+cause that differs on every row the entry selects (the kit's causes differ
+on 1931 and 1726 of 2079), ground a cell only through an entry of the
+same class and backlog as the `follows` (the kit's are), say in ADR-042
+decision 7 and in "What the checks do not cover" that a `follows` shows
+co-occurrence, not dependence, and plant D1 and D2.
+
+#### N9. A relabel's selection can leave out the rows that break its map
+
+The map is held on the rows the relabel selects (reproduce.py:568, 631),
+and a relabel may select by our values (`proof.side: built` is accepted,
+446-450). P12's plant passes when the AVISITN relabel selects the rows
+where ours is one of the map's values and Week 2 is filed as `cells` (E1),
+a split that also passes on the unplanted build; or when it leaves out a
+subject by a negative `matches` (E2). The cells left out are equal, so no
+difference is explained falsely, and a writer may always drop the claim of
+a map; but the relabel is what makes the class `form`, and "a code that
+means another visit passes as equal" is pass 1's F2. Fix: hold the map on
+every matched row whose reference value it names, selected or not (the
+kit's four relabels hold it: 0 broken), and refuse `side: built` for a
+relabel, whose map reads the reference's value.
+
+#### N10. The digest is blind to type and fails hard on a type JSON lacks
+
+`_canon` (reproduce.py:163-168) writes a number as its digits in a text,
+so 170.2 and "170.2" give one digest, as do NaN and "NaN": our HEIGHTBL
+written as text passes its pin, and the dataset's `built_sha256`, which
+P1 compares, does not change (above). A variable only we have is held by
+nothing else. And `digest` (171-174) raises TypeError on a value
+`json.dumps` cannot write (a decimal, a time); `compare` now digests every
+build (258), and `run` catches no TypeError (1082), so such a column of
+ours would end the run with a traceback, not a refusal. Twelve
+significant digits are also coarser than the comparison's 1e-10 for values
+above 100 (disclosed in decision 7). Fix: tag each value with its kind in
+the canonical form (["n", "170.2"]), and refuse an unknown type by name.
+
+#### N11. The report's evidence for the pins
+
+- real-6.md:206 shows another plant than pass 1's: AVAL + 0.123 on all
+  2449 LOV rows, which fails `follows` ("148 cells differ where VSSEQ does
+  not") before the pin is compared. Pass 1's plant (the 1931 rows) fails
+  by the pin; show that one.
+- real-6.md:163-164 and ADR-042.md:205-207: the claims about ours were
+  "checked once" by facts.py, a script outside the repository. The check
+  that decision 7 rests on cannot be run again from a checkout (rule R8).
+  Commit it (a script or a test that reads a build, not data).
+
+#### N12. N5 in part
+
+The plants of r/rda_export.R's stop on an unknown class (74-77), of the
+refusal of a POSIXct below a microsecond (rda.py:101-102) and of Inf and
+-Inf (rda.py:69-70) are still missing; the report's bullet (real-6.md:137-142)
+rightly does not claim them.
+
+#### N13. Words
+
+ADR-042.md:305-306 "the base session numbers them": they are numbered
+(SME-76 to SME-78, as decision 5 says).
+
+### Verdict
+
+NOT SIGNED. Pass 1's four findings are closed as asked, each with a plant
+that fails for its own reason, and what the kit claims holds on the data:
+every count of decision 12, the 37 pins, and every comment's claim about
+our values. The merge `818bc58` left real-6 as it was, and eae6ba2 keeps
+PLAN.md inside the rows approved. One blocking finding remains: a
+`follows` is still satisfied without an explanation, by a cause that
+differs on every row (F5); its fix is small, and the kit's own entries
+already meet both the better and the lesser form of it. The N points can
+follow. The report's `<<...>>` sections and the gate's run come in a later
+pass.

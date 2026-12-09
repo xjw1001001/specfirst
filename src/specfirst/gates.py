@@ -639,7 +639,7 @@ REPRODUCTION_KIT = "pharmaverse-generic"
 # data, each of which `specfirst reproduce` must name (tests/reproduce).
 REPRODUCE_DEFECTS = ("P1-value", "P2-cell", "P3-entry", "P4-wide", "P5-quote", "P6-anchor",
                      "P7-unanswered", "P8-relabel", "P9-input", "P10-ours", "P11-loop",
-                     "P12-equal")
+                     "P12-equal", "P13-follows")
 
 
 def _reproduction_kit(ctx: Context) -> bool:

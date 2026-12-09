@@ -25,10 +25,18 @@ reference, and the check must name it:
   failures, who have no such row).
 - P10-ours: our ASEQ of ADVS emptied: the cells its entry explains hold other values than
   the entry pins (review F3).
-- P11-loop: the entry of the start dates with a year only replaced by entries that follow
-  each other (ASTDT follows TRTEMFL, the others ASTDT): a loop grounds nothing (review F1).
+- P11-loop: VSSEQ and ADT of the end-of-treatment records made to follow each other, each
+  the value of the record the other names (which holds on both sides): with AVAL and CHG,
+  which follow VSSEQ, nothing grounds them (review F1).
 - P12-equal: our AVISITN of three WEEK 4 records set to 4, the number the map gives Week 2:
   the cells are equal and the map does not hold on them (review F2).
+- P13-follows: a regression explained by a `follows` whose cause differs on every row
+  (review F5): our BASE moved on 40 records with `BASE follows ASEQ`, our SAFFL flipped for
+  5 subjects with `SAFFL follows AGEGR1`. No other record has the row's ASEQ, nor the
+  row's AGEGR1 and subject; by AGEGR1 and SEX several do.
+
+`test_our_values_are_those_the_comments_state` holds on our build what the comment of each
+pinned entry says ours holds (review N11); the report prints its lines.
 
 These tests need `specfirst fetch` and R, and carry the marker `evidence`. Without the
 cache they are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
@@ -207,10 +215,10 @@ def with_column(table: pa.Table, name: str, values: list) -> pa.Table:
                             pa.array(values, found.type))
 
 
-def with_built(pv: Pv, name: str, table: pa.Table) -> rp.Explanation:
-    """The kit's entries against our build with one dataset planted."""
+def with_built(pv: Pv, name: str, table: pa.Table, extra=()) -> rp.Explanation:
+    """The kit's entries, and `extra`, against our build with one dataset planted."""
     diffs = {**pv.outcome.diffs, name: rp.compare(name, pv.reference[name.lower()], table)}
-    return rp.explain(diffs, pv.entries, {**pv.sdtm, **pv.reference})
+    return rp.explain(diffs, [*pv.entries, *extra], {**pv.sdtm, **pv.reference})
 
 
 def p10_ours(pv: Pv) -> None:
@@ -221,17 +229,24 @@ def p10_ours(pv: Pv) -> None:
                and "are not those pinned" in problem for problem in made.problems), made.problems
 
 
+OF = {"by": ["USUBJID", "PARAMCD", "ATPTN"], "where": [{"column": "DTYPE", "missing": True}]}
+
+
 def p11_loop(pv: Pv) -> None:
-    year = [e for e in pv.entries if e.where.startswith("adam.ADAE[0].")]
-    assert [e.variable for e in year] == ["ASTDT", "ASTDTF", "ASTDY", "TRTEMFL"]
-    causes = {"ASTDT": "TRTEMFL", "ASTDTF": "ASTDT", "ASTDY": "ASTDT", "TRTEMFL": "ASTDT"}
-    loop = [dataclasses.replace(e, proof={"kind": "follows", "cause": causes[e.variable]})
-            for e in year]
-    made = pv.explain([*loop, *(e for e in pv.entries if e not in year)])
-    for entry in loop:
-        assert any(problem.startswith(f"{entry.where}: 11 cells follow ")
-                   and "where no entry but a follows explains its cell" in problem
-                   for problem in made.problems), made.problems
+    lov = [{"column": "DTYPE", "equals": "LOV"}]
+    causes = {"adam.ADVS[4].VSSEQ": "ADT", "adam.ADVS[4].ADT": "VSSEQ"}
+    loop = [dataclasses.replace(e, side="reference", ours=None, proof={
+        "kind": "follows", "cause": causes[e.where], "where": lov, "of": OF})
+        if e.where in causes else e for e in pv.entries]
+    made = pv.explain(loop)
+    followers = [e for e in loop if e.dataset == "ADVS" and e.kind == "follows"]
+    assert len(followers) == 4
+    assert len(made.problems) == 4, made.problems
+    for entry in followers:
+        assert any(problem.startswith(f"{entry.where}: ")
+                   and "where no entry of its class and backlog but a follows explains its "
+                   "cell (a loop, or none)" in problem for problem in made.problems), \
+            made.problems
 
 
 def p12_equal(pv: Pv) -> None:
@@ -243,17 +258,112 @@ def p12_equal(pv: Pv) -> None:
     made = with_built(pv, "ADVS", with_column(advs, "AVISITN", numbers))
     entry = next(e for e in pv.entries
                  if e.dataset == "ADVS" and e.variable == "AVISITN" and e.kind == "relabel")
-    assert any(problem.startswith(f"{entry.where}: 3 selected cells differ under the map")
+    assert any(problem.startswith(f"{entry.where}: 3 cells differ under the map")
                for problem in made.problems), made.problems
+
+
+def p13_follows(pv: Pv) -> None:
+    advs, adsl = pv.outcome.built["ADVS"], pv.outcome.built["ADSL"]
+    base = advs.column("BASE").to_pylist()
+    for i in [i for i, value in enumerate(base) if value is not None][:40]:
+        base[i] += 1.0
+    d1 = rp.Entry("ADVS", "BASE", "reference", "catalog_gap", {
+        "kind": "follows", "cause": "ASEQ", "of": {"by": ["USUBJID", "PARAMCD"], "where": []}},
+        "pv.eot-window", (), "adam.ADVS[planted]")
+    made = with_built(pv, "ADVS", with_column(advs, "BASE", base), [d1])
+    assert [problem.split(":")[1] for problem in made.problems] == [
+        " 40 cells of the reference name no other record by ASEQ and USUBJID, PARAMCD",
+        " 40 cells of our build name no other record by ASEQ and USUBJID, PARAMCD"], \
+        made.problems
+    flags = adsl.column("SAFFL").to_pylist()
+    for i in range(5):
+        flags[i] = "N" if flags[i] == "Y" else "Y"
+    planted = with_column(adsl, "SAFFL", flags)
+    for by, what in ((["USUBJID"], "no other record"), (["SEX"], "several records")):
+        d2 = rp.Entry("ADSL", "SAFFL", "reference", "form", {
+            "kind": "follows", "cause": "AGEGR1", "of": {"by": by, "where": []}}, None, (),
+            "adam.ADSL[planted]")
+        made = with_built(pv, "ADSL", planted, [d2])
+        assert [problem.split(":")[1] for problem in made.problems] == [
+            f" 5 cells of the reference name {what} by AGEGR1 and {by[0]}",
+            f" 5 cells of our build name {what} by AGEGR1 and {by[0]}"], made.problems
 
 
 CASES = {"P1-value": p1_value, "P2-cell": p2_cell, "P3-entry": p3_entry, "P4-wide": p4_wide,
          "P5-quote": p5_quote, "P6-anchor": p6_anchor, "P7-unanswered": p7_unanswered,
          "P8-relabel": p8_relabel, "P9-input": p9_input, "P10-ours": p10_ours,
-         "P11-loop": p11_loop, "P12-equal": p12_equal}
+         "P11-loop": p11_loop, "P12-equal": p12_equal, "P13-follows": p13_follows}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))
 def test_reproduce_defects(case, pv):
     print(f"\n--- {case}")
     CASES[case](pv)
+
+
+def our_values(diffs: dict, explanation: rp.Explanation, ds: pa.Table) -> list[tuple]:
+    """What the comments of gold/exceptions.yaml say ours holds where an entry pins it (or
+    a list of rows the pins cover), as (claim, rows that hold it, rows it is about)."""
+    shares: dict[str, set] = {}
+    for item in explanation.explained:
+        shares.setdefault(item.entry.where.split("].")[0].rstrip("]") + "]", set()).update(
+            item.share)
+    adae, adsl, advs = (diffs[name].built_rows for name in ("ADAE", "ADSL", "ADVS"))
+    found = []
+
+    def claim(text: str, rows: dict, keys, test) -> None:
+        keys = list(keys)
+        found.append((text, sum(1 for key in keys if test(rows[key])), len(keys)))
+
+    claim("ADAE[0]: a start date with a year only: ASTDT, ASTDTF, ASTDY missing, TRTEMFL Y",
+          adae, shares["adam.ADAE[0]"],
+          lambda r: r["ASTDT"] is None and r["ASTDTF"] is None and r["ASTDY"] is None
+          and r["TRTEMFL"] == "Y")
+    events: dict[str, set] = {}
+    for row in ds.to_pylist():
+        if row.get("DSCAT") == "DISPOSITION EVENT" and row.get("DSSTDTC"):
+            events.setdefault(row["USUBJID"], set()).add(row["DSSTDTC"][:10])
+    claim("ADSL[1]: a screen failure's EOSDT is the date of its disposition event", adsl,
+          shares["adam.ADSL[1]"],
+          lambda r: r["ARM"] == "Screen Failure" and r["EOSDT"] in events.get(r["USUBJID"], ()))
+    records = {(r["USUBJID"], r["PARAMCD"], r["ATPTN"], r["VSSEQ"]): r for r in advs.values()
+               if r["DTYPE"] is None and r["VSSEQ"] is not None}
+
+    def copies(row: dict) -> bool:
+        record = records.get((row["USUBJID"], row["PARAMCD"], row["ATPTN"], row["VSSEQ"]))
+        return record is not None and all(
+            rp.same(row[name], record[name])
+            for name in ("ADT", "ADY", "VISIT", "VISITNUM", "AVAL", "CHG"))
+
+    claim("ADVS[2], [3], [4]: an end-of-treatment record holds VSSEQ's record's ADT, ADY, "
+          "VISIT, VISITNUM, AVAL, CHG", advs,
+          [key for key, row in advs.items() if row["DTYPE"] == "LOV"], copies)
+    claim("ADVS[8]: an ambulatory ECG or retrieval visit is its own analysis visit, ANL01FL Y",
+          advs, shares["adam.ADVS[8]"],
+          lambda r: r["AVISIT"] == r["VISIT"] and rp.same(r["AVISITN"], r["VISITNUM"])
+          and r["ANL01FL"] == "Y")
+    claim("ADVS[9]: CHG is AVAL - BASE wherever ours has it", advs,
+          [key for key, row in advs.items() if row["CHG"] is not None],
+          lambda r: r["AVAL"] is not None and r["BASE"] is not None
+          and rp.same(r["CHG"], r["AVAL"] - r["BASE"]))
+    claim("ADVS[11]: a baseline from a screening visit is Baseline (0)", advs,
+          shares["adam.ADVS[11]"],
+          lambda r: r["ABLFL"] == "Y" and r["AVISIT"] == "Baseline"
+          and rp.same(r["AVISITN"], 0.0))
+    claim("ADVS[12], [13]: ANL01FL Y on the baseline and after the treatment end", advs,
+          shares["adam.ADVS[12]"] | shares["adam.ADVS[13]"], lambda r: r["ANL01FL"] == "Y")
+    numbers: dict[str, list] = {}
+    for row in advs.values():
+        numbers.setdefault(row["USUBJID"], []).append(row["ASEQ"])
+    ones = {subject for subject, seqs in numbers.items()
+            if sorted(seqs) == [float(i) for i in range(1, len(seqs) + 1)]}
+    claim("ADVS[16]: ASEQ numbers ours 1 to n in each subject (rows)", advs, list(advs),
+          lambda r: r["USUBJID"] in ones)
+    return found
+
+
+def test_our_values_are_those_the_comments_state(pv):
+    for text, held, total in our_values(pv.outcome.diffs, pv.outcome.explanation,
+                                        pv.sdtm["ds"]):
+        print(f"  {held} of {total}: {text}")
+        assert total and held == total, text
