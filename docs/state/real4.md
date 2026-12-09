@@ -92,9 +92,19 @@ difference and its proof, every cell traced. Worktree
   the report (the parser, the kit scaffolding and the gate), and tell the
   base session when piece 2 is pushed; then the layout kinds in the order
   the parts need them; the registry entries after methods.
-- Heavy jobs only under a heavy lock slot. Until the gates of ops' base-0
-  and gen-1a have started, a job queued by hand goes on slot 2 (`taskset
-  -c 8-11`) or slot 3 (`taskset -c 12-15`), whichever has the shorter
-  queue in /proc/locks, with `SPECFIRST_HEAVY_LOCK` set to the slot's
-  lock; slot 0 is for CDISC CORE alone, which no real-4 job needs. `make
-  install` was run here once, under slot 1 (2026-12-09, `doctor: ok`).
+- Heavy jobs only under a heavy lock slot (rule of the base session after
+  ops merged, main `5b02b63`, the amendment of ADR-034). Slots 0 and 1 are
+  the code's: `python -m specfirst.resources hold JOB -- CMD`, or
+  `specfirst gate`, `specfirst build` and `scripts/clean_clone_gate.sh` by
+  themselves, with no `flock` or `taskset` by hand; never queue by hand on
+  slot 0 or 1 (lesson 127). Until ops' SLOTS=4 is on main, slots 2 and 3
+  stay by hand: `flock /run/lock/specfirst-heavy.2.lock taskset -c 8-11
+  env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.2.lock CMD` (slot 3:
+  `.3.lock`, `12-15`), never with CDISC CORE, which no real-4 job needs.
+  Each job queued by hand gets its own output files. `make install` was
+  run here once, under slot 1 (2026-12-09, `doctor: ok`).
+- Stop a process only by a pid checked three ways: its `/proc/<pid>/cwd`
+  is this checkout or the session's scratch folder, its parent chain leads
+  to our own script, and its line in /proc/locks says whether it holds or
+  waits. Never a `pkill` or `pgrep -f` pattern, `fuser`, or a command line
+  alone.
