@@ -677,12 +677,16 @@ CLASSES = (("strict", "c1", lambda o: o["strict"]),
            ("produced", "c3", lambda o: o["produced"] - o["lenient"]),
            ("not produced", "c4", lambda o: o["gold"] - o["produced"]))
 SPLITS_SHOWN = (("train", "Train or dev"), ("test", "Test"))
-# The columns, in the order of a card: (header, cell class, note letter).
-# The unit's cell holds its kind, on top of its card.
-COLUMNS = (("Unit", "", ""), ("State", "", ""), ("Train", "num", "a"), ("Test", "num", "a"),
-           ("Train - test", "num", "b"), ("Open", "", "c"), ("Branches", "", "d"),
-           ("Confirmed", "num", ""), ("Contributors", "", ""), ("Newest round", "", ""),
-           ("Unit hash", "", ""))
+# The columns: (header, cell classes, note letter). On a phone each row is a compact card
+# (ADR-040, amendment of site-2) whose lines the class c-* of a cell places: the unit, its
+# kind and its state, then the title; the scores and the gap (c-score, c-gap); the open
+# items, branches and confirmed defaults (c-open, c-branch, c-conf); a muted last line
+# (c-meta). The state's own cell (c-state) gives way to a copy on the first line.
+COLUMNS = (("Unit", "", ""), ("State", "c-state", ""), ("Train", "num c-score", "a"),
+           ("Test", "num c-score", "a"), ("Train - test", "num c-gap", "b"),
+           ("Open", "c-open", "c"), ("Branches", "c-branch", "d"), ("Confirmed", "num c-conf", ""),
+           ("Contributors", "c-meta", ""), ("Newest round", "c-meta", ""),
+           ("Unit hash", "c-meta", ""))
 NONE = '<span class="muted">-</span>'  # a cell with nothing to show; left out of a card
 NOTES = (
     ("a", "Train, Test: the newest round on train or dev kits, and on test or sealed kits: "
@@ -790,9 +794,9 @@ def _row(row: dict, data: dict, built: int) -> str:
                  "build</span>")
     else:
         fresh = NONE
+    state = STATE_CLASS.get(row["state"], "st-none")
     cells = [
-        f'<span class="pill {STATE_CLASS.get(row["state"], "st-none")}">'
-        f'{_e(row["state"])}</span>',
+        f'<span class="pill {state}">{_e(row["state"])}</span>',
         _score_cell(row["train"]),
         _score_cell(row["test"]),
         _gap_cell(row["train_minus_test"]),
@@ -804,8 +808,12 @@ def _row(row: dict, data: dict, built: int) -> str:
         f'<code title="{_e(row["hash"])}">{_e(row["hash"][:12])}</code>' if row["hash"] else
         NONE,
     ]
-    head = (f'<th scope="row" role="rowheader"><code>{_e(row["unit"])}</code>'
-            f'<span class="chip">{_e(row["kind"].replace("_", " "))}</span>'
+    # On a card the state stands on the first line, beside the unit and its kind: a copy
+    # that only a phone shows (class m), named for screen readers; the State cell gives way.
+    head = (f'<th scope="row" role="rowheader"><code>{_e(row["unit"])}</code> '
+            f'<span class="chip">{_e(row["kind"].replace("_", " "))}</span> '
+            f'<span class="pill {state} m"><span class="vh">State: </span>'
+            f'{_e(row["state"])}</span>'
             + (f'<span class="title">{_e(row["title"])}</span>' if row["title"] else "")
             + "</th>")
     tds = []
