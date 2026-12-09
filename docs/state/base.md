@@ -131,6 +131,13 @@ signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
 - The Ubuntu distribution has no Linux user; the environment is root's.
 - `evidence/csr_hylaw_spike.py` holds typed-in CSR values: decide before
   the repository becomes public (report, finding 11).
+- After site-2 (2026-12-09): P4-3 of its review, the round reader of the
+  progress page (`roundfiles._shown`) hides only the parts of a path that
+  have the form of a kit ID, while read-1d's `shown_path` hides every part
+  that is not the folder, a catalog unit, a round file name or the README;
+  roundfiles should use read-1d's function. And read-1e's `kit_sets` on
+  the plant `with_kit_id` of `progressgate` ("seeds", so the kit-ID check
+  alone catches it): site-2 merged first, so it goes with rounds' merge.
 
 ## Next
 
