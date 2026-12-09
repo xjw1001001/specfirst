@@ -374,8 +374,10 @@ admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
   domain points, per recommendation, pending SME review:
   `ae.start.imputation` (SME-76), `bds.unscheduled.use` (SME-77) and
   `bds.eot.record` with `after` 5 (SME-78), in docs/state/sme-review.md.
-- Every difference is explained in gold/exceptions.yaml (239 entries):
-  catalog_gap 60, template_rule 161, form 4, not_in_reference 14, input 0.
+- Every difference is explained in gold/exceptions.yaml (240 entries):
+  catalog_gap 63, template_rule 159, form 4, not_in_reference 14, input 0;
+  37 pins hold our values where a proof leaves them open (ADR-042,
+  decision 7).
 - standard/BACKLOG.yaml: 23 records `pv.<slug>` (no issue, a reason that
   names the file and line): seven for the therapeutic groups no unit of
   catalog@3 reaches, sixteen for the Generic sets' gaps (ADR-042, decision

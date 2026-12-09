@@ -20,8 +20,15 @@ reference, and the check must name it:
 - P8-relabel: the relabel of a variable of the kit made to give two values one label.
 - P9-input: the explanation of ADAE.TRTEMFL (a start date with a year only) replaced by
   an `input` proof from admiral's ADSL (SAFFL): the reference's cells are not that
-  input's. The kit itself has no input difference: our ADAE and ADVS build no variable of
-  ADSL that admiral's ADSL gives another value.
+  input's. The kit itself has no input difference: on no row of ADAE or ADVS does
+  admiral's ADSL give a variable of ADSL another value (its SAFFL differs for the 52 screen
+  failures, who have no such row).
+- P10-ours: our ASEQ of ADVS emptied: the cells its entry explains hold other values than
+  the entry pins (review F3).
+- P11-loop: the entry of the start dates with a year only replaced by entries that follow
+  each other (ASTDT follows TRTEMFL, the others ASTDT): a loop grounds nothing (review F1).
+- P12-equal: our AVISITN of three WEEK 4 records set to 4, the number the map gives Week 2:
+  the cells are equal and the map does not hold on them (review F2).
 
 These tests need `specfirst fetch` and R, and carry the marker `evidence`. Without the
 cache they are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
@@ -194,9 +201,56 @@ def p9_input(pv: Pv) -> None:
                for problem in made.problems), made.problems
 
 
+def with_column(table: pa.Table, name: str, values: list) -> pa.Table:
+    found = table.schema.field(name)
+    return table.set_column(table.column_names.index(name), found,
+                            pa.array(values, found.type))
+
+
+def with_built(pv: Pv, name: str, table: pa.Table) -> rp.Explanation:
+    """The kit's entries against our build with one dataset planted."""
+    diffs = {**pv.outcome.diffs, name: rp.compare(name, pv.reference[name.lower()], table)}
+    return rp.explain(diffs, pv.entries, {**pv.sdtm, **pv.reference})
+
+
+def p10_ours(pv: Pv) -> None:
+    advs = pv.outcome.built["ADVS"]
+    made = with_built(pv, "ADVS", with_column(advs, "ASEQ", [None] * advs.num_rows))
+    entry = next(e for e in pv.entries if e.dataset == "ADVS" and e.variable == "ASEQ")
+    assert any(problem.startswith(f"{entry.where}: our values in its ")
+               and "are not those pinned" in problem for problem in made.problems), made.problems
+
+
+def p11_loop(pv: Pv) -> None:
+    year = [e for e in pv.entries if e.where.startswith("adam.ADAE[0].")]
+    assert [e.variable for e in year] == ["ASTDT", "ASTDTF", "ASTDY", "TRTEMFL"]
+    causes = {"ASTDT": "TRTEMFL", "ASTDTF": "ASTDT", "ASTDY": "ASTDT", "TRTEMFL": "ASTDT"}
+    loop = [dataclasses.replace(e, proof={"kind": "follows", "cause": causes[e.variable]})
+            for e in year]
+    made = pv.explain([*loop, *(e for e in pv.entries if e not in year)])
+    for entry in loop:
+        assert any(problem.startswith(f"{entry.where}: 11 cells follow ")
+                   and "where no entry but a follows explains its cell" in problem
+                   for problem in made.problems), made.problems
+
+
+def p12_equal(pv: Pv) -> None:
+    advs = pv.outcome.built["ADVS"]
+    visits, numbers = advs.column("AVISIT").to_pylist(), advs.column("AVISITN").to_pylist()
+    rows = [i for i, visit in enumerate(visits) if visit == "WEEK 4"][:3]
+    for i in rows:
+        numbers[i] = type(numbers[i])(4)
+    made = with_built(pv, "ADVS", with_column(advs, "AVISITN", numbers))
+    entry = next(e for e in pv.entries
+                 if e.dataset == "ADVS" and e.variable == "AVISITN" and e.kind == "relabel")
+    assert any(problem.startswith(f"{entry.where}: 3 selected cells differ under the map")
+               for problem in made.problems), made.problems
+
+
 CASES = {"P1-value": p1_value, "P2-cell": p2_cell, "P3-entry": p3_entry, "P4-wide": p4_wide,
          "P5-quote": p5_quote, "P6-anchor": p6_anchor, "P7-unanswered": p7_unanswered,
-         "P8-relabel": p8_relabel, "P9-input": p9_input}
+         "P8-relabel": p8_relabel, "P9-input": p9_input, "P10-ours": p10_ours,
+         "P11-loop": p11_loop, "P12-equal": p12_equal}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))

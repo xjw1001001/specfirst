@@ -36,19 +36,29 @@ kind it takes). Its share is what it selects of the difference:
     cells          cells of one variable that differ: the conditions select no equal cell
     blank          every cell of its share is an empty text on one side and missing on
                    the other
-    relabel        with the map applied to the reference's values, the cells of its
-                   share are equal
+    relabel        on every matched row it selects, equal or not, the map applied to the
+                   reference's value gives ours; the map, with the values it does not
+                   name left as they are, gives no two values one label
     input          on every cell of its share the reference's value is that of another
                    input's column (`from`, joined by `by`), and ours is not
-    follows        every cell of its share is on a row where another variable (`cause`),
-                   explained by its own entries, differs too: AVAL of an end-of-treatment
-                   record that repeats another record than the reference's
+    follows        every cell of its share is on a row where another variable (`cause`)
+                   differs too, and the cause's cell there is explained by an entry that
+                   is not `follows`, directly or through a chain of them (a loop grounds
+                   nothing): AVAL of an end-of-treatment record that repeats another
+                   record than the reference's
 
 Several entries may share one place (the rows one side has, or the differing cells of a
 variable), each with its own class: every row or cell of the place is in the share of
 exactly one entry, and every entry has a share. An entry alone at its place explains all
 of it. A variable one side lacks has one entry. An entry may name a list of `variables`,
-one entry each.
+one entry each. A condition names a column of the side it reads.
+
+Our values. A proof reads the reference's side; where it leaves ours open (`PINNED`: the
+cells of `cells`, `follows` and `input`, a variable only we have, rows only we have) the
+entry pins them: `ours` is the digest of our values in its share (`digest`), and a
+change of our build there fails the entry. A pin holds our values to those of the build
+the entry was written on, whose values the comment of the entry states; it does not show
+that they are right. A blank or a relabel fixes ours by the reference's value.
 
 An entry has a class (`CLASSES`) and, for a gap of the catalog, the record of
 standard/BACKLOG.yaml that asks for it (`backlog`). The check says what holds; the
@@ -57,6 +67,7 @@ report prints every entry with its count.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections.abc import Callable
@@ -101,6 +112,10 @@ PROOFS = ("not_built", "not_reference", "rows", "cells", "blank", "relabel", "in
           "follows")
 # The proofs whose entries may share a place.
 SHARED = ("rows", "cells", "blank", "relabel", "input", "follows")
+# The proofs that leave our values open: their entries pin them (`ours`), as do entries
+# of the rows only our build has.
+PINNED = ("cells", "follows", "input", "not_reference")
+_PIN = re.compile(r"^sha256:[0-9a-f]{16}$")
 FORMAT = 0
 
 Out = Callable[[str], None]
@@ -145,6 +160,33 @@ def same(one: object, two: object) -> bool:
     return one == two
 
 
+def _canon(value: object) -> object:
+    """A value for a digest: a number to 12 significant digits (the comparison's tolerance
+    is far below), NaN by name; a text, flag or missing value as it is."""
+    if isinstance(value, float):
+        return "NaN" if value != value else format(value, ".12g")
+    return value
+
+
+def digest(items: list) -> str:
+    """The pin of a list of values: the first 16 hex digits of the SHA-256 of its JSON."""
+    text = json.dumps(items, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(text.encode("ascii")).hexdigest()[:16]
+
+
+def rows_digest(rows: dict[tuple, dict], keys) -> str:
+    """The digest of whole rows, by their keys in order."""
+    return digest([[[_canon(part) for part in key],
+                    {name: _canon(value) for name, value in rows[key].items()}]
+                   for key in sorted(keys, key=_order)])
+
+
+def cells_digest(rows: dict[tuple, dict], keys, name: str) -> str:
+    """The digest of one variable's values on the rows of `keys`, in order."""
+    return digest([[[_canon(part) for part in key], _canon(rows[key].get(name))]
+                   for key in sorted(keys, key=_order)])
+
+
 def rows_of(table, keys: tuple[str, ...]) -> dict[tuple, dict]:
     """The rows of a table by their key; a key twice is refused. A key of `DERIVED` is
     made from the row."""
@@ -187,6 +229,9 @@ class DatasetDiff:
     variables: dict[str, VariableDiff] = field(default_factory=dict)
     reference_rows: dict[tuple, dict] = field(default_factory=dict)
     built_rows: dict[tuple, dict] = field(default_factory=dict)
+    reference_columns: tuple[str, ...] = ()
+    built_columns: tuple[str, ...] = ()
+    built_sha256: str = ""  # the digest of every row we built (P1 compares it)
 
     @property
     def matched(self) -> int:
@@ -207,7 +252,10 @@ def compare(dataset: str, reference, built, keys: tuple[str, ...] | None = None)
     ours = built.select([name for name in built.column_names if not working(name)])
     ref_rows, our_rows = rows_of(reference, keys), rows_of(ours, keys)
     diff = DatasetDiff(dataset, keys, reference.num_rows, ours.num_rows,
-                       reference_rows=ref_rows, built_rows=our_rows)
+                       reference_rows=ref_rows, built_rows=our_rows,
+                       reference_columns=tuple(reference.column_names),
+                       built_columns=tuple(ours.column_names),
+                       built_sha256=rows_digest(our_rows, our_rows))
     diff.only_reference = sorted(set(ref_rows) - set(our_rows), key=_order)
     diff.only_built = sorted(set(our_rows) - set(ref_rows), key=_order)
     matched = sorted(set(ref_rows) & set(our_rows), key=_order)
@@ -293,10 +341,16 @@ class Entry:
     backlog: str | None
     sources: tuple[str, ...]
     where: str
+    ours: str | None = None  # the pin of our values in its share
 
     @property
     def kind(self) -> str:
         return self.proof["kind"]
+
+    @property
+    def pins(self) -> bool:
+        """Whether its proof leaves our values open, so that the entry pins them."""
+        return self.kind in PINNED or (self.variable is None and self.side == "built")
 
     def conditions(self) -> list[Condition]:
         return [condition(item, self.where) for item in self.proof.get("where") or []]
@@ -338,6 +392,24 @@ def _proof_problem(proof: dict) -> str | None:
     return None
 
 
+def _pins(item: dict, names: list[str] | None, where: str) -> dict[str | None, str]:
+    """The pins of an entry's `ours`: one text, or for a list `variables` one per name."""
+    ours = item.get("ours")
+    if ours is None:
+        return {}
+    if item.get("variables") is not None:
+        if not isinstance(ours, dict) or set(ours) - set(names or []):
+            raise ReproduceError(f"{where}: 'ours' of a list of variables maps some of them "
+                                 "to their pins")
+        found = {str(name): pin for name, pin in ours.items()}
+    else:
+        found = {(names or [None])[0]: ours}
+    for pin in found.values():
+        if not isinstance(pin, str) or not _PIN.match(pin):
+            raise ReproduceError(f"{where}: a pin is 'sha256:' and 16 hex digits")
+    return found
+
+
 def load_exceptions(path: Path) -> list[Entry]:
     data = yaml.safe_load(path.read_text(encoding="ascii"))
     if not isinstance(data, dict) or data.get("exceptions") != FORMAT:
@@ -349,7 +421,7 @@ def load_exceptions(path: Path) -> list[Entry]:
             if not isinstance(item, dict):
                 raise ReproduceError(f"{where}: expected a mapping")
             unknown = set(item) - {"variable", "variables", "rows", "class", "proof",
-                                   "backlog", "sources"}
+                                   "backlog", "sources", "ours"}
             if unknown:
                 raise ReproduceError(f"{where}: unknown key {', '.join(sorted(unknown))}")
             klass, proof = item.get("class"), item.get("proof")
@@ -371,11 +443,21 @@ def load_exceptions(path: Path) -> list[Entry]:
             problem = _proof_problem(proof)
             if problem:
                 raise ReproduceError(f"{where}: {problem}")
+            if proof.get("side") not in (None, "reference", "built") or (
+                    rows is not None and proof.get("side") not in (None, rows)):
+                raise ReproduceError(f"{where}: proof.side is reference or built (for rows, "
+                                     "the side of 'rows')")
             side = rows or proof.get("side", "reference")
+            pins = _pins(item, names, where)
             for name in names or [None]:
                 entry = Entry(dataset, name, side, klass, proof, item.get("backlog"),
                               tuple(item.get("sources") or ()),
-                              f"{where}.{name}" if item.get("variables") else where)
+                              f"{where}.{name}" if item.get("variables") else where,
+                              pins.get(name))
+                if entry.ours is not None and not entry.pins:
+                    raise ReproduceError(f"{where}: 'ours' pins our values where the proof "
+                                         f"leaves them open ({', '.join(PINNED)}, rows only "
+                                         "we have)")
                 entry.conditions()  # each condition must parse
                 entry.absent()
                 found.append(entry)
@@ -388,6 +470,7 @@ class Explained:
     count: int  # cells, rows or 1 for a whole variable
     problems: list[str] = field(default_factory=list)
     share: set[tuple] = field(default_factory=set)  # the keys it explains
+    ours: str | None = None  # the digest of our values in its share, for an entry that pins
 
 
 @dataclass
@@ -444,6 +527,9 @@ def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables, alone: bool = T
     at its place must select all of it; entries that share a place are held to cover it
     together (`_shared_problems`)."""
     kind = entry.kind
+    columns = _column_problems(entry, diff)
+    if columns:
+        return Explained(entry, 0, columns)
     rows, other = _sides(entry, diff)
     if entry.variable is None:
         only = set(diff.only_reference if entry.side == "reference" else diff.only_built)
@@ -502,7 +588,7 @@ def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables, alone: bool = T
             found.problems.append(f"{len(bad)} cells differ by more than an empty text: "
                                   f"{_keys_text(bad)}")
     elif kind == "relabel":
-        found.problems.extend(_relabel_problems(entry, ref, ours, share))
+        found.problems.extend(_relabel_problems(entry, ref, ours, selected, share))
     elif kind == "input":
         found.problems.extend(_input_problems(entry, diff, share, inputs))
     elif kind == "follows":
@@ -521,23 +607,107 @@ def _prove(entry: Entry, diff: DatasetDiff, inputs: InputTables, alone: bool = T
 
 
 def _relabel_problems(entry: Entry, ref: dict[tuple, dict], ours: dict[tuple, dict],
-                      share: set[tuple]) -> list[str]:
+                      selected: set[tuple], share: set[tuple]) -> list[str]:
+    """The map gives ours on every selected matched row, equal or not; with the values it
+    does not name left as they are, it gives no two values one label (values compared as
+    the comparison sees them: 4 and 4.0 are one)."""
     mapping, name = entry.proof.get("map"), entry.variable
     if not isinstance(mapping, dict) or not mapping:
         return ["relabel needs a 'map'"]
+    plain = {_plain(key): _plain(value) for key, value in mapping.items()}
+    written = {_plain(key): key for key in mapping}
     problems = []
-    values = sorted(mapping.values(), key=str)
-    if len(set(map(str, values))) != len(values):
+    if len(plain) != len(mapping):
+        problems.append("the map names a value twice")
+
+    def mapped(value: object) -> object:
+        return plain.get(value, value)
+
+    labels: dict[object, set] = {}
+    for value in {ref[key][name] for key in selected} | set(plain):
+        labels.setdefault(mapped(value), set()).add(value)
+    if any(len(values) > 1 for values in labels.values()):
         problems.append("the map gives two values one label: it is not a relabel")
-    bad = {key for key in share
-           if not same(_plain(mapping.get(ref[key][name], ref[key][name])), ours[key][name])}
+    bad = {key for key in selected if not same(mapped(ref[key][name]), ours[key][name])}
     if bad:
-        problems.append(f"{len(bad)} cells differ under the map: {_keys_text(bad)}")
-    unused = {value for value in mapping if not any(ref[key][name] == value for key in share)}
+        problems.append(f"{len(bad)} selected cells differ under the map: {_keys_text(bad)}")
+    unused = set(plain) - {ref[key][name] for key in share}
     if unused:
         problems.append(f"the map names values no differing cell has: "
-                        f"{sorted(map(str, unused))}")
+                        f"{sorted(str(written[value]) for value in unused)}")
     return problems
+
+
+def _column_problems(entry: Entry, diff: DatasetDiff) -> list[str]:
+    """A condition names a column of the side it reads; `absent` reads `by` on both sides
+    and its conditions on the other."""
+    if entry.side == "reference":
+        own, other, who = diff.reference_columns, diff.built_columns, "the reference"
+    else:
+        own, other, who = diff.built_columns, diff.reference_columns, "our build"
+    problems = [f"a condition names {c.column}, no column of {who}"
+                for c in entry.conditions() if c.column not in own]
+    absent = entry.absent()
+    if absent is not None:
+        by, where = absent
+        problems += [f"absent's 'by' names {name}, not a column of both sides"
+                     for name in by if name not in own or name not in other]
+        problems += [f"absent's condition names {c.column}, no column of the other side"
+                     for c in where if c.column not in other]
+    return problems
+
+
+def _pin(entry: Entry, diff: DatasetDiff, found: Explained) -> None:
+    """Our values in the entry's share against its pin (`ours`)."""
+    rows = diff.built_rows
+    if entry.variable is None:
+        made, what = rows_digest(rows, found.share), f"{len(found.share)} rows"
+    elif entry.variable not in diff.built_columns:
+        return
+    elif entry.kind == "not_reference":
+        made, what = cells_digest(rows, rows, entry.variable), f"{len(rows)} cells"
+    else:
+        made = cells_digest(rows, found.share, entry.variable)
+        what = f"{len(found.share)} cells"
+    found.ours = made
+    if entry.ours is None:
+        found.problems.append(f"our values in its {what} are not pinned (ours: {made})")
+    elif entry.ours != made:
+        found.problems.append(f"our values in its {what} are not those pinned: {made}, "
+                              f"pinned {entry.ours}")
+
+
+def _grounded(by_variable: dict[tuple, list[Explained]], dataset: str, variable: str,
+              seen: frozenset) -> set[tuple]:
+    """The differing cells of a variable that an entry other than `follows` explains, or a
+    `follows` whose cause's cell on the row is grounded in turn; a loop grounds nothing."""
+    found: set[tuple] = set()
+    for item in by_variable.get((dataset, variable), []):
+        if item.entry.kind != "follows":
+            found |= item.share
+        elif variable not in seen:
+            found |= item.share & _grounded(by_variable, dataset, item.entry.proof["cause"],
+                                            seen | {variable})
+    return found
+
+
+def _ground_problems(items: list[Explained]) -> None:
+    """Each cell a `follows` explains: its cause's cell on the row has a proof of its own."""
+    by_variable: dict[tuple, list[Explained]] = {}
+    for item in items:
+        if item.entry.variable is not None:
+            by_variable.setdefault((item.entry.dataset, item.entry.variable), []).append(item)
+    for item in items:
+        entry = item.entry
+        if entry.kind != "follows" or not item.share or item.problems:
+            continue
+        cause = entry.proof["cause"]
+        bad = item.share - _grounded(by_variable, entry.dataset, cause,
+                                     frozenset({entry.variable}))
+        if bad:
+            item.problems.append(f"{len(bad)} cells follow {cause} where no entry but a "
+                                 f"follows explains its cell (a loop, or none): "
+                                 f"{_keys_text(bad)}")
 
 
 def _shared_problems(place: tuple, diff: DatasetDiff, items: list[Explained]) -> list[str]:
@@ -632,12 +802,34 @@ def explain(diffs: dict[str, DatasetDiff], entries: list[Entry],
         if entry.dataset in diffs:
             item = _prove(entry, diffs[entry.dataset], inputs,
                           alone=len(by_place[entry.place]) == 1)
+            if entry.pins and not item.problems:
+                _pin(entry, diffs[entry.dataset], item)
             made.explained.append(item)
             shared.setdefault(entry.place, []).append(item)
+    _ground_problems(made.explained)
     for place, items in sorted(shared.items(), key=lambda item: str(item[0])):
         if len(items) > 1 and all(item.entry.kind in SHARED for item in items):
             made.unexplained.extend(_shared_problems(place, diffs[place[0]], items))
     return made
+
+
+def pinned(diffs: dict[str, DatasetDiff], entries: list[Entry],
+           inputs: InputTables | None = None) -> list[Entry]:
+    """The entries with `ours` set to our values in their shares now: what the writer of
+    the exceptions records once those values are checked (a pin of an entry whose proof
+    fails stays unset)."""
+    import dataclasses
+
+    made = iter(explain(diffs, [dataclasses.replace(e, ours=None) for e in entries],
+                        inputs).explained)
+    found = []
+    for entry in entries:
+        if entry.dataset not in diffs:
+            found.append(entry)
+            continue
+        item = next(made)
+        found.append(dataclasses.replace(entry, ours=item.ours) if entry.pins else entry)
+    return found
 
 
 # ---- the kit ---------------------------------------------------------------------------
@@ -814,6 +1006,7 @@ class Outcome:
     diffs: dict[str, DatasetDiff] = field(default_factory=dict)
     explanation: Explanation = field(default_factory=Explanation)
     backlog_problems: list[str] = field(default_factory=list)
+    built: dict[str, object] = field(default_factory=dict, repr=False)  # name -> our table
 
     @property
     def ok(self) -> bool:
@@ -854,6 +1047,7 @@ def check(root: Path, kit: kits.Kit, folder: Path, sdtm: dict[str, object],
         table = reference.get(reference_name(name))
         if table is None:
             raise ReproduceError(f"the kit has no reference {reference_name(name)}.rda")
+        outcome.built[name] = made.adam[name]
         outcome.diffs[name] = compare(name, table, made.adam[name])
     if entries is None:
         entries = load_exceptions(folder / kit.exceptions) if kit.exceptions else []
@@ -923,12 +1117,14 @@ def report_data(outcome: Outcome) -> dict:
             "variables": {state: sorted(names) for state, names in states.items()},
             "cells_differ": {v.variable: len(v.differ) for v in diff.variables.values()
                              if v.differ},
+            "built_sha256": diff.built_sha256,
         }
     entries = [{"dataset": item.entry.dataset,
                 "variable": item.entry.variable or f"rows of {item.entry.side}",
                 "class": item.entry.klass, "proof": item.entry.kind, "count": item.count,
                 "backlog": item.entry.backlog, "holds": not item.problems,
-                "problems": item.problems} for item in outcome.explanation.explained]
+                "ours": item.ours, "problems": item.problems}
+               for item in outcome.explanation.explained]
     return {"kit": outcome.kit, "records": outcome.records, "ok": outcome.ok,
             "record_problems": outcome.record_problems,
             "backlog_problems": outcome.backlog_problems,

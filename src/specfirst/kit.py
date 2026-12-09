@@ -26,7 +26,7 @@ from specfirst.machine.canonical import sha256_bytes, sha256_file
 from specfirst.paths import build_dir, cache_dir
 
 FORMAT = 0
-# PLAN.md section 6.1; R: a reproduction kit, public SDTM and a public reference ADaM made
+# PLAN.md section 6.1; D: a reproduction kit, public SDTM and a public reference ADaM made
 # from it by another method, without documents (real-6, ADR-042).
 TIERS = ("A", "B", "C", "D")
 # The parts of an assembled kit that only the manifest may fill.
