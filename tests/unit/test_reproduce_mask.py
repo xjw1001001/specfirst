@@ -73,6 +73,20 @@ def test_a_kit_names_the_columns_it_masks():
     assert kit.parse_kit(manifest()).mask == ()
 
 
+def test_a_kit_may_name_the_keys_of_a_dataset():
+    made = kit.parse_kit(manifest(keys={"ADSL": ["USUBJID", "_RECORD"]}))
+    assert made.keys_of("ADSL") == ("USUBJID", "_RECORD") and made.keys_of("ADVS") is None
+    assert kit.parse_kit(manifest()).keys_of("ADSL") is None
+
+
+@pytest.mark.parametrize("keys", [["USUBJID"], {"ADVS": ["USUBJID"]}, {"ADSL": []},
+                                  {"ADSL": "USUBJID"}, {"ADSL": ["USUBJID", "USUBJID"]},
+                                  {"ADSL": ["usubjid"]}])
+def test_bad_keys_are_refused(keys):
+    with pytest.raises(kit.KitError, match="build.keys"):
+        kit.parse_kit(manifest(keys=keys))
+
+
 @pytest.mark.parametrize("mask", ["USUBJID", ["usubjid"], ["USUBJID", "USUBJID"], [1]])
 def test_a_bad_mask_is_refused(mask):
     with pytest.raises(kit.KitError, match="build.mask"):

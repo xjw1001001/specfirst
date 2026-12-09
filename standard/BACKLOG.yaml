@@ -366,3 +366,47 @@ records:
   - {id: pv.bds-percent-change, layer: catalog, target: "the percent change from baseline",
      kind: add an entry, status: open, adr: ADR-042,
      reason: "admiral 1.5.0 inst/templates/ad_advs.R L226-L229: PCHG of the post-baseline records"}
+  # ADR-047 (phmpt-1): what the catalog lacks, found with the reproduction kit
+  # mrna-1273-p201-d57 (the PHMPT release of mRNA-1273-P201, Day 57). First the twelve
+  # analysis datasets of the release the kit does not build (ADR-043, decision 5), each
+  # by the sponsor's program that made it, a member of the zip md-production-050125
+  # pinned in kits/mrna-1273-p201-d57/kit.yaml (its file gold/reference/programs/<n>.txt);
+  # then the gaps of ADSL, ADAE and ADVS, each an exception of class catalog_gap in
+  # kits/mrna-1273-p201-d57/gold/exceptions.yaml. No issue (ph.<slug>, as pv.<slug>);
+  # per recommendation, pending SME review.
+  - {id: ph.adar, layer: catalog, target: "units of solicited adverse reactions (ADAR)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819231-3819241-a20.txt L1-L467: ADAR, which the kit does not build; see pv.vaccine"}
+  - {id: ph.adarp7d, layer: catalog, target: "units of solicited adverse reactions within 7 days of a dose (ADARP7D)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819242-3819254-a20.txt L1-L532: ADARP7D, which the kit does not build; see pv.vaccine"}
+  - {id: ph.adarsum, layer: catalog, target: "units of the summary of solicited adverse reactions per subject and dose (ADARSUM)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819317-3819326-a30.txt L1-L416: ADARSUM, which the kit does not build; see pv.vaccine"}
+  - {id: ph.adcm, layer: catalog, target: "units of concomitant medications (ADCM)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819255-3819259-a20.txt L1-L219: ADCM, which the kit does not build; see pv.generic-other"}
+  - {id: ph.adcov, layer: catalog, target: "units of COVID-19 infections (ADCOV)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819260-3819269-a20.txt L1-L475: ADCOV, which the kit does not build"}
+  - {id: ph.addv, layer: catalog, target: "units of protocol deviations (ADDV)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819270-3819272-a20.txt L1-L105: ADDV, which the kit does not build"}
+  - {id: ph.adex, layer: catalog, target: "units of exposure (ADEX)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819273-3819275-a20.txt L1-L130: ADEX, which the kit does not build; see pv.generic-other"}
+  - {id: ph.adis, layer: catalog, target: "units of immunogenicity (ADIS)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819276-3819278-a20.txt L1-L126 and gold/reference/programs/3819336-3819343-ad.txt L1-L350 (its common code): ADIS, which the kit does not build; see pv.vaccine"}
+  - {id: ph.adlb, layer: catalog, target: "units of laboratory tests (ADLB)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819279-3819293-a20.txt L1-L610: ADLB, which the kit does not build; see pv.generic-other"}
+  - {id: ph.admb, layer: catalog, target: "units of microbiology (SARS-CoV-2 tests) (ADMB)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819294-3819299-a20.txt L1-L246: ADMB, which the kit does not build"}
+  - {id: ph.admh, layer: catalog, target: "units of medical history (ADMH)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819300-3819301-a20.txt L1-L75: ADMH, which the kit does not build; see pv.generic-other"}
+  - {id: ph.adslsf, layer: catalog, target: "units of the subjects who failed screening (ADSLSF)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819302-3819305-a20.txt L1-L138: ADSLSF, which the kit does not build"}

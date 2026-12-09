@@ -498,6 +498,7 @@ class Explained:
     problems: list[str] = field(default_factory=list)
     share: set[tuple] = field(default_factory=set)  # the keys it explains
     ours: str | None = None  # the digest of our values in its share, for an entry that pins
+    values: int = 0  # how many of our values (rows or cells) that digest stands for
 
 
 @dataclass
@@ -725,14 +726,15 @@ def _pin(entry: Entry, diff: DatasetDiff, found: Explained) -> None:
     kinds = diff.built_kinds
     if entry.variable is None:
         made, what = rows_digest(rows, found.share, kinds), f"{len(found.share)} rows"
+        found.values = len(found.share)
     elif entry.variable not in diff.built_columns:
         return
     elif entry.kind == "not_reference":
         made = cells_digest(rows, rows, entry.variable, kinds[entry.variable])
-        what = f"{len(rows)} cells"
+        what, found.values = f"{len(rows)} cells", len(rows)
     else:
         made = cells_digest(rows, found.share, entry.variable, kinds[entry.variable])
-        what = f"{len(found.share)} cells"
+        what, found.values = f"{len(found.share)} cells", len(found.share)
     found.ours = made
     if entry.ours is None:
         found.problems.append(f"our values in its {what} are not pinned (ours: {made})")
@@ -833,6 +835,45 @@ def pinned(diffs: dict[str, DatasetDiff], entries: list[Entry]) -> list[Entry]:
     return found
 
 
+# ---- the participants of a kit of real data ---------------------------------------------
+
+# A kit whose subjects are masked (`build.mask`) holds real participants: its exceptions
+# name no participant (ADR-047, decision 8). A pin of fewer values than this could stand
+# for a value of one participant; a condition holds no value of an identifying column
+# and no date (a column may still be tested for missing or present, or matched by).
+FEWEST_PINNED = 10
+IDENTIFYING = ("USUBJID", "SUBJID", "SITEID", "INVID", "INVNAM", "RANDNUM")
+_DATE = re.compile(r"[0-9]{4}-[0-9]{2}")
+
+
+def participant_problems(entries: list[Entry], explanation: Explanation,
+                         mask: tuple[str, ...]) -> list[str]:
+    """Why the exceptions of a kit of real participants could name one of them: a
+    condition with a value of a column that names a participant, or with a date, and a
+    pin of fewer than `FEWEST_PINNED` values."""
+    problems = []
+    identifying = set(IDENTIFYING) | set(mask)
+    for entry in entries:
+        tests = entry.conditions()
+        absent = entry.absent()
+        if absent is not None:
+            tests += absent[1]
+        for test in tests:
+            if test.column in identifying and test.test not in ("missing", "present"):
+                problems.append(f"{entry.where}: a condition with a value of {test.column}, "
+                                "a column that names a participant (ADR-047, decision 8)")
+            values = test.value if isinstance(test.value, list) else [test.value]
+            if any(isinstance(value, str) and _DATE.search(value) for value in values):
+                problems.append(f"{entry.where}: a condition on {test.column} holds a date "
+                                "(ADR-047, decision 8)")
+    for item in explanation.explained:
+        if item.ours is not None and item.values < FEWEST_PINNED:
+            problems.append(f"{item.entry.where}: its pin stands for {item.values} value(s), "
+                            f"fewer than {FEWEST_PINNED}: it could stand for a value of one "
+                            "participant (ADR-047, decision 8)")
+    return problems
+
+
 # ---- the kit ---------------------------------------------------------------------------
 
 
@@ -905,6 +946,24 @@ def cited_lines(text: str, anchor: str) -> str | None:
 _BLANKS = re.compile(r"\s+")
 
 
+# The quote of a sponsor's program (a document of kind "sponsor"): one to three dataset or
+# variable names, nothing else of the program (ADR-047, decision 6).
+SPONSOR_QUOTE = re.compile(r"^[A-Z][A-Z0-9_]{0,7}(?: [A-Z][A-Z0-9_]{0,7}){0,2}$")
+
+
+def sponsor_quote_problem(quote: object, lines: str) -> str | None:
+    """Why `quote` is not a names-only quote of the cited lines of a sponsor's program: each
+    name stands in them as a word of its own, in any case (SAS reads names so)."""
+    if not isinstance(quote, str) or not SPONSOR_QUOTE.match(quote):
+        return ("is not one to three dataset or variable names, the only quote of a "
+                "sponsor's program (ADR-047, decision 6):")
+    missing = [name for name in quote.split(" ")
+               if not re.search(rf"(?<![A-Za-z0-9_]){name}(?![A-Za-z0-9_])", lines, re.I)]
+    if missing:
+        return f"names {', '.join(missing)}, not in"
+    return None
+
+
 def _squeeze(text: str) -> str:
     """Blanks do not count, as in the quote check of machine.decisions."""
     return _BLANKS.sub("", str(text))
@@ -918,7 +977,9 @@ def record_problems(root: Path, kit: kits.Kit, found: list[dict], folder: Path) 
     the house's default (machine.decisions.catalog_problems). A decision is answered once.
     A citation of a program of the kit names a line or a range of lines, and its quote
     stands in those lines (blanks do not count); with a SHA-256, it is the pinned one. A
-    citation of the house quotes its STANDARD.md. A stated record cites a program.
+    citation of the house quotes its STANDARD.md. A stated record cites a program. A
+    quote of a sponsor's program is one to three names that stand in the cited lines
+    (`sponsor_quote_problem`).
     """
     from specfirst.compile import catalog as catalogs
     from specfirst.compile import house as houses
@@ -928,6 +989,7 @@ def record_problems(root: Path, kit: kits.Kit, found: list[dict], folder: Path) 
     catalog = catalogs.load(catalogs.default_dir(root, kit.standard[0]))
     house = houses.load(houses.default_dir(root, kit.standard[1]))
     documents = {doc.id: doc.file for doc in kit.documents}
+    sponsor = {doc.id for doc in kit.documents if doc.kind == "sponsor"}
     pinned = {entry.path: entry.sha256 for entry in kit.files}
     quotes = held.kit_quotes(root, kit, folder)
     texts: dict[str, str] = {}
@@ -964,6 +1026,10 @@ def record_problems(root: Path, kit: kits.Kit, found: list[dict], folder: Path) 
             if lines is None:
                 problems.append(f"{name}: the anchor {anchor!r} of {doc} names no lines "
                                 "(L<n> or L<first>-L<last>)")
+            elif doc in sponsor:
+                problem = sponsor_quote_problem(quote, lines)
+                if problem:
+                    problems.append(f"{name}: the quote {quote!r} {problem} {doc} {anchor}")
             elif not _squeeze(quote) or _squeeze(quote) not in _squeeze(lines):
                 problems.append(f"{name}: the quote {quote!r} is not in {doc} {anchor}")
         if record.get("status") == "stated" and not cited_programs:
@@ -1066,10 +1132,13 @@ def check(root: Path, kit: kits.Kit, folder: Path, sdtm: dict[str, object],
     token = MASK.set(mask)
     try:
         for name, table in tables.items():
-            outcome.diffs[name] = compare(name, table, made.adam[name])
+            outcome.diffs[name] = compare(name, table, made.adam[name], kit.keys_of(name))
         if entries is None:
             entries = load_exceptions(folder / kit.exceptions) if kit.exceptions else []
         outcome.explanation = explain(outcome.diffs, entries)
+        if kit.mask:
+            outcome.explanation.unexplained += participant_problems(
+                entries, outcome.explanation, kit.mask)
     finally:
         MASK.reset(token)
     outcome.backlog_problems = backlog_problems(root, entries)
