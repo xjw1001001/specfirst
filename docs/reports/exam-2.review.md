@@ -2630,3 +2630,260 @@ P8-N4 alone. A change of code, of the workflow, of docs/exam.md (P8-N1,
 P8-N2, P8-N3) or of ADR-041 (P8-N5) needs another pass.
 
 Verdict: signed
+
+## Pass 9
+
+Reviewer: a ninth agent with a fresh context, which wrote none of the
+work package and none of passes 1 to 8. Date: 2026-12-10. Commit
+reviewed: `1085a7f` on `track/exam` ("exam-2: answer the notes of review
+pass 8 (P8-N1 to P8-N5)"), one commit on `d6c3994`, which commits pass 8
+alone (`git diff --stat b697ca6 d6c3994`: docs/reports/exam-2.review.md,
+245 lines added). The question of this pass is narrow: does the change
+`d6c3994..1085a7f` keep the signature of passes 6 to 8? That change
+covers five files: docs/exam.md (step 3: its opening, b, d and the line
+after f), docs/decisions/ADR-041.md (the limit in Consequences, one
+clause), docs/reports/exam-2.md (the row of P6-N4, the head of the
+pass-7 table, the pass-8 paragraph and table, Limits), docs/state/gen.md
+and kits/seeds/README.md (the limit, one clause); the review file is not
+among them (`git diff --stat d6c3994 1085a7f --
+docs/reports/exam-2.review.md` is empty). `git diff --stat b697ca6
+1085a7f -- src tests .github env scripts Makefile pyproject.toml standard
+PLAN.md kits r` lists kits/seeds/README.md alone (2 lines added, 1
+removed): no code, test, workflow, lock, schema, plan, index or `.age`
+file changed. `git diff --check b697ca6 1085a7f` finds nothing.
+origin/main (the local ref, no fetch) is an ancestor of `1085a7f` (`git
+merge-base --is-ancestor`, exit 0). The worktree was clean at `1085a7f`
+when the review began (`git status --short`, Windows git) and still is,
+apart from this section.
+
+The light checks ran under WSL, as root, in the worktree
+(`specfirst.__file__` the worktree's), with PYTHONDONTWRITEBYTECODE=1 and
+`ruff --no-cache`, so they wrote nothing into it. The scripts lay in a
+scratch folder of the session, outside every checkout. Nothing was
+committed, pushed or posted; no model was called; nothing was spent;
+nothing was installed; no slot of the heavy lock was taken. No clipboard
+was read or written, and no Windows setting, browser profile or file of
+another program was opened. No seed, key file or secret was looked for.
+
+### Files read, SHA-256 at 1085a7f
+
+    2488ff221543fcafd17aa04c68e38e160e7760b885f4ead910ee25f0cbb44692  CLAUDE.md
+    7a2ef6de9ffd53615e9fa95fc1ae40834d2d8213c8ca1346826190d2d7b461cf  docs/reports/exam-2.review.md (pass 8; P4-N4, P7-N3, P7-N4; before this section)
+    6f2fdb311633001bc81e2533c2c4d08519a4a2a4d7acd801adcc26aea93c03b9  docs/exam.md
+    a9437f454d7aef500a77355bcb042e2c07436f16ded3b31d86856120db53514f  docs/decisions/ADR-041.md (Consequences, E)
+    5ccc7b843f3d1a690bd5ad34de7335a6bb54c405239ec5011133974537d1b0c6  docs/reports/exam-2.md (head, acceptance points, the review from the pass-5 table on, For the owner, Limits)
+    f91a54e770f10840d40a0a2b7d650025f51e224ff70c0847a8f26b86565e551e  kits/seeds/README.md
+    9f9da6b21b33df6c3b29c47d9cb11feb1b6ca5aea750c8795cc162e83ec25a33  docs/state/gen.md (the paragraph of exam-2)
+
+CLAUDE.md has pass 8's SHA-256. I also read the whole diff
+`b697ca6..1085a7f`. I opened no folder named reference, no seed file of
+the owner's and no model API.
+
+### What was run
+
+1. Windows git in the worktree: the diffs and checks named above.
+2. Light (light.sh, 02:28 to 02:29 UTC), each exit 0:
+
+       $ ruff check --no-cache .
+       All checks passed!
+       $ python -m specfirst.lessons --against origin/main
+       lessons: 154 rows, numbered 1 to 154, and none of the new ones is on origin/main
+       $ make ascii
+       . scripts/env.sh && python -m specfirst.asciicheck
+       ASCII check: 1458 files checked, 0 with non-ASCII bytes
+
+3. R10 of the five files the commit changed (light.sh: bytes outside
+   ASCII, CR, the last byte, a home folder): no byte outside ASCII, no
+   CR, each ends with LF, no home folder.
+4. Step 3's layout (light.sh: the leading spaces of docs/exam.md lines
+   64-129) and its rendering (render.sh: markdown-it-py 3.0.0, Ubuntu's
+   package python3-markdown-it 3.0.0-2 of /usr/bin/python3, run with -I,
+   preset "commonmark"). Blocks by line:
+
+       64-128  list item 3 of the ordered list that starts at line 52
+         64-74   paragraph "**The secrets** of the environment ..."
+         76-81   paragraph "a. In Windows Settings, ..."
+         83-95   paragraph "b. Open a private window ..."
+         97-98   paragraph "c. In a WSL shell, ..."
+        100-102  fence, text: clip.exe < ~/specfirst-exam.key
+        104-105  paragraph "d. Paste it as the secret ..."
+        107-109  fence, text: printf ' ' | clip.exe
+        111-115  paragraph "Where GitHub's CLI is installed ..."
+        117-119  paragraph "e. Add `ANTHROPIC_API_KEY` ..."
+        121      paragraph "f. Delete the key file:"
+        123-125  fence, text: shred -u ~/specfirst-exam.key
+        127      paragraph "A line end after the key is harmless: ..."
+       129-137  list item 4
+
+5. tools.sh: no `gh` and no `gh.exe` on WSL's path (as step 3 d says);
+   no cmark or pandoc to render with.
+
+Not run (the brief): the unit tests, workflow_check, `exam check`,
+`specfirst gate exam-2` and scripts/clean_clone_gate.sh. No code, test,
+workflow or lock changed since `b697ca6` (above), nor, by passes 7 and
+8, since `cc69436`, where pass 6 ran them.
+
+### Step 3, rendered and read as the owner reads it
+
+As in pass 8, each lettered paragraph starts at column 3, the content
+column of item 3, and goes on at column 6; "a." to "f." are no list
+markers, so each renders as a paragraph that begins with its letter.
+Each fence opens and closes at column 6, a fenced block of item 3. The
+moved paragraph of the `gh` route (lines 111-115) starts at column 6,
+three spaces into the item, one short of an indented code block: a
+paragraph of item 3 after d's fence, so it reads as part of d. Its code
+span runs over a line end (lines 112-113); markdown-it-py keeps the
+three extra spaces of line 113 inside the span ("<    ~/..."), where
+CommonMark's paragraph rule strips a line's leading spaces; bash reads
+either alike. Item 4 follows at line 129. Item 3 now holds nine
+paragraphs and three fenced blocks (pass 8: eight and three).
+
+In order, docs/exam.md lines 64-127, on a Windows 11 PC with WSL:
+
+1. The rule: no screen a session reads, no editor, no page of the
+   browser's usual window, "or into any other file of this PC" (P8-N3):
+   the key file of step 2 is no longer caught by it.
+2. a. Unchanged.
+3. b. A private window; GitHub's "Add environment secret" form; the web
+   vault in a second tab. The copy is "not a vault kept in a file of
+   this PC", and a client of the same vault signed in on this PC (an
+   extension, a program) is signed out first, unless it locks and opens
+   only with the typed master password (no PIN, no remembered unlock)
+   (P8-N1). The owner can do this before c: see which clients are signed
+   in and how each unlocks. Signed out, a client gets no copy of the new
+   item while step 3 runs; one that opens only with the typed master
+   password keeps an encrypted copy on C:, the copy passes 7 and 8
+   accepted.
+4. c. Unchanged.
+5. d. The paste into the secret and into the vault, the clipboard
+   overwritten at once; then the `gh` route, now inside d and before f
+   (P8-N2). Where gh runs with the owner's login it reads the key file,
+   which still exists, and sets the secret instead of the paste. An
+   owner who reads in order meets it after the paste; run then, it sets
+   the same value again, so nothing breaks. See P9-N2 for the shell.
+6. e. Unchanged.
+7. f. Unchanged.
+8. After f: the line end alone.
+
+Each instruction can be followed in that order. After f the key is in
+the environment's secret and in the password manager's service,
+encrypted: the key file shredded, no editor, the clipboard overwritten
+after each secret that went through it and its history off, the private
+window and its two tabs closed, and each client of the vault on this PC
+signed out or locked under the typed master password. The guide makes
+no copy on the machine the agents use beyond the encrypted one passes 7
+and 8 accepted; a client signed in again after step 3 is P9-N1. The
+`gh` route reads the key file in place and writes nothing.
+
+### The texts, side by side
+
+- "The limit, stated" (unchanged): steps 2 and 3 trust the owner's own
+  Windows session while they run.
+- ADR-041's Consequences, the report's Limits and kits/seeds/README.md
+  now name that trust after GitHub's hosted runner (P8-N5), in the same
+  words; the README still points to "The limit, stated". They agree with
+  docs/exam.md and with each other.
+- ADR-041 point E (unchanged): "its web vault, encrypted by its service,
+  not a file of this PC": agrees with b's "not a vault kept in a file of
+  this PC"; it does not name b's clause on clients (P9-N3).
+- The report's "For the owner" (unchanged): the key off this PC, into
+  the secret and a password manager as step 3 says. Agrees, as far as
+  P9-N3 goes.
+- The report's pass-8 table and gen.md name what `1085a7f` changed and
+  where.
+
+### The notes of pass 8, judged on 1085a7f
+
+- **P8-N1 answered.** Step 3 b says a client of the vault signed in on
+  this PC would sync the new item to a file on C:, so sign it out first,
+  unless it locks and opens only with the typed master password (no
+  PIN, no remembered unlock). That is the clause pass 8 asked for ("no
+  client of that vault on this PC, or only one that opens with the typed
+  master password alone"), said as a step. "Not a vault file or program
+  on this PC" is now "not a vault kept in a file of this PC": the
+  program is no longer excluded outright but held to the same lock. See
+  P9-N1 for after step 3.
+- **P8-N2 answered.** The paragraph now stands in d, after its fence and
+  before e and f, and its command reads `~/specfirst-exam.key`, which
+  exists until f. See P9-N2.
+- **P8-N3 answered.** "Any other file of this PC".
+- **P8-N4 answered.** The report heads the pass-7 table "pass 8 reviews
+  that change: docs/exam.md step 3 and "The limit, stated", ADR-041
+  point E, the report's order and docs/state/gen.md": every file of
+  `aede247..b697ca6`, as pass 8 listed them. gen.md says pass 7's notes
+  are answered in step 3, "The limit, stated", ADR-041 point E, the
+  report's order and gen.md, and pass 8's in step 3, the texts of the
+  limit, the report and gen.md, which is where `1085a7f` answers them.
+  The row of P6-N4 now says "whose reason pass 7 (P7-N4) found in no
+  text of the limit", which is what P7-N4 says.
+- **P8-N5 answered.** ADR-041's Consequences, the report's Limits and
+  kits/seeds/README.md state that steps 2 and 3 trust the owner's own
+  Windows session, as "The limit, stated" does.
+
+### New findings (must change before signing)
+
+None. Nothing in `1085a7f` breaks a goal or an acceptance point of #57
+or a rule of CLAUDE.md. The one place where the change makes an
+instruction work in fewer places (P9-N2) is the optional `gh` route,
+and there it stops before anything is read or set.
+
+### Notes
+
+- **P9-N1.** Step 3 b says to sign a client out "first", which holds
+  while step 3 runs. Its own reason, that a client signed in on this PC
+  syncs the item to a file on C:, holds as long as the vault holds the
+  key: a client the owner signs in again after step 3, or sets up later,
+  with a PIN or a remembered unlock, brings back P7-N3's point (a
+  process of the owner's Windows user, and so a session that reads
+  /mnt/c, may open its cache) once the guide is done. The opening's
+  copy "away from the machine the agents use" covers it if read as
+  standing, but b reads as a step. "Sign it out and keep it out", or
+  "on this PC, sign in only a client that locks and opens only with the
+  typed master password", would say so. A note, as P8-N1 was: the change
+  narrows that gap and gives its reason.
+- **P9-N2.** The `gh` route's path. At `b697ca6` it read `< <the key
+  file>`; now `< ~/specfirst-exam.key`, right in WSL's bash, where step
+  2 wrote the file. But the text says gh "is not in WSL on this PC"
+  (tools.sh agrees) and adds "in bash (Windows PowerShell 5.1 has no
+  `<`)", the answer to P4-N4, which was about a gh that is a Windows
+  program. On this PC that bash is Git Bash, whose `~` is the Windows
+  home folder: the redirect finds no file, bash says "No such file or
+  directory" and gh does not run, so nothing is set and the paste of d
+  stands. Naming the shell (where gh runs in the same bash as step 2),
+  or keeping a placeholder for the path, would fix it. Outside a
+  checkout `gh secret set` also needs `--repo` to know the repository,
+  as before the change.
+- **P9-N3.** Step 3 b now lets an encrypted copy of the key lie on C:,
+  in the cache of a client that opens only with the typed master
+  password, as passes 7 and 8 accepted. Some texts say less than that:
+  step 3's opening ("never ... into any other file of this PC"),
+  ADR-041 point E ("not a file of this PC"), the report's "For the
+  owner" ("Keep the key and the seeds off this PC"), and docs/exam.md's
+  opening and kits/seeds/README.md ("away from the machine the agents
+  use"). They agree with b only if the key inside such a vault counts as
+  no key on this PC. One clause, in b or in "The limit, stated", would
+  say so; it is the point P7-N3 made of the vault program, back through
+  the answer to P8-N1.
+
+### Verdict of pass 9
+
+The change answers P8-N1 to P8-N5. Step 3 renders as intended in GitHub
+Markdown: nine paragraphs (six of them lettered a to f) and three fenced
+blocks inside list item 3, then item 4. Read in order, each instruction
+can be followed on a Windows 11 PC with WSL (the `gh` alternative where
+gh runs in the bash that holds the key file, P9-N2), and the whole
+leaves the private key nowhere on the machine the agents use beyond the
+encrypted copy passes 7 and 8 accepted, now held to a stated lock (P9-N1
+for a later sign-in). The texts of the limit agree with step 3 and with
+each other (P9-N3 for how they put it). No code, test, workflow or lock
+changed; ruff, the lessons check and the ASCII check pass. The notes may
+follow.
+
+This signature is for `1085a7f`, on the terms of passes 6 to 8. A later
+commit that only adds the clean-clone gates of the final commit to the
+report and updates docs/state/gen.md, or that merges main without
+touching the package's files, leaves it standing. A change of code, of
+the workflow, of docs/exam.md (P9-N1, P9-N2, P9-N3) or of ADR-041
+(P9-N3) needs another pass.
+
+Verdict: signed
