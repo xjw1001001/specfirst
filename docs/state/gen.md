@@ -617,7 +617,14 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   ADaM column). `conformance.against_layers` names a column the list lets
   pass that SME-85's rule counts as used; P3's line gives the count per
   kit, for the report of gen-2c. P3's own rule (ADR-048 decision 6) is
-  unchanged. SME block of this track: SME-93 to SME-99 (base,
+  unchanged. `conformance.used_by_layers` is a stand-in for rounds' code
+  (`specfirst.score.layers.mark`, read-1e): held to the cases rounds pins
+  (WEIGHTBL, BMIBL, HEIGHTBL, RACEFL through its working column, AGE used;
+  STUDYID, SITEID, AESEQ, AESEV conformance), working columns from
+  `score.candidate.passes_through` on the kit's specs. Once read-1e is on
+  main, `against_layers` calls `layers.mark` and the stand-in goes; if
+  rounds lands before gen-2c merges, the switch is made inside gen-2c
+  (base, 2026-12-10). SME block of this track: SME-93 to SME-99 (base,
   2026-12-10); SME-100 on is real4's.
 - the gate gen-1b's probe coverage (`gate.probes_check` on
   `gate.M1_SEEDS`, run by hand without CORE, 2026-12-10): all four planted

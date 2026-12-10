@@ -18,6 +18,11 @@ premise its row names (the note of a row names what it rests on). An entry
 that a family's table does not name and that the output reads is claimed:
 data could separate it, and the probes of the kit are planted so that they
 do.
+
+The premises of the rows (a decision cannot differ on data that follow X)
+are per recommendation, pending SME review: SME-98, taken with SME-34 (the
+premise of the row of `pop.safety.rule` in `probes.REACHES`), which is of
+the same form (base, 2026-12-10).
 """
 
 from __future__ import annotations

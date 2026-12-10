@@ -101,6 +101,49 @@ def test_a_named_column_the_rule_of_the_layers_counts_as_used_is_reported():
         "adam:ADSL.AGEU", "adam:ADSL.ITTFLN"]
     # SUBJID and USUBJID: named, read by nothing, made from nothing used.
     assert conformance.against_layers(columns, edges, {"adam:ADSL.ITTFL"}, NAMED) == []
-    used = conformance.used_by_layers(edges, {"adam:ADSL.ITTFL"})
+    used = conformance.used_by_layers(columns, edges, {"adam:ADSL.ITTFL"})
     assert {"adam:ADSL.AGE", "adam:ADSL.AGEGR1", "adam:ADSL.SAFFL"} <= used
     assert "adam:ADSL.SUBJID" not in used
+
+
+# The cases tests/unit/test_layers.py of track rounds pins for ADR-046 decision 1 (read
+# 2026-12-10): the stand-in must give them the layers rounds' code gives (base).
+ROUNDS_COLUMNS = {
+    "ADSL": ["USUBJID", "STUDYID", "SITEID", "SAFFL", "TRT01A", "ARM", "AGE", "WEIGHTBL",
+             "HEIGHTBL", "BMIBL", "RACEFL"],
+    "ADAE": ["USUBJID", "AESEQ", "AEDECOD", "TRTEMFL", "ASTDT", "AESEV"],
+}
+ROUNDS_EDGES = [
+    {"type": "shows", "from": "cell:Out/1", "to": "ard:A1/1"},
+    {"type": "computes", "from": "ard:A1/1", "to": "ars:A1"},
+    *({"type": "reads", "from": "ars:A1", "to": f"adam:{column}"}
+      for column in ("ADAE.AEDECOD", "ADSL.SAFFL", "ADAE.TRTEMFL", "ADSL.TRT01A",
+                     "ADSL.USUBJID", "ADAE.USUBJID")),
+    {"type": "reads", "from": "ars:A2", "to": "adam:ADSL.AGE"},
+    {"type": "reads", "from": "ars:A2", "to": "adam:ADSL.SAFFL"},
+    {"type": "derives_from", "from": "adam:ADSL.TRT01A", "to": "adam:ADSL.ARM"},
+    {"type": "derives_from", "from": "adam:ADSL.ARM", "to": "sdtm:DM.ARM"},
+    {"type": "derives_from", "from": "adam:ADAE.TRTEMFL", "to": "adam:ADAE.ASTDT"},
+    {"type": "derives_from", "from": "adam:ADAE.TRTEMFL", "to": "adam:ADSL.TRTSDT"},
+    {"type": "derives_from", "from": "adam:ADSL.BMIBL", "to": "adam:ADSL.WEIGHTBL"},
+    {"type": "derives_from", "from": "adam:ADSL.BMIBL", "to": "adam:ADSL.HEIGHTBL"},
+    {"type": "derives_from", "from": "adam:ADSL.SITEID", "to": "sdtm:DM.SITEID"},
+]
+ROUNDS_BOUND = {"adam:ADSL.WEIGHTBL", "adam:ADSL._race_any", "ars:AS_SAF"}
+ROUNDS_THROUGH = {"adam:ADSL.RACEFL": ["_race_any"]}
+
+
+def test_the_stand_in_gives_the_layers_rounds_pins():
+    used = conformance.used_by_layers(ROUNDS_COLUMNS, ROUNDS_EDGES, ROUNDS_BOUND,
+                                      ROUNDS_THROUGH)
+    # used when a decision sets them (WEIGHTBL; RACEFL through its working column), made
+    # from one a decision sets (BMIBL), one a used column is made from (HEIGHTBL), or read
+    # by an analysis no cell shows (AGE)
+    assert {"adam:ADSL.WEIGHTBL", "adam:ADSL.BMIBL", "adam:ADSL.HEIGHTBL",
+            "adam:ADSL.RACEFL", "adam:ADSL.AGE"} <= used
+    # conformance
+    assert not used & {"adam:ADSL.STUDYID", "adam:ADSL.SITEID", "adam:ADAE.AESEQ",
+                       "adam:ADAE.AESEV"}
+    # Planted: without its working column RACEFL is no longer decided.
+    assert "adam:ADSL.RACEFL" not in conformance.used_by_layers(
+        ROUNDS_COLUMNS, ROUNDS_EDGES, ROUNDS_BOUND)

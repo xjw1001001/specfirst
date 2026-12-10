@@ -100,44 +100,67 @@ def listing() -> list[str]:
     return found
 
 
-def used_by_layers(edges: list[dict], bound: set[str]) -> set[str]:
-    """The nodes in the layers `printed` or `used` of ADR-046 decision 1 (SME-85): read by
-    an analysis (behind a printed cell or not), set by a decision or made from a column a
-    decision sets, and every column one of those is made from. Read from the words of the
-    decision on track rounds, not from its code (specfirst.score.layers), which main does
-    not have yet."""
-    forward: dict[str, set[str]] = {}
-    made_from: dict[str, set[str]] = {}
+def used_by_layers(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
+                   through: dict[str, list[str]] | None = None) -> set[str]:
+    """The ADaM columns in the layers `printed` or `used` of ADR-046 decision 1 (SME-85):
+    read by an analysis, behind a printed cell or not; a column whose values can change
+    with a decision (a decision sets it, one of its working columns or a column it derives
+    from); and every column one of those derives from.
+
+    A stand-in: once read-1e of the track rounds is on main, `against_layers` calls
+    `specfirst.score.layers.mark` and this goes (base, 2026-12-10). Until then it follows
+    that decision and its code on track rounds, and a unit test holds it to the cases
+    rounds pins (tests/unit/test_layers.py there). `through`: ADaM column -> the working
+    columns its rule passes through (`specfirst.score.candidate.passes_through`)."""
+    through = through or {}
+    following: dict[str, set[str]] = {}
+    reading: dict[str, set[str]] = {}
     for edge in edges:
-        if edge["type"] in ("shows", "computes", "reads", "derives_from"):
-            forward.setdefault(edge["from"], set()).add(edge["to"])
         if edge["type"] == "derives_from":
-            made_from.setdefault(edge["to"], set()).add(edge["from"])
-    reached, stack = set(), sorted(bound)
+            following.setdefault(edge["from"], set()).add(edge["to"])
+        elif edge["type"] in ("shows", "computes", "reads"):
+            reading.setdefault(edge["from"], set()).add(edge["to"])
+
+    def closure(start: set[str]) -> set[str]:
+        seen, stack = set(start), list(start)
+        while stack:
+            for nxt in following.get(stack.pop(), ()):
+                if nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        return seen
+
+    read: set[str] = set()
+    stack = sorted({edge["from"] for edge in edges
+                    if edge["from"].startswith(("cell:", "ars:"))})
     while stack:
         node = stack.pop()
-        if node not in reached:
-            reached.add(node)
-            stack += made_from.get(node, ())
-    seen: set[str] = set()
-    stack = sorted(reached | {edge["from"] for edge in edges
-                              if edge["from"].startswith(("cell:", "ars:"))})
-    while stack:
-        node = stack.pop()
-        if node not in seen:
-            seen.add(node)
-            stack += forward.get(node, ())
-    return seen
+        if node not in read:
+            read.add(node)
+            stack += reading.get(node, ())
+    decided_elements = {element for element in bound if element.startswith("adam:")}
+
+    def decided(column: str) -> bool:
+        dataset = column.rsplit(".", 1)[0]
+        own = {column} | {f"{dataset}.{name}" for name in through.get(column, [])}
+        return bool(own & decided_elements)
+
+    every = {f"adam:{dataset}.{column}" for dataset, names in columns.items()
+             for column in names}
+    changeable = {column for column in every
+                  if any(decided(other) for other in closure({column}))}
+    return closure({node for node in read if node.startswith("adam:")} | changeable) & every
 
 
 def against_layers(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
-                   named: dict[tuple[str, str], tuple[str, str]] | None = None) -> list[str]:
+                   named: dict[tuple[str, str], tuple[str, str]] | None = None,
+                   through: dict[str, list[str]] | None = None) -> list[str]:
     """The columns of a kit that P3 lets pass by their name in this list alone while the
     rule of SME-85 counts them as used: such a column is not there for conformance alone,
     and its name here would contradict that rule."""
     named = COLUMNS if named is None else named
     needed = set(orphans(columns, edges, bound, {}))
-    used = used_by_layers(edges, bound)
+    used = used_by_layers(columns, edges, bound, through)
     return sorted(column for column in needed & used
                   if tuple(column.removeprefix("adam:").split(".", 1)) in named)
 
