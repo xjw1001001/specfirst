@@ -1,0 +1,331 @@
+clean clone gate issue-32
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 930405); not taken again
+resources: 980.2 GB free on the folder of the clone (/tmp), floor 8 GB
+resources: 438.4 GB free on the host drive C: that holds the WSL disk (registry), floor 8 GB
+resources: 12.7 GB of memory available, floor 2 GB
+repository: /mnt/d/trial_work/specfirst/.git
+commit:     e5eaa4328af220085cebac0ce9ad283b009a95a3
+clone:      /tmp/specfirst-clean-MmNeWb/specfirst
+environment and cache: /tmp/specfirst-clean-MmNeWb/env
+
+$ git clone --quiet --no-local /mnt/d/trial_work/specfirst/.git /tmp/specfirst-clean-MmNeWb/specfirst
+
+$ git -C /tmp/specfirst-clean-MmNeWb/specfirst checkout --quiet --detach e5eaa4328af220085cebac0ce9ad283b009a95a3
+
+$ git -C /tmp/specfirst-clean-MmNeWb/specfirst log -1 --format=%H %s
+e5eaa4328af220085cebac0ce9ad283b009a95a3 issue-32: review pass 2 signed; its two findings fixed (P2-1, P2-2)
+
+$ bash env/install.sh
+python environment: /tmp/specfirst-clean-MmNeWb/env/venv-specfirst-1896083132
+R library: /tmp/specfirst-clean-MmNeWb/env/r-lib
+R packages: 99 wanted, 99 to install from https://packagemanager.posit.co/cran/__linux__/noble/2026-11-10
+R library matches the lock: 99 packages in /tmp/specfirst-clean-MmNeWb/env/r-lib
+CDISC CORE v1.0.0: /tmp/specfirst-clean-MmNeWb/env/core/f3282a0d870b-d90ef34c553d
+source: fetched f3282a0d870bbdf57e326e9992cceea3ed0d9af5
+python     3.12.3  (/tmp/specfirst-clean-MmNeWb/env/venv-specfirst-1896083132/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  983.2 GB free on the build path; 983.2 GB free on the temporary folder; 438.4 GB free on the host drive C: of the WSL disk (registry); 12.5 GB of memory available
+resources  heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller
+doctor: ok
+
+$ specfirst fetch
+cache: /tmp/specfirst-clean-MmNeWb/env/cache
+ok   p7              fetched  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           fetched  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             fetched  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              fetched  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          fetched  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           fetched  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           fetched  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            fetched  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           fetched  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        fetched  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   fetched  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  fetched  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      fetched  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+
+$ specfirst gate issue-32 --clean
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 930405); not taken again
+resources: 980.3 GB free on the build path, floor 2 GB
+resources: 980.3 GB free on the temporary folder, floor 2 GB
+resources: 438.4 GB free on the host drive C: that holds the WSL disk (registry), floor 2 GB
+resources: 12.4 GB of memory available, floor 1 GB
+gate issue-32 at commit e5eaa4328af220085cebac0ce9ad283b009a95a3 (clean)
+
+== [1/11] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-MmNeWb/env/venv-specfirst-1896083132/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  980.3 GB free on the build path; 980.3 GB free on the temporary folder; 438.4 GB free on the host drive C: of the WSL disk (registry); 12.5 GB of memory available
+resources  heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller
+doctor: ok
+-- PASS environment (0.8 s)
+
+== [2/11] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-MmNeWb/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (0.9 s)
+
+== [3/11] lint: ruff check .
+All checks passed!
+-- PASS lint (0.2 s)
+
+== [4/11] registry: specfirst methods
+count.subjects                     descriptive  4 statements  python+r operations: n; options: -
+display.pattern.signed             display      2 statements  python   operations: text; options: rounding=half_away_from_zero
+display.pattern                    display      8 statements  python   operations: text; options: rounding=half_away_from_zero
+display.round.half_away_from_zero  display      5 statements  python   operations: text; options: -
+display.round.half_even            display      6 statements  python   operations: text; options: -
+estimate.km_product_limit          descriptive  9 statements  python+r operations: n_events, n_censored, median, median_lower_cl, median_upper_cl; options: censor=[], ci_transform=log_log, confidence_level=95
+model.ancova.dose_response         model        6 statements  r        operations: p_value, estimate; options: covariates=[], df=residual, dose=grouping_value, factors=[], model=continuous_dose
+model.ancova.lsmeans               model        8 statements  r        operations: lsmean, se, lower_cl, upper_cl; options: confidence_level=95, covariates=[], df=residual, factors=[], weights=equal
+model.ancova.pairwise              model        7 statements  r        operations: estimate, se, lower_cl, upper_cl, p_value; options: confidence_level=95, covariates=[], df=residual, factors=[], reference=None
+model.cox_ph                       model        8 statements  r        operations: estimate, se, hazard_ratio, lower_cl, upper_cl, p_value; options: censor=[], confidence_level=95, covariates=[], factors=[], reference=None, strata=[], ties=breslow
+model.mmrm.lsmeans                 model       11 statements  r        operations: lsmean, se, lower_cl, upper_cl; options: at=last, by_visit=[], confidence_level=95, covariance=unstructured, covariates=[], df=kenward_roger_linear, factors=[], treatment_by_visit=yes, visit=[]
+model.mmrm.pairwise                model        7 statements  r        operations: estimate, se, lower_cl, upper_cl, p_value; options: at=last, by_visit=[], confidence_level=95, covariance=unstructured, covariates=[], df=kenward_roger_linear, factors=[], reference=None, treatment_by_visit=yes, visit=[]
+percent.subjects                   descriptive  6 statements  python+r operations: pct; options: -
+summary.continuous                 descriptive 10 statements  python+r operations: n, mean, sd, median, q1, q3, min, max; options: quantile_definition=sas5, sd_denominator=n_minus_1
+test.anova.oneway                  test         5 statements  python+r operations: p_value; options: -
+test.chisq                         test         6 statements  python+r operations: p_value; options: correction=none
+test.cmh                           test         7 statements  python+r operations: p_value; options: scores=table, statistic=general_association, strata=[]
+test.fisher.exact                  test         8 statements  python+r operations: p_value; options: alternative=two_sided
+test.logrank                       test         5 statements  python+r operations: p_value; options: censor=[], strata=[]
+methods: 19 entries
+-- PASS registry (0.2 s)
+
+== [5/11] engine manifest: specfirst engines manifest --check
+engines: 10 entries, 1 superseded; env/engines.json is the manifest of the checkout
+planted: a lock changed and the manifest not written again: seen
+-- PASS engine manifest (0.0 s)
+
+== [6/11] unit tests: pytest -m "not evidence" -q
+........................................................................ [  3%]
+........................................................................ [  6%]
+........................................................................ [  9%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 18%]
+........................................................................ [ 21%]
+........................................................................ [ 24%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.........................................                                [100%]
+2345 passed, 82 deselected in 1752.99s (0:29:12)
+-- PASS unit tests (1754.7 s)
+
+== [7/11] method vectors: SPECFIRST_STRICT=1 pytest tests/methods -s -q
+
+--- python-vectors
+Python implementations: 168 cases of 13 methods, 0 differences
+.
+--- r-vectors
+R implementations: 179 cases of 15 methods, 0 differences
+.
+--- exact-arithmetic
+expected values computed again in exact arithmetic: 179 cases, 0 differences; written by hand: 63 cases (the display rules)
+.
+--- fisher-r
+2 x 3 2 x 3                                                   Python 0.13419913419913376    R 0.13419913419913415    fisher.test 0.13419913419913387
+3 x 3 3 x 3                                                   Python 0.2671753203049479     R 0.26717532030494984    fisher.test 0.26717532030494506
+3 x 3 3 x 3 of the size of a laboratory shift table           Python 0.4464490858573885     R 0.4464490858574556     fisher.test 0.44644908585743115
+3 x 3 3 x 3 with tables of equal probability                  Python 0.999999999999996      R 1                      fisher.test 0.9999999999999984
+3 x 3 rows and columns of zeros are left out                  Python 0.4857142857142849     R 0.4857142857142856     fisher.test 0.4857142857142856
+2 x 4 2 x 4                                                   Python 0.4587455887765525     R 0.45874558877654853    fisher.test 0.4587455887765442
+4 x 2 4 x 2: the same table turned                            Python 0.4587455887765526     R 0.45874558877654853    fisher.test 0.4587455887765442
+4 x 3 4 x 3                                                   Python 0.4410161267304116     R 0.4410161267304153     fisher.test 0.44101612673041296
+2 x 3 2 x 3 with one table a relative 2.7e-07 more probable:  Python 0.06040878692449231    R 0.060408786924501114   fisher.test 0.06533690837383269  (a table 2.666e-07 more probable)
+2 x 3 2 x 3 with one table a relative 3.2e-07 more probable:  Python 0.009798846806875698   R 0.009798846806877703   fisher.test 0.011455024125087577  (a table 3.209e-07 more probable)
+tables larger than 2 x 2: 10; with a table just above the observed probability, where fisher.test is looser: 2
+.
+--- fisher-limit
+R, with a limit of 50 tables: the R vectors run exited 1: Error: test.fisher.exact: more than 50 tables to sum; the method does not approximate
+.
+--- model-vectors
+model-based methods in R: 74 cases of 6 methods, 0 differences
+planted: model.ancova.dose_response always with dose = group_rank: 7 cases differ
+planted: model.ancova.lsmeans always with weights = equal: 1 cases differ
+planted: model.ancova.pairwise always with df = residual: 1 cases differ
+planted: model.cox_ph always with ties = breslow: 7 cases differ
+planted: model.cox_ph always with ties = efron: 5 cases differ
+planted: model.cox_ph always with ties = discrete: 8 cases differ
+planted: model.mmrm.lsmeans always with at = last: 2 cases differ
+planted: model.mmrm.pairwise always with df = kenward_roger_linear: 1 cases differ
+.
+--- survival
+model.cox_ph: 1 data sets with tied event times under all three ties, 1 without ties under two or more
+curve data: 17 cases, the rows of a tied time in another order in R in 10
+planted in the curve data: a censored record counted as an event: 12 times differ
+planted in the curve data: the censored rows moved to another time: 16 times differ
+planted: estimate.km_product_limit, ci_transform always log_log: 3 cases differ
+planted: estimate.km_product_limit, confidence_level always 95: 1 cases differ
+planted: estimate.km_product_limit, a censored record at an event time not at risk at it: 1 cases differ
+planted: estimate.km_product_limit, a censored record at an event time counted as an event: 10 cases differ
+planted: test.logrank, never stratified: 3 cases differ
+planted: test.logrank, a censored record at an event time not at risk at it: 7 cases differ
+..
+8 passed in 29.25s
+-- PASS method vectors (29.6 s)
+
+== [8/11] survival: SPECFIRST_STRICT=1 pytest tests/survival -s -q
+
+--- S1-engines
+ard:A_KM/M_KM_1/Trt_High: Python 61, R 61
+ard:A_KM/M_KM_1/Trt_Low: Python 62, R 62
+ard:A_KM/M_KM_1/Trt_Pbo: Python 29, R 29
+ard:A_KM/M_KM_2/Trt_High: Python 23, R 23
+ard:A_KM/M_KM_2/Trt_Low: Python 22, R 22
+ard:A_KM/M_KM_2/Trt_Pbo: Python 57, R 57
+ard:A_KM/M_KM_3/Trt_High: Python 36.0, R 36
+ard:A_KM/M_KM_3/Trt_Low: Python 33.0, R 33
+ard:A_KM/M_KM_3/Trt_Pbo: Python None, R None
+ard:A_KM/M_KM_4/Trt_High: Python 23.0, R 23
+ard:A_KM/M_KM_4/Trt_Low: Python 27.0, R 27
+ard:A_KM/M_KM_4/Trt_Pbo: Python None, R None
+ard:A_KM/M_KM_5/Trt_High: Python 46.0, R 46
+ard:A_KM/M_KM_5/Trt_Low: Python 48.0, R 48
+ard:A_KM/M_KM_5/Trt_Pbo: Python None, R None
+ard:A_LR/M_LR_1/*: Python 8.177716313863596e-14, R 8.177716313863383e-14
+ard:A_LR_SEX/M_LR_1/*: Python 1.3570223674055626e-13, R 1.3570223674055356e-13
+S1: 17 rows in both engines, largest relative difference 2.6e-14 (allowed 1e-09); 152 events, 102 censored records
+.
+--- S2-curves
+S2: Placebo: 58 rows; 3 times with an event and a censored record (64, 70, 177); the same by place: False; the same as multisets: True
+S2: Xanomeline Low Dose: 63 rows; 7 times with an event and a censored record (5, 24, 28, 35, 39, 41, ...); the same by place: False; the same as multisets: True
+S2: Xanomeline High Dose: 59 rows; 9 times with an event and a censored record (1, 14, 15, 18, 22, 29, ...); the same by place: False; the same as multisets: True
+S2 planted: the censored records at day 64 counted as events: 29 times differ; first: group 'Placebo', time 64: rows [event 2 S=0.7418985315409492 n=58], the reference [event 1 S=0.7551467196041804 n=58; censored 1 S=0.7551467196041804 n=58]
+.
+--- S3-ties
+S3: Xanomeline Low Dose against placebo, hazard ratio: breslow 4.119087453499084, efron 4.147704103359186, discrete 4.175720755029593
+S3: Xanomeline High Dose against placebo, hazard ratio: breslow 4.9833819795566425, efron 5.025970043532146, discrete 5.073624557103616
+.
+--- S4-recompute
+S4: A_KM: reproduced, 15 rows, largest relative difference 0.0e+00
+S4: A_LR: reproduced, 1 rows, largest relative difference 3.2e-14
+S4: A_LR_SEX: reproduced, 1 rows, largest relative difference 3.5e-15
+S4: A_COX_BRESLOW: reproduced, 12 rows, largest relative difference 4.8e-09
+S4: A_COX_EFRON: reproduced, 12 rows, largest relative difference 4.7e-09
+S4: A_COX_DISCRETE: reproduced, 12 rows, largest relative difference 4.1e-09
+.
+--- S5-planted
+S5: A_KM: planted ('ci_transform', ['log']), differs
+S5: A_LR: reproduced
+S5: A_LR_SEX: planted ('strata', []), differs
+S5: A_COX_BRESLOW: planted ('ties', ['efron']), differs
+S5: A_COX_EFRON: reproduced
+S5: A_COX_DISCRETE: reproduced
+.
+5 passed in 7.27s
+-- PASS survival (7.6 s)
+
+== [9/11] lessons: python -m specfirst.lessons
+lessons: 128 rows, numbered 1 to 128
+planted: lesson 128 a second time: seen
+planted: lesson 130 after lesson 128: seen
+planted: a branch and main that each add another lesson 128: seen
+planted: a branch that gives lesson 128 of main another row: seen
+-- PASS lessons (0.0 s)
+
+== [10/11] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-MmNeWb/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.3 s)
+
+== [11/11] ASCII: python -m specfirst.asciicheck
+ASCII check: 1416 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.2 s)
+
+PASS  environment          0.8 s
+PASS  pins                 0.9 s
+PASS  lint                 0.2 s
+PASS  registry             0.2 s
+PASS  engine manifest      0.0 s
+PASS  unit tests        1754.7 s
+PASS  method vectors      29.6 s
+PASS  survival             7.6 s
+PASS  lessons              0.0 s
+PASS  cache untouched      0.3 s
+PASS  ASCII                0.2 s
+GATE issue-32: PASS
+
+clean clone gate issue-32: PASS (clone: /tmp/specfirst-clean-MmNeWb/specfirst)
+The log is in build/gates/issue-32/ here; the clone is deleted now unless
+SPECFIRST_KEEP_CLONE=1 (docs/lessons.md, lesson 73).
+copied: the clone's build/gates/issue-32/ to build/gates/issue-32/clone/ here
+clone deleted: /tmp/specfirst-clean-MmNeWb

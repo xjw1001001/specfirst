@@ -382,7 +382,7 @@ Other open points:
   footnote's arms (dose levels of the vocabulary, arms of the map), doses
   and negations. On a population line a name is read before the set words
   around it, and `same_analysis_set` holds only a term of the vocabulary
-  (lesson 156). After the second review pass (F12 to F16, lesson 158): the
+  (lesson 162). After the second review pass (F12 to F16, lesson 164): the
   relation and the sign before a number are part of it (a minus sign or a
   dash of a PDF too), in titles as well; a footnote's numbers in the order
   each first stands; a set's name anywhere in a footnote, with a qualifier
@@ -396,7 +396,7 @@ Other open points:
   differs (`Verdict.facts`). A number said again is read once (the
   limit). The parsed grid's `header` and `source` are compared with
   nothing: a word moved there is caught by nothing (F6). After the third
-  review pass (F18 to F22, lesson 159): the marks before a number are read
+  review pass (F18 to F22, lesson 165): the marks before a number are read
   across any blank, "+/-" is the plus-minus sign; a footnote's qualifiers
   are a fact of its sets wherever they stand; and what a footnote or a
   population line holds besides the facts read is compared as it stands
@@ -410,7 +410,7 @@ Other open points:
   "less" with no "than" after it reads as "minus" (the pilot's CSR writes
   "minus" where ours has "less"); a plus written onto a word with no digit
   after it ("CIBIC+") is part of the word. After the fourth review pass
-  (F23 to F26, lesson 159): the numbers, the marks and the words stand in
+  (F23 to F26, lesson 165): the numbers, the marks and the words stand in
   one sequence in the order of the text ("4 or more" is not "more than
   4"; "less" after "or" is a bound), and the words are the catalogue's
   lists `relation_words` (39) and `number_words` (37), per recommendation,
@@ -434,16 +434,20 @@ Other open points:
   counts "N86" and "N (86)". Reviewer B signed pass 5 of issue #39. After
   the sixth review pass (F32 to F34): a qualifier of a set alone is no
   fact the rule of `footnote_reworded` can hold (it must still be the
-  same; lesson 162); "and" before a word of a relation is read apart from
+  same; lesson 168); "and" before a word of a relation is read apart from
   it (BACKLOG `i43.and-bound`, a unit test of today's verdict), and around
   a number said again a word of the lists is not read either; code only,
   the tree does not move. Reviewer A signed pass 7 of issue #43 (F32 to
   F34 closed; F35 and F36, notes on wording and a test, are left for the
   merge with F11). At the merge with main `a257938` the lessons of issues
   #43 and #39 were renumbered from 107-120 to 149-162 (the old number plus
-  42), with their references; the review files keep the old numbers.
+  42), with their references; the review files keep the old numbers. At
+  the merge with main `4c86b7c` (issue #32's lessons 149 to 154) they
+  became 155-168 (plus 6 again); the review files keep the numbers they
+  had when written (passes 1 to 7: 107-120; the addendum to pass 7:
+  149-162).
   The branch (2026-12-09): `origin/track/real` is at `3088171`, whose
-  review text names the Windows user folder in two lines (lesson 161);
+  review text names the Windows user folder in two lines (lesson 167);
   `e8bf4db` is the same commit with `<user>` there. To rewrite the public
   branch is the owner's decision (held, base's answer of 2026-12-09):
   push nothing on top of `3088171`; a push before the owner answers goes

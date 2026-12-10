@@ -300,6 +300,196 @@ def cmh_p(strata: Sequence[Sequence[Sequence[int]]], values: Sequence[float] | N
     return float(chdtrc(df, q_value))
 
 
+# ---- estimate.km_product_limit, test.logrank (issue #32, ADR-045) ----------------
+
+KM_TRANSFORMS = ("log_log", "log", "linear")
+# estimate.km_product_limit, statement 7: R survival's tolerance, sqrt(.Machine$double.eps).
+HALF_TOLERANCE = 2.0 ** -26
+
+
+def time_records(time: Sequence[object], censor: Sequence[object],
+                 where: str = "time-to-event") -> list[tuple[float, bool]]:
+    """(time, is an event) of every record with a time and a censor value
+    (estimate.km_product_limit, statement 1; rule I20)."""
+    if len(time) != len(censor):
+        raise MethodError(f"{where}: {len(time)} times and {len(censor)} censor values")
+    found = []
+    for t, c in zip(time, censor, strict=True):
+        if _missing(t) or _missing(c):
+            continue
+        if isinstance(t, str | bool) or isinstance(c, str | bool):
+            raise MethodError(f"{where}: a time and a censor value are numbers, not "
+                              f"{t!r} and {c!r}")
+        t, c = float(t), float(c)
+        if not math.isfinite(t) or not math.isfinite(c):
+            raise MethodError(f"{where}: a time or censor value is not finite")
+        if t < 0:
+            raise MethodError(f"{where}: a negative time, {t!r}")
+        found.append((t, c == 0))
+    return found
+
+
+def km_table(time: Sequence[object], censor: Sequence[object]) -> list[dict]:
+    """estimate.km_product_limit, statements 2, 3 and 5: one row per distinct time with
+    n(t), d(t), c(t), S(t) and V(t) (NaN where S(t) is 0)."""
+    records = time_records(time, censor, "estimate.km_product_limit")
+    events: dict[float, int] = {}
+    censored: dict[float, int] = {}
+    for t, event in records:
+        into = events if event else censored
+        into[t] = into.get(t, 0) + 1
+    rows, n, s, v = [], len(records), 1.0, 0.0
+    for t in sorted(set(events) | set(censored)):
+        d, c = events.get(t, 0), censored.get(t, 0)
+        if d:
+            s = s * ((n - d) / n)
+            v = math.nan if (math.isnan(v) or n == d) else v + d / (n * (n - d))
+        rows.append({"time": t, "n": n, "d": d, "c": c, "s": s, "v": v})
+        n -= d + c
+    return rows
+
+
+def km_curve(time: Sequence[object], censor: Sequence[object]) -> list[tuple]:
+    """The data of the curve (statement 4): (time, mark, count, S(t), n(t)), one row per
+    time and mark, the event row of a time before its censored row."""
+    found = []
+    for row in km_table(time, censor):
+        if row["d"]:
+            found.append((row["time"], "event", row["d"], row["s"], row["n"]))
+        if row["c"]:
+            found.append((row["time"], "censored", row["c"], row["s"], row["n"]))
+    return found
+
+
+def km_limits(s: float, v: float, transform: str, z: float) -> tuple[float, float]:
+    """The pointwise limits of S(t) (statement 6); NaN where they are missing."""
+    if math.isnan(v) or s == 0:
+        return math.nan, math.nan
+    root = math.sqrt(v)
+    if transform == "linear":
+        low, high = s - z * s * root, s + z * s * root
+    elif transform == "log":
+        low, high = s * math.exp(-z * root), s * math.exp(z * root)
+    elif transform == "log_log":
+        if s == 1:
+            return math.nan, math.nan
+        log_s = math.log(s)
+        g, h = math.log(-log_s), z * root / abs(log_s)
+        low, high = math.exp(-math.exp(g + h)), math.exp(-math.exp(g - h))
+    else:
+        raise MethodError(f"estimate.km_product_limit: unknown ci_transform {transform!r}")
+    return min(max(low, 0.0), 1.0), min(max(high, 0.0), 1.0)
+
+
+def km_median(times: Sequence[float], curve: Sequence[float]) -> float | None:
+    """Statement 7: where the step curve C comes down to 1/2. `curve` holds C at every
+    time of the records, in increasing order of `times`, NaN where it is missing."""
+    if not times:
+        return None
+    points = [(0.0, 1.0), *zip(times, curve, strict=True)]
+    if all(math.isnan(c) or c > 0.5 for _, c in points):
+        return None
+    # Only the first point of each value of C stays; the missing values are one value.
+    kept: list[tuple[float, float]] = []
+    values: set[float] = set()
+    missing_kept = False
+    for at, c in points:
+        if math.isnan(c):
+            if not missing_kept:
+                missing_kept = True
+                kept.append((at, c))
+        elif c not in values:
+            values.add(c)
+            kept.append((at, c))
+
+    def time_of_largest(level: float) -> float | None:
+        """The time of the kept point with the largest value of C at most `level`."""
+        under = [(c, at) for at, c in kept if not math.isnan(c) and c <= level]
+        return max(under)[1] if under else None
+
+    a = time_of_largest(0.5 + HALF_TOLERANCE)
+    b = time_of_largest(0.5 - HALF_TOLERANCE)
+    end = kept[-1][1]
+    if a is not None and not math.isnan(end) and abs(end - 0.5) < HALF_TOLERANCE:
+        return (a + times[-1]) / 2  # C ends at 1/2: the midpoint of that last part
+    if a is None or b is None:
+        return None
+    return (a + b) / 2
+
+
+def km_summary(time: Sequence[object], censor: Sequence[object], ci_transform: str = "log_log",
+               confidence_level: int = 95) -> dict[str, float | int | None]:
+    """estimate.km_product_limit: the counts, the median and the limits of the median."""
+    from scipy.special import ndtri
+
+    if ci_transform not in KM_TRANSFORMS:
+        raise MethodError(f"estimate.km_product_limit: unknown ci_transform {ci_transform!r}")
+    table = km_table(time, censor)
+    result: dict[str, float | int | None] = {
+        "n_events": sum(row["d"] for row in table),
+        "n_censored": sum(row["c"] for row in table),
+        "median": None, "median_lower_cl": None, "median_upper_cl": None}
+    if not table:
+        return result
+    z = float(ndtri((1 + confidence_level / 100) / 2))
+    times = [row["time"] for row in table]
+    limits = [km_limits(row["s"], row["v"], ci_transform, z) for row in table]
+    result["median"] = km_median(times, [row["s"] for row in table])
+    result["median_lower_cl"] = km_median(times, [low for low, _ in limits])
+    result["median_upper_cl"] = km_median(times, [high for _, high in limits])
+    return result
+
+
+def logrank_p(time: Sequence[object], censor: Sequence[object], group: Sequence[int | None],
+              groups: int, strata: Sequence[object] | None = None) -> float | None:
+    """test.logrank: `group` holds the index of a record's group (None for none) among
+    `groups` groups; `strata` a stratum key per record (None where a stratum column is
+    missing), or None for one stratum."""
+    import numpy as np
+    from scipy.special import chdtrc
+
+    keys = list(strata) if strata is not None else [()] * len(time)
+    if not len(time) == len(censor) == len(group) == len(keys):
+        raise MethodError("test.logrank: the records' columns differ in length")
+    rows = []
+    for t, c, g, k in zip(time, censor, group, keys, strict=True):
+        if g is None or k is None:
+            continue
+        found = time_records([t], [c], "test.logrank")
+        if found:
+            rows.append((*found[0], int(g), k))
+    present = sorted({g for _, _, g, _ in rows})
+    if len(present) < 2 or not any(event for _, event, _, _ in rows):
+        return None
+    position = {g: i for i, g in enumerate(present)}
+    r = len(present)
+    u = np.zeros(r)
+    v = np.zeros((r, r))
+    for stratum in sorted({k for _, _, _, k in rows}, key=repr):
+        here = [(t, e, position[g]) for t, e, g, k in rows if k == stratum]
+        times = np.array([t for t, _, _ in here])
+        events = np.array([e for _, e, _ in here], dtype=bool)
+        member = np.array([g for _, _, g in here])
+        for t in sorted({t for t, e, _ in here if e}):
+            at_risk = times >= t
+            died = (times == t) & events
+            n, d = int(at_risk.sum()), int(died.sum())
+            n_g = np.array([(at_risk & (member == i)).sum() for i in range(r)], dtype=float)
+            d_g = np.array([(died & (member == i)).sum() for i in range(r)], dtype=float)
+            u += d_g - d * n_g / n
+            if n > 1:
+                w = d * (n - d) / (n - 1)
+                share = n_g / n
+                v += w * (np.diag(share) - np.outer(share, share))
+    singular = np.linalg.svd(v, compute_uv=False)
+    tolerance = singular.max() * max(v.shape) * 2.0 ** -52 if singular.size else 0.0
+    df = int((singular > tolerance).sum())
+    if df == 0:
+        return None
+    inverse = np.linalg.pinv(v, rcond=max(v.shape) * 2.0 ** -52, hermitian=True)
+    return float(chdtrc(df, float(u @ inverse @ u)))
+
+
 # ---- display.round.half_away_from_zero, display.round.half_even ------------------
 
 ROUNDING_RULES = {"half_away_from_zero": ROUND_HALF_UP, "half_even": ROUND_HALF_EVEN}

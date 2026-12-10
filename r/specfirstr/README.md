@@ -29,7 +29,14 @@ How it differs from the Python engine, on purpose:
   Fisher test on a table larger than 2 x 2 is summed over every table,
   because `fisher.test` does not follow the registry there
   (`test.fisher.exact`, statement 8). `tests/methods` compares both sums
-  with `fisher.test` and with exact fractions.
+  with `fisher.test` and with exact fractions. The Kaplan-Meier estimate
+  and the log-rank test (issue #32) are written in base R from the
+  registry's statements, not with `survival`, so that the recomputation
+  scripts, which use `survival::survfit` and `survival::survdiff`, check
+  them from outside; the R function lists the rows of a tied time with the
+  censored row first, the Python one with the event row first, and
+  `specfirst.machine.kmdata` compares them as multisets. The Cox model is
+  `survival::coxph` (R only, ADR-015).
 - It does not read Parquet or YAML: the locked R library has no reader for
   either. `specfirst build` hands it the columns the analyses read as JSON
   (one file per dataset) and the registry as

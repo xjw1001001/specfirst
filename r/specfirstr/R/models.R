@@ -387,3 +387,102 @@ m_mmrm_pairwise <- function(y, group, groups, visit, subject, reference, factors
   }
   out
 }
+
+# ---- the Cox proportional hazards model (issue #32, ADR-045) --------------------------
+#
+#   model.cox_ph   each treatment group against a reference group
+#
+# The fit is survival::coxph (in the lock as a recommended package of R, env/system.lock)
+# with the ties of statement 3: breslow and efron by name, discrete as coxph's "exact"
+# (the conditional logistic likelihood; statement 4). Its convergence is tightened, so
+# that the maximum is met to about the last digits a double holds; any warning of coxph
+# (a coefficient that may be infinite, no convergence) is read as "no finite maximum"
+# (statement 8). The expected values of the vectors come from
+# tests/methods/oracle_survival.py, not from coxph.
+
+MODEL_METHODS <- c(MODEL_METHODS, "model.cox_ph")
+COX_TIES <- c(breslow = "breslow", efron = "efron", discrete = "exact")
+# Newton-Raphson to a relative change of 1e-12 in the log partial likelihood (coxph's
+# default stops at 1e-9); the tolerance of its Cholesky step must stay below eps, or
+# coxph.control warns, and a warning makes every result missing here.
+COX_CONTROL <- list(eps = 1e-12, toler.chol = 1e-13, iter.max = 50, toler.inf = sqrt(1e-9))
+
+#   time, censor: numbers with NA; group: the group ID of every record, NA or "" for none
+#   factors, strata: named lists of text columns; covariates: named list of number columns
+m_cox_ph <- function(time, censor, group, groups, reference, factors = list(),
+                     covariates = list(), strata = list(), ties = "breslow",
+                     confidence_level = 95) {
+  if (!reference %in% groups) fail("the reference group ", reference, " is not a group")
+  if (!ties %in% names(COX_TIES)) fail("model.cox_ph: unknown ties '", ties, "'")
+  if (is.character(time) || is.character(censor)) {
+    fail("model.cox_ph: a time and a censor value are numbers")
+  }
+  operations <- c("estimate", "se", "hazard_ratio", "lower_cl", "upper_cl", "p_value")
+  out <- na_by_group(setdiff(groups, reference), operations)
+  # Statement 1: the model records.
+  keep <- !is.na(time) & !is.na(censor) & !is.na(group) & group != "" & group %in% groups
+  for (values in factors) keep <- keep & !is.na(values) & values != ""
+  for (values in covariates) keep <- keep & !is.na(values)
+  for (values in strata) keep <- keep & !is.na(values) & values != ""
+  if (any(time[keep] < 0)) fail("model.cox_ph: a negative time")
+  g <- as.character(group[keep])
+  frame <- data.frame(.t = as.numeric(time[keep]), .e = as.numeric(censor[keep] == 0))
+  present <- groups[groups %in% g]
+  # Statement 8: no fit without the reference, a second group and an event, and none
+  # when a group has no event (the likelihood has no finite maximum).
+  if (!reference %in% present || length(present) < 2 || sum(frame$.e) == 0) return(out)
+  for (id in present) if (sum(frame$.e[g == id]) == 0) return(out)
+  # Statement 2: the groups by position, the reference first, so that an ID is never a name.
+  ordered <- c(reference, setdiff(present, reference))
+  frame$.g <- factor(paste0("g", match(g, ordered)), levels = paste0("g", seq_along(ordered)))
+  terms <- ".g"
+  k <- 0
+  for (name in names(factors)) {
+    k <- k + 1
+    values <- as.character(factors[[name]][keep])
+    levels <- sort(unique(values), method = "radix")
+    if (length(levels) < 2) next  # a factor with one level is left out
+    column <- paste0(".f", k)
+    frame[[column]] <- factor(values, levels = levels)
+    terms <- c(terms, column)
+  }
+  k <- 0
+  for (name in names(covariates)) {
+    k <- k + 1
+    column <- paste0(".c", k)
+    frame[[column]] <- as.numeric(covariates[[name]][keep])
+    terms <- c(terms, column)
+  }
+  if (length(strata) > 0) {
+    frame$.s <- do.call(paste, c(lapply(strata, function(v) as.character(v[keep])),
+                                 sep = "\r"))
+    terms <- c(terms, "strata(.s)")
+  }
+  # coxph finds strata() by its name in the formula: bind it here, where the formula lives.
+  strata <- survival::strata
+  formula <- stats::as.formula(paste("survival::Surv(.t, .e) ~", paste(terms, collapse = " + ")),
+                               env = environment())
+  warned <- FALSE
+  fit <- withCallingHandlers(
+    tryCatch(survival::coxph(formula, data = frame, ties = COX_TIES[[ties]],
+                             control = do.call(survival::coxph.control, COX_CONTROL)),
+             error = function(e) NULL),
+    warning = function(w) {
+      warned <<- TRUE
+      invokeRestart("muffleWarning")
+    })
+  if (is.null(fit) || warned) return(out)
+  coefs <- stats::coef(fit)
+  covariance <- stats::vcov(fit)
+  names_g <- paste0(".gg", seq_along(ordered))[-1]
+  if (any(!names_g %in% names(coefs)) || anyNA(coefs[names_g])) return(out)  # not estimable
+  z <- stats::qnorm((1 + as.numeric(confidence_level) / 100) / 2)
+  for (i in seq_along(names_g)) {
+    b <- unname(coefs[[names_g[i]]])
+    se <- sqrt(covariance[names_g[i], names_g[i]])
+    out[[ordered[i + 1]]] <- list(estimate = b, se = se, hazard_ratio = exp(b),
+                                  lower_cl = exp(b - z * se), upper_cl = exp(b + z * se),
+                                  p_value = 2 * stats::pnorm(-abs(b / se)))
+  }
+  out
+}

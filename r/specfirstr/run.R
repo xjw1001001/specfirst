@@ -8,7 +8,10 @@
 # The code is sourced from this folder. It is not installed as a package:
 # `specfirst doctor` counts any package outside env/r-packages.lock as drift.
 # Only base R and jsonlite are used, and emmeans and car for the model-based methods
-# (models.R, ADR-015), from the locked library alone (lesson 6).
+# (models.R, ADR-015), from the locked library alone (lesson 6); mmrm for the mixed model,
+# and survival (a recommended package of R's own library, env/system.lock) for the Cox
+# model only: the Kaplan-Meier estimate and the log-rank test are written in base R
+# (methods.R, issue #32).
 
 lib <- Sys.getenv("SPECFIRST_R_LIBS")
 if (!nzchar(lib)) stop("SPECFIRST_R_LIBS is not set; run `. scripts/env.sh` first", call. = FALSE)

@@ -17,10 +17,10 @@ def test_the_registry_of_this_repository_is_valid(root):
     assert sorted(known.methods) == [
         "count.subjects", "display.pattern", "display.pattern.signed",
         "display.round.half_away_from_zero",
-        "display.round.half_even", "model.ancova.dose_response", "model.ancova.lsmeans",
-        "model.ancova.pairwise", "model.mmrm.lsmeans", "model.mmrm.pairwise",
-        "percent.subjects", "summary.continuous", "test.anova.oneway", "test.chisq",
-        "test.cmh", "test.fisher.exact",
+        "display.round.half_even", "estimate.km_product_limit", "model.ancova.dose_response",
+        "model.ancova.lsmeans", "model.ancova.pairwise", "model.cox_ph", "model.mmrm.lsmeans",
+        "model.mmrm.pairwise", "percent.subjects", "summary.continuous", "test.anova.oneway",
+        "test.chisq", "test.cmh", "test.fisher.exact", "test.logrank",
     ]
     for method in known.methods.values():
         assert (root / method.vectors).is_file()
@@ -79,8 +79,9 @@ def test_operations_are_found_by_the_name_ars_gives_them(root):
     assert known.by_ars_name(" Mean ") == [("summary.continuous", "mean")]
     assert known.by_ars_name("P-value") == [
         ("model.ancova.dose_response", "p_value"), ("model.ancova.pairwise", "p_value"),
-        ("model.mmrm.pairwise", "p_value"), ("test.anova.oneway", "p_value"),
-        ("test.chisq", "p_value"), ("test.cmh", "p_value"), ("test.fisher.exact", "p_value")]
+        ("model.cox_ph", "p_value"), ("model.mmrm.pairwise", "p_value"),
+        ("test.anova.oneway", "p_value"), ("test.chisq", "p_value"), ("test.cmh", "p_value"),
+        ("test.fisher.exact", "p_value"), ("test.logrank", "p_value")]
     assert known.by_ars_name("Geometric mean") == []
 
 
@@ -138,3 +139,27 @@ def test_a_folder_of_entries_is_checked_as_a_whole(root, tmp_path):
     assert "standard/methods/count.yaml: the entry is named 'count.subjects'" in text
     assert "test.chisq.yaml: no test vectors at 'tests/methods/test_chisq.json'" in text
     assert "ARS operation name 'Count of subjects' is taken by" in text
+
+
+@pytest.mark.parametrize(("kind", "name", "takes", "accepted"), [
+    ("test", "strata", "columns", True),
+    ("test", "censor", "columns", True),
+    ("test", "factors", "columns", False),
+    ("test", "reference", "group", False),
+    ("descriptive", "censor", "columns", True),
+    ("descriptive", "strata", "columns", False),
+    ("display", "censor", "columns", False),
+])
+def test_which_kinds_take_which_column_options(root, kind, name, takes, accepted):
+    """A test takes the columns strata (rule I12d) and censor, a descriptive method the
+    column censor (rule I20, issue #32); every other column or group option is a model's."""
+    data = entry(root, kind=kind, options={name: {"takes": takes,
+                                                  "default": [] if takes == "columns"
+                                                  else None}})
+    if kind == "display":
+        data["implementations"] = ["python"]
+    if accepted:
+        assert registry.parse_method(data, "entry").options[name]["takes"] == takes
+    else:
+        with pytest.raises(registry.RegistryError, match="only a model-based method takes"):
+            registry.parse_method(data, "entry")

@@ -42,7 +42,11 @@ FILES = Path(__file__).resolve().parent / "bundle"
 STANDALONE = ("adam_csv.py", "compare.py")
 PYTHON_PACKAGES = ("pandas", "numpy", "scipy", "pyarrow")
 R_PACKAGES = ("emmeans", "mmrm", "coin")
-ITERATIVE = {"model.mmrm.lsmeans", "model.mmrm.pairwise"}
+# R packages pinned as system packages (env/system.lock): name -> the package of the lock.
+R_SYSTEM_PACKAGES = {"survival": "r-cran-survival"}
+# Fitted by iterations whose stopping rule differs from the engine's: the mixed model, and
+# the Cox model (coxph's default control here, a tighter one in the R engine; issue #32).
+ITERATIVE = {"model.mmrm.lsmeans", "model.mmrm.pairwise", "model.cox_ph"}
 
 
 class GenerateError(ValueError):
@@ -64,6 +68,10 @@ def versions(root: Path) -> dict[str, str]:
     text = (root / "env" / "r-packages.lock").read_text(encoding="ascii")
     for name in R_PACKAGES:
         match = re.search(rf"^{re.escape(name)} (\S+)", text, re.MULTILINE)
+        found[name] = match.group(1) if match else "unknown"
+    text = (root / "env" / "system.lock").read_text(encoding="ascii")
+    for name, package in R_SYSTEM_PACKAGES.items():
+        match = re.search(rf"^{re.escape(package)} (\d[^-\s]*-\d+)", text, re.MULTILINE)
         found[name] = match.group(1) if match else "unknown"
     lines = [line for line in (root / "env" / "r-version.txt").read_text(encoding="ascii")
              .splitlines() if line.strip() and not line.startswith("#")]
@@ -179,7 +187,8 @@ def generate(root: Path, kit_id: str, build: Path, dest: Path, commit: str = "un
     manifest = {
         "kit": kit_id, "reference_adam": references,
         "packages": {"python": {p: found[p] for p in PYTHON_PACKAGES},
-                     "r": {"R": found["R"], **{p: found[p] for p in R_PACKAGES}}},
+                     "r": {"R": found["R"], **{p: found[p] for p in R_PACKAGES},
+                           **{p: found[p] for p in R_SYSTEM_PACKAGES}}},
         "generator": {"specfirst": __version__, "commit": commit, "clean": clean},
     }
     write_json(dest / "manifest.json", manifest)
@@ -265,8 +274,8 @@ def readme(kit: kits.Kit, plans: list[dict], references: list[dict]) -> str:
     for source, commit in sources:
         lines.append(f"  source {source} at commit {commit}")
     lines += ["and check each file against manifest.json (path 'from', SHA-256).", "",
-              "Run (Python with pandas, numpy, scipy and pyarrow; R with emmeans, mmrm and coin,",
-              "at the versions manifest.json lists):",
+              "Run (Python with pandas, numpy, scipy and pyarrow; R with emmeans, mmrm, coin and",
+              "survival, at the versions manifest.json lists):",
               "  sh run_all.sh <folder of the reference ADaM> <work folder>",
               "or one script: python scripts/<event>/<analysis>.py <ADaM folder> <out.csv>,",
               "Rscript scripts/<event>/<analysis>.R <folder of adam_csv.py's CSV copies>",
@@ -274,7 +283,8 @@ def readme(kit: kits.Kit, plans: list[dict], references: list[dict]) -> str:
               "",
               "compare.py compares every output with ard/<event>.jsonl at full precision: the",
               "same rows; counts exactly; other values within the relative tolerance plan.json",
-              "gives (1e-9; 1e-6 for the mixed model). It writes one line per analysis:",
+              "gives (1e-9; 1e-6 for the mixed model and the Cox model). It writes one line per",
+              "analysis:",
               "reproduced, differs (with the rows) or not covered (with the reason)."]
     evidence = EVIDENCE_TABLES.get(kit.id, [])
     if evidence:
