@@ -39,10 +39,11 @@ SME-76 to SME-78), read 5 (SME-27, SME-54 to SME-56, SME-75), gen 4
 (SME-28, SME-29, SME-32 and SME-34), std 36 (SME-30, SME-31, SME-35 to
 SME-53 and SME-60 to SME-74), methods 6 (SME-79 to SME-84). SME-54 to
 SME-84 come from branches not yet on `main` (track/score, track/real,
-track/catalog4, track/methods), except SME-75 (track/read, on `main`
-since `bad3089`) and SME-76 to SME-78 (track/pvkit, on `main` since
-`37d4aeb`): each section says which, and at which commit the point was
-checked.
+track/catalog4), except SME-75 (track/read, on `main` since `bad3089`),
+SME-76 to SME-78 (track/pvkit, on `main` since `37d4aeb`) and SME-79 to
+SME-84 (track/methods, on `main` since `8ee14f0`, a squash of
+track/methods at `b1f9dc8`): each section says which, and at which
+commit the point was checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -1855,7 +1856,12 @@ catalog-4d).
 ### Survival methods (issue #32, ADR-045; at `e5eaa43`)
 
 Checked at `e5eaa43` of track/methods (review pass 3 signed it;
-the clean-clone gate issue-32 passed 11/11 on it). Not yet on `main`.
+the clean-clone gate issue-32 passed 11/11 on it). On `main` since
+`8ee14f0`, a squash of track/methods at `b1f9dc8` (review pass 7); no
+entry, test, engine or ADR a point below cites changed after `e5eaa43`
+(the track's commits since then are merges of `main`, documents, and
+one unit test's names and root, `e9a63b1`); the numbers stand unchanged
+in docs/reports/issue-32.md on `main`.
 
 SME-79 to SME-84 are choices of issue #32 per recommendation, pending SME
 review: three methods of the registry, `estimate.km_product_limit`,
@@ -1866,9 +1872,8 @@ R and SAS for survival analysis
 (https://psiaims.github.io/CAMIS/Comp/r-sas_survival.html, read
 2026-12-09); the SAS/STAT pages were not read. The pilot numbers are those
 of the gate's own event (SME-84), each with the command that printed it:
-docs/reports/issue-32.md at `b39a0f9` (documents only after `e5eaa43`:
-docs/ and one line of CHANGELOG.md), "Numbers for the SME points", lines
-152 to 327.
+docs/reports/issue-32.md on `main` (`4c86b7c`), "Numbers for the SME
+points", lines 169 to 346.
 
 #### SME-79 `model.cox_ph`, option `ties`: tied event times
 
@@ -1887,7 +1892,7 @@ docs/ and one line of CHANGELOG.md), "Numbers for the SME points", lines
   default of SAS PROC PHREG (ADR-045, decision 3), so a reproduction of a
   CSR hazard ratio programmed with that procedure and its default starts
   from the likelihood it used; efron is one option away.
-- Current state: follows A on track/methods.
+- Current state: follows A (`main`, `8ee14f0`).
 - Numbers: with tied event times each option gives a different hazard
   ratio; without ties they agree. Pilot, hazard ratio against placebo:
   Low Dose 4.1191 (A), 4.1477 (B), 4.1757 (C); High Dose 4.9834,
@@ -1908,7 +1913,7 @@ docs/ and one line of CHANGELOG.md), "Numbers for the SME points", lines
 - Recommended: A at 95, per recommendation, pending SME review
   (methods): SAS's default, and its pointwise limits stay inside [0, 1]
   without clipping.
-- Current state: follows A at 95 on track/methods.
+- Current state: follows A at 95 (`main`, `8ee14f0`).
 - Numbers: the limits of the median change, not the median. Pilot,
   median (limits) in days: Low Dose 33 (27, 48) under A, 33 (28, 51)
   under B, 33 (27, 48) under C; High Dose 36 (23, 46), 36 (25, 47),
@@ -1937,7 +1942,7 @@ docs/ and one line of CHANGELOG.md), "Numbers for the SME points", lines
   recomputation scripts check against survival itself. An SME should
   know that in this case A is one version's observed behaviour, not R's
   documented rule.
-- Current state: follows A on track/methods; B is not an option.
+- Current state: follows A (`main`, `8ee14f0`); B is not an option.
 - Numbers: only a curve that ends at exactly 1/2 differs. The vector
   "the curve ends at 1/2" (times 1 to 4, events at 1 and 2) gives 3
   under A and NE under B. No arm of the pilot's event is in that case.
@@ -1959,11 +1964,11 @@ docs/ and one line of CHANGELOG.md), "Numbers for the SME points", lines
   records, when there is no event, when a coefficient is not estimable, or
   when coxph warns: a number from a fit that did not converge is not
   given.
-- Current state: follows A on track/methods.
+- Current state: follows A (`main`, `8ee14f0`).
 - Numbers: none on the pilot (nothing is missing there). On the vector
   "a group without an event" coxph warns that it did not converge and
   returns a coefficient of -21.45 with a standard error of 28760; the
-  R engine gives every result missing (issue-32.md, lines 287 to 327).
+  R engine gives every result missing (issue-32.md, lines 305 to 345).
 
 #### SME-83 `test.logrank`: the variance and the strata
 
@@ -1979,7 +1984,7 @@ docs/ and one line of CHANGELOG.md), "Numbers for the SME points", lines
   here"). That SAS LIFETEST uses the same variance was not checked.
 - Recommended: A, per recommendation, pending SME review (methods):
   survdiff's default, the textbook log-rank test.
-- Current state: follows A on track/methods.
+- Current state: follows A (`main`, `8ee14f0`).
 - Numbers: equal to survdiff's on the pilot (3.2e-14 relative
   unstratified, 3.5e-15 by SEX). Pilot p-values: 8.18e-14 unstratified,
   1.36e-13 stratified by SEX.
@@ -1997,7 +2002,7 @@ docs/ and one line of CHANGELOG.md), "Numbers for the SME points", lines
 - Recommended: A, per recommendation, pending SME review (methods). It is
   a test design and claims no study number: no CSR table of the pilot is
   a time-to-event table, and Figure 14-1 is not built here.
-- Current state: follows A on track/methods.
+- Current state: follows A (`main`, `8ee14f0`).
 - Numbers: the event has 152 events and 102 censored records in the
   three arms. The other options would change nothing the gate checks
   (the engines agree, the ties apart, the scripts reproduce, the plants
