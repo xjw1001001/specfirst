@@ -548,6 +548,128 @@ How to run things:
   `/tmp`; it does not while sessions run commands, so nothing outside the
   copied folder lasts.
 
+## gen-docs: the plan of gen-3b (2026-12-09; ADR-049; waits for base)
+
+Worktree `specfirst-gen3`, branch `track/gen3`, from `main` `a257938`. The
+rest of gen-3 (PLAN.md 13.5): the documents of every M1 table family,
+several accepted rewrites per statement, rewrites further from the standard
+form, and a phrasing family held out for the exam. The sister session
+gen-rest extends gen-1 and gen-2 to every family at the same time.
+
+What stands in the way today (read from the code): the store keys model text
+by the rendered statement, so a kit of another seed (every dev, test and
+sealed kit) states statements the store lacks and gets `missing`
+paragraphs (ADR-016 decision 3; G6 of catalog-2c); the store may not hold
+the statements of a secret vector (review D7); `documents.home_of` has no
+home for `bds.*` and puts every `tfl.*` under "Summary of adverse events";
+D5, D13, D14 and D15 of the gen-3a review are open.
+
+Proposed (ADR-049; each point for base's answer where it says so):
+
+1. **Rewrites of templates, not of statements.** The model rewrites each
+   statement template of catalog@3 (entry, alternative, unit: 147 for the
+   nine M1 units), keeping its slots as `{name}` and the output named. A
+   kit renders the accepted template with its own slot values, as the
+   catalog's phrasing families are rendered. The store then holds no
+   statement of any kit, only the public catalog's templates, and covers
+   every seed: no `missing` paragraph in dev, test or sealed kits, and D7
+   cannot happen. New file `rewrites/templates.jsonl`, keyed by the SHA-256
+   of the template text and the family; append only; `paragraphs.jsonl`
+   stays for the kits that cite it and new kits do not read it. A template
+   whose text a later catalog keeps keeps its rewrites (catalog@4 adds only
+   what it changes). Base: approve.
+2. **The two checks, at the level of a template.** Slot check on the
+   template (every `{slot}` once, the numbers, variable names, words in
+   capitals and the output of the template text, as `token_groups`), and
+   again on every rendered paragraph of every kit (as now). Read-back by a
+   fresh verifier on the template rendered with probe values (each scalar
+   of a slot distinct from the others, so that two slots exchanged show):
+   the verifier picks the alternative, gives the value of each slot as the
+   paragraph states it, and says whether the paragraph adds or leaves out
+   anything (a condition, a qualifier of a value: "14 working days"). An
+   attempt is accepted when the pick, every slot value and "exact" agree.
+   This settles D5. The gate holds a kit's paragraph to: it is the
+   rendering of an accepted template with the record's value, it passes the
+   slot check, and the template's recorded read-back agrees. This is the
+   reading of the gate's "every natural document passes the read-back"
+   for text a kit renders: base, approve.
+3. **Families.** `m1` (reworded, the rules of gen-3a), `m2` (moved further:
+   another sentence structure, the slots in another order where groups
+   allow, ordinary words replaced) and `h1` (held out: a register of its
+   own, written by a separate rewriter call). A kit of split train, dev or
+   test draws each statement's text from m1 and m2 by its seed; a sealed
+   kit takes h1 only. The distance from the standard form (difflib ratio of
+   the renderings) is reported per family and the gate holds the medians
+   of m2 and h1 below that of m1 and below 0.75 (a check of the set, not a
+   reason to refuse one short template). Wording of the three family briefs
+   per recommendation, pending SME review (SME number from base).
+4. **The held-out family fits the exam (track/exam, issue #57).** The exam
+   job writes sealed kits with `kits.generate(..., split "sealed")` from the
+   repository's store; a sealed kit then gets h1 without any change to the
+   job. h1 joins `decisions.HELD_OUT` (`phrasing: h1`) beside the design
+   and the combination, and `kits.check` fails a train, dev or test kit with
+   an h1 paragraph and a sealed kit with another. It is held out by rule and
+   by three checks: the reader is denied the store (read-2a's settings, as
+   now); no train, dev or test kit carries it; a unit test of CI fails when
+   a reading note of any catalog version holds a run of six words of an h1
+   paragraph that the template and the catalog's phrasings lack. Not
+   encrypted: the exam's recipient does not exist yet and the gate must
+   read the text. Base: approve, or ask for encryption to the exam's key
+   once it exists (then a follow-up with the exam track).
+5. **Documents of every family.** `home_of(entry, unit)`: the protocol
+   keeps the analysis sets and the related causality values; the SAP gets
+   "Analysis visits and baseline" (bds.*) and under "Planned outputs" one
+   subsection per table family (demographics, adverse event summary,
+   adverse events by organ class and term, vital signs by visit), each
+   stating that family's `tfl.*` decisions; `tfl.output.include` stays in
+   "Planned outputs". Tiers full, standard and the ask demo as ADR-009
+   decision 4, over every unit of the kit: a decision without a house
+   default is asked in the ask demo. The filler is read back again against
+   the questions of all M1 units. Headings per recommendation, pending SME
+   review.
+6. **ADR-009's two answers beyond the slice.** Decision 1 (the model through
+   subagents of this session, request, answer and final message kept) and
+   decision 4 (the parser control asks the oracle for what the documents
+   and the house leave open) were approved "for this slice only". gen-3b
+   needs both for every family; `claude -p` is not used (no spend). Base,
+   for the owner: approve.
+7. **The open findings of gen-3a**: D13 (the answer template says
+   `(none)`), D14 (an abstention counts as a failed read-back unless an
+   alternative has that ID; three abstentions then the phrasing template,
+   planted in the loop test), D15 (plants: a natural document with one
+   filler section, a summary line of 101 characters), D5 (point 2).
+
+Work packages: **gen-3b** (this plan; independent of gen-rest): the template
+store and loop, the three families written and read back, documents for
+every M1 unit, the held-out family, the gate `gen-3b`. **gen-3c** (after
+gen-rest's kits of every family are on main): the gen-3 gate on those kits,
+probes visible per kit, the ask demo with their data; small.
+
+The gate `gen-3b` (each check first fails on a planted defect, R5):
+coverage (every M1 template has an accepted text in m1, m2 and h1, or a
+counted fallback); template slots and read-back again from the store;
+a planted bad rewrite (a changed number; two slots exchanged; a recorded
+read-back that adds a word) rejected by the loop and by the kit check;
+document vectors drawn from the gate seed over all nine units, rendered in
+every tier, with the parser recovering 100% from the standard form and
+every natural paragraph passing both checks; splits (open families only in
+train, dev and test; h1 only in sealed); distance per family; the reading
+notes free of h1; and the gate's ten real kits of gen-2b as gen-3a checks
+them (visible probes included).
+
+Files: mine are `gen/natural.py`, `gen/documents.py`, `gen/gate3.py` (and a
+`gen/gate3b.py`), `gen/rewrites/`, their tests, the gate's entry in
+`gates.py`. gen-rest's, by agreement only: `kits._attempt` passes the split
+to `documents.write`; `decisions.HELD_OUT` gets `phrasing`; `kits.check`
+holds it. `GENERATOR` changes (every kit's documents): one bump agreed
+with gen-rest, then read-2a's kept dry run made again (pre-approved, USD 5;
+base told first).
+
+Model use: about 441 template rewrites and their read-backs, in about four
+rewriter and five verifier calls of Sonnet subagents (gen-3a: 61 items,
+about 140,000 tokens a round): about 1,000,000 tokens, no money. Every
+request, answer and final message kept under `rewrites/calls/`.
+
 ## Handed over by base-0
 
 - CDISC CORE: installed by gen-1a through `env/` (docs/decisions/ADR-006.md).
