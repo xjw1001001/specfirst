@@ -154,12 +154,12 @@ signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
   with lease) is the owner's act; until then nothing goes on top of it,
   and main never takes it.
 - For the owner: the branch track/methods (`80f6b22`), to delete or keep.
-- Merged on 2026-12-10, checked by the base session: issue #32 (methods,
-  ADR-045) as one squash commit, `8ee14f0`, of track/methods at
-  `b1f9dc8` (tree equal, `git diff` empty; the commit `80f6b22`, which
-  followed the steps of an LGPL function for the median, is not reachable
-  from `main`), then its record `4c86b7c` (documents only); ci, reader and
-  pages green on both. Issue #32 closed.
+- Merged on 2026-12-09 (-0500; 2026-12-10 UTC), checked by the base
+  session: issue #32 (methods, ADR-045) as one squash commit, `8ee14f0`,
+  of track/methods at `b1f9dc8` (tree equal, `git diff` empty; the commit
+  `80f6b22`, which followed the steps of an LGPL function for the median,
+  is not reachable from `main`), then its record `4c86b7c` (documents
+  only); ci, reader and pages green on both. Issue #32 closed.
 - The pre-push hook (`core.hooksPath scripts/hooks`) was set by the base
   session on 2026-12-09 under the owner's standing delegation of this wave
   ("decide by recommendation", 2026-12-07), not on a word of the owner's
@@ -221,8 +221,11 @@ with ADR numbers reserved so that none collide:
   for the exam; specfirst-gen3, track/gen3). ADR-048 and ADR-049 were
   approved by the base session for the owner. The held-out family is
   written only once the exam's recipient exists, encrypted to it (gen-3c).
-  Next free numbers: ADR-050, SME-91 and SME-92 are gen-docs', gen-rest's
-  start at SME-93.
+  Next free numbers: ADR-050. SME-85 is rounds' (ADR-046, decision 1),
+  SME-86 to SME-90 are held for phmpt's points P1 to P5 (the handling of
+  time points, the windows of unscheduled visits, the tie-break of
+  windows, and two more), SME-91 and SME-92 are gen-docs', gen-rest's
+  start at SME-93 (the columns kept for conformance alone).
 - Shared formats go through the base session: run.json (harness-ids owns
   record version 2; api-prep adds its fields after that is on main),
   kit.yaml (catalog4's design record, score-parts' output IDs, refcheck's
