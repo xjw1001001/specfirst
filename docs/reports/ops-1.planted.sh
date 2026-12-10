@@ -329,6 +329,12 @@ planted "a job of hold names no checkout (review J3 c)" \
   $'        with heavy(args.job, checkout=None,\n' \
   "$T/test_resources.py::test_of_two_heavy_jobs_the_second_waits_then_runs"
 
+# The base session's request of 2026-12-10: the test of free_bytes holds the folder asked.
+planted "free_bytes asks the path itself, not the nearest folder that exists (lesson 158)" \
+  src/specfirst/resources.py $'    while not probe.exists() and probe != probe.parent:\n' \
+  $'    while False:\n' \
+  "$T/test_resources.py::test_free_bytes_asks_the_nearest_folder_that_exists"
+
 echo
 echo "planted defects not caught: $not_caught"
 cd "$here" || exit 1

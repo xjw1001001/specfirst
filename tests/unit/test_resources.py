@@ -215,8 +215,19 @@ def test_available_memory_on_macos_counts_purgeable_pages():
     assert resources.meminfo_available("MemFree: 5 kB\n") is None
 
 
-def test_free_bytes_asks_the_nearest_folder_that_exists(tmp_path):
-    assert resources.free_bytes(tmp_path / "not" / "yet" / "made") == resources.free_bytes(tmp_path)
+def test_free_bytes_asks_the_nearest_folder_that_exists(tmp_path, monkeypatch):
+    # The folder asked is held, not two readings of a disk that other jobs write to: the free
+    # bytes of /tmp moved by 4096 between two calls in a gate on the shared machine (lesson 158).
+    asked = []
+
+    def statvfs(path):
+        asked.append(Path(path))
+        return SimpleNamespace(f_bavail=7, f_frsize=4096)
+
+    monkeypatch.setattr(resources.os, "statvfs", statvfs)
+    assert resources.free_bytes(tmp_path / "not" / "yet" / "made") == 7 * 4096
+    assert resources.free_bytes(tmp_path) == 7 * 4096
+    assert asked == [tmp_path, tmp_path]
 
 
 def test_the_report_gives_numbers_and_a_line_per_slot_and_for_core(machine, monkeypatch,
