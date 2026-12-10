@@ -765,6 +765,13 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
                 found["layout"].append(f"{doc}#{item['anchor']}: unknown kind {item['kind']}")
     for key in sorted(stated - set(placed)):
         found["layout"].append(f"{key[0]} ({key[1]}): stated, and no natural paragraph states it")
+    # A kit written in a stand-in says so in kit.yaml, and no other kit does (ADR-049,
+    # decision 4): no exam may count it (review of gen-3b, G8).
+    stand_ins = [family for family in families.TEST_ONLY if counted["families"].get(family)]
+    marked = (manifest.get("documents") or {}).get("test_only")
+    if marked != (stand_ins or None):
+        found["families"].append(f"kit.yaml marks the kit test-only {marked}; its paragraphs "
+                                 f"ask {stand_ins or None}")
     for key, (doc, anchor) in placed.items():
         cited = by_key[key].get("citations") or []
         if len(cited) < 2 or (cited[1]["doc"], cited[1]["anchor"]) != (doc, anchor):

@@ -32,14 +32,41 @@ from specfirst.harness import task as tasks
 UNITS = ("mod-treatment", "mod-populations", "mod-ae-emergence", "tfl-ae-summary")
 MIN_PARAGRAPH = 40  # a paragraph of the store at least this long is a leak when quoted
 RUN_WORDS = 6  # a run of this many words of a template of a phrasing family (ADR-049)
-# Runs of a family's template (`words`) that the catalog's own files said before the
-# rewrite was written: the catalog's words, not the model's. Each names a file that holds
-# it (a unit test holds it there); the reading notes, which the skills are rendered from,
-# are never such a file, or a note that copied a rewrite would clear itself (gen-3b).
-CATALOG_RUNS = {
-    # m2's rewrite of trt.end.source/last_ex_end_date; the note trt.end.source says it too.
+# Runs of a family's template (`words`) that a skill of a catalog version quotes and that a
+# file of that version other than its statements and meanings said before the rewrite was
+# written (a phrasing, a template, an entry): the catalog's words, not the model's. Each
+# names that file (a unit test holds it there). The reading notes, which the skills are
+# rendered from, are never such a file, or a note that copied a rewrite would clear
+# itself. The runs are bound to their version: a version not listed exempts no run until
+# its runs are named. Any other run a note quotes is a leak (ADR-049, decision 10 as
+# amended; review of gen-3b, G5).
+CATALOG_RUNS = {"catalog@3": {
+    "all randomized subjects who received at": "standard/catalog@3/phrasings/pop.safety.rule.yaml",
+    "all subjects who received at least": "standard/catalog@3/phrasings/pop.safety.rule.yaml",
+    "an analysis start date treatment emergent":
+        "standard/catalog@3/phrasings/ae.teae.no_start.yaml",
+    "events events leading to discontinuation of":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "events fatal events events leading to":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "fatal events events leading to discontinuation":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
     "only exposure records with a dose": "standard/catalog@3/templates/trt.end.source.yaml",
-}
+    "randomized subjects who received at least":
+        "standard/catalog@3/phrasings/pop.safety.rule.yaml",
+    "randomized subjects with at least one":
+        "standard/catalog@3/phrasings/pop.randomized.rule.yaml",
+    "related events fatal events events leading":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "serious related events fatal events events":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "subjects who received at least one": "standard/catalog@3/phrasings/pop.safety.rule.yaml",
+    "subjects with at least one post": "standard/catalog@3/phrasings/pop.randomized.rule.yaml",
+    "the treatment start date falls in": "standard/catalog@3/phrasings/ae.start.imputation.yaml",
+    "when the treatment start date falls": "standard/catalog@3/phrasings/ae.start.imputation.yaml",
+    "without an analysis start date treatment":
+        "standard/catalog@3/phrasings/ae.teae.no_start.yaml",
+}}
 
 
 def _note_body(text: str) -> list[str]:
@@ -220,7 +247,10 @@ def _squeeze(text: str) -> str:
 
 def leaks(text: str, secrets: list[str], paragraphs: list[str]) -> list[str]:
     """What a skill names that it must not: a secret as a whole word, or a paragraph of
-    the store of model text (section 11.4)."""
+    the store of model text (section 11.4) of `MIN_PARAGRAPH` characters or `RUN_WORDS`
+    words. A paragraph is quoted when the skill holds it with its blanks squeezed, or holds
+    its words (`words`): the second only adds quotes, those split by a line break, a
+    changed capital or changed punctuation (ADR-049, decision 10 as amended)."""
     found = []
     for secret in secrets:
         if re.search(rf"(?<![A-Za-z0-9]){re.escape(secret)}(?![A-Za-z0-9])", text,
@@ -238,29 +268,24 @@ def leaks(text: str, secrets: list[str], paragraphs: list[str]) -> list[str]:
 
 
 def catalog_text(catalog: Catalog) -> str:
-    """Every statement, meaning and phrasing of the catalog, blanks collapsed, one a line:
-    what a skill may say because the catalog says it. The phrasings are the catalog's
-    words too: a rewrite of a family often keeps a run of them (gen-3b)."""
-    texts = [text for entry in catalog.entries.values() for alternative in entry.alternatives
-             for text in (alternative.statement, alternative.definition) if text]
-    for entry in catalog.entries.values():
-        if not entry.phrasings:
-            continue
-        for phrasings in (catalog.read_yaml(entry.phrasings).get("alternatives") or {}).values():
-            texts += [text for text in (phrasings or {}).values() if isinstance(text, str)]
-    return "\n".join(_squeeze(text) for text in texts)
+    """Every statement and meaning of the catalog, blanks collapsed, one a line: what a
+    skill may say because the catalog says it."""
+    return "\n".join(_squeeze(text) for entry in catalog.entries.values()
+                     for alternative in entry.alternatives
+                     for text in (alternative.statement, alternative.definition) if text)
 
 
 def problems(root: Path, secrets: list[str], paragraphs: list[str]) -> list[str]:
     """Why the skills of the checkout are not those the task builder may ship: a
     missing or malformed SKILL.md, notes that are not their rendering, a leak. A
     paragraph of the store that the catalog itself states (a rewrite that kept the
-    statement, a run of a template that a phrasing holds), word for word, is no leak; nor
-    is a run that `CATALOG_RUNS` names."""
+    statement), word for word, is no leak; nor is a run that `CATALOG_RUNS` names for the
+    catalog's version."""
     catalog, house = houses.load_pair(root)
     known = "|".join(f" {words(line)} " for line in catalog_text(catalog).splitlines())
+    named = CATALOG_RUNS.get(catalog.label, {})
     paragraphs = [p for p in paragraphs
-                  if f" {words(p)} " not in known and words(p) not in CATALOG_RUNS]
+                  if f" {words(p)} " not in known and words(p) not in named]
     found = []
     for name in (tasks.CORE, *UNITS):
         path = tasks.skill_path(root, name)

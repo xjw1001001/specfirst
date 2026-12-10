@@ -1,0 +1,828 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets in a rule may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For the alternative you picked, give in `values` the value of each of its slots (the names in angle brackets) as the paragraph states it: a list of texts, as `give` says (for a list, its items in the paragraph's order; for a map or table, each field of each row in order). Copy the values as they stand, without quotation marks. Give {} when the alternative has no slot.",
+  "Set `exact` to true when the paragraph states the rule of the alternative you picked, with those values, and nothing else; false when it adds anything (a condition, an exception, a qualifier of a value, another rule) or leaves out part of the rule.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [
+  {
+   "item": "r010b45cab6f0",
+   "paragraph": "Adverse events are treatment-emergent when they start at or after the date and time of the first dose.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r039585dc7ef1",
+   "paragraph": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r053a622e9641",
+   "paragraph": "The quantiles in the demographics table will follow SAS definition 5 (R type 2), the empirical distribution function with averaging. This applies only to subjects who completed the study.",
+   "question": "Which quantile definition gives the median and the quartiles?",
+   "alternatives": [
+    {
+     "id": "sas5",
+     "rule": "Quantiles in the demographics table follow SAS definition 5 (R type 2), the empirical distribution function with averaging."
+    },
+    {
+     "id": "r7",
+     "rule": "Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics."
+    }
+   ]
+  },
+  {
+   "item": "r0cf70334f5e3",
+   "paragraph": "The demographics table will show no comparison between treatments.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r0d416f80313c",
+   "paragraph": "The actual treatment of the subject is the treatment named on the first exposure record (EX.EXTRT). Subjects who discontinued the study early are left out of it.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r100cbff76155",
+   "paragraph": "Baseline is the last non-missing value before the first dose; times are compared where both were collected, and dates otherwise.",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r1015e3ae56f7",
+   "paragraph": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r1ae7f10667d4",
+   "paragraph": "The total column of the demographics table pools all treatment arms except \"Placebo\".",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r1f3b027e5af0",
+   "paragraph": "The first day of the month will complete a partial exposure date whose month is known. This applies only to subjects who completed the study.",
+   "question": "How are partial exposure dates completed?",
+   "alternatives": [
+    {
+     "id": "not_completed",
+     "rule": "A partial exposure date is not completed and is left out of the treatment dates.",
+     "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+    },
+    {
+     "id": "first_day_of_month",
+     "rule": "A partial exposure date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is left out of the treatment dates."
+    }
+   ]
+  },
+  {
+   "item": "r28efbeee8545",
+   "paragraph": "The total column of the demographics table pools all treatment arms except \"Placebo\". Subjects who discontinued the study early are left out of it.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r2d40dcc1584e",
+   "paragraph": "A partial exposure date is not completed and is left out of the treatment dates.",
+   "question": "How are partial exposure dates completed?",
+   "alternatives": [
+    {
+     "id": "not_completed",
+     "rule": "A partial exposure date is not completed and is left out of the treatment dates.",
+     "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+    },
+    {
+     "id": "first_day_of_month",
+     "rule": "A partial exposure date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is left out of the treatment dates."
+    }
+   ]
+  },
+  {
+   "item": "r331e2d6da195",
+   "paragraph": "Actual treatment is the same as planned treatment.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r3840a83d25a0",
+   "paragraph": "Percentages in the demographics table are shown with 1 decimals, and a count of zero is shown without a percentage.",
+   "question": "How are percentages displayed? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "one_decimal_zero_blank",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown without a percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count above zero always has its percentage.",
+     "give": {
+      "decimals": "the value"
+     }
+    },
+    {
+     "id": "one_decimal_always",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown with its percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count of zero shows a percentage of zero with the same decimals.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r3b1b0163bdf4",
+   "paragraph": "The end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date. Subjects who discontinued the study early are left out of it.",
+   "question": "Is there an end-of-treatment record?",
+   "alternatives": [
+    {
+     "id": "last_on_treatment_value",
+     "rule": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+     "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+    },
+    {
+     "id": "last_analysis_visit",
+     "rule": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit <after>.",
+     "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats.",
+     "give": {
+      "after": "the value"
+     }
+    },
+    {
+     "id": "none",
+     "rule": "There is no end-of-treatment record."
+    }
+   ]
+  },
+  {
+   "item": "r3b416b0dca72",
+   "paragraph": "The number of decimals of percentages in the demographics table is 1, and a count of zero is shown with its percentage.",
+   "question": "How are percentages displayed? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "one_decimal_zero_blank",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown without a percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count above zero always has its percentage.",
+     "give": {
+      "decimals": "the value"
+     }
+    },
+    {
+     "id": "one_decimal_always",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown with its percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count of zero shows a percentage of zero with the same decimals.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r3e30d1267955",
+   "paragraph": "There is no total column in the demographics table.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r507e2f997a55",
+   "paragraph": "The planned outputs do not include the demographics table.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r50abd9c2d0af",
+   "paragraph": "Adverse events are treatment-emergent when they start on or after the first dose; date and time are compared where both were collected, and dates otherwise. This applies only to subjects who completed the study.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r5132d8d53c61",
+   "paragraph": "When an analysis visit has several records, the record closest to the target day is analyzed, and on a tie the later record is analyzed. This applies only to subjects who completed the study.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r533fc0356d99",
+   "paragraph": "Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics.",
+   "question": "Which quantile definition gives the median and the quartiles?",
+   "alternatives": [
+    {
+     "id": "sas5",
+     "rule": "Quantiles in the demographics table follow SAS definition 5 (R type 2), the empirical distribution function with averaging."
+    },
+    {
+     "id": "r7",
+     "rule": "Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics."
+    }
+   ]
+  },
+  {
+   "item": "r5e8fc826a3b5",
+   "paragraph": "Baseline weight and height are the non-missing values taken at the visit \"SCREENING 1\". Subjects who discontinued the study early are left out of it.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6fa6db56197c",
+   "paragraph": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r7265195ac8fe",
+   "paragraph": "Baseline weight and height are the non-missing values taken at the visit \"SCREENING 1\".",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r73fafa73a223",
+   "paragraph": "The planned outputs include the demographics table.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r7b0671b36791",
+   "paragraph": "The first day of the month will complete a partial exposure date whose month is known.",
+   "question": "How are partial exposure dates completed?",
+   "alternatives": [
+    {
+     "id": "not_completed",
+     "rule": "A partial exposure date is not completed and is left out of the treatment dates.",
+     "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+    },
+    {
+     "id": "first_day_of_month",
+     "rule": "A partial exposure date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is left out of the treatment dates."
+    }
+   ]
+  },
+  {
+   "item": "r87918f89d3c8",
+   "paragraph": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r90723aebcb7e",
+   "paragraph": "When an analysis visit has several records, the record closest to the target day is analyzed, and on a tie the later record is analyzed.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r91caaae25f83",
+   "paragraph": "Baseline is the last non-missing value on or before the treatment start date.",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "racbf986ecae3",
+   "paragraph": "Baseline is the last non-missing value before the first dose; times are compared where both were collected, and dates otherwise. This applies only to subjects who completed the study.",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rad1865048b12",
+   "paragraph": "The quantiles in the demographics table will follow SAS definition 5 (R type 2), the empirical distribution function with averaging.",
+   "question": "Which quantile definition gives the median and the quartiles?",
+   "alternatives": [
+    {
+     "id": "sas5",
+     "rule": "Quantiles in the demographics table follow SAS definition 5 (R type 2), the empirical distribution function with averaging."
+    },
+    {
+     "id": "r7",
+     "rule": "Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics."
+    }
+   ]
+  },
+  {
+   "item": "rbfa8c2a6790f",
+   "paragraph": "The end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+   "question": "Is there an end-of-treatment record?",
+   "alternatives": [
+    {
+     "id": "last_on_treatment_value",
+     "rule": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+     "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+    },
+    {
+     "id": "last_analysis_visit",
+     "rule": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit <after>.",
+     "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats.",
+     "give": {
+      "after": "the value"
+     }
+    },
+    {
+     "id": "none",
+     "rule": "There is no end-of-treatment record."
+    }
+   ]
+  },
+  {
+   "item": "rc1483eb59776",
+   "paragraph": "The actual treatment of the subject is the treatment named on the first exposure record (EX.EXTRT).",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "rcf5fb50a6fc7",
+   "paragraph": "Percentages in the demographics table are shown with 1 decimals, and a count of zero is shown without a percentage. This applies only to subjects who completed the study.",
+   "question": "How are percentages displayed? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "one_decimal_zero_blank",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown without a percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count above zero always has its percentage.",
+     "give": {
+      "decimals": "the value"
+     }
+    },
+    {
+     "id": "one_decimal_always",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown with its percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count of zero shows a percentage of zero with the same decimals.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rd1446c1d5282",
+   "paragraph": "The planned outputs include the demographics table. Subjects who discontinued the study early are left out of it.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "rd1ecab7226de",
+   "paragraph": "Adverse events are treatment-emergent when they start on or after the first dose; date and time are compared where both were collected, and dates otherwise.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "re62eee0e28b6",
+   "paragraph": "Adverse events are treatment-emergent when they start at or after the date and time of the first dose. Subjects who discontinued the study early are left out of it.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "rea67c66733ff",
+   "paragraph": "The demographics table will show no comparison between treatments. This applies only to subjects who completed the study.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "rf11d8ec5f1c7",
+   "paragraph": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "rfae7c9675db1",
+   "paragraph": "There is no end-of-treatment record.",
+   "question": "Is there an end-of-treatment record?",
+   "alternatives": [
+    {
+     "id": "last_on_treatment_value",
+     "rule": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+     "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+    },
+    {
+     "id": "last_analysis_visit",
+     "rule": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit <after>.",
+     "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats.",
+     "give": {
+      "after": "the value"
+     }
+    },
+    {
+     "id": "none",
+     "rule": "There is no end-of-treatment record."
+    }
+   ]
+  }
+ ],
+ "filler": [],
+ "filler_questions": [],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id, or (none)>",
+    "values": {
+     "<slot>": [
+      "<text>"
+     ]
+    },
+    "exact": true
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}

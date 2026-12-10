@@ -17,7 +17,7 @@ import yaml
 from specfirst import cli, gates
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
-from specfirst.gen import decisions, gate2, gold, kits, natural, study, verify
+from specfirst.gen import decisions, documents, gate2, gold, kits, natural, study, verify
 from specfirst.gen import design as designs
 from specfirst.machine.canonical import read_jsonl, write_json
 
@@ -332,3 +332,50 @@ def test_the_command_line_writes_and_verifies_a_kit(root, kit, tmp_path, monkeyp
     values = decisions.as_values(kits.read_decisions(out))
     assert not kits.held_out(design, values)
     assert study.read_manifest(out)["study"] == manifest["study"]["id"]
+
+
+def test_the_check_of_a_kit_holds_the_held_out_phrasing_family(root, kit, tmp_path):
+    """The three lines of `kits.check` on the held-out phrasing family (ADR-049, decision 4),
+    each planted on a copy of the kit (review of gen-3b, G8): an open kit with a paragraph
+    of the held-out family, a sealed kit without it, and a kit in the stand-in whose
+    kit.yaml does not mark it test-only."""
+    out, manifest, _ = kit
+    assert manifest["split"] != "sealed"
+    copy_of = tmp_path / "kit"
+
+    def changed(change) -> list[str]:
+        if copy_of.exists():
+            shutil.rmtree(copy_of)
+        shutil.copytree(out, copy_of)
+        change()
+        written = kits.read_manifest(copy_of)
+        written["files"] = kits.all_files(copy_of)
+        (copy_of / kits.MANIFEST).write_text(yaml.safe_dump(written, sort_keys=False),
+                                             encoding="ascii", newline="\n")
+        return kits.check(root, copy_of, mutation=False, engines=False)
+
+    def one_paragraph_held_out() -> None:
+        path = copy_of / documents.RECORD
+        record = json.loads(path.read_text(encoding="ascii"))
+        item = next(item for doc in ("protocol", "sap")
+                    for item in record["documents"][doc]["paragraphs"]
+                    if item["kind"] == "decision")
+        item["family"] = decisions.HELD_OUT["phrasing"]
+        path.write_text(json.dumps(record, indent=1, sort_keys=True, ensure_ascii=True) + "\n",
+                        encoding="ascii", newline="\n")
+
+    def sealed() -> None:
+        written = kits.read_manifest(copy_of)
+        written["split"] = "sealed"
+        (copy_of / kits.MANIFEST).write_text(yaml.safe_dump(written, sort_keys=False),
+                                             encoding="ascii", newline="\n")
+
+    held = decisions.HELD_OUT["phrasing"]
+    found = changed(one_paragraph_held_out)
+    assert any(f"has 1 paragraphs of the phrasing family {held}, which an exam holds out"
+               in line for line in found), found
+    assert any(f"kit.yaml marks the kit test-only None; its paragraphs ask ['{held}']"
+               in line for line in found), found
+    found = changed(sealed)
+    assert any(f"not of the held-out phrasing family {held} alone" in line
+               for line in found), found

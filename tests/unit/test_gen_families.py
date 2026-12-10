@@ -323,6 +323,23 @@ def _lead(lead: str, text: str) -> str:
     return lead + text
 
 
+def _keep_call(store: natural.Store, call: str, request: dict, answer: dict) -> None:
+    """A call recorded as the loop records it: its request, answer and final message kept
+    in calls/ by the SHA-256 the store holds."""
+    import hashlib
+
+    texts = {"request.json": json.dumps(request, sort_keys=True) + "\n",
+             "answer.json": json.dumps(answer, sort_keys=True) + "\n",
+             "message.txt": f"{call}: done\n"}
+    folder = store.folder / "calls"
+    folder.mkdir(parents=True, exist_ok=True)
+    for kind, text in texts.items():
+        (folder / f"{call}.{kind}").write_text(text, encoding="ascii", newline="\n")
+    store.add_call({"call": call, **{
+        key: hashlib.sha256(texts[kind].encode("ascii")).hexdigest()
+        for key, kind in families.CALL_FILES.items()}})
+
+
 def _full_store(catalog, tmp_path: Path, wanted: list) -> natural.Store:
     """A store in which every family covers the catalog: m1 and m2 the statement behind a
     lead-in of their own, the stand-in as the loop writes it; all read back right, by
@@ -332,13 +349,17 @@ def _full_store(catalog, tmp_path: Path, wanted: list) -> natural.Store:
     for record in natural.Store.load(natural.STORE).filler.values():
         store.filler[record["key"]] = record
     for family, lead in (("m1", "As planned, "), ("m2", "Under this plan, ")):
+        request = families.rewrite_request(catalog, store, family, wanted)
         answer = {"items": [{"key": template.key, "text": _lead(lead, template.statement)}
                             for template in wanted]}
         lines = families.propose(catalog, store, family, wanted, answer, f"write-{family}")
         assert all("slots ok" in line for line in lines), lines
+        _keep_call(store, f"write-{family}", request, answer)
     families.stand_in(catalog, store, wanted)
     request = families.readback_request(catalog, store, filler=True)
-    families.readback(catalog, store, _answer(catalog, store, request), "read")
+    answer = _answer(catalog, store, request)
+    families.readback(catalog, store, answer, "read")
+    _keep_call(store, "read", request, answer)
     for family in families.FAMILIES:
         assert all(record["accepted"] for record in store.families[family].values()), family
     return store
@@ -481,6 +502,31 @@ def test_the_command_runs_the_loop_on_templates(root, tmp_path, monkeypatch, cap
     store = natural.Store.load()
     assert len(store.families[families.HELD_OUT]) == len(every)
     assert all(record["test_only"] for record in store.families[families.HELD_OUT].values())
+    # A used call ID is refused before any file is written (review of gen-3b, G9).
+    kept_answer = (tmp_path / "store" / "calls" / "w1.answer.json").read_bytes()
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps({"items": []}), encoding="ascii")
+    capsys.readouterr()
+    assert command.main(root, ["natural", "propose", str(other), "--family", "m1", "--call",
+                               "w1", "--request", str(asked), "--message",
+                               str(message)]) == 1
+    assert "the call w1 is in the store already" in capsys.readouterr().out
+    assert (tmp_path / "store" / "calls" / "w1.answer.json").read_bytes() == kept_answer
+    # A writer's call voided (G1): recorded with its files, its family and the mark.
+    assert command.main(root, ["natural", "void", str(other), "--family", "m1", "--call",
+                               "w0", "--request", str(asked), "--message", str(message),
+                               "--tokens", "5", "--voided-by", "abc1234",
+                               "--reason", "a pilot"]) == 0
+    store = natural.Store.load()
+    voided = next(call for call in store.calls if call["call"] == "w0")
+    assert voided["role"] == "rewrite" and voided["family"] == "m1"
+    assert voided["voided"] == {"by": "abc1234", "reason": "a pilot"}
+    assert [line for line in families.call_file_problems(store) if "w0" in line] == []
+    assert any("call r1: no message_sha256" in line   # read back above without --message
+               for line in families.call_file_problems(store))
+    capsys.readouterr()
+    assert command.main(root, ["natural", "status", "--templates"]) == 0
+    assert "3 calls (1 voided)" in capsys.readouterr().out
 
 
 def test_the_checks_of_the_gate_gen_3b_on_a_full_store(catalog, root, tmp_path, monkeypatch):
@@ -717,10 +763,12 @@ def test_the_leak_check_compares_words_and_its_catalog_runs_stand_in_their_files
     assert knowledge.leaks("Ends 3 DAYS AFTER THE DATE, of the last dose.", [], runs) == [
         "quotes the paragraph 'days after the date of the...'"]
     assert knowledge.leaks("days after the dated of the", [], runs) == []
-    for run, path in knowledge.CATALOG_RUNS.items():
-        assert run == knowledge.words(run) and len(run.split()) == knowledge.RUN_WORDS
-        assert "/knowledge/" not in path
-        assert f" {run} " in f" {knowledge.words((root / path).read_text(encoding='ascii'))} "
+    for label, named in knowledge.CATALOG_RUNS.items():
+        for run, path in named.items():
+            assert run == knowledge.words(run) and len(run.split()) == knowledge.RUN_WORDS
+            assert path.startswith(f"standard/{label}/") and "/knowledge/" not in path
+            text = (root / path).read_text(encoding="ascii")
+            assert f" {run} " in f" {knowledge.words(text)} "
 
 
 def test_a_family_record_ends_with_its_key_so_no_canary_is_a_readers_line():
@@ -749,3 +797,57 @@ def test_a_family_record_ends_with_its_key_so_no_canary_is_a_readers_line():
             if not holds_key(json.dumps(record, sort_keys=True), record["key"]):
                 old_form += 1
     assert old_form > 0
+
+
+def test_a_note_that_quotes_a_run_of_a_phrasing_not_named_is_a_leak(root, tmp_path,
+                                                                   monkeypatch):
+    """Only the runs `CATALOG_RUNS` names for the catalog's version are its words beyond its
+    statements and meanings (ADR-049, decision 10 as amended; review of gen-3b, G5). The
+    check itself, planted three ways: a reading note that quotes a run of a family's
+    template that a phrasing of the catalog holds and the list does not name; a note that
+    quotes a long paragraph of the store with its capitals changed and a line break, which
+    the comparison of squeezed text misses and the comparison by words finds; and the
+    catalog's runs named for another version, so that the skills' quotes of them are
+    leaks. The first two on a copy of the catalog and the skills, as the read gate plants."""
+    import shutil
+
+    from specfirst.compile import versions
+    from specfirst.harness import knowledge
+    from specfirst.harness import task as tasks
+
+    catalog, _ = houses.load_pair(root)
+    named = knowledge.CATALOG_RUNS[catalog.label]
+    paragraphs = knowledge.store_paragraphs(natural.store_dir())
+    stated = "|".join(f" {knowledge.words(line)} "
+                      for line in knowledge.catalog_text(catalog).splitlines())
+    phrased = " ".join(f" {knowledge.words(path.read_text(encoding='ascii'))} " for path in
+                       sorted((root / "standard" / catalog.label / "phrasings").glob("*.yaml")))
+    run = next(run for run in sorted({knowledge.words(p) for p in paragraphs})
+               if len(run.split()) == knowledge.RUN_WORDS and f" {run} " in phrased
+               and f" {run} " not in stated and run not in named)
+    long = next(p for p in sorted(paragraphs)
+                if len(knowledge._squeeze(p)) >= knowledge.MIN_PARAGRAPH
+                and len(p.split()) > knowledge.RUN_WORDS
+                and f" {knowledge.words(p)} " not in stated)
+    moved = knowledge._squeeze(long).swapcase().replace(" ", "\n", 1)
+    assert knowledge._squeeze(long) not in knowledge._squeeze(moved)
+    assert knowledge.words(moved) == knowledge.words(long)
+    copy_root = tmp_path / "root"
+    shutil.copytree(catalogs.default_dir(root), catalogs.default_dir(copy_root))
+    shutil.copytree(houses.default_dir(root), houses.default_dir(copy_root))
+    shutil.copy(root / versions.VERSIONS, copy_root / versions.VERSIONS)
+    shutil.copytree(root / tasks.SKILLS, copy_root / tasks.SKILLS)
+    assert knowledge.problems(copy_root, [], paragraphs) == []
+    for unit, note in ((knowledge.UNITS[0], f"A plan may say {run}."),
+                       (knowledge.UNITS[1], f"A plan may say:\n{moved}")):
+        path = tasks.skill_path(copy_root, unit)
+        path.write_text(path.read_text(encoding="ascii") + f"\n{note}\n", encoding="ascii")
+    found = knowledge.problems(copy_root, [], paragraphs)
+    assert f"{knowledge.UNITS[0]}: quotes the paragraph '{run}...'" in found, found
+    quoted = f"{knowledge.UNITS[1]}: quotes the paragraph '{knowledge._squeeze(long)[:60]}...'"
+    assert quoted in found, found
+    # The runs of catalog@3 named for another version: each is a leak again.
+    monkeypatch.setattr(knowledge, "CATALOG_RUNS", {"catalog@99": named})
+    found = knowledge.problems(root, [], paragraphs)
+    assert all(any(f": quotes the paragraph '{run}...'" in line for line in found)
+               for run in named), found

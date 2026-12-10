@@ -38,6 +38,7 @@ documents or in a copy of the store held in memory.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import re
 import shutil
@@ -240,6 +241,26 @@ def store(root: Path, out: Out) -> bool:
     seen &= bool(found) and _plant_store(
         catalog, out, "the same: the rewrite loses its read-back", voided, family,
         "no read-back of the accepted rewrite for the hash of its text")
+    # The kept files of the calls (review of gen-3b, G9), planted in a copy of calls/.
+    scratch = Path(tempfile.mkdtemp(prefix="specfirst-gen3b-calls-"))
+    try:
+        shutil.copytree(stored.folder / "calls", scratch / "calls")
+        first, last = stored.calls[0]["call"], stored.calls[-1]["call"]
+        answer = scratch / "calls" / f"{last}.answer.json"
+        answer.write_bytes(answer.read_bytes() + b" ")
+        (scratch / "calls" / f"{first}.message.txt").unlink()
+        found = families.call_file_problems(dataclasses.replace(stored, folder=scratch))
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    for what, expected in (
+            (f"the answer file of the call {last} one byte longer",
+             f"call {last}: answer.json is not the bytes of its hash"),
+            (f"the final message of the call {first} taken away",
+             f"call {first}: no message.txt")):
+        hit = [line for line in found if expected in line]
+        out(f"planted defect in a copy of calls/: {what}: the check "
+            f"{'reports' if hit else 'MISSES'} it" + (f": {hit[0]}" if hit else ""))
+        seen &= bool(hit)
     if not seen:
         return False
     ok = True
@@ -274,7 +295,12 @@ def store(root: Path, out: Out) -> bool:
     out(f"voided calls: {len(problems)} read-backs recorded from them")
     for line in problems[:8]:
         out(f"  {line}")
-    return ok and not filler and not problems
+    kept = families.call_file_problems(stored)
+    out(f"calls/: the request, answer and final message of each of the {len(stored.calls)} "
+        f"calls, held to the SHA-256 it records; {len(kept)} problems")
+    for line in kept[:8]:
+        out(f"  {line}")
+    return ok and not filler and not problems and not kept
 
 
 # ---- loop ------------------------------------------------------------------------------------
@@ -494,6 +520,14 @@ def _documents(root: Path, out: Out, catalog: catalogs.Catalog, stored: natural.
                        without_statement, "parser", "not recovered", stored)
     seen &= _plant_set(root, out, "a summary line one character wider than the page (D15)",
                        number, split, wide_summary, "summary", "too long", stored)
+    seen &= _plant_set(root, out, "a set in the stand-in whose kit.yaml does not mark it "
+                       "test-only", number, "sealed", lambda t, m: {**m, "documents": {
+                           k: v for k, v in m["documents"].items() if k != "test_only"}},
+                       "families", "kit.yaml marks the kit test-only None", stored)
+    seen &= _plant_set(root, out, "a set in the open families marked test-only", number, split,
+                       lambda t, m: {**m, "documents": {**m["documents"],
+                                                        "test_only": list(families.TEST_ONLY)}},
+                       "families", "its paragraphs ask None", stored)
     if not seen:
         return False
     ok = True
@@ -510,13 +544,7 @@ def _documents(root: Path, out: Out, catalog: catalogs.Catalog, stored: natural.
                 stated[side].add((record["id"], record["value"]["rule"]))
                 units_seen.add(record["unit"])
         used[side] |= {name for name, count in counted["families"].items() if count}
-        marked = manifest["documents"].get("test_only")
-        wanted_mark = [families.HELD_OUT] if side == "sealed" and \
-            families.HELD_OUT in families.TEST_ONLY else None
-        if marked != wanted_mark:
-            out(f"set {number} ({split}, {tier}): marked test-only {marked}, not {wanted_mark}")
-            ok = False
-        problems = [f"{check}: {line}" for check, lines in found.items() if check != "probes"
+        problems =[f"{check}: {line}" for check, lines in found.items() if check != "probes"
                     for line in lines]
         out(f"set {number} ({split}, {tier}): {counted['recovered']} of "
             f"{counted['decisions']} decisions recovered; {counted['paragraphs']} decision "
@@ -528,14 +556,49 @@ def _documents(root: Path, out: Out, catalog: catalogs.Catalog, stored: natural.
     every = {(entry.id, alternative.id) for entry in catalog.entries.values()
              for alternative in entry.alternatives}
     for side in ("open", "sealed"):
-        missing = sorted(every - stated[side])
         out(f"{side} sets: {len(stated[side])} of {len(every)} alternatives stated; families "
-            f"used: {', '.join(sorted(used[side]))}" + (f"; never stated: {missing[:6]}"
-                                                        if missing else ""))
-        ok = ok and not missing
-    ok = ok and used["sealed"] == {families.HELD_OUT} and used["open"] == set(families.OPEN)
+            f"used: {', '.join(sorted(used[side]))}")
     out(f"units stated: {len(units_seen)} of {len(catalog.units)}")
-    return ok and units_seen == set(catalog.units)
+    # The coverage of the sets, planted (review of gen-3b, G8).
+    one_alternative = sorted(stated["open"])[0]
+    one_unit = sorted(units_seen)[0]
+    for what, args, expected in (
+            ("an alternative never stated in an open set",
+             ({**stated, "open": stated["open"] - {one_alternative}}, used, units_seen),
+             "never stated"),
+            ("open sets that use no m2", (stated, {**used, "open": used["open"] - {"m2"}},
+                                          units_seen), "open sets use"),
+            ("sealed sets that use an open family too",
+             (stated, {**used, "sealed": used["sealed"] | {"m1"}}, units_seen),
+             "sealed sets use"),
+            ("a unit never stated", (stated, used, units_seen - {one_unit}),
+             "units never stated")):
+        found = [line for line in coverage_problems(catalog, *args) if expected in line]
+        out(f"planted defect in the coverage of the sets: {what}: the check "
+            f"{'reports' if found else 'MISSES'} it" + (f": {found[0][:160]}" if found else ""))
+        ok = ok and bool(found)
+    problems = coverage_problems(catalog, stated, used, units_seen)
+    for line in problems:
+        out(f"  {line}")
+    return ok and not problems
+
+
+def coverage_problems(catalog: catalogs.Catalog, stated: dict[str, set[tuple[str, str]]],
+                      used: dict[str, set[str]], units_seen: set[str]) -> list[str]:
+    """What the sets of the gate do not cover: every alternative stated in an open and in a
+    sealed set, the open families in open sets and the held-out one alone in sealed sets,
+    every unit of the catalog stated."""
+    every = {(entry.id, alternative.id) for entry in catalog.entries.values()
+             for alternative in entry.alternatives}
+    found = [f"{side} sets: never stated: {sorted(every - stated[side])[:6]}"
+             for side in ("open", "sealed") if every - stated[side]]
+    if used["open"] != set(families.OPEN):
+        found.append(f"open sets use {sorted(used['open'])}, not {sorted(families.OPEN)}")
+    if used["sealed"] != {families.HELD_OUT}:
+        found.append(f"sealed sets use {sorted(used['sealed'])}, not {families.HELD_OUT} alone")
+    if units_seen != set(catalog.units):
+        found.append(f"units never stated: {sorted(set(catalog.units) - units_seen)}")
+    return found
 
 
 # ---- likeness --------------------------------------------------------------------------------

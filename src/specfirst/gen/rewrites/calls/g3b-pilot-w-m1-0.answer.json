@@ -1,0 +1,15 @@
+{"items": [
+{"key": "0590a332a6e32960", "text": "The actual treatment of the subject is the treatment named on the first exposure record (EX.EXTRT)."},
+{"key": "100d6619fd8a49d3", "text": "Percentages in {output} are shown with {decimals} decimals, and a count of zero is shown without a percentage."},
+{"key": "1f97f5be8d5a7c79", "text": "Adverse events are treatment-emergent when they start on or after the first dose; date and time are compared where both were collected, and dates otherwise."},
+{"key": "2d0d73dd4c73a617", "text": "Baseline is the last non-missing value before the first dose; times are compared where both were collected, and dates otherwise."},
+{"key": "54a723397facccaf", "text": "When an analysis visit has several records, the record closest to the target day is analyzed, and on a tie the later record is analyzed."},
+{"key": "7a0f064a9fe010fd", "text": "The first day of the month will complete a partial exposure date whose month is known."},
+{"key": "a5e6f00836035029", "text": "The planned outputs include {output}."},
+{"key": "a95d0a2c3762840c", "text": "The total column of {output} pools all treatment arms except {control}."},
+{"key": "aeff5cfbb4634864", "text": "Adverse events are treatment-emergent when they start at or after the date and time of the first dose."},
+{"key": "c29eea5dd4100c94", "text": "The demographics table will show no comparison between treatments."},
+{"key": "caef8bb75964f890", "text": "The end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date."},
+{"key": "d9353fdbe51b053f", "text": "Baseline weight and height are the non-missing values taken at the visit {visit}."},
+{"key": "e5f2f27051e2e7fa", "text": "The quantiles in the demographics table will follow SAS definition 5 (R type 2), the empirical distribution function with averaging."}
+]}

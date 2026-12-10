@@ -19,13 +19,13 @@ families and a test-only stand-in of the held-out one.
 
 | Module | What it does |
 | --- | --- |
-| `specfirst.gen.natural_families` | the 105 templates of catalog@3 (one per entry and alternative, `{slot}` and `{output}` kept); the families `m1`, `m2` (open) and `h0-test` (the stand-in, test-only); the requests of the writer and of the verifier; the two renderings of a template, probe and edge; read-backs bound to the SHA-256 of the text read; the planted items of every read-back request; the sameness check; the fallback; the stand-in's texts; `readback_problems`, held again by every check; calls voided by a defect (`void_call`, `voided_problems`) |
-| `specfirst.gen.documents` | a home for every M1 decision (`home_of`): the SAP section "Analysis visits and baseline values" and a subsection of "Planned outputs" per table family; a kit's paragraphs drawn from the families by its split and seed; `test_only` in the manifest of a kit written in the stand-in |
+| `specfirst.gen.natural_families` | the 105 templates of catalog@3 (one per entry and alternative, `{slot}` and `{output}` kept); the families `m1`, `m2` (open) and `h0-test` (the stand-in, test-only); the requests of the writer and of the verifier; the two renderings of a template, probe and edge; read-backs bound to the SHA-256 of the text read; the planted items of every read-back request; the sameness check; the fallback; the stand-in's texts; `readback_problems`, held again by every check; calls that count for nothing, of a writer or a verifier (`void_call`, `voided_problems`); the kept files of every call held to their hashes (`call_file_problems`) |
+| `specfirst.gen.documents` | a home for every M1 decision (`home_of`): the SAP section "Analysis visits and baseline values" and a subsection of "Planned outputs" per table family; a kit's paragraphs drawn from the families by its split and seed; `test_only` in the manifest of a kit written in the stand-in, and `documents.problems` holds the mark |
 | `specfirst.gen.decisions`, `.kits` | `HELD_OUT["phrasing"]`; the kit's split passed to the documents; `kits.check` fails a sealed kit with an open family or none of the held-out one, and any other kit with a paragraph of it (three lines agreed with gen-rest) |
-| `specfirst.gen.gate3b` | the checks of the gate `gen-3b`, each with its planted defects |
+| `specfirst.gen.gate3b` | the checks of the gate `gen-3b`, each with its planted defects (the coverage of the sets, the test-only mark and the files of the calls planted after review pass 1) |
 | `specfirst.gen.gate3`, `.natural` | the checks of gen-3a on kits whose paragraphs come from the families; the store's records of a family end with their key (lesson 156) |
-| `specfirst.harness.knowledge`, `.runs` | the leak check of the skills reads the families (the literal runs of each template, six words), compared as words, the catalog's phrasings and `CATALOG_RUNS` its own words (lesson 157); the open families' texts are prose a reader may write, the held-out family's are not |
-| `specfirst gen natural` | the steps `requests`, `propose`, `stand-in`, `readback-requests`, `readback`, `void`, `status`, now on templates, by family and by part |
+| `specfirst.harness.knowledge`, `.runs` | the leak check of the skills reads the families (the literal runs of each template, six words), compared as words; the catalog's statements and meanings and the 16 runs `CATALOG_RUNS` names for catalog@3 are its own words (lesson 157, ADR-049 decision 10 as amended); the open families' texts are prose a reader may write, the held-out family's are not |
+| `specfirst gen natural` | the steps `requests`, `propose`, `stand-in`, `readback-requests`, `readback`, `void` (a writer's call with `--family`), `status`, now on templates, by family and by part; a used call ID is refused before any file is written |
 
 `GENERATOR` is `gen-1b.1`, the one bump shared with gen-1b (ADR-048
 decision 8, agreed with gen-rest): every kit's documents change, the slice
@@ -43,12 +43,13 @@ The token counts are what the Agent tool reported for each subagent.
 
 | Calls | Role | Items | Tokens | Result |
 | --- | --- | --- | --- | --- |
+| g3b-pilot-w-m1-0, -r-0, -r-1 | pilot: writer m1, verifier twice | 13 templates; 13 and 39 items | 183,799 | voided by `07c16f7`: a pilot in a scratch store on the requests of `2cccbdf`; nothing of it reached the store |
 | g3b-w-m1-0 to -3 | writer, m1 | 105 templates | 230,807 | 105 of 105 pass the slot check |
 | g3b-w-m2-0 to -3 | writer, m2 | 105 templates | 234,441 | 100 pass; 5 refused, the m1 text word for word |
 | g3b-w2-m2-0 | writer, m2 again | 5 templates | 53,382 | 5 of 5 pass |
 | g3b-r-0 to -11 | verifier, faulty request | 1,030 items, 11 filler | 1,113,577 | voided by `fa0a047` (the defect below): kept, no read-back, no verdict on any rewrite |
 | g3b-s-0 to -11 | verifier | 1,047 items, 10 filler | 1,124,167 | 315 of 315 rewrites agree on every rendering; 622 of 622 planted items caught; the filler states nothing |
-| in all | | | 2,756,374 | 33 calls, 12 of them voided |
+| in all | | | 2,940,173 | 36 calls, 15 of them voided |
 
 Per verifier call (tokens, tool uses, seconds; planted items): s-0
 92,549, 6, 52 (48, and the filler read again with a planted paragraph);
@@ -57,10 +58,27 @@ s-4 88,918, 3, 33 (44); s-5 81,546, 2, 26 (37); s-6 95,723, 3, 39 (51);
 s-7 102,707, 3, 49 (60); s-8 101,227, 3, 42 (63); s-9 99,525, 3, 43 (56);
 s-10 92,089, 3, 34 (52); s-11 82,780, 2, 22 (46).
 
+These 36 are every subagent this session started for the loop: 3 for the
+pilot, 8 writers, 1 second pass of m2, 12 verifiers of the faulty pass,
+and 12 verifiers. The session's transcript lists 37 Agent calls; the 37th
+is the reviewer of pass 1, which is not a call of the loop. The pilot
+(review pass 1, G1) was recorded after the review, from its files in the
+scratch folder, which hash as the scratch store recorded them:
+
+```text
+$ specfirst gen natural void w-m1-0.answer.json --family m1 --call g3b-pilot-w-m1-0 --request w-m1-0.request.json --message w-m1-0.message.txt --tokens 55478 --tool-uses 2 --seconds 13 --voided-by 07c16f7 --reason "a pilot of the loop in a scratch store, on the requests of 2cccbdf, before the owner's answers Q2 to Q4 (one rendering of a template, read-backs not bound to the hash of the text read); nothing of it reached the store"
+call g3b-pilot-w-m1-0: recorded, voided by 07c16f7: a pilot of the loop ...
+(the same for g3b-pilot-r-0, 58,349 tokens, and g3b-pilot-r-1, 69,972 tokens)
+store .../src/specfirst/gen/rewrites: 105 templates of catalog@3; 10 of 10 filler paragraphs accepted; 49 calls (15 voided), 3670079 tokens
+```
+
+The pilot's second read-back had 26 planted items and missed none; its
+writer's 13 texts all passed the slot check (ADR-049 decision 2 cites it).
+
 The store held 13 calls of earlier parts (729,906 tokens) before this one;
-`specfirst gen natural status` now counts 46 calls (12 voided) and
-3,486,280 tokens.
-The executor's own session is not counted here.
+`specfirst gen natural status` now counts 49 calls (15 voided) and
+3,670,079 tokens. The executor's own session and the reviewer are not
+counted here.
 
 ## The loop on the repository's store
 
@@ -100,13 +118,17 @@ alternative). A call that misses one records no read-back.
 The first read-back pass (calls `r-0` to `r-11`) asked, for every item,
 the question of the template's own output. The edge rendering of a decision
 per table family renders in the family with the longest output phrase, so
-92 items, real ones and planted ones, showed a paragraph about the adverse
-event table by system organ class and preferred term under the question
-"(for the demographics table)". The verifier read all 92 as stating no
-alternative, which was right. The planted items caught it: each of the
-three calls recorded first had missed planted items of that kind, so
-nothing of them was recorded but the call. The other nine were held back,
-since their answers would have counted right rewrites as failed reads.
+92 items, real ones and planted ones, showed a paragraph about another
+output than their question named: 80 about the adverse event table by
+system organ class and preferred term under the question "(for the
+demographics table)", and 12 (6 real, 6 planted) about the vital signs
+table by visit, the edge rendering of `tfl.decimals.rule`. The verifier
+read all 92 as stating no alternative, which was right. The planted items
+caught it: each of the three calls recorded first had missed planted items
+of that kind, so nothing of them was recorded but the call. The other nine
+were held back from the store. Each of them had missed planted items too
+(r-0 2, r-2 6, r-3 4, r-4 4, r-6 7, r-7 4, r-8 1, r-9 7, r-10 1; review
+pass 1, C), so the loop would have recorded no read-back from any of them.
 
 ADR-009 decision 1 keeps the request, answer and final message of every
 call, so all twelve are now in the record as calls voided by `fa0a047`
@@ -144,6 +166,78 @@ E           assert 'the demographics table' in 'The treatment columns of the adv
 
 In the 1,047 items of the second pass no question names another output
 than its paragraph. Lesson 155.
+
+## Review pass 1, and what changed
+
+docs/reports/gen-3b.review.md, pass 1 on `c8396a9`: not signed, G1 and G2
+blocking.
+
+- G1, the pilot's three calls not in the record: recorded as voided (see
+  "How the model was reached"). No other subagent call of the part is
+  missing.
+- G2, no gate log: the gates run on clean clones of the commit to be
+  merged (see "Verdict").
+- G3, two sentences of the section above: reworded from the calls.
+- G4, the state file: brought to the store as committed.
+- G5, the leak check exempted every run a phrasing holds (240 runs of m1
+  and m2), more than decision 10 says. Narrowed: a run the catalog's
+  statements or meanings hold is no leak, as decision 10 says. The 16
+  runs the skills of catalog@3 quote that another catalog file said first
+  are named in `knowledge.CATALOG_RUNS`, each with its file (a phrasing,
+  a template, an entry; never a reading note). A planted note that quotes
+  a phrasing run the list does not name is reported
+  (`test_a_note_that_quotes_a_run_of_a_phrasing_not_named_is_a_leak`).
+  The amendment of decision 10 (ADR-049, approved by the base session on
+  2026-12-10) records the comparison by words and the list. It adds two
+  points of the base session's:
+  - the 40-character check also runs on the words, with a plant that only
+    the words find (capitals changed, a line break);
+  - the list is bound to catalog@3. The test plants its runs under another
+    version, and the check reports each of them.
+- G6, G7: limits of the stand-in, carried to gen-3c (below).
+- G8, checks without a plant:
+  - `documents.problems` now holds the test-only mark, so `kits.check`
+    holds it too. The gate plants a sealed set without the mark and an
+    open set with it.
+  - The coverage of the sets (families used, units stated, alternatives
+    stated) is `gate3b.coverage_problems`, with four plants.
+  - The three held-out lines of `kits.check` are planted on a copy of a
+    kit (`test_the_check_of_a_kit_holds_the_held_out_phrasing_family`).
+- G9, the gate trusted the store's copy of the calls:
+  - The store check now holds the request, answer and final message of
+    every call to the SHA-256 it records, and refuses a file of no call.
+    It plants a changed answer and a missing message.
+  - `specfirst gen natural propose|readback` refuses a used call ID before
+    any file is written. `void` writes the files of a new call only.
+  - Rebuilding each stored read-back from its call's answer is carried to
+    gen-3c (below).
+
+## Limits, carried to gen-3c
+
+- The held-out family's canaries (G6): `gate3b.held_out` quotes the raw
+  texts of the stand-in, placeholders in braces, with nothing allowed. A
+  reader's text would quote the rendered texts, with the task's catalog
+  files allowed. In that case only 17 of the 105 stand-in paragraphs hold
+  a canary of their own, since the canaries are 80-character pieces of a
+  JSON line. The denial plant takes away every root, not only the store.
+  For the stand-in, which is the catalog's public wording, nothing is
+  lost. For the real family, gen-3c needs:
+  - canaries per accepted text (its own runs of words);
+  - a denial plant that removes only the store;
+  - the check through `runs.kit_canaries` on a sealed and an open kit.
+- The verifier's `exact` (G7): every planted item that tests `exact` adds
+  a fixed sentence at the end of a paragraph; none leaves part of a rule
+  out. The verifier read as exact a stand-in text that leaves out half of
+  its rule (`bds.timepoint.handling/one_per_visit`, the catalog's `brief`
+  phrasing). No m1 or m2 text has such an omission (review pass 1, I).
+  The stand-in is test-only, so no exam counts it. Before gen-3c reads
+  back the real family, it needs planted items that leave out a clause,
+  and conditions drawn from a wider pool and placed inside a sentence.
+- The read-backs against the calls' answers (G9): the gate holds the kept
+  files to their hashes. It does not yet rebuild each stored read-back
+  from its call's answer, or recount the planted items. Review pass 1 did
+  both: 426 read-backs, 0 differing; 622 planted items found again, 0
+  missed.
 
 ## Numbers for SME-91 and SME-92
 

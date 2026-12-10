@@ -917,23 +917,50 @@ def readback_problems(catalog: catalogs.Catalog, store: natural.Store, template:
 
 
 def void_call(store: natural.Store, call: dict, voided: dict) -> str:
-    """Record a call voided by a defect of its request (ADR-009 decision 1 keeps the
-    request, answer and final message of every call): a call not in the store is added
-    with the mark `voided` ({by, reason}); a call in it gets the mark when its request and
-    answer are the ones it holds. No read-back is recorded either way, and a read-back of a
-    voided call never counts (`bound`, `voided_problems`)."""
+    """Record a call, of a writer or of a verifier, that counts for nothing: one that
+    answered a defective request, or a pilot run outside the store (ADR-009 decision 1
+    keeps the request, answer and final message of every call). A call not in the store is
+    added with the mark `voided` ({by, reason}); a call in it gets the mark when its
+    request, answer and message are the ones it holds. Nothing else is recorded, and a
+    read-back of a voided call never counts (`bound`, `voided_problems`)."""
     found = next((item for item in store.calls if item["call"] == call["call"]), None)
     if found is None:
         store.add_call({**call, "voided": voided})
         return f"call {call['call']}: recorded, voided by {voided['by']}: {voided['reason']}"
     if found.get("voided"):
         raise FamilyError(f"the call {call['call']} is voided already")
-    for key in ("request_sha256", "answer_sha256"):
+    for key in CALL_FILES:
         if found.get(key) != call.get(key):
             raise FamilyError(f"the call {call['call']} in the store has another {key}")
     found["voided"] = voided
     return (f"call {call['call']}: in the store already, now voided by {voided['by']}: "
             f"{voided['reason']}")
+
+
+CALL_FILES = {"request_sha256": "request.json", "answer_sha256": "answer.json",
+              "message_sha256": "message.txt"}
+
+
+def call_file_problems(store: natural.Store) -> list[str]:
+    """Every call of the store keeps its request, its answer and the subagent's final
+    message (ADR-009, decision 1) as the files of the SHA-256 it records, and no file of
+    `calls/` names a call the store does not hold (review of gen-3b, G9)."""
+    folder = store.folder / "calls"
+    found, named = [], set()
+    for call in store.calls:
+        for key, kind in CALL_FILES.items():
+            path = folder / f"{call['call']}.{kind}"
+            named.add(path.name)
+            if not call.get(key):
+                found.append(f"call {call['call']}: no {key} recorded")
+            elif not path.is_file():
+                found.append(f"call {call['call']}: no {kind}")
+            elif hashlib.sha256(path.read_bytes()).hexdigest() != call[key]:
+                found.append(f"call {call['call']}: {kind} is not the bytes of its hash")
+    if folder.is_dir():
+        found += [f"calls/{path.name}: a file of no call of the store"
+                  for path in sorted(folder.iterdir()) if path.name not in named]
+    return found
 
 
 def voided_problems(store: natural.Store) -> list[str]:

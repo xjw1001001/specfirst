@@ -155,7 +155,7 @@ def _parser() -> argparse.ArgumentParser:
     p_natural.add_argument("--seconds", type=int, help="time of the call, as reported")
     p_natural.add_argument("--message", help="propose, readback: the final message of the "
                            "subagent, kept beside its answer")
-    p_natural.add_argument("--family", choices=("m1", "m2"), help="requests, propose: "
+    p_natural.add_argument("--family", choices=("m1", "m2"), help="requests, propose, void: "
                            "the phrasing family whose rewrites of the catalog's statement "
                            "templates are asked for or stored (ADR-049)")
     p_natural.add_argument("--templates", action="store_true", help="readback-requests, "
@@ -382,6 +382,9 @@ def _natural(root: Path, args: argparse.Namespace) -> int:
         if not args.file or not args.call:
             print("give the file the subagent wrote and --call")
             return 2
+        if any(item["call"] == args.call for item in store.calls):
+            print(f"the call {args.call} is in the store already: nothing is written")
+            return 1
         raw = Path(args.file).read_bytes()
         answer = json.loads(raw.decode("ascii"))
         kept = store.folder / "calls"
@@ -475,31 +478,38 @@ def _families(catalog, store, args: argparse.Namespace) -> int:
                  else ""))
         return 0
     if args.step == "void":
-        if not (args.file and args.call and args.request and args.voided_by and args.reason):
-            print("give the file the subagent wrote, --call, --request, --voided-by and "
-                  "--reason")
+        if not (args.file and args.call and args.request and args.message and args.voided_by
+                and args.reason):
+            print("give the file the subagent wrote, --call, --request, --message, "
+                  "--voided-by and --reason (and --family for a writer's call)")
             return 2
         raw = Path(args.file).read_bytes()
         answer = json.loads(raw.decode("ascii"))
         kept = store.folder / "calls"
         kept.mkdir(parents=True, exist_ok=True)
+        writer = args.family is not None
         call = {
-            "call": args.call, "role": "read-back", "model": natural.MODEL, "templates": True,
-            "items": len(answer.get("items") or []) + len(answer.get("filler") or []),
+            "call": args.call, "role": "rewrite" if writer else "read-back",
+            "model": natural.MODEL, "templates": True,
+            **({"family": args.family} if writer else {}),
+            "items": len(answer.get("items") or []) + (
+                0 if writer else len(answer.get("filler") or [])),
             "tokens": args.tokens, "tool_uses": args.tool_uses, "seconds": args.seconds,
             "request_sha256": hashlib.sha256(Path(args.request).read_bytes()).hexdigest(),
             "answer_sha256": hashlib.sha256(raw).hexdigest(),
-            "message_sha256": hashlib.sha256(Path(args.message).read_bytes()).hexdigest()
-            if args.message else None, "abstention": natural.NONE}
+            "message_sha256": hashlib.sha256(Path(args.message).read_bytes()).hexdigest(),
+            **({} if writer else {"abstention": natural.NONE})}
+        new = not any(item["call"] == args.call for item in store.calls)
         try:
             line = families.void_call(store, call, {"by": args.voided_by,
                                                     "reason": args.reason})
         except families.FamilyError as error:
             print(error)
             return 1
+        # The files of a call in the store already are the bytes it holds: not written again.
         for name, source in (("request.json", args.request), ("answer.json", args.file),
                              ("message.txt", args.message)):
-            if source:
+            if new:
                 (kept / f"{args.call}.{name}").write_bytes(Path(source).read_bytes())
         store.save()
         print(line)
@@ -507,6 +517,9 @@ def _families(catalog, store, args: argparse.Namespace) -> int:
         if not args.file or not args.call:
             print("give the file the subagent wrote and --call")
             return 2
+        if any(item["call"] == args.call for item in store.calls):
+            print(f"the call {args.call} is in the store already: nothing is written")
+            return 1
         raw = Path(args.file).read_bytes()
         answer = json.loads(raw.decode("ascii"))
         kept = store.folder / "calls"

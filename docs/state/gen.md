@@ -591,12 +591,16 @@ What the part does:
 - `GENERATOR = "gen-1b.1"`, the one bump shared with gen-1b (agreed with
   gen-rest: made by the part that reaches `main` first).
 
-The store (commit `c51f3b7`): m1, m2 and h0-test 105 of 105 accepted each,
-every rewrite on its first read-back; median likeness to the standard form
-m1 0.830, m2 0.638. 24 calls of Sonnet subagents recorded (1,892,344
-tokens), 622 planted items caught. SME-91 (the briefs of the families) and
-SME-92 (the headings) are in the report, section "Numbers for SME-91 and
-SME-92".
+The store: m1, m2 and h0-test 105 of 105 accepted each, every rewrite on
+its first read-back; median likeness to the standard form m1 0.830, m2
+0.638; 622 planted items caught. The part made 36 calls of Sonnet
+subagents (2,940,173 tokens), all recorded. 15 of them are voided and
+count for nothing: the 3 of the pilot in a scratch store (`07c16f7`), and
+the 12 of the read-back pass whose requests had the defect fixed in
+`fa0a047`. The store holds 49 calls in all (3,670,079 tokens), and the
+gate holds each call's files to their hashes. SME-91 (the briefs of the
+families) and SME-92 (the headings) are in the report, section "Numbers
+for SME-91 and SME-92".
 
 How to run the loop (each step prints what it decided; a subagent reads
 one request file and writes one answer file):
@@ -607,6 +611,7 @@ specfirst gen natural propose A.json --family F --call ID --request R.json --mes
 specfirst gen natural stand-in --templates
 specfirst gen natural readback-requests --templates [--part I/N] [--filler] --out R.json
 specfirst gen natural readback A.json --templates --call ID --request R.json --message M.txt --tokens N --tool-uses N --seconds N
+specfirst gen natural void A.json --templates|--family F --call ID --request R.json --message M.txt --tokens N --tool-uses N --seconds N --voided-by COMMIT --reason TEXT
 specfirst gen natural status
 ```
 
