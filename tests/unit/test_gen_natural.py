@@ -264,6 +264,52 @@ def test_the_documents_of_each_tier(catalog, house, design, tier, tmp_path):
     assert order == sorted(order)
 
 
+def _example_value(alternative) -> dict:
+    """An alternative with the first example of each of its slots."""
+    return {"rule": alternative.id, **{slot.name: slot.examples[0] for slot in alternative.slots}}
+
+
+def test_every_m1_decision_has_a_home_and_reads_back(catalog, house, design, tmp_path):
+    """gen-3b: the documents of every M1 table family and module. Every decision of the
+    catalog has a home; a vector of every unit, written in the tier full, reads back through
+    the parser from the standard form, and every decision paragraph stands in the section of
+    its family."""
+    units = tuple(catalog.units)
+    assert len(units) == 9
+    homes = {key: documents.home_of(*key) for key in catalog.keys()}
+    sections = {doc: {key for key, _, _ in documents.SECTIONS[doc]} for doc in ("protocol", "sap")}
+    assert all(section in sections[doc] for doc, section in homes.values())
+    assert {homes[("tfl.rounding.rule", unit)][1] for unit in units if unit.startswith("tfl-")} \
+        == {"demographics", "tables", "socpt", "vstable"}
+    with pytest.raises(KeyError):
+        documents.home_of("tfl.rounding.rule", "mod-treatment")
+    for alternative_number in (0, 1):
+        listed = []
+        for entry in catalog.entries.values():
+            alternative = entry.alternatives[min(alternative_number, len(entry.alternatives) - 1)]
+            listed += [{"id": entry.id, "unit": unit, "value": _example_value(alternative)}
+                       for unit in entry.units]
+        kit = tmp_path / f"all-{alternative_number}"
+        records, written = documents.write(catalog, house, design, listed, "full", units,
+                                           Stream("all", str(alternative_number)), kit,
+                                           natural.Store.load(tmp_path / "empty"))
+        assert written["stated"] == len(listed) == len(catalog.keys())
+        form = StandardForm(catalog)
+        texts = documents.read_texts(kit)
+        parsed = {}
+        for doc in ("protocol", "sap"):
+            _, items = form.parse_document(texts[documents.standard_id(doc)])
+            parsed.update({(i["id"], i["unit"]): (doc, i["value"]) for i in items})
+        assert parsed == {(r["id"], r["unit"]): (homes[(r["id"], r["unit"])][0], r["value"])
+                          for r in listed}
+        placed = documents.read_record(kit)["documents"]
+        for doc in ("protocol", "sap"):
+            for item in placed[doc]["paragraphs"]:
+                if item["kind"] == "decision":
+                    assert homes[(item["entry"], item["unit"])][0] == doc
+        assert "Vital signs by visit" in texts["sap"] and "Analysis visits" in texts["sap"]
+
+
 def test_the_tier_of_a_kit(catalog):
     assert documents.TIER_PLAN.count("ask") == 2 and len(documents.TIER_PLAN) == 10
     assert [documents.tier_of("s", n) for n in (4, 7, 14)] == ["ask", "ask", "ask"]

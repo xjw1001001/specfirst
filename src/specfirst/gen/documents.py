@@ -82,9 +82,16 @@ _SAP_SECTIONS = {
     "ae.teae.end": "ae",
     "demo.age.groups": "baseline", "demo.race.pooling": "baseline",
     "demo.baseline.record": "baseline", "demo.bmi.rule": "baseline",
+    "bds.timepoint.handling": "visits", "bds.baseline.rule": "visits",
+    "bds.window.table": "visits", "bds.window.tiebreak": "visits",
+    "bds.unscheduled.use": "visits", "bds.eot.record": "visits",
     "tfl.output.include": "outputs",
 }
-# The sections of a natural document: key, heading, parent. Empty sections are left out.
+# The section of the SAP that states the other decisions of a table family (gen-3b).
+_TABLE_SECTIONS = {"tfl-demographics": "demographics", "tfl-ae-summary": "tables",
+                   "tfl-ae-soc-pt": "socpt", "tfl-vitals-by-visit": "vstable"}
+# The sections of a natural document: key, heading, parent. Empty sections are left out,
+# so a kit of the slice has the sections it had under gen-3a.
 SECTIONS = {
     "protocol": (("synopsis", "Synopsis", None), ("design", "Study design", None),
                  ("treatment", "Study treatment", None), ("assessments", "Assessments", None),
@@ -97,8 +104,12 @@ SECTIONS = {
             ("treatment", "Study treatment and study days", None),
             ("disposition", "Disposition", None), ("ae", "Adverse events", None),
             ("baseline", "Baseline characteristics", None),
+            ("visits", "Analysis visits and baseline values", None),
             ("outputs", "Planned outputs", None),
-            ("tables", "Summary of adverse events", "outputs")),
+            ("demographics", "Demographic and baseline characteristics", "outputs"),
+            ("tables", "Summary of adverse events", "outputs"),
+            ("socpt", "Adverse events by system organ class and preferred term", "outputs"),
+            ("vstable", "Vital signs by visit", "outputs")),
 }
 # The neutral filler sections a rewriter writes once (specfirst.gen.natural, filler).
 FILLER = {
@@ -108,14 +119,18 @@ FILLER = {
 }
 
 
-def home_of(entry_id: str) -> tuple[str, str]:
-    """The document and the section of the natural form that state a decision."""
+def home_of(entry_id: str, unit: str | None = None) -> tuple[str, str]:
+    """The document and the section of the natural form that state a decision. A table
+    decision other than the output's inclusion stands in the section of its family; without
+    a unit, in that of the adverse event summary (the slice of gen-3a)."""
     if entry_id in _PROTOCOL_SECTIONS:
         return "protocol", _PROTOCOL_SECTIONS[entry_id]
     if entry_id in _SAP_SECTIONS:
         return "sap", _SAP_SECTIONS[entry_id]
     if entry_id.startswith("tfl."):
-        return "sap", "tables"
+        if unit is not None and unit not in _TABLE_SECTIONS:
+            raise KeyError(f"no section states the decisions of the table family {unit}")
+        return "sap", _TABLE_SECTIONS.get(unit or "tfl-ae-summary")
     raise KeyError(f"no document states the decision {entry_id}")
 
 
@@ -279,7 +294,7 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
     standard_cite: dict[tuple[str, str], dict] = {}
     texts: dict[str, str] = {}
     for doc in ("protocol", "sap"):
-        mine = [r for r in stated if home_of(r["id"])[0] == doc]
+        mine = [r for r in stated if home_of(r["id"], r["unit"])[0] == doc]
         preface = (f"This document states, one statement each, the decisions of study {study} "
                    f"that its {TITLES[doc].lower()} states, in the standard form of the decision "
                    "catalog. It is gold: a reader gets the natural form.",)
@@ -305,7 +320,7 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
         by_section: dict[str, list[dict]] = {key: [] for key, _, _ in SECTIONS[doc]}
         for section, paragraphs in fixed[doc].items():
             by_section[section] += [{"kind": "design", "text": text} for text in paragraphs]
-        mine = [r for r in stated if home_of(r["id"])[0] == doc]
+        mine = [r for r in stated if home_of(r["id"], r["unit"])[0] == doc]
         decided: dict[str, list[dict]] = {}
         for item in mine:
             key = (item["id"], item["unit"])
@@ -318,7 +333,7 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
                 text = natural.phrasing(catalog, item["id"], item["unit"], item["value"])
                 source, attempt = "missing", None
             sources[source] += 1
-            decided.setdefault(home_of(item["id"])[1], []).append({
+            decided.setdefault(home_of(item["id"], item["unit"])[1], []).append({
                 "kind": "decision", "text": text, "entry": item["id"], "unit": item["unit"],
                 "statement_key": natural.key_of(statements[key]), "source": source,
                 "attempt": attempt})
@@ -619,7 +634,7 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
     answers = {(a["decision"], a["unit"]): a for a in oracle.get("answers") or []}
     for key, gold in by_key.items():
         if gold["status"] == "stated":
-            ok = parsed_keys.get(key) == home_of(key[0])[0]
+            ok = parsed_keys.get(key) == home_of(*key)[0]
         elif gold["status"] == "default":
             ok = defaults.get(key) == gold["value"] and key not in parsed_keys
         else:
@@ -669,7 +684,7 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
                                              "did not read back as stating nothing")
             elif item["kind"] == "decision":
                 key = (item.get("entry"), item.get("unit"))
-                if key not in stated or home_of(key[0])[0] != doc:
+                if key not in stated or home_of(*key)[0] != doc:
                     found["layout"].append(f"{doc}#{item['anchor']}: a paragraph of {key[0]}, "
                                            f"which is not stated in {doc}")
                     continue
