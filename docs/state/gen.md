@@ -520,16 +520,181 @@ For the real track:
 
 ## Next
 
-- read-2a (needs read-1a and gen-3a): the task folder takes `inputs/` of a
-  kit (the natural documents in `inputs/docs/`); `specfirst ask` answers from
-  `gold/oracle.yaml`. See "The documents of a kit".
-- Then the rest of gen-1, gen-2 and gen-3. For gen-3: the documents of the
-  other three table families; more than one rewrite per statement, and a
-  phrasing family held out for an exam (section 6.7); rewrites that move
-  further from the standard form (ADR-009, "For the owner").
-- The rework owed before the gate of the full gen-2 (the owner's answer of
-  2026-11-17 on finding G1 of the gen-2a review) is done: part gen-2b,
-  ADR-023 (see "Passed").
+The rest of gen-1 and gen-2 (PLAN.md section 13.5) beyond the slice of
+ADR-005: the parts gen-1b and gen-2c, choices in ADR-048 (to be written with
+the first code commit; plan of 2026-12-09, sent to base before any code).
+The rest of gen-3 (the natural documents of the other families, more
+rewrites per statement, the held-out phrasing family) is gen-3b, in the
+sister session gen-docs, which owns src/specfirst/gen/natural*,
+documents.py and gate3.py; gen-1b and gen-2c do not touch them.
+
+### What M1 is
+
+catalog@3 has four table families (`units`, kind `table_family`):
+`tfl-demographics`, `tfl-ae-summary` (the slice, done), `tfl-ae-soc-pt`,
+`tfl-vitals-by-visit`; open-default@3 has one ARS and one layout template
+for each (outputs `Out_DM`, `Out_AESUM`, `Out_AESOCPT`, `Out_VS`) and the
+datasets ADSL, ADAE and ADVS. A kit of the scope `m1` carries all four;
+the slice kits stay (below).
+
+### The decisions to add (catalog@3, PG-FIX designs)
+
+A kit of the slice decides 22 or 23 entries; a kit of `m1` 62 or 63 pairs
+(entry, unit), by the design (an efficacy-evaluable set or not; the ten
+designs of the seed `gen-2a`, counted with `catalog.keys()` and
+`applies_when`).
+
+- `mod-demographics` (drawn now, at the house default before):
+  `demo.age.groups`, `demo.race.pooling`, `demo.baseline.record`,
+  `demo.bmi.rule`.
+- `mod-bds-visits` (new): `bds.timepoint.handling`, `bds.baseline.rule`,
+  `bds.window.table`, `bds.window.tiebreak`, `bds.unscheduled.use`,
+  `bds.eot.record`.
+- The entries of every family, once per family that has them:
+  `tfl.output.include`, `tfl.population`, `tfl.columns.arms`,
+  `tfl.columns.total`, `tfl.rounding.rule` (four families),
+  `tfl.percent.format` (demographics, AE summary, SOC/PT),
+  `tfl.decimals.rule` (demographics, vital signs).
+- `tfl-demographics`: `tfl.demog.rows` (no default: always stated),
+  `tfl.demog.stats`, `tfl.denominator`, `tfl.quantile.definition`,
+  `tfl.pvalue.format`, `tfl.tests.include`.
+- `tfl-ae-soc-pt`: `tfl.ae.socpt.sort`, `tfl.ae.socpt.threshold`,
+  `tfl.ae.socpt.counts`.
+- `tfl-vitals-by-visit`: `tfl.vs.scope` (no default: always stated),
+  `tfl.vs.layout`.
+
+### The probes to add (catalog@3 probes.yaml; none has a recipe yet)
+
+- Demographics: `age_at_cut_points`, `race_value_the_map_regroups`,
+  `weight_at_screening_and_day_1`, `collected_bmi_differs_from_derived`,
+  `derived_bmi_with_more_decimals`, `missing_characteristic_value`,
+  `group_size_separating_quantiles`, `sparse_categorical_row`,
+  `pvalue_below_display_limit` (stress), `pvalue_column_shown`
+  (structural).
+- Vital signs: `day_1_value_after_first_dose_time`,
+  `only_unscheduled_predose_value`,
+  `record_in_other_window_than_collected_visit`,
+  `record_in_gap_between_protocol_windows`,
+  `two_records_equally_far_from_target`,
+  `two_records_in_window_later_one_farther`,
+  `two_time_points_of_one_parameter_in_one_visit`,
+  `two_positions_at_one_time_point_in_one_visit` (stress),
+  `unscheduled_record_inside_window` (stress),
+  `last_visit_after_treatment_end`, `last_visit_early`,
+  `end_of_treatment_visit_shown` (structural),
+  `data_decimals_differ_from_stated` (also demographics).
+- SOC/PT: `term_frequency_order_not_alphabetical`,
+  `term_order_differs_between_columns`,
+  `soc_frequency_order_not_alphabetical`, `term_at_display_threshold`,
+  `terms_with_equal_frequency` (stress).
+- Recipes that exist and now serve more tables: `statistic_at_rounding_half`
+  (one counted column or statistic per table that the kit includes, each
+  for that table's own set, grouping, rounding rule and decimals: a percent
+  of a term for SOC/PT, a mean of an integer measurement at a half for
+  demographics and vital signs), `category_with_zero_count` (a term and a
+  category in one arm and not another), `randomized_never_dosed` and
+  `dosed_without_postbaseline_value` (inside each table's set).
+- Every recipe gets its finder in `present.FINDERS` and a planted defect in
+  the tests (rule R5).
+
+### What changes in the generator
+
+- Design model (`pgfix`, `design`): the vital signs measured at time points
+  in some visits (VSTPT, VSTPTNUM, a reference to the dose) and in two
+  positions (VSPOS); a collected body mass index in some designs; the
+  protocol windows of every visit stated (they are: `windowLower`,
+  `windowUpper`); unscheduled visits that measure vital signs. New draws
+  take new child streams, so the draws of today stay as they are.
+- Subject process (`subjects`): times of collection on the first dose date;
+  records off the target day, inside and between windows; ages and races
+  the probes need; a missing value of a categorical characteristic; an
+  adverse event dictionary whose frequencies the sort and threshold probes
+  can set.
+- SDTM writers (`sdtm`, `define`): VS with VSTPT, VSTPTNUM, VSPOS, VSDTC
+  with a time, unscheduled VISIT and VISITNUM; SV for unscheduled visits;
+  Define-XML for every new variable; `core_findings.yaml` explains what
+  CORE reports on the new records.
+- Decisions (`decisions`, `probes.REACHES`): a value per (entry, unit), as
+  the records already are; `REACHES` per output (an entry may be read by
+  several tables; it is applicable when an included output reads it and no
+  other decision of the kit makes its alternatives give the same output on
+  any data of the design that follow SDTMIG v3.4, as ADR-023 reads the
+  gate). New rows of kind (a), for example: `tfl.quantile.definition` only
+  with quartiles; `tfl.pvalue.format` only with tests; `bds.eot.record`
+  `none` only where `tfl.vs.scope` shows the visit End of Treatment.
+- Gold (`gold`, `kits`): the four outputs compiled and built, ADVS
+  included, with both engines; grids by `specfirst.machine.grid` (layout
+  spec v0, as the slice since std-2c2).
+- P2 (`reference`): the hand calculation of the three families from SDTM
+  rows and decision values, by the words of the entries, sharing no code
+  with the compiler, yamaa, the engines, the registry or the grid builder
+  (ADR-007, decision 5): demographics (counts, percents, n, mean, SD,
+  median, quartiles by sas5 and r7, minimum, maximum, ANOVA, chi-square
+  and Fisher's exact test for r x c tables, the decimals rule), SOC/PT
+  (subjects and events by organ class and term, the three sorts, the
+  threshold), vital signs by visit (baseline, windows, tiebreak,
+  unscheduled records, time points, end of treatment, value and change).
+- P3: "no spec element is unused" (owed since gen-2a): with four outputs
+  the check fails on an ADaM column no cell reads unless it is listed as a
+  conformance variable (the house specs carry no `conformance_only` tag; a
+  list in gen, and a note to the std track for open-default@4).
+- P4 (`verify`): the mutation of every decision over every output of the
+  kit; the matrix names per decision the outputs that read it.
+- Scenarios (`decisions.SCENARIOS` for `m1`): over a set of ten every
+  decision is read and claimed in some kit; one kit of ten leaves one
+  family out (`tfl.output.include` not_included).
+
+### What changes in a kit's files (scope `m1`)
+
+- `kit.yaml`: `scope: m1` in place of `slice`, `outputs` lists four, the
+  properties per output; `GENERATOR` new.
+- `gold/decisions.jsonl`: 62 or 63 records; `gold/identifiability.json`:
+  one entry per (entry, unit), with the outputs that read it.
+- `gold/spec/`: adam/advs.yaml, layout/ of four outputs, one ARS file with
+  four outputs; `gold/data/adam/advs.parquet`; `gold/grid/` and
+  `gold/out/` for `Out_DM`, `Out_AESUM`, `Out_AESOCPT`, `Out_VS`;
+  `gold/reference/<output>.json` for each; the same under `twin/gold/`.
+- `inputs/data/sdtm/vs.*` and `sv.*` with the new variables and records;
+  `probes.jsonl` with the new probes.
+- `inputs/docs/` and `gold/docs/`: written by `documents` for the units of
+  the scope, as today (gen-3b fills the store of the natural form for the
+  new statements; until then those paragraphs are `missing`, which only
+  the gate gen-3a checks, and it runs on slice kits).
+
+### The slice stays
+
+`kits.generate` takes the scope. The gates of the slice and of the read
+track keep kits of the scope `ae-summary-first` of the seed `gen-2a`
+(gen-2a, gen-2b, gen-3a, read-1a, read-2a, read-2b, read-2c, issue-29).
+Their kits get new bytes from the new `GENERATOR` (and the two texts of H8
+are corrected then); their decision vectors are to stay the same, so the
+store of the natural form needs no text for them. read-2a's kept dry run
+is made again once per merge that changes a slice kit (pre-approved, USD 5
+a run at most; base is told first).
+
+### Parts and gates
+
+- gen-1b: the design model, the subject process, the SDTM writers and the
+  probe recipes for every M1 decision. Gate `gen-1b`, the gate of gen-1:
+  for 10 seeds (`gen-1b-1` to `-10`, each with the vector of scenario n of
+  `m1`), visible and twin SDTM pass CDISC CORE with no unexplained error;
+  generating again gives identical hashes; `probes.jsonl` shows at least
+  one probe in the twin for every pair of alternatives of every M1
+  decision that applies to the design. Each check fails first on planted
+  defects. The gate gen-1a stays as it is.
+- gen-2c: kits of the scope `m1`. Gate `gen-2c`, the gate of gen-2: 10
+  kits of the seed `gen-2c` pass P1 to P4; every applicable decision is
+  separated on the twin; the engines agree; splits and held-out factors as
+  in gen-2a. Plants: a kit whose twin lacks a probe of each new family must
+  not be written; a reference defect per family; an orphan ADaM column.
+- Order of the work: the vector per (entry, unit) and the scope first
+  (slice vectors unchanged, a test holds it); then SOC/PT (ADAE exists),
+  demographics, vital signs; then the gates, the review (R7) and clean
+  clones of gen-1b and gen-2c and of every gate that uses slice kits.
+- Domain choices go by recommendation, pending SME review, with a section
+  "Numbers for SME-..." in the report (time point and position names,
+  unscheduled visit names and numbers, the collected body mass index, the
+  missing categorical value).
 
 How to run things:
 
