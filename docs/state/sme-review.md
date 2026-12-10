@@ -13,7 +13,7 @@ point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
-(2026-12-08), SME-79 to SME-84 (2026-12-09);
+(2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09, -0500);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -34,16 +34,19 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-84 points: track real 33 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
-SME-76 to SME-78), read 5 (SME-27, SME-54 to SME-56, SME-75), gen 4
-(SME-28, SME-29, SME-32 and SME-34), std 36 (SME-30, SME-31, SME-35 to
-SME-53 and SME-60 to SME-74), methods 6 (SME-79 to SME-84). SME-54 to
-SME-84 come from branches not yet on `main` (track/score, track/real,
-track/catalog4), except SME-75 (track/read, on `main` since `bad3089`),
-SME-76 to SME-78 (track/pvkit, on `main` since `37d4aeb`) and SME-79 to
-SME-84 (track/methods, on `main` since `8ee14f0`, a squash of
-track/methods at `b1f9dc8`): each section says which, and at which
-commit the point was checked.
+87 points: track real 33 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+SME-76 to SME-78), read 5 (SME-27, SME-54 to SME-56, SME-75), gen 6
+(SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std 36 (SME-30,
+SME-31, SME-35 to SME-53 and SME-60 to SME-74), methods 6 (SME-79 to
+SME-84), rounds 1 (SME-85). SME-86 to SME-90 are held for track phmpt
+and come into the list once it sends its points to the base session.
+SME-54 to SME-85, SME-91 and SME-92 come from branches not yet on `main`
+(track/score, track/real, track/catalog4, track/rounds, track/gen3),
+except SME-75 (track/read, on `main` since `bad3089`), SME-76 to SME-78
+(track/pvkit, on `main` since `37d4aeb`) and SME-79 to SME-84
+(track/methods, on `main` since `8ee14f0`, a squash of track/methods at
+`b1f9dc8`): each section says which, and at which commit the point was
+checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -1019,6 +1022,84 @@ are on `main` since `37d4aeb`.
   (kits 1 and 10; docs/reports/gen-2b.md).
 - Take with SME-28: one CORE rule for v3.4 names ARMNRS "UNPLANNED
   TREATMENT" as the case in which RFSTDTC may be filled.
+
+### Phrasing families and documents (gen-3b, ADR-049; at `3d92210`)
+
+Checked at `3d92210` of track/gen3 (public; the head of the branch was
+`2782713` when this was written). Not yet on `main`: the review and the
+gate gen-3b are still to come. The numbers are in docs/reports/gen-3b.md at
+`3d92210`, "Numbers for SME-91 and SME-92", each with the command that
+printed it, from the store src/specfirst/gen/rewrites/ at `c51f3b7`.
+
+#### SME-91 The briefs of the phrasing families m1 and m2
+
+- Question: a kit of split train, dev or test states each decision in one
+  of two phrasing families, drawn by its seed (a sealed kit in the
+  held-out family). A model rewrites each statement template
+  under a brief per family. m1: "Reword freely: change the sentence
+  structure and the ordinary words; the meaning must stay exactly the
+  same. Use the future or the present tense." m2: move well away from the
+  template (another sentence structure, placeholders in another order where
+  the meaning allows, ordinary words replaced), the meaning exactly the
+  same. Would a sponsor's writer follow such briefs; is the future tense
+  of m1 ("will be") usual in a SAP or a protocol; do the m2 texts state
+  the same rule as the standard form, as a statistician reads them; and
+  is m2 far enough from the standard form to test a reader that has
+  learned only the standard wording?
+- Where: ADR-049, decision 3; src/specfirst/gen/natural_families.py,
+  `FAMILY_RULES`; the texts in src/specfirst/gen/rewrites/families/
+  (m1.jsonl, m2.jsonl).
+- Options: A, the two briefs as written, m2's median likeness to the
+  standard form held below m1's and at most 0.75 by the gate (taken). B,
+  m1 in the present tense only. C, a third family that moves further than
+  m2 (a later part).
+- Recommended: A, per recommendation, pending SME review (2026-12-09
+  -0500; 2026-12-10 UTC). Every text is read back by a second model, which
+  gets the entry's question and alternatives, never the template, and must
+  pick the alternative, read its values and judge the text exact, nothing
+  added or left out; each call holds planted items it must catch (ADR-049,
+  decision 2). A text the verifier reads as another rule is refused.
+- Current state: follows A on track/gen3.
+- Numbers: on the 105 statement templates of catalog@3, each family has
+  105 accepted texts. Likeness (the difflib ratio of the text and the
+  statement, both with probe values): m1 median 0.830 (0.344 to 0.974),
+  m2 median 0.638 (0.242 to 0.943); m2 moved further than m1 on 86 of
+  105. Five m2 texts were written twice: the first gave the m1 text word
+  for word and the sameness check refused it. Every accepted text passed
+  its first read-back. The m2 text furthest from the standard form, for
+  `trt.end.source`: "Only exposure records with a dose are considered, and
+  the latest of their end dates is the treatment end date." (standard: "The
+  treatment end date is the latest end date of an exposure record with a
+  dose.").
+
+#### SME-92 The headings of the natural protocol and SAP
+
+- Question: a kit's protocol and SAP state its decisions under headings.
+  Are these the headings a sponsor's documents commonly use, and would a
+  reader look for each decision where it stands? Should the analysis
+  windows and visit rules (`bds.*`) stand in a SAP section of their own,
+  "Analysis visits and baseline values", or under the table of vital signs
+  by visit? Should the table decisions of each family (`tfl.*`) stand under
+  its output in "Planned outputs", or in the section of their domain (the
+  columns of the adverse event tables under "Adverse events")?
+- Where: ADR-049, decision 5; src/specfirst/gen/documents.py, `SECTIONS`
+  and `home_of`.
+- Options: A, as built (taken): protocol: Synopsis, Study design, Study
+  treatment, Assessments (Vital signs, Adverse events, Disposition),
+  Statistical considerations (Analysis sets); SAP: Introduction, Treatment
+  groups, Study treatment and study days, Disposition, Adverse events,
+  Baseline characteristics, Analysis visits and baseline values, Planned
+  outputs (one subsection per table family). B, `bds.*` under "Vital signs
+  by visit". C, each family's `tfl.*` in the section of its domain.
+- Recommended: A, per recommendation, pending SME review (2026-12-09
+  -0500; 2026-12-10 UTC).
+- Current state: follows A on track/gen3.
+- Numbers: new in gen-3b are the SAP section "Analysis visits and baseline
+  values" (the six `bds.*` decisions) and three subsections of "Planned
+  outputs" (demographics, adverse events by organ class and term, vital
+  signs by visit). The protocol keeps the analysis sets and the causality
+  values that count as related. A section without a decision of the kit is
+  left out, so a kit of the slice has the sections it had under gen-3a.
 
 ## Track std
 
@@ -2007,6 +2088,59 @@ points", lines 169 to 346.
   three arms. The other options would change nothing the gate checks
   (the engines agree, the ties apart, the scripts reproduce, the plants
   are seen); they were not run.
+
+## Track rounds
+
+### The layers of ADaM scoring (read-1e, ADR-046; at `1d85b91`)
+
+Checked at `1d85b91` of track/rounds (public). Not yet on `main`: the
+part waits for score-parts (ADR-033) to be on `main` before its decisions
+5 and 6 are written. The rule is coded at `8f5bf40`; ADR-046 names SME-85
+from `06a2ff6`.
+
+#### SME-85 Which ADaM columns are "used" and which "conformance only"
+
+- Question: PLAN.md section 9.3 scores ADaM in three layers: columns that
+  reach a printed number, columns used but not printed, and columns there
+  for conformance only, checked for compliance and credited to no one.
+  Which unprinted columns count as used? Two cases: a column a decision
+  reaches but no printed number reads (the issue's example: the baseline
+  weight, set by the choice of baseline record, printed by no table of
+  the slice), and a column copied from SDTM that no analysis reads.
+- Where: ADR-046, decision 1, and its section "For the owner";
+  src/specfirst/score/layers.py, `mark`; tests/unit/test_layers.py.
+- Options: A (taken): printed: an analysis behind a printed gold cell
+  reads it, in any role, or a column such an analysis reads derives from
+  it; used: an analysis of the reporting event reads it, or a decision
+  reaches it (sets it, one of its working columns, or a column it derives
+  from), or a used column derives from it; conformance: every other
+  column. The baseline weight is used; an unread SDTM copy is
+  conformance. B: used only when an analysis reads it; a column a
+  decision reaches and no analysis reads is conformance, so an error in
+  the baseline weight is credited to no one. C: as A, but every column
+  carried from SDTM other than an identifier or a constant is used
+  (traceability as use); conformance keeps only constants and
+  identifiers.
+- Recommended: A, per recommendation, pending SME review (2026-12-09,
+  -0500). A column a decision reaches carries an analysis choice, so an
+  error in it is the reader's; a plain SDTM copy carries no choice, and
+  the house carries it as ADaMIG v1.3 asks of an ADaM dataset (section 2,
+  traceability; ADR-046, decision 1).
+  Sources: PLAN.md section 9.3; CDISC ADaMIG v1.3, section 2; CDISC ARS
+  v1 (an analysis names the variables it reads).
+- Current state: follows A on track/rounds: `layers.mark` codes it, and
+  two tests pin the two cases
+  (`test_a_column_a_decision_reaches_and_no_printed_number_reads_is_used`,
+  `test_every_other_column_is_conformance`). Nothing outside the module
+  and its tests calls it yet: `specfirst score kit` is to print the
+  shares (ADR-046, "Consequences"), and the round lines carry them
+  through decisions 5 and 6, after score-parts is on `main`.
+- Numbers: none yet; no output prints a layer share. Under A, B and C the
+  printed layer, the ARD share, every printed cell and its attribution are
+  the same (ADR-046, decision 4); only columns move between used and
+  conformance, which changes the share of each per dataset. Under B a
+  wrong value in a decision-reached, unprinted column moves no credited
+  share; under C a wrong SDTM copy lowers the used share.
 
 ## Answered by the owner before the rule (not counted above)
 
