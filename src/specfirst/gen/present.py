@@ -596,9 +596,16 @@ FINDERS: dict[str, Finder] = {
 }
 
 
+def finders() -> dict[str, Finder]:
+    """Every check: those of the slice and those of the families of M1 beyond it."""
+    from specfirst.gen import plant_demog, plant_socpt, plant_vitals
+
+    return {**FINDERS, **plant_demog.FINDERS, **plant_vitals.FINDERS, **plant_socpt.FINDERS}
+
+
 def find(record: dict, tables: Tables, design: dict) -> list[str]:
     """Why a logged probe is not in the data. An empty list means it is there."""
-    finder = FINDERS.get(record["probe"])
+    finder = finders().get(part_name(record))
     if finder is None:
         return [f"no check for the probe '{record['probe']}'"]
     try:
@@ -640,6 +647,13 @@ def planted_for(log: list[dict]) -> str:
     return "; ".join(parts)
 
 
+def part_name(record: dict) -> str:
+    """The name of a line of probes.jsonl: the probe, or "<probe>@<family>" for the part
+    of a probe planted for a table family of M1 (`probes.all_recipes`)."""
+    family = (record.get("detail") or {}).get("family")
+    return f"{record['probe']}@{family}" if family else record["probe"]
+
+
 def coverage(catalog: catalogs.Catalog, design: dict, records: list[dict], tables: Tables,
              which: str = "twin",
              units: tuple[str, ...] = probes.SLICE_UNITS) -> tuple[int, int, list[str]]:
@@ -653,25 +667,28 @@ def coverage(catalog: catalogs.Catalog, design: dict, records: list[dict], table
     and a line of the log that claims other pairs is a problem.
     """
     own = [r for r in records if r["data"] == which]
-    logged = [record["probe"] for record in own]
+    # A line of the part of a probe for a family (detail "family") is its own line: the
+    # probe is "<probe>@<family>" here, and separates the pairs of the probe.
+    logged = [part_name(record) for record in own]
     problems = [f"probe {probe}: logged {logged.count(probe)} times"
                 for probe in sorted(set(logged)) if logged.count(probe) > 1]
     found: dict[str, list[str]] = {}
     claims: dict[str, dict[str, list[list]]] = {}
-    for record in own:
+    for record, name in zip(own, logged, strict=True):
         probe = record["probe"]
         if probe not in catalog.probes:
             problems.append(f"probe {probe}: not a probe of the catalog")
             continue
-        found[probe] = find(record, tables, design)
-        claims[probe] = probes.claimed_pairs(catalog, design, probe)
-        if record.get("separates") != claims[probe]:
-            problems.append(f"probe {probe}: the log claims other pairs than the catalog gives")
+        found[name] = find(record, tables, design)
+        claims[name] = probes.claimed_pairs(catalog, design, probe)
+        if record.get("separates") != claims[name]:
+            problems.append(f"probe {name}: the log claims other pairs than the catalog gives")
     problems += [f"probe {probe}: {problem}" for probe, issues in sorted(found.items())
                  for problem in issues]
     if which == "twin":
         problems += [f"probe {probe}: the twin does not carry it"
-                     for probe in probes.needed(catalog, design, units) if probe not in found]
+                     for probe in probes.needed(catalog, design, units) if probe not in found
+                     and probe not in probes.NOT_PLANTABLE]
     pairs = 0
     for entry in probes.slice_entries(catalog, design, units):
         for first, second in probes.pairs_of(entry, design):

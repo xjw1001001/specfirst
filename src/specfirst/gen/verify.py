@@ -56,7 +56,7 @@ from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
-from specfirst.gen import decisions, display, gold, probes, reference
+from specfirst.gen import decisions, display, gold, probes, reaches, reference, scopes
 from specfirst.machine import ars, graph
 from specfirst.machine.canonical import read_jsonl
 
@@ -65,8 +65,8 @@ NOT_READ = "the output does not read what the decision sets"
 # The state of a decision that has nothing to be changed to: neither separated nor not.
 NO_ALTERNATIVE = "no_alternative"
 NO_PROBE = ("the output reads it, but under the other decisions of the kit its alternatives "
-            "give the same output on any data of this design that follow SDTMIG v3.4 "
-            "(probes.REACHES)")
+            "give the same output on any data of this design that follow SDTMIG v3.4 and "
+            "keep the premise its row names (probes.REACHES)")
 
 
 # ---- P2 --------------------------------------------------------------------------------
@@ -115,7 +115,7 @@ def differences(ours: dict | None, theirs: dict | None, names: tuple[str, str]) 
 def changed_cells(one: dict | None, two: dict | None) -> int:
     """How many cells two table views do not share, by row label and column label."""
     def cells(view: dict | None) -> dict[tuple[str, str], str]:
-        if view is None:
+        if view is None or "rows" not in view:   # no output, a failure or a refusal
             return {}
         return {(label, column): text for label, texts in view["rows"]
                 for column, text in zip(view["columns"], texts, strict=True)}
@@ -138,12 +138,45 @@ def p2(tables: reference.Tables, values: dict[str, dict], arms: list[dict],
     return differences(table_view(made), reference_view(expected), ("the grid", "the reference"))
 
 
+def reference_of(family: str, tables: reference.Tables, values: dict[str, dict],
+                 arms: list[dict], design: dict) -> reference.Table | None:
+    """The hand calculation of the output of a family under the view `values` of a vector;
+    None for a family that has no reference yet. Raises `reference.CannotCalculate`."""
+    from specfirst.gen import reference_demog, reference_socpt, reference_vitals
+
+    makers = {scopes.SLICE_OUTPUT: reference.table, "tfl-ae-soc-pt": reference_socpt.table,
+              "tfl-demographics": reference_demog.table,
+              "tfl-vitals-by-visit": reference_vitals.table}
+    if family not in makers:
+        return None
+    return makers[family](tables, values, [
+        reference.Arm(arm["code"], arm["dose"], tuple(arm["names"])) for arm in arms])
+
+
+def p2_output(family: str, tables: reference.Tables, values: dict[str, dict],
+              arms: list[dict], made: dict | None, design: dict) -> list[str] | None:
+    """P2 of one output of a kit of the scope m1: why its grid is not its reference; None
+    when the family has no reference."""
+    try:
+        expected = reference_of(family, tables, values, arms, design)
+    except reference.CannotCalculate as error:
+        return [f"the reference cannot be calculated: {error}"]
+    if expected is None:
+        return None
+    return differences(table_view(made), reference_view(expected), ("the grid", "the reference"))
+
+
 # ---- P3 --------------------------------------------------------------------------------
 
 
 def p3(root: Path, kit_dir: Path, which: str, records: list[dict],
-       catalog: catalogs.Catalog) -> tuple[list[str], list[str]]:
-    """The lines of the trace check of one dataset of a kit, and its problems."""
+       catalog: catalogs.Catalog, whole: bool = False) -> tuple[list[str], list[str]]:
+    """The lines of the trace check of one dataset of a kit, and its problems.
+
+    `whole`: a kit of the scope m1, whose outputs are every table family of M1: no ADaM
+    column is unused (`conformance.orphans`, ADR-048 decision 6). A slice kit leaves
+    the columns of the three tables it does not include unread, so the check is not
+    made there (gen-2a's report, "Limits")."""
     import json
 
     import pyarrow.parquet as pq
@@ -208,6 +241,16 @@ def p3(root: Path, kit_dir: Path, which: str, records: list[dict],
     lines.append(f"ADaM output columns: {columns}; set by a decision and on the way of a cell: "
                  f"{on_the_way}; the others are read by no cell of this output or are set by "
                  "the house standard")
+    if whole:
+        from specfirst.gen import conformance
+
+        bound = {element for entry in reached.values() for element in entry.get("binds", [])}
+        unused = conformance.orphans(expected, read_jsonl(folder / gold.GRAPH / "edges.jsonl"),
+                                     bound)
+        problems += [f"{name}: an ADaM column that no cell reads, no decision of the kit "
+                     "sets and no conformance rule names" for name in unused]
+        lines.append(f"ADaM columns unused: {len(unused)} (conformance list: "
+                     f"{len(conformance.COLUMNS)} columns)")
     return lines, problems
 
 
@@ -375,6 +418,230 @@ def mutate(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir: 
     }
     return {"data": which, "output": decisions.OUTPUT_UNIT, "summary": summary,
             "decisions": matrix}, defects, unfit
+
+
+# The verifications of the catalog's templates that refuse data an alternative cannot
+# analyse (catalog@3, bds.timepoint.handling). A build refused by one of them is an
+# outcome of the alternative on these data, not a defect: it tells the alternative apart
+# from one that builds (ADR-048, decision 7). tests/unit/test_gen_verify_m1.py holds the
+# list to the templates.
+REFUSALS = ("one-time-point-per-parameter-and-visit", "one-position-per-parameter-and-visit",
+            "one-position-per-parameter-time-point-and-visit")
+NOT_CLAIMED_BUT_SEPARATED = ("the conditions of reaches.REACHES_M1 say that the output cannot "
+                             "show a difference, and it shows one")
+
+
+def refused_by(error: str) -> str | None:
+    """The verification that refused a build, from the text of its error; None when the
+    build failed for another reason."""
+    return next((name for name in REFUSALS if name in error), None)
+
+
+def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir: Path,
+                   which: str, design: dict, records: list[dict],
+                   by_output: dict[str, dict[str, list[str]]], outputs: dict[str, str],
+                   log: list[dict], scratch: Path,
+                   reach_tables: dict[str, dict[str, dict]] | None = None,
+                   p2_of: Callable[[str, dict[str, dict], list[dict], dict | None], list[str]]
+                   | None = None, only: set[tuple[str, str]] | None = None,
+                   ) -> tuple[dict, list[str], list[str]]:
+    """P4 of a kit of the scope m1: the identifiability matrix over every output.
+
+    `mutate` for several outputs (ADR-048, decision 7). For every decision
+    of the kit, every value of `options` is compiled and built, and every
+    output is compared pair by pair. `by_output` is `gold.reach_by_output`
+    of the gold: which outputs read what a decision sets; `outputs` maps a
+    family to its output ID. A pair is claimed for an output when the output
+    reads the decision and the condition of the family in `reach_tables`
+    (`reaches.REACHES_M1` unless given: a planted claim) holds on the view
+    of the family; it is claimed in the kit when an output claims it.
+
+    - unfit: a gold pair that an output claims and that no claiming output
+      separates;
+    - defects: a variant that fails for a reason other than a refusal of
+      `REFUSALS`; a variant whose grid is not its reference (`p2_of`); an
+      output that does not read the decision and changes; an output that
+      reads it, whose condition says it cannot differ, and that differs.
+
+    A build refused by a verification of `REFUSALS` is one outcome: it
+    differs from every built output and from a refusal by another
+    verification. `only` limits the decisions mutated (a test).
+    """
+    vector = scopes.as_vector(records)
+    families = sorted(outputs)
+    tables = reach_tables if reach_tables is not None else reaches.REACHES_M1
+    first_family = next(iter(families))
+    parameters = next((line["parameters"] for line in log if line["data"] == which), None)
+    if parameters is None:
+        parameters = probes.Parameters.of_kit(
+            design, scopes.view(vector, scopes.SLICE_OUTPUT)).as_record()
+    bench = gold.Workbench(root, catalog, house, kit_dir, which, scratch, gold.M1_DATASETS)
+    by_id = {output: family for family, output in outputs.items()}
+    defects: list[str] = []
+    unfit: list[str] = []
+    matrix = []
+    builds = 0
+    for record in records:
+        if record.get("value") is None or (
+                only is not None and (record["id"], record["unit"]) not in only):
+            continue
+        entry = catalog.entries[record["id"]]
+        key = (record["id"], record["unit"])
+        name = gold.decision_id(record, catalog)
+        family = record["unit"] if scopes.is_family(record["unit"]) else first_family
+        values = scopes.view(vector, family)
+        # Each value with the slots that follow the other decisions (`decisions.fit_slots`:
+        # the control of a total over the active arms and the column of a sort as the
+        # family's columns name them, the end-of-treatment visit as a target day under
+        # windows), so that a variant is one a study of this vector can state.
+        fitted = []
+        for choice in options(entry, design, parameters, values):
+            changed_vector = {item: dict(value) for item, value in vector.items()}
+            changed_vector[key] = dict(choice)
+            decisions.fit_slots(design, changed_vector)
+            fitted.append(changed_vector)
+        choices = [changed_vector[key] for changed_vector in fitted]
+        views: list[dict] = []
+        for choice, changed_vector in zip(choices, fitted, strict=True):
+            changed = [{**other, "value": changed_vector.get((other["id"], other["unit"]),
+                                                             other.get("value"))}
+                       for other in records]
+            arms = gold.arms_of(design, scopes.view(changed_vector, first_family))
+            builds += 1
+            try:
+                shown = bench.show(changed, arms)
+            except gold.GoldError as error:
+                refused = refused_by(str(error))
+                if refused is None:
+                    defects.append(f"{record['id']}@{record['unit']} = "
+                                   f"{label(choice, choices)}: cannot be built: {error}")
+                    views.append({family: {"failed": str(error)} for family in families})
+                else:
+                    views.append({family: {"refused": refused} for family in families})
+                continue
+            shown_by = {by_id[output]: made for output, made in shown.grids.items()
+                        if output in by_id}
+            views.append({family: table_view(shown_by.get(family)) for family in families})
+            if p2_of is not None:
+                for each in families:
+                    defects += [f"{record['id']}@{record['unit']} = {label(choice, choices)}: "
+                                f"P2 of {each}: {problem}" for problem in p2_of(
+                                    each, scopes.view(changed_vector, each), arms,
+                                    shown_by.get(each))[:5]]
+        read_by = sorted(by_id[output] for output in by_output.get(name, {})
+                         if output in by_id)
+        pairs = []
+        for first, second in combinations(range(len(choices)), 2):
+            one, two = choices[first], choices[second]
+            per_output = {}
+            for each in families:
+                separated = views[first][each] != views[second][each]
+                read = each in read_by
+                claimed = read and one != two and probes.holds(
+                    (tables.get(each) or {}).get(record["id"], {"when": reaches.ALWAYS})["when"],
+                    scopes.view(vector, each), parameters)
+                per_output[each] = {"read": read, "claimed": claimed, "separated": separated,
+                                    "cells": changed_cells(views[first][each],
+                                                           views[second][each])}
+            pair = {"first": label(one, choices), "second": label(two, choices),
+                    "gold": first == 0,
+                    "separated": any(item["separated"] for item in per_output.values()),
+                    "claimed": any(item["claimed"] for item in per_output.values()),
+                    "refused": _refusals(views[first][families[0]],
+                                         views[second][families[0]]),
+                    "outputs": per_output}
+            pairs.append(pair)
+            if first != 0:
+                continue
+            claiming = [each for each, item in per_output.items() if item["claimed"]]
+            if claiming and not any(per_output[each]["separated"] for each in claiming):
+                unfit.append(f"{record['id']}@{record['unit']}: {pair['first']} and "
+                             f"{pair['second']} can differ in {', '.join(claiming)} under "
+                             "these decisions; the two builds on the twin give the same "
+                             "outputs there")
+            if pair["refused"]:
+                continue   # a refusal stops every output: it is no change of one of them
+            for each, item in per_output.items():
+                if item["separated"] and not item["read"]:
+                    defects.append(f"{record['id']}@{record['unit']}: {each} does not read "
+                                   f"what the decision sets, and yet {pair['second']} "
+                                   "changes it")
+                elif item["separated"] and not item["claimed"]:
+                    defects.append(f"{record['id']}@{record['unit']}: {each}: "
+                                   f"{NOT_CLAIMED_BUT_SEPARATED} under {pair['second']}")
+        of_gold = [pair for pair in pairs if pair["gold"]]
+        if of_gold and all(pair["separated"] for pair in of_gold):
+            state, reason = "separated", ""
+        elif not of_gold:
+            state, reason = NO_ALTERNATIVE, ("the entry has one alternative, and its slot "
+                                             "can take one value in this study")
+        elif not read_by:
+            state, reason = "unseparated", NOT_READ
+        else:
+            same = ", ".join(pair["second"] for pair in of_gold if not pair["separated"])
+            notes = sorted({(tables.get(each) or {}).get(record["id"], {}).get("note", "")
+                            for each in read_by} - {""})
+            state = "unseparated"
+            reason = NO_PROBE + (f"; {'; '.join(notes)}" if notes else "") + \
+                f": the same outputs under {same}"
+        matrix.append({"id": record["id"], "unit": record["unit"], "read": bool(read_by),
+                       "outputs": read_by,
+                       "applicable": bool(of_gold) and all(pair["claimed"] for pair in of_gold),
+                       "identifiable": state, "reason": reason,
+                       "gold": label(choices[0], choices), "pairs": pairs})
+    summary = {
+        "decisions": len(matrix),
+        "read": sum(1 for item in matrix if item["read"]),
+        "applicable": sum(1 for item in matrix if item["applicable"]),
+        "separated": sorted(_name(item) for item in matrix
+                            if item["identifiable"] == "separated"),
+        "unseparated_not_read": sorted(_name(item) for item in matrix
+                                       if item["identifiable"] == "unseparated"
+                                       and not item["read"]),
+        "unseparated_read": sorted(_name(item) for item in matrix
+                                   if item["identifiable"] == "unseparated" and item["read"]),
+        "no_alternative": sorted(_name(item) for item in matrix
+                                 if item["identifiable"] == NO_ALTERNATIVE),
+        "applicable_and_unseparated": sorted(
+            _name(item) for item in matrix
+            if item["applicable"] and item["identifiable"] != "separated"),
+        "pairs": sum(len(item["pairs"]) for item in matrix),
+        "pairs_separated": sum(1 for item in matrix for pair in item["pairs"]
+                               if pair["separated"]),
+        "pairs_claimed": sum(1 for item in matrix for pair in item["pairs"] if pair["claimed"]),
+        "pairs_refused": sum(1 for item in matrix for pair in item["pairs"]
+                             if pair["refused"]),
+        # Base, 2026-12-09: the pairs separated only because a verification refused a
+        # build, by verification, and the decisions so separated, counted apart.
+        "refusals": _refusal_counts(matrix),
+        "separated_by_refusal": sorted(
+            _name(item) for item in matrix if item["identifiable"] == "separated"
+            and any(pair["gold"] and pair["refused"] for pair in item["pairs"])),
+        "builds": builds, "runs_of_yamaa": bench.runs,
+    }
+    return {"data": which, "outputs": families, "summary": summary,
+            "decisions": matrix}, defects, unfit
+
+
+def _name(item: dict) -> str:
+    return f"{item['id']}@{item['unit']}"
+
+
+def _refusals(one: dict | None, two: dict | None) -> list[str]:
+    """The verifications that refused either build of a pair (`REFUSALS`); empty when
+    both were built. A pair with a refusal is separated by it alone: no output is
+    compared."""
+    return sorted({side["refused"] for side in (one, two)
+                   if isinstance(side, dict) and "refused" in side})
+
+
+def _refusal_counts(matrix: list[dict]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for item in matrix:
+        for pair in item["pairs"]:
+            for name in pair["refused"]:
+                counts[name] = counts.get(name, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def identifiable(matrix: dict) -> dict[tuple[str, str], str]:

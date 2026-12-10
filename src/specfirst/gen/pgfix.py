@@ -81,8 +81,50 @@ def _protocol_order(rng: Stream, actives: list[str], placebo: str) -> list[str]:
     return rng.choice(unique)
 
 
-def sample(seed: str, catalog: str) -> dict:
-    """A design of the archetype, drawn from the seed. `catalog` is its name and version."""
+def sample(seed: str, catalog: str, scope: str = "ae-summary-first") -> dict:
+    """A design of the archetype, drawn from the seed. `catalog` is its name and version.
+
+    A design of the scope m1 is the design of the slice with what the
+    families of M1 need besides (`extend_m1`); the draws of the slice stay
+    as they are.
+    """
+    design = _sample(seed, catalog)
+    return extend_m1(design) if scope == "m1" else design
+
+
+def extend_m1(design: dict) -> dict:
+    """What a design of the scope m1 collects besides the slice's (docs/decisions/ADR-048.md,
+    decision 4; per recommendation, pending SME review), in place:
+
+    - the field `scope` and the version of the generator for m1;
+    - the body mass index, collected at screening (`terms.BMI`);
+    - blood pressure and pulse at time points, each in its position
+      (`collection.vitalSigns`): the base process measures them at the first
+      time point; the probes add the second.
+
+    Nothing is drawn: the slice's draws give the m1 design too.
+    """
+    from specfirst.gen import GENERATOR_M1
+
+    ordered: dict = {}
+    for key, value in design.items():
+        ordered[key] = GENERATOR_M1 if key == "generator" else value
+        if key == "archetype":
+            ordered["scope"] = "m1"
+    design.clear()
+    design.update(ordered)
+    tests = design["studyDesign"]["activities"][0]["tests"]
+    screening = min(design["studyDesign"]["encounters"], key=lambda e: e["visitNumber"])
+    tests.append({"testCode": "BMI", **terms.BMI, "encounterIds": [screening["name"]]})
+    design["collection"]["vitalSigns"] = {
+        "timepoints": [dict(point) for point in terms.VS_TIMEPOINTS],
+        "timepointTests": [code for code in terms.TIMEPOINT_TESTS
+                           if any(t["testCode"] == code for t in tests)],
+    }
+    return design
+
+
+def _sample(seed: str, catalog: str) -> dict:
     rng = Stream(seed, "design", ARCHETYPE)
     ranges = RANGES
 

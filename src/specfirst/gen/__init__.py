@@ -9,6 +9,7 @@
     datasetjson.py, define.py   Dataset-JSON 1.1 and Define-XML 2.1 writers
     study.py      one study folder: visible data, twin, probes.jsonl, manifest
     gate.py       the checks of the gate gen-1a
+    scopes.py     the scope of a kit (the slice or m1) and its vector by (entry, unit)
     decisions.py  the decisions of a study, sampled within the house standard (stage S1)
     gold.py       gold from decisions: specs, ADaM, results, grid, graph (stage S5)
     display.py    the grid of a compiled house layout (layout draft 0)
@@ -36,3 +37,14 @@ sorted outputs.
 # alternative that reads a domain the generator does not write (QS). read-2b.1: every kit
 # holds a person's standard inputs, inputs/person/ (specfirst.gen.person; issue #51, ADR-031).
 GENERATOR = "read-2b.1"
+# The version of the generator for a study of the scope m1 (every table family of M1,
+# docs/decisions/ADR-048.md, decision 8): the files of such a study name it, and a change
+# that reaches only m1 studies changes it alone, so the slice kits and the kept dry run of
+# read-2a keep their bytes. gen-1b.1: the first.
+GENERATOR_M1 = "gen-1b.1"
+
+
+def version(design: dict) -> str:
+    """The version of the generator that a study of this design names: `GENERATOR_M1` for
+    a design of the scope m1 (`design.yaml` field `scope`), else `GENERATOR`."""
+    return GENERATOR_M1 if design.get("scope") == "m1" else GENERATOR

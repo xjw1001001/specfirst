@@ -158,17 +158,32 @@ CT: dict[str, dict] = {
               "extensible": True, "terms": {"ORAL": "C38288"}},
     "VSTESTCD": {"code": "C66741", "name": "Vital Signs Test Code", "extensible": True,
                  "terms": {"SYSBP": "C25298", "DIABP": "C25299", "PULSE": "C49676",
-                           "WEIGHT": "C25208", "HEIGHT": "C25347", "TEMP": "C174446"}},
+                           "WEIGHT": "C25208", "HEIGHT": "C25347", "TEMP": "C174446",
+                           "BMI": "C16358"}},
     "VSTEST": {"code": "C67153", "name": "Vital Signs Test Name", "extensible": True,
                "terms": {"Systolic Blood Pressure": "C25298",
                          "Diastolic Blood Pressure": "C25299", "Pulse Rate": "C49676",
-                         "Weight": "C25208", "Height": "C25347", "Temperature": "C174446"}},
+                         "Weight": "C25208", "Height": "C25347", "Temperature": "C174446",
+                         "Body Mass Index": "C16358"}},
     "VSRESU": {"code": "C66770", "name": "Units for Vital Signs Results", "extensible": True,
                "terms": {"mmHg": "C49670", "beats/min": "C49673", "kg": "C28252",
-                         "cm": "C49668", "C": "C42559"}},
+                         "cm": "C49668", "C": "C42559", "kg/m2": "C49671"}},
     "POSITION": {"code": "C71148", "name": "Position", "extensible": True,
-                 "terms": {"SITTING": "C62122"}},
+                 "terms": {"SITTING": "C62122", "STANDING": "C62166", "SUPINE": "C62167"}},
 }
+
+# What a design of the scope m1 collects besides (docs/decisions/ADR-048.md, decision 4;
+# per recommendation, pending SME review). The body mass index is collected at screening:
+# the weight of the visit over the square of the height, in metres, at one decimal.
+BMI: dict = {"test": "Body Mass Index", "unit": "kg/m2", "decimals": 1}
+# Blood pressure and pulse are measured at a time point of the visit, in the position the
+# time point names, as in CDISC's public pilot study (VSTPT, VSTPTNUM, VSPOS). The base
+# process measures them at the first; probes add the second.
+VS_TIMEPOINTS: tuple[dict, ...] = (
+    {"name": "AFTER LYING DOWN FOR 5 MINUTES", "number": 1, "position": "SUPINE"},
+    {"name": "AFTER STANDING FOR 1 MINUTE", "number": 2, "position": "STANDING"},
+)
+TIMEPOINT_TESTS = ("SYSBP", "DIABP", "PULSE")
 
 # Trial summary parameters (CDISC CT, codelists TSPARMCD and TSPARM): code -> name, NCI code.
 TS_PARAMETERS: dict[str, tuple[str, str]] = {

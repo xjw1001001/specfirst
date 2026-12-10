@@ -319,8 +319,12 @@ def fit_slots(design: dict, vector: dict[tuple[str, str], dict]) -> None:
         if entry_id == "tfl.columns.total" and value["rule"] == "active_arms":
             value["control"] = placebo_label(design, seen) if unit == OUTPUT_UNIT else \
                 column_label(design, seen, designs.dose_order(design)[0])
+        # The column of the sort is the highest dose's, or the total where the table has
+        # a total column: a table without one has no column "Total" to sort by.
         if entry_id == "tfl.ae.socpt.sort" and value["rule"] == \
-                "soc_alpha_pt_descending_in_column" and value["column"] != "Total":
+                "soc_alpha_pt_descending_in_column" and (
+                    value["column"] != "Total"
+                    or (seen.get("tfl.columns.total") or {}).get("rule") == "none"):
             value["column"] = column_label(design, seen, designs.dose_order(design)[-1])
     eot = vector.get(("bds.eot.record", "mod-bds-visits"))
     window = vector.get(("bds.window.table", "mod-bds-visits"))

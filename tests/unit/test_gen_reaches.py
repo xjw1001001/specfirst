@@ -1,0 +1,69 @@
+"""The conditions of REACHES_M1 (ADR-048 decision 3): they fit the catalog, and a row that
+does not is found (rule R5); the rows of the vital signs table on vectors made by hand."""
+
+from __future__ import annotations
+
+import pytest
+
+from specfirst.compile import catalog as catalogs
+from specfirst.gen import probes, reaches
+
+EOT = "End of Treatment"
+
+
+@pytest.fixture(scope="module")
+def catalog(root):
+    return catalogs.load(catalogs.default_dir(root))
+
+
+def test_every_row_fits_the_catalog(catalog):
+    assert reaches.problems(catalog) == []
+
+
+def test_a_row_that_does_not_fit_is_found(catalog, monkeypatch):
+    planted = {family: dict(table) for family, table in reaches.REACHES_M1.items()}
+    planted["tfl-vitals-by-visit"]["bds.eot.recrd"] = {"when": {"never": True}, "note": "x"}
+    planted["tfl-vitals-by-visit"]["bds.unscheduled.use"] = {
+        "when": {"decision": "bds.window.table", "is": ["nominal_visits"]}}
+    planted["tfl-vitals-by-visit"]["bds.eot.record"] = {
+        "when": {"decision": "tfl.vs.scope", "is": ["stated_lists"], "slot": "visit",
+                 "has": EOT}, "note": "x"}
+    monkeypatch.setattr(reaches, "REACHES_M1", planted)
+    found = reaches.problems(catalog)
+    assert any("bds.eot.recrd: no entry" in line for line in found)
+    assert any("has no alternative nominal_visits" in line for line in found)
+    assert any("names no premise" in line for line in found)
+    assert any("has no slot visit" in line for line in found)
+
+
+def _scope(*visits):
+    return {"tfl.vs.scope": {"rule": "stated_lists", "parameters": ["SYSBP"],
+                             "visits": list(visits)}}
+
+
+def test_a_list_slot_has_a_value():
+    condition = {"decision": "tfl.vs.scope", "is": ["stated_lists"], "slot": "visits",
+                 "has": EOT}
+    assert probes.holds(condition, _scope("Baseline", EOT), {})
+    assert not probes.holds(condition, _scope("Baseline", "Week 2"), {})
+
+
+def test_the_end_of_treatment_rule_is_read_where_the_table_shows_that_visit():
+    assert reaches.claimed("tfl-vitals-by-visit", "bds.eot.record", _scope("Week 2", EOT), {})
+    assert not reaches.claimed("tfl-vitals-by-visit", "bds.eot.record", _scope("Week 2"), {})
+
+
+@pytest.mark.parametrize("baseline, window, eot, visits, claimed", [
+    ("scheduled_baseline_visit", "nominal_visit", "none", (EOT,), False),
+    ("scheduled_baseline_visit", "nominal_visit", "last_analysis_visit", (EOT,), False),
+    ("scheduled_baseline_visit", "nominal_visit", "last_on_treatment_value", ("Week 2",),
+     False),
+    ("scheduled_baseline_visit", "nominal_visit", "last_on_treatment_value", (EOT,), True),
+    ("scheduled_baseline_visit", "protocol_windows", "none", (EOT,), True),
+    ("last_before_first_dose", "nominal_visit", "none", (EOT,), True),
+])
+def test_unscheduled_records_are_read_where_some_rule_lets_them_in(baseline, window, eot,
+                                                                   visits, claimed):
+    values = {"bds.baseline.rule": {"rule": baseline}, "bds.window.table": {"rule": window},
+              "bds.eot.record": {"rule": eot}, **_scope(*visits)}
+    assert reaches.claimed("tfl-vitals-by-visit", "bds.unscheduled.use", values, {}) is claimed

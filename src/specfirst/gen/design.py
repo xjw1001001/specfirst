@@ -116,6 +116,25 @@ def vital_signs(design: dict) -> list[dict]:
     return []
 
 
+def scope(design: dict) -> str:
+    """The scope of the study (specfirst.gen.scopes): `m1` when the design says so, else the
+    slice."""
+    return str(design.get("scope") or "ae-summary-first")
+
+
+def timepoints(design: dict) -> list[dict]:
+    """The time points at which the study measures some vital signs, in their order (name,
+    number, position); empty when it measures every test once per visit."""
+    return list(((design.get("collection") or {}).get("vitalSigns") or {})
+                .get("timepoints") or [])
+
+
+def timepoint_tests(design: dict) -> list[str]:
+    """The vital sign tests measured at the time points of `timepoints`."""
+    return list(((design.get("collection") or {}).get("vitalSigns") or {})
+                .get("timepointTests") or [])
+
+
 def treatment_days(design: dict) -> int:
     """The planned number of dosing days: day 1 to the day before the last treatment visit."""
     last = max(e["plannedDay"] for e in encounters(design) if e["epochId"] == "TREATMENT")

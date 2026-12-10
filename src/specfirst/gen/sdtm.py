@@ -20,6 +20,7 @@ not written.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 from dataclasses import dataclass
 
@@ -72,6 +73,9 @@ METHODS = {
              "FOLLOW-UP when the date is after the end of the subject's last element.",
     "REFERENCE": "Derived from the exposure, consent and disposition records of the subject.",
     "LOBXFL": "Y for the last result of the test on or before the date of first study treatment.",
+    "LOBXFL_TIME": "Y for the last result of the test on or before the date of first study "
+                   "treatment; on that date a result collected at a time after the time of "
+                   "first study treatment does not count.",
     "STRES": "The collected result, unchanged: results are collected in the standard unit.",
     "CODED": "Assigned from the adverse event dictionary of the study.",
 }
@@ -245,6 +249,8 @@ DOMAINS: dict[str, Domain] = {d.name: d for d in (
         _EPOCH,
         _v("VSDTC", "Date/Time of Measurements", "datetime", "Exp"),
         _v("VSDY", "Study Day of Vital Signs", "integer", "Perm", method="STUDYDAY"),
+        _v("VSTPT", "Planned Time Point Name", "text", "Perm", origin="Protocol"),
+        _v("VSTPTNUM", "Planned Time Point Number", "integer", "Perm", origin="Protocol"),
     )),
     Domain("TA", "Trial Arms", "TRIAL DESIGN", "One record per planned Element per Arm",
            ("STUDYID", "ARMCD", "TAETORD"), (
@@ -293,6 +299,32 @@ DOMAINS: dict[str, Domain] = {d.name: d for d in (
            origin="Assigned"),
     ), reference=True),
 )}
+
+# Variables that only a study of the scope m1 writes (docs/decisions/ADR-048.md, decision
+# 4): `DOMAINS` lists every variable the generator knows, `domain_of` those of a design.
+_M1_ONLY = {"VS": ("VSTPT", "VSTPTNUM")}
+
+
+def domain_of(name: str, design: dict) -> Domain:
+    """The domain as a study of this design writes it.
+
+    A study of the slice writes no time point. A study of the scope m1
+    writes VS with time points and with more than one record of a test in
+    one visit (the probes of the windows): its keys add the time point and
+    the date, and its flag of the last result before exposure compares times
+    where both were collected.
+    """
+    domain = DOMAINS[name]
+    if name not in _M1_ONLY:
+        return domain
+    if designs.scope(design) != "m1":
+        return dataclasses.replace(domain, variables=tuple(
+            v for v in domain.variables if v.name not in _M1_ONLY[name]))
+    variables = tuple(dataclasses.replace(v, method="LOBXFL_TIME") if v.name == "VSLOBXFL"
+                      else v for v in domain.variables)
+    return dataclasses.replace(domain, keys=(*domain.keys, "VSTPTNUM", "VSDTC"),
+                               variables=variables)
+
 
 # The order in which a study lists its datasets.
 ORDER = ("TA", "TE", "TV", "TS", "DM", "SE", "SV", "DS", "EX", "AE", "VS")
@@ -480,9 +512,9 @@ def _sv(design: dict, subjects: list[Subject]) -> list[dict]:
                 "USUBJID": s.usubjid, "VISITNUM": visit.number, "VISIT": visit.name,
                 "SVPRESP": "Y" if planned else None, "SVOCCUR": "Y" if planned else None,
                 "VISITDY": visit.planned_day,
-                "SVSTDTC": iso(visit.date), "SVENDTC": iso(visit.date),
+                "SVSTDTC": iso(visit.date), "SVENDTC": iso(visit.end or visit.date),
                 "SVSTDY": study_day(iso(visit.date), reference),
-                "SVENDY": study_day(iso(visit.date), reference),
+                "SVENDY": study_day(iso(visit.end or visit.date), reference),
                 "SVUPDES": None if planned else "Unscheduled visit",
             })
     return rows
@@ -563,28 +595,41 @@ def _vs(design: dict, subjects: list[Subject]) -> list[dict]:
     tests = {t["testCode"]: t for t in designs.vital_signs(design)}
     order = {code: position for position, code in enumerate(tests)}
     seated = {"SYSBP", "DIABP", "PULSE"}
+    m1 = designs.scope(design) == "m1"
+    points = {point["number"]: point for point in designs.timepoints(design)}
     rows = []
     for s in subjects:
         reference = reference_start(s)
-        records = sorted(s.vitals, key=lambda v: (v.date, v.visit_number, order[v.code]))
+        records = sorted(s.vitals, key=lambda v: (v.date, v.time or "", v.visit_number,
+                                                  order[v.code], v.timepoint or 0))
         last_before: dict[str, int] = {}
         if s.first_dose is not None:
             for position, vital in enumerate(records):
-                if vital.date <= s.first_dose:
+                if vital.date < s.first_dose or vital.date == s.first_dose and not (
+                        m1 and vital.time and s.first_dose_time
+                        and vital.time > s.first_dose_time):
                     last_before[vital.code] = position
         for position, vital in enumerate(records):
             test = tests[vital.code]
-            text = _number(vital.value, test["decimals"])
-            rows.append({
+            text = _number(vital.value, test["decimals"] if vital.decimals is None
+                           else vital.decimals)
+            when = iso(vital.date) + (f"T{vital.time}" if vital.time else "")
+            row = {
                 "USUBJID": s.usubjid, "VSSEQ": position + 1, "VSTESTCD": vital.code,
-                "VSTEST": test["test"], "VSPOS": "SITTING" if vital.code in seated else None,
+                "VSTEST": test["test"],
+                "VSPOS": vital.position if m1 else "SITTING" if vital.code in seated else None,
                 "VSORRES": text, "VSORRESU": test["unit"], "VSSTRESC": text,
                 "VSSTRESN": float(text), "VSSTRESU": test["unit"],
                 "VSLOBXFL": "Y" if last_before.get(vital.code) == position else None,
                 "VISITNUM": vital.visit_number, "VISIT": vital.visit_name,
                 "VISITDY": vital.planned_day, "EPOCH": epoch_of(s, vital.date),
-                "VSDTC": iso(vital.date), "VSDY": study_day(iso(vital.date), reference),
-            })
+                "VSDTC": when, "VSDY": study_day(when, reference),
+            }
+            if m1:
+                point = points.get(vital.timepoint) if vital.timepoint else None
+                row["VSTPT"] = point["name"] if point else None
+                row["VSTPTNUM"] = point["number"] if point else None
+            rows.append(row)
     return rows
 
 
@@ -724,7 +769,7 @@ def build(design: dict, subjects: list[Subject],
     for name in ORDER:
         if name not in domains:
             continue
-        domain = DOMAINS[name]
+        domain = domain_of(name, design)
         rows = []
         for row in _BUILDERS[name](design, subjects):
             full = {"STUDYID": study, "DOMAIN": name, **row}

@@ -9,8 +9,9 @@ The gate of gen-2, limited to the one output of the slice:
 (2026-11-17; docs/decisions/ADR-007.md and ADR-023.md): a decision that the
 output reads is applicable unless another decision of the kit makes its
 alternatives give the same output on any data of the design that follow
-SDTMIG v3.4 (`probes.REACHES`). The probes of a kit follow its decisions, so
-the twin must separate every such decision; the gate fails on a kit in which
+SDTMIG v3.4 and keep the premise its row names (`probes.REACHES`). The
+probes of a kit follow its decisions, so the twin must separate every such
+decision; the gate fails on a kit in which
 one is not (check "kits"), and that failure is planted
 (`planted_unfit_build`; and on a twin, `planted_unfollowed`,
 `planted_one_causality`). gen-2b is the part that made it so; the gate
@@ -73,7 +74,8 @@ def kit_folder(folder: Path, number: int, build: str = "first") -> Path:
     return folder / build / f"kit-{number:03d}"
 
 
-def write_all(root: Path, folder: Path, numbers: range, seed: str = SEED) -> dict[tuple, str]:
+def write_all(root: Path, folder: Path, numbers: range, seed: str = SEED,
+              scope: str = "ae-summary-first") -> dict[tuple, str]:
     """Write every kit twice, each build by a process of its own; returns what failed.
 
     The first build has the hash seed 1 and the time zone and locale of the
@@ -90,7 +92,8 @@ def write_all(root: Path, folder: Path, numbers: range, seed: str = SEED) -> dic
             kits.generate_apart(root, kits.kit_seed(seed, number),
                                 kit_folder(folder, number, build), kits.split_of(number),
                                 number=number, hash_seed="1" if build == "first" else "2",
-                                zone=None if build == "first" else kits.APART_ZONE)
+                                zone=None if build == "first" else kits.APART_ZONE,
+                                scope=scope)
         except kits.KitError as error:
             return str(error)
         return ""
@@ -105,7 +108,8 @@ def write_all(root: Path, folder: Path, numbers: range, seed: str = SEED) -> dic
 # ---- kits: P1 to P4 ----------------------------------------------------------------------
 
 
-def planted_p1(root: Path, out: Out, folder: Path, seed: str) -> bool:
+def planted_p1(root: Path, out: Out, folder: Path, seed: str,
+               scope: str = "ae-summary-first") -> bool:
     """Two builds that differ must be seen: a clock in the data, a folder in the manifest.
 
     The planted builds are made like the honest ones, both engines included,
@@ -119,7 +123,7 @@ def planted_p1(root: Path, out: Out, folder: Path, seed: str) -> bool:
         try:
             other = kits.generate_apart(root, kits.kit_seed(seed, number),
                                         folder / "planted" / planted, split, number=number,
-                                        planted=planted, hash_seed="3")
+                                        planted=planted, hash_seed="3", scope=scope)
         except kits.KitError as error:
             out(f"the planted build could not be made: {error}")
             return False
@@ -717,7 +721,7 @@ def splits_check(root: Path, out: Out, folder: Path, seed: str = SEED,
     # Planted: a vector that an exam holds out.
     kit_dir = kit_folder(folder, 1)
     design = designs.load(kit_dir / "gold" / "design.yaml")
-    values = decisions.as_values(kits.read_decisions(kit_dir))
+    values = values_of(kit_dir)
     held = {**values, **{entry_id: {"rule": rule}
                          for entry_id, rule in decisions.HELD_OUT["combination"].items()}}
     if not kits.held_out(design, held) or kits.held_out(design, values):
@@ -747,6 +751,17 @@ def splits_check(root: Path, out: Out, folder: Path, seed: str = SEED,
     return not problems
 
 
+def values_of(kit_dir: Path) -> dict[str, dict]:
+    """entry -> value of a kit: its records, or for a kit of the scope m1 the view of the
+    adverse event summary (an entry of every family has a value per family there)."""
+    from specfirst.gen import scopes
+
+    records = kits.read_decisions(kit_dir)
+    if kits.read_manifest(kit_dir).get("scope") == scopes.M1:
+        return scopes.view(scopes.as_vector(records), scopes.SLICE_OUTPUT)
+    return decisions.as_values(records)
+
+
 def split_problems(kit_dir: Path, number: int, seed: str) -> list[str]:
     """Why kit `number` of the set of a seed does not have the split of its place, holds
     its seed, or has what an exam holds out."""
@@ -758,7 +773,7 @@ def split_problems(kit_dir: Path, number: int, seed: str) -> list[str]:
         problems.append(f"kit {number}: split {manifest['split']}, the plan gives "
                         f"{kits.split_of(number)}")
     design = designs.load(kit_dir / "gold" / "design.yaml")
-    values = decisions.as_values(kits.read_decisions(kit_dir))
+    values = values_of(kit_dir)
     if kits.held_out(design, values):
         problems.append(f"kit {number}: a {manifest['split']} kit with a held-out factor")
     secret = kits.kit_seed(seed, number).encode("ascii")

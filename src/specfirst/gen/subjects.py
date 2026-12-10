@@ -86,6 +86,7 @@ class Visit:
     planned_day: int | None   # None: an unscheduled visit
     date: Date
     encounter: str | None = None
+    end: Date | None = None   # the last date of a visit with records on more than one day
 
 
 @dataclass
@@ -96,6 +97,10 @@ class Vital:
     visit_number: float
     visit_name: str
     planned_day: int | None
+    time: str | None = None        # collected time, "hh:mm" (a study of the scope m1)
+    timepoint: int | None = None   # the number of the design's time point (VSTPTNUM)
+    position: str | None = None    # VSPOS of a study of the scope m1
+    decimals: int | None = None    # decimals of this value, when not the test's (a probe)
 
 
 @dataclass
@@ -156,19 +161,31 @@ class Subject:
         return self.first_dose is not None
 
 
+# Fields, by class, that only a study of the scope m1 sets (ADR-048, decision 4): left out
+# of the truth while empty, so that the truth of a slice study keeps the bytes it had before
+# gen-1b.
+M1_ONLY: dict[str, set[str]] = {"Visit": {"end"},
+                                "Vital": {"time", "timepoint", "position", "decimals"}}
+
+
 def as_record(subject: Subject) -> dict:
     """The truth of a subject as plain data, dates as ISO text (kept in gold for audit)."""
 
     def plain(value: object) -> object:
         if isinstance(value, Date):
             return value.isoformat()
-        if isinstance(value, list):
+        if dataclasses.is_dataclass(value) and not isinstance(value, type):
+            skip = M1_ONLY.get(type(value).__name__, set())
+            return {field.name: plain(getattr(value, field.name))
+                    for field in dataclasses.fields(value)
+                    if not (field.name in skip and getattr(value, field.name) is None)}
+        if isinstance(value, list | tuple):
             return [plain(item) for item in value]
         if isinstance(value, dict):
             return {key: plain(item) for key, item in value.items()}
         return value
 
-    return plain(dataclasses.asdict(subject))
+    return plain(subject)
 
 
 @dataclass
@@ -215,22 +232,45 @@ def _site(rng: Stream, ctx: Context) -> dict:
 
 
 def measure(rng: Stream, ctx: Context, subject: Subject, visit: Visit) -> list[Vital]:
-    """The vital signs of one visit. An unscheduled visit measures what a treatment visit does."""
+    """The vital signs of one visit. An unscheduled visit measures what a treatment visit does.
+
+    In a study of the scope m1 the tests of `design.timepoint_tests` are
+    measured at the first time point, in its position, and the body mass
+    index of a visit that collects it is the weight of the visit over the
+    square of its height in metres (no draw: the draws of the slice stay).
+    """
     found = []
     like = visit.encounter or designs.encounters(ctx.design)[1]["name"]
     after_first_dose = subject.first_dose is not None and visit.date > subject.first_dose
     step = ctx.dose_step.get(subject.actual_arm or "", 0)
+    points = designs.timepoints(ctx.design)
+    timed = set(designs.timepoint_tests(ctx.design))
     for test in designs.vital_signs(ctx.design):
         if like not in test["encounterIds"]:
+            continue
+        if test["testCode"] == "BMI":
+            found.append(body_mass_index(found, test, visit))
             continue
         model = terms.VITAL_SIGNS[test["testCode"]]
         value = subject.vital_means[test["testCode"]] + rng.normal(0.0, model["within"])
         if after_first_dose:
             value += model["dose_effect"] * step
-        found.append(Vital(code=test["testCode"], value=round(value, test["decimals"]),
-                           date=visit.date, visit_number=visit.number, visit_name=visit.name,
-                           planned_day=visit.planned_day))
+        vital = Vital(code=test["testCode"], value=round(value, test["decimals"]),
+                      date=visit.date, visit_number=visit.number, visit_name=visit.name,
+                      planned_day=visit.planned_day)
+        if points and test["testCode"] in timed:
+            vital.timepoint, vital.position = points[0]["number"], points[0]["position"]
+        found.append(vital)
     return found
+
+
+def body_mass_index(measured: list[Vital], test: dict, visit: Visit) -> Vital:
+    """The body mass index of a visit from the weight and the height measured at it."""
+    by_code = {vital.code: vital.value for vital in measured}
+    value = by_code["WEIGHT"] / (by_code["HEIGHT"] / 100.0) ** 2
+    return Vital(code=test["testCode"], value=round(value, test["decimals"]), date=visit.date,
+                 visit_number=visit.number, visit_name=visit.name,
+                 planned_day=visit.planned_day)
 
 
 def _causality(rng: Stream, ctx: Context, active: bool) -> str:

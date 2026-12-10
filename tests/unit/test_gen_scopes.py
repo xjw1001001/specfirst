@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 
 import pytest
@@ -10,7 +11,7 @@ import pytest
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile.standard_form import StandardForm
-from specfirst.gen import decisions, kits, probes, scopes, study
+from specfirst.gen import decisions, kits, pgfix, probes, scopes, study
 from specfirst.gen import design as designs
 from specfirst.gen.rng import Stream
 
@@ -18,6 +19,48 @@ from specfirst.gen.rng import Stream
 # of the read track generate, as the code before ADR-048 drew them: the sha256 of their
 # canonical JSON (a list of ten entry -> value maps, sorted keys, no spaces).
 SLICE_VECTORS_GEN_2A = "057751f570f6b17db854fcfbe861a378c8fe8c41a5318c3f8495e6690c268d4e"
+
+# The study of kit 4 of the seed gen-2a as main generated it before ADR-048: the sha256 of
+# its 27 files of JSON, XML and YAML and of its two truth files (not study.json, the log of
+# probes or Parquet), each as its path, a zero byte, its bytes and a zero byte, in path
+# order. ADR-048 decision 8: gen-1b changes no SDTM, design or truth of a slice study.
+SLICE_STUDY_GEN_2A_4 = "40c956dc7fe92760933167b640f362c99e93532680915b08e71d546a36379431"
+
+# The field paths of the ten slice designs of the seed gen-2a as main drew them before
+# ADR-048 (an item of a list is "[]"), and their vital sign tests. ADR-048 decision 4:
+# a slice design draws no new field; what m1 needs is added to an m1 design only.
+SLICE_DESIGN_PATHS = frozenset("""
+archetype catalog collection.adverseEvents.causality[]
+collection.adverseEvents.dictionary collection.disposition.subcategories.study
+collection.disposition.subcategories.treatment collection.exposure.firstDoseTime
+collection.visits.unscheduled design generator process.adverseEvents.doseEffect
+process.adverseEvents.eventsPerSubject process.adverseEvents.pretreatmentRate
+process.discontinuation.active process.discontinuation.placebo process.enrolmentPerWeek
+process.screenFailureRate sites[].country sites[].name sites[].weight study.label
+study.name study.startDate study.studyPhase studyDesign.activities[].name
+studyDesign.activities[].tests[].decimals
+studyDesign.activities[].tests[].encounterIds[] studyDesign.activities[].tests[].test
+studyDesign.activities[].tests[].testCode studyDesign.activities[].tests[].unit
+studyDesign.analysisPopulations[].name studyDesign.analysisPopulations[].text
+studyDesign.arms[].description studyDesign.arms[].dose studyDesign.arms[].label
+studyDesign.arms[].name studyDesign.arms[].plannedNumber
+studyDesign.arms[].studyInterventionId studyDesign.arms[].type
+studyDesign.blindingSchema studyDesign.elements[].armId studyDesign.elements[].epochId
+studyDesign.elements[].label studyDesign.elements[].name
+studyDesign.encounters[].epochId studyDesign.encounters[].label
+studyDesign.encounters[].name studyDesign.encounters[].plannedDay
+studyDesign.encounters[].visitNumber studyDesign.encounters[].windowLower
+studyDesign.encounters[].windowUpper studyDesign.epochs[].name studyDesign.epochs[].type
+studyDesign.model studyDesign.population.plannedAge.maxValue
+studyDesign.population.plannedAge.minValue
+studyDesign.population.plannedEnrollmentNumber
+studyDesign.randomization.allocationRatio[] studyDesign.randomization.blockSize
+studyDesign.studyInterventions[].doseForm studyDesign.studyInterventions[].frequency
+studyDesign.studyInterventions[].label studyDesign.studyInterventions[].name
+studyDesign.studyInterventions[].role studyDesign.studyInterventions[].route
+studyDesign.studyInterventions[].type studyDesign.studyInterventions[].unit
+""".split())
+SLICE_DESIGN_TESTS = frozenset({"DIABP", "HEIGHT", "PULSE", "SYSBP", "TEMP", "WEIGHT"})
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +78,7 @@ def _m1(catalog, house, number: int, seed: str = "gen-1b"):
     kit_seed = kits.kit_seed(seed, number)
     scenario = decisions.m1_scenario(number - 1)
     design, _ = kits.sample_design(kit_seed, study.catalog_label(catalog),
-                                   kits.split_of(number), scenario)
+                                   kits.split_of(number), scenario, scopes.M1)
     vector = decisions.sample_vector(
         catalog, house, design, probes.Parameters.of(design).as_record(),
         Stream(kit_seed, "decisions", designs.study_id(design), 0), kits.split_of(number),
@@ -54,6 +97,78 @@ def test_the_slice_vectors_of_the_seed_gen_2a_stay_as_they_were(catalog, house):
                                       scenario["values"]))
     text = json.dumps(found, sort_keys=True, separators=(",", ":"))
     assert hashlib.sha256(text.encode("ascii")).hexdigest() == SLICE_VECTORS_GEN_2A
+
+
+def _paths(value: object, at: str = ""):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield from _paths(item, f"{at}.{key}" if at else key)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _paths(item, at + "[]")
+    else:
+        yield at
+
+
+def _new_fields(design: dict) -> list[str]:
+    """What a design has that no slice design of main had: a field, or a vital sign test."""
+    tests = {test["testCode"] for activity in design["studyDesign"]["activities"]
+             for test in activity.get("tests", [])}
+    return sorted(set(_paths(design)) - SLICE_DESIGN_PATHS) + sorted(tests - SLICE_DESIGN_TESTS)
+
+
+def _designs(catalog, scope: str = scopes.SLICE) -> list[dict]:
+    found = []
+    for number in range(1, 11):
+        seed = kits.kit_seed("gen-2a", number)
+        scenario = decisions.SCENARIOS[kits.scenario_of(seed, number)]
+        found.append(kits.sample_design(seed, study.catalog_label(catalog),
+                                        kits.split_of(number), scenario, scope)[0])
+    return found
+
+
+def test_a_slice_design_draws_no_new_field(catalog, monkeypatch):
+    assert [_new_fields(design) for design in _designs(catalog)] == [[]] * 10
+    # An m1 design has its own: the check sees them.
+    m1 = _new_fields(_designs(catalog, scopes.M1)[0])
+    assert {"scope", "BMI"} <= set(m1)
+    assert any(path.startswith("collection.vitalSigns.") for path in m1)
+    # Planted (rule R5): a sampler that draws one more field for every design.
+    original = pgfix._sample
+
+    def drawing_more(seed: str, label: str) -> dict:
+        design = original(seed, label)
+        design["process"]["vitalSignsTwice"] = True
+        return design
+
+    monkeypatch.setattr(pgfix, "_sample", drawing_more)
+    assert [_new_fields(design) for design in _designs(catalog)] == [
+        ["process.vitalSignsTwice"]] * 10
+
+
+def test_a_kit_is_of_the_slice_unless_its_caller_names_the_scope():
+    # Base, 2026-12-09: the scope of the exam's sealed kits is for exam and base to name;
+    # the default is the slice, which every caller takes today, and does not change
+    # silently.
+    for function in (kits.generate, kits.sample_design, pgfix.sample):
+        assert inspect.signature(function).parameters["scope"].default == scopes.SLICE
+
+
+def test_a_slice_study_keeps_its_sdtm_design_and_truth(root, catalog, house, tmp_path):
+    seed, split = kits.kit_seed("gen-2a", 4), kits.split_of(4)
+    scenario = decisions.SCENARIOS[kits.scenario_of(seed, 4)]
+    design, _ = kits.sample_design(seed, study.catalog_label(catalog), split, scenario)
+    values = kits.draw_values(catalog, house, design, seed, split, scenario["values"])
+    study.generate(root, design, seed, tmp_path, values=values)
+    names = sorted(path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*")
+                   if path.is_file() and path.name != "study.json"
+                   and (path.suffix in (".json", ".xml", ".yaml")
+                        or path.name == "subjects.jsonl"))
+    digest = hashlib.sha256()
+    for name in names:
+        digest.update(name.encode("ascii") + b"\0" + (tmp_path / name).read_bytes() + b"\0")
+    assert len(names) == 27
+    assert digest.hexdigest() == SLICE_STUDY_GEN_2A_4
 
 
 def test_a_scope_names_its_units(catalog):
@@ -126,6 +241,15 @@ def test_slots_that_follow_other_decisions(catalog, house):
         decisions.column_label(design, seen, highest)
     # Under windows the end-of-treatment record follows a target day, not a visit number.
     assert changed[("bds.eot.record", "mod-bds-visits")]["after"] == first["plannedDay"]
+    # A sort by the total column is kept where the table has a total, and falls on the
+    # highest dose's column where it has none (gen-1b-vitals kit 3 drew the second).
+    for total, wanted in (({"rule": "all_arms"}, "Total"),
+                          ({"rule": "none"}, decisions.column_label(design, seen, highest))):
+        changed[("tfl.columns.total", "tfl-ae-soc-pt")] = total
+        changed[("tfl.ae.socpt.sort", "tfl-ae-soc-pt")] = {
+            "rule": "soc_alpha_pt_descending_in_column", "column": "Total"}
+        decisions.fit_slots(design, changed)
+        assert changed[("tfl.ae.socpt.sort", "tfl-ae-soc-pt")]["column"] == wanted
 
 
 def test_records_of_a_vector_read_back(catalog, house):

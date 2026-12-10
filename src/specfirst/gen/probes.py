@@ -48,8 +48,8 @@ output that groups by planned treatment does not read actual treatment, an
 output without an emergence window does not read the treatment end date.
 `REACHES` names only such conditions: where one does not hold, the
 alternatives give the same output on any data of the design that follow
-SDTMIG v3.4 (kind (a) of finding G1 of the gen-2a review; the note of a row
-names what it rests on).
+SDTMIG v3.4 and keep the premise its row names (kind (a) of finding G1 of the
+gen-2a review; the note of a row names what it rests on).
 Every other pair of a decision that the output reads must be separated on
 the twin; gen-2 verifies that by mutation (property P4), and a kit in which
 one is not is not written.
@@ -67,8 +67,8 @@ from itertools import combinations
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile import predicate
-from specfirst.gen import GENERATOR, subjects
 from specfirst.gen import design as designs
+from specfirst.gen import subjects, version
 from specfirst.gen.rng import Stream
 from specfirst.gen.subjects import DAY, Disposition, Dose, Event, Subject, Visit
 
@@ -135,7 +135,8 @@ REACHES: dict[str, dict] = {
                 "such a subject has no planned arm (in a randomized design the arm is "
                 "assigned at randomization: DM.ARMCD empty, ARMNRS NOT ASSIGNED, SDTMIG "
                 "v3.4 DM; per recommendation, pending SME review), so it stands in a column "
-                "only by actual treatment, and only a table on the safety set reads the rule"},
+                "only by actual treatment, and only a table on the safety set or on a part of "
+                "it (the efficacy-evaluable set) reads the rule"},
     "pop.safety.grouping": {
         "when": {"all_of": [{"decision": "tfl.population", "is": ["safety"]},
                             {"none_of": [{"decision": "trt.actual.source",
@@ -210,6 +211,8 @@ def holds(condition: dict, values: dict[str, dict], parameters: dict) -> bool:
             return False
         if "slot" not in condition:
             return True
+        if "has" in condition:   # a list slot that names the value (ADR-048, REACHES_M1)
+            return condition["has"] in (value.get(condition["slot"]) or ())
         wanted = condition["equals"]
         if isinstance(wanted, str) and wanted.startswith("parameters."):
             wanted = parameters[wanted.split(".", 1)[1]]
@@ -311,6 +314,24 @@ class Planter:
     parameters: Parameters
     values: dict[str, dict] = field(default_factory=dict)
     span: int = 0
+    # A study of the scope m1: its vector by (entry, unit); `values` is then the view of
+    # the adverse event summary (`scopes.view`).
+    vector: dict[tuple[str, str], dict] | None = None
+
+    def view(self, family: str) -> dict[str, dict]:
+        """entry -> value as the table `family` reads the vector (`scopes.view`); the slice
+        vector for a study of the slice."""
+        from specfirst.gen import scopes
+
+        return scopes.view(self.vector, family) if self.vector is not None else self.values
+
+    def included(self, family: str) -> bool:
+        """Whether the study plans the output of a table family."""
+        from specfirst.gen import scopes
+
+        if self.vector is None:
+            return family == SLICE_UNITS[-1]
+        return scopes.included(self.vector, family)
 
     def later_data_needed(self) -> bool:
         """Whether the analysis set of the table asks for more than a dose: a post-baseline
@@ -1110,6 +1131,56 @@ NOT_WRITTEN = {("pop.efficacy.rule", "post_baseline_records_of_scales"): "QS"}
 ALWAYS = ("arm_label_differs_from_decode", "last_exposure_record_spans_days")
 # Probes with nothing in the data, by their kind in the catalog.
 WITHOUT_DATA = ("structural", "design")
+# The recipes that run after every other planted subject exists (the count probes of the
+# adverse event summary pin the column of the spared arm).
+_AFTER = ("last_exposure_record_spans_days", "category_with_zero_count",
+          "statistic_at_rounding_half")
+
+
+def all_recipes() -> dict[str, Callable[[Planter], Planted | None]]:
+    """Every recipe, in the order they are planted: those of the slice, those of the
+    families of M1 beyond it (specfirst.gen.plant_demog, plant_vitals: they add subjects
+    outside the spared arm), the count probes of the slice, then the probes of the
+    table of adverse events by organ class and term (plant_socpt: frequencies of terms,
+    after the counts that change events of the spared arm).
+
+    A key "<probe>@<family>" is the part of a probe of the slice that a family of M1
+    needs in its own table (the count probes: a percentage at a rounding half, a count
+    of zero); it is planted where the probe is, at its place in this order, and logged
+    as a line of that probe with the family in its detail."""
+    from specfirst.gen import plant_demog, plant_socpt, plant_vitals
+
+    first = {probe: recipe for probe, recipe in RECIPES.items() if probe not in _AFTER}
+    return {**first, **plant_demog.RECIPES, **plant_vitals.RECIPES,
+            **{probe: RECIPES[probe] for probe in _AFTER}, **plant_socpt.RECIPES}
+
+
+# The probes of the families of M1 beyond the slice whose recipes are not written yet
+# (gen-1b, docs/decisions/ADR-048.md, decision 4): left out while they have no recipe in
+# `all_recipes`. The gate gen-1b fails while one is left out, since the twin must carry
+# every probe.
+PENDING = frozenset({
+    "age_at_cut_points", "race_value_the_map_regroups", "weight_at_screening_and_day_1",
+    "collected_bmi_differs_from_derived", "derived_bmi_with_more_decimals",
+    "missing_characteristic_value", "group_size_separating_quantiles",
+    "sparse_categorical_row", "pvalue_below_display_limit",
+    "term_frequency_order_not_alphabetical", "term_order_differs_between_columns",
+    "soc_frequency_order_not_alphabetical", "term_at_display_threshold",
+    "terms_with_equal_frequency",
+})
+
+
+# Probes that no study can carry, with the reason. The verifications of both alternatives of
+# bds.timepoint.handling in catalog@3 refuse two positions of a parameter at one time point
+# in one visit (one_per_visit per visit, per_timepoint per time point), so a dataset with
+# that probe builds no ADVS under any vector: the probe stresses nothing a kit can show
+# (ADR-048; reported to the standard through base).
+NOT_PLANTABLE = {
+    "two_positions_at_one_time_point_in_one_visit":
+        "refused by the verifications of both alternatives of bds.timepoint.handling "
+        "(catalog@3: one-position-per-parameter-and-visit, "
+        "one-position-per-parameter-time-point-and-visit)",
+}
 
 
 def slice_entries(catalog: catalogs.Catalog, design: dict,
@@ -1133,11 +1204,14 @@ def chosen(catalog: catalogs.Catalog, design: dict, rng: Stream, share: float,
            units: tuple[str, ...] = SLICE_UNITS) -> list[str]:
     """The probes of one dataset: all of them for a share of 1, else a sampled part."""
     picked = []
+    recipes = all_recipes()
     for probe in needed(catalog, design, units):
         kind = catalog.probes[probe].get("kind")
+        if probe in NOT_PLANTABLE or (probe in PENDING and probe not in recipes):
+            continue
         if kind in WITHOUT_DATA or probe in ALWAYS:
             picked.append(probe)
-        elif probe not in RECIPES:
+        elif probe not in recipes:
             raise KeyError(f"no recipe for the probe '{probe}'")
         elif share >= 1.0 or rng.child("sample", probe).chance(share):
             picked.append(probe)
@@ -1150,17 +1224,22 @@ def spared_arm(design: dict, picked: list[str]) -> str | None:
 
 
 def plant(ctx: subjects.Context, catalog: catalogs.Catalog, people: list[Subject], rng: Stream,
-          picked: list[str], values: dict[str, dict]) -> list[Planted]:
+          picked: list[str], values: dict[str, dict],
+          vector: dict[tuple[str, str], dict] | None = None) -> list[Planted]:
     """Plant the chosen probes into the subjects of one dataset, in the order of RECIPES,
-    for the decision vector `values` (entry -> value, as `decisions.sample` gives it)."""
-    planter = Planter(ctx, people, rng, Parameters.of_kit(ctx.design, values), values)
+    for the decision vector `values` (entry -> value, as `decisions.sample` gives it). A
+    study of the scope m1 gives its `vector` by (entry, unit) as well, `values` being its
+    view of the adverse event summary."""
+    planter = Planter(ctx, people, rng, Parameters.of_kit(ctx.design, values), values,
+                      vector=vector)
     planted = []
     for probe in picked:
         kind = catalog.probes[probe].get("kind")
         if kind in WITHOUT_DATA:
             planted.append(Planted(probe, str(kind)))
-    for probe, recipe in RECIPES.items():
-        if probe in picked:
+    for probe, recipe in all_recipes().items():
+        # The part of a probe for a family of M1 is planted in a study of the scope m1 only.
+        if probe.split("@")[0] in picked and ("@" not in probe or vector is not None):
             result = recipe(planter)
             if result is not None:
                 planted.append(result)
@@ -1203,9 +1282,12 @@ def claimed_pairs(catalog: catalogs.Catalog, design: dict, probe: str) -> dict[s
 
 
 def log(design: dict, catalog: catalogs.Catalog, which: str, planted: list[Planted],
-        people: list[Subject], values: dict[str, dict]) -> list[dict]:
+        people: list[Subject], values: dict[str, dict],
+        vector: dict[tuple[str, str], dict] | None = None) -> list[dict]:
     """The lines of probes.jsonl for one dataset. Subjects must carry their identifiers.
-    `values` is the decision vector the probes were planted for."""
+    `values` is the decision vector the probes were planted for (of a study of the scope
+    m1: the view of the adverse event summary of its `vector`, gen-2c gives the conditions
+    of every family)."""
     by_key = {subject.key: subject.usubjid for subject in people}
     parameters = Parameters.of_kit(design, values).as_record()
     order = list(catalog.probes)
@@ -1216,7 +1298,7 @@ def log(design: dict, catalog: catalogs.Catalog, which: str, planted: list[Plant
         served = [*separates, *(recipe.get("varies") or {}), *(recipe.get("stresses") or [])]
         records.append({
             "catalog": f"{catalog.name} {catalog.version}",
-            "generator": GENERATOR,
+            "generator": version(design),
             "study": designs.study_id(design),
             "data": which,
             "probe": item.probe,

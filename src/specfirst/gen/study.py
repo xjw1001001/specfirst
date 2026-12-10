@@ -30,7 +30,17 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from specfirst.compile import catalog as catalogs
-from specfirst.gen import GENERATOR, datasetjson, decisions, define, probes, sdtm, subjects
+from specfirst.gen import (
+    GENERATOR,
+    datasetjson,
+    decisions,
+    define,
+    probes,
+    scopes,
+    sdtm,
+    subjects,
+    version,
+)
 from specfirst.gen import design as designs
 from specfirst.gen.rng import Stream, seed_sha256
 from specfirst.machine import canonical
@@ -53,9 +63,11 @@ def catalog_label(catalog: catalogs.Catalog) -> str:
     return f"{catalog.name} {catalog.version}"
 
 
-def system(catalog: str) -> dict:
-    """What wrote a file: the generator and the catalog version its probes come from."""
-    return {"name": "specfirst generator", "version": f"{GENERATOR} catalog {catalog}"}
+def system(catalog: str, design: dict | None = None) -> dict:
+    """What wrote a file: the generator (of the scope of `design`) and the catalog version
+    its probes come from."""
+    made_by = version(design) if design is not None else GENERATOR
+    return {"name": "specfirst generator", "version": f"{made_by} catalog {catalog}"}
 
 
 def own_values(catalog: catalogs.Catalog, design: dict, seed: str,
@@ -70,24 +82,46 @@ def own_values(catalog: catalogs.Catalog, design: dict, seed: str,
                             Stream(seed, "decisions", designs.study_id(design), 0))
 
 
+def own_vector(catalog: catalogs.Catalog, design: dict, seed: str,
+               root: Path | None = None) -> scopes.Vector:
+    """The vector by (entry, unit) of a study of the scope m1 of its own, drawn as
+    `own_values` draws a slice vector."""
+    from specfirst.compile import house as houses
+
+    house = houses.load(houses.default_dir(root))
+    return decisions.sample_vector(catalog, house, design,
+                                   probes.Parameters.of(design).as_record(),
+                                   Stream(seed, "decisions", designs.study_id(design), 0))
+
+
 def simulate(design: dict, catalog: catalogs.Catalog, seed: str, which: str,
              visible_share: float = VISIBLE_SHARE, values: dict[str, dict] | None = None,
+             vector: scopes.Vector | None = None,
              ) -> tuple[list[subjects.Subject], list[dict]]:
     """The subjects of one dataset and the log of the probes planted in it, for the
     decision vector `values` (stage S3 after S1); without one, the vector of a study of
-    its own (`own_values`)."""
+    its own (`own_values`).
+
+    A study of the scope m1 plants for `vector`, by (entry, unit) (own:
+    `own_vector`); the recipes of the adverse event summary read its view of
+    that table (`scopes.view`) as they read a slice vector.
+    """
     if which not in PLACES:
         raise StudyError(f"a study has the datasets {sorted(PLACES)}, not '{which}'")
-    if values is None:
+    units = scopes.units_of(catalog, designs.scope(design))
+    if designs.scope(design) == scopes.M1:
+        vector = own_vector(catalog, design, seed) if vector is None else vector
+        values = scopes.view(vector, scopes.SLICE_OUTPUT)
+    elif values is None:
         values = own_values(catalog, design, seed)
     rng = Stream(seed, "study", designs.study_id(design), which)
     ctx = subjects.Context.of(design)
     share = 1.0 if which == "twin" else visible_share
-    picked = probes.chosen(catalog, design, rng.child("probes"), share)
+    picked = probes.chosen(catalog, design, rng.child("probes"), share, units)
     people = subjects.base_subjects(ctx, rng.child("base"), probes.spared_arm(design, picked))
-    planted = probes.plant(ctx, catalog, people, rng.child("probes"), picked, values)
+    planted = probes.plant(ctx, catalog, people, rng.child("probes"), picked, values, vector)
     subjects.assign_identifiers(design, people)
-    return people, probes.log(design, catalog, which, planted, people, values)
+    return people, probes.log(design, catalog, which, planted, people, values, vector)
 
 
 def _arrow(domain: sdtm.Domain, rows: list[dict], note: dict) -> pa.Table:
@@ -124,16 +158,18 @@ def write_dataset(folder: Path, design: dict, tables: dict[str, list[dict]], cat
     """Write every domain as Parquet and Dataset-JSON, and the Define-XML that describes them."""
     folder.mkdir(parents=True, exist_ok=True)
     study = designs.study_id(design)
-    made_by = system(catalog)
-    note = {"generator": GENERATOR, "catalog": catalog, "study": study}
+    made_by = system(catalog, design)
+    note = {"generator": version(design), "catalog": catalog, "study": study}
+    domains = {name: sdtm.domain_of(name, design) for name in tables}
     for name, rows in tables.items():
-        domain = sdtm.DOMAINS[name]
+        domain = domains[name]
         write_parquet(folder / f"{name.lower()}.parquet", _arrow(domain, rows, note))
         text = datasetjson.render(domain, rows, study, stamp, made_by)
         (folder / f"{name.lower()}.json").write_text(text, encoding="ascii", newline="\n")
     text = define.render(
         study, design["study"]["label"], tables, sdtm.study_codelists(design, tables), stamp,
-        made_by, f"Generated by specfirst {GENERATOR} for the catalog {catalog}")
+        made_by, f"Generated by specfirst {version(design)} for the catalog {catalog}",
+        domains)
     (folder / "define.xml").write_text(text, encoding="ascii", newline="\n")
 
 
@@ -154,10 +190,12 @@ def file_hashes(folder: Path) -> dict[str, str]:
 def generate(root: Path, design: dict, seed: str, out: Path,
              domains: tuple[str, ...] = sdtm.SLICE_DOMAINS,
              visible_share: float = VISIBLE_SHARE,
-             values: dict[str, dict] | None = None) -> dict:
+             values: dict[str, dict] | None = None,
+             vector: scopes.Vector | None = None) -> dict:
     """Write one study folder and return its manifest. The probes are planted for the
     decision vector `values` (a kit's); without one, for the vector of a study of its own
-    (`own_values`). The manifest names the vector."""
+    (`own_values`). A study of the scope m1 plants for `vector`, by (entry, unit)
+    (`own_vector` without one). The manifest names the vector and the scope."""
     catalog = catalogs.load(catalogs.default_dir(root))
     label = catalog_label(catalog)
     if design.get("catalog") != label:
@@ -166,29 +204,34 @@ def generate(root: Path, design: dict, seed: str, out: Path,
     found = designs.problems(design)
     if found:
         raise StudyError("; ".join(found))
-    if values is None:
+    made_by = version(design)
+    if designs.scope(design) == scopes.M1:
+        vector = own_vector(catalog, design, seed, root) if vector is None else vector
+        values = scopes.view(vector, scopes.SLICE_OUTPUT)
+    elif values is None:
         values = own_values(catalog, design, seed, root)
     out.mkdir(parents=True, exist_ok=True)
     (out / "gold").mkdir(exist_ok=True)
     header = (f"# design.yaml of the study {designs.study_id(design)}: generated by specfirst "
-              f"{GENERATOR}\n# for the catalog {label}. Gold: never shown to a reader.\n")
+              f"{made_by}\n# for the catalog {label}. Gold: never shown to a reader.\n")
     (out / "gold" / "design.yaml").write_text(header + designs.dump(design), encoding="ascii",
                                               newline="\n")
     log: list[dict] = []
     counts = {}
     for which, place in PLACES.items():
-        people, planted = simulate(design, catalog, seed, which, visible_share, values)
+        people, planted = simulate(design, catalog, seed, which, visible_share, values, vector)
         tables = sdtm.build(design, people, domains)
         write_dataset(out / place, design, tables, label, data_stamp(people))
         truth = out / ("gold" if which == "visible" else "twin") / "truth" / "subjects.jsonl"
-        canonical.write_jsonl(truth, [{"catalog": label, "generator": GENERATOR,
+        canonical.write_jsonl(truth, [{"catalog": label, "generator": made_by,
                                        **subjects.as_record(person)} for person in people])
         log += planted
         counts[which] = {"subjects": len(people),
                          "records": {name: len(rows) for name, rows in tables.items()}}
     canonical.write_jsonl(out / "gold" / "probes.jsonl", log)
     manifest = {
-        "generator": GENERATOR,
+        "generator": made_by,
+        "scope": designs.scope(design),
         "catalog": {"name": catalog.name, "version": catalog.version},
         "archetype": design["archetype"],
         "study": designs.study_id(design),
@@ -196,7 +239,8 @@ def generate(root: Path, design: dict, seed: str, out: Path,
         "sdtmig": sdtm.SDTMIG_VERSION,
         "domains": [name for name in sdtm.ORDER if name in domains],
         "visible_share": visible_share,
-        "decisions": {key: values[key] for key in sorted(values)},
+        "decisions": scopes.records_of(vector, catalog) if vector is not None
+        else {key: values[key] for key in sorted(values)},
         "counts": counts,
         "files": file_hashes(out),
     }

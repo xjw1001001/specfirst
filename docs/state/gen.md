@@ -179,8 +179,9 @@ shown.grids["Out_AESUM"], shown.rows, shown.plans  # grid, ARD (Python), ADaM ta
   gen-2b review). The reason in the matrix quotes the note of the row, which says
   "only a table on the safety set reads the rule": a table on the
   efficacy-evaluable set reads it too (that set is a part of the safety
-  set). Both texts stand in the bytes of every kit; they change with the
-  next `GENERATOR` (finding H8 of the gen-2b review). A decision that the output
+  set). Both texts stand in the bytes of every kit; gen-1b corrects them,
+  with its `GENERATOR` (finding H8 of the gen-2b review; ADR-048, decision
+  8). A decision that the output
   reads and that data could separate is separated in every kit: a kit in
   which one is not is not written, and the gates gen-2a and gen-2b fail on
   it. (Kits of `gen-2a.*` and `catalog-2c.*` could leave such a decision
@@ -458,14 +459,13 @@ runs for another seed (docs/reports/gen-3a.review.md, pass 2):
   column has a size with a rounding half (a multiple of 8, 16 or 32 at 0, 1
   or 2 decimals): up to 31 more subjects than the arm planned (ADR-023,
   decision 3).
-- With the next `GENERATOR` (finding H8 of the gen-2b review, not
-  blocking): the note of the row of `pop.safety.rule` in `probes.REACHES`
-  says "only a table on the safety set reads the rule" (the efficacy-
-  evaluable set reads it too), and `verify.NO_PROBE` says "on any data of
-  this design that follow SDTMIG v3.4" where the premise is that the study
-  records a randomization for every subject with an arm. Both stand in the
-  bytes of every kit (the log of probes, the matrix), so they wait for a
-  change that makes new kits anyway.
+- Finding H8 of the gen-2b review (not blocking) is corrected in gen-1b,
+  with its `GENERATOR` (ADR-048, decision 8): the note of the row of
+  `pop.safety.rule` in `probes.REACHES` now says "only a table on the
+  safety set or on a part of it (the efficacy-evaluable set) reads the
+  rule", and `verify.NO_PROBE` says "on any data of this design that follow
+  SDTMIG v3.4 and keep the premise its row names". Both stand in the bytes
+  of every kit (the log of probes, the matrix).
 - The row of `pop.safety.rule` rests on that premise, per recommendation,
   pending SME review (SME-34; ADR-023, decision 4). The other way: plant a dosed
   subject with a planned arm and no record RANDOMIZED and claim the rule
@@ -527,6 +527,104 @@ The rest of gen-3 (the natural documents of the other families, more
 rewrites per statement, the held-out phrasing family) is gen-3b, in the
 sister session gen-docs, which owns src/specfirst/gen/natural*,
 documents.py and gate3.py; gen-1b and gen-2c do not touch them.
+
+### Where gen-1b and gen-2c stand (2026-12-10)
+
+ADR-048 is accepted (afc89ad: base approved the text at 1f688b8 and its
+corrections for the owner, 2026-12-09). On the branch, the commit 74f90a8
+(scopes, the m1 slots and scenarios); the rest is in the working tree until
+the family modules are in. Base's notes of 2026-12-09, done in the tree:
+`scope` keeps the default slice in `kits.generate`, `kits.sample_design`
+and `pgfix.sample` (pinned by a test, so the exam's sealed kits stay slice
+kits until exam and base name m1); a slice design draws no new field
+(pinned paths, a planted sampler); a pair separated by a refusal names the
+verification (`refused`, the summary's `refusals` and
+`separated_by_refusal`, counted apart in the report); FEXACT's 6 to 10
+percent is a note in tests/unit/test_gen_exact.py, no backlog item.
+
+- done, unit-tested: the vector by (entry, unit) and its views
+  (`scopes`); the m1 design and subject process (two time points in two
+  positions, BMI at screening, times on the first dose date) and the SDTM
+  writers; `reaches.REACHES_M1`; `gold.reach_by_output`;
+  `verify.mutate_outputs` (P4 over every output, refusals, `fit_slots`);
+  the SOC/PT recipes and finders (`plant_socpt`, with the SOC/PT parts of
+  the two count probes, keyed `<probe>@tfl-ae-soc-pt`); the SOC/PT
+  reference (`reference_socpt`, which reproduced an earlier machine grid
+  cell for cell); the exact Fisher test (`exact`); P3 with no unused ADaM
+  column (`conformance`, 35 columns with their sources); `kits.check` of
+  an m1 kit.
+- done, unit-tested: the demographics reference (`reference_demog`, in
+  `verify.reference_of`): exact statistics (a standard deviation rounded
+  by its square), its tests against scipy and numpy; it reproduced the
+  machine's demographics grid of an earlier m1 build cell for cell
+  (31 rows, BMI at full precision included).
+- done, in review: the vital signs recipes (`plant_vitals`, 11 probes);
+  the rows of `REACHES_M1` for the vital signs table (`bds.eot.record`
+  only where the table shows End of Treatment; `bds.unscheduled.use` not
+  under a scheduled baseline visit with nominal visits and no last value
+  on treatment shown), held by `reaches.problems` and a planted row; the
+  condition `has` of `probes.holds`; per-record decimals of a vital sign
+  (`subjects.Vital.decimals`, for `data_decimals_differ_from_stated` on a
+  whole-unit parameter).
+- planting checked on 80 m1 twins (the gate seeds of gen-1b and gen-2c,
+  the set gen-1b and five sets of the subagents' tests; script in the
+  session's scratchpad, no build): three recipes of `plant_socpt` failed
+  and are fixed. `decisions.fit_slots` kept a sort by the column "Total"
+  in a table without a total column (gen-1b-vitals kit 3); it now sorts by
+  the highest dose's column there. `_changeable` lets the subjects of the
+  demographics and vital signs probes take events (`_ae_blind`: their
+  tables read none; `pvalue_below_display_limit` adds 60 subjects to a
+  column, gen-1b-v3 kit 4). `terms_with_equal_frequency` evens the two
+  terms in the column of the count probes too, through subjects the
+  summary counts already (gen-2c kit 10). All 80 plant on the fixed code.
+- done, unit-tested: the vital signs reference (`reference_vitals`, in
+  `verify.reference_of`; imports `reference` and `reference_demog` only):
+  the analysis records read from the words of the six bds entries, its
+  own protocol and midpoint windows (held equal to `plant_vitals.windows`
+  on the 10 gen-1b designs, every day), stacked and side by side, P2
+  failing on a changed cell and on two rows swapped. It reproduced the
+  machine's vital signs grid of an earlier m1 build cell for cell (71 rows),
+  but that build held no vital signs probe: windows, tiebreaks, side by
+  side, stated decimals, a total column and empty cells are held by unit
+  tests only until the first m1 kit. `data_decimals_differ_from_stated`
+  now plants one decimal more than its test (`Vital.decimals`), so a
+  whole-unit scope separates too. Its ten readings and those of
+  `reference_demog` are marked READING, per recommendation, pending SME
+  review.
+- found by the vital signs reference, for std (nothing under standard/
+  changed): bds.window.table does not say what AVISITN is under protocol
+  or midpoint windows, yet `last_analysis_visit` compares `after` with it;
+  under `scheduled_baseline_visit` a value at the scheduled visit dated
+  after the first dose is baseline and post-baseline by the words;
+  `last_on_treatment_value` does not say whether unscheduled values may be
+  repeated under `excluded`; "the values summarized in the row" of
+  `tfl.decimals.rule` is ambiguous side by side (value and change in one
+  row); the layout's cell templates print " ()" for an SD that cannot be
+  calculated and ", " for an empty minimum and maximum.
+- in a subagent: the demographics recipes (`plant_demog`).
+- written, not yet run: the gate gen-1b (the checks of gen-1a on the seeds
+  `gate.M1_SEEDS`, `gates.GATES["gen-1b"]`) and the gate gen-2c
+  (`gate2c`, `gates.GATES["gen-2c"]`; its coverage is unit-tested on
+  matrices made by hand; the planted build `without:<family>` in
+  `kits.main`). A slice study generated with this tree equals main's but
+  for the H8 note and the field `scope` (SDTM, design and truth identical
+  for gen-2a kit 4; pinned by
+  `test_a_slice_study_keeps_its_sdtm_design_and_truth`).
+- agreed with gen-docs (gen-3b, track/gen3, 2026-12-09), for whichever
+  merge comes second: `kits._attempt_m1` passes `split=split` to
+  `documents.write`, and `kits._check_m1` gets gen-3b's held-out-family
+  lines after its `held_out` check; m1 kits use `documents.home_of(entry,
+  unit)` of track/gen3; one `GENERATOR` bump, "gen-1b.1", by the first
+  merge, and "gen-3b.1" by the second if they land more than a day apart
+  (each remake of read-2a's dry run told to base first). gen-docs adds the
+  design paragraphs of the m1 fields (`scope`, BMI, `collection.vitalSigns`)
+  after this merge.
+- not started: `core_findings.yaml` for the new records, the SME numbers,
+  the R7 reviews, the clean clones. No kit of the scope m1 has been written
+  yet: the first experiment waits for a heavy slot (`python -m
+  specfirst.resources hold`); `documents.home_of` of track/gen3 (9518134)
+  homes the six entries of mod-bds-visits in the SAP section "visits"; the
+  experiment patches that in until gen-3b is on main.
 
 ### What M1 is
 

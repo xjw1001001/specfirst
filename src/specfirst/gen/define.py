@@ -12,7 +12,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 from specfirst.gen import terms
 from specfirst.gen.datasetjson import item_oid, text_length
-from specfirst.gen.sdtm import DOMAINS, METHODS, ORDER, SDTMIG_VERSION, Variable
+from specfirst.gen.sdtm import DOMAINS, METHODS, ORDER, SDTMIG_VERSION, Domain, Variable
 
 DEFINE_VERSION = "2.1.0"
 _ORIGIN_SOURCE = {"Collected": "Investigator", "Derived": "Sponsor", "Assigned": "Sponsor",
@@ -58,8 +58,9 @@ def _number_lengths(rows: list[dict], name: str) -> tuple[int, int]:
 
 
 def render(study: str, title: str, tables: dict[str, list[dict]], study_lists: dict[str, dict],
-           stamp: str, system: dict, note: str) -> str:
-    """The Define-XML text for the datasets in `tables`. `note` names what generated them."""
+           stamp: str, system: dict, note: str, domains: dict[str, Domain] | None = None) -> str:
+    """The Define-XML text for the datasets in `tables`. `note` names what generated them;
+    `domains` the domains as the study writes them (`sdtm.domain_of`), by default `DOMAINS`."""
     present = [name for name in ORDER if name in tables]
     out: list[str] = ['<?xml version="1.0" encoding="UTF-8"?>']
     out.append("<ODM" + _attributes([
@@ -92,7 +93,7 @@ def render(study: str, title: str, tables: dict[str, list[dict]], study_lists: d
     used_methods: set[str] = set()
     items: list[str] = []
     for name in present:
-        domain = DOMAINS[name]
+        domain = (domains or DOMAINS)[name]
         rows = tables[name]
         out.append("      <ItemGroupDef" + _attributes([
             ("OID", f"IG.{name}"), ("Name", name), ("Domain", name),

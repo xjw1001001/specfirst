@@ -39,6 +39,17 @@ def test_the_gate_has_the_checks_of_the_plan():
     assert len(gate.SEEDS) == 10 and len(set(gate.SEEDS)) == 10
 
 
+def test_the_gate_of_m1_has_the_same_checks_on_its_own_seeds(catalog):
+    """ADR-048 decision 9: gen-1b is the gate of gen-1 on 10 studies of the scope m1."""
+    from specfirst.gen import scopes
+
+    assert [check.name for check in gates.GATES["gen-1b"]] == [
+        check.name for check in gates.GATES["gen-1a"]]
+    assert len(set(gate.M1_SEEDS)) == 10 and not set(gate.M1_SEEDS) & set(gate.SEEDS)
+    assert gate.units_of(catalog, gate.M1_SEEDS) == scopes.units_of(catalog, scopes.M1)
+    assert gate.units_of(catalog, gate.SEEDS) == gate.probes.SLICE_UNITS
+
+
 # -- the list of explained findings ---------------------------------------------
 
 
