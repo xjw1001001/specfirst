@@ -358,6 +358,54 @@ def test_a_read_back_that_cannot_tell_agreement_from_abstention_does_not_count(c
     assert natural.readback_request(catalog, store)["items"] == []
 
 
+def test_a_real_abstention_is_a_failed_read_back(catalog, tmp_path):
+    """Review of gen-3a, findings D13 and D14: the answer template offers the abstention
+    `(none)`; a pick `(none)` on an entry with no alternative of that ID is a read-back that
+    does not agree. Three abstentions lead to the phrasing template, which is read back like
+    any attempt."""
+    store = natural.Store.load(tmp_path)
+    value = {"rule": "last_dose_plus_days", "days": 14}
+    wanted = _wanted(catalog, "ae.teae.end", value)
+    key = next(iter(wanted))
+    template = natural.readback_request(catalog, store)["answer"]["items"][0]["pick"]
+    assert natural.NONE in template and "or none" not in template
+    for n in (1, 2, 3):
+        text = f"Emergence {'will ' * n}stop 14 days after the treatment end date."
+        natural.propose(catalog, store, wanted, {"paragraphs": [{"key": key, "text": text}]},
+                        f"write-{n}")
+        request = natural.readback_request(catalog, store)
+        assert [item["paragraph"] for item in request["items"]] == [text]
+        store.add_call({"call": f"read-{n}", "role": "read-back", "abstention": natural.NONE})
+        lines = natural.readback(catalog, store, {"items": [
+            {"item": request["items"][0]["item"], "pick": natural.NONE}]}, f"read-{n}")
+        assert "MISMATCH" in lines[0]
+        attempt = store.paragraphs[key]["attempts"][n - 1]
+        assert attempt["readback"]["abstained"] and store.readbacks(attempt)
+        assert store.failed(store.paragraphs[key]) == n
+    attempts = store.paragraphs[key]["attempts"]
+    assert len(attempts) == 4 and attempts[3]["by"] == "template"
+    assert natural.rewrite_request(catalog, store, wanted, [])["paragraphs"] == []
+    request = natural.readback_request(catalog, store)
+    assert [item["paragraph"] for item in request["items"]] == [attempts[3]["text"]]
+    natural.readback(catalog, store, {"items": [{"item": request["items"][0]["item"],
+                                                 "pick": "last_dose_plus_days"}]}, "read-4")
+    assert store.paragraphs[key]["accepted"] == 4
+    record = {"id": "ae.teae.end", "unit": "mod-ae-emergence", "value": value,
+              "statement": wanted[key]["statement"]}
+    assert natural.paragraph_problems(catalog, store, record, attempts[0]["text"]) == [
+        f"read-back: read back as {natural.NONE}, the decision is last_dose_plus_days"]
+
+
+def test_the_summary_is_at_most_100_characters_wide():
+    """Review of gen-3a, finding D15: the width of a summary line has its plant."""
+    records = [{"id": "tfl.rounding.rule", "unit": "tfl-ae-summary"}]
+    page = "# Kit\n\n| tfl.rounding.rule | half_even | stated | sap 7.1/p1 | yes |\n"
+    assert documents.summary_problems(page, records) == []
+    assert documents.summary_problems(page + "x" * 100 + "\n", records) == []
+    assert documents.summary_problems(page + "x" * 101 + "\n", records) == [
+        "1 lines of the summary are too long"]
+
+
 def test_the_sap_names_the_protocol_where_it_sends_a_reader_to_the_house(catalog, house,
                                                                           design):
     """Review of gen-3a, finding D4: the protocol states decisions too; the SAP may not

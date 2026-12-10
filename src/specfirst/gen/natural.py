@@ -178,12 +178,17 @@ class Store:
         return str(found.get("abstention", NONE))
 
     def readbacks(self, attempt: dict) -> list[dict]:
-        """The read-backs of an attempt that count: a pick that is also the abstention
-        marker of its call tells agreement from abstention apart only when no alternative
-        has that ID, so it does not count (lesson 57)."""
+        """The read-backs of an attempt that count.
+
+        A pick equal to the abstention marker of its call is `ambiguous` when an alternative
+        of the entry has that ID: it cannot tell agreement from abstention and does not
+        count (lesson 57). Otherwise it is a real abstention (`abstained`): the paragraph
+        states none of the alternatives, a failed read-back (review of gen-3a, D14). A
+        read-back recorded before the two marks (call `readback-1`) whose pick is the
+        marker is the ambiguous case."""
         found = [attempt.get("readback"), *(attempt.get("again") or [])]
-        return [item for item in found if item and item["pick"] != self.abstention(
-            item["by"])]
+        return [item for item in found if item and not item.get("ambiguous") and (
+            "abstained" in item or item["pick"] != self.abstention(item["by"]))]
 
     def add_call(self, call: dict) -> None:
         if any(item["call"] == call["call"] for item in self.calls):
@@ -523,7 +528,7 @@ def readback_request(catalog: catalogs.Catalog, store: Store) -> dict:
             "Judge from the text only; do not read any other file.",
         ],
         "items": items, "filler": filler, "filler_questions": questions,
-        "answer": {"items": [{"item": "<id>", "pick": "<alternative id or none>"}],
+        "answer": {"items": [{"item": "<id>", "pick": f"<alternative id, or {NONE}>"}],
                    "filler": [{"item": "<id>", "states": []}]},
     }
 
@@ -542,9 +547,15 @@ def readback(catalog: catalogs.Catalog, store: Store, answer: dict, call: str) -
             item = item_of(record["entry"], attempt["text"])
             if store.readbacks(attempt) or attempt["slots"] or item not in picks:
                 continue
-            # A pick that is also the abstention marker of this call agrees with nothing.
-            agrees = picks[item] == record["value"]["rule"] != store.abstention(call)
+            # A pick that is also the abstention marker of this call agrees with nothing: it
+            # is ambiguous when an alternative has that ID, else a real abstention, which is
+            # a failed read-back (`Store.readbacks`).
+            marker = store.abstention(call)
+            agrees = picks[item] == record["value"]["rule"] != marker
             made = {"pick": picks[item], "agrees": agrees, "by": call}
+            if picks[item] == marker:
+                ids = {one.id for one in catalog.entries[record["entry"]].alternatives}
+                made["ambiguous" if marker in ids else "abstained"] = True
             if attempt.get("readback") is None:
                 attempt["readback"] = made
             else:   # read again: the first read-back does not count (`Store.readbacks`)
