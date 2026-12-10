@@ -224,8 +224,9 @@ with ADR numbers reserved so that none collide:
   Next free numbers: ADR-050. SME-85 is rounds' (ADR-046, decision 1),
   SME-86 to SME-90 are held for phmpt's points P1 to P5 (the handling of
   time points, the windows of unscheduled visits, the tie-break of
-  windows, and two more), SME-91 and SME-92 are gen-docs', gen-rest's
-  start at SME-93 (the columns kept for conformance alone).
+  windows, and two more), SME-91 and SME-92 are gen-docs', SME-93 to
+  SME-99 are held for gen-rest (SME-93: the columns kept for conformance
+  alone, to be read with SME-85), and real4's start at SME-100.
 - Shared formats go through the base session: run.json (harness-ids owns
   record version 2; api-prep adds its fields after that is on main),
   kit.yaml (catalog4's design record, score-parts' output IDs, refcheck's

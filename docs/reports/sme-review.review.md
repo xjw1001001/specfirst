@@ -3208,3 +3208,178 @@ Fix: name the zone where a date falls between them, as base.md:360 does:
 "Merged on 2026-12-09 (-0500; 2026-12-10 UTC)".
 
 Verdict: SIGNED (pass 20) of blobs ea08837, a1d8152 on 2ef068f; S77-S79 minor
+
+# Pass 21
+
+Reviewer: as in passes 7 to 20; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-09.
+
+Under review: the uncommitted change of docs/state/sme-review.md on
+`44a2b0c` (HEAD, = `origin/main`), `git diff -- docs/state/sme-review.md`:
+four hunks, blob `f007e83` to `18e36fb`. It adds SME-85 in a new section
+"## Track rounds" (:2092-2140), checked at `1d85b91` of track/rounds, and
+changes the count paragraph and the "Added since" line. A bare ":N" is a
+line of the list in the working tree (2,211 lines). docs/state/base.md
+changed in the working tree while this pass ran (SME-93 to SME-99 held
+for gen-rest); it is not under review. Pass 20 is at HEAD as I wrote it
+(`c1432c8`), and S77 to S79 are applied (:1036, 1057-1061, 1095).
+
+## What I checked, and how
+
+The diff read in full; each statement of SME-85 held to its sources at
+`1d85b91`: docs/decisions/ADR-046.md (status :3-15, decision 1 :49-76,
+decisions 3 to 6 :88-127, "Consequences" :227-236, "For the owner"
+:238-245, "Sources" :247-255), src/specfirst/score/layers.py (`mark`
+:84-108, `score` :148-172), tests/unit/test_layers.py (the fixtures
+:36-85, the two tests :145-162); PLAN.md section 9.3 on `main` (:842-848).
+
+    $ git merge-base --is-ancestor 8f5bf40 1d85b91; echo $?
+    0
+    $ git merge-base --is-ancestor 06a2ff6 1d85b91; echo $?
+    0
+    $ git log --format=%h 1d85b91 -- src/specfirst/score/layers.py \
+        tests/unit/test_layers.py
+    8f5bf40
+    $ git log --format=%h -S SME-85 1d85b91 -- docs/decisions/ADR-046.md
+    06a2ff6
+    $ git diff 8f5bf40 1d85b91 -- docs/decisions/ADR-046.md | grep ^@@
+    @@ -1,15 +1,18 @@
+    @@ -116,7 +119,7 @@ What there is to build on:
+    @@ -136,6 +139,91 @@ What there is to build on:
+
+(the status lines, decision 6's `kit_sets` and the new decisions 8 and
+9: decisions 1 to 4 are as drafted with the code.) Who calls the rule:
+
+    $ git grep -n -E "import.*\blayers\b|layers\.(mark|score|values)" \
+        1d85b91 -- src scripts tests | cut -d: -f2 | sort | uniq -c
+          8 tests/unit/test_layers.py
+    $ git show 1d85b91:src/specfirst/score/layers.py | grep -n "mark("
+    84:def mark(gold: Build, binds: dict[Key, list[str]]) -> dict[str, str]:
+    151:    marked = mark(gold, binds)
+
+So `mark` is called by `score` in its own module and by the tests;
+nothing in src/ or scripts/ imports `specfirst.score.layers` (gates.py,
+the command line and `specfirst.score.kit` included).
+
+The counts (counts2.py with "rounds" added to its track names) and the
+bytes:
+
+    $ python -I counts3.py docs/state/sme-review.md (working tree)
+    paragraph lines 37 to 49
+    total claimed 87 = sum of counts 87 = headings 87
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 6 ranges give 6 headings under it 6 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    rounds count 1 ranges give 1 headings under it 1 same set True
+    numbers 1..92 each once: False
+    $ python -I: the headings "#### SME-n"
+    headings 87 dupes [] missing in 1..92: [86, 87, 88, 89, 90]
+    SME-85 :2101, under "## Track rounds"
+    $ for b in score real catalog4 rounds gen3 phmpt; do ...
+    track/score: not on main
+    track/real: not on main
+    track/catalog4: not on main
+    track/rounds: not on main
+    track/gen3: not on main
+    track/phmpt: not on main
+    $ bytes (python -I), working tree
+    docs/state/sme-review.md: bytes=123434 lines=2211 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1795, 1912 (the two old headings)
+
+## What holds
+
+- The section's head (:2096-2099): track/rounds is on `origin` and not on
+  `main`; decisions 5 and 6 "are written only once" score-parts is on
+  `main` (ADR-046:13-15); `8f5bf40` adds layers.py and test_layers.py,
+  unchanged since, and `06a2ff6` is the first commit whose ADR-046 holds
+  "SME-85" (:11-13).
+- Question (:2103-2109): PLAN.md section 9.3's bullet (:846-848), in
+  columns for variables; the two cases and the issue's example are
+  ADR-046:72-76 almost word for word ("decided by" for "set by").
+- Where (:2110-2111): decision 1, and "For the owner" names its rule as
+  per recommendation (:240-242); `mark`; the test file.
+- Option A (:2112-2118) is decision 1 (:53-64) and `mark` (:93-108):
+  printed is the closure of what the analyses behind printed cells read;
+  used is what any analysis reads or what a decision reaches through the
+  column, a working column of it (`through`) or a column it derives from,
+  closed over `derives_from`; conformance is the rest. In the tests
+  WEIGHTBL (set by a decision) is used and STUDYID and SITEID (copied from
+  SDTM, read by nothing; SITEID's edge goes to `sdtm:DM.SITEID`) are
+  conformance (test_layers.py:38-46, 60-71).
+- Option B is fair: what an analysis reads, and nothing a decision only
+  reaches; the conformance share is reported apart, never in a headline,
+  and no decision is named for it (decision 3, :88-90), so "credited to no
+  one" is PLAN 9.3's own words for that layer. Option C is a fair
+  opposite: it moves the first of decision 1's three kinds of
+  conformance column ("a variable copied from SDTM, a constant, an
+  identifier", :63) to used; see S82 for its edge.
+- Recommended (:2123-2128): the date is that of `06a2ff6` (2026-12-09
+  01:45 -0500, the same day in UTC); the sources are ADR-046's
+  (:249-252). The reason holds but for one reading, S80.
+- Current state (:2129-2134): the two tests exist under those names and
+  pin the two cases: the first with WEIGHTBL, RACEFL, BMIBL and HEIGHTBL
+  used, and conformance when no decision sets them (the plant,
+  :152-155); the second with the exact sets of each layer, STUDYID and
+  SITEID among the conformance columns. "Nothing calls it yet" and "no
+  output prints a layer share" hold: no command, gate or score imports
+  the module (above). The path to `score kit`: S81.
+- Numbers (:2135-2140): decision 4 (:95-97) says attribution is unchanged
+  and only printed columns lie on a path, so under A, B and C the printed
+  layer, the ARD rows, the cells and their owners are the same; B and C
+  move columns only between used and conformance.
+- The count paragraph (:37-49): 87 = 33 + 5 + 6 + 36 + 6 + 1, each
+  heading under the track it is counted in, each number once; SME-86 to
+  SME-90 are the only numbers missing below 93 and are held for phmpt,
+  which base.md:224-227 now records (P1 to P5; pass 20's S78 a). Every
+  branch the paragraph names as not on `main` is not.
+- "Added since" (:16): SME-85 joins SME-79 to SME-84, SME-91 and SME-92
+  on 2026-12-09, -0500.
+
+## New
+
+### S80 (does not block) SME-85: what ADaMIG asks, in the reason
+
+Where: :2125-2126.
+
+What: "ADaMIG v1.3 (section 2) asks for it for traceability, not for
+analysis". ADR-046 says the house carries such a column "as ADaMIG v1.3
+asks of the dataset" (:63-64) and cites section 2 for "traceability;
+analysis ready data" (:250-251). "not for analysis" is the list's
+reading; ADaMIG is not in this checkout and was not read here.
+
+Fix: "a plain SDTM copy carries no choice; the house carries it as
+ADaMIG v1.3 asks of an ADaM dataset (section 2, traceability; ADR-046,
+decision 1)".
+
+### S81 (does not block) SME-85: how the shares reach `score kit`
+
+Where: :2132-2134.
+
+What: (a) "the shares reach `specfirst score kit` and the round lines
+through ADR-046 decisions 5 and 6, after score-parts is on `main`":
+decisions 5 and 6 are the round line and its schema (:99-127), and they
+are what waits for score-parts (:13-15); that `score kit` prints the
+shares is in "Consequences" (:229-231), with no tie to score-parts. (b)
+"Nothing calls it yet": `layers.score` calls `mark` (layers.py:151);
+nothing outside the module and its tests calls either.
+
+Fix: "Nothing outside the module and its tests calls it yet: `specfirst
+score kit` is to print the shares (ADR-046, "Consequences"), and the
+round lines carry them through decisions 5 and 6, after score-parts is on
+`main`."
+
+### S82 (does not block) SME-85: option C and an identifier copied from SDTM
+
+Where: :2120-2122.
+
+What: "every column carried from SDTM is used ...; conformance keeps only
+constants and identifiers". An identifier copied from SDTM (STUDYID,
+SITEID, the tests' conformance columns, test_layers.py:38-39, 62) is
+both; C does not say which it is.
+
+Fix: "C: as A, but every column carried from SDTM other than an
+identifier or a constant is used (traceability as use)".
+
+Verdict: SIGNED (pass 21) of blob 18e36fb on 44a2b0c; S80-S82 do not block
