@@ -199,7 +199,255 @@ def slot_values(entry_id: str, rule: str, design: dict, parameters: dict) -> dic
     if entry_id == "tfl.percent.format":
         # Any number of decimals separates the two alternatives at a count of zero.
         return {"decimals": [1, 0, 2]}
+    return _m1_slot_values(key, design)
+
+
+# ---- the scope m1: every table family of the catalog (ADR-048) ----------------------------
+
+# The rows a demographics table can state (tfl.demog.rows has no default). Each list shows
+# the rows that the decisions of mod-demographics set, so that the table reads them.
+DEMOG_ROWS = (
+    ["AGE", "AGEGR1", "SEX", "RACEGR1", "ETHNIC", "HEIGHTBL", "WEIGHTBL", "BMIBL"],
+    ["AGE", "AGEGR1", "SEX", "RACEGR1", "WEIGHTBL", "HEIGHTBL", "BMIBL"],
+    ["SEX", "AGE", "AGEGR1", "RACEGR1", "ETHNIC", "BMIBL", "WEIGHTBL"],
+)
+# The cuts a study may state for demo.age.groups/stated_cuts; the probes plant ages at and
+# around the cuts of the kit (ages of a PG-FIX design run from 18 to 80).
+AGE_CUTS = ([40, 65], [50], [45, 65, 75])
+RACE_MAPS = ([{"race": "WHITE", "group": "White"}],
+             [{"race": "WHITE", "group": "White"},
+              {"race": "BLACK OR AFRICAN AMERICAN", "group": "Black"}])
+RACE_OTHER = ("Other", "Non-white")
+# A threshold of tfl.ae.socpt.threshold is a percentage that a column of a size that is a
+# multiple of 8 or 16 reaches exactly, in binary floating point as the engines compute it.
+SOCPT_PERCENT = (12.5, 6.25)
+STATED_DECIMALS = {"mean": [1, 2], "sd": [2, 3], "median": [1, 2], "range": [0, 1]}
+BASELINE_VISIT = "Baseline"
+EOT_VISIT = "End of Treatment"
+
+
+def post_baseline_encounters(design: dict) -> list[dict]:
+    """The planned visits after day 1, in their order: the analysis visits of a study."""
+    return [e for e in designs.encounters(design) if e["plannedDay"] > 1]
+
+
+def repeated_tests(design: dict) -> list[str]:
+    """The vital sign tests measured at more than one visit, in the order of the design."""
+    return [t["testCode"] for t in designs.vital_signs(design) if len(t["encounterIds"]) > 1]
+
+
+def _m1_slot_values(key: tuple[str, str], design: dict) -> dict[str, list]:
+    encounters = designs.encounters(design)
+    later = post_baseline_encounters(design)
+    if key == ("demo.age.groups", "stated_cuts"):
+        return {"cuts": [list(cuts) for cuts in AGE_CUTS]}
+    if key == ("demo.race.pooling", "fixed_groups"):
+        return {"other": list(RACE_OTHER), "map": [list(found) for found in RACE_MAPS]}
+    if key == ("demo.baseline.record", "at_visit"):
+        return {"visit": [encounters[0]["label"]]}
+    if key == ("demo.bmi.rule", "derived_rounded"):
+        return {"decimals": [1, 2]}
+    if key == ("bds.baseline.rule", "scheduled_baseline_visit"):
+        day1 = next(e for e in encounters if e["plannedDay"] == 1)
+        return {"visit": [day1["label"], encounters[0]["label"]]}
+    if key == ("bds.window.table", "protocol_windows"):
+        return {"windows": [[{"visit": e["label"], "target": e["plannedDay"],
+                              "low": e["plannedDay"] - e["windowLower"],
+                              "high": e["plannedDay"] + e["windowUpper"]} for e in later]]}
+    if key == ("bds.window.table", "midpoint_windows"):
+        return {"visits": [[{"visit": e["label"], "target": e["plannedDay"]} for e in later]]}
+    if key == ("bds.eot.record", "last_analysis_visit"):
+        # The number of the first analysis visit after day 1 under nominal visits; a kit
+        # with windows gets the target day of that visit instead (`fit_slots`).
+        return {"after": [int(later[0]["visitNumber"])]}
+    if key[0] == "tfl.decimals.rule" and key[1] == "stated_decimals":
+        return {name: list(options) for name, options in STATED_DECIMALS.items()}
+    if key == ("tfl.demog.rows", "stated_list"):
+        return {"rows": [list(rows) for rows in DEMOG_ROWS]}
+    if key == ("tfl.ae.socpt.sort", "soc_alpha_pt_descending_in_column"):
+        # The highest dose as the columns name it; `fit_slots` writes the label of the
+        # kit's grouping.
+        return {"column": [designs.dose_order(design)[-1], "Total"]}
+    if key == ("tfl.ae.socpt.threshold", "min_percent_any_arm"):
+        return {"percent": list(SOCPT_PERCENT)}
+    if key == ("tfl.vs.scope", "stated_lists"):
+        tests = repeated_tests(design)
+        lists = [tests, [code for code in ("SYSBP", "DIABP") if code in tests],
+                 [code for code in ("WEIGHT", "SYSBP", "PULSE") if code in tests]]
+        treatment = [e["label"] for e in later if e["epochId"] == "TREATMENT"]
+        visits = [[BASELINE_VISIT, *[e["label"] for e in later], EOT_VISIT],
+                  [BASELINE_VISIT, treatment[0], treatment[-1], EOT_VISIT],
+                  [BASELINE_VISIT, *treatment]]
+        return {"parameters": [found for n, found in enumerate(lists)
+                               if found and found not in lists[:n]],
+                "visits": [found for n, found in enumerate(visits) if found not in visits[:n]]}
     return {}
+
+
+def column_label(design: dict, values: Values, arm_name: str) -> str:
+    """How the treatment columns of a table name an arm under a view of a vector: as
+    `placebo_label` names the placebo arm. By the treatment of the first exposure record
+    the active arms share the name of the drug."""
+    arm = designs.arm(design, arm_name)
+    by_actual = values["tfl.population"]["rule"] == "safety" and \
+        values.get("pop.safety.grouping", {}).get("rule") == "actual"
+    actual = values["trt.actual.source"]["rule"]
+    if by_actual and actual == "first_ex_treatment":
+        from specfirst.gen import sdtm
+
+        return sdtm.treatment_name(design, arm["studyInterventionId"])
+    if by_actual and actual == "dm_actarm":
+        return arm["description"]
+    mapped = {pair["code"]: pair["label"]
+              for pair in (values["trt.planned.source"].get("map") or [])}
+    if values["trt.planned.source"]["rule"] == "dm_armcd_map" and arm_name in mapped:
+        return mapped[arm_name]
+    return arm["description"]
+
+
+def fit_slots(design: dict, vector: dict[tuple[str, str], dict]) -> None:
+    """Slot values that follow other decisions of the vector, written in place: the control
+    of a total column over the active arms and the column of a sort by frequency (as the
+    table's columns name the arm), and the analysis visit after which an end-of-treatment
+    record is taken (a target day under windows)."""
+    from specfirst.gen import scopes
+
+    for (entry_id, unit), value in vector.items():
+        if not scopes.is_family(unit):
+            continue
+        seen = scopes.view(vector, unit)
+        if entry_id == "tfl.columns.total" and value["rule"] == "active_arms":
+            value["control"] = placebo_label(design, seen) if unit == OUTPUT_UNIT else \
+                column_label(design, seen, designs.dose_order(design)[0])
+        if entry_id == "tfl.ae.socpt.sort" and value["rule"] == \
+                "soc_alpha_pt_descending_in_column" and value["column"] != "Total":
+            value["column"] = column_label(design, seen, designs.dose_order(design)[-1])
+    eot = vector.get(("bds.eot.record", "mod-bds-visits"))
+    window = vector.get(("bds.window.table", "mod-bds-visits"))
+    if eot and eot["rule"] == "last_analysis_visit" and window and \
+            window["rule"] != "nominal_visit":
+        eot["after"] = int(post_baseline_encounters(design)[0]["plannedDay"])
+
+
+# The scenarios of a set of kits of the scope m1: kit n of a set is given the decisions of
+# the slice's scenario n for the adverse event summary and the modules, and decisions of
+# the other families, so that over a set every decision of every family is read by an
+# output of some kit, with a probe behind it. (entry, unit) -> alternative.
+_M1_EXTRA: tuple[dict, ...] = (
+    {("tfl.demog.stats", "tfl-demographics"): "with_quartiles",
+     ("tfl.tests.include", "tfl-demographics"): "anova_chisq"},
+    {("tfl.ae.socpt.sort", "tfl-ae-soc-pt"): "descending_frequency_total",
+     ("bds.window.table", "mod-bds-visits"): "protocol_windows",
+     ("tfl.tests.include", "tfl-demographics"): "anova_fisher"},
+    {("tfl.ae.socpt.threshold", "tfl-ae-soc-pt"): "min_percent_any_arm",
+     ("bds.timepoint.handling", "mod-bds-visits"): "per_timepoint"},
+    {("tfl.population", "tfl-demographics"): "efficacy",
+     ("tfl.population", "tfl-vitals-by-visit"): "efficacy",
+     ("bds.baseline.rule", "mod-bds-visits"): "last_before_first_dose"},
+    {("tfl.population", "tfl-demographics"): "safety",
+     ("bds.window.table", "mod-bds-visits"): "midpoint_windows",
+     ("tfl.demog.stats", "tfl-demographics"): "with_quartiles",
+     ("tfl.quantile.definition", "tfl-demographics"): "r7"},
+    {("tfl.ae.socpt.counts", "tfl-ae-soc-pt"): "subjects_and_events",
+     ("bds.eot.record", "mod-bds-visits"): "last_analysis_visit",
+     ("tfl.population", "tfl-ae-soc-pt"): "safety"},
+    {("tfl.output.include", "tfl-vitals-by-visit"): "not_included",
+     ("tfl.population", "tfl-ae-soc-pt"): "randomized"},
+    {("tfl.tests.include", "tfl-demographics"): "anova_chisq",
+     ("tfl.pvalue.format", "tfl-demographics"): "four_decimals",
+     ("bds.unscheduled.use", "mod-bds-visits"): "excluded"},
+    {("tfl.population", "tfl-ae-soc-pt"): "efficacy",
+     ("bds.baseline.rule", "mod-bds-visits"): "scheduled_baseline_visit",
+     ("bds.window.tiebreak", "mod-bds-visits"): "closest_then_earlier"},
+    {("tfl.ae.socpt.sort", "tfl-ae-soc-pt"): "soc_alpha_pt_descending_in_column",
+     ("bds.eot.record", "mod-bds-visits"): "none",
+     ("bds.window.tiebreak", "mod-bds-visits"): "closest_then_later"},
+)
+
+
+def m1_scenario(number: int) -> dict:
+    """Scenario `number` (0 to 9) of a set of kits of the scope m1: `values` (entry, unit)
+    -> alternative, and what the design needs, as the slice's scenario says it."""
+    base = SCENARIOS[number]
+    values: dict[tuple[str, str], str] = {}
+    for entry_id, rule in base["values"].items():
+        unit = OUTPUT_UNIT if entry_id.startswith("tfl.") else _module_of(entry_id)
+        values[(entry_id, unit)] = rule
+    values.update(_M1_EXTRA[number])
+    found = {key: base[key] for key in ("arms", "feature") if key in base}
+    if any(unit != OUTPUT_UNIT and rule == "efficacy" and entry_id == "tfl.population"
+           for (entry_id, unit), rule in values.items()):
+        found["feature"] = "design.has_efficacy_set"
+    return {"values": values, **found}
+
+
+_MODULE_OF = {"trt": "mod-treatment", "date": "mod-treatment", "pop": "mod-populations",
+              "disp": "mod-populations", "demo": "mod-demographics", "ae": "mod-ae-emergence",
+              "bds": "mod-bds-visits"}
+
+
+def _module_of(entry_id: str) -> str:
+    return _MODULE_OF[entry_id.split(".")[0]]
+
+
+def sample_vector(catalog: catalogs.Catalog, house: houses.House, design: dict,
+                  parameters: dict, rng: Stream, split: str = "train",
+                  stated_share: float = STATED_SHARE,
+                  given: dict[tuple[str, str], str] | None = None,
+                  units: tuple[str, ...] | None = None) -> dict[tuple[str, str], dict]:
+    """The decision vector of a kit of the scope m1: (entry, unit) -> value for every
+    decision of `units` (every unit of the catalog) that applies to the design.
+
+    As `sample`: each decision is the house default, or with the chance
+    `stated_share` another alternative (an alternative first, then its slot
+    values); a decision without a default is always stated; `given` fixes the
+    decisions of a scenario; `tfl.output.include` stays at the default unless
+    given. A vector that an exam holds out in some table is drawn again.
+    """
+    from specfirst.gen import scopes
+
+    given = dict(given or {})
+    if split not in SPLITS:
+        raise DecisionError(f"a split is one of {', '.join(SPLITS)}, not '{split}'")
+    units = tuple(catalog.units) if units is None else units
+    features = designs.features(design)
+    wanted = scopes.keys(catalog, design, units)
+    for key in given:
+        if key not in wanted:
+            raise DecisionError(f"{key[0]} ({key[1]}): not a decision of this design")
+    for attempt in range(200):
+        draw = rng.child("vector-m1", attempt)
+        vector: dict[tuple[str, str], dict] = {}
+        for entry_id, unit in wanted:
+            entry = catalog.entry(entry_id)
+            options = variants(entry, design, parameters)
+            default = houses.default_value(catalog, house, entry_id, unit, features)
+            others = [value for value in stated(entry_id, options, design, parameters)
+                      if default is None or value != default]
+            stream = draw.child(entry_id, unit)
+            if (entry_id, unit) in given:
+                found = [option for option in options
+                         if option["rule"] == given[(entry_id, unit)]]
+                if not found:
+                    raise DecisionError(f"{entry_id} ({unit}): a study of this design cannot "
+                                        f"decide '{given[(entry_id, unit)]}'")
+                value = dict(found[0])
+            elif entry_id == "tfl.output.include":
+                value = default
+            elif default is None or (others and stream.chance(stated_share)):
+                rule = stream.choice(list(dict.fromkeys(value["rule"] for value in others)))
+                value = dict(stream.child(rule).choice(
+                    [value for value in others if value["rule"] == rule]))
+            else:
+                value = default
+            vector[(entry_id, unit)] = value
+        fit_slots(design, vector)
+        if split != "sealed" and any(
+                held_out_combination(scopes.view(vector, family))
+                for family in scopes.families(units)):
+            continue
+        return vector
+    raise DecisionError("no decision vector that an exam does not hold out after 200 draws")
 
 
 def stated(entry_id: str, options: list[dict], design: dict, parameters: dict) -> list[dict]:
