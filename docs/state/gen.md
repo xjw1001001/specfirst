@@ -641,16 +641,6 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   option S1). A seed of kits/seeds/ is the exam's alone. Follow-up: when
   read-1e's `conditions.kit_sets` (round@0, ADR-046) is on main,
   `job.record_round` passes `kit_sets="seeds"` to `rounds.make`, with a test.
-  In the same follow-up (agreed with the base session, 2026-12-09), once
-  gen-3b (ADR-049) and gen-rest (ADR-048) are on main: `exam kits` refuses
-  a sealed set whose manifest says `documents.test_only` before the paid
-  round (a second guard to ADR-046 decision 10); each seed names its kit
-  scope (`exam encrypt --scope m1|ae-summary-first`, no default, in its
-  entry of kits/seeds/seeds.yaml; `exam check` refuses an entry without
-  one; `exam kits` passes it to `kits.generate`; a sealed seed names the
-  scope of the dev rounds of its freeze), the first sealed seed `m1`; an
-  amendment of ADR-041. No test or gate of exam writes a real sealed kit
-  (the job check runs a dev seed), so gen-3b breaks none of them.
   The first review (on 0f15048) did not sign; its findings F1 to F8 and
   notes N1 to N9 are answered (docs/reports/exam-2.md, "The review and what
   changed"): one freeze-tag form (`roundcheck.FREEZE`); a sealed exam waits
