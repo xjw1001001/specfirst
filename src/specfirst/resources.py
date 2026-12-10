@@ -559,7 +559,7 @@ def waiting_by_hand(lock: Path, proc: Path = Path("/proc")) -> list[int]:
 
     They sleep in flock(2) and take the lock the moment it is let go, before a job
     of the code that asks a slot after the first every SLOT_POLL_S seconds (lesson
-    149). A job of the code is never named: its command is not flock.
+    155). A job of the code is never named: its command is not flock.
     """
     try:
         wanted = os.stat(lock)
@@ -778,7 +778,7 @@ def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None
     With none to take, the job waits on slot 0, as `flock` by hand waits, and
     asks the others again every SLOT_POLL_S seconds. No slot is a queue: when
     one is freed, any of its waiters may take it (lesson 108), and a waiter by
-    hand on a slot after the first takes it first (lesson 149). `on_wait` runs
+    hand on a slot after the first takes it first (lesson 155). `on_wait` runs
     once, when the job starts to wait.
     """
     assert fcntl is not None

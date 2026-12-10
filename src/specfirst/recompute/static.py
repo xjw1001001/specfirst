@@ -68,17 +68,25 @@ SMALL = {0.0, 1.0, 2.0, 100.0, 0.25, 0.5, 0.75, float("inf")}  # inf: R's Inf, n
 FILE_LIKE = (".parquet", ".csv", ".json", ".jsonl", ".py", ".r", ".txt", ".yaml", ".yml", ".rds",
              ".rdata", ".xpt", ".sas7bdat")
 
-R_PACKAGES = {"utils", "stats", "emmeans", "mmrm", "coin"}
+R_PACKAGES = {"utils", "stats", "emmeans", "mmrm", "coin", "survival"}
 R_QUALIFIED = {("utils", "read.csv"), ("utils", "write.csv"), ("stats", "complete.cases"),
                ("stats", "fisher.test"), ("stats", "lm"), ("stats", "pnorm"),
                ("emmeans", "emmeans"), ("emmeans", "contrast"), ("coin", "cmh_test"),
-               ("coin", "pvalue"), ("mmrm", "mmrm"), ("mmrm", "mmrm_control")}
+               ("coin", "pvalue"), ("mmrm", "mmrm"), ("mmrm", "mmrm_control"),
+               # the survival methods (issue #32)
+               ("survival", "Surv"), ("survival", "survfit"), ("survival", "survdiff"),
+               ("survival", "coxph"), ("survival", "strata"), ("stats", "quantile"),
+               ("stats", "pchisq"), ("stats", "qnorm"), ("stats", "coef"), ("stats", "vcov"),
+               ("stats", "relevel")}
 R_BASE = {"commandArgs", "file.path", "as.numeric", "ifelse", "is.na", "sprintf", "cbind",
           "stopifnot", "all", "rowSums", "factor", "apply", "colnames", "levels", "unique",
           "order", "data.frame", "sapply", "seq_len", "nrow", "colSums", "rbind", "min", "dim",
           "any", "stop", "paste0", "anyDuplicated", "interaction", "names", "which", "table",
           "droplevels", "sort", "length", "nlevels", "list", "match", "summary", "update",
           "as.data.frame", "setdiff", "c", "us", "toep", "abs", "as.character", "return",
+          "expand.grid", "sum", "sqrt", "diag", "exp", "as.matrix",
+          # the Cox model's statement 8 (issue #32): a warning of coxph gives no fit
+          "tryCatch", "is.null", "rep",
           "num"}  # num: the script's own writer of a number
 R_FORBIDDEN = {"source", "sys.source", "eval", "evalq", "parse", "str2lang", "str2expression",
                "system", "system2", "shell", "Sys.setenv", ".libPaths", "library", "require",
@@ -88,7 +96,8 @@ R_FORBIDDEN = {"source", "sys.source", "eval", "evalq", "parse", "str2lang", "st
                "Recall", "environment", "sys.function", "body", "assign", ".Internal",
                ".Call", ".External", "pipe", "url", "download.file"}
 R_APPLY = {"apply", "sapply"}  # their function: written in place, never a name or a string
-R_FORMULA = {"lm", "mmrm", "cmh_test"}  # their first argument: a formula written in place
+# Their first argument: a formula written in place.
+R_FORMULA = {"lm", "mmrm", "cmh_test", "survfit", "survdiff", "coxph"}
 R_UPDATE_NAMES = {"df"}  # update(): its other arguments are named, and only these
 R_AS_VALUE = {"file.path", "commandArgs"}  # functions that must not be handed on as a value
 R_OPEN = {"(", "[", "{"}

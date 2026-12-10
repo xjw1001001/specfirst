@@ -737,9 +737,9 @@ def test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not(machine, sl
                                                                       tmp_path, monkeypatch):
     """Item 4 of the second amendment. A waiter by hand sleeps in flock(2) and takes a slot the
     moment it is let go; a job of the code asks a slot after the first every 5 seconds, so it
-    comes after (lesson 149). doctor names the waiters by hand, and the waiting line says that
+    comes after (lesson 155). doctor names the waiters by hand, and the waiting line says that
     they come first. A job of the code waits on slot 0 asleep in flock(2) too, and is not one."""
-    # The report names slot 1's processors only on a machine that has them; CI has 4 (lesson 151).
+    # The report names slot 1's processors only on a machine that has them; CI has 4 (lesson 157).
     monkeypatch.setattr(resources.os, "cpu_count", lambda: 32)
     env = environment(slots[0], root)
     holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]

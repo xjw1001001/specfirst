@@ -8,7 +8,7 @@
 # Nothing in the repository this file is in is changed. A scratch clone and a
 # bare scratch remote borrow its objects (--shared: nothing is written
 # there); `origin` of the clone is set to the scratch remote, and the URL a
-# push uses (`get-url --push`) is checked before every push (lesson 150;
+# push uses (`get-url --push`) is checked before every push (lesson 156;
 # review J7 of pass 4). The scratch folder is deleted on any exit. The
 # setting is made in the clone's own config, and two linked worktrees are
 # added to the clone: one at this checkout's HEAD (it
