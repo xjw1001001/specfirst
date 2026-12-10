@@ -134,25 +134,36 @@ def _write_jsonl(path: Path, records: list[dict]) -> None:
     path.write_text(text, encoding="ascii", newline="\n")
 
 
+FAMILIES_FOLDER = "families"  # gen-3b: families/<family>.jsonl, rewrites of templates
+
+
 @dataclasses.dataclass
 class Store:
     folder: Path
     paragraphs: dict[str, dict]  # statement key -> record
     filler: dict[str, dict]  # filler key -> record
     calls: list[dict]
+    # gen-3b (ADR-049): phrasing family -> template key -> record (`natural_families`)
+    families: dict[str, dict[str, dict]] = dataclasses.field(default_factory=dict)
 
     @classmethod
     def load(cls, folder: Path | None = None) -> Store:
         folder = folder or store_dir()
         paragraphs = {record["key"]: record for record in _read_jsonl(folder / PARAGRAPHS)}
         filler = {record["key"]: record for record in _read_jsonl(folder / FILLER)}
-        return cls(folder, paragraphs, filler, _read_jsonl(folder / CALLS))
+        families = {path.stem: {record["key"]: record for record in _read_jsonl(path)}
+                    for path in sorted((folder / FAMILIES_FOLDER).glob("*.jsonl"))}
+        return cls(folder, paragraphs, filler, _read_jsonl(folder / CALLS), families)
 
     def save(self) -> None:
         _write_jsonl(self.folder / PARAGRAPHS,
                      [self.paragraphs[k] for k in sorted(self.paragraphs)])
         _write_jsonl(self.folder / FILLER, [self.filler[k] for k in sorted(self.filler)])
         _write_jsonl(self.folder / CALLS, self.calls)
+        for family in sorted(self.families):
+            records = self.families[family]
+            _write_jsonl(self.folder / FAMILIES_FOLDER / f"{family}.jsonl",
+                         [records[k] for k in sorted(records)])
 
     def accepted(self, statement: str) -> dict | None:
         """The accepted attempt of a statement, or None."""
@@ -162,9 +173,11 @@ class Store:
         return record["attempts"][record["accepted"] - 1]
 
     def accepted_filler(self) -> list[dict]:
-        """The filler paragraphs read back as stating nothing, by key."""
+        """The filler paragraphs read back as stating nothing, by key; a filler read again
+        (gen-3b: against the questions of every M1 unit) must state nothing every time."""
         return [self.filler[key] for key in sorted(self.filler)
-                if (self.filler[key].get("readback") or {}).get("states") == []]
+                if (self.filler[key].get("readback") or {}).get("states") == []
+                and all(item.get("states") == [] for item in self.filler[key].get("again") or [])]
 
     def failed(self, record: dict) -> int:
         return sum(1 for attempt in record["attempts"]

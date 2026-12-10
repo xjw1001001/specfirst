@@ -476,6 +476,16 @@ def _gen3(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _gen3b(name: str) -> Callable[[Context], bool]:
+    """A check of the phrasing families and the documents of every M1 unit
+    (specfirst.gen.gate3b), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.gen import gate3b
+
+        return getattr(gate3b, name)(ctx.root, ctx.out)
+    return run
+
+
 # real-3a (ADR-005, decision 1): the outputs of the ARS example that are built as
 # grids, each with its cells, the results they show and the results the example gives
 # no formatted value for (their cells are not compared); and the planted defects of the
@@ -1734,6 +1744,49 @@ GATES: dict[str, tuple[Check, ...]] = {
               "form", _gen3("slots")),
         Check("read-back", "specfirst.gen.gate3.readback: the verifier's pick for the text of "
               "every paragraph", _gen3("readback")),
+        Check("bad rewrite", "specfirst.gen.gate3.bad_rewrite: a changed number is rejected",
+              _gen3("bad_rewrite")),
+        Check("tiers", "specfirst.gen.gate3.tiers: full, standard, the ask demo and the oracle",
+              _gen3("tiers")),
+        Check("anchors", "specfirst.gen.gate3.anchors: every citation stands at its anchor",
+              _gen3("anchors")),
+        Check("visible probes", "specfirst.gen.gate3.visible_probes: listed in kit.yaml and "
+              "found in the visible data", _gen3("visible_probes")),
+        Check("summary", "specfirst.gen.gate3.summaries: one page per kit", _gen3("summaries")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # ADR-049, part gen-3b (PLAN.md section 13.5, gen-3 for every M1 family): the model's
+    # rewrites of the catalog's statement templates in three phrasing families (m1, m2; h1
+    # held out for sealed kits), read back at the level of a template; the documents of
+    # every M1 unit, by split and tier; then the checks of gen-3a on the ten kits of the
+    # gate seed, whose natural form now comes from the families. No model is called.
+    "gen-3b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("store", "specfirst.gen.gate3b.store: every template of the catalog has an "
+              "accepted rewrite in m1, m2 and h1, held again against gold", _gen3b("store")),
+        Check("loop", "specfirst.gen.gate3b.loop: a changed number is refused by the loop of "
+              "every family", _gen3b("loop")),
+        Check("documents", "specfirst.gen.gate3b.documents_all_units: every M1 unit, every "
+              "alternative, by split and tier; parser 100%, slots, read-back, families",
+              _gen3b("documents_all_units")),
+        Check("likeness", "specfirst.gen.gate3b.likeness: m2 and h1 further from the standard "
+              "form than m1", _gen3b("likeness")),
+        Check("held out", "specfirst.gen.gate3b.held_out: no reading note quotes h1",
+              _gen3b("held_out")),
+        Check("kits", "specfirst.gen.gate3.kits_written: the 10 kits of the seed of the gate "
+              "gen-2a, each by a process of its own; the tiers of their documents",
+              _gen3("kits_written")),
+        Check("parser", "specfirst.gen.gate3.parser: 100% of the decisions from the "
+              "standard-form documents (with the house standard and the oracle)",
+              _gen3("parser")),
+        Check("slots", "specfirst.gen.gate3.slots: every decision paragraph of the natural "
+              "form", _gen3("slots")),
+        Check("read-back", "specfirst.gen.gate3.readback: the recorded read-back of the "
+              "rewrite behind every paragraph", _gen3("readback")),
         Check("bad rewrite", "specfirst.gen.gate3.bad_rewrite: a changed number is rejected",
               _gen3("bad_rewrite")),
         Check("tiers", "specfirst.gen.gate3.tiers: full, standard, the ask demo and the oracle",
