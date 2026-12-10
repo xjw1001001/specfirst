@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from specfirst import cdisccore, cli, gates
+from specfirst import cdisccore, cli, gates, resources
 from specfirst.cdisccore import EXECUTION_ERROR, ISSUE, Finding
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import GENERATOR, command, gate, pgfix, present, study
@@ -320,6 +320,33 @@ def test_the_reports_of_core_outlive_the_scratch_folder(root, catalog, tmp_path,
     said.clear()
     gate.core_check(root, said.append, tmp_path, seeds)
     assert not any("are kept" in line for line in said)
+
+
+def test_the_core_step_holds_the_core_lock_while_core_runs(root, catalog, tmp_path, monkeypatch):
+    """The amendment of ADR-034: two gates in two slots never run CORE at once (lesson 32)."""
+    import os
+
+    seeds = ("unit-lock",)
+    gate.generate_all(root, tmp_path / "first", seeds)
+    core = resources.core_lock_file()
+    held: list[bool] = []
+
+    def fake(root_, folder, which):
+        held.append(resources.holding_ancestor(core) == os.getpid())
+        (folder / "core").mkdir(exist_ok=True)
+        return _counted(study.read_tables(folder, which))
+
+    def planted(*args):
+        held.append(resources.holding_ancestor(core) == os.getpid())
+        return True
+
+    monkeypatch.setattr(gate, "run_core", fake)
+    monkeypatch.setattr(gate, "planted_core_defects", planted)
+    said: list[str] = []
+    gate.core_check(root, said.append, tmp_path, seeds)
+    assert held == [True, True, True]  # the planted run and the two of the seed
+    assert resources.holding_ancestor(core) is None  # given back after the step
+    assert said[0] == f"CORE lock {core}: taken"
 
 
 # -- controlled terms ------------------------------------------------------------

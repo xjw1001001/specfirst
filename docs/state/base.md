@@ -76,6 +76,48 @@ the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
   their own code 0. The hook and CI of those tracks run their own code,
   and a merge runs code that reads both.
 
+### ops-1, amendment: two slots of the heavy lock, a lock of CORE
+
+The coordinating session's request of 2026-12-08, after an hour of the
+machine was measured (ADR-034, the amendment; the report, section 9).
+Approved by the base session for the owner on 2026-12-08. Status: merged
+to main on 2026-12-09, after the gates ops-1, base-0 and gen-1a on clean
+clones of `e2c19f2`, of `6ec672d` (the merge of main into `track/ops`,
+in the new form: each job took its slot itself) and of `391713c` and
+`9696158` (the merges of read-1d and of main's docs), and review pass 3,
+signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
+
+- Two slots: slot 0 `/run/lock/specfirst-heavy.lock` on processors 0 to 3,
+  slot 1 `/run/lock/specfirst-heavy.1.lock` on 4 to 7. A job takes the
+  first free slot; slot 1 only with its memory floor and 4 GB more free
+  (`SPECFIRST_SLOT_RESERVE`), else it lets slot 1 go and waits for slot 0.
+  The job sets its own processors: no `taskset` by hand.
+  `SPECFIRST_HEAVY_SLOTS=1` is the one lock of before.
+- The lock of CORE, `/run/lock/specfirst-core.lock`: `cdisccore.validate`
+  and the CORE step of a gen gate hold it, so two slots never run CORE at
+  once. `specfirst doctor` prints one line per slot and one for CORE.
+- A third slot waits for a run of CORE measured: the clean-clone gate
+  gen-1a of this change ran on slot 0 under the sampler (report, section
+  9.6). Its job took at most 2.63 GB, CORE 2.48 GB in two runs; with
+  three heavy jobs at once, `MemAvailable` stayed at 10.10 GB or more.
+  On these figures the coordinating session asked for four slots of the
+  code (slots 0 to 3, processors 4k to 4k+3, the lock of CORE over every
+  slot): the second amendment, after this merge.
+- The rule for heavy work from this merge: `python -m specfirst.resources
+  hold JOB -- CMD`, or `specfirst gate`, `specfirst build` and
+  `scripts/clean_clone_gate.sh` by themselves; no `flock` or `taskset` by
+  hand. The interim forms by hand with `SPECFIRST_HEAVY_LOCK` rename the
+  slots in doctor (review G6); the interim slots 2 (`specfirst-heavy.2.lock`,
+  processors 8 to 11) and 3 (`specfirst-heavy.3.lock`, 12 to 15, from
+  2026-12-09) are known to no code until the second amendment.
+- A job queued by hand (`flock` without `-n`) on slot 1 takes it before
+  any job of the code, which asks slot 1 every 5 s: gen-1a waited 86
+  minutes and lost slot 1 to a job queued after it (report, "Not done").
+  A lesson and a check of it come with the second amendment.
+- Open from the review, for the second amendment: H1 (a test asserts more than
+  8 processors), H4 (`core_workers` counts the machine's processors, not
+  the slot's), and "3000 MB" in the amendment, which is MiB (3.15 GB).
+
 ## Open
 
 - ADR-000 is a proposal until the owner has read it. Four schema points in
@@ -89,6 +131,33 @@ the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
 - The Ubuntu distribution has no Linux user; the environment is root's.
 - `evidence/csr_hylaw_spike.py` holds typed-in CSR values: decide before
   the repository becomes public (report, finding 11).
+- After site-2 (2026-12-09): P4-3 of its review, the round reader of the
+  progress page (`roundfiles._shown`) hides only the parts of a path that
+  have the form of a kit ID, while read-1d's `shown_path` hides every part
+  that is not the folder, a catalog unit, a round file name or the README;
+  roundfiles should use read-1d's function. And read-1e's `kit_sets` on
+  the plant `with_kit_id` of `progressgate` ("seeds", so the kit-ID check
+  alone catches it): site-2 merged first, so it goes with rounds' merge.
+
+- Merged on 2026-12-09, each checked by the base session (parents, the
+  signed and gated commits, only docs after them, no hand resolution in
+  src/ or tests/, ci green): ops-1's amendment (`5b02b63`), site-2
+  (`b58f27f`; the live page seen at 375 px), real-6, the kit
+  pharmaverse-generic (`37d4aeb`). The pre-push hook is on for the
+  repository and every worktree since 2026-12-09 (`core.hooksPath
+  scripts/hooks`, set by the base session after ops' test; a dry-run push
+  ran it).
+- For the owner: commit `3088171` on the public branch track/real holds,
+  in two lines of docs/reports/issue-43.review.md, a path under the
+  Windows user folder; a push script ignored pushcheck's exit. A clean
+  copy waits in refcheck's worktree. Rewriting the public branch (a push
+  with lease) is the owner's act; until then nothing goes on top of it,
+  and main never takes it.
+- For the owner: the branch track/methods (`80f6b22`), to delete or keep.
+- PLAN.md section 6's heading said "three tiers" over the table of four
+  (real-6, review finding N2h; ADR-042, "For the owner", left it to the
+  base session): "four tiers" since 2026-12-09, approved by the base
+  session under the owner's delegation of this wave.
 
 ## Next
 
@@ -278,3 +347,38 @@ Next:
   parameter for the exported commit) is with the coordinating session.
 - CHANGELOG.md does not list ADR-043 (phmpt-assess, from main), so
   `python -m specfirst.release check` fails on main. ADR-040 is listed.
+
+### site-2: the page as a dashboard
+
+Asked by the owner through the coordinating session (2026-12-09), on
+`track/site`. Decisions: ADR-040, "Amendment of site-2". Evidence:
+docs/reports/site-2.md and site-2.gate.log. Review:
+docs/reports/site-2.review.md (five passes; pass 5 signed `e262c73`).
+Status: the clean-clone gate site-2 PASS on `e262c73` (2026-12-09; 11
+checks, every plant found); main's amendment of ADR-034 merged after it
+(`fa42f5a`), with `make test` and `make lint` on the merge commit. The
+follow-ups: read-1e's `kit_sets` on the plant `with_kit_id` of
+`progressgate` for whichever of site and rounds merges second; P4-3, the
+round reader's paths through read-1d's `shown_path`.
+
+- The page: a header with the commit linked and the freshness pill; seven
+  summary tiles; "Overall", the outputs of the newest round of each row by
+  class (strict, lenient, produced, not produced), one bar per column;
+  the table, a card per row under 43.75rem; lettered notes; "How to read
+  this page"; light and dark themes from the tokens of `:root`. On a
+  phone the tiles stand three to a row and the notes, "The standard" and
+  "How this page was built" fold (`progress._fold`, classes `fold` and
+  `wide`).
+- progress.json format 2: each score holds `outputs` (strict, lenient,
+  produced, gold of the scored line, `build.twin.outputs`). A scored line
+  whose outputs are missing or not nested stops the build.
+- The script labels freshness and filters rows; `progress.SCRIPT_SHA256`
+  pins it. pages.yml is unchanged: `progressgate stale` reads the pill's
+  class list.
+- The gate `site-2`: the checks of site-1, then "no-JS reading", "card
+  layout" and "contrast" (`specfirst.progressgate` nojs, cards, contrast),
+  each on the checkout's page and on a page with scored rounds
+  (`progressgate.scored_repository`). `python -m specfirst.progressgate
+  demo OUT [BUILT_AT]` builds that page, for screenshots.
+- Contrast pairs live in `progressgate.PAIRS`: a new pairing of tokens in
+  the stylesheet needs a line there.
