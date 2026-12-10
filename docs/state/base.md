@@ -153,9 +153,9 @@ base-0 runs. Main at 4c86b7c is merged as 798e6a3 (lessons 155 to 157);
 
 ## Open
 
-- ADR-000 is a proposal until the owner has read it. Four schema points in
-  its item 7 need the owner's word, at N1 at the latest. One of them is
-  review finding N1: which decision records must cite (std-1 owns it).
+- ADR-000's four schema points of item 7: the owner took ADR-004's
+  recommendations at N1 (2026-11-17); ADR-024 applied points 3 and 4 in
+  `catalog@3` (standard/BACKLOG.yaml, `i20.record-points`, done).
 - ADR-005 (adverse event summary first: a slice through real-3, gen and
   read, with interim gates) was approved by the owner on 2026-11-17. The
   tracks real, gen and read follow it: real-3a and gen-1a come first.
@@ -187,6 +187,29 @@ base-0 runs. Main at 4c86b7c is merged as 798e6a3 (lessons 155 to 157);
   with lease) is the owner's act; until then nothing goes on top of it,
   and main never takes it.
 - For the owner: the branch track/methods (`80f6b22`), to delete or keep.
+- Merged on 2026-12-10, checked by the base session: issue #32 (methods,
+  ADR-045) as one squash commit, `8ee14f0`, of track/methods at
+  `b1f9dc8` (tree equal, `git diff` empty; the commit `80f6b22`, which
+  followed the steps of an LGPL function for the median, is not reachable
+  from `main`), then its record `4c86b7c` (documents only); ci, reader and
+  pages green on both. Issue #32 closed.
+- The pre-push hook (`core.hooksPath scripts/hooks`) was set by the base
+  session on 2026-12-09 under the owner's standing delegation of this wave
+  ("decide by recommendation", 2026-12-07), not on a word of the owner's
+  on the hook itself; ADR-034 leaves when to set it to the owner (ops'
+  review, J8). For the owner: keep it, or turn it off.
+- The machine slept from 13:42 to 19:37 on 2026-12-09 and WSL stopped:
+  every gate and test run of every track died (a clone got SIGHUP), and
+  the tracks started them again after 21:03. While heavy jobs run, the
+  base session holds the app's keep-awake and a watcher task; a closed lid
+  or a chosen sleep still stops them.
+- Issue #19 closed (done in `catalog@3`, ADR-024). Issues #16, #17, #20
+  and #25 are done but for items that need a record in
+  standard/BACKLOG.yaml first (#16: the purpose term of demographics.yaml;
+  #17: BASETYPE and AGEGR1N; #20: point 1, imported `cites` edges
+  re-pointed to the deciding record; #25: an option of `specfirst
+  compile` for the SDTM's columns, and the generator passing them),
+  written after catalog4's merge. #13 waits for catalog@4, #23 for real-4.
 - PLAN.md section 6's heading said "three tiers" over the table of four
   (real-6, review finding N2h; ADR-042, "For the owner", left it to the
   base session): "four tiers" since 2026-12-09, approved by the base
@@ -224,6 +247,15 @@ with ADR numbers reserved so that none collide:
   (tfl.output.include, the rows and columns of a shell; ADR-031, point D,
   Q3). The round record can take score-parts' `part_counts`, `verdicts`
   and `planning` as they are (ADR-033).
+- Started on 2026-12-09 on the owner's word ("Start both"): gen-rest
+  (gen-1b and gen-2c, ADR-048: every M1 table family in a generated kit;
+  specfirst-gen, track/gen) and gen-docs (gen-3b, ADR-049: phrasing
+  families of the statement templates, a stand-in for the family held out
+  for the exam; specfirst-gen3, track/gen3). ADR-048 and ADR-049 were
+  approved by the base session for the owner. The held-out family is
+  written only once the exam's recipient exists, encrypted to it (gen-3c).
+  Next free numbers: ADR-050, SME-91 and SME-92 are gen-docs', gen-rest's
+  start at SME-93.
 - Shared formats go through the base session: run.json (harness-ids owns
   record version 2; api-prep adds its fields after that is on main),
   kit.yaml (catalog4's design record, score-parts' output IDs, refcheck's
