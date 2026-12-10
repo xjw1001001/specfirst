@@ -459,9 +459,9 @@ Other open points:
   `cells_reproduced` (SME-58).
 - A new entry, unit or wording of the catalogue is `accepted@2`, with a
   BACKLOG record and an ADR. `footnote_reworded` asks for at least one
-  fact (a number, an analysis set or a method of the vocabularies; a
-  qualifier alone is none); a footnote without one is accepted only when
-  it is the reference's.
+  fact (a number, an analysis set, a method, a dose, or a dose level or
+  arm; a qualifier alone is none); a footnote without one is accepted only
+  when it is the reference's.
 - `specfirst.machine.csrparse` is the parser (format 1): header, titles,
   population, stub, columns, lines, footnotes, source. Completeness:
   every word of the page stands in exactly one field, and the check fails

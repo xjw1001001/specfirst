@@ -116,10 +116,10 @@ _SOFT = frozenset(".,;:!?'\"()[]{}-_/\\" + "".join(
 # its first digit (".05" is not "05"; review of issue #43, F2).
 _TITLE_NUMBER = re.compile(r"(?<![0-9])\.?\d+(?:[.,:/-]\d+)*")
 # A number of a footnote or a population line (module docstring): groups of three digits
-# joined by commas after a first group that is not 0 ("0,050" holds a decimal comma; review
-# of issue #43, pass 5, F29), a dotted identifier (two points or more), a decimal (also
-# without a digit before its point), an integer. A letter before or after it does not hide
-# it.
+# joined by commas after a first group that does not begin with 0 ("0,050" holds a decimal
+# comma; review of issue #43, pass 5, F29), a dotted identifier (two points or more), a
+# decimal (also without a digit before its point), an integer. A letter before or after it
+# does not hide it.
 _NUMBER = re.compile(r"(?<![0-9.])(?:(?P<grouped>[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?)(?![0-9])"
                      r"|(?P<dotted>\d+(?:\.\d+){2,})|(?P<value>\d*\.\d+|\d+))")
 # A count with its letter: "N=86", "n: 86", "(N 86)", "N 86" (review of issue #43, pass 3,
@@ -392,8 +392,8 @@ def marks_of(catalogue: Catalogue, text: str) -> tuple[str, ...]:
 
     A number is its value (`numbers_of`), once, where it first stands; the digits after a
     comma between digits stand as written ("0,05" is not "0,5", "0,050" is not "50"),
-    unless the comma joins groups of three after a first group that is not 0 ("1,000" is
-    1000). A mark is any character
+    unless the comma joins groups of three after a first group that does not begin with 0
+    ("1,000" is 1000). A mark is any character
     but a letter, a digit, a blank and the punctuation of `_NEUTRAL`: a hyphen between two
     letters is part of a word, so is a plus written onto a word with no digit after it (the
     instrument "CIBIC+"), and a comma between two digits is a mark; the dashes are one

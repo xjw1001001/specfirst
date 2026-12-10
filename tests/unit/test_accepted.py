@@ -486,6 +486,20 @@ def test_a_qualifier_beside_another_fact(catalogue):
         DIFFERS, reason="analysis_set")
 
 
+# Review of issue #43, pass 7, F36: a set, with or without a qualifier, is a fact the rule
+# holds, so a footnote whose only fact is a set stays accepted.
+@pytest.mark.parametrize(("delivered", "built"), [
+    ("[1] Analysis on the safety population.", "[1] Safety population analysis."),
+    ("[1] Analysis of the ITT population.", "[1] ITT population: analysis."),
+    ("[1] Primary analysis of the ITT population.", "[1] ITT population, primary analysis."),
+])
+def test_a_set_alone_is_a_fact_the_rule_holds(catalogue, delivered, built):
+    assert accepted.verdict(catalogue, "footnote", delivered, built) == Verdict(
+        ACCEPTED, ("footnote_reworded",))
+    assert accepted.verdict(catalogue, "footnote", built, delivered) == Verdict(
+        ACCEPTED, ("footnote_reworded",))
+
+
 @pytest.mark.parametrize(("delivered", "built"), [
     ("[1] ANCOVA, p != 0.05.", f"[1] ANCOVA, p {chr(0x2260)} 0.05."),
     ("[1] ANCOVA; 4 points or more at Week 24.", "[1] By ANCOVA; 4 points or more, Week 24."),
