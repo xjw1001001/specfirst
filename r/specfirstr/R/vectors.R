@@ -48,6 +48,38 @@ vector_result <- function(method, input, options) {
                                   options$statistic %||% "general_association",
                                   options$scores %||% "table")))
   }
+  if (method == "estimate.km_product_limit") {
+    return(m_km_summary(values_of(input$time), values_of(input$censor),
+                        options$ci_transform %||% "log_log",
+                        as.numeric(options$confidence_level %||% 95)))
+  }
+  if (method == "km_curve") {
+    # Not a registry method: the data of the curve (statement 4 of
+    # estimate.km_product_limit), one mapping per field from the row's place to its value,
+    # for the gate's comparison of the curves of the two engines (issue #32).
+    rows <- km_curve(values_of(input$time), values_of(input$censor))
+    field <- function(name, f = identity) {
+      out <- list()
+      for (i in seq_along(rows)) out[[as.character(i)]] <- f(rows[[i]][[name]])
+      out
+    }
+    return(list(time = field("time"), event = field("mark", function(m) as.numeric(m == "event")),
+                count = field("count"), s = field("s"), n = field("n")))
+  }
+  if (method == "test.logrank") {
+    groups <- unlist(input$groups)
+    group <- match(values_of(input$group), groups)
+    strata <- NULL
+    names <- unlist(options$strata)
+    if (length(names) > 0) {
+      columns <- lapply(names, function(name) values_of(input$strata[[name]]))
+      missing <- Reduce(`|`, lapply(columns, function(v) is.na(v) | v == ""))
+      strata <- do.call(paste, c(lapply(columns, as.character), sep = "\r"))
+      strata[missing] <- NA_character_
+    }
+    return(list(p_value = m_logrank_p(values_of(input$time), values_of(input$censor), group,
+                                      length(groups), strata)))
+  }
   if (method %in% MODEL_METHODS) return(model_vector(method, input, options))
   fail("the R engine does not implement ", method)
 }
@@ -59,9 +91,21 @@ model_vector <- function(method, input, options) {
     for (name in unlist(options[[kind]])) out[[name]] <- values_of(input[[kind]][[name]])
     out
   }
-  y <- values_of(input$y)
   group <- values_of(input$group)
   groups <- unlist(input$groups)
+  if (method == "model.cox_ph") {
+    by_group <- m_cox_ph(values_of(input$time), values_of(input$censor), group, groups,
+                         options$reference, columns("factors"), columns("covariates"),
+                         columns("strata"), options$ties %||% "breslow",
+                         as.numeric(options$confidence_level %||% 95))
+    operations <- names(by_group[[1]])
+    out <- list()
+    for (operation in operations) {
+      out[[operation]] <- lapply(by_group, function(values) values[[operation]])
+    }
+    return(out)
+  }
+  y <- values_of(input$y)
   factors <- columns("factors")
   covariates <- columns("covariates")
   level <- as.numeric(options$confidence_level %||% 95)

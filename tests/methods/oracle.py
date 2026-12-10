@@ -292,6 +292,10 @@ def expected(method: str, case: dict) -> dict:
         return {"p_value": fisher_exact_p(given["table"])}
     if method == "test.cmh":
         return {"p_value": cmh_p(given["strata"], given.get("values"), **options)}
+    if method in ("estimate.km_product_limit", "test.logrank", "model.cox_ph"):
+        import oracle_survival
+
+        return oracle_survival.expected(method, case)
     if method.startswith("model.mmrm."):
         import oracle_mmrm
 

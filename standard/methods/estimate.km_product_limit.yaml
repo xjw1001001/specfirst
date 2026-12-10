@@ -1,0 +1,114 @@
+# Method registry entry (PLAN.md section 7.3). Format: README.md in this folder.
+# Python and R (rule R11), like the descriptive methods (issue #32, ADR-045).
+id: estimate.km_product_limit
+kind: descriptive
+title: Kaplan-Meier product-limit estimate of survival, its median and the confidence limits of the median
+takes: >-
+  the records of a cell: the time to the event (the analysis variable) and the
+  censor value (the one column the option censor names)
+operations:
+  n_events:
+    result: integer
+    ars_names: ["Number of events"]
+  n_censored:
+    result: integer
+    ars_names: ["Number of censored records"]
+  median:
+    result: number
+    ars_names: ["Median survival time"]
+  median_lower_cl:
+    result: number
+    ars_names: ["Lower confidence limit of the median survival time"]
+  median_upper_cl:
+    result: number
+    ars_names: ["Upper confidence limit of the median survival time"]
+semantics:
+  - >-
+    The records are those of the cell that have a time and a censor value. The
+    time is the analysis variable, a number of at least 0; the censor value is
+    the value of the one column the option censor names, a number: 0 marks an
+    event, any other number a censored record (CNSR of the ADaM Basic Data
+    Structure for Time-to-Event Analyses). A record with a missing time or
+    censor value is left out; a negative time is an error. Every record counts
+    once; the subject key is not read.
+  - >-
+    At a time t, n(t) is the number of records whose time is t or later, d(t)
+    the number of events at t and c(t) the number of censored records at t. A
+    record censored at t is at risk at t: censoring at a time follows the
+    events at that time (Kaplan and Meier, 1958). The event times are the
+    times with d(t) > 0.
+  - >-
+    The estimate S(t) is the product over the event times u of at most t of
+    1 - d(u) / n(u); before the first event time it is 1. n_events is the
+    number of events and n_censored the number of censored records.
+  - >-
+    The data of the curve, as a listing or the plot data of a figure, have one
+    row per time of the cell and mark: a row with the mark event and the count
+    d(t) when d(t) > 0, and a row with the mark censored and the count c(t)
+    when c(t) > 0, each with S(t) and n(t). The order of the rows of one time
+    is not a semantic option: two such data sets are the same when, per group
+    and time, their rows are the same multiset (specfirst.machine.kmdata). A
+    reference may list the censored row of a time before or after its event
+    row.
+  - >-
+    V(t), the variance of log S(t), is the sum over the event times u of at
+    most t of d(u) / (n(u) (n(u) - d(u))) (Greenwood, 1926). Where S(t) is 0,
+    V(t) and every limit of statement 6 are missing.
+  - >-
+    The pointwise limits of S(t) at the level of the option confidence_level
+    L, with z the (1 + L / 100) / 2 quantile of the standard normal
+    distribution and the option ci_transform: linear, S(t) minus and plus z
+    S(t) sqrt(V(t)); log, S(t) exp(-z sqrt(V(t))) and S(t) exp(z sqrt(V(t)));
+    log_log, exp(-exp(g + h)) and exp(-exp(g - h)) with g = log(-log S(t)) and
+    h = z sqrt(V(t)) / |log S(t)|, which are missing where S(t) is 1. Each
+    limit is taken into [0, 1]. log_log is the default of SAS PROC LIFETEST
+    (CONFTYPE=LOGLOG), log that of R survival::survfit (conf.type "log").
+  - >-
+    The median of a curve C follows the rule that R survival::quantile.survfit
+    documents (version 3.8-12, its help page): the time where the horizontal
+    line at 1/2 meets the step curve; the midpoint of a part where the curve
+    lies at 1/2; missing where the curve does not come down to 1/2; a value
+    within its tolerance of 1/2, 2^-26 (the square root of the machine
+    epsilon), counting as 1/2. Made exact here, also for a curve that rises
+    or has missing values, as a pointwise limit can: take the point (0, 1)
+    and a point (t, C(t)) for every time t of the records of the cell, in
+    increasing order, C at a time without an event being its value at the
+    event time before it; keep only the first point of each value of C, the
+    missing values counting as one value. When no value of C is at most 1/2,
+    the median is missing. Among the points left that have a value, a is the time
+    of the point with the largest value of C at most 1/2 + 2^-26, and b the
+    time of the point with the largest value of C at most 1/2 - 2^-26. The
+    median is (a + b) / 2; but when the last point left has a value within
+    2^-26 of 1/2, it is (a + T) / 2, with T the largest time of the records of
+    the cell. Without a, or without b where that last rule does not apply, it
+    is missing. For a curve that does not rise, a is the first time with C at
+    most 1/2 and b the first time with C below 1/2, so the median is the
+    midpoint of a part where C equals 1/2. The documentation does not cover a
+    curve that rises or has missing values, nor a part at 1/2 that reaches
+    the last time: those rules are stated as version 3.8-12 gives its
+    results, and the recomputation scripts check them against it.
+  - >-
+    median is the median of S. median_lower_cl is the median of the lower
+    pointwise limit and median_upper_cl that of the upper pointwise limit of
+    statement 6: the times whose pointwise interval holds 1/2, as Brookmeyer
+    and Crowley (1982) define the interval of the median, with the rule of
+    statement 7 at its ends.
+  - >-
+    A cell without records gives n_events and n_censored 0 and the median and
+    its limits missing (rule I11).
+options:
+  censor:
+    takes: columns
+    default: []
+  ci_transform:
+    values: [log_log, log, linear]
+    default: log_log
+  confidence_level:
+    values: [90, 95, 99]
+    default: 95
+implementations: [python, r]
+vectors: tests/methods/estimate_km_product_limit.json
+xref:
+  ars_example: []
+  siera: []
+  acdc: null
