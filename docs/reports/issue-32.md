@@ -13,9 +13,10 @@ of its decision 1 added.
 - `scripts/clean_clone_gate.sh issue-32` passed, 11 of 11 checks, on a
   clean clone of `e5eaa43` (2026-12-09; heavy slot 1, 06:50 to 07:24 UTC).
   Log: docs/reports/issue-32.e5eaa43.clean-clone.gate.log. The review is
-  signed for `954122e`, the third merge of main, 37d4aeb (docs/reports/
-  issue-32.review.md, pass 6; pass 5 signed `9d779d1`, the second merge,
-  pass 4 `74022ac`, the first, and pass 3 `e5eaa43`).
+  signed for `046c05a`, after the fourth merge of main, a257938, docs
+  only (docs/reports/issue-32.review.md, pass 7; pass 6 signed `954122e`,
+  the third merge, pass 5 `9d779d1`, the second, pass 4 `74022ac`, the
+  first, and pass 3 `e5eaa43`).
 - The vectors: 242 cases for 19 entries; the three new entries agree in
   Python, in R and with the exact oracle, and every vector agrees with R
   survival called directly (the reviewer's probe). Each pair of the three
@@ -47,8 +48,8 @@ of its decision 1 added.
   Main 37d4aeb (real-6) was merged after that (`954122e`), the same
   again: `make test` (2431 passed) and the same checks pass. Main
   a257938, which changed PLAN.md and docs only, was merged as `cb7f079`
-  without a conflict; `make test` and `make lint` run again on the
-  commit after it, by the base session's rule.
+  without a conflict; on `8deb487` (pass 7 committed, docs only after
+  `046c05a`) `make test` (2431 passed) and the same checks pass.
 
 ## What the issue asks for, and where it stands
 
@@ -430,8 +431,30 @@ found one thing: P6-1, the Verdict and the state file named pass 5 and
 Main moved a fourth time, by PLAN.md and docs only: a257938 (the base
 session's SME list and PLAN.md section 6) was merged as `cb7f079`
 without a conflict. By the base session's rule (if main moved, merge it
-again and run `make test` and `make lint` again) they run again on the
-commit after it.
+again and run `make test` and `make lint` again) they ran again: the
+run on `046c05a` was lost when the machine restarted (it wrote no final
+line), and the run on `8deb487`, pass 7 committed (docs only after
+`046c05a`), passes (section "Commands and outputs"). The reviewer signed
+`046c05a` (pass 7) with no finding.
+
+## The squash into main
+
+The base session's conditions (review finding F5): the squash commit's
+one parent is origin/main at the time, its tree is the tree of the tip
+of track/methods, which holds origin/main, and nothing but docs changes
+after the commit the last pass signed. It is built with Windows git,
+without switching branches, and checked before the push:
+
+```
+$ git merge-base --is-ancestor origin/main <tip>
+$ git diff --name-only 046c05a <tip>          # docs/ only
+$ git commit-tree <tip>^{tree} -p origin/main -F <message>
+$ git diff <tip> <squash>                     # must print nothing
+$ specfirst pushcheck commits origin/main..<squash>
+```
+
+The tip, the squash and these outputs are recorded in
+docs/state/methods.md after the push.
 
 ## Commands and outputs
 
@@ -603,6 +626,29 @@ ASCII check: 1446 files checked, 0 with non-ASCII bytes
 $ python -m specfirst.resources hold gate -- make test
 ...
 2431 passed, 96 deselected in 6334.14s (1:45:34)
+```
+
+On `8deb487`, pass 7 committed after the fourth merge of main (docs
+only), the same commands from a clean tree; the run on `046c05a` before
+it was lost at a restart of the machine:
+
+```
+== HEAD 8deb487a1d962dba9dc514741748931a699b884f
+$ python -m specfirst.lessons --against origin/main
+lessons: 154 rows, numbered 1 to 154, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1446 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.resources hold gate -- make test
+...
+2431 passed, 96 deselected in 5027.84s (1:23:47)
 ```
 
 ## Not done here

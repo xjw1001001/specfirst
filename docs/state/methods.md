@@ -21,9 +21,10 @@ recomputation scripts, and a gate per issue (PLAN.md section 7.3).
   tests/survival, a reporting event of our own on the pilot's ADTTE.
   Gate: `scripts/clean_clone_gate.sh issue-32` passed, 11 of 11, on a
   clean clone of `e5eaa43` (docs/reports/issue-32.e5eaa43.clean-clone.gate.log).
-  Review: docs/reports/issue-32.review.md, signed at pass 6 for `954122e`,
-  the third merge of main, 37d4aeb (pass 5 signed `9d779d1`, the second,
-  b58f27f; pass 4 `74022ac`, the first, 5b02b63; pass 3 `e5eaa43`).
+  Review: docs/reports/issue-32.review.md, signed at pass 7 for `046c05a`,
+  after the fourth merge of main, a257938, docs only (pass 6 signed
+  `954122e`, the third, 37d4aeb; pass 5 `9d779d1`, the second, b58f27f;
+  pass 4 `74022ac`, the first, 5b02b63; pass 3 `e5eaa43`).
   Merge: a squash into main (the base session's decision, review finding
   F5). Nothing of src/ or tests/ conflicted in the merge of main, so the
   gates real-5b and issue-29 on it stand for `make test` and `make lint`;
@@ -32,7 +33,8 @@ recomputation scripts, and a gate per issue (PLAN.md section 7.3).
   On the second merge, `9d779d1`, `make test` (2385 passed) and
   `make lint` pass; on the third, `954122e`, `make test` (2431 passed)
   and `make lint` pass. Main a257938 (PLAN.md and docs only) is merged
-  as `cb7f079`; `make test` and `make lint` run again after it.
+  as `cb7f079`; on `8deb487` after it `make test` (2431 passed) and
+  `make lint` pass.
   Report: docs/reports/issue-32.md. The impact on the kept records
   (read-2a's dry run, read-2c's replies, the rounds, the exam) is in the
   report's first section: none fails, none misses.
