@@ -75,7 +75,8 @@ each now planted in a unit test first (rule R5):
 
 main gained read-1d, the round record (ADR-039), and was merged into
 track/read as `dd74383` (conflicts in gates.py, CLAUDE.md, the state file
-and the lessons; both sides kept, read-3a's lessons are now 124 to 127).
+and the lessons; both sides kept, read-3a's lessons became 124 to 127;
+after the merge of ops-1's amendment, `9dd223c`, they are 127 to 132).
 read-1d's `score/rounds.py` told an API run by the file name `api.json`,
 which read-3a removed: an API run writes run.json. Such a run was read as
 a CLI run. With the base session's approval the fix is part of read-3a
