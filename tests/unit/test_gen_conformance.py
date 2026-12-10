@@ -85,3 +85,22 @@ def test_a_public_source_names_its_pinned_tag_and_a_judged_one_its_sme_number(ro
     assert len(lines) == len(conformance.COLUMNS)
     assert "ADAE.AETERM: pharmaverseadam v1.4.0, dataset adae" in lines
     assert {line.split(":")[0] for line in lines if line.endswith("(SME-93)")} == judged
+
+
+def test_a_named_column_the_rule_of_the_layers_counts_as_used_is_reported():
+    """SME-85 (ADR-046 decision 1): a column made from one a decision sets, and a column
+    an analysis no cell shows reads, are used; a name in the list must not cover them."""
+    columns, edges = _graph()
+    columns["ADSL"] += ["ITTFLN", "AGEU"]
+    edges += [{"type": "derives_from", "from": "adam:ADSL.ITTFLN", "to": "adam:ADSL.ITTFL"},
+              {"type": "reads", "from": "ars:An_Unshown", "to": "adam:ADSL.AGEU"}]
+    named = {**NAMED, ("ADSL", "ITTFLN"): (conformance.ADAMIG, "a numeric flag"),
+             ("ADSL", "AGEU"): (conformance.PUBLIC_ADAM, "adsl")}
+    assert conformance.orphans(columns, edges, {"adam:ADSL.ITTFL"}, named) == []
+    assert conformance.against_layers(columns, edges, {"adam:ADSL.ITTFL"}, named) == [
+        "adam:ADSL.AGEU", "adam:ADSL.ITTFLN"]
+    # SUBJID and USUBJID: named, read by nothing, made from nothing used.
+    assert conformance.against_layers(columns, edges, {"adam:ADSL.ITTFL"}, NAMED) == []
+    used = conformance.used_by_layers(edges, {"adam:ADSL.ITTFL"})
+    assert {"adam:ADSL.AGE", "adam:ADSL.AGEGR1", "adam:ADSL.SAFFL"} <= used
+    assert "adam:ADSL.SUBJID" not in used

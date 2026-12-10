@@ -22,7 +22,12 @@ The sources, by kind:
   the pharmaverseadam dataset of that name. Judged, not checked by script, pending SME
   review (ADR-048 decision 10).
 
-Domain choice by recommendation, pending SME review.
+Domain choice by recommendation, pending SME review: the judged columns are SME-93,
+taken with SME-85 (ADR-046 decision 1, track rounds), the rule of the layers of an ADaM
+column for scoring. A column of this list must be one that rule puts in the layer
+`conformance` (no analysis reads it, no decision reaches it, nothing used is made from
+it) wherever P3 needs its name: `against_layers` checks that on a built kit, and the
+report of gen-2c gives its count.
 """
 
 from __future__ import annotations
@@ -93,6 +98,48 @@ def listing() -> list[str]:
             source = f"catalog@3, {place}"
         found.append(f"{dataset}.{column}: {source}")
     return found
+
+
+def used_by_layers(edges: list[dict], bound: set[str]) -> set[str]:
+    """The nodes in the layers `printed` or `used` of ADR-046 decision 1 (SME-85): read by
+    an analysis (behind a printed cell or not), set by a decision or made from a column a
+    decision sets, and every column one of those is made from. Read from the words of the
+    decision on track rounds, not from its code (specfirst.score.layers), which main does
+    not have yet."""
+    forward: dict[str, set[str]] = {}
+    made_from: dict[str, set[str]] = {}
+    for edge in edges:
+        if edge["type"] in ("shows", "computes", "reads", "derives_from"):
+            forward.setdefault(edge["from"], set()).add(edge["to"])
+        if edge["type"] == "derives_from":
+            made_from.setdefault(edge["to"], set()).add(edge["from"])
+    reached, stack = set(), sorted(bound)
+    while stack:
+        node = stack.pop()
+        if node not in reached:
+            reached.add(node)
+            stack += made_from.get(node, ())
+    seen: set[str] = set()
+    stack = sorted(reached | {edge["from"] for edge in edges
+                              if edge["from"].startswith(("cell:", "ars:"))})
+    while stack:
+        node = stack.pop()
+        if node not in seen:
+            seen.add(node)
+            stack += forward.get(node, ())
+    return seen
+
+
+def against_layers(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
+                   named: dict[tuple[str, str], tuple[str, str]] | None = None) -> list[str]:
+    """The columns of a kit that P3 lets pass by their name in this list alone while the
+    rule of SME-85 counts them as used: such a column is not there for conformance alone,
+    and its name here would contradict that rule."""
+    named = COLUMNS if named is None else named
+    needed = set(orphans(columns, edges, bound, {}))
+    used = used_by_layers(edges, bound)
+    return sorted(column for column in needed & used
+                  if tuple(column.removeprefix("adam:").split(".", 1)) in named)
 
 
 def orphans(columns: dict[str, list[str]], edges: list[dict], bound: set[str],

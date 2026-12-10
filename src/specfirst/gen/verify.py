@@ -245,12 +245,16 @@ def p3(root: Path, kit_dir: Path, which: str, records: list[dict],
         from specfirst.gen import conformance
 
         bound = {element for entry in reached.values() for element in entry.get("binds", [])}
-        unused = conformance.orphans(expected, read_jsonl(folder / gold.GRAPH / "edges.jsonl"),
-                                     bound)
+        edges = read_jsonl(folder / gold.GRAPH / "edges.jsonl")
+        unused = conformance.orphans(expected, edges, bound)
         problems += [f"{name}: an ADaM column that no cell reads, no decision of the kit "
                      "sets and no conformance rule names" for name in unused]
+        named = sorted(set(conformance.orphans(expected, edges, bound, {})) - set(unused))
+        against = conformance.against_layers(expected, edges, bound)
         lines.append(f"ADaM columns unused: {len(unused)} (conformance list: "
-                     f"{len(conformance.COLUMNS)} columns)")
+                     f"{len(conformance.COLUMNS)} columns, {len(named)} of them needed here; "
+                     f"used by the rule of SME-85 all the same: {len(against)}"
+                     + (f": {', '.join(against)}" if against else "") + ")")
     return lines, problems
 
 

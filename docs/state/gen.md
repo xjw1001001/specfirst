@@ -611,6 +611,14 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   `terms.CT`. The structural probes `end_of_treatment_visit_shown` and
   `pvalue_column_shown` have a finder that finds nothing to find, as
   `output_shape` (P4 holds what they separate).
+- P3's conformance list (`conformance`): the six judged columns are one
+  SME point, SME-93 (base, 2026-12-10), taken with SME-85 (ADR-046
+  decision 1, track rounds: the layers printed, used and conformance of an
+  ADaM column). `conformance.against_layers` names a column the list lets
+  pass that SME-85's rule counts as used; P3's line gives the count per
+  kit, for the report of gen-2c. P3's own rule (ADR-048 decision 6) is
+  unchanged. SME block of this track: SME-93 to SME-99 (base,
+  2026-12-10); SME-100 on is real4's.
 - the gate gen-1b's probe coverage (`gate.probes_check` on
   `gate.M1_SEEDS`, run by hand without CORE, 2026-12-10): all four planted
   defects seen; every one of the 10 seeds 0 problems (76 or 79 pairs of
