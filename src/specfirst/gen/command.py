@@ -7,8 +7,8 @@
     specfirst gen kits --seed S --count N --out DIR [--first K]
     specfirst gen verify DIR [--no-mutation]
     specfirst gen natural requests|propose|readback-requests|readback|status ...
-    specfirst gen natural requests|propose --family m1|m2|h1 [--part I/N] ...
-    specfirst gen natural readback-requests|readback|status --templates [--filler] ...
+    specfirst gen natural requests|propose --family m1|m2 [--part I/N] ...
+    specfirst gen natural stand-in|readback-requests|readback|status --templates ...
     specfirst gen separate sep01|cdiscpilot01 [--vector house|own] [--full]
                            [--write-records] [--check FILE]
 
@@ -22,7 +22,9 @@ kit again from its files. `gen natural` is the loop of the natural form
 rewriter or a verifier gets, and stores and checks what they write back.
 With `--family` or `--templates` it works on the statement templates of the
 catalog, one phrasing family at a time (gen-3b, docs/decisions/ADR-049.md):
-a kit of any seed renders the accepted rewrite with its own values.
+a kit of any seed renders the accepted rewrite with its own values. A model
+writes m1 and m2; `stand-in` writes the test-only stand-in of the held-out
+family from the catalog's phrasings, and no model writes it.
 `gen separate` is P4 by class on a reference study (issue #30,
 docs/decisions/ADR-019.md): the test study SEP01 or the pilot's SDTM. On the
 pilot, `--vector own` is the identifiability matrix of std-2d
@@ -137,8 +139,8 @@ def _parser() -> argparse.ArgumentParser:
                             "mutation and print every difference")
     p_natural = actions.add_parser(
         "natural", help="the loop of the natural form: requests, proposals, read-back")
-    p_natural.add_argument("step", choices=("requests", "propose", "readback-requests",
-                                            "readback", "status"))
+    p_natural.add_argument("step", choices=("requests", "propose", "stand-in",
+                                            "readback-requests", "readback", "status"))
     p_natural.add_argument("file", nargs="?", help="propose, readback: the file a subagent "
                            "wrote")
     p_natural.add_argument("--kits", help="a folder of kits (kit-*) or one kit: the statements "
@@ -152,7 +154,7 @@ def _parser() -> argparse.ArgumentParser:
     p_natural.add_argument("--seconds", type=int, help="time of the call, as reported")
     p_natural.add_argument("--message", help="propose, readback: the final message of the "
                            "subagent, kept beside its answer")
-    p_natural.add_argument("--family", choices=("m1", "m2", "h1"), help="requests, propose: "
+    p_natural.add_argument("--family", choices=("m1", "m2"), help="requests, propose: "
                            "the phrasing family whose rewrites of the catalog's statement "
                            "templates are asked for or stored (ADR-049)")
     p_natural.add_argument("--templates", action="store_true", help="readback-requests, "
@@ -451,6 +453,10 @@ def _families(catalog, store, args: argparse.Namespace) -> int:
     if args.step in ("requests", "propose") and not args.family:
         print("give --family")
         return 2
+    if args.step == "stand-in":
+        for line in families.stand_in(catalog, store, wanted):
+            print(line)
+        store.save()
     if args.step in ("requests", "readback-requests"):
         if not args.out:
             print("give --out")
@@ -512,10 +518,14 @@ def _families(catalog, store, args: argparse.Namespace) -> int:
                       and families._waiting(store, record))
         ratios = [one["likeness"] for one in accepted if "likeness" in one]
         median = f"{statistics.median(ratios):.3f}" if ratios else "-"
-        print(f"  {family}: {len(accepted)} of {len(wanted)} accepted ({len(by_template)} by "
-              f"a phrasing of the catalog), {waiting} waiting for a read-back, "
-              f"{len(wanted) - len(accepted) - waiting} to write; median likeness to the "
-              f"standard form {median}")
+        given_up = sum(1 for record in mine.values() if not record.get("accepted")
+                       and not families._waiting(store, record)
+                       and families._written(record) >= families.MAX_ATTEMPTS)
+        print(f"  {family}{' (test-only stand-in)' if family in families.TEST_ONLY else ''}: "
+              f"{len(accepted)} of {len(wanted)} accepted ({len(by_template)} by a phrasing "
+              f"of the catalog), {waiting} waiting for a read-back, {given_up} given up, "
+              f"{len(wanted) - len(accepted) - waiting - given_up} to write; median likeness "
+              f"to the standard form {median}")
     return 0
 
 

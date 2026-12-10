@@ -413,6 +413,10 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
                 "stated": sum(1 for s in state.values() if s == "stated"),
                 "asked": [a["decision"] for a in asked],
                 "paragraphs": sources, "families": counted}
+    # A kit written in a stand-in says so: no exam may count it (ADR-049, decision 4).
+    stand_ins = [family for family in families.TEST_ONLY if counted.get(family)]
+    if stand_ins:
+        manifest["test_only"] = stand_ins
     return records, manifest
 
 

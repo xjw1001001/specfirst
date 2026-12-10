@@ -10,9 +10,13 @@ every seed and holds no statement of any kit.
 
 Families (decision 3 of ADR-049):
 
-    m1   reworded, the rules of gen-3a
-    m2   moved further from the standard form
-    h1   held out for the exam (PLAN.md section 6.7): only a sealed kit uses it
+    m1       reworded, the rules of gen-3a; written by a model
+    m2       moved further from the standard form; written by a model
+    h0-test  the public stand-in of the family held out for the exam (PLAN.md section
+             6.7), marked test-only: the catalog's phrasing behind a fixed lead-in, never
+             written by a model; only a sealed kit uses it. The real held-out family is
+             written in gen-3c, encrypted to the exam's recipient; no text of it exists
+             before then (decision 4, the owner's answer to Q4)
 
 The two checks of section 6.6, for a template (decision 2):
 
@@ -20,14 +24,17 @@ The two checks of section 6.6, for a template (decision 2):
                one; rendered with probe values, it keeps every token of the statement
                (`natural.slot_problems`); a kit's paragraph passes the same check with
                the kit's own values
-    read-back  a verifier with a fresh context reads the rewrite rendered with probe
-               values (every number distinct, so that two exchanged slots show) and
-               gives the alternative, the value of each of its slots, and whether the
-               paragraph states the rule exactly (nothing added, nothing left out)
+    read-back  a verifier with a fresh context reads the rewrite in two renderings:
+               `probe`, every number distinct from the others and from the numbers of
+               the statement (two exchanged slots show), and `edge`, numbers 1 and 0, a
+               list of one item, the longest text and output (agreement and ambiguity
+               that one rendering hides); for each it gives the alternative, the value of
+               each slot, and whether the paragraph states the rule exactly. Every
+               request also holds planted items (`decoys`)
 
 Store: `<store>/families/<family>.jsonl`, one record per template, append only. The gate
 never calls a model: it renders, runs the slot check again, and holds the recorded
-read-back of exactly the accepted text (by its hash) against gold.
+read-backs of exactly the accepted text (bound to its SHA-256) against gold.
 """
 
 from __future__ import annotations
@@ -40,15 +47,21 @@ import re
 from specfirst.compile import catalog as catalogs
 from specfirst.compile.slots import SCALARS, SlotError, render_value
 from specfirst.compile.standard_form import StandardForm, StandardFormError, compile_template
-from specfirst.gen import natural
+from specfirst.gen import decisions, natural
 from specfirst.gen.rng import Stream
 
-FAMILIES = ("m1", "m2", "h1")
+FAMILIES = ("m1", "m2", "h0-test")
 OPEN = ("m1", "m2")  # the families of train, dev and test kits
-HELD_OUT = "h1"  # the family of sealed kits only (PLAN.md section 6.7)
-# The phrasing of the catalog that follows three failed rewrites of a family.
-FALLBACK = {"m1": "plain", "m2": "formal", "h1": "brief"}
-MAX_LIKENESS_MEDIAN = 0.75  # the median likeness to the standard form of m2 and h1, at most
+WRITTEN = OPEN  # the families a model writes
+HELD_OUT = decisions.HELD_OUT["phrasing"]  # the family of sealed kits only (section 6.7)
+TEST_ONLY = ("h0-test",)  # stand-ins: no exam may count a kit written in one
+STAND_IN_LEAD = "As set out here, "  # what makes the stand-in's runs of words its own
+# The phrasing of the catalog that a family takes after three failed rewrites (the
+# stand-in: at once), then the others, then the statement (not for an open family).
+FALLBACK = {"m1": "plain", "m2": "formal", "h0-test": "brief"}
+MAX_ATTEMPTS = 6  # rewrites of one template by the model, at most
+MAX_LIKENESS_MEDIAN = 0.75  # the median likeness of m2 to the standard form, at most
+RENDERINGS = ("probe", "edge")
 
 # What every rewriter is told; then the rules of its family. The briefs of the families are
 # a wording choice, per recommendation, pending SME review (ADR-049, decision 3).
@@ -77,12 +90,6 @@ FAMILY_RULES = {
            "active for passive or passive for active), and replace its ordinary words with "
            "others of the same meaning. Placeholders may stand in another order than in the "
            "template where the meaning allows. The meaning must stay exactly the same.",),
-    "h1": ("Write as the analysis plan of another sponsor would, in a register of its own: "
-           "name the concept first and then define it (for example 'Treatment-emergent "
-           "period: ...' or 'For the analysis, X is defined as ...'), in the present tense, "
-           "without 'will', and with other ordinary words than the template's. Placeholders "
-           "may stand in another order than in the template where the meaning allows. The "
-           "meaning must stay exactly the same.",),
 }
 READBACK_RULES = (
     "For each item, read the paragraph alone and pick the one alternative whose rule the "
@@ -181,6 +188,92 @@ def probe_value(catalog: catalogs.Catalog, template: Template) -> dict:
     return value
 
 
+def _edge_options(slot, number: int) -> list:
+    """What the edge rendering tries for a slot, in order: `number` (1 or 0) and the
+    other, then the bounds; the longest choice or text; a list or table of one item."""
+    numeric = (slot.item_type or slot.type) in ("int", "number")
+    examples = list(slot.examples)
+    if slot.type in SCALARS:
+        if numeric:
+            bounds = [int(bound) for bound in (slot.minimum, slot.maximum) if bound is not None]
+            return [number, 1 - number, *bounds]
+        texts = [*(slot.choices or ()), *examples]
+        return sorted(texts, key=lambda text: (-len(str(text)), str(text)))
+    if slot.item_type:
+        items = [item for example in examples for item in example]
+        one = [[number], [1 - number]] if numeric else [
+            [item] for item in sorted(items, key=lambda text: (-len(str(text)), str(text)))]
+        return [*one, *examples]
+    return [list(example[:1]) for example in examples if example] + examples
+
+
+def edge_of(catalog: catalogs.Catalog, template: Template) -> dict | None:
+    """The second rendering of a template's read-back, {"unit", "value"}: where {output}
+    stands, the unit of the entry with the longest phrase; numbers 1 and 0 by turns
+    (singular, and plural with zero); a list or table of one item; the longest text or
+    choice. A slot whose edge value the alternative refuses keeps its probe value. None
+    when it would render as the probe rendering does (no slot, one unit)."""
+    entry = catalog.entries[template.entry]
+    alternative = entry.alternative(template.alternative)
+    form = StandardForm(catalog)
+    probe = probe_value(catalog, template)
+    unit = template.unit
+    if entry.per_family:
+        unit = sorted(entry.units, key=lambda one: (-len(catalog.units[one].phrase), one))[0]
+    value: dict = {"rule": template.alternative}
+    number = 1
+    for slot in alternative.slots:
+        chosen = probe[slot.name]
+        options = _edge_options(slot, number)
+        # A value other than the probe's first: the probe's may already be the longest.
+        for option in [one for one in options if one != chosen] + [chosen]:
+            try:
+                render_value(slot, option)
+            except (SlotError, TypeError, ValueError):
+                continue
+            chosen = option
+            break
+        value[slot.name] = chosen
+        if (slot.item_type or slot.type) in ("int", "number"):
+            number = 1 - number
+    for slot in alternative.slots:
+        try:
+            form.check_value(template.entry, unit, value)
+            break
+        except (StandardFormError, SlotError):
+            value[slot.name] = probe[slot.name]
+    form.check_value(template.entry, unit, value)
+    if unit == template.unit and value == probe:
+        return None
+    return {"unit": unit, "value": value}
+
+
+def rendering(record: dict, name: str) -> tuple[str, dict]:
+    """(unit, value) of a rendering of a stored record."""
+    if name == "probe":
+        return record["unit"], record["probe"]
+    return record["edge"]["unit"], record["edge"]["value"]
+
+
+def renderings(record: dict) -> list[str]:
+    """The renderings a record's read-back needs."""
+    return ["probe", "edge"] if record.get("edge") else ["probe"]
+
+
+def text_hash(text: str) -> str:
+    """What a recorded read-back is bound to: the SHA-256 of the rewrite's text."""
+    return hashlib.sha256(text.encode("ascii")).hexdigest()
+
+
+def stand_in_text(text: str) -> str:
+    """The stand-in's paragraph of a phrasing: the phrasing behind `STAND_IN_LEAD`, with a
+    first word in capitals kept and any other first word lowered."""
+    first = text.split(" ", 1)[0]
+    if re.fullmatch(r"[A-Z][a-z]+(-[a-z]+)*[,.]?", first):
+        text = text[:1].lower() + text[1:]
+    return STAND_IN_LEAD + text
+
+
 def render(catalog: catalogs.Catalog, entry_id: str, unit: str, value: dict, text: str) -> str:
     """A rewrite of a template with the value of a decision put in: slots in their canonical
     form, `{output}` as the unit's phrase; a paragraph that starts with it is capitalized."""
@@ -273,10 +366,75 @@ def choose(store: natural.Store, template: Template, split: str | None,
 # ---- the loop: requests and answers -------------------------------------------------------
 
 
+def bound(store: natural.Store, attempt: dict, name: str | None = None) -> list[dict]:
+    """The read-backs of an attempt that count and that read its text as it stands (by its
+    hash), of one rendering or of all."""
+    sha = text_hash(attempt["text"])
+    return [item for item in store.readbacks(attempt) if item.get("template_sha256") == sha
+            and (name is None or item.get("rendering") == name)]
+
+
+def state(store: natural.Store, record: dict, attempt: dict) -> str:
+    """`refused` (its slot check or sameness check failed), `failed` (a read-back of a
+    rendering disagrees), `agrees` (every rendering has an agreeing read-back) or
+    `waiting`."""
+    if attempt["slots"] or attempt.get("same"):
+        return "refused"
+    found = bound(store, attempt)
+    if any(not item["agrees"] for item in found):
+        return "failed"
+    if all(any(item["agrees"] for item in bound(store, attempt, name))
+           for name in renderings(record)):
+        return "agrees"
+    return "waiting"
+
+
+def failed(store: natural.Store, record: dict) -> int:
+    """The model's attempts of a record that failed."""
+    return sum(1 for attempt in record["attempts"] if attempt["by"] != "template"
+               and state(store, record, attempt) in ("refused", "failed"))
+
+
+def _written(record: dict) -> int:
+    return sum(1 for attempt in record["attempts"] if attempt["by"] != "template")
+
+
 def _waiting(store: natural.Store, record: dict) -> bool:
-    """An attempt passed its slot check and waits for its read-back."""
-    return any(not attempt["slots"] and not store.readbacks(attempt)
-               for attempt in record["attempts"])
+    """An attempt passed its checks and waits for a read-back."""
+    return any(state(store, record, attempt) == "waiting" for attempt in record["attempts"])
+
+
+def _plain(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def same_problems(store: natural.Store, family: str, template: Template, text: str,
+                  attempt: dict | None = None) -> list[str]:
+    """Why the text of an open family is no rewrite of its own: it is the template's
+    statement, or a text of the other open family that is accepted or waits for its
+    read-back (the owner's answer to Q3)."""
+    if family not in OPEN:
+        return []
+    problems = []
+    if _plain(text) == _plain(template.statement):
+        problems.append("the text is the standard form of the template")
+    for other in OPEN:
+        record = store.families.get(other, {}).get(template.key)
+        if other == family or not record:
+            continue
+        theirs = [one for one in record["attempts"] if one is not attempt and (
+            record.get("accepted") == one["n"] or state(store, record, one) == "waiting")]
+        if any(_plain(one["text"]) == _plain(text) for one in theirs):
+            problems.append(f"the text is the {other} text of the template")
+    return problems
+
+
+def _new_record(catalog: catalogs.Catalog, family: str, template: Template) -> dict:
+    return {"key": template.key, "family": family, "entry": template.entry,
+            "alternative": template.alternative, "statement": template.statement,
+            "unit": template.unit, "probe": probe_value(catalog, template),
+            "edge": edge_of(catalog, template), "attempts": [], "accepted": None,
+            **({"test_only": True} if family in TEST_ONLY else {})}
 
 
 def _part(key: str, part: tuple[int, int] | None) -> bool:
@@ -295,11 +453,13 @@ def _slot_notes(catalog: catalogs.Catalog, template: Template) -> list[dict]:
 def rewrite_request(catalog: catalogs.Catalog, store: natural.Store, family: str,
                     wanted: list[Template], part: tuple[int, int] | None = None) -> dict:
     """The request of a rewriter of one family: the templates that need a rewrite."""
+    if family not in WRITTEN:
+        raise FamilyError(f"a model writes the families {', '.join(WRITTEN)}, not '{family}'")
     mine = records(store, family)
     items = []
     for template in sorted(wanted, key=lambda one: one.key):
         record = mine.get(template.key)
-        if record and (record.get("accepted") or store.failed(record) >= natural.MAX_FAILED
+        if record and (record.get("accepted") or _written(record) >= MAX_ATTEMPTS
                        or _waiting(store, record)):
             continue
         if not _part(template.key, part):
@@ -315,7 +475,10 @@ def rewrite_request(catalog: catalogs.Catalog, store: natural.Store, family: str
 
 def propose(catalog: catalogs.Catalog, store: natural.Store, family: str,
             wanted: list[Template], answer: dict, call: str) -> list[str]:
-    """Store the rewrites a rewriter wrote, each with the problems of its slot check."""
+    """Store the rewrites a rewriter wrote, each with the problems of its slot check and of
+    its sameness check."""
+    if family not in WRITTEN:
+        raise FamilyError(f"a model writes the families {', '.join(WRITTEN)}, not '{family}'")
     mine = records(store, family)
     by_key = {template.key: template for template in wanted}
     lines = []
@@ -325,63 +488,87 @@ def propose(catalog: catalogs.Catalog, store: natural.Store, family: str,
             lines.append(f"{key}: not a template of the request; ignored")
             continue
         template = by_key[key]
-        record = mine.setdefault(key, {
-            "key": key, "family": family, "entry": template.entry,
-            "alternative": template.alternative, "statement": template.statement,
-            "unit": template.unit, "probe": probe_value(catalog, template), "attempts": [],
-            "accepted": None})
-        if record.get("accepted") or store.failed(record) >= natural.MAX_FAILED:
+        record = mine.setdefault(key, _new_record(catalog, family, template))
+        if record.get("accepted") or _written(record) >= MAX_ATTEMPTS:
             lines.append(f"{key}: accepted or given up already; ignored")
             continue
         if _waiting(store, record):
             lines.append(f"{key}: an attempt waits for its read-back; ignored")
             continue
         problems = rewrite_problems(catalog, template, text)
+        same = same_problems(store, family, template, text)
         attempt = {"n": len(record["attempts"]) + 1, "by": call, "text": text,
-                   "slots": problems, "readback": None}
+                   "slots": problems, "readback": None,
+                   **({"same": same} if same else {})}
         if not problems:
             attempt["likeness"] = likeness(catalog, template, text)
         record["attempts"].append(attempt)
         lines.append(f"{key} {template.entry}/{template.alternative} {family}: attempt "
-                     f"{attempt['n']}: " + ("slots ok, likeness "
-                                            f"{attempt['likeness']}" if not problems else
-                                            "SLOTS: " + "; ".join(problems)))
+                     f"{attempt['n']}: " + ("SLOTS: " + "; ".join(problems) if problems else
+                                            "SAME: " + "; ".join(same) if same else
+                                            f"slots ok, likeness {attempt['likeness']}"))
         _fall_back(catalog, store, family, template, record, lines)
+    return lines
+
+
+def stand_in(catalog: catalogs.Catalog, store: natural.Store, wanted: list[Template]
+             ) -> list[str]:
+    """The records of the test-only stand-in of the held-out family: for each template the
+    first of the catalog's phrasings (then the statement) that passes the slot check, behind
+    `STAND_IN_LEAD`; read back like any other attempt. No model writes it."""
+    lines = []
+    for family in TEST_ONLY:
+        mine = records(store, family)
+        for template in sorted(wanted, key=lambda one: one.key):
+            record = mine.setdefault(template.key, _new_record(catalog, family, template))
+            _fall_back(catalog, store, family, template, record, lines)
     return lines
 
 
 def _fall_back(catalog: catalogs.Catalog, store: natural.Store, family: str,
                template: Template, record: dict, lines: list[str]) -> None:
-    """After the third failed rewrite, the catalog's phrasing of the family is the next
-    attempt, read back like any other; when no phrasing of the alternative passes the slot
-    check, the statement of the template itself."""
-    if store.failed(record) < natural.MAX_FAILED or any(a["by"] == "template"
-                                                        for a in record["attempts"]):
+    """The catalog's phrasings as attempts, read back like any other: for an open family
+    after three failed rewrites, for the stand-in at once. The family's phrasing first, then
+    the others, then the statement (the stand-in's only); one at a time, each after the
+    last one failed. A few phrasings of the frozen catalogs fail the slot check (a unit word
+    before its number); an open family's phrasing may be the other family's text. When none
+    is left, the model writes again, up to `MAX_ATTEMPTS` rewrites."""
+    if record.get("accepted") or _waiting(store, record):
         return
-    phrasings = catalog.read_yaml(catalog.entries[template.entry].phrasings)["alternatives"]
-    # The family's phrasing first, then the others: a few phrasings of the frozen catalogs
-    # fail the slot check (a unit word before its number), and the first that passes is
-    # taken; when none passes, the statement; when not even that passes, the family's
-    # phrasing is stored with its problems.
+    if family not in TEST_ONLY and failed(store, record) < natural.MAX_FAILED:
+        return
+    phrasings = (catalog.read_yaml(catalog.entries[template.entry].phrasings)["alternatives"]
+                 .get(template.alternative) or {})
     order = [FALLBACK[family], *(name for name in ("plain", "formal", "brief")
                                  if name != FALLBACK[family])]
-    tried = [(name, phrasings[template.alternative][name]) for name in order
-             if name in phrasings[template.alternative]] + [("statement", template.statement)]
-    checked = [(name, text, rewrite_problems(catalog, template, text)) for name, text in tried]
-    name, text, problems = next((one for one in checked if not one[2]), checked[0])
-    record["attempts"].append({"n": len(record["attempts"]) + 1, "by": "template",
-                               "phrasing": name, "text": text, "slots": problems,
-                               "readback": None,
-                               **({"likeness": likeness(catalog, template, text)}
-                                  if not problems else {})})
-    lines.append(f"{template.key} {template.entry}/{template.alternative} {family}: "
-                 f"{natural.MAX_FAILED} failed rewrites: the phrasing '{name}' is "
-                 f"attempt {len(record['attempts'])}")
+    tried = {attempt.get("phrasing") for attempt in record["attempts"]
+             if attempt["by"] == "template"}
+    candidates = [(name, phrasings[name]) for name in order if name in phrasings]
+    candidates.append(("statement", template.statement))
+    for name, text in candidates:
+        if name in tried:
+            continue
+        text = stand_in_text(text) if family in TEST_ONLY else text
+        if rewrite_problems(catalog, template, text) or same_problems(store, family, template,
+                                                                      text):
+            continue
+        record["attempts"].append({"n": len(record["attempts"]) + 1, "by": "template",
+                                   "phrasing": name, "text": text, "slots": [],
+                                   "readback": None,
+                                   "likeness": likeness(catalog, template, text)})
+        lines.append(f"{template.key} {template.entry}/{template.alternative} {family}: "
+                     f"the phrasing '{name}' is attempt {len(record['attempts'])}")
+        return
+    lines.append(f"{template.key} {template.entry}/{template.alternative} {family}: no "
+                 "phrasing of the catalog is left" + (
+                     "" if family in TEST_ONLY or _written(record) >= MAX_ATTEMPTS
+                     else "; the model writes again"))
 
 
-def item_of(record: dict, attempt: dict) -> str:
-    """The opaque ID of one read-back item."""
-    return natural.item_of(f"{record['family']}/{record['key']}#{attempt['n']}", attempt["text"])
+def item_of(record: dict, attempt: dict, name: str = "probe") -> str:
+    """The opaque ID of one read-back item: a rendering of an attempt."""
+    return natural.item_of(f"{record['family']}/{record['key']}#{attempt['n']}/{name}",
+                           attempt["text"])
 
 
 def _shape(slot) -> str:
@@ -404,8 +591,9 @@ def readback_question(catalog: catalogs.Catalog, template: Template) -> dict:
 
 
 def _waiting_items(store: natural.Store, part: tuple[int, int] | None = None
-                   ) -> list[tuple[dict, dict, Template, str]]:
-    """(record, attempt, template, item ID) of every attempt that waits for its read-back."""
+                   ) -> list[tuple[dict, dict, Template, str, str]]:
+    """(record, attempt, template, rendering, item ID) of every rendering of an attempt
+    that waits for its read-back; the renderings of one attempt go to one part."""
     found = []
     for family in sorted(store.families):
         for key in sorted(store.families[family]):
@@ -413,12 +601,18 @@ def _waiting_items(store: natural.Store, part: tuple[int, int] | None = None
             template = Template(record["entry"], record["alternative"], record["statement"],
                                 record["unit"])
             for attempt in record["attempts"]:
-                if attempt["slots"] or store.readbacks(attempt):
+                if state(store, record, attempt) != "waiting" or not _part(
+                        item_of(record, attempt), part):
                     continue
-                item = item_of(record, attempt)
-                if _part(item, part):
-                    found.append((record, attempt, template, item))
+                found += [(record, attempt, template, name, item_of(record, attempt, name))
+                          for name in renderings(record) if not bound(store, attempt, name)]
     return found
+
+
+def paragraph_of(catalog: catalogs.Catalog, record: dict, attempt: dict, name: str) -> str:
+    """An attempt rendered as the verifier reads it."""
+    unit, value = rendering(record, name)
+    return render(catalog, record["entry"], unit, value, attempt["text"])
 
 
 # ---- decoys: the verifier is a checker, and counts only after it fails on planted items ----
@@ -443,24 +637,26 @@ def decoys(catalog: catalogs.Catalog, store: natural.Store,
            part: tuple[int, int] | None = None) -> dict[str, dict]:
     """The planted items of the read-back of every waiting attempt, by item ID: `of` (the
     item it shadows), `kind` (added or other), `alternative` (the one the paragraph is
-    rendered from), `paragraph` and what the verifier is shown."""
+    rendered from), `paragraph` and what the verifier is shown. The probe rendering of an
+    attempt gets the condition added; its last rendering, another alternative's statement
+    in the same unit."""
     form = StandardForm(catalog)
     found: dict[str, dict] = {}
-    for record, attempt, template, item in _waiting_items(store, part):
+    for record, attempt, template, name, item in _waiting_items(store, part):
         shown = readback_question(catalog, template)
-        paragraph = render(catalog, record["entry"], record["unit"], record["probe"],
-                           attempt["text"])
-        added = f"{paragraph} {DECOY_CONDITIONS[_index(item, len(DECOY_CONDITIONS))]}"
-        found[natural.item_of(f"decoy-added/{item}", added)] = {
-            "of": item, "kind": "added", "alternative": record["alternative"],
-            "paragraph": added, "shown": shown}
+        if name == "probe":
+            paragraph = paragraph_of(catalog, record, attempt, name)
+            added = f"{paragraph} {DECOY_CONDITIONS[_index(item, len(DECOY_CONDITIONS))]}"
+            found[natural.item_of(f"decoy-added/{item}", added)] = {
+                "of": item, "kind": "added", "alternative": record["alternative"],
+                "paragraph": added, "shown": shown}
         others = [one for one in catalog.entries[record["entry"]].alternatives
                   if one.id != record["alternative"]]
-        if others:
+        if others and name == renderings(record)[-1]:
             other = others[_index(item, len(others))]
-            text = form.render(record["entry"], record["unit"],
-                               probe_value(catalog, template_of(catalog, record["entry"],
-                                                                other.id)))
+            unit, _ = rendering(record, name)
+            text = form.render(record["entry"], unit, probe_value(
+                catalog, template_of(catalog, record["entry"], other.id)))
             found[natural.item_of(f"decoy-other/{item}", text)] = {
                 "of": item, "kind": "other", "alternative": other.id, "paragraph": text,
                 "shown": shown}
@@ -519,10 +715,9 @@ def readback_request(catalog: catalogs.Catalog, store: natural.Store,
     `filler`, the filler paragraphs that were not yet read against the questions of every
     entry of the catalog, and a planted one."""
     items = []
-    for record, attempt, template, item in _waiting_items(store, part):
-        items.append({"item": item, "paragraph": render(
-            catalog, record["entry"], record["unit"], record["probe"], attempt["text"]),
-            **readback_question(catalog, template)})
+    for record, attempt, template, name, item in _waiting_items(store, part):
+        items.append({"item": item, "paragraph": paragraph_of(catalog, record, attempt, name),
+                      **readback_question(catalog, template)})
     for item, decoy in decoys(catalog, store, part).items():
         items.append({"item": item, "paragraph": decoy["paragraph"], **decoy["shown"]})
     shown = []
@@ -573,11 +768,12 @@ def value_problems(catalog: catalogs.Catalog, entry_id: str, value: dict,
 
 
 def readback(catalog: catalogs.Catalog, store: natural.Store, answer: dict, call: str) -> list[str]:
-    """Record the verifier's answers. An attempt is accepted when the pick is the alternative
-    of its template, every slot value is the probe value it was rendered with, and the
-    paragraph states the rule exactly. Three failed attempts lead to the catalog's phrasing.
-    When the answer misses a planted item, nothing of it is recorded. Returns one line per
-    item."""
+    """Record the verifier's answers. A rendering agrees when the pick is the alternative of
+    its template, every slot value is the value it was rendered with, and the paragraph
+    states the rule exactly; an attempt is accepted when every rendering agrees, and fails
+    when one does not. Three failed attempts lead to the catalog's phrasings. Each read-back
+    is bound to the hash of the text it read. When the answer misses a planted item,
+    nothing of it is recorded. Returns one line per item."""
     planted, missed = check_decoys(catalog, store, answer)
     if missed:
         return [f"DECOY MISSED: {line}" for line in missed] + [
@@ -589,38 +785,37 @@ def readback(catalog: catalogs.Catalog, store: natural.Store, answer: dict, call
               for item in answer.get("filler") or []}
     marker = store.abstention(call)
     lines = [f"call {call}: {planted} planted items, none missed"]
-    for family in sorted(store.families):
-        for key in sorted(store.families[family]):
-            record = store.families[family][key]
-            for attempt in record["attempts"]:
-                item = item_of(record, attempt)
-                if store.readbacks(attempt) or attempt["slots"] or item not in answers:
-                    continue
-                given = answers[item]
-                pick = str(given.get("pick"))
-                values = value_problems(catalog, record["entry"], record["probe"],
-                                        given.get("values")) \
-                    if pick == record["alternative"] else []
-                exact = given.get("exact") is True
-                agrees = pick == record["alternative"] != marker and not values and exact
-                made = {"pick": pick, "values": given.get("values"), "exact": exact,
-                        "agrees": agrees, "by": call, "decoys": calibration}
-                if values:
-                    made["value_problems"] = values
-                if pick == marker:
-                    ids = {one.id for one in catalog.entries[record["entry"]].alternatives}
-                    made["ambiguous" if marker in ids else "abstained"] = True
-                if attempt.get("readback") is None:
-                    attempt["readback"] = made
-                else:
-                    attempt.setdefault("again", []).append(made)
-                if agrees and not record.get("accepted"):
-                    record["accepted"] = attempt["n"]
-                why = (f"read back as {pick}" if pick != record["alternative"] else
-                       "; ".join(values) if values else "not exact" if not exact else "")
-                lines.append(f"{key} {record['entry']}/{record['alternative']} {family}: "
-                             f"attempt {attempt['n']}: " + ("ACCEPTED" if agrees else
-                                                            f"MISMATCH ({why})"))
+    for record, attempt, _, name, item in _waiting_items(store):
+        if item not in answers:
+            continue
+        given = answers[item]
+        pick = str(given.get("pick"))
+        _, value = rendering(record, name)
+        values = value_problems(catalog, record["entry"], value, given.get("values")) \
+            if pick == record["alternative"] else []
+        exact = given.get("exact") is True
+        agrees = pick == record["alternative"] != marker and not values and exact
+        made = {"pick": pick, "values": given.get("values"), "exact": exact,
+                "agrees": agrees, "by": call, "rendering": name,
+                "template_sha256": text_hash(attempt["text"]), "decoys": calibration}
+        if values:
+            made["value_problems"] = values
+        if pick == marker:
+            ids = {one.id for one in catalog.entries[record["entry"]].alternatives}
+            made["ambiguous" if marker in ids else "abstained"] = True
+        if attempt.get("readback") is None:
+            attempt["readback"] = made
+        else:
+            attempt.setdefault("again", []).append(made)
+        why = (f"read back as {pick}" if pick != record["alternative"] else
+               "; ".join(values) if values else "not exact" if not exact else "")
+        lines.append(f"{record['key']} {record['entry']}/{record['alternative']} "
+                     f"{record['family']}: attempt {attempt['n']}, {name}: " + (
+                         "agrees" if agrees else f"MISMATCH ({why})"))
+        if not record.get("accepted") and state(store, record, attempt) == "agrees":
+            record["accepted"] = attempt["n"]
+            lines.append(f"{record['key']} {record['entry']}/{record['alternative']} "
+                         f"{record['family']}: attempt {attempt['n']}: ACCEPTED")
     everything = sorted(catalog.entries)
     for record in store.filler.values():
         item = natural.item_of("filler", record["text"])
@@ -679,25 +874,39 @@ def paragraph_problems(catalog: catalogs.Catalog, store: natural.Store, record: 
 
 def readback_problems(catalog: catalogs.Catalog, store: natural.Store, template: Template,
                       record: dict) -> list[str]:
-    """Why the accepted rewrite of a stored record does not stand: its slot check again, its
-    probe value, and a recorded read-back held again against gold (the alternative, every
-    slot value as rendered, exact). The flag `agrees` the loop wrote is not trusted."""
+    """Why the accepted rewrite of a stored record does not stand: its slot check and its
+    sameness check again, its two renderings, and for each a recorded read-back of exactly
+    its text (by hash) held again against gold (the alternative, every slot value as
+    rendered, exact), from a call that caught its planted items. The flag `agrees` the loop
+    wrote is not trusted."""
     if not record.get("accepted"):
         return ["the template has no accepted rewrite"]
     attempt = record["attempts"][record["accepted"] - 1]
     problems = [f"slot check of the template: {problem}"
                 for problem in rewrite_problems(catalog, template, attempt["text"])]
+    problems += [f"sameness: {problem}" for problem in same_problems(
+        store, record.get("family", ""), template, attempt["text"], attempt)]
+    if record.get("family") in TEST_ONLY and record.get("test_only") is not True:
+        problems.append("the record of a stand-in is not marked test-only")
     if record.get("probe") != probe_value(catalog, template):
         problems.append("the probe value of the record is not the template's")
         return problems
-    agreeing = [item for item in store.readbacks(attempt)
-                if item.get("pick") == template.alternative and item.get("exact") is True
-                and not value_problems(catalog, template.entry, record["probe"],
-                                       item.get("values"))]
-    if not agreeing:
-        problems.append("no agreeing read-back of the accepted rewrite")
-    elif not any(calibrated(item) for item in agreeing):
-        problems.append("no agreeing read-back of a call that caught its planted items")
+    if record.get("edge") != edge_of(catalog, template):
+        problems.append("the edge value of the record is not the template's")
+        return problems
+    if not bound(store, attempt):
+        problems.append("no read-back of the accepted rewrite for the hash of its text")
+        return problems
+    for name in renderings(record):
+        _, value = rendering(record, name)
+        agreeing = [item for item in bound(store, attempt, name)
+                    if item.get("pick") == template.alternative and item.get("exact") is True
+                    and not value_problems(catalog, template.entry, value, item.get("values"))]
+        if not agreeing:
+            problems.append(f"no agreeing read-back of the accepted rewrite, {name} rendering")
+        elif not any(calibrated(item) for item in agreeing):
+            problems.append(f"no agreeing read-back of a call that caught its planted items, "
+                            f"{name} rendering")
     return problems
 
 

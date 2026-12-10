@@ -1,10 +1,11 @@
 """Phrasing families written by a model (specfirst.gen.natural_families; gen-3b, ADR-049).
 
 Each check is first held against planted defects (rule R5): a rewrite that drops or doubles
-a placeholder, changes a number or adds a word in capitals; a read-back that picks another
-alternative, reads two exchanged slots, or finds the rule not stated exactly; a sealed kit
-with an open family and a train kit with the held-out one; a reading note that quotes the
-held-out family.
+a placeholder, changes a number or adds a word in capitals, or is the standard form or the
+other open family's text; a read-back that picks another alternative, reads two exchanged
+slots, finds the rule not stated exactly, disagrees on the edge rendering, or read another
+text than the one accepted; a verifier that misses a planted item; a sealed kit with an open
+family and a train kit with the held-out stand-in; a reading note that quotes the stand-in.
 """
 
 from __future__ import annotations
@@ -84,6 +85,21 @@ def test_every_template_of_the_catalog_has_a_probe_value_and_a_key(catalog):
     probe = families.probe_value(catalog, _template(catalog, DECIMALS, "stated_decimals"))
     numbers = [probe[name] for name in ("mean", "sd", "median", "range")]
     assert len(set(numbers)) == 4
+    # The edge rendering: numbers 1 and 0 by turns, a list of one item, the longest output.
+    edges = {one.key: families.edge_of(catalog, one) for one in found}
+    for template in found:
+        edge = edges[template.key]
+        if edge is not None:
+            form.render(template.entry, edge["unit"], edge["value"])
+    # Every template with a slot has one; one without a slot, where its output may stand
+    # in a unit of a longer phrase.
+    plain = [one.key for one in found if edges[one.key] is None and catalog.entries[
+        one.entry].alternative(one.alternative).slots]
+    assert plain == []
+    edge = families.edge_of(catalog, _template(catalog, DECIMALS, "stated_decimals"))
+    assert {edge["value"][name] for name in ("mean", "sd", "median", "range")} <= {0, 1}
+    window = families.edge_of(catalog, _template(catalog, "ae.teae.end", "last_dose_plus_days"))
+    assert window["value"]["days"] == 1
     assert families.templates(catalog, ("tfl-ae-summary",)) and all(
         "tfl-ae-summary" in catalog.entries[one.entry].units
         for one in families.templates(catalog, ("tfl-ae-summary",)))
@@ -149,12 +165,22 @@ def _one(catalog, store: natural.Store, request: dict) -> dict:
     return found[0]
 
 
-def _answer(catalog, store: natural.Store, request: dict, picks: dict,
+def _right(catalog, record: dict, name: str) -> tuple[str, dict, bool]:
+    """What a verifier that reads right answers for a rendering of a record."""
+    _, value = families.rendering(record, name)
+    alternative = catalog.entries[record["entry"]].alternative(record["alternative"])
+    return record["alternative"], {slot.name: natural._scalars(slot, value[slot.name])
+                                   for slot in alternative.slots}, True
+
+
+def _answer(catalog, store: natural.Store, request: dict, judge=None,
             catch: bool = True) -> dict:
-    """The verifier, played by the test: `picks` maps a paragraph to (pick, values, exact).
-    It answers the planted items right; without `catch` it reads a paragraph with a
-    condition added as exact."""
+    """The verifier, played by the test: `judge(record, rendering)` gives (pick, values,
+    exact), or None for the right answer. It answers the planted items right; without
+    `catch` it reads a paragraph with a condition added as exact."""
     planted = families.decoys(catalog, store)
+    waiting = {item: (record, name)
+               for record, _, _, name, item in families._waiting_items(store)}
     items = []
     for item in request["items"]:
         decoy = planted.get(item["item"])
@@ -162,7 +188,8 @@ def _answer(catalog, store: natural.Store, request: dict, picks: dict,
             items.append({"item": item["item"], "pick": decoy["alternative"], "values": {},
                           "exact": decoy["kind"] == "other" or not catch})
             continue
-        pick, values, exact = picks[item["paragraph"]]
+        record, name = waiting[item["item"]]
+        pick, values, exact = (judge and judge(record, name)) or _right(catalog, record, name)
         items.append({"item": item["item"], "pick": pick, "values": values, "exact": exact})
     decoy_item, _, question = families.filler_decoy(catalog)
     filler = [{"item": item["item"], "states": [question] if item["item"] == decoy_item else []}
@@ -187,48 +214,49 @@ def test_the_loop_reads_back_the_alternative_the_values_and_exactness(catalog, t
         {"key": template.key, "text": swapped}]}, "write-1")
     assert "slots ok" in lines[0]
     request = families.readback_request(catalog, store)
-    item = _one(catalog, store, request)
-    # Two planted items with it (a condition added; another alternative's statement).
-    assert len(request["items"]) == 3
+    real = _real(catalog, store, request)
+    # Two renderings of the attempt (probe and edge), and two planted items with them (a
+    # condition added; another alternative's statement).
+    assert len(real) == 2 and len(request["items"]) == 4
     # The verifier sees the paragraph, the question and the alternatives: no template, no
     # statement, no family, and an ID that says nothing; a planted item looks the same.
     assert all(set(one) == {"item", "paragraph", "question", "alternatives"}
                for one in request["items"])
     shown = json.dumps(request)
     assert template.statement not in shown and "m2" not in shown and template.key not in shown
-    assert "{" not in item["paragraph"]
-    probe = store.families["m2"][template.key]["probe"]
+    assert all("{" not in one["paragraph"] for one in real)
+    record = store.families["m2"][template.key]
+    probe = record["probe"]
     as_read = {"mean": [str(probe["mean"])], "sd": [str(probe["median"])],
                "median": [str(probe["sd"])], "range": [str(probe["range"])]}
-    lines = families.readback(catalog, store, _answer(catalog, store, request, {
-        item["paragraph"]: ("stated_decimals", as_read, True)}), "read-1")
+    lines = families.readback(catalog, store, _answer(catalog, store, request, lambda r, name: (
+        "stated_decimals", as_read, True) if name == "probe" else None), "read-1")
     assert lines[0] == "call read-1: 2 planted items, none missed"
-    assert "MISMATCH" in lines[1] and "sd: read back as" in lines[1]
-    # Attempt 2 is right, but the verifier finds a qualifier added: not exact.
+    assert "MISMATCH" in lines[1] and "sd: read back as" in lines[1] and "agrees" in lines[2]
+    assert families.state(store, record, record["attempts"][0]) == "failed"
+    # Attempt 2 is right, but the verifier finds a qualifier added in the edge rendering.
     families.propose(catalog, store, "m2", wanted, {"items": [
         {"key": template.key, "text": GOOD_DECIMALS}]}, "write-2")
     request = families.readback_request(catalog, store)
-    right = {name: [str(probe[name])] for name in ("mean", "sd", "median", "range")}
-    lines = families.readback(catalog, store, _answer(catalog, store, request, {
-        _one(catalog, store, request)["paragraph"]: ("stated_decimals", right, False)}), "read-2")
-    assert "MISMATCH (not exact)" in lines[1]
+    lines = families.readback(catalog, store, _answer(catalog, store, request, lambda r, name: (
+        *_right(catalog, r, name)[:2], False) if name == "edge" else None), "read-2")
+    assert "MISMATCH (not exact)" in lines[2]
     # Attempt 3: another alternative is picked. Three failures: the phrasing follows.
     families.propose(catalog, store, "m2", wanted, {"items": [
         {"key": template.key, "text": GOOD_DECIMALS.replace("For {output}", "In {output}")}]},
         "write-3")
     request = families.readback_request(catalog, store)
-    lines = families.readback(catalog, store, _answer(catalog, store, request, {
-        _one(catalog, store, request)["paragraph"]: ("relative_to_data", {}, True)}), "read-3")
-    record = store.families["m2"][template.key]
-    assert store.failed(record) == 3 and record["attempts"][3]["by"] == "template"
+    lines = families.readback(catalog, store, _answer(catalog, store, request, lambda r, name: (
+        "relative_to_data", {}, True)), "read-3")
+    assert families.failed(store, record) == 3 and record["attempts"][3]["by"] == "template"
     # The family's phrasing (formal) fails the slot check for this template: plain follows.
     assert families.FALLBACK["m2"] == "formal" and record["attempts"][3]["phrasing"] == "plain"
     assert record["attempts"][3]["slots"] == []
     assert families.rewrite_request(catalog, store, "m2", wanted)["items"] == []
     request = families.readback_request(catalog, store)
-    families.readback(catalog, store, _answer(catalog, store, request, {
-        _one(catalog, store, request)["paragraph"]: ("stated_decimals", right, True)}), "read-4")
+    families.readback(catalog, store, _answer(catalog, store, request), "read-4")
     assert record["accepted"] == 4
+    assert families.readback_problems(catalog, store, template, record) == []
     assert families.accepted(store, "m2", template)["by"] == "template"
     # Saved and loaded again as it was.
     store.save()
@@ -245,10 +273,7 @@ def test_a_planted_bad_rewrite_is_rejected_in_a_kit(catalog, tmp_path):
     families.propose(catalog, store, "m1", [template], {"items": [
         {"key": template.key, "text": text}]}, "w")
     request = families.readback_request(catalog, store)
-    probe = store.families["m1"][template.key]["probe"]
-    paragraph = _one(catalog, store, request)["paragraph"]
-    families.readback(catalog, store, _answer(catalog, store, request, {paragraph: (
-        "last_dose_plus_days", {"days": [str(probe["days"])]}, True)}), "r")
+    families.readback(catalog, store, _answer(catalog, store, request), "r")
     value = {"rule": "last_dose_plus_days", "days": 14}
     record = {"id": "ae.teae.end", "unit": "mod-ae-emergence", "value": value}
     paragraph = families.render(catalog, "ae.teae.end", "mod-ae-emergence", value, text)
@@ -261,9 +286,10 @@ def test_a_planted_bad_rewrite_is_rejected_in_a_kit(catalog, tmp_path):
     # The held-out rule of the splits.
     assert families.paragraph_problems(catalog, store, record, paragraph, "m1", "sealed")[0] \
         .startswith("family: m1 is not a family of a sealed kit")
-    found = families.paragraph_problems(catalog, store, record, paragraph, "h1", "dev")
-    assert found[0].startswith("family: h1 is not a family of a dev kit")
-    assert found[-1] == "read-back: the family h1 has no accepted rewrite of the template"
+    held = families.HELD_OUT
+    found = families.paragraph_problems(catalog, store, record, paragraph, held, "dev")
+    assert found[0].startswith(f"family: {held} is not a family of a dev kit")
+    assert found[-1] == f"read-back: the family {held} has no accepted rewrite of the template"
 
 
 def test_an_abstention_on_a_rewrite_is_a_failed_read_back(catalog, tmp_path):
@@ -275,56 +301,46 @@ def test_an_abstention_on_a_rewrite_is_a_failed_read_back(catalog, tmp_path):
     store.add_call({"call": "r", "role": "read-back", "abstention": natural.NONE})
     request = families.readback_request(catalog, store)
     assert natural.NONE in request["answer"]["items"][0]["pick"]
-    paragraph = _one(catalog, store, request)["paragraph"]
-    families.readback(catalog, store, _answer(catalog, store, request, {paragraph: (
-        natural.NONE, {}, True)}), "r")
+    families.readback(catalog, store, _answer(catalog, store, request, lambda r, name: (
+        natural.NONE, {}, True)), "r")
     record = store.families["m1"][template.key]
-    assert record["attempts"][0]["readback"]["abstained"] and store.failed(record) == 1
+    assert record["attempts"][0]["readback"]["abstained"] and families.failed(store, record) == 1
     # Under an old marker that is also an alternative ID, the pick is ambiguous: no count.
     store.add_call({"call": "old", "role": "read-back", "abstention": "none"})
     families.propose(catalog, store, "m1", [template], {"items": [
         {"key": template.key, "text": "{output} has no total column."}]}, "w2")
     request = families.readback_request(catalog, store)
-    paragraph = _one(catalog, store, request)["paragraph"]
-    families.readback(catalog, store, _answer(catalog, store, request, {paragraph: (
-        "none", {}, True)}), "old")
+    families.readback(catalog, store, _answer(catalog, store, request, lambda r, name: (
+        "none", {}, True)), "old")
     assert record["attempts"][1]["readback"]["ambiguous"]
     assert store.readbacks(record["attempts"][1]) == [] and not record["accepted"]
 
 
+def _lead(lead: str, text: str) -> str:
+    first = text.split(" ", 1)[0]
+    if first[:1].isupper() and first[1:2].islower():
+        text = text[:1].lower() + text[1:]
+    return lead + text
+
+
 def _full_store(catalog, tmp_path: Path, wanted: list) -> natural.Store:
-    """A store in which every family has a catalog phrasing of each template as its accepted
-    rewrite (`plain` for m1, `formal` for m2, `brief` for h1, the first that passes the slot
-    check, or the statement), read back right; with the repository's filler, read again
-    against every entry."""
+    """A store in which every family covers the catalog: m1 and m2 the statement behind a
+    lead-in of their own, the stand-in as the loop writes it; all read back right, by
+    calls that caught their planted items, and the repository's filler read again against
+    every entry."""
     store = _loop_store(tmp_path)
     for record in natural.Store.load(natural.STORE).filler.values():
         store.filler[record["key"]] = record
-    for family, phrasing in (("m1", "plain"), ("m2", "formal"), ("h1", "brief")):
-        answer = {"items": []}
-        for template in wanted:
-            texts = catalog.read_yaml(catalog.entries[template.entry].phrasings)[
-                "alternatives"][template.alternative]
-            usable = [text for text in (*(texts[name] for name in (phrasing, "plain", "formal",
-                                                                   "brief")),
-                                        template.statement)
-                      if not families.rewrite_problems(catalog, template, text)]
-            answer["items"].append({"key": template.key, "text": usable[0]})
-        families.propose(catalog, store, family, wanted, answer, f"write-{family}")
+    for family, lead in (("m1", "As planned, "), ("m2", "Under this plan, ")):
+        answer = {"items": [{"key": template.key, "text": _lead(lead, template.statement)}
+                            for template in wanted]}
+        lines = families.propose(catalog, store, family, wanted, answer, f"write-{family}")
+        assert all("slots ok" in line for line in lines), lines
+    families.stand_in(catalog, store, wanted)
     request = families.readback_request(catalog, store, filler=True)
-    by_paragraph = {}
+    families.readback(catalog, store, _answer(catalog, store, request), "read")
     for family in families.FAMILIES:
-        for record in store.families[family].values():
-            attempt = record["attempts"][-1]
-            paragraph = families.render(catalog, record["entry"], record["unit"],
-                                        record["probe"], attempt["text"])
-            alternative = catalog.entries[record["entry"]].alternative(record["alternative"])
-            values = {slot.name: natural._scalars(slot, record["probe"][slot.name])
-                      for slot in alternative.slots}
-            by_paragraph[paragraph] = (record["alternative"], values, True)
-    families.readback(catalog, store, _answer(catalog, store, request, by_paragraph), "read")
-    for family in families.FAMILIES:
-        assert all(record["accepted"] for record in store.families[family].values())
+        assert all(record["accepted"] for record in store.families[family].values()), family
     return store
 
 
@@ -344,7 +360,8 @@ def test_a_kit_draws_its_families_by_split(catalog, house, design, tmp_path, spl
                                        Stream("families", split), kit, store, split=split)
     assert written["paragraphs"]["missing"] == 0
     used = {family for family, count in written["families"].items() if count}
-    assert used == ({"h1"} if split == "sealed" else {"m1", "m2"})
+    assert used == ({families.HELD_OUT} if split == "sealed" else {"m1", "m2"})
+    assert written.get("test_only") == ([families.HELD_OUT] if split == "sealed" else None)
     placed = documents.read_record(kit)["documents"]
     texts = documents.read_texts(kit)
     by_key = {(r["id"], r["unit"]): r for r in records}
@@ -363,24 +380,29 @@ def test_a_kit_draws_its_families_by_split(catalog, house, design, tmp_path, spl
 
 
 def test_a_reading_note_may_not_quote_the_held_out_family(catalog, root, tmp_path):
+    """The stand-in is the catalog's phrasing behind a lead-in: its runs of words that cross
+    the lead-in are its own, and a note may not quote them; the phrasing itself is public."""
     store = _loop_store(tmp_path)
     template = _template(catalog, "ae.teae.end", "no_end")
-    text = ("Treatment-emergent period: it is open-ended, and no closing boundary of any "
-            "kind applies to it.")
-    families.propose(catalog, store, "h1", [template], {"items": [
-        {"key": template.key, "text": text}]}, "w")
+    families.stand_in(catalog, store, [template])
+    record = store.families[families.HELD_OUT][template.key]
+    assert record["test_only"] is True and record["attempts"][0]["by"] == "template"
+    text = record["attempts"][0]["text"]
+    assert text.startswith(families.STAND_IN_LEAD)
+    with pytest.raises(families.FamilyError):
+        families.propose(catalog, store, families.HELD_OUT, [template], {"items": [
+            {"key": template.key, "text": text}]}, "w")
     request = families.readback_request(catalog, store)
-    paragraph = _one(catalog, store, request)["paragraph"]
-    families.readback(catalog, store, _answer(catalog, store, request, {paragraph: (
-        "no_end", {}, True)}), "r")
+    families.readback(catalog, store, _answer(catalog, store, request), "r")
+    assert record["accepted"] == 1
     held = families.held_out_runs(catalog, store)
-    assert ("no", "closing", "boundary", "of", "any", "kind") in held
-    note = "Some plans say that no closing boundary of any kind applies to it."
-    assert families.note_problems(note, held) == ["no closing boundary of any kind",
-                                                  "closing boundary of any kind applies",
-                                                  "boundary of any kind applies to",
-                                                  "of any kind applies to it"]
-    assert families.note_problems("Treatment emergence has no end date.", held) == []
+    assert held and all(run[:2] in (("as", "set"), ("set", "out"), ("out", "here"),
+                                    ("here", text.split()[4].lower().strip(",.")))
+                        or "here" in run for run in held)
+    note = f"Some plans say: {text}"
+    assert families.note_problems(note, held)
+    public = text[len(families.STAND_IN_LEAD):]
+    assert families.note_problems(f"Some plans say: {public}", held) == []
 
 
 def test_no_reading_note_quotes_the_held_out_family(catalog, root):
@@ -431,11 +453,10 @@ def test_the_command_runs_the_loop_on_templates(root, tmp_path, monkeypatch, cap
                                str(asked)]) == 0
     request = json.loads(asked.read_text(encoding="ascii"))
     store = natural.Store.load()
-    real = _one(catalog, store, request)
-    assert len(request["items"]) == 3 and "{" not in real["paragraph"]
-    probe = store.families["m1"][template.key]["probe"]
-    answer.write_text(json.dumps(_answer(catalog, store, request, {real["paragraph"]: (
-        "last_dose_plus_days", {"days": [str(probe["days"])]}, True)})), encoding="ascii")
+    real = _real(catalog, store, request)
+    assert len(real) == 2 and len(request["items"]) == 4
+    assert all("{" not in one["paragraph"] for one in real)
+    answer.write_text(json.dumps(_answer(catalog, store, request)), encoding="ascii")
     capsys.readouterr()
     assert command.main(root, ["natural", "readback", str(answer), "--templates", "--call",
                                "r1", "--request", str(asked)]) == 0
@@ -449,6 +470,17 @@ def test_the_command_runs_the_loop_on_templates(root, tmp_path, monkeypatch, cap
     kept = sorted(path.name for path in (tmp_path / "store" / "calls").iterdir())
     assert kept == ["r1.answer.json", "r1.request.json", "w1.answer.json", "w1.message.txt",
                     "w1.request.json"]
+    # The stand-in: written by the command from the catalog, never asked of a model.
+    with pytest.raises(SystemExit):
+        command.main(root, ["natural", "requests", "--family", families.HELD_OUT, "--out",
+                            str(request)])
+    capsys.readouterr()
+    assert command.main(root, ["natural", "stand-in", "--templates"]) == 0
+    out = capsys.readouterr().out
+    assert f"{families.HELD_OUT} (test-only stand-in): 0 of" in out
+    store = natural.Store.load()
+    assert len(store.families[families.HELD_OUT]) == len(every)
+    assert all(record["test_only"] for record in store.families[families.HELD_OUT].values())
 
 
 def test_the_checks_of_the_gate_gen_3b_on_a_full_store(catalog, root, tmp_path, monkeypatch):
@@ -458,6 +490,8 @@ def test_the_checks_of_the_gate_gen_3b_on_a_full_store(catalog, root, tmp_path, 
     from specfirst.gen import gate3b
 
     store = _full_store(catalog, tmp_path, families.templates(catalog))
+    store.save()
+    monkeypatch.setenv("SPECFIRST_REWRITES", str(store.folder))
     monkeypatch.setattr(natural.Store, "load", classmethod(lambda cls, folder=None: store))
     for name in ("store", "loop", "documents_all_units"):
         lines: list[str] = []
@@ -467,14 +501,12 @@ def test_the_checks_of_the_gate_gen_3b_on_a_full_store(catalog, root, tmp_path, 
     lines = []
     gate3b.likeness(root, lines.append)
     assert "the check reports it" in lines[0]
-    # The held-out family: a text of its own, which no reading note quotes.
-    record = store.families["h1"][families.template_of(catalog, "ae.teae.end", "no_end").key]
-    record["attempts"][record["accepted"] - 1]["text"] = (
-        "Treatment-emergent period: it is open-ended, and no closing boundary of any kind "
-        "applies to it.")
+    # The held-out stand-in: denied to the reader, a canary source, and quoted by no note.
     lines = []
     assert gate3b.held_out(root, lines.append), "\n".join(lines)
     assert "the check reports it" in lines[0]
+    assert any("canaries found" in line and not line.endswith(": 0 canaries found")
+               for line in lines if "planted" in line)
 
 
 def test_a_verifier_that_misses_a_planted_item_records_nothing(catalog, tmp_path):
@@ -491,29 +523,26 @@ def test_a_verifier_that_misses_a_planted_item_records_nothing(catalog, tmp_path
     added = next(one for one in planted.values() if one["kind"] == "added")
     assert added["paragraph"].endswith(families.DECOY_CONDITIONS[0]) or \
         added["paragraph"].endswith(families.DECOY_CONDITIONS[1])
-    probe = store.families["m1"][template.key]["probe"]
-    right = {_one(catalog, store, request)["paragraph"]: (
-        "last_dose_plus_days", {"days": [str(probe["days"])]}, True)}
     record = store.families["m1"][template.key]
     # A lax verifier reads the paragraph with a condition added as exact.
-    lines = families.readback(catalog, store, _answer(catalog, store, request, right,
+    lines = families.readback(catalog, store, _answer(catalog, store, request,
                                                       catch=False), "lax")
     assert lines[0].startswith("DECOY MISSED") and "a condition added" in lines[0]
     assert record["attempts"][0]["readback"] is None and not record["accepted"]
     # A planted item left out of the answer is missed too.
-    answer = _answer(catalog, store, request, right)
+    answer = _answer(catalog, store, request)
     answer["items"] = [item for item in answer["items"] if item["item"] not in planted]
     assert "not answered" in families.readback(catalog, store, answer, "short")[0]
     # Another alternative's statement read as this alternative.
-    answer = _answer(catalog, store, request, right)
+    answer = _answer(catalog, store, request)
     for item in answer["items"]:
         if planted.get(item["item"], {}).get("kind") == "other":
             item["pick"] = "last_dose_plus_days"
     assert "the statement of" in families.readback(catalog, store, answer, "blind")[0]
     assert record["attempts"][0]["readback"] is None
     # A verifier that catches them: accepted, and its read-back says so.
-    lines = families.readback(catalog, store, _answer(catalog, store, request, right), "strict")
-    assert lines[0] == "call strict: 2 planted items, none missed" and "ACCEPTED" in lines[1]
+    lines = families.readback(catalog, store, _answer(catalog, store, request), "strict")
+    assert lines[0] == "call strict: 2 planted items, none missed" and "ACCEPTED" in lines[-1]
     assert record["attempts"][0]["readback"]["decoys"] == {"planted": 2, "missed": 0}
     assert families.calibrated(record["attempts"][0]["readback"])
 
@@ -532,7 +561,84 @@ def test_the_filler_is_read_again_with_a_planted_paragraph(catalog, tmp_path):
                                    for item in request["filler"]]}
     assert families.readback(catalog, store, lax, "lax")[0].startswith("DECOY MISSED")
     assert not any(record.get("again") for record in store.filler.values())
-    lines = families.readback(catalog, store, _answer(catalog, store, request, {}), "strict")
+    lines = families.readback(catalog, store, _answer(catalog, store, request), "strict")
     assert lines[0].startswith("call strict: 1 planted items")
     assert all(families.calibrated(record["again"][-1]) for record in store.filler.values())
     assert families.readback_request(catalog, store, filler=True)["filler"] == []
+
+
+def test_a_read_back_is_bound_to_the_text_and_needs_both_renderings(catalog, tmp_path):
+    """Q2 of the owner: the edge rendering is read back too, a read-back counts for the
+    text it read (by hash), and an open family's text is neither the standard form nor the
+    other family's (Q3)."""
+    store = _loop_store(tmp_path)
+    template = _template(catalog, "ae.teae.end", "last_dose_plus_days")
+    text = "Emergence closes {days} days after the treatment end date, that day included."
+    families.propose(catalog, store, "m1", [template], {"items": [
+        {"key": template.key, "text": text}]}, "w1")
+    record = store.families["m1"][template.key]
+    assert record["edge"]["value"]["days"] == 1
+    request = families.readback_request(catalog, store)
+    assert any("closes 1 days" in one["paragraph"] for one in _real(catalog, store, request))
+    # The probe rendering agrees, the edge one is read with another value: the attempt fails.
+    lines = families.readback(catalog, store, _answer(catalog, store, request, lambda r, name: (
+        "last_dose_plus_days", {"days": ["2"]}, True) if name == "edge" else None), "r1")
+    assert "agrees" in lines[1] and "MISMATCH" in lines[2] and not record["accepted"]
+    assert families.failed(store, record) == 1
+    # Attempt 2, read right on both renderings: accepted, and it stands.
+    families.propose(catalog, store, "m1", [template], {"items": [
+        {"key": template.key, "text": text.replace("Emergence", "The emergent period")}]}, "w2")
+    request = families.readback_request(catalog, store)
+    families.readback(catalog, store, _answer(catalog, store, request), "r2")
+    assert record["accepted"] == 2
+    assert families.readback_problems(catalog, store, template, record) == []
+    attempt = record["attempts"][1]
+    assert {item["rendering"] for item in [attempt["readback"], *attempt["again"]]} == {
+        "probe", "edge"}
+    # The plant: the text edited after its read-back.
+    text_read = attempt["text"]
+    attempt["text"] = text_read.rstrip(".") + ", as planned."
+    assert families.readback_problems(catalog, store, template, record) == [
+        "no read-back of the accepted rewrite for the hash of its text"]
+    attempt["text"] = text_read
+    # The plant: the edge read-back taken away.
+    kept = attempt["readback"] if attempt["readback"]["rendering"] == "probe" else \
+        attempt["again"][0]
+    attempt["readback"], attempt["again"] = kept, []
+    assert families.readback_problems(catalog, store, template, record) == [
+        "no agreeing read-back of the accepted rewrite, edge rendering"]
+    # Sameness: m2 may not take the m1 text, nor the statement.
+    lines = families.propose(catalog, store, "m2", [template], {"items": [
+        {"key": template.key, "text": attempt["text"]}]}, "w3")
+    assert "SAME: the text is the m1 text of the template" in lines[0]
+    lines = families.propose(catalog, store, "m2", [template], {"items": [
+        {"key": template.key, "text": template.statement}]}, "w4")
+    assert "SAME: the text is the standard form of the template" in lines[0]
+    assert families.failed(store, store.families["m2"][template.key]) == 2
+
+
+def test_the_leak_check_of_the_skills_reads_the_family_templates(catalog, tmp_path):
+    """The read track's leak check (`harness.knowledge`) reads the families too: a skill
+    may not quote six words of a template's literal parts (base's answer (b))."""
+    from specfirst.harness import knowledge
+
+    store = _loop_store(tmp_path)
+    template = _template(catalog, "ae.teae.end", "last_dose_plus_days")
+    text = ("Emergence of an event closes {days} days after the date of the last dose of "
+            "the treatment, that day counted in.")
+    families.propose(catalog, store, "m1", [template], {"items": [
+        {"key": template.key, "text": text}]}, "w")
+    request = families.readback_request(catalog, store)
+    families.readback(catalog, store, _answer(catalog, store, request), "r")
+    store.save()
+    runs = knowledge.store_paragraphs(store.folder)
+    assert "Emergence of an event closes" not in runs  # five words: no run
+    assert "days after the date of the" in runs
+    assert all("{" not in run for run in runs)
+    note = "A plan may say that the window ends days after the date of the last dose."
+    assert knowledge.leaks(note, [], runs) == [
+        "quotes the paragraph 'days after the date of the...'",
+        "quotes the paragraph 'after the date of the last...'",
+        "quotes the paragraph 'the date of the last dose...'"]
+    # Across a placeholder there is no run: its value stands between the words.
+    assert knowledge.leaks("an event closes 14 days after", [], runs) == []

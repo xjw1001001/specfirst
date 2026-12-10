@@ -1,10 +1,10 @@
 """The checks of the gate gen-3b (PLAN.md section 13.5, gen-3; docs/decisions/ADR-049.md).
 
 gen-3b finishes gen-3 for every M1 table family. The model rewrote each statement
-template of the catalog in three phrasing families (m1, m2; h1 held out for sealed kits),
-and a kit renders the accepted rewrite of each of its statements with its own values
-(`specfirst.gen.natural_families`). The gate holds PLAN.md's words on what the families
-make:
+template of the catalog in two phrasing families (m1, m2), a test-only stand-in (h0-test)
+holds the place of the family held out for sealed kits, and a kit renders the accepted
+rewrite of each of its statements with its own values (`specfirst.gen.natural_families`).
+The gate holds PLAN.md's words on what the families make:
 
     The parser recovers 100% of decisions from every standard-form doc.
     Every natural doc passes the slot check and the read-back. A planted
@@ -12,17 +12,22 @@ make:
     probes are visible.
 
     store       every template of the catalog has an accepted rewrite in each
-                family; each passes the slot check again and has a recorded
-                read-back that agrees with gold (alternative, every slot value,
-                exact)
+                family; each passes the slot check again, is neither the standard
+                form nor the other open family's text, and has, on both its
+                renderings, a recorded read-back of exactly its text (by hash) that
+                agrees with gold (alternative, every slot value, exact), from a
+                call that caught its planted items
     loop        a rewrite with a changed number is refused by the loop of every
-                family and never sent to the verifier
+                family a model writes and never sent to the verifier; no model
+                writes the stand-in
     documents   the documents of vectors over all nine M1 units, every
                 alternative of every entry stated in an open kit and in a sealed
                 one, in every tier: the parser recovers 100%, every natural
                 paragraph passes both checks, each from a family of its split
-    likeness    m2 and h1 move further from the standard form than m1
-    held out    no reading note of any catalog version quotes the held-out family
+    likeness    m2 moves further from the standard form than m1, below a bound
+    held out    no reading note of any catalog version quotes the held-out family;
+                the reader is denied it; its file is a canary source whose prose no
+                reader may write; a kit written in it is marked test-only
 
 The ten kits of the gate seed (the checks of gen-3a, `specfirst.gen.gate3`) run in the
 same gate: visible probes, tiers, anchors and summaries on real data. No model is called
@@ -51,7 +56,7 @@ from specfirst.gen.rng import Stream
 Out = Callable[[str], None]
 SEED = "gen-3b"  # the designs of the document vectors
 COUNT = 10
-SEALED_TIER = "full"  # a sealed set of documents states every decision: all of h1 is used
+SEALED_TIER = "full"  # a sealed set states every decision: all of the held-out family
 
 
 def _context(root: Path) -> tuple[catalogs.Catalog, houses.House]:
@@ -163,6 +168,17 @@ def store(root: Path, out: Out) -> bool:
         for item in [attempt["readback"], *(attempt.get("again") or [])]:
             item["decoys"] = {"planted": 0, "missed": 0}
 
+    def edited(record: dict, attempt: dict) -> None:
+        attempt["text"] = attempt["text"].rstrip(".") + ", as planned."
+
+    def edge_of(record: dict, attempt: dict) -> bool:
+        return bool(record.get("edge"))
+
+    def edge_dropped(record: dict, attempt: dict) -> None:
+        kept = [item for item in [attempt["readback"], *(attempt.get("again") or [])]
+                if item and item.get("rendering") != "edge"]
+        attempt["readback"], attempt["again"] = (kept[0] if kept else None), kept[1:]
+
     seen = _plant_store(catalog, out, "an accepted rewrite of m1 taken back",
                         changed(dropped), family, "no accepted rewrite")
     seen &= _plant_store(catalog, out, "a number of an accepted rewrite changed",
@@ -178,6 +194,25 @@ def store(root: Path, out: Out) -> bool:
                          changed(probe, slots_of), family, "probe value")
     seen &= _plant_store(catalog, out, "the read-back came from a call without planted items",
                          changed(uncalibrated), family, "caught its planted items")
+    seen &= _plant_store(catalog, out, "the accepted text edited after its read-back",
+                         changed(edited), family, "for the hash of its text")
+    seen &= _plant_store(catalog, out, "the read-back of the edge rendering taken away",
+                         changed(edge_dropped, edge_of), family, "edge rendering")
+    twin = copy.deepcopy(stored)
+    record = _accepted_with(twin, "m2", lambda r, a: bool(families.accepted(
+        twin, "m1", families.Template(r["entry"], r["alternative"], r["statement"], r["unit"]))))
+    template = families.Template(record["entry"], record["alternative"], record["statement"],
+                                 record["unit"])
+    record["attempts"][record["accepted"] - 1]["text"] = families.accepted(
+        twin, "m1", template)["text"]
+    seen &= _plant_store(catalog, out, "an accepted text of m2 that is the m1 text", twin,
+                         "m2", "is the m1 text")
+    unmarked = copy.deepcopy(stored)
+    for record in unmarked.families.get(families.HELD_OUT, {}).values():
+        record.pop("test_only", None)
+    if families.HELD_OUT in families.TEST_ONLY:
+        seen &= _plant_store(catalog, out, "the stand-in's records not marked test-only",
+                             unmarked, families.HELD_OUT, "not marked test-only")
     unread = copy.deepcopy(stored)
     for record in unread.filler.values():
         record["again"] = [item for item in record.get("again") or []
@@ -197,9 +232,11 @@ def store(root: Path, out: Out) -> bool:
         by_phrasing = sum(1 for r in accepted
                           if r["attempts"][r["accepted"] - 1]["by"] == "template")
         attempts = sum(len(r["attempts"]) for r in mine.values())
-        out(f"{family}: {len(accepted)} of {len(wanted)} templates accepted, {by_phrasing} of "
-            f"them a phrasing of the catalog after three failed rewrites; {attempts} attempts; "
-            f"{len(lines)} problems")
+        stand_in = family in families.TEST_ONLY
+        out(f"{family}{' (test-only stand-in)' if stand_in else ''}: {len(accepted)} of "
+            f"{len(wanted)} templates accepted, {by_phrasing} of them a phrasing of the "
+            f"catalog{'' if stand_in else ' after three failed rewrites'}; {attempts} "
+            f"attempts; {len(lines)} problems")
         for line in lines[:8]:
             out(f"  {line}")
         ok = ok and not lines
@@ -221,12 +258,24 @@ def store(root: Path, out: Out) -> bool:
 
 
 def loop(root: Path, out: Out) -> bool:
-    """A rewrite with a changed number is refused by the loop of every family."""
+    """A rewrite with a changed number is refused by the loop of every family a model
+    writes; the loop asks no model for the stand-in."""
     from specfirst.gen import gate3
 
     ok = True
-    for family in families.FAMILIES:
+    for family in families.WRITTEN:
         ok = gate3._bad_template(root, out, family) and ok
+    catalog, _ = _context(root)
+    for family in families.TEST_ONLY:
+        try:
+            families.rewrite_request(catalog, natural.Store.load(),
+                                     family, families.templates(catalog))
+            refused = False
+        except families.FamilyError:
+            refused = True
+        out(f"a request of a model for the stand-in {family}: "
+            f"{'refused' if refused else 'WRITTEN'}")
+        ok = ok and refused
     return ok
 
 
@@ -413,8 +462,8 @@ def _documents(root: Path, out: Out, catalog: catalogs.Catalog, stored: natural.
     seen &= _plant_set(root, out, "a natural SAP with one filler section (D15)", number, split,
                        one_filler, "layout", "1 filler paragraphs", stored)
     seen &= _plant_set(root, out, "a sealed set of documents named a train kit", number,
-                       "sealed", open_split, "families", "h1 is not a family of a train kit",
-                       stored)
+                       "sealed", open_split, "families",
+                       f"{families.HELD_OUT} is not a family of a train kit", stored)
     seen &= _plant_set(root, out, "a train set named a sealed kit", number, split,
                        lambda t, m: {**m, "split": "sealed"}, "families",
                        "is not a family of a sealed kit", stored)
@@ -438,6 +487,12 @@ def _documents(root: Path, out: Out, catalog: catalogs.Catalog, stored: natural.
                 stated[side].add((record["id"], record["value"]["rule"]))
                 units_seen.add(record["unit"])
         used[side] |= {name for name, count in counted["families"].items() if count}
+        marked = manifest["documents"].get("test_only")
+        wanted_mark = [families.HELD_OUT] if side == "sealed" and \
+            families.HELD_OUT in families.TEST_ONLY else None
+        if marked != wanted_mark:
+            out(f"set {number} ({split}, {tier}): marked test-only {marked}, not {wanted_mark}")
+            ok = False
         problems = [f"{check}: {line}" for check, lines in found.items() if check != "probes"
                     for line in lines]
         out(f"set {number} ({split}, {tier}): {counted['recovered']} of "
@@ -481,7 +536,7 @@ def likeness_problems(found: dict[str, float | None]) -> list[str]:
     problems = []
     if any(value is None for value in found.values()):
         return [f"a family has no accepted rewrite: {found}"]
-    for family in ("m2", families.HELD_OUT):
+    for family in ("m2",):
         if found[family] >= found["m1"]:
             problems.append(f"{family}: median likeness {found[family]}, not below m1's "
                             f"{found['m1']}")
@@ -492,7 +547,8 @@ def likeness_problems(found: dict[str, float | None]) -> list[str]:
 
 
 def likeness(root: Path, out: Out) -> bool:
-    """m2 and h1 move further from the standard form than m1, below the bound."""
+    """m2 moves further from the standard form than m1, below the bound. The stand-in is
+    held to no bound: it is the catalog's phrasing behind a lead-in."""
     catalog, _ = _context(root)
     stored = natural.Store.load()
     planted = copy.deepcopy(stored)
@@ -508,7 +564,7 @@ def likeness(root: Path, out: Out) -> bool:
         return False
     found = medians(catalog, stored)
     out("median likeness to the standard form (difflib ratio of the renderings with probe "
-        f"values): {', '.join(f'{k} {v}' for k, v in found.items())}; bound for m2 and h1 "
+        f"values): {', '.join(f'{k} {v}' for k, v in found.items())}; bound for m2 "
         f"{families.MAX_LIKENESS_MEDIAN}")
     problems = likeness_problems(found)
     for line in problems:
@@ -519,10 +575,62 @@ def likeness(root: Path, out: Out) -> bool:
 # ---- held out --------------------------------------------------------------------------------
 
 
+def denied(path: Path, roots: list[Path]) -> bool:
+    """Whether a run's settings deny the reader a file: it lies under a denied folder."""
+    path = path.resolve()
+    return any(path == root or root in path.parents for root in roots)
+
+
+def canary_hits(store: Path, family: str, text: str) -> int:
+    """The canaries a reader's text holds when a family's file is the only source of a run
+    and the store's prose is what a reader may write (`runs.store_prose`)."""
+    from specfirst.harness import canary, runs
+
+    path = store / "families" / f"{family}.jsonl"
+    found = canary.build([(f"store:families/{path.name}", path)], [], runs.store_prose(store),
+                         [])
+    return len(found.find(text))
+
+
+def reader_held(root: Path, out: Out, stored: natural.Store) -> bool:
+    """The reader is denied the held-out family, and its prose is a canary in every run;
+    the prose of an open family is not."""
+    from specfirst.harness import runs
+
+    path = stored.folder / "families" / f"{families.HELD_OUT}.jsonl"
+    roots = [Path(one).resolve() for one in runs.required_roots(root, False, None)]
+    fewer = [one for one in roots if one != natural.store_dir().resolve()
+             and one not in natural.store_dir().resolve().parents]
+    out(f"planted defect: settings that deny {len(fewer)} folders but not the store: the "
+        f"check {'MISSES' if denied(path, fewer) else 'reports'} it")
+    if denied(path, fewer):
+        return False
+    shut = denied(path, roots)
+    out(f"the reader is {'denied' if shut else 'NOT denied'} "
+        f"{path.relative_to(stored.folder).as_posix()} ({len(roots)} folders denied in "
+        "every run)")
+
+    def quoted(family: str) -> str:
+        return "\n".join(record["attempts"][record["accepted"] - 1]["text"]
+                         for record in stored.families.get(family, {}).values()
+                         if record.get("accepted"))
+
+    held = canary_hits(stored.folder, families.HELD_OUT, quoted(families.HELD_OUT))
+    out(f"planted defect: a reader's text that quotes every paragraph of "
+        f"{families.HELD_OUT}: {held} canaries found")
+    free = canary_hits(stored.folder, "m1", quoted("m1"))
+    out(f"a reader's text that quotes every paragraph of m1: {free} canaries found (its "
+        "prose a reader may write)")
+    return shut and held > 0 and free == 0
+
+
 def held_out(root: Path, out: Out) -> bool:
-    """No reading note of any catalog version quotes the held-out family."""
+    """No reading note of any catalog version quotes the held-out family; the reader is
+    denied it and its prose is a canary."""
     catalog, _ = _context(root)
     stored = natural.Store.load()
+    if not reader_held(root, out, stored):
+        return False
     held = families.held_out_runs(catalog, stored)
     notes = sorted((root / "standard").glob("catalog@*/knowledge/*.md"))
     if not held:

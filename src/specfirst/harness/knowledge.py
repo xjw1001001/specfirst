@@ -31,6 +31,7 @@ from specfirst.harness import task as tasks
 # The units of the slice of ADR-005 whose reading notes read-2a writes.
 UNITS = ("mod-treatment", "mod-populations", "mod-ae-emergence", "tfl-ae-summary")
 MIN_PARAGRAPH = 40  # a paragraph of the store at least this long is a leak when quoted
+RUN_WORDS = 6  # a run of this many words of a template of a phrasing family (ADR-049)
 
 
 def _note_body(text: str) -> list[str]:
@@ -162,9 +163,27 @@ def secrets_of(kit_dir: Path, seed: str | None = None) -> list[str]:
     return sorted(found)
 
 
-def store_paragraphs(store: Path) -> list[str]:
-    """The accepted paragraphs and the filler of the store of model text."""
+def template_runs(text: str) -> list[str]:
+    """The runs of `RUN_WORDS` words of the literal parts of a template, split on its
+    placeholders (`{days}`, `{output}`)."""
     found = []
+    for part in re.split(r"\{[^}]*\}", text):
+        words = part.split()
+        found += [" ".join(words[i:i + RUN_WORDS]) for i in range(len(words) - RUN_WORDS + 1)]
+    return found
+
+
+def store_paragraphs(store: Path) -> list[str]:
+    """The accepted paragraphs and the filler of the store of model text; of the phrasing
+    families (gen-3b, `rewrites/families/*.jsonl`), the runs of words of each accepted
+    template (`template_runs`)."""
+    found = []
+    for path in sorted((store / "families").glob("*.jsonl")):
+        for line in path.read_text(encoding="ascii").splitlines():
+            record = json.loads(line) if line.strip() else {}
+            found += [run for attempt in record.get("attempts") or []
+                      if attempt.get("n") == record.get("accepted")
+                      for run in template_runs(attempt["text"])]
     for name in ("paragraphs.jsonl", "filler.jsonl"):
         path = store / name
         if not path.is_file():
@@ -195,7 +214,9 @@ def leaks(text: str, secrets: list[str], paragraphs: list[str]) -> list[str]:
             found.append(f"names '{secret}'")
     squeezed = _squeeze(text)
     for paragraph in paragraphs:
-        if len(_squeeze(paragraph)) >= MIN_PARAGRAPH and _squeeze(paragraph) in squeezed:
+        long_enough = len(_squeeze(paragraph)) >= MIN_PARAGRAPH or \
+            len(paragraph.split()) >= RUN_WORDS
+        if long_enough and _squeeze(paragraph) in squeezed:
             found.append(f"quotes the paragraph '{_squeeze(paragraph)[:60]}...'")
     return found
 

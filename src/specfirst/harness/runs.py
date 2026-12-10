@@ -43,6 +43,7 @@ import yaml
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import records as recordsmod
+from specfirst.gen import decisions as gendecisions
 from specfirst.gen import documents as gendocs
 from specfirst.gen import kits as genkits
 from specfirst.gen import natural
@@ -181,8 +182,16 @@ def task_texts(task: tasks.Task) -> list[str]:
 
 def store_prose(store: Path) -> list[str]:
     """Every paragraph the store of model text holds: each attempt, accepted or not, and
-    the filler."""
+    the filler; of the phrasing families (gen-3b), each attempt of the open ones, not of
+    the held-out family, whose words a reader of a kit that is not sealed must not write."""
     found = []
+    for path in sorted((store / "families").glob("*.jsonl")):
+        if path.stem == gendecisions.HELD_OUT["phrasing"]:
+            continue
+        for line in path.read_text(encoding="ascii").splitlines():
+            record = json.loads(line) if line.strip() else {}
+            found += [attempt["text"] for attempt in record.get("attempts") or []
+                      if attempt.get("text")]
     for name in ("paragraphs.jsonl", "filler.jsonl"):
         path = store / name
         if not path.is_file():
