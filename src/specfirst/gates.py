@@ -745,6 +745,20 @@ RECOMPUTE_TESTS = ("RC1-unplanted", "RC2-weights", "RC3-quantiles", "RC4-cmh", "
                    "RC6-comparison")
 
 
+# Issue #32 (ADR-045): the survival methods, their vectors and the survival event of our own
+# on the pilot's ADTTE (tests/survival).
+ISSUE32_METHOD_TESTS = (*REAL5A_METHOD_TESTS, "survival")
+SURVIVAL_TESTS = ("S1-engines", "S2-curves", "S3-ties", "S4-recompute", "S5-planted")
+
+
+def _method_vectors_32(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/methods", "methods.xml", ISSUE32_METHOD_TESTS)
+
+
+def _survival_pilot(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/survival", "survival.xml", SURVIVAL_TESTS)
+
+
 def _recompute(ctx: Context) -> bool:
     """Every analysis is reproduced by its script, and every script passes the static check
     and runs sealed."""
@@ -1997,6 +2011,29 @@ GATES: dict[str, tuple[Check, ...]] = {
               "a pin of a superseded entry", _root_check(repogate.engines_check)),
         Check("release", "python -m specfirst.release check; the changelog without a "
               "decision record", _root_check(repogate.release_check)),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #32 (ADR-045), track methods: the survival conventions. The registry holds the
+    # Kaplan-Meier estimate, the log-rank test and the Cox model with its ties as an option
+    # (registry, engine manifest); their vectors agree with both implementations and with
+    # exact arithmetic, every pair of ties differs on tied event times, the curve data are
+    # compared as multisets per time, and every option and convention planted wrong is seen
+    # (method vectors); on the pilot's ADTTE the engines agree (rule R11), their curves are
+    # the same multiset though ordered apart at tied times, the ties give three hazard
+    # ratios, scripts of R survival reproduce every row and see planted breaks (survival).
+    "issue-32": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("registry", "specfirst methods", _registry),
+        Check("engine manifest", "specfirst engines manifest --check",
+              _root_check(repogate.manifest_check)),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q",
+              _method_vectors_32),
+        Check("survival", "SPECFIRST_STRICT=1 pytest tests/survival -s -q", _survival_pilot),
+        Check("lessons", "python -m specfirst.lessons", _root_check(repogate.lessons_check)),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
 }
