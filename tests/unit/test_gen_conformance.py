@@ -78,12 +78,10 @@ def test_a_public_source_names_its_pinned_tag_and_a_judged_one_its_sme_number(ro
     pinned = [line for line in (root / "third_party" / "SOURCES.md").read_text().splitlines()
               if line.startswith("| pharmaverseadam |")]
     assert len(pinned) == 1 and f"Tag {conformance.PUBLIC_ADAM_TAG}." in pinned[0]
-    judged = {key for key, (kind, _) in conformance.COLUMNS.items()
-              if kind == conformance.ADAMIG}
-    assert set(conformance.SME) == judged
-    assert len(set(conformance.SME.values())) == len(judged)
+    judged = {f"{dataset}.{column}" for (dataset, column), (kind, _)
+              in conformance.COLUMNS.items() if kind == conformance.ADAMIG}
+    assert conformance.SME == "SME-93" and len(judged) == 6
     lines = conformance.listing()
     assert len(lines) == len(conformance.COLUMNS)
     assert "ADAE.AETERM: pharmaverseadam v1.4.0, dataset adae" in lines
-    assert any(line.startswith("ADSL.RANDFL: ADaMIG") and "(SME-96)" in line
-               for line in lines)
+    assert {line.split(":")[0] for line in lines if line.endswith("(SME-93)")} == judged

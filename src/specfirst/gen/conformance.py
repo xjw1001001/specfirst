@@ -72,28 +72,23 @@ COLUMNS: dict[tuple[str, str], tuple[str, str]] = {
     ("ADVS", "ITTFL"): (ADAMIG, "a population flag of ADSL copied to a BDS dataset"),
 }
 
-# The judged columns are domain points: each has its number for the SME (base,
-# 2026-12-09; ADR-048 decision 10).
-SME = {
-    ("ADAE", "ITTFL"): "SME-93",
-    ("ADAE", "TRTA"): "SME-94",
-    ("ADAE", "TRTP"): "SME-95",
-    ("ADSL", "RANDFL"): "SME-96",
-    ("ADVS", "AVALU"): "SME-97",
-    ("ADVS", "ITTFL"): "SME-98",
-}
+# The judged columns ask the SME one question, whether the column is there for
+# conformance alone: one point, a row per column with its judgement (base, 2026-12-10;
+# ADR-048 decision 10). A column whose reasoning differs from the others' would get a
+# point of its own.
+SME = "SME-93"
 
 
 def listing() -> list[str]:
     """The list as it goes to base, one line per column with its source: the catalog's
     note, the pharmaverseadam dataset at its pinned tag, or the judged class of ADaMIG
-    with its SME number."""
+    with the number of its point for the SME."""
     found = []
     for (dataset, column), (kind, place) in sorted(COLUMNS.items()):
         if kind == PUBLIC_ADAM:
             source = f"pharmaverseadam {PUBLIC_ADAM_TAG}, dataset {place}"
         elif kind == ADAMIG:
-            source = f"ADaMIG v1.3 / OCCDS v1.1, judged: {place} ({SME[(dataset, column)]})"
+            source = f"ADaMIG v1.3 / OCCDS v1.1, judged: {place} ({SME})"
         else:
             source = f"catalog@3, {place}"
         found.append(f"{dataset}.{column}: {source}")
