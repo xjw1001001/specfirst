@@ -1,10 +1,127 @@
 # gen-3b Documents of every M1 family, phrasing families: report
 
 Branch: `track/gen3`. Part gen-3b of PLAN.md section 13.5 (gen-3 for every
-M1 family). Choices: docs/decisions/ADR-049.md (accepted). The sections on
-the build, the model calls, the gate and the review follow once the gates
-have run; the section below comes first, because the base session numbers
-the SME points from it.
+M1 family). Choices: docs/decisions/ADR-049.md (accepted by the base
+session for the owner, 2026-12-10). Review: docs/reports/gen-3b.review.md.
+`main` was `a257938` when the part began and `8ee14f0` when it was merged
+in (commit `223bc61`).
+
+## Verdict
+
+(Filled in once the gates have run.)
+
+## What was built
+
+The natural form of the documents of every M1 unit of catalog@3, written
+from a store of rewrites of the catalog's statement templates rather than
+of the statements of each kit (ADR-049 decision 1), in two open phrasing
+families and a test-only stand-in of the held-out one.
+
+| Module | What it does |
+| --- | --- |
+| `specfirst.gen.natural_families` | the 105 templates of catalog@3 (one per entry and alternative, `{slot}` and `{output}` kept); the families `m1`, `m2` (open) and `h0-test` (the stand-in, test-only); the requests of the writer and of the verifier; the two renderings of a template, probe and edge; read-backs bound to the SHA-256 of the text read; the planted items of every read-back request; the sameness check; the fallback; the stand-in's texts; `readback_problems`, held again by every check |
+| `specfirst.gen.documents` | a home for every M1 decision (`home_of`): the SAP section "Analysis visits and baseline values" and a subsection of "Planned outputs" per table family; a kit's paragraphs drawn from the families by its split and seed; `test_only` in the manifest of a kit written in the stand-in |
+| `specfirst.gen.decisions`, `.kits` | `HELD_OUT["phrasing"]`; the kit's split passed to the documents; `kits.check` fails a sealed kit with an open family or none of the held-out one, and any other kit with a paragraph of it (three lines agreed with gen-rest) |
+| `specfirst.gen.gate3b` | the checks of the gate `gen-3b`, each with its planted defects |
+| `specfirst.gen.gate3`, `.natural` | the checks of gen-3a on kits whose paragraphs come from the families |
+| `specfirst.harness.knowledge`, `.runs` | the leak check of the skills reads the families (the literal runs of each template, six words); the open families' texts are prose a reader may write, the held-out family's are not |
+| `specfirst gen natural` | the steps `requests`, `propose`, `stand-in`, `readback-requests`, `readback`, `status`, now on templates, by family and by part |
+
+`GENERATOR` is `gen-1b.1`, the one bump shared with gen-1b (ADR-048
+decision 8, agreed with gen-rest): every kit's documents change, the slice
+kits' too.
+
+## How the model was reached, and what it cost
+
+As in gen-3a (ADR-009 decision 1, approved for every M1 family in ADR-049
+decision 6): subagents of this Claude Code session on Sonnet 5.5, each in a
+fresh context that read one request file and wrote one answer file, with
+the rules of the project in its brief. No API key and no money were used.
+Every request, answer and final message of a recorded call is in
+`src/specfirst/gen/rewrites/calls/`, named by its SHA-256 in `calls.jsonl`.
+The token counts are what the Agent tool reported for each subagent.
+
+| Calls | Role | Items | Tokens | Result |
+| --- | --- | --- | --- | --- |
+| g3b-w-m1-0 to -3 | writer, m1 | 105 templates | 230,807 | 105 of 105 pass the slot check |
+| g3b-w-m2-0 to -3 | writer, m2 | 105 templates | 234,441 | 100 pass; 5 refused, the m1 text word for word |
+| g3b-w2-m2-0 | writer, m2 again | 5 templates | 53,382 | 5 of 5 pass |
+| g3b-r-1, -5, -11 | verifier, faulty request | 207 items | 249,547 | planted items missed; nothing recorded but the call |
+| g3b-s-0 to -11 | verifier | 1,047 items, 10 filler | 1,124,167 | 315 of 315 rewrites agree on every rendering; 622 of 622 planted items caught; the filler states nothing |
+| recorded in all | | | 1,892,344 | 24 calls |
+| not recorded | verifier, faulty request | 9 calls | 864,030 | answered requests with the defect below |
+
+Per verifier call (tokens, tool uses, seconds; planted items): s-0
+92,549, 6, 52 (48, and the filler read again with a planted paragraph);
+s-1 84,990, 3, 26 (40); s-2 108,420, 3, 49 (70); s-3 93,693, 3, 38 (55);
+s-4 88,918, 3, 33 (44); s-5 81,546, 2, 26 (37); s-6 95,723, 3, 39 (51);
+s-7 102,707, 3, 49 (60); s-8 101,227, 3, 42 (63); s-9 99,525, 3, 43 (56);
+s-10 92,089, 3, 34 (52); s-11 82,780, 2, 22 (46).
+
+The store held 13 calls of earlier parts (729,906 tokens) before this one;
+`specfirst gen natural status` now counts 37 calls and 2,622,250 tokens.
+The executor's own session is not counted here.
+
+## The loop on the repository's store
+
+```text
+$ specfirst gen natural stand-in --templates
+f7e6bdb2b827166c tfl.population/randomized h0-test: the phrasing 'brief' is attempt 1
+... (105 lines)
+$ specfirst gen natural requests --family m1 --part 0/4 --out .../w-m1-0.request.json
+.../w-m1-0.request.json: 24 items
+... (parts 1 to 3: 31, 26, 24 items; the same for m2)
+$ specfirst gen natural propose w-m1-0.answer.json --family m1 --call g3b-w-m1-0 --request w-m1-0.request.json --message w-m1-0.message.txt --tokens 57941 --tool-uses 2 --seconds 18
+... (24 lines "slots ok, likeness ...")
+$ specfirst gen natural propose w-m2-2.answer.json --family m2 --call g3b-w-m2-2 ...
+343f577ba94d4340 ae.teae.end/no_end m2: attempt 1: SAME: the text is the m1 text of the template
+8b3652474b14bf53 date.studyday.origin/treatment_start m2: attempt 1: SAME: the text is the m1 text of the template
+... (24 lines "slots ok")
+$ specfirst gen natural readback-requests --templates --part 0/12 --filler --out .../s-0.request.json
+.../s-0.request.json: 79 items, 11 filler
+... (parts 1 to 11: 67, 119, 93, 75, 63, 89, 104, 103, 95, 83, 77 items)
+$ specfirst gen natural readback s-11.answer.json --templates --call g3b-s-11 --request s-11.request.json --message s-11.message.txt --tokens 82780 --tool-uses 2 --seconds 22
+... ("agrees" for a first rendering, "ACCEPTED" when every rendering agrees)
+call g3b-s-11: 46 planted items, none missed
+$ specfirst gen natural status
+(see the section "Numbers for SME-91 and SME-92")
+```
+
+What the verifier is shown is what gen-3a showed (the paragraph, the
+question of its entry for the output the paragraph names, the alternatives,
+under an opaque ID), now with the planted items among the real ones and
+nothing to tell them apart: for each attempt, its probe rendering with a
+condition added (it must be read as not exact) and another alternative's
+statement in the unit of its last rendering (it must be read as that
+alternative). A call that misses one records no read-back.
+
+## A defect the planted items found
+
+The first read-back pass (calls `r-0` to `r-11`) asked, for every item,
+the question of the template's own output. The edge rendering of a decision
+per table family renders in the family with the longest output phrase, so
+92 items, real ones and planted ones, showed a paragraph about the adverse
+event table by system organ class and preferred term under the question
+"(for the demographics table)". The verifier read all 92 as stating no
+alternative, which was right. The planted items caught it: each of the
+three calls recorded first had missed planted items of that kind, so
+nothing of them was recorded but the call; the other nine were not
+recorded, since their answers would have counted right rewrites as failed
+reads.
+
+The fix (`fa0a047`): the question and the alternatives name the unit of
+the rendering the paragraph shows. Its test,
+`test_a_read_back_asks_for_the_output_its_paragraph_names`, holds every
+item of a full request to the output its paragraph names, and fails on the
+old call sites:
+
+```text
+>           assert asked in item["paragraph"], item
+E           assert 'the demographics table' in 'The treatment columns of the adverse event table by system organ class and preferred term are in the order in which the protocol lists the arms.'
+```
+
+In the 1,047 items of the second pass no question names another output
+than its paragraph. Lesson 155.
 
 ## Numbers for SME-91 and SME-92
 

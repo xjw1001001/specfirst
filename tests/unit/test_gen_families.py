@@ -549,8 +549,10 @@ def test_a_verifier_that_misses_a_planted_item_records_nothing(catalog, tmp_path
 
 def test_the_filler_is_read_again_with_a_planted_paragraph(catalog, tmp_path):
     store = _loop_store(tmp_path)
+    # The repository's filler as gen-3a accepted it, before any second reading.
     for record in natural.Store.load(natural.STORE).filler.values():
-        store.filler[record["key"]] = record
+        store.filler[record["key"]] = {key: value for key, value in record.items()
+                                       if key != "again"}
     request = families.readback_request(catalog, store, filler=True)
     decoy_item, text, question = families.filler_decoy(catalog)
     assert decoy_item in {item["item"] for item in request["filler"]}
