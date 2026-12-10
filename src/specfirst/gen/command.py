@@ -476,10 +476,13 @@ def _families(catalog, store, args: argparse.Namespace) -> int:
                              ("message.txt", args.message)):
             if source:
                 (kept / f"{args.call}.{name}").write_bytes(Path(source).read_bytes())
+        calibration = {}
         if args.step == "propose":
             lines = families.propose(catalog, store, args.family, wanted, answer, args.call)
             items = len(answer.get("items") or [])
         else:
+            planted, missed = families.check_decoys(catalog, store, answer)
+            calibration = {"decoys": {"planted": planted, "missed": len(missed)}}
             lines = families.readback(catalog, store, answer, args.call)
             items = len(answer.get("items") or []) + len(answer.get("filler") or [])
         store.add_call({
@@ -492,7 +495,7 @@ def _families(catalog, store, args: argparse.Namespace) -> int:
             if args.request else None,
             "answer_sha256": hashlib.sha256(raw).hexdigest(),
             "message_sha256": hashlib.sha256(Path(args.message).read_bytes()).hexdigest()
-            if args.message else None,
+            if args.message else None, **calibration,
             **({"abstention": natural.NONE} if args.step == "readback" else {})})
         store.save()
         for line in lines:

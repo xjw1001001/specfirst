@@ -403,13 +403,10 @@ def readback_question(catalog: catalogs.Catalog, template: Template) -> dict:
     return shown
 
 
-def readback_request(catalog: catalogs.Catalog, store: natural.Store,
-                     part: tuple[int, int] | None = None, filler: bool = False) -> dict:
-    """What a verifier gets: every rewrite that waits for its read-back, rendered with probe
-    values, under an opaque ID, with its question and alternatives; no template, no
-    statement, no family. With `filler`, the filler paragraphs that were not yet read against
-    the questions of every entry of the catalog."""
-    items = []
+def _waiting_items(store: natural.Store, part: tuple[int, int] | None = None
+                   ) -> list[tuple[dict, dict, Template, str]]:
+    """(record, attempt, template, item ID) of every attempt that waits for its read-back."""
+    found = []
     for family in sorted(store.families):
         for key in sorted(store.families[family]):
             record = store.families[family][key]
@@ -419,11 +416,115 @@ def readback_request(catalog: catalogs.Catalog, store: natural.Store,
                 if attempt["slots"] or store.readbacks(attempt):
                     continue
                 item = item_of(record, attempt)
-                if not _part(item, part):
-                    continue
-                items.append({"item": item, "paragraph": render(
-                    catalog, record["entry"], record["unit"], record["probe"], attempt["text"]),
-                    **readback_question(catalog, template)})
+                if _part(item, part):
+                    found.append((record, attempt, template, item))
+    return found
+
+
+# ---- decoys: the verifier is a checker, and counts only after it fails on planted items ----
+#
+# Every read-back request carries, for each paragraph it asks about, planted items the
+# verifier cannot tell from the others (rule R5 for the model): the paragraph with a
+# condition added (`exact` must be false) and the statement of another alternative of the
+# entry (the pick must be that alternative); with filler, a paragraph that states a rule (its
+# question must be listed). A call that misses one records no read-back at all.
+
+DECOY_CONDITIONS = (
+    "This applies only to subjects who completed the study.",
+    "Subjects who discontinued the study early are left out of it.",
+)
+
+
+def _index(text: str, count: int) -> int:
+    return int(hashlib.sha256(text.encode("ascii")).hexdigest(), 16) % count
+
+
+def decoys(catalog: catalogs.Catalog, store: natural.Store,
+           part: tuple[int, int] | None = None) -> dict[str, dict]:
+    """The planted items of the read-back of every waiting attempt, by item ID: `of` (the
+    item it shadows), `kind` (added or other), `alternative` (the one the paragraph is
+    rendered from), `paragraph` and what the verifier is shown."""
+    form = StandardForm(catalog)
+    found: dict[str, dict] = {}
+    for record, attempt, template, item in _waiting_items(store, part):
+        shown = readback_question(catalog, template)
+        paragraph = render(catalog, record["entry"], record["unit"], record["probe"],
+                           attempt["text"])
+        added = f"{paragraph} {DECOY_CONDITIONS[_index(item, len(DECOY_CONDITIONS))]}"
+        found[natural.item_of(f"decoy-added/{item}", added)] = {
+            "of": item, "kind": "added", "alternative": record["alternative"],
+            "paragraph": added, "shown": shown}
+        others = [one for one in catalog.entries[record["entry"]].alternatives
+                  if one.id != record["alternative"]]
+        if others:
+            other = others[_index(item, len(others))]
+            text = form.render(record["entry"], record["unit"],
+                               probe_value(catalog, template_of(catalog, record["entry"],
+                                                                other.id)))
+            found[natural.item_of(f"decoy-other/{item}", text)] = {
+                "of": item, "kind": "other", "alternative": other.id, "paragraph": text,
+                "shown": shown}
+    return found
+
+
+def filler_decoy(catalog: catalogs.Catalog) -> tuple[str, str, str]:
+    """(item ID, paragraph, question) of the planted filler item: the statement of the first
+    entry of the catalog, which states the answer to that entry's question."""
+    entry = catalog.entries[sorted(catalog.entries)[0]]
+    template = template_of(catalog, entry.id, entry.alternatives[0].id)
+    text = StandardForm(catalog).render(entry.id, template.unit, probe_value(catalog, template))
+    return natural.item_of("decoy-filler", text), text, entry.question
+
+
+def check_decoys(catalog: catalogs.Catalog, store: natural.Store,
+                 answer: dict) -> tuple[int, list[str]]:
+    """How many planted items an answer had to answer, and which it missed. A planted item
+    is due when the paragraph it shadows is answered (the filler one, when any filler item
+    is)."""
+    answers = {str(item.get("item")): item for item in answer.get("items") or []}
+    states = {str(item.get("item")): list(item.get("states") or [])
+              for item in answer.get("filler") or []}
+    planted, missed = 0, []
+    for item, decoy in sorted(decoys(catalog, store).items()):
+        if decoy["of"] not in answers:
+            continue
+        planted += 1
+        given = answers.get(item)
+        if given is None:
+            missed.append(f"{item} ({decoy['kind']}): not answered")
+            continue
+        pick = str(given.get("pick"))
+        if decoy["kind"] == "added" and pick == decoy["alternative"] and \
+                given.get("exact") is True:
+            missed.append(f"{item} (a condition added): read as {pick}, exact")
+        if decoy["kind"] == "other" and pick != decoy["alternative"]:
+            missed.append(f"{item} (the statement of {decoy['alternative']}): read as {pick}")
+    item, _, question = filler_decoy(catalog)
+    if any(one != item for one in states):
+        planted += 1
+        if not states.get(item):
+            missed.append(f"{item} (a filler paragraph that states a rule): read as stating "
+                          "nothing")
+        elif question not in states[item]:
+            missed.append(f"{item} (a filler paragraph that states a rule): its question is "
+                          "not listed")
+    return planted, missed
+
+
+def readback_request(catalog: catalogs.Catalog, store: natural.Store,
+                     part: tuple[int, int] | None = None, filler: bool = False) -> dict:
+    """What a verifier gets: every rewrite that waits for its read-back, rendered with probe
+    values, under an opaque ID, with its question and alternatives; no template, no
+    statement, no family; with them the planted items (`decoys`), which nothing marks. With
+    `filler`, the filler paragraphs that were not yet read against the questions of every
+    entry of the catalog, and a planted one."""
+    items = []
+    for record, attempt, template, item in _waiting_items(store, part):
+        items.append({"item": item, "paragraph": render(
+            catalog, record["entry"], record["unit"], record["probe"], attempt["text"]),
+            **readback_question(catalog, template)})
+    for item, decoy in decoys(catalog, store, part).items():
+        items.append({"item": item, "paragraph": decoy["paragraph"], **decoy["shown"]})
     shown = []
     questions = sorted({entry.question for entry in catalog.entries.values()})
     if filler:
@@ -434,6 +535,9 @@ def readback_request(catalog: catalogs.Catalog, store: natural.Store,
             if not covered:
                 shown.append({"item": natural.item_of("filler", record["text"]),
                               "paragraph": record["text"]})
+        if shown:
+            item, text, _ = filler_decoy(catalog)
+            shown.append({"item": item, "paragraph": text})
     items.sort(key=lambda one: one["item"])
     shown.sort(key=lambda one: one["item"])
     return {"rules": list(READBACK_RULES), "items": items, "filler": shown,
@@ -472,12 +576,19 @@ def readback(catalog: catalogs.Catalog, store: natural.Store, answer: dict, call
     """Record the verifier's answers. An attempt is accepted when the pick is the alternative
     of its template, every slot value is the probe value it was rendered with, and the
     paragraph states the rule exactly. Three failed attempts lead to the catalog's phrasing.
-    Returns one line per item."""
+    When the answer misses a planted item, nothing of it is recorded. Returns one line per
+    item."""
+    planted, missed = check_decoys(catalog, store, answer)
+    if missed:
+        return [f"DECOY MISSED: {line}" for line in missed] + [
+            f"call {call}: {len(missed)} of {planted} planted items missed; no read-back of "
+            "this call is recorded"]
+    calibration = {"planted": planted, "missed": 0}
     answers = {str(item.get("item")): item for item in answer.get("items") or []}
     states = {str(item.get("item")): list(item.get("states") or [])
               for item in answer.get("filler") or []}
     marker = store.abstention(call)
-    lines = []
+    lines = [f"call {call}: {planted} planted items, none missed"]
     for family in sorted(store.families):
         for key in sorted(store.families[family]):
             record = store.families[family][key]
@@ -493,7 +604,7 @@ def readback(catalog: catalogs.Catalog, store: natural.Store, answer: dict, call
                 exact = given.get("exact") is True
                 agrees = pick == record["alternative"] != marker and not values and exact
                 made = {"pick": pick, "values": given.get("values"), "exact": exact,
-                        "agrees": agrees, "by": call}
+                        "agrees": agrees, "by": call, "decoys": calibration}
                 if values:
                     made["value_problems"] = values
                 if pick == marker:
@@ -515,7 +626,8 @@ def readback(catalog: catalogs.Catalog, store: natural.Store, answer: dict, call
         item = natural.item_of("filler", record["text"])
         if item in states:
             record.setdefault("again", []).append({"states": states[item], "by": call,
-                                                   "entries": everything})
+                                                   "entries": everything,
+                                                   "decoys": calibration})
             lines.append(f"{record['key']}: filler read again as stating "
                          f"{states[item] or 'nothing'}")
     for family in sorted(store.families):
@@ -584,7 +696,15 @@ def readback_problems(catalog: catalogs.Catalog, store: natural.Store, template:
                                        item.get("values"))]
     if not agreeing:
         problems.append("no agreeing read-back of the accepted rewrite")
+    elif not any(calibrated(item) for item in agreeing):
+        problems.append("no agreeing read-back of a call that caught its planted items")
     return problems
+
+
+def calibrated(readback: dict) -> bool:
+    """A read-back of a call that had planted items and missed none."""
+    decoys_of = readback.get("decoys") or {}
+    return decoys_of.get("planted", 0) > 0 and decoys_of.get("missed", 1) == 0
 
 
 def held_out_runs(catalog: catalogs.Catalog, store: natural.Store,

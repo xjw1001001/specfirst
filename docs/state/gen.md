@@ -670,6 +670,40 @@ rewriter and five verifier calls of Sonnet subagents (gen-3a: 61 items,
 about 140,000 tokens a round): about 1,000,000 tokens, no money. Every
 request, answer and final message kept under `rewrites/calls/`.
 
+### Where gen-3b stands (2026-12-10)
+
+Done on `track/gen3` and tested with unit tests (the slots are busy):
+
+- `fd72a70`: D13, D14 and the summary plant of D15.
+- `9518134`: a home for every M1 decision.
+- `2cccbdf`: the families (`gen/natural_families.py`) and the loop
+  (`specfirst gen natural ... --family F | --templates [--part I/N]
+  [--filler]`); documents drawn by split; gate3's plants on kits of
+  families; `gen/gate3b.py` and the gate `gen-3b`.
+- `58b75c6`: ADR-049 as the code does it, with Q8.
+
+Differences from the plan above:
+
+- The store is `rewrites/families/<family>.jsonl`, and templates are per
+  entry and alternative: 105 in catalog@3, `{output}` kept.
+- "distance" is called likeness (the difflib ratio; 1.0 is the same text).
+- `decisions.HELD_OUT` needs no `phrasing`: `documents.problems` (run by
+  `kits.check`) holds the families of a split.
+- The summary of a kit of several table families gets 80 lines of 110
+  characters (Q8).
+
+Open:
+
+- base's answers to Q1-Q8 (asked again on 2026-12-10).
+- gen-rest's answer on `kits._attempt` passing the split, and on one
+  `GENERATOR` bump.
+- The loop itself: a pilot of m1 (part 0/8, 13 templates) ran in a scratch
+  store; all 13 passed the slot check. The repository's store has no
+  family yet, so three tests of test_gen_kits fail (`missing` paragraphs)
+  until the loop fills it.
+- For the read track: `harness.knowledge.store_paragraphs` does not read
+  `families/`.
+
 ## Handed over by base-0
 
 - CDISC CORE: installed by gen-1a through `env/` (docs/decisions/ADR-006.md).

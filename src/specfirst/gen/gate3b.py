@@ -83,6 +83,24 @@ def store_problems(catalog: catalogs.Catalog, store: natural.Store) -> dict[str,
     return found
 
 
+def filler_problems(catalog: catalogs.Catalog, store: natural.Store) -> list[str]:
+    """Why the filler of the store is not usable: each accepted paragraph must have been
+    read again, against the questions of every entry of the catalog, by a call that caught
+    its planted items, as stating nothing."""
+    everything = sorted(catalog.entries)
+    found = []
+    accepted = store.accepted_filler()
+    if len(accepted) < documents.FILLER_SECTIONS * 2:
+        found.append(f"{len(accepted)} accepted filler paragraphs, fewer than the documents "
+                     f"of a kit hold ({documents.FILLER_SECTIONS * 2})")
+    for record in accepted:
+        if not any(item.get("entries") == everything and families.calibrated(item)
+                   for item in record.get("again") or []):
+            found.append(f"filler {record['key']}: not read again against every entry by a "
+                         "call that caught its planted items")
+    return found
+
+
 def _accepted_with(store: natural.Store, family: str,
                    test: Callable[[dict, dict], bool]) -> dict:
     for key in sorted(store.families[family]):
@@ -141,6 +159,10 @@ def store(root: Path, out: Out) -> bool:
         name = next(name for name in record["probe"] if name != "rule")
         record["probe"] = {**record["probe"], name: "other"}
 
+    def uncalibrated(record: dict, attempt: dict) -> None:
+        for item in [attempt["readback"], *(attempt.get("again") or [])]:
+            item["decoys"] = {"planted": 0, "missed": 0}
+
     seen = _plant_store(catalog, out, "an accepted rewrite of m1 taken back",
                         changed(dropped), family, "no accepted rewrite")
     seen &= _plant_store(catalog, out, "a number of an accepted rewrite changed",
@@ -154,6 +176,17 @@ def store(root: Path, out: Out) -> bool:
                          changed(wider), family, "no agreeing read-back")
     seen &= _plant_store(catalog, out, "the record's probe value is not the template's",
                          changed(probe, slots_of), family, "probe value")
+    seen &= _plant_store(catalog, out, "the read-back came from a call without planted items",
+                         changed(uncalibrated), family, "caught its planted items")
+    unread = copy.deepcopy(stored)
+    for record in unread.filler.values():
+        record["again"] = [item for item in record.get("again") or []
+                           if not families.calibrated(item)]
+    found = filler_problems(catalog, unread)
+    out("planted defect in a copy of the store: no filler paragraph read again by a "
+        f"calibrated call: the check {'reports' if found else 'MISSES'} it"
+        + (f": {found[0][:200]}" if found else ""))
+    seen &= bool(found)
     if not seen:
         return False
     ok = True
@@ -170,10 +203,18 @@ def store(root: Path, out: Out) -> bool:
         for line in lines[:8]:
             out(f"  {line}")
         ok = ok and not lines
-    out(f"filler: {len(stored.accepted_filler())} paragraphs read back as stating nothing, "
-        f"read again against the questions of every entry; {len(stored.calls)} model calls "
-        f"in the store")
-    return ok
+    filler = filler_problems(catalog, stored)
+    out(f"filler: {len(stored.accepted_filler())} paragraphs read back as stating nothing; "
+        f"{len(filler)} problems")
+    for line in filler[:8]:
+        out(f"  {line}")
+    calls = [call for call in stored.calls if call.get("templates")
+             and call.get("role") == "read-back"]
+    out(f"{len(stored.calls)} model calls in the store; {len(calls)} read-backs of templates, "
+        f"{sum((c.get('decoys') or {}).get('planted', 0) for c in calls)} planted items in "
+        f"them, {sum((c.get('decoys') or {}).get('missed', 0) for c in calls)} missed (a call "
+        "that missed one recorded nothing)")
+    return ok and not filler
 
 
 # ---- loop ------------------------------------------------------------------------------------
