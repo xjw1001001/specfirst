@@ -95,6 +95,7 @@ first commit.
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
 - ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
+- ADR-047: Members of a zip as a pinned source, and the reproduction kit mrna-1273-p201-d57 (phmpt-1)
 
 ### Standard versions frozen
 
