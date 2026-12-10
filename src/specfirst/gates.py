@@ -1771,25 +1771,29 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
     # ADR-049, part gen-3b (PLAN.md section 13.5, gen-3 for every M1 family): the model's
-    # rewrites of the catalog's statement templates in three phrasing families (m1, m2; h1
-    # held out for sealed kits), read back at the level of a template; the documents of
-    # every M1 unit, by split and tier; then the checks of gen-3a on the ten kits of the
-    # gate seed, whose natural form now comes from the families. No model is called.
+    # rewrites of the catalog's statement templates in two open phrasing families (m1, m2)
+    # and the test-only stand-in of the held-out family (h0-test; the real one comes
+    # encrypted in gen-3c), read back on two renderings at the level of a template; the
+    # documents of every M1 unit, by split and tier; then the checks of gen-3a on the ten
+    # kits of the gate seed, whose natural form now comes from the families. No model is
+    # called.
     "gen-3b": (
         Check("environment", "specfirst doctor", _environment),
         Check("pins", "specfirst fetch --verify", _pins),
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("store", "specfirst.gen.gate3b.store: every template of the catalog has an "
-              "accepted rewrite in m1, m2 and h1, held again against gold", _gen3b("store")),
+              "accepted rewrite in m1, m2 and the stand-in h0-test, held again against gold",
+              _gen3b("store")),
         Check("loop", "specfirst.gen.gate3b.loop: a changed number is refused by the loop of "
               "every family", _gen3b("loop")),
         Check("documents", "specfirst.gen.gate3b.documents_all_units: every M1 unit, every "
               "alternative, by split and tier; parser 100%, slots, read-back, families",
               _gen3b("documents_all_units")),
-        Check("likeness", "specfirst.gen.gate3b.likeness: m2 and h1 further from the standard "
+        Check("likeness", "specfirst.gen.gate3b.likeness: m2 further from the standard "
               "form than m1", _gen3b("likeness")),
-        Check("held out", "specfirst.gen.gate3b.held_out: no reading note quotes h1",
+        Check("held out", "specfirst.gen.gate3b.held_out: the reader is denied the held-out "
+              "family, it is a canary source, and no reading note quotes it",
               _gen3b("held_out")),
         Check("kits", "specfirst.gen.gate3.kits_written: the 10 kits of the seed of the gate "
               "gen-2a, each by a process of its own; the tiers of their documents",
