@@ -524,6 +524,48 @@ class Engine:
             tables.append(table)
         return tables, ([float(v) for v in values] if kind == "number" else None)
 
+    def time_to_event(self, analysis: dict, rows: np.ndarray,
+                      censor: list[str]) -> tuple[list[float], list[float]]:
+        """The times and censor values of some records (rule I20): numbers, NaN missing."""
+        where = f"analysis '{analysis['id']}'"
+        if len(censor) != 1:
+            raise EngineError(f"{where}: the option censor names one column, not "
+                              f"{len(censor)}")
+        dataset = analysis["dataset"]
+        try:
+            times = self.numbers(dataset, analysis["variable"])[rows].tolist()
+            values = self.numbers(dataset, censor[0])[rows].tolist()
+        except EngineError as error:
+            raise EngineError(f"{where}: {error}") from error
+        return times, values
+
+    def logrank(self, analysis: dict, rows: np.ndarray, compared: list[dict],
+                chosen: dict) -> float | None:
+        """test.logrank on the records of one cell (rule I22)."""
+        where = f"analysis '{analysis['id']}'"
+        if len(compared) != 1:
+            raise EngineError(f"{where}: the log-rank test compares one grouping, found "
+                              f"{len(compared)}")
+        dataset = analysis["dataset"]
+        times, censor = self.time_to_event(analysis, rows, chosen["censor"])
+        groups = self.members(dataset, compared[0], rows)
+        index: list[int | None] = [None] * len(rows)
+        for g, (_, _, member) in enumerate(groups):
+            for i in np.flatnonzero(member).tolist():
+                if index[i] is not None:
+                    raise EngineError(f"{where}: a record belongs to two groups of "
+                                      f"{compared[0]['id']}")
+                index[i] = g
+        strata = None
+        if chosen["strata"]:
+            columns = [self.text(dataset, name)[rows].tolist() for name in chosen["strata"]]
+            strata = [None if "" in key else key
+                      for key in zip(*columns, strict=True)]
+        try:
+            return methods.logrank_p(times, censor, index, len(groups), strata)
+        except methods.MethodError as error:
+            raise EngineError(f"{where}: {error}") from error
+
     # ---- analyses ------------------------------------------------------------------
 
     def r_only(self, analysis_id: str) -> bool:
@@ -586,6 +628,7 @@ class Engine:
         percents = []
         for labels, cell in self.cells(dataset, rows, by):
             summary = None
+            survival = None
             for operation, method_id, name in operations:
                 groups = tuple(labels)
                 if method_id == "count.subjects":
@@ -599,6 +642,18 @@ class Engine:
                 elif method_id == "percent.subjects":
                     percents.append((groups, operation))
                     continue
+                elif method_id == "estimate.km_product_limit":
+                    if survival is None:  # rules I20 and I21
+                        chosen = dict(options[method_id])
+                        times, censor = self.time_to_event(analysis, cell, chosen.pop("censor"))
+                        try:
+                            survival = methods.km_summary(times, censor, **chosen)
+                        except methods.MethodError as error:
+                            raise EngineError(f"{where}: {error}") from error
+                    value = survival[name]
+                elif method_id == "test.logrank":
+                    value = self.logrank(analysis, cell, compared, options[method_id])
+                    groups = tuple(sorted([*labels, *compared_labels]))
                 elif method_id in ("test.chisq", "test.fisher.exact"):
                     table = self.counts(analysis, cell, compared)
                     test = methods.chisq_p if method_id == "test.chisq" else methods.fisher_exact_p

@@ -21,7 +21,7 @@ Commits: `ba054f6` (the part), `ab9c58a` (merges main: ops-1, ADR-034),
 `e26bf70` (the review list's counts; this report, the state, the
 lessons), `38df336` (merges main: the SME review list), `b2bff06` (the
 review's fixes, pass 1, and the SME points), `4519a55` (the plants of a
-version nobody has; found by the gate on a clean clone, lesson 155),
+version nobody has; found by the gate on a clean clone, lesson 161),
 `3467677` (the pilot's facts and their script), `277106f` (merges main:
 std-3; the lessons of catalog-4a become 104 to 110), `abc6ec3` (the
 review's second pass and its fixes), `56a054b` (merges main: read-2c;
@@ -31,7 +31,7 @@ repo-1, site-1, read-1d, the amendment of ADR-034; the lessons become
 the gate logs so far, this report's commits and plant run; documents
 only), `87c8b7c` (site-1's tests of the progress page read the newest
 version, now the draft version 4; found by the gate on a clean clone,
-lesson 156), `d00e0aa` (merges main: site-2, real-6, base; the lessons
+lesson 162), `d00e0aa` (merges main: site-2, real-6, base; the lessons
 become 149 to 156), then commits of documents only: this report's gate
 and review, the gate logs, the state, and the review's last look.
 
@@ -477,7 +477,7 @@ Line 229 is the assertion that S9, whose SCREEN FAILURE record is of
 another category, stays in ADSL under `exclude_screen_failures`: with the
 old filter it is taken out. tests/defects/test_versions_checkers.py and
 tests/unit/test_edit.py (std-3, from main) are in the run because the
-gate on a clean clone of `b2bff06` failed in the first (lesson 155) and
+gate on a clean clone of `b2bff06` failed in the first (lesson 161) and
 the second reads the records this part changed.
 
 The second pass of the review asked for one more plant (G7): each
@@ -608,7 +608,7 @@ them:
   (`abc6ec3`); the note on SME-64 and SME-74 went to the base session.
   The signed passes keep the lesson numbers they were written with; at
   each merge of main the author added the current number beside them
-  ("now 149 to 154", "now 155") and changed nothing else in them.
+  ("now 155 to 160", "now 161") and changed nothing else in them.
 
 The second pass left "The gate", this section and the gate logs to a
 short last look by a fresh context; it is the last part of

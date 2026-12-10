@@ -23,12 +23,19 @@ Version 0, started by real-2 (ADR-002).
 | `model.ancova.dose_response` | model | p_value, estimate |
 | `model.mmrm.lsmeans` | model | lsmean, se, lower_cl, upper_cl |
 | `model.mmrm.pairwise` | model | estimate, se, lower_cl, upper_cl, p_value |
+| `estimate.km_product_limit` | descriptive | n_events, n_censored, median, median_lower_cl, median_upper_cl |
+| `test.logrank` | test | p_value |
+| `model.cox_ph` | model | estimate, se, hazard_ratio, lower_cl, upper_cl, p_value |
 
 The three `model` entries are real-5a's (ADR-015): ANCOVA with LS means, its
 pairwise comparisons and its dose-response test. real-5b adds the mixed model
 for repeated measures (`model.mmrm.*`, R only) and the Cochran-Mantel-Haenszel
 test (`test.cmh`, Python and R, PLAN.md decision 21). A model-based method is R
-only (PLAN.md section 7.3).
+only (PLAN.md section 7.3). Issue #32 adds the time-to-event methods (ADR-045):
+the Kaplan-Meier estimate with its median and the limits of the median
+(`estimate.km_product_limit`, Python and R), the log-rank test, unstratified or
+stratified (`test.logrank`, Python and R), and the Cox model with its numbered
+handling of tied event times (`model.cox_ph`, R only).
 
 `specfirst methods` lists the entries and checks `registry.json`.
 
@@ -42,7 +49,7 @@ One YAML file per entry, named `<id>.yaml`.
 | `takes` | What the method is given, in words. |
 | `operations` | Per operation: `result` (`integer`, `number` or `text`) and `ars_names`, the names an ARS operation may have to be this one. |
 | `semantics` | The statements that fix the arithmetic. Statement k is cited as "statement k" of the entry; their order is part of the contract. |
-| `options` | Per option: its `values` and its `default`. A value is text, a whole number, or true or false. A model-based method may also have an option `{takes: columns, default: []}`, the names of columns of the analysis dataset (only `factors`, `covariates`, `visit`, `by_visit` and `strata`, which the ARS reader knows), and `{takes: group, default: null}`, the ID of a group of the analysis's grouping; the analysis states both (ADR-015). A test may have the columns option `strata` (amendment of real-5b). |
+| `options` | Per option: its `values` and its `default`. A value is text, a whole number, or true or false. A model-based method may also have an option `{takes: columns, default: []}`, the names of columns of the analysis dataset (only `factors`, `covariates`, `visit`, `by_visit`, `strata` and `censor`, which the ARS reader knows), and `{takes: group, default: null}`, the ID of a group of the analysis's grouping; the analysis states both (ADR-015). A test may have the columns options `strata` (amendment of real-5b) and `censor`, a descriptive method the columns option `censor` (ADR-045). |
 | `implementations` | `python`, `r` or both. A descriptive method or a test needs both (rule R11); a model-based method is `r` only. |
 | `vectors` | The file of test vectors in `tests/methods/`. |
 | `xref` | `ars_example`: operation IDs of CDISC's ARS example. `siera`: method templates of siera. `acdc`: the AC/DC method ID, null until M2 (E11). |
@@ -105,6 +112,10 @@ Both engines follow these rules. They are the choices ARS leaves to code.
 | I17 | A model-based analysis has exactly one grouping, the treatment. Its model is fitted once, to the analysis records (rule I6). The group of a record is the group whose where clause it fulfils (rule I8, rule I4 across datasets) or its value (rule I9); a record in two groups is an error. |
 | I18 | Its results: one per group of the grouping and operation when the grouping has results by group (LS means; a comparison with a reference group, where the reference itself gives none); one per operation when the grouping is compared (the dose-response test), identified with `*` for the grouping (rule I14). |
 | I19 | The factors and covariates of the model are the columns its `factors` and `covariates` parameters name, read on the analysis dataset; they are read like the analysis variable (`ars.reads`, role `model`). So are the `visit` of a model for repeated measures and its `by_visit` columns; its subject is the subject key (amendment of real-5b). The dose of a group is the value of the grouping variable, which must be a number column, read across datasets by the subject key as in rule I9. |
+| I20 | A time-to-event method (`estimate.km_product_limit`, `test.logrank`, `model.cox_ph`) reads the analysis variable as the time and the one column its option `censor` names as the censor value, both numbers on the analysis dataset; the censor column is read like the analysis variable (`ars.reads`, role `model`). A censor value of 0 marks an event, any other number a censored record (CNSR of the ADaM Basic Data Structure for Time-to-Event Analyses). A record with a missing time or censor value is left out. A negative time, a time or censor column that holds text, or a `censor` option that does not name exactly one column is an error. At a time with events and censored records, the censored records are at risk at that time. |
+| I21 | `estimate.km_product_limit` is descriptive: one result per cell and operation, from the records of the cell (rule I11); a cell without records gives the counts 0 and the median and its limits missing. |
+| I22 | `test.logrank` compares one grouping, like rule I12d: in each cell, the records of the groups of the compared grouping, one stratum per combination of values of the `strata` columns that occurs on them (with no strata columns, one stratum); a record with a missing value of a stratum column is left out, and a record in two groups is an error. Its result is identified with `*` for the compared grouping (rule I14). |
+| I23 | `model.cox_ph` is model-based (rules I16 to I19): one grouping, the treatment, with results by group, one per group but the `reference`. Its `factors`, `covariates` and `strata` are columns of the analysis dataset read as rule I19 reads model terms; its time and censor value are those of rule I20. |
 
 ## An ARD row
 
@@ -136,6 +147,12 @@ correct computations, and also a reference value that was rounded to about
 ten significant digits before it was embedded. A result that passes the
 first step only is a difference and needs a class like any other (PLAN.md
 section 4.8).
+
+The data of a Kaplan-Meier curve, as a listing or the plot data of a
+figure (statement 4 of `estimate.km_product_limit`), are compared per group
+and time, the rows of one time as a multiset: a reference may write the
+censored row of a tied time before or after its event row, and that order is
+not a semantic option (`specfirst.machine.kmdata`, issue #32).
 
 A difference is proven by one of the kinds `specfirst.machine.results`
 checks; the header of a kit's `gold/exceptions.yaml` lists them. A proof by

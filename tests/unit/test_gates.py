@@ -93,6 +93,18 @@ def test_repo1_gate_has_the_checks_of_its_issues():
         assert needed in names
 
 
+def test_issue32_gate_has_the_checks_of_its_issue():
+    names = [check.name for check in gates.GATES["issue-32"]]
+    assert names[0] == "environment" and names[-1] == "ASCII"
+    for needed in ("registry", "engine manifest", "unit tests", "method vectors", "survival",
+                   "cache untouched"):
+        assert needed in names
+    assert set(gates.SURVIVAL_TESTS) == {"S1-engines", "S2-curves", "S3-ties", "S4-recompute",
+                                         "S5-planted"}
+    assert "survival" in gates.ISSUE32_METHOD_TESTS
+    assert "model-vectors" in gates.ISSUE32_METHOD_TESTS
+
+
 def test_real1_gate_has_the_checks_of_the_plan():
     names = [check.name for check in gates.GATES["real-1"]]
     assert names[0] == "environment"
