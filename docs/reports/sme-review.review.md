@@ -2833,3 +2833,173 @@ unscheduled records, the template does not (4320 cells), and neither
 option here moves that: ours derives CHG whatever the analysis visit".
 
 Verdict: SIGNED (pass 18) of 6f9601c
+
+# Pass 19
+
+Reviewer: as in passes 7 to 18; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-09.
+
+Under review: the uncommitted change of docs/state/sme-review.md on
+`4c86b7c` (HEAD, = `origin/main`), `git diff -- docs/state/sme-review.md`:
+eight hunks, 16 lines in and 11 out, from blob `b35b839` to `c3b4f72`. It
+moves SME-79 to SME-84 (track methods, issue #32) to `main`: the count
+paragraph, the "Checked at" paragraph of "Survival methods" and the six
+"Current state" lines. A bare ":N" is a line of the list in the working
+tree (2,080 lines). docs/state/base.md is also changed in the working
+tree; it is not under review. This file is at HEAD as pass 18 committed
+it (`eba8d72`, an ancestor of HEAD).
+
+## What I checked, and how
+
+The squash, against git:
+
+    $ git cat-file -p 8ee14f0 | grep ^parent
+    parent a257938431be58979ab86866bf00f9bc30b7de7f
+    $ git rev-parse 8ee14f0^{tree} b1f9dc8^{tree}
+    1da92c8c59a6a2e2cb5583be48228e3badfdceff
+    1da92c8c59a6a2e2cb5583be48228e3badfdceff
+    $ git diff --name-only 8ee14f0 4c86b7c
+    docs/reports/issue-32.md
+    docs/state/methods.md
+
+What track methods did after `e5eaa43`, commit by commit on its first
+parent, and the merges of `main` it took:
+
+    $ git log --first-parent --no-merges --format=%h e5eaa43..b1f9dc8 |
+        while read c; do f=$(git diff --name-only $c^ $c | grep -v ^docs/)
+        echo "$c ${f:-(docs/ only)}"; done
+    b1f9dc8 (docs/ only)
+    8deb487 (docs/ only)
+    046c05a (docs/ only)
+    8e694b0 (docs/ only)
+    13c33db (docs/ only)
+    0a50e75 (docs/ only)
+    e9a63b1 tests/unit/test_recompute_survival.py
+    b39a0f9 (docs/ only)
+    350f504 CHANGELOG.md
+    $ git log --first-parent --merges --format='%h %p' e5eaa43..b1f9dc8
+    cb7f079 954122e a257938
+    954122e 8e694b0 37d4aeb
+    9d779d1 13c33db b58f27f
+    74022ac e9a63b1 5b02b63
+
+(each second parent is on `main`.) Whether a merge changed methods' own
+files: for each of the 44 files of `git diff --name-only a257938
+8ee14f0`, the track's own patch at `e5eaa43` (against its merge base with
+`main`, `6b83949`) and at `b1f9dc8` (against `a257938`), by `git
+patch-id --stable`:
+
+    same: 35
+    differ: CHANGELOG.md docs/lessons.md
+    docs/reports/issue-32.0a50e75.issue-29.gate.log
+    docs/reports/issue-32.74022ac.real-5b.gate.log
+    docs/reports/issue-32.e5eaa43.clean-clone.gate.log
+    docs/reports/issue-32.md docs/reports/issue-32.review.md
+    docs/state/methods.md tests/unit/test_recompute_survival.py
+
+and what a point cites, on `main`:
+
+    $ git diff --stat e5eaa43 4c86b7c -- standard/methods/model.cox_ph.yaml \
+        standard/methods/estimate.km_product_limit.yaml \
+        standard/methods/test.logrank.yaml standard/methods/registry.json \
+        tests/survival/test_survival_pilot.py docs/decisions/ADR-045.md \
+        env/system.lock; echo "exit $?"
+    exit 0
+    $ (python) docs/reports/issue-32.md, "Numbers for the SME points"
+    b39a0f9: lines 152 to 328; main (4c86b7c = b1f9dc8 there): 169 to 346
+    the same text but its first paragraph (b39a0f9 :157-159, main
+      :174-177: "The code is that of `e5eaa43`; the commits after it
+      change docs only" became "The commands printed these outputs on
+      `e5eaa43`; on the merged tip `74022ac` they print the same")
+    SME-82's lines 287 to 327 at b39a0f9 = lines 305 to 345 on main
+
+Then the scripts:
+
+    $ for b in score real catalog4 methods read pvkit; do ...
+    track/score: not on main
+    track/real: not on main
+    track/catalog4: not on main
+    track/methods: not on main
+    track/read: on main
+    track/pvkit: on main
+    $ python -I counts2.py docs/state/sme-review.md (working tree)
+    paragraph lines 37 to 46
+    total claimed 84 = sum of counts 84 = headings 84
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..84 each once: True
+    $ bytes (python -I), working tree
+    docs/state/sme-review.md: bytes=115435 lines=2080 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1714, 1831 (the two old headings)
+
+## What holds
+
+- The squash: `8ee14f0` has one parent, `a257938`, and the tree of
+  `b1f9dc8`, so `main` holds track methods at `b1f9dc8` byte for byte;
+  `4c86b7c` after it changes issue-32.md and methods.md only. Review
+  pass 7 signed `046c05a` (issue-32.review.md:971-978 at `b1f9dc8`); the
+  two commits after it change docs/ only, so "(review pass 7)" (:1860)
+  holds.
+- The six "Current state" lines (:1895, 1916, 1945, 1967, 1987, 2005)
+  name `main` and `8ee14f0`. On `main` the three entries, ADR-045 and
+  the pilot test are those of `e5eaa43` (the empty stat above), so A
+  (and A at 95) is what `main` follows.
+- The count paragraph (:37-46): score, real and catalog4 are not on
+  `main`, and their sections say so (:639, 668, 693, 853, 875, 897,
+  1601); read and pvkit are, since `bad3089` and `37d4aeb`; methods is on
+  `main` as a squash, not as an ancestor (`origin/track/methods` is not
+  an ancestor of `main`), which the paragraph says. 84 points, each once.
+- The claim "nothing a point below cites changed after `e5eaa43`", for
+  what the points cite as code, entries, test and ADR: holds. The track's
+  own commits after `e5eaa43` touch docs/ only, but for CHANGELOG.md
+  (`350f504`) and tests/unit/test_recompute_survival.py (`e9a63b1`); its
+  four merges take `main` (each second parent is on `main`), and the
+  track's own patch of every code, entry and test file is the same at
+  `e5eaa43` and at `b1f9dc8` (35 of 44; the other 9 are those two files
+  and seven under docs/). So your reading is confirmed, with one word on
+  the test (S75 b), and one on the report the points cite (S75 a, S76).
+  survival is 3.8-12 at both ends (env/system.lock:33).
+- S74 (pass 18): closed in `148c06b`, as proposed.
+
+## New
+
+### S75 (does not block) "nothing a point below cites changed"
+
+Where: :1861-1863.
+
+What: (a) the points cite docs/reports/issue-32.md for every pilot number
+(:1872-1876; SME-82 :1971), and it changed after `e5eaa43`: its "Numbers
+for the SME points" were written in `b39a0f9`, and on `main` the section
+stands 17 lines lower with a new first paragraph (above). The numbers
+themselves are the same, and the paragraph's own parenthesis says
+documents changed, so the sentence means the code; read literally it is
+false for the one document the points cite. (b) "the variable names of
+one test": `e9a63b1` also takes ROOT from `specfirst.paths.repo_root()`
+(a new import) in place of `Path(__file__).resolve().parents[2]`; no
+point cites that test.
+
+Fix: "no entry, test, engine or ADR a point below cites changed after
+`e5eaa43` (the track's commits since then are merges of `main`,
+documents, and one unit test's names and root, `e9a63b1`); the numbers
+stand unchanged in docs/reports/issue-32.md on `main`".
+
+### S76 (does not block) The lines of issue-32.md on `main`
+
+Where: :1874-1876 ("at `b39a0f9` ... lines 152 to 327"); SME-82 :1971
+("lines 287 to 327").
+
+What: both hold at `b39a0f9`, which the paragraph names; but `b39a0f9`
+is on track/methods only (a squash keeps no ancestor), and on `main` the
+same text is at lines 169 to 346 and 305 to 345. A reader of `main`
+following the numbers starts in "Choices per recommendation" (:147-168
+there), and for SME-82 in the block of SME-80 and SME-81 (:226-304),
+missing the last 18 lines of SME-82's.
+
+Fix: cite issue-32.md at `8ee14f0` (or `main`), "Numbers for the SME
+points", lines 169 to 346, and in SME-82 lines 305 to 345; or keep
+`b39a0f9` and say it is on track/methods only.
+
+Verdict: SIGNED (pass 19) of blob c3b4f72 on 4c86b7c; S75, S76 do not block
