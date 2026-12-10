@@ -67,7 +67,7 @@ runs.
    only a job of the environment gets an environment's secret, after the
    owner's review. The key never goes on a screen a session reads (the
    app's Terminal panel: no `cat`), into an editor, into a page of the
-   browser's usual window or into any file of this PC: an editor may keep
+   browser's usual window or into any other file of this PC: an editor may keep
    an open tab's text in files of its own after the key file is gone
    (Windows 11 Notepad restores its tabs), and a browser may keep what was
    typed into a page in its saved session, both on C:, which every session
@@ -88,8 +88,11 @@ runs.
       the owner's one copy of the key, without which no seed opens again
       outside the job: a vault its service keeps encrypted, which opens
       only with a master password the owner types each time; not the
-      browser's saved passwords, and not a vault file or program on this
-      PC.
+      browser's saved passwords, and not a vault kept in a file of this
+      PC. A client of that vault signed in on this PC (an extension, a
+      program) would sync the new item to a file on C:; sign it out
+      first, unless it locks and opens only with the typed master password
+      (no PIN, no remembered unlock).
 
    c. In a WSL shell, copy the key file to the clipboard without showing
       it:
@@ -105,6 +108,12 @@ runs.
       printf ' ' | clip.exe
       ```
 
+      Where GitHub's CLI is installed with the owner's login (it is not in
+      WSL on this PC), `gh secret set SPECFIRST_SEED_KEY --env exam <
+      ~/specfirst-exam.key` in bash (Windows PowerShell 5.1 has no `<`)
+      sets the secret instead of the paste; the copy into the vault still
+      goes through c and d.
+
    e. Add `ANTHROPIC_API_KEY` in the same private window; if it went
       through the clipboard, overwrite the clipboard again as in d. Close
       the private window, every tab of it.
@@ -115,11 +124,7 @@ runs.
       shred -u ~/specfirst-exam.key
       ```
 
-   A line end after the key is harmless: the job strips it. Where GitHub's
-   CLI is installed with the owner's login (it is not in WSL on this PC),
-   `gh secret set SPECFIRST_SEED_KEY --env exam < <the key file>` in bash
-   (Windows PowerShell 5.1 has no `<`) replaces the paste into the secret
-   in d; the copy into the vault still goes through c and d.
+   A line end after the key is harmless: the job strips it.
 
 4. **The public key into the repository**, on a branch:
 

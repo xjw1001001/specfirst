@@ -403,12 +403,14 @@ commit (pass 7 reviews that change alone):
 | P6-N1 a password manager on another device has no route for the key | step 3: the vault opened in the same private window or in its own program; "another device" dropped |
 | P6-N2 `ANTHROPIC_API_KEY` left on the clipboard | step 3: overwrite the clipboard again if it went through it, then close the window |
 | P6-N3 cut output without a mark | the plant's output just above says which lines it shows |
-| P6-N4 the owner's Windows session while steps 2 and 3 run | none in pass 6's answer; pass 7 (P7-N4) asked for the limit to say it, and docs/exam.md "The limit, stated" now does |
+| P6-N4 the owner's Windows session while steps 2 and 3 run | none in pass 6's answer, whose reason pass 7 (P7-N4) found in no text of the limit; docs/exam.md "The limit, stated" now states it |
 | P6-N5 the key on the clipboard itself | ADR-041's Consequences, the report's Limits and kits/seeds/README.md name it |
 
 The seventh review (pass 7, on c68320a) signed: docs only, P6-N1, P6-N2,
 P6-N3 and P6-N5 answered, P6-N4 declined with a reason. Its notes, answered
-in the next commit (pass 8 reviews docs/exam.md step 3 alone):
+in the next commit (pass 8 reviews that change: docs/exam.md step 3 and
+"The limit, stated", ADR-041 point E, the report's order and
+docs/state/gen.md):
 
 | Note | Change |
 | --- | --- |
@@ -416,6 +418,18 @@ in the next commit (pass 8 reviews docs/exam.md step 3 alone):
 | P7-N2 the vault opened after the copy | step 3 in lettered steps a to f, in the owner's order: the vault opened in b, before the copy in c |
 | P7-N3 "in its own program" on this PC | step 3: the password manager's web vault in the private window, encrypted by its service; not a vault file or program on this PC; ADR-041 point E says so |
 | P7-N4 the reason for P6-N4 in no text; gen.md's wording | "The limit, stated" says steps 2 and 3 trust the owner's own Windows session; gen.md names where each note is answered |
+
+The eighth review (pass 8, on b697ca6) signed: docs only, P7-N1 to P7-N4
+answered, step 3 renders as intended. Its notes, answered in the next
+commit (pass 9 reviews that change):
+
+| Note | Change |
+| --- | --- |
+| P8-N1 a client of the vault signed in on this PC | step 3 b: not a vault kept in a file of this PC; a client signed in here is signed out first, unless it locks and opens only with the typed master password |
+| P8-N2 the `gh` route after the shred | moved into step 3 d |
+| P8-N3 "any file of this PC" and the key file | "any other file of this PC" |
+| P8-N4 the scope of pass 8 in the report and gen.md; the P6-N4 row | both name every file of the change; the row says what P7-N4 found |
+| P8-N5 the trust in the owner's Windows session only in docs/exam.md | ADR-041's Consequences, the report's Limits and kits/seeds/README.md state it too |
 
 ## The gate on clean clones
 
@@ -457,7 +471,8 @@ job 107 s). The gates of the final commit follow below.
   the job scores no line. The read track owns that change; the job, the
   records and their checks are in place for it.
 - The owner holds the key: the job keeps seeds, kits and gold from agents
-  and contributors, not from the owner, and trusts GitHub's hosted runner.
+  and contributors, not from the owner, and trusts GitHub's hosted runner
+  and the owner's own Windows session while steps 2 and 3 run.
   A key file or a plaintext seed on the machine the agents use would be
   theirs too, and so would the key on the clipboard or in its history, an
   editor's files or a browser's saved session (docs/exam.md, step 3,

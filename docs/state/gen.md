@@ -662,7 +662,9 @@ exam-1 (issue #37; report docs/reports/exam-1.md, gate `specfirst gate exam-1`):
   answered. Review pass 6 signed cc69436 and pass 7 signed c68320a (its
   notes: docs/exam.md step 3, the texts of the limit and the report);
   pass 7's notes are answered in step 3 (lettered steps a to f, the
-  password manager's web vault) and "The limit, stated", which pass 8
-  reviews alone. Status: on track/exam with main (real-6 and after)
+  password manager's web vault), "The limit, stated", ADR-041 point E, the
+  report's order and this file; pass 8 signed b697ca6, and its notes are
+  answered in step 3, the texts of the limit, the report and this file,
+  which pass 9 reviews. Status: on track/exam with main (real-6 and after)
   merged; the clean-clone gates of the final commit are next, and the
   merge waits for catalog4 with exam-1.

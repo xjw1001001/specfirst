@@ -35,4 +35,5 @@ contributors, not from the owner; a key file or a plaintext seed on the
 machine the agents use would be theirs too, and so would the key on the
 clipboard or in its history, an editor's files or a browser's saved session
 (docs/exam.md, step 3, leaves none); and it trusts GitHub's hosted
-runner (docs/exam.md, "The limit, stated").
+runner, and the owner's own Windows session while steps 2 and 3 run
+(docs/exam.md, "The limit, stated").
