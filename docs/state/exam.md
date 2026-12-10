@@ -17,6 +17,10 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   standard/provenance/catalog@4.yaml written, `make test` and `make lint`
   on the merge, and the clean-clone gates of the final commit (exam-2,
   read-1d, gen-2a, read-2a, read-1a, repo-1, exam-1) before the merge.
+  A trial merge of main 4c86b7c (methods, #32) conflicts in
+  docs/lessons.md (keep both, renumber exam's lessons after main's last)
+  and env/engines.json (generated: `specfirst engines manifest --write`
+  after the merge); src/ and tests/ merge without a conflict.
 - After the merge every checkout runs `make install` once (pyrage).
 
 ## Follow-ups
