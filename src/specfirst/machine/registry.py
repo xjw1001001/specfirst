@@ -37,6 +37,10 @@ RESULTS = ("integer", "number", "text")
 # and `group`, the ID of a group of the analysis's grouping. Their values are
 # stated by the analysis; a `group` option has no default.
 TAKES = ("columns", "group")
+# Which column options a method of another kind than `model` may have: a test its
+# strata (amendment of real-5b), and a time-to-event method the column that marks a
+# censored record (issue #32, ADR-045).
+COLUMN_OPTIONS = {"test": ("strata", "censor"), "descriptive": ("censor",)}
 _COLUMN = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 KEYS = ("id", "kind", "title", "takes", "operations", "semantics", "options", "implementations",
         "vectors", "xref")
@@ -116,10 +120,12 @@ def parse_method(data: object, where: str) -> Method:
             elif option["takes"] == "group" and option["default"] is not None:
                 problems.append(f"option '{name}': a group has no default (null); the "
                                 "analysis names it")
-            if data.get("kind") != "model" and not (data.get("kind") == "test"
-                                                    and option["takes"] == "columns"):
+            if data.get("kind") != "model" and not (
+                    option["takes"] == "columns"
+                    and name in COLUMN_OPTIONS.get(str(data.get("kind")), ())):
                 problems.append(f"option '{name}': only a model-based method takes columns "
-                                "or a group, and a test columns (its strata)")
+                                "or a group; a test takes the columns strata and censor, a "
+                                "descriptive method the column censor")
             continue
         if not isinstance(option, dict) or set(option) != {"values", "default"}:
             problems.append(f"option '{name}': needs exactly 'values' and 'default', or "
