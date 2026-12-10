@@ -1168,12 +1168,16 @@ only main's docs to it.
 - The sampler follows one lock file: a job in slot 1 is not seen by a
   sampler of slot 0. The lock of CORE is re-entered per process, not per
   thread; threads that run CORE take it once around all of them (G7). The
-  tests of the processors need more than 8 processors (more than 16 for
-  slots 2 and 3) and are skipped on a smaller machine, as on CI.
+  tests of the processors need 8 processors (16 for slots 2 and 3) and are
+  skipped on a smaller machine, as on CI. The gate ops-1 counts a skip as
+  a failure, so from the second amendment it needs a machine of 16
+  processors or more (review J1 of pass 4; this one has 32).
 - From review pass 3, part 2, not blocking:
   - H1: two tests of the processors asserted more than 8 processors; on a
-    machine of exactly 8 they failed. Done in the second amendment: they
-    skip by count (section 10.1).
+    machine of exactly 8 they failed. Done in the second amendment, after
+    review J1 of pass 4 found the test of the clean-clone script unchanged
+    and the new bounds one too strict: they run from 8 processors
+    (section 10.1).
   - H2: a wait in the test process lasts 120 s at most, but the jobs a
     test starts in a subprocess (`environment()`, the fixture of the
     clean-clone script) have no SPECFIRST_HEAVY_WAIT and are bounded only
@@ -1194,10 +1198,26 @@ only main's docs to it.
   9.8: gen-1a waited for either slot from 03:31 UTC; slot 1 came free at
   04:15:01 and went to a job queued by hand at 04:11:56. The rule (no
   `flock` by hand) ends it, and from the second amendment `specfirst
-  doctor` and the waiting line name the waiters by hand (lesson 149,
+  doctor` and the waiting line name the waiters by hand (lesson 155,
   section 10). Among jobs of the code, a slot after the first goes to the
   first that asks after it is let go, not to the one that waited longest
   (lesson 108).
+- From review pass 4 (section 10.8), not changed:
+  - J4: `cancel` reads the process tree once, then signals it. A process
+    that a member starts in that time (about 2 ms) is not signalled, and
+    when its parent has ended it runs on outside any slot. A process that
+    a step left behind earlier (adopted by init) is not under the job
+    either. Not seen in three trials of the reviewer's.
+  - J2, in part: a job of the code ended by a signal from outside leaves
+    its waiting note until a `cancel` of its name finds the process ended
+    or its pid used again; /run/lock is emptied only when WSL restarts.
+    doctor does not read the waiting notes, so nothing is reported wrong
+    meanwhile.
+  - The check of the fixes: `_forget` removes a note when it still names
+    the pid, without comparing the start time. A new job given the same
+    pid between `cancel`'s read of the note and its removal (a window of
+    about a millisecond) would lose its note: `cancel` could then not
+    find that job, and nothing else reads the note.
 
 ## For the owner
 

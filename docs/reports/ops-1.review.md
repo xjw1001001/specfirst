@@ -2595,3 +2595,171 @@ passed at 17:59 UTC. The three clean-clone gates on f6bad51 were still
 running when this was written.
 
 Verdict: SIGNED (pass 4) of f6bad51, on the condition that CI of f6bad51 and the clean-clone gates ops-1, base-0 and gen-1a on it pass.
+
+#### Check of the fixes (8bfcdc1)
+
+Written 2026-12-10 (UTC), by the reviewer of pass 4. The subject is
+8bfcdc1, which follows c0c0437 (pass 4, committed as written), so
+`git diff c0c0437 8bfcdc1` holds the fixes. Also read: the uncommitted
+docs/reports/ops-1.md and docs/state/base.md, and the draft of section 10
+with its new 10.7. No test was run for this check: the machine had been
+restarted and the base session had ordered the slots. The code was read,
+and so were the outputs that the author's chain had written by then.
+
+Windows git and gh, reading only:
+
+```text
+$ git log --oneline -3
+8bfcdc1 ops-1 second amendment: the findings of review pass 4
+c0c0437 ops-1 second amendment: review pass 4 (SIGNED of f6bad51, on CI and the gates; J1 to J8, none blocking)
+f6bad51 Merge origin/main into track/ops: base's SME list pass 18 and PLAN.md section 6 (docs only)
+$ git show c0c0437:docs/reports/ops-1.review.md | tail -n 498 | cmp - <scratch>/review4/pass4.md
+(no output: pass 4 is committed as written; 8bfcdc1 does not change this file)
+$ git diff --stat c0c0437 8bfcdc1
+ docs/reports/ops-1.hooks-worktrees.sh | 20 +++++----
+ docs/reports/ops-1.planted.sh         | 33 +++++++++++++-
+ src/specfirst/resources.py            | 38 +++++++++++-----
+ tests/unit/test_clean_clone.py        |  2 +-
+ tests/unit/test_resources.py          | 85 +++++++++++++++++++++++------------
+ 5 files changed, 127 insertions(+), 51 deletions(-)
+$ git status --short
+ M docs/reports/ops-1.md
+ M docs/state/base.md
+$ CR, bytes above 0x7F, final LF: the five files at 8bfcdc1 and the two in the worktree
+none with a CR or a high byte; every one ends in LF
+$ grep -c '^planted "' docs/reports/ops-1.planted.sh
+49
+$ gh run view 48371544775 --json headSha,conclusion,workflowName
+{"conclusion":"success","headSha":"8bfcdc1d0c2b88fd37630c0ce8258fc653530f9e","workflowName":"ci"}
+$ gh run view 48371544775 --log | grep -E " passed| failed|pushcheck: |lessons: "   (condensed)
+checks: 2384 passed, 28 skipped, 91 deselected in 1182.73s (0:19:42)
+checks: lessons: 151 rows, numbered 1 to 151, and none of the new ones is on origin/main
+pushcheck: the event 'push': 2 commits, 6 files, 625 lines scanned; 0 findings
+pushcheck: the tree of HEAD: 1 commit, 1428 files, 340659 lines scanned; 0 findings
+```
+
+Finding by finding:
+
+- J1: fixed.
+  - test_resources.py:
+    - `more_processors_than(7)` with `len(every_processor) >= 8` for slots
+      0 and 1.
+    - `(15)` with a new `>= 16` for slots 2 and 3.
+    - `(4)` for the test in one process, which asserts
+      `{0, 1, 2, 3} < before` and so needs 5.
+  - test_clean_clone.py:297 asserts `>= 8` under `needs_eight` (which
+    skips below 8). So the test runs from 8 processors, where cc8.sh of
+    pass 4 failed.
+  - The decorator's docstring calls `count` "the highest processor a test
+    expects". For the test in one process it is 4, one above that, for
+    the docstring's second condition. A wording point only.
+  - ops-1.md ("Not done"), base.md and the draft's 10.1 now say that the
+    gate ops-1 needs 16 processors, and that H1 was done after J1. That
+    is right: below 16 the test of slots 2 and 3 skips, and the gate
+    counts a skip.
+  - CI's skips are unchanged: 28 in both runs.
+- J2: fixed as far as it was asked; the rest is under "Not done".
+  - `cancel` removes a note whose start time differs (`_forget`), and its
+    line says so. It keeps a note with no start time, and its line says
+    why.
+  - test_cancel_stops_no_process_but_the_one_recorded holds both cases:
+    the first note is removed, the second kept.
+    test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not
+    asserts that the job's waiting note is gone once the job has run. A
+    plant names each.
+  - Residual (not blocking): `_forget` compares the pid only. Suppose a
+    job of the code gets the same pid and writes its own waiting note
+    between `cancel`'s read and the removal. That job loses its note and
+    cannot be cancelled until it holds a slot. The window is
+    milliseconds, after a pid wrap. Comparing `start` in `_forget` too
+    would close it.
+  - The draft's 10.1 and ops-1.md's "Not done" say what remains: a job
+    killed from outside leaves its note until the next `cancel` of its
+    name, and doctor does not read waiting notes.
+- J3: fixed.
+  - (a) `cancel` now gives three reasons, in this order: "this code is
+    not in a checkout", "its checkout is not recorded", "a job of another
+    checkout". The test plants a note without `root`, and runs `cancel`
+    with `code_root` returning None. A plant names the message of a note
+    without `root`.
+  - (b) The line is now "SIGTERM sent to ...; and to every process under
+    it". The docstring counts jobs signalled and says that a clean-clone
+    script can take minutes to end.
+  - (c) `hold` passes `code_root().name` as the checkout. The holder test
+    asserts the six keys and "first in <checkout>". A plant sets
+    `checkout=None`.
+- J4: not changed, and recorded under "Not done" in ops-1.md with the
+  three cases of pass 4. Agreed.
+- J5: answered in the draft.
+  - (a) 10.7 gives the sampler's summary and the recomputation. It says
+    that the sampler's count of CORE runs follows slot 0 only, and it
+    dates CORE from gen-1a's log. docs/reports/ops-1.merge.gen-1a.gate.log
+    names commit 6ec672d and "PASS CDISC CORE (2317.0 s)", followed by
+    checks of 1.9, 2.6 and 0.4 s. Table 9.8 (ops-1.md:1022) ends that gate
+    at 06:09:48. 2317 s before about 06:09:43 is about 05:31, so CORE ran
+    over 06:04. The draft says that the sampler's command line was not
+    kept.
+  - (b) The second block of 10.3 shows its command and says that
+    test_cdisccore.py was not in it.
+  - (c) 10.2 says whose the "==" lines are. The block of plants says
+    "condensed". 10.6 names the push and gives the count of worktrees
+    (`git worktree list --porcelain`). It also says that the first count
+    of 17 listed the folder above the checkouts, and was dropped for
+    that.
+  - New in the draft: 10.4's block of `cancel` on the gates of f6bad51 is
+    the author's stop6 output, line for line. Two sentences show no
+    output: doctor naming pid 1482804 as waiting by hand before the
+    cancel, and the hooks script run "on f6bad51 with that change". A
+    small R8 point for the final text.
+- J6: fixed.
+  - `ALL` names the test of CORE by the slot's processors.
+  - There are five new plants, 49 in all:
+    - slots 2 and 3 pinned to slot 1's processors (`_pin` with
+      `slot_cpus(min(slot, 1))`);
+    - the waiting note kept after the slot is taken;
+    - the note of another start time kept;
+    - the message of a note without `root`;
+    - `hold` without a checkout.
+  - Each old text occurs in the code once. Each named test fails on what
+    its plant changes, read from the code: the processors printed, the
+    note's existence (twice), the message, the note's keys.
+  - Plant 10 now reads `if process_start(pid) != start:` to `if False:`.
+    The reused pid is then stopped, which its test refuses.
+- J7: fixed.
+  - The check reads `git remote get-url --push origin`.
+  - An EXIT trap deletes the scratch folder (only a path of the script's
+    own form), and INT, TERM and HUP exit through it.
+  - The script's status is `run`'s, since the trap does not call `exit`.
+    TERM exits 130, not 143: cosmetic.
+- J8: the draft's 10.6 now says that the report records no answer of the
+  owner's own on when to set the hook path, for the base session's
+  record. That is all the finding asked.
+
+The runs on 8bfcdc1, the author's chain started at 02:21 UTC in slot 2 by
+hand as the base session ordered, as far as they were written at 02:24
+UTC:
+
+```text
+$ tail -n 8 <scratch>/t8.out
+== queued for slot 2 at 2026-12-10T02:21:11Z
+== slot 2 taken at 2026-12-10T02:21:11Z; processors 8-11
+........................................................................ [ 40%]
+........................................................................ [ 80%]
+..................................                                       [100%]
+178 passed in 133.28s (0:02:13)
+== 1. tests exit 0 at 2026-12-10T02:23:25Z
+== as on 8 processors
+$ ls build/pass4.planted.out
+ls: cannot access 'build/pass4.planted.out': No such file or directory
+```
+
+On 8bfcdc1 the test files of the gate's checks pass (178, the same as
+build/pass4.tests.out). Three runs had not ended when this check was
+written, so they are not part of it: the runs as on 8 and 16 processors,
+the planted run of 49 plants, and the three gates. The five new plants
+are checked above from the code only, so the verdict also waits for the
+planted run.
+
+No new finding blocks.
+
+Verdict: SIGNED (pass 4, the fixes) of 8bfcdc1, on the condition that the clean-clone gates ops-1, base-0 and gen-1a pass on it and that build/pass4.planted.out ends "planted defects not caught: 0".

@@ -115,7 +115,7 @@ signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
 - A job queued by hand (`flock` without `-n`) on slot 1 takes it before
   any job of the code, which asks slot 1 every 5 s: gen-1a waited 86
   minutes and lost slot 1 to a job queued after it (report, "Not done").
-  Lesson 149 and its check: the second amendment (below).
+  Lesson 155 and its check: the second amendment (below).
 - From the review: H1 (a test asserts more than 8 processors), H4
   (`core_workers` counts the machine's processors, not the slot's), and
   "3000 MB" in the amendment, which is MiB (3.15 GB): done in the second
@@ -125,8 +125,12 @@ signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
 
 The coordinating session's request of 2026-12-09 (ADR-034, the second
 amendment; the report, section 10). Approved by the base session for the
-owner on 2026-12-09. Status: on `track/ops`; the gates on clean clones and
-the review are next, and the base session is told before the merge.
+owner on 2026-12-09. Status: on `track/ops`; review pass 4 signed f6bad51
+with eight findings, none blocking; J1 to J3, J6 and J7 are fixed in
+8bfcdc1, J4 and part of J2 are under "Not done". On 8bfcdc1 the planted
+script catches 49 of 49, and the clean-clone gates ops-1 and gen-1a PASS;
+base-0 runs. Main at 4c86b7c is merged as 798e6a3 (lessons 155 to 157);
+`make test` on it is next, and the base session is told before the merge.
 
 - Four slots: slot k is `/run/lock/specfirst-heavy.<k>.lock` (slot 0
   `specfirst-heavy.lock`) on processors 4k to 4k+3, the files and
@@ -135,12 +139,16 @@ the review are next, and the base session is told before the merge.
 - `python -m specfirst.resources cancel JOB [--holder]`: stops the jobs of
   that exact name whose recorded checkout is the caller's, after checking
   the process's start time; a holder only with `--holder`; SIGTERM to the
-  process and every process under it. A job of the code that waits for a
-  slot leaves a note in `/run/lock/specfirst-waiting/`.
+  process and every process under it ("SIGTERM sent to ..."); a line for
+  each job it does not stop says why. A job of the code that waits for a
+  slot leaves a note in `/run/lock/specfirst-waiting/`; a job killed from
+  outside leaves it until the next `cancel` of its name. A job of `hold`
+  names its checkout in doctor.
 - `specfirst doctor` and the waiting line name the jobs that wait for a
-  slot by hand (`resources.waiting_by_hand`, lesson 149).
+  slot by hand (`resources.waiting_by_hand`, lesson 155).
 - The CORE step counts the processors of its slot (H4); the tests of the
-  processors skip by count (H1); ADR-034 says 3000 MiB (3.15 GB).
+  processors run from 8 processors (16 for slots 2 and 3), so the gate
+  ops-1 needs 16 (H1, J1); ADR-034 says 3000 MiB (3.15 GB).
 - CI: the job `checks` checks out with `fetch-depth: 0`.
 
 ## Open
