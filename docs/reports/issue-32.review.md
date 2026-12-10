@@ -903,3 +903,76 @@ outputs. F5 stays with the base session (a squash into main). `make
 test` and the light checks the base session runs on `954122e` had not
 ended when this pass ended; this signature covers the review of the
 tree, not those runs.
+
+## Pass 7
+
+Commits reviewed: `954122e..046c05a` on track/methods: `cb7f079` (the
+merge of main a257938, docs only) and `046c05a` (pass 6, the P6-1 fix,
+the checks on `954122e` and a paragraph on the fourth merge; docs only).
+HEAD is `046c05a`, the working tree was clean before this section was
+added, origin/main is `a257938`. Same method and rules as before; no gate
+and no `make test` run here (the base session runs them on `046c05a`).
+No path of a user folder is written in this pass.
+
+### cb7f079: the merge of main a257938
+
+- Parents `954122e` and `a257938`, merge base `37d4aeb`. Main's change
+  since the base is PLAN.md (section 6's heading, "four tiers"),
+  docs/reports/sme-review.review.md, docs/state/base.md,
+  docs/state/real.md and docs/state/sme-review.md: 5 files, all modified,
+  none added.
+- `git diff 954122e cb7f079` is byte for byte `git diff 37d4aeb a257938`,
+  so the merge brings exactly main's docs change; and `git diff a257938
+  cb7f079` equals `git diff 37d4aeb 954122e` but for the `index` lines
+  (the same 44 files), so the track is kept whole. The two sides share no
+  file.
+- Main's text agrees with the track's: SME-79 to SME-84 in
+  docs/state/sme-review.md are still the six survival points (Cox ties,
+  the limits of the median, the curve at 1/2, results not given, the
+  log-rank variance and strata, the gate's own event), as the report
+  cites them. No text of the track counts the tiers of PLAN.md section 6.
+
+### 046c05a: pass 6, P6-1 and the checks on 954122e (docs only)
+
+- Pass 6 is committed as written (the file at `046c05a` is the file this
+  pass appends to; no line removed).
+- P6-1 is fixed: the Verdict and docs/state/methods.md name pass 6 and
+  `954122e`, and the block of `954122e`'s outputs is now under "Commands
+  and outputs", so the third-merge paragraph's pointer holds.
+- The block's `== HEAD 954122ec655f24232a6ac1224c29a00998de5642` is the
+  full hash of `954122e`. Of its outputs, rerun here at `046c05a`, whose
+  only changes since `954122e` are 8 modified docs files (none added; no
+  lesson, changelog, decision record, manifest or code): `python -m
+  specfirst.lessons --against origin/main` "154 rows, numbered 1 to 154,
+  and none of the new ones is on origin/main"; `python -m specfirst.release
+  check` and `specfirst engines manifest --check` the same lines as
+  quoted; `python -m specfirst.asciicheck` "1446 files checked, 0 with
+  non-ASCII bytes", the count quoted for `make ascii`. `make lint` and
+  `make test` ("2431 passed, 96 deselected") are the base session's run,
+  not kept; they are not repeated here. The counts are consistent with
+  real-6's tests: 2385 to 2431 passed (+46; real-6 adds 43 test functions
+  to tests/unit, one of them parametrized) and 82 to 96 deselected (+14,
+  the 14 names of REPRODUCE_TESTS in tests/reproduce, marked evidence).
+- The Verdict's new lines and the paragraph on the fourth merge say what
+  is so: a257938 changed PLAN.md and docs only and merged without a
+  conflict; `make test` and `make lint` run again on the commit after it
+  (written as still to come, not as passed). The state file says the
+  same.
+- No stale text: the lesson references are 149 (the Cox control) and
+  154 (the pilot check), those rows; the passes and commits named in the
+  Verdict and the state file are right up to pass 6. What is still to be
+  written is the outcome of `make test` and `make lint` on `046c05a` and
+  this pass's signature, which the base session adds with them.
+- The diff `954122e..046c05a` adds no non-ASCII byte, no CR, no conflict
+  marker and no path of a user folder.
+
+No finding.
+
+## Verdict, pass 7
+
+signed for `046c05a`: the merge brings main's docs change exactly and
+keeps the track whole, the quoted checks hold where they can be rerun,
+and nothing in the report or the state file is stale. F5 stays with the
+base session (a squash into main). `make test` and `make lint` on
+`046c05a` had not ended when this pass ended; this signature covers the
+review of the tree, not those runs.
