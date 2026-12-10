@@ -1465,14 +1465,14 @@ class _Hold:
 
 def _hold(p: probes.Planter, view: dict[str, dict]) -> _Hold:
     """What the planter keeps; the first call makes every later subject of the study pass
-    through `_Hold.keep`.
+    through `_Hold.keep` (`probes.Planter.on_fresh`).
 
     The recipes planted after this module (plant_vitals, the count probes of the slice,
     plant_socpt: `probes.all_recipes`) add subjects by `Planter.fresh`, tens of them in one
     column in some studies, whose ages, sexes, races and ethnicities are drawn: they would
     move the p-values and quartiles that the recipes of this module tune on whole columns.
-    The first call replaces the planter's `fresh` by one that adds the subject and then
-    lets `_Hold.keep` change what of it would move a kept property. No recipe of the
+    After the first call the planter lets `_Hold.keep` change, of every subject it adds,
+    what would move a kept property. No recipe of the
     slice, of plant_vitals or of plant_socpt reads the age, the sex, the race or the
     ethnicity of its subjects. This reaches into the subjects of other families; planting
     these probes after every recipe that adds subjects would not, but plant_socpt sizes
@@ -1490,14 +1490,7 @@ def _hold(p: probes.Planter, view: dict[str, dict]) -> _Hold:
         (view.get("pop.safety.grouping") or {}).get("rule") == "actual"
     held = _Hold([label for label, _ in found.groups()], column_of, dict(found.arms), actual,
                  int(limits["minValue"]), int(limits["maxValue"]))
-    fresh = p.fresh
-
-    def added(probe: str, number: int = 1, **options: object) -> Subject:
-        subject = fresh(probe, number, **options)
-        held.keep(p.people, subject)
-        return subject
-
-    p.fresh = added
+    p.on_fresh.append(held.keep)
     p.__dict__["demog_hold"] = held
     return held
 

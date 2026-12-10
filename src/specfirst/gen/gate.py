@@ -852,7 +852,12 @@ def planted_probe_defects(out: Out, catalog: catalogs.Catalog, design: dict, log
         if row["USUBJID"] == victim:
             row["AESER"] = "N"
     _, _, problems = present.coverage(catalog, design, log, counts, units=units)
-    if not any("tfl.rounding.rule" in problem for problem in problems):
+    # In a study of the scope m1 the probe's part for the table by organ class and term
+    # separates the pairs of tfl.rounding.rule too, so the check names the probe, not the
+    # decision.
+    if not any("tfl.rounding.rule" in problem if units == probes.SLICE_UNITS
+               else problem.startswith("probe statistic_at_rounding_half: ")
+               for problem in problems):
         out("the check did not see counts that are no longer at a rounding half")
         return False
     out(f"planted defect: one serious event less in the calibrated column: {problems[0][:150]}")

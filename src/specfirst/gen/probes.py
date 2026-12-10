@@ -317,6 +317,10 @@ class Planter:
     # A study of the scope m1: its vector by (entry, unit); `values` is then the view of
     # the adverse event summary (`scopes.view`).
     vector: dict[tuple[str, str], dict] | None = None
+    # Called with the study's subjects and each subject `fresh` adds, after it is added:
+    # a recipe whose property rests on whole columns keeps it while later recipes add
+    # subjects (specfirst.gen.plant_demog).
+    on_fresh: list[Callable[[list[Subject], Subject], None]] = field(default_factory=list)
 
     def view(self, family: str) -> dict[str, dict]:
         """entry -> value as the table `family` reads the vector (`scopes.view`); the slice
@@ -392,6 +396,8 @@ class Planter:
                                     **options)
         subject.probes.append(probe)
         self.people.append(subject)
+        for hook in self.on_fresh:
+            hook(self.people, subject)
         return subject
 
     def event(self, subject: Subject, start: Date, end: Date | None = None,
@@ -1155,21 +1161,6 @@ def all_recipes() -> dict[str, Callable[[Planter], Planted | None]]:
             **{probe: RECIPES[probe] for probe in _AFTER}, **plant_socpt.RECIPES}
 
 
-# The probes of the families of M1 beyond the slice whose recipes are not written yet
-# (gen-1b, docs/decisions/ADR-048.md, decision 4): left out while they have no recipe in
-# `all_recipes`. The gate gen-1b fails while one is left out, since the twin must carry
-# every probe.
-PENDING = frozenset({
-    "age_at_cut_points", "race_value_the_map_regroups", "weight_at_screening_and_day_1",
-    "collected_bmi_differs_from_derived", "derived_bmi_with_more_decimals",
-    "missing_characteristic_value", "group_size_separating_quantiles",
-    "sparse_categorical_row", "pvalue_below_display_limit",
-    "term_frequency_order_not_alphabetical", "term_order_differs_between_columns",
-    "soc_frequency_order_not_alphabetical", "term_at_display_threshold",
-    "terms_with_equal_frequency",
-})
-
-
 # Probes that no study can carry, with the reason. The verifications of both alternatives of
 # bds.timepoint.handling in catalog@3 refuse two positions of a parameter at one time point
 # in one visit (one_per_visit per visit, per_timepoint per time point), so a dataset with
@@ -1207,7 +1198,7 @@ def chosen(catalog: catalogs.Catalog, design: dict, rng: Stream, share: float,
     recipes = all_recipes()
     for probe in needed(catalog, design, units):
         kind = catalog.probes[probe].get("kind")
-        if probe in NOT_PLANTABLE or (probe in PENDING and probe not in recipes):
+        if probe in NOT_PLANTABLE:
             continue
         if kind in WITHOUT_DATA or probe in ALWAYS:
             picked.append(probe)

@@ -601,7 +601,25 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   `tfl.decimals.rule` is ambiguous side by side (value and change in one
   row); the layout's cell templates print " ()" for an SD that cannot be
   calculated and ", " for an empty minimum and maximum.
-- in a subagent: the demographics recipes (`plant_demog`).
+- done, unit-tested: the demographics recipes (`plant_demog`, 9 probes);
+  `probes.PENDING` is gone (every probe of M1 has a recipe). Recipes whose
+  property rests on whole columns (p-value below the display limit, the
+  sparse row, the quartiles) keep it while later recipes add subjects,
+  through `probes.Planter.on_fresh`: they change the age, sex, race or
+  ethnicity of later subjects, which no other recipe reads. ETHNIC "NOT
+  REPORTED" (C43234, in CORE's sdtmct-2025-09-26) is a term of
+  `terms.CT`. The structural probes `end_of_treatment_visit_shown` and
+  `pvalue_column_shown` have a finder that finds nothing to find, as
+  `output_shape` (P4 holds what they separate).
+- the gate gen-1b's probe coverage (`gate.probes_check` on
+  `gate.M1_SEEDS`, run by hand without CORE, 2026-12-10): all four planted
+  defects seen; every one of the 10 seeds 0 problems (76 or 79 pairs of
+  alternatives, 55 or 57 probes needed, all logged and found in the twin;
+  27 to 44 found in the visible data). Two fixes on the way: in m1 the
+  part of `statistic_at_rounding_half` for the SOC/PT table separates the
+  rounding pairs too, so the planted defect names the probe;
+  `terms_with_equal_frequency` puts its terms in one subject at least of
+  the highest dose's column when the kit has no threshold (gen-1b-2).
 - written, not yet run: the gate gen-1b (the checks of gen-1a on the seeds
   `gate.M1_SEEDS`, `gates.GATES["gen-1b"]`) and the gate gen-2c
   (`gate2c`, `gates.GATES["gen-2c"]`; its coverage is unit-tested on

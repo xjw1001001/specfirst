@@ -427,10 +427,17 @@ def _differs_plan(p: probes.Planter, now: _Now, percent: float | None, column: s
     return y_need, x_need
 
 
+def _floor(percent: float | None, high: bool, size: int) -> int:
+    """The least count of the two equal terms in a column: in the column of the highest dose
+    the kit's threshold, and one subject when the kit has none."""
+    return max(needed(percent, size), 1) if high else 0
+
+
 def _equal_frequency(p: probes.Planter) -> probes.Planted:
     """Two terms of one organ class with the same count in every treatment column, at the
-    kit's threshold in the column of the highest dose: the sorts by frequency fall back on
-    A to Z. In the column of the arm of the count probes the term behind is given events
+    kit's threshold (and in one subject at least) in the column of the highest dose: the
+    sorts by frequency fall back on A to Z. In the column of the arm of the count probes
+    the term behind is given events
     only by subjects the adverse event summary counts already (`_takers`): a mild,
     unrelated event changes none of its rows for them."""
     probe = "terms_with_equal_frequency"
@@ -445,7 +452,7 @@ def _equal_frequency(p: probes.Planter) -> probes.Planted:
             cost, feasible = 0, True
             for label, members in now.counts.columns.items():
                 one, two = now.counts.n(members, u), now.counts.n(members, v)
-                goal = max(one, two, needed(percent, len(members)) if label == high else 0)
+                goal = max(one, two, _floor(percent, label == high, len(members)))
                 if goal - one > len(_takers(p, now, label, u)) or \
                         goal - two > len(_takers(p, now, label, v)):
                     feasible = False
@@ -463,7 +470,7 @@ def _equal_frequency(p: probes.Planter) -> probes.Planted:
     for label in list(now.counts.columns):
         members = now.counts.columns[label]
         goal = max(now.counts.n(members, u), now.counts.n(members, v),
-                   needed(percent, len(members)) if label == high else 0)
+                   _floor(percent, label == high, len(members)))
         _raise_to(p, probe, now, label, u, goal, changed)
         now = _now(p)
         _raise_to(p, probe, now, label, v, goal, changed)

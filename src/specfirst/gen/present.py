@@ -563,7 +563,11 @@ def _nothing_to_find(record: dict, data: Data, design: dict) -> list[str]:
 
 
 FINDERS: dict[str, Finder] = {
+    # Structural probes plant nothing: what they separate shows in the shape of an output
+    # for any data, and P4 of gen-2c holds each pair to that (verify.mutate_outputs).
     "output_shape": _nothing_to_find,
+    "end_of_treatment_visit_shown": _nothing_to_find,
+    "pvalue_column_shown": _nothing_to_find,
     "arms_listed_out_of_dose_order": _out_of_dose_order,
     "arm_label_differs_from_decode": _arm_label,
     "actual_arm_differs_from_planned": _actual_differs,
@@ -617,7 +621,9 @@ def find(record: dict, tables: Tables, design: dict) -> list[str]:
 def planted_for(log: list[dict]) -> str:
     """What the twin's probes were made for (gen-2b): the table's analysis set, grouping,
     decimals and window, the calibrated column, and the recipes that follow them."""
-    twin = {record["probe"]: record for record in log if record["data"] == "twin"}
+    # By the name of the line: a study of the scope m1 logs the part of a probe for a
+    # table family of M1 as a line of its own.
+    twin = {part_name(record): record for record in log if record["data"] == "twin"}
     counts = twin["statistic_at_rounding_half"]["detail"]
     values = counts["decisions"]
     window = values["ae.teae.end"]
