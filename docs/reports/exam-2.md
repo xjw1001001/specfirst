@@ -431,6 +431,16 @@ commit (pass 9 reviews that change):
 | P8-N4 the scope of pass 8 in the report and gen.md; the P6-N4 row | both name every file of the change; the row says what P7-N4 found |
 | P8-N5 the trust in the owner's Windows session only in docs/exam.md | ADR-041's Consequences, the report's Limits and kits/seeds/README.md state it too |
 
+The ninth review (pass 9, on 1085a7f) signed: docs only, P8-N1 to P8-N5
+answered, step 3 renders as intended, no finding. Its notes stay open for a
+later pass (each would change docs/exam.md, and none breaks a goal of #57):
+
+| Note | Open |
+| --- | --- |
+| P9-N1 a vault client signed in again later | step 3 b covers the client during step 3 only; "keep it signed out, or sign in only one that opens with the typed master password" would close it |
+| P9-N2 the `gh` route's path | `~/specfirst-exam.key` is WSL's path, and gh is not in WSL here: in another shell the redirect fails and nothing is set (fails safe); a shell or a placeholder would say it |
+| P9-N3 an encrypted vault cache on C: | step 3 b allows one (a client locked by the typed master password); the texts that say "no file of this PC" or "away from the machine" could say that such a vault counts as no key there |
+
 ## The gate on clean clones
 
 `scripts/clean_clone_gate.sh` on 0f15048, before the review's changes (one
