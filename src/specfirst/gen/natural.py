@@ -127,11 +127,28 @@ def _read_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def _write_jsonl(path: Path, records: list[dict]) -> None:
+def _ordered(value: object) -> object:
+    """A value with the keys of every dict in it sorted."""
+    if isinstance(value, dict):
+        return {key: _ordered(value[key]) for key in sorted(value)}
+    if isinstance(value, list):
+        return [_ordered(item) for item in value]
+    return value
+
+
+def _write_jsonl(path: Path, records: list[dict], last: str | None = None) -> None:
+    """One record a line, keys sorted; `last`, when given, is the last key of each line.
+    A record of a family ends with its key, a hash: the canary scan of a run cuts a long
+    line into pieces of 80 characters, and a last piece that held only
+    `"unit": "<unit>"}` was what a reader's question line ends with (lesson 156)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = "".join(json.dumps(record, sort_keys=True, ensure_ascii=True) + "\n"
-                   for record in records)
-    path.write_text(text, encoding="ascii", newline="\n")
+    lines = []
+    for record in records:
+        ordered = _ordered(record)
+        if last is not None and last in ordered:
+            ordered[last] = ordered.pop(last)
+        lines.append(json.dumps(ordered, ensure_ascii=True) + "\n")
+    path.write_text("".join(lines), encoding="ascii", newline="\n")
 
 
 FAMILIES_FOLDER = "families"  # gen-3b: families/<family>.jsonl, rewrites of templates
@@ -163,7 +180,7 @@ class Store:
         for family in sorted(self.families):
             records = self.families[family]
             _write_jsonl(self.folder / FAMILIES_FOLDER / f"{family}.jsonl",
-                         [records[k] for k in sorted(records)])
+                         [records[k] for k in sorted(records)], last="key")
 
     def accepted(self, statement: str) -> dict | None:
         """The accepted attempt of a statement, or None."""
@@ -202,6 +219,11 @@ class Store:
         found = [attempt.get("readback"), *(attempt.get("again") or [])]
         return [item for item in found if item and not item.get("ambiguous") and (
             "abstained" in item or item["pick"] != self.abstention(item["by"]))]
+
+    def voided(self, call: str) -> bool:
+        """Whether a call was voided by a defect of its request: it is kept with its
+        request, answer and tokens, and counts for nothing (gen-3b, defect fa0a047)."""
+        return any(item["call"] == call and item.get("voided") for item in self.calls)
 
     def add_call(self, call: dict) -> None:
         if any(item["call"] == call["call"] for item in self.calls):

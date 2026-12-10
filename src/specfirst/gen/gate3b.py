@@ -100,6 +100,7 @@ def filler_problems(catalog: catalogs.Catalog, store: natural.Store) -> list[str
                      f"of a kit hold ({documents.FILLER_SECTIONS * 2})")
     for record in accepted:
         if not any(item.get("entries") == everything and families.calibrated(item)
+                   and not store.voided(str(item.get("by")))
                    for item in record.get("again") or []):
             found.append(f"filler {record['key']}: not read again against every entry by a "
                          "call that caught its planted items")
@@ -222,6 +223,23 @@ def store(root: Path, out: Out) -> bool:
         f"calibrated call: the check {'reports' if found else 'MISSES'} it"
         + (f": {found[0][:200]}" if found else ""))
     seen &= bool(found)
+    voided = copy.deepcopy(stored)
+    record = _accepted_with(voided, family, lambda _, attempt: bool(
+        families.bound(voided, attempt)))
+    by = families.bound(voided, record["attempts"][record["accepted"] - 1])[0]["by"]
+    mark = {"by": "plant", "reason": "a planted defect"}
+    behind = next((call for call in voided.calls if call["call"] == by), None)
+    if behind is None:
+        voided.calls.append({"call": by, "voided": mark})
+    else:
+        behind["voided"] = mark
+    found = families.voided_problems(voided)
+    out("planted defect in a copy of the store: the call behind an accepted rewrite's "
+        f"read-back voided: the check {'reports' if found else 'MISSES'} it"
+        + (f": {found[0][:200]}" if found else ""))
+    seen &= bool(found) and _plant_store(
+        catalog, out, "the same: the rewrite loses its read-back", voided, family,
+        "no read-back of the accepted rewrite for the hash of its text")
     if not seen:
         return False
     ok = True
@@ -246,12 +264,17 @@ def store(root: Path, out: Out) -> bool:
     for line in filler[:8]:
         out(f"  {line}")
     calls = [call for call in stored.calls if call.get("templates")
-             and call.get("role") == "read-back"]
-    out(f"{len(stored.calls)} model calls in the store; {len(calls)} read-backs of templates, "
-        f"{sum((c.get('decoys') or {}).get('planted', 0) for c in calls)} planted items in "
-        f"them, {sum((c.get('decoys') or {}).get('missed', 0) for c in calls)} missed (a call "
-        "that missed one recorded nothing)")
-    return ok and not filler
+             and call.get("role") == "read-back" and not call.get("voided")]
+    voided_calls = [call["call"] for call in stored.calls if call.get("voided")]
+    out(f"{len(stored.calls)} model calls in the store; {len(calls)} read-backs of templates "
+        f"that count, {sum((c.get('decoys') or {}).get('planted', 0) for c in calls)} planted "
+        f"items in them, {sum((c.get('decoys') or {}).get('missed', 0) for c in calls)} missed "
+        f"(a call that missed one recorded nothing); {len(voided_calls)} voided")
+    problems = families.voided_problems(stored)
+    out(f"voided calls: {len(problems)} read-backs recorded from them")
+    for line in problems[:8]:
+        out(f"  {line}")
+    return ok and not filler and not problems
 
 
 # ---- loop ------------------------------------------------------------------------------------

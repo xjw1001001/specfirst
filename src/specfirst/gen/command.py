@@ -140,7 +140,8 @@ def _parser() -> argparse.ArgumentParser:
     p_natural = actions.add_parser(
         "natural", help="the loop of the natural form: requests, proposals, read-back")
     p_natural.add_argument("step", choices=("requests", "propose", "stand-in",
-                                            "readback-requests", "readback", "status"))
+                                            "readback-requests", "readback", "void",
+                                            "status"))
     p_natural.add_argument("file", nargs="?", help="propose, readback: the file a subagent "
                            "wrote")
     p_natural.add_argument("--kits", help="a folder of kits (kit-*) or one kit: the statements "
@@ -159,6 +160,9 @@ def _parser() -> argparse.ArgumentParser:
                            "templates are asked for or stored (ADR-049)")
     p_natural.add_argument("--templates", action="store_true", help="readback-requests, "
                            "readback, status: the rewrites of templates, of every family")
+    p_natural.add_argument("--voided-by", help="void: the commit that fixed the defect of "
+                           "the call's request")
+    p_natural.add_argument("--reason", help="void: why the call counts for nothing")
     p_natural.add_argument("--part", help="requests, readback-requests with templates: part "
                            "I of N (I from 0), so that each subagent gets a share")
     p_natural.add_argument("--filler", action="store_true", help="readback-requests with "
@@ -470,6 +474,35 @@ def _families(catalog, store, args: argparse.Namespace) -> int:
               + (f", {len(request['filler'])} filler" if args.step == "readback-requests"
                  else ""))
         return 0
+    if args.step == "void":
+        if not (args.file and args.call and args.request and args.voided_by and args.reason):
+            print("give the file the subagent wrote, --call, --request, --voided-by and "
+                  "--reason")
+            return 2
+        raw = Path(args.file).read_bytes()
+        answer = json.loads(raw.decode("ascii"))
+        kept = store.folder / "calls"
+        kept.mkdir(parents=True, exist_ok=True)
+        call = {
+            "call": args.call, "role": "read-back", "model": natural.MODEL, "templates": True,
+            "items": len(answer.get("items") or []) + len(answer.get("filler") or []),
+            "tokens": args.tokens, "tool_uses": args.tool_uses, "seconds": args.seconds,
+            "request_sha256": hashlib.sha256(Path(args.request).read_bytes()).hexdigest(),
+            "answer_sha256": hashlib.sha256(raw).hexdigest(),
+            "message_sha256": hashlib.sha256(Path(args.message).read_bytes()).hexdigest()
+            if args.message else None, "abstention": natural.NONE}
+        try:
+            line = families.void_call(store, call, {"by": args.voided_by,
+                                                    "reason": args.reason})
+        except families.FamilyError as error:
+            print(error)
+            return 1
+        for name, source in (("request.json", args.request), ("answer.json", args.file),
+                             ("message.txt", args.message)):
+            if source:
+                (kept / f"{args.call}.{name}").write_bytes(Path(source).read_bytes())
+        store.save()
+        print(line)
     if args.step in ("propose", "readback"):
         if not args.file or not args.call:
             print("give the file the subagent wrote and --call")
@@ -506,9 +539,11 @@ def _families(catalog, store, args: argparse.Namespace) -> int:
         store.save()
         for line in lines:
             print(line)
+    voided = sum(1 for call in store.calls if call.get("voided"))
     print(f"store {store.folder}: {len(wanted)} templates of {catalog.label}; "
           f"{len(store.accepted_filler())} of {len(store.filler)} filler paragraphs accepted; "
-          f"{len(store.calls)} calls, {sum(c.get('tokens') or 0 for c in store.calls)} tokens")
+          f"{len(store.calls)} calls{f' ({voided} voided)' if voided else ''}, "
+          f"{sum(c.get('tokens') or 0 for c in store.calls)} tokens")
     for family in families.FAMILIES:
         mine = store.families.get(family, {})
         found = [families.accepted(store, family, template) for template in wanted]

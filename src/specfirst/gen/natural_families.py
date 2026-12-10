@@ -368,10 +368,11 @@ def choose(store: natural.Store, template: Template, split: str | None,
 
 def bound(store: natural.Store, attempt: dict, name: str | None = None) -> list[dict]:
     """The read-backs of an attempt that count and that read its text as it stands (by its
-    hash), of one rendering or of all."""
+    hash), of one rendering or of all; none of a voided call."""
     sha = text_hash(attempt["text"])
     return [item for item in store.readbacks(attempt) if item.get("template_sha256") == sha
-            and (name is None or item.get("rendering") == name)]
+            and (name is None or item.get("rendering") == name)
+            and not store.voided(str(item.get("by")))]
 
 
 def state(store: natural.Store, record: dict, attempt: dict) -> str:
@@ -913,6 +914,45 @@ def readback_problems(catalog: catalogs.Catalog, store: natural.Store, template:
             problems.append(f"no agreeing read-back of a call that caught its planted items, "
                             f"{name} rendering")
     return problems
+
+
+def void_call(store: natural.Store, call: dict, voided: dict) -> str:
+    """Record a call voided by a defect of its request (ADR-009 decision 1 keeps the
+    request, answer and final message of every call): a call not in the store is added
+    with the mark `voided` ({by, reason}); a call in it gets the mark when its request and
+    answer are the ones it holds. No read-back is recorded either way, and a read-back of a
+    voided call never counts (`bound`, `voided_problems`)."""
+    found = next((item for item in store.calls if item["call"] == call["call"]), None)
+    if found is None:
+        store.add_call({**call, "voided": voided})
+        return f"call {call['call']}: recorded, voided by {voided['by']}: {voided['reason']}"
+    if found.get("voided"):
+        raise FamilyError(f"the call {call['call']} is voided already")
+    for key in ("request_sha256", "answer_sha256"):
+        if found.get(key) != call.get(key):
+            raise FamilyError(f"the call {call['call']} in the store has another {key}")
+    found["voided"] = voided
+    return (f"call {call['call']}: in the store already, now voided by {voided['by']}: "
+            f"{voided['reason']}")
+
+
+def voided_problems(store: natural.Store) -> list[str]:
+    """Read-backs recorded from a voided call, in the families and the filler: there must
+    be none."""
+    found = []
+    for family in sorted(store.families):
+        for key in sorted(store.families[family]):
+            for attempt in store.families[family][key]["attempts"]:
+                for item in [attempt.get("readback"), *(attempt.get("again") or [])]:
+                    if item and store.voided(str(item.get("by"))):
+                        found.append(f"{family} {key} attempt {attempt['n']}: a read-back of "
+                                     f"the voided call {item['by']}")
+    for key in sorted(store.filler):
+        record = store.filler[key]
+        for item in [record.get("readback"), *(record.get("again") or [])]:
+            if item and store.voided(str(item.get("by"))):
+                found.append(f"filler {key}: a read-back of the voided call {item['by']}")
+    return found
 
 
 def calibrated(readback: dict) -> bool:

@@ -32,6 +32,14 @@ from specfirst.harness import task as tasks
 UNITS = ("mod-treatment", "mod-populations", "mod-ae-emergence", "tfl-ae-summary")
 MIN_PARAGRAPH = 40  # a paragraph of the store at least this long is a leak when quoted
 RUN_WORDS = 6  # a run of this many words of a template of a phrasing family (ADR-049)
+# Runs of a family's template (`words`) that the catalog's own files said before the
+# rewrite was written: the catalog's words, not the model's. Each names a file that holds
+# it (a unit test holds it there); the reading notes, which the skills are rendered from,
+# are never such a file, or a note that copied a rewrite would clear itself (gen-3b).
+CATALOG_RUNS = {
+    # m2's rewrite of trt.end.source/last_ex_end_date; the note trt.end.source says it too.
+    "only exposure records with a dose": "standard/catalog@3/templates/trt.end.source.yaml",
+}
 
 
 def _note_body(text: str) -> list[str]:
@@ -163,13 +171,19 @@ def secrets_of(kit_dir: Path, seed: str | None = None) -> list[str]:
     return sorted(found)
 
 
+def words(text: str) -> str:
+    """The words of a text, lower case, one blank apart: how a run of a template is
+    compared, so that case and punctuation neither hide a quote nor make one."""
+    return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+
+
 def template_runs(text: str) -> list[str]:
-    """The runs of `RUN_WORDS` words of the literal parts of a template, split on its
-    placeholders (`{days}`, `{output}`)."""
+    """The runs of `RUN_WORDS` words (`words`) of the literal parts of a template, split on
+    its placeholders (`{days}`, `{output}`)."""
     found = []
     for part in re.split(r"\{[^}]*\}", text):
-        words = part.split()
-        found += [" ".join(words[i:i + RUN_WORDS]) for i in range(len(words) - RUN_WORDS + 1)]
+        said = words(part).split()
+        found += [" ".join(said[i:i + RUN_WORDS]) for i in range(len(said) - RUN_WORDS + 1)]
     return found
 
 
@@ -213,30 +227,40 @@ def leaks(text: str, secrets: list[str], paragraphs: list[str]) -> list[str]:
                      flags=re.IGNORECASE):
             found.append(f"names '{secret}'")
     squeezed = _squeeze(text)
+    spoken = f" {words(text)} "
     for paragraph in paragraphs:
         long_enough = len(_squeeze(paragraph)) >= MIN_PARAGRAPH or \
             len(paragraph.split()) >= RUN_WORDS
-        if long_enough and _squeeze(paragraph) in squeezed:
+        said = words(paragraph)
+        if long_enough and (_squeeze(paragraph) in squeezed or (said and f" {said} " in spoken)):
             found.append(f"quotes the paragraph '{_squeeze(paragraph)[:60]}...'")
     return found
 
 
 def catalog_text(catalog: Catalog) -> str:
-    """Every statement and meaning of the catalog, blanks collapsed: what a skill may
-    say because the catalog says it."""
-    return "\n".join(_squeeze(text) for entry in catalog.entries.values()
-                     for alternative in entry.alternatives
-                     for text in (alternative.statement, alternative.definition) if text)
+    """Every statement, meaning and phrasing of the catalog, blanks collapsed, one a line:
+    what a skill may say because the catalog says it. The phrasings are the catalog's
+    words too: a rewrite of a family often keeps a run of them (gen-3b)."""
+    texts = [text for entry in catalog.entries.values() for alternative in entry.alternatives
+             for text in (alternative.statement, alternative.definition) if text]
+    for entry in catalog.entries.values():
+        if not entry.phrasings:
+            continue
+        for phrasings in (catalog.read_yaml(entry.phrasings).get("alternatives") or {}).values():
+            texts += [text for text in (phrasings or {}).values() if isinstance(text, str)]
+    return "\n".join(_squeeze(text) for text in texts)
 
 
 def problems(root: Path, secrets: list[str], paragraphs: list[str]) -> list[str]:
     """Why the skills of the checkout are not those the task builder may ship: a
     missing or malformed SKILL.md, notes that are not their rendering, a leak. A
     paragraph of the store that the catalog itself states (a rewrite that kept the
-    statement) is no leak."""
+    statement, a run of a template that a phrasing holds), word for word, is no leak; nor
+    is a run that `CATALOG_RUNS` names."""
     catalog, house = houses.load_pair(root)
-    known = catalog_text(catalog)
-    paragraphs = [p for p in paragraphs if _squeeze(p) not in known]
+    known = "|".join(f" {words(line)} " for line in catalog_text(catalog).splitlines())
+    paragraphs = [p for p in paragraphs
+                  if f" {words(p)} " not in known and words(p) not in CATALOG_RUNS]
     found = []
     for name in (tasks.CORE, *UNITS):
         path = tasks.skill_path(root, name)

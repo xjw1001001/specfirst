@@ -19,13 +19,13 @@ families and a test-only stand-in of the held-out one.
 
 | Module | What it does |
 | --- | --- |
-| `specfirst.gen.natural_families` | the 105 templates of catalog@3 (one per entry and alternative, `{slot}` and `{output}` kept); the families `m1`, `m2` (open) and `h0-test` (the stand-in, test-only); the requests of the writer and of the verifier; the two renderings of a template, probe and edge; read-backs bound to the SHA-256 of the text read; the planted items of every read-back request; the sameness check; the fallback; the stand-in's texts; `readback_problems`, held again by every check |
+| `specfirst.gen.natural_families` | the 105 templates of catalog@3 (one per entry and alternative, `{slot}` and `{output}` kept); the families `m1`, `m2` (open) and `h0-test` (the stand-in, test-only); the requests of the writer and of the verifier; the two renderings of a template, probe and edge; read-backs bound to the SHA-256 of the text read; the planted items of every read-back request; the sameness check; the fallback; the stand-in's texts; `readback_problems`, held again by every check; calls voided by a defect (`void_call`, `voided_problems`) |
 | `specfirst.gen.documents` | a home for every M1 decision (`home_of`): the SAP section "Analysis visits and baseline values" and a subsection of "Planned outputs" per table family; a kit's paragraphs drawn from the families by its split and seed; `test_only` in the manifest of a kit written in the stand-in |
 | `specfirst.gen.decisions`, `.kits` | `HELD_OUT["phrasing"]`; the kit's split passed to the documents; `kits.check` fails a sealed kit with an open family or none of the held-out one, and any other kit with a paragraph of it (three lines agreed with gen-rest) |
 | `specfirst.gen.gate3b` | the checks of the gate `gen-3b`, each with its planted defects |
-| `specfirst.gen.gate3`, `.natural` | the checks of gen-3a on kits whose paragraphs come from the families |
-| `specfirst.harness.knowledge`, `.runs` | the leak check of the skills reads the families (the literal runs of each template, six words); the open families' texts are prose a reader may write, the held-out family's are not |
-| `specfirst gen natural` | the steps `requests`, `propose`, `stand-in`, `readback-requests`, `readback`, `status`, now on templates, by family and by part |
+| `specfirst.gen.gate3`, `.natural` | the checks of gen-3a on kits whose paragraphs come from the families; the store's records of a family end with their key (lesson 156) |
+| `specfirst.harness.knowledge`, `.runs` | the leak check of the skills reads the families (the literal runs of each template, six words), compared as words, the catalog's phrasings and `CATALOG_RUNS` its own words (lesson 157); the open families' texts are prose a reader may write, the held-out family's are not |
+| `specfirst gen natural` | the steps `requests`, `propose`, `stand-in`, `readback-requests`, `readback`, `void`, `status`, now on templates, by family and by part |
 
 `GENERATOR` is `gen-1b.1`, the one bump shared with gen-1b (ADR-048
 decision 8, agreed with gen-rest): every kit's documents change, the slice
@@ -46,10 +46,9 @@ The token counts are what the Agent tool reported for each subagent.
 | g3b-w-m1-0 to -3 | writer, m1 | 105 templates | 230,807 | 105 of 105 pass the slot check |
 | g3b-w-m2-0 to -3 | writer, m2 | 105 templates | 234,441 | 100 pass; 5 refused, the m1 text word for word |
 | g3b-w2-m2-0 | writer, m2 again | 5 templates | 53,382 | 5 of 5 pass |
-| g3b-r-1, -5, -11 | verifier, faulty request | 207 items | 249,547 | planted items missed; nothing recorded but the call |
+| g3b-r-0 to -11 | verifier, faulty request | 1,030 items, 11 filler | 1,113,577 | voided by `fa0a047` (the defect below): kept, no read-back, no verdict on any rewrite |
 | g3b-s-0 to -11 | verifier | 1,047 items, 10 filler | 1,124,167 | 315 of 315 rewrites agree on every rendering; 622 of 622 planted items caught; the filler states nothing |
-| recorded in all | | | 1,892,344 | 24 calls |
-| not recorded | verifier, faulty request | 9 calls | 864,030 | answered requests with the defect below |
+| in all | | | 2,756,374 | 33 calls, 12 of them voided |
 
 Per verifier call (tokens, tool uses, seconds; planted items): s-0
 92,549, 6, 52 (48, and the filler read again with a planted paragraph);
@@ -59,7 +58,8 @@ s-7 102,707, 3, 49 (60); s-8 101,227, 3, 42 (63); s-9 99,525, 3, 43 (56);
 s-10 92,089, 3, 34 (52); s-11 82,780, 2, 22 (46).
 
 The store held 13 calls of earlier parts (729,906 tokens) before this one;
-`specfirst gen natural status` now counts 37 calls and 2,622,250 tokens.
+`specfirst gen natural status` now counts 46 calls (12 voided) and
+3,486,280 tokens.
 The executor's own session is not counted here.
 
 ## The loop on the repository's store
@@ -105,9 +105,31 @@ event table by system organ class and preferred term under the question
 "(for the demographics table)". The verifier read all 92 as stating no
 alternative, which was right. The planted items caught it: each of the
 three calls recorded first had missed planted items of that kind, so
-nothing of them was recorded but the call; the other nine were not
-recorded, since their answers would have counted right rewrites as failed
-reads.
+nothing of them was recorded but the call. The other nine were held back,
+since their answers would have counted right rewrites as failed reads.
+
+ADR-009 decision 1 keeps the request, answer and final message of every
+call, so all twelve are now in the record as calls voided by `fa0a047`
+(the base session's instruction of 2026-12-10). Each has its request,
+answer, final message, tokens, tool uses and seconds, and a mark
+`voided: {by: fa0a047, reason}`. None of them holds a read-back:
+
+```text
+$ specfirst gen natural void r-2.answer.json --templates --call g3b-r-2 --request r-2.request.json --message r-2.message.txt --tokens 107891 --tool-uses 3 --seconds 48 --voided-by fa0a047 --reason "its request asked each item the question of the template's own output, while the edge rendering of a decision per table family names another output, so the right answer to those items was none"
+call g3b-r-2: recorded, voided by fa0a047: its request asked each item ...
+$ specfirst gen natural void r-1.answer.json ... --call g3b-r-1 ...
+call g3b-r-1: in the store already, now voided by fa0a047: ...
+store .../src/specfirst/gen/rewrites: 105 templates of catalog@3; 10 of 10 filler paragraphs accepted; 46 calls (12 voided), 3486280 tokens
+```
+
+A call already in the store is marked only when its request and answer
+hash as recorded. A read-back of a voided call never counts:
+`natural_families.bound` drops it, and the gate's store check reports any
+read-back recorded from one. Its plant voids the call behind an accepted
+rewrite's read-backs; the check reports the read-back, and the rewrite
+loses it. The final message of each call is the subagent's report, word
+for word, as this session's transcript holds it. r-0 reported "read 80
+items, 11 filler"; its answer holds 79 items and 11 filler.
 
 The fix (`fa0a047`): the question and the alternatives name the unit of
 the rendering the paragraph shows. Its test,

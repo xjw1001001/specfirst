@@ -17,7 +17,7 @@ import yaml
 from specfirst import cli, gates
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
-from specfirst.gen import decisions, documents, gate2, gold, kits, natural, study, verify
+from specfirst.gen import decisions, gate2, gold, kits, natural, study, verify
 from specfirst.gen import design as designs
 from specfirst.machine.canonical import read_jsonl, write_json
 
@@ -30,41 +30,26 @@ def catalog(root):
     return catalogs.load(catalogs.default_dir(root))
 
 
-def fill_store(root, folder, store_dir):
-    """A store of model text for the statements of a kit, written by the test in the
-    place of the rewriter and the verifier: the phrasing template of each statement, read
-    back as its alternative, and one neutral paragraph per filler heading."""
-    catalog = catalogs.load(catalogs.default_dir(root))
-    store = natural.Store.load(store_dir)
-    for key, item in natural.statements_of([kits.read_decisions(folder)]).items():
-        text = natural.phrasing(catalog, item["entry"], item["unit"], item["value"])
-        store.paragraphs[key] = {
-            "key": key, "entry": item["entry"], "unit": item["unit"], "value": item["value"],
-            "statement": item["statement"], "accepted": 1,
-            "attempts": [{"n": 1, "by": "unit-test", "text": text, "slots": [],
-                          "readback": {"pick": item["value"]["rule"], "agrees": True,
-                                       "by": "unit-test"}}]}
-    for item in documents.filler_wanted():
-        store.filler[item["key"]] = {
-            **item, "text": f"This section is about {item['heading'].lower()}.",
-            "by": "unit-test", "problems": [], "readback": {"states": [], "by": "unit-test"}}
-    store.save()
+def copy_store(store_dir):
+    """A copy of the store of model text of the repository, its records only. From gen-3b
+    (ADR-049) the documents of a kit take the rewrites of the catalog's statement
+    templates, which the store holds for every template, whatever the seed; a copy, so
+    that no test writes the repository's store."""
+    source = natural.store_dir()
+    for path in sorted(source.rglob("*.jsonl")):
+        target = store_dir / path.relative_to(source)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
 
 
 @pytest.fixture(scope="module")
 def kit(root, tmp_path_factory):
-    """The kit of the module, written twice: once to learn its statements, once with a
-    store that holds them (the statements of this seed are not in the store of the
-    repository)."""
+    """The kit of the module, written with a copy of the store of the repository."""
     base = tmp_path_factory.mktemp("kits")
     store_dir = base / "store"
-    store_dir.mkdir(parents=True)
+    copy_store(store_dir)
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("SPECFIRST_REWRITES", str(store_dir))
-        first = base / "first"
-        kits.generate(root, kits.kit_seed(SEED, NUMBER), first, kits.split_of(NUMBER),
-                      with_r=False, number=NUMBER)
-        fill_store(root, first, store_dir)
         out = base / "kit"
         said: list[str] = []
         manifest = kits.generate(root, kits.kit_seed(SEED, NUMBER), out, kits.split_of(NUMBER),

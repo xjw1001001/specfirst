@@ -669,3 +669,83 @@ def test_a_read_back_asks_for_the_output_its_paragraph_names(catalog, tmp_path):
         assert asked in item["paragraph"], item
         elsewhere += asked != catalog.units[unit_of[item["item"]]].phrase
     assert elsewhere > 0
+
+
+def test_a_voided_call_is_kept_and_counts_for_nothing(catalog, tmp_path):
+    """ADR-009 decision 1 keeps every call: one that answered a defective request is
+    recorded with its request, answer and tokens, marked voided, and no read-back of it
+    counts (the base session, on defect fa0a047)."""
+    store = _loop_store(tmp_path)
+    template = _template(catalog, "ae.teae.end", "last_dose_plus_days")
+    families.propose(catalog, store, "m1", [template], {"items": [
+        {"key": template.key,
+         "text": "Emergence closes {days} days after the treatment end date, that day "
+                 "included."}]}, "w1")
+    request = families.readback_request(catalog, store)
+    families.readback(catalog, store, _answer(catalog, store, request), "r1")
+    store.add_call({"call": "r1", "request_sha256": "a", "answer_sha256": "b"})
+    record = store.families["m1"][template.key]
+    assert record["accepted"] == 1
+    assert families.readback_problems(catalog, store, template, record) == []
+    mark = {"by": "fa0a047", "reason": "the question named another output"}
+    # A call not in the store is recorded with the mark, and nothing else.
+    line = families.void_call(store, {"call": "r0", "request_sha256": "c",
+                                      "answer_sha256": "d"}, mark)
+    assert "recorded, voided by fa0a047" in line and store.voided("r0")
+    assert families.voided_problems(store) == []
+    # A call in the store is marked only with the request and answer it holds.
+    with pytest.raises(families.FamilyError, match="another answer_sha256"):
+        families.void_call(store, {"call": "r1", "request_sha256": "a",
+                                   "answer_sha256": "x"}, mark)
+    assert not store.voided("r1")
+    # The plant: the call behind the accepted rewrite's read-backs voided.
+    families.void_call(store, {"call": "r1", "request_sha256": "a", "answer_sha256": "b"}, mark)
+    assert families.voided_problems(store)[0].endswith("a read-back of the voided call r1")
+    assert families.readback_problems(catalog, store, template, record) == [
+        "no read-back of the accepted rewrite for the hash of its text"]
+    with pytest.raises(families.FamilyError, match="voided already"):
+        families.void_call(store, {"call": "r1", "request_sha256": "a",
+                                   "answer_sha256": "b"}, mark)
+
+
+def test_the_leak_check_compares_words_and_its_catalog_runs_stand_in_their_files(root):
+    """A quote of a run is a quote whatever its case and punctuation; a run the catalog's
+    own files said first is named, with a file that holds it, never a reading note."""
+    from specfirst.harness import knowledge
+
+    runs = ["days after the date of the"]
+    assert knowledge.leaks("Ends 3 DAYS AFTER THE DATE, of the last dose.", [], runs) == [
+        "quotes the paragraph 'days after the date of the...'"]
+    assert knowledge.leaks("days after the dated of the", [], runs) == []
+    for run, path in knowledge.CATALOG_RUNS.items():
+        assert run == knowledge.words(run) and len(run.split()) == knowledge.RUN_WORDS
+        assert "/knowledge/" not in path
+        assert f" {run} " in f" {knowledge.words((root / path).read_text(encoding='ascii'))} "
+
+
+def test_a_family_record_ends_with_its_key_so_no_canary_is_a_readers_line():
+    """The canary scan cuts a long line of the store into pieces of 80 characters; the last
+    piece of a family record holds its key, a hash, so it is never the end of a line a
+    reader writes (a question ends with `"unit": "<unit>"}`)."""
+    import json
+
+    from specfirst.harness import canary
+
+    def tail(line: str) -> str:
+        squeezed = canary.squeeze(line)
+        return squeezed[(len(squeezed) - 1) // canary.PIECE * canary.PIECE:]
+
+    def holds_key(line: str, key: str) -> bool:
+        last = tail(line)
+        return len(last) < canary.MIN or len(canary.squeeze(line)) <= canary.LONG or key in last
+
+    folder = natural.store_dir() / natural.FAMILIES_FOLDER
+    old_form = 0
+    for path in sorted(folder.glob("*.jsonl")):
+        for line in path.read_text(encoding="ascii").splitlines():
+            record = json.loads(line)
+            assert line.endswith(f'"key": "{record["key"]}"}}') and holds_key(line, record["key"])
+            # The plant: the same record with its keys sorted, as the store wrote it before.
+            if not holds_key(json.dumps(record, sort_keys=True), record["key"]):
+                old_form += 1
+    assert old_form > 0
