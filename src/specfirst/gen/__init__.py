@@ -35,4 +35,7 @@ sorted outputs.
 # alternative trt.end.source/last_ex_record_end_else_disposition and their probes; no
 # alternative that reads a domain the generator does not write (QS). read-2b.1: every kit
 # holds a person's standard inputs, inputs/person/ (specfirst.gen.person; issue #51, ADR-031).
-GENERATOR = "read-2b.1"
+# gen-1b.1: one bump shared by gen-1b (ADR-048 decision 8) and gen-3b (ADR-049), made by the
+# part that reaches main first; in gen-3b the natural documents of a kit are drawn from the
+# phrasing families of the template store, and a sealed kit from the held-out family alone.
+GENERATOR = "gen-1b.1"
