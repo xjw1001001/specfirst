@@ -128,9 +128,16 @@ amendment; the report, section 10). Approved by the base session for the
 owner on 2026-12-09. Status: on `track/ops`; review pass 4 signed f6bad51
 with eight findings, none blocking; J1 to J3, J6 and J7 are fixed in
 8bfcdc1, J4 and part of J2 are under "Not done". On 8bfcdc1 the planted
-script catches 49 of 49, and the clean-clone gates ops-1 and gen-1a PASS;
-base-0 runs. Main at 4c86b7c is merged as 798e6a3 (lessons 155 to 157);
-`make test` on it is next, and the base session is told before the merge.
+script catches 49 of 49, and the clean-clone gates ops-1, gen-1a and
+base-0 PASS. Main at 4c86b7c is merged as 798e6a3 (lessons 155 to 157);
+44b08f3 makes the test of `free_bytes` hold the folder it asks, at the base
+session's request (lesson 158); main's docs at 2ef068f are merged as
+7fd9a44, the final code. On 7fd9a44 the base session's merge checks and
+the test files pass, the planted script catches 50 of 50, CI passes, and
+the clean-clone gate ops-1 runs the whole suite. Review pass 5 signed
+7fd9a44 on conditions, with eight findings, none blocking; K2 (a test of
+two live readings of memory) is under "Not done". The base session is
+told before the merge.
 
 - Four slots: slot k is `/run/lock/specfirst-heavy.<k>.lock` (slot 0
   `specfirst-heavy.lock`) on processors 4k to 4k+3, the files and

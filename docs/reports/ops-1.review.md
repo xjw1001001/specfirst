@@ -2763,3 +2763,479 @@ planted run.
 No new finding blocks.
 
 Verdict: SIGNED (pass 4, the fixes) of 8bfcdc1, on the condition that the clean-clone gates ops-1, base-0 and gen-1a pass on it and that build/pass4.planted.out ends "planted defects not caught: 0".
+
+### Review pass 5: the merges of main and the test of free_bytes (7fd9a44)
+
+Reviewer: a fresh-context agent, 2026-12-10 (UTC). I did not write the
+change.
+
+Subject: what `track/ops` gained after 8bfcdc1, which pass 4's check of
+the fixes signed: 798e6a3 (merge of main 4c86b7c, issue-32), 44b08f3 (the
+test of `free_bytes`, a plant, lesson 158), dbba01f (docs) and 7fd9a44
+(merge of main 2ef068f, docs only). Also read: section 10 of
+docs/reports/ops-1.md in full (not committed yet), docs/state/base.md, the
+three logs docs/reports/ops-1.second.{ops-1,gen-1a,base-0}.gate.log
+(base-0's not committed yet), build/pass4.{tests,planted}.out,
+build/merge2.test.out, the build/final.*.out files as they stood, and the
+CI runs of the table of 10.8. Windows git and gh read only; under WSL the
+lessons check, ruff, and one test node with three plants under `hold`.
+One command wrote to the object store, no ref: `git merge-tree
+--write-tree` (K4).
+
+#### a. 798e6a3, the merge of issue-32
+
+```text
+$ git log --oneline --first-parent 8bfcdc1..7fd9a44
+7fd9a44 Merge origin/main into track/ops: the base session's docs (2ef068f)
+dbba01f ops-1 second amendment: review pass 4's check of the fixes, gate logs of 8bfcdc1, status
+44b08f3 ops-1 second amendment: the test of free_bytes holds the folder it asks; lesson 158
+798e6a3 Merge origin/main into track/ops: issue-32; lessons 149 to 151 become 155 to 157
+$ git show --remerge-diff --stat 798e6a3 | tail -n 6
+ docs/decisions/ADR-034.md             | 2 +-
+ docs/lessons.md                       | 9 +++------
+ docs/reports/ops-1.hooks-worktrees.sh | 2 +-
+ src/specfirst/resources.py            | 4 ++--
+ tests/unit/test_resources.py          | 4 ++--
+ 5 files changed, 9 insertions(+), 12 deletions(-)
+$ git show --remerge-diff 798e6a3      (condensed)
+docs/lessons.md: "remerge CONFLICT (content)"; the markers and this track's rows 149 to 151
+removed, the same three rows added after main's 154 as 155 to 157; the other four files
+change a citation only: lesson 149 to 155 (ADR-034.md, resources.py twice,
+test_resources.py), 150 to 156 (hooks script), 151 to 157 (test_resources.py)
+$ rows 149 to 154 of docs/lessons.md at 4c86b7c, diffed with those of 798e6a3 and 7fd9a44
+main rows 149-154 identical in 798e6a3
+identical in 7fd9a44
+$ rows 149 to 151 at 8bfcdc1, renumbered 155 to 157, cmp with rows 155 to 157 at 798e6a3
+rows 149-151 of 8bfcdc1 = rows 155-157 of 798e6a3 but for the number
+$ git diff 4c86b7c 7fd9a44 -- docs/lessons.md | grep -c '^+|'; ... | grep -c '^-|'
+4
+0
+```
+
+Every lesson cited in the files of this track's code, mapped to the
+work package of the row it names (`grep -ohE 'lessons? [0-9]+'` over
+resources.py, test_resources.py, test_clean_clone.py, gen/gate.py,
+test_gen_gate.py, ops-1.planted.sh, ops-1.hooks-worktrees.sh, ADR-034.md):
+
+```text
+lesson 32   gen-1a
+lesson 73   base, 2026-11-22
+lesson 98   ops-1
+lesson 108  read-2b
+lesson 125  ops-1 amendment
+lesson 126  ops-1 amendment
+lesson 155  ops-1 second amendment
+lesson 156  ops-1 second amendment
+lesson 157  ops-1 second amendment
+lesson 158  ops-1 second amendment
+$ grep -nE 'lessons? (1[45][0-9])' docs/reports/ops-1.md docs/state/base.md CHANGELOG.md
+    docs/decisions/ADR-034.md .github/workflows/ci.yml CLAUDE.md docs/reports/ops-1.planted.sh
+ops-1.md: 155 (lines 1133, 1760), 157 (1320, 1647), 156 (1572), 158 (1664), and 1190, the
+sentence that tells the renumbering; base.md: 132 ("lessons 155 to 157"), 148 (155),
+and 118 ("Lesson 155", capital L, found by a second grep); ADR-034.md:323 (155);
+ops-1.planted.sh:333 (158)
+$ git diff --stat 4c86b7c 7fd9a44 -- 'docs/reports/issue-32*'
+(no output)
+$ git grep -nE 'lessons? 1(49|5[01])' 7fd9a44 -- 'docs/reports/issue-32*'
+docs/reports/issue-32.md:143 (lesson 149, main's Cox control)
+docs/reports/issue-32.review.md:878 (lessons 149 and 154)
+```
+
+No file this track changes names its lessons 149 to 151 any more, except
+docs/reports/ops-1.review.md. That file quotes what pass 4 read
+(b92ba4e's subject "lessons 149 and 150 follow main's 148", "lessons: 151
+rows", lesson 149 in pass 4's findings). A review is a record of what was
+read at a commit; renumbering it would make those quotes false. That is
+acceptable; for a reader: lessons 149 to 151 in pass 4 are 155 to 157 now.
+Main's citations in docs/reports/issue-32* are untouched.
+
+src/specfirst/gates.py, changed on both sides:
+
+```text
+$ git merge-base 8bfcdc1 4c86b7c
+a257938431be58979ab86866bf00f9bc30b7de7f
+$ the +/- lines of gates.py: a257938..8bfcdc1 cmp 4c86b7c..798e6a3; a257938..4c86b7c cmp 8bfcdc1..798e6a3
+track's gates.py lines (13) arrive unchanged
+main's gates.py lines (37) arrive unchanged
+$ git diff --stat 798e6a3 7fd9a44 -- src/specfirst/gates.py | wc -l
+0
+```
+
+So 798e6a3 has this track's OPS_TEST_FILES and OPS_ACCEPTANCE lines and
+main's ISSUE32_METHOD_TESTS, SURVIVAL_TESTS, `_method_vectors_32`,
+`_survival_pilot` and gate `issue-32`, and nothing else; 7fd9a44 does not
+touch it. CHANGELOG.md and CLAUDE.md also merged without a conflict, and
+both sides' lines are there (`git diff a257938 4c86b7c` and `git diff
+4c86b7c 7fd9a44` on each; CLAUDE.md has 59 lines).
+
+```text
+$ python -m specfirst.lessons --against origin/main     (WSL; origin/main is 14c3a6d)
+lessons: 158 rows, numbered 1 to 158, and none of the new ones is on origin/main
+exit 0
+$ python -m ruff check tests/unit/test_resources.py src/specfirst/resources.py src/specfirst/gates.py
+All checks passed!
+```
+
+#### b. 44b08f3, the test of free_bytes
+
+`free_bytes` (resources.py:116, unchanged since 8bfcdc1) walks from `os.path.abspath(path)` up to the nearest folder that exists
+and returns `f_bavail * f_frsize` of `os.statvfs` of it. The new test
+replaces `os.statvfs` with a function that records each path and returns
+7 blocks of 4096 bytes, calls `free_bytes` on `tmp_path/not/yet/made` and
+on `tmp_path`, and asserts 7 * 4096 twice and `asked == [tmp_path,
+tmp_path]`.
+
+- No reading of the disk is left: the only call to the machine is
+  `probe.exists()` on the test's own folder. Free space that moves, or a
+  full /tmp, cannot change the result; the test holds on this machine.
+- The walk removed asks `made` itself: `asked` differs. Caught (below).
+- A wrong folder: one level too far fails the first entry of `asked`;
+  the parent of a folder that exists fails the second, which is why the
+  second call is there. Caught (below, the first).
+- The bytes: `f_bfree` or `f_bsize` raise AttributeError on the stand-in.
+  Caught (below, `f_bfree`).
+
+The test node and three plants, on 7fd9a44 under `hold`. Each plugin in
+`<scratch>/k5` compiles `free_bytes` again from its own source with one
+line changed, into the module's namespace (planted_walk: the line of the
+plant of ops-1.planted.sh to `while False:`; planted_far: `probe =
+probe.parent` before the `statvfs` call; planted_bfree: `f_bfree` for
+`f_bavail`). My filter kept four lines per run, so the summary line of
+the first two plants is cut; their assertion is shown:
+
+```text
+$ SPECFIRST_HEAVY_WAIT=5400 python -m specfirst.resources hold review-ops -- bash <scratch>/k5/run.sh
+heavy lock /run/lock/specfirst-heavy.1.lock: taken after 6 min (slot 1, processors 4-7)
+$ python -m pytest -p no:cacheprovider -q -rfs tests/unit/test_resources.py::test_free_bytes_asks_the_nearest_folder_that_exists
+1 passed in 3.91s
+$ PYTHONPATH=<scratch>/k5 python -m pytest -p no:cacheprovider -p planted_walk -q tests/unit/test_resources.py::test_free_bytes_asks_the_nearest_folder_that_exists
+E         At index 0 diff: PosixPath('/tmp/pytest-of-root/pytest-219/test_free_bytes_asks_the_neare0/not/yet/made') != PosixPath('/tmp/pytest-of-root/pytest-219/test_free_bytes_asks_the_neare0')
+$ PYTHONPATH=<scratch>/k5 python -m pytest -p no:cacheprovider -p planted_far -q tests/unit/test_resources.py::test_free_bytes_asks_the_nearest_folder_that_exists
+E         At index 0 diff: PosixPath('/tmp/pytest-of-root/pytest-220') != PosixPath('/tmp/pytest-of-root/pytest-220/test_free_bytes_asks_the_neare0')
+$ PYTHONPATH=<scratch>/k5 python -m pytest -p no:cacheprovider -p planted_bfree -q tests/unit/test_resources.py::test_free_bytes_asks_the_nearest_folder_that_exists
+E   AttributeError: 'types.SimpleNamespace' object has no attribute 'f_bfree'
+1 failed in 3.69s
+exit 0
+```
+
+The plant of ops-1.planted.sh, as its `mutate` counts it:
+
+```text
+$ python: text.count('    while not probe.exists() and probe != probe.parent:\n')
+    over git show 7fd9a44:src/specfirst/resources.py
+1
+$ grep -c '^planted "' docs/reports/ops-1.planted.sh        (49 at 8bfcdc1)
+50
+```
+
+Lesson 158 against what I can check:
+
+```text
+$ git log -1 --format='%h %s' d00e0aa
+d00e0aa Merge origin/main (a257938: site-2, real-6, base) into track/catalog4
+$ git show d00e0aa:tests/unit/test_resources.py | grep -A1 'def test_free_bytes_asks'
+def test_free_bytes_asks_the_nearest_folder_that_exists(tmp_path):
+    assert resources.free_bytes(tmp_path / "not" / "yet" / "made") == resources.free_bytes(tmp_path)
+$ echo $((983389995008-983389990912))
+4096
+$ git log --oneline -S'test_free_bytes_asks_the_nearest_folder_that_exists' -- tests/unit/test_resources.py
+3ab42dc ops-1: resource gates in code, and a bound on the script's wait for tee
+```
+
+The lesson is right: the test of 3ab42dc (on main since ops-1) compared
+two readings, they differed by one block of 4096 bytes, and any gate's
+unit tests run it. One phrase is loose: the second reading was of
+`tmp_path`, the nearest folder that exists, three levels above the
+folder not yet made, not "the folder above it". Its last clause ("is
+caught") holds: my run above, and build/final.planted.out on 7fd9a44
+(the final runs, below).
+
+The other tests of this track that read the machine, in test_resources.py,
+test_clean_clone.py, test_gen_gate.py, test_gate_progress.py,
+test_ops_gate.py, test_pushcheck.py, test_cdisccore.py and
+tests/conftest.py (`grep -nE 'free_bytes|available_memory|cpu_count|
+sched_getaffinity|statvfs|disk_usage|meminfo|core_workers'`, read one by
+one):
+
+- test_resources.py: every test that reads the disk plants `statvfs`
+  (`fake_statvfs`, and the new test); memory comes from the `machine`
+  fixture's file or a file the test writes; `os.cpu_count` is pinned
+  where a line names processors (236, 754). Lines 987 to 991 and
+  conftest.py:60 to 65 compare `os.sched_getaffinity(0)` with itself
+  before and after: the test's own process, which only the test changes.
+  The skips read `os.cpu_count()` once.
+- test_gen_gate.py:220 to 233: `core_workers` with memory and processors
+  given, or `cpu_count` and `sched_getaffinity` pinned.
+- test_clean_clone.py:256, test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone:
+  two live readings of memory, one in the test and one in the script
+  (K2). It is the only one.
+
+#### c. 7fd9a44, the merge of main's docs
+
+```text
+$ git log -1 --format='%h %p' 7fd9a44
+7fd9a44 dbba01f 2ef068f
+$ git diff --stat 4c86b7c 2ef068f        (main's side)
+ docs/reports/sme-review.review.md | 170 ++++++++++++++++++++++++++++++++++++++
+ docs/state/base.md                |  38 ++++++++-
+ docs/state/sme-review.md          |  35 ++++----
+ 3 files changed, 225 insertions(+), 18 deletions(-)
+$ git diff --stat dbba01f 7fd9a44        (what the merge brought)
+(the same three files and counts)
+$ git show --remerge-diff --format= 7fd9a44
+(no output: no conflict, nothing changed by hand)
+$ docs/state/base.md, merge base 4c86b7c: the +/- lines of 4c86b7c..2ef068f cmp dbba01f..7fd9a44,
+  and of 4c86b7c..dbba01f cmp 2ef068f..7fd9a44
+main's base.md changes arrive unchanged in 7fd9a44
+track's base.md changes arrive unchanged in 7fd9a44
+```
+
+Main's side is docs only, and base.md holds both sides' changes with
+nothing lost.
+
+#### d. Section 10 against the evidence
+
+The rows of 8bfcdc1 in the table of 10.5:
+
+```text
+$ grep -nE '^commit:|taken after|passed|PASS|unexplained' docs/reports/ops-1.second.<gate>.gate.log   (condensed)
+ops-1:  commit 8bfcdc1d0c2b88fd37630c0ce8258fc653530f9e; slot 1 taken after 61 min;
+        2412 passed, 91 deselected, PASS unit tests (1022.8 s); planted defects: 149 passed
+        in 33.02s, 35 acceptance tests named, 0 problems; GATE ops-1: PASS
+gen-1a: commit 8bfcdc1d0c...; slot 1 taken after 21 min; 2412 passed, 91 deselected
+        (1048.4 s); "CORE on 20 datasets (10 seeds, visible and twin): no unexplained
+        finding", PASS CDISC CORE (1203.4 s); GATE gen-1a: PASS
+base-0: commit 8bfcdc1d0c...; slot 0 taken after 39 min; 2412 passed, 91 deselected
+        (1124.5 s); evidence tests 8 passed, PASS (282.9 s); 7 checks PASS; GATE base-0: PASS
+$ cmp docs/reports/ops-1.second.<gate>.gate.log build/pass4.<gate>.out
+identical, for each of the three
+$ high bytes, CR, final LF: the base-0 log, docs/reports/ops-1.md, docs/state/base.md
+0, 0, LF for each
+```
+
+build/pass4.planted.out: "clone at 8bfcdc1", 49 plants, 49 lines
+"caught", last line "planted defects not caught: 0"; the five plants of
+pass 4 quoted in 10.3 match it line for line. build/pass4.tests.out ends
+"178 passed in 133.28s (0:02:13)". build/merge2.test.out holds only the
+waiting line of `make-test ops`, as a job stopped by `cancel` before it
+took a slot would leave. The ASCII count of 10.5 ("1447 files") agrees
+with CI's scan of 798e6a3 ("the tree of HEAD: 1 commit, 1447 files").
+
+CI, the table of 10.8 (`gh run view ID --json headSha,conclusion` and
+`--log`, condensed):
+
+```text
+48343528401 b92ba4e  failure  checks: 1 failed, 2383 passed, 28 skipped, 91 deselected; pushcheck success
+48364198674 f6bad51  success  checks: 2384 passed, 28 skipped, 91 deselected
+48371544775 8bfcdc1  success  checks: 2384 passed, 28 skipped, 91 deselected in 1182.73s; pushcheck success
+48473443002 798e6a3  success  checks: 2402 passed, 36 skipped, 96 deselected in 1403.34s; pushcheck success
+48474567139 7fd9a44  success  checks: 2402 passed, 36 skipped, 96 deselected in 1112.05s;
+                              lessons: 158 rows, numbered 1 to 158, ...;
+                              pushcheck: the event 'push': 3 commits, 9 files, 665 lines scanned; 0 findings;
+                              the tree of HEAD: 1 commit, 1449 files, 347865 lines scanned; 0 findings
+```
+
+Every number of the table that names a run agrees. The row of 7fd9a44
+can be filled now (K8).
+
+R8: the commands of 10.5 and 10.9 are shown with their output. What I
+could not hold to a kept output: the runs as on 8 and 16 processors in
+10.3 (K7), the line of the push in 10.6 (seen by pass 4 in the draft),
+and 10.9's run of the test alone (my run above gives the same result).
+What says more than the evidence: "(main)" for d00e0aa in 10.9 (K5).
+Stale against 10.9: 10.3's "the final commit of the code" and "49
+defects now" (K6). The status in docs/state/base.md is out of date (K1).
+
+#### Findings
+
+K1 (not blocking for the code; to be done before the merge): the status
+in docs/state/base.md, section "ops-1, second amendment" (lines 128 to
+133), is that of before 44b08f3. It says "base-0 runs" and "`make test`
+on it is next", while base-0 passed on 8bfcdc1
+(docs/reports/ops-1.second.base-0.gate.log), the `make test` was stopped
+by `cancel` (10.5), and 44b08f3 (lesson 158, 50 plants), 7fd9a44 and the
+final runs are not named. The brief says base.md is changed in the
+worktree, but it is not:
+
+```text
+$ git status --short
+ M docs/reports/ops-1.md
+?? docs/reports/ops-1.second.base-0.gate.log
+$ git hash-object docs/state/base.md; git rev-parse HEAD:docs/state/base.md
+59af3c14e54e1a0654e295c40e6d495a41c71e42
+59af3c14e54e1a0654e295c40e6d495a41c71e42
+```
+
+Either the edit was lost or it is still to be made. The status should
+name 7fd9a44 as the final code, base-0's PASS on 8bfcdc1, lesson 158,
+this pass, and the final runs.
+
+K2 (not blocking): test_clean_clone.py:247,
+test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone, compares two
+live readings of memory, the kind lesson 158 now rules out. The test
+reads `resources.available_memory()` (A) and plants the floor of a clean
+clone and the reserve of slot 1 at 0.7 A each; the script reads memory
+again (B) when it asks slot 1 (`_slot_memory`), about a second later and
+once more after its wait of 1 s (SPECFIRST_HEAVY_WAIT=1). The script
+takes a slot before it checks the floor (clean_clone_gate.sh:213), so a
+B below 0.7 A still ends in the refusal the test expects; but a B of
+1.4 A or more lets the script take slot 1, clone and exit 0, and the test
+fails (`assert code == 75`). The margin is wide: memory must rise by 40 %
+within two seconds, for example from the lowest seen, 7.16 GB (10.7), to
+10 GB, more than the largest job tree measured (2.63 GB, 9.6) ending at
+that moment. Rare, unlike the 4096 bytes of lesson 158, but of the same
+kind, in a test that every gate's unit tests run on the shared machine.
+Either a way to plant the memory a subprocess reads (for example an
+environment variable that names the meminfo file, for tests), or a line
+under "Not done" that names the test and its margin.
+
+K3 (not blocking; for the verdict's condition): when I began, the files
+that 10.9 waits for already held the runs on f6bad51 of 2026-12-09 (its
+gates were stopped by `cancel`, 10.4): build/final.planted.out ("clone
+at f6bad51", 44 plants), whose last line was already "planted defects
+not caught: 0"; build/final.ops-1.out naming commit f6bad51, with
+"Terminated" before the lines of the script's trap; build/final.gen-1a.out
+(f6bad51) and build/final.tests.out (178 passed). A check of the last
+line alone would have passed on the old files. By the end of this pass
+final.checks.out and final.planted.out were rewritten on 7fd9a44 (below)
+and final.ops-1.out restarted; final.gen-1a.out and final.tests.out are
+still f6bad51's, and 10.9 does not use them. The condition below names
+the commit.
+
+K4 (not blocking; to be done before the merge): main has moved on.
+origin/main is 14c3a6d, two merges of track/base after 2ef068f (docs
+only: docs/reports/sme-review.review.md, docs/state/base.md,
+docs/state/sme-review.md). A merge into main as `git commit-tree <tree of
+track/ops> -p main -p track/ops` from 7fd9a44 would drop those changes.
+Merge origin/main into track/ops first; it is clean:
+
+```text
+$ git log --oneline 2ef068f..origin/main          (two subjects cut at "...")
+14c3a6d Merge track/base: SME-85 (rounds) in the SME list; SME number blocks for gen-rest and real4; review pass 21 signed
+604425f base: SME-85 (rounds, ADR-046 decision 1, at 1d85b91 of track/rounds) in the SME list; ...
+44a2b0c Merge track/base: SME-91 and SME-92 (gen-3b) in the SME list, SME-85 to SME-90 held; review pass 20 signed
+c1432c8 base: SME-91 and SME-92 (gen-3b, ADR-049, at 3d92210 of track/gen3) in the SME list; ...
+$ git diff --stat 2ef068f origin/main
+ docs/reports/sme-review.review.md | 380 ++++++++++++++++++++++++++++++++++++++
+ docs/state/base.md                |  20 +-
+ docs/state/sme-review.md          | 156 ++++++++++++++--
+ 3 files changed, 537 insertions(+), 19 deletions(-)
+$ git merge-tree --write-tree --name-only 7fd9a44 origin/main
+994272f6c310f933d9107455b2ba74c4ef2689cc      (a tree id alone: no conflict)
+```
+
+Docs only, so the gates need not run again; the merged base.md should be
+read once (K1's edit and main's 20 lines meet there).
+
+K5 (not blocking): 10.9 says "catalog4's gate read-2b failed on d00e0aa
+(main)". d00e0aa is catalog4's merge of main a257938 into track/catalog4
+(subject above), not a commit of main; the test came from main (3ab42dc).
+Lesson 158 has it right. Its loose phrase ("one for the folder above
+it"; it was the nearest folder that exists) can be mended at the same
+time.
+
+K6 (not blocking): words of 10.3 and 10.5 that 10.9 made stale or that say
+a little more than the log: "On 8bfcdc1, the final commit of the code"
+(10.9: the final code is 7fd9a44); "The script plants 49 defects now"
+(50 from 44b08f3); 10.5 "Each log of 8bfcdc1 ... ends:" with the PASS
+line, which is the fifth line from the end (four lines of the script's
+trap follow). 10.5 also lists what issue-32 changes as src/, tests/,
+r/specfirstr/, standard/methods/ and env/engines.json; it changed
+CLAUDE.md, CHANGELOG.md and docs too, which merged cleanly (a. above).
+
+K7 (not blocking, R8): 10.3 quotes the runs as on 8 and on 16 processors
+as "71 passed, 1 skipped in 49.13s" and "72 passed in 49.13s": the same
+time to the hundredth of a second for two runs. Neither output is kept in
+build/ or docs/reports/ (build/pass4.tests.out holds only the 178), so I
+could not check them, and one line may be a copy of the other. Quote both
+from `<scratch>/t8.out` as written there, or say which time is not known.
+
+K8 (not blocking): the row of 7fd9a44 in the table of 10.8 has two
+placeholders, TODO-CI-7FD and TODO-PC-7FD (the brief names the first
+only). Run 48474567139 has ended: checks success, 2402 passed, 36
+skipped, 96 deselected; pushcheck success. Both can be filled now.
+
+#### What holds
+
+- 798e6a3: main's rows 149 to 154 are intact; this track's rows are 155
+  to 157 with their text unchanged; every mention of them in a file of
+  this track's code or report follows; main's issue-32 reports are
+  untouched; gates.py holds both sides exactly; the lessons check passes.
+- 44b08f3: the test is sound, reads no live disk, catches the walk
+  removed, a wrong folder and a wrong field, and holds on a machine whose
+  /tmp changes. The plant's old text is in resources.py once; the script
+  has 50 plants.
+- 7fd9a44: docs only from main, no conflict, base.md merged with nothing
+  lost.
+- On 7fd9a44: the checks of the merge, the test files of the gate and
+  the planted run (50 of 50) pass; CI is green.
+- Section 10's numbers for 8bfcdc1 agree with the three gate logs
+  (identical to build/pass4.*.out), build/pass4.planted.out and
+  build/pass4.tests.out; every CI run of the table agrees with GitHub.
+- review.md keeping the old lesson numbers of what pass 4 read is
+  acceptable.
+- The diff `git diff 8bfcdc1 7fd9a44 -- src tests scripts
+  docs/reports/ops-1.planted.sh docs/decisions/ADR-034.md docs/lessons.md
+  CLAUDE.md .github`: besides main's issue-32 (src/specfirst/machine,
+  recompute, gates.py, tests/methods, tests/survival, five unit test
+  files, CLAUDE.md), the track's part is the citations of 798e6a3 and the
+  test, plant and lesson of 44b08f3. Nothing else of it is wrong that I
+  found.
+
+#### The final runs on 7fd9a44, as far as they had gone at 05:33 UTC
+
+The base session's checks of a merge, the test files of the gate ops-1
+and the planted script ran under one `hold` in this worktree (HEAD
+7fd9a44; only docs uncommitted) while I wrote; the planted script clones
+HEAD. Read when they ended:
+
+```text
+$ sed -n 2,31p build/final.checks.out      (condensed: the progress dots and env lines cut)
+heavy lock /run/lock/specfirst-heavy.1.lock: taken after 27 min (slot 1, processors 4-7)
+$ make lint
+All checks passed!
+== exit 0
+$ make ascii
+ASCII check: 1450 files checked, 0 with non-ASCII bytes
+== exit 0
+$ python -m specfirst.lessons --against origin/main
+lessons: 158 rows, numbered 1 to 158, and none of the new ones is on origin/main
+== exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+== exit 0
+$ python -m pytest -p no:cacheprovider tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py -q
+130 passed in 141.94s (0:02:21)
+== exit 0
+$ python -m pytest -p no:cacheprovider -q -rfs tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_ops_gate.py tes...
+178 passed in 130.60s (0:02:10)
+== exit 0
+$ bash docs/reports/ops-1.planted.sh > build/final.planted.out
+50
+planted defects not caught: 0
+== exit 0
+$ head -n 1 build/final.planted.out; grep -c '^== planted'; grep -c '^caught'; grep -c 'NOT caught'
+clone at 7fd9a44; python: Python 3.12.3
+50
+50
+0
+$ grep -A3 'nothing planted' build/final.planted.out | tail -n 1
+156 passed in 35.97s
+$ grep -A2 'lesson 158' build/final.planted.out
+== planted: free_bytes asks the path itself, not the nearest folder that exists (lesson 158)
+1 failed in 0.39s
+caught
+$ tail -n 1 build/final.planted.out
+planted defects not caught: 0
+```
+
+So on 7fd9a44 every check of the merge exits 0, the test files of the
+gate pass (178, as on 8bfcdc1), and the planted run catches 50 of 50, the
+plant of lesson 158 included; lesson 158's "is caught" stands, and
+TODO-FINAL-CHECKS can be filled from this output. The clean-clone gate
+ops-1 on 7fd9a44 (build/final.ops-1.out, rewritten at 05:30 UTC) was
+waiting for a slot when I finished; it is not part of this pass.
+
+No finding blocks.
+
+Verdict: SIGNED of 7fd9a44 on condition that: build/final.ops-1.out names `commit:     7fd9a44...` and holds `GATE ops-1: PASS` and `clean clone gate ops-1: PASS` (its planted defects check naming 35 acceptance tests, 0 problems); docs/state/base.md's status of the second amendment is brought up to date (K1); and origin/main (14c3a6d or later, docs only) is merged into track/ops before the merge into main, with the merged base.md read once (K4). Already seen: every check in build/final.checks.out exits 0, build/final.planted.out begins "clone at 7fd9a44" and ends "planted defects not caught: 0" with 50 of 50 caught, and CI of 7fd9a44 (run 48474567139) is green.
