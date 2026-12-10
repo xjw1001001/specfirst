@@ -611,21 +611,25 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   `terms.CT`. The structural probes `end_of_treatment_visit_shown` and
   `pvalue_column_shown` have a finder that finds nothing to find, as
   `output_shape` (P4 holds what they separate).
-- P3's conformance list (`conformance`): the six judged columns are one
-  SME point, SME-93 (base, 2026-12-10), taken with SME-85 (ADR-046
-  decision 1, track rounds: the layers printed, used and conformance of an
-  ADaM column). `conformance.against_layers` names a column the list lets
-  pass that SME-85's rule counts as used; P3's line gives the count per
-  kit, for the report of gen-2c. P3's own rule (ADR-048 decision 6) is
-  unchanged. `conformance.used_by_layers` is a stand-in for rounds' code
+- P3 on the layers of SME-85 (ADR-048, amendment of gen-2c, 2026-12-10,
+  approved by base for the owner): a column is used when SME-85's rule
+  (ADR-046 decision 1, track rounds) puts it in the layer printed or used;
+  an orphan is a column of the layer conformance that `conformance.COLUMNS`
+  does not name. On the earlier m1 build the first rule needed 35 names,
+  23 of them used under SME-85; the list keeps the other 12, all
+  pharmaverseadam v1.4.0, none judged (`python -m
+  specfirst.gen.conformance KIT [visible|twin]` prints it). SME-93 asks
+  whether the 12 are there for conformance alone, taken with SME-85.
+  `conformance.used_by_layers` is a stand-in for rounds' code
   (`specfirst.score.layers.mark`, read-1e): held to the cases rounds pins
   (WEIGHTBL, BMIBL, HEIGHTBL, RACEFL through its working column, AGE used;
   STUDYID, SITEID, AESEQ, AESEV conformance), working columns from
   `score.candidate.passes_through` on the kit's specs. Once read-1e is on
-  main, `against_layers` calls `layers.mark` and the stand-in goes; if
-  rounds lands before gen-2c merges, the switch is made inside gen-2c
-  (base, 2026-12-10). SME block of this track: SME-93 to SME-99 (base,
-  2026-12-10); SME-100 on is real4's.
+  main, P3 calls `layers.mark` and the stand-in goes; if rounds lands
+  before gen-2c merges, the switch is made inside gen-2c (base,
+  2026-12-10). The report of gen-2c checks the list on the new m1 kits
+  (`listed_but_used`, orphans). SME block of this track: SME-93 to SME-99
+  (base, 2026-12-10; SME-98 taken with SME-34); SME-100 on is real4's.
 - the gate gen-1b's probe coverage (`gate.probes_check` on
   `gate.M1_SEEDS`, run by hand without CORE, 2026-12-10): all four planted
   defects seen; every one of the 10 seeds 0 problems (76 or 79 pairs of

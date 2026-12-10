@@ -1,5 +1,8 @@
-"""P3 of a kit of the scope m1: no ADaM column is unused (ADR-048 decision 6). The check
-fails on a planted orphan column and on a conformance rule taken away (rule R5)."""
+"""P3 of a kit of the scope m1: no ADaM column is unused (ADR-048 decision 6 as amended on
+2026-12-10): every column is printed or used under SME-85 (ADR-046 decision 1), or in its
+layer conformance and named by the list. The check fails on a planted conformance column
+the list leaves out, and passes a column a decision reaches that no cell prints (rule
+R5)."""
 
 from __future__ import annotations
 
@@ -49,10 +52,13 @@ def test_a_conformance_rule_taken_away_or_a_decision_missing_is_reported():
     assert conformance.orphans(columns, edges, set(), NAMED) == ["adam:ADSL.ITTFL"]
 
 
-def test_a_cell_is_the_only_start_of_the_way():
+def test_an_analysis_no_cell_shows_makes_what_it_reads_used():
     columns, edges = _graph()
-    # An analysis no cell shows reads AGE only through itself: not on the way of a cell.
+    # The analysis of AGEGR1 is still in the reporting event, but no cell shows it.
     edges = [edge for edge in edges if edge["from"] != "cell:Out/r2/c1"]
+    assert conformance.orphans(columns, edges, {"adam:ADSL.ITTFL"}, NAMED) == []
+    # Planted: without the analysis, AGE and AGEGR1 are in the layer conformance, unnamed.
+    edges = [edge for edge in edges if edge["from"] != "ars:An_Age"]
     assert conformance.orphans(columns, edges, {"adam:ADSL.ITTFL"}, NAMED) == [
         "adam:ADSL.AGE", "adam:ADSL.AGEGR1"]
 
@@ -74,36 +80,46 @@ def test_every_source_is_of_a_known_kind():
             assert place == dataset.lower()
 
 
-def test_a_public_source_names_its_pinned_tag_and_a_judged_one_its_sme_number(root):
+def test_a_public_source_names_its_pinned_tag_and_none_is_judged(root):
     pinned = [line for line in (root / "third_party" / "SOURCES.md").read_text().splitlines()
               if line.startswith("| pharmaverseadam |")]
     assert len(pinned) == 1 and f"Tag {conformance.PUBLIC_ADAM_TAG}." in pinned[0]
-    judged = {f"{dataset}.{column}" for (dataset, column), (kind, _)
-              in conformance.COLUMNS.items() if kind == conformance.ADAMIG}
-    assert conformance.SME == "SME-93" and len(judged) == 6
+    # Every column left in the layer conformance has a public source (SME-93 judges none).
+    assert {kind for kind, _ in conformance.COLUMNS.values()} == {conformance.PUBLIC_ADAM}
+    assert conformance.SME == "SME-93"
     lines = conformance.listing()
-    assert len(lines) == len(conformance.COLUMNS)
+    assert len(lines) == len(conformance.COLUMNS) == 12
     assert "ADAE.AETERM: pharmaverseadam v1.4.0, dataset adae" in lines
-    assert {line.split(":")[0] for line in lines if line.endswith("(SME-93)")} == judged
 
 
-def test_a_named_column_the_rule_of_the_layers_counts_as_used_is_reported():
-    """SME-85 (ADR-046 decision 1): a column made from one a decision sets, and a column
-    an analysis no cell shows reads, are used; a name in the list must not cover them."""
+def test_a_conformance_column_left_off_the_list_fails_and_a_decided_one_passes():
+    """The two plants of the amendment (base, 2026-12-10): a column of the layer
+    conformance that the list does not name is unused; a column a decision reaches (made
+    from one it sets) that no cell prints is used, named or not."""
     columns, edges = _graph()
     columns["ADSL"] += ["ITTFLN", "AGEU"]
-    edges += [{"type": "derives_from", "from": "adam:ADSL.ITTFLN", "to": "adam:ADSL.ITTFL"},
-              {"type": "reads", "from": "ars:An_Unshown", "to": "adam:ADSL.AGEU"}]
-    named = {**NAMED, ("ADSL", "ITTFLN"): (conformance.ADAMIG, "a numeric flag"),
-             ("ADSL", "AGEU"): (conformance.PUBLIC_ADAM, "adsl")}
+    edges += [{"type": "derives_from", "from": "adam:ADSL.ITTFLN", "to": "adam:ADSL.ITTFL"}]
+    assert conformance.orphans(columns, edges, {"adam:ADSL.ITTFL"}, NAMED) == [
+        "adam:ADSL.AGEU"]
+    named = {**NAMED, ("ADSL", "AGEU"): (conformance.PUBLIC_ADAM, "adsl")}
     assert conformance.orphans(columns, edges, {"adam:ADSL.ITTFL"}, named) == []
-    assert conformance.against_layers(columns, edges, {"adam:ADSL.ITTFL"}, named) == [
-        "adam:ADSL.AGEU", "adam:ADSL.ITTFLN"]
-    # SUBJID and USUBJID: named, read by nothing, made from nothing used.
-    assert conformance.against_layers(columns, edges, {"adam:ADSL.ITTFL"}, NAMED) == []
+    # A name of a used column is no failure, but the kit does not need it.
+    named[("ADSL", "ITTFLN")] = (conformance.ADAMIG, "a numeric flag")
+    assert conformance.listed_but_used(columns, edges, {"adam:ADSL.ITTFL"}, named) == [
+        "adam:ADSL.ITTFLN"]
     used = conformance.used_by_layers(columns, edges, {"adam:ADSL.ITTFL"})
     assert {"adam:ADSL.AGE", "adam:ADSL.AGEGR1", "adam:ADSL.SAFFL"} <= used
     assert "adam:ADSL.SUBJID" not in used
+
+
+def test_the_report_counts_both_rules():
+    columns, edges = _graph()
+    columns["ADSL"].append("ITTFLN")
+    edges += [{"type": "derives_from", "from": "adam:ADSL.ITTFLN", "to": "adam:ADSL.ITTFL"}]
+    lines = conformance.report(columns, edges, {"adam:ADSL.ITTFL"}, {})
+    # The first rule needed SUBJID, USUBJID and ITTFLN; SME-85 counts ITTFLN as used.
+    assert "names it needed: 3" in lines[1]
+    assert lines[2].endswith("printed or used under SME-85: 1; in its layer conformance: 2")
 
 
 # The cases tests/unit/test_layers.py of track rounds pins for ADR-046 decision 1 (read

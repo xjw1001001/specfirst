@@ -246,30 +246,19 @@ def p3(root: Path, kit_dir: Path, which: str, records: list[dict],
 
         bound = {element for entry in reached.values() for element in entry.get("binds", [])}
         edges = read_jsonl(folder / gold.GRAPH / "edges.jsonl")
-        unused = conformance.orphans(expected, edges, bound)
-        problems += [f"{name}: an ADaM column that no cell reads, no decision of the kit "
-                     "sets and no conformance rule names" for name in unused]
-        named = sorted(set(conformance.orphans(expected, edges, bound, {})) - set(unused))
-        against = conformance.against_layers(expected, edges, bound,
-                                             through=_through(kit_dir, sdtm_dir, sdtm))
-        lines.append(f"ADaM columns unused: {len(unused)} (conformance list: "
-                     f"{len(conformance.COLUMNS)} columns, {len(named)} of them needed here; "
-                     f"used by the rule of SME-85 all the same: {len(against)}"
-                     + (f": {', '.join(against)}" if against else "") + ")")
+        through = conformance.through_of(kit_dir, sdtm_dir, sdtm)
+        unused = conformance.orphans(expected, edges, bound, through=through)
+        problems += [f"{name}: an ADaM column in the layer conformance of SME-85 (no "
+                     "analysis reads it, no decision reaches it, nothing used is made from "
+                     "it) that the conformance list does not name" for name in unused]
+        used = conformance.used_by_layers(expected, edges, bound, through)
+        every = sum(len(names) for names in expected.values())
+        extra = conformance.listed_but_used(expected, edges, bound, through=through)
+        lines.append(f"ADaM columns unused: {len(unused)} (SME-85: {len(used)} of {every} "
+                     f"printed or used, {every - len(used)} in the layer conformance; the "
+                     f"conformance list names {len(conformance.COLUMNS)} columns, "
+                     f"{len(extra)} of them used here)")
     return lines, problems
-
-
-def _through(kit_dir: Path, sdtm_dir: str, sdtm: dict[str, set[str]]) -> dict[str, list[str]]:
-    """ADaM column -> the working columns its rule passes through, from the kit's specs
-    resolved without data (for the stand-in of SME-85, `conformance.used_by_layers`)."""
-    from types import SimpleNamespace
-
-    from specfirst.machine import runner
-    from specfirst.score.candidate import passes_through
-
-    plans = runner.resolve_project(kit_dir, gold.PROJECT, sdtm_dir)
-    return passes_through(plans, {name.lower(): SimpleNamespace(column_names=sorted(names))
-                                  for name, names in sdtm.items()})
 
 
 # ---- P4 --------------------------------------------------------------------------------
