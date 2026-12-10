@@ -20,7 +20,18 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   A trial merge of main 4c86b7c (methods, #32) conflicts in
   docs/lessons.md (keep both, renumber exam's lessons after main's last)
   and env/engines.json (generated: `specfirst engines manifest --write`
-  after the merge); src/ and tests/ merge without a conflict.
+  after the merge); src/ and tests/ merge without a conflict. Main
+  2ef068f (docs only) changes none of that.
+- The base session's rule for every track (2026-12-09): a merge of main
+  whose new commits touch only docs/ (not docs/rounds/), CHANGELOG.md or
+  PLAN.md, with no conflict outside docs/state/ and docs/lessons.md, needs
+  no new `make test`. Before the push: `make lint`, `make ascii`, the
+  lessons check (renumbered if needed), `python -m specfirst.release
+  check` and `pytest tests/unit/test_release.py tests/unit/test_sources.py
+  tests/unit/test_progress.py tests/unit/test_gates.py -q`, recorded with
+  their output in the report. A change of src/, tests/, standard/, env/,
+  r/, kits/, scripts/, third_party/ or docs/rounds/ needs the full `make
+  test`.
 - After the merge every checkout runs `make install` once (pyrage).
 
 ## Follow-ups
