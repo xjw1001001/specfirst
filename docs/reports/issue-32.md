@@ -453,8 +453,60 @@ $ git diff <tip> <squash>                     # must print nothing
 $ specfirst pushcheck commits origin/main..<squash>
 ```
 
-The tip, the squash and these outputs are recorded in
-docs/state/methods.md after the push.
+The squash was built on 2026-12-10 from the tip `b1f9dc8`, with main at
+a257938, by a script of these commands (scratch, not committed); its
+output:
+
+```
+$ git rev-parse HEAD origin/main
+b1f9dc81e28aa072e944320d990769fc15390a60
+a257938431be58979ab86866bf00f9bc30b7de7f
+$ git commit-tree b1f9dc8^{tree} -p a257938 -F squash-msg.txt
+8ee14f0db50912cc28ec0022e136059e66cfdcc8
+$ git log -1 --format='%H parents %P tree %T' 8ee14f0db50912cc28ec0022e136059e66cfdcc8
+8ee14f0db50912cc28ec0022e136059e66cfdcc8 parents a257938431be58979ab86866bf00f9bc30b7de7f tree 1da92c8c59a6a2e2cb5583be48228e3badfdceff
+$ git rev-parse b1f9dc8^{tree}
+1da92c8c59a6a2e2cb5583be48228e3badfdceff
+$ git diff b1f9dc8 8ee14f0
+(exit 0, no output)
+$ git diff --stat a257938 8ee14f0 | tail -1
+ 44 files changed, 6356 insertions(+), 67 deletions(-)
+$ specfirst pushcheck commits origin/main..8ee14f0db50912cc28ec0022e136059e66cfdcc8
+pushcheck: origin/main..8ee14f0db50912cc28ec0022e136059e66cfdcc8: 1 commit, 44 files, 6356 lines scanned; 0 findings
+$ git merge-base --is-ancestor 80f6b22 8ee14f0db50912cc28ec0022e136059e66cfdcc8 && echo "80f6b22 IS reachable" || echo "80f6b22 not reachable from 8ee14f0db50912cc28ec0022e136059e66cfdcc8"
+80f6b22 not reachable from 8ee14f0db50912cc28ec0022e136059e66cfdcc8
+```
+
+The base session checked the same and held every other merge to main;
+main was still a257938 at the push:
+
+```
+$ git push origin 8ee14f0db50912cc28ec0022e136059e66cfdcc8:refs/heads/main
+pushcheck: push to origin: 1 commit, 44 files, 6356 lines scanned; 0 findings
+   a257938..8ee14f0  8ee14f0db50912cc28ec0022e136059e66cfdcc8 -> main
+```
+
+CI on main after the push: each run watched with
+`gh run watch <id> --repo xjw1001001/specfirst --exit-status` (pages,
+reader, ci; each exit 0), then:
+
+```
+$ gh run list --repo xjw1001001/specfirst --commit 8ee14f0db50912cc28ec0022e136059e66cfdcc8 --json databaseId,workflowName,status,conclusion
+[{"conclusion":"success","databaseId":48467345942,"status":"completed","workflowName":"reader"},{"conclusion":"success","databaseId":48467345934,"status":"completed","workflowName":"pages"},{"conclusion":"success","databaseId":48467345932,"status":"completed","workflowName":"ci"}]
+$ gh run view 48467345932 --repo xjw1001001/specfirst --json jobs --jq '.jobs[] | .name + ": " + .conclusion'
+checks: success
+pushcheck: success
+$ gh run view 48467345942 --repo xjw1001001/specfirst --json jobs --jq '.jobs[] | .name + ": " + .conclusion'
+replay: success
+live: skipped
+$ gh run view 48467345934 --repo xjw1001001/specfirst --json jobs --jq '.jobs[] | .name + ": " + .conclusion'
+build: success
+deploy: success
+```
+
+This record is one commit of docs on top of `8ee14f0` (no merge, so
+80f6b22 stays off main), with the same tree as the commit of
+track/methods that holds it.
 
 ## Commands and outputs
 

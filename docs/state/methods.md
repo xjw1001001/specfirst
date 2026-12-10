@@ -4,11 +4,11 @@ Result: the method registry grows by issue: entries with numbered
 statements, vectors computed again another way, templates of the
 recomputation scripts, and a gate per issue (PLAN.md section 7.3).
 
-## Passed, waiting to merge
+## Passed
 
 - issue-32 (2026-12-09): survival conventions (docs/decisions/ADR-045.md,
-  accepted by the base session for the owner on 2026-12-09). It merges
-  after rounds (#47) has merged and written its pending rounds (the
+  accepted by the base session for the owner on 2026-12-09). It merged
+  after rounds (#47) had merged and written its pending rounds (the
   machine hash changes: runs recorded before are `not current`). The registry gains
   `estimate.km_product_limit` (Python and base R), `test.logrank` (Python
   and base R, stratified by the option `strata`) and `model.cox_ph` (R
@@ -25,8 +25,15 @@ recomputation scripts, and a gate per issue (PLAN.md section 7.3).
   after the fourth merge of main, a257938, docs only (pass 6 signed
   `954122e`, the third, 37d4aeb; pass 5 `9d779d1`, the second, b58f27f;
   pass 4 `74022ac`, the first, 5b02b63; pass 3 `e5eaa43`).
-  Merge: a squash into main (the base session's decision, review finding
-  F5). Nothing of src/ or tests/ conflicted in the merge of main, so the
+  Merged to main as `8ee14f0` (2026-12-10), a squash of track/methods at
+  `b1f9dc8` (the base session's decision, review finding F5): one parent,
+  main a257938; its tree that of `b1f9dc8`; `git diff b1f9dc8 8ee14f0`
+  empty; `80f6b22` not reachable from main. CI on main after the merge,
+  all on `8ee14f0`: ci run 48467345932 success (jobs checks and
+  pushcheck), reader run 48467345942 success (job replay; live skipped),
+  pages run 48467345934 success (jobs build and deploy) (report, section
+  "The squash into main"). Issue #32 is the base session's to close.
+  Nothing of src/ or tests/ conflicted in the merge of main, so the
   gates real-5b and issue-29 on it stand for `make test` and `make lint`;
   both passed on a clean worktree (real-5b 19 of 19 on `74022ac`,
   issue-29 12 of 12 on `0a50e75`; their logs are kept in docs/reports).
