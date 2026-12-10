@@ -3003,3 +3003,208 @@ points", lines 169 to 346, and in SME-82 lines 305 to 345; or keep
 `b39a0f9` and say it is on track/methods only.
 
 Verdict: SIGNED (pass 19) of blob c3b4f72 on 4c86b7c; S75, S76 do not block
+
+# Pass 20
+
+Reviewer: as in passes 7 to 19; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-09.
+
+Under review: the uncommitted change on `2ef068f` (HEAD, = `origin/main`),
+`git diff -- docs/state/sme-review.md docs/state/base.md`: in the list
+(blob `77a90bd` to `ea08837`, three hunks) the "Added since" line, the
+count paragraph and a new section "Phrasing families and documents" under
+"## Track gen" with SME-91 and SME-92; in base.md (blob `31632a0` to
+`a1d8152`) one date. A bare ":N" is a line of the list in the working tree
+(2,158 lines). Pass 19 is at HEAD as I wrote it (committed in `1bac2cf`),
+and S75 and S76 are applied as proposed (:1936-1954, :2049).
+
+## What I checked, and how
+
+The diff read in full; each statement of SME-91 and SME-92 held to its
+sources at `3d92210`: docs/reports/gen-3b.md :9-169 ("Numbers for SME-91
+and SME-92"), docs/decisions/ADR-049.md decisions 2, 3, 4 and 5
+(:65-128, 130-152, 167-177), src/specfirst/gen/natural_families.py
+(`FAMILY_RULES` :85-92, `MAX_LIKENESS_MEDIAN` :63) and
+src/specfirst/gen/documents.py (`_PROTOCOL_SECTIONS`, `_SAP_SECTIONS`,
+`_TABLE_SECTIONS`, `SECTIONS` :74-114, `home_of` :123-135); the numbers
+recomputed from the store; then the counts and the dates.
+
+    $ git merge-base --is-ancestor 3d92210 origin/track/gen3; echo $?
+    0
+    $ git merge-base --is-ancestor origin/track/gen3 origin/main; echo $?
+    1
+    $ git diff --stat c51f3b7 3d92210
+     docs/reports/gen-3b.md | 169 +++++++++++++++++++++++++++++++++++++++++
+     1 file changed, 169 insertions(+)
+    $ git diff --stat 3d92210 2782713 -- src/specfirst/gen/rewrites \
+        src/specfirst/gen/natural_families.py src/specfirst/gen/documents.py \
+        docs/decisions/ADR-049.md; echo "exit $?"
+    exit 0
+    $ diff <(git show 3d92210:docs/reports/gen-3b.md | sed -n 9,169p) \
+        <(git show 2782713:docs/reports/gen-3b.md | sed -n 126,286p); echo $?
+    0
+
+Between `3d92210` and `2782713` the branch merged `main` (`8ee14f0`), set
+GENERATOR to gen-1b.1 (src/specfirst/gen/__init__.py), changed one unit
+test (test_gen_families.py) and the gate's descriptions, and filled the
+report around the section, which moved to :126-286 unchanged; nothing the
+two points cite changed. At `2782713` the report's Verdict is "(Filled in
+once the gates have run.)" and no gen-3b.review.md exists, so "the review
+and the gate gen-3b are still to come" (:1029-1030) holds.
+
+The numbers, from the store at `3d92210` (the report's script, run with
+Windows Python on `git show` copies of families/m1.jsonl and m2.jsonl):
+
+    m1 105 median 0.8295 min 0.3439 max 0.9737 accepted attempt > 1: 0
+    m2 105 median 0.6377 min 0.2421 max 0.943 accepted attempt > 1: 5
+    m2 < m1: 86 of 105
+    trt.end.source last_ex_end_date
+     std: The treatment end date is the latest end date of an exposure
+      record with a dose.
+     m2: Only exposure records with a dose are considered, and the latest
+      of their end dates is the treatment end date.
+    (the five m2 records of two attempts, ae.teae.end, tfl.output.include,
+    tfl.population, date.studyday.origin, bds.eot.record: the first
+    attempt's text equals the m1 text, blanks and case aside, and has no
+    read-back; every accepted attempt of m1 and m2 holds one read-back)
+
+The counts and the bytes:
+
+    $ python -I counts2.py docs/state/sme-review.md (working tree)
+    paragraph lines 37 to 49
+    total claimed 86 = sum of counts 86 = headings 86
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 6 ranges give 6 headings under it 6 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..92 each once: False
+    $ python -I: the headings "#### SME-n"
+    headings 86 dupes []
+    missing in 1..92: [85, 86, 87, 88, 89, 90]
+    SME-91 :1034 and SME-92 :1073, both under "## Track gen"
+    SME-85 to SME-90 named only at :41-42
+    $ bytes (python -I), working tree
+    docs/state/sme-review.md: bytes=120237 lines=2158 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1792, 1909 (the two old headings)
+    docs/state/base.md: high=0 cr=0 tab=0 last=0a; the same lines over 79
+      as at HEAD (:11, 200-206, a table); the changed line is 72
+
+The refs SME-85 to SME-90 could come from:
+
+    $ git rev-parse --short origin/track/rounds origin/track/phmpt
+    1d85b91
+    b623b6d
+    $ git grep -n -E "SME-(8[5-9]|90)" origin/track/rounds -- docs
+    origin/track/rounds:docs/decisions/ADR-046.md:12:review (the owner's
+      standing rule of 2026-11-23; SME-85 in
+    $ (every local and origin branch) git grep -l -E "SME-8[6-9]|SME-90"
+    (nothing)
+
+The dates:
+
+    $ git log -1 --format=%cd --date=iso 8ee14f0
+    2026-12-09 22:48:34 -0500
+    $ TZ=UTC git log -1 --format=%cd --date=iso-local 8ee14f0
+    2026-12-10 03:48:34 +0000
+
+## What holds
+
+- SME-91. The m1 brief is FAMILY_RULES["m1"] word for word
+  (natural_families.py:86-87; gen-3b.md:22-24); the m2 brief is a fair
+  summary of :88-92, in the words of ADR-049:118-120. Option A's gate
+  (m2's median below m1's and at most 0.75) is ADR-049:125-127 and
+  `MAX_LIKENESS_MEDIAN`. C is the report's question 3 (:106-108); B is
+  the base session's, from question 1 (:100-101). Every number holds:
+  105 and 105 accepted (gen-3b.md:37-38); the likeness as defined
+  (:42-43); 0.830 (0.344 to 0.974) and 0.638 (0.242 to 0.943), rounded
+  from :72-73; 86 of 105 (:74); five m2 texts written twice, the first
+  the m1 text refused by the sameness check (:73, 92-94; ADR-049:121-124);
+  every accepted text accepted on its first read-back (:94-96); the
+  furthest m2 text and its standard form word for word (:77, 79).
+- SME-92. The protocol and SAP headings of option A are `SECTIONS`
+  (documents.py:96-114) as gen-3b.md:126-150 prints them, the four
+  subsections of "Planned outputs" being the four table families of
+  `_TABLE_SECTIONS`. The six `bds.*` decisions of the new section
+  (gen-3b.md:144), the three new subsections and the sections left out
+  (:153-158), and "The protocol keeps the analysis sets and the causality
+  values that count as related" (ADR-049:167-169) hold; B and C are the
+  report's questions 2 and 3 (:164-169).
+- Which decisions stand where: decision 3 for the briefs and decision 5
+  for the headings, each saying "per recommendation, pending SME review"
+  with its number (ADR-049:127-128, 177).
+- The count paragraph: 86 = 33 + 5 + 6 + 36 + 6, each heading under the
+  track it is counted in, each number once; 85 to 90 are the only
+  numbers missing and are named as held. track/gen3 is not on `main`;
+  score, real and catalog4 are not either (pass 19).
+- "Added since": SME-91 and SME-92 with 2026-12-09, the date of
+  `3d92210` (2026-12-09 23:03:12 -0500).
+- base.md: "Merged on 2026-12-09" is the committer date of `8ee14f0` in
+  its own zone, -0500; see S79 for UTC.
+
+## New
+
+### S77 (does not block) SME-91: which kits, and what the read-back holds
+
+Where: :1036-1037; :1056-1059.
+
+What: (a) "a generated kit states each decision in one of two phrasing
+families, drawn by its seed": a kit of split train, dev or test draws
+each statement's family among m1 and m2 (ADR-049:120-121); a sealed kit
+takes every paragraph from the held-out family, now the stand-in
+`h0-test` (:146-152). (b) "read back by a second model on two
+renderings": a template without a slot whose output has one phrase
+renders the same both ways and is read once, 68 of the 105 (:80-81). (c)
+"so a text that states another rule is refused whatever its wording":
+the verifier is a model that judges whether the text states the rule
+exactly (:83-89), held to planted items in each call (:98-107); it
+refuses what it reads as another rule. That is the SME's own question 2,
+which the reason should not answer in advance.
+
+Fix: (a) "a kit of split train, dev or test states each decision in one
+of two phrasing families, drawn by its seed (a sealed kit in the
+held-out family)"; (b, c) "Every text is read back by a second model,
+which gets the entry's question and alternatives, never the template,
+and must pick the alternative, read its values and judge the text exact,
+nothing added or left out; each call holds planted items it must catch
+(ADR-049, decision 2). A text the verifier reads as another rule is
+refused."
+
+### S78 (does not block) The count paragraph: SME-85 to SME-90
+
+Where: :41-45.
+
+What: (a) "come into the list once their branches are public": both
+branches are on `origin` already, track/rounds at `1d85b91` and
+track/phmpt at `b623b6d`; track/rounds' ADR-046:10-13 already names
+SME-85 (decision 1, the rule that sorts a column into a layer, per
+recommendation). No branch, local or on `origin`, holds SME-86 to
+SME-90, and base.md:224 names only "SME-91 and SME-92 are gen-docs',
+gen-rest's start at SME-93", so the holding of 86 to 90 for phmpt stands
+on no committed file. (b) "SME-54 to SME-92 come from branches not yet
+on `main` (track/score, track/real, track/catalog4, track/gen3)": the
+range takes in 85 to 90, which are none of those. (c) :45 is a short
+line.
+
+Fix: (a) "come into the list once each track sends its points to the
+base session (SME-85 is named in ADR-046 on track/rounds)", and a line in
+base.md that holds 86 to 90 for phmpt; (b) "SME-54 to SME-84, SME-91 and
+SME-92 come from"; (c) wrap :44-49 again.
+
+### S79 (does not block) Dates in two zones
+
+Where: base.md:157; :16; :1055, :1092.
+
+What: `8ee14f0` was committed at 2026-12-09 22:48:34 -0500, that is
+2026-12-10 03:48:34 UTC. base.md:360 dates another merge in UTC
+("`fd9886f` (2026-12-09 UTC)", 2026-12-08 19:12 -0500), and
+docs/state/methods.md:28 on `main` says "Merged to main as `8ee14f0`
+(2026-12-10)"; the change makes base.md and methods.md disagree. Likewise
+SME-91 and SME-92 give their recommendation as 2026-12-09, and ADR-049:5
+records the answers to Q1 to Q8 on 2026-12-10, for the commit `7c9899e`
+of 2026-12-09 22:44 -0500. Each date is true in one zone.
+
+Fix: name the zone where a date falls between them, as base.md:360 does:
+"Merged on 2026-12-09 (-0500; 2026-12-10 UTC)".
+
+Verdict: SIGNED (pass 20) of blobs ea08837, a1d8152 on 2ef068f; S77-S79 minor
