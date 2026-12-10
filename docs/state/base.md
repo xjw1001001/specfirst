@@ -139,6 +139,26 @@ signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
   the plant `with_kit_id` of `progressgate` ("seeds", so the kit-ID check
   alone catches it): site-2 merged first, so it goes with rounds' merge.
 
+- Merged on 2026-12-09, each checked by the base session (parents, the
+  signed and gated commits, only docs after them, no hand resolution in
+  src/ or tests/, ci green): ops-1's amendment (`5b02b63`), site-2
+  (`b58f27f`; the live page seen at 375 px), real-6, the kit
+  pharmaverse-generic (`37d4aeb`). The pre-push hook is on for the
+  repository and every worktree since 2026-12-09 (`core.hooksPath
+  scripts/hooks`, set by the base session after ops' test; a dry-run push
+  ran it).
+- For the owner: commit `3088171` on the public branch track/real holds,
+  in two lines of docs/reports/issue-43.review.md, a path under the
+  Windows user folder; a push script ignored pushcheck's exit. A clean
+  copy waits in refcheck's worktree. Rewriting the public branch (a push
+  with lease) is the owner's act; until then nothing goes on top of it,
+  and main never takes it.
+- For the owner: the branch track/methods (`80f6b22`), to delete or keep.
+- PLAN.md section 6's heading said "three tiers" over the table of four
+  (real-6, review finding N2h; ADR-042, "For the owner", left it to the
+  base session): "four tiers" since 2026-12-09, approved by the base
+  session under the owner's delegation of this wave.
+
 ## Next
 
 - The track has no further work package. Changes to the environment or to

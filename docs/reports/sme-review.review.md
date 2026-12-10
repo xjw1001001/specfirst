@@ -2494,3 +2494,342 @@ another likelihood, which is the case the option exists for.
 Fix: "programmed with that procedure and its default".
 
 Verdict: SIGNED (pass 16) of a4697df
+
+# Pass 17
+
+Reviewer: as in passes 7 to 16; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-09.
+
+Under review: `git diff 37d4aeb 2530cf6 -- docs/state/sme-review.md`, the
+pvkit subsection brought to real-6's merge: the count paragraph, the
+subsection's "Checked at" line and its three "Current state" lines, the
+Numbers of SME-76 to SME-78, a reason in SME-77's Recommended, and
+SME-51's Where and Numbers. `2530cf6` changes that file only. Pass 16 is
+committed in `09de496` as I wrote it (the 99 lines it appends are my text
+line for line, and no other line of this file changed), and this file is
+the same at `2530cf6`. A bare ":N" is a line of the list at `2530cf6`
+(2,067 lines). The sources are read at `d8684a4`, the tip of
+`origin/track/pvkit` and the second parent of `37d4aeb`; `main` took them
+unchanged.
+
+## What I checked, and how
+
+The diff read in full; each number and each claim held to real-6.md
+("Numbers for SME-76 to SME-78" :485-612, "For the base session"
+:788-824), gold/exceptions.yaml, standard/BACKLOG.yaml, the catalog@3
+entries `bds.unscheduled.use` and `bds.window.table`, the house's ADVS and
+real-6's review (passes 1, 11 to 13), all at `d8684a4`; then the scripts
+of the earlier passes.
+
+    $ git diff --name-only 37d4aeb 2530cf6
+    docs/state/sme-review.md
+    $ git diff --shortstat 37d4aeb 2530cf6
+     1 file changed, 56 insertions(+), 24 deletions(-)
+    $ git log -1 --format=%p 37d4aeb
+    b58f27f d8684a4
+    $ for b in score real catalog4 methods read pvkit; do
+        git merge-base --is-ancestor origin/track/$b origin/main &&
+        echo "track/$b: on main" || echo "track/$b: not on main"; done
+    track/score: not on main
+    track/real: not on main
+    track/catalog4: not on main
+    track/methods: not on main
+    track/read: on main
+    track/pvkit: on main
+    $ git diff --stat d8684a4 37d4aeb -- kits/pharmaverse-generic \
+        standard/BACKLOG.yaml standard/catalog@3 \
+        standard/houses/open-default@3 docs/decisions/ADR-042.md \
+        docs/reports/real-6.md docs/reports/real-6.review.md; echo "exit $?"
+    exit 0
+    $ git diff --shortstat a4697df 09de496 -- docs/reports/sme-review.review.md
+     1 file changed, 99 insertions(+)
+    $ git diff --quiet 09de496 2530cf6 -- docs/reports/sme-review.review.md
+    $ echo $?
+    0
+    $ python -I counts2.py docs/state/sme-review.md (at 2530cf6)
+    paragraph lines 37 to 45
+    total claimed 84 = sum of counts 84 = headings 84
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..84 each once: True
+    $ bytes (python -I), at 2530cf6 and in the working tree
+    docs/state/sme-review.md: bytes=114450 lines=2067 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1705, 1822 (the two headings of pass 16's
+      :1673 and :1790, 32 lines down)
+
+The sources the findings rest on (at `d8684a4`):
+
+    $ git show d8684a4:docs/reports/real-6.md | sed -n '541,547p;561,564p'
+    - CHG in 4320 cells: those 4310 and the 10 records of UNSCHEDULED 3.1.
+      The template derives CHG only where AVISITN > 0 (ad_advs.R L220-L223),
+      and its rule by name leaves all 4320 without AVISITN (L138-L142). Ours
+      derives CHG = AVAL - BASE on every post-baseline record with a BASE,
+      whatever its analysis visit (CHG in
+      standard/houses/open-default@3/adam/advs.yaml). The 10 of UNSCHEDULED
+      3.1 have no analysis visit in ours either.
+    "The differences"). The cells come from the template's rule by name on
+    planned visits, which is the backlog record's other target,
+    `bds.window.table` (standard/BACKLOG.yaml), and from where each side
+    derives CHG. The reviews' passes 11 and 12 matched the 4310 and the 10 to
+    $ git show d8684a4:docs/reports/real-6.md | sed -n 795,798p
+      cells of `pv.bds-visits-by-name` come from the template's rule by name
+      on planned visits (`bds.window.table`) and from where each side
+      derives CHG; 10 of its CHG cells lie on the one unscheduled visit,
+      UNSCHEDULED 3.1, without being the decision's. Since `d804a73` the kit
+    $ git show d8684a4:standard/houses/open-default@3/adam/advs.yaml |
+        sed -n 315,322p
+      - name: CHG
+        type: float
+        label: Change from Baseline
+        derivation:
+          case:
+            - when: "_POST = 'Y' AND AVAL IS NOT NULL AND BASE IS NOT NULL"
+              then: "AVAL - BASE"
+            - otherwise: null
+    $ git show d8684a4:standard/catalog@3/entries/bds.window.table.yaml |
+        sed -n 41,42p
+          The target day of the visit is its planned study day (VISITDY). A
+          record of an unscheduled visit has no analysis visit.
+    $ git show d8684a4:docs/reports/real-6.review.md | sed -n 3254,3256p
+    - The CHG of the 4310 needs CHG's scope too: ours would keep AVAL - BASE
+      on those records if they had no analysis visit, since CHG reads no
+      AVISIT; there the template's visit rules and its CHG scope together
+
+## What holds
+
+- The count paragraph (:37-45): track/pvkit is on `main` (`37d4aeb`,
+  whose second parent is `d8684a4`), track/read since `bad3089`; score,
+  real, catalog4 and methods are not. 84 points, each once, each under
+  the track the paragraph gives it.
+- The subsection (:700-702, :713-714): the counts are those of the gate's
+  run on the clean clone of `403896e` (real-6.md:487-490), and the three
+  records are on `main`; the "Current state" lines (:734, :765, :793)
+  agree with generic.jsonl (A in each; unchanged since `9a44668`,
+  real-6.md:813-814). The three backlog records (:735, :766, :794) are
+  BACKLOG.yaml:321, 345 and 351.
+- SME-76 (:736-744): 11 of 1191 ADAE records (real-6.md:501), the four
+  fields and no other record (:492-494, 502-505), the years 1977 to 2007,
+  each before the treatment start (exceptions.yaml:51-54, entry 0), the
+  proof on 11 of 11 (real-6.md:510-511). The reading "count as
+  treatment-emergent in ours and not in the reference" holds: the
+  template completes the year to a date before the treatment start, "so
+  ... the event is not treatment-emergent" (exceptions.yaml:51-54); ours
+  has no start date, and an event without one is emergent
+  (ae.teae.no_start, :55-56); real-6's review read TRTEMFL missing in the
+  reference and Y in ours on all 11 (real-6.review.md:90-91, 2835-2838).
+  "years before": S72.
+- SME-77, Recommended (:760-762): "like it, A lets unscheduled records
+  compete for baseline" holds (compete, bds.unscheduled.use.yaml:7; the
+  template's baseline reads every record on or before the treatment
+  start, real-6.md:472-474, BACKLOG.yaml:347). The reading "B leaves them
+  out of baseline too" holds: excluded's statement is "Records of
+  unscheduled visits are not used for baseline or for analysis visits"
+  (:9); "too", beside the analysis visits, which the template also
+  leaves them out of. See S73 for what the reason leaves out.
+- SME-77, Numbers (:767-770): the same ADVS with either alternative
+  (real-6.md:559-560 and 793-794; real-6's review, pass 13,
+  real-6.review.md:3459-3466); UNSCHEDULED 3.1, 10 records, the one
+  unscheduled visit by the rule `unscheduled_visit`
+  (bds.unscheduled.use.yaml:11-16; real-6.md:514-517, 526-531); after the
+  treatment start (real-6.md:555-556; one subject, 15 days after TRTSDT,
+  real-6.review.md:3220); no analysis visit with either alternative
+  (real-6.md:557-559); ABLFL equal (real-6.md:560). "not this decision's"
+  (:772) is real-6.md:552. Nothing in SME-77 credits the decision with a
+  cell of `pv.bds-visits-by-name`; what it credits SME-51 with is S71.
+- SME-78, Numbers (:795-806): 2449 and 2079 (real-6.md:583-584); 370 =
+  326 `pv.eot-window` + 44 `pv.bds-visits-by-name` (:584-588, 600-601);
+  160 of the 326 on the retrieval visit (:588-590); the 2079 every one of
+  the reference's (:590-591); 1931 with VSSEQ, ADT, ADY, VISIT and
+  VISITNUM, AVAL and CHG on 1726 each (:591-594, 602-608); 2449 of 2449
+  and 2079 of 2079 hold their VSSEQ's record (:594-595, 610-611). The
+  wording "explained by an exact proof" is gone with `follows`.
+- SME-51 (:1523-1525, :1535-1547): the backlog record exists
+  (BACKLOG.yaml:345); 4310 = 2060 + 1890 + 360 (real-6.md:526-531,
+  536-540); AVISIT, AVISITN and ANL01FL in 4310 cells each, CHG in 4320,
+  AVISIT and AVISITN in 265 each, 44 rows (real-6.md:534-550, 570-576).
+  Each count is right; the reach of CHG is S71.
+- Pass 13 to 16's open points: S61 closed (the subsection names its
+  source, :700-702, and every number of SME-76 to SME-78 is in real-6.md
+  or exceptions.yaml at `d8684a4`, UNSCHEDULED 3.1 at real-6.md:517 and
+  531). S62 closed in its own terms: (a) a reason is given, see S73; (b)
+  SME-77 now sends the gap's cells away from the decision and SME-51
+  counts the CHG of the 10, see S71. S64 closed (:795-800: 326 and 44
+  with their causes; no `follows`). S70 closed by `09de496` (:1879-1880,
+  "with that procedure and its default").
+
+## New
+
+### S71 (blocking) SME-77: the gap's CHG cells are not SME-51's
+
+Where: :770-772; SME-51 :1542-1543.
+
+What: "The cells of the gap `pv.bds-visits-by-name` are SME-51's (the
+visits `nominal_visit` keeps), not this decision's." Among those cells
+are 4320 of CHG (real-6.md:541, 574). 10 of them lie on UNSCHEDULED 3.1,
+which `nominal_visit` gives no analysis visit (bds.window.table.yaml:
+41-42; :768-770 says so one sentence earlier), so they are not on a visit
+`nominal_visit` keeps. They differ because of where each side derives
+CHG: ours on every post-baseline record with a BASE, whatever its
+analysis visit (advs.yaml:315-322; real-6.md:544-546), the template only
+where AVISITN > 0 (real-6.md:542-543). The CHG of the 4310 has that cause
+too: ours would keep it if those visits had no analysis visit, since CHG
+reads no AVISIT (real-6's review, N38, real-6.review.md:3254-3257). So no
+option of SME-51 moves the 4320 CHG cells: its B, a slot that left those
+visits without an analysis visit, would move AVISIT, AVISITN and ANL01FL
+of the 4310, the 265 and the 44, not CHG. real-6.md gives both causes
+(:561-564) and says so to the base session (:795-798); the list keeps
+one. Pass 12 of real-6's review blocked on these 10 cells credited to
+this decision (N37); credited to SME-51, they mislead the same way: an
+SME who takes B at SME-51 would expect them to go. BACKLOG.yaml:347 lists
+CHG among what `nominal_visit` keeps on the ambulatory ECG and retrieval
+visits, a line N38 left to the track std; it does not reach the 10.
+SME-51's :1542-1543 ("ours derives CHG on them and on the 10 unscheduled
+records, the template does not (4320 cells)") is true and names the
+cause, but under SME-51's Numbers it reads as SME-51's reach.
+
+Fix: :770-772: "The cells of the gap `pv.bds-visits-by-name` are not this
+decision's: AVISIT, AVISITN and ANL01FL of the 4310, the 265 baselines
+and the 44 end-of-treatment records come from the template's rule by
+name on planned visits (`bds.window.table`, SME-51); the 4320 CHG cells,
+10 of them on UNSCHEDULED 3.1, come from where each side derives CHG
+(ours on every post-baseline record with a BASE, the template only where
+AVISITN > 0), which neither SME-51 nor this decision moves." In SME-51,
+after "(4320 cells)": ", from where each side derives CHG, which neither
+option here moves (ours derives it whatever the analysis visit)".
+
+### S72 (does not block) SME-76: "years before treatment", "three dates"
+
+Where: :740-742.
+
+What: (a) "11 events that began years before treatment": the sources
+say each start year is before the year of the treatment start
+(exceptions.yaml:52-54; real-6.review.md:90, 287-288, 2838: "every date
+before TRTSDT"); none says by how much. A start "2007" before a treatment
+start early in 2008 may be weeks before it. It is likely true on this
+data, but no file at `d8684a4` holds the treatment start years. (b) "ours
+leaves the three dates missing": ASTDTF is the date's imputation flag and
+ASTDY a day; real-6's review found these words in real-6.md (N36,
+real-6.review.md:3022-3023), which now names the three (real-6.md:496).
+
+Fix: (a) "11 events that began in a year before the treatment start", or
+a source for the gap; (b) "ours leaves ASTDT, ASTDTF and ASTDY missing".
+
+### S73 (does not block) SME-77: the reason for A compares baseline only
+
+Where: :760-762.
+
+What: on analysis visits A differs from the template (A: "compete for
+baseline and for analysis visits", bds.unscheduled.use.yaml:7; the
+template gives an unscheduled visit none, ad_advs.R L133-L137) and B
+agrees with it; the reason weighs baseline only. What makes A the nearer
+on this kit is `nominal_visit`: a post-baseline unscheduled record gets
+no analysis visit whatever is chosen (bds.window.table.yaml:41-42;
+knowledge/bds.unscheduled.use.md:30-32; real-6.md:557-559), so there A
+gives the template's result, and A and B differ on baseline alone. This
+was S62 (a)'s fix.
+
+Fix: "A is the alternative nearest the template: like it, A lets
+unscheduled records compete for baseline, and under `nominal_visit`
+(SME-51) a post-baseline unscheduled record gets no analysis visit with
+either; B leaves them out of baseline too."
+
+Not in this pass: real-6.md:816-820 leaves the heading of PLAN.md section
+6 ("three tiers") to the base session; that is PLAN.md's, not the list's.
+
+Verdict: NOT SIGNED (pass 17) of 2530cf6; blocking: S71
+
+# Pass 18
+
+Reviewer: as in passes 7 to 17; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-09.
+
+Under review: `git diff 7646d2c 6f9601c -- docs/state/sme-review.md`, the
+answer to pass 17: four hunks, in SME-76's Numbers, SME-77's Recommended
+and Numbers, and SME-51's Numbers. `6f9601c` changes that file only, and
+this file is at `6f9601c` as pass 17 committed it (`7646d2c`). A bare ":N"
+is a line of the list at `6f9601c` (2,076 lines). The sources are those of
+pass 17, at `d8684a4`, which `main` took unchanged.
+
+## What I checked, and how
+
+The diff read in full; each new sentence held to the lines pass 17 cited
+for it (real-6.md:541-547, 557-564, 795-798; advs.yaml:315-322;
+bds.window.table.yaml:41-42; knowledge/bds.unscheduled.use.md:30-32;
+exceptions.yaml:51-56; real-6.review.md:3254-3257, N38); then the scripts.
+
+    $ git diff --name-only 7646d2c 6f9601c
+    docs/state/sme-review.md
+    $ git diff 7646d2c 6f9601c -- docs/state/sme-review.md | grep -c "^@@"
+    4
+    $ git diff --quiet 7646d2c 6f9601c -- docs/reports/sme-review.review.md
+    $ echo $?
+    0
+    $ python -I counts2.py docs/state/sme-review.md (at 6f9601c)
+    paragraph lines 37 to 45
+    total claimed 84 = sum of counts 84 = headings 84
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..84 each once: True
+    $ bytes (python -I), at 6f9601c and in the working tree
+    docs/state/sme-review.md: bytes=115067 lines=2076 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :743 (90), :1714, :1831 (the two old
+      headings, 9 lines down)
+
+## Pass 17's findings
+
+- S71: closed. SME-77 (:773-779) no longer gives the gap's cells to
+  SME-51 alone: AVISIT, AVISITN and ANL01FL of the 4310, the 265 and the
+  44 to the template's rule by name on planned visits (real-6.md:561-563;
+  N38 says that much holds for those, real-6.review.md:3257-3260), the
+  4320 CHG cells, 10 on UNSCHEDULED 3.1, to where each side derives CHG
+  (real-6.md:541-547, 563-564, 795-798). "which neither SME-51 nor this
+  decision moves" holds: ours derives CHG whatever the analysis visit
+  (advs.yaml:315-322), so no subset of visits moves it, and on this data
+  `compete` and `excluded` give the same ADVS (real-6.md:559-560).
+  SME-51 (:1549-1552), the sentence asked about: ", from where each side
+  derives CHG, which neither option here moves (ours derives it whatever
+  the analysis visit)" is true for both options: B (slots for the subset
+  of visits and the analysis visit's name and number, :1533-1534) changes
+  which records have an analysis visit, and CHG reads none (N38). It is
+  my wording of pass 17, and it reads twice: see S74 (c).
+- S72: closed. :740: "ours leaves ASTDT, ASTDTF and ASTDY missing"
+  (exceptions.yaml:54-55; real-6.md:496); :741-742: "began in a year
+  before the treatment start", what exceptions.yaml:52-54 and
+  real-6.review.md:90 say.
+- S73: closed. :761-763: "under `nominal_visit` (SME-51) a post-baseline
+  unscheduled record gets no analysis visit with either" is
+  bds.window.table.yaml:41-42, knowledge/bds.unscheduled.use.md:30-32 and
+  real-6.md:557-559; "B leaves them out of baseline too" still holds
+  (bds.unscheduled.use.yaml:9).
+
+Nothing else changed: the four hunks are these lines; the counts, the
+other points and the rest of the subsection are as pass 17 read them.
+
+## New
+
+### S74 (does not block) Wrapping and two words
+
+Where: :743; :763-764; :774; :1549-1552.
+
+What: (a) :743 is 90 columns, the one line over 79 that is not a heading;
+:764 ("too. Source: admiral v1.5.0,") and :1552 are short lines. (b)
+SME-77 (:774), my wording of pass 17: "the 4310" and "the 265 baselines"
+have no antecedent in SME-77; they are SME-51's (:1545-1553). (c) SME-51
+(:1549-1552), my wording too: "ours derives CHG on them and on the 10
+unscheduled records, the template does not (4320 cells), from where each
+side derives CHG" says the cause twice.
+
+Fix: (a) wrap :743-744 and :763-766 and :1549-1553 again. (b) "AVISIT,
+AVISITN and ANL01FL of the 4310 records of the ambulatory ECG and
+retrieval visits, the 265 baselines from a screening visit and the 44
+end-of-treatment records". (c) "ours derives CHG on them and on the 10
+unscheduled records, the template does not (4320 cells), and neither
+option here moves that: ours derives CHG whatever the analysis visit".
+
+Verdict: SIGNED (pass 18) of 6f9601c

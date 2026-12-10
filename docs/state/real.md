@@ -360,6 +360,66 @@ Other open points:
   rows other than A to Z. Display rules that are not registry entries yet:
   p-value formats and the truncation of long terms (E25).
 
+## pvkit
+
+real-6, a reproduction kit (tier D, ADR-042), the session pvkit on
+2026-12-08, branch `track/pvkit`. kits/pharmaverse-generic holds the
+machine's decisions-to-ADaM step to pharmaverseadam 1.4.0, built by the
+admiral 1.5.0 templates from pharmaversesdtm: ADSL, ADAE and ADVS.
+
+- Run: `specfirst reproduce pharmaverse-generic` (report in
+  build/reproduce/pharmaverse-generic/); the gate `specfirst gate real-6`;
+  report docs/reports/real-6.md, review real-6.review.md.
+- Gold: 30 records, each stated one citing the template's lines. Three are
+  domain points, per recommendation, pending SME review:
+  `ae.start.imputation` (SME-76), `bds.unscheduled.use` (SME-77) and
+  `bds.eot.record` with `after` 5 (SME-78), in docs/state/sme-review.md.
+- Every difference is explained in gold/exceptions.yaml (240 entries):
+  catalog_gap 63, template_rule 159, form 4, not_in_reference 14, input 0;
+  37 pins hold our values where a proof leaves them open, and
+  tests/reproduce holds what the entries' comments say they are (ADR-042,
+  decision 7). There is no proof that a cell is a copy (no `follows`,
+  ADR-042 "Why no follows") or another input's value (no `input`, "Why
+  no input"); a relabel is one to one over every matched row, a place has
+  one relabel, a flag is not a number, and a proof takes only the keys of
+  its kind. An entry is a claim of its writer (ADR-042, "What a proof does
+  not hold"). After a new version of the data an entry without its pin
+  reports the pin it needs (`ours: sha256:...`).
+- standard/BACKLOG.yaml: 23 records `pv.<slug>` (no issue, a reason that
+  names the file and line): seven for the therapeutic groups no unit of
+  catalog@3 reaches, sixteen for the Generic sets' gaps (ADR-042, decision
+  10). They are the track std's to take up.
+- Open for the owner: the terms of the CDISC pilot sets in
+  pharmaversesdtm (fetched, never committed; third_party/SOURCES.md).
+- Next, outside this part: a kit per phmpt.org trial in this tier
+  (ADR-043, decision 5, point B); the ADaM datasets of the other groups
+  when the catalog has units for them; `specfirst.harness.provenance`
+  accepting a tier D kit as held out (ADR-042, decision 1, track exam).
+- The gate real-6 passed on clean clones of 403896e (the merge of main with
+  site-2), and so did the gates the change touches: real-2, repo-1 and
+  std-2c1 (report, "The gate"). Review: pass 10 signed d804a73; pass 11
+  signed db2abe0, the report filled, with N35 (SME-77's counts are
+  mostly the template's rule by name on planned visits) and N36 (wording,
+  the output of the runs on 5993a20, the state); pass 12 did not sign the
+  answer c2f54b6 (N37: 10 CHG cells lie on unscheduled records but come
+  from where CHG is derived; on this data the decision changes no cell);
+  pass 13 signed the answer 789a7af with N39 (CHG reads `_ELIG` through
+  BASE) and N40 (wording), answered after it with its words
+  (real-6.review.md).
+- Merged to main as 37d4aeb on 2026-12-09 (parents b58f27f and d8684a4,
+  the tree of d8684a4); CI on main at 37d4aeb passed: ci 48342796287,
+  reader 48342796284, pages 48342796278. The base session holds SME-76 to
+  SME-78 at d8684a4, SME-77 with "none on this data".
+- Only the pilot's gates run A5-adapted of tests/pilot, which holds every
+  Python file of src/ and tests/ to the cached sources: real-2 is a touched
+  gate of every change that adds one (lesson 147;
+  `SPECFIRST_STRICT=1 pytest tests/pilot -k A5 -s -q`).
+  src/specfirst/reproduce.py shares one line, two are allowed.
+- Heavy runs went on the interim slots 2 and 3 by hand (`flock
+  /run/lock/specfirst-heavy.<n>.lock taskset -c 8-11|12-15 env
+  SPECFIRST_HEAVY_LOCK=...`), the base session's rule while main's
+  `resources.SLOTS` is 2.
+
 ## Handed over by real-3
 
 - `specfirst.machine.shells` holds a mock shell against an example's table

@@ -39,9 +39,10 @@ SME-76 to SME-78), read 5 (SME-27, SME-54 to SME-56, SME-75), gen 4
 (SME-28, SME-29, SME-32 and SME-34), std 36 (SME-30, SME-31, SME-35 to
 SME-53 and SME-60 to SME-74), methods 6 (SME-79 to SME-84). SME-54 to
 SME-84 come from branches not yet on `main` (track/score, track/real,
-track/catalog4, track/pvkit, track/methods), except SME-75 (track/read,
-on `main` since `bad3089`): each section says which, and at which commit
-the point was checked.
+track/catalog4, track/methods), except SME-75 (track/read, on `main`
+since `bad3089`) and SME-76 to SME-78 (track/pvkit, on `main` since
+`37d4aeb`): each section says which, and at which commit the point was
+checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -696,7 +697,9 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 
 ### The reproduction kit pharmaverse-generic (pvkit, real-6, ADR-042)
 
-Checked at `9a44668` of track/pvkit.
+Checked at `d8684a4` of track/pvkit, on `main` since `37d4aeb`. The
+counts come from its gate on the clean clone of `403896e`
+(docs/reports/real-6.md, section "Numbers for SME-76 to SME-78").
 
 SME-76 to SME-78 are choices of real-6 per recommendation, pending SME
 review. They are decisions of the kit kits/pharmaverse-generic (tier D,
@@ -708,7 +711,7 @@ are those of 1.5.0 (ADR-042, decision 4). Where a template's rule is no
 alternative of `catalog@3`, the gold takes the nearest one, the kit's
 gold/exceptions.yaml explains each difference it makes, and the missing
 alternative is a record `pv.<slug>` of standard/BACKLOG.yaml. All three
-are on track/pvkit, not yet on `main`.
+are on `main` since `37d4aeb`.
 
 #### SME-76 `ae.start.imputation`: a start date with a year only
 
@@ -728,13 +731,17 @@ are on track/pvkit, not yet on `main`.
 - Recommended: A, per recommendation, pending SME review (pvkit): the
   alternative nearest the template. Source: admiral v1.5.0,
   inst/templates/ad_adae.R L77-L82.
-- Current state: follows A on track/pvkit; D is the backlog record
+- Current state: follows A (`main`, `37d4aeb`); D is the backlog record
   `pv.ae-start-year-only`.
-- Numbers: 11 AE records with a start year only (years 1977 to 2007, all
-  before treatment) differ from the reference in ASTDT, ASTDTF, ASTDY and
-  TRTEMFL; each difference is explained (exceptions, ADAE, entry 0). An
-  SME should judge whether a start date with a year only should be
-  completed at all.
+- Numbers: 11 of the 1191 ADAE records have a start date with a year
+  only (years 1977 to 2007, each before the treatment start:
+  gold/exceptions.yaml, ADAE, entry 0). They differ from the reference in
+  ASTDT, ASTDTF, ASTDY and TRTEMFL, and those four fields differ in no
+  other record: ours leaves ASTDT, ASTDTF and ASTDY missing and flags the
+  event emergent (its proof holds on 11 of 11), so 11 events that began
+  in a year before the treatment start count as treatment-emergent in
+  ours and not in the reference. An SME should judge whether a start
+  date with a year only should be completed at all.
 
 #### SME-77 `bds.unscheduled.use`: unscheduled records for baseline only
 
@@ -750,14 +757,27 @@ are on track/pvkit, not yet on `main`.
   for a VISIT that holds SCREEN, UNSCHED, RETRIEVAL or AMBUL).
 - Recommended: A, per recommendation, pending SME review (pvkit). The
   record's statement is the catalog's rendering of `compete`, which the
-  record check requires word for word. Source: admiral v1.5.0,
-  inst/templates/ad_advs.R L133-L137 (analysis visits) and L185-L195
-  (baseline).
-- Current state: follows A on track/pvkit; C is the backlog record
+  record check requires word for word. A is the alternative nearest the
+  template: like it, A lets unscheduled records compete for baseline,
+  and under `nominal_visit` (SME-51) a post-baseline unscheduled record
+  gets no analysis visit with either; B leaves them out of baseline
+  too. Source: admiral v1.5.0, inst/templates/ad_advs.R L133-L137
+  (analysis visits) and L185-L195 (baseline).
+- Current state: follows A (`main`, `37d4aeb`); C is the backlog record
   `pv.bds-visits-by-name`.
-- Numbers: none on this data. ABLFL is equal on both sides, and the 10
-  records of UNSCHEDULED 3.1 have no analysis visit on either side. An
-  SME should judge whether "baseline only" deserves its own alternative.
+- Numbers: none on this data: `compete` and `excluded` give the same
+  ADVS. The one unscheduled visit by the catalog's rule, UNSCHEDULED 3.1
+  (10 records), comes after the treatment start and has no analysis
+  visit with either alternative, and ABLFL is equal on both sides. The
+  cells of the gap `pv.bds-visits-by-name` are not this decision's:
+  AVISIT, AVISITN and ANL01FL of the 4310 records of the ambulatory ECG
+  and retrieval visits, the 265 baselines from a screening visit and the
+  44 end-of-treatment records come from the template's rule by name on
+  planned visits (`bds.window.table`, SME-51); the 4320 CHG cells, 10 of
+  them on UNSCHEDULED 3.1, come from where each side derives CHG (ours on
+  every post-baseline record with a BASE, the template only where
+  AVISITN > 0), which neither SME-51 nor this decision moves. An SME
+  should judge whether "baseline only" deserves its own alternative.
 
 #### SME-78 `bds.eot.record`: which visits the end-of-treatment record reads
 
@@ -777,13 +797,20 @@ are on track/pvkit, not yet on `main`.
   template's lower bound. The upper bound (week 13) and the treatment end
   have no slot. Source: admiral v1.5.0, inst/templates/ad_advs.R
   L250-L261 (the filter) and L138-L142 (AVISITN).
-- Current state: follows A on track/pvkit; D is the backlog record
+- Current state: follows A (`main`, `37d4aeb`); D is the backlog record
   `pv.eot-window`.
-- Numbers: of the 2079 end-of-treatment records matched by key, 1931
-  repeat a different record from the reference's, and 370 are the kit's
-  only; each difference is explained by an exact proof (exceptions). An
-  SME should judge whether an end-of-treatment record should read the
-  treatment end date.
+- Numbers: ours has 2449 end-of-treatment records of a collected
+  parameter, the reference 2079. 370 are ours only: 326 from the gap
+  `pv.eot-window` (no upper bound, no treatment end; 160 of them repeat
+  a record of the retrieval visit) and 44 from `pv.bds-visits-by-name`
+  (they repeat a record of the ambulatory ECG removal visit, an analysis
+  visit in ours and none in the template). The other 2079 match every
+  one of the reference's; on 1931 of them ours repeats another record
+  than the reference's (VSSEQ, ADT, ADY, VISIT and VISITNUM differ), with
+  AVAL different on 1726 and CHG on 1726. Each record, ours and the
+  reference's, holds the values of the record its VSSEQ names (2449 of
+  2449, 2079 of 2079). An SME should judge whether an end-of-treatment
+  record should read the treatment end date.
 
 ## Track read
 
@@ -1501,7 +1528,8 @@ of this list found them missing.
   visit in title case with its week. Should the subset of visits, and the
   name and number of the analysis visit, be slots?
 - Where: std-2c1, "The freeze"; BACKLOG `i17.visit-subset` (open, a
-  candidate for catalog@4); docs/reports/std-2c1.md.
+  candidate for catalog@4); docs/reports/std-2c1.md; BACKLOG
+  `pv.bds-visits-by-name` (real-6, ADR-042).
 - Options: A, as in catalog@3. B, slots for the subset of visits and for
   the name and number of the analysis visit (a version 4).
 - Recommended: A for catalog@3, per recommendation, pending SME review
@@ -1512,7 +1540,19 @@ of this list found them missing.
 - Current state: follows A; the pilot's record (SME-42) stays custom over
   version 3.
 - Numbers: none on the pilot, whose record is custom; the documents count
-  none for generated kits.
+  none for generated kits. On the reproduction kit pharmaverse-generic
+  (real-6, on `main` since `37d4aeb`; docs/reports/real-6.md, "Numbers
+  for SME-76 to SME-78", paragraph SME-77): the 4310 records of the
+  ambulatory ECG (2060 and 1890) and retrieval (360) visits are each
+  their own analysis visit in ours, with ANL01FL Y, and get none in
+  admiral's template (AVISIT, AVISITN and ANL01FL differ in 4310 cells
+  each); ours derives CHG on them and on the 10 unscheduled records, the
+  template does not (4320 cells), and neither option here moves that:
+  ours derives CHG whatever the analysis visit; a baseline from a
+  screening visit is Baseline in ours (AVISIT and AVISITN in 265 cells
+  each); and 44 end-of-treatment records repeat a record of the
+  ambulatory ECG removal visit (SME-78). Each is an entry of the backlog
+  record `pv.bds-visits-by-name`.
 - Take with SME-42 and SME-50.
 
 #### SME-52 The labels and cell templates of the house layout templates
