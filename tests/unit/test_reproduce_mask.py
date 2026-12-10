@@ -33,6 +33,19 @@ def test_masks_rank_every_value_of_the_columns_on_both_sides():
     assert reproduce.masks(("SUBJID",), reference, built) == {}
 
 
+def test_a_mask_is_the_rank_among_both_sides_not_the_place_in_the_reference():
+    # ADR-047, decision 8 (its wording corrected in phmpt-1): S<n> is the rank of the
+    # identifier among the values of both sides, sorted. The reference's order (S1 for
+    # P201-0005) and its sorted order (S1 for P201-0003) give other numbers: a mask by
+    # either fails here.
+    reference = pa.table({"USUBJID": ["P201-0005", "P201-0003"]})
+    built = pa.table({"USUBJID": ["P201-0004", "P201-0001", None]})
+    found = reproduce.masks(("USUBJID",), reference, built)
+    assert found == {"P201-0001": "S1", "P201-0003": "S2", "P201-0004": "S3",
+                     "P201-0005": "S4"}
+    assert found == reproduce.masks(("USUBJID",), built, reference)  # either side first
+
+
 def test_a_masked_report_names_no_subject():
     reference, built = tables()
     lines = unexplained(reproduce.masks(("USUBJID",), reference, built))
