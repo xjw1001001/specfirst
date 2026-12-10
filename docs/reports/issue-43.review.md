@@ -5411,3 +5411,362 @@ stays a condition of the merge: the final report must hold the runs pass
 with it.
 
 Verdict: SIGNED
+
+## Pass 7, addendum (e7608a5)
+
+- Commits reviewed: `7e41540` (the merge of main `a257938` into
+  `track/real`; parents `b20fefc` and `a257938`, merge base `9d41fad`)
+  and `e7608a5` (e7608a5977855f53d92782dbf96e614a2ac02264, the answers
+  to F35 and F36), the head of the local branch `track/real` in the
+  worktree, which was clean; `origin/main` is `a257938` (run 51).
+- Reviewer: a fresh context under rule R7, from brief 11 of the session
+  refcheck ("Addendum to pass 7"); it wrote neither the work nor passes
+  1 to 7 and knows them from this file only.
+- Date: 2026-12-10 (UTC).
+
+### What I read (addendum)
+
+Brief 11; CLAUDE.md; pass 7 above (F35, F36, its answers to the
+questions of its brief, its verdict); the authors' run
+(`refcheck.authors-run-addendum.txt`, parts 1 and 2; part 3, make test,
+make lint and make ascii on `e7608a5`, was not in it when I last read
+it); `git diff 7e41540 e7608a5`, all five files; at `e7608a5`, in
+src/specfirst/machine/accepted.py: `_NUMBER` and its comment, the module
+docstring's limit, `numbers_of`, `marks_of`, `sets_of`, `levels_of`,
+`arms_of`, `facts`, `_fact_form`, `_footnote_reworded`, `RULES`,
+`verdict`; ADR-032 decision 1 (its table, the paragraph on the one fact,
+the limit) and the block "Amendments after the seventh review pass";
+the frozen statement of `footnote_reworded` and the comment on
+`dose_levels` in standard/accepted@1/accepted.yaml; src/specfirst/kit.py
+at `9d41fad`, `b20fefc`, `a257938` and `7e41540`;
+src/specfirst/lessons.py; lessons 149, 160 and 162. No CSR text is
+quoted here: the footnotes below are parameters of
+tests/unit/test_accepted.py or strings of my own. I read nothing under
+build/.
+
+Where commands ran: each Git Bash command began `cd
+/d/trial_work/specfirst-real &&`; my two WSL scripts (run_add7.sh,
+run2_add7.sh, with plant_add7.py and calls_add7.py, in scratchpad/add7
+under /mnt/c/Users/<user>/AppData/Local/Temp/) began `cd
+/mnt/d/trial_work/specfirst-real || exit 1`, then `. scripts/env.sh &&
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE`, and were started from Git
+Bash with `MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash -l <script>`.
+No inline `bash -c`; nothing listed or searched above the worktree, and
+no folder named `reference`; no gate, build, plant of tests/defects or
+full suite (each pytest run is 8 tests of one file, in memory); no
+`eval "$(python -m specfirst.paths)"`; nothing written in the cache or
+in a tracked file but this section; no process of mine left.
+
+SHA-256 at `e7608a5` (`git show e7608a5:<file> | sha256sum`):
+
+```text
+cb9c03cfecadc334e5469f40d39b138ce958c198683648e4ff75ba13e706f137  src/specfirst/machine/accepted.py
+89c995fc8f161e0072e9071d1e876350752a679a7a0c9db503f8fafb93b6e9d0  tests/unit/test_accepted.py
+92996e8e1e093234c74b7263efc3103d0b50cb28da2ed9080acd6e9c6ea51f09  docs/decisions/ADR-032.md
+129b681842429e06cd1f53279f686bfd6d2e6f6c28c721bfd7eefcf5d5c4e647  docs/state/real.md
+f2a3bb7eefc0dfb2222e6f900d867d6430b2f5ba909b42d57802e3a1979d8399  docs/lessons.md
+c693994a3e887a526c7009077ece473bc36d274cc222a0373af9de27703715cc  src/specfirst/kit.py
+5b5ddfb4d4fcc739d73e047f7c7f866a20d95e17e409aa591a47f727307573b2  src/specfirst/lessons.py
+```
+
+### What I ran (addendum)
+
+Run 51, the head, the scope, the frozen tree (Windows git):
+
+```text
+$ git rev-parse HEAD; git status --porcelain | wc -l
+e7608a5977855f53d92782dbf96e614a2ac02264
+0
+$ git log --oneline -4 track/real
+e7608a5 Issue #43: pass 7 notes F35 and F36 answered
+7e41540 Merge main (a257938) into track/real
+b20fefc Issue #43: reviewer A signed pass 7; ADR-032 Point 11
+41ff167 Issue #43: sixth review pass answered (a qualifier alone is no fact)
+$ git show 7e41540 --format='%P' -s; git merge-base b20fefc a257938; git rev-parse origin/main
+b20fefc05f3d9cd160d2abbd44bdb578f3713a66 a257938431be58979ab86866bf00f9bc30b7de7f
+9d41fad61e07a083264f32a94461038f39e1398b
+a257938431be58979ab86866bf00f9bc30b7de7f
+$ git diff --stat 7e41540 e7608a5
+ docs/decisions/ADR-032.md         | 23 ++++++++++++++++++++---
+ docs/lessons.md                   |  2 +-
+ docs/state/real.md                |  6 +++---
+ src/specfirst/machine/accepted.py | 12 ++++++------
+ tests/unit/test_accepted.py       | 14 ++++++++++++++
+ 5 files changed, 44 insertions(+), 13 deletions(-)
+$ git rev-parse e7608a5:standard/accepted@1 7e41540:standard/accepted@1 b20fefc:standard/accepted@1
+fc348fae4a18f16cc3e683d103235fe13dd532cd
+fc348fae4a18f16cc3e683d103235fe13dd532cd
+fc348fae4a18f16cc3e683d103235fe13dd532cd
+$ git diff --name-only b20fefc 7e41540 -- src/specfirst/machine kits standard/accepted@1 src/specfirst/kit.py
+kits/pharmaverse-generic/README.md
+kits/pharmaverse-generic/gold/decisions/generic.jsonl
+kits/pharmaverse-generic/gold/exceptions.yaml
+kits/pharmaverse-generic/kit.yaml
+src/specfirst/kit.py
+src/specfirst/machine/accepted.py
+$ git diff b20fefc 7e41540 -- src/specfirst/machine/accepted.py
+(two lines changed: "(lesson 117)" becomes "(lesson 159)", in the module
+docstring and in the docstring of marks_of)
+```
+
+In `git diff 7e41540 e7608a5 -- src/specfirst/machine/accepted.py` every
+changed line is in the comment above `_NUMBER` (hunk at line 116) or in
+the docstring of `marks_of` (hunk at line 392); no line of code changes.
+
+Run 52, the merge of src/specfirst/kit.py (Windows git; `pm` prints the
+changed lines of a diff, without context):
+
+```text
+$ B=9d41fad61e07a083264f32a94461038f39e1398b
+$ pm() { git diff -U0 "$1" "$2" -- src/specfirst/kit.py | grep '^[-+]' | grep -v '^+++\|^---'; }
+$ diff <(pm $B a257938) <(pm b20fefc 7e41540)     # main's change; what the merge adds to the branch
+32,33c32
+< -        standard=standard, sockets=sockets,
+< +        standard=standard, sockets=sockets, compile=compiled,
+---
+> +        compile=compiled,
+$ diff <(pm $B b20fefc) <(pm a257938 7e41540)     # the branch's change; what the merge adds to main
+111c111
+< -        standard=standard, sockets=sockets,
+---
+> -        standard=standard, sockets=sockets, compile=compiled,
+113a114
+> +        compile=compiled,
+$ git show 7e41540:src/specfirst/kit.py | sed -n '494,507p'
+[...]
+        standard=standard, sockets=sockets, accepted=accepted,
+        references=tuple(references), signoffs=signoffs, reference_log=reference_log,
+        compile=compiled,
+    )
+$ git rev-parse 7e41540:src/specfirst/kit.py e7608a5:src/specfirst/kit.py
+7340e347f9c03deb6de4f143c978a0d60a836936
+7340e347f9c03deb6de4f143c978a0d60a836936
+```
+
+Run 53, run_add7.sh (WSL): the plants of F36's new test, put in memory
+by plant_add7.py (`A.RULES["footnote_reworded"] = <plant>`, then
+`pytest.main(["-p", "no:cacheprovider", "-q",
+"tests/unit/test_accepted.py", "-k", "set_alone or qualifier_alone or
+qualifier_beside"])` in the same process); then calls_add7.py; then the
+lessons check. The plants:
+
+```python
+def no_set(catalogue, text, arms):            # noset: pass 7's wrong fix
+    found = A.facts(catalogue, "footnote", text, arms)
+    if any(found[key] for key in ("method", "arm", "dose", "number")):
+        return found["marker"] + "|" + A._fact_form(found)
+    return text
+
+
+def no_qualified_set(catalogue, text, arms):  # noqualified: my own
+    found = A.facts(catalogue, "footnote", text, arms)
+    labels = found["analysis_set"]
+    sets = {term for term in labels if not term.startswith(A._QUALIFIED)}
+    if any(term.startswith(A._QUALIFIED) for term in labels):
+        sets = set()                          # a set beside a qualifier is no fact
+    if sets or any(found[key] for key in ("method", "arm", "dose", "number")):
+        return found["marker"] + "|" + A._fact_form(found)
+    return text
+```
+
+```text
+== 1a. planted: no analysis set counts as a fact (pass 7's wrong fix)
+FAILED tests/unit/test_accepted.py::test_a_set_alone_is_a_fact_the_rule_holds[[1] Analysis on the safety population.-[1] Safety population analysis.]
+FAILED tests/unit/test_accepted.py::test_a_set_alone_is_a_fact_the_rule_holds[[1] Analysis of the ITT population.-[1] ITT population: analysis.]
+FAILED tests/unit/test_accepted.py::test_a_set_alone_is_a_fact_the_rule_holds[[1] Primary analysis of the ITT population.-[1] ITT population, primary analysis.]
+3 failed, 5 passed, 211 deselected in 2.47s
+== 1b. planted: a set beside a qualifier is no fact (own plant)
+FAILED tests/unit/test_accepted.py::test_a_set_alone_is_a_fact_the_rule_holds[[1] Primary analysis of the ITT population.-[1] ITT population, primary analysis.]
+1 failed, 7 passed, 211 deselected in 1.44s
+== 1c. the code of the checkout
+8 passed, 211 deselected in 1.21s
+== 1d. the six texts of the new test: facts and verdicts
+p1 delivered: set=['safety'] method=[] arm=[] dose=[] n=[] number=[] marker='[1]'
+p1 built: set=['safety'] method=[] arm=[] dose=[] n=[] number=[] marker='[1]'
+p1 verdict both ways: Verdict(status='accepted', entries=('footnote_reworded',), reason='', facts=()) / Verdict(status='accepted', entries=('footnote_reworded',), reason='', facts=())
+p2 delivered: set=['intent_to_treat'] method=[] arm=[] dose=[] n=[] number=[] marker='[1]'
+p2 built: set=['intent_to_treat'] method=[] arm=[] dose=[] n=[] number=[] marker='[1]'
+p2 verdict both ways: Verdict(status='accepted', entries=('footnote_reworded',), reason='', facts=()) / Verdict(status='accepted', entries=('footnote_reworded',), reason='', facts=())
+p3 delivered: set=['intent_to_treat', 'qualified: primary'] method=[] arm=[] dose=[] n=[] number=[] marker='[1]'
+p3 built: set=['intent_to_treat', 'qualified: primary'] method=[] arm=[] dose=[] n=[] number=[] marker='[1]'
+p3 verdict both ways: Verdict(status='accepted', entries=('footnote_reworded',), reason='', facts=()) / Verdict(status='accepted', entries=('footnote_reworded',), reason='', facts=())
+== 2. the comma: grouped match, numbers_of, marks_of
+'1,000'      grouped=['1,000'] numbers=['1000'] marks=['1000']
+'10,000'     grouped=['10,000'] numbers=['10000'] marks=['10000']
+'100,000'    grouped=['100,000'] numbers=['100000'] marks=['100000']
+'1,000,000'  grouped=['1,000,000'] numbers=['1000000'] marks=['1000000']
+'999,999.5'  grouped=['999,999.5'] numbers=['999999.5'] marks=['999999.5']
+'012,500'    grouped=[] numbers=['12', '500'] marks=['12', ',', '500']
+'00,500'     grouped=[] numbers=['0', '500'] marks=['0', ',', '500']
+'0,050'      grouped=[] numbers=['0', '50'] marks=['0', ',', '050']
+'0,500'      grouped=[] numbers=['0', '500'] marks=['0', ',', '500']
+'0,5'        grouped=[] numbers=['0', '5'] marks=['0', ',', '5']
+'1,0000'     grouped=[] numbers=['1', '0'] marks=['1', ',', '0000']
+'1234,567'   grouped=[] numbers=['1234', '567'] marks=['1234', ',', '567']
+== 5. the fields of Kit, and the two kits of the checkout parsed
+fields: ['accepted', 'references', 'signoffs', 'reference_log', 'compile']
+cdiscpilot01: tier=C accepted=accepted@1 references=5 signoffs=True reference_log=True compile=[] project=set
+pharmaverse-generic: tier=D accepted=None references=0 signoffs=False reference_log=False compile=['ADSL', 'ADAE', 'ADVS'] project=empty
+== 6. lesson 160's row: cells
+cells: 4 problems of the file: []
+== 6. the lessons check on the checkout, against origin/main
+lessons: 162 rows, numbered 1 to 162, and none of the new ones is on origin/main
+lessons exit 0
+== 6b. the same check on the merge 7e41540 (before the escape)
+lessons: line 166: lesson 160 has the split 'Before ending any process, [...] wrote into the same files.'; it is one of train, dev, test, sealed, real, or empty
+lessons exit 1
+```
+
+(6b's split, the row's fourth cell, is shortened here to its first and
+last words.) 1d calls `A.facts(cat, "footnote", text)` and
+`A.verdict(cat, "footnote", one, other)` both ways on the three pairs
+of the test; 5 calls `dataclasses.fields(Kit)` and `load_kit(root,
+<kit>)`; 6 calls `lessons._cells` on the row of 160 and
+`lessons.problems` on the file.
+
+Run 54, lessons 107 to 120 of the branch against 149 to 162, and the
+places that still say "a first group that is not 0" (Windows git):
+
+```text
+$ diff <(git show b20fefc:docs/lessons.md | grep -E '^\| 1(0[7-9]|1[0-9]|20) \|' | sed -E 's/[0-9]+//g' | tr -d '\\') \
+       <(git show e7608a5:docs/lessons.md | grep -E '^\| 1(49|5[0-9]|6[0-2]) \|' | sed -E 's/[0-9]+//g' | tr -d '\\') >/dev/null \
+  && echo "rows 107-120 at b20fefc = rows 149-162 at e7608a5, digits and backslashes aside"
+rows 107-120 at b20fefc = rows 149-162 at e7608a5, digits and backslashes aside
+$ git show b20fefc:docs/lessons.md | grep -n '^| 118 |' | cut -c1-200
+124:| 118 | shared heavy lock | Moving a waiting job to another slot of the heavy lock, a session ended the pid its `ps | grep` matched on the command line `flock <slot lock> taskset ... bash -c ...`.
+$ git grep -n -i 'group that is not 0\|group is not 0\|first not 0\|that is not 0' e7608a5 -- src/specfirst/machine/accepted.py tests/unit/test_accepted.py docs/decisions/ADR-032.md docs/state/real.md 'standard/accepted@1/accepted.yaml' standard/BACKLOG.yaml docs/reports/issue-43.md docs/lessons.md
+e7608a5:docs/decisions/ADR-032.md:117:the first not 0, joins groups of three, so "1,500" written with a
+e7608a5:docs/decisions/ADR-032.md:744:  first group that is not 0, so "0,050" is 0, a comma and 050, and
+e7608a5:docs/reports/issue-43.md:238:group that is not 0: "0,050" is 0, a comma and 050; "1,000" is still
+e7608a5:src/specfirst/machine/accepted.py:79:digits, the first not 0, joins groups of three, so "1,500" written with a
+e7608a5:standard/accepted@1/accepted.yaml:22:# of three after a first group that is not 0: "1,000" is 1000, "0,050" is not
+e7608a5:standard/accepted@1/accepted.yaml:46:# three digits, the first not 0, joins groups of three, so "1,500" written with
+$ git grep -n 'that_is_not_0' -- tests/unit/test_accepted.py
+tests/unit/test_accepted.py:455:def test_a_comma_joins_groups_of_three_after_a_first_group_that_is_not_0(catalogue):
+```
+
+Run 55, run2_add7.sh (WSL): ruff on the two changed Python files and
+kit.py.
+
+```text
+GIT_ variables: 0
+All checks passed!
+ruff exit 0
+2026-12-10T02:29Z
+```
+
+### The points of brief 11
+
+1. F36's new test holds what it says. Under pass 7's wrong fix (no
+   analysis set counts as the rule's fact) its three cases fail and the
+   five qualifier tests pass (run 53, 1a); on `e7608a5` all eight pass
+   (1c); the authors' plant14 gave the same counts. A plant of my own, a
+   fix that drops a set when a qualifier stands beside it, fails the
+   third case only (1b), so the test also holds the half "with a
+   qualifier". In each of its six texts the set is the only fact: no
+   method, arm, dose, count or number, the marker "[1]"; the third pair
+   holds the set and the label "qualified: primary"; each pair is
+   accepted `footnote_reworded` both ways (1d).
+2. The two comments match the code. `_NUMBER`'s group `grouped` is
+   `[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?` after `(?<![0-9.])` and before
+   `(?![0-9])`: a comma joins groups of three only after a first group of
+   one to three digits whose first digit is not 0. Joined: 1,000;
+   10,000; 100,000; 1,000,000; 999,999.5. Not joined: 012,500 (12, a
+   comma, 500, as the pass-6 block says), 00,500, 0,050 (its marks keep
+   050 as written, so "0,050 is not 50" in `marks_of`'s docstring holds),
+   0,500, 0,5, 1,0000 and 1234,567 (run 53, 2). The comment above
+   `_NUMBER` leaves "one to three digits" to "groups of three"; the
+   module docstring and decision 1's limit say it, and 1234,567 fails
+   toward `differs`. No finding.
+3. F35's wording is exact. `_footnote_reworded` takes as its fact a set
+   that is not a qualifier's label, a method, an arm (`levels_of` on the
+   text with the codes named, with `arms_of` of the map), a dose or a
+   number. ADR-032 decision 1's paragraph now reads "a number, an
+   analysis set, a method, a dose, or a dose level or arm", and then
+   that a qualifier alone names no set and is not enough;
+   docs/state/real.md names the same five, with "a qualifier alone is
+   none". Neither names a fact the rule does not take; a count is not a
+   fact of the rule by its own key, but its digits are a number
+   (`numbers_of`), so leaving it out is exact. Pass 7's d1 and d2 (a dose
+   level alone) are now inside the wording.
+4. The block "Amendments after the seventh review pass". Its heading's
+   date: `e7608a5` is dated 2026-12-09 (-0500). "Reviewer A signed pass
+   7 ... F32 to F34 closed": true (pass 7: F32 closed, F33 closed and
+   written down, F34 closed; SIGNED for `41ff167`). "Of its two notes":
+   pass 7's new findings are F35 and F36, both not blocking ("wording
+   and notes"). Bullet 1: true (point 3); "as its row of the table and
+   the catalogue's statement do" holds too: the row says "number, set,
+   method, arm or dose", arms being "dose levels of the vocabulary, arms
+   of the map", and the frozen statement says "number, dose, set, method
+   or dose level", where the frozen comment on `dose_levels` says that
+   with an arm map the arms' names, and a code as its name, are read
+   too. Bullet 2: the unit test, true (point 1); "the comments on the
+   comma say 'a first group that does not begin with 0'", true of both
+   (point 2); "The other notes of F36 are left as they are": the limit
+   says a marker the rules do not read is no marker (ADR-032 decision
+   1, the module docstring), and lesson 149 is the branch's lesson 107,
+   which put the terms of use in the vocabulary (run 54), so both
+   clauses are true, but the list leaves out two places F36's last note
+   named and this commit leaves as they were (F37). Bullet 3: no verdict
+   of the pilot can move, since `e7608a5` changes no line of code in
+   accepted.py and the merge brings into it two lesson numbers in
+   docstrings, and nothing into csr.py, csrparse.py or
+   kits/cdiscpilot01 (run 51); I did not run the pilot again. The tree
+   of `accepted@1` is `fc348fae4a18f16cc3e683d103235fe13dd532cd` at
+   `b20fefc`, `7e41540` and `e7608a5` (run 51).
+5. The merge keeps both sides of kit.py. What it adds to the branch is
+   main's change and what it adds to main is the branch's change, line
+   for line, but for the one line of the conflict, the keyword arguments
+   of `Kit(...)` in `parse_kit`, which now pass `accepted`, `references`,
+   `signoffs` and `reference_log` (the branch) and `compile` (main) (run
+   52). The class holds the five fields; the pilot (tier C, `accepted@1`,
+   5 reference records, sign-offs and log named, no `compile`) and
+   main's kit pharmaverse-generic (tier D, `compile` ADSL, ADAE, ADVS,
+   no project) both load with the merged parser (run 53, 5). `e7608a5`
+   does not touch kit.py.
+6. Lesson 160's row has four cells, the pipe in its code written `\|`,
+   and `python -m specfirst.lessons --against origin/main` passes: 162
+   rows, numbered 1 to 162, none of the new ones on origin/main, exit 0
+   (run 53, 6). The same check on `7e41540` fails (exit 1): the bare
+   pipe made a fifth cell, read as a split (6b); the row had it already
+   as lesson 118 at `b20fefc` (run 54). Lessons 149 to 162 are 107 to
+   120 of the branch but for their numbers and that escape (run 54).
+
+### New findings (addendum)
+
+#### F37 (not blocking): "a first group that is not 0" is left in four places, two of them named by F36 and not by the new block
+
+The block says the comments on the comma now say "a first group that
+does not begin with 0" and that "the other notes of F36 are left as
+they are", naming two (the marker, the terms of use). F36's last note
+named two more places, which `e7608a5` leaves: the name of
+`test_a_comma_joins_groups_of_three_after_a_first_group_that_is_not_0`
+(tests/unit/test_accepted.py line 455) and the frozen header's sentence
+(standard/accepted@1/accepted.yaml line 22, which can change only in a
+new version). Two records of pass 5's fix say it too: the block
+"Amendments after the fifth review pass" of ADR-032 (line 744) and the
+paragraph of docs/reports/issue-43.md (line 238); the pass-6 block of
+ADR-032 states the exact rule after them (run 54). Each says that more
+is joined than the code joins ("012,500" would be 12500; the code reads
+12, a comma and 500), so a text it would call equal fails toward
+`differs`, and no verdict rests on the wording. Fix, if wanted: rename
+the test, and name the frozen header's sentence in the block as left.
+
+### What I did not check (addendum)
+
+- make test, make lint and make ascii on `e7608a5` (the authors' part
+  3, not in their file when I last read it), the full unit suite, the
+  gates and D15: brief 11 leaves them to the authors' session. F11 stays
+  a condition of the merge, as pass 7 wrote.
+- The pilot's 42 verdicts, not run again (point 4, bullet 3: the code
+  that decides them is unchanged).
+- The other four files of the merge's conflicts (standard/BACKLOG.yaml,
+  CLAUDE.md, docs/state/real.md, docs/lessons.md) beyond the bullet of
+  point 3 and lessons 149 to 162, and the rest of what main brought.
+
+F35 is answered in both places and F36's test fails under the wrong fix
+pass 7 described, and under a second plant; the merge keeps both sides
+of kit.py; the lessons check passes. F37 is wording. The addendum signs
+`e7608a5`.
+
+Verdict: SIGNED
