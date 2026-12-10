@@ -131,6 +131,33 @@ signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
 - The Ubuntu distribution has no Linux user; the environment is root's.
 - `evidence/csr_hylaw_spike.py` holds typed-in CSR values: decide before
   the repository becomes public (report, finding 11).
+- After site-2 (2026-12-09): P4-3 of its review, the round reader of the
+  progress page (`roundfiles._shown`) hides only the parts of a path that
+  have the form of a kit ID, while read-1d's `shown_path` hides every part
+  that is not the folder, a catalog unit, a round file name or the README;
+  roundfiles should use read-1d's function. And read-1e's `kit_sets` on
+  the plant `with_kit_id` of `progressgate` ("seeds", so the kit-ID check
+  alone catches it): site-2 merged first, so it goes with rounds' merge.
+
+- Merged on 2026-12-09, each checked by the base session (parents, the
+  signed and gated commits, only docs after them, no hand resolution in
+  src/ or tests/, ci green): ops-1's amendment (`5b02b63`), site-2
+  (`b58f27f`; the live page seen at 375 px), real-6, the kit
+  pharmaverse-generic (`37d4aeb`). The pre-push hook is on for the
+  repository and every worktree since 2026-12-09 (`core.hooksPath
+  scripts/hooks`, set by the base session after ops' test; a dry-run push
+  ran it).
+- For the owner: commit `3088171` on the public branch track/real holds,
+  in two lines of docs/reports/issue-43.review.md, a path under the
+  Windows user folder; a push script ignored pushcheck's exit. A clean
+  copy waits in refcheck's worktree. Rewriting the public branch (a push
+  with lease) is the owner's act; until then nothing goes on top of it,
+  and main never takes it.
+- For the owner: the branch track/methods (`80f6b22`), to delete or keep.
+- PLAN.md section 6's heading said "three tiers" over the table of four
+  (real-6, review finding N2h; ADR-042, "For the owner", left it to the
+  base session): "four tiers" since 2026-12-09, approved by the base
+  session under the owner's delegation of this wave.
 
 ## Next
 
@@ -320,3 +347,38 @@ Next:
   parameter for the exported commit) is with the coordinating session.
 - CHANGELOG.md does not list ADR-043 (phmpt-assess, from main), so
   `python -m specfirst.release check` fails on main. ADR-040 is listed.
+
+### site-2: the page as a dashboard
+
+Asked by the owner through the coordinating session (2026-12-09), on
+`track/site`. Decisions: ADR-040, "Amendment of site-2". Evidence:
+docs/reports/site-2.md and site-2.gate.log. Review:
+docs/reports/site-2.review.md (five passes; pass 5 signed `e262c73`).
+Status: the clean-clone gate site-2 PASS on `e262c73` (2026-12-09; 11
+checks, every plant found); main's amendment of ADR-034 merged after it
+(`fa42f5a`), with `make test` and `make lint` on the merge commit. The
+follow-ups: read-1e's `kit_sets` on the plant `with_kit_id` of
+`progressgate` for whichever of site and rounds merges second; P4-3, the
+round reader's paths through read-1d's `shown_path`.
+
+- The page: a header with the commit linked and the freshness pill; seven
+  summary tiles; "Overall", the outputs of the newest round of each row by
+  class (strict, lenient, produced, not produced), one bar per column;
+  the table, a card per row under 43.75rem; lettered notes; "How to read
+  this page"; light and dark themes from the tokens of `:root`. On a
+  phone the tiles stand three to a row and the notes, "The standard" and
+  "How this page was built" fold (`progress._fold`, classes `fold` and
+  `wide`).
+- progress.json format 2: each score holds `outputs` (strict, lenient,
+  produced, gold of the scored line, `build.twin.outputs`). A scored line
+  whose outputs are missing or not nested stops the build.
+- The script labels freshness and filters rows; `progress.SCRIPT_SHA256`
+  pins it. pages.yml is unchanged: `progressgate stale` reads the pill's
+  class list.
+- The gate `site-2`: the checks of site-1, then "no-JS reading", "card
+  layout" and "contrast" (`specfirst.progressgate` nojs, cards, contrast),
+  each on the checkout's page and on a page with scored rounds
+  (`progressgate.scored_repository`). `python -m specfirst.progressgate
+  demo OUT [BUILT_AT]` builds that page, for screenshots.
+- Contrast pairs live in `progressgate.PAIRS`: a new pairing of tokens in
+  the stylesheet needs a line there.

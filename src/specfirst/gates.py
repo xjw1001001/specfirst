@@ -163,7 +163,7 @@ def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[
 
 
 def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
-    """A check of specfirst.progressgate (gate site-1), imported when it runs."""
+    """A check of specfirst.progressgate (gates site-1, site-2), imported when it runs."""
     def run(root: Path, out: Callable[[str], None]) -> bool:
         from specfirst import progressgate
 
@@ -653,6 +653,61 @@ def _defects_5a(ctx: Context) -> bool:
     return _pytest(ctx, "tests/defects", "defects.xml", REAL5A_DEFECTS)
 
 
+REPRODUCTION_KIT = "pharmaverse-generic"
+# real-6 (ADR-042): the defects planted in the reproduction kit's records, exceptions and
+# data, each of which `specfirst reproduce` must name (tests/reproduce).
+REPRODUCE_DEFECTS = ("P1-value", "P2-cell", "P3-entry", "P4-wide", "P5-quote", "P6-anchor",
+                     "P7-unanswered", "P8-relabel", "P9-input", "P10-ours", "P11-copies",
+                     "P12-equal", "P13-eot")
+# With the test that our values are those the comments of the exceptions state.
+REPRODUCE_TESTS = (*REPRODUCE_DEFECTS, "ours-stated")
+
+
+def _reproduction_kit(ctx: Context) -> bool:
+    """The reproduction kit assembles from the cache at its pinned hashes; git holds none of
+    its data or programs."""
+    from specfirst import kit
+
+    names = asciicheck.maintained_files(ctx.root)
+    problems = kit.tracked_data_problems(ctx.root, names)
+    for problem in problems:
+        ctx.out(f"data in git: {problem}")
+    ctx.out(f"data in git (E20): {len(names)} maintained files checked, "
+            f"{len(problems)} problems")
+    return kit.run_assemble(ctx.root, REPRODUCTION_KIT, ctx.out) == 0 and not problems
+
+
+def _reproduce(ctx: Context) -> bool:
+    from specfirst import reproduce
+
+    code = reproduce.run(ctx.root, REPRODUCTION_KIT, ctx.out)
+    report = reproduce.work_dir(ctx.root, REPRODUCTION_KIT) / "report.json"
+    if code == 0 and report.is_file():
+        ctx.made["reproduce"] = report.read_text(encoding="ascii")
+    return code == 0
+
+
+def _reproduce_again(ctx: Context) -> bool:
+    """A second run, from a fresh read of every .rda file, writes the same report."""
+    from specfirst import reproduce
+
+    first = ctx.made.get("reproduce")
+    if first is None:
+        ctx.out("no report of the first run to compare with")
+        return False
+    code = reproduce.run(ctx.root, REPRODUCTION_KIT, lambda line: None)
+    second = (reproduce.work_dir(ctx.root, REPRODUCTION_KIT) / "report.json").read_text(
+        encoding="ascii")
+    same = second == first
+    ctx.out(f"report.json of the second run: {len(second)} bytes, "
+            f"{'the same as' if same else 'NOT the same as'} the first")
+    return code == 0 and same
+
+
+def _reproduce_defects(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/reproduce", "reproduce.xml", REPRODUCE_TESTS)
+
+
 def _defects_5b(ctx: Context) -> bool:
     return _pytest(ctx, "tests/defects", "defects.xml", REAL5B_DEFECTS)
 
@@ -662,6 +717,20 @@ def _defects_5b(ctx: Context) -> bool:
 RECOMPUTE_ANALYSES = 69
 RECOMPUTE_TESTS = ("RC1-unplanted", "RC2-weights", "RC3-quantiles", "RC4-cmh", "RC5-checks",
                    "RC6-comparison")
+
+
+# Issue #32 (ADR-045): the survival methods, their vectors and the survival event of our own
+# on the pilot's ADTTE (tests/survival).
+ISSUE32_METHOD_TESTS = (*REAL5A_METHOD_TESTS, "survival")
+SURVIVAL_TESTS = ("S1-engines", "S2-curves", "S3-ties", "S4-recompute", "S5-planted")
+
+
+def _method_vectors_32(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/methods", "methods.xml", ISSUE32_METHOD_TESTS)
+
+
+def _survival_pilot(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/survival", "survival.xml", SURVIVAL_TESTS)
 
 
 def _recompute(ctx: Context) -> bool:
@@ -1416,6 +1485,27 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # real-6 (ADR-042): a reproduction kit on pharmaverse's public test data. The kit
+    # assembles from the cache and git holds none of its data (kit); its decisions compiled
+    # over catalog@3 and open-default@3 build ADSL, ADAE and ADVS on pharmaversesdtm, held
+    # to pharmaverseadam dataset by dataset and variable by variable, every difference
+    # explained with a proof and every gold record citing the lines of the admiral template
+    # it follows (reproduce); a second run writes the same report (P1); the checks fail on
+    # defects planted for them (planted defects).
+    "real-6": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("kit", f"specfirst kit assemble {REPRODUCTION_KIT}", _reproduction_kit),
+        Check("reproduce", f"specfirst reproduce {REPRODUCTION_KIT}", _reproduce),
+        Check("P1 determinism", f"specfirst reproduce {REPRODUCTION_KIT} again: the same "
+              "report.json", _reproduce_again),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/reproduce -s -q",
+              _reproduce_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # Issue #29 (ADR-021), track real: a generated, standalone recomputation script per
     # analysis of the pilot's three reporting events. Each is run sealed on the reference ADaM
     # and reproduces the gold ARD at full precision (recompute); no script calls any part of
@@ -1846,6 +1936,41 @@ GATES: dict[str, tuple[Check, ...]] = {
               _root_check(_progressgate("page_check"))),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # ADR-040, amendment of site-2: the page as a dashboard. The checks of site-1, then the
+    # reading without scripts, the cards of a phone and the colours of both themes, each on
+    # the checkout's page and on a page with scored rounds, each with its plants.
+    "site-2": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("workflow", "python -m specfirst.progressgate workflow: pages.yml; seven "
+              "planted workflows", _root_check(_progressgate("workflow_check"))),
+        Check("same bytes, no network", "python -m specfirst.progressgate twice: two builds "
+              "in two processes; a connection under the cut; other API answers; a branch "
+              "whose standard cannot be read", _root_check(_progressgate("twice_check"))),
+        Check("round files", "python -m specfirst.progressgate rounds: a record of round@0 "
+              "committed with a README beside it; a sealed one with a kit ID as its freeze "
+              "tag", _root_check(_progressgate("rounds_check"))),
+        Check("page", "python -m specfirst.progressgate page: scripts off; stale after 26 "
+              "hours (the script is the pinned one, the label, the rule; node runs it in "
+              "pages.yml); pushcheck folder; kit IDs; each planted",
+              _root_check(_progressgate("page_check"))),
+        Check("no-JS reading", "python -m specfirst.progressgate nojs: rows and the table "
+              "or what holds them not hidden or clipped, values with their qualifiers, the gap's "
+              "sign, build time, rule, Overall per column, filters hidden, labels; fourteen "
+              "plants",
+              _root_check(_progressgate("nojs_check"))),
+        Check("card layout", "python -m specfirst.progressgate cards: the compact card's "
+              "lines, data-label, role and column number per cell, the state on top, what each "
+              "side hides, no width beyond a phone, nothing that undoes the narrow rule, the "
+              "folds and the tiles of a phone; thirty-five plants",
+              _root_check(_progressgate("cards_check"))),
+        Check("contrast", "python -m specfirst.progressgate contrast: the token pairs of "
+              "both themes (WCAG 2 AA), the bar's order, no colour outside the tokens as hex, "
+              "a colour function or a word in a property that takes a colour; seven plants",
+              _root_check(_progressgate("contrast_check"))),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # Issues #58, #55 and #56 (docs/decisions/ADR-035.md and ADR-036.md): the numbers of
     # the lessons, the issue forms and CODEOWNERS, the sources CI may not fetch, the engine
     # manifest with its fetch and its pin, and the checks of a release. Each check of
@@ -1871,6 +1996,29 @@ GATES: dict[str, tuple[Check, ...]] = {
               "a pin of a superseded entry", _root_check(repogate.engines_check)),
         Check("release", "python -m specfirst.release check; the changelog without a "
               "decision record", _root_check(repogate.release_check)),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #32 (ADR-045), track methods: the survival conventions. The registry holds the
+    # Kaplan-Meier estimate, the log-rank test and the Cox model with its ties as an option
+    # (registry, engine manifest); their vectors agree with both implementations and with
+    # exact arithmetic, every pair of ties differs on tied event times, the curve data are
+    # compared as multisets per time, and every option and convention planted wrong is seen
+    # (method vectors); on the pilot's ADTTE the engines agree (rule R11), their curves are
+    # the same multiset though ordered apart at tied times, the ties give three hazard
+    # ratios, scripts of R survival reproduce every row and see planted breaks (survival).
+    "issue-32": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("registry", "specfirst methods", _registry),
+        Check("engine manifest", "specfirst engines manifest --check",
+              _root_check(repogate.manifest_check)),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q",
+              _method_vectors_32),
+        Check("survival", "SPECFIRST_STRICT=1 pytest tests/survival -s -q", _survival_pilot),
+        Check("lessons", "python -m specfirst.lessons", _root_check(repogate.lessons_check)),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
 }
