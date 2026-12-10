@@ -642,3 +642,28 @@ def test_the_leak_check_of_the_skills_reads_the_family_templates(catalog, tmp_pa
         "quotes the paragraph 'the date of the last dose...'"]
     # Across a placeholder there is no run: its value stands between the words.
     assert knowledge.leaks("an event closes 14 days after", [], runs) == []
+
+
+def test_a_read_back_asks_for_the_output_its_paragraph_names(catalog, tmp_path):
+    """The edge rendering of a decision per table family names another output than its
+    template; its question, and that of its planted item, ask for that output. The first
+    read-back of the repository's store asked for the template's output, and a careful
+    verifier read all 92 such items, planted ones included, as stating no alternative."""
+    store = _loop_store(tmp_path)
+    families.stand_in(catalog, store, families.templates(catalog))
+    request = families.readback_request(catalog, store)
+    unit_of = {item: record["unit"]
+               for record, _, _, _, item in families._waiting_items(store)}
+    unit_of.update({item: unit_of[decoy["of"]]
+                    for item, decoy in families.decoys(catalog, store).items()})
+    phrases = sorted({unit.phrase for unit in catalog.units.values() if unit.phrase},
+                     key=len, reverse=True)
+    elsewhere = 0
+    for item in request["items"]:
+        asked = next((phrase for phrase in phrases
+                      if item["question"].endswith(f"(for {phrase})")), None)
+        if asked is None:
+            continue
+        assert asked in item["paragraph"], item
+        elsewhere += asked != catalog.units[unit_of[item["item"]]].phrase
+    assert elsewhere > 0

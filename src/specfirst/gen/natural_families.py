@@ -580,9 +580,14 @@ def _shape(slot) -> str:
     return "for each row in order: " + ", ".join(fields)
 
 
-def readback_question(catalog: catalogs.Catalog, template: Template) -> dict:
-    """The question and the alternatives, each with what its slots ask for."""
-    shown = natural.question(catalog, template.entry, template.unit)
+def readback_question(catalog: catalogs.Catalog, template: Template,
+                      unit: str | None = None) -> dict:
+    """The question and the alternatives, each with what its slots ask for, for the unit
+    the paragraph is rendered in (the template's own by default): the edge rendering of a
+    decision per table family names another output than the template, and a question for
+    the template's output would make the right answer none (gen-3b, the first read-back
+    of the repository's store)."""
+    shown = natural.question(catalog, template.entry, unit or template.unit)
     entry = catalog.entries[template.entry]
     for item, alternative in zip(shown["alternatives"], entry.alternatives, strict=True):
         if alternative.slots:
@@ -643,7 +648,7 @@ def decoys(catalog: catalogs.Catalog, store: natural.Store,
     form = StandardForm(catalog)
     found: dict[str, dict] = {}
     for record, attempt, template, name, item in _waiting_items(store, part):
-        shown = readback_question(catalog, template)
+        shown = readback_question(catalog, template, rendering(record, name)[0])
         if name == "probe":
             paragraph = paragraph_of(catalog, record, attempt, name)
             added = f"{paragraph} {DECOY_CONDITIONS[_index(item, len(DECOY_CONDITIONS))]}"
@@ -717,7 +722,7 @@ def readback_request(catalog: catalogs.Catalog, store: natural.Store,
     items = []
     for record, attempt, template, name, item in _waiting_items(store, part):
         items.append({"item": item, "paragraph": paragraph_of(catalog, record, attempt, name),
-                      **readback_question(catalog, template)})
+                      **readback_question(catalog, template, rendering(record, name)[0])})
     for item, decoy in decoys(catalog, store, part).items():
         items.append({"item": item, "paragraph": decoy["paragraph"], **decoy["shown"]})
     shown = []
