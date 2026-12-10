@@ -246,7 +246,8 @@ def test_a_planted_bad_rewrite_is_rejected_in_a_kit(catalog, tmp_path):
         {"key": template.key, "text": text}]}, "w")
     request = families.readback_request(catalog, store)
     probe = store.families["m1"][template.key]["probe"]
-    families.readback(catalog, store, _answer(catalog, store, request, {_one(catalog, store, request)["paragraph"]: (
+    paragraph = _one(catalog, store, request)["paragraph"]
+    families.readback(catalog, store, _answer(catalog, store, request, {paragraph: (
         "last_dose_plus_days", {"days": [str(probe["days"])]}, True)}), "r")
     value = {"rule": "last_dose_plus_days", "days": 14}
     record = {"id": "ae.teae.end", "unit": "mod-ae-emergence", "value": value}
@@ -274,7 +275,8 @@ def test_an_abstention_on_a_rewrite_is_a_failed_read_back(catalog, tmp_path):
     store.add_call({"call": "r", "role": "read-back", "abstention": natural.NONE})
     request = families.readback_request(catalog, store)
     assert natural.NONE in request["answer"]["items"][0]["pick"]
-    families.readback(catalog, store, _answer(catalog, store, request, {_one(catalog, store, request)["paragraph"]: (
+    paragraph = _one(catalog, store, request)["paragraph"]
+    families.readback(catalog, store, _answer(catalog, store, request, {paragraph: (
         natural.NONE, {}, True)}), "r")
     record = store.families["m1"][template.key]
     assert record["attempts"][0]["readback"]["abstained"] and store.failed(record) == 1
@@ -283,7 +285,8 @@ def test_an_abstention_on_a_rewrite_is_a_failed_read_back(catalog, tmp_path):
     families.propose(catalog, store, "m1", [template], {"items": [
         {"key": template.key, "text": "{output} has no total column."}]}, "w2")
     request = families.readback_request(catalog, store)
-    families.readback(catalog, store, _answer(catalog, store, request, {_one(catalog, store, request)["paragraph"]: (
+    paragraph = _one(catalog, store, request)["paragraph"]
+    families.readback(catalog, store, _answer(catalog, store, request, {paragraph: (
         "none", {}, True)}), "old")
     assert record["attempts"][1]["readback"]["ambiguous"]
     assert store.readbacks(record["attempts"][1]) == [] and not record["accepted"]
@@ -367,7 +370,8 @@ def test_a_reading_note_may_not_quote_the_held_out_family(catalog, root, tmp_pat
     families.propose(catalog, store, "h1", [template], {"items": [
         {"key": template.key, "text": text}]}, "w")
     request = families.readback_request(catalog, store)
-    families.readback(catalog, store, _answer(catalog, store, request, {_one(catalog, store, request)["paragraph"]: (
+    paragraph = _one(catalog, store, request)["paragraph"]
+    families.readback(catalog, store, _answer(catalog, store, request, {paragraph: (
         "no_end", {}, True)}), "r")
     held = families.held_out_runs(catalog, store)
     assert ("no", "closing", "boundary", "of", "any", "kind") in held
