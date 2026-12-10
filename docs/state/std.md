@@ -464,6 +464,12 @@ base session). Worktree ../specfirst-catalog4, branch track/catalog4.
   kit or edited study names version 4 before then. `specfirst edit`
   compiles as `specfirst rebuild` does, so catalog-4b's refusal of an
   unconfirmed vector reaches it.
+- For other tracks: the progress page (site-1, site-2) reads the newest
+  catalog and house of standard/versions.yaml, now the draft version 4,
+  so its review counts come from the provisional defaults of
+  open-default@4 (ADR-029, decision 3); open-default@3 marks none. A
+  test about the newest version takes it from versions.yaml
+  (`progress._newest`), never by its number (lesson 156).
 
 ## std-3 (the edit loop; issue #45)
 

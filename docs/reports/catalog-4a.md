@@ -27,9 +27,13 @@ std-3; the lessons of catalog-4a become 104 to 110), `abc6ec3` (the
 review's second pass and its fixes), `56a054b` (merges main: read-2c;
 the lessons become 107 to 113), `97612c7` (merges main: read-2b,
 repo-1, site-1, read-1d, the amendment of ADR-034; the lessons become
-127 to 133), then commits of documents only: the changelog's lines of
-ADR-029 and ADR-030, this report's tests, gate and review, the gate
-logs, and the review's last look.
+127 to 133), `ea7a40a` (the changelog's lines of ADR-029 and ADR-030,
+the gate logs so far, this report's commits and plant run; documents
+only), `87c8b7c` (site-1's tests of the progress page read the newest
+version, now the draft version 4; found by the gate on a clean clone,
+lesson 156), `d00e0aa` (merges main: site-2, real-6, base; the lessons
+become 149 to 156), then commits of documents only: this report's gate
+and review, the gate logs, the state, and the review's last look.
 
 ## What the part makes
 
@@ -513,4 +517,99 @@ GATE
 
 ## The review
 
-REVIEW
+The first pass (docs/reports/catalog-4a.review.md; a fresh context, on
+`ba054f6` and `e26bf70` against `f7eb999`): signed on conditions, with
+nothing that must be fixed. Its findings and what became of them, all in
+`b2bff06`:
+
+- F1, the test of equal counts held no equal counts: the tiny study has
+  an eleventh subject, S11, a screen failure by its disposition event
+  alone (as S9). `exclude_screen_failures` and `disposition_or_dosed`
+  now hold eight subjects each, not the same eight, and the test asserts
+  both; the docstrings say so.
+- F2, five of the six spellings had no test: each spelling of SCRNFAIL
+  is planted on its own for the layer without ARMNRS, each of the six of
+  SCRNFAIL and NOTASSGN for RANDFL, and NOTASSGN in each spelling is no
+  screen failure.
+- F3, docs/state/std.md named a module in no commit: it now says
+  catalog-4b adds `compile.unconfirmed.is_stamp`.
+- F4: `i35.review-list` is accepted for catalog@4 (the list and its check
+  against docs/state/sme-review.md); a new record,
+  `i35.review-list-gate`, waits for catalog-4b.
+- F5: "What it does not do" names the planned arms of
+  `tfl.columns.arms` that no template builds yet, the six readers that
+  still test record version 1, and the review checks that run on the
+  house's default records only.
+- F6: ADR-029's status records the approvals of 2026-12-08 through the
+  base session, the restriction of ADAE and ADVS among them (SME-65).
+- F7: catalog.yaml and the knowledge of `tfl.columns.arms` say "per
+  recommendation, pending SME review" with their points (SME-70 to
+  SME-72), and so do the headers of defaults.yaml (SME-73, SME-74);
+  `design.crossover` cites ICH E9, section 3.1.2 (crossover design). No
+  public source describes cohorts at ascending doses enrolled one after
+  another (ICH E4 describes parallel, crossover and titration designs);
+  catalog.yaml says so.
+- F8: the test that compared a rule's build with the other rules'
+  expected sets is gone (the build of each rule against its own set
+  holds it); the probe of the threshold names its three pairs instead of
+  `all`; the comment of the planted statement says what is planted.
+- F9: FIXCOMMIT is filled; the block of `status --review` says what it
+  cuts; "above the threshold in one arm". FACTS, SCRIPT, TESTS and GATE
+  are filled from the runs above.
+- F10: the template's filter reads DSCAT (a disposition event SCREEN
+  FAILURE; planted, "The tests of the review's fixes"); ADR-029, decision
+  2, says the schema holds the pattern of `point`; CLAUDE.md names
+  `specfirst status --review`; `backlog.ISSUES` lists #34, #35, #36 and
+  #42. The file names of the review log (PLAN.md section 7.6 and the
+  schema's description say decisions.log.jsonl) stay for catalog-4b's
+  amendment of section 7.6 (docs/state/std.md says so); the pooled
+  part's kind is under "What it does not do". The two changes that reach
+  every version ("Provisional: " as a note, the all-null ARMNRS of the
+  tiny DM) change no output, as the review found; nothing to fix.
+
+With the fixes, the points of docs/state/sme-review.md (main, `bda8b88`,
+merged as `38df336`) are in open-default@4: SME-64 for
+`pop.adsl.subjects`, SME-74 for the other four items, and the schema's
+examples name them.
+
+The second pass (the same file, "Second pass"; a fresh context, on
+`b2bff06`, `4519a55`, `3467677` and the merge `277106f`): signed on
+conditions, with nothing that must be fixed; its conditions before the
+merge into main were G1, G2 and G3. Its findings and what became of
+them:
+
+- G1, the readers of `record_schema` that know version 1 alone: "What it
+  does not do" and docs/state/std.md name std-3's edit/loop.py
+  (`edited_record`, `custom_record`) in place of machine/decisions.py,
+  which moves to the bullet on the review checks; "What is left" says
+  that `specfirst edit` compiles as `specfirst rebuild` does, so
+  catalog-4b's refusal reaches it and catalog-4b tests it there
+  (`abc6ec3`).
+- G2, five targeted files in no run (test_records.py,
+  test_records_v1_slice.py, test_layout_terms.py, test_layout_std2c.py,
+  test_standard_form.py): the gate's check "unit tests" (`pytest -m "not
+  evidence" -q`) runs them, and it passed on the clean clones of
+  `abc6ec3` (2115 passed) and of `56a054b` (2275 passed); "The gate".
+- G3: the reading note of `pop.adsl.subjects` says a disposition event
+  SCREEN FAILURE, a disposition record of the category DISPOSITION EVENT
+  (`abc6ec3`). The note on SME-61's option (c) went to the base session.
+- G4: ADR-029's status says what each date covers: 2026-12-07 approved
+  the change of `randomized_subject` and the file of a kit's review
+  lines, 2026-12-08 the texts (`abc6ec3`).
+- G5: the knowledge of `tfl.columns.arms` says that no public source is
+  named yet, as catalog.yaml and SME-72 do (`abc6ec3`).
+- G6: the confirmed record of `trt.start.source` in
+  tests/unit/test_catalog4.py names SME-01, its point (`abc6ec3`).
+- G7: the plant of the spellings is shown, not reasoned: "The tests of
+  the review's fixes" takes `scrnfail` out of the layer without ARMNRS
+  and `Notassgn` out of RANDFL in a copy of the standard, and exactly
+  the two tests of those spellings fail.
+- G8: the paragraph under the pilot's facts says the SDTM's AE and VS
+  (`abc6ec3`); the note on SME-64 and SME-74 went to the base session.
+  The signed passes keep the lesson numbers they were written with; at
+  each merge of main the author added the current number beside them
+  ("now 149 to 154", "now 155") and changed nothing else in them.
+
+The second pass left "The gate", this section and the gate logs to a
+short last look by a fresh context; it is the last part of
+docs/reports/catalog-4a.review.md.
