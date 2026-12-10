@@ -1,0 +1,48 @@
+{
+ "family": "m2",
+ "rules": [
+  "Each item is the template of one statement of a clinical study protocol or statistical analysis plan. Write one paragraph per item: one to three sentences in the voice of such a document.",
+  "Keep every placeholder in curly braces, such as {days} or {output}, exactly once and spelled exactly as given; a script puts the value in its place. {output} names a table, for example 'the demographics table'. A list or a map is put in as written in the example, so write the placeholder where the whole list may stand.",
+  "Keep every number, variable name (such as DM.ARMCD), quoted value and word in capitals of the template exactly as written. Do not write any other number or word in capitals.",
+  "Say the same rule and nothing else: add no rule, no condition, no exception, no example, no value and no reason, and leave nothing of the rule out. Do not mention a standard form, a catalog, a template or a placeholder.",
+  "One line of plain ASCII text: no line breaks, no Markdown, no brackets around a placeholder other than its curly braces, no curly quotes, no dashes other than the ASCII hyphen.",
+  "Move well away from the wording of the template: build the sentence another way (start from another part of the rule, turn a clause into a sentence of its own, active for passive or passive for active), and replace its ordinary words with others of the same meaning. Placeholders may stand in another order than in the template where the meaning allows. The meaning must stay exactly the same."
+ ],
+ "items": [
+  {
+   "key": "343f577ba94d4340",
+   "template": "Treatment emergence has no end date.",
+   "slots": [],
+   "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+  },
+  {
+   "key": "4f2e5a876f390b56",
+   "template": "The planned outputs do not include {output}.",
+   "slots": [],
+   "meaning": "No other decision of the table family applies then."
+  },
+  {
+   "key": "55dffd8d6e171fdc",
+   "template": "The analysis set of {output} is the safety set.",
+   "slots": []
+  },
+  {
+   "key": "8b3652474b14bf53",
+   "template": "Study day 1 is the treatment start date.",
+   "slots": []
+  },
+  {
+   "key": "e81429668a5590e8",
+   "template": "There is no end-of-treatment record.",
+   "slots": []
+  }
+ ],
+ "answer": {
+  "items": [
+   {
+    "key": "<key>",
+    "text": "<paragraph with its placeholders>"
+   }
+  ]
+ }
+}

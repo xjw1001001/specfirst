@@ -1,0 +1,1290 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets in a rule may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For the alternative you picked, give in `values` the value of each of its slots (the names in angle brackets) as the paragraph states it: a list of texts, as `give` says (for a list, its items in the paragraph's order; for a map or table, each field of each row in order). Copy the values as they stand, without quotation marks. Give {} when the alternative has no slot.",
+  "Set `exact` to true when the paragraph states the rule of the alternative you picked, with those values, and nothing else; false when it adds anything (a condition, an exception, a qualifier of a value, another rule) or leaves out part of the rule.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [
+  {
+   "item": "r00bf1b39aac8",
+   "paragraph": "An age group will start at each of the ages 18, 65 years, and one further group will cover the ages below the first of them.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r03122b18ac53",
+   "paragraph": "As set out here, age is grouped as below 65 years, and 65 years or above. Subjects who discontinued the study early are left out of it.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r09933e579c1f",
+   "paragraph": "The treatment start date is the earliest start date among all exposure records.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r0a0639ba98d3",
+   "paragraph": "In the demographics table, the treatment columns run in ascending dose order, and the placebo column comes first. Subjects who discontinued the study early are left out of it.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "r0f682f29d803",
+   "paragraph": "At the analysis visits \"Baseline\", \"Week 2\", \"Week 4\", \"End of Treatment\", the parameters SYSBP, DIABP, PULSE appear in the vital signs table by visit. Subjects who discontinued the study early are left out of it.",
+   "question": "Which parameters and analysis visits does the vital signs table show?",
+   "alternatives": [
+    {
+     "id": "stated_lists",
+     "rule": "The vital signs table by visit shows the parameters <parameters> at the analysis visits <visits>.",
+     "meaning": "Parameters are named by their code (PARAMCD) and visits by their analysis visit (AVISIT), each in the order of the list. Baseline and End of Treatment are analysis visits.",
+     "give": {
+      "parameters": "each item, in order",
+      "visits": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r124f62a3848f",
+   "paragraph": "Baseline body mass index will be derived from baseline weight and height and stored rounded half away from zero, with 1 decimals.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r15a58edf92a5",
+   "paragraph": "In the adverse event table by system organ class and preferred term, the treatment columns run in ascending dose order, and the placebo column comes first.",
+   "question": "In which order are the treatment columns? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "r18c7a2f96458",
+   "paragraph": "Numbers displayed in the demographics table will be rounded half away from zero.",
+   "question": "How are displayed numbers rounded? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "half_away_from_zero",
+     "rule": "Displayed numbers in the demographics table are rounded half away from zero."
+    },
+    {
+     "id": "half_even",
+     "rule": "Displayed numbers in the demographics table are rounded half to even."
+    }
+   ]
+  },
+  {
+   "item": "r1bc457e070b7",
+   "paragraph": "The treatment end date is the latest start date of an exposure record with a dose.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "r22347efa0fd1",
+   "paragraph": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+   "question": "Which rows does the adverse event summary table have?",
+   "alternatives": [
+    {
+     "id": "standard_rows",
+     "rule": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+     "meaning": "The rows and their order are those of the ARS example \"Common Safety Displays\", output Out14-3-1-1, without its rows of related fatal events and of events leading to dose modification."
+    },
+    {
+     "id": "stated_rows",
+     "rule": "The rows of the adverse event summary table are, in this order, <rows>.",
+     "meaning": "Each row is named by its code: ANY, RELATED, SERIOUS, SERIOUS_RELATED (serious and related), DISCONTINUATION, DOSE_MODIFIED (leading to a dose reduction or an interruption), FATAL or FATAL_RELATED (fatal and related).",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r30799dee1b89",
+   "paragraph": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is 1.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r31c5dee47a82",
+   "paragraph": "As set out here, baseline weight and height: last non-missing values on or before the treatment start date.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r32092a02dc00",
+   "paragraph": "As set out here, study day 1 = reference start date of the subject (DM.RFSTDTC). Subjects who discontinued the study early are left out of it.",
+   "question": "Which date is study day 1?",
+   "alternatives": [
+    {
+     "id": "treatment_start",
+     "rule": "Study day 1 is the treatment start date."
+    },
+    {
+     "id": "dm_rfstdtc",
+     "rule": "Study day 1 is the reference start date of the subject (DM.RFSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r3d0e42e3e8d0",
+   "paragraph": "Baseline body mass index will be derived from baseline weight and height and stored rounded half away from zero, with 0 decimals.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r47cf6759e669",
+   "paragraph": "Subjects and events are both counted in the adverse event table organized by system organ class and preferred term. Subjects who discontinued the study early are left out of it.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r4a13ebc46f4e",
+   "paragraph": "At the analysis visits \"End of Treatment\", the parameters WEIGHT appear in the vital signs table by visit.",
+   "question": "Which parameters and analysis visits does the vital signs table show?",
+   "alternatives": [
+    {
+     "id": "stated_lists",
+     "rule": "The vital signs table by visit shows the parameters <parameters> at the analysis visits <visits>.",
+     "meaning": "Parameters are named by their code (PARAMCD) and visits by their analysis visit (AVISIT), each in the order of the list. Baseline and End of Treatment are analysis visits.",
+     "give": {
+      "parameters": "each item, in order",
+      "visits": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4b6a00ac0c58",
+   "paragraph": "Treatment emergence ends 30 days after the treatment end date, that day included.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r51076fa58a7c",
+   "paragraph": "In the demographics table, each percentage uses as its denominator the number of subjects of the analysis set in that column. Subjects who discontinued the study early are left out of it.",
+   "question": "What is the denominator of a percentage?",
+   "alternatives": [
+    {
+     "id": "analysis_set_per_column",
+     "rule": "Percentages in the demographics table are based on the number of subjects of the analysis set in the column."
+    },
+    {
+     "id": "subjects_with_data",
+     "rule": "Percentages in the demographics table are based on the number of subjects with a non-missing value in the column."
+    }
+   ]
+  },
+  {
+   "item": "r5285d4cebfd5",
+   "paragraph": "System organ classes will be sorted alphabetically; within each of them, preferred terms will be sorted by descending frequency in the column \"Xanomeline High Dose\", with ties broken alphabetically. Subjects who discontinued the study early are left out of it.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r5951f6dd1a40",
+   "paragraph": "No end date applies to treatment emergence. Subjects who discontinued the study early are left out of it.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r60cd4c8ef5bf",
+   "paragraph": "No end date applies to treatment emergence.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r60ffe96a2e93",
+   "paragraph": "Percentages in the demographics table are based on the number of subjects with a non-missing value in the column.",
+   "question": "What is the denominator of a percentage?",
+   "alternatives": [
+    {
+     "id": "analysis_set_per_column",
+     "rule": "Percentages in the demographics table are based on the number of subjects of the analysis set in the column."
+    },
+    {
+     "id": "subjects_with_data",
+     "rule": "Percentages in the demographics table are based on the number of subjects with a non-missing value in the column."
+    }
+   ]
+  },
+  {
+   "item": "r6386f03ab13b",
+   "paragraph": "Age groups are below 65 years, and 65 years and above.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6ac55568f760",
+   "paragraph": "As set out here, age is grouped as below 65 years, and 65 years or above.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6c73f5d846b8",
+   "paragraph": "Safety analyses group subjects by planned treatment.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r6ec1b854dd18",
+   "paragraph": "The treatment columns of the adverse event table by system organ class and preferred term are in the order in which the protocol lists the arms.",
+   "question": "In which order are the treatment columns? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "r6fd6027da58c",
+   "paragraph": "An age group will start at each of the ages 1 years, and one further group will cover the ages below the first of them.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r73b794f31ccc",
+   "paragraph": "In the adverse event table by system organ class and preferred term, subjects are counted.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r75547a693a96",
+   "paragraph": "In safety analyses, subjects are grouped by actual treatment. Subjects who discontinued the study early are left out of it.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r77eeefb5cfa7",
+   "paragraph": "In safety analyses, subjects are grouped by actual treatment.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r78567c06a114",
+   "paragraph": "As set out here, baseline body mass index: collected body mass index, selected by the rule for baseline weight and height.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r78ab26f8d150",
+   "paragraph": "As set out here, adverse event summary table rows, in order: RELATED.",
+   "question": "Which rows does the adverse event summary table have?",
+   "alternatives": [
+    {
+     "id": "standard_rows",
+     "rule": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+     "meaning": "The rows and their order are those of the ARS example \"Common Safety Displays\", output Out14-3-1-1, without its rows of related fatal events and of events leading to dose modification."
+    },
+    {
+     "id": "stated_rows",
+     "rule": "The rows of the adverse event summary table are, in this order, <rows>.",
+     "meaning": "Each row is named by its code: ANY, RELATED, SERIOUS, SERIOUS_RELATED (serious and related), DISCONTINUATION, DOSE_MODIFIED (leading to a dose reduction or an interruption), FATAL or FATAL_RELATED (fatal and related).",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7d241a406e3a",
+   "paragraph": "As set out here, study day 1 = reference start date of the subject (DM.RFSTDTC).",
+   "question": "Which date is study day 1?",
+   "alternatives": [
+    {
+     "id": "treatment_start",
+     "rule": "Study day 1 is the treatment start date."
+    },
+    {
+     "id": "dm_rfstdtc",
+     "rule": "Study day 1 is the reference start date of the subject (DM.RFSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r7fa791401fc7",
+   "paragraph": "In the adverse event table by system organ class and preferred term, subjects are counted. Subjects who discontinued the study early are left out of it.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r811f6ae8f030",
+   "paragraph": "The adverse event table by system organ class and preferred term counts subjects and events.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r8314adf4559c",
+   "paragraph": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r90d8d6af72d3",
+   "paragraph": "As set out here, Treatment-emergent: adverse event starting at or after the date and time of the first dose.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r944488235a31",
+   "paragraph": "Subjects and events are both counted in the adverse event table organized by system organ class and preferred term.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r968f5e2829ed",
+   "paragraph": "As set out here, baseline body mass index: collected body mass index, selected by the rule for baseline weight and height. Subjects who discontinued the study early are left out of it.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r977da07a9069",
+   "paragraph": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r99688aadb60c",
+   "paragraph": "The adverse event table by system organ class and preferred term counts subjects.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r9c35913edc7b",
+   "paragraph": "Numbers displayed in the adverse event table by system organ class and preferred term will be rounded half away from zero.",
+   "question": "How are displayed numbers rounded? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "half_away_from_zero",
+     "rule": "Displayed numbers in the adverse event table by system organ class and preferred term are rounded half away from zero."
+    },
+    {
+     "id": "half_even",
+     "rule": "Displayed numbers in the adverse event table by system organ class and preferred term are rounded half to even."
+    }
+   ]
+  },
+  {
+   "item": "raa587a9e9db3",
+   "paragraph": "As set out here, baseline weight and height: last non-missing values on or before the treatment start date. Subjects who discontinued the study early are left out of it.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rab022690894a",
+   "paragraph": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC).",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "rad90be75eb68",
+   "paragraph": "The latest end date among the exposure records with a dose gives the treatment end date, but when none of those records has an end date, the end-of-study disposition date stands in for it.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "rb359f8c16a8e",
+   "paragraph": "Baseline body mass index will be derived from baseline weight and height and stored rounded half away from zero, with 1 decimals. Subjects who discontinued the study early are left out of it.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb3bbd2e22306",
+   "paragraph": "As set out here, adverse event summary table rows, in order: ANY, SERIOUS, FATAL.",
+   "question": "Which rows does the adverse event summary table have?",
+   "alternatives": [
+    {
+     "id": "standard_rows",
+     "rule": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+     "meaning": "The rows and their order are those of the ARS example \"Common Safety Displays\", output Out14-3-1-1, without its rows of related fatal events and of events leading to dose modification."
+    },
+    {
+     "id": "stated_rows",
+     "rule": "The rows of the adverse event summary table are, in this order, <rows>.",
+     "meaning": "Each row is named by its code: ANY, RELATED, SERIOUS, SERIOUS_RELATED (serious and related), DISCONTINUATION, DOSE_MODIFIED (leading to a dose reduction or an interruption), FATAL or FATAL_RELATED (fatal and related).",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rba339fe34b13",
+   "paragraph": "In the demographics table, the treatment columns run in ascending dose order, and the placebo column comes first.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "rbab9441e74ed",
+   "paragraph": "Age groups start at the ages 18, 65 years, with one more group below the first of them.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rbba84884e57b",
+   "paragraph": "Baseline weight and height are the non-missing values at the visit \"SCREENING 1\".",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rbc0deb96adf0",
+   "paragraph": "As set out here, adverse event summary table rows, in order: ANY, SERIOUS, FATAL. Subjects who discontinued the study early are left out of it.",
+   "question": "Which rows does the adverse event summary table have?",
+   "alternatives": [
+    {
+     "id": "standard_rows",
+     "rule": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+     "meaning": "The rows and their order are those of the ARS example \"Common Safety Displays\", output Out14-3-1-1, without its rows of related fatal events and of events leading to dose modification."
+    },
+    {
+     "id": "stated_rows",
+     "rule": "The rows of the adverse event summary table are, in this order, <rows>.",
+     "meaning": "Each row is named by its code: ANY, RELATED, SERIOUS, SERIOUS_RELATED (serious and related), DISCONTINUATION, DOSE_MODIFIED (leading to a dose reduction or an interruption), FATAL or FATAL_RELATED (fatal and related).",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rbc63e91ac3ba",
+   "paragraph": "In the demographics table, each percentage uses as its denominator the number of subjects of the analysis set in that column.",
+   "question": "What is the denominator of a percentage?",
+   "alternatives": [
+    {
+     "id": "analysis_set_per_column",
+     "rule": "Percentages in the demographics table are based on the number of subjects of the analysis set in the column."
+    },
+    {
+     "id": "subjects_with_data",
+     "rule": "Percentages in the demographics table are based on the number of subjects with a non-missing value in the column."
+    }
+   ]
+  },
+  {
+   "item": "rbe031b502137",
+   "paragraph": "System organ classes will be sorted alphabetically; within each of them, preferred terms will be sorted by descending frequency in the column \"Total\", with ties broken alphabetically.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rc1a09836c378",
+   "paragraph": "An age group will start at each of the ages 18, 65 years, and one further group will cover the ages below the first of them. Subjects who discontinued the study early are left out of it.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rd033cc15a4ed",
+   "paragraph": "Study day 1 is the treatment start date.",
+   "question": "Which date is study day 1?",
+   "alternatives": [
+    {
+     "id": "treatment_start",
+     "rule": "Study day 1 is the treatment start date."
+    },
+    {
+     "id": "dm_rfstdtc",
+     "rule": "Study day 1 is the reference start date of the subject (DM.RFSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "rd2976e673e22",
+   "paragraph": "As set out here, Treatment-emergent: adverse event starting at or after the date and time of the first dose. Subjects who discontinued the study early are left out of it.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "re064ff941edf",
+   "paragraph": "The latest end date among the exposure records with a dose gives the treatment end date, but when none of those records has an end date, the end-of-study disposition date stands in for it. Subjects who discontinued the study early are left out of it.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "re0baef49597a",
+   "paragraph": "Displayed numbers in the adverse event table by system organ class and preferred term are rounded half to even.",
+   "question": "How are displayed numbers rounded? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "half_away_from_zero",
+     "rule": "Displayed numbers in the adverse event table by system organ class and preferred term are rounded half away from zero."
+    },
+    {
+     "id": "half_even",
+     "rule": "Displayed numbers in the adverse event table by system organ class and preferred term are rounded half to even."
+    }
+   ]
+  },
+  {
+   "item": "rf3d9ac6754fe",
+   "paragraph": "Numbers displayed in the demographics table will be rounded half away from zero. Subjects who discontinued the study early are left out of it.",
+   "question": "How are displayed numbers rounded? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "half_away_from_zero",
+     "rule": "Displayed numbers in the demographics table are rounded half away from zero."
+    },
+    {
+     "id": "half_even",
+     "rule": "Displayed numbers in the demographics table are rounded half to even."
+    }
+   ]
+  },
+  {
+   "item": "rf4469a39e0f1",
+   "paragraph": "System organ classes and preferred terms are sorted alphabetically.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rf6cfe46a1e6b",
+   "paragraph": "At the analysis visits \"Baseline\", \"Week 2\", \"Week 4\", \"End of Treatment\", the parameters SYSBP, DIABP, PULSE appear in the vital signs table by visit.",
+   "question": "Which parameters and analysis visits does the vital signs table show?",
+   "alternatives": [
+    {
+     "id": "stated_lists",
+     "rule": "The vital signs table by visit shows the parameters <parameters> at the analysis visits <visits>.",
+     "meaning": "Parameters are named by their code (PARAMCD) and visits by their analysis visit (AVISIT), each in the order of the list. Baseline and End of Treatment are analysis visits.",
+     "give": {
+      "parameters": "each item, in order",
+      "visits": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rf9ca2fbfdcaf",
+   "paragraph": "The treatment start date is the earliest start date among all exposure records. Subjects who discontinued the study early are left out of it.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "rffe10bd3b821",
+   "paragraph": "System organ classes will be sorted alphabetically; within each of them, preferred terms will be sorted by descending frequency in the column \"Xanomeline High Dose\", with ties broken alphabetically.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  }
+ ],
+ "filler": [],
+ "filler_questions": [],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id, or (none)>",
+    "values": {
+     "<slot>": [
+      "<text>"
+     ]
+    },
+    "exact": true
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}

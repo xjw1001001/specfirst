@@ -1,0 +1,248 @@
+{
+ "family": "m1",
+ "rules": [
+  "Each item is the template of one statement of a clinical study protocol or statistical analysis plan. Write one paragraph per item: one to three sentences in the voice of such a document.",
+  "Keep every placeholder in curly braces, such as {days} or {output}, exactly once and spelled exactly as given; a script puts the value in its place. {output} names a table, for example 'the demographics table'. A list or a map is put in as written in the example, so write the placeholder where the whole list may stand.",
+  "Keep every number, variable name (such as DM.ARMCD), quoted value and word in capitals of the template exactly as written. Do not write any other number or word in capitals.",
+  "Say the same rule and nothing else: add no rule, no condition, no exception, no example, no value and no reason, and leave nothing of the rule out. Do not mention a standard form, a catalog, a template or a placeholder.",
+  "One line of plain ASCII text: no line breaks, no Markdown, no brackets around a placeholder other than its curly braces, no curly quotes, no dashes other than the ASCII hyphen.",
+  "Reword freely: change the sentence structure and the ordinary words; the meaning must stay exactly the same. Use the future or the present tense."
+ ],
+ "items": [
+  {
+   "key": "098d56343016b235",
+   "template": "Percentages in the demographics table are based on the number of subjects with a non-missing value in the column.",
+   "slots": []
+  },
+  {
+   "key": "0a0d5ae80ca6a306",
+   "template": "The treatment end date is the latest start date of an exposure record with a dose.",
+   "slots": []
+  },
+  {
+   "key": "12f649e6f706703a",
+   "template": "The treatment end date is the latest end date of any exposure record.",
+   "slots": [],
+   "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+  },
+  {
+   "key": "2339e53dc772d8bb",
+   "template": "Records of unscheduled visits are not used for baseline or for analysis visits.",
+   "slots": []
+  },
+  {
+   "key": "26a9e8059a839e57",
+   "template": "The adverse event table by system organ class and preferred term counts subjects and events.",
+   "slots": [],
+   "meaning": "The number of events follows the subjects and their percentage in each cell."
+  },
+  {
+   "key": "2cfd5ae9bcea58ea",
+   "template": "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter.",
+   "slots": [],
+   "meaning": "ATPT and ATPTN carry the collected time point and its number (VSTPT, VSTPTNUM). Each time point of a parameter has its own baseline, its own analysis record of a visit and its own end-of-treatment record; the records without a time point form one more group. The analysis data set is not built when a subject has, for one parameter and time point in one visit, records of more than one position (VSPOS)."
+  },
+  {
+   "key": "31181a194b4e8b2a",
+   "template": "The analysis set of {output} is the efficacy-evaluable set.",
+   "slots": []
+  },
+  {
+   "key": "36fefc29b3b1f6bd",
+   "template": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+   "slots": [],
+   "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+  },
+  {
+   "key": "3774b277fac012a0",
+   "template": "Study day 1 is the reference start date of the subject (DM.RFSTDTC).",
+   "slots": []
+  },
+  {
+   "key": "4a45945daaa62878",
+   "template": "Race categories are shown as collected and are not pooled.",
+   "slots": []
+  },
+  {
+   "key": "684f59cfe24cd698",
+   "template": "Displayed numbers in {output} are rounded half away from zero.",
+   "slots": []
+  },
+  {
+   "key": "6bec29d24e63891c",
+   "template": "A partial adverse event start date is not completed and gives no analysis start date.",
+   "slots": []
+  },
+  {
+   "key": "72f30de642131187",
+   "template": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC).",
+   "slots": []
+  },
+  {
+   "key": "849cd9bb8b924cf4",
+   "template": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+   "slots": [],
+   "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+  },
+  {
+   "key": "8b315ab056fbb83a",
+   "template": "Age groups start at the ages {cuts} years, with one more group below the first of them.",
+   "slots": [
+    {
+     "name": "cuts",
+     "example": "18, 65"
+    }
+   ],
+   "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there."
+  },
+  {
+   "key": "8d9f0a55e2a43f65",
+   "template": "There is no total column in {output}.",
+   "slots": []
+  },
+  {
+   "key": "8f4ae5ee07e80aeb",
+   "template": "P-values in the demographics table have four decimals, and a value below 0.0001 is shown as <0.0001.",
+   "slots": []
+  },
+  {
+   "key": "9932b7528331a675",
+   "template": "The treatment end date is the latest end date of an exposure record with a dose.",
+   "slots": []
+  },
+  {
+   "key": "a29b756cc1d08bf1",
+   "template": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: {map}.",
+   "slots": [
+    {
+     "name": "map",
+     "example": "\"PBO\" means \"Placebo\"; \"LOW\" means \"Low Dose\"; \"HIGH\" means \"High Dose\""
+    }
+   ],
+   "meaning": "A code that the list does not name gives no planned treatment."
+  },
+  {
+   "key": "b39a725922c69e20",
+   "template": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column {column}, and alphabetically on a tie.",
+   "slots": [
+    {
+     "name": "column",
+     "example": "\"Xanomeline High Dose\""
+    }
+   ],
+   "meaning": "The column is a treatment arm by its label, or Total for all arms together."
+  },
+  {
+   "key": "bb04a4f22e400702",
+   "template": "An adverse event without an analysis start date is not treatment-emergent.",
+   "slots": [],
+   "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+  },
+  {
+   "key": "c720fab1bee5fc82",
+   "template": "Race is grouped by a stated map, and a value the map does not name is grouped as {other}: {map}.",
+   "slots": [
+    {
+     "name": "other",
+     "example": "\"Non-white\""
+    },
+    {
+     "name": "map",
+     "example": "\"WHITE\" as \"White\""
+    }
+   ],
+   "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1."
+  },
+  {
+   "key": "cd523c2e192236ee",
+   "template": "A partial exposure date is not completed and is left out of the treatment dates.",
+   "slots": [],
+   "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+  },
+  {
+   "key": "cefa9a2be46e4134",
+   "template": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+   "slots": [],
+   "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+  },
+  {
+   "key": "d165bc00941799a2",
+   "template": "P-values in the demographics table have three decimals, and a value below 0.001 is shown as <0.001.",
+   "slots": []
+  },
+  {
+   "key": "dc11e146ebe73ad3",
+   "template": "Actual treatment is the same as planned treatment.",
+   "slots": []
+  },
+  {
+   "key": "e7a517ad09cb3446",
+   "template": "In {output}, the mean has {mean} decimals, the standard deviation {sd}, the median {median}, and the minimum and the maximum {range}.",
+   "slots": [
+    {
+     "name": "mean",
+     "example": "1"
+    },
+    {
+     "name": "sd",
+     "example": "2"
+    },
+    {
+     "name": "median",
+     "example": "0"
+    },
+    {
+     "name": "range",
+     "example": "3"
+    }
+   ],
+   "meaning": "Quartiles are shown as the median is."
+  },
+  {
+   "key": "e8b3a0c4a455d9d0",
+   "template": "The rows of the demographics table are, in this order, {rows}.",
+   "slots": [
+    {
+     "name": "rows",
+     "example": "AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL, BMIBL"
+    }
+   ],
+   "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL."
+  },
+  {
+   "key": "ebcdc21cba514ff6",
+   "template": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows.",
+   "slots": []
+  },
+  {
+   "key": "ef4fa5cb0128a8f2",
+   "template": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign {test}.",
+   "slots": [
+    {
+     "name": "test",
+     "example": "SYSBP"
+    }
+   ],
+   "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it."
+  },
+  {
+   "key": "f0e8f971aa7605a2",
+   "template": "The number of decimals of percentages in {output} is {decimals}, and a count of zero is shown with its percentage.",
+   "slots": [
+    {
+     "name": "decimals",
+     "example": "1"
+    }
+   ],
+   "meaning": "With 0 decimals a percentage is a whole number. A count of zero shows a percentage of zero with the same decimals."
+  }
+ ],
+ "answer": {
+  "items": [
+   {
+    "key": "<key>",
+    "text": "<paragraph with its placeholders>"
+   }
+  ]
+ }
+}

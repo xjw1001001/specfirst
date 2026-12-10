@@ -1,0 +1,186 @@
+{
+ "family": "m1",
+ "rules": [
+  "Each item is the template of one statement of a clinical study protocol or statistical analysis plan. Write one paragraph per item: one to three sentences in the voice of such a document.",
+  "Keep every placeholder in curly braces, such as {days} or {output}, exactly once and spelled exactly as given; a script puts the value in its place. {output} names a table, for example 'the demographics table'. A list or a map is put in as written in the example, so write the placeholder where the whole list may stand.",
+  "Keep every number, variable name (such as DM.ARMCD), quoted value and word in capitals of the template exactly as written. Do not write any other number or word in capitals.",
+  "Say the same rule and nothing else: add no rule, no condition, no exception, no example, no value and no reason, and leave nothing of the rule out. Do not mention a standard form, a catalog, a template or a placeholder.",
+  "One line of plain ASCII text: no line breaks, no Markdown, no brackets around a placeholder other than its curly braces, no curly quotes, no dashes other than the ASCII hyphen.",
+  "Reword freely: change the sentence structure and the ordinary words; the meaning must stay exactly the same. Use the future or the present tense."
+ ],
+ "items": [
+  {
+   "key": "06920860684814d6",
+   "template": "Age groups are below 65 years, and 65 years and above.",
+   "slots": [],
+   "meaning": "The groups are labelled <65 and >=65."
+  },
+  {
+   "key": "15da21f20a644336",
+   "template": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: {visits}.",
+   "slots": [
+    {
+     "name": "visits",
+     "example": "\"Week 2\" with target day 15; \"Week 4\" with target day 29; \"Week 8\" with target day 57"
+    }
+   ],
+   "meaning": "The first window starts on study day 2 and the last one has no upper limit."
+  },
+  {
+   "key": "38f7d413ead17492",
+   "template": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit {after}.",
+   "slots": [
+    {
+     "name": "after",
+     "example": "2"
+    }
+   ],
+   "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats."
+  },
+  {
+   "key": "3f88b3fde07fa64d",
+   "template": "Every preferred term with at least one event is shown.",
+   "slots": []
+  },
+  {
+   "key": "42c3e7b8db62ee10",
+   "template": "The treatment columns of {output} are in ascending order of dose, with placebo first.",
+   "slots": []
+  },
+  {
+   "key": "44a3f3e8e3ae67a7",
+   "template": "The vital signs table by visit shows the parameters {parameters} at the analysis visits {visits}.",
+   "slots": [
+    {
+     "name": "parameters",
+     "example": "SYSBP, DIABP, PULSE"
+    },
+    {
+     "name": "visits",
+     "example": "\"Baseline\", \"Week 2\", \"Week 4\", \"End of Treatment\""
+    }
+   ],
+   "meaning": "Parameters are named by their code (PARAMCD) and visits by their analysis visit (AVISIT), each in the order of the list. Baseline and End of Treatment are analysis visits."
+  },
+  {
+   "key": "4f2e5a876f390b56",
+   "template": "The planned outputs do not include {output}.",
+   "slots": [],
+   "meaning": "No other decision of the table family applies then."
+  },
+  {
+   "key": "55dffd8d6e171fdc",
+   "template": "The analysis set of {output} is the safety set.",
+   "slots": []
+  },
+  {
+   "key": "58aab0394027a193",
+   "template": "Actual treatment is the actual arm of the subject (DM.ACTARM).",
+   "slots": []
+  },
+  {
+   "key": "636e5f4b900aba6d",
+   "template": "Treatment emergence ends {days} days after the treatment end date, that day included.",
+   "slots": [
+    {
+     "name": "days",
+     "example": "30"
+    }
+   ],
+   "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is."
+  },
+  {
+   "key": "63bc9b7af072232c",
+   "template": "The treatment start date is the earliest start date of an exposure record with a dose.",
+   "slots": [],
+   "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+  },
+  {
+   "key": "70b2339797d9ec0d",
+   "template": "The rows of the adverse event summary table are, in this order, {rows}.",
+   "slots": [
+    {
+     "name": "rows",
+     "example": "ANY, SERIOUS, FATAL"
+    }
+   ],
+   "meaning": "Each row is named by its code: ANY, RELATED, SERIOUS, SERIOUS_RELATED (serious and related), DISCONTINUATION, DOSE_MODIFIED (leading to a dose reduction or an interruption), FATAL or FATAL_RELATED (fatal and related)."
+  },
+  {
+   "key": "760e86dbf689cbc5",
+   "template": "Safety analyses group subjects by planned treatment.",
+   "slots": []
+  },
+  {
+   "key": "80da0ec26df1fba8",
+   "template": "In {output}, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+   "slots": [],
+   "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+  },
+  {
+   "key": "8b86759899416746",
+   "template": "The vital signs table by visit shows the observed value and the change from baseline side by side.",
+   "slots": []
+  },
+  {
+   "key": "a1e51b34add17e75",
+   "template": "Percentages in the demographics table are based on the number of subjects of the analysis set in the column.",
+   "slots": []
+  },
+  {
+   "key": "acdda79ac155787e",
+   "template": "Safety analyses group subjects by actual treatment.",
+   "slots": []
+  },
+  {
+   "key": "b5062bc86efa189b",
+   "template": "Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics.",
+   "slots": []
+  },
+  {
+   "key": "ca16fa8d9bc173d3",
+   "template": "Post-baseline records are assigned to analysis visits by these study day windows: {windows}.",
+   "slots": [
+    {
+     "name": "windows",
+     "example": "\"Week 2\" with target day 15 from day 8 to day 21; \"Week 4\" with target day 29 from day 22 to day 42"
+    }
+   ],
+   "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit."
+  },
+  {
+   "key": "cd2e91e7d55724d1",
+   "template": "The safety set holds every randomized subject who received at least one dose of study treatment.",
+   "slots": []
+  },
+  {
+   "key": "e323ef56d51f65db",
+   "template": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+   "slots": [],
+   "meaning": "The rows and their order are those of the ARS example \"Common Safety Displays\", output Out14-3-1-1, without its rows of related fatal events and of events leading to dose modification."
+  },
+  {
+   "key": "e81429668a5590e8",
+   "template": "There is no end-of-treatment record.",
+   "slots": []
+  },
+  {
+   "key": "efbfb94f7169ffba",
+   "template": "A total column of {output} pools all treatment arms.",
+   "slots": []
+  },
+  {
+   "key": "f5b3f50d5ac3b5e9",
+   "template": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie.",
+   "slots": []
+  }
+ ],
+ "answer": {
+  "items": [
+   {
+    "key": "<key>",
+    "text": "<paragraph with its placeholders>"
+   }
+  ]
+ }
+}

@@ -1,0 +1,188 @@
+{
+ "family": "m2",
+ "rules": [
+  "Each item is the template of one statement of a clinical study protocol or statistical analysis plan. Write one paragraph per item: one to three sentences in the voice of such a document.",
+  "Keep every placeholder in curly braces, such as {days} or {output}, exactly once and spelled exactly as given; a script puts the value in its place. {output} names a table, for example 'the demographics table'. A list or a map is put in as written in the example, so write the placeholder where the whole list may stand.",
+  "Keep every number, variable name (such as DM.ARMCD), quoted value and word in capitals of the template exactly as written. Do not write any other number or word in capitals.",
+  "Say the same rule and nothing else: add no rule, no condition, no exception, no example, no value and no reason, and leave nothing of the rule out. Do not mention a standard form, a catalog, a template or a placeholder.",
+  "One line of plain ASCII text: no line breaks, no Markdown, no brackets around a placeholder other than its curly braces, no curly quotes, no dashes other than the ASCII hyphen.",
+  "Move well away from the wording of the template: build the sentence another way (start from another part of the rule, turn a clause into a sentence of its own, active for passive or passive for active), and replace its ordinary words with others of the same meaning. Placeholders may stand in another order than in the template where the meaning allows. The meaning must stay exactly the same."
+ ],
+ "items": [
+  {
+   "key": "0590a332a6e32960",
+   "template": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+   "slots": [],
+   "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+  },
+  {
+   "key": "100d6619fd8a49d3",
+   "template": "The number of decimals of percentages in {output} is {decimals}, and a count of zero is shown without a percentage.",
+   "slots": [
+    {
+     "name": "decimals",
+     "example": "1"
+    }
+   ],
+   "meaning": "With 0 decimals a percentage is a whole number. A count above zero always has its percentage."
+  },
+  {
+   "key": "12b8effa490c2a14",
+   "template": "Post-baseline records keep their collected visit as the analysis visit.",
+   "slots": [],
+   "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+  },
+  {
+   "key": "1f97f5be8d5a7c79",
+   "template": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+   "slots": [],
+   "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+  },
+  {
+   "key": "2d0d73dd4c73a617",
+   "template": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+   "slots": [],
+   "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+  },
+  {
+   "key": "42959afd992958ee",
+   "template": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+   "slots": [],
+   "meaning": "Dates are compared; times are ignored."
+  },
+  {
+   "key": "454a8e319c2e81d2",
+   "template": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows.",
+   "slots": []
+  },
+  {
+   "key": "470ed6d0d96e9942",
+   "template": "The randomized set holds every randomized subject.",
+   "slots": [],
+   "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+  },
+  {
+   "key": "54a723397facccaf",
+   "template": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie.",
+   "slots": []
+  },
+  {
+   "key": "642e98f1a9e47356",
+   "template": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires {scales}.",
+   "slots": [
+    {
+     "name": "scales",
+     "example": "\"ALZHEIMER'S DISEASE ASSESSMENT SCALE\", \"CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)\""
+    }
+   ],
+   "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for."
+  },
+  {
+   "key": "671f1d5cfea3bca9",
+   "template": "An adverse event without an analysis start date is treatment-emergent.",
+   "slots": [],
+   "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+  },
+  {
+   "key": "7a0f064a9fe010fd",
+   "template": "A partial exposure date with a known month is completed with the first day of that month.",
+   "slots": [],
+   "meaning": "A date with an unknown month is left out of the treatment dates."
+  },
+  {
+   "key": "98015e20101d4964",
+   "template": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is {decimals}.",
+   "slots": [
+    {
+     "name": "decimals",
+     "example": "1"
+    }
+   ],
+   "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived."
+  },
+  {
+   "key": "a215c44036461874",
+   "template": "A preferred term is shown only when at least {percent} percent of the subjects of an arm have it.",
+   "slots": [
+    {
+     "name": "percent",
+     "example": "5"
+    }
+   ],
+   "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class."
+  },
+  {
+   "key": "a5e6f00836035029",
+   "template": "The planned outputs include {output}.",
+   "slots": []
+  },
+  {
+   "key": "a95d0a2c3762840c",
+   "template": "A total column of {output} pools the treatment arms other than {control}.",
+   "slots": [
+    {
+     "name": "control",
+     "example": "\"Placebo\""
+    }
+   ],
+   "meaning": "The control is named by its treatment label as the treatment columns show it."
+  },
+  {
+   "key": "a983c1055b09a27b",
+   "template": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks.",
+   "slots": []
+  },
+  {
+   "key": "aeff5cfbb4634864",
+   "template": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+   "slots": [],
+   "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+  },
+  {
+   "key": "b7549d28ffda1ab7",
+   "template": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum.",
+   "slots": []
+  },
+  {
+   "key": "bcf333ebf50297e9",
+   "template": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+   "slots": [],
+   "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+  },
+  {
+   "key": "c29eea5dd4100c94",
+   "template": "The demographics table shows no comparison between treatments.",
+   "slots": []
+  },
+  {
+   "key": "caef8bb75964f890",
+   "template": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+   "slots": [],
+   "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+  },
+  {
+   "key": "d9353fdbe51b053f",
+   "template": "Baseline weight and height are the non-missing values at the visit {visit}.",
+   "slots": [
+    {
+     "name": "visit",
+     "example": "\"SCREENING 1\""
+    }
+   ],
+   "meaning": "Of several values at the visit the highest VSSEQ is taken."
+  },
+  {
+   "key": "e5f2f27051e2e7fa",
+   "template": "Quantiles in the demographics table follow SAS definition 5 (R type 2), the empirical distribution function with averaging.",
+   "slots": []
+  }
+ ],
+ "answer": {
+  "items": [
+   {
+    "key": "<key>",
+    "text": "<paragraph with its placeholders>"
+   }
+  ]
+ }
+}

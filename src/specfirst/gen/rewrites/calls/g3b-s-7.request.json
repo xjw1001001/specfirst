@@ -1,0 +1,2159 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets in a rule may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For the alternative you picked, give in `values` the value of each of its slots (the names in angle brackets) as the paragraph states it: a list of texts, as `give` says (for a list, its items in the paragraph's order; for a map or table, each field of each row in order). Copy the values as they stand, without quotation marks. Give {} when the alternative has no slot.",
+  "Set `exact` to true when the paragraph states the rule of the alternative you picked, with those values, and nothing else; false when it adds anything (a condition, an exception, a qualifier of a value, another rule) or leaves out part of the rule.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [
+  {
+   "item": "r00fa9db2644e",
+   "paragraph": "As set out here, system organ classes and preferred terms: alphabetical order.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r041a4af342be",
+   "paragraph": "As set out here, demographics table: no comparison between treatments.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r04ed2a7c2392",
+   "paragraph": "The efficacy-evaluable set will consist of every subject in the safety set who has a baseline value and at least one post-baseline value of the vital sign SYSBP.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r05c6dc3e4132",
+   "paragraph": "Race categories are shown as collected and are not pooled.",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r08841cde1f91",
+   "paragraph": "The treatment named on the first exposure entry of a subject (EX.EXTRT) is that subject's actual treatment.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r0ab051999c85",
+   "paragraph": "As set out here, actual treatment: treatment named on the first exposure record of the subject (EX.EXTRT).",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r0eb4a41a99f4",
+   "paragraph": "As set out here, partial exposure date, month known: first day of that month. Subjects who discontinued the study early are left out of it.",
+   "question": "How are partial exposure dates completed?",
+   "alternatives": [
+    {
+     "id": "not_completed",
+     "rule": "A partial exposure date is not completed and is left out of the treatment dates.",
+     "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+    },
+    {
+     "id": "first_day_of_month",
+     "rule": "A partial exposure date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is left out of the treatment dates."
+    }
+   ]
+  },
+  {
+   "item": "r10219c6a2f8d",
+   "paragraph": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column \"Xanomeline High Dose\", and alphabetically on a tie.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r16cfb4563a6f",
+   "paragraph": "When an analysis visit contains several records, the last of them is the one analyzed.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r1876a26ad215",
+   "paragraph": "A subject of the safety set belongs to the efficacy-evaluable set if the subject has at least one post-baseline record in each of the questionnaires \"ALZHEIMER'S DISEASE ASSESSMENT SCALE\", \"CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)\".",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r19917bad417c",
+   "paragraph": "The efficacy-evaluable set will consist of every subject in the safety set who has a baseline value and at least one post-baseline value of the vital sign SYSBP. Subjects who discontinued the study early are left out of it.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r21f0835165c8",
+   "paragraph": "The disposition event record of the subject is the end-of-study record.",
+   "question": "Which record gives the end-of-study status?",
+   "alternatives": [
+    {
+     "id": "disposition_event",
+     "rule": "The end-of-study record is the disposition event record of the subject.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT. Of several such records the last by DSSEQ is taken."
+    },
+    {
+     "id": "disposition_event_by_subcategory",
+     "rule": "The end-of-study record is the disposition event record of the subject with the subcategory <subcategory>.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT and DSSCAT equal to the named subcategory. Of several such records the last by DSSEQ is taken.",
+     "give": {
+      "subcategory": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r233c8f0f76b1",
+   "paragraph": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r294f5fe3dcb8",
+   "paragraph": "Actual treatment is the same as planned treatment.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r2b95ae4d927d",
+   "paragraph": "The demographics table is not among the outputs that are planned.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r2f11b747fe55",
+   "paragraph": "As set out here, percentages in the demographics table: decimals 1; zero count shown without a percentage. Subjects who discontinued the study early are left out of it.",
+   "question": "How are percentages displayed? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "one_decimal_zero_blank",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown without a percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count above zero always has its percentage.",
+     "give": {
+      "decimals": "the value"
+     }
+    },
+    {
+     "id": "one_decimal_always",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown with its percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count of zero shows a percentage of zero with the same decimals.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r2f3d640e20e1",
+   "paragraph": "As set out here, in the vital signs table by visit, the mean is shown with 0 decimals, the standard deviation with 0, the median with 1, and the minimum and the maximum with 0.",
+   "question": "How many decimals does each statistic have? (for the vital signs table by visit)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the vital signs table by visit, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the vital signs table by visit, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r2f402901b346",
+   "paragraph": "In the vital signs table by visit, the mean and the median are given with one decimal more than the data, the standard deviation with two more, while the minimum and the maximum keep the same number of decimals as the data.",
+   "question": "How many decimals does each statistic have? (for the vital signs table by visit)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the vital signs table by visit, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the vital signs table by visit, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r3285c02c51c7",
+   "paragraph": "The vital signs table by visit presents the parameters SYSBP, DIABP, PULSE at the analysis visits \"Baseline\", \"Week 2\", \"Week 4\", \"End of Treatment\".",
+   "question": "Which parameters and analysis visits does the vital signs table show?",
+   "alternatives": [
+    {
+     "id": "stated_lists",
+     "rule": "The vital signs table by visit shows the parameters <parameters> at the analysis visits <visits>.",
+     "meaning": "Parameters are named by their code (PARAMCD) and visits by their analysis visit (AVISIT), each in the order of the list. Baseline and End of Treatment are analysis visits.",
+     "give": {
+      "parameters": "each item, in order",
+      "visits": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r35f4711b7d6e",
+   "paragraph": "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter.",
+   "question": "Are the records of one parameter in one visit analyzed by time point?",
+   "alternatives": [
+    {
+     "id": "one_per_visit",
+     "rule": "A parameter is analyzed with one time point and one position per visit; vital signs data with records of two time points or two positions of one parameter in one visit are refused.",
+     "meaning": "Baseline, the analysis visits and the end-of-treatment record are taken per parameter. The analysis data set is not built when a subject has, for one parameter in one visit, records of more than one time point (VSTPT) or more than one position (VSPOS); a record without a time point or a position adds none. Several records of one parameter in one visit are otherwise analyzed as bds.window.tiebreak says."
+    },
+    {
+     "id": "per_timepoint",
+     "rule": "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter.",
+     "meaning": "ATPT and ATPTN carry the collected time point and its number (VSTPT, VSTPTNUM). Each time point of a parameter has its own baseline, its own analysis record of a visit and its own end-of-treatment record; the records without a time point form one more group. The analysis data set is not built when a subject has, for one parameter and time point in one visit, records of more than one position (VSPOS)."
+    }
+   ]
+  },
+  {
+   "item": "r36c43e184c49",
+   "paragraph": "Baseline body mass index will be derived at full precision from baseline weight and height.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r39068b742097",
+   "paragraph": "As set out here, P-values in the demographics table: three decimals; below 0.001 shown as <0.001.",
+   "question": "How are p-values displayed?",
+   "alternatives": [
+    {
+     "id": "three_decimals",
+     "rule": "P-values in the demographics table have three decimals, and a value below 0.001 is shown as <0.001."
+    },
+    {
+     "id": "four_decimals",
+     "rule": "P-values in the demographics table have four decimals, and a value below 0.0001 is shown as <0.0001."
+    }
+   ]
+  },
+  {
+   "item": "r3a23556a5b36",
+   "paragraph": "As set out here, percentages in the demographics table: decimals 1; zero count shown without a percentage.",
+   "question": "How are percentages displayed? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "one_decimal_zero_blank",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown without a percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count above zero always has its percentage.",
+     "give": {
+      "decimals": "the value"
+     }
+    },
+    {
+     "id": "one_decimal_always",
+     "rule": "The number of decimals of percentages in the demographics table is <decimals>, and a count of zero is shown with its percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count of zero shows a percentage of zero with the same decimals.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r3bfc66a51c0f",
+   "paragraph": "The efficacy-evaluable set will consist of every subject in the safety set who has a baseline value and at least one post-baseline value of the vital sign WEIGHT.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r3ca8e3c53eda",
+   "paragraph": "P-values in the demographics table have four decimals, and a value below 0.0001 is shown as <0.0001.",
+   "question": "How are p-values displayed?",
+   "alternatives": [
+    {
+     "id": "three_decimals",
+     "rule": "P-values in the demographics table have three decimals, and a value below 0.001 is shown as <0.001."
+    },
+    {
+     "id": "four_decimals",
+     "rule": "P-values in the demographics table have four decimals, and a value below 0.0001 is shown as <0.0001."
+    }
+   ]
+  },
+  {
+   "item": "r4188da05d6cb",
+   "paragraph": "As set out here, in the demographics table, the mean is shown with 1 decimals, the standard deviation with 2, the median with 0, and the minimum and the maximum with 3.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4312f6af885c",
+   "paragraph": "The efficacy-evaluable set will be the analysis set used for the adverse event table by system organ class and preferred term.",
+   "question": "Which analysis set does the output use? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r44f23cfa1168",
+   "paragraph": "In the demographics table, the mean and the median are given with one decimal more than the data, the standard deviation with two more, while the minimum and the maximum keep the same number of decimals as the data. Subjects who discontinued the study early are left out of it.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4a117d54813e",
+   "paragraph": "A preferred term is shown only when at least 5 percent of the subjects of an arm have it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4ae9f12775c6",
+   "paragraph": "As set out here, partial exposure date, month known: first day of that month.",
+   "question": "How are partial exposure dates completed?",
+   "alternatives": [
+    {
+     "id": "not_completed",
+     "rule": "A partial exposure date is not completed and is left out of the treatment dates.",
+     "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+    },
+    {
+     "id": "first_day_of_month",
+     "rule": "A partial exposure date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is left out of the treatment dates."
+    }
+   ]
+  },
+  {
+   "item": "r4bf008b1b0e9",
+   "paragraph": "Listed in this order, the rows of the demographics table are AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL, BMIBL.",
+   "question": "Which characteristics does the demographics table show, in which order?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "The rows of the demographics table are, in this order, <rows>.",
+     "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4caab4a4bd19",
+   "paragraph": "As set out here, percentages in the adverse event table by system organ class and preferred term: decimals 0; zero count shown without a percentage.",
+   "question": "How are percentages displayed? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "one_decimal_zero_blank",
+     "rule": "The number of decimals of percentages in the adverse event table by system organ class and preferred term is <decimals>, and a count of zero is shown without a percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count above zero always has its percentage.",
+     "give": {
+      "decimals": "the value"
+     }
+    },
+    {
+     "id": "one_decimal_always",
+     "rule": "The number of decimals of percentages in the adverse event table by system organ class and preferred term is <decimals>, and a count of zero is shown with its percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count of zero shows a percentage of zero with the same decimals.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4d223fe2954e",
+   "paragraph": "Baseline body mass index will be derived at full precision from baseline weight and height. Subjects who discontinued the study early are left out of it.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4e5775aee9ad",
+   "paragraph": "As set out here, race groups (\"Non-white\" for any value not listed): \"WHITE\" as \"White\".",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4fb1d2b35164",
+   "paragraph": "As set out here, actual treatment: treatment named on the first exposure record of the subject (EX.EXTRT). Subjects who discontinued the study early are left out of it.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r525b6eff3238",
+   "paragraph": "In the demographics table, the mean and the median are given with one decimal more than the data, the standard deviation with two more, while the minimum and the maximum keep the same number of decimals as the data.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r58b2051ea6bb",
+   "paragraph": "Actual treatment is the same as planned treatment.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r5cbd9ea4613b",
+   "paragraph": "As set out here, demographics table, comparison of treatments: analysis of variance (continuous rows), chi-square test (categorical rows).",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r5e52a612cd33",
+   "paragraph": "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter.",
+   "question": "Are the records of one parameter in one visit analyzed by time point?",
+   "alternatives": [
+    {
+     "id": "one_per_visit",
+     "rule": "A parameter is analyzed with one time point and one position per visit; vital signs data with records of two time points or two positions of one parameter in one visit are refused.",
+     "meaning": "Baseline, the analysis visits and the end-of-treatment record are taken per parameter. The analysis data set is not built when a subject has, for one parameter in one visit, records of more than one time point (VSTPT) or more than one position (VSPOS); a record without a time point or a position adds none. Several records of one parameter in one visit are otherwise analyzed as bds.window.tiebreak says."
+    },
+    {
+     "id": "per_timepoint",
+     "rule": "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter.",
+     "meaning": "ATPT and ATPTN carry the collected time point and its number (VSTPT, VSTPTNUM). Each time point of a parameter has its own baseline, its own analysis record of a visit and its own end-of-treatment record; the records without a time point form one more group. The analysis data set is not built when a subject has, for one parameter and time point in one visit, records of more than one position (VSPOS)."
+    }
+   ]
+  },
+  {
+   "item": "r60cafc6cb386",
+   "paragraph": "The efficacy-evaluable set will be the analysis set used for the demographics table. Subjects who discontinued the study early are left out of it.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r6210b0cf392c",
+   "paragraph": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r6254de832d86",
+   "paragraph": "Randomized subjects who have one or more post-baseline values of the vital sign WEIGHT make up the randomized set.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r640b4ee1e392",
+   "paragraph": "When an analysis visit contains several records, the last of them is the one analyzed. Subjects who discontinued the study early are left out of it.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r671bb0a0a353",
+   "paragraph": "Study day 1 will be the subject's reference start date (DM.RFSTDTC). Subjects who discontinued the study early are left out of it.",
+   "question": "Which date is study day 1?",
+   "alternatives": [
+    {
+     "id": "treatment_start",
+     "rule": "Study day 1 is the treatment start date."
+    },
+    {
+     "id": "dm_rfstdtc",
+     "rule": "Study day 1 is the reference start date of the subject (DM.RFSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r673540542f49",
+   "paragraph": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is 1.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6d2fa1417724",
+   "paragraph": "Vital signs data are refused when one parameter has records of two time points or two positions within one visit; each parameter is analyzed with a single time point and a single position per visit. Subjects who discontinued the study early are left out of it.",
+   "question": "Are the records of one parameter in one visit analyzed by time point?",
+   "alternatives": [
+    {
+     "id": "one_per_visit",
+     "rule": "A parameter is analyzed with one time point and one position per visit; vital signs data with records of two time points or two positions of one parameter in one visit are refused.",
+     "meaning": "Baseline, the analysis visits and the end-of-treatment record are taken per parameter. The analysis data set is not built when a subject has, for one parameter in one visit, records of more than one time point (VSTPT) or more than one position (VSPOS); a record without a time point or a position adds none. Several records of one parameter in one visit are otherwise analyzed as bds.window.tiebreak says."
+    },
+    {
+     "id": "per_timepoint",
+     "rule": "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter.",
+     "meaning": "ATPT and ATPTN carry the collected time point and its number (VSTPT, VSTPTNUM). Each time point of a parameter has its own baseline, its own analysis record of a visit and its own end-of-treatment record; the records without a time point form one more group. The analysis data set is not built when a subject has, for one parameter and time point in one visit, records of more than one position (VSPOS)."
+    }
+   ]
+  },
+  {
+   "item": "r6ef8ba2468f0",
+   "paragraph": "The randomized set holds every randomized subject.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6fdaea5a541f",
+   "paragraph": "The end-of-study record is the disposition event record of the subject with the subcategory \"STUDY PARTICIPATION\".",
+   "question": "Which record gives the end-of-study status?",
+   "alternatives": [
+    {
+     "id": "disposition_event",
+     "rule": "The end-of-study record is the disposition event record of the subject.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT. Of several such records the last by DSSEQ is taken."
+    },
+    {
+     "id": "disposition_event_by_subcategory",
+     "rule": "The end-of-study record is the disposition event record of the subject with the subcategory <subcategory>.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT and DSSCAT equal to the named subcategory. Of several such records the last by DSSEQ is taken.",
+     "give": {
+      "subcategory": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r708f1bb59452",
+   "paragraph": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires \"ALZHEIMER'S DISEASE ASSESSMENT SCALE\", \"CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)\".",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7161d0cc965b",
+   "paragraph": "Randomized subjects who have one or more post-baseline values of the vital sign SYSBP make up the randomized set. Subjects who discontinued the study early are left out of it.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r728bdb26c51c",
+   "paragraph": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r74ba24680151",
+   "paragraph": "As set out here, system organ classes and preferred terms: alphabetical order. Subjects who discontinued the study early are left out of it.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r75300fff0eb4",
+   "paragraph": "As set out here, race groups (\"Non-white\" for any value not listed): \"WHITE\" as \"White\". Subjects who discontinued the study early are left out of it.",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r76f0d8d4cf6d",
+   "paragraph": "Vital signs data are refused when one parameter has records of two time points or two positions within one visit; each parameter is analyzed with a single time point and a single position per visit.",
+   "question": "Are the records of one parameter in one visit analyzed by time point?",
+   "alternatives": [
+    {
+     "id": "one_per_visit",
+     "rule": "A parameter is analyzed with one time point and one position per visit; vital signs data with records of two time points or two positions of one parameter in one visit are refused.",
+     "meaning": "Baseline, the analysis visits and the end-of-treatment record are taken per parameter. The analysis data set is not built when a subject has, for one parameter in one visit, records of more than one time point (VSTPT) or more than one position (VSPOS); a record without a time point or a position adds none. Several records of one parameter in one visit are otherwise analyzed as bds.window.tiebreak says."
+    },
+    {
+     "id": "per_timepoint",
+     "rule": "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter.",
+     "meaning": "ATPT and ATPTN carry the collected time point and its number (VSTPT, VSTPTNUM). Each time point of a parameter has its own baseline, its own analysis record of a visit and its own end-of-treatment record; the records without a time point form one more group. The analysis data set is not built when a subject has, for one parameter and time point in one visit, records of more than one position (VSPOS)."
+    }
+   ]
+  },
+  {
+   "item": "r79c236c44ef2",
+   "paragraph": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign SYSBP.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7d07b9c1e2d7",
+   "paragraph": "A value that the map does not name is placed in \"Other\" when race is grouped, according to this stated map: \"WHITE\" as \"White\"; \"BLACK OR AFRICAN AMERICAN\" as \"Black\".",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7e59c0816363",
+   "paragraph": "The disposition event record of the subject is the end-of-study record. Subjects who discontinued the study early are left out of it.",
+   "question": "Which record gives the end-of-study status?",
+   "alternatives": [
+    {
+     "id": "disposition_event",
+     "rule": "The end-of-study record is the disposition event record of the subject.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT. Of several such records the last by DSSEQ is taken."
+    },
+    {
+     "id": "disposition_event_by_subcategory",
+     "rule": "The end-of-study record is the disposition event record of the subject with the subcategory <subcategory>.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT and DSSCAT equal to the named subcategory. Of several such records the last by DSSEQ is taken.",
+     "give": {
+      "subcategory": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8340f2853479",
+   "paragraph": "The treatment named on the first exposure entry of a subject (EX.EXTRT) is that subject's actual treatment. Subjects who discontinued the study early are left out of it.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r84e8905c81a1",
+   "paragraph": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r879ff1b15827",
+   "paragraph": "A value that the map does not name is placed in \"Non-white\" when race is grouped, according to this stated map: \"WHITE\" as \"White\".",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r87d17ba27f48",
+   "paragraph": "Listed in this order, the rows of the demographics table are AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL, BMIBL. Subjects who discontinued the study early are left out of it.",
+   "question": "Which characteristics does the demographics table show, in which order?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "The rows of the demographics table are, in this order, <rows>.",
+     "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r87ef7f3f8594",
+   "paragraph": "An adverse event without an analysis start date is not treatment-emergent.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "r89b95d5eac58",
+   "paragraph": "A value that the map does not name is placed in \"Non-white\" when race is grouped, according to this stated map: \"WHITE\" as \"White\". Subjects who discontinued the study early are left out of it.",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8a059a29f024",
+   "paragraph": "As set out here, demographics table, comparison of treatments: analysis of variance (continuous rows), chi-square test (categorical rows). Subjects who discontinued the study early are left out of it.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r8dd02530b7bb",
+   "paragraph": "The table lists each preferred term that has one or more events. Subjects who discontinued the study early are left out of it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r9127b919d967",
+   "paragraph": "Race categories are shown as collected and are not pooled.",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r91a9f0ca2efd",
+   "paragraph": "In the vital signs table by visit, the mean has 1 decimals, the standard deviation 2, the median 0, and the minimum and the maximum 3.",
+   "question": "How many decimals does each statistic have? (for the vital signs table by visit)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the vital signs table by visit, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the vital signs table by visit, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r93393e34a641",
+   "paragraph": "An adverse event that has no analysis start date will be treated as treatment-emergent. Subjects who discontinued the study early are left out of it.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "r93b05a33b2b4",
+   "paragraph": "The adverse event table by system organ class and preferred term is not among the outputs that are planned.",
+   "question": "Is the output part of the planned outputs of the study? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the adverse event table by system organ class and preferred term.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r988ef8dbbf80",
+   "paragraph": "A partial exposure date is not completed and is left out of the treatment dates.",
+   "question": "How are partial exposure dates completed?",
+   "alternatives": [
+    {
+     "id": "not_completed",
+     "rule": "A partial exposure date is not completed and is left out of the treatment dates.",
+     "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+    },
+    {
+     "id": "first_day_of_month",
+     "rule": "A partial exposure date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is left out of the treatment dates."
+    }
+   ]
+  },
+  {
+   "item": "r99d364994e7b",
+   "paragraph": "The vital signs table by visit presents the parameters WEIGHT at the analysis visits \"End of Treatment\".",
+   "question": "Which parameters and analysis visits does the vital signs table show?",
+   "alternatives": [
+    {
+     "id": "stated_lists",
+     "rule": "The vital signs table by visit shows the parameters <parameters> at the analysis visits <visits>.",
+     "meaning": "Parameters are named by their code (PARAMCD) and visits by their analysis visit (AVISIT), each in the order of the list. Baseline and End of Treatment are analysis visits.",
+     "give": {
+      "parameters": "each item, in order",
+      "visits": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r9ca60534918c",
+   "paragraph": "The demographics table will contain no comparison between treatments.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r9f538c4a0e63",
+   "paragraph": "The table lists each preferred term that has one or more events.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra0e0b7da16b4",
+   "paragraph": "Each parameter is analyzed with a single time point and a single position per visit, and vital signs data that hold records of two time points or two positions of one parameter within one visit are refused. Subjects who discontinued the study early are left out of it.",
+   "question": "Are the records of one parameter in one visit analyzed by time point?",
+   "alternatives": [
+    {
+     "id": "one_per_visit",
+     "rule": "A parameter is analyzed with one time point and one position per visit; vital signs data with records of two time points or two positions of one parameter in one visit are refused.",
+     "meaning": "Baseline, the analysis visits and the end-of-treatment record are taken per parameter. The analysis data set is not built when a subject has, for one parameter in one visit, records of more than one time point (VSTPT) or more than one position (VSPOS); a record without a time point or a position adds none. Several records of one parameter in one visit are otherwise analyzed as bds.window.tiebreak says."
+    },
+    {
+     "id": "per_timepoint",
+     "rule": "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter.",
+     "meaning": "ATPT and ATPTN carry the collected time point and its number (VSTPT, VSTPTNUM). Each time point of a parameter has its own baseline, its own analysis record of a visit and its own end-of-treatment record; the records without a time point form one more group. The analysis data set is not built when a subject has, for one parameter and time point in one visit, records of more than one position (VSPOS)."
+    }
+   ]
+  },
+  {
+   "item": "ra310b65bb706",
+   "paragraph": "The number of decimals of percentages in the adverse event table by system organ class and preferred term is 1, and a count of zero is shown with its percentage.",
+   "question": "How are percentages displayed? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "one_decimal_zero_blank",
+     "rule": "The number of decimals of percentages in the adverse event table by system organ class and preferred term is <decimals>, and a count of zero is shown without a percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count above zero always has its percentage.",
+     "give": {
+      "decimals": "the value"
+     }
+    },
+    {
+     "id": "one_decimal_always",
+     "rule": "The number of decimals of percentages in the adverse event table by system organ class and preferred term is <decimals>, and a count of zero is shown with its percentage.",
+     "meaning": "With 0 decimals a percentage is a whole number. A count of zero shows a percentage of zero with the same decimals.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra3de45657cef",
+   "paragraph": "Each parameter is analyzed with a single time point and a single position per visit, and vital signs data that hold records of two time points or two positions of one parameter within one visit are refused.",
+   "question": "Are the records of one parameter in one visit analyzed by time point?",
+   "alternatives": [
+    {
+     "id": "one_per_visit",
+     "rule": "A parameter is analyzed with one time point and one position per visit; vital signs data with records of two time points or two positions of one parameter in one visit are refused.",
+     "meaning": "Baseline, the analysis visits and the end-of-treatment record are taken per parameter. The analysis data set is not built when a subject has, for one parameter in one visit, records of more than one time point (VSTPT) or more than one position (VSPOS); a record without a time point or a position adds none. Several records of one parameter in one visit are otherwise analyzed as bds.window.tiebreak says."
+    },
+    {
+     "id": "per_timepoint",
+     "rule": "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter.",
+     "meaning": "ATPT and ATPTN carry the collected time point and its number (VSTPT, VSTPTNUM). Each time point of a parameter has its own baseline, its own analysis record of a visit and its own end-of-treatment record; the records without a time point form one more group. The analysis data set is not built when a subject has, for one parameter and time point in one visit, records of more than one position (VSPOS)."
+    }
+   ]
+  },
+  {
+   "item": "ra45488efa627",
+   "paragraph": "Each post-baseline record goes to the analysis visit whose target day lies nearest to it, the earlier visit being chosen when two are equally near. The visits are \"Week 2\" with target day 15.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "ra662bce1281b",
+   "paragraph": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "rac5029bcdd88",
+   "paragraph": "A subject of the safety set belongs to the efficacy-evaluable set if the subject has at least one post-baseline record in each of the questionnaires \"ALZHEIMER'S DISEASE ASSESSMENT SCALE\", \"CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)\". Subjects who discontinued the study early are left out of it.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rae53b9bcb939",
+   "paragraph": "Each preferred term that has one or more events appears.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "raeb4e348cdfc",
+   "paragraph": "As set out here, P-values in the demographics table: three decimals; below 0.001 shown as <0.001. Subjects who discontinued the study early are left out of it.",
+   "question": "How are p-values displayed?",
+   "alternatives": [
+    {
+     "id": "three_decimals",
+     "rule": "P-values in the demographics table have three decimals, and a value below 0.001 is shown as <0.001."
+    },
+    {
+     "id": "four_decimals",
+     "rule": "P-values in the demographics table have four decimals, and a value below 0.0001 is shown as <0.0001."
+    }
+   ]
+  },
+  {
+   "item": "raf79c4842893",
+   "paragraph": "As set out here, demographics table: no comparison between treatments. Subjects who discontinued the study early are left out of it.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "rafb6004bf936",
+   "paragraph": "Study day 1 will be the subject's reference start date (DM.RFSTDTC).",
+   "question": "Which date is study day 1?",
+   "alternatives": [
+    {
+     "id": "treatment_start",
+     "rule": "Study day 1 is the treatment start date."
+    },
+    {
+     "id": "dm_rfstdtc",
+     "rule": "Study day 1 is the reference start date of the subject (DM.RFSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "rb504ad87d2d8",
+   "paragraph": "Each post-baseline record goes to the analysis visit whose target day lies nearest to it, the earlier visit being chosen when two are equally near. The visits are \"Week 2\" with target day 15; \"Week 4\" with target day 29; \"Week 8\" with target day 57. Subjects who discontinued the study early are left out of it.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "rb882d2e13bfe",
+   "paragraph": "The demographics table will contain no comparison between treatments. Subjects who discontinued the study early are left out of it.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "rb952d150a0f9",
+   "paragraph": "In the vital signs table by visit, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+   "question": "How many decimals does each statistic have? (for the vital signs table by visit)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the vital signs table by visit, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the vital signs table by visit, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rbacdffb2d9a1",
+   "paragraph": "As set out here, demographics table, comparison of treatments: analysis of variance (continuous rows), Fisher's exact test (categorical rows). Subjects who discontinued the study early are left out of it.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "rbf73ba88ed41",
+   "paragraph": "As set out here, race groups (\"Other\" for any value not listed): \"WHITE\" as \"White\"; \"BLACK OR AFRICAN AMERICAN\" as \"Black\".",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rc34eb46ad7c8",
+   "paragraph": "Post-baseline records are assigned to analysis visits by these study day windows: \"Week 2\" with target day 15 from day 8 to day 21; \"Week 4\" with target day 29 from day 22 to day 42.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "rc9febbd659ba",
+   "paragraph": "The analysis set of the adverse event table by system organ class and preferred term is the randomized set.",
+   "question": "Which analysis set does the output use? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "rcb341e751259",
+   "paragraph": "Randomized subjects who have one or more post-baseline values of the vital sign SYSBP make up the randomized set.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rcbd9153b50ed",
+   "paragraph": "The efficacy-evaluable set will be the analysis set used for the demographics table.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "rd0c4826ec75f",
+   "paragraph": "Listed in this order, the rows of the demographics table are HEIGHTBL.",
+   "question": "Which characteristics does the demographics table show, in which order?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "The rows of the demographics table are, in this order, <rows>.",
+     "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rd468015b7f06",
+   "paragraph": "A preferred term is shown only when at least 5 percent of the subjects of an arm have it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rdb0a0e9df617",
+   "paragraph": "Each post-baseline record goes to the analysis visit whose target day lies nearest to it, the earlier visit being chosen when two are equally near. The visits are \"Week 2\" with target day 15; \"Week 4\" with target day 29; \"Week 8\" with target day 57.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "rdb19253b4d1c",
+   "paragraph": "An adverse event that has no analysis start date will be treated as treatment-emergent.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "rdb68dfabba1f",
+   "paragraph": "The planned outputs include the adverse event table by system organ class and preferred term.",
+   "question": "Is the output part of the planned outputs of the study? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the adverse event table by system organ class and preferred term.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "rdb91912b528a",
+   "paragraph": "A subject of the safety set belongs to the efficacy-evaluable set if the subject has at least one post-baseline record in each of the questionnaires \"CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)\".",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rdbc58fa9f1ed",
+   "paragraph": "Study day 1 is the treatment start date.",
+   "question": "Which date is study day 1?",
+   "alternatives": [
+    {
+     "id": "treatment_start",
+     "rule": "Study day 1 is the treatment start date."
+    },
+    {
+     "id": "dm_rfstdtc",
+     "rule": "Study day 1 is the reference start date of the subject (DM.RFSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "re4471593cf86",
+   "paragraph": "The vital signs table by visit presents the parameters SYSBP, DIABP, PULSE at the analysis visits \"Baseline\", \"Week 2\", \"Week 4\", \"End of Treatment\". Subjects who discontinued the study early are left out of it.",
+   "question": "Which parameters and analysis visits does the vital signs table show?",
+   "alternatives": [
+    {
+     "id": "stated_lists",
+     "rule": "The vital signs table by visit shows the parameters <parameters> at the analysis visits <visits>.",
+     "meaning": "Parameters are named by their code (PARAMCD) and visits by their analysis visit (AVISIT), each in the order of the list. Baseline and End of Treatment are analysis visits.",
+     "give": {
+      "parameters": "each item, in order",
+      "visits": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "re89b72fea981",
+   "paragraph": "Each preferred term that has one or more events appears. Subjects who discontinued the study early are left out of it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "recccd12ba9a6",
+   "paragraph": "The demographics table is not among the outputs that are planned. Subjects who discontinued the study early are left out of it.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "rfb1546028942",
+   "paragraph": "As set out here, demographics table, comparison of treatments: analysis of variance (continuous rows), Fisher's exact test (categorical rows).",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "rfbd72d244a2c",
+   "paragraph": "As set out here, in the demographics table, the mean is shown with 1 decimals, the standard deviation with 2, the median with 0, and the minimum and the maximum with 3. Subjects who discontinued the study early are left out of it.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  }
+ ],
+ "filler": [],
+ "filler_questions": [],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id, or (none)>",
+    "values": {
+     "<slot>": [
+      "<text>"
+     ]
+    },
+    "exact": true
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}

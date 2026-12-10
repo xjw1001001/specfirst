@@ -1,0 +1,556 @@
+{
+ "items": [
+  {
+   "item": "r004461ee91d4",
+   "pick": "protocol_order",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r012fd637e59d",
+   "pick": "last_analysis_visit",
+   "values": {
+    "after": [
+     "2"
+    ]
+   },
+   "exact": false
+  },
+  {
+   "item": "r015e09755333",
+   "pick": "post_baseline_records_of_scales",
+   "values": {
+    "scales": [
+     "ALZHEIMER'S DISEASE ASSESSMENT SCALE",
+     "CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)"
+    ]
+   },
+   "exact": false
+  },
+  {
+   "item": "r04c3b226d0b3",
+   "pick": "safety",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r05403621acaa",
+   "pick": "excluded",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r0991c2e9f717",
+   "pick": "at_or_after_first_dose_time",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "r0b4f05ee90ca",
+   "pick": "same_as_planned",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r0bd0558c3335",
+   "pick": "alphabetical",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r0ed32e6fa509",
+   "pick": "dm_actarm",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r130d32d99dab",
+   "pick": "last_analysis_visit",
+   "values": {
+    "after": [
+     "2"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r18c38b8a30cb",
+   "pick": "stacked",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r1be653d909dd",
+   "pick": "one_decimal_zero_blank",
+   "values": {
+    "decimals": [
+     "1"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r21b415387fb8",
+   "pick": "soc_alpha_pt_descending_in_column",
+   "values": {
+    "column": [
+     "Xanomeline High Dose"
+    ]
+   },
+   "exact": false
+  },
+  {
+   "item": "r26c6a60571ff",
+   "pick": "post_baseline_records_of_scales",
+   "values": {
+    "scales": [
+     "CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r281909475324",
+   "pick": "dm_rfstdtc",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r31dd1234f68a",
+   "pick": "last_on_or_before_first_dose_date",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "r3c5fc3d84f73",
+   "pick": "last_on_or_before_first_dose",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r42275860a409",
+   "pick": "ascending_dose_placebo_first",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "r4d16bda2064e",
+   "pick": "at_or_after_first_dose_time",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r4f642b82b99d",
+   "pick": "one_decimal_always",
+   "values": {
+    "decimals": [
+     "1"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r587c1ce74db1",
+   "pick": "side_by_side",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "r59b9b1034af9",
+   "pick": "last_on_or_before_first_dose",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "r60394cb782c5",
+   "pick": "at_visit",
+   "values": {
+    "visit": [
+     "SCREENING 1"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r63e6aa01fa87",
+   "pick": "last_on_or_before_first_dose",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r66ccd0a8afef",
+   "pick": "at_visit",
+   "values": {
+    "visit": [
+     "SCREENING 1"
+    ]
+   },
+   "exact": false
+  },
+  {
+   "item": "r682271452bdc",
+   "pick": "randomized",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "r6a360e46cd36",
+   "pick": "post_baseline_records_of_scales",
+   "values": {
+    "scales": [
+     "ALZHEIMER'S DISEASE ASSESSMENT SCALE",
+     "CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r6d7da5b52e64",
+   "pick": "attended_visit",
+   "values": {
+    "visit": [
+     "WEEK 24"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r6d8b49322dfd",
+   "pick": "scheduled_baseline_visit",
+   "values": {
+    "visit": [
+     "Screening"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r732726d17836",
+   "pick": "treatment_start",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r73dd6a53d628",
+   "pick": "randomized",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r73ec923d9f5a",
+   "pick": "soc_alpha_pt_descending_in_column",
+   "values": {
+    "column": [
+     "Total"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r76c46a479cda",
+   "pick": "one_decimal_always",
+   "values": {
+    "decimals": [
+     "0"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r7957ecdf8131",
+   "pick": "safety",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "r7d19a6335037",
+   "pick": "last_before_first_dose",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r7f251e9f1b9c",
+   "pick": "nominal_visit",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r84596e395eda",
+   "pick": "protocol_windows",
+   "values": {
+    "windows": [
+     "Week 2",
+     "15",
+     "8",
+     "21",
+     "Week 4",
+     "29",
+     "22",
+     "42"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r87dc6fd2ffe6",
+   "pick": "last_analysis_visit",
+   "values": {
+    "after": [
+     "1"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r8cf2f34f6494",
+   "pick": "last_on_or_before_first_dose_date",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r8ecdf42bd751",
+   "pick": "scheduled_baseline_visit",
+   "values": {
+    "visit": [
+     "BASELINE"
+    ]
+   },
+   "exact": false
+  },
+  {
+   "item": "r8ed454078264",
+   "pick": "at_visit",
+   "values": {
+    "visit": [
+     "Screening"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "r8f1d4eb5cc4f",
+   "pick": "compete",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "r91fe22211747",
+   "pick": "last_before_first_dose",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r946b9413001b",
+   "pick": "none",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r954038d76575",
+   "pick": "ascending_dose_placebo_first",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r999f8045dd5c",
+   "pick": "one_decimal_always",
+   "values": {
+    "decimals": [
+     "1"
+    ]
+   },
+   "exact": false
+  },
+  {
+   "item": "r9ac6536c7f5b",
+   "pick": "last_on_treatment_value",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r9ad31da6b6e3",
+   "pick": "safety",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r9d5d7cf85aec",
+   "pick": "planned",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "r9e1f7c55d4b2",
+   "pick": "last_on_treatment_value",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "ra67d8fc0058b",
+   "pick": "soc_alpha_pt_descending_in_column",
+   "values": {
+    "column": [
+     "Xanomeline High Dose"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "ra9619738165b",
+   "pick": "last_ex_end_date",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rac21ccfb6525",
+   "pick": "first_of_month_not_before_first_dose",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rae03b0c8145d",
+   "pick": "same_as_planned",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "rb161880bce74",
+   "pick": "scheduled_baseline_visit",
+   "values": {
+    "visit": [
+     "BASELINE"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "rb46f03623915",
+   "pick": "compete",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rb66c6551fdfe",
+   "pick": "last_ex_start_date",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rba994eacdb8a",
+   "pick": "efficacy",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rbffeae9e7f0d",
+   "pick": "ascending_dose_placebo_first",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rcf8e210ccf25",
+   "pick": "first_of_month",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rcfc1ac900acd",
+   "pick": "nominal_visit",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "rd71eabe9af63",
+   "pick": "last_ex_end_date",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "rd85ef398b206",
+   "pick": "not_completed",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rdb59406d9f9a",
+   "pick": "on_or_after_first_dose_date",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rdd06222a6373",
+   "pick": "actual",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "re2bfc5d583bb",
+   "pick": "planned",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "re7a2d51d272e",
+   "pick": "at_visit",
+   "values": {
+    "visit": [
+     "SCREENING 1"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "re95d78bd4352",
+   "pick": "first_of_month_not_before_first_dose",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "rf31655145df7",
+   "pick": "last_analysis_visit",
+   "values": {
+    "after": [
+     "2"
+    ]
+   },
+   "exact": true
+  },
+  {
+   "item": "rf5cdd72045ff",
+   "pick": "randomized",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rf70fa0a527f7",
+   "pick": "dm_rfstdtc",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "rfb3e07ba82bf",
+   "pick": "not_completed",
+   "values": {},
+   "exact": false
+  },
+  {
+   "item": "rfc0e2517e2ef",
+   "pick": "first_day_of_month",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rfc3557c16d45",
+   "pick": "side_by_side",
+   "values": {},
+   "exact": true
+  },
+  {
+   "item": "rfd84ae432954",
+   "pick": "safety",
+   "values": {},
+   "exact": true
+  }
+ ],
+ "filler": []
+}
