@@ -235,26 +235,28 @@ verdicts that moved: 1
 Pass 5 found a decimal comma before three digits read as a comma between
 groups of three: "p 0,050" was "p 50", against what the header and
 ADR-032 said (F29). A comma now joins groups of three only after a first
-group that is not 0: "0,050" is 0, a comma and 050; "1,000" is still
-1000, and "1,500" written with a decimal comma is 1500 (the limit). A
-word of a relation after "or" is read with it, so "4 points or more" is
-not "4 points more than at baseline", nor "4 points or less" "4 points
-less than at baseline" (F27). That also reads the gap's example of pass
-4; the gap is wider than a bound (F28): around a number said again, a
-bound, a sign or a mark is not read where it stands again, so "Weeks 2
-and 4: more than 2 and 4 points" against "Weeks 2 and 4: 2 and more
-than 4 points" is accepted, and so are a "minus" and a percent moved
-the same way (`test_a_number_said_again_is_read_once_the_known_gap`
-holds the three today, and each differs with the weeks apart). A count
-written onto its letter or with a bracket ("N86", "N (86)") is no count:
-the limit names it (F30), as it names "than" and "percent".
+group that does not begin with 0: "0,050" is 0, a comma and 050; "1,000"
+is still 1000, and "1,500" written with a decimal comma is 1500 (the
+limit). A word of a relation after "or" is read with it, so "4 points or
+more" is not "4 points more than at baseline", nor "4 points or less" "4
+points less than at baseline" (F27). That also reads the gap's example
+of pass 4; the gap is wider than a bound (F28): around a number said
+again, a bound, a sign or a mark is not read where it stands again, so
+"Weeks 2 and 4: more than 2 and 4 points" against "Weeks 2 and 4: 2 and
+more than 4 points" is accepted, and so are a "minus" and a percent
+moved the same way
+(`test_a_number_said_again_is_read_once_the_known_gap` holds the three
+today, and each differs with the weeks apart). A count written onto its
+letter or with a bracket ("N86", "N (86)") is no count: the limit names
+it (F30), as it names "than" and "percent".
 `test_what_pass_5_of_the_review_found_differs` holds the pairs of F29
-and F27 both ways, and `test_a_comma_joins_groups_of_three_after_a_first_group_that_is_not_0`
+and F27 both ways, and
+`test_a_comma_joins_groups_of_three_after_a_first_group_that_is_not_0`
 holds "1,000". Planted first: on the code of `f876276` the new tests
 fail (4 of the first 5 pairs, the comma test, and the marks test with
-"or less"; the sixth pair, the gap's example of pass 4, was the case
-the test of the gap held accepted there), and pass on the fix (in
-memory, calling the tests, no lock). The two fixes move no verdict of the
+"or less"; the sixth pair, the gap's example of pass 4, was the case the
+test of the gap held accepted there), and pass on the fix (in memory,
+calling the tests, no lock). The two fixes move no verdict of the
 pilot's 42 texts (in memory, the code of `f876276` against the fix):
 
 ```text
@@ -448,6 +450,17 @@ gate too and are unchanged by this work.
 
 Added after the clean-clone gates of the final commit.
 
+## Lesson numbers
+
+The lessons of issues #43 and #39 were written as 107 to 120. At the
+merge with main `a257938` they became 149 to 162 (plus 42), and at the
+merge with main `4c86b7c` (issue #32's lessons 149 to 154) 155 to 168
+(plus 6), with their references in ADR-032, this report,
+docs/state/real.md and the comments of
+src/specfirst/machine/accepted.py. The review files keep the numbers
+they had when written: 107 to 120 in passes 1 to 7, 149 to 162 in the
+addendum to pass 7.
+
 ## Not done here
 
 - The arm map from `design.arms` (BACKLOG `i43.arm-map`), waiting for
@@ -459,3 +472,13 @@ Added after the clean-clone gates of the final commit.
   second parse of the page; the pilot's five grids were held against
   their pages by the reviewer of issue #39 (the sign-offs, role
   `reviewer`).
+- The old wording of the comma, "a first group that is not 0", stays in
+  the name of a unit test of tests/unit/test_accepted.py, in the frozen
+  header of `standard/accepted@1/accepted.yaml` and in ADR-032's
+  amendments after the fifth review pass. The code joins groups of three
+  only after a first group that does not begin with 0 ("012,500" is 12, a
+  comma and 500). The old wording claims more numbers joined than the code
+  joins, so its error falls on the side of `differs`, never of `accepted`
+  (review of issue #43, the addendum to pass 7, F37, not blocking). The
+  frozen header changes only with `accepted@2`; the test's name and the
+  approved ADR text stay with it.

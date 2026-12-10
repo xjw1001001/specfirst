@@ -424,23 +424,28 @@ Other open points:
   session's answer of 2026-12-09 was to keep read-once then. The limit
   also names a qualifier that moves, interval brackets, a marker not read
   and "MITT" in capitals. After the fifth review pass (F27 to F31): a
-  comma joins groups of three digits only after a first group that is
-  not 0 ("0,050" is not 50); a word of a relation after "or" is read
-  with it ("4 points or more" is not "4 points more than at baseline"),
-  which also reads the gap's example of pass 4, so the gap's example is
-  now "Weeks 2 and 4: more than 2 and 4 points" against "2 and more than
-  4 points" (a bound, a sign or a mark around a number said again). The
-  limit adds "than", "percent", "1,500" with a decimal comma, and the
-  counts "N86" and "N (86)". Reviewer B signed pass 5 of issue #39. After
-  the sixth review pass (F32 to F34): a qualifier of a set alone is no
-  fact the rule of `footnote_reworded` can hold (it must still be the
-  same; lesson 168); "and" before a word of a relation is read apart from
-  it (BACKLOG `i43.and-bound`, a unit test of today's verdict), and around
-  a number said again a word of the lists is not read either; code only,
-  the tree does not move. Reviewer A signed pass 7 of issue #43 (F32 to
-  F34 closed; F35 and F36, notes on wording and a test, are left for the
-  merge with F11). At the merge with main `a257938` the lessons of issues
-  #43 and #39 were renumbered from 107-120 to 149-162 (the old number plus
+  comma joins groups of three digits only after a first group that does
+  not begin with 0 ("0,050" is not 50); a word of a relation after "or" is
+  read with it ("4 points or more" is not "4 points more than at
+  baseline"), which also reads the gap's example of pass 4, so the gap's
+  example is now "Weeks 2 and 4: more than 2 and 4 points" against "2 and
+  more than 4 points" (a bound, a sign or a mark around a number said
+  again). The limit adds "than", "percent", "1,500" with a decimal comma,
+  and the counts "N86" and "N (86)". Reviewer B signed pass 5 of issue
+  #39. After the sixth review pass (F32 to F34): a qualifier of a set
+  alone is no fact the rule of `footnote_reworded` can hold (it must still
+  be the same; lesson 168); "and" before a word of a relation is read
+  apart from it (BACKLOG `i43.and-bound`, a unit test of today's verdict),
+  and around a number said again a word of the lists is not read either;
+  code only, the tree does not move. Reviewer A signed pass 7 of issue #43
+  (F32 to F34 closed; F35 and F36, notes on wording and a test). F35 and
+  F36 were answered in `e7608a5` (ADR-032, Point 12), and a fresh reviewer
+  signed the addendum to pass 7 on it; its F37, not blocking: the old
+  wording "a first group that is not 0" stays in a unit test's name, the
+  frozen header of `accepted@1` and ADR-032's amendments of pass 5, and
+  claims more numbers joined than the code joins (its error falls on
+  `differs`). At the merge with main `a257938` the lessons of issues #43
+  and #39 were renumbered from 107-120 to 149-162 (the old number plus
   42), with their references; the review files keep the old numbers. At
   the merge with main `4c86b7c` (issue #32's lessons 149 to 154) they
   became 155-168 (plus 6 again); the review files keep the numbers they
