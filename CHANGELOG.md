@@ -35,7 +35,10 @@ first commit.
   natural form.
 - The scorer (reading, build, attribution), the reader harness with its
   isolation checks, run records with the hash of each unit, the input set
-  of a run and leak proofs, and a kept dry run.
+  of a run and leak proofs, and a kept dry run. From read-1b and read-1c
+  an output's identity (its table family and variant ID), the plan scored
+  by recall and precision over variant IDs, and a verdict per part of an
+  output (titles, column headers, row labels, cells, footnotes).
 - The reader through the public API: answers read back by slot type, a
   cache of answers with a replay that sends nothing, failures recorded and
   never scored, and a cost ledger per round. From read-3a the provenance
@@ -101,6 +104,7 @@ first commit.
 - ADR-029: Version 4 of the standard: a review state, the subjects of ADSL, known ambiguous wording, design features by definition
 - ADR-030: What reads version 4: a build that refuses unreviewed decisions, two scores, one review list, a reader that asks, the stated design of a kit
 - ADR-031: Run record version 2: the hash of a unit, the input set of a run, and leak proofs that do not rely on the reader
+- ADR-033: Which output an output is, the plan as a score, and the parts of an output (read-1b, read-1c)
 - ADR-034: Resource gates in code, a scan of what a push sends, a bounded end of the clean-clone script (issues #49 and #54, review finding N1 of clone-cleanup)
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
@@ -129,7 +133,8 @@ docs/reports/:
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`, `catalog-4a`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
-- read: `read-1a`, `read-2a`, `read-2b`, `read-2c`, `read-3a`
+- read: `read-1a`, `read-1b`, `read-1c`, `read-2a`, `read-2b`, `read-2c`,
+  `read-3a`
 - ops: `ops-1`
 - repo: `repo-1`
 - methods: `issue-32`
