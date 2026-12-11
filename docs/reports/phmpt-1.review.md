@@ -1,0 +1,448 @@
+# phmpt-1 A reproduction kit on mRNA-1273-P201 Day 57: independent review, pass 1
+
+- Reviewer: an independent agent with a fresh context (rule R7). I wrote
+  none of phmpt-1 and took no part in its sessions.
+- Date: 2026-12-11.
+- Commit reviewed: `faff084` on track/phmpt (the checkout at it, clean).
+  The change is `git diff cf80a27...faff084` and
+  `git log --no-merges 37d4aeb..faff084`, with the six merges of main
+  (`308f777`, `a365922`, `d80fdf8`, `ba7fa23`, `e24497f`, `faff084`).
+- The report reviewed: the draft of the report (the text to be
+  committed); `docs/reports/phmpt-1.md` at `faff084` was read as the
+  older text. The gate's outputs: the kept log of ba7fa23 (its
+  `clone/gate.log`, `clone/phmpt.xml` and `clean-clone.log`);
+  `build/gates/phmpt-1/` of the checkout was still that run, byte for
+  byte, when read.
+
+## Files read
+
+- CLAUDE.md; docs/decisions/ADR-042.md (decisions 5 to 12), ADR-043.md,
+  ADR-047.md (whole); docs/state/phmpt.md; docs/reports/phmpt-1.md; the
+  draft of the report; docs/reports/real-6.review.md (for the form).
+- src/specfirst/reproduce.py (whole); fetch.py (the source of zips,
+  L1-L448); kit.py (the diff, parse_kit, pin_problems, lock,
+  tracked_data_problems); xpt.py (whole); the diffs of sources.py,
+  gates.py and compile/backlog.py; score/candidate.py L210-L240 and
+  L470-L512 (the failure messages).
+- kits/mrna-1273-p201-d57/kit.yaml, README.md, gold/decisions/p201.jsonl
+  (all 30 records), gold/exceptions.yaml (all 51 entries);
+  standard/BACKLOG.yaml (the 17 records `ph.*` and the 12 dataset
+  records); the catalog@3 entries the gold names (ae.teae.no_start,
+  bds.baseline.rule, demo.baseline.record, demo.age.groups,
+  bds.timepoint.handling, bds.unscheduled.use, bds.window.table,
+  bds.window.tiebreak, trt.end.source).
+- third_party/sources.yaml, third_party/SOURCES.md, PLAN.md appendix A,
+  CHANGELOG.md (the diffs).
+- tests/phmpt/test_reproduce_phmpt.py (whole); the changed parts of
+  tests/unit/test_reproduce_mask.py, test_reproduce_participants.py,
+  test_fetch_zips.py, test_fetch.py, test_xpt.py, test_sources.py and
+  test_reproduce.py.
+- The sponsor programs the kit names as documents of kind `sponsor`
+  (3819344-3819357-ad.txt, 3819212-3819221-a10.txt,
+  3819222-3819230-a20.txt, 3819306-3819316-a20.txt,
+  3819489-3819494-mad.txt) and the macro file 3819327-3819335-ada.txt:
+  the lines each gold record and each exception cites, and the lines
+  around them. Below, "ad", "mad" and "ada" are the files of those
+  endings, "ADAE" and "ADVS" with a line number are the programs
+  3819222-3819230-a20.txt and 3819306-3819316-a20.txt, and a bare line
+  number in an ADVS entry is of the ADVS program.
+- The kit's XPT tables (DM, DS, EX, SV, VS, AE; the sponsor's ADSL, ADAE
+  and ADVS) and our build's tables, by script only, printing counts.
+- build/reproduce/mrna-1273-p201-d57/report.txt and report.json.
+
+## Method
+
+- Git: Windows git on the checkout, read only. Python: only under WSL,
+  from scripts kept outside the checkout whose first line enters the
+  checkout and sources scripts/env.sh, niced; no package installed.
+- The programs and the tables were read by script from the fetch cache
+  (read only; the same bytes as the assembled kit, each member pinned by
+  SHA-256 in kit.yaml); the identifier scan of question 4 read DM and the
+  sponsor's ADSL of the assembled kit. Every script printed counts,
+  masked keys or program lines. Before printing program lines I checked
+  that the five cited programs hold none of DM's subject identifiers or
+  sites (0 hits).
+- Run: single files of tests/unit only (question 9). Not run: a gate,
+  `make test`, `specfirst reproduce`, tests/phmpt, tests/reproduce,
+  tests/pilot. Nothing was fetched; no web request was made.
+- Not reviewed in this pass: the markers `@@VERDICT`, `@@REVIEW`,
+  `@@GATEF`, `@@RUNSF`, `@@LIGHTF`, `@@TOUCHEDF`, `@@A5F` and
+  `@@NLESSONS` of the draft of the report and the runs on `faff084`
+  they stand for (F11).
+
+## The merges
+
+- For every file only one side changed, each merge's result equals that
+  side. `a365922`, `d80fdf8`, `ba7fa23` and `e24497f` equal git's own
+  `git merge-tree --write-tree` of their parents.
+- `308f777` differs from merge-tree only in CHANGELOG.md, where both
+  sides' lines are kept, ADR-045 then ADR-047 (CHANGELOG.md:117-118).
+  Right.
+- `faff084` differs from merge-tree only by the four conflict-marker
+  lines in src/specfirst/kit.py:
+
+      $ git merge-tree --write-tree --name-only e24497f cf80a27 | head -2
+      a06676825f92ce31b625d3fb6bad979ccae2c4ac
+      src/specfirst/kit.py
+      $ git diff a06676825f92ce31b625d3fb6bad979ccae2c4ac faff084 --stat
+       src/specfirst/kit.py | 4 ----
+       1 file changed, 4 deletions(-)
+
+  The call that makes the `Kit` (kit.py:500-511) passes read-1b's
+  `features` and phmpt-1's `mask` and `keys`, all by keyword, and each
+  field has a default (kit.py:146-162); there is
+  no positional `Kit(` call. Parsed after the merge: cdiscpilot01 has
+  its 10 features and 10 variants, mrna-1273-p201-d57 its mask
+  `[USUBJID]` and the keys of ADVS, pharmaverse-generic neither.
+  `tests/unit/test_kit.py` 42 passed, `tests/unit/test_outputid.py` 31
+  passed. In gates.py the key of `ctx.made` became `reproduce <kit>`,
+  which nothing else reads. `read_folder` now skips nested paths; no
+  file of pharmaverse-generic is nested, so real-6's kit reads the same.
+  Nothing of read-1b or of phmpt-1 behaves differently than on either
+  side. The resolution is right (one tree id in the report is not
+  reproducible: F6).
+
+## Answers to the questions
+
+1. Exceptions. I read the cited lines of every entry against the
+   program; class, cause and backlog record agree except ADAE's TRTA
+   (F1).
+   - `input`, ADAE[0] (exceptions.yaml:60-69): the 84 rows only ours
+     has are of 44 subjects, all in the sponsor's ADSL, all of AECAT
+     REACTOGENICITY (AE holds 153 such records, the reference keeps 69),
+     none with a missing AETERM. The program's filters of AE rows are
+     ADAE L107 (a missing AETERM, or REMOVEFL Y, which comes from SUPPAE
+     by the macro `%revsupp`, L64-L72), `%mergeadsl` (mad L74-L78,
+     `if a & b`, ADSL subjects: all 44 are) and `%trta` (mad L209-L211,
+     `if a`). So the only released line that can drop them is REMOVEFL
+     of SUPPAE, which the kit does not hold: the class as the file
+     defines it (exceptions.yaml:32-33, "the program read an input the
+     kit does not hold") is right, and the comment says what the kit can
+     show. The draft says more (F2).
+   - `input`, ADVS[3] (exceptions.yaml:288-296): 96 rows of 12 subjects
+     in ADSL (ours has 128 rows of the visit; the other 32, of 4
+     subjects outside ADSL, fall under ADVS[0]); VSCAT and VSSTAT are
+     blank; all 96 are dated before the subject's informed consent, and
+     they are the only VS records of the kinds the program keeps, of
+     ADSL subjects, dated before it; the sponsor's ADVS has 0 records of
+     the visit. No released line drops them: ADVS L133-L134 drop
+     only REACTOGENICITY and NOT DONE; L139-L141 keep ADSL subjects;
+     `%mergeadsl` `if a & b`; `%trta` `if a`; `%ADaM_Dataset_Update`
+     (ada L196-L198) `if a`. The program reads its VS and SUPPVS through
+     `%revsupp` (ADVS L121-L128), a macro that is not among the
+     released programs; the comment's "no line of the program" holds for
+     the released lines only (F2).
+   - Other classes (sample of each, and most entries): ADSL[0]
+     enrolled subjects (ad L332-L333) catalog_gap; ADVS[1], [2]
+     (L130-L135, `ph.vs-records-left-out`); ADVS[6] AVISIT form; ADVS[8]
+     AVISITN relabel {1: 0} (L26-L38, L309, L322); ADVS[9], [10]
+     unscheduled (L312-L341, L366-L379); ADVS[14] to [16] BASE and
+     CHG; ADAE[9], ADSL[12], ADVS[24] not_in_reference: each cause is
+     the program's, each class fits, each backlog reason says the rule
+     of the cited lines. The ADAE[1] cause does not (F1).
+2. Gold records. Each of the 30 records' quotes is one to three names
+   that stand in the cited lines (read line by line; the record check
+   also holds it). Default evidence holds: EXSTDTC and EXENDTC are of
+   length 16 on all 1187 records each, so nothing is completed; the last
+   EXENDTC date equals RFXENDTC for 600 of 600 subjects with an end;
+   RACEGR1 is not in the reference (demo.race.pooling);
+   bds.window.tiebreak matches L371-L379. Three stated records rest on
+   lines that state only part of the program's rule (F5).
+3. Can the check be satisfied without an explanation? Not by phmpt-1's
+   changes: `pin: column` pins more than the share, never less; it is
+   accepted only for `cells` or a `rows` entry of rows built; H6 and H9
+   hold both directions. The proofs are those real-6's review signed.
+   The participant checks have gaps the draft half states (F3).
+4. Participants. The mask is the rank among the sorted union of the
+   column's values over all six tables (reproduce.py:538-544, called
+   with both sides at reproduce.py:1142); test_reproduce_mask.py holds
+   it (16 passed). The scan read DM's and ADSL's identifiers (distinct:
+   USUBJID 1090, SUBJID 1090, SITEID 8, INVNAM 6, RANDNUM 600) and
+   counted hits per file in build/gates/phmpt-1/ and its clone/, the
+   kept log of ba7fa23, build/reproduce/mrna-1273-p201-d57/, the old
+   report, the draft of the report, the draft of the state and the 27
+   changed files: USUBJID, SUBJID, SITEID and INVNAM 0 hits in every
+   file; the RANDNUM hits are 4-digit numbers of other meaning (line
+   numbers, counts, hex digests). No ISO date in a log or report equals
+   a date of DM or ADSL; the only such dates are two planted test lines
+   (F10). report.json holds names, counts and digests only. The only
+   lines naming rows by key are H1's two masked keys (F12). Every
+   pinned share spans at least 12 subjects (F3).
+5. Plants. H1 to H9 each assert the problem they claim
+   (test_reproduce_phmpt.py:137-251): H6 refuses a share pin of 2
+   values; H9 changes ours in one of the two cells of ADAE's TRTA and
+   asserts "our values in its 385 cells are not those pinned"
+   (L199-L213), as the base session asked. `ours-stated` holds 16
+   statements (L282-L336) but not the comments of four pinned entries
+   (F4).
+6. The fetch. Each zip is checked by a HEAD for status 200, size and
+   ETag before any range (fetch.py:313-326, 390-393); each range is
+   asked with If-Match, and 412 fails (fetch.py:245-273); each member is
+   read to its end through zipfile, which checks its CRC-32
+   (fetch.py:334-351), written as `.part` then renamed, then held to its
+   SHA-256 (fetch.py:400-405); `--verify` asks nothing of the web and
+   refuses a file no kit names (fetch.py:367-381). A changed object
+   fails with the base's words (fetch.py:309-310) but the words miss a
+   step (F7). All 44 `from:` names of kit.yaml name a member of
+   mRNA-1273-P201 Day 57 (6 in md-production-040125.zip, 38 in
+   md-production-050125.zip); nothing of BNT162-01 or another trial is
+   written to the cache. The reader reads more bytes than the members
+   (F8). The zips' pin recomputed equals kit.yaml and SOURCES.md.
+   test_fetch_zips.py 37 passed, test_sources.py 20, test_fetch.py 14.
+   No unit test runs `UrlHttp` (F9).
+7. Domain points SME-86 to SME-90. Each option is an alternative of the
+   catalog entry it names, or the backlog record; each recommendation is
+   the stated or default record; the sources stand in the cited lines.
+   The counts agree with each other and with the report: SME-86
+   4800 - 607 = 4193 baselines of Visit 1 Day 1 PRE-DOSE, ours equal to
+   the sponsor's; SME-87 "none of the 109" holds by `ours-stated` and
+   the cells proof; SME-88's groups include rows only ours has, as the
+   draft says; SME-89 600/600/600; SME-90 9038 = 4800 + 45 + 4193 in
+   ADVS and 2 in ADAE. `sme_numbers` counts what its labels say
+   (test_reproduce_phmpt.py:338-400); it prints and asserts nothing,
+   which the draft does not claim otherwise. SME-90's option B
+   misstates ADAE's rule (F1); SME-86's prose claims a little more than
+   its count (F13).
+8. Tracked files. The 27 changed files and the draft of the report hold
+   no non-ASCII byte, no CR, no Windows user path, no e-mail address,
+   no key or token; the commit messages are clean. kit.py's
+   `tracked_data_problems` refuses a committed `.xpt`; the kit folder
+   holds only kit.yaml, README.md and its two gold files. Claims the
+   code or outputs do not show: F2, F4, F6, F7, F8, F11.
+9. Reruns. Of docs/reports/phmpt-1.md, commands 01, 03 to 15, 02 (the
+   `python -c` on gold/exceptions.yaml: 51 entries, 19 with `pin`, 45
+   digests), 19 to 21 and 27 give the output shown; 16, 17, 18 and 30
+   differ only as expected for the older text (timings, commit, clone
+   name, 2502/101 against 2536/106 tests). Of the draft of the report,
+   every read-only command gives the output shown except the merge-tree
+   (F6); its grep of the planted defects equals the kept log of
+   ba7fa23. Unit tests, niced, one file each:
+
+       tests/unit/test_reproduce_mask.py          16 passed in 2.71s
+       tests/unit/test_reproduce_participants.py  26 passed in 5.37s
+       tests/unit/test_kit.py 42 passed; test_outputid.py 31 passed
+       tests/unit/test_fetch_zips.py 37 passed; test_sources.py 20
+       passed; test_fetch.py 14 passed
+
+## Findings
+
+### F1. ADAE's TRTA: the program's rule is the dose the event refers to, not the dose it follows (not blocking)
+
+Evidence: `%trta` takes the dose from a variable MDOSREF where the
+dataset has one (mad L196-L204, L217-L219); only without one does it
+compare the analysis datetime with the doses (mad L220ff). ADAE sets
+MDOSREF from AEREFID, the dose an event is recorded against (ADAE
+L172-L173), then calls `%trta` (ADAE L336). In the reference, AEREFID
+names a dose on 299 of 301 records; MDOSREF and TRTA are blank on the
+same 2 records, which are the 2 records of TRTEMFL blank. The cells and
+the class are right on this data, but the text is not the program's
+rule for ADAE: exceptions.yaml:70-74 ("the dose an event follows ...
+(the macro trta)"), standard/BACKLOG.yaml:527 (`ph.trta-by-dose`, "the
+dose a record follows") and 531 (`ph.dose-reference`), ADR-047.md:200-203
+(SME-90) and the draft of the report, SME-90 option B (L365-L366). For
+ADVS the text is right: ADVS sets MDOSREF by time (ADVS L191-L202).
+Fix: say in the ADAE entry and in both backlog records that ADAE's TRTA
+is the treatment of the dose AEREFID names (missing where it names
+none), ADVS's that of the dose a record follows; give SME-90 the same
+two rules and the source 3819222-3819230-a20.txt L172-L173, and tell
+the base session so docs/state/sme-review.md carries the corrected
+option B.
+
+### F2. The class `input`: the draft says more than the kit shows (not blocking)
+
+Evidence: the draft of the report, L153-L155: ours holds 84 records
+"every one of category REACTOGENICITY with SUPPAE REMOVEFL"; the kit
+holds no SUPPAE, so REMOVEFL Y on these 84 is an inference from ADAE
+L107, not a fact the kit shows (exceptions.yaml:60-64 says it rightly).
+The draft's "What the checks do not cover" (L694-L697) says `input`
+means the reference "was made from other input than the release's
+SDTM"; exceptions.yaml:32-33 defines it as an input the kit does not
+hold, and whether SUPPAE and SUPPVS are members of the release is not
+stated anywhere (ADR-047 does not name them). For ADVS[3] the drop must
+be inside `%revsupp` (ADVS L121-L128) or in the program's own VS; that
+macro is not released.
+Fix: in the draft, "84 records more, of category REACTOGENICITY, that
+the program drops by REMOVEFL of SUPPAE (3819222-3819230-a20.txt
+L64-L72, L107), which the kit does not hold"; define `input` in "What the checks do not cover" as
+exceptions.yaml does, and say whether SUPPAE and SUPPVS are in the
+release (if they are, a later kit can fetch them). In ADVS[3]'s
+comment, "no released line ... (it reads VS and SUPPVS by the macro
+`%revsupp`, L121-L128, which is not released)".
+
+### F3. The participant checks have gaps beyond the one the draft states (not blocking)
+
+Evidence: `participant_problems` (reproduce.py:861-886) tests the
+conditions and `absent`, and pins of fewer than 10 values. It does not
+read a relabel's `map`: a date or an identifier as a map key passes.
+Its date test (`_DATE`, reproduce.py:858) looks for `NNNN-NN` in a str
+value; a `matches` with another separator (a dot for the hyphen) holds a
+date and passes. FEWEST_PINNED counts values (cells or rows), not
+participants: ten rows of one subject pass. A build failure is raised
+unmasked (reproduce.py:1065; its messages, score/candidate.py, hold no
+value, so nothing leaks today). The draft (L700-L703) states only that
+a controlled term one participant holds passes, and that the review
+reads the exceptions for it. I did: one of the two values of ADSL's
+DCSREAS map (exceptions.yaml:189-194) is held by a single subject of
+600; it is a controlled term with no key, date or count, and singles
+out no one. Every pinned share spans at least 12 subjects (ADAE[0] 84
+rows of 44; ADVS[3] 96 of 12; VSALL 51 of 32; unscheduled ANL01FL 60 of
+12, AVISIT 109 of 22; ITTFL N 1615 of 211; Screening 4845 of 600; Visit
+1 Day 1 PRE-DOSE 4193 of 599).
+Fix: test a relabel's map keys and values like a condition's values;
+refuse a `matches` pattern that could match a date (a year 19NN or
+20NN, or digit groups of 4-2-2 with any separator); count the distinct
+masked subjects of a pinned share as well as its values; mask the text
+of a build failure. Each with a plant in
+tests/unit/test_reproduce_participants.py. The draft's sentence at
+L700-L703 then names what remains (a value one participant holds,
+read by the review).
+
+### F4. `ours-stated` does not hold every pinned entry's comment; the draft says it does (not blocking)
+
+Evidence: the claims of test_reproduce_phmpt.py:282-336 cover ADAE[0],
+[1], ADSL[0], [1], [3], ADVS[1] to [7], [9], [10], [14] to [16], [24].
+They do not hold the comments of the pinned entries ADSL[12] (the race
+group not pooled, TRTEDT from the last end of exposure, ARMCD and
+RFSTDTC from DM), ADAE[9], ADVS[0] (ITTFL N: the subjects ADSL leaves
+out) and of ADVS[24] beyond DTYPE. The draft says "a test holds what
+the entries' comments say they are" (L41-L42) and "the test
+`ours-stated` holds each statement on the rows it names" (L210-L212).
+Fix: add the four claims (ADVS[0]: ITTFL N exactly where the subject is
+not in the sponsor's ADSL; ADSL[12]: RACEGR1 equal to RACE, TRTEDT the
+last EXENDTC date, ARMCD and RFSTDTC equal to DM's; ADAE[9] and ADVS[24]
+what their comments state), or write "holds the comments that state our
+values, except ..." in both places.
+
+### F5. Three stated gold records rest on lines that state only part of the program's rule (not blocking)
+
+Evidence: p201.jsonl:12, demo.age.groups `stated_cuts` [18, 55] with
+the statement "with one more group below the first", cites ad
+L307-L315, where AGEGR1 is set by COHORT, two groups, not by age; equal
+on all 600 subjects, filed as a `form` relabel with no backlog record.
+p201.jsonl:14, demo.baseline.record, cites ad L506-L516, but the record
+is chosen by SDTM VSBLFL at ad L233-L238; equal on the data.
+p201.jsonl:21, bds.timepoint.handling `per_timepoint`, cites ADVS
+L378-L379 only, not L286-L287, where baseline crosses time points (that
+gap is the entry of ADVS's baseline cells,
+`ph.bds-baseline-across-timepoints`). bds.baseline.rule (ADVS L270-L273, time or date, and
+PRE-DOSE) and ae.teae.no_start (emergent unless the end precedes the
+dose, ADAE L206-L210) are the nearest alternatives, and fair.
+Fix: cite the selecting lines too (ad L233-L238; ADVS L286-L287), and
+for demo.age.groups either a backlog record (`ph.age-group-by-cohort`)
+or one sentence in the entry that the cohorts coincide with the cuts on
+this cut; mark these records as the nearest alternative, pending SME
+review, like the domain points.
+
+### F6. The draft of the report quotes a tree id that the command does not print (not blocking)
+
+Evidence: the draft, L567-L571: `git merge-tree --write-tree --name-only
+e24497f cf80a27 | head -2` shows 809637861017919c6f8a8162e1894d9b9367053a;
+run on the checkout it prints a06676825f92ce31b625d3fb6bad979ccae2c4ac
+(above). The quoted tree was made with other conflict labels (HEAD);
+it differs only in one marker line of kit.py. The diff --stat claim
+holds for both.
+Fix: replace the id with a06676825f92ce31b625d3fb6bad979ccae2c4ac in
+both lines.
+
+### F7. The words of a changed object miss the hand edit of the kit's pin (not blocking)
+
+Evidence: REPIN (fetch.py:309-310; ADR-047.md:228) says "sources.yaml,
+then `specfirst kit lock`". `kit.lock` rewrites only the `files:` block
+of kit.yaml (kit.py:747-774); `pins.sources.phmpt-p201` keeps the old
+`zips_pin` until edited by hand, and pin_problems (kit.py:554-565) then
+names the new value.
+Fix: "sources.yaml, the kit's `pins.sources` (the value `specfirst kit
+assemble` names, kit.py:599), then `specfirst kit lock`", in fetch.py
+and ADR-047.
+
+### F8. "Only the two zips' directories and the 44 members were read" overclaims (not blocking)
+
+Evidence: the draft, L73, and docs/reports/phmpt-1.md:77. The reader
+wraps the range file in a buffer of RANGE_BLOCK, 256 KiB (fetch.py:42,
+394), and its comment says a member is read in blocks of that size
+(fetch.py:40-41): each request reads up to 256 KiB, so the bytes after
+a member's end (and the directory's surroundings) are read too.
+test_fetch_zips.py:164 bounds the bytes read only below the size of the
+whole test zip plus one block. Only named members reach the cache.
+Fix: "only the directories and the byte ranges of the 44 members, each
+read in blocks of 256 KiB, so up to 256 KiB around each; only the 44
+members are written".
+
+### F9. The web side of the fetch has no unit test (not blocking, rule R5)
+
+Evidence: `UrlHttp` (fetch.py:227-273) is replaced by a fake in every
+test; its 206 check, Content-Range check, length check and 412 are
+never made to fail. urllib follows a redirect, and a redirected request
+keeps its Range and If-Match headers; a HEAD answered 301 is followed
+as a GET. An exception of zlib or EOFError from a damaged member is
+not in the tuple at fetch.py:398 and ends in a traceback (the `.part`
+is removed).
+Fix: a test with a stub opener for each check of `UrlHttp`; refuse a
+redirect in `UrlHttp` (a handler that raises), as the row names one
+bucket; add `zlib.error` and `EOFError` to the tuple at fetch.py:398.
+
+### F10. Two plants use a date that participants hold (not blocking)
+
+Evidence: the planted date of tests/phmpt/test_reproduce_phmpt.py:222
+and tests/unit/test_reproduce_participants.py:177 is held in DM by many
+subjects (RFSTDTC 22, RFENDTC 42, RFICDTC 18, RFPENDTC 5). It names no
+one and is a test value, but it is the one date of the study in the
+tracked files.
+Fix: a date outside the study, such as 1999-01-01, in both.
+
+### F11. The draft of the report: blocks to refill and markers to check (not blocking now; pass 2)
+
+Evidence: the gate blocks of the draft outside the markers (the
+`ours-stated`, SME and planted-defect greps, L214-L232, L399-L509,
+L656-L675) equal the kept log of ba7fa23, including "10 passed in
+201.24s (0:03:21)" (L674), but are introduced as the run on the clean
+clone of `faff084` (L380-L381). L590 names the kept files `$KEPT`.
+Fix: refill every such block from the run on `faff084`; fill `$KEPT`
+with a name inside the checkout or with words ("kept outside the
+checkout"), never a path outside it; then pass 2 checks the filled
+markers and blocks.
+
+### F12. The masked key is a pseudonym anyone with the release can reverse (not blocking)
+
+Evidence: S<n> is the rank of the identifier among the sorted
+identifiers of both sides (reproduce.py:538-544), so whoever holds the
+public release recovers the identifier from it. Decision 8 is kept: no
+identifier stands in the repository. H1's two masked keys are repeated
+in the draft's prose (L678) and in the logs.
+Fix: one sentence in ADR-047, decision 8 and in the kit's README that
+the mask keeps identifiers out of the repository and its logs but does
+not anonymize; drop the two keys from the prose at L678 (the log may
+keep them).
+
+### F13. Small points (not blocking)
+
+- third_party/SOURCES.md:151, the candidate row of Pilot 7 still names
+  "the range reader as the model of the fetch (R2, MIT notice kept)",
+  which decision 3 no longer takes. Fix: drop or date the clause.
+- The draft, L283: SME-86 says ours has no BASE and no CHG "and have
+  them in the program's"; the count (test_reproduce_phmpt.py:363-365)
+  tests only the sponsor's BASE; CHG is held by the cells proof of
+  ADVS[14]. Fix: "where the program's BASE is set".
+- `sponsor_quote_problem` holds a quote to one to three names that
+  stand in the lines; a SAS keyword (`if`, `merge`) passes as a name.
+  The quotes of p201.jsonl are all dataset or variable names. Fix,
+  optional: refuse the SAS keywords.
+
+## Verdict
+
+SIGNED. No finding is blocking. The merges are right, including both
+conflicts; the check is not weakened by `pin: column`, the mask or the
+participant checks; every exception's proof, class and citation stands
+against the programs except the text of ADAE's TRTA (F1); the class
+`input` holds: the 84 events are dropped by REMOVEFL of SUPPAE, which
+the kit does not hold, and no released line drops the 96 records (F2
+names the one unreleased macro); the gold quotes are names in their
+lines; the fetch is pinned by size, ETag, CRC-32 and SHA-256 and writes
+nothing of other trials; no subject identifier or site stands in any
+log, report or tracked file, and no participant's date except the
+planted test date of F10, which names no one. F1,
+F2 and F4 are text fixes that should go in before the merge to main,
+F1 to the base session for SME-90. The signature covers the code, the
+kit, the ADR and the draft of the report except its markers and the
+gate blocks of F11, which pass 2 reads once the runs on `faff084` are
+in.

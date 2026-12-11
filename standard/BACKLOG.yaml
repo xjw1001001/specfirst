@@ -524,13 +524,13 @@ records:
      reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L292-L305: the SARS-CoV-2 status at baseline (MB) and a flag of COVID-19 infection (MB, AE)"}
   - {id: ph.trta-by-dose, layer: catalog, target: "TRTA of an occurrence or a BDS record",
      kind: add an entry, status: open, adr: ADR-047,
-     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819489-3819494-mad.txt L143-L263: TRTA is the treatment of the dose a record follows, missing before the first dose; the house's TRTA is TRT01A on every record"}
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819489-3819494-mad.txt L143-L263, 3819222-3819230-a20.txt L171-L173 and 3819306-3819316-a20.txt L190-L202: TRTA is the treatment of the dose MDOSREF names, which ADAE takes from AEREFID (the dose an event is recorded against) and ADVS sets by time (the dose a record follows); missing where AEREFID names no dose, and in ADVS before the first dose; the house's TRTA is TRT01A on every record"}
   - {id: ph.ae-datetimes, layer: catalog, target: "the start and end datetimes of an adverse event",
      kind: add entries, status: open, adr: ADR-047,
      reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L118-L121 and L162-L169: ASTDTM, ASTTM and ASTTMF (H, the time of the first dose for a start completed to its date), AENDTM, AENTM"}
-  - {id: ph.dose-reference, layer: catalog, target: "the dose a record follows",
+  - {id: ph.dose-reference, layer: catalog, target: "the dose a record refers to",
      kind: add entries, status: open, adr: ADR-047,
-     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L171-L200 and L237-L275, 3819306-3819316-a20.txt L159-L206: the vaccination or follow-up stage, the most recent dose, the study day from it and a flag of 28 days after a dose"}
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L171-L200 and L237-L275, 3819306-3819316-a20.txt L159-L206: the dose a record refers to (in ADAE the dose AEREFID names, L171-L173; in ADVS the dose a record follows, L190-L202), the vaccination or follow-up stage, the most recent dose, the study day from it and a flag of 28 days after a dose"}
   - {id: ph.ae-toxicity-grade, layer: catalog, target: "the toxicity grade of an adverse event",
      kind: add entries, status: open, adr: ADR-047,
      reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L218-L231: ATOXGR and its number from AETOXGR, and a group of grades below 3 and from 3"}
@@ -555,3 +555,24 @@ records:
   - {id: ph.bds-pchg, layer: catalog, target: "the percent change from baseline (PCHG)",
      kind: add an entry, status: open, adr: ADR-047,
      reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L343-L349: PCHG of a record after baseline, where BASE is not 0"}
+  # The findings of phmpt-1's review, pass 1 (docs/reports/phmpt-1.review.md), that change
+  # code, tests or the kit's gold, left for phmpt-2 by the base session's word of
+  # 2026-12-11 (none blocking).
+  - {id: ph.participant-checks, layer: code, target: specfirst.reproduce.participant_problems,
+     kind: tighten a check, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L272 (F3), src/specfirst/reproduce.py L861: the check does not read a relabel's map, misses a date in a `matches` pattern with another separator than the hyphen, counts the values of a pin and not the participants (FEWEST_PINNED), and a build failure is raised unmasked; each fix with a plant in tests/unit/test_reproduce_participants.py. Nothing leaks in this kit: the review read every condition, map and pin of kits/mrna-1273-p201-d57/gold/exceptions.yaml against the kit's data by script, printing counts only (every pinned share spans 12 subjects or more; the one value of ADSL's DCSREAS map that a single subject holds is a controlled term with no key, date or count), and its scan of every log and report of the gate for the identifiers and sites of the sponsor's DM found 0 hits"}
+  - {id: ph.gold-citations, layer: docs, target: "kits/mrna-1273-p201-d57 gold/decisions/p201.jsonl",
+     kind: fix citations, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L316 (F5), kits/mrna-1273-p201-d57/gold/decisions/p201.jsonl L12: three stated records cite only part of the program's rule: demo.age.groups (the program sets AGEGR1 by COHORT, ad L307-L315, which coincides with the cuts on this cut: a backlog record or a sentence in its entry), demo.baseline.record (the record is chosen by VSBLFL at ad L233-L238) and bds.timepoint.handling (ADVS L286-L287); cite the selecting lines and mark them as the nearest alternative, pending SME review"}
+  - {id: ph.fetch-web-tests, layer: code, target: specfirst.fetch.UrlHttp,
+     kind: add tests, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L371 (F9, rule R5), src/specfirst/fetch.py L227: the 206, Content-Range, length and 412 checks of UrlHttp never fail in a test; urllib follows a redirect and keeps Range and If-Match, and follows a HEAD answered 301 as a GET; zlib.error and EOFError of a damaged member are not caught where a member is read. A stub opener for each check, a redirect refused, both errors caught"}
+  - {id: ph.plant-dates, layer: code, target: "tests/phmpt/test_reproduce_phmpt.py, tests/unit/test_reproduce_participants.py",
+     kind: change a test value, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L384 (F10), tests/unit/test_reproduce_participants.py L177: the date the participant plants use is one that subjects of DM hold; it names no one, but a date outside the study (1999-01-01) keeps every date of the study out of the tracked files"}
+  - {id: ph.quote-keywords, layer: code, target: specfirst.reproduce.sponsor_quote_problem,
+     kind: tighten a check, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L417 (F13), src/specfirst/reproduce.py L966: a quote of one to three names passes with a SAS keyword (if, merge) as a name; the quotes of p201.jsonl are all dataset or variable names. Refuse the keywords, with a plant"}
+  - {id: ph.input-members, layer: code, target: "kits/mrna-1273-p201-d57 (its members)",
+     kind: add members, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L251 (F2), 3819306-3819316-a20.txt L121-L128 and 3819222-3819230-a20.txt L64-L71 (the macro revsupp): the release holds SUPPAE and SUPPVS of P201 Day 57 (zip md-production-040125) and the macro revsupp as a PDF (md-production-050125), which the kit does not hold; the class input of ADAE's 84 events and ADVS's 96 Previous Screening records rests on them. Pin them, read the macro and class the two entries again"}

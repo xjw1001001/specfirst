@@ -306,8 +306,8 @@ class RangeFile(io.RawIOBase):
 
 # What a changed object asks for: every track's clean-clone gate fetches the source, so the
 # failure says who pins it again and how (ADR-047, the base session's note of 2026-12-09).
-REPIN = ("pinned again by track phmpt (sources.yaml, then `specfirst kit lock`); tell base "
-         "(ADR-047)")
+REPIN = ("pinned again by track phmpt (sources.yaml, the kit's pins.sources, then "
+         "`specfirst kit lock`); tell base (ADR-047)")
 
 
 def object_problem(source: str, item: Zip, status: int,

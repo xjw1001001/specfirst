@@ -32,14 +32,19 @@ The kit holds real participants. The report shows a subject by rank,
 dataset and variable names, controlled terms, parameter codes, visit
 names, flags and digests of our values; no condition holds a subject
 identifier or a date, and no digest stands for fewer than ten values
-(ADR-047, decision 8; specfirst.reproduce).
+(ADR-047, decision 8; specfirst.reproduce). The mask keeps the
+identifiers out of the repository and its logs; it does not anonymize:
+whoever holds the public release can rank its identifiers and recover
+them.
 
 This folder holds `kit.yaml`, this README and the two files of our own
 above. The data and the programs stay in the fetch cache: the release has
 no licence (`ci_fetchable: false`), so nothing of it is committed or
-redistributed. `specfirst fetch` reads only the 44 members `kit.yaml`
-names, by HTTP range from the S3 objects phmpt.org links, after each
-zip's size and ETag are found as pinned; `specfirst kit assemble
+redistributed. `specfirst fetch` reads, by HTTP range from the S3
+objects phmpt.org links and after each zip's size and ETag are found as
+pinned, only the zips' directories and the 44 members `kit.yaml` names,
+in blocks of 256 KiB (so up to 256 KiB around each), and writes only
+those members to the cache; `specfirst kit assemble
 mrna-1273-p201-d57` copies them, each checked against its SHA-256, into
 build/kits/mrna-1273-p201-d57/.
 

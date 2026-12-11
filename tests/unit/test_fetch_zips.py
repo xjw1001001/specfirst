@@ -199,8 +199,8 @@ def test_a_changed_etag_says_who_pins_it_again(tmp_path, data):
                                     http=FakeHttp(data, etag="0" * 32))
     assert result.detail == (
         f"source demo-zips, zip demo-040125.zip: the object changed: ETag {'0' * 32}, pinned "
-        f"{ETAG}; pinned again by track phmpt (sources.yaml, then `specfirst kit lock`); tell "
-        "base (ADR-047)")
+        f"{ETAG}; pinned again by track phmpt (sources.yaml, the kit's pins.sources, then "
+        "`specfirst kit lock`); tell base (ADR-047)")
 
 
 def test_an_object_that_changes_while_it_is_read_leaves_nothing(tmp_path, data):

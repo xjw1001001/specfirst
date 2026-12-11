@@ -30,7 +30,8 @@
 #                                 text or number for the same value, an empty
 #                                 text for a missing value
 #               input             the program read an input the kit does not
-#                                 hold (SUPPAE; a VS without some records)
+#                                 hold (SUPPAE and SUPPVS, through its macro
+#                                 revsupp, whose code the kit does not hold)
 #               not_in_reference  a variable of ours the reference does not
 #                                 have
 #   proof     a kind the check runs (specfirst.reproduce, PROOFS), with what
@@ -69,9 +70,10 @@ adam:
       sources: ["3819222-3819230-a20.txt L64-L72", "3819222-3819230-a20.txt L105-L110"]
     # Two events that start on the day of the first dose, before it by time,
     # not treatment-emergent on either side (ae.teae.start): the program's TRTA
-    # is the treatment of the dose an event follows, missing before the first
-    # (the macro trta); ours is TRT01A on every record. Two cells: the entry
-    # pins the column.
+    # is the treatment of the dose AEREFID names (MDOSREF, L171-L173, which the
+    # macro trta takes where a dataset has it, mad L196-L219), missing where
+    # AEREFID names no dose, as on these two; ours is TRT01A on every record.
+    # Two cells: the entry pins the column.
     - variable: TRTA
       class: catalog_gap
       pin: column
@@ -286,8 +288,10 @@ adam:
       proof: {kind: rows, side: built, where: [{column: PARAMCD, equals: VSALL}]}
       sources: ["3819306-3819316-a20.txt L130-L135"]
     # The records of the visit Previous Screening of randomized subjects, each
-    # dated before the subject's informed consent: no line of the program leaves
-    # them out (it reads its VS and SUPPVS); the VS of the kit holds them.
+    # dated before the subject's informed consent: no line of the programs the
+    # kit holds leaves them out. The program reads VS and SUPPVS of its own
+    # library by the macro revsupp (L121-L128), whose code the kit does not
+    # hold; the VS of the kit holds them.
     - rows: built
       class: input
       ours: "sha256:f72f54cbfbc9c614"
@@ -296,8 +300,9 @@ adam:
               {column: ITTFL, equals: "Y"}]}
       sources: ["3819306-3819316-a20.txt L121-L141"]
     # A record before the first dose, at screening or before the dose on day 1:
-    # the program's TRTA is the treatment of the dose a record follows, missing
-    # before the first (the macro trta); ours is TRT01A on every record.
+    # the program's TRTA is the treatment of the dose a record follows (MDOSREF
+    # by time, L190-L202, which the macro trta takes), missing before the first;
+    # ours is TRT01A on every record.
     - variable: TRTA
       class: catalog_gap
       ours: "sha256:439193270fc3addf"
