@@ -1,0 +1,236 @@
+gate read-1b at commit 13da6ac2d569a7f0ee500bfe33d9bf882cea6c57 (clean)
+
+== [1/10] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-ikBhQm/env/venv-specfirst-2405861359/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  979.4 GB free on the build path; 979.4 GB free on the temporary folder; 455.3 GB free on the host drive C: of the WSL disk (registry); 14.1 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 11747: clean-clone phmpt-1 in specfirst-phmpt, since 2026-12-10T03:47:06Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by the caller
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.5 s)
+
+== [2/10] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-ikBhQm/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.0 s)
+
+== [3/10] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/10] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.................................                                        [100%]
+2481 passed, 91 deselected in 1141.80s (0:19:01)
+-- PASS unit tests (1143.0 s)
+
+== [5/10] output identity: specfirst.score.gate.identity: specfirst kit cut cdiscpilot01; the features of the design
+  Out14-1-1 = tfl-demographics
+  Out14-3-1-1 = tfl-ae-summary
+  Out14-3-2-1 = tfl-ae-soc-pt
+  Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]
+  Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]
+  Out14-3-01 = custom:efficacy-ancova[period=week-24]
+  Out14-3-03 = custom:efficacy-ancova[period=week-8]
+  Out14-3-05 = custom:efficacy-ancova[period=week-16]
+  Out14-3-11 = custom:efficacy-mmrm
+  Out14-3-13 = custom:efficacy-categorical
+kit cdiscpilot01: 10 of 10 outputs say which output they are, in 9 tables; no two are one output, and every family is a table family of specfirst-m1@3 or custom: yes
+  kit cdiscpilot01: Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]
+  kit cdiscpilot01: Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]
+  kit cdiscpilot01: the cut takes 2 of 10 outputs, every component of each table it takes
+  kit cdiscpilot01: cut refused: tfl-vitals-by-visit is one table in 2 components: the cut takes Out14-3-3-1a and leaves Out14-3-3-1b; take every component or none
+  kit cdiscpilot01: Out14-3-1-1 = tfl-ae-summary
+  kit cdiscpilot01: the cut takes 1 of 10 outputs, every component of each table it takes
+a cut takes the two components of the vital signs table together: yes; planted, a cut that takes the first alone is refused: yes; the task of the pilot, Out14-3-1-1, is a cut: yes
+kit cdiscpilot01 states 10 features of its design, every design feature of the catalog and no other: yes; planted, a kit that leaves out design.always: refused (the design feature design.always is not stated)
+-- PASS output identity (0.3 s)
+
+== [6/10] planning: specfirst.score.gate.planning: recall and precision over variant IDs, on HAND01 and on the example of the issue
+  HAND01, the control, visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+  HAND01, the control, twin: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+  HAND01, planted, tfl.output.include = not_included, visible: planned outputs: recall 0 of 1 outputs in gold; precision none to judge (no output planned)
+  HAND01, planted, tfl.output.include = not_included, visible: planned outputs, missing: on the axis family: tfl-ae-summary
+  HAND01, planted, visible: produced 0 of 1
+  HAND01, planted, tfl.output.include = not_included, twin: planned outputs: recall 0 of 1 outputs in gold; precision none to judge (no output planned)
+  HAND01, planted, tfl.output.include = not_included, twin: planned outputs, missing: on the axis family: tfl-ae-summary
+  HAND01, planted, twin: produced 0 of 1
+HAND01: the control plans the one output of gold: yes; planted, a reading that leaves the output out is missing it, by its family: yes
+  the example of the issue: planned outputs: recall 4 of 4 outputs in gold; precision 4 of 6 outputs planned
+  the example of the issue: planned outputs, extra: on the axis cut: tfl-ae-soc-pt[cut=final], tfl-ae-soc-pt[subset=serious][cut=final]
+  planted, one variant of a family not planned: planned outputs: recall 3 of 4 outputs in gold; precision 3 of 3 outputs planned
+  planted, one variant of a family not planned: planned outputs, missing: on the axis subset: tfl-ae-soc-pt[subset=serious]
+the example of the issue scores recall 4 of 4 and precision 4 of 6, the two extra on the axis cut: yes; planted, a variant that pairing by family would not miss is missing on the axis subset: yes
+-- PASS planning (3.5 s)
+
+== [7/10] pilot: specfirst score pilot (report only)
+pilot CDISCPILOT01, arm S (the house standard alone), stage T (table decisions on the reference ADaM); report only
+key: the results CDISC's ARS example embeds for its adverse event summary (Out14-3-1-1), as the kit's layout places them
+  row | column | key | arm S | state
+  (column header) | Placebo | (N=86) | (N=86) | equal
+  (column header) | Xanomeline Low Dose | (N=84) | (N=84) | equal
+  (column header) | Xanomeline High Dose | (N=84) | (N=84) | equal
+  Any adverse event | Placebo | 65 ( 75.6) | 65 ( 75.6) | equal
+  Any adverse event | Xanomeline Low Dose | 77 ( 91.7) | 77 ( 91.7) | equal
+  Any adverse event | Xanomeline High Dose | 76 ( 90.5) | 76 ( 90.5) | equal
+  Related adverse event | Placebo | 43 ( 50.0) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Related adverse event | Xanomeline Low Dose | 72 ( 85.7) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Related adverse event | Xanomeline High Dose | 70 ( 83.3) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Serious adverse event | Placebo | 0 (  0.0) | 0 (  0.0) | equal
+  Serious adverse event | Xanomeline Low Dose | 1 (  1.2) | 1 (  1.2) | equal
+  Serious adverse event | Xanomeline High Dose | 2 (  2.4) | 2 (  2.4) | equal
+  Serious related adverse event | Placebo | 0 (  0.0) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Serious related adverse event | Xanomeline Low Dose | 1 (  1.2) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Serious related adverse event | Xanomeline High Dose | 1 (  1.2) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Fatal adverse event | Placebo | 2 (  2.3) | 2 (  2.3) | equal
+  Fatal adverse event | Xanomeline Low Dose | 1 (  1.2) | 1 (  1.2) | equal
+  Fatal adverse event | Xanomeline High Dose | 0 (  0.0) | 0 (  0.0) | equal
+  Fatal related adverse event | Placebo | 1 (  1.2) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Fatal related adverse event | Xanomeline Low Dose | 0 (  0.0) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Fatal related adverse event | Xanomeline High Dose | 0 (  0.0) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Adverse event leading to dose modification | Placebo | 0 (  0.0) | - | missing; explained by tfl.ae.summary.rows = {"rows": ["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"], "rule": "stated_rows"}
+  Adverse event leading to dose modification | Xanomeline Low Dose | 0 (  0.0) | - | missing; explained by tfl.ae.summary.rows = {"rows": ["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"], "rule": "stated_rows"}
+  Adverse event leading to dose modification | Xanomeline High Dose | 0 (  0.0) | - | missing; explained by tfl.ae.summary.rows = {"rows": ["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"], "rule": "stated_rows"}
+  Adverse event leading to discontinuation of study treatment | Placebo | 0 (  0.0) | 0 (  0.0) | equal
+  Adverse event leading to discontinuation of study treatment | Xanomeline Low Dose | 0 (  0.0) | 0 (  0.0) | equal
+  Adverse event leading to discontinuation of study treatment | Xanomeline High Dose | 0 (  0.0) | 0 (  0.0) | equal
+  reference ADaM: valid: yes
+  reference ADaM: produced: 1 of 1 outputs in gold
+  reference ADaM: cells correct: 15 of 15 gold cells of the rows that gold and the candidate both have
+  reference ADaM: cells correct: 15 of 27 gold cells of the outputs produced
+  reference ADaM: cells correct: 15 of 27 gold cells (an output that was not produced counts as wrong)
+  reference ADaM: whole output, strict: 0 of 1 outputs in gold (both axes equal and every cell equal)
+  reference ADaM: whole output, lenient: 0 of 1 outputs in gold (every gold cell present and equal)
+  reference ADaM: parts: titles: differs (0 of 3 identical, 3 differ); column headers: identical (3 of 3 identical); row labels: differs (1 of 9 identical, 8 differ); cells: differs (15 of 27 identical, 12 differ); footnotes: differs (0 of 2 identical, 2 differ)
+  reference ADaM: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its titles, row labels, cells, footnotes
+  reference ADaM: Out_AESUM, titles: title 1: 'Table 14.3.1.<x>.<y>' is shown as 'Summary of Treatment-Emergent Adverse Events'
+  reference ADaM: Out_AESUM, titles: title 2: 'Overall Summary of Treatment-Emergent Adverse Events' is shown as 'Safety Population'
+  reference ADaM: Out_AESUM, titles: title 3: 'Safety Population' is not shown
+  reference ADaM: Out_AESUM, row labels: row 2: 'Any adverse event' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, row labels: row 3: 'Related adverse event' is not shown
+  reference ADaM: Out_AESUM, row labels: row 4: 'Serious adverse event' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, row labels: row 5: 'Serious related adverse event' is not shown
+  reference ADaM: Out_AESUM, row labels: row 6: 'Fatal adverse event' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, row labels: row 7: 'Fatal related adverse event' is not shown
+  reference ADaM: Out_AESUM, row labels: row 8: 'Adverse event leading to dose modification' is not shown
+  reference ADaM: Out_AESUM, row labels: row 9: 'Adverse event leading to discontinuation of study treatment' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, footnotes: footnote 1: 'Note: TEAE=Treatment-Emergent Adverse Events.' is not shown
+  reference ADaM: Out_AESUM, footnotes: footnote 2: '[a] Dose Modification includes Dose Reduced; Drug Interrupted in the AE action taken with study treatment.' is not shown
+  reference ADaM: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+  the rows are not the key's (the key has 4 rows that arm S lacks): no other value of one table decision makes them equal
+  cells of the key that differ or are missing: 12. Of the 15 cells of the rows both tables have, 0 differ and are explained by another value of one table decision, and 0 are unexplained. 12 are in rows that arm S does not build: 3 explained by another value of one table decision, 9 for a variable the reference ADaM lacks, 0 in rows the catalog does not have, 0 in rows the table decisions do not ask for that no one table decision gives; the open cells and those without a row are classed by the crosswalk of rows, not by a build
+  variables the house template reads: 9; in the reference ADaM under the same name: ADAE.AEACN, ADAE.AESDTH, ADAE.AESER, ADAE.TRTEMFL, ADAE.USUBJID, ADSL.SAFFL, ADSL.TRT01A, ADSL.USUBJID
+  variables the house template reads and the reference ADaM does not have: 1
+    ADAE.RELGR1: the house standard writes it by ae.related.values; rows not built: RELATED, SERIOUS_RELATED, FATAL_RELATED
+  analyses of the example with no row in the catalog: none
+  the crosswalk of rows (example analysis = house row): An07_01_TEAE_Summ_ByTrt = ANY, An07_02_RelTEAE_Summ_ByTrt = RELATED, An07_03_SerTEAE_Summ_ByTrt = SERIOUS, An07_04_RelSerTEAE_Summ_ByTrt = SERIOUS_RELATED, An07_05_TEAELd2Dth_Summ_ByTrt = FATAL, An07_06_RelTEAELd2Dth_Summ_ByTrt = FATAL_RELATED, An07_07_TEAELd2DoseMod_Summ_ByTrt = DOSE_MODIFIED, An07_08_TEAELd2TrtDsc_Summ_ByTrt = DISCONTINUATION
+pilot: report only; its scores decide nothing in this gate
+-- PASS pilot (1.0 s)
+
+== [8/10] pilot tests: SPECFIRST_STRICT=1 pytest tests/score -s -q
+....
+4 passed in 6.59s
+-- PASS pilot tests (6.8 s)
+
+== [9/10] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-ikBhQm/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.1 s)
+
+== [10/10] ASCII: python -m specfirst.asciicheck
+ASCII check: 1449 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.5 s
+PASS  pins                 1.0 s
+PASS  lint                 0.1 s
+PASS  unit tests        1143.0 s
+PASS  output identity      0.3 s
+PASS  planning             3.5 s
+PASS  pilot                1.0 s
+PASS  pilot tests          6.8 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE read-1b: PASS

@@ -498,3 +498,160 @@ def test_the_repository_tracks_no_study_data(root):
     from specfirst import asciicheck
 
     assert kits.tracked_data_problems(root, asciicheck.maintained_files(root)) == []
+
+
+# ---- output identity, cuts and the features of the design (issue #38, ADR-033) -----------
+
+
+def with_outputs(*outputs: dict, **changes) -> dict:
+    return with_results(outputs=[{"layout": f"gold/layout/{item['id']}.yaml", **item}
+                                 for item in outputs], **changes)
+
+
+VITALS = ({"id": "Out-AE", "family": "tfl-ae-summary"},
+          {"id": "Out-VS-a", "family": "tfl-vitals-by-visit",
+           "variant": {"component": "horizontal"}},
+          {"id": "Out-VS-b", "family": "tfl-vitals-by-visit",
+           "variant": {"component": "vertical"}})
+
+
+def test_an_output_of_a_kit_says_which_output_it_is():
+    kit = kits.parse_kit(with_outputs(*VITALS))
+    assert {name: one.id for name, one in kit.variants().items()} == {
+        "Out-AE": "tfl-ae-summary",
+        "Out-VS-a": "tfl-vitals-by-visit[component=horizontal]",
+        "Out-VS-b": "tfl-vitals-by-visit[component=vertical]"}
+    # A kit that names no family is read as before; its outputs have no variant.
+    plain = kits.parse_kit(with_outputs({"id": "Out-AE"}))
+    assert plain.variants() == {} and plain.displays()["Out-AE"].variant is None
+    for outputs, message in (
+        ((VITALS[0], {"id": "Out-VS-a"}), "every output names its 'family', or none does: "
+                                          "Out-VS-a names none"),
+        ((VITALS[0], {"id": "Out-2", "family": "tfl-ae-summary"}),
+         "the outputs Out-2, Out-AE have one variant ID, tfl-ae-summary"),
+        (({"id": "Out-AE", "family": "tfl-ae-summary", "variant": {"layout": "wide"}},),
+         "output 'Out-AE': variant: unknown axis 'layout'"),
+        (({"id": "Out-AE", "variant": {"cut": "final"}},), "output 'Out-AE': family None"),
+        (({"id": "Out-AE", "family": "tfl-ae-summary", "component": "a"},),
+         "may name its 'reference', its 'shell', its 'family' and its 'variant'"),
+    ):
+        with pytest.raises(kits.KitError, match=message):
+            kits.parse_kit(with_outputs(*outputs))
+
+
+def test_an_output_id_names_one_output_of_the_kit():
+    twice = with_outputs(VITALS[0])
+    second = {"id": "event-2", "ars": "gold/events/second.json",
+              "outputs": [{"id": "Out-AE", "layout": "gold/layout/second.yaml",
+                           "family": "tfl-ae-soc-pt"}]}
+    twice["results"].append(second)
+    with pytest.raises(kits.KitError, match="output 'Out-AE' is listed twice"):
+        kits.parse_kit(twice)
+
+
+def test_a_cut_of_a_kit_takes_every_component_of_a_table():
+    kit = kits.parse_kit(with_outputs(*VITALS))
+    assert [d.output for d in kits.cut(kit, ["Out-AE"])] == ["Out-AE"]
+    assert [d.output for d in kits.cut(kit, ["Out-VS-b", "Out-VS-a"])] == ["Out-VS-a",
+                                                                           "Out-VS-b"]
+    # Planted: the cut that takes the first component of the family.
+    with pytest.raises(kits.KitError, match="tfl-vitals-by-visit is one table in 2 components: "
+                       "the cut takes Out-VS-a and leaves Out-VS-b"):
+        kits.cut(kit, ["Out-AE", "Out-VS-a"])
+    with pytest.raises(kits.KitError, match="the kit has no output Out-9"):
+        kits.cut(kit, ["Out-9"])
+    # A kit that does not say which output each is cannot be cut: the first component
+    # would be taken for the table.
+    silent = kits.parse_kit(with_outputs({"id": "Out-VS-a"}, {"id": "Out-VS-b"}))
+    with pytest.raises(kits.KitError, match="its outputs name no 'family'"):
+        kits.cut(silent, ["Out-VS-a"])
+
+
+def test_the_features_of_the_design_are_facts_of_the_kit():
+    stated = {"design.randomized": True, "design.always": True, "design.crossover": False}
+    kit = kits.parse_kit(manifest(design={"features": stated}))
+    assert kit.features == stated and list(kit.features) == sorted(stated)
+    assert kits.parse_kit(manifest()).features is None
+    # The other keys of the design record (ADR-030, of the catalog track) are not read here,
+    # and a record without features states none.
+    record = {"model": "parallel", "features": stated, "arms": [{"code": "A"}]}
+    assert kits.parse_kit(manifest(design=record)).features == stated
+    assert kits.parse_kit(manifest(design={"arms": []})).features is None
+    # Planted: the features at the top of the manifest, where the issue's text put them.
+    with pytest.raises(kits.KitError, match="features: the features of the design stand "
+                                            "under design.features"):
+        kits.parse_kit(manifest(features=stated))
+    for wrong in ({}, {"design.randomized": "yes"}, ["design.randomized"], {1: True}):
+        with pytest.raises(kits.KitError,
+                           match="design.features: must map each design feature"):
+            kits.parse_kit(manifest(design={"features": wrong}))
+    with pytest.raises(kits.KitError, match="design: must be a mapping"):
+        kits.parse_kit(manifest(design=[stated]))
+
+
+def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
+    from specfirst.compile import catalog as catalogs
+    from specfirst.score import pilot
+
+    kit = kits.load_kit(root, "cdiscpilot01")
+    variants = kit.variants()
+    assert len(variants) == len(kit.displays()) == 10
+    assert {name: one.id for name, one in variants.items()} == {
+        "Out14-1-1": "tfl-demographics",
+        "Out14-3-1-1": "tfl-ae-summary",
+        "Out14-3-2-1": "tfl-ae-soc-pt",
+        "Out14-3-3-1a": "tfl-vitals-by-visit[component=horizontal]",
+        "Out14-3-3-1b": "tfl-vitals-by-visit[component=vertical]",
+        "Out14-3-01": "custom:efficacy-ancova[period=week-24]",
+        "Out14-3-03": "custom:efficacy-ancova[period=week-8]",
+        "Out14-3-05": "custom:efficacy-ancova[period=week-16]",
+        "Out14-3-11": "custom:efficacy-mmrm",
+        "Out14-3-13": "custom:efficacy-categorical"}
+    # A family is a table family of the catalog the kit names, or custom:<slug>.
+    catalog = catalogs.load(root / "standard" / kit.standard[0])
+    families = {unit for unit, record in catalog.units.items() if record.kind == "table_family"}
+    assert {one.family for one in variants.values() if not one.family.startswith("custom:")
+            } == families
+    # The stage T task of the pilot is a cut for the adverse event summary; a cut that
+    # takes one layout of the vital signs is refused.
+    assert [d.output for d in kits.cut(kit, [pilot.OUTPUT])] == [pilot.OUTPUT]
+    with pytest.raises(kits.KitError, match="leaves Out14-3-3-1b"):
+        kits.cut(kit, ["Out14-3-3-1a"])
+    # Every design feature of the catalog is stated, and no other; the values are those
+    # `PILOT_FEATURES` held in code until read-1b (main ba9e1bb, score/pilot.py).
+    assert kit.features == dict.fromkeys((
+        "design.always", "design.collects_adverse_events", "design.collects_vital_signs",
+        "design.fixed_visits", "design.has_bds_parameters", "design.has_efficacy_set",
+        "design.has_exposure", "design.multiple_arms", "design.randomized",
+        "design.unscheduled_visits"), True)
+    assert pilot.feature_problems(catalog, kit.features) == []
+    assert pilot.features(root) == kit.features == dict(pilot.PILOT_FEATURES)
+    # No module of src/ reads `PILOT_FEATURES`: each caller reads the kit of its own root,
+    # `features(root)` (ADR-033 decision 3; std-3's loop read it until the merge of main).
+    source = root / "src" / "specfirst"
+    readers = sorted(path.relative_to(source).as_posix() for path in source.rglob("*.py")
+                     if path.relative_to(source).as_posix() != "score/pilot.py"
+                     and "PILOT_FEATURES" in path.read_text(encoding="utf-8"))
+    assert readers == []
+    assert pilot.feature_problems(catalog, {**kit.features, "design.crossover": False}) == [
+        "design.crossover is no design feature of " + f"{catalog.name}@{catalog.version}"]
+    assert "the design feature design.randomized is not stated" in pilot.feature_problems(
+        catalog, {k: v for k, v in kit.features.items() if k != "design.randomized"})
+
+
+def test_the_cut_command_prints_the_outputs_or_refuses(root):
+    said: list[str] = []
+    assert kits.run_cut(root, "cdiscpilot01", ["Out14-3-3-1b", "Out14-3-3-1a"], said.append) == 0
+    assert said == [
+        "kit cdiscpilot01: Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]",
+        "kit cdiscpilot01: Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]",
+        "kit cdiscpilot01: the cut takes 2 of 10 outputs, every component of each table it "
+        "takes"]
+    said.clear()
+    assert kits.run_cut(root, "cdiscpilot01", ["Out14-3-3-1a"], said.append) == 1
+    assert said[0].startswith("kit cdiscpilot01: cut refused: tfl-vitals-by-visit is one "
+                              "table in 2 components")
+    said.clear()
+    assert kits.run_cut(root, "cdiscpilot01", [], said.append) == 1
+    assert said == ["kit cdiscpilot01: cut refused: name the outputs the cut takes "
+                    "(--outputs ID...)"]

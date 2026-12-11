@@ -1,0 +1,20 @@
+# House standard open-default@4: the rule of ADSL for an SDTM without the
+# variable ARMNRS (ADR-029, decision 5; #36).
+#
+# The compiler includes this layer after the fragments of the decisions when
+# it knows the columns of the SDTM and DM has no ARMNRS (house.yaml,
+# `without`). It replaces one working column of the parent spec: a screen
+# failure is then known by the planned arm code SCRNFAIL, the convention of
+# SDTMIG before version 3.3, written SCRNFAIL, Scrnfail or scrnfail (the CDISC
+# pilot writes Scrnfail; yamaa has no function that changes the case).
+yamaa: "1.0"
+type: spec
+columns:
+  - name: _SCRNFAILDM
+    type: str
+    label: "Working value: DM says that the subject failed screening (by the arm code: the SDTM has no ARMNRS)"
+    derivation:
+      flag:
+        condition: "DM.ARMCD IN ('SCRNFAIL', 'Scrnfail', 'scrnfail')"
+        false_value: N
+        missing: N

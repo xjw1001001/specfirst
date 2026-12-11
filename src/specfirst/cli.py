@@ -43,7 +43,14 @@ def build_parser() -> argparse.ArgumentParser:
                          help="skip, and name, every source with ci_fetchable: false "
                               "(the default when the environment says CI=true)")
 
-    commands.add_parser("status", help="print the handover file of every track")
+    p_status = commands.add_parser(
+        "status", help="print the handover file of every track, or the review list")
+    p_status.add_argument(
+        "--review", action="store_true",
+        help="the review list from the data: provisional defaults and rules of the newest "
+             "house version and the records of the kits nobody confirmed (ADR-030)")
+    p_status.add_argument("--out", type=Path, metavar="FILE",
+                          help="with --review: write the list to this file")
 
     p_progress = commands.add_parser(
         "progress", help="the progress page from git only: index.html and progress.json "
@@ -62,9 +69,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--clean", action="store_true", help="fail when the tree has uncommitted changes"
     )
 
-    p_kit = commands.add_parser("kit", help="assemble a kit from the fetch cache, or pin its files")
-    p_kit.add_argument("action", choices=("assemble", "lock"))
+    p_kit = commands.add_parser("kit", help="assemble a kit from the fetch cache, pin its "
+                                "files, or cut it for some outputs")
+    p_kit.add_argument("action", choices=("assemble", "lock", "cut"))
     p_kit.add_argument("kit", help="kit ID, for example cdiscpilot01")
+    p_kit.add_argument("--outputs", nargs="+", default=[], metavar="ID",
+                       help="cut: the outputs the cut takes; every component of a table or "
+                       "none (issue #38)")
 
     p_build = commands.add_parser(
         "build", help="build a kit's resolved specs, ADaM datasets, results, grids and graph"
@@ -329,7 +340,7 @@ def _house(root: Path, args: argparse.Namespace) -> int:
 
 def _compile(root: Path, args: argparse.Namespace) -> int:
     from specfirst.compile import arstext, compiler, house
-    from specfirst.compile.records import V1
+    from specfirst.compile.records import split
 
     known, standard = _pair(root, args)
     records = _read_jsonl(args.decisions)
@@ -338,7 +349,7 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
         # Records of version 1 carry their text into the ARS (ADR-024, decision 3): a
         # default is read back from the house's standards document, with its citation.
         found = house.default_records(known, standard) \
-            if known.record_schema == V1 else house.defaults(known, standard)
+            if split(known.record_schema) else house.defaults(known, standard)
         records += [r for r in found if (r["id"], r["unit"]) not in have]
     out = Path(args.out).resolve()
     reference = compiler.relative_reference(standard.directory, out / "adam")
@@ -449,6 +460,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return fetch.run(root, only=args.only, verify_only=args.verify,
                          ci=True if args.ci else None)
     if args.command == "status":
+        if args.review:
+            from specfirst.compile import reviewlist
+
+            return reviewlist.run(root, target=args.out)
         return status.run(root)
     if args.command == "progress":
         from specfirst import progress
@@ -465,8 +480,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "kit":
         from specfirst import kit
 
+        if args.outputs and args.action != "cut":
+            print(f"kit {args.action}: --outputs is an option of `kit cut` only")
+            return 2
         if args.action == "assemble":
             return kit.run_assemble(root, args.kit)
+        if args.action == "cut":
+            return kit.run_cut(root, args.kit, args.outputs)
         changed = kit.lock(root, args.kit)
         print(f"kit {args.kit}: SHA-256 rewritten from the fetch cache; {len(changed)} changed")
         return 0

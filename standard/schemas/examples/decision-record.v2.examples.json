@@ -1,0 +1,166 @@
+{
+  "schema": "decision-record.v2",
+  "valid": [
+    {
+      "name": "stated and confirmed by the study team (the example of PLAN.md section 4.3)",
+      "instance": {
+        "id": "ae.teae.end",
+        "unit": "mod-ae-emergence",
+        "value": { "rule": "last_dose_plus_days", "days": 30 },
+        "status": "stated",
+        "source": "document_rule",
+        "scoring": "scored",
+        "statement": "An adverse event is treatment-emergent if it starts on or after the first dose date and no later than 30 days after the last dose date.",
+        "citations": [{ "doc": "sap", "anchor": "9.2/s3", "quote": "up to 30 days after the last dose" }],
+        "binds": ["adam:ADAE.TRTEMFL"],
+        "identifiable": "separated",
+        "separation": "separated",
+        "review": { "state": "confirmed", "by": "study-team" }
+      }
+    },
+    {
+      "name": "a provisional house default: proposed, decided by the study statistician, with its point",
+      "instance": {
+        "id": "pop.safety.rule",
+        "unit": "mod-populations",
+        "value": { "rule": "randomized_and_dosed" },
+        "status": "default",
+        "source": "house_default",
+        "scoring": "scored",
+        "statement": "The safety set holds every randomized subject who received at least one dose of study treatment.",
+        "citations": [{ "doc": "house", "anchor": "pop.safety.rule/1", "quote": "The safety set holds every randomized subject who received at least one dose of study treatment." }],
+        "review": { "state": "proposed", "by": "study-statistician", "point": "SME-74" }
+      }
+    },
+    {
+      "name": "a settled house default: confirmed by the house",
+      "instance": {
+        "id": "tfl.ae.socpt.counts",
+        "unit": "tfl-ae-soc-pt",
+        "value": { "rule": "subjects" },
+        "status": "default",
+        "source": "house_default",
+        "scoring": "scored",
+        "citations": [{ "doc": "house", "anchor": "tfl.ae.socpt.counts", "quote": "The table counts subjects." }],
+        "review": { "state": "confirmed", "by": "house" }
+      }
+    },
+    {
+      "name": "a reader's record: no review, so it counts as proposed",
+      "instance": {
+        "id": "ae.teae.end",
+        "unit": "mod-ae-emergence",
+        "value": { "rule": "last_dose_plus_days", "days": 30 },
+        "status": "stated",
+        "source": "document_rule",
+        "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2/s3", "quote": "up to 30 days after the last dose" }]
+      }
+    },
+    {
+      "name": "a rejected record: a person in the role refused the value",
+      "instance": {
+        "id": "ae.teae.end",
+        "unit": "mod-ae-emergence",
+        "value": { "rule": "last_dose_plus_days", "days": 14 },
+        "status": "stated",
+        "source": "document_rule",
+        "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2/s3", "quote": "up to 30 days after the last dose" }],
+        "review": { "state": "rejected", "by": "study-statistician" }
+      }
+    },
+    {
+      "name": "asked about a wording with two readings: the sentence is cited, a person decides",
+      "instance": {
+        "id": "tfl.ae.socpt.threshold",
+        "unit": "tfl-ae-soc-pt",
+        "value": null,
+        "status": "asked",
+        "source": "none",
+        "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.4/s2", "quote": "5% or more of participants in any treatment group" }]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "a review without its role",
+      "why": "a state always names the role that decides or decided",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }],
+        "review": { "state": "confirmed" }
+      }
+    },
+    {
+      "name": "a state outside the list",
+      "why": "the states are proposed, confirmed and rejected",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }],
+        "review": { "state": "pending", "by": "clinical-sme" }
+      }
+    },
+    {
+      "name": "a person's name in place of a role",
+      "why": "a record names a role, never a person",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }],
+        "review": { "state": "confirmed", "by": "Dr. A. Reviewer" }
+      }
+    },
+    {
+      "name": "a date in the review",
+      "why": "the history, with its dates, is in decisions.log.jsonl; a record carries no clock (rule R4)",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }],
+        "review": { "state": "confirmed", "by": "study-team", "date": "2026-12-07" }
+      }
+    },
+    {
+      "name": "a point that is no point of the review list",
+      "why": "a point is SME-<n>",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }],
+        "review": { "state": "proposed", "by": "clinical-sme", "point": "see the list" }
+      }
+    },
+    {
+      "name": "the review as a word",
+      "why": "the review is a state with its role",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }],
+        "review": "confirmed"
+      }
+    },
+    {
+      "name": "the class of version 0",
+      "why": "versions 1 and 2 split class into source and scoring",
+      "instance": {
+        "id": "ae.teae.end", "unit": "mod-ae-emergence", "value": { "rule": "last_dose_date" },
+        "status": "stated", "class": "document_rule", "source": "document_rule", "scoring": "scored",
+        "citations": [{ "doc": "sap", "anchor": "9.2", "quote": "last dose" }]
+      }
+    },
+    {
+      "name": "a default without a citation",
+      "why": "what version 1 holds, version 2 holds: a stated or default record cites a place",
+      "instance": {
+        "id": "pop.safety.rule", "unit": "mod-populations", "value": { "rule": "at_least_one_dose" },
+        "status": "default", "source": "house_default", "scoring": "scored",
+        "review": { "state": "confirmed", "by": "house" }
+      }
+    }
+  ]
+}

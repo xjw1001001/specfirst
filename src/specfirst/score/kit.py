@@ -76,6 +76,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from specfirst import outputid
 from specfirst.compile import house as houses
 from specfirst.compile.catalog import Catalog
 from specfirst.gen import decisions, verify
@@ -201,7 +202,20 @@ def case(kit: Kit, catalog: Catalog, stage: str = "C") -> scorer.Case:
         standard_form=tuple(gendocs.standard_id(doc) for doc in gendocs.STANDARD),
         oracle=dict(kit.oracle),
         variants=lambda key: options(kit, catalog, key)[1:],
-        features=designs.features(kit.design))
+        features=designs.features(kit.design), outputs=outputs_of(kit.manifest))
+
+
+def outputs_of(manifest: dict) -> dict[str, outputid.Variant]:
+    """Which output each output of a kit is (issue #38, ADR-033): `outputs` of its
+    kit.yaml names the unit of each, its table family, and may name a `variant` key; an
+    output without one is the one output of its family, as every output of a kit of the
+    slice is."""
+    try:
+        return {str(item["id"]): outputid.variant(item["unit"], item.get("variant"))
+                for item in manifest["outputs"]}
+    except (KeyError, TypeError, outputid.IdentityError) as error:
+        raise KitError(f"kit.yaml: the outputs do not say which output each is: "
+                       f"{error!r}") from error
 
 
 # ---- the gold of the kit, built again ----------------------------------------------------
