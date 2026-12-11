@@ -224,6 +224,29 @@ def test_a_source_that_is_not_the_pinned_file_is_not_parsed(tmp_path, monkeypatc
         references.lock(root, "demo", "a reason")
 
 
+def test_kit_cut_with_references_cuts_and_re_pins_nothing(monkeypatch):
+    """`--references` re-pins the records for `kit lock` only: `kit cut` (issue #38, from
+    the merge of main 377713d) is dispatched before it, so `kit cut --references` cuts and
+    re-pins nothing, and the change log gets no line."""
+    from specfirst import cli
+
+    calls: list[tuple] = []
+    monkeypatch.setattr(kits, "run_cut", lambda root, kit_id, outputs: calls.append(
+        ("cut", kit_id, tuple(outputs))) or 0)
+    monkeypatch.setattr(references, "lock", lambda root, kit_id, reason: calls.append(
+        ("references", kit_id, reason)) or [])
+    monkeypatch.setattr(kits, "lock", lambda root, kit_id: calls.append(("files", kit_id)) or [])
+    assert cli.main(["kit", "cut", "demo", "--references", "--reason", "a reason",
+                     "--outputs", "Out1"]) == 0
+    assert calls == [("cut", "demo", ("Out1",))]
+    calls.clear()
+    assert cli.main(["kit", "lock", "demo", "--references", "--reason", "a reason"]) == 0
+    assert calls == [("references", "demo", "a reason")]
+    calls.clear()
+    assert cli.main(["kit", "lock", "demo"]) == 0
+    assert calls == [("files", "demo")]
+
+
 # ---- the sign-offs: append-only in git history ------------------------------------------
 
 
