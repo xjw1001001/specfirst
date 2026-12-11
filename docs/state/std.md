@@ -422,6 +422,19 @@ Issues #35, #36, #34 and #42: version 4 of the standard (ADR-029,
 ADR-030, approved 2026-12-07 by the owner's standing answer, through the
 base session). Worktree ../specfirst-catalog4, branch track/catalog4.
 
+Status (2026-12-11): catalog-4a's gates pass on clean clones, and the
+section "The gate" of docs/reports/catalog-4a.md says which gate ran on
+which commit. On the merge `3603a84` (main with issue-32) catalog-4a,
+read-2b, read-2a and gen-3a passed; read-1a, gen-2a, real-6, issue-31
+and real-5b were still running there. On `d00e0aa` catalog-4a, real-6,
+repo-1, read-1d, read-2a, read-1a, site-1, site-2 and issue-29 passed;
+read-2b failed there in one test of ops-1 (the free bytes of /tmp) and
+passed on `3603a84`. The earlier gates ran on `56a054b` and `abc6ec3`.
+The merge `5471ad9` (main by documents only) passed the base session's
+checks for such a merge. The review (docs/reports/catalog-4a.review.md)
+is signed on conditions in two passes; its last look is to come. Not
+merged into main yet.
+
 - catalog-4a, version 4 as a draft: the review state of a record
   (decision-record.v2), provisional house defaults and rules
   (house-defaults.v1), known ambiguous wording (catalog-entry.v2), the

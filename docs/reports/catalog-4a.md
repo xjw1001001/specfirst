@@ -32,8 +32,11 @@ the gate logs so far, this report's commits and plant run; documents
 only), `87c8b7c` (site-1's tests of the progress page read the newest
 version, now the draft version 4; found by the gate on a clean clone,
 lesson 162), `d00e0aa` (merges main: site-2, real-6, base; the lessons
-become 149 to 156), then commits of documents only: this report's gate
-and review, the gate logs, the state, and the review's last look.
+become 149 to 156), `90c3301` (the gate logs so far, this report's
+review section; documents only), `3603a84` (merges main: issue-32, the
+survival methods; the lessons become 155 to 162), `5471ad9` (merges
+main: documents only), then commits of documents only: this report's
+gate section, the gate logs, the state, and the review's last look.
 
 ## What the part makes
 
@@ -513,7 +516,307 @@ tests, the other spellings, pass on the planted copy.
 
 ## The gate
 
-GATE
+`specfirst gate catalog-4a` (src/specfirst/gates.py, `_catalog4`;
+ADR-029): 18 checks, those of std-1 on the draft pair (catalog@4,
+open-default@4), then the migration from catalog@3, the backlog, and the
+defaults and templates of open-default@4. The unit tests hold the new
+fields to their plants ("Planted defects" above). The check "layout v0"
+of std-2c1 is not one of them: the slice stays on version 3 until version
+4 is frozen (catalog-4d). The checks of the version, from
+docs/reports/catalog-4a.catalog-4a.3603a84.gate.log (the clean clone of
+`3603a84`, the last merge of main):
+
+```
+== [5/18] frozen: specfirst.compile.gate.frozen_check
+catalog@3: frozen 2026-12-05, tree 4e3a7bd1e61b2d0646d93b49d08093b985891832 (frozen as 4e3a7bd1e61b2d0646d93b49d08093b985891832)
+catalog@4: draft, tree 5917c2af7b0ea4ab5fdb0964c1628a0b0d819775
+open-default@3: frozen 2026-12-05, tree c2f4f54558cf046792a3297e5f281f36360153bf (frozen as c2f4f54558cf046792a3297e5f281f36360153bf)
+open-default@4: draft, tree 63b4e23ad74fd24523a08c6d331e799dee15dc6f
+default pair: catalog@3, open-default@3; 0 labels named by the kits of the repository
+frozen versions: 0 problems
+== [6/18] catalog: specfirst catalog --catalog catalog@4 --house open-default@4
+catalog specfirst-m1 4: 46 entries, 64 questions (entry and unit), 110 alternatives, 9 units, 61 probes
+...
+== [8/18] round trip: specfirst catalog --roundtrip --catalog catalog@4 --house open-default@4
+286 statements rendered and parsed back, for 152 alternatives (entry, unit and alternative)
+round trip decisions to statements to decisions: 0 problems
+document round trip on 64 decisions: 0 problems
+...
+== [12/18] house standard: specfirst house --catalog catalog@4 --house open-default@4
+house standard open-default@4: 59 defaults, 4 decisions without a default, 3 parent specs, 4 table families
+house standard: 0 problems
+...
+== [13/18] migration: specfirst.compile.gate.migration_check: catalog@3 to catalog@4
+catalog@3 to catalog@4: 105 and 110 alternatives; 5 added, 0 removed, 4 changed in meaning; units 1 added, 0 removed; 11 lines in migration.yaml
+migration: 0 problems
+== [14/18] backlog: specfirst.compile.gate.backlog_check
+standard/BACKLOG.yaml: 128 records for 31 issues; 25 open, 17 accepted, 69 done, 17 waits
+backlog: 0 problems
+== [15/18] defaults: specfirst.compile.gate.defaults_check: open-default@4
+open-default@4 for catalog@4: 64 questions (entry and unit), 59 defaults, 1 by design, 4 stated as none
+defaults: 0 problems
+```
+
+The frozen lines of versions 1 and 2 are cut here; they are in the log,
+each with its tree as frozen. The migration check holds that every
+difference between catalog@3 and catalog@4 has exactly one line in
+catalog@4/migration.yaml, that every line is a difference, and that every
+line names a record of standard/BACKLOG.yaml accepted for catalog@4. On
+`56a054b` the backlog held 105 records for 30 issues, 2 of them open;
+the 23 more, all open, are real-6's `pv.<slug>` records, merged from main
+in `d00e0aa`.
+
+### On clean clones
+
+Each gate ran by `scripts/clean_clone_gate.sh <wp> <repo> <sha>` on a
+fresh clone of one commit; the first line of its log names the commit
+(`gate <wp> at commit <sha> (clean)`). Until the morning of 2026-12-09
+the scratch script held slot 0 itself, `flock
+/run/lock/specfirst-heavy.lock taskset -c 0-3`, one gate after the other.
+From then on, by the base session's rule of 2026-12-09, the clean-clone
+script took slot 0 or 1 itself, or a gate ran on slot 2 or 3 by hand
+(`flock /run/lock/specfirst-heavy.<n>.lock taskset -c <cpus> env
+SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.<n>.lock`), one gate after
+the other on each slot. A script that sees the lock held by its caller
+does not take it again ("held by the caller" in its clean-clone.log). No
+gate here runs CDISC CORE.
+
+The gates are those the part reaches:
+
+- catalog-4a, the draft version 4 itself;
+- std-1 and catalog-2a: the earlier versions, compiled by the code of
+  the records, the house and the standard form that this part changes;
+- std-2c1: version 3 and the layout reader (machine/layout.py,
+  machine/grid.py);
+- std-2a, std-2b, std-2d and std-3: they compile the pilot's records and
+  rebuild from them;
+- read-1a, read-2a and read-2c: the scorer and the reader, which compile
+  and parse decisions with that code; read-2c also shares
+  src/specfirst/gates.py and CLAUDE.md with this part;
+- gen-2a and gen-3a: the kits and their natural form;
+- issue-29, issue-31 and real-5b: the pilot's build, its grids, the
+  recomputation scripts and the review page;
+- from the merge `97612c7`: read-1d and site-1, which load the schema
+  `round` through the list of schema names that conflicted there (the
+  merge keeps both sides' names); read-2b, whose unit hashes take in the
+  compile code this part changes; repo-1, which checks the lessons, the
+  changelog and its decision records (ADR-029, ADR-030);
+- from the merge `d00e0aa`: site-2, whose progress page reads the newest
+  catalog and house, now the draft version 4; real-6, which compiles its
+  kit's decisions with the changed code and reads standard/BACKLOG.yaml;
+- from the merge `3603a84` (a new method registry): again the gates that
+  write, score or bind kits (read-2a, read-1a, gen-2a, gen-3a, real-6),
+  catalog-4a for the unit tests and lint of the merge, and read-2b.
+
+Not run: base-0 and ops-1 (the environment and the hook; nothing of
+theirs changed), gen-1a (the generator of the datasets and CORE; no file
+of src/specfirst/gen/ changed), catalog-2b and gen-2b (the checks of
+catalog-2a and gen-2a), real-1 to real-5a (the earlier gates of
+real-5b's line, on the same kit), issue-32 (the survival methods, from
+main; this part changes none of the files it checks).
+
+The runs, by commit (times UTC; from the scratch scripts' own lines, from
+the slot taken to the gate's end):
+
+| Commit | Gate | Slot | Date | Time | Checks | Result | Unit tests |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `b2bff06` | catalog-4a | 0 | 12-08 | 06:46 to 07:05 | 18 | FAIL | 2 failed, 2087 passed |
+| `abc6ec3` | catalog-4a | 0 | 12-08 | 11:32 to 11:50 | 18 | PASS | 2115 passed |
+| `abc6ec3` | std-3 | 0 | 12-08 | 12:31 to 13:03 | 10 | PASS | 2115 passed |
+| `56a054b` | std-1 | 0 | 12-08 | 13:12 to 13:31 | 12 | PASS | 2275 passed |
+| `56a054b` | catalog-2a | 0 | 12-08 | 13:31 to 13:49 | 17 | PASS | 2275 passed |
+| `56a054b` | catalog-4a | 0 | 12-08 | 14:46 to 15:06 | 18 | PASS | 2275 passed |
+| `56a054b` | read-2c | 0 | 12-08 | 15:06 to 15:27 | 18 | PASS | 2275 passed |
+| `56a054b` | std-2c1 | 0 | 12-08 | 16:05 to 16:26 | 19 | PASS | 2275 passed |
+| `56a054b` | std-2a | 0 | 12-08 | 19:35 to 20:56 | 11 | PASS | 2275 passed |
+| `56a054b` | std-2b | 0 | 12-09 | 00:25 to 01:09 | 9 | PASS | 2275 passed |
+| `56a054b` | std-2d | 0 | 12-09 | 03:51 to 07:25 | 11 | PASS | 2275 passed |
+| `ea7a40a` | catalog-4a | 1 | 12-09 | 11:35 to 12:09 | 18 | FAIL | 2 failed, 2496 passed |
+| `ea7a40a` | repo-1 | 3 | 12-09 | 13:19 to 13:49 | 12 | FAIL | failed |
+| `ea7a40a` | read-2b, read-1d | -, 3 | 12-09 | read-1d from 13:54 | | stopped | |
+| `d00e0aa` | catalog-4a | 2 | 12-09 | 17:35 to 18:02 | 18 | PASS | 2561 passed |
+| `d00e0aa` | real-6 | 2 | 12-09 | 18:02 to 18:33 | 10 | PASS | 2561 passed |
+| `d00e0aa` | repo-1 | 3 | 12-09 | 18:05 to 18:31 | 12 | PASS | 2561 passed |
+| `d00e0aa` | read-1d, read-2b | 3, 2 | 12-09 | from 18:31 and 18:33 | | stopped at 18:42 | |
+| `d00e0aa` | read-1d | 3 | 12-10 | 02:21 to 03:05 | 10 | PASS | 2561 passed |
+| `d00e0aa` | read-2b | 2 | 12-10 | 02:35 to 03:08 | 15 | FAIL | 1 failed, 2560 passed |
+| `d00e0aa` | read-2a | 2 | 12-10 | 03:08 to 03:34 | 19 | PASS | 2561 passed |
+| `d00e0aa` | read-1a | 2 | 12-10 | 03:34 to 04:18 | 14 | PASS | 2561 passed |
+| `d00e0aa` | site-1 | 3 | 12-10 | 04:31 to 04:55 | 8 | PASS | 2561 passed |
+| `d00e0aa` | site-2 | 3 | 12-10 | 04:55 to 05:18 | 11 | PASS | 2561 passed |
+| `d00e0aa` | issue-29 | 3 | 12-10 | 05:41 to 06:04 | 12 | PASS | 2561 passed |
+| `d00e0aa` | issue-31 | 3 | 12-10 | from 06:30 | | stopped at 06:30 | |
+| `3603a84` | catalog-4a | 2 | 12-10 | 04:46 to 05:11 | 18 | PASS | 2587 passed |
+| `3603a84` | read-2b | 2 | 12-10 | 05:11 to 05:33 | 15 | PASS | 2587 passed |
+| `3603a84` | gen-3a | 3 | 12-10 | 05:18 to 05:41 | 15 | PASS | 2587 passed |
+| `3603a84` | read-2a | 2 | 12-10 | 05:33 to 05:57 | 19 | PASS | 2587 passed |
+| `3603a84` | read-1a, real-6 | 2, 3 | 12-10 | from 05:57 and 06:04 | | stopped at 06:30 | |
+
+The runs of 2026-12-11 on `3603a84` (read-1a, gen-2a, real-6,
+issue-31, real-5b) had not ended when this was committed; their rows
+and logs follow in a commit of documents only.
+
+The unit tests are the check "unit tests" of each gate, `pytest -m "not
+evidence" -q` (what `make test` runs), and every gate checks lint with
+`ruff check .` (`make lint`); the count of tests grows with each merge of
+main. The logs are docs/reports/catalog-4a.<gate>.gate.log for the runs
+on `56a054b` and catalog-4a.<gate>.<commit>.gate.log for the others, as
+each clean clone wrote them. The runs on `ea7a40a` failed or were
+stopped; their logs were written over by the runs on `d00e0aa`, and the
+lines of the scratch script that stand above are what is left of them.
+
+**`b2bff06`.** The gate failed in its unit tests, and only there: two
+plants of tests/defects/test_versions_checkers.py copied catalog@2 to
+catalog@4, a folder this part had made (lesson 161). `4519a55` gave the
+plants catalog@9; the next runs passed. From
+docs/reports/catalog-4a.catalog-4a.b2bff06.gate.log:
+
+```
+FAILED tests/defects/test_versions_checkers.py::test_a_planted_defect_is_named[a folder whose files are another version]
+FAILED tests/defects/test_versions_checkers.py::test_a_planted_defect_is_named[a folder that versions.yaml does not list]
+2 failed, 2087 passed, 60 deselected in 947.59s (0:15:47)
+```
+
+**`abc6ec3` and the merge `56a054b`.** catalog-4a and std-3 ran on
+`abc6ec3`, the review's second pass, before main's read-2c (`9d41fad`)
+was merged as `56a054b`. That merge brought src/specfirst/harness/ and
+its tests, and the gate read-2c in src/specfirst/gates.py; its conflicts
+were in CLAUDE.md and docs/lessons.md only, none in src/ or tests/. By
+the base session's rule for a merge of main, a gate that ran before it
+keeps its log when nothing in src/ or tests/ conflicts, and the unit
+tests and lint run on the merge: every gate on `56a054b` runs both.
+std-3 did not run again, as the merge changed no file that the edit loop
+reads.
+
+**The merge `97612c7` and `ea7a40a`.** `97612c7` merged main's read-2b,
+repo-1, site-1, read-1d and the amendment of ADR-034. Its conflicts in
+src/ and tests/ were src/specfirst/schemas.py, where both sides had
+added schema names, and tests/unit/test_schemas.py, the examples of
+both; the merge keeps both sides (the others were CLAUDE.md and
+docs/lessons.md). So the gates that load a schema through that list ran
+again (above), with catalog-4a. After the merge only a light check ran
+(ruff on the files of the conflicts, the release check, the lesson
+numbers, every schema and its examples); the full unit tests first ran
+inside the gates on `ea7a40a` (the changelog's lines and the gate logs so
+far, documents only), on two slots at once. Both gates failed in their
+unit tests, after 27 minutes each. In catalog-4a's, the two tests that
+failed are site-1's (tests/unit/test_progress.py): they named catalog@3
+and open-default@3 as the newest versions, and with the draft version 4
+the progress page reads @4. repo-1's counts went with its log. The other
+gates of that commit were stopped by their checked pids. catalog-4a's
+lines, from the scratch script and its log:
+
+```
+gate catalog-4a at commit ea7a40a9764f98ad810419d3e2e237d4a9fa405b (clean)
+FAIL  unit tests        1615.0 s
+GATE catalog-4a: FAIL
+FAILED tests/unit/test_progress.py::test_a_unit_with_entries_only_on_a_track_branch
+FAILED tests/unit/test_progress.py::test_confirmed_and_pending_come_from_a_house_that_marks_its_defaults
+2 failed, 2496 passed, 77 deselected in 1613.55s (0:26:53)
+```
+
+`87c8b7c` makes both tests take the newest version from
+standard/versions.yaml (`progress._newest`), not by its number: the
+first reads the review counts of the newest house, open-default@4 (its
+`tfl.ae.summary.rows` is provisional, SME-74), checks that open-default@3,
+which marks no default, gives none, and confirms that row in a clone to
+see the counts move by one; the second reads the newest catalog's
+folder. Lesson 162: after a merge of main, `make test` runs once on the
+merge commit, under a slot, before gates are queued. It ran on
+`87c8b7c` in the worktree, under slot 0 by
+`python -m specfirst.resources hold catalog4-make-test -- make test lint`:
+
+```
+2498 passed, 77 deselected in 6449.07s (1:47:29)
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+```
+
+**The merge `d00e0aa`.** By then main had moved again (site-2, real-6,
+base), and `d00e0aa` merged it. Its conflicts were in CHANGELOG.md,
+docs/lessons.md and standard/BACKLOG.yaml, none in src/ or tests/; both
+sides are kept, and the lessons of catalog-4a became 149 to 156 (155
+to 162 since `3603a84`). site-2
+rewrites the progress page and keeps `progress._newest`,
+`progress.review_counts` and `progress.Tree`, which the tests of
+`87c8b7c` use. Every gate on `d00e0aa` runs the unit tests and lint of
+the merge. catalog-4a ran first and alone on slot 2; the gates of slot 3
+started only once its unit tests had passed (lesson 162). At 18:42 UTC
+the runs of read-2b and read-1d were stopped with every other background
+job of the machine; they ran again from the start (the base session's
+rule after the stop: a gate without its final line is lost).
+
+read-2b failed on `d00e0aa` in one unit test, and in nothing else: a
+test of ops-1 that asks the free bytes of /tmp twice, once through a
+folder not yet made, and holds them equal. Between the two calls other
+jobs on the machine wrote to /tmp, and the free bytes moved by 4096.
+From docs/reports/catalog-4a.read-2b.d00e0aa.gate.log:
+
+```
+>       assert resources.free_bytes(tmp_path / "not" / "yet" / "made") == resources.free_bytes(tmp_path)
+E       AssertionError: assert 983389995008 == 983389990912
+FAILED tests/unit/test_resources.py::test_free_bytes_asks_the_nearest_folder_that_exists
+1 failed, 2560 passed, 91 deselected in 1261.12s (0:21:01)
+```
+
+The test is ops-1's (src/specfirst/resources.py), not this part's; it
+passed in the unit tests of the nine other gates that ran to their end
+on this commit. The base
+session has it for ops. read-2b ran again on `3603a84` (below).
+
+**The merge `3603a84`.** Main moved once more, to `4c86b7c`: issue-32,
+the survival methods, with two new entries in the method registry and
+the engine manifest. `3603a84` merged it. Its one conflict was
+docs/lessons.md: issue-32's lessons 149 to 154 come first, and the
+lessons of catalog-4a became 155 to 162, with the references to them.
+src/specfirst/gates.py and tests/unit/test_gates.py merged by
+themselves (main adds the gate issue-32 and its test, this part the
+gate catalog-4a). Nothing in src/ or tests/ conflicted, so the gates of
+`d00e0aa` keep their logs, and the unit tests and lint ran on the merge.
+A change of the registry changes `registry_sha256` in every kit.yaml
+that `specfirst gen` writes, so the gates that write, score or bind
+kits ran on the merge too: read-2a, read-1a, gen-2a, gen-3a and real-6,
+with catalog-4a first (its unit tests and lint are those of the merge)
+and read-2b again. The gates on slot 2 that had not started on
+`d00e0aa` (gen-2a, gen-3a) were taken out of that commit's queue by
+their checked pids and run on the merge; site-1, site-2, issue-29,
+issue-31 and real-5b stayed in the queue of `d00e0aa` on slot 3.
+
+**The restart.** On 2026-12-10 at about 06:30 UTC a restart of the
+machine by Windows Update stopped every job of every track. read-1a
+and real-6 on `3603a84` and issue-31 on `d00e0aa` had not ended; real-6
+let go of its slot at 06:30:04 with neither its last line nor the copy
+of its log. By the base session's rule after the restart, a gate whose
+log says PASS on the commit stands, and the others run again: on
+2026-12-11 the gates that had not passed ran on `3603a84`, one after
+another on slot 2, the kit gates first: read-1a, gen-2a, real-6, then
+issue-31 and real-5b, which had not passed on any commit.
+
+**The merge `5471ad9`.** Main moved by documents only, to `14c3a6d`
+(the base session's SME list and review; docs/reports and docs/state),
+and `5471ad9` merged it with no conflict. By the base session's rule of
+2026-12-10 for such a merge (the new commits of main touch only docs/,
+not docs/rounds/, CHANGELOG.md or PLAN.md, and nothing conflicts
+outside docs/state/ and docs/lessons.md), no gate and no full
+`make test` runs again; these run on the merge, in the worktree:
+
+```
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1695 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 162 rows, numbered 1 to 162, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py -q
+131 passed in 184.77s (0:03:04)
+```
+
+Each command exited 0 (scratch script light_m7.sh, 2026-12-11 05:46 to
+05:50 UTC, the worktree's HEAD at `5471ad9`).
 
 ## The review
 
