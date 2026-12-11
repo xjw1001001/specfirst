@@ -45,9 +45,10 @@ first for the slice "adverse event summary first" (ADR-005).
   read-1b, read-1c, read-1a, read-2a, read-2c, real-3, real-5b, std-2b,
   std-2d, std-3; after the merges of `main`, read-1b and real-6 on
   `13da6ac`, read-1b and read-1c on `6acdc19`, and `make test` and
-  `make lint` (the gate read-1b) on `9a417f4`. Model use: none;
-  spend: USD 0. SME-54, SME-55 and SME-56 wait for a subject matter
-  expert.
+  `make lint` (the gate read-1b) on `9a417f4`. Merged into `main` as
+  `377713d` on 2026-12-11; CI on `main` green (ci, reader, pages).
+  Model use: none; spend: USD 0. SME-54, SME-55 and SME-56 wait for a
+  subject matter expert.
 
 - read-2b (2026-12-08): the hash of a unit, the input set of a run, leak
   proofs that do not rely on the reader (issues #46, #51 and #44,
@@ -574,7 +575,10 @@ clean clones; on `6acdc19` (read-3a), the gates read-1b and read-1c; on
 `9a417f4` (catalog-4a), `make test` and `make lint` on a clean clone
 (the gate read-1b); on the last, `812da34` (documents and records of
 the BACKLOG, no code), the base session's light set. CHANGELOG.md now
-lists ADR-033 and the gates read-1b and read-1c (lesson 179).
+lists ADR-033 and the gates read-1b and read-1c (lesson 179). Merged
+into `main` as `377713d` (first parent `8f37da8`, second `aa4e70a`, the
+tree of `aa4e70a`) on 2026-12-11; CI on `main` green: the workflows ci,
+reader and pages.
 
 What exists now:
 

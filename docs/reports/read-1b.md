@@ -515,6 +515,25 @@ $ specfirst pushcheck commits origin/main..HEAD
 pushcheck: origin/main..HEAD: 25 commits, 145 files, 14311 lines scanned; 0 findings
 ```
 
+### The merge into `main`
+
+`track/score` was pushed at `aa4e70a`, then merged into `main` as
+`377713d`: first parent `8f37da8`, second `aa4e70a`, the tree of
+`aa4e70a` (the commit `git merge --no-ff` would make):
+
+```
+$ specfirst pushcheck commits origin/track/score..HEAD
+pushcheck: origin/track/score..HEAD: 286 commits, 1383 files, 118104 lines scanned; 0 findings
+   2017b9b..aa4e70a  HEAD -> track/score
+$ specfirst pushcheck commits origin/main..377713d27cc23ad4a02c9f0089f7ff1487cc03c0
+pushcheck: origin/main..377713d27cc23ad4a02c9f0089f7ff1487cc03c0: 27 commits, 146 files, 14330 lines scanned; 0 findings
+   8f37da8..377713d  377713d27cc23ad4a02c9f0089f7ff1487cc03c0 -> main
+$ gh run view <id> --json workflowName,headSha,conclusion
+ci 377713d completed success
+reader 377713d completed success
+pages 377713d completed success
+```
+
 ## What it does not do
 
 - No variant in the catalog, and no `tfl.output.include` per variant
