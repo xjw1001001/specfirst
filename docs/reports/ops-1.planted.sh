@@ -335,6 +335,35 @@ planted "free_bytes asks the path itself, not the nearest folder that exists (le
   $'    while False:\n' \
   "$T/test_resources.py::test_free_bytes_asks_the_nearest_folder_that_exists"
 
+# K2 of review pass 5: the memory a test plants for a process it starts (SPECFIRST_MEMINFO).
+K2_SLOT="$T/test_clean_clone.py::test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone"
+K2_READ="$T/test_resources.py::test_a_planted_memory_is_read_and_named"
+K2_NONE="$T/test_resources.py::test_a_planted_memory_that_gives_no_number_refuses_the_job_at_once"
+planted "SPECFIRST_MEMINFO is not read: memory is the machine's (K2)" \
+  src/specfirst/resources.py $'    path, note = memory_source()\n    try:\n' \
+  $'    path, note = _MEMINFO, ""\n    try:\n' \
+  "$K2_SLOT" "$K2_READ"
+planted "slot 1's message does not say the memory was planted (K2)" \
+  src/specfirst/resources.py $'available{memory_source()[1]}, {_floor_gb(needed)} needed "\n' \
+  $'available, {_floor_gb(needed)} needed "\n' \
+  "$K2_SLOT" "$K2_READ"
+planted "a planted memory file that cannot be read gives the machine's memory, or none (K2)" \
+  src/specfirst/resources.py $'        if note:\n            raise Refused(f"SPECFIRST_MEMINFO: cannot read' \
+  $'        if False:\n            raise Refused(f"SPECFIRST_MEMINFO: cannot read' \
+  "$K2_NONE"
+planted "a planted memory file without MemAvailable leaves memory unchecked (K2)" \
+  src/specfirst/resources.py $'        if note and found is None:\n' $'        if False:\n' \
+  "$K2_NONE"
+planted "slot 1's memory is not read when the job starts, but with the slot taken (K2)" \
+  src/specfirst/resources.py \
+  $'            available_memory()  # a file SPECFIRST_MEMINFO names that gives no number\n' \
+  $'' \
+  "$K2_NONE"
+planted "doctor fails on a planted memory that gives no number (K2)" \
+  src/specfirst/resources.py $'    except Refused as error:  # doctor never fails on the numbers\n' \
+  $'    except OSError as error:  # doctor never fails on the numbers\n' \
+  "$K2_NONE"
+
 echo
 echo "planted defects not caught: $not_caught"
 cd "$here" || exit 1

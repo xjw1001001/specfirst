@@ -147,12 +147,32 @@ def vm_stat_available(text: str) -> int | None:
     return int(page.group(1)) * sum(pages.values())
 
 
+def memory_source() -> tuple[Path, str]:
+    """The file memory is read from, and the note each message that gives memory then carries.
+
+    SPECFIRST_MEMINFO names a file in the form of /proc/meminfo in its place: how a test
+    plants the memory that a process it starts reads, as the floors and the reserve of a
+    slot see it, instead of reading the machine twice (review pass 5, K2; lesson 158).
+    """
+    named = os.environ.get("SPECFIRST_MEMINFO", "").strip()
+    return (Path(named), " (SPECFIRST_MEMINFO)") if named else (_MEMINFO, "")
+
+
 def available_memory() -> int | None:
-    """Available memory in bytes; None where the system gives no such number."""
+    """Available memory in bytes; None where the system gives no such number.
+
+    A file SPECFIRST_MEMINFO names must give the number: otherwise Refused.
+    """
+    path, note = memory_source()
     try:
-        return meminfo_available(_MEMINFO.read_text(encoding="ascii"))
-    except OSError:
-        pass
+        found = meminfo_available(path.read_text(encoding="ascii"))
+    except OSError as error:
+        if note:
+            raise Refused(f"SPECFIRST_MEMINFO: cannot read {path}: {error.strerror}") from None
+    else:
+        if note and found is None:
+            raise Refused(f"SPECFIRST_MEMINFO: {path} has no line MemAvailable")
+        return found
     if sys.platform == "darwin":  # pragma: no cover (not run on macOS here)
         try:
             done = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=10)
@@ -270,16 +290,17 @@ def require(
         letter = drive.name.upper()
         hold(free_bytes(drive), found.host_gb,
              f"the host drive {letter}: that holds the WSL disk ({how})")
-    memory = available_memory()
+    memory, source = available_memory(), memory_source()[1]
     needed = found.memory_gb * max(1, workers)
     if memory is None:
         lines.append("available memory: not known on this system, not checked")
     else:
         per = f" ({workers} workers)" if workers > 1 else ""
-        lines.append(f"{_gb(memory)} of memory available, floor {_floor_gb(needed)}{per}{note}")
+        lines.append(f"{_gb(memory)} of memory available{source}, floor {_floor_gb(needed)}"
+                     f"{per}{note}")
         if memory < needed * GB:
-            problems.append(f"{_gb(memory)} of memory available, {_floor_gb(needed)} needed"
-                            f"{per}{note}")
+            problems.append(f"{_gb(memory)} of memory available{source}, {_floor_gb(needed)} "
+                            f"needed{per}{note}")
     if problems:
         raise Refused(f"refused: {job}: " + "; ".join(problems))
     return lines
@@ -366,8 +387,8 @@ def _slot_memory(slot: int, floor_of: str | None) -> str | None:
     if memory is None or memory >= needed * GB:
         return None
     note = " (SPECFIRST_SLOT_RESERVE)" if named else ""
-    return (f"{_gb(memory)} of memory available, {_floor_gb(needed)} needed with the reserve "
-            f"of {_floor_gb(reserve)} of slot {slot}{note}")
+    return (f"{_gb(memory)} of memory available{memory_source()[1]}, {_floor_gb(needed)} needed "
+            f"with the reserve of {_floor_gb(reserve)} of slot {slot}{note}")
 
 
 def _pin(slot: int, pid: int) -> list[int]:
@@ -814,10 +835,11 @@ def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None
 
 
 def _settings(job: str, floor_of: str | None) -> list[Path]:
-    """The files of the slots, with the reserve and the floor of slot 1 read now.
+    """The files of the slots, with the reserve, the floor and the memory of slot 1 read now.
 
     A value that cannot be read refuses the job at once, whether slot 0 is
-    free or not, and not only when slot 1 is asked, maybe hours later.
+    free or not, and not only when slot 1 is asked, maybe hours later, with
+    the slot then taken.
     """
     try:
         locks = slot_files()
@@ -825,6 +847,7 @@ def _settings(job: str, floor_of: str | None) -> list[Path]:
             slot_reserve_gb()
             if floor_of in FLOORS:
                 floor(floor_of)
+            available_memory()  # a file SPECFIRST_MEMINFO names that gives no number
     except Refused as error:
         raise Refused(f"refused: {job}: {error}") from None
     return locks
@@ -1116,9 +1139,13 @@ def report(root: Path | None = None) -> list[str]:
     if host is not None:
         parts.append(f"{_gb(free_bytes(host[0]))} free on the host drive "
                      f"{host[0].name.upper()}: of the WSL disk ({host[1]})")
-    memory = available_memory()
-    parts.append(f"{_gb(memory)} of memory available" if memory is not None
-                 else "available memory not known")
+    try:
+        memory = available_memory()
+    except Refused as error:  # doctor never fails on the numbers
+        parts.append(str(error))
+    else:
+        parts.append(f"{_gb(memory)} of memory available{memory_source()[1]}"
+                     if memory is not None else "available memory not known")
     lines = ["; ".join(parts)]
     try:
         locks = slot_files()
