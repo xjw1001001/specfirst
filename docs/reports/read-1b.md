@@ -361,14 +361,93 @@ lock file of the slot and the name of the environment, and it counts the
 lines of the checks environment, unit tests and ASCII without showing
 them, since those print counts that grow with every merge of `main`.
 
-After the gates, `main` was merged into the branch twice: `ba10a99`
-(read-2b, repo-1, site-1, read-1d, methods, ops' amendment of ADR-034)
-and `cf5b83b` (site-2). Git merged every file of `src/` and `tests/`;
-the conflicts were in documents only (CLAUDE.md, docs/lessons.md and
-docs/state/read.md in the first, docs/lessons.md in the second), and this
-branch's lessons follow those of `main`, as 131 to 133. By the base
-session's rule the gates above hold for the merge, with `make test` and
-`make lint` run again on it.
+### The merges of `main`
+
+After the gates, `main` was merged into the branch seven times. Each
+time this branch's lessons were numbered again to follow those of
+`main`; they are now 166 to 168, and 169 and 170 are two lessons of
+these merges.
+
+| Merge | What `main` brought | Conflicts | Run on the merge |
+| --- | --- | --- | --- |
+| `ba10a99` | read-2b, repo-1, site-1, read-1d, methods, ops' amendment of ADR-034 | CLAUDE.md, docs/lessons.md, docs/state/read.md | `make lint` passed; `make test` stopped when `main` moved |
+| `cf5b83b` | site-2 | docs/lessons.md | `make test` lost when the app restarted (2026-12-09) |
+| `13da6ac` | real-6 (ADR-042) | src/specfirst/kit.py, docs/lessons.md | the gates read-1b and real-6 on clean clones: PASS |
+| `6e26406` | issue-32, the survival methods (ADR-045) | docs/lessons.md | none: `main` moved by documents while `make test` waited for a slot |
+| `47b05a2` | the base session's documents | none | `make test` lost in the restart of the machine (2026-12-10), started again on slot 2 and stopped when `main` moved by code |
+| `6a33d19` | ops-1's second amendment of ADR-034 (four slots), the base session's documents | docs/lessons.md | the lessons, the strict pilot tests, the gate read-1b on a clean clone: PASS |
+| `6acdc19` | read-3a (ADR-038) | CLAUDE.md, docs/lessons.md, docs/state/read.md | the gate read-1b on a clean clone: PASS; read-1c running |
+
+`13da6ac` is the one merge whose conflict was in code. Both sides added
+a field to `Kit` (src/specfirst/kit.py): this branch `features`
+(`design.features`, decision 2), real-6 `compile` (`build.compile`,
+ADR-042). Both are kept and `parse_kit` reads both; the kit of the pilot
+states 10 features and compiles nothing, pharmaverse-generic compiles
+ADSL, ADAE and ADVS and states no features. The gates the conflict
+touches, on clean clones of `13da6ac`:
+
+```
+$ scripts/clean_clone_gate.sh read-1b /mnt/d/trial_work/specfirst/.git 13da6ac2d569a7f0ee500bfe33d9bf882cea6c57
+2481 passed, 91 deselected in 1141.80s (0:19:01)
+GATE read-1b: PASS
+clean clone gate read-1b: PASS
+$ scripts/clean_clone_gate.sh real-6 /mnt/d/trial_work/specfirst/.git 13da6ac2d569a7f0ee500bfe33d9bf882cea6c57
+2481 passed, 91 deselected in 1131.03s (0:18:51)
+reproduce pharmaverse-generic: PASS (0 unexplained, 0 proofs failed, 0 record problems, 0 left out)
+14 passed in 307.65s (0:05:07)
+GATE real-6: PASS
+clean clone gate real-6: PASS
+```
+
+The logs: docs/reports/read-1b.13da6ac.gate.log and
+docs/reports/read-1b.13da6ac.real-6.gate.log (10 of 10 checks each; the
+14 tests of real-6's "planted defects" each see their plant).
+
+In `6e26406` the method registry gained three entries
+(`estimate.km_product_limit`, `test.logrank`, `model.cox_ph`), which
+changes `registry_sha256` in every generated kit.yaml. No gate of this
+branch reads it, and the records bound to the registry, read-2a's kept
+dry run and read-2c's kept replies, keep (docs/reports/issue-32.md,
+"What a change of the registry does to kept records").
+
+On `6a33d19`, with the four slots of the code:
+
+```
+$ python -m specfirst.lessons
+lessons: 161 rows, numbered 1 to 161
+$ python -m specfirst.resources hold score-pilot-tests -- env SPECFIRST_STRICT=1 python -m pytest tests/pilot -s -q
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+6 passed in 76.90s (0:01:16)
+$ scripts/clean_clone_gate.sh read-1b /mnt/d/trial_work/specfirst/.git 6a33d192584ede95ad729c355ceb13e072810241
+All checks passed!
+2514 passed, 96 deselected in 1178.96s (0:19:38)
+4 passed in 7.80s
+GATE read-1b: PASS
+clean clone gate read-1b: PASS
+```
+
+In `6acdc19` git merged src/specfirst/gates.py and
+src/specfirst/harness/pilot.py by itself. The pilot's `score` now
+refuses a run with no score (`runs.no_score`, read-3a) before it reads
+the features the task took along (`features_of`, decision 3), and names
+the run's provenance on its first and last line; the local import of
+`runs` in `features_of` is dropped, since `main` imports it at module
+level. read-3a changed the scorer's report and the round record
+(src/specfirst/score/report.py, src/specfirst/score/rounds.py), so both
+gates of this branch ran again:
+
+```
+$ scripts/clean_clone_gate.sh read-1b /mnt/d/trial_work/specfirst/.git 6acdc19930e3f9130fda7d3032839d9f548f8b33
+All checks passed!
+2587 passed, 96 deselected in 1420.10s (0:23:40)
+4 passed in 6.94s
+GATE read-1b: PASS
+clean clone gate read-1b: PASS
+```
+
+The log: docs/reports/read-1b.6acdc19.gate.log (10 of 10 checks).
+The gate read-1c on a clean clone of `6acdc19` was running when this
+was written.
 
 ## What it does not do
 

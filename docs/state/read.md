@@ -43,8 +43,10 @@ first for the slice "adverse event summary first" (ADR-005).
   all met) and docs/reports/read-1c.review.md (pass 1 not signed for F1
   and F2; pass 2 signed). Ten gates passed on clean clones of `66a3fe7`:
   read-1b, read-1c, read-1a, read-2a, read-2c, real-3, real-5b, std-2b,
-  std-2d, std-3. Model use: none; spend: USD 0. SME-54, SME-55 and SME-56
-  wait for a subject matter expert.
+  std-2d, std-3; after the merges of `main`, read-1b and real-6 on
+  `13da6ac` and read-1b and read-1c on `6acdc19`. Model use: none;
+  spend: USD 0. SME-54, SME-55 and SME-56 wait for a subject matter
+  expert.
 
 - read-2b (2026-12-08): the hash of a unit, the input set of a run, leak
   proofs that do not rely on the reader (issues #46, #51 and #44,
@@ -563,8 +565,12 @@ For other tracks:
 Branch `track/score`. ADR-033. Reports: docs/reports/read-1b.md,
 docs/reports/read-1c.md. Reviews: docs/reports/read-1b.review.md,
 docs/reports/read-1c.review.md. Passed 2026-12-09 (above, "Passed"): the
-ten gates on clean clones of `66a3fe7`, then main merged into the branch
-as PENDING-MERGE, on which `make test` and `make lint` pass.
+ten gates on clean clones of `66a3fe7`. `main` was merged into the branch
+seven times after (docs/reports/read-1b.md, "The merges of `main`"): on
+`13da6ac`, whose conflict was in src/specfirst/kit.py (`features` and
+real-6's `compile`, both kept), the gates read-1b and real-6 passed on
+clean clones; on the last, `6acdc19` (read-3a), the gates read-1b and
+read-1c.
 
 What exists now:
 
