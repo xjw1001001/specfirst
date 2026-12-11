@@ -21,7 +21,7 @@ Commits: `ba054f6` (the part), `ab9c58a` (merges main: ops-1, ADR-034),
 `e26bf70` (the review list's counts; this report, the state, the
 lessons), `38df336` (merges main: the SME review list), `b2bff06` (the
 review's fixes, pass 1, and the SME points), `4519a55` (the plants of a
-version nobody has; found by the gate on a clean clone, lesson 161),
+version nobody has; found by the gate on a clean clone, lesson 172),
 `3467677` (the pilot's facts and their script), `277106f` (merges main:
 std-3; the lessons of catalog-4a become 104 to 110), `abc6ec3` (the
 review's second pass and its fixes), `56a054b` (merges main: read-2c;
@@ -31,7 +31,7 @@ repo-1, site-1, read-1d, the amendment of ADR-034; the lessons become
 the gate logs so far, this report's commits and plant run; documents
 only), `87c8b7c` (site-1's tests of the progress page read the newest
 version, now the draft version 4; found by the gate on a clean clone,
-lesson 162), `d00e0aa` (merges main: site-2, real-6, base; the lessons
+lesson 173), `d00e0aa` (merges main: site-2, real-6, base; the lessons
 become 149 to 156), `90c3301` (the gate logs so far, this report's
 review section; documents only), `3603a84` (merges main: issue-32, the
 survival methods; the lessons become 155 to 162), `5471ad9` (merges
@@ -483,7 +483,7 @@ Line 229 is the assertion that S9, whose SCREEN FAILURE record is of
 another category, stays in ADSL under `exclude_screen_failures`: with the
 old filter it is taken out. tests/defects/test_versions_checkers.py and
 tests/unit/test_edit.py (std-3, from main) are in the run because the
-gate on a clean clone of `b2bff06` failed in the first (lesson 161) and
+gate on a clean clone of `b2bff06` failed in the first (lesson 172) and
 the second reads the records this part changed.
 
 The second pass of the review asked for one more plant (G7): each
@@ -674,7 +674,7 @@ lines of the scratch script that stand above are what is left of them.
 
 **`b2bff06`.** The gate failed in its unit tests, and only there: two
 plants of tests/defects/test_versions_checkers.py copied catalog@2 to
-catalog@4, a folder this part had made (lesson 161). `4519a55` gave the
+catalog@4, a folder this part had made (lesson 172). `4519a55` gave the
 plants catalog@9; the next runs passed. From
 docs/reports/catalog-4a.catalog-4a.b2bff06.gate.log:
 
@@ -749,7 +749,7 @@ first reads the review counts of the newest house, open-default@4 (its
 `tfl.ae.summary.rows` is provisional, SME-74), checks that open-default@3,
 which marks no default, gives none, and confirms that row in a clone to
 see the counts move by one; the second reads the newest catalog's
-folder. Lesson 162: after a merge of main, `make test` runs once on the
+folder. Lesson 173: after a merge of main, `make test` runs once on the
 merge commit, under a slot, before gates are queued. It ran on
 `87c8b7c` in the worktree, under slot 0 by
 `python -m specfirst.resources hold catalog4-make-test -- make test lint`:
@@ -810,12 +810,13 @@ $ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_p
 base), and `d00e0aa` merged it. Its conflicts were in CHANGELOG.md,
 docs/lessons.md and standard/BACKLOG.yaml, none in src/ or tests/; both
 sides are kept, and the lessons of catalog-4a became 149 to 156 (155
-to 162 since `3603a84`). site-2
+to 162 since `3603a84`, 166 to 173 since the merge of main at
+`8facc96`). site-2
 rewrites the progress page and keeps `progress._newest`,
 `progress.review_counts` and `progress.Tree`, which the tests of
 `87c8b7c` use. Every gate on `d00e0aa` runs the unit tests and lint of
 the merge. catalog-4a ran first and alone on slot 2; the gates of slot 3
-started only once its unit tests had passed (lesson 162). At 18:42 UTC
+started only once its unit tests had passed (lesson 173). At 18:42 UTC
 the runs of read-2b and read-1d were stopped with every other background
 job of the machine; they ran again from the start (the base session's
 rule after the stop: a gate without its final line is lost).
@@ -1039,7 +1040,7 @@ them:
   (`abc6ec3`); the note on SME-64 and SME-74 went to the base session.
   The signed passes keep the lesson numbers they were written with; at
   each merge of main the author added the current number beside them
-  ("now 155 to 160", "now 161") and changed nothing else in them.
+  ("now 166 to 171", "now 172") and changed nothing else in them.
 
 The second pass left "The gate", this section and the gate logs to a
 short last look by a fresh context. The last look (2026-12-11, the

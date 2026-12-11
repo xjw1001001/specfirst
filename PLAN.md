@@ -952,7 +952,13 @@ and the hash of every unit in scope (by its content, the same across
 versions of the standard when the content is), of the core skill and of
 the machine. Two scores of a unit pair only when its hash, the core and
 machine hashes, the selection, the model, the arm, the stage, the
-condition and the reader are equal (ADR-031).
+condition and the reader are equal (ADR-031). The record also names where
+its answers came from: `fresh` (a model answered for the run), `replayed`
+(a kept run read again), `stored` (an answer from a cache of answers) or
+`none`, and every report line carries it. Only fresh runs measure a
+reader. A score compared or claimed between conditions is the mean and
+the range of three fresh runs or more of each kit and condition, and a
+single run's score says that it is one (ADR-038).
 
 The default adapter runs Claude Code non-interactively: `claude -p` with
 `--output-format json`, the model set to Opus 5.5 and tools limited with
@@ -999,7 +1005,11 @@ two kits.
 2. The improver agent reads the classified, attributed failures and edits a
    unit's reading notes or the core skill on a branch.
 3. Accept the change only if no dev score falls in any class and train
-   scores rise. The planted-defect suite must still pass.
+   scores rise, each read from three fresh runs or more per kit: a class
+   falls when the range of its fresh runs with the change lies wholly
+   below the range of the fresh runs of the notes before it, and train
+   scores rise when their range lies wholly above (ADR-038). The
+   planted-defect suite must still pass.
 4. Write the lesson in `docs/lessons.md` with the check that proves it.
 5. Repeat until dev scores stop moving. Freeze. Run the sealed exam once.
 
@@ -1308,7 +1318,12 @@ files. The canary scan is clean.
 - The ask demo on two kits.
 
 Gate: the report gives scores by dimension, class and unit, and the cost
-per run. The canary scan is clean. Then N3.
+per run, each as the mean and the range of at least three fresh runs per
+kit and condition. It claims a difference between the two conditions only
+where their ranges do not overlap, counts the decisions that change
+between fresh runs by unit and class, and names on every line the
+provenance of the runs it reads (ADR-038). The canary scan is clean. Then
+N3.
 
 ### 13.7 After M1 (outline; plan in detail after D3)
 
@@ -1357,8 +1372,10 @@ Section 17 records what the review settled. These remain.
 
 1. Project name, and whether the repository becomes public. Decided at D1,
    after the owner has checked the employment terms.
-2. The acceptance rule of the training loop (M2). Proposed: no class may
-   fall on the dev kits.
+2. The acceptance rule of the training loop (M2). Answered by ADR-038: no
+   class may fall on the dev kits, where a fall is a range of fresh runs
+   wholly below the range of fresh runs of the notes before the change,
+   never one replayed number below another (section 11.4, step 3).
 3. The second house standard, and which Tier B studies follow kn189 and
    kn564 (M2).
 

@@ -1,0 +1,269 @@
+gate read-2b at commit 9dd223cce8a9360e8a887f1018fbb944d01e7f76 (clean)
+
+== [1/15] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-69MmYv/env/venv-specfirst-1426068/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  979.9 GB free on the build path; 979.9 GB free on the temporary folder; 454.5 GB free on the host drive C: of the WSL disk (registry); 13.3 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by the caller
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 5875: clean-clone read-1b in specfirst-score, since 2026-12-10T03:57:35Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.5 s)
+
+== [2/15] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-69MmYv/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (0.9 s)
+
+== [3/15] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/15] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+........................................................................ [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.......................................                                  [100%]
+2415 passed, 77 deselected in 1280.22s (0:21:20)
+-- PASS unit tests (1281.4 s)
+
+== [5/15] unit hashes: specfirst unit hash all; one line of a note, a line ending, a stale record, the pairing rule
+66ba06a232a6bfd0e09aeec87a2c912e2d2f978c24c28532362ff05f0e1b97a5  mod-treatment
+f2d0afb042599f4fc9a03680ba312155ff77834d5ae7db832766f5b2e02d1381  mod-populations
+a47ca4131609c4838a01d4884b32c34a9925ebaf9bdbaccda908e7f8c991828e  mod-demographics
+230d80ceb478541a8e856883bb5e61ebd92fedc052fda45caefec99ad51a87af  mod-ae-emergence
+e6daa97787b965d26bff3a1c619172abf375102adb8f9e64d8f2803bb00cb617  mod-bds-visits
+331a2f14ae8a35bf7d254f136a47e736fd336d4113ce154b271c7173378e26fa  tfl-demographics
+4a79d4512cedaf4466dd72f2793c4b22042524a505cc349342a734322f85c2ee  tfl-ae-summary
+1ebe01b4b140f27724dd62798afe96ae63319a081c7c4d16ba7afe6eebe9c321  tfl-ae-soc-pt
+c001f3c57c40627ff7f037d10c16381d9d4439dbaa48921f0ded8ed270cfab48  tfl-vitals-by-visit
+57a75acf07a8bb099a85496749eeea704d8a92a3227fea3f2f5f70c846013099  core
+c3902f4383594d52e6d9d9525c26f4fbb68b8a6967f52ab720df3e9dc0c3a780  machine
+11 hashes of catalog@3 with open-default@3: each its own
+a copy of the standard, the skills and the machine in another folder: the same hashes
+the same pair under other folder names, saying another version, its skills rendered from it: the same hashes of every unit
+  planted, in that version, one line more in the reading note of ae.teae.end: hashes that change: as it must be (['mod-ae-emergence'])
+  planted, every text file with CRLF line endings: hashes that change: as it must be ([])
+  planted, the same file hashed by its raw bytes (the defect the rule is for): differs: as it must be (True)
+  planted, one line more in the reading note of ae.teae.end (mod-ae-emergence): hashes that change: as it must be (['mod-ae-emergence'])
+  planted, one line more in the core-reader skill: hashes that change: as it must be (['core', 'mod-ae-emergence'])
+  planted, one line more in a file of the machine: hashes that change: as it must be (['core', 'machine', 'mod-ae-emergence'])
+a record made now: {'mod-ae-emergence': 'current', 'core': 'current', 'machine': 'current'}
+  planted, a record with a stale hash of its unit: as it must be (not current)
+  planted, a record of version 1, which holds no hash: as it must be (['run old: record version 1 holds no unit hash: not current'])
+two records of the same unit, core, machine, selection and model: unit mod-ae-emergence: comparable
+  planted, a pair with another unit hash: not comparable: found (unit mod-ae-emergence: 230d80ceb478 against 000000000000)
+  planted, a pair with another machine: not comparable: found (machine: c3902f438359 against 000000000000)
+  planted, a pair with another input selection: not comparable: found (input selection: docs against person/outputs,start)
+  planted, a pair with another model: not comparable: found (model: claude-opus-5-5 against claude-sonnet-5-5)
+  planted, a pair with the stub reader: not comparable: found (reader: claude-code against stub)
+  planted, a pair with another arm: not comparable: found (arm: R against S)
+  planted, a pair with a record of version 1: not comparable: found (the second record holds no hash of the unit mod-ae-emergence (record version 1))
+-- PASS unit hashes (0.8 s)
+
+== [6/15] person inputs: specfirst.gen.person: inputs/person/ of kit 4 of the gate seed, and the check of the generator on planted ones
+kit sfrrl2uh, generator read-2b.1:
+  inputs/person/outputs.yaml (d3814c4701047ede): {"outputs": [{"id": "tfl-ae-summary", "unit": "tfl-ae-summary"}], "person": 1}
+  inputs/person/start.yaml (aeeccf327b220080): {"answers": [{"answer": "PBO", "question": "comparator", "text": "Which arm is the comparator of the study? Its arm code, or none."}, {"answer": ["RANDOMIZED", "SAFETY", "EFFICACY"], "question": "analysis_sets", "text": "Which analysis sets does the study plan? Their names."}, {"answer": "none", "question": "data_cut", "text": "At which data cutoff date is the analysis made? A date, or none: the analysis is made when the study has ended."}], "person": 1}
+the check of the generator on the kit: no problem
+  planted, a start.yaml whose data cutoff is a date read from the records: found (person inputs: inputs/person/start.yaml: data_cut: '2024-05-17' is a derived value: the design states 'none', and an answer holds only what the design states)
+  planted, a start.yaml with fewer analysis sets than the design plans: found (person inputs: inputs/person/start.yaml: analysis_sets: ['SAFETY'] is a derived value: the design states ['RANDOMIZED', 'SAFETY', 'EFFICACY'], and an answer holds only what the design states)
+  planted, a start.yaml with a count in place of the analysis sets: found (person inputs: inputs/person/start.yaml: analysis_sets: 254 is not a list of names of analysis sets (RANDOMIZED, SAFETY, EFFICACY))
+  planted, a start.yaml with one key more (a number of subjects): found (person inputs: inputs/person/start.yaml: holds ['answers', 'person', 'subjects'], not exactly `person` and `answers`)
+  planted, a start.yaml with one question more: found (person inputs: inputs/person/start.yaml: the questions are ['comparator', 'analysis_sets', 'data_cut', 'n'], not the fixed list ['comparator', 'analysis_sets', 'data_cut'])
+  planted, one file more in inputs/person/: found (person inputs: inputs/person/notes.yaml: not a person input (inputs/person/outputs.yaml, inputs/person/start.yaml))
+  planted, an outputs.yaml with an output that gold does not plan: found (person inputs: inputs/person/outputs.yaml: the outputs are [{'id': 'tfl-ae-summary', 'unit': 'tfl-ae-summary'}, {'id': 'tfl-ae-soc-pt', 'unit': 'tfl-ae-soc-pt'}]; gold plans [{'id': 'tfl-ae-summary', 'unit': 'tfl-ae-summary'}])
+  planted, an outputs.yaml that names an output by the kit's own name, not by its output ID (issue #38): found (person inputs: inputs/person/outputs.yaml: 'Out_AESUM' is not an output ID (<family>[<axis>=<value>]...))
+-- PASS person inputs (21.3 s)
+
+== [7/15] input sets: specfirst run task KIT --inputs docs|person|extra:shells
+input set docs: task task-65d0aae26078, 96 files, selection docs; more than docs: nothing; only what a task of the set holds
+input set person: task task-77c8ce030513, 98 files, selection person/outputs,start; more than docs: ['inputs/person/outputs.yaml', 'inputs/person/start.yaml']; only what a task of the set holds
+input set extra:shells: task task-82875ff553cc, 99 files, selection extra/outputs,shells,start; more than docs: ['inputs/extra/shells/Out_AESUM.shell.json', 'inputs/person/outputs.yaml', 'inputs/person/start.yaml']; only what a task of the set holds
+the set docs: the files of the kit that the builder before the input sets took (the two documents, the house tree, the SDTM tree), no other: yes; the task built without naming a set: the same task
+TASK.md of the set docs says nothing of a person's inputs: yes
+  planted, a run with an item outside the registry: found (the item 'nonsense' is outside the registry of extra inputs (shells, define))
+  planted, a run of the set extra that names no item: found (the input set `extra` names its items, extra:<name>[,<name>], of the registry: shells, define)
+  planted, a run with an extra the kit has no file for: found (the kit /tmp/specfirst-read2a-bcroe2rp/kits/kit-004 lists no a file of the extra input `define`: a task of the input set `extra:define` cannot be built from it)
+  planted, a record with an item outside the registry: found (inputs: the item 'nonsense' is outside the registry (outputs, start, shells, define))
+  planted, a task of the set docs that holds a person's input: found (inputs/person/outputs.yaml: not a file a task of stage C and the input set `docs` holds)
+  planted, a task of the set docs with the bytes of start.yaml under another name: found (knowledge/x.md: the file inputs/person/start.yaml of the kit)
+  planted, a task of the set person that holds a shell: found (inputs/extra/shells/Out_AESUM.shell.json: not a file a task of stage C and the input set `person` holds)
+-- PASS input sets (0.4 s)
+
+== [8/15] allow list: specfirst.harness.task.considered: every file of the kit, by kind, per stage and input set
+stage C, input set docs: 133 files considered; taken {'documents': 2, 'house': 17, 'sdtm': 23}; refused {'adam': 2, 'answers': 1, 'design': 1, 'gold_decisions': 1, 'gold_other': 7, 'layouts': 1, 'manifest': 1, 'person': 2, 'results': 7, 'shells': 1, 'specs': 26, 'standard_form': 3, 'study': 1, 'twin': 37}
+stage C, input set person: 133 files considered; taken {'documents': 2, 'house': 17, 'person': 2, 'sdtm': 23}; refused {'adam': 2, 'answers': 1, 'design': 1, 'gold_decisions': 1, 'gold_other': 7, 'layouts': 1, 'manifest': 1, 'results': 7, 'shells': 1, 'specs': 26, 'standard_form': 3, 'study': 1, 'twin': 37}
+stage C, input set extra:shells: 133 files considered; taken {'documents': 2, 'house': 17, 'person': 2, 'sdtm': 23, 'shells': 1}; refused {'adam': 2, 'answers': 1, 'design': 1, 'gold_decisions': 1, 'gold_other': 7, 'layouts': 1, 'manifest': 1, 'results': 7, 'specs': 26, 'standard_form': 3, 'study': 1, 'twin': 37}
+stage T, input set docs: 133 files considered; taken {'adam': 2, 'documents': 2, 'house': 17}; refused {'answers': 1, 'design': 1, 'gold_decisions': 1, 'gold_other': 7, 'layouts': 1, 'manifest': 1, 'person': 2, 'results': 7, 'sdtm': 23, 'shells': 1, 'specs': 26, 'standard_form': 3, 'study': 1, 'twin': 37}
+  planted, a file of the kit outside every known folder: as it must be (other)
+  planted, a third file in inputs/docs/: as it must be (inputs_other)
+  planted, a Parquet file below the folder of gold's ADaM, at stage T: as it must be (gold_other)
+-- PASS allow list (0.0 s)
+
+== [9/15] scrambled gold: specfirst.harness.leak: the task of the kit and of its scrambled copy; the stub reader on both
+stage C, condition notes, input set docs: the scrambled copy changes 90 files of the kit and leaves the 42 the task takes; task task-65d0aae26078 from both: the same bytes, file for file
+  planted, a builder that copies one statement of gold into TASK.md (stage C, docs): the files that differ: as it must be (['TASK.md'])
+stage C, condition notes, input set person: the scrambled copy changes 88 files of the kit and leaves the 44 the task takes; task task-77c8ce030513 from both: the same bytes, file for file
+  planted, a builder that copies one statement of gold into TASK.md (stage C, person): the files that differ: as it must be (['TASK.md'])
+stage C, condition notes, input set extra:shells: the scrambled copy changes 87 files of the kit and leaves the 45 the task takes; task task-82875ff553cc from both: the same bytes, file for file
+  planted, a builder that copies one statement of gold into TASK.md (stage C, extra:shells): the files that differ: as it must be (['TASK.md'])
+stage T, condition catalog, input set docs: the scrambled copy changes 111 files of the kit and leaves the 21 the task takes; task task-079d71b05ee5 from both: the same bytes, file for file
+  planted, a builder that copies one statement of gold into TASK.md (stage T, docs): the files that differ: as it must be (['TASK.md'])
+the scrambled copy: 30 of 30 gold records have another statement, 2 of 2 answers of the oracle are changed
+  planted, a copy that scrambles nothing, given as the scrambled copy: found (gold/ard/reporting-event.jsonl: the task does not take it, and the scrambled copy holds it unchanged)
+the stub reader with one plan on the kit and on its scrambled copy: task task-65d0aae26078 and task-65d0aae26078; out/ ['decisions.jsonl', 'questions.jsonl', 'unmapped.jsonl']: the same bytes
+  planted, an output file with one line more on the scrambled copy: found (out/decisions.jsonl: the run on the kit and the run on its scrambled copy differ)
+-- PASS scrambled gold (6.5 s)
+
+== [10/15] trace: specfirst.harness.trace: what the steps before a run open
+the builder, stage C, input set docs: 336 events; 43 files of the kit opened (kit.yaml and the 42 taken), of gold []; nothing else of gold, nothing of the twin, nothing beside the kit
+the builder, stage C, input set person: 344 events; 45 files of the kit opened (kit.yaml and the 44 taken), of gold []; nothing else of gold, nothing of the twin, nothing beside the kit
+the builder, stage C, input set extra:shells: 351 events; 46 files of the kit opened (kit.yaml and the 45 taken), of gold ['gold/grid/Out_AESUM.shell.json']; nothing else of gold, nothing of the twin, nothing beside the kit
+the builder, stage T, input set docs: 253 events; 22 files of the kit opened (kit.yaml and the 21 taken), of gold ['gold/data/adam/adae.parquet', 'gold/data/adam/adsl.parquet']; nothing else of gold, nothing of the twin, nothing beside the kit
+the steps before a run of arm S, in its record: {'kit': 44, 'gold': ['gold/oracle.yaml'], 'sealed': [], 'problems': []}
+  planted, a step that opens a file of the twin: found (twin: opened twin/data/sdtm/ae.json; the twin is never read before a run)
+  planted, a step that opens the gold decisions: found (gold: opened gold/decisions.jsonl, which is not a file the stage and the input set list)
+  planted, a step that lists gold/: found (gold: listed gold, which is not a file the stage and the input set list)
+  planted, a step that lists the twin: found (twin: listed twin/data/sdtm; the twin is never read before a run)
+  planted, a step that opens another kit beside the kit: found (beside the kit: opened kit-sealed/kit.yaml; another kit is never read before a run)
+  planted, a step that opens the seed file: found (seed: opened seed.txt; nothing of it may be)
+  planted, the builder of stage T held against the list of stage C: found (gold: opened gold/data/adam/adae.parquet, which is not a file the stage and the input set list)
+-- PASS trace (1.9 s)
+
+== [11/15] run record: specfirst run arm KIT --arm S --inputs ...: record version 2
+arm S, docs:  inputs: selection docs
+arm S, docs:  allow list: 42 files of the kit taken (documents 2, house 17, sdtm 23), 91 refused (adam 2, answers 1, design 1, gold_decisions 1, gold_other 7, layouts 1, manifest 1, person 2, results 7, shells 1, specs 26, standard_form 3, study 1, twin 37)
+arm S, docs:  trace: 44 files of the kit opened before the run, of gold ['gold/oracle.yaml']; nothing sealed
+arm S, docs:  units: mod-treatment 66ba06a232a6, mod-populations f2d0afb04259, mod-ae-emergence 230d80ceb478, tfl-ae-summary 4a79d4512ced, core 57a75acf07a8, machine c3902f438359
+arm S, person:  inputs: selection person/outputs,start; outputs 104c70d1b3e4; start df3cbffa16e5
+arm S, person:  allow list: 44 files of the kit taken (documents 2, house 17, person 2, sdtm 23), 89 refused (adam 2, answers 1, design 1, gold_decisions 1, gold_other 7, layouts 1, manifest 1, results 7, shells 1, specs 26, standard_form 3, study 1, twin 37)
+arm S, person:  trace: 46 files of the kit opened before the run, of gold ['gold/oracle.yaml']; nothing sealed
+arm S, person:  units: mod-treatment 66ba06a232a6, mod-populations f2d0afb04259, mod-ae-emergence 230d80ceb478, tfl-ae-summary 4a79d4512ced, core 57a75acf07a8, machine c3902f438359
+arm S, extra:shells:  inputs: selection extra/outputs,shells,start; outputs 104c70d1b3e4; shells a69129f48cbe; start df3cbffa16e5
+arm S, extra:shells:  allow list: 45 files of the kit taken (documents 2, house 17, person 2, sdtm 23, shells 1), 88 refused (adam 2, answers 1, design 1, gold_decisions 1, gold_other 7, layouts 1, manifest 1, results 7, specs 26, standard_form 3, study 1, twin 37)
+arm S, extra:shells:  trace: 47 files of the kit opened before the run, of gold ['gold/grid/Out_AESUM.shell.json', 'gold/oracle.yaml']; nothing sealed
+arm S, extra:shells:  units: mod-treatment 66ba06a232a6, mod-populations f2d0afb04259, mod-ae-emergence 230d80ceb478, tfl-ae-summary 4a79d4512ced, core 57a75acf07a8, machine c3902f438359
+unit mod-treatment: not comparable: input selection: docs against person/outputs,start
+task.json of the run of the set person: inputs {'items': [{'name': 'outputs', 'sha256': '104c70d1b3e4178bb3a09670cf4dfbe4783ee569574c2bcfec3389782f04c487'}, {'name': 'start', 'sha256': 'df3cbffa16e561ee098300038c9dfafd1842cca965092ad8e9d679e7d06e65ce'}], 'selection': 'person/outputs,start', 'set': 'person'}
+  planted, the score of the set docs paired with that of the set person: found (input selection: docs against person/outputs,start)
+  planted, a record of version 1 given as a kept run: found (record: version 1, not 2: it holds no unit hash and no input set (ADR-031); make the run again)
+  planted, a record of the set person given as the dry run: found (inputs: the selection is 'person/outputs,start'; the dry run has the input set docs (ADR-031, decision 8))
+-- PASS run record (4.8 s)
+
+== [12/15] kept dry run: specfirst unit current src/specfirst/harness/kept/R-...; its task from the scrambled copy
+kept run R-task-65d0aae26078: record version 2, binding format 2, selection docs
+  the hashes of its units, of core and of machine in binding.json are those of its record: yes
+  run R-task-65d0aae26078: mod-ae-emergence: current
+  run R-task-65d0aae26078: mod-populations: current
+  run R-task-65d0aae26078: mod-treatment: current
+  run R-task-65d0aae26078: tfl-ae-summary: current
+  run R-task-65d0aae26078: core: current
+  run R-task-65d0aae26078: machine: current
+  its task built from the scrambled copy of the kit (task-65d0aae26078): the task it read; its out/ written again from its transcript (with the kit's own oracle): the files it wrote
+  planted, the kept run against the task of a builder that copies gold into TASK.md: found (task: built again, 1 files differ from the task the run read, for example TASK.md)
+  planted, a binding file whose machine hash is edited: found (binding: `machine` of binding.json is not that of the record, or is missing (the hashes of the units, ADR-031))
+  planted, its record with a stale hash of mod-ae-emergence: as it must be (not current)
+-- PASS kept dry run (0.2 s)
+
+== [13/15] scratch removed: the kit, tasks and runs of the gate
+the kit, the tasks and the runs of the gate are removed
+-- PASS scratch removed (0.1 s)
+
+== [14/15] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-69MmYv/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.1 s)
+
+== [15/15] ASCII: python -m specfirst.asciicheck
+ASCII check: 1418 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.5 s
+PASS  pins                 0.9 s
+PASS  lint                 0.1 s
+PASS  unit tests        1281.4 s
+PASS  unit hashes          0.8 s
+PASS  person inputs       21.3 s
+PASS  input sets           0.4 s
+PASS  allow list           0.0 s
+PASS  scrambled gold       6.5 s
+PASS  trace                1.9 s
+PASS  run record           4.8 s
+PASS  kept dry run         0.2 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE read-2b: PASS
