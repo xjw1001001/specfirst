@@ -13,7 +13,8 @@ point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
-(2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09, -0500);
+(2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
+-0500), SME-86 to SME-90 (2026-12-11, -0500);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -34,19 +35,19 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-87 points: track real 33 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
-SME-76 to SME-78), read 5 (SME-27, SME-54 to SME-56, SME-75), gen 6
-(SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std 36 (SME-30,
-SME-31, SME-35 to SME-53 and SME-60 to SME-74), methods 6 (SME-79 to
-SME-84), rounds 1 (SME-85). SME-86 to SME-90 are held for track phmpt
-and come into the list once it sends its points to the base session.
-SME-54 to SME-85, SME-91 and SME-92 come from branches not yet on `main`
-(track/score, track/real, track/catalog4, track/rounds, track/gen3),
-except SME-75 (track/read, on `main` since `bad3089`), SME-76 to SME-78
-(track/pvkit, on `main` since `37d4aeb`) and SME-79 to SME-84
-(track/methods, on `main` since `8ee14f0`, a squash of track/methods at
-`b1f9dc8`): each section says which, and at which commit the point was
-checked.
+92 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+SME-76 to SME-78, SME-86 to SME-90), read 5 (SME-27, SME-54 to SME-56,
+SME-75), gen 6 (SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std
+36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to SME-74), methods 6
+(SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are held for
+gen-rest, and real4's start at SME-100; they come into the list once
+each track sends its points to the base session. SME-54 to SME-92 come
+from branches not yet on `main` (track/score, track/real,
+track/catalog4, track/rounds, track/phmpt, track/gen3), except SME-75
+(track/read, on `main` since `bad3089`), SME-76 to SME-78 (track/pvkit,
+on `main` since `37d4aeb`) and SME-79 to SME-84 (track/methods, on
+`main` since `8ee14f0`, a squash of track/methods at `b1f9dc8`): each
+section says which, and at which commit the point was checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -815,6 +816,148 @@ are on `main` since `37d4aeb`.
   reference's, holds the values of the record its VSSEQ names (2449 of
   2449, 2079 of 2079). An SME should judge whether an end-of-treatment
   record should read the treatment end date.
+
+### The kit mrna-1273-p201-d57 (phmpt-1, ADR-047; at `1fa0db4`)
+
+Checked at `1fa0db4` of track/phmpt (public). Not yet on `main`: the
+gate phmpt-1 on the merge, the review and the verdict are still to come.
+The counts come from the gate's run on the clean clone of `4bff4f2`
+(docs/reports/phmpt-1.md at `1fa0db4`, section "Numbers for SME-86 to
+SME-90", each with the command that printed it).
+
+SME-86 to SME-90 are choices of phmpt-1 per recommendation, pending SME
+review (points P1 to P5 of phmpt-1; ADR-047, decision 8). They are
+choices of the kit kits/mrna-1273-p201-d57 (tier D, PLAN.md 6.1: never a
+reading input) where a rule of the sponsor's programs is no alternative
+of `catalog@3`. The programs are public documents the kit names in
+kit.yaml (documents of kind `sponsor`), cited by file and line; the gold
+quotes names only (ADR-047, decision 6). The missing alternative is a
+record `ph.<slug>` of standard/BACKLOG.yaml. The counts are on the rows
+both sides hold (ADSL 600, ADAE 301, ADVS by USUBJID, PARAMCD and VSSEQ,
+38439), except SME-88's groups, which take every record of ours with an
+analysis visit and a value; they name no subject. A path gold/... below
+is in the kit's folder; "ADVS entry n" is the n-th entry of ADVS in
+gold/exceptions.yaml, counted from 0.
+
+#### SME-86 `bds.timepoint.handling`: one baseline by parameter
+
+- Question: Where vital signs are taken at time points of a dosing day
+  (PRE-DOSE, POST-DOSE), is baseline one record by parameter, whatever the
+  time point, or one by parameter and time point?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, record
+  `bds.timepoint.handling`; gold/exceptions.yaml, ADVS entries 7, 14, 15
+  and 16; standard/BACKLOG.yaml, `ph.bds-baseline-across-timepoints`.
+- Options: A, `per_timepoint`: a baseline, analysis records and an
+  end-of-treatment record for each time point. B, `one_per_visit`: one
+  time point per visit; data with records of two time points of one
+  parameter in one visit are refused, so the build fails on this data.
+  C, not in the catalog, as the program: one baseline by parameter, the
+  last record on or before the first dose (on the dose's date only
+  PRE-DOSE), and the analysis records by time point.
+- Recommended: A, per recommendation, pending SME review (phmpt): the one
+  alternative that builds here. Source: 3819306-3819316-a20.txt
+  L269-L301 (ABLFL and BASE), L343-L349 (CHG), L366-L379 (ANL01FL).
+- Current state: follows A on track/phmpt; C is the backlog record
+  `ph.bds-baseline-across-timepoints`.
+- Numbers: the program flags 4800 baselines: 4193 records of Visit 1 Day
+  1 at PRE-DOSE and 607 of Screening. Ours flags the same 4193 for the
+  time point PRE-DOSE and 4800 for the records of no time point (4755 of
+  Screening, 45 of Screening Unscheduled 1), 4193 of which the program
+  does not flag. 8288 records (8281 POST-DOSE, 7 PRE-DOSE) have no BASE
+  and no CHG in ours and have them in the program's; on the records of
+  no time point our BASE differs on 16395, our CHG on 13241. An SME
+  should judge whether a baseline across time points deserves its own
+  alternative.
+
+#### SME-87 `bds.window.table`: unscheduled records by windows of the study day
+
+- Question: Does a record of an unscheduled visit get an analysis visit,
+  by a window of the study day, or none?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, records
+  `bds.window.table` and `bds.unscheduled.use`; gold/exceptions.yaml,
+  ADVS entries 9, 10 and 22; standard/BACKLOG.yaml,
+  `ph.bds-unscheduled-windows`.
+- Options: A, `nominal_visit`: the analysis visit is the visit's name;
+  an unscheduled record gets none (with `bds.unscheduled.use`
+  `compete`, it may still be a baseline). B, `protocol_windows`, or C,
+  `midpoint_windows`: every post-baseline record by windows of the study
+  day, the scheduled ones too. D, not in the catalog, as the program: a
+  scheduled record by its visit's name, an unscheduled one by windows of
+  the study day, with AWRANGE, AWTARGET and AWTDIFF.
+- Recommended: A, per recommendation, pending SME review (phmpt): it
+  follows the program for every scheduled record, which B and C do not.
+  Source: 3819306-3819316-a20.txt L65-L90 and L307-L363.
+- Current state: follows A on track/phmpt; D is the backlog record
+  `ph.bds-unscheduled-windows`.
+- Numbers: of the 159 unscheduled records both sides hold, the program
+  gives 109 an analysis visit and 60 ANL01FL Y; ours gives none of the
+  109 an analysis visit or ANL01FL. Ours gives an analysis visit or
+  ANL01FL to 45 unscheduled records, as many as its baselines of
+  Screening Unscheduled 1 (SME-86).
+
+#### SME-88 `bds.window.tiebreak`: a scheduled record first, then the earliest
+
+- Question: When two records fall in one analysis visit and time point,
+  which one is analysed?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, record
+  `bds.window.tiebreak` (the house's default, not scored);
+  standard/BACKLOG.yaml, `ph.bds-scheduled-then-earliest`.
+- Options: A, `last_record`, the house's default. B,
+  `closest_then_earlier`, or C, `closest_then_later`: by the distance to
+  the window's target day. D, not in the catalog, as the program: a
+  scheduled record first, then the earliest.
+- Recommended: A, the house's default, not scored: no alternative states
+  the program's rule. Source: 3819306-3819316-a20.txt L366-L379.
+- Current state: follows A on track/phmpt; D is the backlog record
+  `ph.bds-scheduled-then-earliest`, which no entry cites.
+- Numbers: none on this data: of our 38280 groups of a subject,
+  parameter, analysis visit and time point with a value, none holds two
+  records. An SME should judge whether D deserves an alternative for when
+  unscheduled records get windows (SME-87).
+
+#### SME-89 `trt.end.source`: the end of treatment from DM.RFXENDTC
+
+- Question: Is the date of the last dose read from DM.RFXENDTC or from
+  the exposure records?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, record
+  `trt.end.source` (the house's default, not scored);
+  standard/BACKLOG.yaml, `ph.trt-end-rfxendtc`.
+- Options: A, `last_ex_end_date`, the house's default: the latest end
+  date of an exposure record with a dose. B to E, the catalog's other
+  alternatives from EX or DS (`last_ex_start_date`,
+  `ds_date_when_ex_missing`, `last_ex_record_end`,
+  `last_ex_record_end_else_disposition`). F, not in the catalog, as the
+  program: DM.RFXENDTC.
+- Recommended: A, the house's default, not scored: no alternative reads
+  RFXENDTC. Source: 3819344-3819357-ad.txt L355-L358 and L375.
+- Current state: follows A on track/phmpt; F is the backlog record
+  `ph.trt-end-rfxendtc`.
+- Numbers: none on this data: for each of the 600 subjects of both sides
+  our TRTEDT and the program's TR01EDT are the date of DM.RFXENDTC. The
+  variables differ by name only (TR01EDT, TR01EDTM and TRTEDTM not built;
+  our TRTEDT not in the reference).
+
+#### SME-90 TRTA before the first dose: missing, or TRT01A
+
+- Question: Is the actual treatment (TRTA) of a record before the first
+  dose missing, or the subject's TRT01A?
+- Where: ADR-047, decision 8; gold/exceptions.yaml, ADAE entry 1 and
+  ADVS entries 4 and 5; standard/BACKLOG.yaml, `ph.trta-by-dose`. No
+  decision of catalog@3 holds it: the house writes TRT01A on every
+  record.
+- Options: A, TRT01A on every record (the house's rule). B, not in the
+  catalog, as the program: the treatment of the dose a record follows,
+  missing before the first.
+- Recommended: none taken; the house's rule stands, the gap is recorded.
+  Source: 3819489-3819494-mad.txt L143-L263 (the macro trta); its call
+  for ADVS, 3819306-3819316-a20.txt L441.
+- Current state: follows A on track/phmpt; B is the backlog record
+  `ph.trta-by-dose`.
+- Numbers: TRTA is missing in the program's ADVS on 9038 records, 4800 of
+  Screening, 45 of Screening Unscheduled 1 and 4193 of Visit 1 Day 1 at
+  PRE-DOSE, and in its ADAE on the 2 events that start before the dose on
+  day 1; ours holds TRT01A on all of them. An SME should judge whether
+  the catalog needs a decision for TRTA by dose.
 
 ## Track read
 

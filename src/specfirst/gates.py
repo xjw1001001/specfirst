@@ -177,7 +177,9 @@ def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
 OPS_TEST_FILES = ("tests/unit/test_resources.py", "tests/unit/test_gate_progress.py",
                   "tests/unit/test_clean_clone.py", "tests/unit/test_pushcheck.py",
                   "tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_"
-                  "core_runs")
+                  "core_runs",
+                  "tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_"
+                  "of_the_slot")
 OPS_ACCEPTANCE = (
     # issue #54
     "test_a_planted_small_statvfs_refuses_the_job",
@@ -212,6 +214,15 @@ OPS_ACCEPTANCE = (
     "test_slot_1_asks_the_floor_of_the_job_and_4_gb_more",
     "test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone",
     "test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind",
+    # the second amendment: four slots, the queue by hand named, cancel, CORE by the slot
+    "test_the_slots_are_the_lock_and_a_numbered_file_beside_it",
+    "test_slots_2_and_3_run_on_processors_8_to_15",
+    "test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not",
+    "test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so",
+    "test_cancel_stops_only_its_own_job_and_by_its_exact_name",
+    "test_cancel_stops_a_holder_only_with_holder",
+    "test_cancel_stops_no_process_but_the_one_recorded",
+    "test_runs_of_core_are_counted_by_the_processors_of_the_slot",
 )
 
 
