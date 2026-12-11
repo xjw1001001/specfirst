@@ -37,9 +37,12 @@ review section; documents only), `3603a84` (merges main: issue-32, the
 survival methods; the lessons become 155 to 162), `5471ad9` (merges
 main: documents only), `30c5f15` (this report's gate section, the gate
 logs, the state; documents only), `8c05f2a` (the progress test holds
-the unit filter of the review counts again; the last look's H1), then
-commits of documents only: the last look and its other fixes, the last
-gate logs, the state.
+the unit filter of the review counts again; the last look's H1),
+`10e8cd1` (the last look and its other fixes; documents only),
+`7e4d373` (the last gate logs of `3603a84`, the last look's addendum 1
+and H7; documents only), `8f92f98` (merges main: ops-1's four slots and
+read-3a; the lessons become 166 to 173), then commits of documents
+only: the gate log of the merge, the state, the review's addendum 2.
 
 ## What the part makes
 
@@ -526,8 +529,9 @@ defaults and templates of open-default@4. The unit tests hold the new
 fields to their plants ("Planted defects" above). The check "layout v0"
 of std-2c1 is not one of them: the slice stays on version 3 until version
 4 is frozen (catalog-4d). The checks of the version, from
-docs/reports/catalog-4a.catalog-4a.3603a84.gate.log (the clean clone of
-`3603a84`, the last merge of main that ran gates):
+docs/reports/catalog-4a.catalog-4a.8f92f98.gate.log (the clean clone of
+`8f92f98`, the last merge of main; the log of `3603a84` holds the same
+lines):
 
 ```
 == [5/18] frozen: specfirst.compile.gate.frozen_check
@@ -581,8 +585,11 @@ script took slot 0 or 1 itself, or a gate ran on slot 2 or 3 by hand
 (`flock /run/lock/specfirst-heavy.<n>.lock taskset -c <cpus> env
 SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.<n>.lock`), one gate after
 the other on each slot. A script that sees the lock held by its caller
-does not take it again ("held by the caller" in its clean-clone.log). No
-gate here runs CDISC CORE.
+does not take it again ("held by the caller" in its clean-clone.log).
+From the merge `8f92f98`, which brought main's four slots of the heavy
+lock (ops-1's second amendment of ADR-034), the clean-clone script takes
+a free slot itself and no slot is taken by hand. No gate here runs CDISC
+CORE.
 
 The gates are those the part reaches:
 
@@ -612,14 +619,20 @@ The gates are those the part reaches:
   gen-2a, gen-3a, real-6; the paragraph on `3603a84` below says why
   these), catalog-4a for the unit tests and lint of the merge, and
   read-2b; after the restart of 2026-12-10, issue-31 and real-5b there
-  too.
+  too;
+- from the merge `8f92f98` (main's four slots and read-3a, no conflict in
+  src/ or tests/): catalog-4a, for `make test` and `make lint` on the
+  merge (the base session's rule for such a merge: the other gates keep
+  their logs).
 
 Not run: base-0 and ops-1 (the environment and the hook; nothing of
 theirs changed), gen-1a (the generator of the datasets and CORE; no file
 of src/specfirst/gen/ changed), catalog-2b and gen-2b (the checks of
 catalog-2a and gen-2a), real-1 to real-5a (the earlier gates of
 real-5b's line, on the same kit), issue-32 (the survival methods, from
-main; this part changes none of the files it checks).
+main; this part changes none of the files it checks), read-3a (the
+spread of fresh runs, from main at `8f92f98`; by the same rule its unit
+tests ran in the check "unit tests" of catalog-4a on the merge).
 
 The runs, by commit (times UTC; from the scratch scripts' own lines, from
 the slot taken to the gate's end):
@@ -662,6 +675,7 @@ the slot taken to the gate's end):
 | `3603a84` | real-6 | 2 | 12-11 | 07:58 to 08:31 | 10 | PASS | 2587 passed |
 | `3603a84` | issue-31 | 2 | 12-11 | 08:31 to 09:05 | 14 | PASS | 2587 passed |
 | `3603a84` | real-5b | 2 | 12-11 | 09:05 to 09:40 | 19 | PASS | 2587 passed |
+| `8f92f98` | catalog-4a | 2 | 12-11 | 10:34 to 11:04 | 18 | PASS | 2667 passed |
 
 The unit tests are the check "unit tests" of each gate, `pytest -m "not
 evidence" -q` (what `make test` runs), and every gate checks lint with
@@ -947,6 +961,70 @@ $ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_p
 Each command exited 0 (scratch script light_m7.sh, 2026-12-11 05:46 to
 05:50 UTC, the worktree's HEAD at `5471ad9`).
 
+**The merge `8f92f98`.** Main moved by code, to `8facc96`: ops-1's
+second amendment of ADR-034 (four slots of the heavy lock;
+src/specfirst/resources.py) and read-3a (the spread of fresh runs,
+ADR-038; src/specfirst/harness/). `8f92f98` merged it. Its conflicts
+were CLAUDE.md and docs/lessons.md, none in src/ or tests/; the lessons
+of catalog-4a became 166 to 173, with the references to them (in the
+signed review only the "now ..." notes beside the numbers as signed).
+No file of standard/methods/, env/, kits/ or the kept dry run differs
+from `3603a84` (`git diff --name-only 3603a84 8f92f98 -- standard/methods
+env kits src/specfirst/harness/kept` prints nothing), so no kit's bytes
+move. By the base session's rule for a merge without a conflict in src/
+or tests/, the gates keep their logs and `make test` and `make lint` run
+on the merge: here as the gate catalog-4a on a clean clone of
+`8f92f98`, whose checks "unit tests" and "lint" are those two commands
+(a clean clone also holds none of the next part's files, which are not
+committed). With main's code merged, the clean-clone script took a free
+slot itself, with no flock or taskset by hand. It waited 49 minutes,
+while the four slots were held by other tracks' jobs, and took slot 2
+(scratch script chain7.sh, from 09:45 UTC; the last line of its wait
+from its output):
+
+```
+heavy lock /run/lock/specfirst-heavy.2.lock: taken after 49 min (slot 2, processors 8-11)
+```
+
+The gate passed, its 18 checks with it. From
+docs/reports/catalog-4a.catalog-4a.8f92f98.gate.log:
+
+```
+gate catalog-4a at commit 8f92f98719a5f0821bc812a8d68c7dff5edee243 (clean)
+== [3/18] lint: ruff check .
+All checks passed!
+== [4/18] unit tests: pytest -m "not evidence" -q
+2667 passed, 96 deselected in 1532.22s (0:25:32)
+PASS  lint                 0.1 s
+PASS  unit tests        1533.5 s
+GATE catalog-4a: PASS
+```
+
+The clean clone's ASCII check counted 1715 files, the worktree's below
+1717: the two are the next part's files, which are not committed.
+
+The light checks on the merge, in the worktree (scratch script
+light_m8.sh, 2026-12-11 09:45 to 09:52 UTC, `nice` only, no slot; the
+review list's test because main changed docs/state/sme-review.md):
+
+```
+$ python -m specfirst.lessons --against origin/main
+lessons: 173 rows, numbered 1 to 173, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ make ascii
+ASCII check: 1717 files checked, 0 with non-ASCII bytes
+$ pytest tests/unit/test_reviewlist.py -q
+16 passed in 167.18s (0:02:47)
+$ specfirst pushcheck commits origin/track/catalog4..HEAD
+note: fa03091c1bbc changes scripts/pushcheck-allow.txt: read what it allows
+pushcheck: origin/track/catalog4..HEAD: 249 commits, 988 files, 93140 lines scanned; 0 findings
+```
+
+Each command exited 0. `fa03091` is main's (read-1d); it allows the
+placeholder `gate@example.invalid`, under a reserved top-level domain
+that names no one.
+
 ## The review
 
 The first pass (docs/reports/catalog-4a.review.md; a fresh context, on
@@ -1085,4 +1163,5 @@ paragraph on `3603a84` in "The gate" did not say; it now says so, with
 the check of the manifest. H8, a note: the status now opens with "the
 last run of each gate ... that has ended passes". Addendum 2 checks the
 runs of 2026-12-11 on `3603a84` and the commit that holds their rows
-and logs.
+and logs, the merge `8f92f98` and its gate, and the commit of documents
+that holds them.

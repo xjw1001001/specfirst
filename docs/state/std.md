@@ -436,10 +436,14 @@ one test of ops-1 (the free bytes of /tmp) and passed on `3603a84`. The
 earlier gates ran on `56a054b` and `abc6ec3`. The merge `5471ad9` (main
 by documents only) passed the base session's checks for such a merge.
 `8c05f2a` puts back an assertion of the progress test (the last look's
-H1). The review (docs/reports/catalog-4a.review.md) is signed on
-conditions in two passes and a last look, whose conditions H1 to H4 are
-met (its addendum 1); its addendum 2 on the last runs is to come. Not
-merged into main yet.
+H1). The merge `8f92f98` (main `8facc96`: ops-1's four slots and
+read-3a; no conflict in src/ or tests/; the lessons of catalog-4a are
+166 to 173) passed the gate catalog-4a on a clean clone, its `make test`
+and `make lint` (2667 passed), and the light checks. The review
+(docs/reports/catalog-4a.review.md) is signed on conditions in two
+passes and a last look, whose conditions H1 to H4 are met (its addendum
+1); its addendum 2 on the last runs and the merge is to come. Not merged
+into main yet.
 
 - catalog-4a, version 4 as a draft: the review state of a record
   (decision-record.v2), provisional house defaults and rules
