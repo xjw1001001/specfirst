@@ -499,8 +499,9 @@ def test_a_sample_of_random_edits_that_holds_little_fails(monkeypatch):
         seconds["rebuild"] = 0.0
         return dict(unbuilt)
 
+    version3 = SimpleNamespace(catalog=SimpleNamespace(record_schema="decision-record.v1"))
     monkeypatch.setattr(rebuild, "study", lambda root, name: SimpleNamespace(
-        name="x", records=[], data=SimpleNamespace(name="x/data"), edits=()))
+        name="x", machine=version3, records=[], data=SimpleNamespace(name="x/data"), edits=()))
     monkeypatch.setattr(rebuild, "old_build", lambda made: None)
     monkeypatch.setattr(rebuild, "sample_edits", lambda made, count, seed: [
         (f"random-{n}", {}) for n in range(1, count + 1)])

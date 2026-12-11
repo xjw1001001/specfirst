@@ -340,7 +340,8 @@ def test_the_command_fails_without_a_traceback(tmp_path, monkeypatch):
                         False, None, out=said.append) == 1
     assert said[-1].startswith("rebuild: FAIL (")
 
-    made = rebuild.Study("s", None, SimpleNamespace(name="d"), [], lambda records: [])
+    version3 = SimpleNamespace(catalog=SimpleNamespace(record_schema="decision-record.v1"))
+    made = rebuild.Study("s", version3, SimpleNamespace(name="d"), [], lambda records: [])
     monkeypatch.setattr(rebuild, "study", lambda root, name: made)
     monkeypatch.setattr(rebuild, "old_build", lambda study_: None)
 
