@@ -62,9 +62,11 @@ def read_asks(run_dir: Path) -> list[dict]:
 
 
 def ask(catalog: Catalog, run_dir: Path, task_dir: Path, decision: str, question: str,
-        unit: str | None = None) -> tuple[str, bool]:
+        unit: str | None = None, write_question: bool = True) -> tuple[str, bool]:
     """Answer one question and log it. Returns the text the reader gets, and whether
-    the oracle answered."""
+    the oracle answered. Without `write_question` the question is not appended to
+    out/questions.jsonl: the API reader's output files are a function of its reply, and
+    hold the question already (specfirst.harness.api.out_files)."""
     entry = catalog.entries.get(decision)
     if unit is None and entry is not None and len(entry.units) == 1:
         unit = entry.units[0]
@@ -81,6 +83,7 @@ def ask(catalog: Catalog, run_dir: Path, task_dir: Path, decision: str, question
         text += CITE.format(n=len(logged) + 1)
     _append(run_dir / ASKS, {"n": len(logged) + 1, "decision": decision, "unit": unit,
                              "question": question, "answered": answered})
-    _append(task_dir / tasks.OUT / "questions.jsonl",
-            {"decision": decision, "unit": unit, "question": question})
+    if write_question:
+        _append(task_dir / tasks.OUT / "questions.jsonl",
+                {"decision": decision, "unit": unit, "question": question})
     return text, answered

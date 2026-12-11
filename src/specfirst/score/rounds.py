@@ -14,12 +14,12 @@ same runs on the same commit give the same bytes (rule R4): no clock, sorted key
 canonical JSON.
 
 What a round takes. A run folder holds `run.json` (the CLI reader, the stub, arms S and
-C; specfirst.harness.runs) or `api.json` (the API reader; specfirst.harness.api). A
-folder given that is neither is read as a folder of runs. A run is scored on its kit
-(found in `--kits` by its ID, or through the run's private/kit.json) as `specfirst run
-score` scores it, and summed into the line of the runs it pairs with (ADR-031, decision
-3): the same input selection, arm, stage, condition, reader adapter and model. Before
-that, in this order, a run is left out and counted:
+C; specfirst.harness.runs; and from read-3a the API reader, specfirst.harness.api, whose
+record names the adapter `api`). A folder given that is neither is read as a folder of
+runs. A run is scored on its kit (found in `--kits` by its ID, or through the run's
+private/kit.json) as `specfirst run score` scores it, and summed into the line of the
+runs it pairs with (ADR-031, decision 3): the same input selection, arm, stage, condition,
+reader adapter and model. Before that, in this order, a run is left out and counted:
 
     other_unit      the unit is not in the scope of its task (not counted in the record)
     kit_missing     its kit is not found
@@ -137,11 +137,13 @@ class Run:
 
 
 def _record_of(folder: Path) -> Run | None:
-    for name, api in ((runsmod.RUN_JSON, False), (apis.RUN_JSON, True)):
-        path = folder / name
-        if path.is_file():
-            return Run(folder, json.loads(path.read_text(encoding="utf-8")), api)
-    return None
+    """The run of a folder: its run.json, of either reader. From read-3a (ADR-038,
+    decision 3) an API run writes run.json too, and the reader's adapter says which."""
+    path = folder / runsmod.RUN_JSON
+    if not path.is_file():
+        return None
+    made = json.loads(path.read_text(encoding="utf-8"))
+    return Run(folder, made, unit_hashes.adapter_of(made) == "api")
 
 
 def find_runs(folders: Iterable[Path]) -> list[Run]:
@@ -156,8 +158,7 @@ def find_runs(folders: Iterable[Path]) -> list[Run]:
                                     if child.is_dir()]
         listed = [run for run in listed if run is not None]
         if not listed:
-            raise RoundError(f"{folder}: holds no run (run.json or api.json) and no folder "
-                             "of one")
+            raise RoundError(f"{folder}: holds no run (run.json) and no folder of one")
         for run in listed:
             found.setdefault(run.folder.resolve(), run)
     return [found[key] for key in sorted(found)]
@@ -415,6 +416,15 @@ def _rounded(cost: dict) -> dict:
 # ---- scoring a run -------------------------------------------------------------------------
 
 
+def asks_of(run: Run, units_of: dict) -> set:
+    """The (decision, unit) pairs a run asked, from its log of asks."""
+    from specfirst.harness import oracle
+    from specfirst.score.reading import ask_keys
+
+    # Both readers log their asks (an API run from read-3a, ADR-038, decision 3).
+    return ask_keys(oracle.read_asks(run.folder), units_of)
+
+
 @dataclass
 class Scorer:
     """One machine and one case per kit and stage, built once (specfirst.score.kit)."""
@@ -440,16 +450,16 @@ class Scorer:
         return self.kits[key], self.machines[key]
 
     def score(self, run: Run, folder: Path):
-        from specfirst.harness import oracle, outputs
+        from specfirst.harness import outputs
         from specfirst.score import kit as kitscore
         from specfirst.score import scorer
-        from specfirst.score.reading import ask_keys, unmapped_keys
+        from specfirst.score.reading import unmapped_keys
 
         kit, machine = self.kit(folder)
         case = kitscore.case(kit, machine.catalog, run.record.get("stage") or "C")
         out = run.folder / runsmod.WORKSPACE / tasks.OUT
         units_of = {entry.id: entry.units for entry in machine.catalog.entries.values()}
-        asked = set() if run.api else ask_keys(oracle.read_asks(run.folder), units_of)
+        asked = asks_of(run, units_of)
         result = scorer.run(machine, case, outputs.read(out, "decisions.jsonl"),
                             arm=str(run.record.get("arm")), asked=asked,
                             unmapped=unmapped_keys(outputs.read(out, "unmapped.jsonl")),

@@ -1,0 +1,203 @@
+gate site-2 at commit d00e0aa4b20b9190fde8ee4bb11cbe366882d219 (clean)
+
+== [1/11] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-OveKMw/env/venv-specfirst-3610127048/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  972.7 GB free on the build path; 972.7 GB free on the temporary folder; 454.4 GB free on the host drive C: of the WSL disk (registry); 13.5 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.3.lock (processors 0-3): held by the caller
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.3.1.lock (processors 4-7): free
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.8 s)
+
+== [2/11] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [3/11] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.........................................                                [100%]
+2561 passed, 91 deselected in 1150.41s (0:19:10)
+-- PASS unit tests (1151.6 s)
+
+== [4/11] workflow: python -m specfirst.progressgate workflow: pages.yml; seven planted workflows
+.github/workflows/pages.yml: 0 problems
+  planted: an action pinned by tag: found
+  planted: a deploy job without the variable: found
+  planted: contents: write: found
+  planted: a build job with a condition: found
+  planted: an API step that stops the build: found
+  planted: no push scan of the page: found
+  planted: no stale rule by node: found
+-- PASS workflow (0.0 s)
+
+== [5/11] same bytes, no network: python -m specfirst.progressgate twice: two builds in two processes; a connection under the cut; other API answers; a branch whose standard cannot be read
+  planted: a connection under the cut: refused (socket.gaierror: [Errno -3] Temporary failure in name resolution)
+  first build: exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-twice-6r1hdm6i/one/index.html and /tmp/specfirst-progress-twice-6r1hdm6i/one/progress.json
+  second build: exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-twice-6r1hdm6i/two/index.html and /tmp/specfirst-progress-twice-6r1hdm6i/two/progress.json
+  third, other API answers build: exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-twice-6r1hdm6i/three/index.html and /tmp/specfirst-progress-twice-6r1hdm6i/three/progress.json
+  index.html and progress.json of the two builds: the same bytes
+  planted: other API answers: progress.json differs
+  track/unreadable, a standard that cannot be read: problem 'standard/versions.yaml cannot be read (FileNotFoundError)'; two builds: the same bytes; a folder of the build named: no
+-- PASS same bytes, no network (12.6 s)
+
+== [6/11] round files: python -m specfirst.progressgate rounds: a record of round@0 committed with a README beside it; a sealed one with a kit ID as its freeze tag
+  the content check: specfirst.score.rounds.content_problems (on the checkout) and specfirst.roundfiles.kit_id_problems
+  the dev example of round@0 committed, with a README beside it: exit 0; tfl-ae-summary train 77.5%, state scored on train or dev, records read 1
+  planted: a sealed round with a kit ID as its freeze tag, committed: exit 1: progress: docs/rounds/tfl-ae-summary/round-001.json: the content check refuses it: conditions/freeze (value): a kit ID; conditions/freeze (value): refused, a string of the form of a kit ID; files written: none
+-- PASS round files (2.8 s)
+
+== [7/11] page: python -m specfirst.progressgate page: scripts off; stale after 26 hours (the script is the pinned one, the label, the rule; node runs it in pages.yml); pushcheck folder; kit IDs; each planted
+  build: exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-page-2gyei9d6/site/index.html and /tmp/specfirst-progress-page-2gyei9d6/site/progress.json
+  scripts off: 9 rows, 0 problems
+  planted: rows written by a script: 9 problems (found)
+  planted: a committed template whose script says Fresh when stale: build exit 0
+  the script is the pinned one: 0 problems; planted: 1 found
+    planted: the page's script (SHA-256 c29ac54b1881) is not the one whose rule progress.freshness holds (34f6bd8a0ed5)
+  the label: 0 problems; planted: 1 found
+    planted: data-stale-hours ['2600']: not 26
+  the rule at 0 h, 25 h, 26 h, 26 h 1 s, 27 h, 30 d: 0 problems; planted: 2 found
+    planted: 26 h 1 s after the build: Fresh, 26 h; not Stale, 26 h
+    planted: 27 h after the build: Fresh, 27 h; not Stale, 27 h
+  pushcheck folder: 2 files, 0 findings
+  planted: an e-mail address in the page: 1 findings
+  kit IDs on the page: 0; planted: 1 found
+-- PASS page (4.6 s)
+
+== [8/11] no-JS reading: python -m specfirst.progressgate nojs: rows and the table or what holds them not hidden or clipped, values with their qualifiers, the gap's sign, build time, rule, Overall per column, filters hidden, labels; fourteen plants
+  the checkout's page: build exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-nojs-qbxve29v/site-checkout/index.html and /tmp/specfirst-progress-nojs-qbxve29v/site-checkout/progress.json
+  the scored page: build exit 0: progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit 37b4f614fad9; API available; wrote /tmp/specfirst-progress-nojs-qbxve29v/site-scored/index.html and /tmp/specfirst-progress-nojs-qbxve29v/site-scored/progress.json
+  the checkout's page: 0 problems
+  the scored page: 0 problems
+  planted on the scored page: a row hidden until the script shows it: found
+  planted on the scored page: a score written by the script: found
+  planted on the scored page: the filter bar shown without the script: found
+  planted on the scored page: a control without a label: found
+  planted on the scored page: the rows' group hidden until a script shows it: found
+  planted on the scored page: a rule of the stylesheet that hides the rows: found
+  planted on the scored page: the gap with the other sign, arrow and words: found
+  planted on the scored page: a sealed score whose split is not named: found
+  planted on the scored page: the Overall's columns under each other's headings: found
+  planted on the scored page: the units' section hidden: found
+  planted on the scored page: the table inside a closed details element: found
+  planted on the scored page: a rule that hides the rows, without spaces: found
+  planted on the scored page: the rows clipped to nothing: found
+  planted on the scored page: the units' section hidden from screen readers: found
+-- PASS no-JS reading (6.2 s)
+
+== [9/11] card layout: python -m specfirst.progressgate cards: the compact card's lines, data-label, role and column number per cell, the state on top, what each side hides, no width beyond a phone, nothing that undoes the narrow rule, the folds and the tiles of a phone; thirty-five plants
+  the checkout's page: build exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-cards-dkzggcts/site-checkout/index.html and /tmp/specfirst-progress-cards-dkzggcts/site-checkout/progress.json
+  the scored page: build exit 0: progress: 9 rows (5 not scored, 3 scored on train or dev, 1 scored on test); commit 37b4f614fad9; API available; wrote /tmp/specfirst-progress-cards-dkzggcts/site-scored/index.html and /tmp/specfirst-progress-cards-dkzggcts/site-scored/progress.json
+  the checkout's page: 0 problems
+  the scored page: 0 problems
+  planted on the scored page: no narrow rule: found
+  planted on the scored page: a cell without its label: found
+  planted on the scored page: a label that is not its column's: found
+  planted on the scored page: a table with a fixed minimum width: found
+  planted on the scored page: a cell without its role: found
+  planted on the scored page: a card whose first line lacks the state: found
+  planted on the scored page: Train and Test on lines of their own: found
+  planted on the scored page: the open items on two lines: found
+  planted on the scored page: the muted cells not last: found
+  planted on the scored page: column names removed for screen readers: found
+  planted on the scored page: an empty Train left out of its card: found
+  planted on the scored page: a cell without its line's class: found
+  planted on the scored page: a grid of fixed tracks wider than a phone: found
+  planted on the scored page: a width in characters wider than a phone: found
+  planted on the scored page: a rule after the narrow block that undoes it: found
+  planted on the scored page: no fold for the standard: found
+  planted on the scored page: the notes' fold open by default: found
+  planted on the scored page: a note left out of the notes' fold: found
+  planted on the scored page: the wide blocks shown on a phone beside their folds: found
+  planted on the scored page: the tiles without their phone rule: found
+  planted on the scored page: the tiles' numbers as large as on a wide screen: found
+  planted on the scored page: the state's copy shown on a wide screen too: found
+  planted on the scored page: the State column hidden on a wide screen too: found
+  planted on the scored page: the newest round not first on the last line: found
+  planted on the scored page: a cell without its column's number: found
+  planted on the scored page: a padding wider than a phone: found
+  planted on the scored page: a width in vw: found
+  planted on the scored page: a rule before the narrow block with !important: found
+  planted on the scored page: a rule after the narrow block that names the table by its id: found
+  planted on the scored page: the gap's name beside its value: found
+  planted on the scored page: the column names kept on one line: found
+  planted on the scored page: the standard's fold hidden: found
+  planted on the scored page: the notes' fold keeping the ids of the wide notes: found
+  planted on the scored page: a note letter shown on a phone: found
+  planted on the scored page: the table without its column count: found
+-- PASS card layout (6.0 s)
+
+== [10/11] contrast: python -m specfirst.progressgate contrast: the token pairs of both themes (WCAG 2 AA), the bar's order, no colour outside the tokens as hex, a colour function or a word in a property that takes a colour; seven plants
+  build: exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-contrast-orhir_2d/site/index.html and /tmp/specfirst-progress-contrast-orhir_2d/site/progress.json
+  light: 23 tokens; the closest pair --bar-4 on --surface, 3.10:1
+  dark: 23 tokens; the closest pair --muted on --none-bg, 5.96:1
+  the page: 0 problems
+  planted on the page: a muted text too light: found
+  planted on the page: a dark theme's link too dark: found
+  planted on the page: two steps of the bar swapped: found
+  planted on the page: a colour outside the tokens: found
+  planted on the page: a colour named, in a border: found
+  planted on the page: a colour by a function of CSS Color 4: found
+  planted on the page: a colour named in a longhand of a border: found
+-- PASS contrast (3.6 s)
+
+== [11/11] ASCII: python -m specfirst.asciicheck
+ASCII check: 1660 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.8 s
+PASS  lint                 0.1 s
+PASS  unit tests        1151.6 s
+PASS  workflow             0.0 s
+PASS  same bytes, no network     12.6 s
+PASS  round files          2.8 s
+PASS  page                 4.6 s
+PASS  no-JS reading        6.2 s
+PASS  card layout          6.0 s
+PASS  contrast             3.6 s
+PASS  ASCII                0.0 s
+GATE site-2: PASS

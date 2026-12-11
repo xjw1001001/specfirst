@@ -93,6 +93,18 @@ def test_repo1_gate_has_the_checks_of_its_issues():
         assert needed in names
 
 
+def test_issue32_gate_has_the_checks_of_its_issue():
+    names = [check.name for check in gates.GATES["issue-32"]]
+    assert names[0] == "environment" and names[-1] == "ASCII"
+    for needed in ("registry", "engine manifest", "unit tests", "method vectors", "survival",
+                   "cache untouched"):
+        assert needed in names
+    assert set(gates.SURVIVAL_TESTS) == {"S1-engines", "S2-curves", "S3-ties", "S4-recompute",
+                                         "S5-planted"}
+    assert "survival" in gates.ISSUE32_METHOD_TESTS
+    assert "model-vectors" in gates.ISSUE32_METHOD_TESTS
+
+
 def test_real1_gate_has_the_checks_of_the_plan():
     names = [check.name for check in gates.GATES["real-1"]]
     assert names[0] == "environment"
@@ -405,6 +417,20 @@ def test_std1_gate_has_the_checks_of_the_plan():
         assert needed in names
     assert names[0] == "environment"  # drift is checked first (rule R3)
     assert names.index("pins") < names.index("public sources")  # the cache is verified first
+
+
+def test_catalog4a_gate_has_the_checks_of_the_standard_on_version_4():
+    """ADR-029: the gate of the draft version 4 runs the checks of std-2c1 on its pair,
+    but for the grids of the slice, which stays on version 3 until the freeze."""
+    names = [check.name for check in gates.GATES["catalog-4a"]]
+    before = [check.name for check in gates.GATES["std-2c1"]]
+    assert names == [name for name in before if name != "layout v0"]
+    commands = {check.name: check.shows for check in gates.GATES["catalog-4a"]}
+    for name in ("catalog", "public sources", "round trip", "yamaa check", "yamaa run",
+                 "ARS schema", "house standard"):
+        assert commands[name].endswith("--catalog catalog@4 --house open-default@4")
+    assert commands["migration"].endswith("catalog@3 to catalog@4")
+    assert "open-default@4" in commands["defaults"] and "catalog@4" in commands["templates"]
 
 
 def test_std2a_gate_has_the_checks_of_adr_025():

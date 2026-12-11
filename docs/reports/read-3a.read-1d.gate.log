@@ -1,0 +1,198 @@
+gate read-1d at commit 9dd223cce8a9360e8a887f1018fbb944d01e7f76 (clean)
+
+== [1/10] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-rYcysC/env/venv-specfirst-1635318114/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  979.7 GB free on the build path; 979.7 GB free on the temporary folder; 433.7 GB free on the host drive C: of the WSL disk (registry); 14.2 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by the caller
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 1464735: phmpt-dump, since 2026-12-09T17:54:16Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.6 s)
+
+== [2/10] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-rYcysC/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.2 s)
+
+== [3/10] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/10] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+........................................................................ [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.......................................                                  [100%]
+2415 passed, 77 deselected in 1338.68s (0:22:18)
+-- PASS unit tests (1340.0 s)
+
+== [5/10] content check: specfirst.score.roundcheck.problems: the record of 25 runs on 5 kits; every refused kind planted, in the record and in a run
+kit 1 of the set of the seed 'gen-2a': sfpbt5zj, train, generator read-2b.1, 132 files, kit.yaml 990e773c01286833
+kit 2 of the set of the seed 'gen-2a': sfmyncmq, train, generator read-2b.1, 132 files, kit.yaml 8999894c220761fc
+kit 3 of the set of the seed 'gen-2a': sfg5vbvq, train, generator read-2b.1, 131 files, kit.yaml 67d176bd8396940a
+kit 4 of the set of the seed 'gen-2a': sfrrl2uh, train, generator read-2b.1, 132 files, kit.yaml d5979c7d76f59c1b
+kit 5 of the set of the seed 'gen-2a': sflnykvq, dev, generator read-2b.1, 131 files, kit.yaml 03465755f22ad82b
+kit 1 of the set of the seed 'read-1d': sfhc9tqm, train
+train kit 1: arms S and C, the stub reader on docs, person, extra:shells: passed
+train kit 2: arms S and C, the stub reader on docs, person, extra:shells: passed
+train kit 3: arms S and C, the stub reader on docs, person, extra:shells: passed
+train kit 4: arms S and C, the stub reader on docs, person, extra:shells: passed
+train kit 5: arms S and C, the stub reader on docs, person, extra:shells: passed
+dev kit 5: arm S: passed
+the record of tfl-ae-summary on 5 kits: 0 problems
+the same record as a sealed round with its freeze tag: 0 problems
+  planted, a kit ID, in the record: found (kits/by_archetype (key): refused, a kit ID)
+  planted, the SHA-256 of a kit.yaml, in the record: found (conditions/unit (value): refused, the SHA-256 of a kit.yaml)
+  planted, a seed, in the record: found (kits/by_split (key): refused, a seed)
+  planted, a decision ID, in the record: found (lines/0/reading/by_class (key): refused, a decision ID)
+  planted, a string of a gold decision value, in the record: found (lines/0/model (value): refused, a string of a gold decision value)
+  planted, a string of a run's canary list, in the record: found (lines/0/model (value): refused, a string of a run's canary list (from kit:gold/probes.jsonl))
+  planted, a SHA-256 that is no hash of this checkout, in the record: found (conditions/machine (value): refused, a SHA-256 that is no hash of this checkout)
+  planted, a number that is not an integer, in the record: found (lines/0/runs: a number that is not an integer)
+  planted, a string outside the closed lists, in the record: found (lines/0/model (value): refused, a string outside the closed lists)
+  planted, fewer than 5 kits, in the record: found (lines/0/kits: 1, in a round of kits outside train: the counts of fewer than 5 kits (ADR-016, decision 4))
+  planted, a kit of another split, in the record: found (kits/by_split: a kit of another split than conditions/split)
+  planted, names its freeze tag, in the record: found (conditions/freeze: a sealed round names its freeze tag, and only a sealed round does)
+  planted, freeze (value): refused, a kit ID, in the record: found (conditions/freeze (value): refused, a kit ID)
+  planted, freeze: a sealed round names, in the record: found (conditions/freeze: a sealed round names its freeze tag, and only a sealed round does)
+  planted, a freeze tag of the form of a kit ID, no kit given: found (conditions/freeze (value): refused, a string of the form of a kit ID)
+  planted, a round of a train and a dev kit: found (the runs of tfl-ae-summary lie on kits of the splits dev, train: a round holds the runs of one split)
+  planted, a kit ID, in a run's model: found (the content check refuses the record: lines/0/model: not a model of the price list; lines/0/model (value): refused, a kit ID)
+  planted, a seed, in a run's selection: found (the content check refuses the record: schema: lines/0/selection: breaks `pattern`; lines/0/selection: not a selection of the input sets; lines/0/selection (value): refused, a seed)
+  planted, a string of a gold decision value, in a run's model: found (the content check refuses the record: lines/0/model: not a model of the price list; lines/0/model (value): refused, a string of a gold decision value)
+  planted, a decision ID, in a run's model: found (the content check refuses the record: schema: lines/0/model: breaks `pattern`; lines/0/model: not a model of the price list; lines/0/model (value): refused, a decision ID)
+  planted, a canary string, as the archetype in a kit's kit.yaml: found (the content check refuses the record: kits/by_archetype: a key is no archetype; kits/by_archetype (key): refused, a string of a run's canary list (from planted))
+-- PASS content check (391.8 s)
+
+== [6/10] round record: specfirst round record --unit tfl-ae-summary --round 1 --runs RUNS --kits KITS --out DIR: lines, spread, gap, sets apart; written once; P1; a module
+round 001 of tfl-ae-summary (table_family): 5 train kits, 5 lines
+  docs                               C C notes   none        runs   5  values 35/35  twin cells 105/105
+  docs                               R C notes   stub        runs   5  values 35/35  twin cells 105/105
+  docs                               S C notes   none        runs   5  values 16/35  twin cells 14/88
+  extra/outputs,shells,start         R C notes   stub        runs   5  values 14/14  twin cells 105/105
+  person/outputs,start               R C notes   stub        runs   5  values 30/30  twin cells 105/105
+  left out: none; cost USD 0.0066
+written: round-001.json
+ceiling (arm C, docs): 5 kits, values 35/35, twin cells 105/105
+given by design: person {'decisions': 5, 'value': {'of': 5, 'right': 5}}, extra:shells {'decisions': 21, 'value': {'of': 21, 'right': 21}}
+written again: exit 1 (round record: tfl-ae-summary/round-001.json exists: a round record is written once)
+made again from the same runs: the same bytes
+mod-ae-emergence: kind module, arm S reaches 5 outputs (88 twin cells), 25 wrong cells owned; mod-ae-emergence/round-001.json
+-- PASS round record (806.1 s)
+
+== [7/10] rounds frozen: specfirst round check; planted on a repository of its own
+the checkout: 0 round files; 0 problems
+a repository of two rounds: 0 problems
+  planted, a round file changed: found (docs/rounds/tfl-ae-summary/round-001.json: changed in 148bcf0bc2ec; a round file is written once)
+  planted, a round file deleted: found (docs/rounds/tfl-ae-summary/round-002.json: deleted in ffb10f51dc03; a round file is written once)
+  planted, a round file renamed: found (docs/rounds/tfl-ae-summary/round-002.json: deleted in f4d610f88574; a round file is written once)
+  planted, one round file added twice, a merge keeps one: found (docs/rounds/tfl-ae-summary/round-004.json: added with 2 contents; a round file is written once)
+  planted, a merge that alone changes a round file: found (docs/rounds/tfl-ae-summary/round-001.json: changed in 8d2dce440eba; a round file is written once)
+  planted, a round file in a folder git quotes, deleted: found (docs/rounds/?/round-001.json: deleted in 0621c9e2f5a6; a round file is written once)
+a repository of a committed dev round and the note: 0 problems
+  planted, a record directly in docs/rounds/: found (docs/rounds/round-009.json: a round file is docs/rounds/<unit>/round-<NNN>.json)
+  planted, a freeze tag of the form of a kit ID, committed: found (docs/rounds/round-009.json: conditions/freeze (value): refused, a string of the form of a kit ID)
+  planted, a round file misnamed: found (docs/rounds/tfl-ae-summary/?: a round file is docs/rounds/<unit>/round-<NNN>.json)
+  planted, a round file one folder deeper: found (docs/rounds/tfl-ae-summary/?/round-001.json: a round file is docs/rounds/<unit>/round-<NNN>.json)
+  planted, a round file not in the canonical form: found (docs/rounds/tfl-ae-summary/round-004.json: not in the canonical form (sorted keys, indent 1))
+  planted, a round file in the folder of no unit, named as a kit ID: found (docs/rounds/?/round-001.json: the record names another unit than its folder)
+  problems that repeat a planted string or a folder of the machine: 0
+-- PASS rounds frozen (1.0 s)
+
+== [8/10] scratch removed: the kits, tasks and runs of the gate
+removed /tmp/specfirst-read1d-wz1ee7s9
+-- PASS scratch removed (0.1 s)
+
+== [9/10] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-rYcysC/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.3 s)
+
+== [10/10] ASCII: python -m specfirst.asciicheck
+ASCII check: 1418 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.6 s
+PASS  pins                 1.2 s
+PASS  lint                 0.1 s
+PASS  unit tests        1340.0 s
+PASS  content check      391.8 s
+PASS  round record       806.1 s
+PASS  rounds frozen        1.0 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.3 s
+PASS  ASCII                0.0 s
+GATE read-1d: PASS

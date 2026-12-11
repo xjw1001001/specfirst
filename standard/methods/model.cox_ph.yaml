@@ -1,0 +1,113 @@
+# Method registry entry (PLAN.md section 7.3). Format: README.md in this folder.
+# A model-based method: R only (section 7.3; ADR-015; issue #32, ADR-045).
+id: model.cox_ph
+kind: model
+title: Cox proportional hazards model, each treatment group against a reference group
+takes: >-
+  the analysis records; the one grouping of the analysis, the treatment, with
+  results by group; the reference group, the censor column, the factors, the
+  covariates and the strata the analysis names
+operations:
+  estimate:
+    result: number
+    ars_names: ["Log hazard ratio"]
+  se:
+    result: number
+    ars_names: ["Standard error"]
+  hazard_ratio:
+    result: number
+    ars_names: ["Hazard ratio"]
+  lower_cl:
+    result: number
+    ars_names: ["Lower confidence limit"]
+  upper_cl:
+    result: number
+    ars_names: ["Upper confidence limit"]
+  p_value:
+    result: number
+    ars_names: ["P-value"]
+semantics:
+  - >-
+    The model records are the analysis records that belong to a group of the
+    treatment grouping, have a time and a censor value
+    (estimate.km_product_limit, statement 1) and a value of every factor,
+    covariate and strata column (missing as in rule I1).
+  - >-
+    The model: the hazard of a record at time t is h_s(t) exp(eta), with eta =
+    the sum over the groups with model records other than the reference of
+    beta[group] * (1 if the record is in the group, else 0) + the sum over the
+    factors of beta[factor, level] * (1 if the record has the level, else 0)
+    for every level but the first + the sum over the covariates of
+    gamma[covariate] * covariate (Cox, 1972). The levels of a factor are its
+    distinct values on the model records as text, in increasing order; a
+    factor with one level is left out. h_s is a baseline hazard per stratum s,
+    a combination of values of the columns the option strata names, not
+    estimated; with no strata columns there is one stratum. No interaction is
+    fitted.
+  - >-
+    At an event time t of a stratum, D is the set of the d records with an
+    event at t and R the set of the records of the stratum at risk at t (time
+    t or later; a record censored at t is at risk at t). The log partial
+    likelihood is the sum over the strata and their event times of a term the
+    option ties chooses. breslow: the sum over D of eta - d log(sum over R of
+    exp(eta)) (Breslow, 1974). efron: the sum over D of eta - the sum for k
+    from 0 to d - 1 of log(sum over R of exp(eta) - k / d * sum over D of
+    exp(eta)) (Efron, 1977). discrete: the sum over D of eta - log(the sum over
+    every subset Q of R with d records of exp(the sum over Q of eta)), the
+    discrete logistic model of Cox (1972), a conditional logistic likelihood.
+    Without tied event times the three are equal.
+  - >-
+    breslow is the default of SAS PROC PHREG (TIES=BRESLOW) and efron that of
+    R survival::coxph; discrete is TIES=DISCRETE of PHREG and ties = "exact"
+    of coxph. The exact marginal likelihood of PHREG's TIES=EXACT
+    (Kalbfleisch and Prentice) is not a value of this option.
+  - >-
+    The coefficients are the maximum of the log partial likelihood. Their
+    covariance is the inverse of the negative of its matrix of second
+    derivatives at the maximum (the observed information), not a robust
+    variance.
+  - >-
+    The option reference names one group of the treatment grouping. Every
+    other group gives one result per operation; the reference gives none.
+    estimate: beta[group], the log of the hazard ratio of the group against
+    the reference; se: its standard error; hazard_ratio: exp(estimate).
+  - >-
+    lower_cl and upper_cl: exp(estimate minus and plus z * se), with z the
+    (1 + L / 100) / 2 quantile of the standard normal distribution and L the
+    option confidence_level (Wald limits). p_value: the probability that |Z|
+    is at least |estimate / se| for a standard normal Z, two-sided, not
+    adjusted for multiple comparisons (Wald test).
+  - >-
+    Every result is missing when the reference has no model records, when
+    fewer than 2 groups have model records, when there is no event, when the
+    log partial likelihood has no finite maximum (as when a group with model
+    records has no event) or when a coefficient of a group is not estimable. A
+    group without model records gives missing results.
+options:
+  censor:
+    takes: columns
+    default: []
+  factors:
+    takes: columns
+    default: []
+  covariates:
+    takes: columns
+    default: []
+  strata:
+    takes: columns
+    default: []
+  reference:
+    takes: group
+    default: null
+  ties:
+    values: [breslow, efron, discrete]
+    default: breslow
+  confidence_level:
+    values: [90, 95, 99]
+    default: 95
+implementations: [r]
+vectors: tests/methods/model_cox_ph.json
+xref:
+  ars_example: []
+  siera: []
+  acdc: null

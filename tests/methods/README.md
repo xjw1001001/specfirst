@@ -16,10 +16,11 @@ engine tests have those.
 
 | File | Content |
 | --- | --- |
-| `*.json` | the vectors: 150 cases for 12 entries, 30 of them for the three model-based entries (real-5a) |
+| `*.json` | the vectors: 242 cases for 19 entries, 74 of them for the six model-based entries |
 | `oracle.py` | the expected values computed again, with fractions and closed forms; used by no engine |
 | `oracle_models.py` | the same for the model-based entries: least squares in exact fractions, LS means and contrasts from their coefficient vectors, the t distribution from its closed form (ADR-015); shares nothing with lm, emmeans or car |
 | `oracle_mmrm.py` | the same for the mixed model for repeated measures (amendment of real-5b to ADR-015): the restricted likelihood maximized by Fisher scoring in numpy, in the entries of the covariance matrix, which it is linear in; the adjusted covariance of Kenward and Roger and the degrees of freedom written out from their formulas; shares no code with mmrm, TMB or emmeans. No closed form exists: it agrees with the R implementation to about 1e-8 |
+| `oracle_survival.py` | the same for the survival entries (issue #32, ADR-045): the Kaplan-Meier counts, S(t), Greenwood's sum, the median rule and the log-rank statistic in exact fractions; the limits with 60-digit decimals; the Cox model by Newton's method on each of its three likelihoods, the discrete one summed over every subset of the risk set; shares no code with survival, our engines or numpy |
 | `test_methods.py` | the Python implementations, the R implementations and the oracle against the vectors; both Fisher sums against R's own `fisher.test` on tables larger than 2 x 2 (E27), and against exact fractions on the two tables where `fisher.test` is looser than statement 5; the limit of statement 6 in R |
 
 A model-based entry gives one value per group: its expected values are a
@@ -30,8 +31,20 @@ option of each entry fixed at one value in the inputs (what an
 implementation that ignored the option would compute), which the vectors
 must see. That defect is planted in the inputs, not in the R code.
 
+The survival entries (`survival` in `test_methods.py`): on records with
+tied event times every pair of the three values of the Cox model's ties
+gives a different hazard ratio, and without ties they agree; the curve
+data of the Python and R implementations and of the oracle are the same
+multiset per time (`specfirst.machine.kmdata`), though the two
+implementations list the rows of a tied time in opposite orders; and the
+vectors see each defect planted in the inputs or options: the transform
+or the level of the Kaplan-Meier limits fixed, a censored record at an
+event time left out of the risk set or counted as an event, the log-rank
+test never stratified.
+
 Numbers must agree within a relative 1e-12, those of `model.mmrm.*` within
-1e-6: two optimizations meet there, not two computations of one closed form.
+1e-6: two optimizations meet there, not two computations of one closed form;
+those of `model.cox_ph` within 1e-9 (coxph's iterations against the oracle's).
 The `test.cmh` vectors are computed in fractions (the statistic) and its
 finite series (the tail). The tests that need R are
 skipped where R is not installed, except in a gate. Keep a value of a
