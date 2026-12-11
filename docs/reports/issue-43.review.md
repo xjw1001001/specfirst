@@ -5770,3 +5770,484 @@ of kit.py; the lessons check passes. F37 is wording. The addendum signs
 `e7608a5`.
 
 Verdict: SIGNED
+
+## Pass 7, addendum 2 (merge ebeb0f2, test 5e7c130)
+
+- Commits reviewed: `ebeb0f2` (ebeb0f29a43e8f2db86f34f489996270d6257977,
+  the merge of main `377713d` into `track/real`; parents `87d2179` and
+  `377713d`, merge base `8f37da8`) and `5e7c130`
+  (5e7c13014ad4e2a860f6be299f9d4d62fdf380d3, the test
+  `test_kit_cut_with_references_cuts_and_re_pins_nothing`), the head of
+  the local branch `track/real` in the worktree, which was clean;
+  `origin/main` is `377713d` (run 56).
+- Reviewer: a fresh context under rule R7, from brief 12 of the session
+  refcheck ("Addendum 2 to pass 7"); it wrote neither the work, the
+  merge nor the earlier passes and knows them from this file only.
+- Date: 2026-12-11 (UTC).
+
+### What I read (addendum 2)
+
+Brief 12; CLAUDE.md; the addendum to pass 7 above; the authors' run
+(`refcheck.authors-run-merge.txt`, parts 1 to 4; part 5, make test,
+make lint and make ascii on `5e7c130`, was not in it when I last read
+it); `git show --remerge-diff ebeb0f2`, all nine files; `git show
+5e7c130`; at `87d2179`, `377713d` and `ebeb0f2`: the `kit` parser and
+dispatch of src/specfirst/cli.py, `CsrTable`, `Display`, `Kit` and
+`parse_kit` of src/specfirst/kit.py, the blocks `results` and
+`references` of kits/cdiscpilot01/kit.yaml, the list of decision
+records in CHANGELOG.md, docs/lessons.md; at `ebeb0f2`: `record`,
+`problems`, `lock`, `_for_lock` and `checks` of
+src/specfirst/machine/references.py, `read_table` of csrparse.py,
+`Variant` of src/specfirst/outputid.py, the head of
+src/specfirst/lessons.py, `GATES` of src/specfirst/gates.py, the
+section "Lesson numbers" of docs/reports/issue-43.md and its paragraph
+in docs/state/real.md. No CSR text is quoted here and I read none: the
+runs print hashes and counts of the five pages only. I read nothing
+under build/.
+
+Where commands ran: each Git Bash command began `cd
+/d/trial_work/specfirst-real &&`; sides.py and lessons_check.py read
+git objects only, with Windows Python (`python -I`); my three WSL
+scripts (run_add8.sh, run_plant_add8.sh, run_checks_add8.sh, with
+plant_add8.py, dispatch_add8.py, pins_add8.py and checks_add8.py), all
+in scratchpad/add8 under
+/mnt/c/Users/<user>/AppData/Local/Temp/claude/s/314556960102/, began
+`cd /mnt/d/trial_work/specfirst-real || exit 1`, then `.
+scripts/env.sh && unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE`, and
+were started from Git Bash with `MSYS_NO_PATHCONV=1 wsl -d
+Ubuntu-24.04 -- bash -l <script>`. No inline `bash -c`; nothing listed
+or searched above the worktree, and no folder named `reference`;
+`git grep` on named paths only; no gate, build, `kit lock`, plant of
+tests/defects or full suite (each pytest run is the one test of
+`5e7c130`, in memory, with `python -B` and `-p no:cacheprovider`); no
+`eval "$(python -m specfirst.paths)"`; nothing written in the cache or
+in a tracked file but this section (`specfirst kit assemble
+cdiscpilot01` wrote its build folder, as the brief allows); no process
+of mine left.
+
+SHA-256 at `5e7c130` (`git show 5e7c130:<file> | sha256sum`):
+
+```text
+1553974f5c5900bdd8f4598ee7dccda3802405537f52f6f850709047bd991d04  src/specfirst/cli.py
+b56dc94aff2afb12156e4b1a59ea5c124590669206cdf31f0a1b69f5853218dd  src/specfirst/kit.py
+d4d5a712041296a9e066417249132128db4bb4bf6baf3fb4973017f9e1588316  kits/cdiscpilot01/kit.yaml
+71b7db6c953ebaf08d6ffa39916b72cb02d5e9912b4abe3b24c79a2bcbeae37c  docs/lessons.md
+354247628eda80f61fa994999e7683fe5f04d92a690580ed1b5d9e594c8c4340  CHANGELOG.md
+7462a214b5c5954301570a7ff81a1b772cadf4c4024dea5cb4930311d264510a  tests/unit/test_references.py
+```
+
+### What I ran (addendum 2)
+
+Run 56, the head, the merge and the files both sides changed (Windows
+git):
+
+```text
+$ git rev-parse HEAD; git status --porcelain | wc -l
+5e7c13014ad4e2a860f6be299f9d4d62fdf380d3
+0
+$ git log --oneline -2
+5e7c130 Test that `kit cut --references` cuts and re-pins nothing
+ebeb0f2 Merge main (377713d) into track/real
+$ git log -1 --format="%H %P" ebeb0f2; git rev-parse origin/main; git merge-base 87d2179 377713d
+ebeb0f29a43e8f2db86f34f489996270d6257977 87d2179c34c574b4a6c6a1776d6203513c981602 377713d27cc23ad4a02c9f0089f7ff1487cc03c0
+377713d27cc23ad4a02c9f0089f7ff1487cc03c0
+8f37da86147ac69261b0d778a0ef8b09520376bd
+$ git show --remerge-diff --format= --shortstat ebeb0f2
+ 9 files changed, 32 insertions(+), 74 deletions(-)
+$ git diff --stat ebeb0f2 5e7c130
+ tests/unit/test_references.py | 23 +++++++++++++++++++++++
+ 1 file changed, 23 insertions(+)
+$ comm -12 <(git diff --name-only 8f37da8 87d2179 | sort) <(git diff --name-only 8f37da8 377713d | sort)
+CHANGELOG.md
+CLAUDE.md
+docs/lessons.md
+kits/cdiscpilot01/kit.yaml
+src/specfirst/cli.py
+src/specfirst/gates.py
+src/specfirst/kit.py
+tests/unit/test_kit.py
+```
+
+The remerge diff per file (`git show --remerge-diff --format= ebeb0f2
+-- <file>`), read in full: in cli.py the parser's hunk drops the three
+markers and keeps both sides' arguments (`--references`, `--reason`,
+then `--outputs`); the dispatch hunk puts main's `if args.action ==
+"cut": return kit.run_cut(...)` above the branch's `if
+args.references:` block. In kit.py the class hunk keeps the branch's
+four fields and then main's `features`; the output hunk keeps the
+branch's `CsrTable(..., *(engine, release))` and main's
+`Display(..., csr_table, shell, variant)` and drops each side's older
+line; the `Kit(...)` hunk keeps both sides' keywords. In kit.yaml every
+one of the five outputs keeps the branch's two-line `reference` with
+`produced_by` and main's `family` (and `variant`). CHANGELOG.md keeps
+the lines of ADR-032 and ADR-033 in that order. The four files without
+a conflict (ADR-032.md, issue-43.md, real.md, accepted.py) differ from
+git's merge by the renumbered lesson numbers only.
+
+Run 57, sides.py: for each file, the lines the merge adds and removes
+against the merge base, held as multisets (difflib, no junk heuristic)
+against what the two sides add and remove against it; then the files
+one side changed, held to that side (Windows git, `python -I`):
+
+```text
+$ python -I sides.py 8f37da8 87d2179 377713d ebeb0f2 src/specfirst/cli.py src/specfirst/kit.py kits/cdiscpilot01/kit.yaml CHANGELOG.md
+== src/specfirst/cli.py: base 545 ours 564 theirs 554 merged 573
+  added: merge 30, sides 30; in merge not in a side 0; in a side not in merge 0
+  removed: merge 2, sides 2; in merge not in a side 0; in a side not in merge 0
+== src/specfirst/kit.py: base 670 ours 768 theirs 767 merged 865
+  added: merge 206, sides 206; in merge not in a side 0; in a side not in merge 0
+  removed: merge 11, sides 11; in merge not in a side 0; in a side not in merge 0
+== kits/cdiscpilot01/kit.yaml: base 441 ours 483 theirs 486 merged 528
+  added: merge 93, sides 93; in merge not in a side 0; in a side not in merge 0
+  removed: merge 6, sides 6; in merge not in a side 0; in a side not in merge 0
+== CHANGELOG.md: base 150 ours 158 theirs 155 merged 163
+  added: merge 16, sides 16; in merge not in a side 0; in a side not in merge 0
+  removed: merge 3, sides 3; in merge not in a side 0; in a side not in merge 0
+$ python -I sides.py 8f37da8 87d2179 377713d ebeb0f2 CLAUDE.md src/specfirst/gates.py tests/unit/test_kit.py
+== CLAUDE.md: base 59 ours 59 theirs 59 merged 59
+  added: merge 3, sides 3; in merge not in a side 0; in a side not in merge 0
+  removed: merge 3, sides 3; in merge not in a side 0; in a side not in merge 0
+== src/specfirst/gates.py: base 2151 ours 2378 theirs 2191 merged 2418
+  added: merge 267, sides 267; in merge not in a side 0; in a side not in merge 0
+  removed: merge 0, sides 0; in merge not in a side 0; in a side not in merge 0
+== tests/unit/test_kit.py: base 500 ours 521 theirs 657 merged 678
+  added: merge 178, sides 178; in merge not in a side 0; in a side not in merge 0
+  removed: merge 0, sides 0; in merge not in a side 0; in a side not in merge 0
+$ for f in $(git diff --name-only 87d2179 ebeb0f2); do git diff --quiet 8f37da8 377713d -- "$f" && echo "  $f"; done
+  docs/decisions/ADR-032.md
+  docs/reports/issue-43.md
+  docs/state/real.md
+  src/specfirst/machine/accepted.py
+$ for f in $(git diff --name-only 377713d ebeb0f2); do git diff --quiet 8f37da8 87d2179 -- "$f" && echo "  $f"; done
+$ git diff --numstat 87d2179 ebeb0f2 -- docs/decisions/ADR-032.md docs/reports/issue-43.md docs/state/real.md src/specfirst/machine/accepted.py
+4	4	docs/decisions/ADR-032.md
+1	1	docs/reports/issue-43.md
+5	5	docs/state/real.md
+2	2	src/specfirst/machine/accepted.py
+$ git show $r:src/specfirst/gates.py | sed -n '/^GATES: dict/,/^}/p' | grep -c -E '^    "[^"]+"'   (r = 87d2179, 377713d, ebeb0f2)
+87d2179: 36
+377713d: 36
+ebeb0f2: 38
+```
+
+(The keys of `GATES`, listed with `grep -o` in the same way: the merge
+has the branch's 36, with issue-43 and issue-39 after std-2d, and
+main's read-1b and read-1c after read-1a.)
+
+(The two loops: every file whose merge differs from the branch and
+that main did not change, then every file whose merge differs from
+main and that the branch did not change; the second prints nothing.)
+
+Run 58, lessons_check.py on docs/lessons.md of the base, the two sides
+and the merge, then the two moved rows that differ by more than their
+number, then the citations in the merge's tree (Windows git):
+
+```text
+$ python -I lessons_check.py
+rows: base 173 max 173 | ours 187 max 187 | theirs 179 max 179 | merged 193 max 193
+non-row lines equal (base, ours, theirs, merged): True True True
+merged numbers 1..N contiguous: True
+every row of main (1-179) unchanged in the merge: True
+rows 1-173 of the branch equal the merge's: True
+branch rows 174-187 equal merged rows 180-193 but for the number: False 12
+  row 176 (now 182) cites: lessons 58 and 83
+  row 181 (now 187) cites: lesson 180
+  row 186 (now 192) cites: lesson 94
+  row 187 (now 193) cites: lesson 174
+$ w() { git show $1:docs/lessons.md | grep "^| $2 |" | sed 's/^| [0-9]* |/| N |/' | tr ' ' '\n'; }
+$ diff <(w 87d2179 181) <(w ebeb0f2 187); diff <(w 87d2179 187) <(w ebeb0f2 193)
+66c66
+< 180
+---
+> 186
+42c42
+< 174),
+---
+> 180),
+$ git grep -n -E "[Ll]essons? [0-9, andto]*(17[4-9]|18[0-9]|19[0-3])\b" ebeb0f2 -- docs/decisions docs/state docs/reports/issue-43.md src tests standard scripts CLAUDE.md PLAN.md CHANGELOG.md kits/README.md kits/cdiscpilot01/kit.yaml
+(13 lines: ADR-032.md 199, 617, 696, 820 (190, 187, 190, 180);
+issue-43.md 193 (189 and 190); docs/state/read.md 577 (179, main's);
+docs/state/real.md 385, 399, 413, 437, 456 (187 and 189, 190, 190,
+193, 192); accepted.py 66, 408 (190, 190))
+$ git grep -n -E "\b(174|180)\s*(-|to)\s*(187|193)\b" -- docs/state docs/reports/issue-43.md docs/reports/issue-39.md docs/decisions src tests CLAUDE.md
+docs/reports/issue-43.md:459:to 173) 174 to 187 (plus 19), with their references in ADR-032, this
+docs/state/real.md:454:  up to 173) they became 174-187 (plus 19).
+```
+
+Run 59, run_plant_add8.sh (WSL): plant_add8.py reads the text of
+src/specfirst/cli.py, moves the two lines of the cut below the
+branch's `if args.references:` block (before `changed =
+kit.lock(...)`), compiles that text into a new module object
+registered as `sys.modules["specfirst.cli"]` and as the attribute
+`specfirst.cli`, and runs `pytest.main(["-q", "-p", "no:cacheprovider",
+"tests/unit/test_references.py::test_kit_cut_with_references_cuts_and_re_pins_nothing"])`
+in the same process; mode `real` imports the module of the checkout
+instead. Lines of the traceback that only repeat the test's source are
+left out here.
+
+```text
+== 2026-12-11T14:06:35Z
+== plant run: plant
+mode plant | specfirst from /mnt/d/trial_work/specfirst-real/src/specfirst
+--- cli.py (disk)
++++ cli.py (planted, in memory)
+@@ -493,2 +492,0 @@
+-        if args.action == "cut":
+-            return kit.run_cut(root, args.kit, args.outputs)
+@@ -508,0 +507,2 @@
++        if args.action == "cut":
++            return kit.run_cut(root, args.kit, args.outputs)
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_kit_cut_with_references_cuts_and_re_pins_nothing _____________
+>       assert calls == [("cut", "demo", ("Out1",))]
+E       AssertionError: assert [('references..., 'a reason')] == [('cut', 'demo', ('Out1',))]
+E         At index 0 diff: ('references', 'demo', 'a reason') != ('cut', 'demo', ('Out1',))
+E         Use -v to get more diff
+tests/unit/test_references.py:241: AssertionError
+----------------------------- Captured stdout call -----------------------------
+kit demo: reference records rewritten from a parse of the fetch cache; 0 changed
+=========================== short test summary info ============================
+FAILED tests/unit/test_references.py::test_kit_cut_with_references_cuts_and_re_pins_nothing
+1 failed in 3.78s
+the test ran on the module loaded here: True
+cli.py on disk unchanged: True
+pytest exit 1
+process exit 1
+== plant run: real
+mode real | specfirst from /mnt/d/trial_work/specfirst-real/src/specfirst
+.                                                                        [100%]
+1 passed in 2.05s
+the test ran on the module loaded here: True
+cli.py on disk unchanged: True
+pytest exit 0
+process exit 0
+```
+
+The first script, run_add8.sh (2026-12-11T14:04:39Z), had run the
+same plant and a third mode, `same` (the unchanged text through the
+same loader as the plant), with the output cut to its last 40 lines:
+plant 1 failed with the same assertion, `same` 1 passed, `real` 1
+passed; so the loader alone does not make the test fail. `git status
+--porcelain` printed nothing after the runs.
+
+Run 60, the rest of run_add8.sh (WSL). dispatch_add8.py replaces
+`kit.run_assemble`, `kit.run_cut`, `kit.lock` and
+`references.lock` by recorders in memory and calls `cli.main` of the
+checkout on each command line; pins_add8.py loads the pilot kit,
+parses the page of each output with a reference from its pinned origin
+in the fetch cache (`csrparse.read_table`), holds it to its record with
+`references.problems` (as the check of the grids does), and calls
+`references.checks`:
+
+```text
+== the kit dispatch, actions replaced by recorders
+kit assemble demo                                       -> exit 0, calls [('assemble', 'demo')]
+kit assemble demo --references --reason R               -> exit 0, calls [('assemble', 'demo')]
+kit lock demo                                           -> exit 0, calls [('files', 'demo')] | kit demo: SHA-256 rewritten from the fetch cache; 0 changed
+kit lock demo --reason R                                -> exit 0, calls [('files', 'demo')] | kit demo: SHA-256 rewritten from the fetch cache; 0 changed
+kit lock demo --references --reason R                   -> exit 0, calls [('references', 'demo', 'R')] | kit demo: reference records rewritten from a parse of the fetch cache; 0 changed
+kit lock demo --references --reason R --outputs Out1    -> exit 2, calls [] | kit lock: --outputs is an option of `kit cut` only
+kit cut demo --outputs Out1 Out2                        -> exit 0, calls [('cut', 'demo', ('Out1', 'Out2'))]
+kit cut demo --references --outputs Out1                -> exit 0, calls [('cut', 'demo', ('Out1',))]
+kit cut demo --references --reason R --outputs Out1     -> exit 0, calls [('cut', 'demo', ('Out1',))]
+kit assemble demo --outputs Out1                        -> exit 2, calls [] | kit assemble: --outputs is an option of `kit cut` only
+exit 0
+== python -m specfirst.lessons --against origin/main
+lessons: 193 rows, numbered 1 to 193, and none of the new ones is on origin/main
+exit 0
+== python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+== specfirst kit assemble cdiscpilot01
+kit cdiscpilot01: 70 files match their pinned SHA-256 (26 inputs, 44 gold) in /mnt/d/trial_work/specfirst-real/build/kits/cdiscpilot01
+exit 0
+== the five references, parsed now
+outputs 10 | with a family 10 | with a reference 5 | records 5
+Out14-3-01: variant custom:efficacy-ancova[period=week-24]; engine SAS; source pin ok; grid now bb796f877f7e; 0 problems
+Out14-3-03: variant custom:efficacy-ancova[period=week-8]; engine SAS; source pin ok; grid now eab44485ab6d; 0 problems
+Out14-3-05: variant custom:efficacy-ancova[period=week-16]; engine SAS; source pin ok; grid now 3622626110ec; 0 problems
+Out14-3-11: variant custom:efficacy-mmrm; engine SAS; source pin ok; grid now d08558c106ab; 0 problems
+Out14-3-13: variant custom:efficacy-categorical; engine SAS; source pin ok; grid now 3417b204c4ce; 0 problems
+parser sha256 now d15e7bab7c46 | poppler 24.02.0
+records 5 problems 0
+references: 5 records for 5 outputs with a reference; 5 of them signed off at their present grid (grid sign-offs by role: reviewer 5; by a person's role: 0); 0 cells signed off by a person's role; pass
+references.checks True
+exit 0
+```
+
+Run 61, run_checks_add8.sh (WSL): checks_add8.py calls `parse_kit` on
+copies of the pilot's kit.yaml changed in memory (2026-12-11T14:08:17Z;
+the path of the pinned CSR is written `<pinned file>` here):
+
+```text
+1 as merged: parses; Out14-3-01 variant custom:efficacy-ancova[period=week-24], engine SAS; records 5; features 10
+2 produced_by at the output, not in its reference: refused: results[1]: an output needs exactly its 'id' and its 'layout', and may name its 'reference', its 'shell', its 'family' and its 'variant'; references[0]: 'Out14-3-01' is no output with a reference
+3 family inside the reference: refused: results[1], output 'Out14-3-01': a reference names the 'csr' (a listed file), its 'page' and its 'table'; references[0]: 'Out14-3-01' is no output with a reference
+4 Out14-3-01 without family and variant: refused: results: every output names its 'family', or none does: Out14-3-01 names none
+5 no output names a family: parses; Out14-3-01 variant None, engine SAS; records 5; features 10
+6 no reference names produced_by: parses; Out14-3-01 variant custom:efficacy-ancova[period=week-24], engine None; records 5; features 10
+7 Out14-3-03 with the variant of Out14-3-01: refused: results: the outputs Out14-3-01, Out14-3-03 have one variant ID, custom:efficacy-ancova[period=week-24]
+8 no design block: parses; Out14-3-01 variant custom:efficacy-ancova[period=week-24], engine SAS; records 5; features 0
+exit 0
+```
+
+Run 62, the blocks of the pilot's kit.yaml that pins and records live
+in, at the base, the two sides, the merge and the head (Windows git;
+the first 16 hex digits of the SHA-256 of the lines from `references:`
+to `files:`, and from `files:` to the end; e3b0c442... is no line):
+
+```text
+8f37da8 refs e3b0c44298fc1c14  files d174172d6ea84296
+87d2179 refs 0855d70c40b69720  files d174172d6ea84296
+377713d refs e3b0c44298fc1c14  files d174172d6ea84296
+ebeb0f2 refs 0855d70c40b69720  files d174172d6ea84296
+5e7c130 refs 0855d70c40b69720  files d174172d6ea84296
+$ git diff -U0 87d2179 ebeb0f2 -- kits/cdiscpilot01/kit.yaml | grep '^[-+]' | grep -v '^+++\|^---'
+(45 lines, each a `+`: the comment and block `design.features` (10
+features), the comment on `family`, and 15 lines `family:` or
+`variant:` under the ten outputs; no `-` line)
+```
+
+### The points of brief 12
+
+1. Both sides are kept in each of the five files. Against the merge
+   base, what the merge adds and removes is, line for line as
+   multisets, what the branch and main add and remove together, with
+   no line of its own and none lost: cli.py 30 and 2, kit.py 206 and
+   11, kit.yaml 93 and 6, CHANGELOG.md 16 and 3 (run 57). The same
+   holds for the three files git merged on its own (CLAUDE.md,
+   gates.py with all 38 gates of both sides, tests/unit/test_kit.py),
+   every file only main changed is main's, and every file only the
+   branch changed is the branch's but for ADR-032.md, issue-43.md,
+   real.md and accepted.py, 12 lines in all (run 57). docs/lessons.md
+   is point 6. The orders chosen: the cut above the references block
+   (point 2); `--references`, `--reason` before `--outputs` in the
+   parser (help order only); the branch's four fields of `Kit` before
+   main's `features` (all have defaults, and every `Kit(...)` of src
+   and tests passes keywords); ADR-032 before ADR-033 in CHANGELOG.md
+   (`release check` passes, run 60).
+2. The order is right and the reasoning holds. In the merged code an
+   action is tested in the order assemble, cut, then `--references`,
+   then the files: `kit assemble` assembles, `kit lock` re-pins the
+   files, `kit lock --references --reason R` calls `references.lock`
+   with R, and `kit cut --references --outputs ...` (with or without
+   `--reason`) cuts and calls neither lock; `--outputs` with `lock` or
+   `assemble` is refused, exit 2 (run 60). With the references block
+   first, `kit cut --references` reaches `references.lock` and never
+   cuts (run 59, the plant). One precision of the authors' reason:
+   `references.lock` then refuses without `--reason` (exit 1), and with
+   one it rewrites kit.yaml and appends to gold/references.log.jsonl
+   only for a record that moved; either way it does not cut. What the
+   merged code does with `--references` and `--reason` on `cut` and
+   `assemble` is to ignore them, silently: F38.
+3. The test holds what it says. Under my plant (the references block
+   before the cut, in memory, no file changed, cli.py's hash the same
+   after) it fails at its first assertion with the call
+   `('references', 'demo', 'a reason')`; on the module of the checkout
+   it passes; through the same loader with the text unchanged it
+   passes too (run 59 and the note after it). The authors' plant on
+   disk gave the same failure. By reading, not run: the test also
+   fails if the cut block were dropped (the call would be the
+   references one) or the references block (its second assertion).
+4. kit.py holds together. The class has `accepted`, `references`,
+   `signoffs`, `reference_log` and `features`, and `parse_kit` passes
+   all five by keyword; `CsrTable` keeps `engine` and `release`, and
+   `Display` is made with `shell` and `variant` (run 57; the remerge
+   diff). The two checks git merged on its own look at different
+   levels and neither refuses the other's key: the output check allows
+   `reference`, `shell`, `family`, `variant`, and `produced_by` stands
+   inside `reference`, whose check allows it and not `family` (run 61,
+   cases 2 and 3: each key in the other's place is refused, with a
+   second message because the refused output then has no reference).
+   Main's family checks (all or none, run 61 case 4; no two outputs one
+   variant, case 7) do not depend on `produced_by` (case 6), and the
+   branch's records do not depend on a family (case 5); `design` is
+   main's top-level key and parse_kit has no list of top-level keys
+   that would refuse it or `references` (cases 1 and 8). No code of main reads
+   the branch's fields, and `parse_kit` is the one reader of the
+   outputs of a kit.yaml like the pilot's: the other readers of an
+   `outputs` list in src read generated kits' manifests or ARS files
+   (`git grep` of `produced_by`, `"family"`, `"variant"` and
+   `"outputs"` in src).
+5. kit.yaml is right, and so is not locking. Each of Out14-3-01, -03,
+   -05, -11 and -13 has the branch's `reference` with `produced_by`
+   and main's `family`, and -01, -03, -05 main's `variant` (periods
+   week-24, week-8, week-16); -11 and -13 had no variant on main
+   either. All 10 outputs name a family (run 60). The merge adds to the
+   branch's kit.yaml only main's 45 lines and removes none; the block
+   `files` is the same at the base, both sides, the merge and the head,
+   and the block `references` is the branch's (run 62). So nothing a
+   lock writes can move: the 70 files match their pins, and the five
+   pages parsed now give the recorded grids (bb796f877f7e,
+   eab44485ab6d, 3622626110ec, d08558c106ab, 3417b204c4ce), with the
+   recorded parser (d15e7bab7c46, main changed no line of csrparse.py)
+   and poppler 24.02.0: 0 problems, and `references.checks` passes
+   with 5 grid sign-offs at their present grid (run 60). Running `kit
+   lock` would have changed nothing, and `kit lock --references` would
+   have appended nothing.
+6. The lessons are right. Main's rows 1 to 179 and every line outside
+   the table are unchanged; the branch's rows 174 to 187 are 180 to
+   193; numbers run 1 to 193 (run 58). Twelve of the 14 moved rows
+   differ in their number only; the other two also cite a moved row inside
+   their text, and those numbers moved with them (row 187 now cites
+   186 for 180, row 193 cites 180 for 174), which the brief's list of
+   12 lines does not name. The 12 lines are as the brief says: ADR-032
+   4, issue-43.md 1, real.md 5 lines with 6 numbers, accepted.py 2,
+   each number plus 6 (run 57, run 58); in accepted.py both are in
+   docstrings, and the parser pin is of csrparse.py, so no record
+   moves. No other line cites a moved number but main's own (read.md
+   577 and read-1b.md 480, lesson 179 of main). `python -m
+   specfirst.lessons --against origin/main` passes: 193 rows, numbered
+   1 to 193, none of the new ones on origin/main (run 60). The mapping
+   of this merge (174-187 to 180-193, plus 6) is not yet in the
+   section "Lesson numbers" of docs/reports/issue-43.md (line 459) or
+   in docs/state/real.md (line 454); the brief says a later docs commit
+   adds it.
+7. Nothing else. The remerge diff has the nine files of the authors'
+   part 1 and nothing more; the four files without a conflict differ
+   from git's merge by the lesson numbers only, and the files git
+   merged on its own keep both sides (point 1). Beside F38, the
+   in-row citations of point 6 are the one thing the authors did not
+   list, and they are right.
+
+### New findings (addendum 2)
+
+#### F38 (not blocking): `kit cut` and `kit assemble` take `--references` and `--reason` and ignore them without a word
+
+Main's dispatch refuses `--outputs` on any action but `cut` (exit 2).
+The merge adds no such guard for the branch's options, so `kit cut
+--references --reason R --outputs ...` cuts and exits 0, `kit assemble
+--references` assembles, and `kit lock --reason R` without
+`--references` re-pins the files and drops the reason (run 60; the last
+was so on the branch before the merge). The new test fixes the first
+of these as the behaviour (exit 0, a cut). Nothing is re-pinned and no
+line is logged, so no record or pin is at risk; but a user who meant a
+re-pin is told nothing. Fix, if wanted: refuse `--references` and
+`--reason` outside `kit lock` (and `--reason` without `--references`)
+as `--outputs` is refused, with exit 2, and let the test expect that
+refusal and no call.
+
+### What I did not check (addendum 2)
+
+- make test, make lint and make ascii on `5e7c130` (the authors' part
+  5, not in their file when I last read it), the full unit suite and
+  the gates: brief 12 leaves them to the authors' session. Their part
+  4 (ruff, the ASCII check, the lessons and release checks, 474 tests
+  of nine files) is in their file; I did not repeat it.
+- What main brought beyond the files both sides changed and its
+  readers of kit.yaml: score/, harness/pilot.py, outputid.py,
+  edit/rebuild.py and gen/separate.py are main's as they stand on main
+  (run 57), and I did not review them.
+- The pilot's verdicts of issue #43 and the cells of the five tables:
+  not run again; accepted.py changes in two docstrings only and
+  csrparse.py, csr.py and standard/accepted@1 not at all.
+
+The merge keeps both sides of all five files with a conflict and of the
+three git merged; the dispatch order is right and the new test fails
+when it is turned round; the pilot's pins and five reference records
+hold without a lock; the lessons move by 6 with every citation. F38 is
+a missing refusal of an option and moves no record. The addendum signs
+`ebeb0f2` and `5e7c130`.
+
+Verdict: SIGNED
