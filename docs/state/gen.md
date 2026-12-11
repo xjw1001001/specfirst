@@ -618,8 +618,9 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   Fixed in 1bc14a5 (base's choice A): no scope for the slice, the texts of
   gen-2a for the slice, `NO_PROBE_M1` and REACHES_M1's own row of
   `pop.safety.rule` for m1, a unit test that pins them. The second compare
-  (main 40d4b1d against 1bc14a5) gives `differ: 0`; it runs again against
-  main a9f80b1 after its merge, and once more after gen-3b is on main;
+  (main 40d4b1d against 1bc14a5) gives `differ: 0`, the third (main
+  a9f80b1 against 62c81e6, after its merge) too; it runs once more after
+  gen-3b is on main;
   outputs in docs/reports/gen-2c.md. Heavy jobs only through `python -m
   specfirst.resources hold` from the merge of 40d4b1d (ops-1, four slots).
 - P3 on the layers of SME-85 (ADR-048, amendment of gen-2c, 2026-12-10,

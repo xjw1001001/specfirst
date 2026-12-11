@@ -81,7 +81,22 @@ Every file of the ten slice kits is the same bytes as main's.
 Main moved by code to a9f80b1 (catalog-4a: the draft version 4, and
 changes of `specfirst.compile` and `specfirst.machine`, no change of
 `specfirst.gen` or the harness). Base asked that the compare run again
-against it after the merge. (to come)
+against it after the merge. Both trees written again from `git archive`:
+main a9f80b1 and the branch at 62c81e6 (the merge 5369103, P4's coverage
+44f40f8 and the report); slot 0.
+
+```
+$ python slicecmp_diff.py /root/gen-rest/cmp3/kits-main /root/gen-rest/cmp3/kits-branch
+files: 1326 and 1326; only in one: 0; differ: 0
+```
+
+Main's own slice kits did not move with catalog-4a either: the kits of
+main 40d4b1d (first compare) against those of main a9f80b1:
+
+```
+$ python slicecmp_diff.py /root/gen-rest/cmp/kits-main /root/gen-rest/cmp3/kits-main
+files: 1326 and 1326; only in one: 0; differ: 0
+```
 
 ### Fourth compare: after gen-3b is on main
 
