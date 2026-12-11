@@ -61,7 +61,7 @@ asks the decisions the kit's gold marks `asked` (two on the unit kit), and
 an API run logs each of them, so the counts of asks and questions are
 gold's plus the planted one. The fourth was an assert that 102b6ea had
 left without `; a single run`. The gate read-3a's check `asks` had the
-same wrong count and now counts gold's asks too (lesson 157).
+same wrong count and now counts gold's asks too (lesson 161).
 
 The first run of the gate read-3a, in the worktree, failed two checks,
 each now planted in a unit test first (rule R5):
@@ -69,15 +69,15 @@ each now planted in a unit test first (rule R5):
 | Check | What it found | Fixed; planted in |
 |---|---|---|
 | repeats | the fix of K10 gave a line with no counted run (the round given again from its cache) every kit as its set: with no condition counted, `all` over no condition holds | a line with no counted run has no set; test_repeats.py `test_a_condition_with_no_counted_run_does_not_empty_the_set` |
-| budget | USD 2.10 spent and USD 1.80 held were refused under a cap of USD 3.90: 2.1 + 1.8 is 3.9000000000000004 in floating point | `runs.cap_problem` and `ledger.may_start` compare the sum rounded to 6 places; test_repeats.py `test_what_a_cap_charges`, test_ledger.py `test_a_run_that_fits_the_cap_to_the_cent_starts` (lesson 158) |
+| budget | USD 2.10 spent and USD 1.80 held were refused under a cap of USD 3.90: 2.1 + 1.8 is 3.9000000000000004 in floating point | `runs.cap_problem` and `ledger.may_start` compare the sum rounded to 6 places; test_repeats.py `test_what_a_cap_charges`, test_ledger.py `test_a_run_that_fits_the_cap_to_the_cent_starts` (lesson 162) |
 
 ## The merge of read-1d: the round record reads an API run as one
 
 main gained read-1d, the round record (ADR-039), and was merged into
 track/read as `dd74383` (conflicts in gates.py, CLAUDE.md, the state file
 and the lessons; both sides kept, read-3a's lessons became 124 to 127;
-after the merges of main `9dd223c` and of the methods of issue #32 they
-are 155 to 161).
+after the later merges of main (the last, ops-1 second amendment) they
+are 159 to 165).
 read-1d's `score/rounds.py` told an API run by the file name `api.json`,
 which read-3a removed: an API run writes run.json. Such a run was read as
 a CLI run. With the base session's approval the fix is part of read-3a
@@ -109,7 +109,7 @@ api: True | failure: rate_limited | calls: {'live': 1, 'stored': 0, 'retries': 5
 ```
 
 A run of test_rounds.py on `a5de975`, before the clean-clone gates,
-found one more assert that read-3a made stale (`1b25784`, lesson 160):
+found one more assert that read-3a made stale (`1b25784`, lesson 164):
 read-1d's `test_the_record_of_the_four_runs` held the four runs of its
 fixture (arms S and C, the stub's two runs of arm R) to provenance
 `unknown`, true only before read-3a; they are `none` (ADR-038, decision
@@ -155,12 +155,12 @@ main was merged into track/read twice for the gates: ops-1's amendment
 of ADR-034 (`5b02b63`: two slots of the heavy lock, a lock of CORE) as
 `9dd223c`, and the methods of issue #32 with real-6 and site-2
 (`4c86b7c`) as `9ab3ac6`. Each time only docs/lessons.md conflicted
-(read-3a's lessons became 155 to 161); nothing in src/, tests/, r/,
+(read-3a's lessons are now 159 to 165); nothing in src/, tests/, r/,
 standard/ or env/. A third merge, of base's docs (`2ef068f`), is
 `13937ce`: main's new commits touch docs/state/ and docs/reports/ only,
 so it takes the checks of a docs-only merge (the end of this section).
 Before the gates, the tests of the files the merges touched ran in the
-worktree on `9dd223c` (lesson 160):
+worktree on `9dd223c` (lesson 164):
 
 ```
 python -m specfirst.resources hold gate -- python -m pytest -q -p no:cacheprovider \
@@ -197,7 +197,7 @@ bash scripts/clean_clone_gate.sh read-2a "" 9ab3ac68fe06caa4a59ef5c7a5859fba0c8e
 
 The first run of read-2c on `9dd223c` (12-09 18:42) stopped in its `git
 clone`: the wsl.exe that had started the job ended, and the clone got a
-hangup (lesson 161). It was run again in a session of its own. The gates
+hangup (lesson 165). It was run again in a session of its own. The gates
 read-3a, read-2c, read-2b and read-2a had also passed on clean clones of
 `ca609e8`, the merge before read-1d, on 2026-12-09.
 
