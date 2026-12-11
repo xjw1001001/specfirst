@@ -290,6 +290,38 @@ class Shown:
     event: ars.Event | None = None
     data: dict | None = None                                 # the reporting event, groups listed
     plans: list[runner.SpecPlan] = field(default_factory=list)
+    # output ID -> the event its grid was built from, where it is not `event` (`ordered_for`)
+    events: dict[str, ars.Event] = field(default_factory=dict)
+
+    def event_of(self, output: str) -> ars.Event | None:
+        """The event the grid of `output` was built from; its mock shell is built from it
+        too."""
+        return self.events.get(output, self.event)
+
+
+def ordered_for(event: ars.Event, layout: dict, arms: list[dict]) -> ars.Event:
+    """The event as the grid of `layout` reads it: the groups of its column grouping in the
+    order its own layout names.
+
+    In a kit of m1 the layouts of several outputs share one grouping of treatment and may
+    name different orders of its columns (tfl.columns.arms by unit); the listing of the
+    groups (`resolve_groupings`) gives a grouping one order, that of the last of them. The
+    event itself when the grouping has the layout's order already: always in the slice,
+    which has one layout, so its grids do not change.
+    """
+    columns = layout.get("columns") or {}
+    grouping = event.groupings.get(columns.get("grouping"))
+    rule = columns.get("order")
+    if grouping is None or grouping.get("dataDriven") or not rule:
+        return event
+    groups = grouping.get("groups") or []
+    ordered = order_values(sorted(group["name"] for group in groups), arms, rule)
+    places = [ordered.index(group["name"]) + 1 for group in groups]
+    if [group.get("order") for group in groups] == places:
+        return event
+    changed = {**grouping, "groups": [{**group, "order": place}
+                                      for group, place in zip(groups, places, strict=True)]}
+    return dataclasses.replace(event, groupings={**event.groupings, grouping["id"]: changed})
 
 
 def show(root: Path, compiled: compiler.Compiled, plans: list[runner.SpecPlan],
@@ -304,12 +336,15 @@ def show(root: Path, compiled: compiler.Compiled, plans: list[runner.SpecPlan],
     found.event, _, found.rows, found.decimals = python_results(root, found.data, tables)
     by_id = results.by_id(found.rows)
     for layout in compiled.layouts.values():
-        made = display.build(found.event, layout, by_id, found.decimals)
+        output = display.output_id(layout)
+        event = ordered_for(found.event, layout, arms)
+        if event is not found.event:
+            found.events[output] = event
+        made = display.build(event, layout, by_id, found.decimals)
         problems = grid.grid_problems(made, root)
         if problems:
-            raise GoldError(f"the grid of {display.output_id(layout)} is not valid: "
-                            + "; ".join(problems[:5]))
-        found.grids[display.output_id(layout)] = made
+            raise GoldError(f"the grid of {output} is not valid: " + "; ".join(problems[:5]))
+        found.grids[output] = made
     return found
 
 
@@ -614,7 +649,7 @@ def build(root: Path, catalog: catalogs.Catalog, kit_dir: Path, which: str,
     for output, made in sorted(shown.grids.items()):
         layout = next(layout for layout in compiled.layouts.values()
                       if display.output_id(layout) == output)
-        shell = display.build(shown.event, layout, None)
+        shell = display.build(shown.event_of(output), layout, None)
         for kind, value in (("", made), (".shell", shell)):
             path = into / GRID / f"{output}{kind}.json"
             write_json(path, value)

@@ -347,3 +347,57 @@ def test_not_before_moves_a_partial_start_only_within_its_month(root, catalog, h
         for seq, text in ((8, "2024-03"), (9, "2024-02")):
             ours = reference.analysis_start(text, dose, rule)
             assert (ours.isoformat() if ours else None) == by_seq[seq][0], (rule, seq)
+
+
+def _two_layouts(monkeypatch):
+    """gold.show on a compile of two outputs that share the grouping of treatment and name
+    two orders of its columns (a kit of m1: tfl.columns.arms by unit), with the engines
+    stubbed out; returns output ID -> the column names in the order of the event each
+    grid was built from, for the grid and for the mock shell."""
+    from types import SimpleNamespace
+
+    from specfirst.machine import ars
+
+    grouping = {"id": "Grp_TRT01P", "dataDriven": False, "groups": [
+        {"id": "Grp_TRT01P_1", "name": "Low Dose", "order": 1},
+        {"id": "Grp_TRT01P_2", "name": "Placebo", "order": 2}]}
+    event = ars.Event(data={}, groupings={"Grp_TRT01P": grouping})
+    layouts = {output: {"output": {"id": output},
+                        "columns": {"grouping": "Grp_TRT01P", "order": order}}
+               for output, order in (("Out_AESUM", "ascending_dose_placebo_first"),
+                                     ("Out_DM", "protocol_order"))}
+    built: dict[str, list[str]] = {}
+
+    def build(made_from, layout, rows, decimals=None):
+        groups = sorted(made_from.groupings["Grp_TRT01P"]["groups"],
+                        key=lambda group: group["order"])
+        kind = "grid" if rows is not None else "shell"
+        built[f"{layout['output']['id']} {kind}"] = [group["name"] for group in groups]
+        return {"output": layout["output"]["id"]}
+
+    monkeypatch.setattr(ars, "index", lambda data: event)
+    monkeypatch.setattr(gold, "engine_tables", lambda plans, unresolved: {})
+    monkeypatch.setattr(gold, "resolve_groupings", lambda data, tables, layouts, arms: {})
+    monkeypatch.setattr(gold, "python_results", lambda root, data, tables: (event, None, [], {}))
+    monkeypatch.setattr(display, "build", build)
+    monkeypatch.setattr(display, "output_id", lambda layout: layout["output"]["id"])
+    monkeypatch.setattr(grid, "grid_problems", lambda made, root: [])
+    shown = gold.show(None, SimpleNamespace(ars={}, layouts=layouts), [], ARMS)
+    for output in shown.grids:
+        display.build(shown.event_of(output), layouts[output], None)
+    return built
+
+
+def test_each_grid_takes_the_column_order_of_its_own_layout(monkeypatch):
+    """Planted: the listing of the groups gave the grouping the order of the last layout
+    (protocol: Low Dose, Placebo); the summary names placebo first. Each grid and its mock
+    shell take the order of their own layout; the event of a layout whose order the
+    grouping has already is the event itself (the slice: one layout)."""
+    wanted = {"Out_AESUM grid": ["Placebo", "Low Dose"],
+              "Out_AESUM shell": ["Placebo", "Low Dose"],
+              "Out_DM grid": ["Low Dose", "Placebo"], "Out_DM shell": ["Low Dose", "Placebo"]}
+    assert _two_layouts(monkeypatch) == wanted
+    # The defect of the first build of an m1 kit (2026-12-11): every grid from the one
+    # event, so the summary showed placebo last.
+    monkeypatch.setattr(gold, "ordered_for", lambda event, layout, arms: event)
+    assert _two_layouts(monkeypatch)["Out_AESUM grid"] == ["Low Dose", "Placebo"]

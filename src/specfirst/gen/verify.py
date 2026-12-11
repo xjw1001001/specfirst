@@ -679,8 +679,70 @@ def grid_of(kit_dir: Path, which: str) -> dict | None:
         return json.load(handle)
 
 
+def _placeholder(row: dict) -> bool:
+    """A row of a mock shell that stands for the rows of a data-driven level: its label is
+    the name of the level in angle brackets (`specfirst.machine.grid.shell`)."""
+    return row["label"].startswith("<") and row["label"].endswith(">")
+
+
+def _shape(row: dict) -> tuple:
+    return (row.get("indent", 0), row.get("section"), [cell["column"] for cell in row["cells"]])
+
+
+def _ards(row: dict) -> list[str]:
+    return [ard for cell in row["cells"] for ard in cell.get("ard") or []]
+
+
+def _level_of(row: dict) -> str | None:
+    """The analysis of a row a data-driven level gives: every ARD row it names is of one
+    analysis and names a value (`/=`); None for any other row."""
+    ards = _ards(row)
+    analyses = {ard.split(":", 1)[-1].split("/", 1)[0] for ard in ards}
+    if len(analyses) != 1 or not all("/=" in ard for ard in ards):
+        return None
+    return analyses.pop()
+
+
+def _same_rows(shell: list[dict], made: list[dict]) -> bool:
+    """Whether the rows of a grid are those of its mock shell.
+
+    A fixed row of the shell is the next row of the grid: its label, indent, section,
+    columns and ARD rows. A run of placeholder rows stands for the rows of the grid up to
+    the next fixed row, none or more (ADR-011: the values of a level are those that
+    occur): each of the shape of one placeholder of the run, the first of the first; each
+    a row a level gives (`_level_of`), and the rows of one placeholder of one analysis.
+    """
+    at = 0
+    place = 0
+    while place < len(shell):
+        if not _placeholder(shell[place]):
+            if at >= len(made) or made[at]["label"] != shell[place]["label"] or \
+                    _shape(made[at]) != _shape(shell[place]) or \
+                    _ards(made[at]) != _ards(shell[place]):
+                return False
+            at, place = at + 1, place + 1
+            continue
+        run = []
+        while place < len(shell) and _placeholder(shell[place]):
+            run.append(shell[place])
+            place += 1
+        following = shell[place]["label"] if place < len(shell) else None
+        shapes = [_shape(row) for row in run]
+        analyses: dict[int, str] = {}
+        first = True
+        while at < len(made) and made[at]["label"] != following:
+            shape, level = _shape(made[at]), _level_of(made[at])
+            if shape not in shapes or (first and shape != shapes[0]) or level is None or \
+                    analyses.setdefault(shapes.index(shape), level) != level:
+                return False
+            at, first = at + 1, False
+    return at == len(made)
+
+
 def shell_problems(kit_dir: Path, which: str) -> list[str]:
-    """The mock shell shows no number, and it has the cells of its grid."""
+    """The mock shell shows no number, and it has the cells of its grid: the same columns,
+    and the same rows, where a placeholder row of a data-driven level stands for the rows
+    of its values (the table by organ class and term; `_same_rows`)."""
     import json
 
     folder = kit_dir / gold.PLACES[which][1] / gold.GRID
@@ -693,8 +755,12 @@ def shell_problems(kit_dir: Path, which: str) -> list[str]:
         problems += [f"{cell['id']}: the mock shell shows a number: {cell['text']!r}"
                      for row in shell["rows"] for cell in row["cells"]
                      if any(character.isdigit() for character in cell["text"])]
-        if [[cell["id"] for cell in row["cells"]] for row in shell["rows"]] != [
-                [cell["id"] for cell in row["cells"]] for row in made["rows"]] or \
-                display.texts(shell).keys() != display.texts(made).keys():
+        if any(_placeholder(row) for row in shell["rows"]):
+            same = shell["columns"] == made["columns"] and _same_rows(shell["rows"], made["rows"])
+        else:   # every row fixed: the same cells, as before m1
+            same = [[cell["id"] for cell in row["cells"]] for row in shell["rows"]] == [
+                [cell["id"] for cell in row["cells"]] for row in made["rows"]] and \
+                display.texts(shell).keys() == display.texts(made).keys()
+        if not same:
             problems.append(f"{path.name}: the mock shell has other cells than the grid")
     return problems
