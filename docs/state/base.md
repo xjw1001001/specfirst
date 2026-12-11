@@ -222,11 +222,17 @@ with ADR numbers reserved so that none collide:
   approved by the base session for the owner. The held-out family is
   written only once the exam's recipient exists, encrypted to it (gen-3c).
   Next free numbers: ADR-050. SME-85 is rounds' (ADR-046, decision 1),
-  SME-86 to SME-90 are held for phmpt's points P1 to P5 (the handling of
-  time points, the windows of unscheduled visits, the tie-break of
-  windows, and two more), SME-91 and SME-92 are gen-docs', SME-93 to
+  SME-86 to SME-90 are phmpt's points P1 to P5 (in the list, checked at
+  `1fa0db4` of track/phmpt), SME-91 and SME-92 are gen-docs', SME-93 to
   SME-99 are held for gen-rest (SME-93: the columns kept for conformance
   alone, to be read with SME-85), and real4's start at SME-100.
+- Windows Update restarted the machine at 01:31 and 01:33 on 2026-12-10
+  (-0500; the process TrustedInstaller, a security update, a .NET update
+  and a driver): WSL and every job of every track died, and nothing ran
+  until 00:43 on 2026-12-11. The tracks kept every gate that had passed
+  on the same commit and ran the rest again. Keep-awake does not stop
+  such a restart; active hours or a pause of updates while gates run are
+  the owner's settings.
 - Shared formats go through the base session: run.json (harness-ids owns
   record version 2; api-prep adds its fields after that is on main),
   kit.yaml (catalog4's design record, score-parts' output IDs, refcheck's
