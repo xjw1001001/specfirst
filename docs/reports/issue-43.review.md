@@ -6251,3 +6251,326 @@ a missing refusal of an option and moves no record. The addendum signs
 `ebeb0f2` and `5e7c130`.
 
 Verdict: SIGNED
+
+## Pass 7, addendum 3 (F38, 1cd7ad5)
+
+- Commit reviewed: `1cd7ad5` (1cd7ad5582661c3174e8faa5e4c76daea855d67a,
+  the answer to F38, on `a6b5c25`, which commits addendum 2 and nothing
+  else), the head of the local branch `track/real` in the worktree,
+  which was clean (run 63).
+- Reviewer: the reviewer of addendum 2, from the request of the session
+  refcheck for an addendum 3 under brief 12 and its rules on where
+  commands run; I wrote F38, not its answer.
+- Date: 2026-12-11 (UTC).
+
+### What I read (addendum 3)
+
+The request; `git diff a6b5c25 1cd7ad5` (cli.py, the guard of 8 lines;
+tests/unit/test_references.py, the test rewritten); the `kit` block of
+`main` in src/specfirst/cli.py at `1cd7ad5`; the first lines of
+`references.lock` (the reason is checked before anything is opened);
+the authors' run, parts 5 to 7 (part 5: make test on `5e7c130`
+cancelled before it ran; part 6: the new test failing on the code of
+`5e7c130` and passing with the guard, test_references.py and
+test_kit.py 88 passed, ruff; part 7, make test, make lint and make
+ascii on `1cd7ad5`, not in the file when I last read it); for point 3
+the lines `git grep` found, with their context: gates.py (the check
+"kit" and `_kit`), score/gate.py (`run_cut`), references.py (two
+messages), kit.py (one message), ADR-032 line 278,
+kits/cdiscpilot01/README.md line 122, the comment above `references:`
+in its kit.yaml, CLAUDE.md lines 16 and 49.
+
+Where commands ran: as in addendum 2. Git Bash commands began `cd
+/d/trial_work/specfirst-real &&`; one WSL script, run_add9.sh (with
+dispatch_add9.py and plant_add9.py, in scratchpad/add9 under
+/mnt/c/Users/<user>/AppData/Local/Temp/claude/s/314556960102/), began
+`cd /mnt/d/trial_work/specfirst-real || exit 1`, then `.
+scripts/env.sh && unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE`, and was
+started with `MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash -l
+<script>`. `git grep` ran on named top-level paths with
+`':!**/reference/**'`. Six pytest runs of the one test, in memory, with
+`python -B` and `-p no:cacheprovider`; no gate, build, kit command on a
+real kit, or suite (the authors' make test is queued in this
+worktree); nothing written in a tracked file but this section; no
+process of mine left.
+
+SHA-256 at `1cd7ad5` (`git show 1cd7ad5:<file> | sha256sum`):
+
+```text
+ecfae6749498060e4b430823d038513601dc7e599f71524b36520cde0050eed9  src/specfirst/cli.py
+86094807fcbc6e2290ee725dcbefbee412093c7be3472bb149af1d5c87cbbf48  tests/unit/test_references.py
+```
+
+### What I ran (addendum 3)
+
+Run 63, the head (Windows git):
+
+```text
+$ git rev-parse HEAD; git status --porcelain | wc -l
+1cd7ad5582661c3174e8faa5e4c76daea855d67a
+0
+$ git log -1 --format="%H %P" 1cd7ad5
+1cd7ad5582661c3174e8faa5e4c76daea855d67a a6b5c2524599266705bb8546a22c06bad74e0d91
+$ git diff --stat 5e7c130 a6b5c25
+ docs/reports/issue-43.review.md | 481 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 481 insertions(+)
+$ git diff --stat a6b5c25 1cd7ad5
+ src/specfirst/cli.py          |  8 ++++++++
+ tests/unit/test_references.py | 28 ++++++++++++++++++++++------
+ 2 files changed, 30 insertions(+), 6 deletions(-)
+$ git show 5e7c130:src/specfirst/cli.py | sha256sum
+1553974f5c5900bdd8f4598ee7dccda3802405537f52f6f850709047bd991d04 *-
+```
+
+The guard, after main's guard of `--outputs` and before the dispatch:
+
+```python
+        if (args.references or args.reason is not None) and args.action != "lock":
+            print(f"kit {args.action}: --references and --reason are options of `kit lock` "
+                  "only")
+            return 2
+        if args.reason is not None and not args.references:
+            print("kit lock: --reason goes with --references (why the reference records are "
+                  "re-pinned); `kit lock` alone takes no reason")
+            return 2
+```
+
+Run 64, run_add9.sh (WSL, 2026-12-11T14:16:50Z to 14:17:16Z), part 1:
+dispatch_add9.py calls `cli.main` of the checkout on each line with
+`kit.run_assemble`, `kit.run_cut`, `kit.lock` and `references.lock`
+replaced by recorders in memory; on the two lines marked `real lock`
+the recorder calls the real `references.lock` on the kit `demo`, which
+does not exist (the reason is checked first, so nothing is opened):
+
+```text
+kit cut demo --references --outputs Out1                     -> exit 2, calls [] | kit cut: --references and --reason are options of `kit lock` only
+kit cut demo --reason R --outputs Out1                       -> exit 2, calls [] | kit cut: --references and --reason are options of `kit lock` only
+kit cut demo --references --reason R --outputs Out1          -> exit 2, calls [] | kit cut: --references and --reason are options of `kit lock` only
+kit cut demo --references                                    -> exit 2, calls [] | kit cut: --references and --reason are options of `kit lock` only
+kit assemble demo --references                               -> exit 2, calls [] | kit assemble: --references and --reason are options of `kit lock` only
+kit assemble demo --reason R                                 -> exit 2, calls [] | kit assemble: --references and --reason are options of `kit lock` only
+kit assemble demo --references --reason R                    -> exit 2, calls [] | kit assemble: --references and --reason are options of `kit lock` only
+kit lock demo --reason R                                     -> exit 2, calls [] | kit lock: --reason goes with --references (why the reference records are re-pinned); `kit lock` alone takes no reason
+kit lock demo --reason ''                                    -> exit 2, calls [] | kit lock: --reason goes with --references (why the reference records are re-pinned); `kit lock` alone takes no reason
+kit assemble demo                                            -> exit 0, calls [('assemble', 'demo')]
+kit cut demo --outputs Out1 Out2                             -> exit 0, calls [('cut', 'demo', ('Out1', 'Out2'))]
+kit lock demo                                                -> exit 0, calls [('files', 'demo')] | kit demo: SHA-256 rewritten from the fetch cache; 0 changed
+kit lock demo --references --reason R                        -> exit 0, calls [('references', 'demo', 'R')] | kit demo: reference records rewritten from a parse of the fetch cache; 0 changed
+kit lock demo --references                                   -> exit 0, calls [('references', 'demo', '')] | kit demo: reference records rewritten from a parse of the fetch cache; 0 changed
+kit lock demo --references                                   -> exit 1, calls [('references, real lock', 'demo', '')] | kit demo: a re-pin needs its reason (--reason TEXT)
+kit lock demo --references --reason '  '                     -> exit 1, calls [('references, real lock', 'demo', '  ')] | kit demo: a re-pin needs its reason (--reason TEXT)
+kit lock demo --references --reason R --outputs Out1         -> exit 2, calls [] | kit lock: --outputs is an option of `kit cut` only
+kit assemble demo --outputs Out1                             -> exit 2, calls [] | kit assemble: --outputs is an option of `kit cut` only
+exit 0
+```
+
+Run 64, part 2: plant_add9.py changes the text of
+src/specfirst/cli.py in memory, compiles it into a new module object
+registered as `sys.modules["specfirst.cli"]` and as `specfirst.cli`,
+and runs `pytest.main(["-q", "-p", "no:cacheprovider",
+"tests/unit/test_references.py::test_kit_cut_with_references_cuts_and_re_pins_nothing"])`
+in the same process, one process per plant; `real` imports the
+module of the checkout. Lines of the traceback that only repeat the
+test's source are left out here, and so are the two `where` lines
+under each `assert`.
+
+```text
+== plant run: noguard
+mode noguard | cli.py on disk ecfae6749498060e
+planted text 1553974f5c5900bd
+--- cli.py (disk)
++++ cli.py (planted, in memory)
+@@ -491,8 +490,0 @@
+-        if (args.references or args.reason is not None) and args.action != "lock":
+-            print(f"kit {args.action}: --references and --reason are options of `kit lock` "
+-                  "only")
+-            return 2
+-        if args.reason is not None and not args.references:
+-            print("kit lock: --reason goes with --references (why the reference records are "
+-                  "re-pinned); `kit lock` alone takes no reason")
+-            return 2
+F                                                                        [100%]
+>           assert cli.main(refused) == 2, refused
+E           AssertionError: ['kit', 'cut', 'demo', '--references', '--outputs', 'Out1']
+E           assert 0 == 2
+tests/unit/test_references.py:249: AssertionError
+FAILED tests/unit/test_references.py::test_kit_cut_with_references_cuts_and_re_pins_nothing
+1 failed in 2.94s
+the test ran on the module loaded here: True
+cli.py on disk unchanged: True
+pytest exit 1
+process exit 1
+== plant run: nolockreason
+planted text c174a2e039d17037
+@@ -495,4 +494,0 @@
+-        if args.reason is not None and not args.references:
+-            print("kit lock: --reason goes with --references (why the reference records are "
+-                  "re-pinned); `kit lock` alone takes no reason")
+-            return 2
+F                                                                        [100%]
+>           assert cli.main(refused) == 2, refused
+E           AssertionError: ['kit', 'lock', 'demo', '--reason', 'a reason']
+E           assert 0 == 2
+tests/unit/test_references.py:249: AssertionError
+----------------------------- Captured stdout call -----------------------------
+kit demo: SHA-256 rewritten from the fetch cache; 0 changed
+FAILED tests/unit/test_references.py::test_kit_cut_with_references_cuts_and_re_pins_nothing
+1 failed in 2.79s
+pytest exit 1
+process exit 1
+== plant run: broad
+planted text 37ac0bc569dec93d
+@@ -495 +495 @@
+-        if args.reason is not None and not args.references:
++        if args.reason is not None:
+F                                                                        [100%]
+>       assert cli.main(["kit", "lock", "demo", "--references", "--reason", "a reason"]) == 0
+E       AssertionError: assert 2 == 0
+tests/unit/test_references.py:259: AssertionError
+----------------------------- Captured stdout call -----------------------------
+kit lock: --reason goes with --references (why the reference records are re-pinned); `kit lock` alone takes no reason
+FAILED tests/unit/test_references.py::test_kit_cut_with_references_cuts_and_re_pins_nothing
+1 failed in 2.92s
+pytest exit 1
+process exit 1
+== plant run: reasonnot2
+planted text bd7ed024b481b509
+@@ -491 +491 @@
+-        if (args.references or args.reason is not None) and args.action != "lock":
++        if args.references and args.action != "lock":
+.                                                                        [100%]
+1 passed in 2.40s
+pytest exit 0
+process exit 0
+== plant run: swapped
+planted text b6eca4341dbb479b
+@@ -501,2 +500,0 @@
+-        if args.action == "cut":
+-            return kit.run_cut(root, args.kit, args.outputs)
+@@ -516,0 +515,2 @@
++        if args.action == "cut":
++            return kit.run_cut(root, args.kit, args.outputs)
+.                                                                        [100%]
+1 passed in 2.04s
+pytest exit 0
+process exit 0
+== plant run: real
+mode real | cli.py on disk ecfae6749498060e
+.                                                                        [100%]
+1 passed in 2.18s
+the test ran on the module loaded here: True
+cli.py on disk unchanged: True
+pytest exit 0
+process exit 0
+```
+
+(In every plant run the test ran on the module loaded by the script and
+cli.py's hash on disk was the same after; the lines are shown for the
+first and the last run. `git status --porcelain` printed nothing after
+the script.)
+
+Run 65, the callers of the kit commands (Windows git; `P` is .claude
+.github CLAUDE.md CONTRIBUTING.md README.md Makefile PLAN.md docs env
+evidence kits scripts skills src standard tests third_party viewer, and
+every grep ends with `':!**/reference/**'`; the other top-level paths
+have a grep of their own, the last one):
+
+```text
+$ git ls-tree --name-only HEAD
+.claude .gitattributes .github .gitignore CHANGELOG.md CITATION.cff CLAUDE.md CODE_OF_CONDUCT.md CONTRIBUTING.md LICENSE Makefile PLAN.md README.md SECURITY.md docs env evidence kits pyproject.toml r scripts skills src standard tests third_party viewer
+$ git grep -n -E "kit (cut|lock|assemble)\b" HEAD -- $P | grep -E -- "--reason|--references" | grep -v "^HEAD:docs/reports/"
+CLAUDE.md:16 (`kit assemble <kit>`, `kit cut <kit> --outputs ID...`; the --reason on that line is `specfirst edit`'s)
+CLAUDE.md:49, docs/decisions/ADR-032.md:278, kits/cdiscpilot01/README.md:122, kits/cdiscpilot01/kit.yaml:225,
+src/specfirst/machine/references.py:16, 66, 94: `kit lock <kit> --references --reason TEXT`
+src/specfirst/kit.py:80, 538; src/specfirst/machine/references.py:471: `kit lock <kit> --references` (messages)
+src/specfirst/cli.py:492, 496 and tests/unit/test_references.py:228, 230, 252: the guard and its test
+$ git grep -n -E "[\[(,] *\"kit\", *\"(cut|lock|assemble)\"|'kit', *'(cut|lock|assemble)'" HEAD -- .claude .github Makefile scripts skills src tests evidence env
+(only tests/unit/test_references.py, lines 243 to 262: the test)
+$ git grep -n -E "specfirst kit|cli kit|-m specfirst kit" HEAD -- .claude .github Makefile scripts skills env evidence
+(nothing)
+$ git grep -n -E "run_assemble|run_cut|kits?\.lock\(|references\.lock\(|cli\.main\(" HEAD -- src
+src/specfirst/cli.py:500, 502, 507, 517 (the dispatch)
+src/specfirst/gates.py:388, 728: kit.run_assemble(ctx.root, PILOT|REPRODUCTION_KIT, ctx.out)
+src/specfirst/score/gate.py:224-226: realkits.run_cut(root, kit.id, [...], said.append)
+$ git grep -n -E "kit (cut|lock|assemble)[^\`\"]*--(reason|references)" HEAD -- docs | grep -v -E "kit lock [^ ]+ --references --reason"
+docs/reports/issue-39.review.md:28, 634 and docs/reports/issue-43.review.md (addendum 2): history
+$ git grep -n -E "cut --references|--reason (goes|without)|options of .kit lock" HEAD -- docs/state docs/decisions docs/*.md CLAUDE.md README.md kits CHANGELOG.md src tests
+(only cli.py 492, 496 and test_references.py 228, 230)
+$ git grep -c -E "kit (cut|lock|assemble)|\"kit\"" HEAD -- LICENSE CHANGELOG.md CITATION.cff CODE_OF_CONDUCT.md SECURITY.md pyproject.toml r .gitattributes .gitignore; echo "git grep exit $?"
+git grep exit 1
+```
+
+(The outputs of run 65 are shortened to the file, the line and what
+the line names; the full lines are in the tree at `1cd7ad5`.)
+
+### The points of the request
+
+1. The guard refuses exactly what F38 named, and nothing it should
+   allow. `--references` or `--reason` with `kit cut` (with or without
+   `--outputs`) or with `kit assemble` exits 2 with "options of `kit
+   lock` only", and `kit lock --reason R` (or `--reason ''`) without
+   `--references` exits 2 with "--reason goes with --references"; on
+   each refused line no action is called (run 64, part 1). `kit
+   assemble`, `kit cut --outputs ...`, `kit lock` and `kit lock
+   --references --reason R` reach their action as before; `kit lock
+   --references` with no reason, or a blank one, reaches
+   `references.lock`, which refuses it with exit 1 before it opens
+   anything, as before. Main's guard of `--outputs` is unchanged and
+   comes first. Each refusal returns before the dispatch, after only
+   `from specfirst import kit`.
+2. The test is planted first and holds the guard. My plant `noguard`
+   removes the eight lines in memory, which gives byte for byte the
+   cli.py of `5e7c130` (its hash, 1553974f5c5900bd, is that of
+   `git show 5e7c130:src/specfirst/cli.py`); the test fails on its
+   first refused line, as the authors' run on the code of `5e7c130`
+   did (part 6). Without the second block only (`nolockreason`) it
+   fails on `kit lock --reason`, where the files would have been
+   re-pinned and the reason dropped; with a second block that refuses
+   any reason on lock (`broad`) it fails on `kit lock --references
+   --reason`. On the module of the checkout it passes. Two plants pass,
+   and neither is a defect of behaviour: `reasonnot2` (the first block
+   tests `--references` only) still refuses `--reason` on cut and
+   assemble with exit 2 and no call, through the second block, under
+   the lock's message, which the test's check of the words
+   ("--references" and "kit lock") does not tell apart; and `swapped`
+   (the references block before the cut) cannot change behaviour any
+   more, since `--references` now reaches the dispatch with `lock`
+   only. So the last sentence of the test's docstring ("The cut is
+   dispatched before `--references` too") is true of the code but no
+   longer held by the test, and need not be. The test's name, kept
+   from `5e7c130`, now reads as "neither cuts nor re-pins", which is
+   what it asserts. No finding.
+3. Nothing else calls a kit command in a way the guard refuses. No
+   script, make target, workflow or skill runs `specfirst kit`; the
+   gates call `kit.run_assemble` and `score/gate.py` calls
+   `kit.run_cut` directly, past the command line, with no option of
+   lock; the only argument lists that name `kit` and an action are the
+   test's. Every document and message that gives a command with
+   `--references` gives `kit lock <kit> --references --reason TEXT` or
+   names `kit lock <kit> --references` (three messages, as before
+   `1cd7ad5`; the guard lets that through, and `references.lock` asks
+   for the reason); CLAUDE.md names `kit assemble <kit>` and `kit cut
+   <kit> --outputs ID...`. Only review files of the past say what the
+   code did before (addendum 2's table, issue-39.review.md), which is
+   history (run 65).
+
+### New findings (addendum 3)
+
+None.
+
+### What I did not check (addendum 3)
+
+- make test, make lint and make ascii on `1cd7ad5` (the authors' part
+  7, queued in their session), and their 88 tests of part 6: not
+  repeated here.
+- The kit commands on a real kit: not run (the guard returns before
+  any of them, and the dispatch below it is the one addendum 2 ran).
+
+F38 is answered: the guard refuses `--references` and `--reason`
+outside `kit lock` and `--reason` without `--references`, with exit 2
+and no action, and lets every allowed form through; the rewritten test
+fails without the guard and under a guard too narrow or too broad, and
+passes on the head; nothing in the repository runs a kit command the
+guard now refuses. The addendum signs `1cd7ad5`.
+
+Verdict: SIGNED
