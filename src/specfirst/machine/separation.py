@@ -83,6 +83,8 @@ import json
 import math
 from dataclasses import dataclass
 
+from specfirst.compile import unconfirmed
+
 CLASSES = ("separated", "unseparated", "inert", "separated_at_dataset_only")
 NO_ALTERNATIVE = "no_alternative"
 # What another value changes, from the most to the least.
@@ -172,14 +174,16 @@ def result_changes(one: dict, two: dict) -> int:
 
 
 def printed(grid: dict) -> dict:
-    """What a grid prints: titles, column labels, row labels, cell texts, footnotes."""
+    """What a grid prints: titles, column labels, row labels, cell texts, footnotes. The
+    stamp of unconfirmed decisions is left out: two builds are compared without it, and a
+    score line carries the list instead (ADR-030, decision 1)."""
     return {
         "titles": list(grid.get("titles") or []),
         "columns": [column.get("label") for column in grid.get("columns") or []],
         "rows": [row.get("label") for row in grid.get("rows") or []],
         "cells": {cell["id"]: cell.get("text") for row in grid.get("rows") or []
                   for cell in row.get("cells") or []},
-        "footnotes": list(grid.get("footnotes") or []),
+        "footnotes": unconfirmed.without_stamp(grid.get("footnotes")),
     }
 
 

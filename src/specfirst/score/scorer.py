@@ -36,7 +36,17 @@ from specfirst.compile import records as recordsmod
 from specfirst.compile.standard_form import StandardForm, decision_record
 from specfirst.machine.canonical import content_hash
 from specfirst.score import attribute, build, reading
-from specfirst.score.candidate import Arms, Build, Data, Hooks, Key, Machine, pending_cells, vector
+from specfirst.score.candidate import (
+    Arms,
+    Build,
+    Data,
+    Hooks,
+    Key,
+    Machine,
+    pending_cells,
+    unconfirmed_cells,
+    vector,
+)
 
 STAGES = ("C", "T")
 CONTROL_DOCUMENT, CONTROL_TITLE = "sap", "Standard form"
@@ -156,7 +166,7 @@ def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
             for key in keys:
                 waiting[key][name] += 1
         scored = build.score(name, gold.grids, made.grids, made.ok, made.failure,
-                             made.not_produced, cells)
+                             made.not_produced, cells, unconfirmed_cells(gold))
         other_axes = [(output.output, axis) for output in scored.outputs if output.produced
                       for axis, equal in (("rows", output.rows_equal),
                                           ("columns", output.columns_equal)) if not equal]

@@ -198,3 +198,43 @@ def test_specfirst_compile_refuses_and_the_flag_lists(pairs, tmp_path, capsys):
     manifest = json.loads((tmp_path / "out" / "compile.json").read_text(encoding="ascii"))
     assert [item["id"] for item in manifest["unconfirmed"]] == ["pop.safety.rule",
                                                                  "adae.population-flags"]
+
+
+def test_rebuild_and_edit_refuse_a_vector_nobody_confirmed(pairs, monkeypatch, tmp_path):
+    """`specfirst rebuild` and `specfirst edit` compile through the scorer, which allows
+    what nobody confirmed; they screen the study's vector first (ADR-030, decision 1)."""
+    from types import SimpleNamespace
+
+    from specfirst.edit import loop, rebuild
+
+    proposed = {"state": "proposed", "by": "study-statistician"}
+    fake = SimpleNamespace(machine=SimpleNamespace(catalog=pairs[4][0]), name="fake",
+                           records=reviewed_vector(pairs[4], pop_safety_rule=proposed))
+    monkeypatch.setattr(rebuild, "study", lambda root, name: fake)
+    monkeypatch.setattr(loop, "_study", lambda root, name, folder: (fake, fake, []))
+
+    def stop(made):
+        raise rebuild.RebuildError("the screen let it through")
+
+    monkeypatch.setattr(rebuild, "old_build", stop)
+    refusal = ("pop.safety.rule (mod-populations): unconfirmed, the study-statistician "
+               "decides it; --allow-proposed compiles it (ADR-030, decision 1)")
+    sets = [["pop.safety.rule", "mod-populations", '{"rule": "dosed"}']]
+    for allow, wanted in ((False, refusal), (True, "the screen let it through")):
+        said: list[str] = []
+        assert rebuild.main(repo_root(), "fake", None, sets, None, False, False, None,
+                            out=said.append, allow_proposed=allow) == 1
+        assert said == [f"rebuild: FAIL ({wanted})"]
+        said.clear()
+        assert loop.main(repo_root(), "fake", tmp_path, out=said.append,
+                         allow_proposed=allow) == 1
+        assert said == [f"edit: FAIL ({wanted})"]
+
+
+def test_a_comparison_of_two_builds_leaves_the_stamp_out():
+    from specfirst.machine import separation as sep
+
+    stamped = {"titles": ["T"], "columns": [], "rows": [],
+               "footnotes": ["Note.", unconfirmed.stamp(["pop.safety.rule"])]}
+    assert unconfirmed.without_stamp(stamped["footnotes"]) == ["Note."]
+    assert sep.printed(stamped) == sep.printed({**stamped, "footnotes": ["Note."]})

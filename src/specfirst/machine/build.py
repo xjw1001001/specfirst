@@ -76,11 +76,17 @@ def _assembled(
     return None if problems else (kit, dest)
 
 
-def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print) -> int:
+def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
+          allow_proposed: bool = False) -> int:
     """`specfirst build <kit>`: assemble, check the pins, run, write. Returns 0 or 1.
 
     The kit is assembled in the folder it is built in, so a build stands on
     its own, and two builds in two folders share no path (P1).
+
+    A kit whose `standard` names a catalog of record version 2 (ADR-030, decision 1):
+    a rejected record of the kit stops the build, and so does an unconfirmed one unless
+    `allow_proposed`; the manifest lists the unconfirmed records and the provisional house
+    rules the build reaches (`unconfirmed`), and each grid they reach carries the stamp.
     """
     import pyarrow
 
@@ -95,6 +101,14 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print) -
         out(f"build {kit_id}: FAIL (the kit pins {runner.ENGINE} {wanted}, "
             f"{installed} is installed)")
         return 1
+    reviewed = reviewed_records(root, kit, dest)
+    if reviewed is not None:
+        from specfirst.compile import unconfirmed
+
+        refused = unconfirmed.refused(reviewed[0], reviewed[2], allow_proposed)
+        if refused:
+            out(f"build {kit_id}: FAIL ({'; '.join(refused)})")
+            return 1
     for stale in (RESOLVED, ADAM, GRAPH, ARD, ARS_OUT, GRID, PAGES, WORK, MANIFEST):
         target = into / stale
         if target.is_dir():
@@ -121,8 +135,8 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print) -
         "engines": {runner.ENGINE: installed, "pyarrow": pyarrow.__version__},
         "datasets": [plan.name for plan in plans],
     }
+    displays: list[graph.Display] = []
     if kit.results:
-        displays: list[graph.Display] = []
         try:
             written += build_results(root, kit, into, record, out, displays)
         except (ars.ArsError, ard.EngineError, rengine.REngineError, results.ResultsError,
@@ -141,11 +155,100 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print) -
             out(f"build {kit_id}: FAIL ({error})")
             return 1
     written += graph.write_graph(into / GRAPH, trace)
+    if reviewed is not None:
+        listed = review_stamp(reviewed, plans, trace, displays, into)
+        if listed:
+            record["unconfirmed"] = listed
+            out(f"build {kit_id}: unconfirmed ({len(listed)}): "
+                + ", ".join(item["id"] for item in listed))
     files = {path.relative_to(into).as_posix(): sha256_file(path) for path in sorted(written)}
     write_json(into / MANIFEST, {**record, "files": files})
     out(f"build {kit_id}: {len(plans)} datasets, {len(trace.nodes)} nodes, "
         f"{len(trace.edges)} edges, {len(files)} files in {into}")
     return 0
+
+
+def reviewed_records(root: Path, kit: kits.Kit, folder: Path) -> tuple | None:
+    """(catalog, house, the kit's decision records) where the kit's `standard` names a
+    catalog of record version 2 (ADR-030); None for any other kit."""
+    if kit.standard is None or not kit.decisions:
+        return None
+    from specfirst.compile import house as houses
+    from specfirst.compile import unconfirmed
+    from specfirst.machine import decisions
+
+    catalog, house = houses.load_pair(root, *kit.standard)
+    if not unconfirmed.reviewed(catalog):
+        return None
+    return catalog, house, [record for name in kit.decisions
+                            for record in decisions.load(folder / name)]
+
+
+def kit_cells(displays: list[graph.Display], columns: dict[str, set[str]], edges: list[dict],
+              elements: set[str]) -> set[str]:
+    """The printed cells of a kit's grids that spec elements reach by the graph alone,
+    as `specfirst.edit.rebuild.static_cells` reaches them in the scorer's chain: the
+    columns along the derives_from edges, the analyses that read one, whose ARS element is
+    named or that use a grouping that may list other groups (named, or data-driven on a
+    reached column), and every cell of an output that is named. The stamp goes on a grid
+    one of whose cells is reached, so the cells of a grid whose rows may move are not
+    counted apart."""
+    from specfirst.edit import rebuild
+    from specfirst.score.candidate import cell_paths
+
+    derived = [edge for edge in edges if edge["type"] == "derives_from"]
+    reached = rebuild.reach_columns(elements, columns, derived, [])
+    found: set[str] = set()
+    for display in displays:
+        event = display.event
+        moving = {name for name, grouping in event.groupings.items()
+                  if f"ars:{name}" in elements or (grouping.get("dataDriven") and graph.adam_id(
+                      grouping.get("groupingDataset"), grouping.get("groupingVariable"))
+                      in reached)}
+        affected = rebuild.affected_analyses(event, set(elements), set(reached), moving)
+        paths = cell_paths(event, display.grid, results.by_id(display.rows))
+        whole = rebuild.EVENT in elements or f"ars:{display.grid['output_id']}" in elements
+        found |= {cell for cell, path in paths.items()
+                  if whole or set(path.analyses) & affected}
+    return found
+
+
+def review_stamp(reviewed: tuple, plans: list, trace: graph.Graph,
+                 displays: list[graph.Display], into: Path) -> list[dict]:
+    """The unconfirmed records of a kit of record version 2 and the provisional rules of
+    its house whose columns the build writes, as the manifest lists them; each grid one of
+    them reaches gets the stamp as its last footnote, and its page is written again. A
+    record without `binds` reaches every cell: the reach may call too many, never too few
+    (ADR-030, decisions 1 and 2)."""
+    from specfirst.compile import unconfirmed
+    from specfirst.edit import rebuild
+
+    catalog, house, records = reviewed
+    proposed, _ = unconfirmed.screen(catalog, records)
+    columns = {plan.name: set(plan.table.column_names) for plan in plans}
+    listed = unconfirmed.listed(proposed) + unconfirmed.rules_reached(
+        house, {name: sorted(names) for name, names in columns.items()})
+    if not listed:
+        return []
+    binds = {(str(r.get("id")), str(r.get("unit"))): r.get("binds") for r in records}
+    reach = {}
+    for item in listed:
+        elements = (item.get("binds") if item["kind"] == "rule"
+                    else binds.get((item["id"], item["unit"])))
+        reach[item["id"]] = kit_cells(displays, columns, trace.edges,
+                                      set(elements or [rebuild.EVENT]))
+    for display in displays:
+        cells = {cell["id"] for row in display.grid["rows"] for cell in row["cells"]}
+        names = list(dict.fromkeys(name for name, found in reach.items() if found & cells))
+        if not names:
+            continue
+        display.grid["footnotes"] = [*unconfirmed.without_stamp(display.grid["footnotes"]),
+                                     unconfirmed.stamp(names)]
+        write_json(into / display.grid_file, display.grid)
+        page = into / PAGES / f"{Path(display.grid_file).stem}.html"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_bytes(render.html(display.grid).encode("utf-8"))
+    return listed
 
 
 @dataclass

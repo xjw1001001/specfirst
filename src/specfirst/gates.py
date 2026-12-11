@@ -329,13 +329,15 @@ def _catalog3() -> tuple[Check, ...]:
     )
 
 
-def _catalog4() -> tuple[Check, ...]:
+def _catalog4(review: bool = False) -> tuple[Check, ...]:
     """The checks of the gate catalog-4a (ADR-029, ADR-030): those of the standard on the
     draft pair of version 4 and the migration from version 3. The unit tests hold the new
     fields to planted defects: the review of a record, a provisional default, a known
     ambiguous wording, the subjects of ADSL on the tiny study, a threshold over the columns
     together. The slice stays on version 3 until version 4 is frozen (part catalog-4d), so
-    the check "layout v0" of std-2c1 is not one of these."""
+    the check "layout v0" of std-2c1 is not one of these. With `review` (catalog-4b), the
+    check "review list" of ADR-030, decision 3: every point the data name is a heading of
+    docs/state/sme-review.md that names the same decision."""
     pair = "--catalog catalog@4 --house open-default@4"
     fourth = std1.FOURTH
     return (
@@ -364,9 +366,16 @@ def _catalog4() -> tuple[Check, ...]:
               lambda ctx: std1.defaults_check(ctx.root, ctx.out, fourth)),
         Check("templates", "specfirst.compile.gate.templates_check: catalog@4, open-default@4",
               lambda ctx: std1.templates_check(ctx.root, ctx.out, fourth)),
+        *((Check("review list", "specfirst status --review", _review_list),) if review else ()),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     )
+
+
+def _review_list(ctx: Context) -> bool:
+    from specfirst.compile import reviewlist
+
+    return reviewlist.check(ctx.root, ctx.out)
 
 
 def _layout_v0(ctx: Context) -> bool:
@@ -1706,6 +1715,11 @@ GATES: dict[str, tuple[Check, ...]] = {
     # subjects of ADSL as a decision and the design by definition: the checks of the
     # standard on the pair (catalog@4, open-default@4) and the migration from version 3.
     "catalog-4a": _catalog4(),
+    # catalog-4b (ADR-030, decisions 1 to 3; issue #35, items 3 to 5): the compile refuses
+    # what nobody confirmed, the stamp, two scores; the checks of catalog-4a and the review
+    # list held to docs/state/sme-review.md. The refusal, the stamp, the two scores and the
+    # review lines of a log are held to planted defects by the unit tests.
+    "catalog-4b": _catalog4(review=True),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has
     # at least one public source.

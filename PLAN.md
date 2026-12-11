@@ -799,6 +799,17 @@ and no model. Six views:
    with its trace.
 4. The Changes view shows which decision changed and what it reached. The
    change is appended to `decisions.log.jsonl` with the reason.
+5. A change of a review state (proposed, confirmed, rejected; ADR-029,
+   ADR-030) is a line of its own, of the kind `review`: the record, the state
+   before and after, the role that decides it, the time the person gives,
+   the reason and, where it has one, its point of the review list. It changes
+   no value and builds nothing. The review lines of a kit's records stand in
+   the committed file `gold/decisions/reviews.log.jsonl` beside them.
+   `specfirst compile`, `build`, `rebuild` and `edit` refuse a vector that
+   holds a rejected record, and one that holds a decision nobody confirmed
+   unless `--allow-proposed` is given; every grid such a decision reaches
+   then carries the last footnote "Unconfirmed decisions (N): ...", which no
+   comparison reads.
 
 The agent only edits the decision record. Compile, rebuild and diff are
 deterministic. A wrong edit shows up as a wrong statement before anything is
@@ -870,6 +881,13 @@ builds them on the visible data and on the twin and compares the results.
   variables used but not printed, and conformance-only variables. The last
   layer is checked for compliance and credited to no one.
 - `gold_quirk` and `no_gold` elements never earn credit.
+- Where the records of gold carry a review (ADR-030), a printed cell that
+  only confirmed decisions reach by the graph is "confirmed only", any other
+  "unconfirmed": the build score gives the cells correct of all gold cells
+  and of each group, and names the unconfirmed decisions and provisional
+  house rules behind the second. The reach is static: it may call a cell
+  unconfirmed that a decision cannot change on these data, never the other
+  way.
 - A decision that is unseparated on the visible data is settled by the
   twin. If the twin cannot separate it either, compare decision values and
   report it apart.

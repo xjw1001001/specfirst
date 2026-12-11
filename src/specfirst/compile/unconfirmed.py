@@ -98,6 +98,13 @@ def refusals(unconfirmed: list[dict]) -> list[str]:
     return found
 
 
+def refused(catalog: Catalog, records: list[dict], allow_proposed: bool) -> list[str]:
+    """What a command that builds a vector says before it builds (`specfirst rebuild`,
+    `specfirst edit`): every rejected record, and every unconfirmed one unless allowed."""
+    proposed, rejected = screen(catalog, records)
+    return rejected + ([] if allow_proposed else refusals(proposed))
+
+
 def stamp(names: list[str]) -> str:
     """The last footnote of a grid that unconfirmed decisions or provisional rules reach:
     their IDs, each once, in the order given."""
@@ -108,3 +115,9 @@ def stamp(names: list[str]) -> str:
 def is_stamp(footnote: str) -> bool:
     """Whether a footnote is the stamp, which a comparison of two builds leaves out."""
     return footnote.startswith(f"{STAMP} (")
+
+
+def without_stamp(footnotes: list[str] | None) -> list[str]:
+    """The footnotes of a grid as a comparison reads them: the stamp left out (ADR-030,
+    decision 1: gold with a candidate, a kit with its twin, a grid with its layout)."""
+    return [str(note) for note in footnotes or [] if not is_stamp(str(note))]

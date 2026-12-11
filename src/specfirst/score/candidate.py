@@ -75,6 +75,7 @@ from specfirst import kit as kits
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import compiler
 from specfirst.compile import house as houses
+from specfirst.compile import unconfirmed as review_screen
 from specfirst.gen import display
 from specfirst.gen import gold as kitgold
 from specfirst.machine import ard, ars, graph, grid, lineage, results, runner
@@ -163,6 +164,11 @@ class Build:
     # `ars:<analysis ID>` or `output:<output ID>` -> the decisions it waits for.
     pending: dict[str, tuple[Key, ...]] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)  # what the SDTM lacks, and what it costs
+    # A catalog of record version 2 (ADR-030): the compile's unconfirmed decisions and
+    # provisional rules, and the printed cells each reaches, (kind, ID, unit) -> cell IDs.
+    unconfirmed: list[dict] = field(default_factory=list)
+    reached: dict[tuple[str, str, str], set[str]] = field(default_factory=dict)
+    reviewed: bool = False  # its catalog's records carry a review (record version 2 on)
 
     @property
     def ok(self) -> bool:
@@ -170,6 +176,20 @@ class Build:
 
     def value(self, key: Key) -> object:
         return next((r["value"] for r in self.records if (r["id"], r["unit"]) == key), None)
+
+
+def unconfirmed_cells(gold: Build) -> dict[str, tuple[str, ...]] | None:
+    """The gold cells that an unconfirmed gold decision or a provisional house rule
+    reaches: cell ID -> their IDs, in the compile's order (ADR-030, decision 2); None for
+    gold of a catalog whose records carry no review."""
+    if not gold.reviewed:
+        return None
+    found: dict[str, list[str]] = {}
+    for key, cells in gold.reached.items():
+        for cell in cells:
+            if key[1] not in found.setdefault(cell, []):
+                found[cell].append(key[1])
+    return {cell: tuple(names) for cell, names in sorted(found.items())}
 
 
 def pending_cells(gold: Build, made: Build) -> dict[str, tuple[Key, ...]]:
@@ -472,7 +492,7 @@ class Machine:
 
     def _build(self, records: list[dict], data: Data, arms: Arms,
                hooks: Hooks | None) -> Build:
-        built = Build(data.name, [dict(r) for r in records])
+        built = Build(data.name, [dict(r) for r in records], reviewed=self.build_reviewed)
         compiled = self.compile(records, None if data.sdtm is None else {
             stem: set(table.column_names) for stem, table in data.sdtm.items()})
         if isinstance(compiled, str):
@@ -505,12 +525,29 @@ class Machine:
             if hooks and hooks.adam:
                 built.adam = hooks.adam(dict(built.adam))
             self._tables(built, arms, hooks)
+            if built.reviewed:
+                self.stamp(built, compiled)
         except (runner.RunnerError, graph.GraphError) as error:
             built.failure = f"ADaM: {error}"
         except (ars.ArsError, ard.EngineError, results.ResultsError,
                 registries.RegistryError, kitgold.GoldError) as error:
             built.failure = f"results: {error}"
         return built
+
+    @property
+    def build_reviewed(self) -> bool:
+        """Whether the records of this machine's catalog carry a review (ADR-030)."""
+        return review_screen.reviewed(self.catalog)
+
+    def stamp(self, built: Build, compiled: compiler.Compiled) -> None:
+        """The cells each unconfirmed decision or provisional rule reaches, and the stamp on
+        the grids they reach (ADR-030, decision 1)."""
+        from specfirst.edit import rebuild
+
+        built.unconfirmed = [dict(item) for item in compiled.unconfirmed]
+        built.reached = rebuild.unconfirmed_reach(built, self.catalog, built.unconfirmed,
+                                                  compiled.binds)
+        rebuild.stamp_grids(built, built.reached)
 
     def _adam(self, built: Build, compiled: compiler.Compiled, data: Data) -> None:
         import pyarrow.parquet as pq
@@ -592,4 +629,5 @@ def _copy(compiled: compiler.Compiled) -> compiler.Compiled:
         adam_columns=dict(compiled.adam_columns), families=list(compiled.families),
         ars=json.loads(json.dumps(compiled.ars)), layouts=json.loads(json.dumps(compiled.layouts)),
         pending={key: list(elements) for key, elements in compiled.pending.items()},
-        left_out=dict(compiled.left_out), warnings=list(compiled.warnings))
+        left_out=dict(compiled.left_out), warnings=list(compiled.warnings),
+        unconfirmed=[dict(item) for item in compiled.unconfirmed])
