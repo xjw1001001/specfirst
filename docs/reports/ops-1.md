@@ -1771,6 +1771,32 @@ $ python -m pytest -p no:cacheprovider tests/unit/test_release.py tests/unit/tes
 == exit 0
 ```
 
+Main moved by docs only once more, to 93c7b87 (the same three files);
+its merge, `61f56a1`, had no conflict, and both sides of
+docs/state/base.md arrive whole. The same checks on 61f56a1, run directly
+at the base session's word (they are light, and the job queued for a slot
+was stopped with `cancel ops-merge5`):
+
+```
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+== exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1451 files checked, 0 with non-ASCII bytes
+== exit 0
+$ python -m specfirst.lessons --against origin/main
+lessons: 158 rows, numbered 1 to 158, and none of the new ones is on origin/main
+== exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+== exit 0
+$ python -m pytest -p no:cacheprovider tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py -q
+130 passed in 155.71s (0:02:35)
+== exit 0
+```
+
 Review pass 5's conditions are met: gate ops-1 PASS on 7fd9a44 with its
 planted defects check naming 35 acceptance tests and 0 problems, the
 status in docs/state/base.md (K1), and main merged before the merge into
