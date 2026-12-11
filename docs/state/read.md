@@ -23,9 +23,11 @@ first for the slice "adverse event summary first" (ADR-005).
   (18 of 18) and read-2b (15 of 15) passed on clean clones of `9dd223c`,
   read-2a (19 of 19) on `9ab3ac6`, the merge of main with the methods of
   issue #32; read-3a again on `1a092ea`, the merge of ops-1's four slots
-  (2511 unit tests). Model use: none; spend: USD 0. The first live round waits
-  for the owner's amount (30 runs on the dev kits 16, 17, 25, 26 and 27,
-  a cap of USD 25 recommended) and for K11 to K13.
+  (2511 unit tests). Merged into main as `4a2ff9f` (2026-12-11; track/read
+  at `4f329b2`); CI on main green (runs 48748395280, ci, 48748395265,
+  reader, and 48748395184, pages). Model use: none; spend: USD 0. The
+  first live round waits for the owner's amount (30 runs on the dev kits
+  16, 17, 25, 26 and 27, a cap of USD 25 recommended) and for K11 to K13.
 
 - read-2b (2026-12-08): the hash of a unit, the input set of a run, leak
   proofs that do not rely on the reader (issues #46, #51 and #44,

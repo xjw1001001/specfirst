@@ -416,6 +416,89 @@ section 13.4).
   decision record. std-1 added `catalog-entry.schema.json` and changed no
   version 0 schema. A change to one needs an ADR.
 
+## catalog-4 (track catalog4)
+
+Issues #35, #36, #34 and #42: version 4 of the standard (ADR-029,
+ADR-030, approved 2026-12-07 by the owner's standing answer, through the
+base session). Worktree ../specfirst-catalog4, branch track/catalog4.
+
+Status (2026-12-11): every gate of catalog-4a has passed on a clean
+clone (the last run of each passes), and the section "The gate" of
+docs/reports/catalog-4a.md says which gate ran on which commit. On the
+merge `3603a84` (main with issue-32) catalog-4a, read-2b, read-2a,
+gen-3a, read-1a, gen-2a, real-6, issue-31 and real-5b passed; read-1a
+and real-6 ran there again on 2026-12-11 after the machine's restart of
+2026-12-10 stopped them, and gen-2a, issue-31 and real-5b ran there
+for the first time in this part. On `d00e0aa` catalog-4a, real-6,
+repo-1, read-1d, read-2a, read-1a, site-1, site-2 and issue-29 passed;
+read-2b failed there in
+one test of ops-1 (the free bytes of /tmp) and passed on `3603a84`. The
+earlier gates ran on `56a054b` and `abc6ec3`. The merge `5471ad9` (main
+by documents only) passed the base session's checks for such a merge.
+`8c05f2a` puts back an assertion of the progress test (the last look's
+H1). The merge `8f92f98` (main `8facc96`: ops-1's four slots and
+read-3a; no conflict in src/ or tests/; the lessons of catalog-4a are
+166 to 173) passed the gate catalog-4a on a clean clone, its `make test`
+and `make lint` (2667 passed), and the light checks. The review
+(docs/reports/catalog-4a.review.md) is signed on conditions in two
+passes and a last look, whose conditions H1 to H4 are met (its addendum
+1); its addendum 2 signs the last runs, the merge `8f92f98` and its gate
+on the condition H9, met in the commit of the addendum. Merged into
+main as `a9f80b1` (from `ffd53e0`, track/catalog4 with main's `8facc96`
+merged in at `8f92f98`); CI on main green: ci run 48773457923 (checks,
+pushcheck), pages run 48773458045, reader run 48773458119. This record
+stays on track/catalog4 until the next merge into main brings it (the
+base session's word: no move of main by documents alone now).
+
+- catalog-4a, version 4 as a draft: the review state of a record
+  (decision-record.v2), provisional house defaults and rules
+  (house-defaults.v1), known ambiguous wording (catalog-entry.v2), the
+  subjects of ADSL as the decision `pop.adsl.subjects`, ADAE and ADVS on
+  the subjects of ADSL, the threshold over all arms together (layout v0,
+  amendment of ADR-003), the design features by definition, the review
+  list (`specfirst status --review`), the gate catalog-4a. Report:
+  docs/reports/catalog-4a.md.
+- The default pair stays version 3 until catalog-4d: no kit, task, kept
+  run or score names version 4.
+- Next: catalog-4b (the compile refuses what nobody reviewed,
+  `--allow-proposed`, the stamp "Unconfirmed decisions (N): ...", two
+  scores; its pieces in machine/build.py, score/, edit/rebuild.py,
+  gen/kits.py and machine/csr.py wait for the sessions that own those
+  files to merge), catalog-4c (core-reader sections 4 and 5 with #38's
+  reading rule of the data cut, the scoring of asks, the stated design in
+  kit.yaml), the owner's freeze, catalog-4d (the slice on version 4; the
+  pilot's kit.yaml states design.crossover and
+  design.ascending_dose_cohorts, both false, cited).
+- The provisional defaults and the provisional rule of open-default@4
+  name their points of docs/state/sme-review.md (`SME-64` for
+  pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and
+  adae.population-flags); the domain points of catalog-4 are SME-60 to
+  SME-74, per recommendation, pending SME review.
+- For other tracks: a record of `catalog@4` without `review` counts as
+  proposed. catalog-4b adds `compile.unconfirmed.is_stamp`, the one test
+  of the stamp, which score/parts.py (its BUILD_STAMP) and machine/csr.py
+  then use. The review lines of a kit go
+  to kits/<kit>/gold/decisions/reviews.log.jsonl in std-3's line form
+  (ADR-030, "What does not change"). PLAN.md section 7.6 and the
+  description of `review` in decision-record.v2 still name
+  decisions.log.jsonl: catalog-4b's amendment of section 7.6 names the
+  file, and the schema's sentence changes only through an ADR (review
+  F10).
+- Readers of `record_schema` that compare it with version 1 alone
+  (score/scorer.py, harness/oracle.py, harness/outputs.py, harness/task.py,
+  harness/gate.py, edit/loop.py's `edited_record` and `custom_record`) take
+  a catalog of record version 2 as version 0: they learn version 2 in
+  catalog-4d, when the slice moves (`records.split` tells both apart). No
+  kit or edited study names version 4 before then. `specfirst edit`
+  compiles as `specfirst rebuild` does, so catalog-4b's refusal of an
+  unconfirmed vector reaches it.
+- For other tracks: the progress page (site-1, site-2) reads the newest
+  catalog and house of standard/versions.yaml, now the draft version 4,
+  so its review counts come from the provisional defaults of
+  open-default@4 (ADR-029, decision 3); open-default@3 marks none. A
+  test about the newest version takes it from versions.yaml
+  (`progress._newest`), never by its number (lesson 173).
+
 ## std-3 (the edit loop; issue #45)
 
 Status: the gates std-3, std-2b and std-2d pass on clean clones of

@@ -1,0 +1,54 @@
+id: trt.end.source
+unit: mod-treatment
+applies_when: design.has_exposure
+question: What is the treatment end date?
+alternatives:
+  - id: last_ex_end_date
+    statement: "The treatment end date is the latest end date of an exposure record with a dose."
+  - id: last_ex_start_date
+    statement: "The treatment end date is the latest start date of an exposure record with a dose."
+  - id: ds_date_when_ex_missing
+    statement: "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date."
+    definition: >-
+      The disposition date is the start date of the end-of-study record
+      (decision disp.status.record). It is taken only for a subject with a
+      treatment start.
+  - id: last_ex_record_end
+    statement: "The treatment end date is the latest end date of any exposure record."
+    definition: >-
+      Every exposure record takes part, whatever its dose: the counterpart of
+      trt.start.source/first_ex_record, for an EX in which EXDOSE is not
+      populated (EXDOSE is not a Required variable of SDTMIG).
+  - id: last_ex_record_end_else_disposition
+    statement: "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date."
+    definition: >-
+      The last exposure record is the subject's record with the highest
+      sequence number (EXSEQ), whatever its dose. When its end date is
+      missing, the date is the start date of the subject's first disposition
+      event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier
+      exposure record has an end date. It is taken only for a subject with a
+      treatment start.
+    sources:
+      - ref: p7
+        path: spec/yamaa/pilot-program/adsl_v1.yaml
+        find: "LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = ''"
+        where: "TRTEDT of Pilot 7's ADSL specification: the end date of LAST_EX (the last EX record by EXSEQ), else the start date of DS_DISP (the first disposition event by DSSEQ); the pilot's Define-XML falls back only for a subject who discontinued after visit 3 (SME-35)"
+        evidence: cited
+notes: >-
+  An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is
+  zero and EXTRT contains PLACEBO. Which partial dates take part is decision
+  trt.date.imputation.
+compile: templates/trt.end.source.yaml
+phrasings: phrasings/trt.end.source.yaml
+reading: knowledge/trt.end.source.md
+probes: [last_exposure_record_spans_days, last_record_without_end_date, no_exposure_end_date,
+         undosed_record_after_last_dose]
+sources:
+  - ref: adamig
+    where: "ADSL treatment timing variables, TRTEDT"
+  - ref: admiral
+    where: "ADSL vignette, TRTEDTM from the last EX record with EXDOSE > 0 or a placebo record"
+  - ref: p7
+    path: cdiscpilot01/spec/yamaa/adsl.yaml
+    find: "use the date of discontinuation"
+    where: "TRTEDT of the pilot ADSL: disposition date when the date of final dose is missing"

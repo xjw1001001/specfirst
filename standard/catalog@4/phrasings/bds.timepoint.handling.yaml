@@ -1,0 +1,11 @@
+# Natural variants of each statement of this entry (PLAN.md sections 5.1 and 6.6).
+entry: bds.timepoint.handling
+alternatives:
+  one_per_visit:
+    plain: "Each parameter has one time point and one position per visit; data with two time points or two positions of a parameter in one visit are not accepted."
+    formal: "Each parameter shall be analyzed with one time point and one position per visit; vital signs data holding records of two time points or two positions of one parameter in one visit shall be refused."
+    brief: "Time points: one per parameter and visit; data with several are refused."
+  per_timepoint:
+    plain: "Each time point of a parameter gets its own baseline, its own analysis visits and its own end-of-treatment record."
+    formal: "Each parameter shall be analyzed per time point, with baseline, analysis visits and the end-of-treatment record derived for each time point."
+    brief: "Time points: baseline, visits and end of treatment per time point."

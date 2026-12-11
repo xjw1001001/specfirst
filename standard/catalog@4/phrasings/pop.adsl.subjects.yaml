@@ -1,0 +1,19 @@
+# Natural variants of each statement of this entry (PLAN.md sections 5.1 and 6.6).
+entry: pop.adsl.subjects
+alternatives:
+  all_dm:
+    plain: "ADSL has one record for each subject in the demographics domain, screen failures included."
+    formal: "The subject-level analysis dataset (ADSL) shall include all subjects present in the DM domain."
+    brief: "ADSL subjects: all subjects in DM."
+  exclude_screen_failures:
+    plain: "ADSL has one record for each subject in the demographics domain who is not a screen failure."
+    formal: "The subject-level analysis dataset (ADSL) shall include all subjects present in the DM domain, with the exception of screen failures."
+    brief: "ADSL subjects: all subjects in DM, screen failures excluded."
+  disposition_or_dosed:
+    plain: "ADSL has one record for each subject who has a disposition event of the study or an exposure record."
+    formal: "The subject-level analysis dataset (ADSL) shall include all subjects with a study disposition event and all subjects with a record of exposure."
+    brief: "ADSL subjects: those with a study disposition event or an exposure record."
+  randomized_or_dosed:
+    plain: "ADSL has one record for each subject who was randomized or who has an exposure record."
+    formal: "The subject-level analysis dataset (ADSL) shall include all randomized subjects and all subjects with a record of exposure."
+    brief: "ADSL subjects: those randomized or with an exposure record."
