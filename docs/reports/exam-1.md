@@ -228,7 +228,13 @@ commit that merges into main.
 `25bcb8f` merges main `a9f80b1` (catalog-4a, methods #32, ops' four
 slots of the heavy lock, read-3a) into track/exam; `c1216c9` merges main
 `8f37da8` (the base session's docs and four records in
-standard/BACKLOG.yaml) on top, without a conflict. The conflicts of
+standard/BACKLOG.yaml) on top, without a conflict; `9821779` merges main
+`c3ecbfc` (read-1b and read-1c, ADR-033) after review pass 5, keeping both
+sides of its three conflicts: CLAUDE.md (main's parts of an output and
+plan, exam's lines; 59 lines), docs/lessons.md (main's 174 to 179, then
+this track's rows as 180 to 186) and the `Case` of
+src/specfirst/score/scorer.py (exam-1's `split` and `seen`, main's
+`outputs` and `accept`). The conflicts of
 `25bcb8f` kept both sides: CLAUDE.md (main's text, then exam's commands;
 59 lines), CHANGELOG.md, src/specfirst/gates.py (the gates read-3a,
 exam-1 and exam-2 side by side), src/specfirst/score/report.py (main's
@@ -397,6 +403,11 @@ the lessons renumbered, the full `make test` and a fresh review of the
 merge. P5-N2, three sentences said a little more than what happened (the
 phrase search, the error of one planted test, `f1e818a8aeb4` in the
 Limits): corrected.
+
+Pass 6, on `9821779` (the merge of main `c3ecbfc`): signed, no finding.
+P6-N1, this report did not yet say that `9821779` made the merge or how
+the `Case` conflict was resolved: said above. P6-N2, `make test` and the
+clean-clone gates of the final commit belong here: below, once run.
 
 ## Limits
 

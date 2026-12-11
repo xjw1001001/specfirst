@@ -1092,3 +1092,160 @@ the author's `make test` on `57d2cd0` (queued), or the next merge of
 main (P5-N1).
 
 Verdict (pass 5): signed
+
+## Pass 6 (the merge of main c3ecbfc)
+
+Reviewer: a fresh context (rule R7), asked by the base session; it wrote
+none of the work package and none of passes 1 to 5, and read those passes
+for their findings, notes and verdicts only. Date: 2026-12-11. Commits
+reviewed on `track/exam`: `f7d971a` ("exam-2: review pass 11 answered:
+...", exam-1's share: docs/reports/exam-1.md, the answers to pass 5) and
+`9821779`, the merge of main `c3ecbfc` (read-1b, read-1c, ADR-033 and the
+base session's `797bc48`), parents `f7d971a` and `c3ecbfc`. No code of
+exam-1 changed after `57d2cd0` (pass 5): repeats.py, harness/command.py,
+harness/gate3a.py, gen/splits.py, test_repeats.py and
+standard/provenance/catalog@4.yaml hash as pass 5 lists them. The rest of
+the two commits is exam-2's (pass 12 of docs/reports/exam-2.review.md,
+written by the same reviewer). The worktree was clean at `9821779`
+(Windows git). The checks ran under WSL in the worktree with
+PYTHONDONTWRITEBYTECODE=1, `ruff --no-cache` and `pytest -p
+no:cacheprovider`; the scripts lay in a scratch folder of the session,
+outside every checkout; scratch output went to /tmp and was removed.
+Nothing was written into the worktree but this section and pass 12;
+nothing committed, pushed or posted. No `specfirst gate`, no clean clone,
+no model, no spend; no seed file opened.
+
+### Files read, SHA-256 at 9821779
+
+    92210b2d08d0a198ffd2fb04474895ce947e24909d4af741bdb4672c9394424a  src/specfirst/harness/repeats.py
+    90d42823be67f9569f295b8876a8356d4912448bb021206b8c042b171c889493  src/specfirst/harness/command.py
+    f37cd4eb4d9d27c8b5b2f060b580043e2a3379d06d2b034239a1b00cb8bfdad6  src/specfirst/harness/gate3a.py
+    48947ca27fb14ab4fc333e9c2746155c2f3241adde81ac320c93a09709f308f3  src/specfirst/gen/splits.py
+    74bd3beb5300792ca9013c133081c89d485cd92ef7fea4fe5f82b4474e8ceed6  standard/provenance/catalog@4.yaml
+    0005db04a1cf4b5f3ac9309b9cc48bd6d327295cb980987df0391fd7fc0462b8  tests/unit/test_repeats.py
+    46a27525d1517da180ed8e77c3ee68bb1b7d5a17fd2c583680f2ebc47a458e9d  src/specfirst/score/scorer.py
+    da50acbd4d2bc05dd3662497fd7c39007f184a5edc99194d51b8f53116964d1d  src/specfirst/score/kit.py
+    f073c49be624a7d0a186e9033145aab79661f9546e621814c957eac0c0b814d2  src/specfirst/score/report.py
+    075ead27b4915423213f1dece37bf20e9e239e9a0b2f25a6d13c7d730f179c7d  src/specfirst/score/rounds.py
+    cae7e82c525942b3869539249de90c7eac79eec995f4ad30696677faeb460c95  src/specfirst/score/pilot.py
+    2d22b869f49bef4b5ec81514bc1a33b83600b41b4c3e366885f84c41f6e00858  docs/reports/exam-1.md
+    49c95dfe5ada2dcf063a9e9cda1cc8d5283f783c58b5ef07a019bbe28fe8e4e6  docs/state/exam.md
+    ee3cac10accb2c01c7ec5c0c3831f6ef6d98e71a91e5defe402031ec06d2a653  docs/lessons.md
+    36e769c094192bd5e0fe9eafc89936d2d0a75f29cb2d86f128fcc4d6b2972642  CHANGELOG.md
+    78ba26d68a3824bb9274131d5339bc145e4a0e9a35702fcfb26d0381e471e1fe  CLAUDE.md
+    824da278b96bbe09f4d0eb589884ffe87dcf7aad9db1b0d3d7ed278638d9acc3  docs/decisions/ADR-041.md
+    0121af39076f26a554e38743e01235687f8496ec78bbcf6e21aae4c9b01421c7  docs/reports/exam-1.review.md (before this section)
+
+Also read (Windows git): `git show 9821779` (message and `--stat`), `git
+diff c3ecbfc 9821779` of src/specfirst/score/, src/specfirst/kit.py,
+CLAUDE.md and CHANGELOG.md (what the branch adds to main), `git diff
+f7d971a 9821779` of exam's reports and state file, `git diff 57d2cd0
+f7d971a -- docs/reports/exam-1.md`, and main's change of
+src/specfirst/score/build.py (`git diff f7d971a 9821779`) for what reaches
+the four scores.
+
+### What was run
+
+1. Light checks (WSL, 17:08 to 17:10 UTC), each in the worktree:
+
+       $ ruff check --no-cache .
+       All checks passed!
+       $ python -m specfirst.release check
+       release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+       $ python -m specfirst.asciicheck
+       ASCII check: 1778 files checked, 0 with non-ASCII bytes
+       $ specfirst run provenance          (exit 0; the nine items to prune as before)
+       provenance: ok
+       $ python -m specfirst.lessons --against origin/main
+       lessons: 186 rows, numbered 1 to 186, and none of the new ones is on origin/main
+       origin/main c3ecbfc; git merge-base --is-ancestor origin/main HEAD: exit 0
+
+2. The merge's lessons and CLAUDE.md (each side read with `git show
+   <rev>:<file>` into /tmp and compared by a script):
+
+       main's rows 1 to 179 kept unchanged: True
+       the branch's rows 174 to 180 are the merge's 180 to 186, texts unchanged: True
+       the merge holds nothing else: True
+       CLAUDE.md lines: 59 at f7d971a, 59 at c3ecbfc, 59 at 9821779
+
+3. `pytest -q -p no:cacheprovider tests/unit/test_exam_job.py
+   tests/unit/test_repeats.py tests/unit/test_gates.py
+   tests/unit/test_exam_workflow.py`: `150 passed in 11.64s`; and main's
+   new light tests beside exam-1's, `tests/unit/test_score_parts.py
+   test_outputid.py test_seen.py test_provenance.py`: `117 passed in
+   17.64s`.
+
+### The notes of pass 5, judged on f7d971a and 9821779
+
+- **P5-N1 answered.** Main `c3ecbfc` is merged (`9821779`): the lessons
+  check against it passes (run 1), exam's seven rows moved from 174 to 180
+  to 180 to 186 with their texts unchanged (run 2), and exam-1.md cites
+  181 (line 215) and 180 (lines 327, 343), each the row it meant; the
+  sentence of the merge of catalog@4 says the rows moved again, and
+  docs/state/exam.md says it once, with main merged up to `c3ecbfc`. The
+  full `make test` on the merge and the clean-clone gates are the
+  author's and queued (docs/state/exam.md, Next).
+- **P5-N2 answered.** The three sentences now say what happened: the
+  phrase search found `0eb37c6bb03f` and `66155fba0f6b` was found by
+  reading; one planted test failed with an AttributeError, the other with
+  a TypeError; the Limits name `f1e818a8aeb4`, the new item of
+  tfl.columns.arms, with the pilot beside `{entry}` (catalog@4.yaml
+  lines 1334 to 1338). The report's pass 5 paragraph states both notes
+  correctly.
+
+### The merge 9821779, for exam-1
+
+- **The conflicts kept both sides.** scorer.py's `Case` holds exam-1's
+  `split` and `seen` after `features` and main's `outputs` and `accept`
+  after them, every field with a default, so no caller's positional
+  arguments move (the two constructors, score/kit.py and score/hand.py,
+  pass keywords); `Result` keeps `split` and `seen` after `pending`, and
+  `run` passes them by keyword. score/kit.py's `case` passes exam-1's
+  `split=split, seen=seen` and main's `outputs=outputs_of(kit.manifest)`
+  (main passes no `accept` there either). docs/lessons.md: run 2.
+  CLAUDE.md: main's line 14 on the parts of an output and the plan as a
+  score, with exam's clauses on `run repeats`, the round record's `seen`,
+  provenance and the exam appended; 59 lines.
+- **Nothing of read-1b or read-1c changes what exam-1 does.** The column
+  `seen` is a cell of the reading table's unit rows (`report.reading_lines`);
+  read-1b and read-1c change the build score's lines (`BuildScore.lines`,
+  parts and plan), which the column does not touch. In
+  `rounds.make` (unchanged by the merge) a line's counts come from
+  `build_counts`, which reads `strict`, `lenient`, `correct` and the cell
+  counts; main's build.py says that the four scores do not read the parts
+  (a verdict is an output's own field), so a round record's counts and its
+  `seen` per line mean what they meant. `run repeats` and the gate read-3a
+  (`splits.seen_count`) are untouched. The reverse: exam-1's additions are
+  keyword fields with defaults and that one column, which prints "-" for a
+  case of no split (the pilot, HAND01). score/pilot.py now reads the pilot's
+  design features from kits/cdiscpilot01/kit.yaml, but only the pilot's
+  paths call it (score/pilot.py, harness/pilot.py, score/gate.py, the edit
+  loop and its rebuild, gen/separate.py), none of exam-1's.
+
+### New findings (must change)
+
+None.
+
+### Notes
+
+- **P6-N1. The merge of `c3ecbfc` is told in exam-1's report only as
+  coming.** Its one code conflict is exam-1's (`scorer.Case`: `split` and
+  `seen` beside main's `outputs` and `accept`); the merge message and
+  docs/state/exam.md say how it was resolved, while exam-1.md, which has
+  a section for the merge of `a9f80b1` ("The merge of catalog@4"), gives
+  the new lesson numbers there and says in its pass 5 paragraph that the
+  merge comes next. A sentence that `9821779` made it and how `Case` was
+  resolved, with the `make test` of the merge once it has run (R8), would
+  complete it.
+- **P6-N2. Gates on the final commit.** The author's `make test` on
+  `9821779` and the clean-clone gates (exam-2, exam-1, read-3a, read-1d,
+  read-1a, read-1b, read-1c, gen-2a, repo-1, read-2a) are queued; their
+  output belongs in the reports.
+
+### What the signature covers
+
+exam-1's share of `f7d971a` and of the merge `9821779` (above), as code,
+data and text. Not the author's `make test` on `9821779`, the clean-clone
+gates of the final commit, or a later merge of main.
+
+Verdict (pass 6): signed

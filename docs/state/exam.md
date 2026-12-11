@@ -39,8 +39,8 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   sentences corrected); pass 11 of exam-2 not signed (P11-F1 the top
   folder's files, P11-F2 two stale texts), answered in f7d971a.
 - Cost for the owner (noted by the base session): after a freeze, tag,
-  commit the sealed seed and run the sealed exam before the next code
-  merge into main.
+  commit the sealed seed and run the sealed exam before the next merge
+  into main that changes a held path.
 - For the owner, from the base session: a ruleset that protects tags (a
   moved tag moves the freeze).
 - Next: `make test` and `make lint` on the merge of c3ecbfc, a fresh

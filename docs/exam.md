@@ -154,11 +154,14 @@ runs.
    main that freezes the reader and push the tag first. The job holds main's
    code to that commit's (review N9): any path changed on main after the
    freeze but docs/, kits/, tests/, scripts/, the rest of .github/ and the
-   texts of the top folder (README.md, PLAN.md, CHANGELOG.md and the like;
-   a module or a setup file there is held, since `python -m` and `pip
-   install -e .` read it) stops its sealed exam, and a new freeze takes a
-   new tag and a new sealed seed. So tag main, commit
-   the sealed seed and run the exam before code is merged into main again.
+   ten texts of the top folder (README.md, PLAN.md, CHANGELOG.md,
+   CLAUDE.md, LICENSE, CITATION.cff, CODE_OF_CONDUCT.md, CONTRIBUTING.md,
+   SECURITY.md, the Makefile; any other file there is held, since `python
+   -m` imports a module of the top folder first and `pip install -e .` runs
+   a setup file) stops its sealed exam, and a new freeze takes a new tag
+   and a new sealed seed. So tag main, commit the sealed seed and run the
+   exam before a held path changes on main again (standard/BACKLOG.yaml,
+   .claude/ and a new top-level file included).
 
    ```text
    git tag catalog-4 <commit of main>
@@ -324,8 +327,11 @@ scripts/, the rest of .github/ and the texts of the top folder, so the
 reader's harness and API adapter, the scorer, the job itself and any module
 of the top folder are those of the freeze. Not held: those paths, the runner's
 image and its Python, a tag put on
-a commit that does not hold what was meant, and a tag moved after the freeze
-(a ruleset that protects tags is the owner's setting). A seed found in the
+a commit that does not hold what was meant, a tag moved after the freeze
+(a ruleset that protects tags is the owner's setting), and a change made on
+purpose: the check is main's own code, so it guards against drift between
+the freeze and main, not against a commit that changes the check. A seed
+found in the
 history cannot be removed by a later
 commit: it stops every exam until the history is rewritten, which is the
 owner's act. The reader of the job is the API reader, whose run record

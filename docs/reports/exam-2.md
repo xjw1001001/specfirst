@@ -524,10 +524,21 @@ The eleventh review did not sign. What changed, in the next commit:
 | P11-N6 "code" is wider than it reads | ADR-041 item 3 lists every held folder and file | - |
 | P11-N7 the Consequences omit the freeze | a bullet for the amendment | - |
 
-An earlier form of `record_problems` compared the checkout's files with the
-tag's and also asked for the core reader and the machine, which only a
-record names: every sealed record would have been refused. The test of a
-record found it before the commit.
+Pass 12, on `9821779` (the answers to pass 11 and the merge of main
+`c3ecbfc`): signed, no finding. Its planted defects: the rule of pass 11
+fails three freeze tests, the tag resolved from any ref fails the test of
+a missing tag, and a job that swallows a `FreezeError` fails both job
+tests. Its notes, answered in a commit of texts only (the gates of
+`9821779` stand):
+
+| Note | Change |
+| --- | --- |
+| P12-N1 a symbolic ref under refs/tags/ made by hand | ADR-041 item 6: local only, a fetch makes none |
+| P12-N2 no output of the gates and `make test` of the final commit | below, once run |
+| P12-N3 "code merge" vaguer than the rule | ADR-041, docs/exam.md step 5, the Limits and the state file say a merge that changes a held path, naming the ten texts |
+| P12-N4 small items | the repeated paragraph removed; the reason of the amendment's opening says "imports, installs from or runs" (README.md is read only into the metadata); both Limits name a change made on purpose; "ADR-031's list" reworded. The docstring of `job.write_kits` ("`repo` the tag") is left for the next change of code, to keep the gates of `9821779` |
+| P12-N5 the job's reads not traced at run time | in the Limits |
+| the report's sabotage "a freeze read from any ref" now refuses every freeze | stated in its output line above |
 
 ## The gate on clean clones
 
@@ -585,8 +596,14 @@ job 107 s). The gates of the final commit follow below.
   runner's image
   and its Python, a tag on a commit that does not hold what was meant, and
   a tag moved after the freeze (a ruleset that protects tags is the owner's
-  setting; the base session puts it to the owner). Any code merged into
-  main after the tag stops that freeze's sealed exam.
+  setting; the base session puts it to the owner), and a change made on
+  purpose (the check is main's own code: it guards against drift, not a
+  commit that changes the check). After the tag, a merge into main that
+  changes a held path (standard/BACKLOG.yaml, .claude/ and a new top-level
+  file included) stops that freeze's sealed exam.
+- That the job reads no unheld path but kits/seeds/, kits/seen.yaml and
+  docs/rounds/ rests on reading its code; no run traced its file reads
+  (review pass 12, N5).
 - A seed found in the history stops every exam until the owner has the
   history rewritten.
 - A second sealed exam is refused only once the first one's records are
