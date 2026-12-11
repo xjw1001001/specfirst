@@ -744,14 +744,28 @@ def test_a_voided_call_is_kept_and_counts_for_nothing(catalog, tmp_path):
         families.void_call(store, {"call": "r1", "request_sha256": "a",
                                    "answer_sha256": "x"}, mark)
     assert not store.voided("r1")
-    # The plant: the call behind the accepted rewrite's read-backs voided.
-    families.void_call(store, {"call": "r1", "request_sha256": "a", "answer_sha256": "b"}, mark)
+    # A call that left read-backs or texts in the store is refused: they would stay in force
+    # (review of gen-3b, G10).
+    with pytest.raises(families.FamilyError, match="left 2 texts or read-backs"):
+        families.void_call(store, {"call": "r1", "request_sha256": "a",
+                                   "answer_sha256": "b"}, mark)
+    store.add_call({"call": "w1", "request_sha256": "e", "answer_sha256": "f"})
+    with pytest.raises(families.FamilyError, match="a text written by the voided call w1"):
+        families.void_call(store, {"call": "w1", "request_sha256": "e",
+                                   "answer_sha256": "f"}, mark)
+    assert not store.voided("r1") and not store.voided("w1")
+    # The plants, marked by hand: the call behind the accepted rewrite's read-backs voided,
+    # then the call that wrote it.
+    next(call for call in store.calls if call["call"] == "r1")["voided"] = mark
     assert families.voided_problems(store)[0].endswith("a read-back of the voided call r1")
     assert families.readback_problems(catalog, store, template, record) == [
         "no read-back of the accepted rewrite for the hash of its text"]
     with pytest.raises(families.FamilyError, match="voided already"):
         families.void_call(store, {"call": "r1", "request_sha256": "a",
                                    "answer_sha256": "b"}, mark)
+    next(call for call in store.calls if call["call"] == "w1")["voided"] = mark
+    assert f"m1 {template.key} attempt 1: a text written by the voided call w1" in \
+        families.voided_problems(store)
 
 
 def test_the_leak_check_compares_words_and_its_catalog_runs_stand_in_their_files(root):

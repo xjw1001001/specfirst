@@ -624,7 +624,13 @@ Open (for the merge of gen-3b):
 Next: **gen-3c** (after gen-rest's kits of every family are on `main`): the
 gen-3 gate on those kits, the probes visible per kit, the ask demo with
 their data, and the real held-out family, encrypted to the exam's
-recipient (only its ciphertext and SHA-256 committed).
+recipient (only its ciphertext and SHA-256 committed). gen-3c also takes
+the limits in docs/reports/gen-3b.md, section "Limits, carried to gen-3c":
+- canaries per accepted text of the held-out family, and a denial plant
+  that removes the store only (G6);
+- planted read-back items that leave out a clause (G7);
+- each stored read-back rebuilt from its call's answer, and the planted
+  items counted again (G9).
 
 ## Handed over by base-0
 

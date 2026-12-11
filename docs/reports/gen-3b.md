@@ -43,7 +43,7 @@ The token counts are what the Agent tool reported for each subagent.
 
 | Calls | Role | Items | Tokens | Result |
 | --- | --- | --- | --- | --- |
-| g3b-pilot-w-m1-0, -r-0, -r-1 | pilot: writer m1, verifier twice | 13 templates; 13 and 39 items | 183,799 | voided by `07c16f7`: a pilot in a scratch store on the requests of `2cccbdf`; nothing of it reached the store |
+| g3b-pilot-w-m1-0, -r-0, -r-1 | pilot: writer m1, verifier twice | 13 templates; 13 and 39 items | 183,799 | voided by `07c16f7`: a pilot in a scratch store, on the requests of `2cccbdf` (the writer, r-0) and `2c4be7c` (r-1, with planted items); nothing of it reached the store |
 | g3b-w-m1-0 to -3 | writer, m1 | 105 templates | 230,807 | 105 of 105 pass the slot check |
 | g3b-w-m2-0 to -3 | writer, m2 | 105 templates | 234,441 | 100 pass; 5 refused, the m1 text word for word |
 | g3b-w2-m2-0 | writer, m2 again | 5 templates | 53,382 | 5 of 5 pass |
@@ -211,6 +211,29 @@ blocking.
     any file is written. `void` writes the files of a new call only.
   - Rebuilding each stored read-back from its call's answer is carried to
     gen-3c (below).
+
+## Review pass 2, and what changed
+
+Pass 2 on `1293a70`: G1 and G3 to G9 settled or carried; not signed until
+the gate logs (G2). Three new findings, none blocking:
+
+- G10, voiding a writer's call left its texts in force:
+  - `natural_families.left_by` lists what calls left in the store: a text
+    one wrote (an attempt of a family or of gen-3a's paragraphs, a filler
+    paragraph) or a read-back one made.
+  - `void_call` refuses a call that left anything there, so a voided call
+    never stands behind a text or read-back in force.
+  - `voided_problems` reports both kinds, for a call marked by other means.
+  - Planted in the unit test (the reader of a rewrite and its writer, each
+    refused, then each marked by hand and reported) and in the gate's store
+    check (the writer of an accepted rewrite marked by hand).
+  - The twelve calls of the faulty pass and the pilot's three left nothing,
+    so their records stand as they are.
+- G11: the pilot row now gives the two sets of requests. Its second
+  read-back was on the requests of `2c4be7c`, with planted items. The
+  reason in `calls.jsonl` stays as recorded, since the store is append only.
+- G12: docs/state/gen.md names this report's limits in its paragraph on
+  gen-3c.
 
 ## Limits, carried to gen-3c
 

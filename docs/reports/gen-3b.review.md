@@ -466,3 +466,377 @@ G1 settled and G2's logs; G3 to G9 answered or carried to gen-3c with a
 line in the report.
 
 Result of pass 1: NOT SIGNED. Blocking: G1, G2.
+
+## Pass 2 (1293a70)
+
+Reviewed: commit `1293a70` of `track/gen3`, one commit on `c8396a9`: the
+author's answer to pass 1. `git diff c8396a9 1293a70` is 22 files, 2,290
+lines in, 83 out: this file as pass 1 left it (468 lines, byte for byte
+the text I wrote), the 9 kept files of the pilot's three calls, and 12
+other files with 510 lines in. Date: 2026-12-11. The gates on `1293a70`
+are queued; none of their logs exists yet (`build/gates/gen-3b/clone/` is
+absent).
+
+Result so far: NOT SIGNED. G2 alone still blocks: it waits for the gate
+logs. G1 is settled. G3 to G8 are settled, or carried to gen-3c with a
+line in the report; G9 is settled in part and the rest carried. Three new
+findings, none blocking (G10 to G12).
+
+### How pass 2 was done
+
+- The rules of pass 1: no heavy command (no test suite, no gate, no kit);
+  pure functions of the commit under WSL after `scripts/env.sh`; a store
+  copied to a temporary folder before any probe changed it; nothing in the
+  repository changed but this section, appended. New probes `p10.py` to
+  `p16.py` and `p8b.py` (p8 with one more count), in my scratch folder;
+  p5 and p6 of pass 1 run again on `1293a70`.
+- For G1 I read two things outside the worktree, read only; pass 1 read
+  nothing outside the worktree and the scratch folder:
+  - the trees of `2cccbdf`, `2c4be7c` and `14c3a6d` (`git archive` into
+    my scratch folder), to rebuild the pilot's requests with the code of
+    the day and to read the catalog files as they were before any family
+    was written;
+  - the Claude Code transcript of the session that ran the loop (in
+    `<user>`'s profile), since the author's count of 36 calls rests on
+    it: the description of each subagent (one meta file each), the usage
+    the Agent tool reported for each (tokens, tool uses, duration), and a
+    search of the three pilot subagents' own transcripts for their final
+    message and texts. Nothing else of it was read, and nothing of it is
+    quoted here but those descriptions and numbers.
+
+### The answers, finding by finding
+
+G1 (blocked pass 1): settled.
+
+p10, the calls of the store at `1293a70`:
+
+```text
+calls 49 voided 15 tokens 3670079
+g3b calls 36 voided 15 tokens 2940173
+call_file_problems []
+files in calls/ 147 calls*3 147
+calls without a message hash []
+voided by {'fa0a047': 12, '07c16f7': 3}
+g3b-pilot-w-m1-0 role rewrite family m1 items 13 tokens 55478 | ... request items 13 answer items 13
+g3b-pilot-r-0 role read-back family None items 13 tokens 58349 | ... request items 13 answer items 13 filler 0
+g3b-pilot-r-1 role read-back family None items 39 tokens 69972 | ... request items 39 answer items 39 filler 0
+```
+
+Each of the nine pilot files hashes as its call records (an assert of
+p10). p11 rebuilds the pilot's requests on an empty scratch store with
+the code of the commit named and compares them with the kept files:
+
+```text
+2cccbdf writer request m1 part 0/8: 13 items; bytes equal True ; dicts equal True
+  propose: 13 of 13 slots ok
+  g3b-pilot-r-0 vs readback_request(filler=False): 13 items; bytes equal True ; dicts equal True
+  g3b-pilot-r-1 vs readback_request(filler=False): 13 items; bytes equal False ; dicts equal False
+2c4be7c writer request m1 part 0/8: 13 items; bytes equal True ; dicts equal True
+  propose: 13 of 13 slots ok
+  g3b-pilot-r-1 vs readback_request(filler=False): 39 items; bytes equal True ; dicts equal True
+  check_decoys on the answer of g3b-pilot-r-1: planted 26 missed 0
+```
+
+So the kept requests are the ones the code of the day wrote, the pilot
+writer's 13 texts pass the slot check, and the second pilot read-back
+caught 26 of 26 planted items (ADR-049 decision 2). That read-back's
+request is the one of `2c4be7c`, not `2cccbdf` (G11).
+
+p13 maps every subagent of the session to a call of the store by its
+description and compares the tokens the Agent tool reported with
+`calls.jsonl`:
+
+```text
+subagents 37 mapped to calls 36 not a call: ['Review gen-3b, pass 1']
+tokens agree 31 differ [('Rewriter m1 part 0', 'g3b-w-m1-0', [], 57941), ('Rewriter m1 part 1', 'g3b-w-m1-1', [], 58663), ('Rewriter m1 part 2', 'g3b-w-m1-2', [], 57147), ('Rewriter m1 part 3', 'g3b-w-m1-3', [], 57056), ('Rewriter m2 part 0', 'g3b-w-m2-0', [], 58281)]
+g3b calls of the store not among the subagents []
+sum of recorded tokens of the mapped calls 2940173
+```
+
+The descriptions are: 3 pilots ("Pilot m1 rewrite of 13 templates",
+"Pilot read-back of 13 paragraphs", "Pilot read-back with planted
+items"), "Rewriter m1 part 0" to "3", "Rewriter m2 part 0" to "3",
+"Rewriter m2 second pass", "Verifier read-back part 0" to "11",
+"Verifier read-back s-0" to "s-11", and pass 1 of this review. The five
+"differ" lines are writers whose tool result carries no usage record;
+their task notifications in the transcript do, one under each
+subagent's name: 57941, 58663, 57147, 57056 and 58281, the tokens of
+`calls.jsonl`. The pilots' usage records: 55478 tokens, 2 tool uses,
+13220 ms; 58349, 2, 7637 ms; 69972, 2, 16801 ms; `calls.jsonl` has the
+same tokens and tool uses and 13, 8 and 17 seconds. Each pilot's message
+file ("wrote 13 items", "read 13 items, 0 filler", "read 39 items, 0
+filler") is in that subagent's own transcript, and so are all 13 of the
+pilot writer's texts. In the repository, `git log -p 14c3a6d..1293a70 --
+docs src/specfirst/gen/rewrites/calls.jsonl` names no gen-3b call ID
+outside these 36.
+
+So the loop made 36 calls, all now recorded; the 37th Agent call was
+pass 1 of this review. The `void` step for a writer's call
+(`command._families`, `families.void_call`) records a new call with role
+`rewrite` and its family, and for a call in the store compares all three
+hashes (`CALL_FILES`); `test_the_command_runs_the_loop_on_templates`
+voids a writer's call `w0`. A gap in it is G10.
+
+G2: still blocks; see the end of this section.
+
+G3: settled. p8b counts the 92 items of the voided pass whose question
+names another output than their paragraph:
+
+```text
+items whose question names another output than the paragraph: 92 picks {'(none)': 92}
+  asked ('tfl-demographics',) paragraph ('tfl-ae-soc-pt',) planted False : 40
+  asked ('tfl-demographics',) paragraph ('tfl-ae-soc-pt',) planted True : 40
+  asked ('tfl-demographics',) paragraph ('tfl-vitals-by-visit',) planted False : 6
+  asked ('tfl-demographics',) paragraph ('tfl-vitals-by-visit',) planted True : 6
+```
+
+The new sentences say this, and the missed planted items they list for
+the nine held back (r-0 2, r-2 6, r-3 4, r-4 4, r-6 7, r-7 4, r-8 1, r-9
+7, r-10 1) are pass 1's C. The three recorded first are r-5, r-11 and r-1
+(their order in `calls.jsonl`).
+
+G4: settled. The numbers paragraph of `docs/state/gen.md` (36 calls,
+2,940,173 tokens, 15 voided: 3 by `07c16f7` and 12 by `fa0a047`; 49
+calls and 3,670,079 tokens in the store; medians 0.830 and 0.638) is what
+p10 and pass 1's B give.
+
+G5: settled. p14, every paragraph of `knowledge.store_paragraphs` (the
+families' runs and gen-3a's paragraphs) that a skill of the checkout
+quotes (by `knowledge.leaks`, before the exemptions of
+`knowledge.problems`):
+
+```text
+catalog label catalog@3 | CATALOG_RUNS versions ['catalog@3']
+store paragraphs 3631 distinct 2841
+knowledge.problems of the checkout: []
+quoted by a skill: 188 | held by a statement or meaning: 172 | named in CATALOG_RUNS (and not a statement's): 16 | neither: 0
+named and quoted 16 | named, not quoted: [] | named and also a statement's: []
+quotes of named runs (run, skill pairs): 16
+files of catalog@3 at 14c3a6d: 185
+named files unchanged since 14c3a6d: True
+  'all randomized subjects who received at': in its file at 14c3a6d: True; quoted by ['mod-populations']; held by ['knowledge/pop.safety.rule.md', 'phrasings/pop.safety.rule.yaml']
+  'only exposure records with a dose': in its file at 14c3a6d: True; quoted by ['mod-treatment']; held by ['knowledge/trt.end.source.md', 'templates/trt.end.source.yaml']
+  (14 more lines of the same form, each True)
+```
+
+Each of the 16 named runs is in the file it names (15 phrasings, 1
+template) as that file stood at `14c3a6d`, before any family was written,
+and the file has not changed since. Each is also in the reading note its
+skill is rendered from, which is why the skill quotes it; four are also
+in an `entries/` file. Every quoted run is exempt by a statement or
+meaning (decision 10) or by name (the amendment); none by a phrasing
+alone, so the 240 runs pass 1 found exempt only that way are checked
+again. p5 again:
+
+```text
+gen-3a paragraphs and filler 109 kept before, dropped now 0
+old leaks on a note of every gen-3a text 109 new 109
+knowledge.problems of the checkout: []
+```
+
+The gen-3a paragraph that the phrasings had exempted (pass 1, E) is
+checked again. p15 plants what the unit test plants, by hand on a copy of
+the catalog and the skills, and one more: a note in `mod-ae-emergence`
+that quotes a named run in capitals.
+
+```text
+G5 copy, untouched: []
+  run of a phrasing, not named: 0 0001 appears as 0 0001
+  squeezed comparison finds the moved paragraph: False
+   mod-treatment: SKILL.md is not the rendering of the catalog (`specfirst run skills --write`)
+   mod-treatment: quotes the paragraph '0 0001 appears as 0 0001...'
+   mod-populations: SKILL.md is not the rendering of the catalog (`specfirst run skills --write`)
+   mod-populations: quotes the paragraph 'partial adverse event start date will...'
+   (five more runs of the same paragraph)
+   mod-populations: quotes the paragraph 'A partial adverse event start date will not be completed and...'
+   mod-ae-emergence: SKILL.md is not the rendering of the catalog (`specfirst run skills --write`)
+  named runs under catalog@99: reported 16 of 16 ; problems 22
+```
+
+The "not the rendering" lines are the plants' own edits; the named run
+quoted in capitals is not reported, as it should not be. On the
+amendment's first point: `leaks` is the code of `c8396a9` (only its
+docstring changed), so "the 40-character check also on words" is the
+comparison pass 1 read; what is new is the plant, and the plant shows the
+comparison by words finding a quote the squeezed one misses.
+
+G6 and G7: settled for gen-3b. The report's section "Limits, carried to
+gen-3c" states both limits with pass 1's numbers (17 of 105 stand-in
+paragraphs with a canary of their own; the denial plant that takes every
+root; the stand-in text read as exact that leaves part of its rule out;
+no m1 or m2 omission) and what gen-3c needs. Where those lines live is
+G12.
+
+G8: settled in the code; its plants wait for the gate log.
+
+- `documents.problems` (line 770) compares `documents.test_only` of
+  kit.yaml with the stand-in families its paragraphs draw, counted as
+  `documents.write` counts them when it writes the mark (line 417), so
+  `kits.check` holds the mark under "documents, families".
+  `gate3b._documents` plants a sealed set without the mark and a train
+  set with it.
+- `gate3b.coverage_problems` (line 586), p15, a full coverage and five
+  plants of mine:
+
+```text
+G8 coverage, full: []
+  plant: an alternative never stated in a sealed set -> ["sealed sets: never stated: [('ae.related.values', 'stated_list')]"]
+  plant: open sets with m1 only -> ["open sets use ['m1'], not ['m1', 'm2']"]
+  plant: open sets with the held-out family too -> ["open sets use ['h0-test', 'm1', 'm2'], not ['m1', 'm2']"]
+  plant: sealed sets with no family -> ['sealed sets use [], not h0-test alone']
+  plant: no unit -> ["units never stated: ['mod-ae-emergence', 'mod-bds-visits', ...]"]
+```
+
+- `test_the_check_of_a_kit_holds_the_held_out_phrasing_family` plants an
+  open kit with one h0-test paragraph (the `kits.check` line and the mark
+  line) and a sealed kit of open families. A sealed kit with h0-test and
+  an open family together has no plant of its own; the planted
+  `families` check of `documents.problems` reports such a kit too.
+
+Not run by me: that unit test and the two set plants (they write kits).
+
+G9: settled in part; the rest carried to gen-3c.
+
+- `families.call_file_problems` (line 944), p6 on `1293a70` (the gate's
+  own store check):
+
+```text
+== store: PASS (10 s)
+  planted defect in a copy of calls/: the answer file of the call g3b-pilot-r-1 one byte longer: the check reports it: call g3b-pilot-r-1: answer.json is not the bytes of its hash
+  planted defect in a copy of calls/: the final message of the call rewrite-1 taken away: the check reports it: call rewrite-1: no message.txt
+  voided calls: 0 read-backs recorded from them
+  calls/: the request, answer and final message of each of the 49 calls, held to the SHA-256 it records; 0 problems
+== loop: PASS (2 s)
+== likeness: PASS (1 s)
+== held_out: PASS (3 s)
+```
+
+  and p15, my plants on a copy of the store (besides the gate's two: a
+  call record without its request hash, the request files of two calls
+  swapped, a file of no call):
+
+```text
+   call rewrite-1: no message.txt
+   call catalog-2c-rewrite-2: no request_sha256 recorded
+   call std-2c2-readback-1: request.json is not the bytes of its hash
+   call std-2c2-rewrite-2: request.json is not the bytes of its hash
+   call g3b-pilot-r-1: answer.json is not the bytes of its hash
+   calls/g3b-x-0.answer.json: a file of no call of the store
+```
+
+- The used-ID refusal (`command.py` lines 386 and 521, before any file is
+  written). p16, on a copy of the store named by `SPECFIRST_REWRITES`:
+
+```text
+natural readback --call rewrite-1 -> 1 | ['the call rewrite-1 is in the store already: nothing is written'] | store unchanged: True
+natural propose --family m2 --call g3b-w-m1-0 -> 1 | ['the call g3b-w-m1-0 is in the store already: nothing is written'] | store unchanged: True
+natural readback --templates --call g3b-s-0 -> 1 | ['the call g3b-s-0 is in the store already: nothing is written'] | store unchanged: True
+```
+
+  gen-3a's `propose` needs `--kits` before it reaches the refusal, so I
+  did not probe it; its lines are those of gen-3a's `readback`. The unit
+  test plants the refusal of `_families propose` only; the other three
+  branches are the same three lines.
+- Not done: the stored read-backs rebuilt from their calls' answers, and
+  the planted items counted again; the report carries it to gen-3c. It
+  holds today: `families/*.jsonl` and the files of the 46 earlier calls
+  did not change since `c8396a9`, so pass 1's C stands (426 read-backs
+  equal their answers; 622 planted items found again, 0 missed). With the
+  files held to their hashes, the answers the gate trusts are the calls'
+  own; the read-backs copied from them are not checked yet.
+
+Nothing else broken that I could see without the gate: ruff (0.17.4, the
+project's rules) passes on the seven changed Python files; every changed
+file is ASCII and LF and names no user folder; `PLAN.md`, `standard/` and
+`env/` are untouched; the four light checks of the gate pass (p6 above).
+
+### New findings
+
+#### G10. Voiding a writer's call leaves its texts in force (does not block)
+
+File: `src/specfirst/gen/natural_families.py`, `void_call` (line 919) and
+`voided_problems` (line 966).
+
+What is wrong: `void` now takes a writer's call. For a call in the store
+it only sets the mark; a text that call wrote stays accepted, since
+`voided_problems` looks at read-backs only and no check looks at the
+attempts `by` a voided call. p15, on a copy of the store:
+
+```text
+G1/void:  call g3b-w-m1-0: in the store already, now voided by test: plant
+  accepted m1 texts written by the voided call: 24
+  voided_problems: []
+  store_problems: {'m1': 0, 'm2': 0, 'h0-test': 0}
+```
+
+No such call exists today (the pilot's texts never reached the store), so
+nothing counts wrongly now.
+
+What would settle it: `void_call` refusing a writer's call that has
+attempts in the store, or `voided_problems` reporting an attempt by a
+voided call, with a plant.
+
+#### G11. The pilot's second read-back is said to be on the requests of `2cccbdf` (does not block)
+
+File: `docs/reports/gen-3b.md` line 46 (the pilot row); the reason of the
+three pilot calls in `calls.jsonl` (lines 47 to 49).
+
+What is wrong: p11: the request of `g3b-pilot-r-1` is the one the code of
+`2c4be7c` writes, byte for byte (39 items, 26 of them planted), not that
+of `2cccbdf` (13 items, none planted). The session names it "Pilot
+read-back with planted items". The reason in `calls.jsonl` can stay (the
+store is append only); the report can say it right.
+
+What would settle it: the pilot row reworded, for example "on the
+requests of `2cccbdf` (the writer, r-0) and `2c4be7c` (r-1, with planted
+items)".
+
+#### G12. The limits carried to gen-3c are in the report only (does not block)
+
+File: `docs/state/gen.md` line 624 ("Next: gen-3c").
+
+What is wrong: CLAUDE.md makes `docs/state/<track>.md` the handover. Its
+paragraph on gen-3c names the real held-out family but not the three
+limits the report carries to gen-3c (canaries per text and a denial plant
+that removes only the store, G6; planted omissions, G7; the read-backs
+rebuilt from the answers, G9). A gen-3c session that starts from the state
+would not see them.
+
+What would settle it: one line in that paragraph that names the report's
+section "Limits, carried to gen-3c".
+
+### What is still needed to sign
+
+G2 alone blocks. To sign I need:
+
+1. `build/gates/gen-3b/clone/gate.log` on the commit to be merged
+   (`1293a70`, or a later commit whose diff is only the answers to G10 to
+   G12), ending `GATE gen-3b: PASS`, with:
+   - the unit tests and lint passing, among them
+     `test_a_note_that_quotes_a_run_of_a_phrasing_not_named_is_a_leak`,
+     `test_the_command_runs_the_loop_on_templates`,
+     `test_the_leak_check_compares_words_and_its_catalog_runs_stand_in_their_files`
+     and `test_the_check_of_a_kit_holds_the_held_out_phrasing_family`;
+   - the documents check on the 26 sets with 0 problems, and each of its
+     nine set plants and four coverage plants "reports";
+   - the store check with its two `calls/` plants "reports" and 49 calls,
+     0 problems;
+   - gate3's checks on the ten kits written from the families, with their
+     plants.
+2. The logs of the other gates on the same commit, each PASS: gen-3a,
+   gen-2a, gen-2b, read-1a, read-2b (its "not current" lines are no
+   failure, ADR-031) and read-2c.
+3. read-2a, which item 2 leaves out. Its kept dry run still binds
+   `"generator": "read-2b.1"` (`src/specfirst/harness/kept/R-task-65d0aae26078/binding.json`,
+   `kit.generator`), the GENERATOR of `14c3a6d`. GENERATOR is now
+   `gen-1b.1`, and CLAUDE.md asks that the dry run be made again after
+   such a change; the state lists it as open and pre-approved. Needed:
+   the dry run made again and read-2a's gate log on it, as pass 1's G2
+   asked.
+4. The report's Verdict filled in from those logs, with their commands and
+   output (R8).
+
+G10 to G12 do not block; carried with a line in the report, they would
+not keep me from signing.
+
+Result of pass 2 so far: NOT SIGNED (waiting for the gate logs). Blocking: G2.

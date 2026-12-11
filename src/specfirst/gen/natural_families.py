@@ -921,17 +921,23 @@ def void_call(store: natural.Store, call: dict, voided: dict) -> str:
     answered a defective request, or a pilot run outside the store (ADR-009 decision 1
     keeps the request, answer and final message of every call). A call not in the store is
     added with the mark `voided` ({by, reason}); a call in it gets the mark when its
-    request, answer and message are the ones it holds. Nothing else is recorded, and a
-    read-back of a voided call never counts (`bound`, `voided_problems`)."""
+    request, answer and message are the ones it holds and it left nothing in the store: no
+    text it wrote and no read-back it made, since those would stay in force (review of
+    gen-3b, G10). Nothing else is recorded, and a read-back of a voided call never counts
+    (`bound`, `voided_problems`)."""
     found = next((item for item in store.calls if item["call"] == call["call"]), None)
+    if found is not None and found.get("voided"):
+        raise FamilyError(f"the call {call['call']} is voided already")
+    for key in CALL_FILES if found is not None else ():
+        if found.get(key) != call.get(key):
+            raise FamilyError(f"the call {call['call']} in the store has another {key}")
+    left = left_by(store, {str(call["call"])})
+    if left:
+        raise FamilyError(f"the call {call['call']} left {len(left)} texts or read-backs in "
+                          f"the store, which a voided call must not; the first: {left[0]}")
     if found is None:
         store.add_call({**call, "voided": voided})
         return f"call {call['call']}: recorded, voided by {voided['by']}: {voided['reason']}"
-    if found.get("voided"):
-        raise FamilyError(f"the call {call['call']} is voided already")
-    for key in CALL_FILES:
-        if found.get(key) != call.get(key):
-            raise FamilyError(f"the call {call['call']} in the store has another {key}")
     found["voided"] = voided
     return (f"call {call['call']}: in the store already, now voided by {voided['by']}: "
             f"{voided['reason']}")
@@ -963,23 +969,42 @@ def call_file_problems(store: natural.Store) -> list[str]:
     return found
 
 
-def voided_problems(store: natural.Store) -> list[str]:
-    """Read-backs recorded from a voided call, in the families and the filler: there must
-    be none."""
+def left_by(store: natural.Store, calls: set[str]) -> list[str]:
+    """What the given calls left in the store: a text one of them wrote (an attempt of a
+    family or of gen-3a's paragraphs, a filler paragraph) or a read-back one of them made,
+    one line each (review of gen-3b, G10)."""
     found = []
+
+    def readbacks(where: str, holder: dict) -> None:
+        for item in [holder.get("readback"), *(holder.get("again") or [])]:
+            if item and str(item.get("by")) in calls:
+                found.append(f"{where}: a read-back of the voided call {item['by']}")
+
+    def attempts(label: str, record: dict) -> None:
+        for attempt in record.get("attempts") or []:
+            where = f"{label} attempt {attempt['n']}"
+            if str(attempt.get("by")) in calls:
+                found.append(f"{where}: a text written by the voided call {attempt['by']}")
+            readbacks(where, attempt)
+
     for family in sorted(store.families):
         for key in sorted(store.families[family]):
-            for attempt in store.families[family][key]["attempts"]:
-                for item in [attempt.get("readback"), *(attempt.get("again") or [])]:
-                    if item and store.voided(str(item.get("by"))):
-                        found.append(f"{family} {key} attempt {attempt['n']}: a read-back of "
-                                     f"the voided call {item['by']}")
+            attempts(f"{family} {key}", store.families[family][key])
+    for key in sorted(store.paragraphs):
+        attempts(f"paragraph {key}", store.paragraphs[key])
     for key in sorted(store.filler):
         record = store.filler[key]
-        for item in [record.get("readback"), *(record.get("again") or [])]:
-            if item and store.voided(str(item.get("by"))):
-                found.append(f"filler {key}: a read-back of the voided call {item['by']}")
+        if str(record.get("by")) in calls:
+            found.append(f"filler {key}: a text written by the voided call {record['by']}")
+        readbacks(f"filler {key}", record)
     return found
+
+
+def voided_problems(store: natural.Store) -> list[str]:
+    """What a voided call left in force, in the families, the filler and gen-3a's
+    paragraphs: a text it wrote or a read-back it made. There must be none: `void_call`
+    refuses a call that left any, and this finds one marked by other means."""
+    return left_by(store, {str(item["call"]) for item in store.calls if item.get("voided")})
 
 
 def calibrated(readback: dict) -> bool:

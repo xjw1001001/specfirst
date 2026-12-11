@@ -241,6 +241,22 @@ def store(root: Path, out: Out) -> bool:
     seen &= bool(found) and _plant_store(
         catalog, out, "the same: the rewrite loses its read-back", voided, family,
         "no read-back of the accepted rewrite for the hash of its text")
+    # The call that wrote an accepted rewrite voided by hand (`void_call` refuses it): its
+    # text would stay in force (review of gen-3b, G10).
+    written = copy.deepcopy(stored)
+    record = _accepted_with(written, family, lambda _, attempt: attempt["by"] != "template")
+    by = record["attempts"][record["accepted"] - 1]["by"]
+    behind = next((call for call in written.calls if call["call"] == by), None)
+    if behind is None:
+        written.calls.append({"call": by, "voided": mark})
+    else:
+        behind["voided"] = mark
+    found = [line for line in families.voided_problems(written)
+             if f"a text written by the voided call {by}" in line]
+    out("planted defect in a copy of the store: the call that wrote an accepted rewrite "
+        f"voided: the check {'reports' if found else 'MISSES'} it"
+        + (f": {found[0][:200]}" if found else ""))
+    seen &= bool(found)
     # The kept files of the calls (review of gen-3b, G9), planted in a copy of calls/.
     scratch = Path(tempfile.mkdtemp(prefix="specfirst-gen3b-calls-"))
     try:
@@ -292,7 +308,7 @@ def store(root: Path, out: Out) -> bool:
         f"items in them, {sum((c.get('decoys') or {}).get('missed', 0) for c in calls)} missed "
         f"(a call that missed one recorded nothing); {len(voided_calls)} voided")
     problems = families.voided_problems(stored)
-    out(f"voided calls: {len(problems)} read-backs recorded from them")
+    out(f"voided calls: {len(problems)} texts or read-backs left by them in the store")
     for line in problems[:8]:
         out(f"  {line}")
     kept = families.call_file_problems(stored)
