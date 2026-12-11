@@ -718,8 +718,24 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   (CORE-002061, -002101, -002120, -002121, entries `engine-*`), a limit
   for the report. Controlled terms: 1074721 values, 0 problems. Probes:
   44 or 45 decisions apply, 76 or 79 pairs, every probe logged and found.
-- not started: the SME numbers, the R7 reviews, the clean clones of the
-  gates.
+- the SME numbers (ADR-048, decision 10): `python -m specfirst.gen.smefacts
+  [--gen-1b DIR] [FOLDER...]` counts SME-94 to SME-97 on studies or m1
+  kits (time points and positions, unscheduled visits, the body mass index
+  against weight and height, subjects without a race) and prints SME-98
+  (the rows of REACHES_M1 that limit a claim) and SME-99 (the readings
+  marked READING) from the code. Numbers of the ten gen-1b studies in the
+  new draft docs/reports/gen-1b.md; SME-93, SME-98, SME-99 and the R check
+  of the twelve conformance columns in pharmaverseadam (all present at
+  c7d3881) in docs/reports/gen-2c.md. Run again on the gate's studies and
+  kits. The body mass index spreads from 7.8 to 60.5 kg/m2 (weight and
+  height drawn apart, the slice's draws): a limit in the gen-1b report.
+- found while listing SME-98, fixed in 2970530: the table by organ class and
+  term had lost the row of `tfl.columns.arms` (REACHES_M1), so a kit drawing
+  it by actual treatment from the first exposure record, placebo first,
+  would not be written; no kit 1 to 10 of gen-2c or gen-1b draws it.
+  The probe check's line counted the two SOC/PT parts as probes ("57 of
+  55"); `gate.probes_line` gives them apart (84ed8d8).
+- not started: the R7 reviews, the clean clones of the gates.
 
 ### What M1 is
 

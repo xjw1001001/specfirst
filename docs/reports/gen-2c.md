@@ -381,3 +381,172 @@ $ pytest tests/unit/test_versions.py tests/unit/test_catalog4.py tests/unit/test
 
 Each test also plants within itself: without the refusal, the same
 folder fails in the reader after it with a line that names no scope.
+
+## The table by organ class and term and the order of its columns (2970530)
+
+`reaches.REACHES_M1` gave the table by organ class and term the rows of the
+summary's table without those of `tfl.*`, `tfl.columns.arms` among them. Its
+row says that by the treatment of the first exposure record the active arms
+share one column, and with the placebo arm first in the protocol the two
+orders of the columns are one; that holds for every table with a column per
+arm, and demographics and vital signs had it. A kit that draws the table by
+organ class and term on the safety set by actual treatment, from the first
+exposure record, placebo first, would have claimed a pair no data separate:
+P4 would find it unfit and the kit would not be written. Found while
+listing the rows for SME-98, not by a run.
+
+None of the kits 1 to 10 of the seeds gen-2c and gen-1b draws it (a script of
+the session draws their designs and vectors, `kits.sample_design` and
+`kits.draw_vector`, without a build, and evaluates the row on each family's
+view: placebo first in kits 5 and 10 of gen-2c and 2, 3, 6, 8 and 10 of
+gen-1b, and in none of them the table by organ class and term on the safety
+set by actual treatment from the first exposure record). So no gate kit
+changes. The log of the probes repeats `probes.REACHES`, not this table, so
+no study changes either. `reaches.table_of`, unused, whose docstring said the
+log repeats this table, is gone.
+
+```text
+$ pytest -q tests/unit/test_gen_reaches.py
+11 passed in 4.20s
+with the plant (the old table):
+E           AssertionError: tfl-ae-soc-pt
+1 failed, 10 passed in 4.53s
+$ pytest -q tests/unit/test_gen_reaches.py tests/unit/test_gen_reference_vitals.py tests/unit/test_gen_scopes.py tests/unit/test_gen_smefacts.py tests/unit/test_gen_mutate_outputs.py
+57 passed in 22.09s
+```
+
+## The columns kept for conformance alone (ADR-048, decision 6)
+
+Each of the twelve columns of `conformance.COLUMNS` names pharmaverseadam
+v1.4.0 as its source (third_party/SOURCES.md, commit
+`c7d3881173b01504286cf6784622420401ddaa41`). Checked once with R on the
+fetch cache, base R only (`load` of the package's data files), by this
+script of the session:
+
+```r
+cols <- list(adae = c("AEBODSYS", "AEOUT", "AESEV", "AETERM"),
+             adsl = c("ACTARM", "AGEU", "ARM", "ETHNIC", "RANDDT", "RFSTDTC", "SITEID", "SUBJID"))
+for (d in names(cols)) {
+  e <- new.env()
+  load(file.path(Sys.getenv("SPECFIRST_CACHE"), "pharmaverseadam", "data", paste0(d, ".rda")), envir = e)
+  x <- get(d, envir = e)
+  for (v in cols[[d]]) {
+    if (v %in% names(x)) {
+      s <- as.character(x[[v]])
+      cat(toupper(d), v, "present,", sum(!is.na(s) & s != ""), "of", nrow(x), "rows with a value\n")
+    } else {
+      cat(toupper(d), v, "ABSENT\n")
+    }
+  }
+}
+```
+
+```text
+$ git -C $SPECFIRST_CACHE/pharmaverseadam rev-parse HEAD
+c7d3881173b01504286cf6784622420401ddaa41
+$ Rscript --vanilla pva.R
+ADAE AEBODSYS present, 1191 of 1191 rows with a value
+ADAE AEOUT present, 1191 of 1191 rows with a value
+ADAE AESEV present, 1191 of 1191 rows with a value
+ADAE AETERM present, 1191 of 1191 rows with a value
+ADSL ACTARM present, 306 of 306 rows with a value
+ADSL AGEU present, 306 of 306 rows with a value
+ADSL ARM present, 306 of 306 rows with a value
+ADSL ETHNIC present, 306 of 306 rows with a value
+ADSL RANDDT present, 254 of 306 rows with a value
+ADSL RFSTDTC present, 254 of 306 rows with a value
+ADSL SITEID present, 306 of 306 rows with a value
+ADSL SUBJID present, 306 of 306 rows with a value
+R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+```
+
+All twelve stand in pharmaverseadam's ADAE and ADSL at the pinned commit;
+RANDDT and RFSTDTC are empty for 52 of its 306 subjects. On the m1 kit of the second build
+(/root/gen-rest/m1/k1, kit 1 of the set gen-1b, 116dd74), the layers of
+SME-85 put exactly these twelve in the layer conformance, on both datasets:
+
+```text
+$ python -m specfirst.gen.conformance /root/gen-rest/m1/k1 twin
+kit /root/gen-rest/m1/k1 (twin)
+ADaM columns: 87
+decision 6 as first written (on the way of a cell or set by a decision): 52; names it needed: 35
+of those 35: printed or used under SME-85: 23; in its layer conformance: 12
+printed or used under SME-85: 75; layer conformance: 12: ADAE.AEBODSYS, ADAE.AEOUT, ADAE.AESEV, ADAE.AETERM, ADSL.ACTARM, ADSL.AGEU, ADSL.ARM, ADSL.ETHNIC, ADSL.RANDDT, ADSL.RFSTDTC, ADSL.SITEID, ADSL.SUBJID
+named by conformance.COLUMNS (12): 12 of the layer; unused (P3 as amended): 0
+named but used here: 0
+```
+
+(the visible data give the same lines). In a kit whose demographics table
+shows ETHNIC, ADSL.ETHNIC is used and counts as "named but used"; the gate's
+ten kits give those counts.
+
+## Numbers for SME-93, SME-98 and SME-99
+
+ADR-048, decision 10, per recommendation, pending SME review. SME-94 to
+SME-97 (the data) are in docs/reports/gen-1b.md.
+
+- SME-93, the columns kept for conformance alone, taken with SME-85: the
+  twelve above, each in pharmaverseadam v1.4.0, none judged; on the m1 kit
+  of the second build they are the layer conformance, 12 of 87 ADaM
+  columns, and 75 are printed or used.
+- SME-98, the premises of the rows of `reaches.REACHES_M1`, taken with
+  SME-34 (whose premise, the row of `pop.safety.rule`, is of the same
+  form): 15 entries have a row that limits a claim in some table. From
+  `python -m specfirst.gen.smefacts`, the entry, its tables and the note:
+
+```text
+SME-98: 15 entries whose claim a row of REACHES_M1 limits
+SME-98 ae.related.values (tfl-ae-summary, tfl-ae-soc-pt): a table without a row of related events does not read the causality | the table of adverse events by organ class and term has no row of related events; it does not read the causality
+SME-98 bds.eot.record (tfl-vitals-by-visit): the end-of-treatment record stands in the visit End of Treatment only; a table that does not show that visit does not read the rule
+SME-98 bds.unscheduled.use (tfl-vitals-by-visit): a record of an unscheduled visit is no baseline under a scheduled baseline visit, has no analysis visit under nominal visits, and is repeated at End of Treatment only by the last value on treatment, in a table that shows that visit
+SME-98 date.studyday.origin (tfl-ae-summary, tfl-ae-soc-pt): no row of the adverse event summary reads a study day; ASTDY and AENDY of ADAE differ
+SME-98 disp.status.record (tfl-ae-summary, tfl-ae-soc-pt): the table reads the end-of-study date only where it stands in for a missing exposure end date, and only through an emergence window
+SME-98 pop.efficacy.rule (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): only a table on the efficacy-evaluable set reads it
+SME-98 pop.randomized.rule (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): only a table on the randomized set reads it
+SME-98 pop.safety.grouping (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): only a table on the safety set reads it, and with actual treatment the same as planned the two groupings are one
+SME-98 pop.safety.rule (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): the two rules differ in the subjects dosed without being randomized; such a subject has no planned arm (in a randomized design the arm is assigned at randomization: DM.ARMCD empty, ARMNRS NOT ASSIGNED, SDTMIG v3.4 DM; per recommendation, pending SME review), so it stands in a column only by actual treatment, and only a table on the safety set or on a part of it (the efficacy-evaluable set) reads the rule
+SME-98 tfl.columns.arms (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): by the treatment of the first exposure record the active arms share one column, and where the protocol lists the placebo arm first the two orders of the columns are one
+SME-98 tfl.pvalue.format (tfl-demographics): a table without tests shows no p-value
+SME-98 tfl.quantile.definition (tfl-demographics): the median of a group is the same by both definitions; only a table that shows the quartiles reads the definition
+SME-98 trt.actual.source (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): only a table on the safety set grouped by actual treatment reads it
+SME-98 trt.end.source (tfl-ae-summary, tfl-ae-soc-pt): only an emergence window reads the treatment end date
+SME-98 trt.planned.source (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): a table grouped by actual treatment does not read planned treatment
+```
+
+  Four rows are new in m1 (`bds.eot.record`, `bds.unscheduled.use`,
+  `tfl.pvalue.format`, `tfl.quantile.definition`); the others are the
+  slice's rows of `probes.REACHES`, and the table by organ class and term
+  takes their notes as they are, so three of them name "the adverse event
+  summary" or "the table" where they hold for it too (`date.studyday.origin`,
+  `disp.status.record`, `ae.related.values` beside its own note). The texts
+  stay, since a slice kit keeps its bytes (base, 2026-12-11). How many
+  pairs each row leaves unclaimed in the gate's kits comes with the gate.
+- SME-99, the readings of the references: 17 marked READING in a comment,
+  5 in `reference` (gen-2a, the adverse event summary; SME-29 is about one
+  of them, the time of the first dose), 2 in `reference_demog` and 10 in
+  `reference_vitals` (new in gen-2c). A unit test holds the count, so a new
+  reading changes it. The twelve new ones, in short:
+  - demographics: the decimals of a value of more places than the stated
+    ones (a body mass index at full precision) are those of the value
+    rounded to them (the machine's convention, DATA_DECIMALS); the
+    categories of a row are those a member of the table has, A to Z by code
+    point;
+  - vital signs: a value without a full date is neither baseline nor
+    post-baseline; a visit is its VISITNUM; the study days of windows and
+    target days are those of `date.studyday.origin`; the time of the first
+    dose counts as collected after 00:00 (as for `ae.teae.start`); a record
+    of an unscheduled visit has AVISITN its VISITNUM; under study day
+    windows AVISITN is the window's target day; a record without a study
+    day is farther than every record with one; a post-baseline value is one
+    whatever its analysis visit (one outside every window counts, an
+    unscheduled one only where unscheduled records are used); a parameter of
+    `tfl.vs.scope` is the test code, and a cell counts one value per time
+    point under `per_timepoint`; side by side, a row's decimals are the
+    largest of its values and changes, stacked each block its own.
+
+  The full texts stand in the comments (`grep -n READING
+  src/specfirst/gen/reference_demog.py src/specfirst/gen/reference_vitals.py`).
+  Each was held to the machine on a build (the demographics grid of an
+  earlier m1 build, 31 rows, and the vital signs grid, 71 rows, cell for
+  cell; docs/state/gen.md), so where a reading is the machine's reading it
+  agrees; whether either is the statistician's reading is the question.
