@@ -212,7 +212,7 @@ GATE exam-1: PASS
 
 An earlier chain on `930c35c` was stopped by the session that started it
 when `3907340` superseded that commit; stopping the chain's script hung up
-its running gate (lesson 150). No log of that run is kept and no result
+its running gate (lesson 175). No log of that run is kept and no result
 of it is claimed.
 
 track/exam then took main `6b83949` (read-1d, the round record of #47, and
@@ -222,6 +222,80 @@ resolved by keeping both; docs/lessons.md keeps main's rows 110 to 123,
 and this part's two lessons are now 124 and 125 (the review names them 110
 and 111). A conflict in src/ means the gates above are run again on the
 commit that merges into main.
+
+## The merge of catalog@4 (main a9f80b1 and 8f37da8, 2026-12-11)
+
+`25bcb8f` merges main `a9f80b1` (catalog-4a, methods #32, ops' four
+slots of the heavy lock, read-3a) into track/exam; `c1216c9` merges main
+`8f37da8` (the base session's docs and four records in
+standard/BACKLOG.yaml) on top, without a conflict. The conflicts of
+`25bcb8f` kept both sides: CLAUDE.md (main's text, then exam's commands;
+59 lines), CHANGELOG.md, src/specfirst/gates.py (the gates read-3a,
+exam-1 and exam-2 side by side), src/specfirst/score/report.py (main's
+provenance on a score's lines, exam-1's `seen` column) and
+docs/lessons.md (main's rows 149 to 173, then this track's six, renumbered
+149 to 154 -> 174 to 179). env/engines.json was taken from main and
+written again with `specfirst engines manifest --write` ("10 entries
+written; 1 moved to superseded": env/requirements.lock, `by` the
+checkout's lock with pyrage).
+
+### The provenance of catalog@4
+
+`261c553` writes standard/provenance/catalog@4.yaml with
+`provenance.write`, from a script outside the checkout, after catalog-4a
+wrote the notes on track/catalog4 without records (review pass 4, N4):
+
+- an item catalog@4 keeps from catalog@3 keeps catalog@3's evidence (rule
+  3): 517 items;
+- a new item follows its entry's change: `{entry}`; the three entries whose
+  notes changed (pop.adsl.subjects 14 items, tfl.ae.socpt.threshold 10,
+  tfl.columns.arms 1) changed their files too, so `{entry}` counts;
+- where ADR-029 or the review says the pilot prompted an item, `{study:
+  cdiscpilot01}` beside it (held out: it may show, never make, a rule):
+  pop.adsl.subjects `53b745457f5b` (the pilot's spelling `Scrnfail`),
+  tfl.columns.arms `f1e818a8aeb4` (the titrated subject, lesson 71), and,
+  after review pass 4 (P4-F1), pop.adsl.subjects `0eb37c6bb03f` (it quotes
+  the ADSL structure of the pilot's Define-XML and specification, "Screen
+  Failures are excluded") and `66155fba0f6b` (it restates the pilot SAP's
+  sentence on screen failures and the analysis datasets);
+- the five items of tfl.ae.socpt.threshold that catalog@4 drops are
+  removed with `{entry}` (rule 4).
+
+The review's phrase search (pass 4, run 3: four words or more of each new
+item in the pilot's SAP and CSR, the 819 text files of `p7` and the ARS
+example) found those two and otherwise common wording: "all randomized
+subjects and" (ICH E9), "in any treatment group" and "5% of subjects in"
+(the CSR's section 12.2.2; the readings come from tern, cardinal and the
+FDA guide, ADR-029), "by system organ class and preferred term". Those
+items keep `{entry}` alone.
+
+```
+$ specfirst run provenance
+...
+catalog@4: 542 items, 25 new, 5 removed; items with evidence that is public 533, train 0, held out 20
+to prune (items of catalog@1 to catalog@3, whose provenance was reconstructed, with held-out evidence alone): 9
+...
+provenance: ok
+(exit 0)
+```
+
+The nine to prune are those of catalog@1 to @3 above; none is of
+catalog@4. Before the file, the same command listed 548 problems (every
+item of catalog@4 without a record).
+
+### The seen count of `run repeats` (review pass 4, P4-F3)
+
+read-3a's `specfirst run repeats` scores units over a set of kits; with
+the merge, its lines by unit did not say how many of those kits are seen
+(PLAN.md 6.7, ADR-041 decision 8). Each run now carries the `seed_sha256`
+of its kit, `repeats.summary` takes the seen list (`run repeats` and the
+gate read-3a pass the checkout's kits/seen.yaml), and every line of a unit
+(its spread and each difference between conditions) ends "seen k of n
+kits", counted over the set by `splits.seen_count`. Planted first: the
+tests `test_a_line_of_a_unit_says_how_many_of_the_set_are_seen` and
+`test_run_repeats_reads_the_kit_seed_and_the_checkouts_seen_list` failed
+on the code before the change (`AttributeError: 'Draw' object has no
+attribute 'seed'`, 2 failed).
 
 ## For the owner
 
@@ -246,7 +320,7 @@ blocking. What was done:
   Define-XML: a search of every file of `p7` and a mechanical pass over
   the alternatives only the pilot supports; sixteen items carry the study,
   nine alone (above); a unit test holds the rule; ADR-041 decision 5 and
-  point D, lesson 149 and docs/state/gen.md corrected.
+  point D, lesson 174 and docs/state/gen.md corrected.
 - F2, `{entry}` as evidence any item can give: it counts for the item's
   own entry only, and for a new or removed item only when the entry's file
   changed (`provenance.classify`; the whole history passes); decision 4 and
@@ -262,7 +336,7 @@ blocking. What was done:
   the Limits.
 - F7, the row before the reference: `seen add` writes the reference first
   (test `test_no_row_is_written_when_the_reference_cannot_be`).
-- F8, texts: decisions 7 and 8 and lesson 149 reworded.
+- F8, texts: decisions 7 and 8 and lesson 174 reworded.
 - F9, a killed run's scratch: `atexit` removes it after an interrupt (not
   after a kill).
 
@@ -291,14 +365,38 @@ catalog (ADR-043, points B and decision 8), its source name must join
 `provenance.STUDY_SOURCES`, or a `{source}` piece citing it counts as
 public. That belongs to the work package that adds the source.
 
+Pass 4, on `261c553` (the merge of main `a9f80b1` and the provenance of
+catalog@4): not signed. What was done, in the next commit:
+
+- P4-F1, two items of pop.adsl.subjects that restate the pilot's ADSL
+  wording without the study: `0eb37c6bb03f` and `66155fba0f6b` carry
+  `{study: cdiscpilot01}` beside `{entry}` (above; held out 20).
+- P4-F2, lessons cited by their numbers before the merge: this report cites
+  174 and 175; the review passes and docs/state/gen.md keep the old
+  numbers as written.
+- P4-F3, `run repeats` without a seen count: each line of a unit says
+  "seen k of n kits" (above), planted first.
+- P4-N1 (arms public through `ars`) and P4-N4 (catalog@4's records written
+  after the notes): stated above and in the Limits; from catalog-4b on,
+  the part that writes a note writes its record.
+- P4-N2 (catalog@1 to @3's `55886b776397` is close to the pilot CSR's
+  wording: the study may be added by rule 3), P4-N3 (a count in a note of
+  tfl.ae.socpt.threshold, `d467c9ed428c`: 13 of 300, 4.3%, where 6 + 3 + 3
+  is 12, 4.0%) and P4-N5 ("provenance" names a run's answers and a note's
+  items): passed to the base session for the catalog track; no change
+  here.
+
 ## Limits
 
 - The provenance of catalog@1 to @3 is a reconstruction from the history,
   two phrase searches (the pilot's SAP and CSR; every text file of p7) and
   a mechanical pass over the alternatives that only the pilot's documents
   support. A rule the notes reworded from the pilot, quoted in fewer than
-  four words, or learned from its data is not found. From catalog@4 on, an
-  item gets its record when it is written.
+  four words, or learned from its data is not found. catalog@4's records
+  too were written after its notes, at the merge of main (`261c553`, from
+  ADR-029, the catalog-4a report and the review's phrase search), but held
+  to rule 2 in full: catalog@4 is not reconstructed. From catalog-4b on,
+  the part that writes a note writes its record (review pass 4, N4).
 - The rules hold a record to the kinds of evidence it declares. Where a
   person or the improver really learned an item no check can know: a
   record that misstates it is caught only by the review of the provenance
@@ -336,9 +434,6 @@ public. That belongs to the work package that adds the source.
   128 bits and gives the command).
 - The seen column counts on one kit (`1 of 1`); a sum over kits is the
   round record's (#47), which calls `splits.seen_count`.
-- catalog@4 is not on main yet (track/catalog4). exam-1 merges after it
-  and writes `standard/provenance/catalog@4.yaml` at the merge of main
-  (ADR-041, Consequences). catalog@4 is not one of the reconstructed
-  versions: a new item of it on held-out evidence alone fails, frozen or
-  not, and the base session decides at the merge what happens to such an
-  item.
+- catalog@4 is not one of the reconstructed versions: a new item of it on
+  held-out evidence alone fails, frozen or not. None does: each of its 25
+  new items cites its changed entry, four of them the pilot beside it.

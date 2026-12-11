@@ -2008,7 +2008,8 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("refusals", "specfirst exam kits: each refusal before any kit is written; a "
               "second sealed exam refused", _exam2("refusals_check")),
         Check("the job", "exam kits, round (a planted API), record as processes on five dev "
-              "kits; their output against #47's content check", _exam2("job_check")),
+              "kits, then on five sealed kits held to their freeze tag; their output "
+              "against #47's content check", _exam2("job_check")),
         Check("workflow", "specfirst exam workflow: .github/workflows/exam.yml; a plant "
               "per rule", _exam2("workflow_check")),
         Check("scratch removed", "the key, the seeds, the state, the kits, the runs and the "

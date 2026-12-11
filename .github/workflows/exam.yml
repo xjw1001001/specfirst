@@ -6,8 +6,9 @@
 # kits/seeds/ with the key in the secret SPECFIRST_SEED_KEY, takes the kits that
 # kits/seeds/seeds.yaml names for it, refuses a kit on the seen list, a train
 # kit, a round number already recorded, a sealed seed under another freeze, a
-# sealed exam while a round record cannot score the reader's runs, and a second
-# sealed exam of a freeze, writes the kits in the runner's temporary folder, runs
+# sealed exam whose code is not that of its freeze tag's commit (the full
+# history, tags included, is fetched), and a second sealed exam of a freeze,
+# writes the kits in the runner's temporary folder, runs
 # the reader through the API on them with the key in the secret
 # ANTHROPIC_API_KEY, writes the round records of #47 after their content check,
 # and holds its own log to the content check. Both secrets belong to the

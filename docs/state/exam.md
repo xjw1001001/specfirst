@@ -10,32 +10,49 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
 
 ## Status
 
-- exam-1 and exam-2 are on track/exam with main merged up to a257938
-  (real-6 and after). exam-2's review is signed (passes 6 to 9, the last
-  on 1085a7f, no finding).
-- Both merges wait for catalog@4 on main. Then: main merged in,
-  standard/provenance/catalog@4.yaml written, `make test` and `make lint`
-  on the merge, and the clean-clone gates of the final commit (exam-2,
-  read-1d, gen-2a, read-2a, read-1a, repo-1, exam-1) before the merge.
-  A trial merge of main 4c86b7c (methods, #32) conflicts in
-  docs/lessons.md (keep both, renumber exam's lessons after main's last)
-  and env/engines.json (generated: `specfirst engines manifest --write`
-  after the merge); src/ and tests/ merge without a conflict. Main
-  2ef068f (docs only) and 40d4b1d (ops: four slots of the heavy lock)
-  change none of that. Once main is merged, no slot is taken by hand:
-  `specfirst gate`, `specfirst build`, scripts/clean_clone_gate.sh and
-  `python -m specfirst.resources hold JOB -- CMD` take a free one of the
-  four themselves (ADR-034, second amendment).
+- exam-1 and exam-2 are on track/exam with main merged up to 8f37da8:
+  25bcb8f merges a9f80b1 (catalog-4a, methods #32, ops' four slots,
+  read-3a), c1216c9 merges 8f37da8 (docs only). From 25bcb8f on, exam's
+  lessons 149 to 154 are 174 to 179; the section "exam" of gen.md and the
+  review passes keep the old numbers as written. Lesson 180 is new.
+- standard/provenance/catalog@4.yaml is written (261c553; held out 20
+  after review P4-F1).
+- Reviews on 261c553, not signed: pass 4 of exam-1 (P4-F1 the pilot's
+  ADSL wording, P4-F2 lesson numbers, P4-F3 `run repeats` without a seen
+  count) and pass 10 of exam-2 (P10-F1 the wait of sealed exams is over by
+  the merge, P10-F2 lesson numbers). All answered in the next commit. For
+  P10-F1 the base session chose, for the owner (2026-12-11), to lift
+  `job.SEALED_WAITS` with review N9 in the same change, and asked that the
+  scorer be held too: a sealed exam runs main only while every held path
+  is that of its freeze tag's commit, the unit hashes a second guard
+  (`specfirst.exam.freeze`; ADR-041, the amendment of 2026-12-11, its text
+  first committed alone as 7549560 at the base session's ask, then
+  approved with one change: the held paths fail closed, every path but
+  docs/, kits/, tests/, scripts/, the rest of .github/ and the top folder's
+  files other than pyproject.toml).
+- Cost for the owner (noted by the base session): after a freeze, tag,
+  commit the sealed seed and run the sealed exam before the next code
+  merge into main.
+- For the owner, from the base session: a ruleset that protects tags (a
+  moved tag moves the freeze).
+- Next: a fresh review of that commit (passes 5 and 11), `make test` and
+  `make lint` on it, then the clean-clone gates of the final commit, one
+  after another: exam-2, exam-1, read-3a, read-1d, read-1a, gen-2a,
+  repo-1, read-2a. Then "ready" to the base session, and the merge.
+- No slot is taken by hand: `specfirst gate`, `specfirst build`,
+  scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
+  -- CMD` take a free one of the four themselves (ADR-034, second
+  amendment).
 - The base session's rule for every track (2026-12-09): a merge of main
   whose new commits touch only docs/ (not docs/rounds/), CHANGELOG.md or
   PLAN.md, with no conflict outside docs/state/ and docs/lessons.md, needs
   no new `make test`. Before the push: `make lint`, `make ascii`, the
   lessons check (renumbered if needed), `python -m specfirst.release
   check` and `pytest tests/unit/test_release.py tests/unit/test_sources.py
-  tests/unit/test_progress.py tests/unit/test_gates.py -q`, recorded with
-  their output in the report. A change of src/, tests/, standard/, env/,
-  r/, kits/, scripts/, third_party/ or docs/rounds/ needs the full `make
-  test`.
+  tests/unit/test_progress.py tests/unit/test_gates.py
+  tests/unit/test_reviewlist.py -q`, recorded with their output in the
+  report. A change of src/, tests/, standard/, env/, r/, kits/, scripts/,
+  third_party/ or docs/rounds/ needs the full `make test`.
 - After the merge every checkout runs `make install` once (pyrage).
 
 ## Follow-ups
@@ -57,7 +74,13 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   - An amendment of ADR-041; its text goes to the base session first.
   - No test or gate of exam writes a real sealed kit (the job check runs a
     dev seed), so gen-3b breaks none of them.
-- ADR-037 decision 13 (read track) lifts `job.SEALED_WAITS`.
+- The seen list: the base session marks the dev kits 5, 6, 7 and 15 of
+  ADR-016 seen with the owner after exam-1 is on main (`gen seen add`).
+- Review pass 4's notes for the base session: P4-N2 (catalog@1 to @3's
+  `55886b776397` is close to the pilot CSR's wording; adding the study is
+  allowed by rule 3), P4-N3 (catalog track: `d467c9ed428c` of
+  tfl.ae.socpt.threshold says 13 of 300, 4.3%; 6 + 3 + 3 is 12, 4.0%),
+  P4-N5 ("provenance" names a run's answers and a note's items).
 - The PLAN.md text of point G waits for the base session.
 - Review pass 9's notes P9-N1 to P9-N3 (docs/exam.md step 3 b and the
   texts of the limit) are open for a later pass.

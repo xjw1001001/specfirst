@@ -71,8 +71,11 @@ first commit.
   (`standard/provenance/`), the list of dev and test kits read beyond their
   scores (`kits/seen.yaml`), and the exam: seeds encrypted to the owner's
   key (`kits/seeds/`) and a job by hand in a protected environment that
-  refuses train, seen and recorded kits and a second sealed exam of a
-  freeze, runs the reader and returns round records, counts only.
+  refuses train, seen and recorded kits, a second sealed exam of a
+  freeze and a sealed exam whose code is not that of its freeze tag's
+  commit, runs the reader and returns round records, counts only; the
+  spread of fresh runs says, for each unit, how many kits of its set are
+  seen.
 
 ### Decision records
 

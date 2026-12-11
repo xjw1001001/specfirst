@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from pyrage import x25519
 
-from specfirst.exam import job, seeds
+from specfirst.exam import freeze, job, seeds
 from specfirst.gen import kits as genkits
 from specfirst.gen import splits
 from specfirst.gen.rng import seed_sha256
@@ -57,6 +57,10 @@ def _fake_generator(monkeypatch):
     monkeypatch.setattr(genkits, "generate", generate)
     # The kits here are manifests alone: #47's check gets what it reads of them by hand.
     monkeypatch.setattr(job, "content_of", lambda root, folders: roundcheck.Secrets())
+    # The checkouts here hold no standard: a sealed exam runs on the code of its freeze
+    # (tests/unit/test_exam_freeze.py holds that check on a real tree).
+    monkeypatch.setattr(freeze, "kits_problems", lambda root, repo, tag: [])
+    monkeypatch.setattr(freeze, "record_problems", lambda root, records, repo, tag: [])
 
 
 def _kits(root, environ, tmp_path, freeze=None, round_text="1"):
@@ -100,17 +104,28 @@ def _record(root: Path, unit: str, number: int, split: str, freeze: str | None) 
                     encoding="ascii")
 
 
-def test_a_sealed_exam_waits_until_a_record_scores_the_api_runs(tmp_path):
-    """Review F2 of exam-2: an API run names no input set, so its record scores no line
-    (ADR-037, decision 13); a sealed exam would close its freeze and score nothing."""
-    assert job.SEALED_WAITS
+def test_a_sealed_exam_runs_only_on_the_code_of_its_freeze(tmp_path, monkeypatch):
+    """Review N9 and P10-F1 of exam-2 (ADR-041, the amendment of 2026-12-11): the wait of
+    sealed exams is lifted, and a sealed seed whose code is not that of its freeze tag's
+    commit is refused before any kit is written."""
+    assert not hasattr(job, "SEALED_WAITS") and not hasattr(job, "WAITS")
+    differs = f"exam: refused: src/ differs from the freeze {TAG}"
+    asked = []
+    monkeypatch.setattr(freeze, "kits_problems",
+                        lambda root, repo, tag: asked.append((root, repo, tag)) or [differs])
     root, environ = _root(tmp_path, "sealed")
     code, printed = _kits(root, environ, tmp_path, TAG, "5")
-    assert code == 1 and job.WAITS in printed and printed[-1] == "exam: FAILED", printed
+    assert code == 1 and differs in printed and printed[-1] == "exam: FAILED", printed
+    assert asked == [(root, root, TAG)]  # the job's checkout holds the tag
     assert not (tmp_path / "kits").exists()
     assert job.log_problems("\n".join(printed), {"a line of the seed": [SEED.strip()]}) == []
+    monkeypatch.setattr(freeze, "kits_problems", lambda root, repo, tag: [])
+    code, printed = _kits(root, environ, tmp_path, TAG, "5")
+    assert code == 0 and printed[-3:] == [f"exam: the code is that of the freeze {TAG}",
+                                          "exam: 5 kits written (sealed)", "exam: ok"], printed
     root, environ = _root(tmp_path / "dev")
-    assert _kits(root, environ, tmp_path / "dev")[0] == 0
+    monkeypatch.setattr(freeze, "kits_problems", lambda root, repo, tag: [differs])
+    assert _kits(root, environ, tmp_path / "dev")[0] == 0  # no freeze, no check
 
 
 def test_one_seed_under_a_sealed_name_and_another_is_refused(tmp_path):
@@ -121,9 +136,9 @@ def test_one_seed_under_a_sealed_name_and_another_is_refused(tmp_path):
                                 "kits": KITS["dev"], "freeze": None}
     seeds.write(root, index)
     (root / "kits/seeds/exam-b.age").write_bytes((root / "kits/seeds/exam-a.age").read_bytes())
-    for name, freeze in (("exam-a", TAG), ("exam-b", None)):
+    for name, tag in (("exam-a", TAG), ("exam-b", None)):
         printed: list[str] = []
-        code = job.write_kits(root, name, tmp_path / name, freeze, printed.append, environ)
+        code = job.write_kits(root, name, tmp_path / name, tag, printed.append, environ)
         other = "exam-b" if name == "exam-a" else "exam-a"
         assert code == 1, printed
         assert f"exam: refused: the seed {name} is also the seed {other} of the index" in printed
@@ -132,7 +147,6 @@ def test_one_seed_under_a_sealed_name_and_another_is_refused(tmp_path):
 
 def test_a_second_sealed_exam_of_a_freeze_is_refused(tmp_path, monkeypatch):
     """Acceptance of issue #57: a second sealed run for one freeze is refused."""
-    monkeypatch.setattr(job, "SEALED_WAITS", None)  # as once a record scores API runs
     root, environ = _root(tmp_path, "sealed")
     _record(root, "tfl-ae-summary", 3, "dev", None)
     _record(root, "tfl-ae-summary", 4, "sealed", "catalog-3-freeze")
@@ -369,20 +383,27 @@ def test_the_record_step_writes_one_record_per_unit_and_prints_counts(tmp_path, 
     monkeypatch.setattr(rounds, "content_problems", lambda record: [])
     # Review F2 and N1 of exam-2: a sealed record that scores no line is not kept, nor a
     # line that holds some of the kits and not all.
-    for number, (lines, freeze, expected) in enumerate((
+    for number, (lines, tag, expected) in enumerate((
             ([], TAG, [job.NO_LINE, "exam: FAILED"]),
             ([{"kits": 3}], None, ["exam: FAILED (PartialLine)"]),
-            ([{"kits": 5}], TAG, None))):
+            ([{"kits": 5}], TAG, None),
+            ([{"kits": 5}], TAG, [f"exam: refused: src/ differs from the freeze {TAG}",
+                                  "exam: FAILED"]))):
         def make(root, unit, number, folders, kits_dir=None, freeze=None, lines=lines):
             record = {"unit": unit, "round": number, "kits": {"count": 5}, "lines": lines,
                       "left_out": {"kit_missing": 0, "kit_differs": 0, "set_unknown": 0,
                                    "not_current": 0, "failed": {}, "kits_without_run": 0}}
             return rounds.Made(record, [])
         monkeypatch.setattr(rounds, "make", make)
+        # Review N9 of exam-2: the records of a sealed round are held to its freeze.
+        monkeypatch.setattr(freeze, "record_problems",
+                            lambda root, records, repo, tag, n=number: [
+                                f"exam: refused: src/ differs from the freeze {tag}"]
+                            if n == 3 else [])
         printed = []
         folder = tmp_path / f"rounds-{number + 3}"
         code = job.record_round(root, "1", tmp_path / "kits", tmp_path / "work", folder,
-                                freeze, printed.append)
+                                tag, printed.append)
         if expected is None:
             assert code == 0 and printed[-1] == "exam: ok", printed
         else:

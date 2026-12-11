@@ -606,3 +606,324 @@ ADR-043 as committed on `track/phmpt` (`828b474`, status accepted
   excludes are otherwise unchanged.
 
 Verdict (pass 3): signed
+
+## Pass 4 (the merge of main a9f80b1 and the provenance of catalog@4)
+
+Reviewer: a fresh context (rule R7), asked by the base session; it has
+not read passes 1 to 3 beyond their verdicts and notes. Date:
+2026-12-11. Commits reviewed, on `track/exam` at `261c553`: the merge
+`25bcb8f` (parents `7d95e11`, the branch, and `a9f80b1`, main: catalog-4a,
+methods #32, ops' four slots, read-3a; merge base `a257938`) and `261c553`
+("exam-1: standard/provenance/catalog@4.yaml ..."). Read in the worktree;
+nothing written into it but this section and pass 10 of
+docs/reports/exam-2.review.md. No `specfirst gate`, no clean clone, no
+model, no spend; no seed file opened; nothing committed. The pilot's own
+documents (sources `p6` and `p7`, and the ARS example) were read in the
+fetch cache, read only, by two scratch scripts that enter no folder named
+`reference` or `.git`. The scripts lay in a scratch folder of the
+session, outside every checkout; what they wrote went to /tmp and was
+removed. Two probes took a slot of the heavy lock through `python -m
+specfirst.resources hold` (run 6 here, run 3 of pass 10).
+
+### Files read, SHA-256 at 261c553
+
+    b44ca20e5772258f3da877572d35928a440dfbf11069714d445740074a9ed69d  standard/provenance/catalog@4.yaml
+    a8a33581b4160927d3ddcf8a4ba8ccf166176df7be8268d6b1ea7e533e432545  standard/provenance/catalog@3.yaml
+    c07326781f616fafd7623391edd14add21a2a8e9239dc900c08d03f83b2d50b0  src/specfirst/harness/provenance.py
+    7e645a68890bd84cd14fa580ec9d77c0f9433f1767de76bac4c5babc76db4e9f  tests/unit/test_provenance.py
+    96778b922f9e67b48abd837f3a71347da885f60fa211d214ebf07b85fa4a74cc  src/specfirst/exam/gate1.py
+    a9437f454d7aef500a77355bcb042e2c07436f16ded3b31d86856120db53514f  docs/decisions/ADR-041.md
+    b357a4bf3d1c339efcda8e225d26f86b70782daf8481b531100194a2766d665a  docs/decisions/ADR-029.md
+    70e8ebb715b49dc6a3608a75cff7044ffeb1c0dc3d97116867ce698fce52f8fe  docs/decisions/ADR-030.md
+    224ad235f4033e33220db17121fa134f825587061e9afbc0d9bb2cc4240e6560  docs/reports/catalog-4a.md
+    2deb27594f2ad4a0505f97d61c47c4a65e06a181f490e2efa350cc97ff391c93  standard/catalog@4/knowledge/pop.adsl.subjects.md
+    1c3ed014ab5bed7748bba791160b615e40b9cd51f774a7cf177d32527fd3ae8e  standard/catalog@4/knowledge/tfl.ae.socpt.threshold.md
+    b3a8738bf1ec212bc10e600f43e8cf9af1616b46dd0dac1236094311cb5e7676  standard/catalog@4/knowledge/tfl.columns.arms.md
+    79861fffbafc1d6d2da578aad5a66997b53930e0233133ea7e1b977c10c8fd31  standard/catalog@4/entries/pop.adsl.subjects.yaml
+    38f49917d3f71ba62090831d549716cb5df05b546fc130617390c34ed2639df8  standard/catalog@4/entries/tfl.ae.socpt.threshold.yaml
+    3bfe7a73e1d95cc0350644a23e777fd6ada895ceac9524295fcd3a137a0f6f62  standard/catalog@4/entries/tfl.columns.arms.yaml
+    24eabfbb3a3ad66ac455fe0352ecb40046ffd842b4866ad1c484da2d1e2f806b  standard/catalog@4/sources.yaml
+    e8cc50ab0483255b6ce1bb21b211b31f9ccca525845b7f48fa093495496cce42  src/specfirst/gates.py
+    f073c49be624a7d0a186e9033145aab79661f9546e621814c957eac0c0b814d2  src/specfirst/score/report.py
+    bbfa69eed92ef3f4f7887919b231f28322edf60000b94ce5b48ba5c3c8b6314c  src/specfirst/score/kit.py
+    315e48edf2ac8388cc68051d182e984c3f09210eae60592167a7d609d47ddeea  src/specfirst/harness/repeats.py
+    4b1b73e080b2c9c69db73ef1b03afbeeb923b1abe4efc705a406f1457324cbe8  src/specfirst/harness/runs.py
+    6457eb57fc0f9a8a73cdc866b44e5ca916bff24ba757c7e62e2559a3bc1012fc  src/specfirst/harness/command.py
+    c99e59913eedb8a7854e76b41743b3389dca2b57a31836eaecf8b03fb4b0c205  src/specfirst/cli.py
+    edbe441e2e4c2a9dd4ca9c9a65b6d49b3a3dc650d5986a8d5c9c36986400f98b  CLAUDE.md
+    ba8f8efdb74ae3520583639c3fc9b0b51a2beccd703a74ac626a1102c8fe2fa3  CHANGELOG.md
+    81fdfad9b49c44809776c68b8cb118bb2fd3d845715990a90724c3251e544719  docs/lessons.md
+    2a9ae50483b8bed79860b7178097d0ed6aa3b1f81ea54eafea4c3faca236599d  env/engines.json
+    96d1cf3b7a81581cd984400b2226fbc7f3d517a6db332e61e8fae238ad3eaae8  docs/reports/exam-1.md
+    1e18f4aff4cc49792df204b20c1d4ff878d1f36fdfb535de4f119339f105fc48  PLAN.md (6.7)
+    5ba6208ba1ce3c298ede843cec59aa9c2dae9d6337e3317c47d3d8e856d7447d  docs/reports/exam-1.review.md (before this section)
+
+Also read: `git show --cc 25bcb8f` for gates.py, report.py and
+CHANGELOG.md, the diffs `7d95e11..25bcb8f` of score/rounds.py,
+tests/unit/test_rounds.py, cli.py and harness/command.py, and catalog@3's
+notes and provenance of the three changed entries.
+
+### What was run (WSL, in the worktree; scratch outside it)
+
+1. `specfirst run provenance` (exit 0):
+
+        catalog@1: 479 items, 479 new, 0 removed; items with evidence that is public 478, train 0, held out 1
+        catalog@2: 494 items, 97 new, 82 removed; items with evidence that is public 489, train 0, held out 7
+        catalog@3: 522 items, 32 new, 4 removed; items with evidence that is public 513, train 0, held out 16
+        catalog@4: 542 items, 25 new, 5 removed; items with evidence that is public 533, train 0, held out 18
+        to prune (...): 9    (the nine of catalog@1 to @3, as in passes 2 and 3; none of catalog@4)
+        provenance: ok
+
+2. A probe over `provenance.load` and `classify` of catalog@3 and @4: 25
+   new items (pop.adsl.subjects 14, tfl.ae.socpt.threshold 10,
+   tfl.columns.arms 1), 5 removed (all tfl.ae.socpt.threshold, each
+   `{entry}` in catalog@3 and under `removed`), 517 carried with the same
+   evidence and `text`. Every `{entry}` of a new or removed item
+   classifies as public, none as "an unchanged entry". Top-level sources:
+   pop.adsl.subjects `adamig`, `p7`; tfl.ae.socpt.threshold `fda-stf`,
+   `p6`; tfl.columns.arms `ars`, `p6`. The notes that differ from
+   catalog@3 are exactly those three; the entry files that differ are
+   those three and pop.randomized.rule (its note is unchanged).
+   sources.yaml adds `cardinal` (pinned) and `tern` (document).
+3. A phrase search, as exam-1's `p7_phrases.py` did for catalog@1 to @3:
+   the longest runs of four words or more of each of the 25 new items
+   that stand in the pilot's SAP and CSR (poppler text in /tmp), in the
+   819 text files of `p7`, or in the ARS example "Common Safety
+   Displays". Hits, each read in context:
+
+        pop.adsl.subjects 0eb37c6bb03f  "screen failures are excluded": p7 submission-pilot3 and -pilot5,
+                                        spec/yamaa/adsl.yaml and define-adam.xml (ADSL structure
+                                        "one record per subject. Screen Failures are excluded."),
+                                        and three review files of p7 that quote it
+        pop.adsl.subjects 23f2ee80c1e8  "all randomized subjects and": p7 adsl-claims.json (it quotes
+                                        the pilot SAP's safety population; common ICH E9 wording)
+        tfl.ae.socpt.threshold 035646bdf459  "in any treatment group": CSR section 12.2.2 and Table 12-1
+        tfl.ae.socpt.threshold 3fd222eca804, 4b1a255d2a14  "5% of subjects in": CSR 12.2.2
+        others: generic runs ("one record per subject", "this is not a", "by system organ
+                class and preferred term", "does not apply to", "are not included in")
+
+   No new item names the pilot, its drug, its disease or its scales; the
+   one that names `Scrnfail` (53b745457f5b) and the titrated subject
+   (f1e818a8aeb4) carry the study.
+4. `ruff check .`: all checks passed. `pytest -q tests/unit/test_provenance.py
+   tests/unit/test_gates.py tests/unit/test_release.py
+   tests/unit/test_exam_job.py`: `117 passed in 28.92s`.
+   `python -m specfirst.release check`: holds. `python -m specfirst.lessons`
+   and `--against a9f80b1`: 179 rows, 1 to 179, none of the new ones on
+   a9f80b1. `specfirst engines manifest --check`: the manifest of the
+   checkout. `python -m specfirst.asciicheck`: exit 0.
+5. A three-way probe per conflicted file (base `a257938`, main, branch,
+   merge): every line either side added stands in the merge, no line
+   either side removed came back. gates.py: main +127/-1, exam +64, all
+   kept, no line of neither side. report.py: main +9/-3, exam +20/-6, all
+   kept. CHANGELOG.md: main +29/-9, exam +7, all kept. CLAUDE.md: the one
+   line both changed is base + main's insertion (the API run record,
+   provenance and `run repeats`) + exam's insertion (`seen`, `run
+   provenance`, `gen seen`, `exam ...`), character for character.
+   docs/lessons.md: main's 25 rows kept; exam's six rows are 174 to 179,
+   byte-equal to 149 to 154 after the number. env/engines.json: main's
+   superseded registry.json kept, one superseded entry added
+   (env/requirements.lock 595a534d... `by` e1c6d24d..., the checkout's
+   lock).
+6. Under `python -m specfirst.resources hold review-m4-plants`: the gate
+   exam-1's checks `provenance_check`, `plants` and `done`, called by a
+   probe (the draft of the plants is now catalog@5, after catalog@4);
+   waited 28 min for a slot, ran about 2 min:
+
+        == provenance_check   (the counts of run 1, 9 to prune, "provenance: ok")
+        -- PASS provenance_check
+        == plants
+        the example of issue #37 on a draft after the last catalog version; D2 = kit 6 of the
+          gate seed (dev, ...), T7 = kit 4 (train)
+          the copy with an unchanged draft catalog@5: passes
+          planted, bullet B with no record: refused (...)
+          ... (20 lines in all: 14 plants refused, each with its reason, and 5 allowed
+          changes pass; "listed to prune: 9, none of catalog@5")
+        -- PASS plants
+        == done
+        -- PASS done
+        all: PASS      (exit 0)
+
+### Checks: the provenance of catalog@4
+
+Each new item against where ADR-029, ADR-030 and docs/reports/catalog-4a.md
+say its entry's change was learned:
+
+- `tfl.ae.socpt.threshold` (#34; ADR-029, Context and decision 6): the
+  readings come from cardinal's `inst/templates/fda-table_15.R`, tern's
+  `R/prune_occurrences.R` and the FDA guide's Table 15, all public. The
+  ten new items cite `{entry}`, the entry changed and cites `fda-stf`:
+  public. The five removed items had `{entry}` alone in catalog@3 and are
+  removed with `{entry}` (rule 4 holds). True to the documents; see N2
+  for the pilot's CSR.
+- `tfl.columns.arms` (#42; ADR-029, Context and decision 7; ADR-030,
+  decision 5): `f1e818a8aeb4` holds two things. A planned arm with no
+  subject is a column with N = 0: from the data-driven grouping of
+  ADR-007 and ADR-011 that ADR-030's Context names, per recommendation
+  (SME-72), no held-out evidence. A titrated subject makes no column: the
+  pilot's high dose arm (ADR-029's Context, lesson 71). `{entry}` and
+  `{study: cdiscpilot01}`: right. See N1.
+- `pop.adsl.subjects` (#36; ADR-029, Context and decision 5; the report's
+  section on it): a new entry, so its whole note is new; `{entry}` is
+  public through `adamig`. The entry was prompted by Pilot 7's ADSL
+  specification (`spec/yamaa/pilot-program/adsl_v1.yaml`, the filter
+  `DM.ACTARM <> 'Screen Failure'`), and the rule of `exclude_screen_failures`
+  rests on it alone: the alternative's other source, SDTMIG, supports the
+  definition of a screen failure (ARMNRS, SCRNFAIL), not that ADSL leaves
+  them out. `53b745457f5b` (the pilot's spelling `Scrnfail`, with
+  SDTMIG's ARMNRS and SCRNFAIL and the disposition rule) has `{entry}` and
+  the study: right. `7b6f547ac942` ("two rules can give the same count
+  with other subjects") comes from the probes of decision 5 and the tiny
+  study (8 and 8 subjects, not the same 8); on the pilot the equal counts
+  are equal sets, so it was not learned there. The items of `all_dm`,
+  `disposition_or_dosed`, `randomized_or_dosed` (admiral, ICH E3, ICH E9),
+  the traps on population flags and "enrolled", and the provisional
+  default (ADR-029, decision 3) are public. `0eb37c6bb03f` is not: P4-F1.
+- No new item is learned from a dev, test or sealed kit or from a study
+  of tier B: none of the three documents names a generated kit of a seed,
+  kn189, kn564 or a PHMPT study; the facts of the report are the tiny
+  study of the tests and the pilot.
+- `{entry}` is public by the module's rule for each of the three
+  entries: `adamig`; `fda-stf`; `ars` (an entry that cites `ars` stays
+  public, ADR-041 decision 3, F3), and each entry's file changed since
+  catalog@3, so none is "an unchanged entry".
+- Rule 3: the 517 carried items keep catalog@3's evidence, the 16
+  held-out ones among them. Counts: public 533 = 513 + 25 - 5; held out
+  18 = 16 + 2.
+
+### Checks: the merge, for exam-1
+
+- The six conflicted files kept both sides (run 5). gates.py has the
+  gates read-3a, exam-1 and exam-2 and the functions `_read3a`, `_exam1`,
+  `_exam2`; report.py prints main's provenance on the first and last line
+  of a score and exam-1's `seen` column; CLAUDE.md, CHANGELOG.md,
+  docs/lessons.md and env/engines.json are as the merge's message says
+  (lesson 151 of main: one superseded entry, `by` the checkout's lock).
+- Merged without a conflict: `score.report.lines(result, provenance)`;
+  exam-1's callers (gate1's seen column, `score.kit`, `score.gate`) pass
+  the result alone and get the line without provenance, and `runs.score`
+  passes it, with the seen column through `kits.case`. cli.py and
+  harness/command.py keep `run provenance`, `gen seen` and `exam`.
+  score/rounds.py keeps the record's `seen`; test_rounds.py keeps exam-1's
+  assertion beside main's provenance `none`. gate1's plants take the last
+  catalog of standard/versions.yaml, now catalog@4, so their draft is
+  catalog@5; bullet A stands unchanged in catalog@4's note (run 6).
+- New on the branch with the merge: read-3a's `specfirst run repeats`
+  (harness/repeats.py), a score by unit over a set of kits: P4-F3.
+
+### Findings (must change)
+
+#### P4-F1. A new item learned from the pilot's specification has `{entry}` alone
+
+`pop.adsl.subjects` `0eb37c6bb03f`, under "Words to look for":
+`exclude_screen_failures`: "screen failures are excluded from ADSL", "all
+subjects except screen failures", "screen failure data are listed only
+and are not part of the analysis datasets". Its record is `{entry}`. Its
+first phrase is the ADSL structure of the pilot's Define-XML and yamaa
+specification in `p7` ("one record per subject. Screen Failures are
+excluded.", submission-pilot3 and -pilot5, spec/yamaa/adsl.yaml and
+spec/define/define-adam.xml), a run of four words, the measure decision 5
+of ADR-041 set for catalog@1 to @3; its third phrase restates the pilot
+SAP's sentence on screen failures ("Demographic data for screen failures
+will be included in the data tabulation datasets, but not in the analysis
+datasets"). The alternative it names rests, for its rule, on the pilot's
+specification alone (above), and the catalog-4a session read the pilot's
+specification and SDTM for this entry. Decision 5 read each such hit and
+gave the study to the ones that quote the pilot's own specification,
+keeping `{entry}` alone only for common SAP language ("date of first
+dose"); this one says exactly the decision the pilot's specification
+makes. `66155fba0f6b` ("SAP: ... 'screen failures are not included in
+the analysis datasets'") restates the same SAP sentence in other words
+(the shared run is only "in the analysis datasets"), which a phrase
+search cannot see.
+
+Fix: add `{study: cdiscpilot01}` to `0eb37c6bb03f` beside `{entry}` (rule 2
+still holds through the changed entry, so the item is not listed to
+prune; "held out 18" becomes 19), and decide `66155fba0f6b` the same way;
+or reword the item so that it no longer quotes the pilot; or, if the author holds the
+phrase common define language, show the search and its hits for
+catalog@4 in docs/reports/exam-1.md, as decision 5 does for catalog@1 to
+@3. Either way the report should say how catalog@4's records were made
+(N4): the commit names ADR-029 as its only ground.
+
+#### P4-F2. The report cites lessons by the numbers they had before the merge
+
+The merge renumbered exam's lessons 149 to 154 to 174 to 179, as
+CLAUDE.md asks, but the texts that cite them were not changed. In
+docs/reports/exam-1.md, "lesson 150" (line 215; now 175) and "lesson
+149" (lines 249 and 265; now 174) now name issue-32's lessons on
+survival::coxph's control and on `cd` in the Bash tool. Fix: 149 -> 174,
+150 -> 175 there (docs/state/gen.md and docs/reports/exam-2.md: pass 10,
+P10-F2).
+
+#### P4-F3. `run repeats` scores units over kits and says nothing of seen kits
+
+PLAN.md section 6.7, in the text exam-1 adopted, says that "each score
+line of a unit says how many of its kits are seen"; ADR-041, decision 8,
+gives the column to a score's lines by unit and the count
+(`splits.seen_count`) to a summary over kits, as the round record has it.
+read-3a's `specfirst run repeats --runs DIR... --kits DIR`, merged here,
+writes per condition the mean and range of the reading score "by unit"
+over a set of kits (`repeats.summary`, `repeats.lines`: "<condition>:
+value, unit <u>: ..."), and the decisions that change "by unit", with no
+seen count. The kits of the gate seed are never seen (decision 7), but
+`--kits DIR` takes any folder, a private dev seed's included, and PLAN
+11.1 makes that spread what a claim between conditions reads. Neither
+side was wrong alone; the branch that holds both now breaks exam-1's
+rule, and main will once it is merged.
+
+Fix: give the lines by unit of `run repeats` the seen count over the
+kits of the set (`splits.seen_count`, against the checkout's list), with
+a test; or, if the base session leaves it for later, state the gap in
+ADR-041 decision 8, the report's Limits and docs/state/gen.md, with the
+work package that closes it.
+
+### Notes (not blocking)
+
+- **P4-N1.** `tfl.columns.arms` cites only `ars` and `p6`, so its
+  `{entry}` is public through the ARS example alone (pass 2, N2; the
+  base session's F3). `f1e818a8aeb4`'s only evidence that is not held out
+  is that entry, and the item says itself that no public source is named
+  yet for an arm with no subject. Consistent with F3; it is one more
+  item of the kind N2 counted.
+- **P4-N2.** The pilot's CSR writes the wording `threshold_without_arm`
+  lists: "those reported in >= 5% of subjects in any treatment group"
+  (section 12.2.2) and Table 12-1, "Most Common AE's (>=5% Subjects in any
+  Treatment Group)". The documents credit the readings to tern, cardinal
+  and the FDA guide, so `035646bdf459` keeps `{entry}`. The item it
+  replaces, `55886b776397` of catalog@1 to @3 ("preferred terms reported
+  by at least 5% of subjects in any treatment group"), is close to the
+  CSR's "reported by >= 5% of subjects in any treatment group" and has
+  `{entry}` alone in all three; exam-1's searches did not list it (a
+  ">=" against "at least" may have cut the run). Outside these two
+  commits: whether catalog@1 to @3 add the study to it (rule 3 allows
+  adding) is the base session's call.
+- **P4-N3.** For the catalog track: `tfl.ae.socpt.threshold`
+  `d467c9ed428c` says "a term that 6% of one arm and 3% of the two others
+  have (13 of 300, 4.3%)"; 6 + 3 + 3 of three arms of 100 is 12 of 300,
+  4.0%. The probe of the report plants 6, 4 and 3 (13 of 300). A fix is a
+  new item of a draft whose entry changed: `{entry}` again, and the
+  provenance file follows.
+- **P4-N4.** docs/reports/exam-1.md's Limits say "From catalog@4 on, an
+  item gets its record when it is written". catalog@4's notes were
+  written on `track/catalog4` without records, and `261c553` wrote them
+  afterwards in another session from ADR-029 and the report: a
+  reconstruction too, held (rightly) to rule 2 in full, as catalog@4 is
+  not in `RECONSTRUCTED`. The Limits could say so, and that from
+  catalog-4b on the part that writes a note writes its record.
+- **P4-N5.** "Provenance" now names two things on one branch: where a
+  run's answers came from (read-3a: `fresh`, `stored`, `replayed`,
+  `none`; the gate read-3a's check "provenance") and where a note's item
+  was learned (`specfirst run provenance`, standard/provenance/; the gate
+  exam-1's check "provenance"). CLAUDE.md puts them three sentences apart.
+  "The notes' provenance" in the help of `run provenance` and in
+  CLAUDE.md would keep them apart.
+
+### What the signature would cover
+
+`25bcb8f` (the merge, for exam-1's files and what they do) and `261c553`
+(standard/provenance/catalog@4.yaml) as code, data and text. Not the
+clean-clone gates of `261c553`, the author's `make test` (queued), or
+catalog@4's own content beyond its provenance (catalog-4a's review).
+
+Verdict (pass 4): not signed

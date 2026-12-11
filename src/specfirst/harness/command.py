@@ -193,10 +193,11 @@ def main(root: Path, argv: list[str]) -> int:
         print("\n".join(runs.score(root, Path(args.kit), Path(args.folder))))
         return 0
     if args.what == "repeats":
+        from specfirst.gen import splits
         from specfirst.harness import repeats
 
         found = repeats.collect(root, [Path(folder) for folder in args.runs], Path(args.kits))
-        print("\n".join(repeats.lines(repeats.summary(found))))
+        print("\n".join(repeats.lines(repeats.summary(found, splits.load(root)))))
         return 0
     if args.what == "check":
         found, hits, _ = runs.check(root, Path(args.kept), Path(args.kit),

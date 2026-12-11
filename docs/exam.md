@@ -149,9 +149,18 @@ runs.
    specfirst exam encrypt test-1 --split test --kits "8 9 10 18 19" --new
    ```
 
-   and, when a freeze is made, a new sealed seed for it, under a new name:
+   and, when a freeze is made, a new sealed seed for it, under a new name.
+   The freeze is a git tag of the repository, the owner's: tag the commit of
+   main that freezes the reader and push the tag first. The job holds main's
+   code to that commit's (review N9): any path changed on main after the
+   freeze but docs/, kits/, tests/, scripts/, the rest of .github/ and the
+   top folder's files other than pyproject.toml stops its sealed exam, and
+   a new freeze takes a new tag and a new sealed seed. So tag main, commit
+   the sealed seed and run the exam before code is merged into main again.
 
    ```text
+   git tag catalog-4 <commit of main>
+   git push origin catalog-4
    specfirst exam encrypt sealed-4 --split sealed --kits "1 2 3 4 5" \
      --freeze catalog-4 --new
    ```
@@ -169,12 +178,7 @@ runs.
    `specfirst exam check`, `git status` (only `.age` files and the index have
    changed), `specfirst pushcheck commits origin/main..HEAD`, commit, merge to
    main and push.
-6. **An exam.** Run no sealed exam before ADR-037 decision 13 is on main:
-   until an API run names its input set, a round record counts every run of
-   the exam as `set_unknown` and scores no line, and the one sealed exam of
-   a freeze would be spent for nothing. Until then the job refuses a sealed
-   seed (`job.SEALED_WAITS`), and a dev or test exam spends its cap for
-   counts of runs only. Actions, workflow `exam`, Run workflow on `main`,
+6. **An exam.** Actions, workflow `exam`, Run workflow on `main`,
    with: the seed's name; for a sealed seed, the freeze it serves (as the
    index names it); the round number (1 to 999, one that no unit has in
    docs/rounds/ yet); the cap in US dollars (an amount the owner approved).
@@ -183,7 +187,9 @@ runs.
    the bound of the request and USD 1 (`ledger.may_start`, ADR-016,
    decision 7). A run the cap holds back is counted "not started" and fails
    the job, so a cap under USD 1 or under the bound of one request starts
-   no run at all.
+   no run at all, and the round stops at the first run the cap holds back
+   (read-3a): a cap should cover every kit of the seed, with that reserve on
+   top (review P10-N2).
    Approve the review of the environment. The job's log gives counts only.
    A kit that cannot be written fails the job, and the seed's kits are
    written once: that seed is done. Encrypt a new name (dev, test), or a new
@@ -222,8 +228,16 @@ holds them to every rule again, in case the index was written by hand.
 - A kit on the seen list (`kits/seen.yaml`, issue #37), for any unit: one run
   reads every unit of a kit.
 - One seed under a sealed name and another name of the index.
-- A sealed seed while `job.SEALED_WAITS` names a change still to come (now
-  ADR-037, decision 13).
+- A sealed seed whose code is not that of its freeze (review N9; ADR-041,
+  the amendment of 2026-12-11): a freeze tag the repository does not hold;
+  a held path (fail closed: every path but docs/, kits/, tests/, scripts/,
+  the rest of .github/ and the top folder's files other than
+  pyproject.toml) whose content at the checkout is not its content at the
+  tag's commit, or that one side lacks; or, as a second guard, a
+  unit of the catalog the kits are written with, the core reader or the
+  machine whose hash (ADR-031) is not the tag's. The job says which, never a
+  hash. `exam record` holds the checkout and the hashes the records of a
+  sealed round name to the same commit again before it keeps one.
 - A sealed seed without a freeze tag, or with a tag other than the one the
   index names for it; a freeze tag with a dev or test seed, or of another
   form than the round record's; and a second sealed exam of one freeze: the
@@ -301,14 +315,18 @@ The protected environment is the owner's setting, which no file shows. A
 sealed exam is refused a second time only once its round record is
 committed: between a sealed run and the commit of its record, the owner's
 review of the environment is the only guard, and the workflow lets one exam
-run at a time. A sealed exam runs main as it is, not the commit of its
-freeze tag: until an API run's record names its unit hashes (ADR-037,
-decision 13), nothing holds the units of a sealed round to those of the
-freeze. A seed found in the history cannot be removed by a later commit: it
-stops every exam until the history is rewritten, which is the owner's act.
-The reader of the job is the API reader, whose run record (`api.json`) does
-not yet name its input selection and unit hashes (ADR-037, decision 13):
-until it does, a round record counts every run of the exam as `set_unknown`
-(left out) and scores none, and the job refuses a sealed exam. The job, the
-records and their checks are in place for the day it does; the read track
-owns that change, and with it lifts `job.SEALED_WAITS`.
+run at a time. A sealed exam runs main as it is, held to the code of its
+freeze tag's commit, fail closed: every path but docs/ and kits/ (the
+records, the seeds and the seen list, written after the tag), tests/,
+scripts/, the rest of .github/ and the top folder's files other than
+pyproject.toml, so the reader's harness and API adapter, the scorer and the
+job itself are those of the freeze. Not held: those paths, the runner's
+image and its Python, a tag put on
+a commit that does not hold what was meant, and a tag moved after the freeze
+(a ruleset that protects tags is the owner's setting). A seed found in the
+history cannot be removed by a later
+commit: it stops every exam until the history is rewritten, which is the
+owner's act. The reader of the job is the API reader, whose run record
+(run.json, record version 2) names its input selection and unit hashes
+(ADR-037, decision 13, carried out by read-3a); a round record scores only
+the runs whose hashes are the checkout's.

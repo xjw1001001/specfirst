@@ -2887,3 +2887,197 @@ the workflow, of docs/exam.md (P9-N1, P9-N2, P9-N3) or of ADR-041
 (P9-N3) needs another pass.
 
 Verdict: signed
+
+## Pass 10 (the merge of main a9f80b1)
+
+Reviewer: a fresh context (rule R7), asked by the base session; the
+same reviewer wrote pass 4 of docs/reports/exam-1.review.md on the same
+commits. Date: 2026-12-11. Commits reviewed, on `track/exam` at
+`261c553`: the merge `25bcb8f` (parents `7d95e11`, the branch at pass 9's
+signature, and `a9f80b1`, main: catalog-4a, methods #32, ops' four slots,
+read-3a; merge base `a257938`) and `261c553` (exam-1's provenance file of
+catalog@4, no file of exam-2). Pass 9 left its signature standing for "a
+later commit ... that merges main without touching the package's files";
+this merge changes package files (main's src/), and while it changes
+none of exam-2's files, it changes what they do (P10-F1). Read in the
+worktree; nothing written into it but this section and pass 4 of
+docs/reports/exam-1.review.md; nothing committed. No `specfirst gate`,
+no clean clone, no model, no spend; no seed file opened; no key of the
+owner's handled (the probe of run 3 draws no key: it writes the gate's
+throwaway dev kits without the encryption).
+
+### Files read, SHA-256 at 261c553
+
+    5ba35b3ab46002e865b2cbff8a2f2b27ac7099c971d44b88bed5e1a2ec0eeecf  src/specfirst/exam/job.py
+    4b717b193b3ec8f17db549903389bab205dc80820e90c8715cd885ca05924a3b  src/specfirst/exam/sealgate.py
+    77469c5c9a7590f818dcca07a6d23fd7de12c4b69a07391dbf80e29cba98c34e  src/specfirst/exam/workflow.py
+    075ead27b4915423213f1dece37bf20e9e239e9a0b2f25a6d13c7d730f179c7d  src/specfirst/score/rounds.py
+    ea5d78a9b897876375a5f3dccdb06e71d351130b1a38a7ff7d82f6fb57f18cd4  tests/unit/test_rounds.py
+    047c0b9bb74c06ed77849b64988dff552b4a183ba66dfc5f8c7969df02b4a16e  src/specfirst/harness/api.py
+    635eb9796f63472163fb7d49810d8f93c9c51fa2684caf9c19179c1e60cbbbce  src/specfirst/harness/ledger.py
+    0b798752d6eee07751674064a57c9a26ca2a1a95834594213eda139791eee132  src/specfirst/harness/task.py
+    ffe688f2b795f1b4609e87fd10fec3744847bdcb8423dece967e994bb9380b27  src/specfirst/harness/workflow.py
+    6f2fdb311633001bc81e2533c2c4d08519a4a2a4d7acd801adcc26aea93c03b9  docs/exam.md
+    ae52c7a59c9a5829e0db1ccd75481c57664434424368112bf52c0e9467804895  docs/decisions/ADR-038.md
+    a9437f454d7aef500a77355bcb042e2c07436f16ded3b31d86856120db53514f  docs/decisions/ADR-041.md
+    dc35b9f0127248ccce361a8c36ce2e94db04f4793fc4b919d1084bd979f294d8  docs/reports/exam-2.md
+    4789c601db6795d90df2c3db1326c8ac4d1ff7b18f73c94043eed0bdb0abc3ea  docs/state/gen.md
+    a0b19a4f022c47e6a8583a7b1f78ea23640a5bbe89dcae87ed75e9944cbbed58  docs/state/exam.md
+    fbb9f8ba0ce42cfd42f4fd0ce1451bf1766141dfda85b44a6017eab6a01d3915  tests/unit/test_api.py
+    4f8a94557cea94e9069b4ef7f4b39f3f55a35564f78f2d7148c9611109003ac2  docs/reports/exam-2.review.md (before this section)
+    e8cc50ab0483255b6ce1bb21b211b31f9ccca525845b7f48fa093495496cce42  src/specfirst/gates.py
+    edbe441e2e4c2a9dd4ca9c9a65b6d49b3a3dc650d5986a8d5c9c36986400f98b  CLAUDE.md
+    ba8f8efdb74ae3520583639c3fc9b0b51a2beccd703a74ac626a1102c8fe2fa3  CHANGELOG.md
+    81fdfad9b49c44809776c68b8cb118bb2fd3d845715990a90724c3251e544719  docs/lessons.md
+    2a9ae50483b8bed79860b7178097d0ed6aa3b1f81ea54eafea4c3faca236599d  env/engines.json
+
+Also read: the diffs `a257938..a9f80b1` of harness/workflow.py and
+harness/ledger.py, and `7d95e11..25bcb8f` of score/rounds.py and
+tests/unit/test_rounds.py.
+
+### What was run (WSL, in the worktree; scratch outside it)
+
+1. `ruff check .`: all checks passed. `pytest -q tests/unit/test_provenance.py
+   tests/unit/test_gates.py tests/unit/test_release.py
+   tests/unit/test_exam_job.py`: `117 passed in 28.92s`.
+   `python -m specfirst.release check`: holds. `python -m specfirst.lessons
+   --against a9f80b1`: 179 rows, none of the new ones on a9f80b1.
+   `specfirst engines manifest --check`: the manifest of the checkout.
+2. The three-way probe of the conflicted files (pass 4 of
+   exam-1.review.md, run 5): gates.py keeps the gate exam-2 and `_exam2`
+   whole beside read-3a; CLAUDE.md keeps the `exam ...` commands after
+   read-3a's text; CHANGELOG.md keeps the line "For held-out kits ...";
+   exam-2's lessons 151 to 154 are 176 to 179, their texts byte-equal;
+   env/engines.json has one superseded entry, env/requirements.lock
+   (pyrage), `by` the checkout's lock.
+3. Under `python -m specfirst.resources hold review-m4-job`: a probe that
+   does what the gate's check "the job" does, without the key: kits 5, 7,
+   15, 16 and 17 of `sealgate.DEV` written as `exam kits` writes them
+   (`genkits.generate`, `with_r=False`), `job.run_round` through
+   `sealgate._replies` (the planted API: no model, nothing spent),
+   `job.record_round`, all in /tmp, removed after. Waited 29 min for a
+   slot, ran about 12 min:
+
+        kits: 5 ['dev']
+        exam: round: 5 runs, 5 scored, 0 failed, 0 not started; USD 0.00 of a cap of USD 10.00
+        run.json files: 5 api.json files: 0
+          adapter: api | inputs.selection: docs | units named: ['mod-ae-emergence',
+          'mod-populations', 'mod-treatment', 'tfl-ae-summary'] | provenance: fresh
+        exam: record: mod-ae-emergence, round 1: 5 kits, 1 lines, 0 runs left out; the content check passed
+        exam: record: mod-populations, round 1: 5 kits, 1 lines, 0 runs left out; the content check passed
+        exam: record: mod-treatment, round 1: 5 kits, 1 lines, 0 runs left out; the content check passed
+        exam: record: tfl-ae-summary, round 1: 5 kits, 1 lines, 0 runs left out; the content check passed
+          (each record: set_unknown 0)
+        job.SEALED_WAITS: ADR-037, decision 13
+        the gate's check 'the job' would say: FAILS: a record scores the API reader's runs:
+          lift job.SEALED_WAITS
+        removed /tmp/review-m4-job-... exists: False
+
+### Checks
+
+- What exam-2 calls of main's code keeps its form: `ledger.run_round`
+  takes the job's call (eight positional arguments and `transport=`) as
+  before (main adds `conditions` and `repeats` at the end); the cap rule
+  `ledger.may_start` is the same but for rounding (`round(spent +
+  reserve, 6)`), and a round now stops at the first run the cap
+  refuses (read-3a, K5), which the job counts as not started and fails,
+  as docs/exam.md step 6 says. exam/workflow.py imports from
+  harness/workflow.py only names the merge did not change (CHECKOUT,
+  EXPRESSION, HANDED_ON, HOSTED, LIVE_IF, PINNED, READ_ONLY, SECRETS,
+  UPLOAD, `_environment`, `_words`); main's new LIVE_SCRIPT, LIVE_ENV and
+  key-step rules (G2) are the reader's workflow's, and exam.yml has its
+  own (P2-F1).
+- What changed: read-3a carries out ADR-037, decision 13 (ADR-038,
+  decision 3): `api.json` is gone, an API run writes `run.json`, record
+  version 2, with `inputs.selection`, `units`, `core` and `machine`
+  (main's test_api.py holds `rec["inputs"]["selection"] == "docs"`), and
+  `rounds._record_of` reads `run.json` only. `rounds.make` leaves a run
+  out as `set_unknown` only when it names no selection. So the runs of
+  the exam's job are no longer `set_unknown`: P10-F1.
+
+### Findings (must change)
+
+#### P10-F1. The wait of sealed exams is over by the merge, and nothing says so
+
+`job.SEALED_WAITS = "ADR-037, decision 13"` refuses a sealed exam until
+"the API reader's run record names its input selection". The merge
+brings that change (above). ADR-041 decision 14 says what follows: "The
+gate exam-2 holds the flag to the records of its dev round: once they
+score a line, the flag must go, and while they score none, it must
+stay." The probe (run 3) does the check's dev round on `261c553`: the five
+API runs write `run.json` with `inputs.selection: docs`, no run is
+`set_unknown`, and each of the four records scores one line (exam-2's
+report, before the merge: "0 lines, left out 5 (set_unknown 5)"). So on
+`261c553` the gate exam-2's check "the job" fails
+by its own rule ("a record scores the API reader's runs: lift
+job.SEALED_WAITS"), and every text that states the limit is out of date:
+docs/exam.md step 6 ("Run no sealed exam before ADR-037 decision 13 is
+on main ... a dev or test exam spends its cap for counts of runs only")
+and "The limit, stated" (`api.json`, `set_unknown`); ADR-041 decisions 14
+and 16; docs/reports/exam-2.md (the gate's output, lines 113 to 121 and
+167 to 171, and Limits, lines 470 to 480); the docstring of job.py (lines
+28 to 31) and `job.WAITS`. docs/state/gen.md (lines 635 to 637 and 647)
+says the same, but its section "exam" stays as written (docs/state/exam.md,
+lines 7 to 9), so the new state belongs in docs/state/exam.md. That file
+(line 60) lists "ADR-037 decision 13 (read track) lifts
+`job.SEALED_WAITS`" as a follow-up, and docs/exam.md (line 314) gives the
+lifting to the read track; read-3a did not touch exam's files, so the
+follow-up falls due with this merge, on this branch. The light
+tests do not see it: test_exam_job.py asserts `job.SEALED_WAITS` and
+passes.
+
+Lifting the flag is not only a constant: it opens the one sealed exam of
+a freeze. Decision 16 names what then becomes possible and was waiting
+(review N9: hold a sealed round's unit hashes to those of the freeze
+tag's commit, now that an API run names them; P2-N5: the gate runs a
+sealed round and holds the next exam of its freeze to its records).
+
+Fix: either lift `job.SEALED_WAITS` (None), with the gate's refusal plant
+"a sealed exam while a record scores no API run" and test_exam_job.py's
+assertion changed, the texts above brought to the new state, and the
+gate's check of the job run on a sealed round as decision 16 foresees;
+or, if the base session wants sealed exams to wait for N9, give the flag
+that reason, change the gate's rule of decision 14 to it, and say so in
+the same texts. Which of the two is the base session's (and the owner's,
+as it opens the sealed exam); the merge cannot stay as it is, since the
+gate exam-2 fails on it.
+
+#### P10-F2. Texts cite exam-2's lessons by their old numbers
+
+After the renumbering 149 to 154 -> 174 to 179, main's lessons 151 to 154
+are issue-32's (the engines manifest, a heavy slot, waiting flocks, a
+gate before a merge). Stale: docs/reports/exam-2.md line 214 ("lesson
+151", now 176), lines 270 and 271 ("Lessons 152 ... and 153", now 177 and
+178), line 315 ("lesson 154", now 179). docs/state/gen.md line 655
+("Lessons 151 to 153", now 176 to 178) and line 658 ("lesson 154", now
+179) are in the section "exam", which stays as written. The merge's own
+message cites "lesson 151" for main's lesson, which is right. Passes 3
+and 4 of this file cite "lesson 153" (line 1197) and "Lesson 154" (line
+1591) as they were then; read them as 178 and 179. Fix: renumber the
+references in docs/reports/exam-2.md, and let docs/state/exam.md say once
+that exam's lessons 149 to 154 are 174 to 179 from `25bcb8f` on (for
+gen.md and the earlier passes).
+
+### Notes (not blocking)
+
+- **P10-N1.** read-3a's `run repeats` scores units over kits without a
+  seen count; it is exam-1's rule (pass 4 of exam-1.review.md, P4-F3).
+  The round records of the job keep their `seen` per line.
+- **P10-N2.** docs/exam.md step 6 asks for a cap the owner approved;
+  with read-3a a round stops at the first run the cap refuses, so a cap
+  that leaves no reserve for the last kit fails the job after spending
+  on the others. The text already says a run held back fails the job; it
+  could say that the cap should cover all the kits of the seed with the
+  reserve (the bound of one request) on top.
+- **P10-N3.** CLAUDE.md now says, in one line, "every score line carries
+  [provenance]" (read-3a) and describes `specfirst exam ... holds its log
+  to counts`; the exam's log prints no score line and so names no
+  provenance, which is right for counts only. No change asked.
+
+### What the signature would cover
+
+The merge `25bcb8f` as it bears on exam-2's code, workflow and texts, and
+`261c553` (no file of exam-2). Not the clean-clone gates, nor the
+author's `make test` on `261c553` (queued).
+
+Verdict (pass 10): not signed

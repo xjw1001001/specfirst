@@ -25,7 +25,7 @@ done the job reports which step is missing, writes no kit and ends well.
 | seed files | `exam.seeds`, `kits/seeds/` | `keygen`, `recipient`, `encrypt` (age, ASCII armored, through pyrage; `--new` draws the seed in memory, so no plaintext seed file exists); the index `seeds.yaml` (recipient; per name a split, the seed's SHA-256, its kits and a sealed seed's one freeze in the round record's form, written once; a sealed seed is no other seed of the index); `open_seed` decrypts in memory with SPECFIRST_SEED_KEY and holds the seed to the index |
 | no plaintext in git | `seeds.problems`, `seeds.history_problems`, `specfirst exam check [--history]` | every maintained file, whole, line by line and each run of a seed's alphabet inside a line, against the SHA-256 of every seed of the index and of every seen kit's seed, and each run as the set seed of a seen kit; with `--history`, every blob of every commit; no private age key; the folder holds the files the index lists and the README |
 | the job's steps | `exam.job`, `specfirst exam kits\|round\|record\|log` | kits: decrypt, refuse, write the kits outside every checkout; round: the API reader on them under a cap, the harness's output to a file; record: one round record of #47 per unit, its content check twice; log: the job's log read again |
-| refusals | `job.refusals`, `job.recorded` | before any kit: a train kit, a seen kit, fewer than 5 kits, a round number already recorded, a sealed seed without a freeze tag or under another freeze than its own, a tag with a dev or test seed or of another form, one seed under a sealed name and another, a sealed seed while `job.SEALED_WAITS` names ADR-037 decision 13, a second sealed exam of a freeze; after the round, no record of a sealed round that scores no line, or of a line with some of the kits |
+| refusals | `job.refusals`, `job.recorded` | before any kit: a train kit, a seen kit, fewer than 5 kits, a round number already recorded, a sealed seed without a freeze tag or under another freeze than its own, a tag with a dev or test seed or of another form, one seed under a sealed name and another, a sealed seed whose code (fail closed: every path but docs/, kits/, tests/, scripts/, the rest of .github/ and the top folder's files other than pyproject.toml; and the unit hashes) is not that of its freeze tag's commit (review N9; until 2026-12-11 a sealed seed while `job.SEALED_WAITS` named ADR-037 decision 13), a second sealed exam of a freeze; after the round, no record of a sealed round that scores no line or names a hash other than its freeze's, or of a line with some of the kits |
 | N5 of read-1e | `seeds.kits_problems`, `seeds.freeze_problems` | the kits of a seed and a sealed seed's freeze, written once; a freeze has one sealed seed: two rounds' kit sets are equal or share no kit, with no ledger beside the sealed seeds |
 | counts only | `job.LINE_FORMS`, `job.say_checked`, `job.log_problems` | each line has a form of fixed words, integers, amounts and labels; it and each label go through #47's `roundcheck.why` against the kits' content, plus a block list of the seed's lines and the kits' seeds and IDs; a failing line is withheld and fails the job; the mask commands go to descriptor 3, past the log file |
 | not run | `job.not_run` | no recipient or no seed, no secret: a notice and a line each, no kit, exit 0; later steps say "not run" |
@@ -165,10 +165,13 @@ SEALGATE PASS
 ```
 
 The records of the dev round score no line: each of the five runs is left
-out as `set_unknown`, since the API reader's `api.json` does not yet name its
-input selection (see Limits). The round step's "5 scored" is the harness's
-count of answers scored; the record's lines need the selection too. So the
-gate holds `job.SEALED_WAITS` set, and a sealed exam is refused.
+out as `set_unknown`, since the API reader's `api.json` did not yet name its
+input selection. The round step's "5 scored" is the harness's count of
+answers scored; the record's lines need the selection too. So the gate held
+`job.SEALED_WAITS` set, and a sealed exam was refused. That was before the
+merge of main `a9f80b1` (read-3a); since then each record scores a line,
+the wait is lifted and a sealed exam is held to the code of its freeze
+(below, "The merge of main a9f80b1 and pass 10").
 
 The three test files of exam-2 and the light checks on the same tree:
 
@@ -211,7 +214,7 @@ SEALGATE FAIL
 
 The planted round now takes the cap of read-2c's gate, USD 10
 (`sealgate.CAP_USD`; nothing is spent), docs/exam.md says in step 6 which cap
-starts a run, and lesson 151 says why the light tests missed it (the unit
+starts a run, and lesson 176 says why the light tests missed it (the unit
 test of the round step stubs `ledger.run_round`).
 
 (Long problem lines shortened with "..." here; the gate log holds them whole.)
@@ -267,8 +270,8 @@ answered in the code, its plant and the documents:
 | N8 | the acceptance test finds a seed once the index has one (the plants above show it) | - |
 | N9 | decision 16 and the limit: a sealed exam runs main as it is | - |
 
-Lessons 152 (a check of what a program shows reads the process's output) and
-153 (one form, one constant).
+Lessons 177 (a check of what a program shows reads the process's output) and
+178 (one form, one constant).
 
 The second review (pass 2 of docs/reports/exam-2.review.md, on a200136)
 judged F1 to F6, F8 and the notes fixed and planted, F7 partly, and did not
@@ -281,7 +284,7 @@ sign for one new finding; its notes follow it:
 | P2-N2 a seed the check cannot find in a line | `encrypt` refuses a seed that is not one line of 32 or more of A-Z a-z 0-9 _ - | a seed with spaces, of two lines, with dots |
 | P2-N3 a shallow clone | `exam check --history` fails on a shallow clone | a clone of depth 1 |
 | P2-N4 the gate's processes | the driver refuses another tree's specfirst; decision 15 states that the gate calls the steps' functions and the review ran the scripts word for word | - |
-| P2-N5 the acceptance on a hand-made record | stated in decision 16, for the day `job.SEALED_WAITS` is lifted | - |
+| P2-N5 the acceptance on a hand-made record | stated in decision 16, for the day `job.SEALED_WAITS` is lifted; done with the amendment of 2026-12-11 (pass 10): the gate runs a sealed round and refuses a second exam on its records | - |
 | P2-N6 the key on a screen | docs/exam.md step 3: `gh secret set ... < key file`, never `cat` in the app's Terminal panel | - |
 
 The gate's check of the workflow alone, and the three test files, on the
@@ -312,12 +315,12 @@ findings:
 | Finding | Change | Planted (R5) |
 | --- | --- | --- |
 | P3-F1 any SHA passes as a pin; the action steps are free | each action is its reviewed pin (`workflow.CHECKOUT_USES`, `UPLOAD_USES`); the steps are `workflow.STEPS`, in order, each once | the checkout and the upload pinned to other commits, a second checkout, no checkout, two scripts swapped |
-| P3-F2 scripts compared with line ends folded | every `run` is compared character for character; lesson 154 | `exec 3>&1` joined to the next line; a line end before the `2>&1 \| tee` of the kits, the round and the record |
+| P3-F2 scripts compared with line ends folded | every `run` is compared character for character; lesson 179 | `exec 3>&1` joined to the next line; a line end before the `2>&1 \| tee` of the kits, the round and the record |
 | P3-N1, P3-N2 YAML tricks, a secret in a step's name | none: GitHub refuses such a file, and masks a secret no code receives | - |
 | P3-N3 the test of one constant | the test reads the module's source for the import and `TAG = FREEZE` | - |
 | P3-N4 a seed glued to other characters | a seed file's seed is 64 hexadecimal digits on one line, which the check finds glued to anything | a seed glued on both sides; seeds of other forms refused |
 | P3-N5 `gh` is not in WSL here | docs/exam.md step 3: the editor route first, `gh` where it is installed | - |
-| P3-N6 old lesson numbers in passes 1 and 2 | the reviews' texts stay as written: their lessons 133, 134 and 135 are now 151, 152 and 153 | - |
+| P3-N6 old lesson numbers in passes 1 and 2 | the reviews' texts stay as written: their lessons 133, 134 and 135 are 176, 177 and 178 (151 to 153 before the merge of main a9f80b1) | - |
 | P3-N7 main moved | merged again before the gates of the final commit | - |
 
 The gate's check of the workflow alone, and the three test files, on the
@@ -441,6 +444,64 @@ later pass (each would change docs/exam.md, and none breaks a goal of #57):
 | P9-N2 the `gh` route's path | `~/specfirst-exam.key` is WSL's path, and gh is not in WSL here: in another shell the redirect fails and nothing is set (fails safe); a shell or a placeholder would say it |
 | P9-N3 an encrypted vault cache on C: | step 3 b allows one (a client locked by the typed master password); the texts that say "no file of this PC" or "away from the machine" could say that such a vault counts as no key there |
 
+## The merge of main a9f80b1 and pass 10 (2026-12-11)
+
+`25bcb8f` merges main `a9f80b1` (catalog-4a, methods #32, ops' four slots,
+read-3a) and `c1216c9` main `8f37da8` (docs, four BACKLOG records); the
+conflicts kept both sides (docs/reports/exam-1.md, "The merge of
+catalog@4"). This track's lessons 149 to 154 are now 174 to 179; the texts
+here cite the new numbers, the review passes and docs/state/gen.md keep the
+old ones as written.
+
+The tenth review (pass 10, on `261c553`) did not sign. read-3a carries out
+ADR-037 decision 13: an API run writes run.json with its input selection
+and unit hashes, so each record of the job's dev round scores a line, and
+by decision 14 the gate's check of the job then fails ("a record scores the
+API reader's runs: lift job.SEALED_WAITS"). The light tests did not see it
+(lesson 180). The base session chose, for the owner, to lift the wait on
+one condition: never without review N9, a sealed round held to its freeze
+tag's commit, in the same change. It then asked that the scorer be held
+too (the amendment's text was committed alone as `7549560` for it to read),
+and approved the text with one change: the held paths fail closed (ADR-041,
+the amendment of 2026-12-11).
+
+| Finding or note | Change | Planted first |
+| --- | --- | --- |
+| P10-F1 the wait is over by the merge | `job.SEALED_WAITS` and its refusal removed; `specfirst.exam.freeze`: `exam kits` refuses a sealed seed whose tag the repository lacks, or whose code is not that of the tag's commit: every held path, fail closed (all but docs/, kits/, tests/, scripts/, the rest of .github/ and the top folder's files other than pyproject.toml, the base session's change on approving the text; what `pip install -e .`, a system or an editor leave aside), then the unit hashes, the core reader, the machine; `exam record` checks the parts again and the hashes the records name, and keeps no record of the round that fails; the gate's dev records must each score a line; the gate runs a sealed round on a scratch tag; ADR-041 amended (7549560, the base session's ask to hold the scorer too: item 4 says why main is held to the tag rather than the tag checked out), docs/exam.md steps 5 and 6 and "The limit, stated", the job's docstring, exam.yml's header comment | tags whose commit changes a unit's skill, the machine, the scorer (in no unit's hash), a lock of env/, the workflow, third_party/sources.yaml, a folder no list names; a tag of changes to unheld paths only (no difference); a folder added to the checkout, a held file deleted; a tag the repository lacks, a branch of the tag's name; a record with another hash; an install's metadata, a cache, an editor's file and CRLF line ends that must not count: tests/unit/test_exam_freeze.py fails with no file compared, with a list that fails open, with every path held, with what a tool leaves counted, with the checkout's untracked files not read, on a check that finds nothing and on one that reads any ref (below); the gate's plants below |
+| P10-F2 lessons cited by their old numbers | 151 to 154 -> 176 to 179 in this report; docs/state/exam.md says it once | - |
+| P10-N1 `run repeats` without a seen count | exam-1's P4-F3: each line of a unit says "seen k of n kits" | in exam-1's report |
+| P10-N2 a round stops at the first run the cap holds back | docs/exam.md step 6: a cap covers every kit with the reserve on top | - |
+| P10-N3 CLAUDE.md on provenance | no change asked | - |
+
+The tests of the freeze, then the same with each guard broken in turn
+(`freeze` patched in a script outside the checkout, rule R5):
+
+```text
+$ ruff check src/specfirst/exam tests/unit/test_exam_freeze.py tests/unit/test_exam_job.py
+All checks passed!
+$ pytest -q tests/unit/test_exam_freeze.py tests/unit/test_exam_job.py
+39 passed in 335.39s (0:05:35)
+== no file compared (the unit hashes alone)
+5 failed, 5 passed (a unit, the machine, code in no unit's hash, a record, the checkout's own paths)
+== held by a list, fail open (the list before the base session's change)
+3 failed, 7 passed (held fails closed, code in no unit's hash, the checkout's own paths)
+== every path held, docs/ and kits/ too
+4 failed, 6 passed (held fails closed, an unheld path, the checkout's own paths, every line named)
+== what a tool leaves counted
+1 failed, 9 passed (the checkout's own paths)
+== the checkout's untracked files not read
+1 failed, 9 passed (the checkout's own paths)
+== a check that finds nothing
+6 failed, 4 passed
+== a freeze read from any ref, not only a tag
+1 failed, 9 passed (a tag the repository does not hold)
+```
+
+An earlier form of `record_problems` compared the checkout's files with the
+tag's and also asked for the core reader and the machine, which only a
+record names: every sealed record would have been refused. The test of a
+record found it before the commit.
+
 ## The gate on clean clones
 
 `scripts/clean_clone_gate.sh` on 0f15048, before the review's changes (one
@@ -467,19 +528,20 @@ job 107 s). The gates of the final commit follow below.
   editor, clipboard history off, a private window of the browser, the
   clipboard overwritten at once) and
   delete the file; encrypt seeds with `--new`.
-- No sealed exam before ADR-037 decision 13 is on main; the job refuses one
-  until then, and a dev or test exam gives counts of runs only.
+- A sealed exam needs its freeze tag first: tag the commit of main that
+  freezes the reader and push the tag (docs/exam.md, step 5). The job holds
+  main's units to that commit's, so run the sealed exam before main changes
+  a unit; a later change of any unit needs a new freeze and a new sealed
+  seed.
 - An exam's round records come back as the artifact `exam-rounds`; they
   are committed into docs/rounds/ by hand, and that commit is what refuses
   a second sealed exam of the freeze.
 
 ## Limits
 
-- The reader of the job is the API reader. Its `api.json` does not yet name
-  its input selection and unit hashes (ADR-037, decision 13), so
-  `rounds.make` counts each run of the job as `set_unknown` and a record of
-  the job scores no line. The read track owns that change; the job, the
-  records and their checks are in place for it.
+- The reader of the job is the API reader; since read-3a its run.json names
+  its input selection and unit hashes (ADR-037, decision 13), and a record
+  scores only the runs whose hashes are the checkout's.
 - The owner holds the key: the job keeps seeds, kits and gold from agents
   and contributors, not from the owner, and trusts GitHub's hosted runner
   and the owner's own Windows session while steps 2 and 3 run.
@@ -487,7 +549,15 @@ job 107 s). The gates of the final commit follow below.
   theirs too, and so would the key on the clipboard or in its history, an
   editor's files or a browser's saved session (docs/exam.md, step 3,
   leaves none).
-- A sealed exam runs main as it is, not the commit of its freeze tag.
+- A sealed exam runs main as it is, held to the code of its freeze tag's
+  commit, fail closed: every path but docs/, kits/, tests/, scripts/, the
+  rest of .github/ and the top folder's files other than pyproject.toml,
+  and the hashes of ADR-031 as a second guard. Not held: those, the
+  runner's image
+  and its Python, a tag on a commit that does not hold what was meant, and
+  a tag moved after the freeze (a ruleset that protects tags is the owner's
+  setting; the base session puts it to the owner). Any code merged into
+  main after the tag stops that freeze's sealed exam.
 - A seed found in the history stops every exam until the owner has the
   history rewritten.
 - A second sealed exam is refused only once the first one's records are

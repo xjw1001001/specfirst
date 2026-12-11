@@ -831,6 +831,7 @@ items:
       text: '`exclude_screen_failures`: "screen failures are excluded fro'
       evidence:
       - entry: pop.adsl.subjects
+      - study: cdiscpilot01
     23f2ee80c1e8:
       text: '`randomized_or_dosed`: "all randomized subjects and all trea'
       evidence:
@@ -852,6 +853,7 @@ items:
       text: 'SAP: the section on analysis datasets or on analysis populat'
       evidence:
       - entry: pop.adsl.subjects
+      - study: cdiscpilot01
     7b6f547ac942:
       text: Do not decide the rule from the number of records of a refer
       evidence:

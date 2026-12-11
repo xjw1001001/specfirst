@@ -35,7 +35,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
-from specfirst.gen import gate2
+from specfirst.gen import gate2, splits
 from specfirst.gen import kits as genkits
 from specfirst.harness import (
     api,
@@ -326,7 +326,7 @@ def repeats_check(root: Path, out: Out) -> bool:
     whole = order == [(number, condition, kit) for number in range(REPEATS)
                       for condition in CONDITIONS for kit in ids]
     found = repeats.summary(repeats.collect(root, [_scratch() / "rounds" / "repeats"],
-                                            _scratch() / "kits"))
+                                            _scratch() / "kits"), splits.load(root))
     said = repeats.lines(found)
     for line in said:
         out(line)

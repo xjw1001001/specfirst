@@ -11,17 +11,24 @@ the job, counts only (issue #57; docs/decisions/ADR-041.md, decisions 10 to 16).
                  which step is missing, writes no kit and ends well; a wrong key fails
     refusals     each refusal before any kit is written: a train kit, a seen kit, fewer
                  than five kits, a round number already recorded, a sealed seed without a
-                 freeze tag or under another, a tag with a dev seed, a sealed exam while a
-                 record scores no API run, one seed under two names, and a second sealed
-                 exam of a freeze once its record is committed (the acceptance)
+                 freeze tag or under another, a tag with a dev seed, a sealed seed whose
+                 code is not that of its freeze tag's commit (a unit's skill changed, the
+                 scorer changed, a folder on one side only, a tag the repository lacks;
+                 review N9), one seed under two names, and a second sealed exam of a
+                 freeze once its record is committed (the acceptance)
     the job      the steps of the workflow, each a process of its own whose output
                  (stdout and stderr) is the log, as `2>&1 | tee` makes it: five dev kits
                  of a throwaway seed, the round through a planted API, the round records
                  of #47 after their content check; the log passes #47's content check
                  (the acceptance), the seed's mask commands go past it, and a planted line
                  of each kind fails it without repeating what it holds, a line printed
-                 past the job's printer too; a record that scores an API run lifts the
-                 wait of sealed exams (job.SEALED_WAITS), and none keeps it
+                 past the job's printer too; each record of the dev round scores a line.
+                 Then a sealed round of the throwaway sealed seed, on a scratch repository
+                 whose freeze tag holds the checkout's code: its records kept, each
+                 sealed with the tag; the same runs against a tag whose commit changes
+                 the scorer keep none (review N9); a second sealed exam of the freeze
+                 refused on the records the job wrote (the acceptance, review P2-N5); its
+                 log passes #47's content check (ADR-041, the amendment of 2026-12-11)
     workflow     .github/workflows/exam.yml against its rules, and a plant per rule this
                  part adds
 
@@ -46,6 +53,7 @@ from pathlib import Path
 
 import yaml
 
+from specfirst.exam import freeze as freezes
 from specfirst.exam import job, seeds, workflow
 from specfirst.gen import kits as genkits
 from specfirst.gen import splits
@@ -130,6 +138,48 @@ def _state(name: str = "state", seeded: bool = True) -> tuple[Path, dict[str, st
             seeds.encrypt(folder, "dev-1", "dev", str(_seed_file("dev.seed", DEV)), DEV_KITS)
         _STATE[key] = {seeds.KEY_VARIABLE: identity}
     return folder, _STATE[key]  # type: ignore[return-value]
+
+
+def _git(folder: Path, *words: str) -> None:
+    """git in a scratch repository of the gate, never the caller's (lesson 98)."""
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update({"GIT_AUTHOR_NAME": "gate", "GIT_AUTHOR_EMAIL": "test@example.invalid",
+                "GIT_COMMITTER_NAME": "gate", "GIT_COMMITTER_EMAIL": "test@example.invalid",
+                "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
+    subprocess.run(["git", *words], cwd=folder, env=env, check=True, capture_output=True)
+
+
+SCORER = "src/specfirst/score/rounds.py"  # a file of the scorer, in no unit's hash
+
+
+NEW_PART = "added-folder/README.md"  # a folder freeze.NAMED does not name: held all the same
+
+
+def _freeze_repo(root: Path, name: str = "freeze", change: str | None = None) -> Path:
+    """A scratch repository with the checkout's held paths (`freeze.held_paths`) in one
+    commit, tagged FREEZE (review N9): as they are; with a line added to the skill of UNIT
+    (`change="unit"`) or to a file of the scorer (`change="scorer"`); with a file in a
+    folder the checkout lacks (`change="new"`); or with no tag (`change="none"`)."""
+    folder = _scratch() / name
+    if f"repo:{name}" not in _STATE:
+        folder.mkdir(parents=True)
+        for relative in freezes.held_paths(root):
+            (folder / relative).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / relative, folder / relative)
+        changed = {"unit": f"skills/{UNIT}/SKILL.md", "scorer": SCORER,
+                   "new": NEW_PART}.get(str(change))
+        if changed:
+            path = folder / changed
+            path.parent.mkdir(parents=True, exist_ok=True)
+            added = b"\n# A line the checkout does not have.\n"
+            path.write_bytes((path.read_bytes() if path.exists() else b"") + added)
+        _git(folder, "init", "-q", "-b", "main")
+        _git(folder, "add", "-A")
+        _git(folder, "commit", "-q", "-m", "the freeze")
+        if change != "none":
+            _git(folder, "tag", FREEZE)
+        _STATE[f"repo:{name}"] = True
+    return folder
 
 
 # ---- seeds --------------------------------------------------------------------------------
@@ -346,28 +396,39 @@ def refusals_check(root: Path, out: Out) -> bool:
          "exam: refused: the seed sealed-1 serves another freeze"),
         ("a freeze tag with a dev seed", "dev-1", None, None, FREEZE, "1",
          "exam: refused: a freeze tag is for a sealed seed only"),
-        ("a sealed exam while a record scores no API run", "sealed-1", None, None, FREEZE,
-         "1", job.WAITS),
+        ("a sealed exam whose unit differs at its freeze tag's commit (review N9)",
+         "sealed-1", "unit", None, FREEZE, "1",
+         f"exam: refused: the unit {UNIT} differs from the freeze {FREEZE}"),
+        ("a sealed exam whose scorer differs at its freeze tag's commit, in no unit's "
+         "hash (review N9)", "sealed-1", "scorer", None, FREEZE, "1",
+         f"exam: refused: src/ differs from the freeze {FREEZE}"),
+        ("a sealed exam whose freeze tag holds a folder the checkout lacks, one the "
+         "freeze does not name (fail closed, review N9)", "sealed-1", "new", None, FREEZE,
+         "1", f"exam: refused: {freezes.OTHER} differs from the freeze {FREEZE}"),
+        ("a freeze tag the repository does not hold (review N9)", "sealed-1", "no tag",
+         None, FREEZE, "1", f"exam: refused: the freeze {FREEZE} is no tag of the "
+         "repository"),
         ("the sealed seed also a dev seed (an index written by hand)", "sealed-1", "twice",
          None, FREEZE, "1", "exam: refused: the seed sealed-1 is also the seed dev-2 of the "
          "index"),
-        ("a second sealed exam of the freeze, its record committed (acceptance; the wait "
-         "lifted)", "sealed-1", "lifted", None, FREEZE, "4",
+        ("a second sealed exam of the freeze, its record committed (acceptance)",
+         "sealed-1", "recorded", None, FREEZE, "4",
          f"exam: refused: a sealed round of the freeze {FREEZE} exists (1 record)"),
     )
     good = True
     saved = seeds.load(state)
-    waits = job.SEALED_WAITS
+    repos = {"unit": ("freeze-unit", "unit"), "scorer": ("freeze-scorer", "scorer"),
+             "new": ("freeze-new", "new"), "no tag": ("freeze-none", "none")}
     for number, (name, seed, kits, rows, freeze, round_text, expected) in enumerate(cases):
-        job.SEALED_WAITS = None if kits == "lifted" else waits
-        if kits == "lifted":
+        repo = _freeze_repo(root, *repos.get(str(kits), ("freeze", None)))
+        if kits == "recorded":
             _record(state, UNIT, 3, "sealed", FREEZE)
         elif kits == "twice":
             index = seeds.load(state)
             index["seeds"]["dev-2"] = {**index["seeds"]["dev-1"],
                                        "sha256": index["seeds"]["sealed-1"]["sha256"]}
             seeds.write(state, index)
-        elif kits is not None:
+        elif isinstance(kits, list):
             index = seeds.load(state)
             index["seeds"][seed]["kits"] = kits
             seeds.write(state, index)
@@ -375,12 +436,11 @@ def refusals_check(root: Path, out: Out) -> bool:
         printed: list[str] = []
         folder = _scratch() / f"refused-{number}"
         code = job.write_kits(root, seed, folder, freeze, printed.append, environ,
-                              round_text, state)
+                              round_text, state, repo=repo)
         hit = code == 1 and expected in printed and not folder.exists()
         good = _holds(out, f"{name}; no kit written", [expected] if hit else printed,
                       expected) and good
         seeds.write(state, saved)
-    job.SEALED_WAITS = waits
     splits.write(state, [])
     shutil.rmtree(state / job.ROUNDS)
     return good
@@ -410,14 +470,16 @@ if step == "kits":
     with open(given["masks"], "a", encoding="ascii") as masks:
         code = job.write_kits(root, given["name"], Path(given["out"]), given["freeze"],
                               print, None, given["round"], Path(given["state"]),
-                              lambda line: masks.write(line + "\n"))
+                              lambda line: masks.write(line + "\n"),
+                              Path(given["repo"]) if given.get("repo") else None)
 elif step == "round":
     folders = job.kit_folders(Path(given["kits"]))
     code = job.run_round(root, given["round"], Path(given["kits"]), Path(given["work"]),
                          given["cap"], print, "live", sealgate._replies(root, folders))
 else:
     code = job.record_round(root, given["round"], Path(given["kits"]), Path(given["work"]),
-                            Path(given["out"]), given["freeze"], print)
+                            Path(given["out"]), given["freeze"], print,
+                            Path(given["repo"]) if given.get("repo") else None)
     if given.get("past_the_printer"):
         print(genkits.read_manifest(job.kit_folders(Path(given["kits"]))[0])["id"])
 sys.exit(code)
@@ -478,22 +540,22 @@ def job_check(root: Path, out: Out) -> bool:
     written = sorted(records.rglob("round-*.json"))
     good = _passes(out, f"exam record: {len(written)} round records, written once",
                    [] if code == 0 and written else text.splitlines()[-2:]) and good
-    scored = False
+    unscored = []
     for path in written:
         record = json.loads(path.read_text(encoding="ascii"))
-        scored = scored or bool(record["lines"])
+        if not record["lines"]:
+            unscored.append(f"{record['unit']} scores no line")
         out(f"    {path.relative_to(records).as_posix()}: split "
             f"{record['conditions']['split']}, freeze {record['conditions']['freeze']}, "
             f"{record['kits']['count']} kits, {len(record['lines'])} lines, left out "
             f"{job.left_out(record)} (set_unknown {record['left_out']['set_unknown']})")
         good = _passes(out, "    #47's check of a committed record",
                        rounds.content_problems(record)) and good
-    good = _passes(out, "a sealed exam waits while no record scores an API run "
-                   f"(job.SEALED_WAITS: {job.SEALED_WAITS})",
-                   [] if scored != bool(job.SEALED_WAITS) else [
-                       "a record scores the API reader's runs: lift job.SEALED_WAITS" if scored
-                       else "no record scores an API run: job.SEALED_WAITS names the wait"]
-                   ) and good
+    # ADR-041, decision 14 as amended on 2026-12-11: the wait of sealed exams is lifted
+    # because the job's records score the API reader's runs; a record that scores none
+    # would make a sealed exam close its freeze for no score.
+    good = _passes(out, "each record of the dev round scores a line (a sealed exam is "
+                   "worth its freeze)", unscored if written else ["no record"]) and good
     for line in log.splitlines():
         out(f"  | {line}")
     mask_lines = masks.read_text(encoding="ascii").splitlines() if masks.exists() else []
@@ -512,7 +574,86 @@ def job_check(root: Path, out: Out) -> bool:
     good = _holds(out, "a kit ID printed past the job's printer, in the output of its "
                   "process", job.log_problems(log + text, secrets, content),
                   "holds a kit ID") and good
-    return _log_plants(out, log, secrets, content, folders) and good
+    good = _log_plants(out, log, secrets, content, folders) and good
+    return _sealed_round(root, out, state, environ) and good
+
+
+def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) -> bool:
+    """A sealed round (review P2-N5 and N9; ADR-041, the amendment of 2026-12-11): the
+    throwaway seed `sealed-1` and its freeze FREEZE, a tag of a scratch repository that
+    holds the checkout's code. Its records are kept, each sealed with the tag; the same
+    runs against a tag whose commit changes the scorer keep none; a second sealed exam of the
+    freeze is refused on the records the job wrote; its log passes #47's content check."""
+    from specfirst.score import rounds
+
+    repo, other = _freeze_repo(root), _freeze_repo(root, "freeze-scorer", "scorer")
+    kits, work = _scratch() / "sealed-kits", _scratch() / "sealed-work"
+    records, refused = _scratch() / "sealed-rounds", _scratch() / "sealed-rounds-refused"
+    masks = _scratch() / "sealed-masks.txt"
+    out("  a sealed round:")
+    log = ""
+    code, text = _step(root, "kits", {"name": "sealed-1", "out": str(kits), "freeze": FREEZE,
+                                      "round": "2", "state": str(state), "masks": str(masks),
+                                      "repo": str(repo)}, environ)
+    log += text
+    folders = job.kit_folders(kits)
+    good = _passes(out, f"exam kits: {len(folders)} sealed kits written, the code that of "
+                   f"the freeze {FREEZE}",
+                   [] if code == 0 and len(folders) == len(KITS) and {
+                       genkits.read_manifest(folder)["split"] for folder in folders} == {
+                       "sealed"} and f"exam: the code is that of the freeze {FREEZE}"
+                   in text.splitlines() else text.splitlines()[-3:])
+    code, text = _step(root, "round", {"kits": str(kits), "work": str(work), "round": "2",
+                                       "cap": CAP_USD}, {})
+    log += text
+    good = _passes(out, "exam round: the sealed kits through a planted API",
+                   [] if code == 0 else text.splitlines()[-2:]) and good
+    code, text = _step(root, "record", {"kits": str(kits), "work": str(work),
+                                        "out": str(records), "round": "2", "freeze": FREEZE,
+                                        "repo": str(repo)}, {})
+    log += text
+    written = sorted(records.rglob("round-*.json"))
+    problems = [] if code == 0 and written else text.splitlines()[-2:]
+    for path in written:
+        record = json.loads(path.read_text(encoding="ascii"))
+        conditions = record["conditions"]
+        out(f"    {path.relative_to(records).as_posix()}: split {conditions['split']}, "
+            f"freeze {conditions['freeze']}, {record['kits']['count']} kits, "
+            f"{len(record['lines'])} lines")
+        if (conditions["split"], conditions["freeze"]) != ("sealed", FREEZE) or not record[
+                "lines"] or rounds.content_problems(record):
+            problems.append(f"{record['unit']}: not a sealed record of {FREEZE} with a line")
+    good = _passes(out, f"exam record: {len(written)} sealed round records, kept",
+                   problems) and good
+    code, text = _step(root, "record", {"kits": str(kits), "work": str(work),
+                                        "out": str(refused), "round": "2", "freeze": FREEZE,
+                                        "repo": str(other)}, {})
+    differs = f"exam: refused: src/ differs from the freeze {FREEZE}"
+    kept = sorted(refused.rglob("round-*.json"))
+    good = _holds(out, "the same runs against a tag whose commit changes the scorer; no record "
+                  "kept", [differs] if code == 1 and not kept and differs in
+                  text.splitlines() else text.splitlines()[-3:], differs) and good
+    for path in written:
+        target = state / job.ROUNDS / path.relative_to(records)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+    code, text = _step(root, "kits", {"name": "sealed-1", "out": str(_scratch() / "again"),
+                                      "freeze": FREEZE, "round": "3", "state": str(state),
+                                      "masks": str(masks), "repo": str(repo)}, environ)
+    second = (f"exam: refused: a sealed round of the freeze {FREEZE} exists "
+              f"({len(written)} record{'' if len(written) == 1 else 's'})")
+    good = _holds(out, "a second sealed exam of the freeze, on the records the job wrote "
+                  "(acceptance)", [second] if code == 1 and second in text.splitlines()
+                  and not (_scratch() / "again").exists() else text.splitlines()[-3:],
+                  second) and good
+    shutil.rmtree(state / job.ROUNDS, ignore_errors=True)
+    for line in log.splitlines():
+        out(f"  | {line}")
+    secrets = job.secrets_of(root, "sealed-1", kits, environ, state)
+    checked = job.log_lines(log, secrets, job.content_of(root, folders))
+    return _passes(out, "the sealed round's log passes #47's content check, its mask "
+                   "commands past it", [] if checked[-1] == "exam: ok" and job.MASK not in log
+                   else checked) and good
 
 
 def _log_plants(out: Out, log: str, secrets: dict, content, folders: list[Path]) -> bool:
