@@ -547,7 +547,10 @@ def test_the_gate_checks_see_their_planted_defects(root, catalog, tmp_path):
     assert said[-1] == "identical hashes: 0 problems"
     said.clear()
     assert gate.probes_check(root, said.append, tmp_path, seeds) is True
-    assert sum(line.startswith("planted defect:") for line in said) == 3
+    # Four plants: no unit, so nothing to check (base, 2026-12-11), then the three of before.
+    assert sum(line.startswith("planted defect:") for line in said) == 4
+    assert any(line.startswith("planted defect: no unit, so no decision of the study to check: "
+                               "nothing to check: 0 decisions apply") for line in said)
     assert any("0 problems" in line for line in said)
 
 

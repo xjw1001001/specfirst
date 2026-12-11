@@ -692,7 +692,10 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   others; 133 s, 15 builds.
 - main c3ecbfc (read-1b, read-1c) merged as 21fe30e; make test 4 on
   b2fe3b0 cancelled after a minute so that one run (make test 5) covers
-  the merge.
+  the merge. make test 5 on a9290a7: 1 failed, 2961 passed; the failure
+  was `test_the_gate_checks_see_their_planted_defects`, which still counted
+  three plants of the probe check after 44f40f8 added a fourth (no unit);
+  the test now counts four and names the new one; make test 6 on the fix.
 - not mine, for base: `edit/rebuild.py` builds every grid from one event,
   so a rebuild of an m1 kit's folder would give its AE tables the order of
   the last grouping resolved (P4 builds through `gold.Workbench`, which has
@@ -873,9 +876,10 @@ How to run things:
 - After merging `main`: `make install` once; `specfirst doctor`.
 - `specfirst gate gen-2a` writes ten kits twice (20 builds, four at a
   time) and decides each again: about 15 minutes. `specfirst gate gen-1a`
-  takes about 20 minutes, nearly all of it CORE. Wrap every gate, test
-  suite or generator run in `flock /run/lock/specfirst-heavy.lock
-  <command>` (lesson 32).
+  takes about 20 minutes, nearly all of it CORE. A gate takes its slot of
+  the heavy lock itself; every other test suite or generator run goes
+  through `python -m specfirst.resources hold JOB -- CMD`, never `flock` by
+  hand (ADR-034 and its amendments; lesson 32).
 - One kit takes about a minute and a half without R. A kit that does not
   separate a decision the output reads is not written (no second vector).
 - `scripts/clean_clone_gate.sh <wp>` runs a gate on a clone under `/tmp`;
