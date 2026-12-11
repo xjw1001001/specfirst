@@ -684,3 +684,23 @@ def test_a_study_with_no_decision_or_no_pair_to_check_fails_the_probe_check():
         found = gate.nothing_to_check(entries, pairs)
         assert found == [f"nothing to check: {entries} decisions apply, {pairs} pairs of "
                          "alternatives"]
+
+
+def test_the_line_of_a_seed_counts_the_parts_of_a_probe_apart():
+    """The check of the probes on the 10 seeds of gen-1b printed "twin: 57 of 55 probes
+    logged": the twin of a study of the scope m1 logs the 55 needed probes and two parts of
+    a probe for the table by organ class and term (`present.part_name`). The line counts
+    the probes and gives the parts apart; a study of the slice has no part."""
+    def line(probe: str, family: str | None = None) -> dict:
+        return {"probe": probe, "detail": {"family": family} if family else {}}
+
+    twin = [line(f"p{n}") for n in range(55)] + [line("p0", "tfl-ae-soc-pt"),
+                                                 line("p1", "tfl-ae-soc-pt")]
+    visible = [line(f"p{n}") for n in range(27)] + [line("p0", "tfl-ae-soc-pt")]
+    said = gate.probes_line("gen-1b-1", 44, 76, len(twin), 55, twin, visible, 0)
+    assert said == ("seed gen-1b-1: 44 decisions apply, 76 pairs of alternatives; twin: 55 of "
+                    "55 probes logged and found in the data, and 2 parts of a probe for one "
+                    "table; visible: 27 probes logged and found, and 1 parts of a probe for "
+                    "one table; 0 problems")
+    slice_line = gate.probes_line("gen-2a-1", 22, 30, 28, 28, twin[:28], visible[:10], 0)
+    assert "parts" not in slice_line and "twin: 28 of 28 probes" in slice_line

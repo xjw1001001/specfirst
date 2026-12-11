@@ -894,6 +894,24 @@ def planted_probe_defects(out: Out, catalog: catalogs.Catalog, design: dict, log
     return True
 
 
+def probes_line(seed: str, entries: int, pairs: int, checked: int, needed: int,
+                twin: list[dict], visible: list[dict], problems: int) -> str:
+    """The line of one seed. A line of the log for the part of a probe for one table (detail
+    `family`, `present.part_name`) is counted apart from the probes: in a study of the scope
+    m1 the twin logs the needed probes and two such parts, and a count of lines alone read
+    "57 of 55 probes"."""
+    def parts(lines: list[dict]) -> int:
+        return sum(1 for record in lines if "@" in present.part_name(record))
+
+    def besides(count: int) -> str:
+        return f", and {count} parts of a probe for one table" if count else ""
+
+    return (f"seed {seed}: {entries} decisions apply, {pairs} pairs of alternatives; twin: "
+            f"{checked - parts(twin)} of {needed} probes logged and found in the data"
+            f"{besides(parts(twin))}; visible: {len(visible) - parts(visible)} probes logged "
+            f"and found{besides(parts(visible))}; {problems} problems")
+
+
 def probes_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SEEDS) -> bool:
     """probes.jsonl shows a probe in the twin for every pair of alternatives of the slice."""
     catalog = catalogs.load(catalogs.default_dir(root))
@@ -925,10 +943,8 @@ def probes_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SE
                   if probe not in probes.NOT_PLANTABLE]
         entries = probes.slice_entries(catalog, design, units)
         problems += nothing_to_check(len(entries), pairs)
-        out(f"seed {seed}: {len(entries)} decisions apply, "
-            f"{pairs} pairs of alternatives; twin: {checked} of {len(needed)} probes logged and "
-            f"found in the data; visible: {len(visible)} probes logged and found; "
-            f"{len(problems)} problems")
+        out(probes_line(seed, len(entries), pairs, checked, len(needed),
+                        [r for r in log if r["data"] == "twin"], visible, len(problems)))
         out(f"  planted for: {present.planted_for(log)}")
         for problem in problems[:15]:
             out(f"  {problem}")
