@@ -294,7 +294,7 @@ def test_a_process_left_behind_keeps_neither_slot(clean_clone):
 
 @needs_eight
 def test_the_script_and_its_gate_run_on_the_processors_of_the_slot(clean_clone, every_processor):
-    assert len(every_processor) > 8  # the script does not start on 4-7
+    assert len(every_processor) >= 8  # the script does not start on 4-7 (review J1 of pass 4)
     env = clean_clone
     seen = env.tmp / "cpus"
     path, commit = env.repository(gate=f"grep Cpus_allowed_list /proc/self/status > '{seen}'")
