@@ -21,7 +21,11 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   docs/lessons.md (keep both, renumber exam's lessons after main's last)
   and env/engines.json (generated: `specfirst engines manifest --write`
   after the merge); src/ and tests/ merge without a conflict. Main
-  2ef068f (docs only) changes none of that.
+  2ef068f (docs only) and 40d4b1d (ops: four slots of the heavy lock)
+  change none of that. Once main is merged, no slot is taken by hand:
+  `specfirst gate`, `specfirst build`, scripts/clean_clone_gate.sh and
+  `python -m specfirst.resources hold JOB -- CMD` take a free one of the
+  four themselves (ADR-034, second amendment).
 - The base session's rule for every track (2026-12-09): a merge of main
   whose new commits touch only docs/ (not docs/rounds/), CHANGELOG.md or
   PLAN.md, with no conflict outside docs/state/ and docs/lessons.md, needs
