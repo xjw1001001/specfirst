@@ -611,6 +611,16 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   `terms.CT`. The structural probes `end_of_treatment_visit_shown` and
   `pvalue_column_shown` have a finder that finds nothing to find, as
   `output_shape` (P4 holds what they separate).
+- The slice kits keep their bytes (base, 2026-12-11): the compare of the
+  kits gen-2a 1 to 10, main 40d4b1d against a4e8a09, found 34 of 1326
+  files changed, all text from f6dc328 (`scope` in the slice manifests,
+  the note of `pop.safety.rule` in `probes.REACHES`, `verify.NO_PROBE`).
+  Fixed in 1bc14a5 (base's choice A): no scope for the slice, the texts of
+  gen-2a for the slice, `NO_PROBE_M1` and REACHES_M1's own row of
+  `pop.safety.rule` for m1, a unit test that pins them. The compare runs
+  again now (`differ: 0` wanted) and once more after gen-3b is on main;
+  outputs in docs/reports/gen-2c.md. Heavy jobs only through `python -m
+  specfirst.resources hold` from the merge of 40d4b1d (ops-1, four slots).
 - P3 on the layers of SME-85 (ADR-048, amendment of gen-2c, 2026-12-10,
   approved by base for the owner): a column is used when SME-85's rule
   (ADR-046 decision 1, track rounds) puts it in the layer printed or used;
