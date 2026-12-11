@@ -408,7 +408,10 @@ def core_workers(available_mb: int | None = None, processors: int | None = None)
     if available_mb is None:
         available_mb = available_memory_mb()
     if processors is None:
-        processors = os.cpu_count() or 1
+        # The processors this process may run on: those of its slot of the heavy lock (item 3
+        # of the second amendment of ADR-034, review H4), not those of the machine.
+        processors = (len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity")
+                      else os.cpu_count() or 1)
     by_rule = MAX_WORKERS // cdisccore.POOL_SIZE
     by_memory = (available_mb // 2) // CORE_RUN_MEMORY_MB
     by_processors = processors // (2 * cdisccore.POOL_SIZE)
