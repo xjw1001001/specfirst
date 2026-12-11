@@ -754,3 +754,56 @@ machine (`48096b13f2dc` for `b688b4d9805d`: catalog-4a changed
 in the ASCII check for 1463. With
 no conflict in src/ or tests/ and the unit suite of the merge passed (2761
 tests), the gates of `b5010e9` above stand for `d79b15f`.
+
+### The merge of main `cf80a27`
+
+Main moved by code once more: the ops track's K2 of its review pass 5
+(`cf80a27`: the memory a test plants for a process it starts;
+`src/specfirst/resources.py`, `tests/conftest.py`,
+`tests/unit/test_clean_clone.py`, `tests/unit/test_resources.py`,
+ADR-034's amendment, one lesson row changed in place). It was merged as
+`0374b08` (parents `fb1e655`, track/read, and `cf80a27`, main), with no
+conflict and nothing resolved outside docs; the lesson rows stay 179, so
+none is renumbered. The merge took the gate read-3a on a clean clone
+again, after the lesson numbers and the release check in the worktree:
+
+```
+python -m specfirst.lessons --against origin/main
+lessons: 179 rows, numbered 1 to 179, and none of the new ones is on origin/main
+exit 0
+python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+bash scripts/clean_clone_gate.sh read-3a "" 0374b08a6d4c483a7866f613dc11151ca4e8bdb4
+gate read-3a at commit 0374b08a6d4c483a7866f613dc11151ca4e8bdb4 (clean)
+heavy lock /run/lock/specfirst-heavy.lock: taken after 42 min (slot 0, processors 0-3)
+All checks passed!
+2765 passed, 96 deselected in 2120.35s (0:35:20)
+PASS  environment          0.7 s
+PASS  pins                 1.3 s
+PASS  lint                 0.1 s
+PASS  unit tests        2122.2 s
+PASS  record 2            49.8 s
+PASS  asks                 4.1 s
+PASS  failures             5.3 s
+PASS  provenance           5.1 s
+PASS  repeats             47.9 s
+PASS  budget               7.9 s
+PASS  workflow             0.0 s
+PASS  read back           11.3 s
+PASS  cap                  4.9 s
+PASS  unpriced             3.7 s
+PASS  plants               6.1 s
+PASS  scratch removed      0.0 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.0 s
+GATE read-3a: PASS
+```
+
+It ran on 12-11 from 19:41 to 21:08 UTC in slot 0 (42 minutes of wait
+for a slot); its log is docs/reports/read-3a.amend.merge2.gate.log.
+Beside the folders, pids and times of the run, its log differs from
+that of `d79b15f` in two lines only: 2765 unit tests for 2761 (four more, from
+ops-1's K2), and 1750 files in the ASCII check for 1744. The hash of
+the compiler and the machine is that of `d79b15f`. This is the gate of
+the tip merged into main.

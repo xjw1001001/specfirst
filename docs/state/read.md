@@ -857,7 +857,8 @@ docs/reports/read-3a.md, "The amendment of K11 to K14"):
   plants; each fails on its plant and on each in-process mutation of its
   fix. The gates read-3a, read-2a, read-2b, read-2c and read-1d passed on
   clean clones of `b5010e9`, and read-3a on `d79b15f`, the merge of main
-  `c3ecbfc` (catalog-4a, read-1b and read-1c).
+  `c3ecbfc` (catalog-4a, read-1b and read-1c), and on `0374b08`, the
+  merge of main `cf80a27` (ops-1's K2; 2765 unit tests).
 - Review pass 3 of `b5010e9` is signed. Items 2, 3 and 4 and the
   Consequences of the amendment were then corrected, text only, to what
   the code does (K18 to K20; the base session approved a text-only
