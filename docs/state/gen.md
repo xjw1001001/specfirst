@@ -617,8 +617,9 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   the note of `pop.safety.rule` in `probes.REACHES`, `verify.NO_PROBE`).
   Fixed in 1bc14a5 (base's choice A): no scope for the slice, the texts of
   gen-2a for the slice, `NO_PROBE_M1` and REACHES_M1's own row of
-  `pop.safety.rule` for m1, a unit test that pins them. The compare runs
-  again now (`differ: 0` wanted) and once more after gen-3b is on main;
+  `pop.safety.rule` for m1, a unit test that pins them. The second compare
+  (main 40d4b1d against 1bc14a5) gives `differ: 0`; it runs again against
+  main a9f80b1 after its merge, and once more after gen-3b is on main;
   outputs in docs/reports/gen-2c.md. Heavy jobs only through `python -m
   specfirst.resources hold` from the merge of 40d4b1d (ops-1, four slots).
 - P3 on the layers of SME-85 (ADR-048, amendment of gen-2c, 2026-12-10,
@@ -666,12 +667,30 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   (each remake of read-2a's dry run told to base first). gen-docs adds the
   design paragraphs of the m1 fields (`scope`, BMI, `collection.vitalSigns`)
   after this merge.
+- the first m1 kit (kit 1 of the set gen-1b, both engines, written by a
+  scratch script through `kits._attempt_m1` under `resources hold`, kept in
+  /root/gen-rest/m1/k1; the script patches in track/gen3's
+  `documents.home_of` for mod-bds-visits until gen-3b is on main): on
+  a4e8a09 six defects, the column order of the two AE tables (one order of
+  the shared grouping `Grp_TRT01P` served every layout) and the mock shell
+  of SOC/PT (placeholder rows against the rows of the data). Fixed in
+  116dd74 (`gold.ordered_for`; `verify.shell_problems` holds placeholders
+  to the rows of their level), each planted first; the second build has 0
+  defects, every cell equal to the hand calculation on both datasets, the
+  engines agree. make test on 116dd74: 2727 passed; pushed 2026-12-11.
+- P4 covers every decision of a kit (base, 2026-12-11, after the second
+  build's P4 checked no decision: the scratch script's `only` was empty):
+  `verify.p4_coverage` in `kits._attempt_m1` and `_check_m1`, the plant
+  `gate2c.planted_coverage`; the probe check of gen-1a and gen-1b fails a
+  study with nothing to check (`gate.nothing_to_check`, planted with no
+  unit). 44f40f8. The report of gen-2c gives per kit the decisions P4
+  checked.
+- not mine, for base: `edit/rebuild.py` builds every grid from one event,
+  so a rebuild of an m1 kit's folder would give its AE tables the order of
+  the last grouping resolved (P4 builds through `gold.Workbench`, which has
+  the fix); `gen/layoutcheck.py` reads the slice only.
 - not started: `core_findings.yaml` for the new records, the SME numbers,
-  the R7 reviews, the clean clones. No kit of the scope m1 has been written
-  yet: the first experiment waits for a heavy slot (`python -m
-  specfirst.resources hold`); `documents.home_of` of track/gen3 (9518134)
-  homes the six entries of mod-bds-visits in the SAP section "visits"; the
-  experiment patches that in until gen-3b is on main.
+  the R7 reviews, the clean clones.
 
 ### What M1 is
 
