@@ -134,10 +134,12 @@ base-0 PASS. Main at 4c86b7c is merged as 798e6a3 (lessons 155 to 157);
 session's request (lesson 158); main's docs at 2ef068f are merged as
 7fd9a44, the final code. On 7fd9a44 the base session's merge checks and
 the test files pass, the planted script catches 50 of 50, CI passes, and
-the clean-clone gate ops-1 runs the whole suite. Review pass 5 signed
-7fd9a44 on conditions, with eight findings, none blocking; K2 (a test of
-two live readings of memory) is under "Not done". The base session is
-told before the merge.
+the clean-clone gate ops-1 PASS (2026-12-11, run again after the restart
+of 2026-12-10). Review pass 5 signed 7fd9a44 on conditions, now met, with
+eight findings, none blocking; K2 (a test of two live readings of memory)
+is under "Not done". Main's docs are merged after it (14c3a6d, 93c7b87),
+each with the base session's checks of a docs-only merge. The base
+session is told before the merge.
 
 - Four slots: slot k is `/run/lock/specfirst-heavy.<k>.lock` (slot 0
   `specfirst-heavy.lock`) on processors 4k to 4k+3, the files and

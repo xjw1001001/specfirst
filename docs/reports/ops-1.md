@@ -1717,7 +1717,64 @@ clone at 7fd9a44; python: Python 3.12.3
 planted defects not caught: 0
 ```
 
-TODO-FINAL-GATE
+The clean-clone gate ops-1 on 7fd9a44 first waited for a slot from 05:30
+UTC on 2026-12-10, until Windows Update restarted the machine at 01:31
+local time; WSL and every waiting job ended, before it took a slot. It ran
+again on 2026-12-11, once all four slots were free
+(`<scratch>/rerun.sh`; log docs/reports/ops-1.final.ops-1.gate.log):
+
+```
+$ bash scripts/clean_clone_gate.sh ops-1 "" 7fd9a446ae95e958c14576511cad9823834f78c3
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+commit:     7fd9a446ae95e958c14576511cad9823834f78c3
+gate ops-1 at commit 7fd9a446ae95e958c14576511cad9823834f78c3 (clean)
+2438 passed, 96 deselected in 1159.36s (0:19:19)
+149 passed in 32.86s
+35 acceptance tests named, 0 problems
+pushcheck: the tree of HEAD: 1 commit, 1449 files, 347865 lines scanned; 0 findings
+PASS  environment          0.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        1160.5 s
+PASS  resources            0.0 s
+PASS  planted defects     33.1 s
+PASS  hook                 0.0 s
+PASS  pushed tree          1.8 s
+PASS  ASCII                0.0 s
+GATE ops-1: PASS
+clean clone gate ops-1: PASS (clone: /tmp/specfirst-clean-ZRO30V/specfirst)
+```
+
+Main moved by docs only again, to 14c3a6d (the same three files of the
+base session); its merge, `ef2ef7c`, had no conflict, and both sides of
+docs/state/base.md arrive whole (review K4). The base session's checks of
+a docs-only merge on ef2ef7c, under `hold` (`<scratch>/mc_inner.sh`):
+
+```
+$ python -m specfirst.resources hold ops-merge4 -- bash <scratch>/mc_inner.sh
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+== exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1450 files checked, 0 with non-ASCII bytes
+== exit 0
+$ python -m specfirst.lessons --against origin/main
+lessons: 158 rows, numbered 1 to 158, and none of the new ones is on origin/main
+== exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+== exit 0
+$ python -m pytest -p no:cacheprovider tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py -q
+130 passed in 149.94s (0:02:29)
+== exit 0
+```
+
+Review pass 5's conditions are met: gate ops-1 PASS on 7fd9a44 with its
+planted defects check naming 35 acceptance tests and 0 problems, the
+status in docs/state/base.md (K1), and main merged before the merge into
+main (K4).
 
 ## Not done, and limits
 
