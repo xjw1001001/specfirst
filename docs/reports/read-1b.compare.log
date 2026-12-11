@@ -1,0 +1,191 @@
+$ bash docs/reports/read-1b.compare.sh docs/reports/std-2d.read-1a.gate.log docs/reports/read-1c.read-1a.gate.log
+checks: old 14, new 14; only old: []; only new: []
+environment: lines old 16, new 18; only old 0, only new 2
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+unit tests: lines old 30, new 35; only old 19, only new 24
+hand-made study: lines old 21, new 21; only old 0, only new 0
+separation: lines old 28, new 28; only old 0, only new 0
+parser control: lines old 14, new 14; only old 0, only new 0
+standard alone: lines old 93, new 117; only old 0, only new 24
+    +  visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    +  visible: parts: titles: identical (2 of 2 identical); column headers: differs (3 of 4 identical, 1 differs); row labels: differs (5 of 7 identical, 2 differ); cells: differs (15 of 22 identical, 7 differ); footnotes: identical 
+    +  visible: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its column headers, row labels, cells
+    +  visible: Out_AESUM, column headers: column 4: 'Total' is not shown
+    +  visible: Out_AESUM, row labels: row 3: 'Related adverse event' is not shown
+    +  visible: Out_AESUM, row labels: row 5: 'Serious related adverse event' is not shown
+planted defects: lines old 88, new 88; only old 0, only new 0
+pilot: lines old 48, new 64; only old 0, only new 16
+    +  reference ADaM: parts: titles: differs (0 of 3 identical, 3 differ); column headers: identical (3 of 3 identical); row labels: differs (1 of 9 identical, 8 differ); cells: differs (15 of 27 identical, 12 differ); footnotes: dif
+    +  reference ADaM: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its titles, row labels, cells, footnotes
+    +  reference ADaM: Out_AESUM, titles: title 1: 'Table 14.3.1.<x>.<y>' is shown as 'Summary of Treatment-Emergent Adverse Events'
+    +  reference ADaM: Out_AESUM, titles: title 2: 'Overall Summary of Treatment-Emergent Adverse Events' is shown as 'Safety Population'
+    +  reference ADaM: Out_AESUM, titles: title 3: 'Safety Population' is not shown
+    +  reference ADaM: Out_AESUM, row labels: row 2: 'Any adverse event' is indented by 1 and shown indented by 0
+pilot tests: lines old 5, new 5; only old 0, only new 0
+kits of gen-2a: lines old 253, new 253; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 19, new 19; only old 4, only new 4
+
+$ bash docs/reports/read-1b.compare.sh docs/reports/std-3.gate.log docs/reports/read-1b.std-3.gate.log
+checks: old 10, new 10; only old: []; only new: []
+environment: lines old 18, new 18; only old 0, only new 0
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+unit tests: lines old 32, new 35; only old 20, only new 23
+three edits: lines old 86, new 86; only old 0, only new 0
+P1 of the loop: lines old 89, new 89; only old 0, only new 0
+random edits: lines old 289, new 289; only old 0, only new 0
+planted defects: lines old 465, new 465; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 15, new 15; only old 2, only new 2
+
+$ bash docs/reports/read-1b.compare.sh docs/reports/read-2c.merged.read-2a.gate.log docs/reports/read-1b.read-2a.gate.log
+checks: old 19, new 19; only old: []; only new: []
+environment: lines old 18, new 18; only old 0, only new 0
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+unit tests: lines old 34, new 35; only old 22, only new 23
+kit: lines old 5, new 5; only old 0, only new 0
+skills: lines old 16, new 16; only old 0, only new 0
+task: lines old 10, new 10; only old 0, only new 0
+oracle: lines old 6, new 6; only old 0, only new 0
+adapter: lines old 13, new 13; only old 0, only new 0
+budget: lines old 11, new 11; only old 0, only new 0
+output files: lines old 18, new 18; only old 0, only new 0
+canary scan: lines old 20, new 20; only old 0, only new 0
+arm S: lines old 92, new 108; only old 0, only new 16
+    +    visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    +    visible: parts: titles: differs (1 of 2 identical, 1 differs); column headers: differs (2 of 3 identical, 1 differs); row labels: differs (5 of 7 identical, 2 differ); cells: differs (0 of 17 identical, 17 differ); footnotes:
+    +    visible: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its titles, column headers, row labels, cells
+    +    visible: Out_AESUM, titles: title 2: 'Efficacy Population' is shown as 'Safety Population'
+    +    visible: Out_AESUM, column headers: column 3: 'Total' is not shown
+    +    visible: Out_AESUM, row labels: row 3: 'Related adverse event' is not shown
+arm C: lines old 46, new 54; only old 0, only new 8
+    +    visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    +    visible: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+    +    visible: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+    +    visible: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+    +    twin: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    +    twin: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+arm R, stub reader: lines old 69, new 77; only old 0, only new 8
+    +    visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    +    visible: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+    +    visible: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+    +    visible: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+    +    twin: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    +    twin: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+arm R, kept dry run: lines old 46, new 54; only old 0, only new 8
+    +      visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    +      visible: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+    +      visible: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+    +      visible: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+    +      twin: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    +      twin: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+scratch removed: lines old 4, new 4; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 24, new 24; only old 2, only new 2
+
+$ bash docs/reports/read-1b.compare.sh docs/reports/std-3.std-2b.gate.log docs/reports/read-1b.std-2b.gate.log
+checks: old 9, new 9; only old: []; only new: []
+environment: lines old 18, new 18; only old 0, only new 0
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+unit tests: lines old 32, new 35; only old 20, only new 23
+rebuild: lines old 214, new 214; only old 0, only new 0
+P1 of the diff: lines old 16, new 16; only old 0, only new 0
+planted defects: lines old 311, new 311; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 14, new 14; only old 2, only new 2
+
+$ bash docs/reports/read-1b.compare.sh docs/reports/std-2d.real-5b.gate.log docs/reports/read-1b.real-5b.gate.log
+checks: old 19, new 19; only old: []; only new: []
+environment: lines old 16, new 18; only old 0, only new 2
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+registry: lines old 20, new 20; only old 0, only new 0
+unit tests: lines old 30, new 35; only old 19, only new 24
+method vectors: lines old 38, new 38; only old 0, only new 0
+kit: lines old 5, new 5; only old 1, only new 1
+    -study data in git (E20): 1262 maintained files checked, 0 problems
+    +study data in git (E20): 1334 maintained files checked, 0 problems
+P1 determinism: lines old 78, new 78; only old 0, only new 0
+P2 reproduction: lines old 17, new 17; only old 0, only new 0
+trace: lines old 52, new 52; only old 0, only new 0
+results: lines old 51, new 51; only old 0, only new 0
+efficacy: lines old 80, new 80; only old 0, only new 0
+E22 hint: lines old 5, new 5; only old 0, only new 0
+CMH: lines old 7, new 7; only old 0, only new 0
+decisions: lines old 7, new 7; only old 0, only new 0
+pilot tests: lines old 59, new 59; only old 1, only new 1
+    -compared 216 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+    +compared 241 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+planted defects: lines old 225, new 225; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 24, new 24; only old 5, only new 5
+
+$ bash docs/reports/read-1b.compare.sh docs/reports/std-3.std-2d.gate.log docs/reports/read-1b.std-2d.gate.log
+checks: old 11, new 11; only old: []; only new: []
+environment: lines old 18, new 18; only old 0, only new 0
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+unit tests: lines old 32, new 35; only old 20, only new 23
+kit: lines old 5, new 5; only old 1, only new 1
+    -study data in git (E20): 1302 maintained files checked, 0 problems
+    +study data in git (E20): 1334 maintained files checked, 0 problems
+by result: lines old 86, new 86; only old 0, only new 0
+matrix: lines old 263, new 263; only old 0, only new 0
+reproducible: lines old 4, new 4; only old 0, only new 0
+planted defects: lines old 26, new 26; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 16, new 16; only old 3, only new 3
+
+$ bash docs/reports/read-1b.compare.sh docs/reports/std-2c2.real-3.0529164.gate.log docs/reports/read-1b.real-3.gate.log
+checks: old 19, new 19; only old: []; only new: []
+environment: lines old 16, new 18; only old 0, only new 2
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+registry: lines old 20, new 20; only old 0, only new 0
+unit tests: lines old 29, new 35; only old 19, only new 25
+method vectors: lines old 38, new 38; only old 0, only new 0
+kit: lines old 5, new 5; only old 1, only new 1
+    -study data in git (E20): 1242 maintained files checked, 0 problems
+    +study data in git (E20): 1334 maintained files checked, 0 problems
+P1 determinism: lines old 78, new 78; only old 0, only new 0
+P2 reproduction: lines old 17, new 17; only old 0, only new 0
+trace of the grids: lines old 53, new 53; only old 0, only new 0
+results: lines old 51, new 51; only old 0, only new 0
+grids: lines old 79, new 79; only old 0, only new 0
+recompute: lines old 78, new 78; only old 0, only new 0
+review: lines old 10, new 10; only old 0, only new 0
+decisions: lines old 7, new 7; only old 0, only new 0
+pilot tests: lines old 59, new 59; only old 1, only new 1
+    -compared 215 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+    +compared 241 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+planted defects: lines old 225, new 225; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 24, new 24; only old 2, only new 2
+
+$ bash docs/reports/read-1b.compare.sh docs/reports/read-2c.merged.gate.log docs/reports/read-1b.read-2c.gate.log
+checks: old 18, new 18; only old: []; only new: []
+environment: lines old 18, new 18; only old 0, only new 0
+pins: lines old 21, new 21; only old 0, only new 0
+lint: lines old 4, new 4; only old 0, only new 0
+unit tests: lines old 34, new 35; only old 22, only new 23
+answer schema: lines old 8, new 8; only old 0, only new 0
+conversion: lines old 60, new 60; only old 0, only new 0
+read back: lines old 9, new 9; only old 0, only new 0
+request: lines old 8, new 8; only old 0, only new 0
+cache: lines old 8, new 8; only old 0, only new 0
+round: lines old 24, new 24; only old 0, only new 0
+replay: lines old 15, new 15; only old 0, only new 0
+failures: lines old 24, new 24; only old 0, only new 0
+ledger: lines old 13, new 13; only old 0, only new 0
+workflow: lines old 22, new 22; only old 0, only new 0
+no key: lines old 7, new 7; only old 1, only new 1
+    -422 text files of the checkout: 0 hold a text of the shape of a key of the API
+    +431 text files of the checkout: 0 hold a text of the shape of a key of the API
+scratch removed: lines old 4, new 4; only old 0, only new 0
+cache untouched: lines old 21, new 21; only old 0, only new 0
+ASCII: lines old 23, new 23; only old 2, only new 2
+

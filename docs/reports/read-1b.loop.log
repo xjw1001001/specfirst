@@ -1,0 +1,21 @@
+== lock taken 08:03:26
+== plant: std-3's loop.py reads PILOT_FEATURES
+331:        from specfirst.score.pilot import PILOT_FEATURES
+333:        features = PILOT_FEATURES
+      Left contains one more item: 'edit/loop.py'
+      Use -v to get more diff
+/mnt/d/trial_work/specfirst-score/tests/unit/test_kit.py:590: AssertionError: assert ['edit/loop.py'] == []
+=========================== short test summary info ============================
+FAILED tests/unit/test_kit.py::test_the_pilot_kit_says_which_output_each_is_and_states_its_design
+1 failed in 7.99s
+plant pytest exit: 1
+== fix
+loop.py: features(root)
+331:        from specfirst.score import pilot as scorepilot
+335:        features = scorepilot.features(root)
+== targeted tests 08:03:35
+........................................................................ [ 41%]
+........................................................................ [ 82%]
+...............................                                          [100%]
+175 passed in 283.23s (0:04:43)
+targeted pytest exit: 0 end 08:08:19
