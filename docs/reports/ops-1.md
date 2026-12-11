@@ -1832,8 +1832,8 @@ function of the script's process, as the test of `free_bytes` replaces
     the floors (`require`), the reserve of a slot after the first
     (`_slot_memory`) and doctor (`report`); from 2b47720 also the line of
     a slot taken, "memory from PATH (SPECFIRST_MEMINFO)", the only line
-    `hold` and `lock` print (L2 of review pass 6). A variable left set by
-    mistake shows in every log.
+    `hold` and `lock` print when a slot is free at once (L2 of review pass
+    6). A variable left set by mistake shows in every log.
   - A named file that cannot be read, is not ASCII text (from 2b47720, L1
     of review pass 6) or has no line `MemAvailable: <n> kB` is `Refused`
     with the reason: neither the machine's memory nor no check of memory
@@ -1950,8 +1950,9 @@ none blocking:
   `Refused`, "is not ASCII text"; unset, a /proc/meminfo that is not ASCII
   still raises, as before.
 - L2: `hold` and `lock` print only the line of the slot taken, so a
-  variable left set did not show there (the reviewer took slot 1 on 1000
-  GB planted). Fixed in 2b47720: that line names the file.
+  variable left set did not show there (the reviewer took slot 1 of a
+  scratch lock in /tmp, not the machine's, on 1000 GB planted). Fixed in
+  2b47720: that line names the file.
 - L3: ADR-034 should name the variable, as it names the other variables
   of the tests. Done (11.1).
 - L4, wording: the test's comment and its planted MemTotal; "has no line

@@ -3572,3 +3572,145 @@ pass.
 No finding blocks.
 
 Verdict: SIGNED (pass 6) of b17249e (code of record 629af26), on the condition that the clean-clone gate ops-1 on 629af26 passes (build/k2.ops-1.out names commit 629af26... and holds `GATE ops-1: PASS` and `clean clone gate ops-1: PASS`, its planted defects check naming 35 acceptance tests, 0 problems), and that GATE_K2_PENDING and REVIEW_K2_PENDING are filled from that output and this pass. L1 to L4 do not block. A fix of L1 or L2 in code is a new code of record: its checks, the planted run, the gate ops-1 and a reviewer's look are needed again.
+
+#### Check of the fixes (2b47720)
+
+Reviewer: the same fresh-context agent, 2026-12-11 (UTC), after pass 6.
+Subject: 2b47720 (code: resources.py, test_resources.py,
+ops-1.planted.sh) and 4b8d49d (docs: pass 6 as I wrote it, ADR-034
+decision 1, section 11.1 to 11.5 of docs/reports/ops-1.md). Windows git
+read only. Under WSL I ran the three test nodes of K2, ruff, the eight
+plants of K2 and pass 6 through the plugins of pass 6 (`<scratch>/l6`,
+with `acquire` added to the functions compiled again), and the probe again,
+with every lock a file of a scratch folder. Every node is written out
+literally, and the script refuses one that is not `tests/unit/...::test_...`.
+
+```text
+$ git diff --stat 2b47720 4b8d49d -- src tests scripts
+(no output: 4b8d49d is docs only)
+$ git show 4b8d49d --stat --format= -- docs/reports/ops-1.review.md
+ docs/reports/ops-1.review.md | 333 +++++++++++++++++++++++++++++++++++++++++++
+$ (the lines 4b8d49d adds to review.md) | git hash-object --stdin; (lines 3242 to the end) | git hash-object --stdin
+695ab862571ddbc70f64ccfcf34bd362032736f9
+695ab862571ddbc70f64ccfcf34bd362032736f9
+```
+
+Pass 6 is committed as I left it, with my last edit ("9.1, 9.5 and 10.3
+do"), and no line of the file was removed.
+
+The code. In `available_memory`, `except UnicodeDecodeError` gives
+Refused "is not ASCII text" when the variable is set and re-raises
+otherwise, which is the behaviour of before for /proc/meminfo. The handler
+comes after `except OSError`, and the two do not overlap (a ValueError,
+not an OSError). The refusal of a file without the line now says
+"has no line 'MemAvailable: <n> kB'". `acquire` adds "memory from PATH
+(SPECFIRST_MEMINFO)" to the line of the slot taken when the variable is
+set, and nothing when it is not. The other lines of `acquire` do not
+change: "held by the caller" and `_exclusive` decide nothing on memory.
+
+```text
+$ python -m pytest -p no:cacheprovider -q (the three nodes of K2, each written out)
+5 passed in 7.26s
+$ python -m ruff check src/specfirst/resources.py tests/unit/test_resources.py
+All checks passed!
+--- probe: a file with a byte order mark; report, require core, hold (SPECFIRST_HEAVY_SLOTS=2)
+SPECFIRST_MEMINFO: /tmp/l6probe2.61x4ct/bom is not ASCII text      (the end of report's first line)
+exit 0
+SPECFIRST_MEMINFO: /tmp/l6probe2.61x4ct/bom is not ASCII text
+exit 75
+refused: review-m: SPECFIRST_MEMINFO: /tmp/l6probe2.61x4ct/bom is not ASCII text
+exit 75
+$ ls $D
+big
+bom
+--- hold, slot 0 held by hand, 1000 GB planted against a reserve of 999 GB
+heavy lock /tmp/l6probe2.61x4ct/heavy.1.lock: taken (slot 1, memory from /tmp/l6probe2.61x4ct/big (SPECFIRST_MEMINFO))
+exit 0
+--- hold, slot 0 free, unset
+heavy lock /tmp/l6probe2.61x4ct/heavy.lock: taken (slot 0)
+exit 0
+```
+
+L1 and L2 are fixed: doctor prints the reason, `require` and `hold` are
+refused with exit 75 and no slot file made, and a slot taken on a planted
+memory names the file.
+
+The plants. My counter (`<scratch>/l6/count_all.sh`) evaluates every
+`planted` call of ops-1.planted.sh and counts its old text in its file at
+the commit:
+
+```text
+$ bash count_all.sh 2b47720
+58 plants at 2b47720, 0 not once (or unchanged)
+$ bash count_all.sh 629af26
+56 plants at 629af26, 0 not once (or unchanged)
+```
+
+Each plant of K2 and pass 6 against the tests the script names for it
+(7: `if False:` for the not-ASCII refusal; 8: no "memory from" in the
+line of a slot taken; 0 is the control):
+
+```text
+plant 0, l6_inproc, test_resources.py (both tests): 4 passed in 4.61s
+plant 1, l6_inproc, test_a_planted_memory_is_read_and_named: 1 failed in 3.79s
+plant 2, l6_inproc, test_a_planted_memory_is_read_and_named: 1 failed in 4.73s
+plant 8, l6_inproc, test_a_planted_memory_is_read_and_named: 1 failed in 4.61s
+plant 3, l6_inproc, ...gives_no_number_refuses_the_job_at_once: 1 failed, 2 passed in 3.77s
+plant 4, l6_inproc, ...gives_no_number_refuses_the_job_at_once: 1 failed, 2 passed in 3.79s
+plant 5, l6_inproc, ...gives_no_number_refuses_the_job_at_once: 3 failed in 4.23s
+plant 6, l6_inproc, ...gives_no_number_refuses_the_job_at_once: 3 failed in 4.40s
+plant 7, l6_inproc, ...gives_no_number_refuses_the_job_at_once: 1 failed, 2 passed in 3.91s
+plant 0, l6_plant, test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone: 1 passed in 3.44s
+plant 1, l6_plant, test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone: 1 failed in 12.76s
+plant 2, l6_plant, test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone: 1 failed in 3.67s
+```
+
+The third case of the parametrized test (a byte order mark) and the
+case with "MemAvailable: 3000 MB" hold L1 and L4 (c), and the new lines
+of test_a_planted_memory_is_read_and_named hold L2. Each plant is caught
+by the tests named for it.
+
+The documents. ADR-034's new bullet stands beside `SPECFIRST_FLOORS`, as
+L3 asked, and changes no decision. In section 11.1 to 11.3 the fixes are
+described as made, and L4 (a), (b) and (d) are done. The stop of the
+gate on 629af26 agrees with what I found: build/k2.ops-1.out ends
+"Terminated" after its waiting line, pids 522328 and 522340 are not
+alive, and no note under /run/lock names them (10 notes read). The
+output of `cancel` quoted in 11.3 is not kept in build/. ASCII, LF and a
+final LF hold for the six files of 2b47720 and 4b8d49d. origin/main is
+still c3ecbfc. The new "taken" line prints the file's path, as the
+refusals of 629af26 already did; a gate log that carried a home folder
+would meet pushcheck before a push.
+
+What I saw of the queued runs at 16:09 UTC: build/k2b.checks.out held
+one line, the job "ops-k2b" waiting for a slot (all four held; its
+waiting note is under /run/lock/specfirst-waiting). build/k2b.planted.out
+and build/k2b.ops-1.out did not exist yet. Section 11 holds the
+placeholders CHECKS_K2B_PENDING, GATE_K2_PENDING and REVIEW_K2_PENDING.
+
+Findings:
+
+M1 (not blocking, wording): ADR-034's new bullet ends "a file that gives
+no number refuses the job before any slot is taken", and
+docs/state/base.md says the same. That holds with two slots or more, the
+default of four. With SPECFIRST_HEAVY_SLOTS=1, `_settings` reads no
+memory: gate and build take slot 0, and `require` then refuses, and the
+slot goes back; `hold` reads no memory at all and runs. Its line of the
+slot taken still names the file. Section 11.1 says "With two slots or
+more"; the ADR's sentence needs the same words.
+
+M2 (not blocking, wording): 11.3, "the reviewer took slot 1 on 1000 GB
+planted". It was slot 1 of a scratch lock in /tmp, not the machine's.
+Say so, since a reader of this report counts the machine's slots. 11.1,
+"the only line `hold` and `lock` print": that is so when a slot is free
+at once; a job that waits also prints its waiting lines.
+
+M3 (not blocking; before the merge): docs/state/base.md (lines 143 to
+150) still names 629af26 as the code and "56 of 56". The code of record
+is 2b47720 with 58 plants, the gate on 629af26 was stopped, and the
+checks and the gate on 2b47720 are still to come. Bring it up to date
+with the final runs, as K1 of pass 5 asked for the second amendment.
+
+No finding blocks.
+
+Verdict: SIGNED (pass 6, the fixes) of 4b8d49d (code of record 2b47720), on the condition that build/k2b.checks.out shows every check exiting 0; build/k2b.planted.out begins "clone at 2b47720" and ends "planted defects not caught: 0" with 58 of 58 caught; the clean-clone gate ops-1 on 2b47720 passes (build/k2b.ops-1.out names commit 2b47720... and holds `GATE ops-1: PASS` and `clean clone gate ops-1: PASS`, its planted defects check naming 35 acceptance tests, 0 problems); CHECKS_K2B_PENDING, GATE_K2_PENDING and REVIEW_K2_PENDING are filled from those outputs and this check; and docs/state/base.md is brought up to date before the merge (M3). None of those outputs existed when I finished, except the waiting line of build/k2b.checks.out.
