@@ -407,3 +407,350 @@ hash of the machine (`b688b4d9805d` for `c3902f438359`: the method
 registry of `4c86b7c`), three more pinned sources in "cache untouched",
 and 1462 files in the ASCII check for 1418. With no conflict in src/ or
 tests/, the five gates above stand for `1a092ea`.
+
+## The amendment of K11 to K14 (`96e0b89`, `9df8431`, `b5010e9`)
+
+The base session asked for K11 to K14 to be closed on track/read before
+the owner's first live round. ADR-038's section "Amendment of read-3a
+(2026-12-11)" says what changes; the base session approved it as
+written for the owner (`96e0b89`). Its checks are four more checks of
+the gate read-3a (18 for 14), not a new part. The plants came first
+(`9df8431`, tests only), then the fix (`b5010e9`):
+
+| Finding | What changed | Planted in |
+| --- | --- | --- |
+| K11: a CLI run whose decisions file is lost was counted | a CLI run's record counts the records of out/decisions.jsonl that read back (`records` beside `lines`, `outputs.records_read`); `runs.score_reasons` gives `not_read_back` when the file is missing, is not UTF-8 or holds a line that is not a JSON object; a record without the count, made before, is read as before | test_repeats.py `test_why_a_run_is_left_out` (four cases), `test_a_decisions_file_not_read_back_and_an_unpriced_model_are_named`; test_harness.py `test_a_cli_run_whose_decisions_do_not_read_back_has_no_score`; gate read-3a "read back" |
+| K12: what `run arm --cap` did not see | a run of a model writes started.json before its reader starts and removes it after run.json; `runs.charged` charges such a folder at the run's budget, and reads run.json first; a run under a cap holds a lock on its folder of runs (`runs.cap_lock`, .cap-lock), so a second one there is refused; `run probe` refuses to write over a probe a model answered | test_repeats.py `test_a_run_whose_record_was_never_written_is_charged_at_its_budget`; test_harness.py `test_a_run_the_harness_did_not_finish_is_charged_at_its_budget`, `test_two_runs_under_a_cap_never_share_a_folder_of_runs`, `test_the_probe_never_writes_over_a_probe_a_model_answered`; gate "cap" |
+| K13: "no price for <model>" read as `no_end` | that line gives the reason `unpriced` (`record.unpriced_line`); `runs.cap_budget` refuses the next run of a capped series while a charged run's cost is not known | test_repeats.py `test_why_a_run_is_left_out` (one case), `test_under_a_cap_a_run_whose_cost_is_not_known_stops_the_series`; test_harness.py `test_a_model_the_price_list_lacks_is_named_and_not_no_end`; gate "unpriced" |
+| K14: plants missing | plants of code that was there: the fallback's bound in `api.preview`, the version check of `ledger._kept_problems`, `asks_of` in `Scorer.score` for an API run | test_api.py `test_with_the_fallback_the_bound_is_the_larger_of_the_two_requests`, `test_a_round_record_counts_the_asks_of_an_api_run`; test_ledger.py `test_a_kept_ledger_of_another_version_is_not_whole`; gate "plants" |
+
+The plants on the code of `8facc96` (main, read-3a as merged), under
+the code's slot:
+
+```
+python -m specfirst.resources hold t3b -- python -m pytest -q -p no:cacheprovider \
+  --tb=line tests/unit/test_repeats.py tests/unit/test_ledger.py \
+  tests/unit/test_harness.py::test_a_cli_run_whose_decisions_do_not_read_back_has_no_score \
+  tests/unit/test_harness.py::test_a_run_the_harness_did_not_finish_is_charged_at_its_budget \
+  tests/unit/test_harness.py::test_two_runs_under_a_cap_never_share_a_folder_of_runs \
+  tests/unit/test_harness.py::test_the_probe_never_writes_over_a_probe_a_model_answered \
+  tests/unit/test_harness.py::test_a_model_the_price_list_lacks_is_named_and_not_no_end \
+  tests/unit/test_api.py::test_with_the_fallback_the_bound_is_the_larger_of_the_two_requests \
+  tests/unit/test_api.py::test_a_round_record_counts_the_asks_of_an_api_run
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change16-not_read_back]
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change17-not_read_back]
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change18-not_read_back]
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change19-not_read_back]
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change21-unpriced]
+FAILED tests/unit/test_repeats.py::test_a_decisions_file_not_read_back_and_an_unpriced_model_are_named
+FAILED tests/unit/test_repeats.py::test_a_run_whose_record_was_never_written_is_charged_at_its_budget
+FAILED tests/unit/test_repeats.py::test_under_a_cap_a_run_whose_cost_is_not_known_stops_the_series
+FAILED tests/unit/test_harness.py::test_a_cli_run_whose_decisions_do_not_read_back_has_no_score
+FAILED tests/unit/test_harness.py::test_a_run_the_harness_did_not_finish_is_charged_at_its_budget
+FAILED tests/unit/test_harness.py::test_two_runs_under_a_cap_never_share_a_folder_of_runs
+FAILED tests/unit/test_harness.py::test_the_probe_never_writes_over_a_probe_a_model_answered
+FAILED tests/unit/test_harness.py::test_a_model_the_price_list_lacks_is_named_and_not_no_end
+13 failed, 112 passed in 416.82s (0:06:56)
+```
+
+The three K14 plants pass there: they hold code that was already
+there. Each fails when that code alone is changed, the file put back
+byte for byte after (a script of the session, under the code's slot):
+
+```
+mutated: the fallback's bound in api.preview (K5) (src/specfirst/harness/api.py)
+  tests/unit/test_api.py::test_with_the_fallback_the_bound_is_the_larger_of_the_two_requests: exit 1; 1 failed in 155.72s (0:02:35)
+mutated: the version check of a kept ledger (K9) (src/specfirst/harness/ledger.py)
+  tests/unit/test_ledger.py::test_a_kept_ledger_of_another_version_is_not_whole: exit 1; 1 failed in 3.75s
+mutated: the asks of an API run in Scorer.score (a5de975) (src/specfirst/score/rounds.py)
+  tests/unit/test_api.py::test_a_round_record_counts_the_asks_of_an_api_run: exit 1; 1 failed in 192.32s (0:03:12)
+3 of 3 plants fail on their mutation; files restored
+```
+
+With the fix, the test files of the harness and of the round record:
+
+```
+python -m specfirst.resources hold t3b -- python -m pytest -q -p no:cacheprovider \
+  --tb=line tests/unit/test_repeats.py tests/unit/test_ledger.py \
+  tests/unit/test_harness.py tests/unit/test_api.py tests/unit/test_rounds.py \
+  tests/unit/test_harness_pilot.py tests/unit/test_gates.py
+306 passed in 2946.41s (0:49:06)
+```
+
+A run killed after run.json is written and before started.json is
+removed is counted once, at what it cost: `runs.charged` reads run.json
+first and `runs.spent` asks it once a folder (the folder R-d of
+`test_a_run_whose_record_was_never_written_is_charged_at_its_budget`).
+The plant fails on either way of counting it otherwise:
+
+```
+mutated: charged reads the mark before run.json (base's check 1) (src/specfirst/harness/runs.py)
+  tests/unit/test_repeats.py::test_a_run_whose_record_was_never_written_is_charged_at_its_budget: exit 1; 1 failed in 6.29s
+mutated: spent counts a run with both files twice (base's check 1) (src/specfirst/harness/runs.py)
+  tests/unit/test_repeats.py::test_a_run_whose_record_was_never_written_is_charged_at_its_budget: exit 1; 1 failed in 4.07s
+2 of 2 plants fail on their mutation; files restored
+```
+
+Each of the four new checks of the gate passes on the code as it is
+and fails when a part of the fix it holds is undone: the function's
+source with one change, compiled in its module and patched in for one
+run of the check, no file changed (abridged; the lines of a planted
+defect the check no longer finds):
+
+```
+check 'read_back' on the code as it is: pass
+    cut: out/decisions.jsonl lines 23, records 22; not read back: no score (1 of 23 lines of out/decisions.jsonl are not JSON objects)
+    missing: out/decisions.jsonl lines None, records None; not read back: no score (out/decisions.jsonl is missing)
+  mutated score_reasons: no reason not_read_back (K11): the check fails (returned False)
+        planted, the last record of out/decisions.jsonl cut short: NOT FOUND
+        planted, no out/decisions.jsonl: NOT FOUND
+check 'cap' on the code as it is: pass
+    a run of a model stopped before its record: transcript True, run.json False, started.json {'adapter': 'claude-code', 'arm': 'R', 'budget_usd': 1.5, 'run': 'R-task-e05f1ba1bba0-r1'}; charged 1.5, spent (1.5, 1.5, 1)
+  mutated _made: no mark before the reader of a model (K12): the check fails (returned False)
+        planted, the stopped run's folder under a cap: NOT FOUND
+  mutated charged: the mark not charged (K12): the check fails (returned False)
+        planted, the stopped run's folder under a cap: NOT FOUND
+  mutated _made: the mark kept after the record (K12): the check fails (returned False)
+      the next run under the cap: R-task-e05f1ba1bba0-r2, adapter claude-code, provenance fresh, charged 0.00044, started.json removed False
+  mutated run: no lock under a cap (K12): the check fails (returned False)
+        planted, a second run under a cap while the first holds the folder: NOT FOUND
+  mutated probe: a probe written over a probe a model answered (K12): the check fails (returned False)
+        planted, a probe over a probe a model answered: NOT FOUND
+check 'unpriced' on the code as it is: pass
+  mutated score_reasons: no price read as no_end (K13): the check fails (returned False)
+      a run that used claude-new-6: unpriced_models ['claude-new-6'], over_budget ['no price for claude-new-6']; reasons [('no_end', 'no price for claude-new-6')]
+  mutated cap_budget: the cap blind to a run with no price (K13): the check fails (returned False)
+        planted, a charged run with a model of no price, under a cap of USD 25: NOT FOUND
+check 'plants' on the code as it is: pass
+  mutated preview: the fallback's bound left out of api.preview (K5): the check fails (returned False)
+      preview: bound USD 1.096393; with the fallback free_text USD 1.096393; the fallback's own request USD 1.104256
+  mutated _kept_problems: no version check of a kept ledger (K9): the check fails (returned False)
+        planted, a kept ledger of version 1: NOT FOUND
+  mutated score: no asks of an API run in the round record (a5de975): the check fails (returned False)
+      the round record of mod-ae-emergence from the API run: asks {'given': 0, 'gold': 1, 'hits': 0}; gold asks 1
+every check passes as it is and fails on each of its mutations
+```
+
+These runs were made on the worktree before `9df8431` and `b5010e9`
+were committed: the plants on the code of `8facc96` with the worktree's
+test files, the fix before the last change of gate3a.py (the check
+"cap" reports a missing started.json where it raised). The reviewer ran
+the plants again on trees of the commits made by `git archive`: 13
+failed on the src of `8facc96`, none at `b5010e9`.
+
+## The review, pass 3: signed
+
+The reviewer's third pass (docs/reports/read-3a.review.md, "Pass 3")
+read `b5010e9` against `8facc96`. K11 to K14 are closed as pass 2
+described them. A run killed after run.json is written and before
+started.json is removed is counted once, at what run.json says. Each of
+the four new checks of the gate fails with its fix undone. Nothing that
+passed is broken. Each of the reviewer's own mutations makes its plant
+fail: M1 to M3 (the fallback's bound, the ledger's version,
+`Scorer.score`'s asks), M4 (the mark read before run.json), M5 (a
+record made before the amendment given `not_read_back`), M7 (a shared
+lock in place of an exclusive one) and M8 (`records` counted as the
+lines that are not blank); the lock holds between two processes on ext4
+and on drvfs.
+Verdict: signed.
+
+`b5010e9`'s message says that a record made before the amendment "is
+read as before". It overstates: a record made before with no decisions
+file now has the reason `not_read_back` where it had none, as the kept
+isolation probe probe-task-50024a8d7ca2 shows ("out/decisions.jsonl is
+missing"). The probe was left out before as `probe`; nothing scores it.
+
+Its new findings K17 to K22 do not block. Three of them (K18 to K20)
+named sentences of ADR-038's amendment that the code does not do; with
+the base session's approval of a text-only correction (2026-12-11) its
+items 2, 3 and 4 and its Consequences now say what the code does at
+`b5010e9` (`573868d`), and the reviewer's line on that correction is in
+pass 3. The code of K17 to K22 follows in a second amendment of
+ADR-038, plants first; K17 (a run of a model with no result event is
+charged USD 0 under a cap) and K18 (a run with a model of no price stops
+a capped series until it is moved away, which takes its cost off the
+cap; adding the price does not lift it) are to be closed before any
+live round.
+
+## The gates of the amendment, and the merge of main
+
+### The gates of `b5010e9`
+
+Five gates ran on clean clones of `b5010e9`, each taking a slot of the
+heavy lock itself, in two chains (read-3a, read-2a, read-1d; read-2c,
+read-2b), each gate waiting until the jobs that waited for a slot then
+had one: read-3a, with its four new checks; read-2a, whose harness
+(`runs`) and kept dry run the fix touches; read-2b, whose record and unit
+hashes it fills; read-2c, whose API reader and ledger the plants hold;
+read-1d, whose round record reads the runs. In the worktree first:
+
+```
+python -m specfirst.lessons --against origin/main
+lessons: 165 rows, numbered 1 to 165, and none of the new ones is on origin/main
+exit 0
+python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+bash scripts/clean_clone_gate.sh read-3a "" b5010e99d4e1a5a545035453818d31cf59009aae
+bash scripts/clean_clone_gate.sh read-2a "" b5010e99d4e1a5a545035453818d31cf59009aae
+bash scripts/clean_clone_gate.sh read-1d "" b5010e99d4e1a5a545035453818d31cf59009aae
+bash scripts/clean_clone_gate.sh read-2c "" b5010e99d4e1a5a545035453818d31cf59009aae
+bash scripts/clean_clone_gate.sh read-2b "" b5010e99d4e1a5a545035453818d31cf59009aae
+```
+
+| Gate | Time (UTC, slot taken to end) | Checks | Unit suite | Result | Log |
+| --- | --- | --- | --- | --- | --- |
+| read-3a | 12-11 11:29 to 11:59 (slot 0) | 18 | 2529 passed, 96 deselected | GATE read-3a: PASS | docs/reports/read-3a.amend.gate.log |
+| read-2c | 12-11 12:52 to 13:26 (slot 2) | 18 | 2529 passed, 96 deselected | GATE read-2c: PASS | docs/reports/read-3a.amend.read-2c.gate.log |
+| read-2a | 12-11 13:29 to 14:02 (slot 2) | 19 | 2529 passed, 96 deselected | GATE read-2a: PASS (the kept dry run `R-task-65d0aae26078`: provenance `replayed`) | docs/reports/read-3a.amend.read-2a.gate.log |
+| read-2b | 12-11 15:50 to 16:20 (slot 1) | 15 | 2529 passed, 96 deselected | GATE read-2b: PASS (the kept dry run: its units and core current, its machine not current, as below) | docs/reports/read-3a.amend.read-2b.gate.log |
+| read-1d | 12-11 16:08 to 17:02 (slot 0) | 10 | 2529 passed, 96 deselected | GATE read-1d: PASS (round 001 of tfl-ae-summary on 5 train kits, left out: none; written once; made again, the same bytes) | docs/reports/read-3a.amend.read-1d.gate.log |
+
+The gate read-3a:
+
+```
+PASS  environment          0.4 s
+PASS  pins                 0.9 s
+PASS  lint                 0.1 s
+PASS  unit tests        1474.3 s
+PASS  record 2            35.0 s
+PASS  asks                 3.3 s
+PASS  failures             4.9 s
+PASS  provenance           4.6 s
+PASS  repeats             41.4 s
+PASS  budget               6.9 s
+PASS  workflow             0.0 s
+PASS  read back           12.4 s
+PASS  cap                  6.0 s
+PASS  unpriced             4.0 s
+PASS  plants               6.1 s
+PASS  scratch removed      0.0 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE read-3a: PASS
+```
+
+Its four new checks (lines cut at the end are marked `...`; the log
+holds them whole):
+
+```
+whole: out/decisions.jsonl lines 23, records 23; scored
+cut: out/decisions.jsonl lines 23, records 22; not read back: no score (1 of 23 lines
+  of out/decisions.jsonl are not JSON objects)
+missing: out/decisions.jsonl lines None, records None; not read back: no score
+  (out/decisions.jsonl is missing)
+  planted, the last record of out/decisions.jsonl cut short: found (...)
+  planted, no out/decisions.jsonl: found (...)
+a run of a model stopped before its record: transcript True, run.json False,
+  started.json {'adapter': 'claude-code', 'arm': 'R', 'budget_usd': 1.5, 'run':
+  'R-task-e05f1ba1bba0-r1'}; charged 1.5, spent ...
+  planted, the stopped run's folder under a cap: found (refused: R-task-e05f1ba1bba0-r1
+  holds a run of arm R whose cost the cap counts; ...)
+the next run under the cap: R-task-e05f1ba1bba0-r2, adapter claude-code, provenance
+  fresh, charged 0.00044, started.json removed True
+  planted, a second run under a cap while the first holds the folder: found (refused:
+  another run under a cap holds ... (its lock .cap-lock): ...)
+  planted, a probe over a probe a model answered: found (refused:
+  probe-task-e05f1ba1bba0 holds a probe a model answered, whose cost a cap counts: ...)
+a run that used claude-new-6: unpriced_models ['claude-new-6'], over_budget ['no price
+  for claude-new-6']; reasons [('unpriced', 'no price for claude-new-6')]
+  planted, a charged run with a model of no price, under a cap of USD 25: found (R-b
+  used claude-new-6, which has no price: what it cost is not known, so the cap cannot
+  be held; ...)
+preview: bound USD 1.096393; with the fallback free_text USD 1.104256; the fallback's
+  own request USD 1.104256
+  planted, a preview that gives the request's bound with the fallback: found (the
+  request's USD 1.096393 is below the fallback's USD 1.104256)
+the ledger of one API run: version 2, problems []
+  planted, a kept ledger of version 1: found (a ledger of version 1, not 2)
+the round record of mod-ae-emergence from the API run: asks {'given': 1, 'gold': 1,
+  'hits': 1}; gold asks 1
+  planted, a scorer that reads no ask of an API run: found (asks given 0 of 1)
+```
+
+The other gates print what they printed before (read-2c and read-2b on
+`9dd223c`, read-2a on `9ab3ac6`), but for what the method registry of
+`4c86b7c` (merged in `9ab3ac6`) changed: the hash of the machine
+(`b688b4d9805d` for `c3902f438359`), and with it the hash of every
+kit.yaml and the ID of every task (the kept dry run's task is now built
+as `task-e05f1ba1bba0` from `task-65d0aae26078`, the same on every bound
+part); three more pinned sources in "cache untouched"; and 1463 files
+in the ASCII check. The hash of core is `57a75acf07a8`, as before: the
+fix in `src/specfirst/harness/` is not in it. read-2b reports the kept
+dry run's machine as not current, which ADR-031 reports and does not
+fail:
+
+```
+kept run R-task-65d0aae26078: record version 2, binding format 2, selection docs
+  the hashes of its units, of core and of machine in binding.json are those of its record: yes
+  run R-task-65d0aae26078: mod-ae-emergence: current
+  run R-task-65d0aae26078: mod-populations: current
+  run R-task-65d0aae26078: mod-treatment: current
+  run R-task-65d0aae26078: tfl-ae-summary: current
+  run R-task-65d0aae26078: core: current
+  run R-task-65d0aae26078: machine: not current (older code)
+-- PASS kept dry run (0.2 s)
+```
+
+### The merge of main `c3ecbfc`
+
+While the gates ran, main moved by code twice: catalog-4a (`a9f80b1`:
+the draft version 4 of the standard, compile and machine, no harness
+code), then base's docs and BACKLOG records (`8f37da8`), then the score
+track's read-1b and read-1c (`377713d`: the output identity, the plan as
+a score, the parts of an output, ADR-033; `src/specfirst/score/`,
+`src/specfirst/harness/pilot.py`, gates.py and their tests) and base's
+SME records (`c3ecbfc`). It was
+merged as `d79b15f` (parents `573868d`, track/read, and `c3ecbfc`,
+main), with no conflict: gates.py and CHANGELOG.md merged by
+themselves; track/read adds no lesson in this part, so no row is
+renumbered (the plants run in the worktree before their commits repeat
+lesson 28, the amendment's sentences the code did not do lesson 176).
+Code changed, the harness's pilot and the scorer of a build among it,
+so the merge took the gate read-3a on a clean clone, whose first checks
+are ruff and the whole unit suite, after the lesson numbers and the
+release check in the worktree:
+
+```
+python -m specfirst.lessons --against origin/main
+lessons: 179 rows, numbered 1 to 179, and none of the new ones is on origin/main
+exit 0
+python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+bash scripts/clean_clone_gate.sh read-3a "" d79b15f42ccf109a36ab8a276e302bbc6f5fe1ed
+gate read-3a at commit d79b15f42ccf109a36ab8a276e302bbc6f5fe1ed (clean)
+heavy lock /run/lock/specfirst-heavy.2.lock: taken after 9 min (slot 2, processors 8-11)
+All checks passed!
+2761 passed, 96 deselected in 1742.77s (0:29:02)
+PASS  environment          0.6 s
+PASS  pins                 1.0 s
+PASS  lint                 0.1 s
+PASS  unit tests        1744.5 s
+PASS  record 2            47.0 s
+PASS  asks                 4.4 s
+PASS  failures             5.9 s
+PASS  provenance           5.7 s
+PASS  repeats             54.2 s
+PASS  budget               7.8 s
+PASS  workflow             0.0 s
+PASS  read back           13.5 s
+PASS  cap                  6.2 s
+PASS  unpriced             4.0 s
+PASS  plants               6.1 s
+PASS  scratch removed      0.0 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.1 s
+GATE read-3a: PASS
+```
+
+It ran on 12-11 from 16:31 to 17:06 UTC in slot 2, beside read-1d of
+`b5010e9` in slot 0; its log is docs/reports/read-3a.amend.merge.gate.log.
+Its checks print what they printed on `b5010e9`, the four new ones and
+the round of repeats included (fresh 12, USD 9.36 of a cap of USD 50.00,
+planted), with two differences: the hash of the compiler and the
+machine (`48096b13f2dc` for `b688b4d9805d`: catalog-4a changed
+`src/specfirst/compile/` and `src/specfirst/machine/`), and 1744 files
+in the ASCII check for 1463. With
+no conflict in src/ or tests/ and the unit suite of the merge passed (2761
+tests), the gates of `b5010e9` above stand for `d79b15f`.
