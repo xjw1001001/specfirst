@@ -5,7 +5,8 @@
                   [--stage] [--condition] [--tasks DIR] [--runs DIR] [--score]
     specfirst run round NAME (--kits DIR | --gate-kits "N ...") [--cache DIR]
                   [--live --cap USD] [--stop] [--fallback free_text] [--repeat N]
-                  [--keep] [--stage] [--condition] [--tasks DIR] [--runs DIR]
+                  [--repeats N] [--conditions notes,catalog] [--keep] [--stage]
+                  [--condition] [--tasks DIR] [--runs DIR]
     specfirst run replay [--store DIR]
     specfirst run workflow
 
@@ -47,6 +48,10 @@ def add(commands: argparse._SubParsersAction) -> None:
                          help="stop the round at its first failed run")
     p_round.add_argument("--keep", action="store_true",
                          help="copy the ledger into the cache's rounds/")
+    p_round.add_argument("--repeats", type=int, default=1,
+                         help="fresh repeats of each kit and condition, from --repeat on")
+    p_round.add_argument("--conditions",
+                         help="conditions, comma-separated (default: --condition)")
     for sub in (p_api, p_round):
         sub.add_argument("--cache", help=f"the cache of answers ({CACHE_VARIABLE})")
         sub.add_argument("--live", action="store_true", help="call the API on a cache miss")
@@ -113,9 +118,24 @@ def main(root: Path, args: argparse.Namespace) -> int:
         if bool(args.kits) == bool(args.gate_kits):
             print("give one of --kits and --gate-kits")
             return 2
+        named = ledger.name_problem(args.name)
+        if named:
+            print(f"refused: {named}")
+            return 2
         if args.keep and ledger.kept_path(cache.folder, args.name).exists():
             print(f"refused: {ledger.kept_path(cache.folder, args.name)}: a kept round is "
                   "never written again; give the round a new name")
+            return 2
+        conditions = ([item.strip() for item in args.conditions.split(",") if item.strip()]
+                      if args.conditions else [args.condition])
+        unknown = [item for item in conditions if item not in tasks.CONDITIONS]
+        if unknown:
+            print(f"refused: a condition is one of {', '.join(tasks.CONDITIONS)}, not "
+                  f"{', '.join(unknown)}")
+            return 2
+        if args.repeats < 1 or args.repeat < 0:
+            print(f"refused: a round has one repeat or more, numbered from 0 or more, not "
+                  f"{args.repeats} from {args.repeat}")
             return 2
         if args.gate_kits:
             kit_dirs = gate_kits(root, [int(n) for n in args.gate_kits.replace(",", " ").split()],
@@ -128,8 +148,8 @@ def main(root: Path, args: argparse.Namespace) -> int:
             return 2
         book, made = ledger.run_round(root, kit_dirs, tasks_dir, runs_dir, cache, args.name,
                                       mode, args.cap, api.Policy(args.fallback, args.stop),
-                                      stage=args.stage, condition=args.condition,
-                                      repeat=args.repeat)
+                                      stage=args.stage, repeat=args.repeat,
+                                      conditions=conditions, repeats=args.repeats)
     except (api.ApiError, ledger.LedgerError) as error:
         print(f"refused: {error}")
         return 2
