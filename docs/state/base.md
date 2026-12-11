@@ -144,10 +144,18 @@ K2 of review pass 5 (a test of two live readings of memory), asked on
 2026-12-11 (the report, section 11): main at c3ecbfc is merged as e34ac27;
 629af26 makes the test of slot 1's floor plant the memory the script's
 own process reads, through `SPECFIRST_MEMINFO` (a file in the form of
-/proc/meminfo; every message that gives memory then says so; a file that
-gives no number refuses the job before any slot is taken). On 629af26 the
-checks pass and the planted script catches 56 of 56; lesson 158 names the
-test. The gate, the review and the merge follow in section 11.
+/proc/meminfo; every message that gives memory, and the line of a slot
+taken, then names it; a file that gives no number, or is not ASCII,
+refuses the job, with two slots or more before any slot is taken).
+ADR-034, decision 1, names the variable in one bullet; lesson 158 names
+the test. Review pass 6 signed b17249e with four findings, none blocking;
+L1 (a file that is not ASCII), L2 (the line of a slot taken) and L4 are
+fixed in 2b47720, the code of record, and L3 in the ADR; the gate on
+629af26 was stopped while it waited. On 2b47720 the checks pass, the
+planted script catches 58 of 58, and the clean-clone gate ops-1 PASS
+(2026-12-11, 2747 tests). The check of the fixes signed 4b8d49d on those
+runs, with three wording findings (M1 to M3), fixed. The merge follows in
+section 11.5.
 
 - Four slots: slot k is `/run/lock/specfirst-heavy.<k>.lock` (slot 0
   `specfirst-heavy.lock`) on processors 4k to 4k+3, the files and

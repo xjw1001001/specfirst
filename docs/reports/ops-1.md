@@ -1823,7 +1823,7 @@ function of the script's process, as the test of `free_bytes` replaces
   the base session's documents), with no conflict. Nothing in env/, the
   Makefile, resources.py, the clean-clone script or their tests changed on
   main, so no `make install`; the lessons of this track were already on
-  main, so none is renumbered. The full suite runs in the gate of 11.3.
+  main, so none is renumbered. The full suite runs in the gate of 11.4.
 - 629af26, `specfirst.resources`:
   - `memory_source()`: `SPECFIRST_MEMINFO` names a file in the form of
     /proc/meminfo that `available_memory()` reads instead. Unset, it is
@@ -1970,17 +1970,160 @@ The gate ops-1 on 629af26, still waiting for a slot, was stopped with
 to pid 522328: clean-clone ops-1, waiting for a slot, in specfirst-ops;
 and to every process under it"), since 2b47720 is the new code of record.
 
-The checks on 2b47720, as in 11.2:
+The checks on 2b47720, as in 11.2, queued at 16:07 UTC and run from 17:12
+(build/k2b.checks.out, condensed the same way). The worktree was then at
+46ff267, whose code is 2b47720's: `git diff --stat 2b47720 46ff267`
+names docs/decisions/ADR-034.md, docs/reports/ops-1.md and
+docs/reports/ops-1.review.md only (6, 91 and 475 lines), and nothing the
+checks or the planted script run.
 
-CHECKS_K2B_PENDING
+```
+heavy lock /run/lock/specfirst-heavy.lock: taken after 65 min (slot 0, processors 0-3)
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+== exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1743 files checked, 0 with non-ASCII bytes
+== exit 0
+$ python -m specfirst.lessons --against origin/main
+lessons: 179 rows, numbered 1 to 179, and none of the new ones is on origin/main
+== exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+== exit 0
+$ python -m pytest -p no:cacheprovider tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py -q
+131 passed in 155.40s (0:02:35)
+== exit 0
+$ python -m pytest -p no:cacheprovider -q -rfs tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_ops_gate.py tests/unit/test_gen_gate.py
+182 passed in 131.83s (0:02:11)
+== exit 0
+$ bash docs/reports/ops-1.planted.sh > build/k2b.planted.out
+58
+planted defects not caught: 0
+== exit 0
+```
+
+The eight plants of K2 and of L1 and L2 (build/k2b.planted.out, which
+begins "clone at 46ff267; python: Python 3.12.3": the script clones the
+HEAD of the moment it starts, the same code as 2b47720, above; with
+nothing planted, "160 passed in 37.36s"):
+
+```
+== planted: SPECFIRST_MEMINFO is not read: memory is the machine's (K2)
+2 failed in 1.31s
+caught
+
+== planted: slot 1's message does not say the memory was planted (K2)
+2 failed in 3.48s
+caught
+
+== planted: a planted memory file that cannot be read gives the machine's memory, or none (K2)
+1 failed, 2 passed in 0.58s
+caught
+
+== planted: a planted memory file without MemAvailable leaves memory unchecked (K2)
+1 failed, 2 passed in 0.59s
+caught
+
+== planted: slot 1's memory is not read when the job starts, but with the slot taken (K2)
+3 failed in 0.59s
+caught
+
+== planted: doctor fails on a planted memory that gives no number (K2)
+3 failed in 0.66s
+caught
+
+== planted: a planted memory file that is not ASCII crashes the job and doctor (L1 of pass 6)
+1 failed, 2 passed in 0.71s
+caught
+
+== planted: a slot taken does not say the memory was planted (L2 of pass 6)
+1 failed in 1.76s
+caught
+
+planted defects not caught: 0
+```
+
+The parametrized test now has three cases (a missing file, no line
+`MemAvailable: <n> kB`, a byte order mark), so a plant that breaks one
+case reads "1 failed, 2 passed", and one that breaks all, "3 failed".
+The other 50 plants are caught as on 629af26; 58 of 58 in all.
 
 ### 11.4 The gate on a clean clone
 
-GATE_K2_PENDING
+`bash scripts/clean_clone_gate.sh ops-1 "" 2b47720fae8cdaee12f920ec365eeeac8fd953b4`,
+queued at 17:31 UTC after the checks, ended at 18:50 UTC with exit 0
+(build/k2b.ops-1.out; the gate's own log is
+docs/reports/ops-1.k2.ops-1.gate.log):
+
+```
+heavy lock /run/lock/specfirst-heavy.1.lock: taken after 45 min (slot 1, processors 4-7)
+commit:     2b47720fae8cdaee12f920ec365eeeac8fd953b4
+doctor: ok
+fetch: every pin verified
+gate ops-1 at commit 2b47720fae8cdaee12f920ec365eeeac8fd953b4 (clean)
+2747 passed, 96 deselected in 1664.80s (0:27:44)
+153 passed in 37.10s
+35 acceptance tests named, 0 problems
+pushcheck: the tree of HEAD: 1 commit, 1743 files, 401072 lines scanned; 0 findings
+ASCII check: 1743 files checked, 0 with non-ASCII bytes
+PASS  environment          0.6 s
+PASS  lint                 0.1 s
+PASS  unit tests        1666.2 s
+PASS  resources            0.0 s
+PASS  planted defects     37.4 s
+PASS  hook                 0.0 s
+PASS  pushed tree          2.2 s
+PASS  ASCII                0.0 s
+GATE ops-1: PASS
+
+clean clone gate ops-1: PASS (clone: /tmp/specfirst-clean-VpobR8/specfirst)
+clone deleted: /tmp/specfirst-clean-VpobR8
+```
+
+The full suite of the clone (2747 tests) is the code merge's rule of a
+full `make test`; it holds the merge of main at c3ecbfc (e34ac27) as
+well. Main has not moved since (fetched at 19:00 UTC).
 
 ### 11.5 Review of the fixes, and CI
 
-REVIEW_K2_PENDING
+A fresh-context reviewer checked 2b47720 against L1 to L4
+(docs/reports/ops-1.review.md, "Check of the fixes (2b47720)") and signed
+4b8d49d, code of record 2b47720, on conditions. Each, and how it is met:
+
+- build/k2b.checks.out shows every check exiting 0: so (11.3).
+- build/k2b.planted.out begins "clone at 2b47720" and ends "planted
+  defects not caught: 0" with 58 of 58 caught: 58 of 58 caught and 0 not
+  caught, but it begins "clone at 46ff267". 46ff267 is 2b47720 with the
+  two documents commits of the review on top, which change no file the
+  script runs (11.3). The condition is met in substance, not to the
+  letter; the base session is told so before the merge.
+- The clean-clone gate ops-1 on 2b47720 passes, naming 35 acceptance
+  tests, 0 problems: so (11.4).
+- The three placeholders of this section are filled from those outputs
+  and the review: this commit.
+- docs/state/base.md brought up to date before the merge (M3): this
+  commit.
+
+Its findings, none blocking:
+
+- M1: ADR-034's new bullet said a file that gives no number refuses the
+  job before any slot is taken; that holds with two slots or more (with
+  `SPECFIRST_HEAVY_SLOTS=1`, gate and build take slot 0 and `require`
+  then refuses; `hold` reads no memory). Fixed in 46ff267 in the ADR, and
+  in docs/state/base.md in this commit.
+- M2: in 11.3, the slot the reviewer took on 1000 GB planted was slot 1 of
+  a scratch lock in /tmp; in 11.1, the line of the slot taken is the only
+  one when a slot is free at once. Fixed in 46ff267.
+- M3: docs/state/base.md named 629af26 and 56 plants. Fixed in this
+  commit.
+
+CI of 46ff267 (code of 2b47720), pushed at 18:52 UTC: workflow ci, run
+48852132585, success (jobs pushcheck and checks); workflow reader, run
+48852132582, success. CI of main at c3ecbfc: ci, reader and pages
+success.
 
 ## Not done, and limits
 

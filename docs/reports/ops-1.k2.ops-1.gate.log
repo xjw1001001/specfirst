@@ -1,0 +1,111 @@
+gate ops-1 at commit 2b47720fae8cdaee12f920ec365eeeac8fd953b4 (clean)
+
+== [1/8] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-VpobR8/env/venv-specfirst-2909135071/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  980.8 GB free on the build path; 980.8 GB free on the temporary folder; 448.6 GB free on the host drive C: of the WSL disk (registry); 13.7 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 579141: gate read-2a in specfirst-gen3, since 2026-12-11T17:31:10Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by the caller
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 551506: clean-clone std-2a in specfirst-real, since 2026-12-11T17:06:23Z
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 392355: rounds-merge3-test in specfirst-rounds, since 2026-12-11T15:56:35Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.6 s)
+
+== [2/8] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [3/8] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+...........                                                              [100%]
+2747 passed, 96 deselected in 1664.80s (0:27:44)
+-- PASS unit tests (1666.2 s)
+
+== [4/8] resources: specfirst.resources.gate_check: every job above its floor here, a planted floor refused, this run under the heavy lock
+build: 979.4 GB free on the build path, floor 2 GB; 979.4 GB free on the temporary folder, floor 2 GB; 448.6 GB free on the host drive C: that holds the WSL disk (registry), floor 2 GB; 14.4 GB of memory available, floor 1 GB
+clean-clone: 979.4 GB free on the build path, floor 8 GB; 979.4 GB free on the temporary folder, floor 8 GB; 448.6 GB free on the host drive C: that holds the WSL disk (registry), floor 8 GB; 14.4 GB of memory available, floor 2 GB
+core: 979.4 GB free on the build path, floor 0.5 GB; 979.4 GB free on the temporary folder, floor 0.5 GB; 448.6 GB free on the host drive C: that holds the WSL disk (registry), floor 0.5 GB; 14.4 GB of memory available, floor 2 GB
+gate: 979.4 GB free on the build path, floor 2 GB; 979.4 GB free on the temporary folder, floor 2 GB; 448.6 GB free on the host drive C: that holds the WSL disk (registry), floor 2 GB; 14.4 GB of memory available, floor 1 GB
+planted floor (gate.disk=99999999): refused: gate: 979.4 GB free on the build path, 99999999 GB needed (from SPECFIRST_FLOORS); 979.4 GB free on the temporary folder, 99999999 GB needed (from SPECFIRST_FLOORS)
+heavy lock /run/lock/specfirst-heavy.1.lock: held for this run by pid 619758
+-- PASS resources (0.0 s)
+
+== [5/8] planted defects: pytest tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot: none skipped, the acceptance tests ran
+........................................................................ [ 47%]
+........................................................................ [ 94%]
+.........                                                                [100%]
+153 passed in 37.10s
+35 acceptance tests named, 0 problems
+-- PASS planted defects (37.4 s)
+
+== [6/8] hook: specfirst.pushcheck.hook_check: scripts/hooks/pre-push runs, the allow-list reads, make and CI name it
+scripts/hooks/pre-push: mode 100755 in the index
+scripts/pushcheck-allow.txt: 6 names, 2 hosts, 3 addresses
+hook: 0 problems
+-- PASS hook (0.0 s)
+
+== [7/8] pushed tree: specfirst pushcheck tree HEAD
+pushcheck: the tree of HEAD: 1 commit, 1743 files, 401072 lines scanned; 0 findings
+-- PASS pushed tree (2.2 s)
+
+== [8/8] ASCII: python -m specfirst.asciicheck
+ASCII check: 1743 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.6 s
+PASS  lint                 0.1 s
+PASS  unit tests        1666.2 s
+PASS  resources            0.0 s
+PASS  planted defects     37.4 s
+PASS  hook                 0.0 s
+PASS  pushed tree          2.2 s
+PASS  ASCII                0.0 s
+GATE ops-1: PASS
