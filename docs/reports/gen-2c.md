@@ -4,6 +4,21 @@ Draft, written as the work goes; the verdict, the gates and the review come
 at the end. Branch: `track/gen`. Choices: docs/decisions/ADR-048.md and its
 amendment of 2026-12-10 (P3 on the layers of SME-85).
 
+## Scope
+
+The part changes `specfirst.gen` (design, subjects, probes, gold, kits,
+verify, the gates gen-1b and gen-2c) and its tests. Beyond the brief, on
+base's instruction and approved by base (2026-12-11), three files of other
+tracks, for the refusal of a kit of m1 (section "What reads one output
+refuses a kit of m1"):
+
+- `src/specfirst/edit/rebuild.py` (std-2b, std-3): `m1_refusal`, called
+  by `rebuild.study`;
+- `src/specfirst/gen/layoutcheck.py` (std-2c): `m1_refusal`, called by
+  `check`;
+- `standard/BACKLOG.yaml`: the record `i45.per-output-events`. Nothing
+  else under standard/ changes.
+
 ## The slice kits keep their bytes
 
 ADR-048 says a kit of the slice keeps its data (decision 8), and its
