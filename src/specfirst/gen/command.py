@@ -155,6 +155,7 @@ def _check(root: Path, folder: Path, with_core: bool) -> int:
 
     catalog = catalogs.load(catalogs.default_dir(root))
     design = designs.load(folder / "gold" / "design.yaml")
+    units = check_units(catalog, design)
     manifest = study.read_manifest(folder)
     problems = gate.hash_differences(manifest["files"], study.file_hashes(folder))
     print(f"{len(manifest['files'])} files against the hashes of study.json: "
@@ -162,11 +163,15 @@ def _check(root: Path, folder: Path, with_core: bool) -> int:
     log = study.read_probes(folder)
     for which in study.PLACES:
         tables = study.read_tables(folder, which)
-        pairs, checked, missing = present.coverage(catalog, design, log, tables, which)
+        pairs, checked, missing = present.coverage(catalog, design, log, tables, which,
+                                                   units=units)
         if which == "visible":  # the visible data carry a sampled part: only what is logged
             missing = [line for line in missing if line.startswith("probe ")]
-        print(f"{which}: {checked} probes logged, {pairs} pairs of alternatives, "
-              f"{len(missing)} problems")
+        parts = sum(1 for record in log
+                    if record["data"] == which and "@" in present.part_name(record))
+        besides = f" and {parts} parts of a probe for one table" if parts else ""
+        print(f"{which}: {checked - parts} probes{besides} logged, {pairs} pairs of "
+              f"alternatives, {len(missing)} problems")
         problems += [f"{which}: {line}" for line in missing]
         if with_core:
             report = gate.run_core(root, folder, which)
@@ -180,6 +185,15 @@ def _check(root: Path, folder: Path, with_core: bool) -> int:
         print(problem)
     print("study: " + ("ok" if not problems else "FAILED"))
     return 0 if not problems else 1
+
+
+def check_units(catalog: catalogs.Catalog, design: dict) -> tuple[str, ...]:
+    """The units whose decisions the probes of a study serve: those of the scope its design
+    names (a study of the scope m1, or a kit of it, serves every M1 family; without this
+    the check took the units of the slice and passed an m1 study on the slice alone)."""
+    from specfirst.gen import scopes
+
+    return scopes.units_of(catalog, designs.scope(design))
 
 
 def _kits(root: Path, args: argparse.Namespace, seed: str) -> int:

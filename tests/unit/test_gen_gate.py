@@ -704,3 +704,15 @@ def test_the_line_of_a_seed_counts_the_parts_of_a_probe_apart():
                     "one table; 0 problems")
     slice_line = gate.probes_line("gen-2a-1", 22, 30, 28, 28, twin[:28], visible[:10], 0)
     assert "parts" not in slice_line and "twin: 28 of 28 probes" in slice_line
+
+
+def test_the_check_of_a_study_takes_the_units_of_its_scope(catalog):
+    """`specfirst gen check` held a study's probes to the decisions of the slice whatever its
+    scope, so an m1 study (or the folder of an m1 kit) passed on the slice alone. It takes
+    the units of the scope the design names."""
+    from specfirst.gen import probes, scopes
+
+    assert command.check_units(catalog, {"archetype": "PG-FIX"}) == probes.SLICE_UNITS
+    m1 = command.check_units(catalog, {"archetype": "PG-FIX", "scope": "m1"})
+    assert m1 == scopes.units_of(catalog, scopes.M1) and len(m1) > len(probes.SLICE_UNITS)
+    assert "tfl-vitals-by-visit" in m1 and "tfl-vitals-by-visit" not in probes.SLICE_UNITS
