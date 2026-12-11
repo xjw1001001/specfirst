@@ -35,8 +35,9 @@ from specfirst.compile import versions
 FILE = "standard/BACKLOG.yaml"
 LAYERS = ("catalog", "house", "schema", "docs", "code")
 STATUSES = ("open", "accepted", "done", "waits", "rejected")
-# The issues ADR-020 takes up: the review of std-1 at node N1, #28 and #33.
-ISSUES = (*range(1, 25), 28, 33)
+# The issues ADR-020 takes up: the review of std-1 at node N1, #28 and #33; and those of
+# ADR-029 (catalog-4): #34, #35, #36 and #42.
+ISSUES = (*range(1, 25), 28, 33, 34, 35, 36, 42)
 _ID = re.compile(r"^i[0-9]{2}c?\.[a-z0-9]+(-[a-z0-9]+)*$")
 # A gap a reproduction kit found (ADR-042; ph: of a PHMPT release, ADR-047): no issue,
 # its public source in `reason`.

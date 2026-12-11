@@ -17,9 +17,16 @@ outside every checkout; the planted reader answers what their gold says.
     replay       the round again from the cache: byte-identical outputs, nothing sent,
                  a miss fails; the kept round from the store, without a kit
     failures     a refusal, a stop at max_tokens, an HTTP 400 "Schema is too complex":
-                 recorded in full, no output, no score, no fallback unless allowed
+                 recorded in full, no output, no score, no fallback unless allowed; a
+                 second record of a key or a key the task does not ask: no score; any
+                 other problem of the output files (an anchor the document lacks, a
+                 record the record schema refuses): recorded, and the run is scored
+                 (ADR-037, decision 15)
     ledger       its sums are the sums of the run records; the cap
-    workflow     .github/workflows/reader.yml: no secret outside the protected job
+    workflow     .github/workflows/reader.yml: no secret outside the protected job; the
+                 key step's keys and environment word for word, no default or
+                 environment of the workflow or the job, nothing before it but the
+                 checkout (the second review of read-2c, G2)
     no key       the planted key of a live run is in no file the run wrote
 
 Each check first shows that it fails on what it is for (rule R5).
@@ -41,7 +48,7 @@ from specfirst import schemas
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import gate2
 from specfirst.gen import kits as genkits
-from specfirst.harness import answers, api, ledger, workflow
+from specfirst.harness import answers, api, ledger, record, workflow
 from specfirst.harness import task as tasks
 from specfirst.machine.canonical import read_jsonl, sha256_file
 
@@ -411,7 +418,7 @@ def round_(root: Path, out: Out) -> bool:
     for line in scored[:6]:
         out(f"  {line}")
     good = (all(run.passed for run in made[:-1]) and failed.failure == "rate_limited"
-            and book["answered"] == {"live": ROUND - 1, "replayed": 0} and book["failed"] == 1
+            and book["answered"] == {"fresh": ROUND - 1, "stored": 0} and book["failed"] == 1
             and book["scored"] == ROUND - 1 and book["planned"] == ROUND
             and book["usd"] == 3.9 and slept == list(api.BACKOFF)
             and failed.record["failure"]["attempts"] == api.RETRIES + 1
@@ -451,9 +458,9 @@ def replay(root: Path, out: Out) -> bool:
         f"byte; USD {again['usd']:.2f} spent, USD {again['usd_recorded']:.2f} recorded; the "
         f"run that failed live is a {runs[-1].failure} in replay (an error answer is never "
         "cached), and nothing was sent")
-    good = (same == ROUND - 1 and again["label"] == "replay_only" and again["usd"] == 0.0
+    good = (same == ROUND - 1 and again["label"] == "stored_only" and again["usd"] == 0.0
             and again["usd_recorded"] == book["usd_recorded"]
-            and again["answered"] == {"live": 0, "replayed": ROUND - 1}
+            and again["answered"] == {"fresh": 0, "stored": ROUND - 1}
             and runs[-1].failure == "cache_miss"
             and not ledger.problems(again, [run.record for run in runs]))
     # The round kept in a store, and given again from it without a kit.
@@ -546,7 +553,8 @@ def failures(root: Path, out: Out) -> bool:
             good = good and failed["error"]["error"]["message"] == TOO_COMPLEX
         if kind in ("refusal", "max_tokens"):
             again, _, _ = _run(root, kit, f"fail-{kind}-replay", store)
-            out(f"  its replay: failed: {again.failure}, {again.record['provenance']}, USD "
+            out(f"  its replay: failed: {again.failure}, provenance "
+                f"{record.provenance_text(again.record['provenance'])}, USD "
                 f"{again.record['cost']['usd']:.2f} now")
             good = good and again.failure == kind and again.record["cost"]["usd"] == 0.0
     # The fallback is a setting, and the run says that it used it.
@@ -581,11 +589,22 @@ def failures(root: Path, out: Out) -> bool:
     unread["decisions"][index]["slots"][0]["value"] = "about thirty"
     twice = json.loads(json.dumps(reply))
     twice["decisions"].append(twice["decisions"][0])
+    asked = {item["entry"] for item in reply["decisions"]}
+    entry, rule = next((entry.id, alternative.id)
+                       for entry in sorted(catalog.entries.values(), key=lambda e: e.id)
+                       if entry.id not in asked for alternative in entry.alternatives
+                       if not alternative.slots)
+    other = json.loads(json.dumps(reply))
+    other["decisions"].append({"entry": entry, "unit": catalog.entries[entry].units[0],
+                               "rule": rule, "status": "default", "source": "house_default",
+                               "slots": [], "citations": []})
     planted_ = []
     for number, (name, given) in enumerate((
             ("one answer of many whose slot text is not its type", unread),
             ("a reply with no decision", {"decisions": [], "unmapped": []}),
-            ("an answer given twice (read back, refused as output)", twice)), start=1):
+            ("an answer given twice (read back, refused as output)", twice),
+            (f"an answer of {entry}, which the task does not ask (read back, refused as "
+             "output)", other)), start=1):
         made, _, _ = _run(root, kit, f"partial-{number}",
                           api.Cache(_scratch() / f"c-part-{number}"), "live", (_good(given),))
         refused = api.score(root, kit, made.folder)
@@ -600,6 +619,30 @@ def failures(root: Path, out: Out) -> bool:
                                            made.record["failure"]["error"]] if caught else []))
         if number == 1:
             good = good and made.record["answers"]["unreadable"] == 1
+    # ADR-037, decision 15: any other problem of the output files is recorded and the run
+    # is scored, as a run of the CLI reader with the same problem is; the scorer grades
+    # citations itself. Planted: one citation of an anchor the document lacks, and a
+    # stated answer with the source of a default (read back, refused by the record schema).
+    anchor = json.loads(json.dumps(reply))
+    cited = next(item for item in anchor["decisions"] if item["citations"])
+    cited["citations"][0]["anchor"] = "99.9/p9"
+    house = json.loads(json.dumps(reply))
+    stated = next(item for item in house["decisions"] if item["status"] == "stated")
+    stated["source"] = "house_default"
+    for name, given, words in (
+            ("one citation of an anchor the document lacks", anchor, "has no anchor '99.9/p9'"),
+            ("a stated answer with the source house_default", house, "house_default")):
+        tag = "anchor" if given is anchor else "house"
+        made, _, _ = _run(root, kit, f"scored-{tag}", api.Cache(_scratch() / f"c-sc-{tag}"),
+                          "live", (_good(given),))
+        score = api.score(root, kit, made.folder)
+        scored = ledger.entry(made.record)["scored"]
+        shown = [problem for problem in made.record["problems"] if words in problem]
+        out(f"{name}: failed: {made.failure}; recorded: {shown[:1]}; out/ written: "
+            f"{(made.folder / api.WORKSPACE / tasks.OUT).exists()}; the ledger counts it "
+            f"scored: {scored}; {score[0][:40]}")
+        good = (good and made.failure is None and scored and bool(shown)
+                and not made.passed and score[0].startswith("case "))
     return good and all(planted_)
 
 
@@ -632,9 +675,9 @@ def ledger_check(root: Path, out: Out) -> bool:
         other.update(runs=ROUND - 1, planned=ROUND - 1, failed=0, failures={})
 
     def as_live(other: dict, given: list[dict]) -> None:
-        given[0]["provenance"] = "replayed"
+        given[0]["provenance"] = record.provenance("stored", "0" * 64)
         given[0]["cost"]["usd"] = 0.0
-        given[0]["calls"] = {"live": 0, "replayed": 1, "retries": 0}
+        given[0]["calls"] = {"live": 0, "stored": 1, "retries": 0}
 
     def as_scored(other: dict, given: list[dict]) -> None:
         other["entries"][-1]["scored"] = True
@@ -645,7 +688,7 @@ def ledger_check(root: Path, out: Out) -> bool:
 
     planted = [_holds(out, "one cent more in the ledger", changed(cent)),
                _holds(out, "the failed run dropped from the ledger", changed(dropped)),
-               _holds(out, "a replayed run counted as live", changed(as_live)),
+               _holds(out, "a stored run counted as live", changed(as_live)),
                _holds(out, "the failed run counted as scored", changed(as_scored)),
                _holds(out, "a live round without a cap", changed(no_cap)),
                _holds(out, "a cap of USD 3 on the round",
@@ -685,6 +728,8 @@ def workflow_check(root: Path, out: Out) -> bool:
     replay_step = "        run: .venv/bin/python -m specfirst run replay\n"
     copy_line = '          cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies"\n'
     upload = text[text.index("      - name: The answers and the ledger"):]
+    checkout = ("    timeout-minutes: 180\n    steps:\n      - uses: actions/checkout@"
+                "d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0\n        with:\n")
     plants = (
         ("the trigger pull_request_target", "  pull_request:\n", "  pull_request_target:\n"),
         ("the key in the replay job, which a pull request of a fork starts", replay_step,
@@ -716,6 +761,30 @@ def workflow_check(root: Path, out: Out) -> bool:
         ("the live round without the store", copy_line, ""),
         ("the replay job on a self-hosted runner", "    runs-on: ubuntu-24.04\n    steps:\n",
          "    runs-on: self-hosted\n    steps:\n"),
+        # What runs the key step's script (the second review's G2, read-3a).
+        ("a file of an earlier step run with the key by BASH_ENV", key_line,
+         key_line + "          BASH_ENV: ${{ runner.temp }}/x.sh\n"),
+        ("a shell of the key step", "        env:\n" + key_line,
+         "        shell: bash -c '. ./x.sh; {0}'\n        env:\n" + key_line),
+        ("a shell of the live job", "    timeout-minutes: 180\n",
+         "    timeout-minutes: 180\n    defaults:\n      run:\n"
+         "        shell: bash -c '. ./x.sh; {0}'\n"),
+        ("a shell of the workflow", "permissions:\n  contents: read\n",
+         "permissions:\n  contents: read\n\ndefaults:\n  run:\n"
+         "    shell: bash -c '. ./x.sh; {0}'\n"),
+        ("an env of the live job", "    timeout-minutes: 180\n",
+         "    timeout-minutes: 180\n    env:\n      BASH_ENV: x.sh\n"),
+        ("an action before the key step", "      - name: A live round on kits of the gate "
+         "seed\n", "      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065"
+         "\n      - name: A live round on kits of the gate seed\n"),
+        # A container or a service of the live job, and a checkout of another repository
+        # or ref before the key step (the review of read-3a, K6).
+        ("a container of the live job", "    timeout-minutes: 180\n",
+         "    timeout-minutes: 180\n    container: someone/image:latest\n"),
+        ("a service of the live job", "    timeout-minutes: 180\n",
+         "    timeout-minutes: 180\n    services:\n      db:\n        image: someone/db\n"),
+        ("a checkout of another repository and ref before the key step", checkout,
+         checkout + "          repository: someone/fork\n          ref: refs/pull/1/head\n"),
     )
     planted = []
     for name, old, new in plants:

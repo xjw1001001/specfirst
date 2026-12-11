@@ -27,6 +27,25 @@ version 1, which it changes in nothing else:
 
 Two scores pair only on equal unit, core and machine hashes, an equal
 selection and an equal model (`units.pairing`).
+
+Fields that read-3a adds to version 2, which change the meaning of none of the above
+(issue #40; docs/decisions/ADR-038.md):
+
+    provenance  {source, id}: where the answers a score is made of came from
+                fresh     the model answered in this run (arm R through the CLI; an
+                          answer of the API received now); id null
+                replayed  a kept run scored again (src/specfirst/harness/kept/<run>):
+                          the id is the kept run's name. Never written into a kept
+                          run.json, which is bound by its bytes (ADR-017): computed when
+                          the kept run is read (`provenance_of(record, kept=...)`)
+                stored    the answer was taken from a store of calls by its key (the
+                          cache of the API reader): the id is the call's key, the SHA-256
+                          of the request
+                none      no model text: arms S and C, the stub reader, a run of the API
+                          that got no answer
+                A record without the field, made before read-3a, reads as `unknown`, and
+                is never counted as fresh.
+    repeat      the number of a fresh repeat of the same task (0 by default)
 """
 
 from __future__ import annotations
@@ -158,6 +177,50 @@ def cost(result: dict | None, wall_seconds: float, asked: str = MODEL) -> dict:
         "usd_cli": result.get("total_cost_usd"),
         "unpriced_models": unknown,
     }
+
+
+FLOOR_USD = 1.0  # the least held for the next run under a cap (ADR-016, decision 7)
+PROVENANCE = ("fresh", "replayed", "stored", "none")
+UNKNOWN = "unknown"  # a record made before read-3a
+
+
+def provenance(source: str, ident: str | None = None) -> dict:
+    """The `provenance` of a run record (ADR-038, decision 4)."""
+    if source not in PROVENANCE:
+        raise ValueError(f"a provenance is one of {', '.join(PROVENANCE)}, not {source!r}")
+    return {"source": source, "id": ident}
+
+
+def provenance_of(made: dict, kept: str | None = None) -> dict:
+    """Where the answers a record's score is made of came from: `replayed` with the kept
+    run's name when the record is read from the store of kept runs, else what the record
+    says; `unknown` for a record without the field, made before read-3a."""
+    if kept is not None:
+        return provenance("replayed", kept)
+    given = made.get("provenance")
+    if isinstance(given, dict) and given.get("source") in PROVENANCE:
+        ident = given.get("id")
+        return {"source": given["source"], "id": ident if isinstance(ident, str) else None}
+    return {"source": UNKNOWN, "id": None}
+
+
+# What a score of one run says after its provenance (PLAN.md 11.1, ADR-038): it is one
+# draw, not the mean and the range of fresh runs that a claim between conditions reads.
+SINGLE = "; a single run"
+
+
+def provenance_text(given: dict) -> str:
+    """A provenance in words, for a report line: `fresh`, `replayed R-task-...`, `stored
+    <the first 12 characters of the call's key>`, `none`, `unknown`."""
+    source = given.get("source") or UNKNOWN
+    ident = given.get("id")
+    if source == "stored" and isinstance(ident, str):
+        return f"stored {ident[:12]}"
+    if source == "replayed" and isinstance(ident, str):
+        return f"replayed {ident}"
+    if source == UNKNOWN:
+        return "unknown (a record made before read-3a)"
+    return str(source)
 
 
 def budget_dict(budget: Budget) -> dict:
