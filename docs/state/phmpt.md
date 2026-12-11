@@ -62,15 +62,18 @@ Done:
 
 - The gate phmpt-1 passed on a clean clone of `4bff4f2`. main at
   `4c86b7c` (issue #32) merged in as `308f777`, without a conflict in src/
-  or tests/, and at `2ef068f` (docs only) as `a365922`; on the merge
-  `make test`, `make lint`, `make ascii`, the base session's checks
-  before a push, the kit's report and
-  the checks of real-6, repo-1, std-2c1 and real-2 the change touches
-  pass. The report: docs/reports/phmpt-1.md, with the section "Numbers
-  for SME-86 to SME-90" the base session asked for.
+  or tests/, and at `2ef068f` and `14c3a6d` (docs only) as `a365922` and
+  `d80fdf8`. On the merge `make lint`, `make ascii`, the base session's
+  other checks before a push and the checks of repo-1, std-2c1 and real-2
+  the change touches pass. The report: docs/reports/phmpt-1.md, with
+  SME-86 to SME-90 and the section "Numbers for SME-86 to SME-90" the
+  base session asked for.
 
-Next: the review (docs/reports/phmpt-1.review.md); the SHA it signs goes
-to the base session, which is told before main is pushed.
+Next: on slot 2 of the heavy lock, once the base session says catalog4's
+chain is done: `make test` on the merge, the gate phmpt-1 on a clean
+clone, real-6's checks and the kit's report; then the review
+(docs/reports/phmpt-1.review.md), whose signed SHA goes to the base
+session, which is told before main is pushed.
 
 What point B must do, from ADR-043 and the review (the list it started
 from):

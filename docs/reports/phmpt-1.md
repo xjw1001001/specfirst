@@ -9,20 +9,24 @@ reader.
 
 ## Verdict
 
-PASS. On a clean clone of `4bff4f2`, the last commit of track/phmpt that
-changes src/, kits/ or standard/, the gate phmpt-1 passed. The commits
-after it change CHANGELOG.md, ADR-047.md and one unit test file, then
-merge main at `4c86b7c` (`308f777`, no conflict in src/ or tests/) and at
-`2ef068f` (`a365922`, docs only). On the last merge, `make test`, `make
-lint`, `make ascii` and the base session's checks before a push pass,
-the kit's report is the
-gate's line for line, and so do the checks of the other gates the change
-touches: real-6's reproduce and plants, repo-1's lessons, issue forms,
-sources in CI, study data in git and release, std-2c1's backlog and
-real-2's A5-adapted (section "The gate"). Every difference between our
-ADSL, ADAE and ADVS and the sponsor's has an entry whose proof holds: 0
-unexplained, 0 proofs failed, 0 record problems, 0 left out. The nine
-plants and `ours-stated` pass (section "Planted defects"). @@REVIEWED
+Not yet given: the runs on the merge and the review are pending. On a
+clean clone of `4bff4f2`, the last commit of track/phmpt that changed
+src/, kits/ or standard/ before the merges, the gate phmpt-1 passed. The
+commits after it change CHANGELOG.md, ADR-047.md and one unit test file,
+then merge main at `4c86b7c` (`308f777`, no conflict in src/ or tests/),
+at `2ef068f` (`a365922`) and at `14c3a6d` (`d80fdf8`), the last two docs
+only. On the merge, `make lint`, `make ascii`, the base session's other
+checks before a push and the checks of the other gates the change
+touches that need no slot of the heavy lock pass: repo-1's lessons,
+issue forms, sources in CI, study data in git and release, std-2c1's
+backlog and real-2's A5-adapted (section "The gate"). Pending, on slot 2
+of the heavy lock once the base session frees it: `make test` on the
+merge, the gate phmpt-1 on a clean clone of it, real-6's reproduce and
+plants, and the kit's report on the merge. In the gate's run on
+`4bff4f2`, every difference between our ADSL, ADAE and ADVS and the
+sponsor's has an entry whose proof holds: 0 unexplained, 0 proofs
+failed, 0 record problems, 0 left out; the nine plants and `ours-stated`
+pass (section "Planted defects"). The review has not run yet.
 
 In short, what the kit shows:
 
@@ -537,7 +541,7 @@ $ sed -n '/^== \[4\/10\]/,/^-- PASS unit tests/p' build/gates/phmpt-1/clone/gate
 -- PASS unit tests (1073.8 s)
 ```
 
-After `4bff4f2` come two commits of the branch and two merges of main.
+After `4bff4f2` come two commits of the branch and three merges of main.
 The two commits change no code the gate runs but one unit test file. The
 first merge, `308f777`, takes main at `4c86b7c`: issue #32, the survival
 methods, in src/, tests/, r/specfirstr/, standard/methods/ and
@@ -545,15 +549,17 @@ env/engines.json. One file conflicted, CHANGELOG.md, at the list of
 decision records (ADR-045 and ADR-047 both kept); src/specfirst/gates.py
 merged without a conflict. So, by the base session's rule for a merge
 without a conflict in src/ or tests/, `make test` and `make lint` on the
-merge keep the gate. The second, `a365922`, takes main at `2ef068f`,
-docs only (docs/state/ and docs/reports/), without a conflict. The checks
-below ran on the checkout at `a365922` (under WSL, `. scripts/env.sh`;
-heavy commands under a slot of the heavy lock,
-`python -m specfirst.resources hold`). First the base session's checks
-before a push:
+merge keep the gate. The second and third, `a365922` and `d80fdf8`, take
+main at `2ef068f` and `14c3a6d`, docs only (docs/state/ and
+docs/reports/), without a conflict. `a2e0e82` adds this report and the
+SME numbers to ADR-047. The checks below ran on the checkout at
+`a2e0e82` (under WSL, `. scripts/env.sh`). First the base session's
+checks before a push:
 
 ```
-$ git log --oneline --first-parent 4bff4f2..a365922
+$ git log --oneline --first-parent 4bff4f2..a2e0e82
+a2e0e82 phmpt-1: SME-86 to SME-90 in ADR-047 and the report, with the numbers section
+d80fdf8 phmpt-1: merge main (14c3a6d: SME-85 to SME-92 in the SME list, base.md; docs only) into track/phmpt
 a365922 phmpt-1: merge main (2ef068f: SME-79 to SME-84, base.md; docs only) into track/phmpt
 308f777 phmpt-1: merge main (4c86b7c: methods #32, the SME list, base.md) into track/phmpt
 f769960 phmpt-1: a unit test holds the mask to its rule (ADR-047, decision 8)
@@ -563,7 +569,7 @@ $ git diff --stat 4bff4f2 f769960
  docs/decisions/ADR-047.md         |  6 ++++--
  tests/unit/test_reproduce_mask.py | 13 +++++++++++++
  3 files changed, 18 insertions(+), 2 deletions(-)
-$ git diff --name-only 4c86b7c 2ef068f
+$ git diff --name-only 4c86b7c 14c3a6d
 docs/reports/sme-review.review.md
 docs/state/base.md
 docs/state/sme-review.md
@@ -580,35 +586,25 @@ release: the checkout holds: one version (0.0.0), the changelog and its decision
 $ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py -q -p no:cacheprovider
 ........................................................................ [ 55%]
 ..........................................................               [100%]
-130 passed in 142.22s (0:02:22)
-```
-
-Then the full unit tests, which the first merge needs (it changes src/,
-tests/ and r/), and the unit test file of the commits after the gate:
-
-```
-@@MAKE
+130 passed in 151.87s (0:02:31)
 $ pytest tests/unit/test_reproduce_mask.py -q -p no:cacheprovider
 ................                                                         [100%]
-16 passed in 3.19s
+16 passed in 2.89s
 ```
 
-The P201 kit on the merge: `specfirst reproduce mrna-1273-p201-d57`
-writes the report of the gate's check "reproduce" line for line:
+Pending, on slot 2 of the heavy lock once the base session frees it:
+`make test` on the merge, which the first merge needs (it changes src/,
+tests/ and r/); the gate phmpt-1 on a clean clone of it; `specfirst
+reproduce mrna-1273-p201-d57` on it, which must write the gate's report
+line for line; and real-6's reproduce check and plants, since the change
+touches `specfirst.reproduce`. Their outputs come here when they have
+run.
 
-```
-@@P201
-```
-
-The change touches the code of other gates: `specfirst.reproduce`
-(real-6), the fetch, the sources, kit.py, the changelog and the kit
-folders (repo-1), standard/BACKLOG.yaml and `specfirst.compile.backlog`
-(std-2c1), and adds Python files that real-2's A5-adapted compares with
-the cached sources. real-6's reproduce check and plants:
-
-```
-@@REAL6
-```
+The change also touches the code of other gates: the fetch, the
+sources, kit.py, the changelog and the kit folders (repo-1),
+standard/BACKLOG.yaml and `specfirst.compile.backlog` (std-2c1), and it
+adds Python files that real-2's A5-adapted compares with the cached
+sources.
 
 repo-1's and std-2c1's checks that read what the change touches, called
 as the gates call them, with the checkout and a line printer (each also
@@ -640,7 +636,7 @@ recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached 
 compared 276 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
 compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
 .
-1 passed, 5 deselected in 8.72s
+1 passed, 5 deselected in 11.42s
 ```
 
 The branch adds no lesson, so none is renumbered after main's last (154).
@@ -743,4 +739,5 @@ the rendering of its value.
 
 ## Review
 
-@@REVIEW
+Pending: the fresh-context review (rule R7) reads this branch once the
+runs on the merge are in; its verdict goes to docs/reports/phmpt-1.review.md.
