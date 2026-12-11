@@ -140,6 +140,30 @@ $ pytest -q tests/unit/test_gen_gate.py
 27 passed in 82.04s (0:01:22)
 ```
 
+### `specfirst gen check` held an m1 study to the slice's decisions
+
+`specfirst gen check FOLDER` called `present.coverage` without units, so it
+took those of the slice whatever the scope: on an m1 study, or the folder of
+an m1 kit, it checked the probes of the slice's decisions alone and could say
+"study: ok" with the probes of the other families missing. It now takes the
+units of the scope the design names (`command.check_units`), and counts the
+parts of a probe apart as the gate's line does (3b11d00). Planted first: the
+test `test_the_check_of_a_study_takes_the_units_of_its_scope` fails when
+`check_units` gives the slice's units.
+
+```text
+$ specfirst gen check /root/gen-rest/g1b/scratch/first/gen-1b-2 --no-core
+50 files against the hashes of study.json: 0 differ
+visible: 43 probes and 1 parts of a probe for one table logged, 79 pairs of alternatives, 0 problems
+twin: 57 probes and 2 parts of a probe for one table logged, 79 pairs of alternatives, 0 problems
+study: ok
+$ pytest -q tests/unit/test_gen_gate.py
+28 passed in 80.83s (0:01:20)
+```
+
+The gate gen-1b was not affected: its probe check passes the units of the
+scope itself (`gate.units_of`).
+
 ## Numbers for SME-94 to SME-97
 
 ADR-048, decision 10: where catalog@3 and SDTMIG v3.4 leave a choice to the
