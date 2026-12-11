@@ -496,6 +496,25 @@ $ python -m pytest tests/unit/test_release.py -q
 12 passed in 3.33s
 ```
 
+On `ce5662c`, the merge `812da34` with these lines, the light set and
+tests/unit/test_versions.py (`main` had moved by documents and records
+of the BACKLOG only, after the full suite passed on `9a417f4`):
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1743 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 179 rows, numbered 1 to 179, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py tests/unit/test_versions.py -q
+164 passed in 435.89s (0:07:15)
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 25 commits, 145 files, 14311 lines scanned; 0 findings
+```
+
 ## What it does not do
 
 - No variant in the catalog, and no `tfl.output.include` per variant
