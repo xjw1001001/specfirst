@@ -1,0 +1,39 @@
+# House standard open-default@4: layout template of the adverse event
+# summary table, in layout spec v0 (specfirst.machine.layout; ADR-003 and its
+# amendment of std-2c; ADR-024, decision 4). It holds what the ARS file does
+# not: the column order, the total column, the rounding rule, the patterns
+# and the cell of a count of zero. Under the column labels, the number of
+# subjects of each column; then one row per kind of event, the count and the
+# percent of the subjects with at least one such event.
+layout: 0
+output: Out_AESUM
+missing: ""
+rounding: {$get: rounding}
+columns:
+  grouping: "Grp_${trt_var}"
+  order: {$get: column_order}
+  total:
+    $if: {not: {get: total.mode, eq: none}}
+    then: {grouping: Grp_Total_AESUM, label: Total, suffix: _Tot}
+rows:
+  - kind: header
+    label: ""
+    cell: "{N}"
+    parts:
+      N: {analysis: An_AESUM_N, operation: Mth_Count_n, pattern: "(N=XX)"}
+  - kind: analyses
+    cell: "{n} {pct}"
+    parts:
+      n: {operation: Mth_CatSumm_n, pattern: XX}
+      pct:
+        operation: Mth_CatSumm_pct
+        pattern:
+          $pick: {$get: percent_format.decimals}
+          from: {0: "(XXX)", 1: "(XXX.X)", 2: "(XXX.XX)"}
+    zero:
+      $if: {get: percent_format.zero_count, eq: count_only}
+      then: {part: n, cell: "{n}"}
+    analyses:
+      $for: row
+      in: {$get: rows}
+      do: {id: "An_AESUM_${row.code}", label: "${row.label}"}

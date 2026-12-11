@@ -1,0 +1,123 @@
+gate site-1 at commit d00e0aa4b20b9190fde8ee4bb11cbe366882d219 (clean)
+
+== [1/8] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-XDgycT/env/venv-specfirst-3193345212/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  979.6 GB free on the build path; 979.6 GB free on the temporary folder; 454.5 GB free on the host drive C: of the WSL disk (registry); 13.9 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.3.lock (processors 0-3): held by the caller
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.3.1.lock (processors 4-7): free
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.5 s)
+
+== [2/8] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [3/8] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.........................................                                [100%]
+2561 passed, 91 deselected in 1258.26s (0:20:58)
+-- PASS unit tests (1259.6 s)
+
+== [4/8] workflow: python -m specfirst.progressgate workflow: pages.yml; seven planted workflows
+.github/workflows/pages.yml: 0 problems
+  planted: an action pinned by tag: found
+  planted: a deploy job without the variable: found
+  planted: contents: write: found
+  planted: a build job with a condition: found
+  planted: an API step that stops the build: found
+  planted: no push scan of the page: found
+  planted: no stale rule by node: found
+-- PASS workflow (0.0 s)
+
+== [5/8] same bytes, no network: python -m specfirst.progressgate twice: two builds in two processes; a connection under the cut; other API answers; a branch whose standard cannot be read
+  planted: a connection under the cut: refused (socket.gaierror: [Errno -3] Temporary failure in name resolution)
+  first build: exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-twice-1k_3_v1v/one/index.html and /tmp/specfirst-progress-twice-1k_3_v1v/one/progress.json
+  second build: exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-twice-1k_3_v1v/two/index.html and /tmp/specfirst-progress-twice-1k_3_v1v/two/progress.json
+  third, other API answers build: exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-twice-1k_3_v1v/three/index.html and /tmp/specfirst-progress-twice-1k_3_v1v/three/progress.json
+  index.html and progress.json of the two builds: the same bytes
+  planted: other API answers: progress.json differs
+  track/unreadable, a standard that cannot be read: problem 'standard/versions.yaml cannot be read (FileNotFoundError)'; two builds: the same bytes; a folder of the build named: no
+-- PASS same bytes, no network (13.3 s)
+
+== [6/8] round files: python -m specfirst.progressgate rounds: a record of round@0 committed with a README beside it; a sealed one with a kit ID as its freeze tag
+  the content check: specfirst.score.rounds.content_problems (on the checkout) and specfirst.roundfiles.kit_id_problems
+  the dev example of round@0 committed, with a README beside it: exit 0; tfl-ae-summary train 77.5%, state scored on train or dev, records read 1
+  planted: a sealed round with a kit ID as its freeze tag, committed: exit 1: progress: docs/rounds/tfl-ae-summary/round-001.json: the content check refuses it: conditions/freeze (value): a kit ID; conditions/freeze (value): refused, a string of the form of a kit ID; files written: none
+-- PASS round files (3.4 s)
+
+== [7/8] page: python -m specfirst.progressgate page: scripts off; stale after 26 hours (the script is the pinned one, the label, the rule; node runs it in pages.yml); pushcheck folder; kit IDs; each planted
+  build: exit 0: progress: 9 rows (9 not scored); commit d00e0aa4b20b; API available; wrote /tmp/specfirst-progress-page-ynq4l6fb/site/index.html and /tmp/specfirst-progress-page-ynq4l6fb/site/progress.json
+  scripts off: 9 rows, 0 problems
+  planted: rows written by a script: 9 problems (found)
+  planted: a committed template whose script says Fresh when stale: build exit 0
+  the script is the pinned one: 0 problems; planted: 1 found
+    planted: the page's script (SHA-256 c29ac54b1881) is not the one whose rule progress.freshness holds (34f6bd8a0ed5)
+  the label: 0 problems; planted: 1 found
+    planted: data-stale-hours ['2600']: not 26
+  the rule at 0 h, 25 h, 26 h, 26 h 1 s, 27 h, 30 d: 0 problems; planted: 2 found
+    planted: 26 h 1 s after the build: Fresh, 26 h; not Stale, 26 h
+    planted: 27 h after the build: Fresh, 27 h; not Stale, 27 h
+  pushcheck folder: 2 files, 0 findings
+  planted: an e-mail address in the page: 1 findings
+  kit IDs on the page: 0; planted: 1 found
+-- PASS page (4.9 s)
+
+== [8/8] ASCII: python -m specfirst.asciicheck
+ASCII check: 1660 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        1259.6 s
+PASS  workflow             0.0 s
+PASS  same bytes, no network     13.3 s
+PASS  round files          3.4 s
+PASS  page                 4.9 s
+PASS  ASCII                0.0 s
+GATE site-1: PASS

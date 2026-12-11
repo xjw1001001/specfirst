@@ -7,7 +7,11 @@ runs an arm on it as on a kit (`specfirst.harness.runs.run`, stage T):
 
     <folder>/
       kit.yaml                      id cdiscpilot01, tier C, split pilot, the units of
-                                    the slice, the pins, the SHA-256 of every file
+                                    the slice, the pins, the SHA-256 of every file;
+                                    `cut`: the output of the pilot kit the task is cut
+                                    for, with its variant ID; `design.features`: the
+                                    features of the design the kit states (issue #38,
+                                    ADR-033)
       inputs/docs/sap.md            the SAP of the study as text (`sap_text`)
       inputs/house/                 the house standard, as a kit ships it
       gold/data/adam/               adsl.parquet and adae.parquet: the reference ADaM,
@@ -35,6 +39,14 @@ blanks and every character that is not printable ASCII or a tab, the first
 line of a paragraph its leading blanks, and runs of empty lines and the
 form feeds become one empty line. A quote is checked against this text.
 
+The task is a cut of the pilot kit (`specfirst.kit.cut`): one output, every
+component of its table. The facts a score needs travel with it: the features
+of the study's design, which a default of the house may depend on, are
+copied from the kit's kit.yaml (`design.features`) into the manifest of the folder,
+under the same key, and a run is
+scored with the features of the folder it read (`features_of`), not with
+what the kit of the checkout states by then.
+
 `score` scores a run on the pilot: the reader's table decisions, with the
 house default for the rest, built on the reference ADaM and held against the
 key, every cell that differs explained or listed (specfirst.score.pilot). The
@@ -54,11 +66,12 @@ from specfirst import kit as realkits
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.gen import gold as kitgold
+from specfirst.harness import binding, record, runs
 from specfirst.harness import task as tasks
 from specfirst.machine.canonical import sha256_file, write_json
 from specfirst.score import pilot as scorepilot
 
-FORMAT = 1
+FORMAT = 2  # 2: the manifest states the features of the design (issue #38, ADR-033)
 GENERATOR = f"pilot-{FORMAT}"
 SPLIT = "pilot"
 KEY = f"gold/key/{scorepilot.OUTPUT}.json"
@@ -136,14 +149,23 @@ def write(root: Path, out: Path) -> Path:
 
     kit = realkits.load_kit(root, scorepilot.KIT)
     try:
+        # The task is a cut of the kit for one output: every component of its table, with
+        # the features of the design, which the kit states (issue #38, ADR-033).
+        taken = realkits.cut(kit, [scorepilot.OUTPUT])
+        if [display.variant.family for display in taken] != [scorepilot.UNIT]:
+            raise PilotTaskError(
+                f"the kit names {scorepilot.OUTPUT} "
+                f"{', '.join(display.variant.id for display in taken)}: the task of the pilot "
+                f"is the one output of {scorepilot.UNIT}")
+        stated = scorepilot.features(root)
         sap = scorepilot._pinned(root, kit, SAP)
         data, event, layout = scorepilot.reference(root)
         machine = Machine(root)
-        key = scorepilot.key_grid(event, layout, scorepilot.labels(machine))
+        key = scorepilot.key_grid(event, layout, scorepilot.labels(machine, stated))
         example = scorepilot._pinned(root, kit, kit.results[0].ars)
         adam = {name: scorepilot._pinned(root, kit, f"{kit.reference}/{name.lower()}.parquet")
                 for name in scorepilot.DATASETS}
-    except scorepilot.PilotError as error:
+    except (scorepilot.PilotError, realkits.KitError) as error:
         raise PilotTaskError(str(error)) from error
     del data
     shutil.rmtree(out, ignore_errors=True)
@@ -180,6 +202,12 @@ def write(root: Path, out: Path) -> Path:
         "units": list(UNITS),
         "datasets": list(scorepilot.DATASETS),
         "outputs": [{"unit": scorepilot.UNIT, "id": scorepilot.OUR_OUTPUT}],
+        # What the task was cut from, and the facts it takes along.
+        "cut": {"kit": kit.id, "outputs": [{"id": display.output, "variant": display.variant.id}
+                                           for display in taken]},
+        # The design record of the kit (ADR-030, of the catalog track), of which the task
+        # takes the features.
+        "design": {"features": dict(stated)},
         "files": files,
     }
     (out / "kit.yaml").write_text(
@@ -187,6 +215,31 @@ def write(root: Path, out: Path) -> Path:
         "# outside every checkout, written again from the fetch cache.\n"
         + yaml.safe_dump(manifest, sort_keys=False), encoding="ascii", newline="\n")
     return out
+
+
+def features_of(run_dir: Path, kit_yaml_sha256: object) -> dict[str, bool]:
+    """The features of the design that the task of a run took along: `design.features` of
+    the kit.yaml of the pilot folder the run read (its record names the folder and the
+    SHA-256 of that file). The run is scored with these, not with what the kit of the
+    checkout states now (issue #38). Refused: a folder that is gone or was written
+    again, and a folder written before the manifest stated them (generator pilot-1)."""
+    try:
+        folder = Path(json.loads((run_dir / runs.KIT_JSON).read_text(encoding="utf-8"))["kit"])
+        manifest = folder / "kit.yaml"
+        if sha256_file(manifest) != kit_yaml_sha256:
+            raise ValueError("its kit.yaml is not the one the run read")
+        design = yaml.safe_load(manifest.read_text(encoding="ascii")).get("design")
+        stated = design.get("features") if isinstance(design, dict) else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError) as error:
+        raise PilotTaskError(f"{run_dir.name}: the pilot folder the run read cannot be read "
+                             f"({error}): the features of the design travel with it; make "
+                             "the run again") from error
+    if not isinstance(stated, dict) or not stated or not all(
+            isinstance(name, str) and isinstance(value, bool) for name, value in stated.items()):
+        raise PilotTaskError(f"{run_dir.name}: the pilot folder the run read states no features "
+                             "of the design, each true or false, under design.features (a "
+                             "folder of pilot-1 states none): make the run again")
+    return stated
 
 
 def records_of(run_dir: Path) -> list[dict]:
@@ -231,10 +284,19 @@ def score(root: Path, run_dir: Path) -> list[str]:
     if (kit.get("id"), kit.get("split")) != (scorepilot.KIT, SPLIT) or arm not in ("S", "R"):
         raise PilotTaskError(f"{run_dir.name} is not a run of arm S or R on the pilot (kit "
                              f"{kit.get('id')}, split {kit.get('split')}, arm {arm})")
+    # A failed run, or one cut short, has no score (`runs.no_score`, review of read-3a, K3).
+    refused = runs.no_score(told)
+    if refused:
+        return [refused]
     records = records_of(run_dir) if arm == "R" else []
+    stated = features_of(run_dir, kit.get("kit_yaml_sha256"))
     try:
-        found = scorepilot.run(Machine(root), records, arm)
+        found = scorepilot.run(Machine(root), records, arm, stated)
     except scorepilot.PilotError as error:
         raise PilotTaskError(str(error)) from error
     said = record_lines(records) if arm == "R" else []
-    return said + scorepilot.lines(found)
+    # Where the answers came from, on the first and the last line (issue #40, ADR-038).
+    kept = run_dir.name if (run_dir / binding.BINDING).is_file() else None
+    given = record.provenance_text(record.provenance_of(told, kept))
+    named = f"run {run_dir.name}, arm {arm}, provenance {given}{record.SINGLE}"
+    return [named, *said, *scorepilot.lines(found), named]
