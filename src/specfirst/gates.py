@@ -329,6 +329,46 @@ def _catalog3() -> tuple[Check, ...]:
     )
 
 
+def _catalog4() -> tuple[Check, ...]:
+    """The checks of the gate catalog-4a (ADR-029, ADR-030): those of the standard on the
+    draft pair of version 4 and the migration from version 3. The unit tests hold the new
+    fields to planted defects: the review of a record, a provisional default, a known
+    ambiguous wording, the subjects of ADSL on the tiny study, a threshold over the columns
+    together. The slice stays on version 3 until version 4 is frozen (part catalog-4d), so
+    the check "layout v0" of std-2c1 is not one of these."""
+    pair = "--catalog catalog@4 --house open-default@4"
+    fourth = std1.FOURTH
+    return (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
+        Check("catalog", f"specfirst catalog {pair}", _pair_check(std1.catalog_check, fourth)),
+        Check("public sources", f"specfirst catalog --sources {pair}",
+              _pair_check(std1.sources_check, fourth)),
+        Check("round trip", f"specfirst catalog --roundtrip {pair}",
+              _pair_check(std1.roundtrip_check, fourth)),
+        Check("yamaa check", f"specfirst catalog --yamaa {pair}",
+              _pair_check(std1.yamaa_check, fourth)),
+        Check("yamaa run", f"specfirst catalog --run {pair}",
+              _pair_check(std1.run_check, fourth)),
+        Check("ARS schema", f"specfirst catalog --tables {pair}",
+              _pair_check(std1.tables_check, fourth)),
+        Check("house standard", f"specfirst house {pair}",
+              _pair_check(std1.house_check, fourth)),
+        Check("migration", "specfirst.compile.gate.migration_check: catalog@3 to catalog@4",
+              lambda ctx: std1.migration_check(ctx.root, ctx.out, fourth, std1.THIRD[0])),
+        Check("backlog", "specfirst.compile.gate.backlog_check", _root_check(std1.backlog_check)),
+        Check("defaults", "specfirst.compile.gate.defaults_check: open-default@4",
+              lambda ctx: std1.defaults_check(ctx.root, ctx.out, fourth)),
+        Check("templates", "specfirst.compile.gate.templates_check: catalog@4, open-default@4",
+              lambda ctx: std1.templates_check(ctx.root, ctx.out, fourth)),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    )
+
+
 def _layout_v0(ctx: Context) -> bool:
     from specfirst.gen import layoutcheck
 
@@ -1283,6 +1323,15 @@ def _api(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _read3a(name: str) -> Callable[[Context], bool]:
+    """A check of read-3a (specfirst.harness.gate3a), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.harness import gate3a
+
+        return getattr(gate3a, name)(ctx.root, ctx.out)
+    return run
+
+
 def _rounds(name: str) -> Callable[[Context], bool]:
     """A check of read-1d (specfirst.score.roundgate), by its function name."""
     def run(ctx: Context) -> bool:
@@ -1662,6 +1711,11 @@ GATES: dict[str, tuple[Check, ...]] = {
     # layout spec v0 equals the grid of layout draft 0 on every kit of the gate gen-2a,
     # cell by cell.
     "std-2c1": _catalog3(),
+    # catalog-4a (ADR-029, ADR-030; issues #34, #35, #36, #42): version 4 as a draft. The
+    # review of a decision record, provisional defaults, known ambiguous wording, the
+    # subjects of ADSL as a decision and the design by definition: the checks of the
+    # standard on the pair (catalog@4, open-default@4) and the migration from version 3.
+    "catalog-4a": _catalog4(),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has
     # at least one public source.
@@ -1745,6 +1799,46 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/score -s -q", _score_pilot_tests),
         Check("kits of gen-2a", "specfirst.score.gate.kits: the 10 kits of the seed of the "
               "gate gen-2a, written again; then specfirst score kits", _score("kits")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # read-1b (issue #38, docs/decisions/ADR-033.md): an output is a table family and a
+    # variant key; the pilot kit says which output each of its outputs is and states the
+    # features of its design; a cut takes every component of a table or none; the planned
+    # outputs are scored against those of gold both ways, by variant ID. Each check has
+    # its planted case. The pilot report runs with the features the kit states.
+    "read-1b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("output identity", "specfirst.score.gate.identity: specfirst kit cut "
+              "cdiscpilot01; the features of the design", _score("identity")),
+        Check("planning", "specfirst.score.gate.planning: recall and precision over variant "
+              "IDs, on HAND01 and on the example of the issue", _score("planning")),
+        Check("pilot", "specfirst score pilot (report only)", _score("pilot_report")),
+        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/score -s -q", _score_pilot_tests),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # read-1c (issue #50, docs/decisions/ADR-033.md): each part of an output is scored
+    # apart, and the output takes the strictest verdict of its parts; rows are paired in
+    # two passes. The three cases of the issue are planted defects on HAND01; the defects
+    # of section 9.5 are still each detected and attributed. The kits of gen-2a are held
+    # by the gate read-1a, which runs the same scorer.
+    "read-1c": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("hand-made study", "specfirst.score.gate.hand_table: HAND01 against the table "
+              "worked out by hand", _score("hand_table")),
+        Check("parser control", "specfirst score hand --arm C (both stages)", _score("control")),
+        Check("planted defects", "specfirst score defects", _score("planted_defects")),
+        Check("parts", "specfirst.score.gate.part_defects: the defects of the parts, and "
+              "the first pass alone", _score("part_defects")),
+        Check("pilot", "specfirst score pilot (report only)", _score("pilot_report")),
+        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/score -s -q", _score_pilot_tests),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
@@ -1928,6 +2022,30 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("no key", "a live run with a planted key: the files it wrote",
               _api("no_key")),
         Check("scratch removed", "the kits, tasks, runs and caches of the gate", _api("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    "read-3a": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("record 2", "specfirst run api; specfirst run score: an API run's run.json, "
+              "record version 2, scored with its provenance", _read3a("record_2")),
+        Check("asks", "specfirst run api: an `asked` answer logged as an ask",
+              _read3a("asks")),
+        Check("failures", "specfirst run api: a canary in the answer, a build that opened "
+              "gold, a task folder with gold: failures, never scored", _read3a("failures")),
+        Check("provenance", "fresh, stored, replayed (the kept dry run), none, unknown",
+              _read3a("provenance")),
+        Check("repeats", "specfirst run round --conditions notes,catalog --repeats 3; "
+              "specfirst run repeats; the example of issue #40", _read3a("repeats_check")),
+        Check("budget", "ADR-016's rule for every repeat: a round under a cap; run arm --cap",
+              _read3a("budget")),
+        Check("workflow", "specfirst run workflow: the conditions and the repeats",
+              _read3a("workflow_check")),
+        Check("scratch removed", "the kits, tasks, runs and caches of the gate",
+              _read3a("done")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

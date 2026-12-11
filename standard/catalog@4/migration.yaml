@@ -1,0 +1,33 @@
+# What the step from catalog@3 to catalog@4 keeps (ADR-020, decision 4;
+# ADR-029).
+#
+# One line per alternative, unit or defined term that is added, removed (with its
+# replacement, or none), renamed, or changed in meaning. The meaning of an
+# alternative is the hash of specfirst.compile.migration.meanings: its
+# question, applies_when, statement, definition, slots, the entry's
+# notes and fixed rules, and its fragment of the compile template. The
+# gate check "migration" computes it for both versions: every difference
+# has exactly one line, every line is a difference, and every line names
+# a record of standard/BACKLOG.yaml accepted for catalog@4.
+from: catalog@3
+to: catalog@4
+changes:
+  - {alternative: pop.adsl.subjects/all_dm, change: added, backlog: i36.adsl-subjects}
+  - {alternative: pop.adsl.subjects/exclude_screen_failures, change: added,
+     backlog: i36.adsl-subjects}
+  - {alternative: pop.adsl.subjects/disposition_or_dosed, change: added,
+     backlog: i36.adsl-subjects}
+  - {alternative: pop.adsl.subjects/randomized_or_dosed, change: added,
+     backlog: i36.adsl-subjects}
+  - {unit: pop.adsl.subjects@mod-populations, change: added, backlog: i36.adsl-subjects}
+  - {alternative: tfl.ae.socpt.threshold/min_percent_overall, change: added,
+     backlog: i34.threshold-overall}
+  - {alternative: tfl.columns.arms/ascending_dose_placebo_first, change: changed,
+     backlog: i42.planned-arms}
+  - {alternative: tfl.columns.arms/protocol_order, change: changed, backlog: i42.planned-arms}
+  # The fixed rule randomized_subject reads the arm codes SCRNFAIL and NOTASSGN also with a
+  # capital first letter only or in small letters (the CDISC pilot writes Scrnfail).
+  - {alternative: pop.randomized.rule/all_randomized, change: changed, backlog: i36.randfl-case}
+  - {alternative: pop.randomized.rule/randomized_with_postbaseline, change: changed,
+     backlog: i36.randfl-case}
+  - {term: randomized subject, change: changed, backlog: i36.randfl-case}

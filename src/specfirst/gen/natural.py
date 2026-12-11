@@ -140,7 +140,7 @@ def _write_jsonl(path: Path, records: list[dict], last: str | None = None) -> No
     """One record a line, keys sorted; `last`, when given, is the last key of each line.
     A record of a family ends with its key, a hash: the canary scan of a run cuts a long
     line into pieces of 80 characters, and a last piece that held only
-    `"unit": "<unit>"}` was what a reader's question line ends with (lesson 160)."""
+    `"unit": "<unit>"}` was what a reader's question line ends with (lesson 181)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = []
     for record in records:

@@ -35,10 +35,15 @@ first commit.
   natural form.
 - The scorer (reading, build, attribution), the reader harness with its
   isolation checks, run records with the hash of each unit, the input set
-  of a run and leak proofs, and a kept dry run.
+  of a run and leak proofs, and a kept dry run. From read-1b and read-1c
+  an output's identity (its table family and variant ID), the plan scored
+  by recall and precision over variant IDs, and a verdict per part of an
+  output (titles, column headers, row labels, cells, footnotes).
 - The reader through the public API: answers read back by slot type, a
   cache of answers with a replay that sends nothing, failures recorded and
-  never scored, and a cost ledger per round.
+  never scored, and a cost ledger per round. From read-3a the provenance
+  of every run and score line, repeats of fresh runs and their spread
+  (`specfirst run repeats`), and ADR-016's cap held for every repeat.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
@@ -60,6 +65,11 @@ first commit.
   a dashboard: a card per row on a phone, light and dark themes, summary
   tiles, the outputs of the newest rounds by class, filters, and
   progress.json format 2 (ADR-040, amendment of site-2).
+- Version 4 of the standard as a draft (`catalog@4`, `open-default@4`, not
+  frozen; no kit names it): the review state of a decision record,
+  provisional house defaults, known ambiguous wording, the subjects of
+  ADSL as a decision, design features by definition, and the review list
+  (`specfirst status --review`).
 
 ### Decision records
 
@@ -91,11 +101,15 @@ first commit.
 - ADR-026: `specfirst rebuild --diff` on compiled builds (std-2b)
 - ADR-027: The identifiability matrix of the pilot (std-2d)
 - ADR-028: The edit loop (std-3) and how its gate reads "equal" (issue #45)
+- ADR-029: Version 4 of the standard: a review state, the subjects of ADSL, known ambiguous wording, design features by definition
+- ADR-030: What reads version 4: a build that refuses unreviewed decisions, two scores, one review list, a reader that asks, the stated design of a kit
 - ADR-031: Run record version 2: the hash of a unit, the input set of a run, and leak proofs that do not rely on the reader
+- ADR-033: Which output an output is, the plan as a score, and the parts of an output (read-1b, read-1c)
 - ADR-034: Resource gates in code, a scan of what a push sends, a bounded end of the clean-clone script (issues #49 and #54, review finding N1 of clone-cleanup)
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
+- ADR-038: Fresh runs, their provenance and their spread; the API reader in run.json (read-3a)
 - ADR-039: The round record: counts only, written once (read-1d)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
 - ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
@@ -118,18 +132,22 @@ docs/reports/:
 - real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
   `issue-29`, `issue-31`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
-  `std-2d`, `std-3`
+  `std-2d`, `std-3`, `catalog-4a`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
-- read: `read-1a`, `read-2a`, `read-2b`, `read-2c`
+- read: `read-1a`, `read-1b`, `read-1c`, `read-2a`, `read-2b`, `read-2c`,
+  `read-3a`
 - ops: `ops-1`
 - repo: `repo-1`
 - methods: `issue-32`
 
 ### Schema versions
 
-- `decision-record`: version 0, and version 1 from `catalog@3`.
-- `catalog-entry`: version 0, and version 1 from `catalog@3`.
-- `ard`, `grid`, `graph`, `house-defaults`: version 0.
+- `decision-record`: version 0, version 1 from `catalog@3`, and version 2
+  in the draft `catalog@4`.
+- `catalog-entry`: version 0, version 1 from `catalog@2`, and version 2 in
+  the draft `catalog@4`.
+- `house-defaults`: version 0, and version 1 in the draft `open-default@4`.
+- `ard`, `grid`, `graph`: version 0.
 - Kit manifest (`kit.yaml`): format 0 for a kit of real data, format 1 for
   a generated kit.
 - Layout: version 0. Binding of a kept run: format 1.

@@ -42,12 +42,14 @@ SME-75), gen 6 (SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std
 (SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are held for
 gen-rest, and real4's start at SME-100; they come into the list once
 each track sends its points to the base session. SME-54 to SME-92 come
-from branches not yet on `main` (track/score, track/real,
-track/catalog4, track/rounds, track/phmpt, track/gen3), except SME-75
-(track/read, on `main` since `bad3089`), SME-76 to SME-78 (track/pvkit,
-on `main` since `37d4aeb`) and SME-79 to SME-84 (track/methods, on
-`main` since `8ee14f0`, a squash of track/methods at `b1f9dc8`): each
-section says which, and at which commit the point was checked.
+from branches not yet on `main` (track/real, track/rounds, track/phmpt,
+track/gen3), except SME-54 to SME-56 (track/score, on `main` since
+`377713d`), SME-60 to SME-74 (track/catalog4, on `main` since
+`a9f80b1`), SME-75 (track/read, on `main` since `bad3089`), SME-76 to
+SME-78 (track/pvkit, on `main` since `37d4aeb`) and SME-79 to SME-84
+(track/methods, on `main` since `8ee14f0`, a squash of track/methods at
+`b1f9dc8`): each section says which, and at which commit the point was
+checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -996,7 +998,7 @@ gold/exceptions.yaml, counted from 0.
   outside source states the five axes: issue #38 is this project's own
   request, and CDISC ARS v1 has outputs and `mainListOfContents`, not
   these axes.
-- Current state: follows A on track/score (not yet on `main`).
+- Current state: follows A on `main` since `377713d` (track/score).
 - Numbers: none: the names of outputs, no result.
 
 #### SME-55 The family and variant of each of the pilot's 10 outputs
@@ -1018,7 +1020,7 @@ gold/exceptions.yaml, counted from 0.
 - Recommended: A, per recommendation, pending SME review (read-1b).
   Sources: CDISC ARS v1 example (Out14-3-3-1a, Out14-3-3-1b); ICH E3,
   section 14.
-- Current state: follows A on track/score (not yet on `main`).
+- Current state: follows A on `main` since `377713d` (track/score).
 - Numbers: the planning score counts outputs by these IDs; no cell.
 
 #### SME-56 A row with another label and the same cells is the same row
@@ -1040,7 +1042,7 @@ gold/exceptions.yaml, counted from 0.
 - Recommended: A, per recommendation, pending SME review (read-1c). No
   outside source states the rule: issue #50, item 3, is this project's
   own request.
-- Current state: follows A on track/score (not yet on `main`). Columns
+- Current state: follows A on `main` since `377713d` (track/score). Columns
   still pair by header only; a second pass for columns is a follow-up of
   ADR-033.
 - Numbers: the cells counted right for a candidate whose row label is
@@ -1822,16 +1824,19 @@ of this list found them missing.
 ### catalog@4 (track catalog4: ADR-029, ADR-030, the amendment of ADR-003)
 
 SME-60 to SME-74 are choices of the part catalog-4, per recommendation,
-pending SME review, checked on track/catalog4 at `e26bf70` (not yet on
-`main`). "Read" means a public file opened, as catalog@4's sources.yaml
-records it; "cited" means named from the published document, not
-fetched. The pilot's numbers are from its SDTM: DM 306 subjects; arm code
-Scrnfail 52; DS SCREEN FAILURE 52; every subject has a DISPOSITION EVENT;
-254 with an EX record; no RANDOMIZED record in DS; no ARMNRS in DM. The
-report of catalog-4a (docs/reports/catalog-4a.md) is to hold them with
-the script that counts them. No kit names catalog@4 yet: no output of any
-kit changes until version 4 is frozen and the slice moves to it (part
-catalog-4d).
+pending SME review, checked on track/catalog4 at `e26bf70`, and again on
+`main` at `a9f80b1` (2026-12-11; the changes of `b2bff06` and
+`abc6ec3`), where catalog@4 and open-default@4 are still drafts
+(standard/versions.yaml). "Read" means a public file opened, as
+catalog@4's sources.yaml records it; "cited" means named from the
+published document, not fetched. The pilot's numbers are from its SDTM:
+DM 306 subjects; arm code Scrnfail 52; DS SCREEN FAILURE 52; every
+subject has a DISPOSITION EVENT; 254 with an EX record; no RANDOMIZED
+record in DS; no ARMNRS in DM. The report of catalog-4a
+(docs/reports/catalog-4a.md, section "Which subjects ADSL holds") holds
+them with the script that counts them. No kit names catalog@4 yet: no
+output of any kit changes until version 4 is frozen and the slice moves
+to it (part catalog-4d).
 
 #### SME-60 `pop.adsl.subjects`: the four rules of which subjects ADSL holds
 
@@ -1856,15 +1861,16 @@ catalog-4d).
 
 - Question: A subject is a screen failure when any one of the three
   signals below holds. Are these the right signals, and is the exception
-  in (c) right: a subject with a DS record SCREEN FAILURE who was
-  randomized later is not a screen failure?
+  in (c) right: a subject with a disposition event SCREEN FAILURE who
+  was randomized later is not a screen failure?
 - Where: ADR-029; the entry's definition; the house layer
   adam/adsl-without-armnrs.yaml.
 - Options: (a) DM.ARMNRS = SCREEN FAILURE (SDTMIG 3.4, DM, cited); (b) an
   SDTM without ARMNRS: the planned arm code SCRNFAIL, Scrnfail or
   scrnfail (the convention of SDTMIG 3.2; yamaa has no function that
-  changes case); (c) a DS record SCREEN FAILURE, and the subject not
-  randomized.
+  changes case); (c) a disposition event (a DS record of category
+  DISPOSITION EVENT) whose standardized term is SCREEN FAILURE, and the
+  subject not randomized.
 - Recommended: the three signals, any one of them enough, per
   recommendation, pending SME review (catalog-4).
 - Current state: the entry's definition and the house layer above.
@@ -1916,17 +1922,18 @@ catalog-4d).
   7, read).
 - Recommended: all_dm, provisional, per recommendation, pending SME
   review (catalog-4): it is today's ADSL, and the public sources split.
-- Current state: open-default@4 defaults.yaml (draft); it names this
-  point once this heading is on `main`.
+- Current state: open-default@4 defaults.yaml (draft), which names this
+  point (`point: SME-64`).
 - Numbers: none (the rule of versions 1 to 3).
 
 #### SME-65 ADAE and ADVS hold only the subjects of ADSL (a house rule)
 
 - Question: Should ADAE and ADVS drop the records of subjects that ADSL
   does not hold?
-- Where: ADR-029 (its fourth addition, with the report of catalog-4a);
-  the parent specs adae.yaml and advs.yaml (a row filter); a conformance
-  line; standard/BACKLOG.yaml, `i36.later-datasets`.
+- Where: ADR-029, decision 5 (the fourth addition of catalog-4a,
+  approved as text on 2026-12-08); the parent specs adae.yaml and
+  advs.yaml (a row filter); a conformance line; standard/BACKLOG.yaml,
+  `i36.later-datasets`.
 - Options: A, drop them. B, keep them with empty subject-level variables.
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: ADaMIG 1.3: ADSL gives the subject-level variables of every
@@ -2008,7 +2015,8 @@ catalog-4d).
   of catalog@4 cites it from `b2bff06` on (track/catalog4). Until then
   this list named section 2.2.2, which is Primary and Secondary
   Variables.
-- Current state: catalog@4 (draft); no entry names it yet.
+- Current state: catalog@4 (draft); no entry names it yet; catalog.yaml
+  names this point (its comment on `applies_when`).
 - Numbers: none.
 
 #### SME-71 `design.ascending_dose_cohorts`: its definition
@@ -2023,7 +2031,8 @@ catalog-4d).
   `b2bff06` on (track/catalog4). ICH E4, which this list named before,
   describes parallel, crossover and titration designs of dose response,
   not cohorts enrolled one after another.
-- Current state: catalog@4 (draft); no entry names it yet.
+- Current state: catalog@4 (draft); no entry names it yet; catalog.yaml
+  names this point (its comment on `applies_when`).
 - Numbers: none.
 
 #### SME-72 `tfl.columns.arms`: the columns are the planned arms
@@ -2037,7 +2046,8 @@ catalog-4d).
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named for an arm with N = 0; the entry's sources back
   the order of the arms (the ARS grouping, the CSR's column order).
-- Current state: catalog@4 (draft).
+- Current state: catalog@4 (draft); knowledge/tfl.columns.arms.md names
+  this point.
 - Numbers: none on the pilot (every planned arm has subjects).
 
 #### SME-73 The roles of `review.by` and `decides`
@@ -2049,7 +2059,8 @@ catalog-4d).
 - Options: A, as listed. B, more roles an SME states.
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named.
-- Current state: catalog@4 (draft).
+- Current state: catalog@4 (draft); open-default@4 defaults.yaml names
+  this point, with SME-74, in its header.
 - Numbers: none.
 
 #### SME-74 Provisional defaults and who decides: `pop.safety.rule`, `tfl.ae.summary.rows`, `adae.population-flags`
@@ -2067,11 +2078,13 @@ catalog-4d).
   ITTFL): the study statistician. B, other roles, or more provisional
   defaults.
 - Recommended: A, per recommendation, pending SME review (catalog-4).
-  Sources, as defaults.yaml names them for `pop.safety.rule`: FDA
-  Standard Safety Tables and Figures, section 2.1.1 (one reading of an
-  ambiguous sentence), and ICH E9, section 6.3; none for the other two.
-- Current state: open-default@4 (draft); it names this point once this
-  heading is on `main`.
+  Sources, as defaults.yaml names them for `pop.safety.rule`: CDISC
+  Pilot 7's ADSL spec (SAFFL: randomized and dosed), FDA Standard Safety
+  Tables and Figures, section 2.1.1 (one reading of an ambiguous
+  sentence), and ICH E9, section 6.3; none for the other two.
+- Current state: open-default@4 (draft): defaults.yaml (three records)
+  and house.yaml (the rule `adae.population-flags`) name this point
+  (`point: SME-74`).
 - Numbers: none changes; a build on catalog@4 lists these decisions as
   unconfirmed (ADR-030).
 

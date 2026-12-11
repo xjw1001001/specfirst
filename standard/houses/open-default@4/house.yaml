@@ -1,0 +1,117 @@
+# The house standard open-default@4 (PLAN.md sections 5.2, 6.4, 13.4;
+# ADR-020, ADR-024, ADR-029). The defaults, with their slot values, are in defaults.yaml.
+# This manifest names the parts of the house standard and the catalog
+# version it needs.
+house: open-default
+version: 4
+title: an open default for analysis data and safety tables, built from public standards only
+catalog: specfirst-m1
+catalog_version: 4
+document: STANDARD.md
+defaults: defaults.yaml
+# The schema of defaults.yaml (standard/schemas/): version 1 marks a default
+# provisional (ADR-029, decision 3).
+defaults_schema: house-defaults.v1
+
+# Parent yamaa specs. `columns` is the order of the output variables; the
+# compiler keeps those that the parent or an included fragment defines.
+# `optional` lists decisions a study may leave out; their columns are then
+# left out of the dataset.
+adam:
+  ADSL:
+    parent: adam/adsl.yaml
+    inputs: {DM: dm, EX: ex, VS: vs, DS: ds, SV: sv}
+    output: adsl
+    optional: [pop.efficacy.rule]
+    # A screen failure is known by DM.ARMNRS; without it, by the arm code
+    # (ADR-029, decision 5).
+    without: {DM.ARMNRS: adam/adsl-without-armnrs.yaml}
+    columns: [STUDYID, USUBJID, SUBJID, SITEID, AGE, AGEU, AGEGR1, SEX, RACE,
+              RACEGR1, ETHNIC, ARM, ARMCD, ACTARM, TRT01P, TRT01A, RFSTDTC,
+              RANDDT, TRTSDT, TRTSDTM, TRTSTMF, TRTEDT, RANDFL, ITTFL, SAFFL, EFFFL, EOSSTT,
+              EOSDT, DCSREAS, HEIGHTBL, WEIGHTBL, BMIBL]
+  ADAE:
+    parent: adam/adae.yaml
+    inputs: {AE: ae, ADSL: adsl}
+    output: adae
+    optional: []
+    columns: [STUDYID, USUBJID, AESEQ, TRTP, TRTA, SAFFL, ITTFL, TRTSDT,
+              TRTEDT, AETERM, AEDECOD, AEBODSYS, AESOC, AESEV, AESER, AEREL, RELGR1,
+              AEACN, AEOUT, AESDTH, ASTDT, ASTDTF, ASTDY, AENDT, AENDY,
+              TRTEMFL, AOCCFL, AOCCSFL, AOCCPFL]
+  ADVS:
+    parent: adam/advs.yaml
+    inputs: {VS: vs, ADSL: adsl}
+    output: advs
+    optional: []
+    # The house's rule for an SDTM without a variable: a layer included after the
+    # fragments of the decisions when the compile knows the SDTM lacks it (ADR-024,
+    # decision 6; specfirst.compile.compiler.without_layers).
+    without: {VS.VISITDY: adam/advs-without-visitdy.yaml}
+    columns: [STUDYID, USUBJID, TRTP, TRTA, SAFFL, ITTFL, TRTSDT, TRTEDT,
+              PARAMCD, PARAM, VSSEQ, ASEQ, VISIT, VISITNUM, ATPT, ATPTN, ADT,
+              ADY, AVISIT, AVISITN, AVAL, AVALU, BASE, CHG, ABLFL, ANL01FL,
+              DTYPE]
+
+# ARS and layout templates: one pair per table family.
+ars:
+  common: ars/common.yaml
+  families:
+    tfl-demographics: ars/demographics.yaml
+    tfl-ae-summary: ars/ae-summary.yaml
+    tfl-ae-soc-pt: ars/ae-soc-pt.yaml
+    tfl-vitals-by-visit: ars/vitals-by-visit.yaml
+layout:
+  families:
+    tfl-demographics: layout/demographics.yaml
+    tfl-ae-summary: layout/ae-summary.yaml
+    tfl-ae-soc-pt: layout/ae-soc-pt.yaml
+    tfl-vitals-by-visit: layout/vitals-by-visit.yaml
+
+# What STANDARD.md states besides the defaults (ADR-020, #15, #17, #33). Each
+# text is rendered as it stands; a change is a new version of the house.
+scope: >-
+  the analysis data sets ADSL, ADAE and ADVS and four table families (the
+  demographics table, the adverse event summary table, the adverse event
+  table by system organ class and preferred term, and the vital signs table
+  by visit) for a study of the design archetype PG-FIX (PLAN.md section 6.2:
+  randomized, parallel, placebo-controlled, fixed duration) whose SDTM holds
+  DM, EX, DS, SV, VS and AE. It does not cover efficacy analyses, laboratory
+  data, time-to-event analyses or listings.
+precedence: >-
+  a decision that the study's protocol or statistical analysis plan states
+  holds first; where they are silent and the study has reference analysis
+  data, those data decide (PLAN.md section 17, decision 17); a default of
+  this standard holds only where both are silent.
+conventions:
+  - A subject is counted once in a cell, however many records it has there.
+  - The count n of a statistic is the number of non-missing values.
+  - The standard deviation divides by n - 1; with n = 1 it cannot be computed and its cell is blank.
+  - Alphabetical order compares the upper-cased text, then the text itself.
+  - A number is rounded once, from its full precision to the displayed decimals; the method registry (standard/methods/, PLAN.md section 7.3) defines every statistic.
+conformance:
+  - "ADSL: a subject is randomized when it has a disposition record whose standardized term is RANDOMIZED; when the disposition data of the study hold no such record, when its planned arm code is present and is neither SCRNFAIL nor NOTASSGN, each also written with a capital first letter only or in small letters (RANDFL; the date of that record is RANDDT)."
+  - "ADSL: the end-of-study status is that of the last disposition event; a record whose standardized term is SCREEN FAILURE gives no status."
+  - "ADAE: AEBODSYS is carried from AE, and the organ class of every table is AESOC, as in the ARS example."
+  - "ADAE: the first-occurrence flags AOCCFL, AOCCSFL and AOCCPFL take the first treatment-emergent event by analysis start date, then by sequence number."
+  - "ADVS: PARAM is the test name with the unit of its parameter in parentheses: the first non-missing standard unit of the test in the study, by subject and sequence number (the name alone when the test has no unit); AVALU is the standard unit of the record. VSTPT and VSPOS are read as bds.timepoint.handling says; of several records of one test at one visit and time point, one is analyzed (bds.window.tiebreak)."
+  - "ADVS: ASEQ numbers the records of a subject by parameter and sequence number, the end-of-treatment record after the record it repeats, and is the key of the dataset with STUDYID and USUBJID; DTYPE is null on a collected record; the end-of-treatment record has DTYPE LOV and AVISITN 9999."
+  - "ADVS: the baseline record has AVISIT Baseline and AVISITN 0; CHG is computed on post-baseline records only; ANL01FL flags the baseline record, the end-of-treatment record and the one record a post-baseline analysis visit takes (bds.window.tiebreak)."
+  - "ADAE: in the order of the first-occurrence flags, an event without an analysis start date comes after every dated event of the subject."
+  - "ADAE and ADVS: a record of a subject that ADSL does not hold is not an analysis record; which subjects ADSL holds, the decision pop.adsl.subjects says."
+  - "Labels: a variable carried from another dataset takes the label of its source; the label of the parent spec holds only for a variable it derives."
+  - "Times of day: a time of day is numeric, the seconds since midnight, as ADaMIG names *TM variables and reference datasets store them."
+# Rules of the parent specs that no entry asks about and that a role still
+# decides for a study (ADR-029, decision 3; #35). STANDARD.md prints them, and
+# a build that follows one lists it as unconfirmed (ADR-030).
+provisional_rules:
+  - id: adae.population-flags
+    text: ADAE carries the safety flag (SAFFL) and the randomized flag (ITTFL) of ADSL on every record.
+    decides: study-statistician
+    reason: Which population flags the adverse event data publish is the study's choice; this house publishes both.
+    point: SME-74
+change_log:
+  - {version: open-default@4, date: draft, text: "ADR-029: for catalog@4; built by catalog-4; the default of pop.adsl.subjects (every subject of DM) with the row template of ADSL; provisional defaults (pop.adsl.subjects, pop.safety.rule, tfl.ae.summary.rows) and the provisional rule adae.population-flags; the layout of the table by organ class and term reads the threshold of all arms together; what changed in the catalog is in migration.yaml of catalog@4."}
+  - {version: open-default@3, date: 2026-12-05, text: "ADR-024: for catalog@3; built by std-2c; ADVS keyed by ASEQ, with DTYPE null on a collected record and a layer for an SDTM without VISITDY; the purpose SAFETY of the safety tables and the population in the title of every table; the four layout templates in layout spec v0 (ADR-003, amendment of std-2c); what changed in the catalog is in migration.yaml of catalog@3, and each change of the house is a record of standard/BACKLOG.yaml for open-default@3."}
+  - {version: open-default@2, date: 2026-11-21, text: "ADR-020: the defaults moved into defaults.yaml; the new defaults of #1, #2, #3, #6, #7, #8, #11 and #13; anchors by entry ID; sources, terms, conventions and conformance rules stated; for catalog@2."}
+  - {version: open-default@1, date: 2026-11-17, text: "Delivered by std-1 (ADR-004) and accepted with catalog@1 at node N1."}
