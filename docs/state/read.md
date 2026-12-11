@@ -864,9 +864,10 @@ check` holds it once read-1e (#52) is on main.
 
 ## rounds: the round record (track rounds, issues #47 and #52)
 
-Worktree `specfirst-rounds`, branch `track/rounds`. ADR-039; report
-docs/reports/read-1d.md; review docs/reports/read-1d.review.md; gate
-`specfirst gate read-1d`. Read docs/rounds/README.md first.
+Worktree `specfirst-rounds`, branch `track/rounds`. ADR-039 and ADR-046;
+reports docs/reports/read-1d.md and read-1e.md, each with its review;
+gates `specfirst gate read-1d` and `read-1e`. Read docs/rounds/README.md
+first.
 
 Where it stands (read-1d, issue #47):
 
@@ -883,12 +884,34 @@ Where it stands (read-1d, issue #47):
   reader (48242643491), pages (48242643707). `progressgate rounds` exit 0
   on 0f916b2, whose tree the merge takes.
 
+Where it stands (read-1e, issue #52):
+
+- ADR-046 (approved 2026-12-09) and its amendment after score-parts
+  (approved 2026-12-11), both by the base session for the owner.
+- READ1E_GATE
+- READ1E_MERGE
+- No round file is committed: `git ls-files docs/rounds/` names the README
+  alone, so round@0 took ADR-046's keys (decision 6).
+
 What exists:
 
 - `src/specfirst/score/rounds.py`: `specfirst round record|check`; the
   runs of a round found, left out by reason, scored on their kits, summed
   by line (ADR-031, decision 3); the sets person and extra apart
   (`given`); spread from five kits; gap to arm C; the record written once.
+  From read-1e: per dataset of a line, ADaM by layer (`adam`), the results
+  (`ard`), the parts, verdicts and plan of ADR-033; `conditions.path`, the
+  units on the path of the unit's gold cells with their hashes, read from
+  each kit's gold/spec/compile.json (lesson 182); a run holding another
+  hash of a unit on the path is `not_current`; `specfirst round show`;
+  `round record --ledger` and `specfirst.score.roundledger` (decision 8).
+- `src/specfirst/score/layers.py` (read-1e): the layer of each ADaM column
+  of a gold build (`mark`), the shares per layer and of the results
+  (`score`), the decisions on the path of a cell (`on_path`), the line
+  `specfirst score kit` prints after each arm (`text`);
+  `scorer.run(..., layers=True)` fills `Result.layers`.
+- `src/specfirst/score/layergate.py` (read-1e): the checks "layers on kits"
+  and "end-to-end rows" of the gate read-1e; read-1d's checks run in it too.
 - `src/specfirst/score/roundcheck.py`: the content check (closed lists,
   refused kinds with their reason, five kits outside train) and the check
   of committed round files and of git history.
@@ -906,16 +929,24 @@ What exists:
 
 Left open, for whoever takes them up:
 
-- score-parts (ADR-033) on main: fill `build.parts`, `build.verdicts` and
-  `build.planning` from `BuildScore` (they are typed in round@0).
 - catalog4 (ADR-029) on main: fill `reading.review`.
 - read-3 (issue #40): `provenance` in run.json or api.json; the writer
   reads a string or a dict with `source` (`provenance_of`).
 - exam (issue #37): fill `seen` per line.
 - API runs are `set_unknown` until ADR-037, decision 13 gives api.json
   the keys of record version 2.
-- read-1e (issue #52): ADaM's three layers from the gold graph and one
-  end-to-end row per round and input set, after score-parts is on main.
+- exam (issue #57): `rounds.make(..., kit_sets="seeds")` for every round
+  the exam job writes.
+- gen-3b on main: `rounds.make` refuses a sealed round with a kit of a
+  test-only family (approved for the owner 2026-12-09; ADR-046 decision 10
+  to be written then, with a plant).
+- read-3 (K11, K13): its new reasons of `runs.score_reasons` (`unpriced`)
+  go into `rounds.NO_SCORE`, by whoever lands second:
+  test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts
+  fails until they do.
+- `adam.core` is null until a CORE pin with ADaMIG rules (ADR-006).
+- site: `progressgate._round` builds round@0 records for its page tests;
+  a train round's `kit_sets` is null (fixed in read-1e, lesson 181).
 - For the read track, not fixed here: `canary.Canaries.find` misses a string
   that is a canary piece alone when the piece begins or ends with a blank
   (lesson 122); the round check has its own matcher.
