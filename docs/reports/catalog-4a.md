@@ -35,8 +35,11 @@ lesson 162), `d00e0aa` (merges main: site-2, real-6, base; the lessons
 become 149 to 156), `90c3301` (the gate logs so far, this report's
 review section; documents only), `3603a84` (merges main: issue-32, the
 survival methods; the lessons become 155 to 162), `5471ad9` (merges
-main: documents only), then commits of documents only: this report's
-gate section, the gate logs, the state, and the review's last look.
+main: documents only), `30c5f15` (this report's gate section, the gate
+logs, the state; documents only), `8c05f2a` (the progress test holds
+the unit filter of the review counts again; the last look's H1), then
+commits of documents only: the last look and its other fixes, the last
+gate logs, the state.
 
 ## What the part makes
 
@@ -524,7 +527,7 @@ fields to their plants ("Planted defects" above). The check "layout v0"
 of std-2c1 is not one of them: the slice stays on version 3 until version
 4 is frozen (catalog-4d). The checks of the version, from
 docs/reports/catalog-4a.catalog-4a.3603a84.gate.log (the clean clone of
-`3603a84`, the last merge of main):
+`3603a84`, the last merge of main that ran gates):
 
 ```
 == [5/18] frozen: specfirst.compile.gate.frozen_check
@@ -562,7 +565,7 @@ each with its tree as frozen. The migration check holds that every
 difference between catalog@3 and catalog@4 has exactly one line in
 catalog@4/migration.yaml, that every line is a difference, and that every
 line names a record of standard/BACKLOG.yaml accepted for catalog@4. On
-`56a054b` the backlog held 105 records for 30 issues, 2 of them open;
+`56a054b` the backlog held 105 records for 30 issues, 2 of the records open;
 the 23 more, all open, are real-6's `pv.<slug>` records, merged from main
 in `d00e0aa`.
 
@@ -693,18 +696,26 @@ repo-1, site-1, read-1d and the amendment of ADR-034. Its conflicts in
 src/ and tests/ were src/specfirst/schemas.py, where both sides had
 added schema names, and tests/unit/test_schemas.py, the examples of
 both; the merge keeps both sides (the others were CLAUDE.md and
-docs/lessons.md). So the gates that load a schema through that list ran
-again (above), with catalog-4a. After the merge only a light check ran
-(ruff on the files of the conflicts, the release check, the lesson
+docs/lessons.md). By the base session's rule for a conflict in src/ or
+tests/, the gates the conflict touches run again: those that load the
+names either side added. So read-1d and site-1, which load the schema
+`round` that main had added to that list, ran again (above), with
+catalog-4a for the three schemas of version 4 that this part added.
+The other gates that load schemas through the list (std-1, catalog-2a,
+std-2c1, std-2a, std-2b, std-2d, std-3, read-2c) load names that the
+merge left as they were, each name of both sides is in the list once,
+and tests/unit/test_schemas.py runs in the unit tests of every gate
+after the merge; they keep their logs. After the merge only a light
+check ran (ruff on the files of the conflicts, the release check, the lesson
 numbers, every schema and its examples); the full unit tests first ran
 inside the gates on `ea7a40a` (the changelog's lines and the gate logs so
 far, documents only), on two slots at once. Both gates failed in their
 unit tests, after 27 minutes each. In catalog-4a's, the two tests that
 failed are site-1's (tests/unit/test_progress.py): they named catalog@3
 and open-default@3 as the newest versions, and with the draft version 4
-the progress page reads @4. repo-1's counts went with its log. The other
-gates of that commit were stopped by their checked pids. catalog-4a's
-lines, from the scratch script and its log:
+the progress page reads @4. The other gates of that commit were stopped
+by their checked pids. catalog-4a's lines, from the scratch script and
+its log:
 
 ```
 gate catalog-4a at commit ea7a40a9764f98ad810419d3e2e237d4a9fa405b (clean)
@@ -714,6 +725,19 @@ FAILED tests/unit/test_progress.py::test_a_unit_with_entries_only_on_a_track_bra
 FAILED tests/unit/test_progress.py::test_confirmed_and_pending_come_from_a_house_that_marks_its_defaults
 2 failed, 2496 passed, 77 deselected in 1613.55s (0:26:53)
 ```
+
+repo-1's log went with the runs on `d00e0aa`, and with it the names
+and counts of its tests. What is left are the lines the scratch script
+of slot 3 printed of that run on `ea7a40a` (its first gate there):
+
+```
+== repo-1 exit 1 at 13:49:59
+FAIL  unit tests        1596.5 s
+GATE repo-1: FAIL
+```
+
+That it failed in the same two tests of site-1 is likely (it ran the
+same unit tests on the same commit) but not shown.
 
 `87c8b7c` makes both tests take the newest version from
 standard/versions.yaml (`progress._newest`), not by its number: the
@@ -732,6 +756,52 @@ merge commit, under a slot, before gates are queued. It ran on
 All checks passed!
 ```
 
+The last look found (H1) that `87c8b7c` had dropped the test's one
+assertion on the unit filter of `review_counts` (a unit counts the
+entries of its own only): `rows["tfl-demographics"]["review"]["pending"]
+== 0`. `8c05f2a` puts it back, on the repository as it is and after the
+edit of the clone: under open-default@4 tfl-demographics has 13 entries
+with a default, none provisional, while mod-populations has 2 provisional
+and tfl-ae-summary 1. The plant (scratch scripts plant_h1.sh and
+plant_h1.py): `review_counts` is defined again in `specfirst.progress`
+from its own source without the two lines `if unit not in entry.units:
+continue`, and the test runs in the same process; then the test as it
+is:
+
+```
+== planted: review_counts without its unit filter (expect 1 failed)
+planted: review_counts without its unit filter
+E       assert 3 == 0
+tests/unit/test_progress.py:540: AssertionError
+FAILED tests/unit/test_progress.py::test_confirmed_and_pending_come_from_a_house_that_marks_its_defaults
+1 failed, 69 deselected in 13.29s
+== the test as it is (expect 1 passed)
+.                                                                        [100%]
+1 passed, 69 deselected in 14.65s
+```
+
+The test sees the plant at its first assertion on tfl-demographics,
+which counts all three provisional defaults without the filter.
+
+The gates on `3603a84` ran before `8c05f2a`. On it, with the fixes of
+the documents that follow it, the light set of a merge of documents
+ran, with tests/unit/test_reviewlist.py (H5), unlocked under `nice
+taskset -c 8-11` (scratch script light_h.sh, 06:16 to 06:22 UTC,
+2026-12-11); CI runs the full unit tests on the merge into main:
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1695 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 162 rows, numbered 1 to 162, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q
+147 passed in 334.13s (0:05:34)
+```
+
 **The merge `d00e0aa`.** By then main had moved again (site-2, real-6,
 base), and `d00e0aa` merged it. Its conflicts were in CHANGELOG.md,
 docs/lessons.md and standard/BACKLOG.yaml, none in src/ or tests/; both
@@ -748,9 +818,12 @@ rule after the stop: a gate without its final line is lost).
 
 read-2b failed on `d00e0aa` in one unit test, and in nothing else: a
 test of ops-1 that asks the free bytes of /tmp twice, once through a
-folder not yet made, and holds them equal. Between the two calls other
-jobs on the machine wrote to /tmp, and the free bytes moved by 4096.
-From docs/reports/catalog-4a.read-2b.d00e0aa.gate.log:
+folder not yet made, and holds them equal. Between the two calls the
+free bytes moved by 4096. The log shows only the two numbers; that
+other jobs wrote to /tmp then is inferred: other gates ran on the
+machine at the time, among them this part's read-1d on slot 3, each
+with its clone under /tmp. From
+docs/reports/catalog-4a.read-2b.d00e0aa.gate.log:
 
 ```
 >       assert resources.free_bytes(tmp_path / "not" / "yet" / "made") == resources.free_bytes(tmp_path)
@@ -773,11 +846,29 @@ src/specfirst/gates.py and tests/unit/test_gates.py merged by
 themselves (main adds the gate issue-32 and its test, this part the
 gate catalog-4a). Nothing in src/ or tests/ conflicted, so the gates of
 `d00e0aa` keep their logs, and the unit tests and lint ran on the merge.
-A change of the registry changes `registry_sha256` in every kit.yaml
-that `specfirst gen` writes, so the gates that write, score or bind
-kits ran on the merge too: read-2a, read-1a, gen-2a, gen-3a and real-6,
-with catalog-4a first (its unit tests and lint are those of the merge)
-and read-2b again. The gates on slot 2 that had not started on
+The base session added a rule for this merge: a change of the method
+registry changes `registry_sha256` in every kit.yaml that `specfirst
+gen` writes (and in every build record), so a gate that compares kit
+bytes is checked on the merge. Of the committed
+files, only read-2a's kept dry run (src/specfirst/harness/kept/) names
+the registry's bytes: its task.json holds the SHA-256 of
+standard/methods/registry.json, and its binding.json the entries the
+slice reaches (ADR-017), which issue-32 leaves as they were. No file of
+kits/, docs/rounds/ or read-2c's kept replies
+(src/specfirst/harness/replies/) names the registry (`git grep -l -E
+'registry\.json|registry_sha256' 3603a84 -- kits docs/rounds
+src/specfirst/harness/replies` finds none). So the gates that write
+kits or task folders and check them again ran on the merge: read-2a
+(the kept dry run, arm R), read-1a (it scores the kits of gen-2a),
+gen-2a and gen-3a (they write kits and check them) and real-6
+(it builds its kit twice and reproduces it), with catalog-4a first (its
+unit tests and lint are those of the merge) and read-2b again. read-1d
+and read-2c write kits in their gates too, but compare no kit bytes
+with bytes made before: read-1d's round records hold counts, and
+read-2c's kept round is keyed by requests built from the notes,
+documents, house standard and entries of the task folder
+(src/specfirst/harness/api.py), not from registry.json. issue-29 builds
+the pilot, whose kit.yaml pins no registry. They keep their logs. The gates on slot 2 that had not started on
 `d00e0aa` (gen-2a, gen-3a) were taken out of that commit's queue by
 their checked pids and run on the merge; site-1, site-2, issue-29,
 issue-31 and real-5b stayed in the queue of `d00e0aa` on slot 3.
@@ -848,10 +939,10 @@ nothing that must be fixed. Its findings and what became of them, all in
 - F7: catalog.yaml and the knowledge of `tfl.columns.arms` say "per
   recommendation, pending SME review" with their points (SME-70 to
   SME-72), and so do the headers of defaults.yaml (SME-73, SME-74);
-  `design.crossover` cites ICH E9, section 3.1.2 (crossover design). No
-  public source describes cohorts at ascending doses enrolled one after
-  another (ICH E4 describes parallel, crossover and titration designs);
-  catalog.yaml says so.
+  `design.crossover` cites ICH E9, section 3.1.2 (crossover design).
+  For `design.ascending_dose_cohorts` catalog.yaml says that no public
+  source is named yet (ICH E4 describes parallel, crossover and titration
+  designs, not sequential cohorts).
 - F8: the test that compared a rule's build with the other rules'
   expected sets is gone (the build of each rule against its own set
   holds it); the probe of the threshold names its three pairs instead of
@@ -914,5 +1005,39 @@ them:
   ("now 155 to 160", "now 161") and changed nothing else in them.
 
 The second pass left "The gate", this section and the gate logs to a
-short last look by a fresh context; it is the last part of
-docs/reports/catalog-4a.review.md.
+short last look by a fresh context. The last look (2026-12-11, the
+commits up to `30c5f15`; "Last look" in
+docs/reports/catalog-4a.review.md) signed on the conditions H1 to H4,
+must-fix none. It closed G2: the gate's check "unit tests" runs the
+five files, none of them deselected, and it passed on the clean clones
+of `abc6ec3`, `56a054b`, `d00e0aa` and `3603a84`. It found the
+conditions of both earlier passes met. Its findings:
+
+- H1, should fix: `87c8b7c` had dropped the progress test's one
+  assertion on the unit filter of `review_counts`. `8c05f2a` puts it
+  back and its plant fails ("The gate", at `87c8b7c`).
+- H2, should fix: the bullet of F7 above said that no public source
+  describes cohorts at ascending doses; it now says what catalog.yaml
+  says, that none is named yet.
+- H3, should fix: two sentences of "The gate" did not state the base
+  session's rules as given. The paragraphs on `97612c7` and `3603a84`
+  now state each rule, name the gates it reaches and say why the others
+  keep their logs (for `3603a84`: which committed files name the
+  registry's bytes, with the command).
+- H4, should fix: the status in docs/state/std.md said that the gates
+  pass while five had not ended. It now says which have passed where.
+- H5, notes: gen-2a's and real-5b's runs on `3603a84` are the first to
+  put this part's Python files through tests/pilot and its check of
+  lines shared with the cached sources (lessons 147 and 154). The rule
+  for a merge of documents runs no test_reviewlist.py, which reads
+  docs/state/sme-review.md, a file such merges change; this branch adds
+  it to the light set of its merges of documents, and the base session
+  has the note.
+- H6, notes: the line of `catalog-entry` in CHANGELOG.md says version 1
+  from `catalog@2` (the slip was main's). "The gate" now quotes what is
+  left of repo-1's run on `ea7a40a`, says that the writes to /tmp under
+  read-2b's failure are inferred, and reads "the last merge of main
+  that ran gates" and "2 of the records open".
+
+The addendum of the last look checks the runs of 2026-12-11 on
+`3603a84` and the commit that holds their rows and logs.

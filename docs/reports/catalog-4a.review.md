@@ -803,3 +803,320 @@ clean clones of `277106f` and their logs, std-3's code beyond what it
 reads of this part, or anything the author changes after this pass. A
 short last look at GATE and REVIEW, by this reviewer or another fresh
 context, closes G2.
+
+## Last look
+
+- Commits looked at: `abc6ec3..30c5f15` (`git log --oneline
+  --first-parent abc6ec3..30c5f15`: `56a054b`, `97612c7`, `ea7a40a`,
+  `87c8b7c`, `d00e0aa`, `90c3301`, `3603a84`, `5471ad9`, `30c5f15`).
+  `git diff --shortstat abc6ec3 30c5f15`: 251 files changed, 81253
+  insertions, 526 deletions, nearly all of it main's. What the branch
+  holds over main in src/ and tests/ (`git diff --stat 14c3a6d 30c5f15
+  -- src tests`): 25 files, 2226 insertions, 87 deletions; per file the
+  same numbers as over main at `97612c7` (`git diff --numstat`), but for
+  tests/unit/test_progress.py (`87c8b7c`). `87c8b7c` is the branch's only
+  change of code in the range.
+- Reviewer: a fresh context (not the author, nor the first or the second
+  pass)
+- Date: 2026-12-11
+- Not covered: the five runs of 2026-12-11 on `3603a84` and the commit of
+  documents that will hold their rows, logs and status (the addendum);
+  main's own code (each part has its review); the untracked files of
+  catalog-4b.
+
+### What I checked and how
+
+Git was read with Windows git in the worktree. No test, gate or Python
+ran.
+
+- Question 1. `git show --stat` of the commits that are no merge:
+  `ea7a40a` changes CHANGELOG.md and docs/reports/ (the report, eleven
+  gate logs); `90c3301` and `30c5f15` change docs/reports/ and
+  docs/state/std.md; `87c8b7c` changes docs/lessons.md and
+  tests/unit/test_progress.py. `git diff --name-only 3603a84 30c5f15 --
+  src tests standard scripts kits env Makefile` prints nothing. The three
+  commits called documents only are that.
+- Question 2, `87c8b7c` (`git show 87c8b7c`). The first test marked
+  open-default@3 in a clone (a `defaults_schema` line and a provisional
+  tfl.ae.summary.rows) and asserted: every row's review None before; after,
+  tfl-ae-summary pending 1 and confirmed `of - 1 >= 1`, tfl-demographics
+  pending 0, the page's "N of M". Now it reads the newest house
+  (`progress._newest`, open-default@4: house.yaml:14 `defaults_schema:
+  house-defaults.v1`, defaults.yaml:138-143 tfl.ae.summary.rows
+  provisional), asserts pending >= 1 and the page's text, asserts that
+  `review_counts` of a Tree on open-default@3 (no `defaults_schema`) is
+  None, and in a clone replaces that default's six lines by `{rule:
+  standard_rows}` (the replacement count asserted to be 1): pending moves
+  down by one, confirmed up by one, `of` stays. The second test writes its
+  unit into the newest catalog (catalog@4), which is the catalog the page
+  reads of a branch (ADR-040, decision 1); its assertions are unchanged.
+  The three plants named in the question stand. One assertion is gone
+  (H1). `git diff 87c8b7c 30c5f15 -- tests/unit/test_progress.py`: site-2
+  changed none of the lines of `87c8b7c`; it changed the second test's
+  last assertion, the page's markup of a branch (`/tree/track/example`,
+  `/pull/9`), which `d00e0aa`'s message passes over ("site-2 left the two
+  tests ... as they were"); the unit tests of `d00e0aa` and `3603a84`
+  passed with it.
+- Question 2, a fault hidden? `read_tree` (progress.py:166-193) loads the
+  newest version of the default house; `review_counts` (228-261) gives
+  None unless its `defaults_schema` is house-defaults.v1 or later, and
+  counts an entry pending when its default or one of its cases is
+  provisional. ADR-040's column Confirmed (line 105) says exactly that,
+  "-" until such a version is on the commit, and the page's own note says
+  "in the newest house version" (progress.py:986-987). ADR-029,
+  decision 3 marks a default or a case. Showing the draft's marks is what
+  ADR-040 decided, not a fault the new test hides; no kit, task, run or
+  score reads the page. At this commit tfl-ae-summary has one provisional
+  default; pop.adsl.subjects and pop.safety.rule are entries of
+  mod-populations.
+- Question 2, lesson 162. The catalog-4a rows of docs/lessons.md, without
+  their numbers, have the same md5 at `87c8b7c` (127 to 134), `d00e0aa`
+  (149 to 156), `3603a84` and `30c5f15` (155 to 162). What it says
+  happened agrees with the report's block of catalog-4a's run on
+  `ea7a40a` (the two tests, 1615 s) and with the commit message; that
+  repo-1 also failed in its unit tests rests on the author's word (H6).
+  Its rule was kept: on `d00e0aa` and `3603a84` catalog-4a ran first and
+  the next gates of the commit started after its unit tests (the table's
+  times).
+- Question 3, the conflicts. `git merge-tree --write-tree --name-only`
+  of each merge's parents: `56a054b` CLAUDE.md, docs/lessons.md;
+  `97612c7` CLAUDE.md, docs/lessons.md, src/specfirst/schemas.py,
+  tests/unit/test_schemas.py; `d00e0aa` CHANGELOG.md, docs/lessons.md,
+  standard/BACKLOG.yaml; `3603a84` docs/lessons.md; `5471ad9` none, and
+  its tree is the clean merge tree (`f88f4ce`). `git diff <merge-tree
+  result> <merge>` for `3603a84` and `d00e0aa` changes only the files of
+  the conflicts and, in the report, the review and std.md, the lesson
+  numbers.
+- `97612c7`: `git show 97612c7 -- src/specfirst/schemas.py
+  tests/unit/test_schemas.py`: NAMES and EXAMPLES each hold the twelve
+  names once (main's `round` and the three of version 4); the docstring
+  keeps both sentences. `git diff 5b02b63 97612c7 -- src tests` adds only
+  this part's files. CLAUDE.md: `git diff --word-diff 14c3a6d 30c5f15 --
+  CLAUDE.md` adds only `gate catalog-4a`, `status --review` and the
+  paragraph on the draft version 4.
+- `d00e0aa`: the combined diff keeps main's sentence of site-2 and this
+  part's bullet in CHANGELOG.md, and both sides' records in
+  standard/BACKLOG.yaml (82 records at the merge base `5b02b63`, 105 on
+  each side, 128 at the merge: 23 of catalog-4a, 23 `pv.<slug>`).
+  docs/lessons.md at each merge, less the rows of catalog-4a, is main's
+  file byte for byte (md5 against `9d41fad`, `5b02b63`, `a257938`,
+  `4c86b7c`, `14c3a6d`), and the rows run 1 to 162 without a gap.
+- `3603a84`: `git diff --numstat` of the branch over main in src/ and
+  tests/ is the same as at `d00e0aa`, so main's change of gates.py and
+  test_gates.py came in whole and this part's stayed: GATES holds
+  `issue-32` and `catalog-4a`, test_gates.py
+  `test_issue32_gate_has_the_checks_of_its_issue` and
+  `test_catalog4a_gate_has_the_checks_of_the_standard_on_version_4`, and
+  the unit tests of the merge passed (catalog-4a's log of `3603a84`, 2587
+  passed).
+- The references to this part's lessons: the report names 161 and 162,
+  std.md 162, the report's "lessons 149 to 154" are issue-32's; the
+  other lesson numbers in this part's files are main's (98, 126 and
+  older).
+- Question 4, the logs. For each of the 25 files
+  docs/reports/catalog-4a.*gate.log at `30c5f15`: the first line, the
+  PASS and FAIL lines, `GATE <wp>: ...` and the pytest summary. Each first
+  line is `gate <wp> at commit <sha> (clean)` with the table's commit;
+  each count of checks, result and count of unit tests is the table's
+  (b2bff06: 18, FAIL, 2 failed, 2087 passed; abc6ec3: 2115; 56a054b: 2275;
+  d00e0aa: 2561, read-2b 1 failed, 2560 passed; 3603a84: 2587). The 25
+  logs are the 25 rows that ended; the rows of `ea7a40a` and of the
+  stopped runs have none, as the report says. `git diff --name-status
+  ea7a40a 30c5f15 -- 'docs/reports/catalog-4a.*gate.log'` shows only
+  added files: no log was changed once committed. repo-1's FAIL line
+  (log line 158) is the plant of `repogate.engines_check`
+  (repogate.py:156-177: a byte appended to registry.json, the verify must
+  fail with one FAIL naming it), followed by "planted: another SHA-256
+  ... seen" and `PASS engines fetch`. A search of the logs for a user
+  folder, an e-mail address and a key or token finds none (the word token
+  is only counts of model tokens and the read-2c plants, which name no
+  key).
+- Question 5, the gates. GATES has 33 gates; each is in the report's
+  lists as run, still to run or not run with a reason. The reasons hold:
+  catalog-2b and gen-2b have the checks of catalog-2a and gen-2a
+  (`_catalog2()`, `_gen2_checks()`); the part changes no file of
+  src/specfirst/gen/; the edit loop imports nothing of
+  src/specfirst/harness/, which is what `56a054b` brought. The base
+  session's rules are stated (lines 684-687, 773-779, 797-801), but two
+  sentences do not say them as given (H3). `5471ad9`: `git diff
+  --name-only 4c86b7c 14c3a6d` names docs/reports/sme-review.review.md,
+  docs/state/base.md and docs/state/sme-review.md, nothing conflicted,
+  and the five commands of the rule are shown with their output.
+  read-2b on `d00e0aa`: test_resources.py:218-219 calls `free_bytes`
+  twice and holds the results equal; the log (lines 94-95) shows them
+  4096 bytes apart; its other 14 checks passed there, and all 15 passed on
+  `3603a84`. That is enough for this part.
+- Question 6, G2. `_unit_tests` runs `pytest -m "not evidence" -q`
+  (gates.py:134-135); pyproject.toml has testpaths `tests` and the one
+  marker `evidence`; none of test_records.py, test_records_v1_slice.py,
+  test_layout_terms.py, test_layout_std2c.py and test_standard_form.py
+  has a `pytestmark`, a mark, a skip or an importorskip, and
+  tests/conftest.py adds no marker. Every summary is "N passed, M
+  deselected" with no skipped and no failed but the two runs the report
+  explains, so the five files ran and passed on the clean clones of
+  `abc6ec3`, `56a054b`, `d00e0aa` and `3603a84`.
+- Question 7, "The review". Each bullet against the commit it names:
+  G1 (report lines 393-401, std.md), G3 (pop.adsl.subjects.md:39-40), G4
+  (ADR-029's status), G5 (tfl.columns.arms.md:32), G6
+  (test_catalog4.py:144, SME-01), G7 (the run on `56a054b`, 2 failed, 8
+  passed, 14 deselected: the ten arm-code tests of the file's 24), G8
+  (AE and VS). The F5 list is still whole after the merges: the
+  comparisons with version 1 in src/specfirst are the six it names
+  (scorer.py:283, oracle.py:80, outputs.py:106, task.py:549,
+  gate.py:244, loop.py:269 and 286); read-2c's answers.py and apigate.py
+  read the record form without comparing with version 1. G8's account:
+  `git log --first-parent -- docs/reports/catalog-4a.review.md` after
+  `abc6ec3` lists the four merges only, and each changes only the three
+  lines with "now ..." (the first pass's lines 9 and 22, the second's line
+  627: "now 107 to 112", "113 after the merge of read-2c"; then 127 to
+  132, 133; 149 to 154, 155; 155 to 160, 161). The numbers as signed
+  ("lessons 99 to 104", "Lesson 110") stay, and rows 155 to 160 and 161
+  are those lessons. The account is true. One bullet claims more than its
+  source (H2).
+- Question 8: `git diff abc6ec3 30c5f15 -- docs/state/std.md` (H4).
+- Light reads for the rest: the slot table's times against the checks'
+  seconds in the logs (std-2a, std-2d, read-1a, real-6 agree); the
+  version 4 trees (`git rev-parse 3603a84:standard/catalog@4`,
+  `5917c2af...`, the tree in the gate's frozen line, unchanged since
+  `abc6ec3`); no placeholder is left in the report.
+
+### Findings
+
+#### H1 (should fix; R5): `87c8b7c` dropped the one assertion that held a mark to its own unit
+
+Where: tests/unit/test_progress.py,
+`test_confirmed_and_pending_come_from_a_house_that_marks_its_defaults`.
+
+What: before `87c8b7c` the test asserted, after marking only
+tfl.ae.summary.rows, `rows["tfl-demographics"]["review"]["pending"] ==
+0`. It was the only check of `if unit not in entry.units: continue` in
+`review_counts` (progress.py:248): without that line every unit would
+count every default of the house. The new test does not see it:
+tfl-ae-summary would show the three provisional entries of the house,
+pending >= 1 holds, and confirming the fatal row still moves one count.
+The assertion would hold on open-default@4 as it is (tfl-demographics has
+no provisional default). Fix: after the confirm, assert that a unit
+without a provisional default (tfl-demographics) has pending 0, or that
+mod-populations' counts do not move; run the file alone.
+
+#### H2 (should fix; docs): the F7 bullet of "The review" says more than catalog.yaml
+
+Where: docs/reports/catalog-4a.md, "The review", F7: "No public source
+describes cohorts at ascending doses enrolled one after another (ICH E4
+describes parallel, crossover and titration designs); catalog.yaml says
+so."
+
+What: standard/catalog@4/catalog.yaml:102-104 says "no public source is
+named yet for design.ascending_dose_cohorts". The second pass (question
+F7 and G5) held the texts to "named yet", not "none describes", and
+named a candidate source for SME-71. The bullet came in `90c3301`. Fix:
+"no public source is named yet for design.ascending_dose_cohorts (ICH E4
+describes parallel, crossover and titration designs, not sequential
+cohorts); catalog.yaml says so".
+
+#### H3 (should fix; docs, question 5): two sentences of "The gate" do not state the base session's rules as given
+
+Where: docs/reports/catalog-4a.md, "The gate", the paragraphs on
+`97612c7` and on `3603a84`.
+
+What: (a) "So the gates that load a schema through that list ran again".
+Every `schemas.load` reads that list: compile/checks.py,
+compile/records.py, machine/ (decisions, graph, grid, results),
+gen/kits.py, harness/ (outputs, apigate) and score/roundcheck.py, so
+std-1, catalog-2a, std-2c1, std-2a, std-2b, std-2d, std-3 and read-2c
+load schemas through it and last ran before `97612c7`. The substance
+holds: the resolution is the union, the names both sides had did not
+move, and test_schemas.py loads every name through the list
+(`test_valid_example_is_accepted`, `test_every_schema_has_planted_defects`
+over EXAMPLES) in the unit tests that passed on `d00e0aa` and `3603a84`.
+(b) "the gates that write, score or bind kits ran on the merge too:
+read-2a, read-1a, gen-2a, gen-3a and real-6". read-1d writes five kits
+of the seed gen-2a and scores runs on them (its log, lines 92-104), and
+read-2c writes gate kits and replays a kept round (its log, lines
+159-212); neither ran on `3603a84` and the report does not say why. The
+base session's criterion is narrower: a gate that compares kit bytes. I
+found nothing left out: `registry_sha256` is held to committed bytes in
+read-2a's kept dry run (src/specfirst/harness/kept/R-task-65d0aae26078/
+task.json), and read-2a ran; read-2c's request is built from the notes,
+documents, house standard and entries of the task folder
+(harness/api.py:193-202), not registry.json, so its kept round's keys do
+not move; read-1d's round records hold counts; no kits/*/kit.yaml pins an
+engine. But a reader of the report cannot check this. Fix: state each
+rule as the base session gave it (for a conflict in src/ or tests/: the
+gates the conflict touches; for `3603a84`: the gates that compare kit
+bytes), name the gates each reaches (the names either side added:
+`round` for read-1d and site-1, the three of version 4 for catalog-4a),
+and say in one clause why read-1d and read-2c are outside the second.
+
+#### H4 (should fix; the state): the status says more than the gates show
+
+Where: docs/state/std.md, section catalog-4, "Status (2026-12-11):
+catalog-4a's gates pass on clean clones".
+
+What: at `30c5f15` gen-2a, issue-31 and real-5b have passed on no
+commit, and read-1a and real-6 have not passed on `3603a84`; the status
+itself says further on that the five "were still running". The rest of
+the status agrees with the table and the logs. Fix, in the commit of the
+five runs: "the gates that have ended pass on clean clones", or the
+final result once all five have ended.
+
+#### H5 (note; for the addendum and the base session)
+
+- No logged gate has run tests/pilot on this part's Python files: read-1a's
+  "pilot tests" is tests/score (its log, line 383), and the other gates
+  run their own folders. gen-2a's "pilot tests" (gates.py:1326) and
+  real-5b's run it, with the check of lines shared with the cached
+  sources (lessons 147 and 154). Their runs on `3603a84` are the first
+  that read src/specfirst/compile/reviewlist.py and the new test files of
+  this part there.
+- The rule for a merge of documents runs test_progress.py and
+  test_gates.py, not test_reviewlist.py, whose
+  `test_every_point_of_the_repository_is_a_heading_of_its_review_file`
+  holds the points of open-default@4 to the real
+  docs/state/sme-review.md, a file such a merge changes (`14c3a6d`: 179
+  lines). Here nothing moved: the headings of SME-64 and SME-74 are the
+  same at `3603a84` and `5471ad9`, `make ascii` passed and
+  `reviewlist.headings` keeps the first heading of a number. For the
+  base session: add test_reviewlist.py to that rule's list for this
+  branch.
+
+#### H6 (note; small things)
+
+- CHANGELOG.md (`ea7a40a` rewrote the line): "`catalog-entry`: version
+  0, version 1 from `catalog@3`". Version 1 is the entry of `catalog@2`
+  (standard/catalog@2/catalog.yaml:11, schemas.py's docstring); the slip
+  was main's, the rewrite kept it.
+- repo-1 on `ea7a40a`: the report ("Both gates failed in their unit
+  tests") and lesson 162 ("Two gates failed in their unit tests") rest on
+  the author's word for repo-1; only catalog-4a's lines are kept. Say
+  that repo-1 failed and its log is gone.
+- read-2b on `d00e0aa`: "other jobs on the machine wrote to /tmp" is the
+  likely cause, not one the log shows; "4096 bytes apart" is what it
+  shows.
+- "the clean clone of `3603a84`, the last merge of main": `5471ad9` is
+  later; "the last merge of main that ran gates".
+- "105 records for 30 issues, 2 of them open": the two are records. The
+  move from 30 to 31 issues is the `pv.<slug>` records, which name no
+  issue and are counted as one (compile/gate.py:240).
+
+### Signature of the last look
+
+Signed on conditions, by a fresh context, for the commits up to
+`30c5f15` (`abc6ec3..30c5f15`): the merges' resolutions, `87c8b7c`, the
+gate logs and the sections "The gate" and "The review" of
+docs/reports/catalog-4a.md.
+
+Nothing must be fixed. G2 is closed: the gate's check "unit tests" runs
+the five files, none of them is deselected, and it passed on the clean
+clones of `abc6ec3`, `56a054b`, `d00e0aa` and `3603a84`. The conditions
+of the first pass are met (F1 to F5 fixed, F5 by G1 and still whole
+after the merges; F6 recorded; the targeted tests passing, the nine files
+in the report's run and the five by G2), and so are those of the second
+pass (G1, G2, G3).
+
+The conditions of this look, before the merge into main: H1, H2, H3 and
+H4 (H4 can go with the commit of the last runs). H5 and H6 are notes.
+
+The addendum follows, in this file, for the runs of 2026-12-11 on
+`3603a84` (read-1a, gen-2a, real-6, issue-31, real-5b) and the commit of
+documents that holds their rows, logs and the final status.

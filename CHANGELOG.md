@@ -133,7 +133,7 @@ docs/reports/:
 
 - `decision-record`: version 0, version 1 from `catalog@3`, and version 2
   in the draft `catalog@4`.
-- `catalog-entry`: version 0, version 1 from `catalog@3`, and version 2 in
+- `catalog-entry`: version 0, version 1 from `catalog@2`, and version 2 in
   the draft `catalog@4`.
 - `house-defaults`: version 0, and version 1 in the draft `open-default@4`.
 - `ard`, `grid`, `graph`: version 0.
