@@ -1802,6 +1802,143 @@ planted defects check naming 35 acceptance tests and 0 problems, the
 status in docs/state/base.md (K1), and main merged before the merge into
 main (K4).
 
+## 11. K2: the memory a test plants for a process it starts
+
+Asked on 2026-12-11, after the merge of section 10 into main (40d4b1d):
+fix K2 of review pass 5 on track/ops, with the gates and a review.
+
+K2: test_clean_clone.py's
+test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone read the
+available memory in the test (A) and planted the floor of a clean clone
+and the reserve of slot 1 at 0.7 A each; the script read memory again in
+a process of its own (B). A B of 1.4 A or more let the script take slot
+1, clone and exit 0. Rare, but a test of two live readings of a machine
+other jobs use, the kind lesson 158 rules out. The test cannot replace a
+function of the script's process, as the test of `free_bytes` replaces
+`os.statvfs`: the script runs `python3 -m specfirst.resources`.
+
+### 11.1 What changed
+
+- e34ac27: main merged at c3ecbfc (read-1b and read-1c of track/score,
+  the base session's documents), with no conflict. Nothing in env/, the
+  Makefile, resources.py, the clean-clone script or their tests changed on
+  main, so no `make install`; the lessons of this track were already on
+  main, so none is renumbered. The full suite runs in the gate of 11.3.
+- 629af26, `specfirst.resources`:
+  - `memory_source()`: `SPECFIRST_MEMINFO` names a file in the form of
+    /proc/meminfo that `available_memory()` reads instead. Unset, it is
+    /proc/meminfo, as before (and `vm_stat` on macOS).
+  - Every message that gives memory then says so, "(SPECFIRST_MEMINFO)":
+    the floors (`require`), the reserve of a slot after the first
+    (`_slot_memory`) and doctor (`report`). A variable left set by mistake
+    shows in every log.
+  - A named file that cannot be read, or has no line MemAvailable, is
+    `Refused` with the reason: neither the machine's memory nor no check
+    of memory instead. With two slots or more the job reads it when it
+    starts (`_settings`), with the reserve and the floor, before any slot
+    is taken: the slot loop takes slot 1 before it asks the memory, and a
+    `Refused` there would leave the slot held. Doctor prints the reason
+    and does not fail.
+- The test plants 1 GB in the script's process: the floor and the reserve
+  0.72 GB each, 1.44 GB needed. It asserts the whole line, numbers
+  included: `heavy lock .../heavy.1.lock: free, but 1.0 GB of memory
+  available (SPECFIRST_MEMINFO), 1.44 GB needed with the reserve of 0.72
+  GB of slot 1 (SPECFIRST_SLOT_RESERVE); waiting for slot 0`. On the
+  machine's own memory slot 1 would be taken, so a script that ignores
+  the variable fails it.
+- tests/conftest.py clears a stray `SPECFIRST_MEMINFO` for every test.
+- test_resources.py: test_a_planted_memory_is_read_and_named (the reading,
+  the note in the floor, the refusal, doctor and slot 1; unset, the
+  machine's file again) and
+  test_a_planted_memory_that_gives_no_number_refuses_the_job_at_once (a
+  missing file and one without MemAvailable: `require`, `acquire` with
+  slot 0 free and no slot file made, doctor).
+- Six plants in docs/reports/ops-1.planted.sh, 56 in all. The first
+  ignores the variable, which is the code before 629af26 for the test of
+  K2: there the test fails, as it must (rule R5).
+- Lesson 158's check names this test as well: a process the test starts
+  reads the memory the test planted.
+- ADR-034 is not changed. It names the variables a person sets for one run
+  (`SPECFIRST_FLOORS`, `SPECFIRST_SLOT_RESERVE`) and the one the tests set
+  (`SPECFIRST_HEAVY_PIN=0`); `SPECFIRST_MEMINFO` is for tests, and its
+  docstring and tests/conftest.py say so. If the base session wants it in
+  the ADR, it is one sentence in item 3 of the amendment.
+
+### 11.2 The checks on 629af26
+
+Under one slot of the code (`python -m specfirst.resources hold ops-k2`),
+in the worktree, on 2026-12-11 (build/k2.checks.out):
+
+```
+heavy lock /run/lock/specfirst-heavy.lock: taken after 21 min (slot 0, processors 0-3)
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+== exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1743 files checked, 0 with non-ASCII bytes
+== exit 0
+$ python -m specfirst.lessons --against origin/main
+lessons: 179 rows, numbered 1 to 179, and none of the new ones is on origin/main
+== exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+== exit 0
+$ python -m pytest -p no:cacheprovider tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py -q
+131 passed in 171.53s (0:02:51)
+== exit 0
+$ python -m pytest -p no:cacheprovider -q -rfs tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_ops_gate.py tests/unit/test_gen_gate.py
+181 passed in 142.60s (0:02:22)
+== exit 0
+$ bash docs/reports/ops-1.planted.sh > build/k2.planted.out
+56
+planted defects not caught: 0
+== exit 0
+```
+
+The six plants of K2 (build/k2.planted.out; the script clones 629af26):
+
+```
+== planted: SPECFIRST_MEMINFO is not read: memory is the machine's (K2)
+2 failed in 1.10s
+caught
+
+== planted: slot 1's message does not say the memory was planted (K2)
+2 failed in 3.11s
+caught
+
+== planted: a planted memory file that cannot be read gives the machine's memory, or none (K2)
+1 failed, 1 passed in 0.49s
+caught
+
+== planted: a planted memory file without MemAvailable leaves memory unchecked (K2)
+1 failed, 1 passed in 0.52s
+caught
+
+== planted: slot 1's memory is not read when the job starts, but with the slot taken (K2)
+2 failed in 0.46s
+caught
+
+== planted: doctor fails on a planted memory that gives no number (K2)
+2 failed in 0.56s
+caught
+
+planted defects not caught: 0
+```
+
+The two plants with "1 failed, 1 passed" each break one of the two cases
+of the parametrized test, a file that cannot be read and one without
+MemAvailable; the other case is the passing one.
+
+### 11.3 The gate on a clean clone
+
+GATE_K2_PENDING
+
+### 11.4 Review and CI
+
+REVIEW_K2_PENDING
+
 ## Not done, and limits
 
 - The CI job on GitHub is shown passing. Its failing case is the unit test
@@ -1894,16 +2031,13 @@ main (K4).
     pid between `cancel`'s read of the note and its removal (a window of
     about a millisecond) would lose its note: `cancel` could then not
     find that job, and nothing else reads the note.
-- From review pass 5 (K2), not changed: test_clean_clone.py's
-  test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone plants the
+- From review pass 5 (K2): test_clean_clone.py's
+  test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone planted the
   floor and the reserve at seven tenths of memory read once by the test,
-  and the script reads memory again a second or two later. It fails only
-  if available memory rises by 40 % or more in that time (from 7.16 GB, the
-  lowest seen in 10.7, to 10 GB), so it is rare, but it is a test of two
-  live readings, the kind lesson 158 rules out. Its fix needs a way to
-  plant the memory the script's own process reads (the script runs
-  `python3 -m specfirst.resources` in a process of its own); a change of
-  this track after the merge.
+  and the script read memory again a second or two later; a rise of 40 %
+  or more in that time (from 7.16 GB, the lowest seen in 10.7, to 10 GB)
+  failed it. Fixed after the merge of section 10 into main: the test
+  plants the memory the script reads (`SPECFIRST_MEMINFO`, section 11).
 
 ## For the owner
 

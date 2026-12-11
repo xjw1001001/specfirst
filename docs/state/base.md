@@ -136,10 +136,18 @@ session's request (lesson 158); main's docs at 2ef068f are merged as
 the test files pass, the planted script catches 50 of 50, CI passes, and
 the clean-clone gate ops-1 PASS (2026-12-11, run again after the restart
 of 2026-12-10). Review pass 5 signed 7fd9a44 on conditions, now met, with
-eight findings, none blocking; K2 (a test of two live readings of memory)
-is under "Not done". Main's docs are merged after it (14c3a6d, 93c7b87),
-each with the base session's checks of a docs-only merge. The base
-session is told before the merge.
+eight findings, none blocking. Main's docs are merged after it (14c3a6d,
+93c7b87), each with the base session's checks of a docs-only merge.
+Merged into main as 40d4b1d on 2026-12-11.
+
+K2 of review pass 5 (a test of two live readings of memory), asked on
+2026-12-11 (the report, section 11): main at c3ecbfc is merged as e34ac27;
+629af26 makes the test of slot 1's floor plant the memory the script's
+own process reads, through `SPECFIRST_MEMINFO` (a file in the form of
+/proc/meminfo; every message that gives memory then says so; a file that
+gives no number refuses the job before any slot is taken). On 629af26 the
+checks pass and the planted script catches 56 of 56; lesson 158 names the
+test. The gate, the review and the merge follow in section 11.
 
 - Four slots: slot k is `/run/lock/specfirst-heavy.<k>.lock` (slot 0
   `specfirst-heavy.lock`) on processors 4k to 4k+3, the files and
