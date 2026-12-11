@@ -286,8 +286,11 @@ with ADR numbers reserved so that none collide:
     on 2026-12-11) is on track/read; the first live round (30 runs on
     five unseen dev kits, a cap of USD 25 proposed) waits for the owner.
   - catalog-4a (catalog@4 and open-default@4, drafts; ADR-029, ADR-030)
-    as `a9f80b1`; #34, #35, #36 and #42 closed once its CI is green.
-    SME-60 to SME-74 are on main with it. From this merge the checks of
+    as `a9f80b1`, CI green. #34, #35, #36 and #42 stay open: catalog-4a
+    is their first part, and catalog-4b, catalog-4c, the freeze (the
+    owner's act) and catalog-4d hold the rest (docs/reports/catalog-4a.md,
+    "The acceptance points of the issues, by part"). SME-60 to SME-74 are
+    on main with it. From this merge the checks of
     a docs-only merge add tests/unit/test_reviewlist.py, which reads this
     list (H5 of catalog-4a's review).
 - Approved for the owner on 2026-12-11: the narrowing of ADR-044,
