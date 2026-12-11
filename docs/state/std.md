@@ -442,8 +442,9 @@ read-3a; no conflict in src/ or tests/; the lessons of catalog-4a are
 and `make lint` (2667 passed), and the light checks. The review
 (docs/reports/catalog-4a.review.md) is signed on conditions in two
 passes and a last look, whose conditions H1 to H4 are met (its addendum
-1); its addendum 2 on the last runs and the merge is to come. Not merged
-into main yet.
+1); its addendum 2 signs the last runs, the merge `8f92f98` and its gate
+on the condition H9, met in the commit of the addendum. Not merged into
+main yet.
 
 - catalog-4a, version 4 as a draft: the review state of a record
   (decision-record.v2), provisional house defaults and rules

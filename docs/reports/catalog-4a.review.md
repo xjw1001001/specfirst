@@ -1242,3 +1242,178 @@ should-fix of one sentence: a condition before the merge into main, and
 the commit of the last runs can carry it. H8 is a note. Signed on that
 condition, for `8c05f2a` and `10e8cd1`. Part 2 follows for the five runs
 on `3603a84`.
+
+### Addendum 2 (the last runs, the merge `8f92f98` and its gate)
+
+- Commits looked at: `7e4d373` (the five logs of 2026-12-11 on
+  `3603a84`, docs/reports/catalog-4a.md, this file's addendum 1,
+  docs/state/std.md: 8 files changed, 4287 insertions, 25 deletions,
+  against `10e8cd1`), the merge `8f92f98` (parents `7e4d373` and main's
+  `8facc96`) and `daf9149` (the log of the merge's gate, the report, the
+  state: 3 files changed, 321 insertions, 14 deletions). Neither
+  `7e4d373` nor `daf9149` changes a file outside docs/.
+- Reviewer: the same fresh context as the last look
+- Date: 2026-12-11
+
+#### What I checked and how
+
+Git was read with Windows git in the worktree. No test, gate or Python
+ran, and no slot of the heavy lock was taken. The light sets light_m8.sh
+and light_m9.sh are the author's; they were not run again here.
+
+- The five runs on `3603a84`. Each log,
+  docs/reports/catalog-4a.<gate>.3603a84.gate.log, opens with `gate
+  <gate> at commit 3603a84eeb2ac84966c41441b863771523f6963a (clean)`
+  (the SHA of `git rev-parse 3603a84`). Its summary has as many PASS
+  lines as its row has checks (read-1a 14, gen-2a 13, real-6 10,
+  issue-31 14, real-5b 19), no FAIL, and `GATE <gate>: PASS`; each
+  has "2587 passed, 96 deselected", the count of catalog-4a's run on
+  the same commit. The check times of each log add up to 3 to 4
+  minutes less than its row (47 of 51 minutes for read-1a, 30 to 32 of
+  33 to 35 for the others): the clone, install and fetch. The "FAILS"
+  lines of real-6 and the "Error" under gen-2a's and real-5b's method
+  vectors are the output of plants, under checks that pass.
+- H5, its first part. gen-2a's check "pilot tests" (log lines 167-224)
+  and real-5b's (its lines 514-518, A5-adapted) compare 275 Python files
+  and 7 R files of ours with the cached sources. The two files recorded
+  as adapted are main's (machine/lineage.py, machine/runner.py; this
+  part changes neither), and the most lines a file not recorded shares
+  is 2, with 2 allowed. So this part's Python files pass the check. The
+  excerpt under "The restart" is lines of gen-2a's log. Settled. Its
+  second part: light_m8.sh runs test_reviewlist.py on the merge.
+- The restart paragraph and the table: read-1a and real-6 stopped on
+  `3603a84`, issue-31 on `d00e0aa`; the five ran one after another on
+  slot 2 from 06:33 to 09:40 UTC, before `7e4d373` (09:42 UTC). The last
+  run of each gate in the table is a PASS: catalog-4a on `8f92f98`;
+  read-2b, read-2a, gen-3a, read-1a, gen-2a, real-6, issue-31 and
+  real-5b on `3603a84`; repo-1, read-1d, site-1, site-2 and issue-29 on
+  `d00e0aa`; std-1, catalog-2a, read-2c, std-2c1, std-2a, std-2b and
+  std-2d on `56a054b`; std-3 on `abc6ec3`.
+- H7. The paragraph on `3603a84` now names env/engines.json, how it is
+  held (the release check, the unit tests) and `specfirst engines
+  manifest --check` with its output, run on the worktree at `10e8cd1`;
+  `git diff --name-only 3603a84 10e8cd1 -- env standard/methods` prints
+  nothing, so the check holds for `3603a84`. A search of the worktree
+  for the registry's two SHA-256 values (`6e0b3af7c3f4d9c1`,
+  `00378d07862e`) finds env/engines.json and the kept task.json, and
+  otherwise documents only (H11). Met.
+- H8. The status now opens "every gate of catalog-4a has passed on a
+  clean clone (the last run of each passes)", true by the table now
+  that every run has ended. The report's account of H8 quotes other
+  words (H9).
+- The merge `8f92f98`. `git merge-tree --write-tree --name-only 7e4d373
+  8facc96` names two conflicts, CLAUDE.md and docs/lessons.md;
+  CHANGELOG.md, PLAN.md and src/specfirst/gates.py merge by themselves.
+  `git diff <that tree> 8f92f98 -- src tests` is empty, and against that
+  tree the merge changes only CLAUDE.md, docs/lessons.md, the report,
+  this file and std.md. The branch's diff over main in src/ and tests/
+  (`git diff --numstat`, file by file) is the same at `8facc96..8f92f98`
+  as at `14c3a6d..30c5f15` but for test_progress.py, which `8c05f2a`
+  changed: main's side merged without touching this part's code.
+- CLAUDE.md against `8facc96`: three lines differ, all this part's: the
+  catalog line, main's text with "; `specfirst gate catalog-4a`: the
+  draft version 4 (ADR-029)" after "(ADR-020)"; the sentence of `status
+  --review`; the gotcha of catalog@4. The slot line and the reader line
+  (lines 12 and 14) are main's, byte for byte.
+- docs/lessons.md: the catalog-4a rows without their numbers have the
+  same md5 at `3603a84`, `8f92f98` and `daf9149`; the file without them
+  is main's file byte for byte; the rows run 1 to 173 without a gap,
+  main's last is 165 and this part's are 166 to 173. In the report and
+  std.md every reference to this part's lessons moved by 11 (172 for
+  `4519a55`'s, 173 for `87c8b7c`'s; the rows say what the references
+  say); "lessons 149 to 154" and "147 and 154" are main's. In this file
+  the merge changed five lines, the "now ..." notes: 166 to 171, 172,
+  and "(now 173)" beside "lesson 162" twice.
+- Kit bytes: `git diff --name-only 3603a84 8f92f98 -- standard/methods
+  env kits src/specfirst/harness/kept` prints nothing. Of
+  src/specfirst/gen/, machine/, compile/ and r/ only gen/gate.py differs:
+  main counts the processors of the slot (`os.sched_getaffinity`), which
+  writes no kit. No kit's bytes move.
+- Main's code (`git diff --stat 14c3a6d 8facc96`): resources.py, the
+  harness of read-3a, score/rounds.py, score/report.py, gen/gate.py and
+  gates.py, with their tests. Files both sides changed since `14c3a6d`:
+  CHANGELOG.md, CLAUDE.md, PLAN.md, docs/lessons.md and
+  src/specfirst/gates.py. CI (.github/workflows/ci.yml at `8f92f98`)
+  still runs the unit tests on every push to main and track/**.
+- `daf9149`. docs/reports/catalog-4a.catalog-4a.8f92f98.gate.log opens
+  with `gate catalog-4a at commit
+  8f92f98719a5f0821bc812a8d68c7dff5edee243 (clean)` (`git rev-parse
+  8f92f98`); 18 PASS, no FAIL; lint "All checks passed!"; "2667 passed,
+  96 deselected in 1532.22s (0:25:32)"; ASCII 1715 files; `GATE
+  catalog-4a: PASS`. Its doctor lines show slot 2 "held by the caller"
+  and the other three slots held by jobs of other checkouts. Its check
+  times add up to 26 minutes, its row 30 (10:34 to 11:04); 09:45 and
+  the wait of 49 minutes give 10:34.
+- Each line of the excerpt of the version's checks in "The gate" and of
+  the excerpt under "The merge `8f92f98`" is a line of that log (`grep
+  -xF`, line by line); the first excerpt's lines are in the log of
+  catalog-4a on `3603a84` too, as the text says. 1715 files and the two
+  untracked ones of catalog-4b make light_m8's 1717; the log committed
+  in `daf9149` makes light_m9's 1718.
+- The paragraph "The merge `8f92f98`" states the base session's rule
+  as given, the conflicts, the lessons, the command on kit bytes and the
+  gate's two checks. No placeholder is left: a search of the report and
+  std.md for "placeholder", "TODO", "TBD" and "to come" finds the
+  sentence on the allowed address and std.md's "addendum 2 ... is to
+  come" (H10). The "On clean clones" sentence and bullet on `8f92f98`,
+  and read-3a under "Not run", say what the rule says.
+- docs/state/std.md: the status names the runs on each commit as the
+  table does, and the merge with its gate and light checks.
+- The six new logs: no Windows user folder, home folder, e-mail address
+  or token (grep). The three documents: ASCII, no carriage return,
+  checked again after this addendum.
+
+#### Findings
+
+##### H9 (should fix, with the commit of this addendum; docs): the report quotes the status in words it does not hold
+
+Where: docs/reports/catalog-4a.md, the last paragraph of "The review":
+"H8, a note: the status now opens with "the last run of each gate ...
+that has ended passes"".
+
+What: the status at `7e4d373` and at `daf9149` opens "every gate of
+catalog-4a has passed on a clean clone (the last run of each passes)".
+The quoted words are addendum 1's suggestion, which the status did not
+need once every run had ended. The status is right; the account of it
+is not. Fix: "H8, a note: the status now says that the last run of each
+gate passes", or quote its words.
+
+##### H10 (note; with the commit of this addendum)
+
+The status in std.md ("its addendum 2 on the last runs and the merge is
+to come") and the last sentence of "The review" ("Addendum 2 checks
+...") speak of this addendum as to come; with its commit they give its
+verdict. If main moves on from `8facc96` before the merge into main, the
+base session's rules for a merge of main apply again, with `python -m
+specfirst.lessons --against origin/main` and the pushcheck of the new
+commits.
+
+##### H11 (note; small things, no condition)
+
+- "Two kinds of committed files name the registry's bytes": documents
+  quote the two SHA-256 values too (docs/reports/issue-32.review.md,
+  repo-1's report and logs, catalog-4a.repo-1.d00e0aa.gate.log, this
+  file). No check reads them; "two kinds of committed files that a check
+  reads" would be exact.
+- The restart paragraph: "the others run again" covers gen-2a, which was
+  queued on `3603a84` and had not started; std.md says it rightly ("for
+  the first time in this part").
+- The merge put "(now 173)" beside "lesson 162" in the last look twice,
+  but not beside its other numbers of that time (this file's lines 874,
+  903, 912-913 and 972-973: rows 155 to 162). They describe the tree at
+  `30c5f15`, the last look's last commit, and are true of it; "The
+  review" says the signed passes keep their numbers. Nothing to change.
+
+#### Signature of addendum 2
+
+The conditions for the merge into main still hold. The five runs of
+2026-12-11 on `3603a84` passed, so the last run of every gate this part
+reaches passes; H5's open point is settled, H7 is met and H8 is
+resolved. The merge `8f92f98` conflicts in CLAUDE.md and docs/lessons.md
+only, keeps main's lines and this part's rows with their texts, moves
+no kit's bytes, and passed the gate catalog-4a on a clean clone, as the
+base session's rule for such a merge asks. Must-fix: none. H9 is a
+should-fix of one sentence: a condition before the merge into main, and
+the commit of this addendum can carry it. H10 and H11 are notes. Signed
+on that condition, for `7e4d373`, `8f92f98` and `daf9149`, with main at
+`8facc96`.

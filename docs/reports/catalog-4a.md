@@ -41,8 +41,9 @@ the unit filter of the review counts again; the last look's H1),
 `10e8cd1` (the last look and its other fixes; documents only),
 `7e4d373` (the last gate logs of `3603a84`, the last look's addendum 1
 and H7; documents only), `8f92f98` (merges main: ops-1's four slots and
-read-3a; the lessons become 166 to 173), then commits of documents
-only: the gate log of the merge, the state, the review's addendum 2.
+read-3a; the lessons become 166 to 173), `daf9149` (the gate log of
+the merge and the state; documents only), then the last look's
+addendum 2 with its H9 and H10 (documents only).
 
 ## What the part makes
 
@@ -1160,8 +1161,23 @@ Addendum 1 of the last look found H1 to H4 met by `8c05f2a` and
 the push and the merge) acceptable. It added H7, should fix:
 env/engines.json, too, holds the registry's SHA-256, which the
 paragraph on `3603a84` in "The gate" did not say; it now says so, with
-the check of the manifest. H8, a note: the status now opens with "the
-last run of each gate ... that has ended passes". Addendum 2 checks the
-runs of 2026-12-11 on `3603a84` and the commit that holds their rows
-and logs, the merge `8f92f98` and its gate, and the commit of documents
-that holds them.
+the check of the manifest. H8, a note: the status now opens with
+"every gate of catalog-4a has passed on a clean clone (the last run of
+each passes)".
+
+Addendum 2 of the last look checked the runs of 2026-12-11 on `3603a84`
+(`7e4d373`), the merge `8f92f98` and its gate (`daf9149`), with main at
+`8facc96`: the conditions for the merge into main still hold, must-fix
+none; signed on one condition, H9.
+
+- H9, should fix: the paragraph above quoted the status in words it
+  does not hold; it now quotes the status's own words.
+- H10, notes: the status in docs/state/std.md and this section now give
+  the verdict of addendum 2. If main moves on from `8facc96` before the
+  merge into main, the base session's rules for a merge of main apply
+  again, with the lessons check and the pushcheck of the new commits.
+- H11, small notes, no condition: documents quote the registry's two
+  SHA-256 values too, but no check reads them; "the others run again"
+  in the restart paragraph covers gen-2a, which had not started on
+  `3603a84`; the last look's other numbers of lessons describe the tree
+  of `30c5f15` and stay as signed.
