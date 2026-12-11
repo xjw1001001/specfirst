@@ -66,6 +66,7 @@ from specfirst import kit as realkits
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.gen import gold as kitgold
+from specfirst.harness import binding, record, runs
 from specfirst.harness import task as tasks
 from specfirst.machine.canonical import sha256_file, write_json
 from specfirst.score import pilot as scorepilot
@@ -222,8 +223,6 @@ def features_of(run_dir: Path, kit_yaml_sha256: object) -> dict[str, bool]:
     SHA-256 of that file). The run is scored with these, not with what the kit of the
     checkout states now (issue #38). Refused: a folder that is gone or was written
     again, and a folder written before the manifest stated them (generator pilot-1)."""
-    from specfirst.harness import runs
-
     try:
         folder = Path(json.loads((run_dir / runs.KIT_JSON).read_text(encoding="utf-8"))["kit"])
         manifest = folder / "kit.yaml"
@@ -285,6 +284,10 @@ def score(root: Path, run_dir: Path) -> list[str]:
     if (kit.get("id"), kit.get("split")) != (scorepilot.KIT, SPLIT) or arm not in ("S", "R"):
         raise PilotTaskError(f"{run_dir.name} is not a run of arm S or R on the pilot (kit "
                              f"{kit.get('id')}, split {kit.get('split')}, arm {arm})")
+    # A failed run, or one cut short, has no score (`runs.no_score`, review of read-3a, K3).
+    refused = runs.no_score(told)
+    if refused:
+        return [refused]
     records = records_of(run_dir) if arm == "R" else []
     stated = features_of(run_dir, kit.get("kit_yaml_sha256"))
     try:
@@ -292,4 +295,8 @@ def score(root: Path, run_dir: Path) -> list[str]:
     except scorepilot.PilotError as error:
         raise PilotTaskError(str(error)) from error
     said = record_lines(records) if arm == "R" else []
-    return said + scorepilot.lines(found)
+    # Where the answers came from, on the first and the last line (issue #40, ADR-038).
+    kept = run_dir.name if (run_dir / binding.BINDING).is_file() else None
+    given = record.provenance_text(record.provenance_of(told, kept))
+    named = f"run {run_dir.name}, arm {arm}, provenance {given}{record.SINGLE}"
+    return [named, *said, *scorepilot.lines(found), named]

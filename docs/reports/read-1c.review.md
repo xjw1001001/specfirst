@@ -104,7 +104,7 @@ What holds, item by item of the brief:
    output's verdict in `OutputScore.verdict` (not produced: differs;
    waiting: none); rows paired in two passes. Out of scope and said so:
    the column pass (ADR-033 decision 5 limit (a), "What it does not do",
-   lesson 159) and the round record (ADR-033 Consequences, the report's
+   lesson 166) and the round record (ADR-033 Consequences, the report's
    "What it does not do", docs/state/read.md "Left for later"). Clear
    enough; ADR-033's own "What it does not do" could name #47 too.
 2. Rule R5. The judge of the parts fails W2 under the scorer without the

@@ -5,6 +5,30 @@ first for the slice "adverse event summary first" (ADR-005).
 
 ## Passed
 
+- read-3a (2026-12-11): fresh runs, their provenance and their spread;
+  the API reader in run.json (issue #40 and G1 to G6 of read-2c, ADR-038,
+  ADR-037's amendment; section "read-3" below). An API run writes
+  run.json, record version 2, and logs its asks; every run record and
+  every score line names its provenance (`fresh`, `stored`, `replayed`,
+  `none`, `unknown` before read-3a), and every record its `purpose`;
+  `runs.no_score` gives the reason a run has no score; `specfirst run
+  repeats` gives per dimension the mean and range of three fresh runs or
+  more and a difference only where the ranges do not overlap; `run round
+  --repeats N`, `run arm --repeat N` and `run arm --cap USD` (ADR-016's
+  rule for every repeat). The round record of read-1d reads an API run in
+  run.json as one (`a5de975`, `1b25784`). Report: docs/reports/read-3a.md.
+  Review: docs/reports/read-3a.review.md (pass 1 of `8d1abea` not signed,
+  K1 to K4 blocking; signed in pass 2, K11 to K16 left open, section
+  "read-3"). The gates read-3a (14 of 14), read-1d (10 of 10), read-2c
+  (18 of 18) and read-2b (15 of 15) passed on clean clones of `9dd223c`,
+  read-2a (19 of 19) on `9ab3ac6`, the merge of main with the methods of
+  issue #32; read-3a again on `1a092ea`, the merge of ops-1's four slots
+  (2511 unit tests). Merged into main as `4a2ff9f` (2026-12-11; track/read
+  at `4f329b2`); CI on main green (runs 48748395280, ci, 48748395265,
+  reader, and 48748395184, pages). Model use: none; spend: USD 0. The
+  first live round waits for the owner's amount (30 runs on the dev kits
+  16, 17, 25, 26 and 27, a cap of USD 25 recommended) and for K11 to K13.
+
 - read-1b and read-1c (2026-12-09): output identity and the plan as a
   score (issue #38), the parts of an output scored apart (issue #50);
   ADR-033 (section "read-1b and read-1c" below). An output is a family
@@ -723,6 +747,110 @@ notes G1 to G6 are open (the report, "Found, not fixed here"):
 - G4: a unit test of the early `run round --keep` refusal.
 - G5: refuse a round name that is not a plain file name.
 - G6: wording in ledger.py and decision 10.
+
+All of them, G1 to G6, are done by read-3a (below; ADR-038, decisions 1
+and 2), and so is the step "record version 2" of the list above
+(decision 3).
+
+## read-3: fresh runs, provenance and spread; the API reader in run.json (read-3a)
+
+Part read-3a (track read, session read-3, 2026-12-08; issue #40 and the
+open notes of read-2c; ADR-038). No model was called and no key exists:
+every answer is planted. What it adds:
+
+- ADR-037, decision 15: only a second record of a key or a key the task
+  does not ask voids an API run (`outputs.key_problems`); any other
+  problem of its output files is recorded and the run is scored.
+- G2 to G6 of read-2c: the key step of reader.yml held whole; a floor of
+  60 s of time before a request (`no_time`); the early refusals of `run
+  round` tested; a round name is a plain file name; wording.
+- An API run writes run.json, record version 2 (units, core, machine,
+  inputs and trace, task_problems, canary): `sealed` and `task_folder`
+  stop it before anything is sent, a canary hit is the failure `canary`,
+  an `asked` answer is logged as an ask. `runs.score` (and `specfirst run
+  score`) reads an API run; `runs.no_score` refuses a failed one for
+  either reader. `api.json` is gone.
+- `provenance: {source, id}` on every run record: `fresh`, `stored`
+  (request key), `replayed` (kept run's name, given when a kept run is
+  read: its run.json is unchanged), `none`; `unknown` for an older record.
+  The first and last line of every score name it, and the pilot report's.
+  Ledger version 2: `answered {fresh, stored}`, `calls {live, stored,
+  retries}`, label `live | stored_only | mixed`.
+- `specfirst.harness.repeats`, `specfirst run repeats --runs DIR...
+  --kits DIR`: three fresh runs or more a kit and condition; the mean and
+  range per dimension (total, class, unit); a difference only where the
+  ranges do not overlap; the decisions that change, by unit and class.
+  `run round --conditions notes,catalog --repeats N` (repeat by repeat,
+  folders `<kit>-<condition>-r<n>`); `run arm --repeat N --cap USD`.
+- reader.yml takes `conditions` and `repeats` (closed choices).
+- PLAN.md 11.1, 11.4 step 3, 13.6 (read-3's gate) and 16 question 2, by
+  ADR-038, decision 7.
+- The gate `read-3a` (src/specfirst/harness/gate3a.py).
+
+The fresh-context review of 8d1abea was not signed (K1 to K4 blocking,
+K5 to K10 not): every finding is fixed, planted or answered
+(docs/reports/read-3a.md, "The review, pass 1"), but for two plants
+(K14). The second pass, of `1660347`, `dd74383`'s gates.py, `a5de975`
+and `1b25784`, is signed; its findings K11 to K16 do not block and are
+open (below). The texts the fixes changed (ADR-038, decisions 2
+to 6; ADR-037, decision 14) were approved by the base session for the
+owner on 2026-12-08.
+
+Merging main brought read-1d's round record (`dd74383`). Its
+score/rounds.py told an API run by the file name api.json, which read-3a
+removed; with the base session's approval read-3a's commit `a5de975`
+reads an API run by its adapter and reads its asks (test_rounds.py
+`test_an_api_run_in_run_json_is_read_as_one`), and `1b25784` counts the
+runs of read-1d's own test as provenance `none`, not `unknown`. Its
+`cli_failure` does not yet refuse every run `runs.no_score` refuses; told
+to the rounds track.
+
+Open from the review's second pass (docs/reports/read-3a.review.md,
+"New findings"), none blocking, each with the time the reviewer gives:
+
+- K11, before the first live round: a CLI run whose out/decisions.jsonl
+  is missing or does not parse (`valid: false`) has no reason in
+  `runs.score_reasons`, so `run repeats` counts it with the house default
+  in place of each record lost (the API reader and the round record
+  leave such a run out).
+- K12, before a capped series runs unattended: `run arm --cap` does not
+  charge a folder whose run.json was never written (it is written last)
+  and writes over it; two capped series at once read the same spend;
+  `run probe` writes over probe-<task> with no cap.
+- K13, before the first live round: every `over_budget` line maps to
+  `no_end`, so "no price for <model>" leaves a run out for good under
+  that name; ADR-038, decision 3, does not name the case.
+- K14: plants still missing for the fallback bound of `api.preview`, the
+  version check of `ledger._kept_problems`, and `asks_of` in
+  `Scorer.score` for an API run (no test scores an API run through
+  `rounds.make`).
+- K15, before a round of API runs is recorded (rounds track):
+  `rounds.FAILURES` lacks `sealed` and `task_folder`, so the content
+  check makes `rounds.write` refuse a round with an API run that failed
+  so (loudly; no wrong record).
+- K16 (rounds track; the first point before a run is kept from read-3a
+  on): `rounds.provenance_of` reads the record only, so a kept run whose
+  record says `fresh` counts as fresh and live (K2 in the round record);
+  the line of `set_unknown` in the docstring of rounds.py still names
+  api.json, as what was before ADR-037, decision 13; `line_key` holds no
+  reader version (K7).
+
+K15 and K16 went to the rounds track, for read-1e with plants (the base
+session, 2026-12-09). K11 to K13 stay read-3's, before the first live
+round and before a capped series runs unattended; the base session holds
+the owner's live round until they are closed.
+
+Left for read-3 itself: the first live round. Its amount is the owner's
+(ADR-038, "The cost of the first live round": the next five dev kits of
+the split plan, not yet seen, x 2 conditions x 3 repeats = 30 runs, USD
+23.40 at the kept dry run's USD 0.78, a cap of USD 25 recommended, USD 30
+with room), and so is the path (the CLI reader on the subscription,
+recommended, no key; or the API with a key). Then the real SAP report and the ask demo
+of PLAN.md 13.6. The kit sets of read-3's dev and test rounds follow
+the rule decided for the owner (N5 of the read-1d review, given by the
+base session on 2026-12-09): for each line of a unit and split, the kit
+sets of any two rounds are equal or share no kit; `specfirst round
+check` holds it once read-1e (#52) is on main.
 
 ## rounds: the round record (track rounds, issues #47 and #52)
 
