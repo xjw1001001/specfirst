@@ -1,0 +1,51 @@
+id: bds.eot.record
+unit: mod-bds-visits
+applies_when: design.has_bds_parameters and design.has_exposure
+question: Is there an end-of-treatment record?
+alternatives:
+  - id: last_on_treatment_value
+    statement: "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date."
+    definition: >-
+      The record has the analysis visit End of Treatment, AVISITN 9999 and
+      the derivation type LOV, and carries the unit of the value it repeats.
+      A subject without a treatment end date takes the last post-baseline
+      value.
+  - id: last_analysis_visit
+    statement: "An end-of-treatment record repeats the value of the last analysis visit after analysis visit {after}."
+    definition: >-
+      The record repeats the latest non-missing post-baseline value of the
+      last analysis visit whose number (AVISITN) is greater than `after`,
+      whatever its date: the treatment end date is not read. A parameter
+      without such a visit has no end-of-treatment record. The record has
+      the analysis visit End of Treatment, AVISITN 9999 and the derivation
+      type LOV, and carries the unit of the value it repeats.
+    slots:
+      after: {type: int, min: 0, examples: [2, 4]}
+    sources:
+      - ref: admiral
+        where: "inst/templates/ad_advs.R: derive_extreme_records with filter_add 4 < AVISITN & AVISITN <= 13 & ANL01FL == 'Y' & is.na(DTYPE), the last record by ADT, AVISITN and AVAL, set to AVISIT 'End of Treatment', AVISITN 99 and DTYPE 'LOV' (read 2026-12-05 at commit 1a14e9e; the catalog numbers the record 9999)"
+        evidence: cited
+      - ref: p7
+        path: cdiscpilot01/spec/yamaa/advs.yaml
+        find: "_RANK = 1 AND _SRC_AVISITN > 2"
+        where: "the pilot ADVS: the end-of-treatment record is the record of the last nominal visit, when that visit is after Week 2"
+        evidence: cited
+  - id: none
+    statement: "There is no end-of-treatment record."
+compile: templates/bds.eot.record.yaml
+phrasings: phrasings/bds.eot.record.yaml
+reading: knowledge/bds.eot.record.md
+probes: [end_of_treatment_visit_shown, last_visit_after_treatment_end, last_visit_early]
+sources:
+  - ref: admiral
+    where: "inst/templates/ad_advs.R: the end-of-treatment records (DTYPE LOV)"
+  - ref: p7
+    path: cdiscpilot01/spec/yamaa/advs.yaml
+    find: "End of Treatment"
+    where: "the end-of-treatment records of the pilot ADVS"
+  - ref: yamaa
+    path: benchmarks/adam-adlb-end-of-treatment/README.md
+    find: "end-of-treatment record"
+    where: "the benchmark of the end-of-treatment record"
+  - ref: adamig
+    where: "BDS derivation type DTYPE for derived records"

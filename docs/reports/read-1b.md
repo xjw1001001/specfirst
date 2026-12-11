@@ -365,7 +365,7 @@ them, since those print counts that grow with every merge of `main`.
 
 After the gates, `main` was merged into the branch seven times. Each
 time this branch's lessons were numbered again to follow those of
-`main`; they are now 166 to 168, and 169 and 170 are two lessons of
+`main`; they are now 174 to 176, and 177 and 178 are two lessons of
 these merges.
 
 | Merge | What `main` brought | Conflicts | Run on the merge |

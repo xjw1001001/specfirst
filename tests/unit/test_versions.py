@@ -256,4 +256,8 @@ def test_the_backlog_covers_its_issues_and_prints(root):
     lines = backlog.summary(root)
     assert lines[0] == f"==> {backlog.FILE} <=="
     assert any(line.startswith("house, waits:") for line in lines)
-    assert not any(line.endswith(", accepted:") for line in lines)  # all done at the freeze
+    # An accepted record is in a draft version; at the freeze it is done (ADR-020).
+    drafts = {label for label, version in versions.load(root).items()
+              if version.status == "draft"}
+    accepted = [r for r in backlog.load(root) if r.get("status") == "accepted"]
+    assert all(r.get("version") in drafts for r in accepted)

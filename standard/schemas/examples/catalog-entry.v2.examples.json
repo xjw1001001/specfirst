@@ -1,0 +1,202 @@
+{
+  "schema": "catalog-entry.v2",
+  "valid": [
+    {
+      "name": "an entry with a wording that has three readings, one of them without an alternative",
+      "instance": {
+        "id": "tfl.ae.socpt.threshold",
+        "unit": "tfl-ae-soc-pt",
+        "applies_when": "design.collects_adverse_events",
+        "question": "Is there a display threshold for preferred terms?",
+        "alternatives": [
+          { "id": "none", "statement": "Every preferred term with at least one event is shown." },
+          {
+            "id": "min_percent_any_arm",
+            "statement": "A preferred term is shown only when at least {percent} percent of the subjects of an arm have it.",
+            "slots": { "percent": { "type": "number", "min": 0, "max": 100, "examples": [5, 2.5] } }
+          },
+          {
+            "id": "min_percent_overall",
+            "statement": "A preferred term is shown only when at least {percent} percent of the subjects of all arms together have it.",
+            "slots": { "percent": { "type": "number", "min": 0, "max": 100, "examples": [5, 2.5] } }
+          }
+        ],
+        "ambiguous": [
+          {
+            "id": "percent_without_arm",
+            "wording": "A threshold in percent of subjects that names no arm, or any treatment group, for a display that compares arms.",
+            "examples": ["Adverse events reported by {percent}% or more of participants are summarized by preferred term."],
+            "readings": [
+              {
+                "alternative": "min_percent_any_arm",
+                "text": "In at least one arm.",
+                "sources": [{ "ref": "tern", "where": "has_fraction_in_any_col()", "evidence": "cited" }]
+              },
+              {
+                "alternative": "min_percent_overall",
+                "text": "In all arms together.",
+                "sources": [{ "ref": "cardinal", "path": "inst/templates/fda-table_15.R", "find": "sum(n) / sum(N) >= 0.05", "where": "the threshold of FDA Table 15" }]
+              },
+              {
+                "text": "Per comparison of an arm with the control, in either of the two arms.",
+                "sources": [{ "ref": "tern", "where": "has_fraction_in_any_col() with the two columns of a comparison", "evidence": "cited" }]
+              }
+            ],
+            "statement": "The plan states the display threshold of preferred terms in a wording with more than one reading, and the study is asked which reading holds.",
+            "settled_by": "A table shell whose title names the arm or the pool, or a worked example."
+          }
+        ],
+        "compile": "templates/tfl.ae.socpt.threshold.yaml",
+        "phrasings": "phrasings/tfl.ae.socpt.threshold.yaml",
+        "reading": "knowledge/tfl.ae.socpt.threshold.md",
+        "probes": ["term_at_display_threshold"],
+        "sources": [{ "ref": "fda-stf", "where": "Table 15", "evidence": "cited" }]
+      }
+    },
+    {
+      "name": "an entry of version 1 as it is: ambiguous is optional",
+      "instance": {
+        "id": "tfl.population",
+        "units": ["tfl-demographics", "tfl-ae-summary"],
+        "applies_when": "design.always",
+        "question": "Which analysis set does {output} use?",
+        "alternatives": [
+          { "id": "safety", "statement": "The analysis set of {output} is the safety set." },
+          { "id": "randomized", "statement": "The analysis set of {output} is the randomized set." }
+        ],
+        "compile": "templates/tfl.population.yaml",
+        "phrasings": "phrasings/tfl.population.yaml",
+        "reading": "knowledge/tfl.population.md",
+        "probes": ["randomized_not_dosed"],
+        "sources": [{ "ref": "ich-e9", "where": "section 5.2" }]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "a wording with one reading",
+      "why": "a wording is ambiguous when it has two or more readings",
+      "instance": {
+        "id": "tfl.ae.socpt.threshold",
+        "unit": "tfl-ae-soc-pt",
+        "applies_when": "design.always",
+        "question": "Is there a display threshold for preferred terms?",
+        "alternatives": [{ "id": "none", "statement": "Every preferred term with at least one event is shown." }],
+        "ambiguous": [
+          {
+            "id": "percent_without_arm",
+            "wording": "A threshold that names no arm.",
+            "examples": ["Common events are shown."],
+            "readings": [{ "alternative": "none", "text": "No threshold.", "sources": [{ "ref": "fda-stf", "where": "Table 15" }] }],
+            "statement": "The plan states the threshold in a wording with more than one reading, and the study is asked which reading holds."
+          }
+        ],
+        "compile": "templates/tfl.ae.socpt.threshold.yaml",
+        "phrasings": "phrasings/tfl.ae.socpt.threshold.yaml",
+        "reading": "knowledge/tfl.ae.socpt.threshold.md",
+        "probes": ["term_at_display_threshold"],
+        "sources": [{ "ref": "fda-stf", "where": "Table 15" }]
+      }
+    },
+    {
+      "name": "a reading without a public source",
+      "why": "each reading names a public source that reads the wording so",
+      "instance": {
+        "id": "tfl.ae.socpt.threshold",
+        "unit": "tfl-ae-soc-pt",
+        "applies_when": "design.always",
+        "question": "Is there a display threshold for preferred terms?",
+        "alternatives": [{ "id": "none", "statement": "Every preferred term with at least one event is shown." }],
+        "ambiguous": [
+          {
+            "id": "percent_without_arm",
+            "wording": "A threshold that names no arm.",
+            "examples": ["Common events are shown."],
+            "readings": [
+              { "alternative": "none", "text": "No threshold.", "sources": [{ "ref": "fda-stf", "where": "Table 15" }] },
+              { "text": "In all arms together." }
+            ],
+            "statement": "The plan states the threshold in a wording with more than one reading, and the study is asked which reading holds."
+          }
+        ],
+        "compile": "templates/tfl.ae.socpt.threshold.yaml",
+        "phrasings": "phrasings/tfl.ae.socpt.threshold.yaml",
+        "reading": "knowledge/tfl.ae.socpt.threshold.md",
+        "probes": ["term_at_display_threshold"],
+        "sources": [{ "ref": "fda-stf", "where": "Table 15" }]
+      }
+    },
+    {
+      "name": "a statement of the standard form with a slot",
+      "why": "the sentence that says a person is asked carries no value, so it has no slot",
+      "instance": {
+        "id": "tfl.ae.socpt.threshold",
+        "unit": "tfl-ae-soc-pt",
+        "applies_when": "design.always",
+        "question": "Is there a display threshold for preferred terms?",
+        "alternatives": [{ "id": "none", "statement": "Every preferred term with at least one event is shown." }],
+        "ambiguous": [
+          {
+            "id": "percent_without_arm",
+            "wording": "A threshold that names no arm.",
+            "examples": ["Common events are shown."],
+            "readings": [
+              { "alternative": "none", "text": "No threshold.", "sources": [{ "ref": "fda-stf", "where": "Table 15" }] },
+              { "text": "In all arms together.", "sources": [{ "ref": "fda-stf", "where": "Table 15" }] }
+            ],
+            "statement": "The plan states a threshold of {percent} percent in a wording with more than one reading."
+          }
+        ],
+        "compile": "templates/tfl.ae.socpt.threshold.yaml",
+        "phrasings": "phrasings/tfl.ae.socpt.threshold.yaml",
+        "reading": "knowledge/tfl.ae.socpt.threshold.md",
+        "probes": ["term_at_display_threshold"],
+        "sources": [{ "ref": "fda-stf", "where": "Table 15" }]
+      }
+    },
+    {
+      "name": "a wording without the statement of the standard form",
+      "why": "without it the standard form could not say that a person is asked",
+      "instance": {
+        "id": "tfl.ae.socpt.threshold",
+        "unit": "tfl-ae-soc-pt",
+        "applies_when": "design.always",
+        "question": "Is there a display threshold for preferred terms?",
+        "alternatives": [{ "id": "none", "statement": "Every preferred term with at least one event is shown." }],
+        "ambiguous": [
+          {
+            "id": "percent_without_arm",
+            "wording": "A threshold that names no arm.",
+            "examples": ["Common events are shown."],
+            "readings": [
+              { "alternative": "none", "text": "No threshold.", "sources": [{ "ref": "fda-stf", "where": "Table 15" }] },
+              { "text": "In all arms together.", "sources": [{ "ref": "fda-stf", "where": "Table 15" }] }
+            ]
+          }
+        ],
+        "compile": "templates/tfl.ae.socpt.threshold.yaml",
+        "phrasings": "phrasings/tfl.ae.socpt.threshold.yaml",
+        "reading": "knowledge/tfl.ae.socpt.threshold.md",
+        "probes": ["term_at_display_threshold"],
+        "sources": [{ "ref": "fda-stf", "where": "Table 15" }]
+      }
+    },
+    {
+      "name": "a house default in the entry",
+      "why": "what version 1 holds, version 2 holds: a house holds the defaults (ADR-020, decision 2)",
+      "instance": {
+        "id": "ae.teae.end",
+        "unit": "mod-ae-emergence",
+        "applies_when": "design.always",
+        "question": "When does treatment emergence end?",
+        "alternatives": [{ "id": "no_end", "statement": "Treatment emergence has no end date." }],
+        "house_default": "no_end",
+        "compile": "templates/ae.teae.end.yaml",
+        "phrasings": "phrasings/ae.teae.end.yaml",
+        "reading": "knowledge/ae.teae.end.md",
+        "probes": ["ae_after_last_dose"],
+        "sources": [{ "ref": "admiral", "where": "derive_var_trtemfl()" }]
+      }
+    }
+  ]
+}

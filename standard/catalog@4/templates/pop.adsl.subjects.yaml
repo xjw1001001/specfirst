@@ -1,0 +1,113 @@
+entry: pop.adsl.subjects
+# The decision writes one working value, _ADSLHELD, in the row template
+# `subjects` of the house parent spec of ADSL; the template keeps the subjects
+# of DM where it is Y (ADR-029, decision 5; #36). A filter on the base records
+# of a yamaa spec cannot read a lookup of another dataset; a row template that
+# derives a value and filters on it can (the form of bds.eot.record). A flag
+# cannot read the field of an intermediate either: a working column copies
+# the sequence number of the intermediate's record, and the flag reads it (the
+# form of pop.randomized.rule, _ITTPOSTSEQ).
+#
+# _SCRNFAILDM is the parent spec's: DM says that the subject failed screening
+# (the reason for having no arm; in an SDTM without ARMNRS, the arm code).
+# RANDFL is the fixed rule randomized_subject of pop.randomized.rule.
+alternatives:
+  all_dm:
+    adam:
+      ADSL:
+        columns:
+          - name: _ADSLHELD
+            type: str
+            label: "Working value: ADSL holds the subject"
+        rows:
+          - id: subjects
+            derivations:
+              _ADSLHELD: "'Y'"
+  exclude_screen_failures:
+    adam:
+      ADSL:
+        intermediates:
+          # A disposition event SCREEN FAILURE of the subject. With a
+          # randomization it is the record of an earlier screening.
+          - id: DS_HELDSF
+            dataset: DS
+            key: [STUDYID, USUBJID]
+            filter: "DS.DSCAT = 'DISPOSITION EVENT' AND DS.DSDECOD = 'SCREEN FAILURE'"
+            order_by: [DS.DSSEQ]
+            keep: first
+        columns:
+          - name: _ADSLHELD
+            type: str
+            label: "Working value: ADSL holds the subject"
+          - name: _ADSLSFSEQ
+            type: int
+            label: "Working value: sequence number of a disposition event SCREEN FAILURE of the subject"
+            derivation: DS_HELDSF.DSSEQ
+        rows:
+          - id: subjects
+            derivations:
+              _ADSLHELD:
+                flag:
+                  condition: "_SCRNFAILDM <> 'Y' AND (_ADSLSFSEQ IS NULL OR RANDFL = 'Y')"
+                  false_value: N
+                  missing: N
+  disposition_or_dosed:
+    adam:
+      ADSL:
+        intermediates:
+          - id: DS_HELDEVENT
+            dataset: DS
+            key: [STUDYID, USUBJID]
+            filter: "DS.DSCAT = 'DISPOSITION EVENT'"
+            order_by: [DS.DSSEQ]
+            keep: first
+          - id: EX_HELD
+            dataset: EX
+            key: [STUDYID, USUBJID]
+            order_by: [EX.EXSEQ]
+            keep: first
+        columns:
+          - name: _ADSLHELD
+            type: str
+            label: "Working value: ADSL holds the subject"
+          - name: _ADSLEVSEQ
+            type: int
+            label: "Working value: sequence number of the first disposition event of the subject"
+            derivation: DS_HELDEVENT.DSSEQ
+          - name: _ADSLEXSEQ
+            type: int
+            label: "Working value: sequence number of the first exposure record of the subject"
+            derivation: EX_HELD.EXSEQ
+        rows:
+          - id: subjects
+            derivations:
+              _ADSLHELD:
+                flag:
+                  condition: "_ADSLEVSEQ IS NOT NULL OR _ADSLEXSEQ IS NOT NULL"
+                  false_value: N
+                  missing: N
+  randomized_or_dosed:
+    adam:
+      ADSL:
+        intermediates:
+          - id: EX_HELD
+            dataset: EX
+            key: [STUDYID, USUBJID]
+            order_by: [EX.EXSEQ]
+            keep: first
+        columns:
+          - name: _ADSLHELD
+            type: str
+            label: "Working value: ADSL holds the subject"
+          - name: _ADSLEXSEQ
+            type: int
+            label: "Working value: sequence number of the first exposure record of the subject"
+            derivation: EX_HELD.EXSEQ
+        rows:
+          - id: subjects
+            derivations:
+              _ADSLHELD:
+                flag:
+                  condition: "RANDFL = 'Y' OR _ADSLEXSEQ IS NOT NULL"
+                  false_value: N
+                  missing: N
