@@ -62,6 +62,8 @@ def python_result(method: str, case: dict) -> dict:
     given, options = case["input"], case.get("options") or {}
     if method == "count.subjects":
         return {"n": methods.count_subjects(given["values"])}
+    if method == "count.records":
+        return {"n": methods.count_records(given["values"])}
     if method == "percent.subjects":
         return {"pct": methods.percent(given["numerator"], given["denominator"])}
     if method == "summary.continuous":
@@ -91,6 +93,14 @@ def python_result(method: str, case: dict) -> dict:
     if method == "display.pattern.signed":
         return {"text": methods.pattern_text(given["value"], given["pattern"], zero_sign="kept",
                                              **options)}
+    if method == "display.pvalue":
+        flag = given.get("flag")
+        return {"text": methods.pvalue_text(
+            given["value"], given["pattern"], mock=given.get("mock", False),
+            below=given.get("below"), above=given.get("above"),
+            flag=None if flag is None else (flag["below"], flag["text"]), **options)}
+    if method == "display.truncate":
+        return {"text": methods.truncate_text(given["label"], given["characters"])}
     raise AssertionError(f"no Python implementation of {method}")
 
 

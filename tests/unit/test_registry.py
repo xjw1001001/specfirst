@@ -15,9 +15,11 @@ EMPTY_OPTIONS = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8
 def test_the_registry_of_this_repository_is_valid(root):
     known = registry.load(root)
     assert sorted(known.methods) == [
-        "count.subjects", "display.pattern", "display.pattern.signed",
+        "count.records", "count.subjects", "display.pattern", "display.pattern.signed",
+        "display.pvalue",
         "display.round.half_away_from_zero",
-        "display.round.half_even", "estimate.km_product_limit", "model.ancova.dose_response",
+        "display.round.half_even", "display.truncate", "estimate.km_product_limit",
+        "model.ancova.dose_response",
         "model.ancova.lsmeans", "model.ancova.pairwise", "model.cox_ph", "model.mmrm.lsmeans",
         "model.mmrm.pairwise", "percent.subjects", "summary.continuous", "test.anova.oneway",
         "test.chisq", "test.cmh", "test.fisher.exact", "test.logrank",
@@ -69,8 +71,8 @@ def test_options_are_resolved_checked_and_hashed(root):
         known.options("summary.continuous", {"quantile_definition": "sas4"})
     with pytest.raises(registry.RegistryError, match="has no option trim"):
         known.options("summary.continuous", {"trim": 1})
-    with pytest.raises(registry.RegistryError, match="no method 'count.records'"):
-        known.options("count.records")
+    with pytest.raises(registry.RegistryError, match="no method 'count.distinct'"):
+        known.options("count.distinct")
 
 
 def test_operations_are_found_by_the_name_ars_gives_them(root):

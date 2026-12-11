@@ -18,6 +18,11 @@ m_count_subjects <- function(values) {
   length(unique(present(values)))
 }
 
+# count.records
+m_count_records <- function(values) {
+  length(present(values))
+}
+
 # percent.subjects
 m_percent <- function(numerator, denominator) {
   if (is.na(numerator) || is.na(denominator) || denominator == 0) return(NA_real_)

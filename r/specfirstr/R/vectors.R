@@ -24,6 +24,9 @@ vector_result <- function(method, input, options) {
   if (method == "count.subjects") {
     return(list(n = m_count_subjects(values_of(input$values))))
   }
+  if (method == "count.records") {
+    return(list(n = m_count_records(values_of(input$values))))
+  }
   if (method == "percent.subjects") {
     return(list(pct = m_percent(scalar_of(input$numerator), scalar_of(input$denominator))))
   }

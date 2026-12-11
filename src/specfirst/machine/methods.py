@@ -32,12 +32,17 @@ def _missing(value: object) -> bool:
     return value is None or value == "" or (isinstance(value, float) and math.isnan(value))
 
 
-# ---- count.subjects, percent.subjects -------------------------------------------
+# ---- count.subjects, count.records, percent.subjects ----------------------------
 
 
 def count_subjects(values: Iterable[object]) -> int:
     """count.subjects: the number of distinct values that are not missing."""
     return len({value for value in values if not _missing(value)})
+
+
+def count_records(values: Iterable[object]) -> int:
+    """count.records: the number of values that are not missing, each record once."""
+    return sum(1 for value in values if not _missing(value))
 
 
 def percent(numerator: float | None, denominator: float | None) -> float | None:
@@ -571,3 +576,64 @@ def pattern_text(value: float | int | None, pattern: str, mock: bool = False,
     if "." in mask:
         digits = digits.rjust(len(mask))
     return before + sign + digits + after
+
+
+# ---- display.pvalue, display.truncate (real-4, ADR-044, decision 7) ---------------
+
+TRAILING_ZEROS = ("kept", "dropped")
+ROUNDING_STEPS = ("once", "twice")
+_BOUND = re.compile(r"\d*\.?\d+")
+
+
+def bound_of(text: str) -> float:
+    """The number a text `above` of display.pvalue names (statement 3): ">0.99" names 0.99."""
+    found = _BOUND.findall(text) if isinstance(text, str) else []
+    if len(found) != 1:
+        raise MethodError(f"the text {text!r} names {len(found)} numbers; display.pvalue "
+                          "needs one")
+    return float(found[0])
+
+
+def pvalue_text(value: float | int | None, pattern: str, mock: bool = False,
+                rounding: str = "half_away_from_zero", below: str | None = None,
+                above: str | None = None, flag: tuple[float, str] | None = None,
+                trailing_zeros: str = "kept", rounding_steps: str = "once") -> str | None:
+    """display.pvalue: a p-value as the text a part of a layout asks for.
+
+    `below`, `above` and `flag` (a number and a text) are keys of the part;
+    `trailing_zeros` and `rounding_steps` are the entry's options, `rounding`
+    that of display.pattern. With every key absent it is display.pattern.
+    """
+    if trailing_zeros not in TRAILING_ZEROS:
+        raise MethodError(f"unknown trailing_zeros '{trailing_zeros}'")
+    if rounding_steps not in ROUNDING_STEPS:
+        raise MethodError(f"unknown rounding_steps '{rounding_steps}'")
+    before, mask, after = pattern_mask(pattern)
+    if mock or value is None:  # statement 1
+        return pattern_text(value, pattern, mock=mock, rounding=rounding)
+    decimals = len(mask.partition(".")[2])
+    if below is not None and value < 10.0 ** -decimals:  # statement 2
+        text = below
+    elif above is not None and value > bound_of(above):  # statement 3
+        text = above
+    else:
+        shown = value
+        if rounding_steps == "twice" and decimals < 4:  # statement 4
+            shown = float(_rounded(value, 4, rounding))
+        text = pattern_text(shown, pattern, rounding=rounding)
+        number = text[len(before):len(text) - len(after)]
+        if trailing_zeros == "dropped" and "." in number and float(number) != 0:  # statement 5
+            text = before + number.rstrip("0").rstrip(".") + after
+    if flag is not None and value < flag[0]:  # statement 6
+        text += flag[1]
+    return text
+
+
+def truncate_text(label: str, characters: int) -> str:
+    """display.truncate: a label cut after `characters` characters, blanks at its end
+    dropped; a label no longer than that as it is."""
+    if isinstance(characters, bool) or not isinstance(characters, int) or characters < 1:
+        raise MethodError(f"a number of characters is a whole number from 1, not {characters!r}")
+    if len(label) <= characters:  # statement 1
+        return label
+    return label[:characters].rstrip(" ")  # statement 2

@@ -1,0 +1,27 @@
+{
+  "method": "display.pvalue",
+  "cases": [
+    {"name": "as display.pattern", "statements": [1], "input": {"value": 0.0234, "pattern": "X.XXX"}, "expected": {"text": "0.023"}},
+    {"name": "half even, as display.pattern with that option", "statements": [1], "input": {"value": 0.125, "pattern": "X.XX"}, "options": {"rounding": "half_even"}, "expected": {"text": "0.12"}},
+    {"name": "a missing number", "statements": [1], "input": {"value": null, "pattern": "X.XXX", "below": "<0.001"}, "expected": {"text": null}},
+    {"name": "a mock shell shows the mask", "statements": [1], "input": {"value": null, "pattern": "X.XXX", "mock": true, "above": ">0.99"}, "expected": {"text": "x.xxx"}},
+    {"name": "below the smallest shown", "statements": [2], "input": {"value": 0.0004, "pattern": "X.XXX", "below": "<0.001"}, "expected": {"text": "<0.001"}},
+    {"name": "the smallest shown itself is a number", "statements": [2], "input": {"value": 0.001, "pattern": "X.XXX", "below": "<0.001"}, "expected": {"text": "0.001"}},
+    {"name": "a bound as the layout writes it, four decimals", "statements": [2], "input": {"value": 0.00005, "pattern": "X.XXXX", "below": "<.0001"}, "expected": {"text": "<.0001"}},
+    {"name": "above the number of the text", "statements": [3], "input": {"value": 0.995, "pattern": "X.XXX", "above": ">0.99"}, "expected": {"text": ">0.99"}},
+    {"name": "the number of the text itself is a number", "statements": [3], "input": {"value": 0.99, "pattern": "X.XXX", "above": ">0.99"}, "expected": {"text": "0.990"}},
+    {"name": "rounded once", "statements": [4], "input": {"value": 0.04449, "pattern": "X.XXX"}, "options": {"rounding_steps": "once"}, "expected": {"text": "0.044"}},
+    {"name": "rounded twice, to four decimals and then to three (E25)", "statements": [4], "input": {"value": 0.04449, "pattern": "X.XXX"}, "options": {"rounding_steps": "twice"}, "expected": {"text": "0.045"}},
+    {"name": "twice under four decimals is once", "statements": [4], "input": {"value": 0.044449, "pattern": "X.XXXX"}, "options": {"rounding_steps": "twice"}, "expected": {"text": "0.0444"}},
+    {"name": "the bound compares the number, not the rounded one", "statements": [3, 4], "input": {"value": 0.98996, "pattern": "X.XXX", "above": ">0.99"}, "options": {"rounding_steps": "twice"}, "expected": {"text": "0.990"}},
+    {"name": "trailing zeros kept", "statements": [5], "input": {"value": 0.25, "pattern": "X.XXX"}, "expected": {"text": "0.250"}},
+    {"name": "trailing zeros dropped", "statements": [5], "input": {"value": 0.25, "pattern": "X.XXX"}, "options": {"trailing_zeros": "dropped"}, "expected": {"text": "0.25"}},
+    {"name": "the decimal point dropped with the last zero", "statements": [5], "input": {"value": 1.0, "pattern": "X.XXX"}, "options": {"trailing_zeros": "dropped"}, "expected": {"text": "1"}},
+    {"name": "a number shown as zero keeps its zeros", "statements": [5], "input": {"value": 0.0002, "pattern": "X.XXX"}, "options": {"trailing_zeros": "dropped"}, "expected": {"text": "0.000"}},
+    {"name": "dropped zeros leave the padding", "statements": [5], "input": {"value": 0.5, "pattern": "XX.XXX"}, "options": {"trailing_zeros": "dropped"}, "expected": {"text": " 0.5"}},
+    {"name": "a flag below its number", "statements": [6], "input": {"value": 0.1234, "pattern": "X.XXX", "flag": {"below": 0.15, "text": "*"}}, "expected": {"text": "0.123*"}},
+    {"name": "no flag at its number", "statements": [6], "input": {"value": 0.15, "pattern": "X.XXX", "flag": {"below": 0.15, "text": "*"}}, "expected": {"text": "0.150"}},
+    {"name": "the flag reads the number, the text is rounded twice and its zeros dropped", "statements": [4, 5, 6], "input": {"value": 0.14996, "pattern": "X.XXX", "flag": {"below": 0.15, "text": "*"}}, "options": {"rounding_steps": "twice", "trailing_zeros": "dropped"}, "expected": {"text": "0.15*"}},
+    {"name": "a flag after the text of a bound", "statements": [2, 6], "input": {"value": 0.0004, "pattern": "X.XXX", "below": "<0.001", "flag": {"below": 0.15, "text": "*"}}, "expected": {"text": "<0.001*"}}
+  ]
+}

@@ -64,11 +64,12 @@ class Shown:
     analysis: str
     relative: int | None = None  # the decimals of the data plus this (amendment of std-2c)
     below: str | None = None  # the text of a value below the smallest the pattern shows
+    pvalue: layouts.Part | None = None  # a part shown by display.pvalue (real-4)
 
 
 def _shown(event: ars.Event, part: layouts.Part, ard: str, analysis_id: str) -> Shown:
     return Shown(part.name, ard, layouts.pattern_of(event, part), analysis_id, part.relative,
-                 part.below)
+                 part.below, part if part.pvalue else None)
 
 
 @dataclass(frozen=True)
@@ -391,10 +392,17 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             inner = [item for item in inner if kept(block, True, item[1])]
             if nested is not None and block.threshold is not None and not inner:
                 continue
-            made.append(term_row(block, False, block.extra, values, value, block.indent))
-            made += [term_row(block, True, nested.extra, item_values, second, nested.indent)
+            made.append(term_row(block, False, block.extra, values,
+                                 cut(value, block.truncate), block.indent))
+            made += [term_row(block, True, nested.extra, item_values,
+                              cut(second, nested.truncate), nested.indent)
                      for second, item_values in inner]
         return made
+
+    def cut(label: str, characters: int | None) -> str:
+        """A label of a level of a terms block, cut by display.truncate (real-4); the rows
+        are ordered by the whole value."""
+        return label if characters is None else methods.truncate_text(label, characters)
 
     def ordered_groups(name: str) -> list[dict]:
         return [group for _, group in sorted(
@@ -503,10 +511,6 @@ def cell_rows(shown: tuple[Shown, ...], template: str | None = None) -> list[str
                               if item.ard and (names is None or item.name in names)))
 
 
-def _decimals(pattern: str) -> int:
-    return len(methods.pattern_mask(pattern)[1].partition(".")[2])
-
-
 def _row_decimals(row: PlannedRow, decimals: Decimals | None) -> int | None:
     """The decimals of the data a row summarizes: the largest among the results it shows
     with `relative` (tfl.decimals.rule, relative_to_data: "the largest number of decimals
@@ -551,13 +555,17 @@ def _our_texts(planned: Plan, rows: Rows | None,
                     value = rows[item.ard]["raw_value"]
                     pattern = _pattern(item, value, known)
                     try:
-                        text = methods.pattern_text(value, pattern, rounding=planned.rounding)
+                        if item.pvalue is not None:  # display.pvalue (real-4)
+                            p = item.pvalue
+                            text = methods.pvalue_text(
+                                value, pattern, rounding=planned.rounding, below=p.below,
+                                above=p.above, flag=p.flag, trailing_zeros=p.trailing_zeros,
+                                rounding_steps=p.rounding_steps)
+                        else:
+                            text = methods.pattern_text(value, pattern, rounding=planned.rounding)
                     except methods.MethodError as error:
                         # Refused, not raised past the grid (the review of std-2c2, F2).
                         raise GridError(f"{item.ard}: the pattern {pattern}: {error}") from error
-                    if text is not None and item.below is not None and (
-                            value < 10.0 ** -_decimals(item.pattern)):
-                        text = item.below  # a p-value below the smallest shown (std-2c)
                     text = planned.missing if text is None else text
                     if texts.get(key, text) != text:
                         raise GridError(f"{item.ard} stands in two rows whose data have other "

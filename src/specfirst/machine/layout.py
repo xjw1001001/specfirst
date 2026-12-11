@@ -123,6 +123,9 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
                               of the block's
         section: text         optional
         indent: 0             optional
+        truncate: 40          optional (real-4): the labels of the rows of this level are
+                              cut after this many characters (display.truncate); the rows
+                              are ordered and filled by the whole value
         cell: "{n} {pct}"
         parts: {...}          as in a groups block
         extra:                optional: the cells of extra columns in every row; the
@@ -136,6 +139,7 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
           extra: {...}        as above, split by both row groupings
           parts: {e: <ID>}    optional (amendment of std-2c): the analysis of a part
                               that names one in the block (the events of a term)
+          truncate: 38        optional (real-4): as for the first level
 
       - kind: by_groups       the statistic rows of one or more analyses for every pair of
                               groups of two row groupings (real-3: the vital signs by
@@ -172,6 +176,13 @@ each result of a continuous summary beside it (the engine's `data_decimals`,
 backlog i23.relative-decimals), takes for a row the largest among the
 results it shows (the review of std-2c2, F2), and refuses such a part
 without them; its mock shell shows the mask of data without decimals.
+
+real-4 (ADR-044, decision 7) adds the other keys of display.pvalue to a part
+with a pattern: `above: ">0.99"`, a text that names one number, shown for a
+result above it; `flag: {below: 0.15, text: "*"}`, a text appended to a
+result below the number; and the entry's options `trailing_zeros: kept |
+dropped` and `rounding_steps: once | twice`. A part with any of them, or with
+`below`, is shown by display.pvalue; `rounding` stays the layout's.
 
 A statistic row (of a statistics or a by_groups block) names its statistics
 in its label: every label of an ARS operation of its method that stands in
@@ -225,7 +236,9 @@ cell of a count of zero, the sorts of a terms block by frequency and its
 threshold, a part of a terms block that shows another analysis with the
 same groupings (the number of events beside the number of subjects), the
 text of a p-value below the smallest shown, and decimals relative to the
-data. A layout without these keys is built as before.
+data. A layout without these keys is built as before. So is a layout without
+real-4's keys (`above`, `flag`, `trailing_zeros`, `rounding_steps`,
+`truncate`).
 """
 
 from __future__ import annotations
@@ -255,12 +268,15 @@ _BLOCK_KEYS = {"header": {"kind", "label", "cell", "parts"},
                "groups": {"kind", "analysis", "grouping", "section", "indent", "labels", "cell",
                           "parts", "extra", "zero"},
                "terms": {"kind", "analysis", "grouping", "sort", "by", "column", "threshold",
-                         "section", "indent", "cell", "parts", "extra", "nested", "zero"},
+                         "section", "indent", "cell", "parts", "extra", "nested", "zero",
+                         "truncate"},
                "by_groups": {"kind", "by", "labels", "indent", "analyses", "rows"}}
-_NESTED_KEYS = {"analysis", "grouping", "indent", "extra", "parts"}
+_NESTED_KEYS = {"analysis", "grouping", "indent", "extra", "parts", "truncate"}
 _SHOWN_KEYS = {"analysis", "column", "heading", "skip"}
 _ROW_KEYS = {"label", "indent", "cell", "parts", "extra"}
-_PART_KEYS = {"analysis", "operation", "pattern", "relative", "below"}
+# The keys of display.pvalue (real-4, ADR-044, decision 7); `below` came with std-2c.
+_PVALUE_KEYS = ("below", "above", "flag", "trailing_zeros", "rounding_steps")
+_PART_KEYS = {"analysis", "operation", "pattern", "relative", *_PVALUE_KEYS}
 
 
 class LayoutError(ValueError):
@@ -275,6 +291,18 @@ class Part:
     pattern: str | None  # None: the resultPattern of the ARS operation
     relative: int | None = None  # the decimals of the data plus this (amendment of std-2c)
     below: str | None = None  # the text of a result below the smallest shown (std-2c)
+    # display.pvalue (real-4): the text above the number it names, a flag (a number and its
+    # text), and the entry's options
+    above: str | None = None
+    flag: tuple[float, str] | None = None
+    trailing_zeros: str = "kept"
+    rounding_steps: str = "once"
+
+    @property
+    def pvalue(self) -> bool:
+        """Whether the part is shown by display.pvalue, not by display.pattern alone."""
+        return (self.below is not None or self.above is not None or self.flag is not None
+                or self.trailing_zeros != "kept" or self.rounding_steps != "once")
 
 
 @dataclass(frozen=True)
@@ -306,6 +334,7 @@ class Nested:
     indent: int
     extra: tuple[ExtraCell, ...] = ()
     parts: tuple[tuple[str, str], ...] = ()  # (part, analysis): a part naming one in the block
+    truncate: int | None = None  # display.truncate: the characters of a label (real-4)
 
 
 @dataclass(frozen=True)
@@ -368,6 +397,7 @@ class Block:
     sort_by: str | None = None  # terms: the part a sort by frequency reads
     sort_column: str | None = None  # terms: the label of the column of descending_in_column
     threshold: Threshold | None = None  # terms
+    truncate: int | None = None  # terms: display.truncate, the characters of a label (real-4)
 
 
 @dataclass(frozen=True)
@@ -498,9 +528,10 @@ def _parts(template: object, given: object, kind: str, where: str,
         if not isinstance(part, dict) or set(part) - _PART_KEYS or not isinstance(
                 part.get("operation"), str):
             problems.append(f"{where}, part '{name}': needs an 'operation', and may have an "
-                            "'analysis', a 'pattern' or 'relative', and 'below'")
+                            "'analysis', a 'pattern' or 'relative', and the keys of "
+                            f"display.pvalue ({', '.join(_PVALUE_KEYS)})")
             continue
-        for key in ("analysis", "pattern", "below"):
+        for key in ("analysis", "pattern", "below", "above"):
             if part.get(key) is not None and not isinstance(part[key], str):
                 problems.append(f"{where}, part '{name}': '{key}' must be text")
         relative = part.get("relative")
@@ -509,8 +540,10 @@ def _parts(template: object, given: object, kind: str, where: str,
             problems.append(f"{where}, part '{name}': 'relative' is a number of decimals from "
                             "0 to 6, in place of a pattern")
             relative = None
-        if part.get("below") is not None and relative is not None:
-            problems.append(f"{where}, part '{name}': 'below' needs a pattern")
+        if relative is not None:
+            problems += [f"{where}, part '{name}': '{key}' needs a pattern"
+                         for key in _PVALUE_KEYS if part.get(key) is not None]
+        pvalue = _pvalue_keys(part, f"{where}, part '{name}'", problems)
         if kind == "header" and not part.get("analysis"):
             problems.append(f"{where}, part '{name}': a part of a header names its analysis")
         if part.get("pattern") is not None:
@@ -519,8 +552,37 @@ def _parts(template: object, given: object, kind: str, where: str,
             except methods.MethodError as error:
                 problems.append(f"{where}, part '{name}': {error}")
         parts.append(Part(name, part["operation"], part.get("analysis"), part.get("pattern"),
-                          relative, part.get("below")))
+                          relative, part.get("below"), **pvalue))
     return tuple(parts)
+
+
+def _pvalue_keys(part: dict, where: str, problems: list[str]) -> dict:
+    """The keys of display.pvalue a part gives besides `below` (real-4, ADR-044): `above`,
+    a text that names one number; `flag`, a number and a text; and the entry's options."""
+    found: dict = {}
+    above = part.get("above")
+    if isinstance(above, str):
+        try:
+            methods.bound_of(above)
+            found["above"] = above
+        except methods.MethodError as error:
+            problems.append(f"{where}: above: {error}")
+    flag = part.get("flag")
+    if flag is not None:
+        if (not isinstance(flag, dict) or set(flag) != {"below", "text"}
+                or isinstance(flag["below"], bool) or not isinstance(flag["below"], int | float)
+                or not isinstance(flag["text"], str) or not flag["text"]):
+            problems.append(f"{where}: 'flag' gives the number it is 'below' and its 'text'")
+        else:
+            found["flag"] = (float(flag["below"]), flag["text"])
+    for key, allowed in (("trailing_zeros", methods.TRAILING_ZEROS),
+                         ("rounding_steps", methods.ROUNDING_STEPS)):
+        if key in part:
+            if part[key] in allowed:
+                found[key] = part[key]
+            else:
+                problems.append(f"{where}: '{key}' must be one of {', '.join(allowed)}")
+    return found
 
 
 def _zero(data: dict, parts: tuple[Part, ...], where: str, problems: list[str]) -> Zero | None:
@@ -632,7 +694,8 @@ def _terms(data: dict, where: str, problems: list[str]) -> Block | None:
             nested = Nested(given["analysis"], given["grouping"],
                             _indent(given.get("indent", 1), at, problems),
                             _extra_cells(given.get("extra"), at, problems),
-                            tuple(sorted(own.items())))
+                            tuple(sorted(own.items())),
+                            _truncate(given.get("truncate"), at, problems))
     if sort == "descending_in_column" and nested is None:
         problems.append(f"{where}: descending_in_column orders the nested rows; the block has "
                         "no 'nested'")
@@ -642,7 +705,17 @@ def _terms(data: dict, where: str, problems: list[str]) -> Block | None:
                  sort=sort, nested=nested, zero=_zero(data, parts, where, problems),
                  sort_by=sort_by if isinstance(sort_by, str) else None,
                  sort_column=sort_column if isinstance(sort_column, str) else None,
-                 threshold=threshold)
+                 threshold=threshold, truncate=_truncate(data.get("truncate"), where, problems))
+
+
+def _truncate(given: object, where: str, problems: list[str]) -> int | None:
+    """The characters of a label of a level of a terms block (display.truncate, real-4)."""
+    if given is None:
+        return None
+    if isinstance(given, bool) or not isinstance(given, int) or given < 1:
+        problems.append(f"{where}: 'truncate' is a number of characters, a whole number from 1")
+        return None
+    return given
 
 
 def _by_groups(data: dict, where: str, problems: list[str]) -> Block | None:

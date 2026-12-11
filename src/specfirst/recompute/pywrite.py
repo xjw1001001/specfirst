@@ -31,7 +31,7 @@ from specfirst.recompute.reading import (
 Types = Callable[[str, str], str]  # (dataset, column) -> "number", "text" or another kind
 QUANTILE = {"sas5": "averaged_inverted_cdf", "r7": "linear"}  # numpy's names
 DESCRIPTIVE = {("count.subjects",), ("count.subjects", "percent.subjects"),
-               ("summary.continuous",)}
+               ("summary.continuous",), ("count.records",)}
 TESTS = {("test.chisq",), ("test.anova.oneway",)}
 COMPARISONS = {"GT": ">", "GE": ">=", "LT": "<", "LE": "<="}
 
@@ -165,6 +165,13 @@ class PyWriter:
         kept = mask or f"{records}.index"
         return f"{records}.loc[{kept}, {column}].dropna().nunique()"
 
+    def count_records(self, records: str, variable: str, dataset: str) -> str:
+        """count.records, statements 1 and 2: the records whose value is not missing."""
+        column = lit(variable)
+        if self.types(dataset, variable) == "text":
+            return f"int(({records}[{column}].fillna(\"\") != \"\").sum())"
+        return f"int({records}[{column}].notna().sum())"
+
     # -- the script ---------------------------------------------------------------
     def write(self) -> tuple[str, str]:
         methods = tuple(self.a.methods)
@@ -236,6 +243,9 @@ class PyWriter:
                             f"numpy's method {QUANTILE[option]}")
             if self.types(a.dataset, a.variable) != "number":
                 raise NotCovered(f"a continuous summary of the text column {a.variable}")
+        elif "count.records" in methods:
+            body += comment(f"count.records, statements 1 to 3: the records of the cell whose "
+                            f"value of {a.dataset}.{a.variable} is not missing, each once")
         else:
             body += comment(f"count.subjects, statements 1 to 3: the distinct non-missing values "
                             f"of {a.dataset}.{a.variable} on the records of the cell"
@@ -258,6 +268,9 @@ class PyWriter:
             body.append("    n = len(x)")
             for op in a.operations:
                 body.append(f"    rows.append(({lit(op.id)}, *key, num({formula[op.operation]})))")
+        elif "count.records" in methods:
+            body.append(f"    n = {self.count_records('cell', a.variable, a.dataset)}")
+            body.append(f"    rows.append(({lit(ops['n'].id)}, *key, num(n)))")
         else:
             body.append(f"    n = {self.count('cell', a.variable, a.dataset, None)}")
             body.append(f"    rows.append(({lit(ops['n'].id)}, *key, num(n)))")

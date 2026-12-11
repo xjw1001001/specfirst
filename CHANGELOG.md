@@ -98,6 +98,7 @@ first commit.
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
 - ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
+- ADR-044: The 16 descriptive CSR tables: references over several pages, specs of our own, exceptions by part, three registry entries, and the parts of real-4
 - ADR-045: Survival conventions in the method registry (issue #32)
 
 ### Standard versions frozen

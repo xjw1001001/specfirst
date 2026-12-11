@@ -1,0 +1,10 @@
+{
+  "method": "display.truncate",
+  "cases": [
+    {"name": "a short label as it is", "statements": [1], "input": {"label": "Nervous system disorders", "characters": 40}, "expected": {"text": "Nervous system disorders"}},
+    {"name": "a label of exactly that length as it is", "statements": [1], "input": {"label": "abcdefghij", "characters": 10}, "expected": {"text": "abcdefghij"}},
+    {"name": "a long label cut", "statements": [2], "input": {"label": "General disorders and administration site conditions", "characters": 40}, "expected": {"text": "General disorders and administration sit"}},
+    {"name": "a blank at the end of the cut dropped", "statements": [2], "input": {"label": "Skin and subcutaneous tissue disorders", "characters": 9}, "expected": {"text": "Skin and"}},
+    {"name": "an empty label", "statements": [1], "input": {"label": "", "characters": 3}, "expected": {"text": ""}}
+  ]
+}

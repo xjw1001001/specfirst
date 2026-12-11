@@ -11,7 +11,10 @@ classes of the differences and the review follow in later sections.
 - Step 2, the fan-out: proposed to the base session ("Plan: the fan-out")
   and agreed on 2026-12-09, with its answers to the four questions
   ("The base session's answers").
-- Nothing is built, compared or classified yet. No difference has a class.
+- Shared piece 4, the three registry entries of ADR-044 decision 7, is
+  built (section "Shared piece 4", 2026-12-10). Pieces 1 and 2 wait for
+  refcheck on main; piece 3 (the layout kinds) follows the parts' needs.
+- No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
 
@@ -412,3 +415,144 @@ Heavy jobs: slot 3 is open (`taskset -c 12-15`, lock
 gen-1a have started, a job queued by hand goes on slot 2 or 3, whichever
 has the shorter queue, with the slot's `SPECFIRST_HEAVY_LOCK`. No real-4
 job needs CDISC CORE.
+
+## Shared piece 4: the registry entries (2026-12-10)
+
+Methods (issue #32) merged to main as `8ee14f0`; main was merged into
+`track/real4` as `1c50d36`. ADR-044, decision 7, is carried out:
+
+| Entry | Kind, engines | Statements | Vectors | Used by |
+| --- | --- | --- | --- | --- |
+| `count.records` | descriptive, Python and R | 3 | 6 cases | 14-5.01, 14-5.02 (the events of a term) |
+| `display.pvalue` | display, Python | 6 | 22 cases | 14-1.02, 14-2.01, 14-5.0x, 14-6.02, 14-6.03 |
+| `display.truncate` | display, Python | 2 | 5 cases | 14-5.0x, 14-7.04 |
+
+- `count.records`: the records of the cell whose value of the analysis
+  variable is not missing, each counted once; a cell without records gives
+  0. In `specfirst.machine.methods`, `r/specfirstr/R/methods.R`, both
+  engines (`ard.py`, `engine.R`), the vector runner `vectors.R`, the oracle
+  of tests/methods, and the Python template of `specfirst.recompute`
+  (ADR-021), so its analyses are covered. ARS binds it by its description
+  (`Method registry: count.records`, rule B2), as the house's
+  `Mth_EventCount` does, or by the name "Count of records" (rule B3).
+- `display.pvalue`: display.pattern unless a key of the part says
+  otherwise: `below` (std-2c's), `above` (a text that names one number),
+  `flag` (a number and a text appended below it), and the options
+  `trailing_zeros` (kept or dropped; a number shown as zero keeps its
+  zeros) and `rounding_steps` (once, or twice: four decimals, then the
+  pattern's, E25). The pages decide them: 14-5.01 and 14-5.02 drop
+  trailing zeros and keep "0.000"; 14-2.01 and 14-6.03 keep them; 14-1.02
+  writes its bound without the leading zero, which the layout's text says
+  as it is. ADR-044 listed an option `leading_zero` of a bound's text; it
+  is not added, because no page needs it (a narrowing of the decision,
+  told to the base session).
+- `display.truncate`: a label longer than n characters is cut after n,
+  blanks at the end dropped; the layout key `truncate: n` on the first
+  level of a terms block or on its `nested` level. The rows are ordered,
+  kept and filled by the whole value.
+- The layout keys are real-4's amendment of ADR-003 (layout spec v0). A
+  layout without them builds the same grid; a part with `below` alone
+  gives the text std-2c gave.
+- `registry.json` and `env/engines.json` written again
+  (`specfirst methods --write`, `specfirst engines manifest --write`; the
+  manifest from the committed registry of main to the new one, one entry
+  moved to `superseded`). Every generated kit.yaml and reader task folder
+  gets a new `registry_sha256`. read-2a's kept dry run is bound only to the
+  entries its slice reaches (ADR-017): none of them changed. The R code of
+  `count.records` changes the hash of the unit `machine` (ADR-031; ADR-044,
+  consequences).
+
+Tests first (rule R5). The vectors of the three entries were written
+before their code and failed on it:
+
+```
+$ python -m pytest -q -x tests/methods/test_methods.py -k python-vectors
+E       AssertionError: no Python implementation of count.records
+1 failed, 6 deselected in 2.36s
+...
+E           AttributeError: module 'specfirst.machine.methods' has no attribute 'pvalue_text'
+1 failed, 7 deselected in 2.24s
+```
+
+A planted `count.records` that counts distinct values, as `count.subjects`
+does, fails the engine test on the house's table by organ class and term:
+
+```
+$ python -c "import specfirst.machine.methods as m; m.count_records = m.count_subjects; \
+    import pytest; raise SystemExit(pytest.main(['-q', \
+    'tests/unit/test_count_records.py::test_the_house_counts_events_by_term']))"
+FAILED tests/unit/test_count_records.py::test_the_house_counts_events_by_term
+1 failed in 6.73s
+```
+
+The unit suite on this change (before the merge of main `14c3a6d`, which
+is docs only), on slot 3 of the heavy lock by hand (the base session's rule
+of 2026-12-11), and the checks of the tree:
+
+```
+$ flock /run/lock/specfirst-heavy.3.lock taskset -c 12-15 \
+    env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.3.lock \
+    python -m pytest -m "not evidence" -q -p no:cacheprovider
+2460 passed, 96 deselected in 5417.85s (1:30:17)
+$ ruff check .
+All checks passed!
+$ make ascii
+ASCII check: 1457 files checked, 0 with non-ASCII bytes
+$ specfirst methods
+methods: 22 entries
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+```
+
+The release check failed before CHANGELOG.md listed ADR-044 ("git added
+ADR-044 in the history up to HEAD; the changelog does not list them"): it
+is listed from this commit, not only at the merge into main.
+
+New tests: tests/unit/test_count_records.py (both engines on the house's
+events by organ class and term, invented and seeded data; the Python
+recomputation template), tests/unit/test_layout_real4.py (the keys of
+display.pvalue through the grid, their checks, `truncate` on each level),
+the three vector files; `count.records` replaces the absent method of two
+tests (test_ars.py, test_registry.py: now `count.distinct`).
+
+### What `count.records` reaches outside real-4
+
+The house templates name `count.records` from `open-default@1`
+(`Mth_EventCount`, "Count of records"). Until now no build could make the
+value `subjects_and_events` of `tfl.ae.socpt.counts`: it stopped at "not
+bound to the method registry" (docs/reports/std-2d.md, std-3.md). It now
+builds. Measured on this checkout, under slot 0 of the heavy lock
+(`python -m specfirst.resources hold real4-measure -- ...`):
+
+```
+$ specfirst rebuild cdiscpilot01 --random 8 --full
+rebuild --diff random-7 on cdiscpilot01/sdtm:
+  tfl.ae.socpt.counts (tfl-ae-soc-pt): '... counts subjects.' -> '... counts subjects and events.'
+  ...
+  changed: ADaM ADSL.AGEGR1 264; 829 results; 819 cells (...)
+    Out_AESOCPT [Any treatment-emergent adverse event | Placebo]: '65 ( 75.6)' -> '65 ( 75.6) 281'
+  ...
+random edits: 8; 8 build, 8 of them sound; 6 change a printed cell; 0 do not build
+rebuild: PASS
+
+$ specfirst gen separate cdiscpilot01 --vector own
+  separated: 29: ... tfl.ae.socpt.counts (tfl-ae-soc-pt), ...
+  values tried, by level: fails 3, outputs 80, results 2, adam 31, none 20
+    tfl.ae.socpt.counts (tfl-ae-soc-pt) = subjects: separated, identifiable separated; every value tried changes the outputs
+      subjects_and_events: outputs (adam 0, results 762, cells 762); read by Out_AESOCPT
+  problems: 0
+the pilot's records against the matrix: 0 problems
+```
+
+Before, on main (std-3.gate.log, std-2d.std-2d.gate.log): "random edits:
+8; 7 build, 7 of them sound; 5 change a printed cell; 1 do not build";
+"values tried, by level: fails 4, outputs 79, ...", and for
+`tfl.ae.socpt.counts` "no value tried can be built: each stops the build".
+So the classes do not change (`tfl.ae.socpt.counts` stays separated; the
+pilot's records hold, 0 problems), the reason does, and the random edit
+random-7 builds and is sound. sep01's twelve random edits built before and
+none touches the decision (std-3.gate.log). No gate pins these counts; the
+gates std-2d and std-3 print them. Their reports read "cannot be built"
+for this value; they are not rewritten here.

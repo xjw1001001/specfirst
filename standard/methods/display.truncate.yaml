@@ -1,0 +1,25 @@
+# Method registry entry (PLAN.md section 7.3). Format: README.md in this folder.
+# real-4 (ADR-044, decision 7): the CSR's adverse event and medication tables cut long
+# names of organ classes and terms (evidence E25: at 40 and 38 characters in Table
+# 14-5.01). The number is the layout key `truncate` of a level of a terms block.
+id: display.truncate
+kind: display
+title: A row label cut after a number of characters
+takes: the label of a row and a number of characters, a whole number from 1
+operations:
+  text:
+    result: text
+    ars_names: []
+semantics:
+  - A label of at most that number of characters is shown as it is.
+  - >-
+    A longer label is cut after that number of characters, and blanks at the
+    end of what is left are dropped.
+options: {}
+# A display rule is applied once, where the grid is built: no second implementation.
+implementations: [python]
+vectors: tests/methods/display_truncate.json
+xref:
+  ars_example: []
+  siera: []
+  acdc: null

@@ -277,6 +277,8 @@ def expected(method: str, case: dict) -> dict:
     if method == "count.subjects":
         return {"n": len({str(v) if isinstance(v, str) else float(v)
                           for v in given["values"] if v is not None and v != ""})}
+    if method == "count.records":
+        return {"n": sum(1 for v in given["values"] if v is not None and v != "")}
     if method == "percent.subjects":
         top, bottom = given["numerator"], given["denominator"]
         if top is None or bottom is None or bottom == 0:
