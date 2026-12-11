@@ -3239,3 +3239,336 @@ waiting for a slot when I finished; it is not part of this pass.
 No finding blocks.
 
 Verdict: SIGNED of 7fd9a44 on condition that: build/final.ops-1.out names `commit:     7fd9a44...` and holds `GATE ops-1: PASS` and `clean clone gate ops-1: PASS` (its planted defects check naming 35 acceptance tests, 0 problems); docs/state/base.md's status of the second amendment is brought up to date (K1); and origin/main (14c3a6d or later, docs only) is merged into track/ops before the merge into main, with the merged base.md read once (K4). Already seen: every check in build/final.checks.out exits 0, build/final.planted.out begins "clone at 7fd9a44" and ends "planted defects not caught: 0" with 50 of 50 caught, and CI of 7fd9a44 (run 48474567139) is green.
+
+### Review pass 6: K2, the memory a test plants for a process it starts (629af26)
+
+Reviewer: a fresh-context agent, 2026-12-11 (UTC). I did not write the
+change.
+
+Subject: what `track/ops` gained after review pass 5: e34ac27 (merge of
+main c3ecbfc), 629af26 (the code: resources.py, tests/conftest.py,
+test_clean_clone.py, test_resources.py, ops-1.planted.sh) and b17249e
+(docs: section 11 and the K2 bullet under "Not done" of
+docs/reports/ops-1.md, lesson 158, docs/state/base.md). Also read: K2 of
+pass 5, ADR-034 where it names variables, scripts/clean_clone_gate.sh
+where it calls `python3 -m specfirst.resources`, every caller of
+`available_memory` and `report` in src/, build/k2.checks.out,
+build/k2.planted.out and build/k2.ops-1.out. Windows git read only. Under
+WSL: ruff on four files, the three test nodes of K2, the six plants of K2
+through pytest plugins in `<scratch>` (nothing in the worktree changed),
+and a probe of the variable whose locks are files of a scratch folder in
+/tmp. One run went wrong; see "An incident during this pass".
+
+#### a. e34ac27, the merge of main
+
+```text
+$ git log -1 --format='%h %p %s' e34ac27
+e34ac27 d273870 c3ecbfc Merge origin/main into track/ops: main at c3ecbfc (read-1b, read-1c of track/score; base documents)
+$ git merge-base d273870 c3ecbfc
+d2738703eb12e557a45ed721c36f000f1fc69318
+$ git rev-parse e34ac27^{tree} c3ecbfc^{tree}
+5b8fa2f34aca3aaec0bc5a552417298eb5a9307a
+5b8fa2f34aca3aaec0bc5a552417298eb5a9307a
+$ git show --remerge-diff --format= e34ac27 | wc -l
+0
+$ git diff --stat d273870 e34ac27 -- env Makefile src/specfirst/resources.py scripts/clean_clone_gate.sh
+    tests/conftest.py tests/unit/test_resources.py tests/unit/test_clean_clone.py
+    docs/reports/ops-1.planted.sh docs/decisions/ADR-034.md src/specfirst/doctor.py
+    src/specfirst/cli.py src/specfirst/cdisccore.py src/specfirst/gen/gate.py
+ src/specfirst/cli.py | 30 +++++++++++++++++++++++++-----
+ 1 file changed, 25 insertions(+), 5 deletions(-)
+$ git merge-base --is-ancestor 40d4b1d origin/main && echo yes; git log -1 --format=%h origin/main
+yes
+c3ecbfc
+```
+
+The tip of track/ops before the merge, d273870, is the merge base: the
+second amendment was already on main (40d4b1d). The merge is clean, and
+its tree is main's tree exactly. Of the files that hold or call the
+code of K2, only cli.py changed on main, and only `status --review` and
+`kit cut`; `_heavy` is untouched. env/, the Makefile, resources.py, the
+script and their tests did not change, so no `make install`, as 11.1
+says. origin/main is still c3ecbfc.
+
+#### b. 629af26, the code
+
+`memory_source()` (resources.py:150) gives SPECFIRST_MEMINFO's file and
+the note " (SPECFIRST_MEMINFO)", or /proc/meminfo and "". In
+`available_memory()` (161) an OSError on the named file, or a named file
+without a number, raises Refused; unset, the flow is that of before (an
+OSError falls through to `vm_stat` on macOS, a file without MemAvailable
+gives None). The note is added to the line and the refusal of `require`
+(293 to 303), to `_slot_memory` (390) and to doctor's line (`report`,
+1142 to 1148, which catches Refused). `_settings` (850) reads the memory
+when the job starts with two slots or more.
+
+Unset, the texts are those of before (the f-strings were only split), and
+the only new work is one more reading of memory when a job with two slots
+or more starts (on macOS one more `vm_stat`). An empty or blank variable
+is unset. The callers of `require` handle the Refused: `cli._heavy` exits
+75, `cdisccore` raises CoreError, `gate_check` prints it and fails, and
+the clean-clone script's `resources require` exits 75. `acquire` refuses
+with the job's name before it opens a slot file. `gen.gate.available_memory_mb`
+reads /proc/meminfo itself, which is right for the number of CORE runs.
+
+The probe (`<scratch>/l6/probe.sh` under WSL, in a shell that sourced
+scripts/env.sh; `py` runs `python -c` and prints the last line and the
+exit code; every lock is a file of the scratch folder $D):
+
+```text
+--- unset, empty, blank: the source
+(PosixPath('/proc/meminfo'), '')        (three times, exit 0)
+--- a folder
+specfirst.resources.Refused: SPECFIRST_MEMINFO: cannot read /tmp/l6probe.Mk1FCT: Is a directory
+--- a file with a UTF-8 byte order mark (as PowerShell writes one)
+UnicodeDecodeError: 'ascii' codec can't decode byte 0xef in position 0: ordinal not in range(128)
+exit 1
+--- the same file: report (doctor's lines), require, lock
+$ python -m specfirst.resources report
+UnicodeDecodeError: 'ascii' codec can't decode byte 0xef in position 0: ordinal not in range(128)
+exit 1
+$ python -m specfirst.resources require core
+UnicodeDecodeError: 'ascii' codec can't decode byte 0xef in position 0: ordinal not in range(128)
+exit 1
+$ SPECFIRST_HEAVY_SLOTS=2 python -m specfirst.resources hold review-l6 -- true
+UnicodeDecodeError: 'ascii' codec can't decode byte 0xef in position 0: ordinal not in range(128)
+exit 1
+$ ls $D
+bom
+--- hold, slot 0 held by hand, a planted 1000 GB against a reserve of 999 GB
+$ SPECFIRST_MEMINFO=$D/big SPECFIRST_HEAVY_SLOTS=2 SPECFIRST_SLOT_RESERVE=999 python -m specfirst.resources hold review-l6 -- true
+heavy lock /tmp/l6probe.Mk1FCT/heavy.1.lock: taken (slot 1)
+exit 0
+--- the same, unset (SPECFIRST_HEAVY_WAIT=1)
+heavy lock /tmp/l6probe.Mk1FCT/heavy.1.lock: free, but 14.5 GB of memory available, 999 GB needed with the reserve of 999 GB of slot 1 (SPECFIRST_SLOT_RESERVE); waiting for slot 0
+...
+refused: review-l6: no slot of the heavy lock (...) was free after 1 s; ...
+exit 75
+```
+
+A file that is not ASCII is not handled (L1), and `hold` says nothing of
+the variable when it takes a slot after the first (L2). In the probe no
+slot file was made: the error comes from `_settings`, before any slot is
+opened.
+
+#### c. The test of K2 and the new tests
+
+test_clean_clone.py:247 writes `MemAvailable: 1000000 kB` (1.024 GB) to
+a file of the test and passes it to the script as SPECFIRST_MEMINFO.
+The floor and the reserve are each 0.7 of that, "0.72", so 1.44 GB is
+needed. The test reads no memory of the machine (no `available_memory`
+is left in test_clean_clone.py), and it asserts the whole line, numbers
+included. To see it fail when the script ignores the variable, a plugin
+(`<scratch>/l6/l6_plant.py`) points the fixture's link `src` at a copy of
+specfirst/__init__.py and resources.py, with or without plant 1 of
+ops-1.planted.sh (`path, note = _MEMINFO, ""`):
+
+```text
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_clean_clone.py::test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone
+1 passed in 3.79s
+$ L6_PLANT=0 ... -p l6_plant ... (the same node, the copy unchanged)
+1 passed in 3.39s
+$ L6_PLANT=1 ... -p l6_plant ... (the same node, plant 1)
+E         heavy lock /tmp/pytest-of-root/pytest-377/test_the_script_asks_slot_1_wi0/lockdir/heavy.1.lock: taken (slot 1)
+E         GATE demo: PASS
+E         clean clone gate demo: PASS (clone: /tmp/pytest-of-root/pytest-377/.../clones/specfirst-clean-YJvwNj/specfirst)
+E       assert 0 == 75
+1 failed in 2.63s
+```
+
+So the test holds what the code asks: with the variable read, slot 1 is
+refused on 1.0 GB; ignored, the script takes slot 1 on the machine's
+memory, clones and passes. This is the test of the code before 629af26
+(rule R5).
+
+The two tests of test_resources.py and ruff:
+
+```text
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_resources.py::test_a_planted_memory_is_read_and_named
+1 passed in 4.66s
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_resources.py::test_a_planted_memory_that_gives_no_number_refuses_the_job_at_once
+2 passed in 3.53s
+$ python -m ruff check src/specfirst/resources.py tests/conftest.py tests/unit/test_clean_clone.py tests/unit/test_resources.py
+All checks passed!
+```
+
+test_a_planted_memory_is_read_and_named holds the reading, the line and
+the refusal of `require`, doctor's line, the waiting line of slot 1 (slot
+0 held by hand, reserve 4, floor of core 2: 6 GB needed, 3.1 GB planted)
+and, unset, the fixture's file again. The parametrized test holds a
+missing file and a file without MemAvailable through `require`, through
+`acquire` with slot 0 free (refused with the job's name, nothing said, no
+slot file made) and through doctor's line. tests/conftest.py:48 clears
+the variable for every test, and the script's test passes it explicitly.
+
+#### d. The six plants
+
+Each old text, counted over `git show 629af26:src/specfirst/resources.py`
+by a `planted` function of my own that evaluates the K2 block of
+ops-1.planted.sh (`<scratch>/l6/count.sh`):
+
+```text
+1  x  SPECFIRST_MEMINFO is not read: memory is the machine's (K2)
+1  x  slot 1's message does not say the memory was planted (K2)
+1  x  a planted memory file that cannot be read gives the machine's memory, or none (K2)
+1  x  a planted memory file without MemAvailable leaves memory unchecked (K2)
+1  x  slot 1's memory is not read when the job starts, but with the slot taken (K2)
+1  x  doctor fails on a planted memory that gives no number (K2)
+$ git show b17249e:docs/reports/ops-1.planted.sh | grep -c '^planted "'
+56
+```
+
+Each plant against the tests the script names for it, run again by me.
+The plugin `<scratch>/l6/l6_inproc.py` compiles `available_memory`,
+`_slot_memory`, `_settings` and `report` again from the module's source
+with the plant (the same old and new texts) into the module's namespace,
+and `l6_plant.py` above serves the script's test; plant 0 is the control:
+
+```text
+plant 0, l6_inproc, test_resources.py (both tests): 3 passed in 5.02s
+plant 1, l6_inproc, test_a_planted_memory_is_read_and_named: 1 failed in 4.30s
+plant 2, l6_inproc, test_a_planted_memory_is_read_and_named: 1 failed in 5.51s
+plant 3, l6_inproc, ...gives_no_number_refuses_the_job_at_once: 1 failed, 1 passed in 4.71s
+plant 4, l6_inproc, ...gives_no_number_refuses_the_job_at_once: 1 failed, 1 passed in 4.71s
+plant 5, l6_inproc, ...gives_no_number_refuses_the_job_at_once: 2 failed in 4.43s
+plant 6, l6_inproc, ...gives_no_number_refuses_the_job_at_once: 2 failed in 3.93s
+plant 2, l6_plant, test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone: 1 failed in 3.47s
+```
+
+Each plant breaks what its title says and is caught by the tests named
+for it, as in build/k2.planted.out ("clone at 629af26", 56 plants, 56
+"caught", 0 "NOT caught", "nothing planted" 159 passed, last line
+"planted defects not caught: 0"). The note of `require` and of doctor's
+line is not planted, but the exact asserts of test_a_planted_memory_is_read_and_named
+hold it.
+
+#### e. b17249e, the documents, against the code and the outputs
+
+```text
+$ (section 11.2's first block) cmp (build/k2.checks.out without its first line and the progress lines)
+identical
+$ (section 11.2's block of the six plants) cmp (build/k2.planted.out from "== planted: SPECFIRST_MEMINFO is not read")
+identical
+$ non-ASCII bytes, CR, final LF in the eight files of 629af26 and b17249e (git show b17249e:<file>)
+0, 0, LF for each
+$ git log -1 --format='%h %p %s' 40d4b1d
+40d4b1d 93c7b87 d273870 Merge track/ops: ops-1 second amendment of ADR-034, four slots of the heavy lock, cancel, the queue by hand named
+```
+
+Section 11 agrees with the code and the outputs except where L1, L2 and
+L4 say. The placeholders GATE_K2_PENDING and REVIEW_K2_PENDING are
+expected. Under "Not done", the K2 bullet is right (pass 5's numbers, now
+fixed). Lesson 158's added sentence is right: the plant that ignores the
+variable is caught (above). docs/state/base.md, lines 139 to 150, agrees
+with 40d4b1d and with section 11. ruff finds nothing; two of the added
+lines of ops-1.planted.sh are over 100 characters, as ten lines of the
+script were before, and no check reads that file's line length.
+
+#### An incident during this pass
+
+My first run of the node of K2 put the node in a shell variable inside
+`wsl -d Ubuntu-24.04 -u root -- bash -c '...'`. WSL's shell expanded the
+variables before bash had set them, so pytest got an empty argument and
+began the whole unit suite of the worktree. It held no slot of the
+machine (the tests' lock files are their own, tests/conftest.py). I
+stopped it with SIGTERM after about 215 s (pids 527548 and 527557).
+Afterwards neither process was alive, no process of mine was left among
+those started in that window, no note under /run/lock named either pid
+(12 notes read), and no file of the worktree was newer than my first
+probe script (`find -newer`, outside .git). For those minutes it used the
+shared machine's processors and memory without a slot, which the brief
+forbids. Every later run went through a script file that refuses a node
+that is not `tests/unit/...::test_...`.
+
+#### Findings
+
+L1 (not blocking; a fix before the merge is recommended): if the file
+SPECFIRST_MEMINFO names is not ASCII, the code raises UnicodeDecodeError
+instead of Refused. `available_memory` catches OSError only, and
+`read_text(encoding="ascii")` raises a ValueError. `specfirst doctor`
+(through `report`), `resources require`, the floors of gate, build and
+CORE, and every job with two slots or more (through `_settings`) then
+end in a traceback with exit 1, not with the reason and exit 75 (b. above).
+A UTF-8 file with a byte order mark, as PowerShell 5.1's `>` and
+`Out-File` write, is enough. No slot is held, and nothing runs on wrong
+numbers. But 11.1 and the commit message say "A named file that cannot
+be read ... is Refused with the reason ... Doctor prints the reason and
+does not fail", and ADR-034 says doctor "never fails on them". Unset, the
+variable changes nothing: /proc/meminfo is ASCII. Fix: catch
+UnicodeDecodeError beside OSError, with a message of its own (it has no
+`strerror`), add a third case to the parametrized test (bytes with 0xef)
+and add a plant.
+
+L2 (not blocking): 11.1's "A variable left set by mistake shows in every
+log" does not hold for `python -m specfirst.resources hold JOB -- CMD`,
+nor for `lock` alone. When such a job takes a slot after the first on the
+planted memory, its only line is "taken (slot 1)", and no line gives
+memory. A stray SPECFIRST_MEMINFO with a large number then turns off the
+reserve of slot 1 for `hold` without a word: in the probe, 1000 GB
+planted against a reserve of 999 GB took slot 1 at once, while the same
+run without the variable was refused on 14.5 GB. Gate and build
+(`cli._heavy`) and the clean-clone script call `require` after the slot,
+and its line says "(SPECFIRST_MEMINFO)". The reserve is what guards the
+shared machine (lesson 32). Either write "every message that gives
+memory; `hold` gives none", or have `acquire` name the source in its
+"taken" line when the variable is set.
+
+L3 (not blocking; for the base session): ADR-034. I do not agree with
+11.1's reason for leaving it unchanged. The ADR names every SPECFIRST_
+variable of the module and of the script, those for the tests included:
+`SPECFIRST_HEAVY_PIN=0` "(the tests)", and `SPECFIRST_HEAVY_LOCK`, by
+which "the tests ... never take the lock of the machine". SPECFIRST_MEMINFO
+changes what decision 1's floors and item 3's reserve read, adds a
+refusal, and changes doctor's line. One sentence belongs beside
+`SPECFIRST_FLOORS` in decision 1 ("It is how the tests and the gate plant
+a floor"), which covers both the floors and the reserve, rather than in
+item 3 of the amendment only. The text is the base session's to decide,
+as 11.1 says.
+
+L4 (not blocking): wording.
+(a) test_resources.py:727, "# not the 15.4 GB of the machine": the
+`machine` fixture's file gives 15393996 kB, which the code shows as
+15.8 GB, as the last assert of the same test says. The planted file's
+MemAvailable (3000000 kB) is also above its MemTotal (2000000 kB):
+harmless, since only MemAvailable is read, but odd.
+(b) 11.1, "a `Refused` there would leave the slot held": that is true for
+the open files of a caller (`lock --fd`, the clean-clone script) until the
+caller closes them, which its trap does at exit. For a job's own files,
+`acquire` closes them on any exception, and the slot goes. Reading the
+file early is still right: the job is refused, with its name, before it
+takes any slot.
+(c) "has no line MemAvailable" is also said of a line MemAvailable that
+is not in kB.
+(d) 11.2's first block is build/k2.checks.out without its first line
+(the waiting line) and its progress lines. Say "condensed" (R8), as
+9.1, 9.5 and 10.3 do.
+
+#### What holds
+
+- e34ac27 is a clean merge, and its tree is main's (c3ecbfc). Nothing of
+  env/, the Makefile, resources.py, the script, their tests, the planted
+  script or ADR-034 changed.
+- Unset, the behaviour on Linux and macOS is that of before: the same
+  source, flow and texts, with one more reading of memory when a job
+  starts with two slots or more.
+- A missing file, a folder, or a file without MemAvailable is refused
+  with the reason by every caller: doctor prints it, a job is refused
+  before any slot, `require` refuses. The one exception is a file that is
+  not ASCII (L1).
+- The test of K2 reads no memory of the machine, asserts the whole line,
+  and fails when the script ignores the variable (my run of plant 1).
+- The six plants are each in resources.py once, and each is caught by the
+  tests named for it, in my runs as in the author's. 56 plants, 0 not
+  caught.
+- Section 11, the "Not done" bullet, lesson 158 and base.md agree with
+  the code and the kept outputs, except for L1, L2 and L4. ASCII, LF and
+  ruff are clean.
+
+When I finished (16:03 UTC), build/k2.ops-1.out held "clean clone gate
+ops-1" and a line waiting for a slot (all four held). By `ps`, its script
+runs on 629af26a4ca05470801fefbc83064b0e7b3c2b74. It is not part of this
+pass.
+
+No finding blocks.
+
+Verdict: SIGNED (pass 6) of b17249e (code of record 629af26), on the condition that the clean-clone gate ops-1 on 629af26 passes (build/k2.ops-1.out names commit 629af26... and holds `GATE ops-1: PASS` and `clean clone gate ops-1: PASS`, its planted defects check naming 35 acceptance tests, 0 problems), and that GATE_K2_PENDING and REVIEW_K2_PENDING are filled from that output and this pass. L1 to L4 do not block. A fix of L1 or L2 in code is a new code of record: its checks, the planted run, the gate ops-1 and a reviewer's look are needed again.

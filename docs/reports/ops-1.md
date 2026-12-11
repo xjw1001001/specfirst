@@ -1830,15 +1830,19 @@ function of the script's process, as the test of `free_bytes` replaces
     /proc/meminfo, as before (and `vm_stat` on macOS).
   - Every message that gives memory then says so, "(SPECFIRST_MEMINFO)":
     the floors (`require`), the reserve of a slot after the first
-    (`_slot_memory`) and doctor (`report`). A variable left set by mistake
-    shows in every log.
-  - A named file that cannot be read, or has no line MemAvailable, is
-    `Refused` with the reason: neither the machine's memory nor no check
-    of memory instead. With two slots or more the job reads it when it
-    starts (`_settings`), with the reserve and the floor, before any slot
-    is taken: the slot loop takes slot 1 before it asks the memory, and a
-    `Refused` there would leave the slot held. Doctor prints the reason
-    and does not fail.
+    (`_slot_memory`) and doctor (`report`); from 2b47720 also the line of
+    a slot taken, "memory from PATH (SPECFIRST_MEMINFO)", the only line
+    `hold` and `lock` print (L2 of review pass 6). A variable left set by
+    mistake shows in every log.
+  - A named file that cannot be read, is not ASCII text (from 2b47720, L1
+    of review pass 6) or has no line `MemAvailable: <n> kB` is `Refused`
+    with the reason: neither the machine's memory nor no check of memory
+    instead. With two slots or more the job reads it when it starts
+    (`_settings`), with the reserve and the floor, before any slot is
+    taken: the slot loop takes slot 1 before it asks the memory, and a
+    `Refused` there would leave slot 1 held by a caller's open file, as the
+    clean-clone script's (`acquire` closes the files it opened itself).
+    Doctor prints the reason and does not fail.
 - The test plants 1 GB in the script's process: the floor and the reserve
   0.72 GB each, 1.44 GB needed. It asserts the whole line, numbers
   included: `heavy lock .../heavy.1.lock: free, but 1.0 GB of memory
@@ -1848,26 +1852,29 @@ function of the script's process, as the test of `free_bytes` replaces
   the variable fails it.
 - tests/conftest.py clears a stray `SPECFIRST_MEMINFO` for every test.
 - test_resources.py: test_a_planted_memory_is_read_and_named (the reading,
-  the note in the floor, the refusal, doctor and slot 1; unset, the
-  machine's file again) and
+  the note in the floor, the refusal, doctor, slot 1 let go and, from
+  2b47720, slot 0 taken; unset, the machine's file again) and
   test_a_planted_memory_that_gives_no_number_refuses_the_job_at_once (a
-  missing file and one without MemAvailable: `require`, `acquire` with
-  slot 0 free and no slot file made, doctor).
-- Six plants in docs/reports/ops-1.planted.sh, 56 in all. The first
-  ignores the variable, which is the code before 629af26 for the test of
-  K2: there the test fails, as it must (rule R5).
+  missing file, one without a line `MemAvailable: <n> kB` and, from
+  2b47720, one with a byte order mark: `require`, `acquire` with slot 0
+  free and no slot file made, doctor).
+- Six plants in docs/reports/ops-1.planted.sh on 629af26, 56 in all; two
+  more on 2b47720 for L1 and L2, 58 in all. The first ignores the
+  variable, which is the code before 629af26 for the test of K2: there
+  the test fails, as it must (rule R5).
 - Lesson 158's check names this test as well: a process the test starts
   reads the memory the test planted.
-- ADR-034 is not changed. It names the variables a person sets for one run
-  (`SPECFIRST_FLOORS`, `SPECFIRST_SLOT_RESERVE`) and the one the tests set
-  (`SPECFIRST_HEAVY_PIN=0`); `SPECFIRST_MEMINFO` is for tests, and its
-  docstring and tests/conftest.py say so. If the base session wants it in
-  the ADR, it is one sentence in item 3 of the amendment.
+- ADR-034, decision 1: one bullet beside `SPECFIRST_FLOORS` names
+  `SPECFIRST_MEMINFO` (the tests), as the ADR already names
+  `SPECFIRST_HEAVY_PIN=0` and `SPECFIRST_HEAVY_LOCK` (L3 of review pass 6;
+  629af26 had left the ADR as it was). It describes a variable for tests,
+  and changes no decision; the base session is told before the merge.
 
 ### 11.2 The checks on 629af26
 
 Under one slot of the code (`python -m specfirst.resources hold ops-k2`),
-in the worktree, on 2026-12-11 (build/k2.checks.out):
+in the worktree, on 2026-12-11 (build/k2.checks.out, condensed: the
+waiting line and pytest's dots are left out):
 
 ```
 heavy lock /run/lock/specfirst-heavy.lock: taken after 21 min (slot 0, processors 0-3)
@@ -1931,11 +1938,46 @@ The two plants with "1 failed, 1 passed" each break one of the two cases
 of the parametrized test, a file that cannot be read and one without
 MemAvailable; the other case is the passing one.
 
-### 11.3 The gate on a clean clone
+### 11.3 Review pass 6, and its fixes in 2b47720
+
+Review pass 6 (docs/reports/ops-1.review.md) signed b17249e, code of
+record 629af26, on the condition of the gate ops-1, with four findings,
+none blocking:
+
+- L1: a file SPECFIRST_MEMINFO names that is not ASCII (a byte order
+  mark, as PowerShell writes) raised UnicodeDecodeError: doctor,
+  `require` and `hold` crashed with a traceback. Fixed in 2b47720: it is
+  `Refused`, "is not ASCII text"; unset, a /proc/meminfo that is not ASCII
+  still raises, as before.
+- L2: `hold` and `lock` print only the line of the slot taken, so a
+  variable left set did not show there (the reviewer took slot 1 on 1000
+  GB planted). Fixed in 2b47720: that line names the file.
+- L3: ADR-034 should name the variable, as it names the other variables
+  of the tests. Done (11.1).
+- L4, wording: the test's comment and its planted MemTotal; "has no line
+  MemAvailable" also for a line not in kB (now "has no line
+  'MemAvailable: <n> kB'"); "would leave the slot held" is true of a
+  caller's open file only; 11.2's block was condensed without saying so.
+  All four fixed.
+
+The reviewer also records an incident of its own: one command started
+the whole unit suite in the worktree without a slot, for about 215 s,
+before it stopped it; nothing was left behind.
+
+The gate ops-1 on 629af26, still waiting for a slot, was stopped with
+`python -m specfirst.resources cancel "clean-clone ops-1"` ("SIGTERM sent
+to pid 522328: clean-clone ops-1, waiting for a slot, in specfirst-ops;
+and to every process under it"), since 2b47720 is the new code of record.
+
+The checks on 2b47720, as in 11.2:
+
+CHECKS_K2B_PENDING
+
+### 11.4 The gate on a clean clone
 
 GATE_K2_PENDING
 
-### 11.4 Review and CI
+### 11.5 Review of the fixes, and CI
 
 REVIEW_K2_PENDING
 
