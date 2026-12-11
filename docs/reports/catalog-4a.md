@@ -608,8 +608,11 @@ The gates are those the part reaches:
   catalog and house, now the draft version 4; real-6, which compiles its
   kit's decisions with the changed code and reads standard/BACKLOG.yaml;
 - from the merge `3603a84` (a new method registry): again the gates that
-  write, score or bind kits (read-2a, read-1a, gen-2a, gen-3a, real-6),
-  catalog-4a for the unit tests and lint of the merge, and read-2b.
+  write kits or task folders and check them again (read-2a, read-1a,
+  gen-2a, gen-3a, real-6; the paragraph on `3603a84` below says why
+  these), catalog-4a for the unit tests and lint of the merge, and
+  read-2b; after the restart of 2026-12-10, issue-31 and real-5b there
+  too.
 
 Not run: base-0 and ops-1 (the environment and the hook; nothing of
 theirs changed), gen-1a (the generator of the datasets and CORE; no file
@@ -654,10 +657,11 @@ the slot taken to the gate's end):
 | `3603a84` | gen-3a | 3 | 12-10 | 05:18 to 05:41 | 15 | PASS | 2587 passed |
 | `3603a84` | read-2a | 2 | 12-10 | 05:33 to 05:57 | 19 | PASS | 2587 passed |
 | `3603a84` | read-1a, real-6 | 2, 3 | 12-10 | from 05:57 and 06:04 | | stopped at 06:30 | |
-
-The runs of 2026-12-11 on `3603a84` (read-1a, gen-2a, real-6,
-issue-31, real-5b) had not ended when this was committed; their rows
-and logs follow in a commit of documents only.
+| `3603a84` | read-1a | 2 | 12-11 | 06:33 to 07:24 | 14 | PASS | 2587 passed |
+| `3603a84` | gen-2a | 2 | 12-11 | 07:24 to 07:58 | 13 | PASS | 2587 passed |
+| `3603a84` | real-6 | 2 | 12-11 | 07:58 to 08:31 | 10 | PASS | 2587 passed |
+| `3603a84` | issue-31 | 2 | 12-11 | 08:31 to 09:05 | 14 | PASS | 2587 passed |
+| `3603a84` | real-5b | 2 | 12-11 | 09:05 to 09:40 | 19 | PASS | 2587 passed |
 
 The unit tests are the check "unit tests" of each gate, `pytest -m "not
 evidence" -q` (what `make test` runs), and every gate checks lint with
@@ -849,9 +853,21 @@ gate catalog-4a). Nothing in src/ or tests/ conflicted, so the gates of
 The base session added a rule for this merge: a change of the method
 registry changes `registry_sha256` in every kit.yaml that `specfirst
 gen` writes (and in every build record), so a gate that compares kit
-bytes is checked on the merge. Of the committed
-files, only read-2a's kept dry run (src/specfirst/harness/kept/) names
-the registry's bytes: its task.json holds the SHA-256 of
+bytes is checked on the merge. Two kinds of committed files name the
+registry's bytes. env/engines.json, the engine manifest, holds its
+SHA-256; issue-32 wrote it again on main, the release check and the
+unit tests hold it to the registry, and no gate compares it with kit
+bytes. On the worktree at `10e8cd1` (no file of env/ or
+standard/methods/ differs from `3603a84`; scratch script
+engines_check.sh, 2026-12-11):
+
+```
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+```
+
+read-2a's kept dry run (src/specfirst/harness/kept/)
+holds it too: its task.json names the SHA-256 of
 standard/methods/registry.json, and its binding.json the entries the
 slice reaches (ADR-017), which issue-32 leaves as they were. No file of
 kits/, docs/rounds/ or read-2c's kept replies
@@ -868,8 +884,9 @@ with bytes made before: read-1d's round records hold counts, and
 read-2c's kept round is keyed by requests built from the notes,
 documents, house standard and entries of the task folder
 (src/specfirst/harness/api.py), not from registry.json. issue-29 builds
-the pilot, whose kit.yaml pins no registry. They keep their logs. The gates on slot 2 that had not started on
-`d00e0aa` (gen-2a, gen-3a) were taken out of that commit's queue by
+the pilot, whose kit.yaml pins no registry. They keep their logs. The
+gates on slot 2 that had not started on `d00e0aa` (gen-2a, gen-3a) were
+taken out of that commit's queue by
 their checked pids and run on the merge; site-1, site-2, issue-29,
 issue-31 and real-5b stayed in the queue of `d00e0aa` on slot 3.
 
@@ -881,7 +898,27 @@ of its log. By the base session's rule after the restart, a gate whose
 log says PASS on the commit stands, and the others run again: on
 2026-12-11 the gates that had not passed ran on `3603a84`, one after
 another on slot 2, the kit gates first: read-1a, gen-2a, real-6, then
-issue-31 and real-5b, which had not passed on any commit.
+issue-31 and real-5b, which had not passed on any commit. All five
+passed (the last rows of the table). So every gate above has passed on
+a clean clone: of `3603a84` or `d00e0aa`, or, for the gates the merges
+after `56a054b` do not reach, of `56a054b` or `abc6ec3`.
+
+gen-2a and real-5b run tests/pilot, with its check of the lines a file
+shares with the cached sources (lessons 147 and 154); their runs on
+`3603a84` are the first that put this part's Python files through it
+(the last look's H5). It names only the two files recorded as adapted
+before this part, from docs/reports/catalog-4a.gen-2a.3603a84.gate.log
+(real-5b's log has the same two lines):
+
+```
+== [7/13] pilot tests: SPECFIRST_STRICT=1 pytest tests/pilot -s -q
+...
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+...
+6 passed in 67.58s (0:01:07)
+-- PASS pilot tests (67.9 s)
+```
 
 **The merge `5471ad9`.** Main moved by documents only, to `14c3a6d`
 (the base session's SME list and review; docs/reports and docs/state),
@@ -1039,5 +1076,12 @@ conditions of both earlier passes met. Its findings:
   read-2b's failure are inferred, and reads "the last merge of main
   that ran gates" and "2 of the records open".
 
-The addendum of the last look checks the runs of 2026-12-11 on
-`3603a84` and the commit that holds their rows and logs.
+Addendum 1 of the last look found H1 to H4 met by `8c05f2a` and
+`10e8cd1`, and the coverage of `8c05f2a` (the light set, then CI on
+the push and the merge) acceptable. It added H7, should fix:
+env/engines.json, too, holds the registry's SHA-256, which the
+paragraph on `3603a84` in "The gate" did not say; it now says so, with
+the check of the manifest. H8, a note: the status now opens with "the
+last run of each gate ... that has ended passes". Addendum 2 checks the
+runs of 2026-12-11 on `3603a84` and the commit that holds their rows
+and logs.

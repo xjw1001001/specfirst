@@ -1120,3 +1120,125 @@ H4 (H4 can go with the commit of the last runs). H5 and H6 are notes.
 The addendum follows, in this file, for the runs of 2026-12-11 on
 `3603a84` (read-1a, gen-2a, real-6, issue-31, real-5b) and the commit of
 documents that holds their rows, logs and the final status.
+
+### Addendum 1 (the fixes)
+
+- Commits looked at: `8c05f2a` (tests/unit/test_progress.py, 5
+  insertions) and `10e8cd1` (CHANGELOG.md, docs/reports/catalog-4a.md,
+  docs/reports/catalog-4a.review.md, docs/state/std.md: 484 insertions,
+  37 deletions), against `30c5f15`.
+- Reviewer: the same fresh context as the last look
+- Date: 2026-12-11
+
+#### What I checked and how
+
+Git was read with Windows git in the worktree. No test, gate or Python
+ran.
+
+- This file: `git diff --stat 30c5f15 10e8cd1 --
+  docs/reports/catalog-4a.review.md`: 317 insertions, no deletion, and
+  `git diff 10e8cd1 -- docs/reports/catalog-4a.review.md` was empty
+  before this addendum: the last look stands as written.
+- H1, `git show 8c05f2a`. `rows["tfl-demographics"]["review"]["pending"]
+  == 0` is asserted on the built repository (line 540 at `8c05f2a`,
+  after `confirmed + pending == of`) and again after the clone's edit.
+  Without the unit filter tfl-demographics counts the house's three
+  provisional entries, pop.adsl.subjects and pop.safety.rule
+  (mod-populations) and tfl.ae.summary.rows: the planted "assert 3 == 0"
+  at line 540 is that count. The report shows the plant and the clean run
+  (1 failed, then 1 passed, each with 69 deselected), with how the plant
+  is made. Met.
+- H2, the F7 bullet: "For `design.ascending_dose_cohorts` catalog.yaml
+  says that no public source is named yet (ICH E4 ...)", the words of
+  standard/catalog@4/catalog.yaml:101-104. Met.
+- H3, the paragraph on `97612c7`: the rule, the gates it reaches
+  (read-1d and site-1 for `round`: score/roundcheck.py loads it, and
+  site-1 reaches it through roundfiles.content_check and
+  score.rounds.content_problems; catalog-4a for the three schemas of
+  version 4), and why std-1, catalog-2a, std-2c1, std-2a, std-2b, std-2d,
+  std-3 and read-2c keep their logs. The paragraph on `3603a84`: the
+  base session's rule as given, the gates it reaches, and why read-1d,
+  read-2c and issue-29 keep theirs. Read against harness/api.py:193-202,
+  the kept folder (R-task-65d0aae26078/task.json holds
+  "standard/methods/registry.json":
+  "00378d07862e...", the registry before issue-32, and read-2a passed on
+  `3603a84` with it, as ADR-017 binds by the entries reached), and
+  kits/*/kit.yaml (no engine or registry). Met, but for one sentence
+  (H7).
+- H4, docs/state/std.md: the status names what passed on which commit,
+  the five that run again and the three that have passed on no commit,
+  and that the last look's addendum is to come. Met; a wording note
+  below.
+- H6: CHANGELOG.md reads "version 1 from `catalog@2`"; repo-1's run on
+  `ea7a40a` is quoted from the lines the scratch script printed (1596.5 s
+  of unit tests, about 27 minutes, as the text above it says), and its
+  failed tests are said not to be shown; the writes to /tmp are said to
+  be inferred, with the overlap of read-1d's run on slot 3 (02:21 to
+  03:05 against read-2b's 02:35 to 03:08 in the table); "the last merge
+  of main that ran gates"; "2 of the records open". Done.
+- "The review" of the report lists H1 to H6 and what became of each. It
+  claims no more than the commits show.
+- The light set on `8c05f2a` with the fixes of the documents (scratch
+  script light_h.sh, 06:16 to 06:22 UTC): its five commands and
+  test_reviewlist.py, 147 passed. 131 passed for four files on `5471ad9`.
+  test_reviewlist.py has 13 tests, one of them parametrized, and
+  `8c05f2a` adds no test, so the count fits. The run's times fall
+  between `8c05f2a` (06:14:10 UTC) and `10e8cd1` (06:23:17 UTC).
+- The four files of `10e8cd1`: ASCII, no carriage return.
+
+#### Findings
+
+##### H7 (should fix, with the commit of the last runs; docs): one new sentence claims more than its command shows
+
+Where: docs/reports/catalog-4a.md, "The gate", the paragraph on
+`3603a84`: "Of the committed files, only read-2a's kept dry run
+(src/specfirst/harness/kept/) names the registry's bytes".
+
+What: env/engines.json names them too: line 13 holds the SHA-256 of
+standard/methods/registry.json (`6e0b3af7...`), and its superseded entry
+holds `00378d07...`. The command quoted with the sentence searches kits,
+docs/rounds and src/specfirst/harness/replies only. The conclusion
+holds. engines.json is main's: issue-32 wrote it with the registry, the
+release check of the light sets on `5471ad9` and `8c05f2a` holds it
+("the engine manifest"), and so do the unit tests of `3603a84`. No gate
+compares it with kit bytes. Fix: "Of the committed files that a gate
+compares with what it builds, only ...", or name env/engines.json and
+how it is held.
+
+##### H8 (note): the status's first sentence and read-2b
+
+docs/state/std.md: "the gates of catalog-4a that have ended on clean
+clones since the last merges pass". Two sentences later it says that
+read-2b ended on `d00e0aa` with FAIL. "The last run of each gate that
+has ended passes" says what is meant. The status changes again with the
+last runs anyway.
+
+##### A correction of the last look
+
+The last look (question 5 and H3) says that `registry_sha256` is held in
+read-2a's kept task.json. The file holds the registry's SHA-256 under the
+key "standard/methods/registry.json", not a field `registry_sha256`. The
+report's new text says it rightly. Nothing else in the last look changes.
+
+#### The coverage of `8c05f2a`
+
+Acceptable for the merge. `8c05f2a` changes one test file and adds two
+assertions and a comment, with no change to code. The plant shows the
+new assertion failing on the fault it is for, and the file passed in
+the light set on `8c05f2a`. No other test imports a test file, and no
+check of a gate reads that file but the unit tests and lint, which ran
+there. The one check that reads every Python file, the shared lines of
+tests/pilot, runs in gen-2a and real-5b on `3603a84`, not on
+`8c05f2a`. The added lines are a dictionary lookup on this page's units
+and a comment, so they are unlikely to be shared with a cached source.
+CI runs `pytest -m "not evidence" -q` on every push to track/** and to
+main (.github/workflows/ci.yml:8-10, 34), so the full suite runs on
+`8c05f2a` and later once the branch is pushed, and again on the merge.
+
+#### Signature of addendum 1
+
+The conditions H1, H2, H3 and H4 of the last look are met. H7 is a new
+should-fix of one sentence: a condition before the merge into main, and
+the commit of the last runs can carry it. H8 is a note. Signed on that
+condition, for `8c05f2a` and `10e8cd1`. Part 2 follows for the five runs
+on `3603a84`.
