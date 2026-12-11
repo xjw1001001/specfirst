@@ -30,11 +30,15 @@ reader adapter and model. Before that, in this order, a run is left out and coun
     other_unit      the unit is not in the scope of its task (not counted in the record)
     kit_missing     its kit is not found
     kit_differs     its kit's kit.yaml is not the one the run read (SHA-256)
-    set_unknown     the record names no input selection (record version 1, or api.json
-                    before ADR-037, decision 13 moves its keys into run.json)
+    set_unknown     the record names no input selection (a record of version 1)
     not_current     its hash of the unit, `core` or `machine` is not the checkout's
-    failed          it failed, by kind: an API run's failure (ADR-037, decision 10), or a
-                    CLI run that did not pass (the first of CLI_FAILURES that holds)
+    failed          it has no score, as `specfirst.harness.runs.no_score` decides for
+                    either reader (read-3a, ADR-038), by kind: the run's own failure (an
+                    API run's, ADR-037, decision 10), else the first reason no_score gives
+                    (NO_SCORE: the isolation probe, a sealed build, a canary, the task
+                    folder, answers not read back, a run with no end or over its budget,
+                    the command line, a rewritten tool). A run with a score is never here:
+                    a problem of its output files is the scorer's to grade
 
 The runs of a round lie on kits of one split (`conditions.split`); a mix is refused. A
 sealed round names its freeze tag (`conditions.freeze`), no other round does, and is
@@ -68,7 +72,8 @@ The scores of a unit's line (PLAN.md section 9):
                 minus the line, in whole percentage points
     cost        dollars, tokens, turns, calls live, stored and retries (read-3's LEDGER
                 2), refusals, runs by provenance (read-3, ADR-038: `provenance.source`;
-                none for arms S and C and the stub; unknown for a record before read-3)
+                none for arms S and C and the stub; unknown for a record before read-3;
+                replayed for a kept run, whatever its record says: `runs.provenance`)
 
 `replay_only` is true when no scored run of arm R is fresh.
 
@@ -91,6 +96,7 @@ from pathlib import Path
 
 from specfirst.gen import kits as genkits
 from specfirst.harness import api as apis
+from specfirst.harness import record as runrecord
 from specfirst.harness import runs as runsmod
 from specfirst.harness import task as tasks
 from specfirst.harness import units as unit_hashes
@@ -104,15 +110,18 @@ MIN_SPREAD = 5  # kits: a spread is given from this many kits on (issue #47, ite
 DATASETS = ("visible", "twin")
 TOKENS = ("input", "output", "cache_write", "cache_read")
 PROVENANCE = ("fresh", "replayed", "stored", "none", "unknown")
-# A CLI run that did not pass, by the first of these that holds (specfirst.harness.runs).
-CLI_FAILURES = ("trace", "canary", "tools_changed", "task", "command", "invalid_output",
-                "over_budget")
+# Why a run without a failure of its own has no score: the reasons of
+# `specfirst.harness.runs.score_reasons` (read-3a, ADR-038), whose first `failure_of` takes.
+# A purpose other than reading is named as it is (the isolation probe).
+NO_SCORE = (*(purpose for purpose in runsmod.PURPOSES if purpose != "read"), "sealed",
+            "canary", "task_folder", "not_read_back", "no_end", "command", "tools")
+# The failure an API run records (ADR-037, decision 10).
 API_FAILURES = tuple(sorted({*apis.RETRIED, *apis.NOT_SENT, *apis.BY_STATUS.values(),
                              "spend_limit", "http_error", "refusal", "max_tokens",
                              "unexpected_stop", "invalid_response", "invalid_output",
                              # read-3a: a sealed build, no task folder (K15 of its review)
                              "sealed", "task_folder"}))
-FAILURES = tuple(sorted({*CLI_FAILURES, *API_FAILURES}))
+FAILURES = tuple(sorted({*NO_SCORE, *API_FAILURES}))
 LEFT_OUT = ("kit_missing", "kit_differs", "set_unknown", "not_current")
 # What a person's outputs.yaml states: the planned outputs (ADR-031, decision 6).
 GIVEN_BY_OUTPUTS = ("tfl.output.include",)
@@ -140,6 +149,7 @@ class Run:
     folder: Path
     record: dict
     api: bool
+    kept: str | None = None  # the name of a kept run (ADR-017), whose answers are replayed
 
     @property
     def kit_id(self) -> str:
@@ -148,12 +158,14 @@ class Run:
 
 def _record_of(folder: Path) -> Run | None:
     """The run of a folder: its run.json, of either reader. From read-3a (ADR-038,
-    decision 3) an API run writes run.json too, and the reader's adapter says which."""
+    decision 3) an API run writes run.json too, and the reader's adapter says which. A
+    folder with a kept run's binding file is a kept run (`runs.kept_name`)."""
     path = folder / runsmod.RUN_JSON
     if not path.is_file():
         return None
     made = json.loads(path.read_text(encoding="utf-8"))
-    return Run(folder, made, unit_hashes.adapter_of(made) == "api")
+    return Run(folder, made, unit_hashes.adapter_of(made) == "api",
+               runsmod.kept_name(folder))
 
 
 def find_runs(folders: Iterable[Path]) -> list[Run]:
@@ -199,30 +211,20 @@ def kit_folder(run: Run, kits: dict[str, Path]) -> Path | None:
     return None
 
 
-def cli_failure(made: dict) -> str | None:
-    """The kind of a CLI run that did not pass, by the first that holds; None when it
-    passed."""
-    if made.get("passed"):
+def failure_kind(made: dict) -> str | None:
+    """Why a run record has no score, as a kind of the round's `failed` counts; None when
+    it has one. The rule is `specfirst.harness.runs.no_score`, for either reader (read-3a,
+    ADR-038), so a round leaves out exactly the runs the ledger and `run repeats` leave
+    out: the run's own failure, else the first of `runs.score_reasons`."""
+    reasons = runsmod.score_reasons(made)
+    if not reasons:
         return None
-    held = {
-        "trace": bool(((made.get("inputs") or {}).get("trace") or {}).get("problems")),
-        "canary": bool((made.get("canary") or {}).get("hits")),
-        "tools_changed": bool(made.get("tools_changed")),
-        "task": bool(made.get("task_problems")),
-        "command": bool((made.get("reader") or {}).get("command_problems")),
-        "invalid_output": bool(made.get("problems")) or made.get("valid") is False,
-        "over_budget": bool(made.get("over_budget")),
-    }
-    return next((kind for kind in CLI_FAILURES if held[kind]), "over_budget")
+    code = reasons[0][0]
+    return code[len("failed:"):] if code.startswith("failed:") else code
 
 
 def failure_of(run: Run) -> str | None:
-    if run.api:
-        failed = run.record.get("failure")
-        if failed:
-            return str(failed.get("kind"))
-        return "invalid_output" if apis.no_score(run.record) else None
-    return cli_failure(run.record)
+    return failure_kind(run.record)
 
 
 def line_key(made: dict) -> tuple:
@@ -381,20 +383,20 @@ def module_counts(result, kit, unit: str, outputs_of: dict[str, str]) -> dict:
     return found
 
 
-def provenance_of(made: dict) -> str:
-    """Where a run's answers came from (read-3, issue #40, ADR-038): `provenance.source`,
-    fresh, replayed, stored or none. A record made before read-3 has no field: unknown,
-    never fresh. Its `id` is never read."""
-    held = made.get("provenance")
-    source = held.get("source") if isinstance(held, dict) else held
-    return source if source in PROVENANCE else "unknown"
+def provenance_of(made: dict, kept: str | None = None) -> str:
+    """Where a run's answers came from (read-3, issue #40, ADR-038), as the harness reads
+    it (`runs.provenance`): replayed for a kept run, whatever its record says (K16 of
+    read-3a's review: a kept run is never fresh, nor its call live); else
+    `provenance.source`, fresh, replayed, stored or none. A record made before read-3 has
+    no field: unknown, never fresh. Its `id` is never read."""
+    return runrecord.provenance_of(made, kept)["source"]
 
 
-def cost_counts(made: dict, api: bool) -> dict:
+def cost_counts(made: dict, api: bool, kept: str | None = None) -> dict:
     cost = made.get("cost") or {}
     tokens = cost.get("tokens") or {}
     calls = made.get("calls") or {}
-    provenance = provenance_of(made)
+    provenance = provenance_of(made, kept)
     failed = made.get("failure") or {}
     # What its answers cost when they were made: an API run says it; a CLI run's answers
     # were all made by it.
@@ -582,7 +584,7 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         scope = (made.get("task") or {}).get("units") or []
         if unit not in scope:
             continue
-        _add(total_cost, cost_counts(made, run.api))
+        _add(total_cost, cost_counts(made, run.api, run.kept))
         folder = kit_folder(run, kits)
         if folder is None:
             left["kit_missing"] += 1
@@ -619,14 +621,14 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
             continue
         key = line_key(made)
         line = lines.setdefault(key, {"runs": 0, "failed": {}, "cost": {}})
-        _add(line["cost"], cost_counts(made, run.api))
+        _add(line["cost"], cost_counts(made, run.api, run.kept))
         kind_failed = failure_of(run)
         if kind_failed:
             failed[kind_failed] += 1
             line["failed"][kind_failed] = line["failed"].get(kind_failed, 0) + 1
             continue
         kit, machine, case, result, asked = scorer_of.score(run, folder)
-        fresh_r += made.get("arm") == "R" and provenance_of(made) == "fresh"
+        fresh_r += made.get("arm") == "R" and provenance_of(made, run.kept) == "fresh"
         kits_seen[kit.id] = (str(kit.manifest.get("split")), str(kit.manifest.get("archetype")))
         outputs_of = {str(item["id"]): str(item["unit"])
                       for item in kit.manifest.get("outputs") or []}

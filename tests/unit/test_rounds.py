@@ -404,6 +404,40 @@ def test_runs_left_out_are_counted_by_reason(root, runs_dir, kits_dir, tmp_path)
         rounds.make(root, UNIT, 3, [tmp_path / "in" / "old"])
 
 
+def test_a_round_leaves_out_the_runs_no_score_leaves_out(root, runs_dir, kits_dir, tmp_path):
+    """read-3a (ADR-038): a round leaves out exactly the runs `runs.no_score` leaves out,
+    by the kind of its first reason, so the ledger, `run repeats` and the round count the
+    same runs. Planted on copies of the stub's run of arm R that still say `passed`, which
+    the count before read-1e scored: the isolation probe, a sealed build, a run with no
+    end, a command line without its deny rules. A run whose output files have a problem
+    is scored, as no_score scores it (the count before read-1e left it out). A kept run
+    whose record says fresh is replayed (K16 of read-3a's review): no round of it is fresh."""
+    name = "R-stub-docs"
+    plants = {
+        "probe": lambda m: m.update({"purpose": "probe"}),
+        "sealed": lambda m: m["inputs"].setdefault("trace", {}).update(
+            {"problems": ["planted"]}),
+        "no_end": lambda m: m["end"].update({"result": False}),
+        "command": lambda m: m["reader"].update({"command_problems": ["planted"]}),
+        "output": lambda m: m.update({"passed": False, "valid": False,
+                                      "problems": ["planted"]}),
+        "kept": lambda m: m.update({"provenance": {"source": "fresh", "id": None}}),
+    }
+    for label, change in plants.items():
+        _copy_run(runs_dir, name, tmp_path / "in", change)
+        assert json.loads((tmp_path / "in" / name / runs.RUN_JSON).read_text(
+            encoding="utf-8")).get("passed") is (label != "output"), label
+        (tmp_path / "in" / name).rename(tmp_path / "in" / label)
+    (tmp_path / "in" / "kept" / "binding.json").write_text("{}\n", encoding="utf-8")
+    record = rounds.make(root, UNIT, 4, [tmp_path / "in"], kits_dir).record
+    left = {"command": 1, "no_end": 1, "probe": 1, "sealed": 1}
+    assert record["left_out"]["failed"] == left
+    assert [(line["runs"], line["failed"]) for line in record["lines"]] == [(2, left)]
+    assert record["cost"]["provenance"]["replayed"] == 1
+    assert record["replay_only"] is True
+    assert rounds.content_problems(record) == []
+
+
 def test_a_round_holds_the_runs_of_one_split(root, runs_dir, kits_dir, kit_dir, tmp_path):
     """A copy of the kit that says it is a dev kit, with another ID: a run on it and the
     runs on the train kit are refused together; a sealed round needs its freeze tag."""
@@ -579,14 +613,61 @@ def test_an_api_run_in_run_json_is_read_as_one(tmp_path):
     assert rounds.asks_of(run, units_of) == {("pop.efficacy.rule", "mod-populations")}
 
 
-def test_a_cli_run_that_did_not_pass_has_the_first_kind_that_holds():
-    honest = {"passed": True}
-    assert rounds.cli_failure(honest) is None
-    assert rounds.cli_failure({"passed": False, "over_budget": ["usd"]}) == "over_budget"
-    assert rounds.cli_failure({"passed": False, "over_budget": ["usd"],
-                               "canary": {"hits": ["x"]}}) == "canary"
-    assert rounds.cli_failure({"passed": False, "inputs": {"trace": {"problems": ["x"]}},
-                               "canary": {"hits": ["x"]}}) == "trace"
+def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
+    """read-3a (ADR-038): the kind a round counts is the run's own failure, else the first
+    reason of `runs.score_reasons`; a run has one exactly when `runs.no_score` gives a
+    reason. Each reason planted; every kind is one the content check takes."""
+    read = {"arm": "R", "passed": True, "end": {"result": True}}
+    assert rounds.failure_kind(read) is None
+    planted = {
+        "probe": {**read, "purpose": "probe"},
+        "sealed": {**read, "inputs": {"trace": {"problems": ["x"]}}},
+        "canary": {**read, "canary": {"hits": ["x"]}},
+        "task_folder": {**read, "task_problems": ["x"]},
+        "no_end": {**read, "end": {"result": True, "stopped": True}},
+        "command": {**read, "reader": {"command_problems": ["x"]}},
+        "tools": {**read, "tools_changed": ["x"]},
+        "not_read_back": {"arm": "R", "reader": {"adapter": "api"},
+                          "answers": {"records": []}},
+        "rate_limited": {**read, "reader": {"adapter": "api"},
+                         "failure": {"kind": "rate_limited"}},
+    }
+    for kind, made in planted.items():
+        assert rounds.failure_kind(made) == kind, kind
+        assert runs.no_score(made) is not None and kind in rounds.FAILURES, kind
+    assert set(rounds.NO_SCORE) == {kind for kind in planted if kind != "rate_limited"}
+    # Over its budget a run may be cut short: no_score's words, a run with no end.
+    assert rounds.failure_kind({**read, "over_budget": ["usd"]}) == "no_end"
+    assert rounds.failure_kind({**read, "inputs": {"trace": {"problems": ["x"]}},
+                                "canary": {"hits": ["x"]}}) == "sealed"
+    # A problem of the output files is the scorer's to grade: the run has a score.
+    output = {**read, "passed": False, "valid": False, "problems": ["x"]}
+    assert rounds.failure_kind(output) is None and runs.no_score(output) is None
+    # Arms S and C start no reader: only what reaches every arm leaves them out.
+    assert rounds.failure_kind({"arm": "S", "end": {}}) is None
+
+
+def test_a_kept_run_is_replayed_whatever_its_record_says(tmp_path):
+    """K16 of read-3a's review: a kept run (a folder with its binding file, ADR-017) is
+    replayed, as `runs.provenance` reads it, even when its record says fresh: never fresh,
+    its call never live."""
+    made = {"record_version": 2, "arm": "R", "stage": "C", "kit": {"id": "sfaaaaaa"},
+            "reader": {"model": "claude-opus-5-5"}, "cost": {"usd": 1.25},
+            "provenance": {"source": "fresh", "id": None}, "passed": True}
+    folder = tmp_path / "R-task-0"
+    folder.mkdir()
+    (folder / runs.RUN_JSON).write_text(json.dumps(made), encoding="utf-8")
+    (run,) = rounds.find_runs([folder])
+    assert run.kept is None
+    assert rounds.provenance_of(run.record, run.kept) == "fresh"
+    assert rounds.cost_counts(run.record, run.api, run.kept)["calls"]["live"] == 1
+    (folder / "binding.json").write_text("{}\n", encoding="utf-8")
+    (run,) = rounds.find_runs([folder])
+    assert run.kept == "R-task-0"
+    assert rounds.provenance_of(run.record, run.kept) == "replayed"
+    counted = rounds.cost_counts(run.record, run.api, run.kept)
+    assert counted["calls"]["live"] == 0 and counted["provenance"]["replayed"] == 1
+    assert runs.provenance(folder, run.record)["source"] == "replayed"
 
 
 # ---- counting ------------------------------------------------------------------------------
