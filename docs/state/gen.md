@@ -696,10 +696,15 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   was `test_the_gate_checks_see_their_planted_defects`, which still counted
   three plants of the probe check after 44f40f8 added a fourth (no unit);
   the test now counts four and names the new one; make test 6 on the fix.
-- not mine, for base: `edit/rebuild.py` builds every grid from one event,
-  so a rebuild of an m1 kit's folder would give its AE tables the order of
-  the last grouping resolved (P4 builds through `gold.Workbench`, which has
-  the fix); `gen/layoutcheck.py` reads the slice only.
+- `specfirst rebuild` and `specfirst edit` refuse a kit of m1
+  (`rebuild.m1_refusal`; base, 2026-12-11: m1 kits come with this part):
+  `Rebuilder._tables`, and `score.candidate.Machine._tables` that a
+  rebuild is held to, build every grid from one event, so a table could
+  take another table's column order. The fix (`gold.ordered_for` per
+  layout in both) is the record `i45.per-output-events` of
+  standard/BACKLOG.yaml; it waits, as it may move the scorer's S9 plants
+  on the pilot. `gen/layoutcheck.py` refuses a kit of m1 in its folder
+  (`layoutcheck.m1_refusal`). tests/unit/test_m1_refusals.py, planted.
 - not started: `core_findings.yaml` for the new records, the SME numbers,
   the R7 reviews, the clean clones.
 

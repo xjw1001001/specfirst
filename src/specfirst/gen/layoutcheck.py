@@ -33,7 +33,7 @@ from pathlib import Path
 
 from specfirst.compile import checks, compiler, migration
 from specfirst.compile import house as houses
-from specfirst.gen import gate2, kits
+from specfirst.gen import gate2, kits, scopes
 from specfirst.machine import ars, grid, layout, results
 from specfirst.machine.canonical import read_jsonl
 
@@ -140,9 +140,25 @@ def write_kits(root: Path, folder: Path, numbers: list[int]) -> list[str]:
         return [problem for problem in pool.map(run, numbers) if problem]
 
 
+def m1_refusal(kit_dir: Path, number: int) -> str | None:
+    """Why a kit in the folder of the check is not checked, or None (base, 2026-12-11).
+
+    The check reads one output, the AE summary, of kits of the slice built on version 2
+    (`KIT_PAIR`). A kit of the scope m1 is built on version 3 with four outputs; checked
+    here it would pass or fail on one output of four, so it is refused. The gate gen-2c
+    checks the grids of the kits of m1.
+    """
+    if (kits.read_manifest(kit_dir) or {}).get("scope") != scopes.M1:
+        return None
+    return (f"kit {number}: a kit of the scope {scopes.M1}, not checked: this check compares "
+            f"the {UNIT} of kits of the slice built on {' and '.join(KIT_PAIR)} with its "
+            f"layout v0; the gate gen-2c checks the grids of the kits of m1")
+
+
 def check(root: Path, out: Out, folder: Path | None = None,
           numbers: range = range(1, gate2.COUNT + 1)) -> bool:
-    """Decision 4 of ADR-024 on the kits of the gate gen-2a, and its planted defects."""
+    """Decision 4 of ADR-024 on the kits of the gate gen-2a, and its planted defects; a kit
+    of the scope m1 in `folder` is refused (`m1_refusal`)."""
     scratch = folder is None
     folder = folder or Path(tempfile.mkdtemp(prefix="specfirst-std2c-layout-"))
     try:
@@ -150,6 +166,12 @@ def check(root: Path, out: Out, folder: Path | None = None,
         failed = write_kits(root, folder, missing) if missing else []
         for problem in failed:
             out(problem)
+        refused = [line for number in numbers
+                   if (line := m1_refusal(gate2.kit_folder(folder, number), number))]
+        if refused:
+            for line in refused:
+                out(line)
+            return False
         catalog, house = houses.load_pair(root, *PAIR)
         cells = differing = 0
         first: Kit | None = None

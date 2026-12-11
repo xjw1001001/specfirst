@@ -302,3 +302,67 @@ M tfl.ae.socpt.sort@tfl-ae-soc-pt read ['tfl-ae-soc-pt'] separated applicable pa
 (to come with the gate gen-2c: for each of the ten kits, the decisions with
 a value, the decisions P4 checked, those an output reads, separated,
 applicable, and the builds)
+
+## What reads one output refuses a kit of m1 (base, 2026-12-11)
+
+The column order of the first m1 build was fixed in `gold.show`
+(`gold.ordered_for`), but two other places build every grid of a study
+from one reporting event: `edit/rebuild.py` (`Rebuilder._tables`) and the
+full build a rebuild is held to, `score/candidate.py` (`Machine._tables`).
+On a kit of m1, whose four outputs share the treatment grouping and may
+order its columns by rules of their own, a rebuild would give a table the
+order of another. Base: m1 kits come with this part, so this defect is
+this part's to close, by a refusal with its plant, or by the real fix if
+it is small.
+
+The choice: the refusal. The fix is a few lines in each of the two
+`_tables` (each grid and its cell paths from `gold.ordered_for(event,
+layout, arms)`), and the two have to change together, since `--full` holds
+a rebuild to the full build of `score.candidate`. But a change of the
+scorer's grids may move what it finds on a study whose outputs share the
+grouping (the pilot's tables): the plants S9-sort and S9-sort-build of the
+scorer, and edits of `tfl.columns.arms` of one output in std-3's random
+edits. Those are scores other gates hold, so the fix waits for its own
+check.
+
+- `rebuild.m1_refusal(folder)`: `rebuild.study` refuses the folder of a
+  generated kit whose manifest names the scope m1, before anything is
+  built; `specfirst rebuild` and `specfirst edit` both open a study
+  through it and print the line (`rebuild: FAIL (...)`, `edit: FAIL
+  (...)`). Before this, such a folder failed in the scorer's reader
+  (`score.kit.load`: "not a kit of the slice"), a line that did not say
+  why.
+- `layoutcheck.m1_refusal(kit_dir, number)`: the check "layout v0" of the
+  gate catalog-3 compares the AE summary of the slice kits of gen-2a,
+  built on catalog@2 and open-default@2, with its layout v0. It writes
+  those kits itself; nothing calls it with a folder of m1 kits. A kit of m1
+  in its folder is now refused all the same, since checked there it would
+  pass or fail on one output of four.
+- standard/BACKLOG.yaml: `i45.per-output-events` (issue #45, the edit
+  loop; layer code; open; ADR-048) for the fix of both `_tables`, with
+  what to check when it is made.
+- The scorer reads kits of the slice only (`score.kit.load`), so
+  `specfirst score kit` does not reach an m1 kit.
+
+Each refusal fails its test when planted away (rule R5): a pytest plugin
+of the session (`plant_rb.py`) makes both `m1_refusal` return None.
+
+```
+$ pytest tests/unit/test_m1_refusals.py -q
+5 passed in 5.09s
+$ PYTHONPATH=<scratchpad> pytest -p plant_rb tests/unit/test_m1_refusals.py -q
+FAILED tests/unit/test_m1_refusals.py::test_the_refusal_names_the_scope_and_the_record_of_the_fix
+FAILED tests/unit/test_m1_refusals.py::test_rebuild_refuses_a_kit_of_m1_with_a_clear_line
+FAILED tests/unit/test_m1_refusals.py::test_edit_refuses_a_kit_of_m1_with_a_clear_line
+FAILED tests/unit/test_m1_refusals.py::test_the_layout_check_refuses_a_kit_of_m1_in_its_folder
+4 failed, 1 passed in 4.96s
+$ pytest tests/unit/test_rebuild.py tests/unit/test_edit.py -q
+54 passed in 9.43s
+$ python -c "... backlog.problems(Path('.'))"
+[]
+$ pytest tests/unit/test_versions.py tests/unit/test_catalog4.py tests/unit/test_progress.py -q
+148 passed in 261.21s (0:04:21)
+```
+
+Each test also plants within itself: without the refusal, the same
+folder fails in the reader after it with a line that names no scope.

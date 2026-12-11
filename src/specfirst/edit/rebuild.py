@@ -1181,8 +1181,37 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
     return found
 
 
+# The record of the fix that lifts the refusal of a kit of the scope m1 (`m1_refusal`).
+M1_BACKLOG = "i45.per-output-events"
+
+
+def m1_refusal(folder: Path) -> str | None:
+    """Why the folder of a generated kit is not rebuilt, or None (base, 2026-12-11, ADR-048).
+
+    A kit of the scope m1 has four outputs on one treatment grouping, and each layout may
+    order its columns by a rule of its own (`tfl.columns.arms` by unit). `Rebuilder._tables`
+    builds every grid from one reporting event, whose groups take the order of one layout,
+    so a rebuild would give a table the columns of another table's order; the gold builds
+    each grid from the event in the order of its own layout (`gold.ordered_for`). Until
+    the rebuild does too (standard/BACKLOG.yaml, `M1_BACKLOG`), `rebuild` and `edit` refuse
+    such a kit rather than diff a wrong build. A kit of the slice has one output.
+    """
+    from specfirst.gen import kits as genkits
+    from specfirst.gen import scopes
+
+    manifest = genkits.read_manifest(folder) or {}
+    if manifest.get("scope") != scopes.M1:
+        return None
+    return (f"{folder.name}: a kit of the scope {scopes.M1}, not rebuilt: its outputs share "
+            f"the treatment grouping, each layout with its own column order, and a rebuild "
+            f"builds every grid from one event, so a table could take another table's order "
+            f"(standard/BACKLOG.yaml {M1_BACKLOG}); rebuild and edit take {PILOT}, sep01 and "
+            f"the kits of the slice")
+
+
 def study(root: Path, name: str, machine: Machine | None = None) -> Study:
-    """`cdiscpilot01`, `sep01`, or the folder of a generated kit (its visible data)."""
+    """`cdiscpilot01`, `sep01`, or the folder of a generated kit (its visible data); a kit
+    of the scope m1 is refused (`m1_refusal`)."""
     from specfirst.gen import separate
 
     if name == PILOT:
@@ -1204,6 +1233,9 @@ def study(root: Path, name: str, machine: Machine | None = None) -> Study:
     folder = Path(name)
     if not (folder / "kit.yaml").is_file():
         raise RebuildError(f"{name}: neither {PILOT}, sep01 nor the folder of a generated kit")
+    refused = m1_refusal(folder)
+    if refused:
+        raise RebuildError(refused)
     from specfirst.score import kit as kitscore
 
     kit = kitscore.load(folder)

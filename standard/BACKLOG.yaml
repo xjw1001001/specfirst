@@ -381,6 +381,10 @@ records:
   - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
      kind: add a reading rule, status: waits, for: the next catalog version (i23.table-variants), adr: ADR-033,
      reason: "issue #38, item 4: plan a repeat of an output at another data cut only when the documents name it; ADR-033 scores the plan and writes no rule for the reader (What it does not do)"}
+  # #45 the edit loop (ADR-028) on the kits of the scope m1 (ADR-048, gen-2c)
+  - {id: i45.per-output-events, issue: 45, layer: code, target: "specfirst.edit.rebuild (Rebuilder._tables) and specfirst.score.candidate (Machine._tables)",
+     kind: fix the build of a grid, status: open, adr: ADR-048,
+     reason: "the outputs of a kit of m1 share one treatment grouping and each layout may order its columns by its own rule (tfl.columns.arms by unit); both build every grid from one event, whose groups take the order of the last layout resolved, so a table can take another table's column order. The fix builds each grid and its cell paths from gold.ordered_for(event, layout, arms), as gold.show does since 116dd74; the two change together, since a rebuild is held to the full build of score.candidate. Until then rebuild and edit refuse a kit of m1 (rebuild.m1_refusal), and the scorer reads kits of the slice only. Check with the fix what it moves on a study whose outputs share the grouping (the pilot): the plants S9-sort and S9-sort-build and edits of tfl.columns.arms of one output"}
   # ADR-042 (real-6): what the catalog lacks, found with the reproduction kit
   # pharmaverse-generic. pharmaverseadam 1.4.0 (commit c7d3881) holds datasets of
   # therapeutic groups no entry of catalog@3 reaches; each record names the
