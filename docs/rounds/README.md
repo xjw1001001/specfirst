@@ -28,3 +28,10 @@ schema standard/schemas/round.schema.json, `specfirst/round@0`).
 - A line is a set of runs that pair (ADR-031, decision 3). The sets `person`
   and `extra` are lines of their own, and what they give by design is counted
   in `given`, not in `reading` (ADR-031, point D, Q3).
+- A line reads as one path (ADR-046, decision 5), on the visible data and on
+  the twin: decisions right, ADaM printed (`build.<dataset>.adam`: the values
+  of the kit's gold ADaM by layer, printed, used and conformance; the last
+  credited to no one), results (`ard`), cells, outputs by verdict
+  (`verdicts`; the parts and the plan beside them, ADR-033), and the units on
+  the path with their hashes (`conditions.path`). `specfirst round show FILE`
+  prints these rows.

@@ -31,7 +31,10 @@ reader adapter and model. Before that, in this order, a run is left out and coun
     kit_missing     its kit is not found
     kit_differs     its kit's kit.yaml is not the one the run read (SHA-256)
     set_unknown     the record names no input selection (a record of version 1)
-    not_current     its hash of the unit, `core` or `machine` is not the checkout's
+    not_current     its hash of the unit, `core` or `machine` is not the checkout's; or
+                    it holds a hash of a unit on the path (`conditions.path`) that is
+                    not the checkout's (a unit outside its task's scope, of which it
+                    holds no hash, was not given to the reader)
     failed          it has no score, as `specfirst.harness.runs.no_score` decides for
                     either reader (read-3a, ADR-038), by kind: the run's own failure (an
                     API run's, ADR-037, decision 10), else the first reason no_score gives
@@ -58,8 +61,15 @@ The scores of a unit's line (PLAN.md section 9):
                 (found by mutation on the kit). They are counted apart, never in the
                 reading of their line
     build       visible and twin: outputs in gold, produced, strict, lenient, waiting;
-                gold cells right of the three denominators (ADR-005, decision 4). A table
-                family has the outputs of its family, a module every output of the scope
+                gold cells right of the three denominators (ADR-005, decision 4); the
+                parts of the outputs produced and the outputs by verdict (`parts`,
+                `verdicts`; ADR-033, decision 6); the plan by variant ID (`planning`;
+                ADR-033, decision 4: the runs whose plan can be read). A table family has
+                the outputs of its family, a module every output of the scope. And of
+                the kit: the values of gold ADaM by layer (`adam`: printed, used,
+                conformance, each {right, of}; waiting; `core` null) and the gold ARD
+                rows right (`ard`, with the candidate's extra rows) (ADR-046,
+                decisions 1 to 3; specfirst.score.layers)
     module      for a module, the outputs its decisions reach (the kit's identifiability
                 matrix: an output that reads one of them), their gold cells, and the wrong
                 cells whose confirmed owner is one of its decisions
@@ -75,13 +85,22 @@ The scores of a unit's line (PLAN.md section 9):
                 none for arms S and C and the stub; unknown for a record before read-3;
                 replayed for a kept run, whatever its record says: `runs.provenance`)
 
-`replay_only` is true when no scored run of arm R is fresh.
+`replay_only` is true when no scored run of arm R is fresh. `conditions.path` names each
+unit whose decisions an element on the path of a gold cell of the unit reaches, over the
+round's kits, with its hash in the checkout (ADR-046, decision 5; `path_of_units`).
 
-Places named and left empty until the part that fills them is on main: `parts`,
-`verdicts`, `planning` (ADR-033, score-parts), `review` (ADR-029, catalog4),
-`pilot_p2` (the pilot's own reproduction), `seen` (issue #37, exam: {seen, of} per line,
-from `specfirst.gen.splits.seen_count`). `content_problems` is the content check as site
-(issue #48) and exam (issue #57) call it on a record they keep.
+One end-to-end row per line (ADR-046, decision 5), on the visible data and on the twin:
+decisions right, ADaM printed, results, cells, outputs by verdict, units on the path;
+
+    specfirst round show FILE...
+
+prints them (`rows`).
+
+Places named and left empty until the part that fills them is on main: `review`
+(ADR-029, catalog4), `pilot_p2` (the pilot's own reproduction), `seen` (issue #37,
+exam: {seen, of} per line, from `specfirst.gen.splits.seen_count`). `content_problems`
+is the content check as site (issue #48) and exam (issue #57) call it on a record they
+keep.
 """
 
 from __future__ import annotations
@@ -101,6 +120,7 @@ from specfirst.harness import runs as runsmod
 from specfirst.harness import task as tasks
 from specfirst.harness import units as unit_hashes
 from specfirst.machine.canonical import sha256_file
+from specfirst.score import parts as partsmod
 
 SCHEMA = "specfirst/round@0"  # standard/schemas/round.schema.json
 FOLDER = ("docs", "rounds")
@@ -269,14 +289,17 @@ def _empty_build() -> dict:
     return {"outputs": {"gold": 0, "produced": 0, "strict": 0, "lenient": 0, "waiting": 0,
                         "extra": 0},
             "cells": {"right": 0, "shared_rows": 0, "produced": 0, "of": 0},
-            "parts": None, "verdicts": None, "planning": None}
+            "parts": None, "verdicts": None, "planning": None, "adam": None, "ard": None}
 
 
 def _add(into: dict, more: dict) -> None:
-    """Add the integers of `more` into `into`, key by key; None stays None."""
+    """Add the integers of `more` into `into`, key by key. A None adds nothing: it stays
+    None until a count comes, and a count stays when a None comes."""
     for key, value in more.items():
         if isinstance(value, dict):
-            _add(into.setdefault(key, {}), value)
+            if into.get(key) is None:
+                into[key] = {}
+            _add(into[key], value)
         elif isinstance(value, bool) or value is None:
             into.setdefault(key, value)
         elif isinstance(value, int):
@@ -316,8 +339,37 @@ def build_counts(score, outputs: set[str] | None, extra_units: dict[str, str],
         "shared_rows": sum(output.shared_row_cells for output in made),
         "produced": sum(output.gold_cells for output in made),
         "of": sum(output.gold_cells for output in kept)})
+    found["parts"] = {name: {"gold": part.gold, "identical": part.identical,
+                             "accepted": part.accepted_items, "differs": part.differs,
+                             "extra": part.extra}
+                      for name, part in partsmod.total(output.parts for output in made).items()}
+    verdicts = Counter(output.verdict for output in kept)
+    found["verdicts"] = {verdict: verdicts[verdict] for verdict in partsmod.VERDICTS}
+    found["planning"] = planning_counts(score.planning, unit)
     found["pending"] = sum(len(output.pending) for output in kept)
     return found
+
+
+def planning_counts(planning, unit: str | None) -> dict | None:
+    """The plan of one build as counts (ADR-033, decision 4): the outputs of gold, those
+    planned, those both have, and the missing and extra outputs by the axis they differ
+    on. A table family counts the outputs of its own family (a variant's family is its
+    unit); a module every output. None: the plan was not read (the decisions do not
+    compile), and the line counts the plans that were."""
+    from specfirst import outputid
+
+    if planning is None:
+        return None
+    if unit is not None:
+        planning = outputid.Planning(
+            tuple(one for one in planning.gold if one.family == unit),
+            tuple(one for one in planning.planned if one.family == unit))
+    return {"gold": len(planning.gold), "planned": len(planning.planned),
+            "matched": len(planning.matched),
+            "missing_by_axis": {axis: len(names)
+                                for axis, names in sorted(planning.missing_by_axis().items())},
+            "extra_by_axis": {axis: len(names)
+                              for axis, names in sorted(planning.extra_by_axis().items())}}
 
 
 Given = set[tuple[str, str | None]]  # (decision, unit); no unit: given for every unit
@@ -475,7 +527,7 @@ class Scorer:
         result = scorer.run(machine, case, outputs.read(out, "decisions.jsonl"),
                             arm=str(run.record.get("arm")), asked=asked,
                             unmapped=unmapped_keys(outputs.read(out, "unmapped.jsonl")),
-                            prove=self.prove)
+                            prove=self.prove, layers=True)
         return kit, machine, case, result, asked
 
     def shell_given(self, kit, machine, case) -> Given:
@@ -554,6 +606,39 @@ def conditions(root: Path, unit: str) -> dict:
             "house": house.label if house else None}
 
 
+def path_of_units(root: Path, scorer_of: Scorer, unit: str, kind: str,
+                  runs: list[tuple[Run, Path]]) -> dict[str, str]:
+    """`conditions.path` (ADR-046, decision 5): each unit whose decisions an element on the
+    path of a gold cell of the round's unit reaches, with its hash in the checkout, sorted.
+    Over the kits of the runs and the stages they read, on both datasets: the cells of a
+    table family's own outputs, of every output for a module (`layers.on_path`)."""
+    from specfirst.score import kit as kitscore
+    from specfirst.score import layers, scorer
+
+    reached: set[str] = set()
+    done: set[tuple[str, str]] = set()
+    for run, folder in runs:
+        stage = str(run.record.get("stage") or "C")
+        if (str(folder.resolve()), stage) in done:
+            continue
+        done.add((str(folder.resolve()), stage))
+        kit, machine = scorer_of.kit(folder)
+        case = kitscore.case(kit, machine.catalog, stage)
+        compiled = machine.compile(case.gold_vector())
+        if isinstance(compiled, str):
+            raise RoundError("a kit's gold decisions do not compile: the kit or the scorer "
+                             "is wrong, no round")
+        outputs = None if kind == "module" else {
+            str(item["id"]) for item in kit.manifest.get("outputs") or []
+            if str(item.get("unit")) == unit}
+        for name in DATASETS:
+            _, gold = scorer.staged(machine, case, name)
+            reached |= {key[1] for key in layers.on_path(gold, compiled.binds,
+                                                         compiled.layout_binds, outputs)}
+    catalog, house = unit_hashes.pair(root)
+    return {name: unit_hashes.unit_hash(root, name, catalog, house) for name in sorted(reached)}
+
+
 def make(root: Path, unit: str, number: int, folders: Iterable[Path],
          kits_dir: Path | None = None, freeze: str | None = None, *,
          kit_sets: str | None = None) -> Made:
@@ -579,6 +664,7 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
     fresh_r = 0  # scored runs of arm R whose answers were fresh
     # Every kit folder the round names: what the content check holds the record against.
     known: dict[str, Path] = {str(path.resolve()): path for path in kits.values()}
+    current: list[tuple[Run, Path]] = []  # the runs with the checkout's own hashes
     for run in find_runs(folders):
         made = run.record
         scope = (made.get("task") or {}).get("units") or []
@@ -619,6 +705,14 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
                 or made.get(unit_hashes.MACHINE) != held["machine"]):
             left["not_current"] += 1
             continue
+        current.append((run, folder))
+    units_on_path = path_of_units(root, scorer_of, unit, kind, current)
+    for run, folder in current:
+        made = run.record
+        if any(name in (made.get("units") or {}) and made["units"][name] != value
+               for name, value in units_on_path.items()):
+            left["not_current"] += 1  # a unit on the path changed since the run
+            continue
         key = line_key(made)
         line = lines.setdefault(key, {"runs": 0, "failed": {}, "cost": {}})
         _add(line["cost"], cost_counts(made, run.api, run.kept))
@@ -640,6 +734,8 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         builds = {name: build_counts(result.builds[name], family, outputs_of,
                                      None if kind == "module" else unit)
                   for name in DATASETS}
+        for name in DATASETS:  # ADaM by layer and the results, of the kit (ADR-046, 1 to 3)
+            builds[name].update(result.layers[name])
         pending = sum(builds[name].pop("pending") for name in DATASETS)
         counted = {"runs": 1, "reading": reading, "build": builds,
                    "not_scored": {"pending": pending,
@@ -674,7 +770,7 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         raise RoundError(f"no run of {unit} has its kit: a round has a split, no record")
     split = next(iter(splits.values()))
     held = {**held, "split": split, "freeze": freeze or None,
-            "kit_sets": None if split == TRAIN else kit_sets}
+            "kit_sets": None if split == TRAIN else kit_sets, "path": units_on_path}
     left_out = {**dict(left), "failed": dict(sorted(failed.items())),
                 "kits_without_run": (sum(1 for ident, path in kits.items()
                                          if ident not in kits_seen and str(
@@ -850,6 +946,42 @@ def summary(record: dict) -> list[str]:
     return shown
 
 
+def _of(item: dict | None) -> str:
+    return f"{item['right']}/{item['of']}" if item else "-"
+
+
+def rows(record: dict) -> list[str]:
+    """One end-to-end row per line, on the visible data and on the twin (ADR-046, decision
+    5): decisions right (value right, of the decisions scored), ADaM printed, results
+    (with the candidate's extra rows), cells (of all gold cells), outputs by verdict; then
+    the units on the path with the first twelve digits of their hash."""
+    shown = [f"round {record['round']:03d} of {record['unit']} ({record['kind']}), "
+             f"{record['conditions']['split']}: one end-to-end row per line"]
+    for line in record["lines"]:
+        shown.append(f"  {line['selection']} {line['arm']} {line['stage']} {line['condition']} "
+                     f"{line['adapter']} {line['model'] or '-'}: runs {line['runs']}")
+        if not line["build"]:
+            shown.append("    no run scored")
+            continue
+        values = [row["value"] for row in (line["reading"] or {}).get("by_class", {}).values()]
+        decided = {"right": sum(v["right"] for v in values), "of": sum(v["of"] for v in values)}
+        for name in DATASETS:
+            build = line["build"][name]
+            verdicts = build.get("verdicts") or {}
+            ard = build.get("ard")
+            shown.append(
+                f"    {name:<7}  decisions {_of(decided)}  ADaM printed "
+                f"{_of((build.get('adam') or {}).get('printed'))}  results {_of(ard)}"
+                + (f" (+{ard['extra']})" if ard and ard["extra"] else "")
+                + f"  cells {_of(build['cells'])}  outputs "
+                + (", ".join(f"{verdict} {verdicts.get(verdict, 0)}"
+                             for verdict in partsmod.VERDICTS) if verdicts else "-"))
+    path = record["conditions"].get("path") or {}
+    shown.append("  units on the path: " + (", ".join(
+        f"{name} {value[:12]}" for name, value in sorted(path.items())) or "none"))
+    return shown
+
+
 def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> int:
     import argparse
 
@@ -877,7 +1009,28 @@ def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> in
                       "lists and the history of git")
     p_check.add_argument("--ledger", type=Path,
                          help="also hold the ledger of kit sets to the committed rounds")
+    p_show = actions.add_parser(
+        "show", help="print one end-to-end row per line of round records (ADR-046)")
+    p_show.add_argument("files", type=Path, nargs="+", help="round record files")
     args = parser.parse_args(argv)
+    if args.action == "show":
+        failed = 0
+        for path in args.files:
+            try:
+                record = json.loads(path.read_text(encoding="ascii"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+                echo(f"round show: {path.name}: not a round record ({type(error).__name__})")
+                failed += 1
+                continue
+            found = roundcheck.problems(root, record, strict=False)
+            if found:  # what the check refuses is never printed
+                echo(f"round show: {path.name}: the content check refuses it "
+                     f"({len(found)} problems; specfirst round check)")
+                failed += 1
+                continue
+            for line in rows(record):
+                echo(line)
+        return 1 if failed else 0
     if args.action == "check":
         found = roundcheck.committed_problems(root)
         if args.ledger is not None:

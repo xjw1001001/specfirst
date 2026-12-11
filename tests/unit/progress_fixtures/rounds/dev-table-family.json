@@ -21,6 +21,10 @@
   "house": "open-default@3",
   "kit_sets": "ledger",
   "machine": "3333333333333333333333333333333333333333333333333333333333333333",
+  "path": {
+   "mod-populations": "5555555555555555555555555555555555555555555555555555555555555555",
+   "tfl-ae-summary": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
   "specfirst": "0.0.0",
   "split": "dev",
   "unit": "1111111111111111111111111111111111111111111111111111111111111111"
@@ -76,6 +80,27 @@
    "arm": "C",
    "build": {
     "twin": {
+     "adam": {
+      "conformance": {
+       "of": 2400,
+       "right": 2400
+      },
+      "core": null,
+      "printed": {
+       "of": 1200,
+       "right": 1180
+      },
+      "used": {
+       "of": 300,
+       "right": 300
+      },
+      "waiting": 0
+     },
+     "ard": {
+      "extra": 0,
+      "of": 400,
+      "right": 390
+     },
      "cells": {
       "of": 400,
       "produced": 400,
@@ -95,6 +120,27 @@
      "verdicts": null
     },
     "visible": {
+     "adam": {
+      "conformance": {
+       "of": 2400,
+       "right": 2400
+      },
+      "core": null,
+      "printed": {
+       "of": 1200,
+       "right": 1180
+      },
+      "used": {
+       "of": 300,
+       "right": 300
+      },
+      "waiting": 0
+     },
+     "ard": {
+      "extra": 0,
+      "of": 400,
+      "right": 390
+     },
      "cells": {
       "of": 400,
       "produced": 400,
@@ -235,6 +281,27 @@
    "arm": "R",
    "build": {
     "twin": {
+     "adam": {
+      "conformance": {
+       "of": 2400,
+       "right": 2400
+      },
+      "core": null,
+      "printed": {
+       "of": 1200,
+       "right": 1180
+      },
+      "used": {
+       "of": 300,
+       "right": 300
+      },
+      "waiting": 0
+     },
+     "ard": {
+      "extra": 0,
+      "of": 400,
+      "right": 390
+     },
      "cells": {
       "of": 400,
       "produced": 400,
@@ -254,6 +321,27 @@
      "verdicts": null
     },
     "visible": {
+     "adam": {
+      "conformance": {
+       "of": 2400,
+       "right": 2400
+      },
+      "core": null,
+      "printed": {
+       "of": 1200,
+       "right": 1180
+      },
+      "used": {
+       "of": 300,
+       "right": 300
+      },
+      "waiting": 0
+     },
+     "ard": {
+      "extra": 0,
+      "of": 400,
+      "right": 390
+     },
      "cells": {
       "of": 400,
       "produced": 400,
@@ -397,6 +485,27 @@
    "arm": "R",
    "build": {
     "twin": {
+     "adam": {
+      "conformance": {
+       "of": 2400,
+       "right": 2400
+      },
+      "core": null,
+      "printed": {
+       "of": 1200,
+       "right": 1180
+      },
+      "used": {
+       "of": 300,
+       "right": 300
+      },
+      "waiting": 0
+     },
+     "ard": {
+      "extra": 0,
+      "of": 400,
+      "right": 390
+     },
      "cells": {
       "of": 400,
       "produced": 400,
@@ -416,6 +525,27 @@
      "verdicts": null
     },
     "visible": {
+     "adam": {
+      "conformance": {
+       "of": 2400,
+       "right": 2400
+      },
+      "core": null,
+      "printed": {
+       "of": 1200,
+       "right": 1180
+      },
+      "used": {
+       "of": 300,
+       "right": 300
+      },
+      "waiting": 0
+     },
+     "ard": {
+      "extra": 0,
+      "of": 400,
+      "right": 390
+     },
      "cells": {
       "of": 400,
       "produced": 400,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from specfirst.score import attribute
+from specfirst.score import layers as layersmod
 from specfirst.score.reading import DIMENSIONS, Rate, Reading
 from specfirst.score.scorer import Result
 
@@ -103,6 +104,8 @@ def lines(result: Result, provenance: str | None = None) -> list[str]:
     said.append("build score:")
     for score in result.builds.values():
         said += ["  " + line for line in score.lines()]
+    if result.layers:  # asked of the scorer (ADR-046): ADaM by layer and the results
+        said.append(f"  by layer: {layersmod.text(result.layers)}")
     for name in result.builds:
         said += owner_lines(name, result.owners[name], result.axes[name])
     if result.silent:

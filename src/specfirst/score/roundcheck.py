@@ -283,6 +283,8 @@ def _place_problems(record: dict, names: Labels, catalog_kinds: dict[str, str]) 
         found.append("conditions/catalog: not a catalog label of standard/versions.yaml")
     if held.get("house") is not None and held.get("house") not in names.houses:
         found.append("conditions/house: not a house label of standard/versions.yaml")
+    if any(name not in names.units for name in (held.get("path") or {})):
+        found.append("conditions/path: a key is no unit of a catalog")
     for number, line in enumerate(record.get("lines") or []):
         if line.get("selection") not in names.selections:
             found.append(f"lines/{number}/selection: not a selection of the input sets")
@@ -378,7 +380,17 @@ def problems(root: Path, record: dict, secrets: Secrets | None = None,
         if isinstance(held.get("specfirst"), str) and re.match(
                 r"^[0-9]+\.[0-9]+\.[0-9]+$", held["specfirst"]):
             allowed = allowed | {held["specfirst"]}
-    catalog, _ = unit_hashes.pair(root)
+    catalog, house = unit_hashes.pair(root)
+    on_path = held.get("path") if isinstance(held.get("path"), dict) else {}
+    if strict:  # the units on the path with their hashes now (ADR-046, decision 5)
+        for name in sorted(set(on_path) & set(catalog.units)):
+            now_hash = unit_hashes.unit_hash(root, name, catalog, house)
+            hashes.add(now_hash)
+            if on_path[name] != now_hash:
+                found.append(f"conditions/path/{name}: not that of the checkout now")
+    else:
+        hashes |= {value for value in on_path.values()
+                   if isinstance(value, str) and HEX64.match(value)}
     kinds = {name: str(unit.kind) for name, unit in catalog.units.items()}
     try:
         found += _place_problems(record, names, kinds)

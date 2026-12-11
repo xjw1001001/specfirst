@@ -108,6 +108,45 @@ def mark(gold: Build, binds: dict[Key, list[str]]) -> dict[str, str]:
                      "used" if column in used else "conformance") for column in columns}
 
 
+def on_path(gold: Build, binds: dict[Key, list[str]], layout_binds: dict[Key, list[str]],
+            outputs: set[str] | None = None) -> set[Key]:
+    """The decisions that an element on the path of a gold cell reaches (ADR-046,
+    decision 5), over the cells of the outputs named (None: every output of the build).
+
+    The elements on the path of a cell: the output itself (`ars:<output>`); each analysis
+    behind the cell with what it names (its analysis set, data subset, method and
+    groupings: `attribute.analysis_parts`); the ADaM columns those analyses read, in any
+    role, with every column they derive from and the working columns of each; and each
+    part of the layout of the output's unit. A decision reaches one when the compile
+    of the gold vector lists it in what the decision binds (`binds`, `layout_binds`).
+    """
+    from specfirst.gen import display
+    from specfirst.score.attribute import analysis_parts
+
+    event = ars.index(gold.ars) if gold.ars else None
+    shown = [name for name in sorted(gold.grids) if outputs is None or name in outputs]
+    analyses: set[str] = set()
+    for name in shown:
+        for row in gold.grids[name].get("rows") or []:
+            for cell in row.get("cells") or []:
+                path = gold.paths.get(cell.get("id"))
+                if path is not None:
+                    analyses.update(path.analyses)
+    elements = {f"ars:{name}" for name in shown}
+    for analysis in sorted(analyses):
+        elements |= set(analysis_parts(event, analysis))
+    for column in _closure(_read(event, analyses), _derives(gold.edges)):
+        dataset = column.rsplit(".", 1)[0]
+        elements.add(column)
+        elements |= {f"{dataset}.{name}" for name in gold.through.get(column, [])}
+    layouts = {f"layout:{unit}" for unit, layout in gold.layouts.items()
+               if display.output_id(layout) in shown}
+    found = {key for key, bound in binds.items() if elements.intersection(bound)}
+    found |= {key for key, bound in layout_binds.items()
+              if any(part.split("/", 1)[0] in layouts for part in bound)}
+    return found
+
+
 def _records(table, keys: list[str]) -> dict[tuple, dict] | None:
     """The records of an Arrow table by key; None when the key is not one."""
     rows = table.to_pylist()
@@ -138,6 +177,23 @@ def values(gold: dict, candidate: dict) -> dict[str, tuple[int, int]]:
                         if same_number(row[column], theirs[key][column]))
             found[f"adam:{name}.{column}"] = (right, every)
     return found
+
+
+def text(shares: dict[str, dict]) -> str:
+    """The shares of `score` per dataset in one line: ADaM's values by layer, then the
+    results (ADR-046, decisions 2 and 3: the conformance layer is credited to no one)."""
+    said = []
+    for name, found in shares.items():
+        adam, ard = found["adam"], found["ard"]
+        said.append(
+            f"{name}: ADaM printed {adam['printed']['right']} of {adam['printed']['of']}, used "
+            f"{adam['used']['right']} of {adam['used']['of']}, conformance "
+            f"{adam['conformance']['right']} of {adam['conformance']['of']} (credited to no "
+            "one; no CORE rules for ADaMIG)"
+            + (f", waiting {adam['waiting']}" if adam["waiting"] else "")
+            + f"; results {ard['right']} of {ard['of']}"
+            + (f", {ard['extra']} more" if ard["extra"] else ""))
+    return "; ".join(said)
 
 
 def _analysis_of(row_id: str) -> str:

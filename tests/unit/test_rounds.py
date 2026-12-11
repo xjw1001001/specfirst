@@ -17,9 +17,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from specfirst import outputid
 from specfirst.gen import kits as genkits
 from specfirst.harness import adapter, canary, gate, record, runs
 from specfirst.harness import task as tasks
+from specfirst.harness import units as unit_hashes
 from specfirst.machine.canonical import sha256_file
 from specfirst.score import roundcheck, rounds
 
@@ -137,6 +139,126 @@ def test_a_module_has_the_outputs_it_reaches_and_the_cells_its_decisions_own(roo
     assert twin["outputs"] == 1 and twin["cells"] == alone["build"]["twin"]["cells"]["of"]
     assert 0 <= twin["owned"] <= twin["cells"] - alone["build"]["twin"]["cells"]["right"]
     assert _line(record, "C")["module"]["twin"]["owned"] == 0
+
+
+# ---- one end-to-end row per line (ADR-046, decisions 1 to 6; ADR-033's parts and plan) ------
+
+
+def test_a_line_reads_as_one_path_on_both_datasets(root, made):
+    """Arm C and a reader that reads gold right: every layer of ADaM, the results, the
+    outputs by verdict and the plan are all right on both datasets; arm S is counted on
+    the same keys; the units on the path are named with their hashes now."""
+    record = made.record
+    control, reader, alone = (_line(record, arm) for arm in ("C", "R", "S"))
+    for line in (control, reader):
+        for name in rounds.DATASETS:
+            build = line["build"][name]
+            adam, ard = build["adam"], build["ard"]
+            for layer in ("printed", "used", "conformance"):
+                assert adam[layer]["right"] == adam[layer]["of"], (name, layer)
+            assert adam["printed"]["of"] > 0 and adam["waiting"] == 0 and adam["core"] is None
+            assert ard["right"] == ard["of"] > 0 and ard["extra"] == 0
+            assert build["verdicts"] == {"identical": build["outputs"]["gold"], "accepted": 0,
+                                         "differs": 0}
+            cells = build["parts"]["cells"]
+            assert cells["identical"] == cells["gold"] > 0 and cells["differs"] == 0
+            assert build["planning"] == {"gold": 1, "planned": 1, "matched": 1,
+                                         "missing_by_axis": {}, "extra_by_axis": {}}
+    for name in rounds.DATASETS:
+        build = alone["build"][name]
+        assert all(0 <= build["adam"][layer]["right"] <= build["adam"][layer]["of"]
+                   for layer in ("printed", "used", "conformance"))
+        assert sum(build["verdicts"].values()) == build["outputs"]["gold"]
+    path = record["conditions"]["path"]
+    assert UNIT in path and any(name.startswith("mod-") for name in path)
+    assert path == {name: unit_hashes.unit_hash(root, name) for name in path}
+    shown = rounds.rows(record)
+    assert shown[0].startswith(f"round 001 of {UNIT} (table_family), train")
+    assert sum("ADaM printed" in line for line in shown) == 2 * len(record["lines"])
+    assert shown[-1].startswith("  units on the path: ") and UNIT in shown[-1]
+
+
+def test_a_run_holding_another_hash_of_a_unit_on_the_path_is_not_current(root, runs_dir,
+                                                                         kits_dir, tmp_path):
+    """ADR-046, decision 5: a run is left out when its record holds a hash of a unit on the
+    path that is not the checkout's; a run that holds no hash of that unit (the unit was not
+    in its task's scope) and one with another hash of a unit off the path are scored."""
+    path = rounds.make(root, UNIT, 1, [runs_dir], kits_dir).record["conditions"]["path"]
+    module = next(name for name in sorted(path) if name != UNIT)
+    held = json.loads((runs_dir / "R-stub-docs" / runs.RUN_JSON).read_text(encoding="utf-8"))
+    off_path = sorted(set(held["units"]) - set(path))
+
+    def other_hash(made: dict) -> None:
+        made["units"][module] = "0" * 64
+
+    def no_hash(made: dict) -> None:
+        made["units"].pop(module, None)
+
+    def other_off_path(made: dict) -> None:
+        made["units"][off_path[0] if off_path else module] = "0" * 64
+
+    for change, left in ((other_hash, 1), (no_hash, 0)) + (
+            ((other_off_path, 0),) if off_path else ()):
+        folder = tmp_path / change.__name__
+        _copy_run(runs_dir, "R-stub-docs", folder, change)
+        record = rounds.make(root, UNIT, 1, [folder], kits_dir).record
+        assert record["left_out"]["not_current"] == left, change.__name__
+        assert sum(line["runs"] for line in record["lines"]) == 1 - left, change.__name__
+
+
+def test_the_content_check_holds_the_units_on_the_path(root, made):
+    record = made.record
+    planted = copy.deepcopy(record)
+    name = next(iter(planted["conditions"]["path"]))
+    planted["conditions"]["path"][name] = "a" * 64
+    found = roundcheck.problems(root, planted, roundcheck.secrets_of(root, made.kit_folders))
+    assert f"conditions/path/{name}: not that of the checkout now" in found
+    assert rounds.content_problems(planted) == []  # a committed record: its hash by its form
+    planted = copy.deepcopy(record)
+    planted["conditions"]["path"]["no-such-unit"] = "a" * 64
+    found = rounds.content_problems(planted)
+    assert "conditions/path: a key is no unit of a catalog" in found
+    assert not any("no-such-unit" in problem for problem in found)
+    planted["conditions"]["path"] = {name: "A" * 64}
+    assert any(problem.startswith("schema: conditions/path/")
+               for problem in rounds.content_problems(planted))
+
+
+def test_the_plan_of_a_table_family_counts_its_own_family():
+    gold = (outputid.variant("tfl-ae-summary"), outputid.variant("tfl-demographics"))
+    planned = (outputid.variant("tfl-ae-summary", {"population": "itt"}),
+               outputid.variant("tfl-demographics"))
+    planning = outputid.plan(gold, planned)
+    assert rounds.planning_counts(planning, "tfl-ae-summary") == {
+        "gold": 1, "planned": 1, "matched": 0, "missing_by_axis": {"population": 1},
+        "extra_by_axis": {"population": 1}}
+    assert rounds.planning_counts(planning, None)["matched"] == 1  # a module: every output
+    assert rounds.planning_counts(None, "tfl-ae-summary") is None
+
+
+def test_a_count_that_is_none_adds_nothing_and_takes_the_first_count():
+    line: dict = {}
+    rounds._add(line, {"planning": None, "verdicts": {"identical": 1}})
+    rounds._add(line, {"planning": {"gold": 1, "missing_by_axis": {}}, "verdicts": None})
+    rounds._add(line, {"planning": {"gold": 2, "missing_by_axis": {"cut": 1}},
+                       "verdicts": {"identical": 2}})
+    assert line == {"planning": {"gold": 3, "missing_by_axis": {"cut": 1}},
+                    "verdicts": {"identical": 3}}
+
+
+def test_round_show_prints_the_rows_and_never_a_refused_record(root, made, kit_dir, tmp_path):
+    written = rounds.write(root, made, tmp_path)
+    said: list[str] = []
+    assert rounds.main(root, ["show", str(written)], said.append) == 0
+    assert said == rounds.rows(made.record)
+    planted = copy.deepcopy(made.record)
+    planted["unit_note"] = _decision_id(kit_dir)
+    refused = tmp_path / "refused.json"
+    refused.write_text(json.dumps(planted), encoding="ascii")
+    said = []
+    assert rounds.main(root, ["show", str(refused)], said.append) == 1
+    assert len(said) == 1 and "the content check refuses it" in said[0]
+    assert _decision_id(kit_dir) not in said[0]
 
 
 # ---- the content check: every refused kind, planted (rule R5) ------------------------------

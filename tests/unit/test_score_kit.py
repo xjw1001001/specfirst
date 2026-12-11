@@ -19,7 +19,7 @@ import pytest
 
 from specfirst.gen import decisions
 from specfirst.gen import kits as genkits
-from specfirst.score import attribute, command, defects, report, scorer
+from specfirst.score import attribute, command, defects, layers, report, scorer
 from specfirst.score import kit as kits
 
 SEED = "unit-score"
@@ -154,6 +154,24 @@ def test_the_parser_control_scores_100_percent_on_the_kit(scored, kit):
         if stage == "C":
             assert result.reading.asks.exact and result.reading.asks.gold == asked
     assert any(line.startswith("  arm C, stage T:") and line.endswith(": 100%") for line in lines)
+
+
+def test_each_arm_prints_adam_by_layer_after_its_build_scores(scored):
+    """ADR-046, Consequences: `specfirst score kit` prints the shares per layer after the
+    four build scores; arm C has every layer and every result right."""
+    found, lines = scored
+    for arm, results in (("C", found.control), ("S", found.standard)):
+        for stage in ("C", "T"):
+            head = next(n for n, line in enumerate(lines)
+                        if line.startswith(f"  arm {arm}, stage {stage}:"))
+            assert lines[head + 1] == "    by layer (ADR-046): " + layers.text(
+                results[stage].layers)
+            for shares in results[stage].layers.values():
+                assert shares["adam"]["core"] is None
+                if arm == "C":
+                    assert all(shares["adam"][layer]["right"] == shares["adam"][layer]["of"]
+                               for layer in layers.LAYERS)
+                    assert shares["ard"]["right"] == shares["ard"]["of"] > 0
 
 
 def test_the_standard_alone_builds_the_chain_of_a_kit_but_what_waits(scored):

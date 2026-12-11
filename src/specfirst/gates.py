@@ -1331,6 +1331,15 @@ def _rounds(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _layers(name: str) -> Callable[[Context], bool]:
+    """A check of read-1e (specfirst.score.layergate), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.score import layergate
+
+        return getattr(layergate, name)(ctx.root, ctx.out)
+    return run
+
+
 _REAL1_CHECK = f"specfirst check {PILOT} --build build/p1/{PILOT}/first"
 
 
@@ -2000,6 +2009,30 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("pins", "specfirst fetch --verify", _pins),
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("content check", "specfirst.score.roundcheck.problems: the record of 25 runs on "
+              "5 kits; every refused kind planted, in the record and in a run", _rounds("content")),
+        Check("round record", "specfirst round record --unit tfl-ae-summary --round 1 --runs "
+              "RUNS --kits KITS --out DIR: lines, spread, gap, sets apart; written once; P1; "
+              "a module", _rounds("record_check")),
+        Check("rounds frozen", "specfirst round check; planted on a repository of its own",
+              _rounds("frozen")),
+        Check("scratch removed", "the kits, tasks and runs of the gate", _rounds("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # ADaM in three layers and one end-to-end row per line of a round (issue #52;
+    # docs/decisions/ADR-046.md). The kits and runs of read-1d's gate; no check calls a model.
+    "read-1e": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("layers on kits", "specfirst.score.layergate.layers_check: the layer of every "
+              "ADaM column of the gold builds of 5 kits, P1; a used, a conformance and a "
+              "printed value planted", _layers("layers_check")),
+        Check("end-to-end rows", "specfirst round record and round show on the 25 runs: ADaM "
+              "by layer, results, parts, verdicts, plan, units on the path; three plants",
+              _layers("rows_check")),
         Check("content check", "specfirst.score.roundcheck.problems: the record of 25 runs on "
               "5 kits; every refused kind planted, in the record and in a run", _rounds("content")),
         Check("round record", "specfirst round record --unit tfl-ae-summary --round 1 --runs "

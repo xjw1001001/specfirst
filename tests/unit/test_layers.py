@@ -272,3 +272,60 @@ def test_the_layers_and_the_shares_are_the_same_twice():
     candidate = _candidate(adam=_tables(adsl=_changed(ADSL, "AGE", 1, 30)))
     assert layers.score(_gold(), candidate, BINDS) == layers.score(_gold(), candidate, BINDS)
     assert list(layers.mark(_gold(), BINDS)) == sorted(layers.mark(_gold(), BINDS))
+
+
+# ---- the decisions on the path of a printed cell (ADR-046, decision 5) ----------------------
+
+# Two outputs: T-AE shows A1 in two cells; T-AGE shows nothing of this event (no cell). The
+# layout of each names its output; a decision sets parts of a layout.
+GRIDS = {"T-AE": {"rows": [{"cells": [{"id": "cell-1"}, {"id": "cell-2"}]}]},
+         "T-AGE": {"rows": []}}
+LAYOUTS = {"tfl-ae-soc-pt": {"output": "T-AE"}, "tfl-demographics": {"output": "T-AGE"}}
+PATH_BINDS = {
+    ("adam.trt.source", "mod-trt"): ["adam:ADSL.ARM"],          # TRT01A derives from ARM
+    ("adam.teae.rule", "mod-ae"): ["adam:ADAE._start"],         # a working column of TRTEMFL
+    ("ars.set.safety", "tfl-ae-soc-pt"): ["ars:AS_SAF"],        # what A1 names
+    ("adam.baseline.record", "adam-adsl"): ["adam:ADSL.WEIGHTBL"],  # used, on no path
+    ("ars.age.stats", "tfl-demographics"): ["ars:A2"],          # A2: no cell shows it
+}
+LAYOUT_BINDS = {("tfl.percent.format", "tfl-ae-soc-pt"): ["layout:tfl-ae-soc-pt/percent"],
+                ("tfl.age.format", "tfl-demographics"): ["layout:tfl-demographics/stats"]}
+
+
+def _shown() -> Build:
+    gold = _gold()
+    gold.grids, gold.layouts = GRIDS, LAYOUTS
+    gold.through = {**THROUGH, "adam:ADAE.TRTEMFL": ["_start"]}
+    return gold
+
+
+def test_the_decisions_on_the_path_of_a_cell_and_none_off_it():
+    found = layers.on_path(_shown(), PATH_BINDS, LAYOUT_BINDS, {"T-AE"})
+    assert found == {("adam.trt.source", "mod-trt"), ("adam.teae.rule", "mod-ae"),
+                     ("ars.set.safety", "tfl-ae-soc-pt"),
+                     ("tfl.percent.format", "tfl-ae-soc-pt")}
+    # Every output: T-AGE has no cell, so A2 is on no path still; its layout is.
+    every = layers.on_path(_shown(), PATH_BINDS, LAYOUT_BINDS)
+    assert every == found | {("tfl.age.format", "tfl-demographics")}
+
+
+@pytest.mark.parametrize(("change", "lost"), [
+    # Each element of the path planted away alone: its decision leaves the path.
+    ("no derives_from", ("adam.trt.source", "mod-trt")),
+    ("no working column", ("adam.teae.rule", "mod-ae")),
+    ("no analysis set", ("ars.set.safety", "tfl-ae-soc-pt")),
+    ("no layout", ("tfl.percent.format", "tfl-ae-soc-pt")),
+])
+def test_each_element_of_a_path_is_planted_away_alone(change, lost):
+    gold = _shown()
+    if change == "no derives_from":
+        gold.edges = [edge for edge in EDGES if edge["from"] != "adam:ADSL.TRT01A"]
+    elif change == "no working column":
+        gold.through = dict(THROUGH)
+    elif change == "no analysis set":
+        gold.ars = {**EVENT, "analyses": [{key: value for key, value in EVENT["analyses"][0].items()
+                                           if key != "analysisSetId"}, EVENT["analyses"][1]]}
+    else:
+        gold.layouts = {"tfl-demographics": LAYOUTS["tfl-demographics"]}
+    whole = layers.on_path(_shown(), PATH_BINDS, LAYOUT_BINDS, {"T-AE"})
+    assert layers.on_path(gold, PATH_BINDS, LAYOUT_BINDS, {"T-AE"}) == whole - {lost}

@@ -273,7 +273,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_round = commands.add_parser(
         "round", add_help=False,
         help="the round record, counts only, written once: `round record --unit U --round N "
-             "--runs DIR...`, `round check` (see `round --help`)")
+             "--runs DIR...`, `round check`, `round show FILE...` (see `round --help`)")
     p_round.add_argument("rest", nargs=argparse.REMAINDER)
     return parser
 

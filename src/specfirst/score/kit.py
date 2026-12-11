@@ -86,6 +86,7 @@ from specfirst.gen import gold as kitgold
 from specfirst.gen import kits as genkits
 from specfirst.machine.canonical import read_jsonl
 from specfirst.score import attribute, build, defects, report, scorer
+from specfirst.score import layers as layersmod
 from specfirst.score.candidate import Data, Key, Machine
 from specfirst.score.reading import Documents, same_value
 
@@ -587,9 +588,10 @@ def score_kit(machine: Machine, kit: Kit, out: Out, name: str = "") -> KitScore:
             for which in DATASETS))
     for stage in scorer.STAGES:
         on = case(kit, catalog, stage)
-        result = found.control[stage] = scorer.control(machine, on)
+        result = found.control[stage] = scorer.control(machine, on, layers=True)
         out(f"  arm C, stage {stage}: {reading_line(result)}; {build_line(result)}: "
             f"{'100%' if result.perfect else 'NOT 100%'}")
+        out(f"    by layer (ADR-046): {layersmod.text(result.layers)}")
         if not result.perfect:
             for line in report.lines(result):
                 out("    " + line)
@@ -597,12 +599,14 @@ def score_kit(machine: Machine, kit: Kit, out: Out, name: str = "") -> KitScore:
         out("  the control does not score 100%: no planted defect counts")
         return found
     for stage in scorer.STAGES:
-        result = found.standard[stage] = scorer.standard_alone(machine, case(kit, catalog, stage))
+        result = found.standard[stage] = scorer.standard_alone(
+            machine, case(kit, catalog, stage), layers=True)
         wrong = [item.key[0] for item in result.reading.wrong()]
         owned = _owned(result) if stage == "T" else ""
         out(f"  arm S, stage {stage}: {len(wrong)} of {len(result.reading.decisions)} decisions "
             f"to change ({', '.join(wrong) or 'none'}); {build_line(result)}"
             + (f"; {owned}" if owned else ""))
+        out(f"    by layer (ADR-046): {layersmod.text(result.layers)}")
     on = case(kit, catalog)
     records, documents = scorer.control_records(machine, on)
     for defect in defects.DEFECTS:
