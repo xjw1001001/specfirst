@@ -363,9 +363,9 @@ them, since those print counts that grow with every merge of `main`.
 
 ### The merges of `main`
 
-After the gates, `main` was merged into the branch eight times. Each
+After the gates, `main` was merged into the branch nine times. Each
 time this branch's lessons were numbered again to follow those of
-`main`; they are now 174 to 176, and 177 and 178 are two lessons of
+`main`; they are now 174 to 176, and 177 to 179 are three lessons of
 these merges.
 
 | Merge | What `main` brought | Conflicts | Run on the merge |
@@ -378,6 +378,7 @@ these merges.
 | `6a33d19` | ops-1's second amendment of ADR-034 (four slots), the base session's documents | docs/lessons.md | the lessons, the strict pilot tests, the gate read-1b on a clean clone: PASS |
 | `6acdc19` | read-3a (ADR-038) | CLAUDE.md, docs/lessons.md, docs/state/read.md | the gates read-1b and read-1c on clean clones: PASS |
 | `9a417f4` | catalog-4a, the draft version 4 (ADR-029) | CLAUDE.md, docs/lessons.md | `make test` and `make lint` on a clean clone (the gate read-1b): PASS |
+| `812da34` | the base session's documents, four records of standard/BACKLOG.yaml | none | the base session's light set and tests/unit/test_versions.py: PASS once CHANGELOG.md lists ADR-033 |
 
 `13da6ac` is the one merge whose conflict was in code. Both sides added
 a field to `Kit` (src/specfirst/kit.py): this branch `features`
@@ -473,6 +474,27 @@ clean clone gate read-1b: PASS
 ```
 
 The log: docs/reports/read-1b.9a417f4.gate.log (10 of 10 checks).
+
+The base session's light set, run on `812da34`, found what nine merges
+and their unit tests had not: CHANGELOG.md, which repo-1 brought after
+this branch began, did not list ADR-033 (lesson 179). Its line went
+under "Decision records", read-1b and read-1c under "Gates passed", and
+what the scorer now gives under "Added":
+
+```
+$ python -m specfirst.release check
+release: [Unreleased]: git added ADR-033 in the history up to HEAD; the changelog does not list them
+release: FAILED
+```
+
+and with the lines:
+
+```
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m pytest tests/unit/test_release.py -q
+12 passed in 3.33s
+```
 
 ## What it does not do
 

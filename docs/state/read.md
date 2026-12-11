@@ -567,12 +567,14 @@ Branch `track/score`. ADR-033. Reports: docs/reports/read-1b.md,
 docs/reports/read-1c.md. Reviews: docs/reports/read-1b.review.md,
 docs/reports/read-1c.review.md. Passed 2026-12-09 (above, "Passed"): the
 ten gates on clean clones of `66a3fe7`. `main` was merged into the branch
-eight times after (docs/reports/read-1b.md, "The merges of `main`"): on
+nine times after (docs/reports/read-1b.md, "The merges of `main`"): on
 `13da6ac`, whose conflict was in src/specfirst/kit.py (`features` and
 real-6's `compile`, both kept), the gates read-1b and real-6 passed on
 clean clones; on `6acdc19` (read-3a), the gates read-1b and read-1c; on
 `9a417f4` (catalog-4a), `make test` and `make lint` on a clean clone
-(the gate read-1b).
+(the gate read-1b); on the last, `812da34` (documents and records of
+the BACKLOG, no code), the base session's light set. CHANGELOG.md now
+lists ADR-033 and the gates read-1b and read-1c (lesson 179).
 
 What exists now:
 
