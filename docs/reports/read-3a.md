@@ -151,4 +151,205 @@ from read-3a on.
 
 ## Commands and output
 
-(filled in below from the logs of the gates)
+main was merged into track/read twice for the gates: ops-1's amendment
+of ADR-034 (`5b02b63`: two slots of the heavy lock, a lock of CORE) as
+`9dd223c`, and the methods of issue #32 with real-6 and site-2
+(`4c86b7c`) as `9ab3ac6`. Each time only docs/lessons.md conflicted
+(read-3a's lessons became 155 to 161); nothing in src/, tests/, r/,
+standard/ or env/. A third merge, of base's docs (`2ef068f`), is
+`13937ce`: main's new commits touch docs/state/ and docs/reports/ only,
+so it takes the checks of a docs-only merge (the end of this section).
+Before the gates, the tests of the files the merges touched ran in the
+worktree on `9dd223c` (lesson 160):
+
+```
+python -m specfirst.resources hold gate -- python -m pytest -q -p no:cacheprovider \
+  tests/unit/test_rounds.py tests/unit/test_progress.py tests/unit/test_schemas.py \
+  tests/unit/test_ops_gate.py
+243 passed in 1552.78s (0:25:52)
+```
+
+Five gates ran on clean clones, one at a time, each taking a slot of the
+heavy lock itself: read-3a; read-1d, whose round record now reads an API
+run in run.json (`a5de975`, `1b25784`); read-2c, whose API reader now
+writes run.json; read-2b, whose record version 2 and unit hashes it
+fills; read-2a, whose harness (`runs`, `pilot`) and kept dry run it
+touches. The first four ran on `9dd223c`. read-2a ran on `9ab3ac6`: the
+merge of main changed the method registry (two survival entries), and its
+full unit suite and ruff on `9ab3ac6` are the `make test` and `make lint`
+that keep the four gates of `9dd223c` (no conflict in src/ or tests/).
+
+```
+bash scripts/clean_clone_gate.sh read-3a "" 9dd223cce8a9360e8a887f1018fbb944d01e7f76
+bash scripts/clean_clone_gate.sh read-1d "" 9dd223cce8a9360e8a887f1018fbb944d01e7f76
+bash scripts/clean_clone_gate.sh read-2c "" 9dd223cce8a9360e8a887f1018fbb944d01e7f76
+bash scripts/clean_clone_gate.sh read-2b "" 9dd223cce8a9360e8a887f1018fbb944d01e7f76
+bash scripts/clean_clone_gate.sh read-2a "" 9ab3ac68fe06caa4a59ef5c7a5859fba0c8ee18c
+```
+
+| Gate | Commit | Time (UTC, slot taken to end) | Checks | Unit suite | Result | Log |
+| --- | --- | --- | --- | --- | --- | --- |
+| read-3a | `9dd223c` | 12-09 13:25 to 14:00 (slot 0) | 14 | 2415 passed, 77 deselected | GATE read-3a: PASS | docs/reports/read-3a.gate.log |
+| read-1d | `9dd223c` | 12-09 17:47 to 18:37 (slot 0) | 10 | 2415 passed, 77 deselected | GATE read-1d: PASS | docs/reports/read-3a.read-1d.gate.log |
+| read-2c | `9dd223c` | 12-10 02:21 to 02:55 (slot 1) | 18 | 2415 passed, 77 deselected | GATE read-2c: PASS | docs/reports/read-3a.read-2c.gate.log |
+| read-2b | `9dd223c` | 12-10 04:12 to 04:37 (slot 0) | 15 | 2415 passed, 77 deselected | GATE read-2b: PASS (the kept dry run `R-task-65d0aae26078`: every unit, core and machine current) | docs/reports/read-3a.read-2b.gate.log |
+| read-2a | `9ab3ac6` | 12-11 05:45 to 06:13 (slot 0) | 19 | 2504 passed, 96 deselected | GATE read-2a: PASS (the kept dry run `R-task-65d0aae26078`: provenance `replayed`) | docs/reports/read-3a.read-2a.gate.log |
+
+The first run of read-2c on `9dd223c` (12-09 18:42) stopped in its `git
+clone`: the wsl.exe that had started the job ended, and the clone got a
+hangup (lesson 161). It was run again in a session of its own. The gates
+read-3a, read-2c, read-2b and read-2a had also passed on clean clones of
+`ca609e8`, the merge before read-1d, on 2026-12-09.
+
+The gate read-3a:
+
+```
+PASS  environment          0.5 s
+PASS  pins                 0.8 s
+PASS  lint                 0.1 s
+PASS  unit tests        1656.1 s
+PASS  record 2            45.3 s
+PASS  asks                 3.8 s
+PASS  failures             6.0 s
+PASS  provenance           5.8 s
+PASS  repeats             54.5 s
+PASS  budget               8.6 s
+PASS  workflow             0.0 s
+PASS  scratch removed      0.0 s
+PASS  cache untouched      0.3 s
+PASS  ASCII                0.2 s
+GATE read-3a: PASS
+```
+
+From its checks (lines cut at the end are marked `...`; the log holds
+them whole). A round marked `live` in a gate runs through the planted
+transport: no model is called, and its dollars are the planted replies'
+usage priced by the adapter.
+
+```
+fresh: record 2, reader api, 4 unit hashes, inputs docs, trace problems 0,
+  31385 canaries, 0 hits, passed True
+  run score: case sfrrl2uh, arm R, stage C, provenance fresh; a single run
+  planted, the record without its unit hashes: found (the first record
+  holds no hash of the unit mod-treatment (record version 2))
+  planted, a score printed without its provenance: found (the first line
+  names no provenance: case sfrrl2uh, arm R, stage C)
+asked: failure None, asks logged [('trt.planned.source', 'mod-treatment'),
+  ('pop.efficacy.rule', 'mod-populations'), ('ae.related.values',
+  'mod-ae-emergence')], out/questions.jsonl 3 line; the scorer read the ...
+  planted, the ask's log removed: found (the scorer read 0 asks, the reply
+  asked 3)
+a canary in an unmapped note: failure canary, 2 hits, scored False
+a build that opened what it may not: failure sealed, 0 requests sent
+a task folder with a file of gold: failure task_folder, 0 requests sent
+  (each planted: found)
+fresh: fresh
+stored: stored 5e82e87752ba
+replayed: replayed R-task-65d0aae26078
+none: none
+unknown: unknown (a record made before read-3a)
+  planted, a stored run whose record says fresh: found (fresh-again:
+  provenance: the ledger says {"source": "stored", ...}, the run record
+  gives {"source": "fresh", "id": null})
+round repeats (live): fresh 12, stored 0, failed 0, scored 12 of 12 runs,
+  USD 9.36 of a cap of USD 50.00
+line: arm R, stage C, reader api claude-opus-5-5 (api-1 schema), inputs
+  "docs", core 57a75acf07a8, machine c3902f438359: 12 runs, 12 fresh runs
+  counted; provenance fresh 12
+  the set: 2 kits with 3 fresh runs or more under each of catalog, notes;
+  provenance fresh 12
+its replay: {'fresh': 0, 'stored': 12}; line: ...: 12 runs, 0 fresh runs
+  counted; provenance stored 12
+  planted, the round given again from the cache, counted as fresh: found
+  (12 runs not fresh)
+the example of issue #40: A against B: value: means 80.0 and 85.3: no
+  difference shown (the ranges overlap); provenance fresh 24
+the same, A at 18, 19, 19: A against B: value: means 74.7 and 85.3: B
+  above (the ranges do not overlap); provenance fresh 24
+  planted, ranges apart, a difference shown: found (B above A)
+a round of 2 kits x 3 repeats under a cap of USD 3.90: 4 runs, USD 3.12;
+  not started: [('sfrrl2uh', 2), ('sflnykvq', 2)]
+run arm --cap: 3 charged runs of arm R, USD 2.10 spent, dearest 0.90; a
+  cap of USD 3.90: starts
+  planted, a cap of USD 3.80: found (USD 2.10 spent, and USD 1.80 held for
+  the next run (the larger of twice the dearest run and USD 1), would
+  pass the cap of USD 3.80)
+  planted, the key step without REPEATS: found (job live, step 3: ...)
+  planted, the round without its repeats: found (job live, step 3: ...)
+```
+
+The line "the set" and the cap of USD 3.90 are the two checks that failed
+in the first run of the gate in the worktree (section "The review, pass
+1"); here they pass on the clean clone.
+
+The gate read-1d on the merge that holds the fix of its round record
+(`a5de975`, `1b25784`):
+
+```
+the record of tfl-ae-summary on 5 kits: 0 problems
+the same record as a sealed round with its freeze tag: 0 problems
+round 001 of tfl-ae-summary (table_family): 5 train kits, 5 lines
+  docs                               C C notes   none        runs   5  values 35/35  twin cells 105/105
+  docs                               R C notes   stub        runs   5  values 35/35  twin cells 105/105
+  docs                               S C notes   none        runs   5  values 16/35  twin cells 14/88
+  extra/outputs,shells,start         R C notes   stub        runs   5  values 14/14  twin cells 105/105
+  person/outputs,start               R C notes   stub        runs   5  values 30/30  twin cells 105/105
+  left out: none; cost USD 0.0066
+written again: exit 1 (round record: tfl-ae-summary/round-001.json exists: a round record is written once)
+made again from the same runs: the same bytes
+GATE read-1d: PASS
+```
+
+The gate read-2b, its kept dry run:
+
+```
+kept run R-task-65d0aae26078: record version 2, binding format 2, selection docs
+  the hashes of its units, of core and of machine in binding.json are those of its record: yes
+  run R-task-65d0aae26078: mod-ae-emergence: current
+  run R-task-65d0aae26078: mod-populations: current
+  run R-task-65d0aae26078: mod-treatment: current
+  run R-task-65d0aae26078: tfl-ae-summary: current
+  run R-task-65d0aae26078: core: current
+  run R-task-65d0aae26078: machine: current
+-- PASS kept dry run (0.2 s)
+```
+
+The gate read-2a on `9ab3ac6`, the merge that changed the method
+registry; the kept dry run is checked against its task built again, and
+its score names its provenance (lines cut at the end are marked `...`):
+
+```
+PASS  environment          0.5 s
+PASS  pins                 1.2 s
+PASS  lint                 0.1 s
+PASS  unit tests        1311.4 s
+PASS  kit                 18.8 s
+PASS  skills               1.7 s
+PASS  task                 0.2 s
+PASS  oracle               0.1 s
+PASS  adapter              0.0 s
+PASS  budget               0.0 s
+PASS  output files         1.0 s
+PASS  canary scan          5.8 s
+PASS  arm S               42.6 s
+PASS  arm C                2.8 s
+PASS  arm R, stub reader     37.9 s
+PASS  arm R, kept dry run      3.9 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE read-2a: PASS
+
+kept run R-task-65d0aae26078: arm R, reader claude-code, model claude-opus-5-5, ...
+  task task-65d0aae26078, built again now: task-e05f1ba1bba0, the same on every bound part (ADR-017)
+  a task that agrees with the task it read on every bound part, within budget, valid ...
+  score (report only):
+    case sfrrl2uh, arm R, stage C, provenance replayed R-task-65d0aae26078; a single run
+    ...
+    case sfrrl2uh, arm R: not every score is 100%, provenance replayed R-task-65d0aae26078; a single run
+-- PASS arm R, kept dry run (3.9 s)
+```
+
+read-2a was queued on `9ab3ac6` on 12-10 behind the jobs that waited for
+a slot then; a restart of the machine by Windows Update (12-10, 06:31 UTC)
+ended the queue before it started, and it ran on 12-11.

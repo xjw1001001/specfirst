@@ -5,6 +5,27 @@ first for the slice "adverse event summary first" (ADR-005).
 
 ## Passed
 
+- read-3a (2026-12-11): fresh runs, their provenance and their spread;
+  the API reader in run.json (issue #40 and G1 to G6 of read-2c, ADR-038,
+  ADR-037's amendment; section "read-3" below). An API run writes
+  run.json, record version 2, and logs its asks; every run record and
+  every score line names its provenance (`fresh`, `stored`, `replayed`,
+  `none`, `unknown` before read-3a), and every record its `purpose`;
+  `runs.no_score` gives the reason a run has no score; `specfirst run
+  repeats` gives per dimension the mean and range of three fresh runs or
+  more and a difference only where the ranges do not overlap; `run round
+  --repeats N`, `run arm --repeat N` and `run arm --cap USD` (ADR-016's
+  rule for every repeat). The round record of read-1d reads an API run in
+  run.json as one (`a5de975`, `1b25784`). Report: docs/reports/read-3a.md.
+  Review: docs/reports/read-3a.review.md (pass 1 of `8d1abea` not signed,
+  K1 to K4 blocking; signed in pass 2, K11 to K16 left open, section
+  "read-3"). The gates read-3a (14 of 14), read-1d (10 of 10), read-2c
+  (18 of 18) and read-2b (15 of 15) passed on clean clones of `9dd223c`,
+  read-2a (19 of 19) on `9ab3ac6`, the merge of main with the methods of
+  issue #32. Model use: none; spend: USD 0. The first live round waits
+  for the owner's amount (30 runs on the dev kits 16, 17, 25, 26 and 27,
+  a cap of USD 25 recommended) and for K11 to K13.
+
 - read-2b (2026-12-08): the hash of a unit, the input set of a run, leak
   proofs that do not rely on the reader (issues #46, #51 and #44,
   ADR-031; section "read-2b" below). run.json is record version 2
@@ -730,6 +751,11 @@ Open from the review's second pass (docs/reports/read-3a.review.md,
   the line of `set_unknown` in the docstring of rounds.py still names
   api.json, as what was before ADR-037, decision 13; `line_key` holds no
   reader version (K7).
+
+K15 and K16 went to the rounds track, for read-1e with plants (the base
+session, 2026-12-09). K11 to K13 stay read-3's, before the first live
+round and before a capped series runs unattended; the base session holds
+the owner's live round until they are closed.
 
 Left for read-3 itself: the first live round. Its amount is the owner's
 (ADR-038, "The cost of the first live round": the next five dev kits of
