@@ -685,7 +685,14 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   `gate2c.planted_coverage`; the probe check of gen-1a and gen-1b fails a
   study with nothing to check (`gate.nothing_to_check`, planted with no
   unit). 44f40f8. The report of gen-2c gives per kit the decisions P4
-  checked.
+  checked. P4 on six decisions of the m1 kit (kept in
+  /root/gen-rest/m1/k1p4): the five applicable ones separated, every pair,
+  the two of the first build's defects among them; `pop.safety.rule` read
+  and not applicable (probes.REACHES); the coverage check reports the 56
+  others; 133 s, 15 builds.
+- main c3ecbfc (read-1b, read-1c) merged as 21fe30e; make test 4 on
+  b2fe3b0 cancelled after a minute so that one run (make test 5) covers
+  the merge.
 - not mine, for base: `edit/rebuild.py` builds every grid from one event,
   so a rebuild of an m1 kit's folder would give its AE tables the order of
   the last grouping resolved (P4 builds through `gold.Workbench`, which has

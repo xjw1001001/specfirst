@@ -98,6 +98,16 @@ $ python slicecmp_diff.py /root/gen-rest/cmp/kits-main /root/gen-rest/cmp3/kits-
 files: 1326 and 1326; only in one: 0; differ: 0
 ```
 
+Main moved again, to c3ecbfc (read-1b and read-1c of track/score, base's
+SME-54 to SME-56), merged here as 21fe30e with no conflict. Its change of
+`specfirst.gen` is in `separate.pilot_matrix` only (the pilot's features
+from its kit, issue #38). No module that writes a kit (gen.kits, verify,
+gold, display, design, subjects, probes, documents, natural) imports
+`gen.separate`, `specfirst.kit` or a module of `specfirst.score` that
+changed (`score.candidate` and `score.reading` did not), so the slice kits
+of the merge are those of the third compare; the fourth compare runs on the
+main that carries gen-3b.
+
 ### Fourth compare: after gen-3b is on main
 
 gen-3b lands first, changes the documents of every kit and bumps the
@@ -241,9 +251,51 @@ plants hold: True
 
 ### P4 on six decisions of the m1 kit
 
-(to come: the m1 kit of the second build with P4 limited to six
-decisions, two of them those of the two defects; the coverage check must
-report the other decisions as not checked)
+The m1 kit of the second build again, on the tree of 62c81e6 (44f40f8 with
+the merge of main a9f80b1), with P4 limited to six decisions: the column
+order of the AE summary and the order of the SOC/PT table (the two decisions
+of the defects of the first build), the end of treatment emergence, the age
+groups, the baseline rule and the safety population. The kit is written to
+/root/gen-rest/m1/k1p4; slot 1.
+
+```
+$ python -m specfirst.resources hold gen-rest-m1-p4 -- python -B m1kit.py 1 /root/gen-rest/m1/k1p4 \
+    tfl.columns.arms@tfl-ae-summary tfl.ae.socpt.sort@tfl-ae-soc-pt ae.teae.end@mod-ae-emergence \
+    demo.age.groups@mod-demographics bds.baseline.rule@mod-bds-visits pop.safety.rule@mod-populations
+seconds 133
+defects 2
+  D twin: P4: checked 6 of the kit's 62 decisions with a value; not checked: ae.related.values@mod-ae-emergence, ae.start.imputation@mod-ae-emergence, ae.teae.no_start@mod-ae-emergence, ae.teae.start@mod-ae-emergence, bds.eot.record@mod-bds-visits, (...)
+  D twin: P4: checked 6 of the 58 decisions an output reads as read; not: ae.related.values@mod-ae-emergence, ae.start.imputation@mod-ae-emergence, ae.teae.no_start@mod-ae-emergence, ae.teae.start@mod-ae-emergence, bds.eot.record@mod-bds-visits, (...)
+unfit []
+visible: tfl-ae-soc-pt 66 of 66, tfl-ae-summary 21 of 21, tfl-demographics 150 of 150, tfl-vitals-by-visit 213 of 213
+twin: tfl-ae-soc-pt 66 of 66, tfl-ae-summary 21 of 21, tfl-demographics 155 of 155, tfl-vitals-by-visit 213 of 213
+P4 {"decisions": 6, "read": 6, "applicable": 5, "separated": ["ae.teae.end@mod-ae-emergence", "bds.baseline.rule@mod-bds-visits", "demo.age.groups@mod-demographics", "tfl.ae.socpt.sort@tfl-ae-soc-pt", "tfl.columns.arms@tfl-ae-summary"], "unseparated_not_read": [], "unseparated_read": ["pop.safety.rule@mod-populations"], "no_alternative": [], "applicable_and_unseparated": [], "pairs": 12, "pairs_separated": 11, "pairs_claimed": 11, "pairs_refused": 0, "refusals": {}, "separated_by_refusal": [], "builds": 15, "runs_of_yamaa": 7}
+M pop.safety.rule@mod-populations read [all four outputs] unseparated pairs 0/1 separated
+M demo.age.groups@mod-demographics read ['tfl-demographics'] separated applicable pairs 3/3 separated
+M ae.teae.end@mod-ae-emergence read ['tfl-ae-soc-pt', 'tfl-ae-summary'] separated applicable pairs 1/1 separated
+M bds.baseline.rule@mod-bds-visits read ['tfl-vitals-by-visit'] separated applicable pairs 3/3 separated
+M tfl.columns.arms@tfl-ae-summary read ['tfl-ae-summary'] separated applicable pairs 1/1 separated
+M tfl.ae.socpt.sort@tfl-ae-soc-pt read ['tfl-ae-soc-pt'] separated applicable pairs 3/3 separated
+```
+
+(The scratch script cuts each line of a defect at 400 characters.)
+
+- The only defects are the two of the coverage check, as they must be on
+  a run that checks six decisions: 6 of the kit's 62 decisions with a
+  value, and 6 of the 58 an output reads. The kit is not written by
+  `kits._attempt_m1` on such a run, which is the point of the check.
+- The five applicable decisions are separated on the twin, every pair of
+  each (11 of 11 claimed pairs), among them the two of the first build's
+  defects: the column order separates on the AE summary and the order of
+  the terms on the SOC/PT table.
+- `pop.safety.rule` is read by all four outputs and not separated (0 of 1
+  pairs), and it is not applicable: `probes.REACHES` names it, with the
+  premise of its row (a randomization recorded for every subject with an
+  arm), so its alternatives give the same output on any data of this
+  design (ADR-023). `applicable_and_unseparated` is empty.
+- Time: 133 s for the kit and 15 builds of P4 (7 runs of yamaa); the build
+  without P4 took 95 s, so about 2.5 s a build. The full matrix of the ten
+  kits is timed with the gate gen-2c.
 
 ### The count of decisions P4 checked, by kit
 
