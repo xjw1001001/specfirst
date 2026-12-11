@@ -3383,3 +3383,269 @@ Fix: "C: as A, but every column carried from SDTM other than an
 identifier or a constant is used (traceability as use)".
 
 Verdict: SIGNED (pass 21) of blob 18e36fb on 44a2b0c; S80-S82 do not block
+
+# Pass 22
+
+Reviewer: as in passes 7 to 21; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-11.
+
+Under review: the uncommitted change of docs/state/sme-review.md on
+`14c3a6d` (HEAD, = `origin/main`), `git diff -- docs/state/sme-review.md`:
+three hunks, blob `4d7e66f` to `3938012`. It adds SME-86 to SME-90 under
+"## Track real" in a new section "### The kit mrna-1273-p201-d57
+(phmpt-1, ADR-047; at `1fa0db4`)" (:820-959), and changes the "Added
+since" line (:16-17) and the count paragraph (:38-50). A bare ":N" is a
+line of the list in the working tree (2,355 lines); "the report" is
+docs/reports/phmpt-1.md at `1fa0db4` (743 lines). The sponsor's programs
+were not opened: their citations are held by file name and line range to
+the report, the backlog records and gold/exceptions.yaml only. Pass 21
+is at HEAD as I wrote it (`604425f` adds its 175 lines and removes
+none), and S80 to S82 are applied (SME-85, :2242-2284).
+
+## What I checked, and how
+
+The diff read in full. The branch and the run the counts come from:
+
+    $ git rev-parse --short origin/track/phmpt
+    1fa0db4
+    $ git merge-base --is-ancestor 1fa0db4 origin/main; echo $?
+    1
+    $ git merge-base --is-ancestor 4bff4f2 1fa0db4; echo $?
+    0
+    $ git diff --name-only 4bff4f2 1fa0db4 -- kits tests/phmpt | wc -l
+    0
+
+After `4bff4f2` the track's own commits change CHANGELOG.md, ADR-047.md,
+the report, docs/state/phmpt.md and tests/unit/test_reproduce_mask.py;
+`308f777`, `a365922` and `d80fdf8` merge `main` (issue #32's code, then
+docs only). The five points against the report (:260-379):
+
+    $ git show 1fa0db4:docs/reports/phmpt-1.md > ph1.md
+    $ sed -n 260,379p ph1.md > rep.md
+    $ sed -n 840,959p docs/state/sme-review.md \
+        | sed 's/^#### /### /' > lst.md
+    $ diff rep.md lst.md | cut -c1-70
+    1c1
+    < ### SME-86 `bds.timepoint.handling`: one baseline by parameter, anal
+    ---
+    > ### SME-86 `bds.timepoint.handling`: one baseline by parameter
+
+Every number of the five "Numbers" fields against the report's section
+"Numbers for SME-86 to SME-90" (:380-510), by a script (nums22.py) that
+looks for each in that section:
+
+    $ python -I nums22.py docs/state/sme-review.md ph1.md | wc -l
+    35
+    $ python -I nums22.py docs/state/sme-review.md ph1.md \
+        | grep -c "NOT FOUND"
+    0
+
+How the counts are taken (`sme_numbers`, the test that prints them):
+
+    $ git show 1fa0db4:tests/phmpt/test_reproduce_phmpt.py \
+        | grep -n "both = \|for r in ours.values()" | cut -c1-72
+    343:    both = sorted(set(ours) & set(theirs))
+    380:                     for r in ours.values() if r["AVISIT"] is not No
+
+The backlog records, the catalog's alternatives and the entries:
+
+    $ p='id: ph\.(bds-baseline-across|bds-unsch|bds-sched|trt-end|trta)'
+    $ git show 1fa0db4:standard/BACKLOG.yaml \
+        | grep -oE "$p[^,]*, layer: [a-z]+, target: [^,]+" \
+        | cut -d' ' -f2,4,6-
+    ph.trt-end-rfxendtc, catalog, trt.end.source
+    ph.trta-by-dose, catalog, "TRTA of an occurrence or a BDS record"
+    ph.bds-baseline-across-timepoints, catalog, bds.timepoint.handling
+    ph.bds-unscheduled-windows, catalog, bds.window.table
+    ph.bds-scheduled-then-earliest, catalog, bds.window.tiebreak
+    $ for e in bds.timepoint.handling bds.window.table \
+        bds.unscheduled.use bds.window.tiebreak trt.end.source; do \
+        echo $e: $(git show 1fa0db4:standard/catalog@3/entries/$e.yaml \
+        | sed -n 's/^  - id: //p'); done | fold -s -w 74
+    bds.timepoint.handling: one_per_visit per_timepoint
+    bds.window.table: protocol_windows midpoint_windows nominal_visit
+    bds.unscheduled.use: compete excluded unscheduled_visit
+    bds.window.tiebreak: closest_then_earlier closest_then_later last_record
+    trt.end.source: last_ex_end_date last_ex_start_date
+    ds_date_when_ex_missing last_ex_record_end
+    last_ex_record_end_else_disposition
+    $ git show 1fa0db4:kits/mrna-1273-p201-d57/gold/exceptions.yaml \
+        > exc.yaml
+    $ python -I excidx2.py exc.yaml
+    ADAE[1] :75 TRTA ph.trta-by-dose
+    ADVS[4] :301 TRTA ph.trta-by-dose
+    ADVS[5] :307 TRTA ph.trta-by-dose
+    ADVS[7] :329 ABLFL,AVISIT,AVISITN,ANL01FL ph.bds-baseline-across-timepoints
+    ADVS[9] :351 AVISIT,AVISITN ph.bds-unscheduled-windows
+    ADVS[10] :360 ANL01FL ph.bds-unscheduled-windows
+    ADVS[14] :391 BASE,CHG ph.bds-baseline-across-timepoints
+    ADVS[15] :403 BASE ph.bds-baseline-across-timepoints
+    ADVS[16] :410 CHG ph.bds-baseline-across-timepoints
+    ADVS[22] :453 AWRANGE,AWTARGET,AWTDIFF ph.bds-unscheduled-windows
+    ADAE 13 ADSL 13 ADVS 25
+
+(excidx2.py counts the entries of each dataset from 0 and prints the
+ones the list cites, with their variables and backlog record.) Also read
+at `1fa0db4`: ADR-047 (decision 6 :128-144, decision 8 :157-203, "For
+the owner" :222-246), the five catalog entries in full where the options
+quote them, open-default@3/defaults.yaml (:17, 56, 61-63, 66), the five
+records of gold/decisions/p201.jsonl, kit.yaml (:49-73, 142-164) and
+PLAN.md section 6.1 (:500-507). Who names P1 to P5:
+
+    $ git show 1fa0db4:docs/decisions/ADR-047.md | grep -cwE "P[1-5]"
+    0
+    $ git show 1fa0db4:docs/reports/phmpt-1.md | grep -nwE "P1 to P5"
+    246:Points P1 to P5 of phmpt-1, numbered SME-86 to SME-90 by the base
+
+The count paragraph, the headings and the bytes (scripts of passes 20
+and 21):
+
+    $ python -I counts3.py docs/state/sme-review.md
+    paragraph lines 38 to 50
+    total claimed 92 = sum of counts 92 = headings 92
+    real count 38 ranges give 38 headings under it 38 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 6 ranges give 6 headings under it 6 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    rounds count 1 ranges give 1 headings under it 1 same set True
+    numbers 1..92 each once: True
+    $ for b in score real catalog4 rounds phmpt gen3; do \
+        git merge-base --is-ancestor origin/track/$b origin/main \
+        && echo $b on main || echo $b not on main; done
+    score not on main
+    real not on main
+    catalog4 not on main
+    rounds not on main
+    phmpt not on main
+    gen3 not on main
+
+bytes.py: ASCII only, LF only, no tab; the two lines over 79 columns are
+the two of HEAD (:1795 and 1912 there, :1936 and 2053 now), none new.
+
+## What holds
+
+- 1fa0db4 is origin/track/phmpt's tip and is not on `main`; 4bff4f2 is
+  its ancestor, and the kit's folder and tests/phmpt are the same at both,
+  so the counts of `4bff4f2` are those of the kit at `1fa0db4`. What
+  `main`'s code (merged in `308f777`) does to them is the pending gate on
+  the merge, which the section says is still to come.
+- The five points are the report's :260-379 word for word, but for the
+  heading level and SME-86's heading, which drops ", analysis by time
+  point"; option C keeps it ("and the analysis records by time point").
+- Every count of the five is printed in the report's section "Numbers"
+  (the lines `SME-<n>:` and the gate's `exception` and `differ` lines,
+  :399-509), and the sums hold: 607 + 4193 = 4800, 4755 + 45 = 4800,
+  8281 + 7 = 8288, 4800 + 45 + 4193 = 9038. "The same 4193" and "4193 of
+  which the program does not flag" hold together: ADVS entry 7 explains
+  4193 of 4193 cells of our ABLFL Y where the program's is not, each a
+  screening record of no time point (report :412, 421).
+- ADR-047, decision 8 (:185-203) names each of SME-86 to SME-90 with the
+  alternative the gold takes and its backlog record, as the points do;
+  "For the owner" (:245-246) names the five as "SME-86 to SME-90 in
+  docs/state/sme-review.md". Decision 6 is "names only" (:130).
+- The five backlog records exist at `1fa0db4` (standard/BACKLOG.yaml
+  :416, 431, 449, 452, 455), layer catalog, ADR-047; four add an
+  alternative to the decision the point names, `ph.trta-by-dose` adds an
+  entry, as SME-90 says no decision holds TRTA. Their reasons cite the
+  members and lines the points' "Source" lines give (SME-86's L343-L349,
+  for CHG, is cited by ADVS entries 14 and 16).
+- Every alternative the points name is in catalog@3, and trt.end.source
+  has exactly those five, so "B to E, the catalog's other alternatives"
+  holds. The house's defaults are as the points say: `one_per_visit`
+  ("refused, not reduced"), `nominal_visit`, `last_record`, `compete`,
+  `last_ex_end_date`. `one_per_visit` refuses records of two time points
+  of one parameter in one visit; `nominal_visit` gives an unscheduled
+  record no analysis visit; the two window alternatives take every
+  post-baseline record by windows of the study day.
+- gold/decisions/p201.jsonl holds 30 records; `bds.window.tiebreak` and
+  `trt.end.source` are `default`, `house_default`, scoring `excluded`
+  ("not scored"); `bds.timepoint.handling`, `bds.window.table` and
+  `bds.unscheduled.use` are `stated` and scored, as pvkit's SME-76 to
+  SME-78 records are on `main` (kits/pharmaverse-generic/gold/decisions/
+  generic.jsonl): the same practice, not a question for this list.
+- The entries the points cite, counted from 0, are the ones the gate
+  prints (ADVS[7], [9], [10], [14], [15], [16], report :420-451) and carry the
+  backlog record the point names. No entry of gold/exceptions.yaml cites
+  `ph.bds-scheduled-then-earliest` (p201.jsonl names it once, in the
+  record of `bds.window.tiebreak`), as SME-88 says.
+- The three program members cited are documents of kind `sponsor` in
+  kit.yaml (:56-73). PLAN.md 6.1, tier D (:507): "never a reading input".
+- The intro's "Not yet on `main`: the gate phmpt-1 on the merge, the
+  review and the verdict are still to come" is true: the report's
+  verdict is "Not yet given" (:12), the gate on a clean clone of the
+  merge is pending (:22-25), and "The review has not run yet" (:29,
+  742-743). The counts come from the clean clone of `4bff4f2` (:382-383),
+  each with its command.
+- The count paragraph: 92 = 38 + 5 + 6 + 36 + 6 + 1; real 38 = 26 + 1 +
+  3 + 3 + 5; each heading is under the track it is counted in and each
+  number from 1 to 92 is used once. SME-93 to SME-99 for gen-rest and
+  real4 from SME-100 are base.md:227-229 at HEAD. Every branch named as
+  not on `main` is not.
+- Counting phmpt under real is consistent with pvkit: both are tier D
+  reproduction kits (PLAN.md 6.1 names pharmaverse-generic and the
+  phmpt.org trials in one row), compared by `specfirst.reproduce` "as in
+  ADR-042", with backlog records `ph.<slug>` "held like ADR-042's
+  `pv.<slug>`" (ADR-047, decision 8); the paragraph names track/phmpt as
+  it names track/pvkit. pvkit's package is real-6, phmpt's is phmpt-1, so
+  the grouping is by kind of work, not by package name; the list already
+  groups that way in places (gen-3b of track/gen3 under gen, read-1b and
+  read-1c of track/score under read), though read-1e of track/rounds
+  has a section of its own.
+- No subject is named. The 142 added lines hold counts, dataset and
+  variable names, visit names (Screening, Screening Unscheduled 1, Visit
+  1 Day 1) and time points (PRE-DOSE, POST-DOSE), the members' document
+  numbers and lines, commits and the list's own dates. USUBJID is only a
+  key's name; no identifier, date or value of a participant ("the 2
+  events that start before the dose on day 1" is a count). Visit names
+  and controlled terms are what ADR-047, decision 8 lets
+  gold/exceptions.yaml hold (:174-176).
+- "Added since" (:16-17): SME-86 to SME-90 on 2026-12-11, -0500; the
+  points came into ADR-047 and the report in `a2e0e82`, 2026-12-11
+  00:46:11 -0500.
+
+## New
+
+### S83 (does not block) The intro: not every count is on the shared rows
+
+Where: :835-836.
+
+What: "The counts are on the rows both sides hold (ADVS by USUBJID,
+PARAMCD and VSSEQ, 38439 records)". SME-88's 38280 groups are not: they
+"take every record of ours with an analysis visit and a value, those only
+ours has included, not only the rows both sides hold" (report :469-470),
+and `sme_numbers` builds them from `ours.values()`, not from `both`
+(test_reproduce_phmpt.py:343, 380). And SME-89's 600 are subjects of
+ADSL, SME-90's 2 are rows of ADAE: the parenthesis names ADVS only. It does
+not block: 38280 is the number the report prints, and SME-88's finding
+(no group holds two records) holds over all of ours, so over the shared
+rows too. The report says the same at :256-257; track phmpt may want it
+too.
+
+Fix: "The counts are on the rows both sides hold (ADSL 600, ADAE 301,
+ADVS by USUBJID, PARAMCD and VSSEQ, 38439), except SME-88's groups, which
+take every record of ours with an analysis visit and a value; they name
+no subject."
+
+### S84 (does not block) The intro: whose names P1 to P5 are
+
+Where: :829.
+
+What: "(points P1 to P5 of ADR-047, decision 8)". ADR-047 has no P1 to
+P5 (grep above); decision 8 lists the five by their SME numbers. The
+names are the report's (:246, "Points P1 to P5 of phmpt-1") and
+base.md's (:225).
+
+Fix: "(points P1 to P5 of phmpt-1; ADR-047, decision 8)".
+
+### S85 (does not block) base.md still holds SME-86 to SME-90
+
+Where: docs/state/base.md:225-227 at HEAD, outside the diff.
+
+What: "SME-86 to SME-90 are held for phmpt's points P1 to P5 (...)". With
+this change they are in the list.
+
+Fix: with the same commit, base.md to say they are in the list, checked
+at `1fa0db4` of track/phmpt.
+
+Verdict: SIGNED (pass 22) of blob 3938012 on 14c3a6d; S83-S85 do not block
