@@ -44,7 +44,8 @@ first for the slice "adverse event summary first" (ADR-005).
   and F2; pass 2 signed). Ten gates passed on clean clones of `66a3fe7`:
   read-1b, read-1c, read-1a, read-2a, read-2c, real-3, real-5b, std-2b,
   std-2d, std-3; after the merges of `main`, read-1b and real-6 on
-  `13da6ac` and read-1b and read-1c on `6acdc19`. Model use: none;
+  `13da6ac`, read-1b and read-1c on `6acdc19`, and `make test` and
+  `make lint` (the gate read-1b) on `9a417f4`. Model use: none;
   spend: USD 0. SME-54, SME-55 and SME-56 wait for a subject matter
   expert.
 
@@ -566,11 +567,12 @@ Branch `track/score`. ADR-033. Reports: docs/reports/read-1b.md,
 docs/reports/read-1c.md. Reviews: docs/reports/read-1b.review.md,
 docs/reports/read-1c.review.md. Passed 2026-12-09 (above, "Passed"): the
 ten gates on clean clones of `66a3fe7`. `main` was merged into the branch
-seven times after (docs/reports/read-1b.md, "The merges of `main`"): on
+eight times after (docs/reports/read-1b.md, "The merges of `main`"): on
 `13da6ac`, whose conflict was in src/specfirst/kit.py (`features` and
 real-6's `compile`, both kept), the gates read-1b and real-6 passed on
-clean clones; on the last, `6acdc19` (read-3a), the gates read-1b and
-read-1c.
+clean clones; on `6acdc19` (read-3a), the gates read-1b and read-1c; on
+`9a417f4` (catalog-4a), `make test` and `make lint` on a clean clone
+(the gate read-1b).
 
 What exists now:
 

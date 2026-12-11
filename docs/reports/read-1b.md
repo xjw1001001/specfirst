@@ -363,7 +363,7 @@ them, since those print counts that grow with every merge of `main`.
 
 ### The merges of `main`
 
-After the gates, `main` was merged into the branch seven times. Each
+After the gates, `main` was merged into the branch eight times. Each
 time this branch's lessons were numbered again to follow those of
 `main`; they are now 174 to 176, and 177 and 178 are two lessons of
 these merges.
@@ -376,7 +376,8 @@ these merges.
 | `6e26406` | issue-32, the survival methods (ADR-045) | docs/lessons.md | none: `main` moved by documents while `make test` waited for a slot |
 | `47b05a2` | the base session's documents | none | `make test` lost in the restart of the machine (2026-12-10), started again on slot 2 and stopped when `main` moved by code |
 | `6a33d19` | ops-1's second amendment of ADR-034 (four slots), the base session's documents | docs/lessons.md | the lessons, the strict pilot tests, the gate read-1b on a clean clone: PASS |
-| `6acdc19` | read-3a (ADR-038) | CLAUDE.md, docs/lessons.md, docs/state/read.md | the gate read-1b on a clean clone: PASS; read-1c running |
+| `6acdc19` | read-3a (ADR-038) | CLAUDE.md, docs/lessons.md, docs/state/read.md | the gates read-1b and read-1c on clean clones: PASS |
+| `9a417f4` | catalog-4a, the draft version 4 (ADR-029) | CLAUDE.md, docs/lessons.md | `make test` and `make lint` on a clean clone (the gate read-1b): PASS |
 
 `13da6ac` is the one merge whose conflict was in code. Both sides added
 a field to `Kit` (src/specfirst/kit.py): this branch `features`
@@ -443,11 +444,35 @@ All checks passed!
 4 passed in 6.94s
 GATE read-1b: PASS
 clean clone gate read-1b: PASS
+$ scripts/clean_clone_gate.sh read-1c /mnt/d/trial_work/specfirst/.git 6acdc19930e3f9130fda7d3032839d9f548f8b33
+All checks passed!
+2587 passed, 96 deselected in 1687.78s (0:28:07)
+every defect that applies is planted on HAND01, detected and attributed: yes
+GATE read-1c: PASS
+clean clone gate read-1c: PASS
 ```
 
-The log: docs/reports/read-1b.6acdc19.gate.log (10 of 10 checks).
-The gate read-1c on a clean clone of `6acdc19` was running when this
-was written.
+The logs: docs/reports/read-1b.6acdc19.gate.log (10 of 10 checks) and
+docs/reports/read-1b.6acdc19.read-1c.gate.log (12 of 12; in its check
+"parts" each of W1 to W3 is found in its own part and in no other).
+
+In `9a417f4` (catalog-4a) the conflicts were in CLAUDE.md and the
+lessons only; src/specfirst/cli.py and src/specfirst/gates.py merged by
+themselves, and nothing in src/specfirst/score or the harness changed,
+so the gates on `6acdc19` stand. `make test` and `make lint` ran on a
+clean clone of the merge, as the checks "unit tests" (`pytest -m "not
+evidence" -q`) and "lint" (`ruff check .`) of the gate read-1b:
+
+```
+$ scripts/clean_clone_gate.sh read-1b /mnt/d/trial_work/specfirst/.git 9a417f4611e987e9aff72fb17a1c9e82fb9c20a4
+All checks passed!
+2743 passed, 96 deselected in 1719.34s (0:28:39)
+4 passed in 6.74s
+GATE read-1b: PASS
+clean clone gate read-1b: PASS
+```
+
+The log: docs/reports/read-1b.9a417f4.gate.log (10 of 10 checks).
 
 ## What it does not do
 
