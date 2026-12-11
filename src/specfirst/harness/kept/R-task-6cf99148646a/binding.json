@@ -3,12 +3,12 @@
  "binding": 2,
  "core": "57a75acf07a8bb099a85496749eeea704d8a92a3227fea3f2f5f70c846013099",
  "files": {
-  "asks.jsonl": "3c76e78920bbe6069173d9f1d003de63dcdf4fc02ca7f3ab70ef7838378317c5",
-  "run.json": "1a00b392985b368e7256b81118af064004c933081a313c6eb670d7538430c0ea",
-  "task.json": "741535a4905921d8a8538de14fd827ea4837e1e29ea02cabe807b01f902ad3f0",
-  "transcript.jsonl": "a5f71ddb13f89a16bc83b57c934bd0b22fc786f6bdb7cad000b56b298fbd6229",
-  "workspace/out/decisions.jsonl": "ec5246965c01023e4f638f763f84dc9a416a8152ca5ae792600c4fdf83d8ceac",
-  "workspace/out/questions.jsonl": "3a042db53536b4618d48142eaa641028138d3f6392ca1fc3e463ad6e7e4c32ee",
+  "asks.jsonl": "04cf214e399911e6a10c04eda59251b300c433f0aa3593670354e1f309f16012",
+  "run.json": "8e3dabf8ac749635c1dace0b60762ad1f5b8774ee42adda984f915f055723bca",
+  "task.json": "72611d346f209831e000a89c0f5c05806b83e774d79c095192a01a1736f327d8",
+  "transcript.jsonl": "986478a8253e07ecc4c99599be7ad50c0b44f4c14a34b4508948efeebfe7af70",
+  "workspace/out/decisions.jsonl": "08bc01bda55bb4c931e1f748cb0f2e2166c288b6736c9a76bd49b9779c0622be",
+  "workspace/out/questions.jsonl": "0e6a0590c8afe5570f187598c19c40d6aaa2f71be7c9c3a648d9f9b6eb8d98cf",
   "workspace/out/unmapped.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
  },
  "kit": {
@@ -16,16 +16,16 @@
    "name": "specfirst-m1",
    "version": "3"
   },
-  "generator": "read-2b.1",
+  "generator": "gen-1b.1",
   "house": "open-default@3",
   "keys": {
    "archetype": "13604ea361497000825e30c2764e4ecbae809ea0950794a118efd3dd7f853e44",
    "catalog": "249e82c4a9f7321d5f9fa84d5c460403052b22e6025d0239d21d40a9b71733c1",
    "datasets": "32303ea9867bef848e916702b41eb17c8972d9de45c0a5701c665cb3e7e63ce8",
    "decisions": "443992b4ab591d1080289ad244b3df376b0a482743a504ad2c6ed1dc630858fa",
-   "documents": "7773194df72fcf6f5fbec9cf6f1408950292ff855b042964a1ce0cf2bbee50aa",
-   "files": "fd5e1000ea50ae191bbf8eda55618cf9f92953c09d910d90597a4fe6ad7266cd",
-   "generator": "fa5088e827a0ad98ae876185fc45b9688bee67a1d6e0ce464e82cc7eecbd4b5f",
+   "documents": "6ed3dbc436ee3ba70e83e98603b8c40c28a038b2b5a600dcf41089ea7ddb5dd5",
+   "files": "7d112da30a6371ef759a7010f02fadeb157473061668d28bb67d83d534c7d57f",
+   "generator": "bd053945902b451c26e87b1c8b7dea41f2bf533c0051d8dbb03e923bd3459ee8",
    "house": "3fc4f0e6dafee9d2329ec0b66e38c14d9ea2e4ecb928405b7d64ede847a51346",
    "id": "19b799b94e69ff0cc0112122a5c0efcf7474ecc1131bad7026ae5f3584b0cd7d",
    "kit": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
@@ -40,9 +40,9 @@
    "title": "ef7ea3b53ee6b4bd15ec40cc2879f3321b6988e25e01f14cde56a7a6dd8cfd1e",
    "units": "4f944e158c8c43f871519db9b65a2122da684304cf97a7fb9e950fc233d8c856"
   },
-  "kit_yaml_sha256": "a949fcfc37b7f9d1d621c0bac86c0ee24d0c95eb92a3e704e14d7fe99c647f62"
+  "kit_yaml_sha256": "a2b940df7bcd860ac17189dde4e21ad034d7c74fbccff490662824e1d08e0569"
  },
- "machine": "c3902f4383594d52e6d9d9525c26f4fbb68b8a6967f52ab720df3e9dc0c3a780",
+ "machine": "b688b4d9805d5e1d2c580f0f656357a1a43f33b23683347c076f6410e8a5b333",
  "registry": {
   "format": 0,
   "reached": {
@@ -54,7 +54,7 @@
  },
  "task": {
   "files": 95,
-  "manifest_sha256": "4b0b8a55132ab7ade3a9446fa6447b3e40768d7487841ad9bbe8ec07d46150a8"
+  "manifest_sha256": "ae1647308ae222b49b6724ed3aa2e6e819236aeffec010be8e89d20bc9d910ac"
  },
  "units": {
   "mod-ae-emergence": "230d80ceb478541a8e856883bb5e61ebd92fedc052fda45caefec99ad51a87af",

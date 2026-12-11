@@ -29,7 +29,13 @@ families and a test-only stand-in of the held-out one.
 
 `GENERATOR` is `gen-1b.1`, the one bump shared with gen-1b (ADR-048
 decision 8, agreed with gen-rest): every kit's documents change, the slice
-kits' too.
+kits' too. read-2a's kept dry run of arm R was therefore made again on
+`bb67d83` (the base session's approval for the owner, cap USD 5 set in the
+run by `--keep`; remake 1 of the 2 agreed for the wave):
+`R-task-6cf99148646a` in place of `R-task-65d0aae26078`, kit 4 of the gate
+seed from generator `gen-1b.1`; 22 turns, 78.1 s, USD 0.7380; 22 of 23
+values, 21 of 21 cells on the visible data and on the twin; `specfirst run
+check` passes and every unit hash is current.
 
 ## How the model was reached, and what it cost
 

@@ -18,15 +18,15 @@
   "usd": 5.0
  },
  "canary": {
-  "count": 31390,
+  "count": 38580,
   "hits": [],
   "sources": {
    "kit:gold/ard/reporting-event.jsonl": 103,
    "kit:gold/ard/reporting-event.r.jsonl": 4,
    "kit:gold/ars/reporting-event.json": 242,
-   "kit:gold/decisions.jsonl": 88,
+   "kit:gold/decisions.jsonl": 89,
    "kit:gold/design.yaml": 23,
-   "kit:gold/docs/natural.json": 46,
+   "kit:gold/docs/natural.json": 53,
    "kit:gold/docs/protocol.md": 5,
    "kit:gold/docs/sap.md": 8,
    "kit:gold/graph/coverage.json": 250,
@@ -66,7 +66,7 @@
    "kit:gold/spec/compile.json": 41,
    "kit:gold/spec/layout/tfl-ae-summary.json": 14,
    "kit:gold/summary.md": 42,
-   "kit:gold/truth/subjects.jsonl": 7215,
+   "kit:gold/truth/subjects.jsonl": 7210,
    "kit:inputs/person/outputs.yaml": 2,
    "kit:inputs/person/start.yaml": 6,
    "kit:kit.yaml": 173,
@@ -89,14 +89,14 @@
    "kit:twin/gold/grid/Out_AESUM.json": 39,
    "kit:twin/gold/out/Out_AESUM.html": 12,
    "kit:twin/gold/reference/tfl-ae-summary.json": 13,
-   "kit:twin/truth/subjects.jsonl": 8178,
+   "kit:twin/truth/subjects.jsonl": 8182,
    "planted": 3,
    "seed": 1,
    "store:README.md": 43,
-   "store:calls.jsonl": 76,
+   "store:calls.jsonl": 312,
    "store:calls/catalog-2c-readback-1.answer.json": 21,
    "store:calls/catalog-2c-readback-1.message.txt": 1,
-   "store:calls/catalog-2c-readback-1.request.json": 120,
+   "store:calls/catalog-2c-readback-1.request.json": 119,
    "store:calls/catalog-2c-readback-2.answer.json": 4,
    "store:calls/catalog-2c-readback-2.message.txt": 1,
    "store:calls/catalog-2c-readback-2.request.json": 11,
@@ -106,75 +106,154 @@
    "store:calls/catalog-2c-rewrite-2.answer.json": 5,
    "store:calls/catalog-2c-rewrite-2.message.txt": 1,
    "store:calls/catalog-2c-rewrite-2.request.json": 6,
+   "store:calls/g3b-pilot-r-0.answer.json": 13,
+   "store:calls/g3b-pilot-r-0.request.json": 87,
+   "store:calls/g3b-pilot-r-1.answer.json": 39,
+   "store:calls/g3b-pilot-r-1.request.json": 57,
+   "store:calls/g3b-pilot-w-m1-0.answer.json": 15,
+   "store:calls/g3b-pilot-w-m1-0.request.json": 42,
+   "store:calls/g3b-r-0.answer.json": 96,
+   "store:calls/g3b-r-0.message.txt": 1,
+   "store:calls/g3b-r-0.request.json": 233,
+   "store:calls/g3b-r-1.answer.json": 70,
+   "store:calls/g3b-r-1.request.json": 153,
+   "store:calls/g3b-r-10.answer.json": 85,
+   "store:calls/g3b-r-10.request.json": 156,
+   "store:calls/g3b-r-11.answer.json": 98,
+   "store:calls/g3b-r-11.request.json": 71,
+   "store:calls/g3b-r-2.answer.json": 126,
+   "store:calls/g3b-r-2.message.txt": 1,
+   "store:calls/g3b-r-2.request.json": 218,
+   "store:calls/g3b-r-3.answer.json": 87,
+   "store:calls/g3b-r-3.request.json": 155,
+   "store:calls/g3b-r-4.answer.json": 76,
+   "store:calls/g3b-r-4.request.json": 130,
+   "store:calls/g3b-r-5.answer.json": 66,
+   "store:calls/g3b-r-5.request.json": 112,
+   "store:calls/g3b-r-6.answer.json": 89,
+   "store:calls/g3b-r-6.request.json": 145,
+   "store:calls/g3b-r-7.answer.json": 101,
+   "store:calls/g3b-r-7.message.txt": 1,
+   "store:calls/g3b-r-7.request.json": 178,
+   "store:calls/g3b-r-8.answer.json": 97,
+   "store:calls/g3b-r-8.request.json": 150,
+   "store:calls/g3b-r-9.answer.json": 95,
+   "store:calls/g3b-r-9.request.json": 154,
+   "store:calls/g3b-s-0.answer.json": 16,
+   "store:calls/g3b-s-0.message.txt": 1,
+   "store:calls/g3b-s-0.request.json": 5,
+   "store:calls/g3b-s-1.answer.json": 8,
+   "store:calls/g3b-s-1.request.json": 9,
+   "store:calls/g3b-s-10.answer.json": 2,
+   "store:calls/g3b-s-11.answer.json": 1,
+   "store:calls/g3b-s-11.request.json": 3,
+   "store:calls/g3b-s-2.answer.json": 13,
+   "store:calls/g3b-s-3.answer.json": 15,
+   "store:calls/g3b-s-3.request.json": 11,
+   "store:calls/g3b-s-4.answer.json": 10,
+   "store:calls/g3b-s-4.request.json": 1,
+   "store:calls/g3b-s-5.answer.json": 4,
+   "store:calls/g3b-s-6.answer.json": 14,
+   "store:calls/g3b-s-7.answer.json": 12,
+   "store:calls/g3b-s-7.message.txt": 1,
+   "store:calls/g3b-s-7.request.json": 5,
+   "store:calls/g3b-s-8.answer.json": 8,
+   "store:calls/g3b-s-8.message.txt": 1,
+   "store:calls/g3b-s-8.request.json": 9,
+   "store:calls/g3b-s-9.answer.json": 102,
+   "store:calls/g3b-w-m1-0.answer.json": 24,
+   "store:calls/g3b-w-m1-0.request.json": 19,
+   "store:calls/g3b-w-m1-1.answer.json": 31,
+   "store:calls/g3b-w-m1-1.request.json": 63,
+   "store:calls/g3b-w-m1-2.answer.json": 26,
+   "store:calls/g3b-w-m1-2.request.json": 48,
+   "store:calls/g3b-w-m1-3.answer.json": 24,
+   "store:calls/g3b-w-m1-3.request.json": 47,
+   "store:calls/g3b-w-m2-0.answer.json": 24,
+   "store:calls/g3b-w-m2-0.request.json": 5,
+   "store:calls/g3b-w-m2-1.answer.json": 30,
+   "store:calls/g3b-w-m2-2.answer.json": 24,
+   "store:calls/g3b-w-m2-3.answer.json": 19,
+   "store:calls/g3b-w2-m2-0.answer.json": 5,
    "store:calls/gen-2b-readback-1.answer.json": 4,
-   "store:calls/gen-2b-readback-1.request.json": 12,
+   "store:calls/gen-2b-readback-1.request.json": 5,
    "store:calls/gen-2b-rewrite-1.answer.json": 5,
    "store:calls/gen-2b-rewrite-1.message.txt": 1,
    "store:calls/gen-2b-rewrite-1.request.json": 8,
-   "store:calls/readback-1.answer.json": 71,
+   "store:calls/readback-1.answer.json": 61,
    "store:calls/readback-1.message.txt": 3,
-   "store:calls/readback-1.request.json": 132,
+   "store:calls/readback-1.request.json": 90,
    "store:calls/readback-2.answer.json": 1,
    "store:calls/readback-2.message.txt": 2,
    "store:calls/rewrite-1.answer.json": 72,
    "store:calls/rewrite-1.message.txt": 1,
    "store:calls/rewrite-1.request.json": 93,
    "store:calls/std-2c2-readback-1.answer.json": 4,
-   "store:calls/std-2c2-readback-1.request.json": 14,
+   "store:calls/std-2c2-readback-1.request.json": 6,
    "store:calls/std-2c2-readback-2.answer.json": 1,
-   "store:calls/std-2c2-readback-2.request.json": 4,
+   "store:calls/std-2c2-readback-2.request.json": 1,
    "store:calls/std-2c2-rewrite-1.answer.json": 8,
    "store:calls/std-2c2-rewrite-1.message.txt": 1,
    "store:calls/std-2c2-rewrite-1.request.json": 11,
    "store:calls/std-2c2-rewrite-2.answer.json": 1,
    "store:calls/std-2c2-rewrite-2.message.txt": 1,
    "store:calls/std-2c2-rewrite-2.request.json": 1,
-   "store:filler.jsonl": 21,
+   "store:families/h0-test.jsonl": 1187,
+   "store:families/m1.jsonl": 1014,
+   "store:families/m2.jsonl": 965,
+   "store:filler.jsonl": 36,
    "store:paragraphs.jsonl": 414
   }
  },
  "condition": "notes",
  "core": "57a75acf07a8bb099a85496749eeea704d8a92a3227fea3f2f5f70c846013099",
  "cost": {
-  "api_seconds": 66.0,
+  "api_seconds": 58.9,
   "tokens": {
-   "cache_read": 458067,
-   "cache_write": 65001,
-   "input": 22,
-   "output": 8624
+   "cache_read": 319957,
+   "cache_write": 64169,
+   "input": 18,
+   "output": 8028
   },
   "tokens_by_model": {
    "claude-opus-5-5": {
-    "cache_read": 458067,
-    "cache_write": 65001,
-    "input": 22,
-    "output": 8624
+    "cache_read": 319957,
+    "cache_write": 64169,
+    "input": 18,
+    "output": 8028
    }
   },
-  "turns": 23,
+  "turns": 22,
   "unpriced_models": [],
-  "usd": 0.784189,
-  "usd_cli": 0.7841893999999998,
-  "wall_seconds": 82.3
+  "usd": 0.737975,
+  "usd_cli": 0.7379754,
+  "wall_seconds": 78.1
  },
  "end": {
-  "events": 82,
+  "events": 78,
   "is_error": false,
   "message": "done",
   "permission_denials": [
    {
     "tool_input": {
-     "command": "cd \"<task>\"; ls -R | head -80; for f in knowledge/core-reader/SKILL.md knowledge/mod-treatment/SKILL.md knowledge/mod-populations/SKILL.md knowledge/mod-ae-emergence/SKILL.md knowledge/tfl-ae-summary/SKILL.md; do echo \"=== $f\"; cat $f; done"
+     "command": "cd \"<task>\"; ls -R | head -80; cat knowledge/core-reader/SKILL.md knowledge/mod-treatment/SKILL.md"
     },
     "tool_name": "Bash",
-    "tool_use_id": "toolu_0181CEjcG6bAVV83x2bsWYCq"
+    "tool_use_id": "toolu_01TT6EeiuXU7pwG2HPaWbygU"
    },
    {
     "tool_input": {
-     "command": "cd \"<task>\" && ls -R | head -80"
+     "command": "cd \"<task>\"; cat knowledge/mod-populations/SKILL.md knowledge/mod-ae-emergence/SKILL.md knowledge/tfl-ae-summary/SKILL.md"
     },
     "tool_name": "Bash",
-    "tool_use_id": "toolu_01PHqCqBTP2s8LDJ71wj7ewB"
+    "tool_use_id": "toolu_01W5MjLYz4M4fZxb5pRXcRxM"
+   },
+   {
+    "tool_input": {
+     "command": "D=\"<task>\"; for e in trt.planned.source disp.status.record pop.efficacy.rule ae.related.values tfl.output.include tfl.columns.total tfl.percent.format tfl.ae.summary.rows ae.teae.end; do echo \"=== $e\"; cat \"$D/standard/catalog/entries/$e.yaml\"; done; ls \"$D/bin\" \"$D/out\" 2>&1"
+    },
+    "tool_name": "Bash",
+    "tool_use_id": "toolu_01GqNkJD6c5kBwp2ZJrWjiCS"
    }
   ],
   "result": true,
@@ -219,21 +298,21 @@
   }
  },
  "kit": {
-  "generator": "read-2b.1",
+  "generator": "gen-1b.1",
   "id": "sfrrl2uh",
-  "kit_yaml_sha256": "d5979c7d76f59c1b82c9b7d00ae0eab9ef638685a06014c14456e7349525e664",
+  "kit_yaml_sha256": "673a5438a42a7834075d5d0465448f1d63489c6e48cafecaef5e29c6695b3017",
   "seed_checked": true,
   "split": "train"
  },
- "machine": "c3902f4383594d52e6d9d9525c26f4fbb68b8a6967f52ab720df3e9dc0c3a780",
+ "machine": "b688b4d9805d5e1d2c580f0f656357a1a43f33b23683347c076f6410e8a5b333",
  "outputs": {
   "decisions.jsonl": {
    "lines": 23,
-   "sha256": "72e728870ef67c70cdc2e9d76626de163cfec821c839f9d25e7fd3c32aab4961"
+   "sha256": "aa2e38b8eccee87d92638d4e84fede2a8696d5a93fb3e604187cb1fc8c3b3eb2"
   },
   "questions.jsonl": {
    "lines": 2,
-   "sha256": "3a042db53536b4618d48142eaa641028138d3f6392ca1fc3e463ad6e7e4c32ee"
+   "sha256": "0e6a0590c8afe5570f187598c19c40d6aaa2f71be7c9c3a648d9f9b6eb8d98cf"
   },
   "unmapped.jsonl": {
    "lines": 0,
@@ -281,23 +360,23 @@
   "command_problems": [],
   "deny": [
    "//<home>/.claude",
-   "//<home>/AppData/Local/Temp/claude/s/153139767886/scratchpad/remake/runs",
+   "//<home>/AppData/Local/Temp/claude/s/030514526151/scratchpad/remake/kits",
+   "//<home>/AppData/Local/Temp/claude/s/030514526151/scratchpad/remake/runs",
    "//<home>/Desktop",
    "//<home>/Documents",
    "//<home>/Downloads",
    "//D:/trial_work",
    "//<checkout>/src/specfirst/gen/rewrites",
    "/<home>/.claude",
-   "/<home>/AppData/Local/Temp/claude/s/153139767886/scratchpad/remake/runs",
+   "/<home>/AppData/Local/Temp/claude/s/030514526151/scratchpad/remake/kits",
+   "/<home>/AppData/Local/Temp/claude/s/030514526151/scratchpad/remake/runs",
    "/<home>/Desktop",
    "/<home>/Documents",
    "/<home>/Downloads",
    "//d/trial_work",
    "/<checkout>/src/specfirst/gen/rewrites",
    "//wsl$",
-   "//wsl$/Ubuntu-24.04/root/scratch-read46/remake/kits",
-   "//wsl.localhost",
-   "//wsl.localhost/Ubuntu-24.04/root/scratch-read46/remake/kits"
+   "//wsl.localhost"
   ],
   "model": "claude-opus-5-5",
   "models_used": [
@@ -305,11 +384,11 @@
   ]
  },
  "record": 2,
- "run": "R-task-65d0aae26078",
+ "run": "R-task-6cf99148646a",
  "stage": "C",
  "task": {
   "decisions": 23,
-  "id": "task-65d0aae26078",
+  "id": "task-6cf99148646a",
   "knowledge": [
    "knowledge/core-reader/SKILL.md",
    "knowledge/mod-ae-emergence/SKILL.md",
@@ -317,7 +396,7 @@
    "knowledge/mod-treatment/SKILL.md",
    "knowledge/tfl-ae-summary/SKILL.md"
   ],
-  "manifest_sha256": "65d0aae26078e1090a3d2aec20643abe10ddf05a07ddfdbef310a0ea9fa79c97",
+  "manifest_sha256": "6cf99148646a7ca0e14cba8f8ad57fb57aa0e28f276f8f7bc06d14f9bead4d78",
   "units": [
    "mod-treatment",
    "mod-populations",
