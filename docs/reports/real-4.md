@@ -556,3 +556,25 @@ random-7 builds and is sound. sep01's twelve random edits built before and
 none touches the decision (std-3.gate.log). No gate pins these counts; the
 gates std-2d and std-3 print them. Their reports read "cannot be built"
 for this value; they are not rewritten here.
+
+### The merge of main 14c3a6d (docs only)
+
+Main from `4c86b7c` to `14c3a6d` touches only docs/ (not docs/rounds/),
+and the merge (`6c49363`) has no conflict: the base session's checks of a
+docs-only merge, on the merge:
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1457 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 154 rows, numbered 1 to 154, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py -q
+130 passed in 154.44s (0:02:34)
+```
+
+Main's `40d4b1d` (ops, the second amendment of ADR-034) brings code and is
+not merged here yet: its merge needs the full `make test`.
