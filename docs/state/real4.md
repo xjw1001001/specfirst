@@ -75,7 +75,10 @@ difference and its proof, every cell traced. Worktree
   of the layout that carry their texts and numbers (`above`, `flag`,
   `trailing_zeros`, `rounding_steps` on a part; `truncate` on a level of a
   terms block) and real-4's amendment of ADR-003. No `leading_zero`
-  option: a bound's text is written in the layout as printed.
+  option: a bound's text is written in the layout as printed (approved by
+  the base session on 2026-12-11; a dated note under ADR-044 decision 7).
+  read-2a's check "arm R" passes on it; read-2b reports the machine hash as
+  `not current` (report). Pushed as `cf47e7c` and after.
   `count.records` binds the house's `Mth_EventCount`: the value
   `subjects_and_events` of `tfl.ae.socpt.counts`, which no build could make
   before, now builds (std-2d's matrix, std-3's random edits; report).
@@ -105,21 +108,24 @@ difference and its proof, every cell traced. Worktree
   than ten: ask the base session for a block before committing. Each point
   goes to the base session once its commit is public: the question, where,
   the options, the recommendation, the current state and the numbers.
-- Once refcheck is on main: merge main, then the shared pieces 1 and 2 of
-  the report (the parser, the kit scaffolding and the gate), and tell the
-  base session when piece 2 is pushed; then the layout kinds in the order
-  the parts need them.
-- Heavy jobs only under a heavy lock slot (rule of the base session after
-  ops merged, main `5b02b63`, the amendment of ADR-034). Slots 0 and 1 are
-  the code's: `python -m specfirst.resources hold JOB -- CMD`, or
-  `specfirst gate`, `specfirst build` and `scripts/clean_clone_gate.sh` by
-  themselves, with no `flock` or `taskset` by hand; never queue by hand on
-  slot 0 or 1 (lesson 127). Until ops' SLOTS=4 is on main, slots 2 and 3
-  stay by hand: `flock /run/lock/specfirst-heavy.2.lock taskset -c 8-11
-  env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.2.lock CMD` (slot 3:
-  `.3.lock`, `12-15`), never with CDISC CORE, which no real-4 job needs.
-  Each job queued by hand gets its own output files. `make install` was
-  run here once, under slot 1 (2026-12-09, `doctor: ok`).
+- Once refcheck is on main: merge main (with ops' `40d4b1d`: the full
+  `make test`), then the shared pieces 1 and 2 of the report (the parser,
+  the kit scaffolding and the gate), and tell the base session when piece 2
+  is pushed; then the layout kinds in the order the parts need them.
+- The gate real-4 checks at integration, with its output in the report:
+  read-2a's "arm R" passes and read-2b's `not current` lines (the machine
+  hash) are reported, not failed (the base session, 2026-12-11). The
+  reports of std-2d and std-3 are not rewritten: real-4's report carries
+  the new numbers. When real-4 lands the base session updates SME-16's
+  current state (alternative B, `subjects_and_events`, builds).
+- Heavy jobs only under a heavy lock slot, and from 2026-12-11 only
+  through the code (the base session): `python -m specfirst.resources hold
+  JOB -- CMD`, or `specfirst gate`, `specfirst build` and
+  `scripts/clean_clone_gate.sh` by themselves; no `flock` or `taskset` by
+  hand on any slot (lesson 127; 155 on main). Until main's `40d4b1d` is
+  merged here this checkout's code knows slots 0 and 1 only. No real-4 job
+  needs CDISC CORE. `make install` was run here once, under slot 1 (2026-12-09,
+  `doctor: ok`).
 - From the merge of main at or after `40d4b1d` (ADR-034, second
   amendment; ops, 2026-12-11): slots 2 and 3 are the code's too (slot k on
   processors 4k to 4k+3); take no slot by hand, no `flock` or `taskset`:

@@ -460,7 +460,8 @@ Methods (issue #32) merged to main as `8ee14f0`; main was merged into
   gets a new `registry_sha256`. read-2a's kept dry run is bound only to the
   entries its slice reaches (ADR-017): none of them changed. The R code of
   `count.records` changes the hash of the unit `machine` (ADR-031; ADR-044,
-  consequences).
+  consequences). Both checked on this change (below, "What the registry
+  change does to the reader's records").
 
 Tests first (rule R5). The vectors of the three entries were written
 before their code and failed on it:
@@ -556,6 +557,46 @@ random-7 builds and is sound. sep01's twelve random edits built before and
 none touches the decision (std-3.gate.log). No gate pins these counts; the
 gates std-2d and std-3 print them. Their reports read "cannot be built"
 for this value; they are not rewritten here.
+
+### What the registry change does to the reader's records
+
+A change of standard/methods/ changes `registry.json`, and so
+`registry_sha256` in every generated kit.yaml and in the registry.json of
+every reader task folder. read-2a's kept dry run is bound to the registry
+only by the entries its slice reaches (its binding.json: `count.subjects`,
+`percent.subjects`, `display.pattern`, the rounding rule; ADR-017); none of
+them changed, so the gate check "arm R" passes. The R code of
+`count.records` changes the hash of the unit `machine`, which read-2b
+reports as `not current` and does not fail (ADR-031). Both, on this
+checkout at `cf47e7c` with the note of ADR-044 below, through the code's
+heavy lock (`python -m specfirst.resources hold real4-armr -- ...`; it
+waited 84 min for slot 0):
+
+```
+$ python -c "from specfirst.harness import gate; ...; gate.arm_r(root, print)"
+kept run R-task-65d0aae26078: arm R, reader claude-code, model claude-opus-5-5, ...
+  task task-65d0aae26078, built again now: task-806e2123ead4, the same on every bound part (ADR-017)
+  ...
+  a task that agrees with the task it read on every bound part, within budget, valid output files that are the run's own, canary scan clean against the canaries of the kit written now: yes
+  score (report only): ...
+arm R: PASS
+$ specfirst unit current src/specfirst/harness/kept/R-task-65d0aae26078
+run R-task-65d0aae26078: mod-ae-emergence: current
+run R-task-65d0aae26078: mod-populations: current
+run R-task-65d0aae26078: mod-treatment: current
+run R-task-65d0aae26078: tfl-ae-summary: current
+run R-task-65d0aae26078: core: current
+run R-task-65d0aae26078: machine: not current (older code)
+```
+
+`specfirst unit current` exits 1 on a hash that is not current; the gate
+read-2b reports that line and passes on it. The task built again has a new
+ID (the registry's hash is part of it) and agrees with the kept task on
+every bound part. real-4's gate checks both again at integration.
+
+The base session approved the narrowing of ADR-044 decision 7 for the
+owner (2026-12-11): a dated note under the decision says `leading_zero` is
+not added, so a reader of ADR-044 alone does not expect the option.
 
 ### The merge of main 14c3a6d (docs only)
 
