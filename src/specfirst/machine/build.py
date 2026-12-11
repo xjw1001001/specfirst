@@ -192,7 +192,9 @@ def kit_cells(displays: list[graph.Display], columns: dict[str, set[str]], edges
     named or that use a grouping that may list other groups (named, or data-driven on a
     reached column), and every cell of an output that is named. The stamp goes on a grid
     one of whose cells is reached, so the cells of a grid whose rows may move are not
-    counted apart."""
+    counted apart. Unlike `static_cells` it follows no working column (a bind to one
+    reaches nothing) and reads no `layout:` element; no record of a kit binds either
+    (catalog-4d moves the kits to version 4)."""
     from specfirst.edit import rebuild
     from specfirst.score.candidate import cell_paths
 

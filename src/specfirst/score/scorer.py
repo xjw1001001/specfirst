@@ -46,6 +46,7 @@ from specfirst.score.candidate import (
     pending_cells,
     unconfirmed_cells,
     vector,
+    with_reach,
 )
 
 STAGES = ("C", "T")
@@ -79,7 +80,11 @@ class Case:
     features: dict[str, bool] | None = None
 
     def gold_vector(self) -> list[dict]:
-        return [{"id": r["id"], "unit": r["unit"], "value": r["value"]} for r in self.gold
+        """Gold's decisions with a value: id, unit and value, and the record's review where
+        it has one (record version 2 on; ADR-030), which the build's stamp and the two
+        scores read."""
+        return [{"id": r["id"], "unit": r["unit"], "value": r["value"],
+                 **({"review": r["review"]} if r.get("review") else {})} for r in self.gold
                 if r.get("value") is not None]
 
 
@@ -119,7 +124,10 @@ def staged(machine: Machine, case: Case, name: str) -> tuple[Data, Build]:
         # The ADaM of gold is named by the gold vector: a build is known by the name
         # of its data, and two gold vectors on one dataset give two sets of ADaM.
         data = Data(f"{data.name}/T/{content_hash(records)[:12]}", adam=gold.adam)
-        gold = machine.build(records, data, case.arms(records))
+        made = machine.build(records, data, case.arms(records))
+        # A build on delivered ADaM has no graph: the cells gold's decisions reach are
+        # those of the build its ADaM came from (ADR-030, decision 2).
+        gold = with_reach(made, gold) if made.reviewed else made
     return data, gold
 
 

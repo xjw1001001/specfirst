@@ -66,7 +66,7 @@ import re
 import shutil
 import tempfile
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import yaml
@@ -176,6 +176,21 @@ class Build:
 
     def value(self, key: Key) -> object:
         return next((r["value"] for r in self.records if (r["id"], r["unit"]) == key), None)
+
+
+def with_reach(built: Build, source: Build) -> Build:
+    """A copy of `built` with the unconfirmed decisions, the reach and the stamp of
+    `source`, a build of the same vector whose grids have the same cells: a build on
+    delivered ADaM (stage T) has no graph, so the reach of the decisions that made its
+    ADaM is that of the build they made it in (ADR-030, decision 2). The cached build is
+    not changed."""
+    from specfirst.edit import rebuild
+
+    made = replace(built, grids=dict(built.grids),
+                   unconfirmed=[dict(item) for item in source.unconfirmed],
+                   reached={key: set(cells) for key, cells in source.reached.items()})
+    rebuild.stamp_grids(made, made.reached)
+    return made
 
 
 def unconfirmed_cells(gold: Build) -> dict[str, tuple[str, ...]] | None:

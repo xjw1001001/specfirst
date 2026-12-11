@@ -317,7 +317,10 @@ records:
      reason: "a build refuses a rejected record and, without a flag, an unconfirmed one; the stamp of what is unconfirmed; the two scores (catalog-4b)"}
   - {id: i35.generator-stamp, issue: 35, layer: code, target: specfirst.gen.gold,
      kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
-     reason: "the gold grids of a generated kit carry the stamp of its provisional defaults once the generator moves to version 4 (ADR-030, point B)"}
+     reason: "the gold grids of a generated kit carry the stamp of its provisional defaults once the generator moves to version 4 (ADR-030, point B); gen.layoutcheck.compare, which holds a kit's grid to its rebuilt one, then leaves the stamp out (unconfirmed.without_stamp)"}
+  - {id: i35.kit-review-lines, issue: 35, layer: code, target: a kit's gold/decisions/reviews.log.jsonl,
+     kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
+     reason: "the review lines of a kit's records: which records file the first line follows where a kit has two (one log a file, or the files in a fixed order), a check of the kit that reads the log, and kit lock that knows the file; loop.log_problems reads the lines from catalog-4b"}
   - {id: i35.review-list, issue: 35, layer: code, target: specfirst status --review,
      kind: add a generator, status: accepted, version: catalog@4, adr: ADR-030,
      reason: "the review list from the records and the defaults, and its check against docs/state/sme-review.md (catalog-4a)"}

@@ -75,6 +75,10 @@ def test_a_review_log_written_by_appending_holds(check):
     ([{**GOOD[0], "to": "accepted"}], "line 1: `to` is 'accepted'"),
     ([{**GOOD[0], "by": "a reviewer"}], "line 1: `by` is 'a reviewer', no role of the catalog"),
     ([{**GOOD[0], "time": "2026-12-11 10:00"}], "not an ISO time in UTC"),
+    ([{**GOOD[0], "time": "2026-13-45T99:99:99Z"}], "not an ISO time in UTC"),
+    ([GOOD[0], {"n": 2, "kind": "catalog", "id": "ae.teae.end", "unit": "mod-ae-emergence",
+                "old": {"rule": "no_end"}, "new": {"rule": "end"}, "reason": "an edit"}],
+     "line 2: kind 'catalog': reviews.log.jsonl holds review lines only"),
     ([{**GOOD[0], "point": "74"}], "line 1: `point` is '74', not SME-<n>"),
     ([{**GOOD[0], "value": {"rule": "x"}}],
      "line 1: a review line changes a review state and nothing else, not value"),
@@ -108,5 +112,22 @@ def test_a_catalog_without_roles_has_no_review_line(tmp_path, check):
 
 
 def test_a_review_line_changes_no_value_of_the_vector():
-    assert loop.current(RECORDS, GOOD, [(r["id"], r["unit"]) for r in RECORDS]) == [
-        {k: r[k] for k in ("id", "unit", "value")} for r in RECORDS]
+    order = [(r["id"], r["unit"]) for r in RECORDS]
+    assert loop.current(RECORDS, GOOD, order) == RECORDS
+    # A catalog edit sets a value nobody confirmed: its record has no review.
+    edit = {"kind": "catalog", "id": "pop.safety.rule", "unit": "mod-populations",
+            "new": {"rule": "dosed"}}
+    assert loop.current(RECORDS, [edit], order) == [
+        {"id": "pop.safety.rule", "unit": "mod-populations", "value": {"rule": "dosed"}},
+        RECORDS[1]]
+
+
+def test_a_review_line_stands_only_in_the_review_log(tmp_path, roles, check):
+    """Review G6: the edit loop reads every line of decisions.log.jsonl that is no catalog
+    edit as a custom one, so a review line there is a problem."""
+    check(GOOD)
+    (tmp_path / loop.LOG).write_bytes((tmp_path / loop.REVIEW_LOG).read_bytes())
+    start = hashlib.sha256((tmp_path / "safety.jsonl").read_bytes()).hexdigest()
+    found = loop.log_problems(tmp_path, RECORDS, loop.LOG, start, roles)
+    assert found == [f"{loop.LOG} line {n}: a review line stands in {loop.REVIEW_LOG} beside "
+                     "the kit's records, not here" for n in (1, 2, 3)]

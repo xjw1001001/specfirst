@@ -1095,14 +1095,18 @@ class Study:
     edits: tuple[Edit, ...] = ()
 
     def edited(self, changes: dict[Key, dict | None]) -> list[dict]:
-        """The old vector with these decisions set (None takes one out), in catalog order."""
+        """The old vector with these decisions set (None takes one out), in catalog order.
+        A record keeps its review; a decision the edit sets has none: nobody confirmed
+        its new value (ADR-030, decision 1)."""
+        reviews = {(r["id"], r["unit"]): r["review"] for r in self.records if r.get("review")}
         values = {(r["id"], r["unit"]): r["value"] for r in self.records}
         values.update(changes)
         order = list(self.machine.catalog.keys())
         known = set(order)
         keys = [key for key in order if key in values] + sorted(
             key for key in values if key not in known)
-        return [{"id": key[0], "unit": key[1], "value": values[key]}
+        return [{"id": key[0], "unit": key[1], "value": values[key],
+                 **({"review": reviews[key]} if key in reviews and key not in changes else {})}
                 for key in keys if values[key] is not None]
 
     def edit(self, name: str) -> Edit:
@@ -1159,8 +1163,11 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
     """The pilot's own vector: every house default for the pilot's design, the values of
     the catalog records of kits/cdiscpilot01 (std-2a, ADR-025) where they have one, and
     `not_included` for a table family the pilot has no record of. `machine` is of the
-    pair the records are written over (`study`)."""
+    pair the records are written over (`study`). Where the catalog's records carry a
+    review (ADR-030), a kit record keeps its own, a house default takes the house's
+    (`house.review_of_default`), and any other value has none."""
     from specfirst.compile import checks
+    from specfirst.compile import house as houses
     from specfirst.score.pilot import PILOT_FEATURES
 
     path = root / "kits" / PILOT / "gold" / "decisions" / "safety.jsonl"
@@ -1168,6 +1175,7 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
                if line.strip()]
     stated = {(r["id"], r["unit"]): r["value"] for r in records
               if not r["id"].startswith("custom:") and r.get("value") is not None}
+    reviews = {(r["id"], r["unit"]): r["review"] for r in records if r.get("review")}
     units = {r["unit"] for r in records}
     found = []
     for record in checks.base_vector(machine.catalog, machine.house, PILOT_FEATURES):
@@ -1177,7 +1185,14 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
             if key[0] != "tfl.output.include":
                 continue
             value = {"rule": "not_included"}
-        found.append({"id": key[0], "unit": key[1], "value": stated.pop(key, value)})
+        if key in stated:
+            review = reviews.get(key)
+        elif value is record["value"]:
+            review = houses.review_of_default(machine.catalog, machine.house, record)
+        else:
+            review = None
+        found.append({"id": key[0], "unit": key[1], "value": stated.pop(key, value),
+                      **({"review": review} if review else {})})
     if stated:
         raise RebuildError(f"records of {PILOT} that are no decision of the house vector: "
                            f"{sorted(stated)}")
@@ -1285,24 +1300,42 @@ def unconfirmed_reach(build: Build, catalog, items: list[dict],
     reaches by the graph alone (ADR-030, decisions 1 and 2): `static_cells` from the ADaM
     columns it writes or governs, and, for a decision whose entry writes the parameters of
     a table family, every cell of the outputs of its unit (of every output, for a unit that
-    has none). Static: it may call a cell reached that the decision cannot change on these
-    data, never the other way. Key: (kind, ID, unit; empty for a rule)."""
+    has none). A decision whose value writes nothing (`bds.eot.record: none`) reaches what
+    another value would write: every column of the datasets its entry's alternatives
+    write, as far as the build has them; a rule that names no column reaches every cell.
+    Static: it may call a cell reached that the decision cannot change on these data,
+    never the other way. Key: (kind, ID, unit; empty for a rule)."""
     found: dict[tuple[str, str, str], set[str]] = {}
     for item in items:
         unit = str(item.get("unit") or "")
         if item.get("kind") == "rule":
-            elements = set(item.get("binds") or [])
+            elements = set(item.get("binds") or []) or {EVENT}
         else:
-            elements = set(binds.get((item["id"], unit)) or [])
-            writes = set()
-            for alternative in compiler.compile_template(catalog, item["id"]).values():
-                writes |= set(alternative or {})
-            if "params" in writes:
-                outputs = {f"ars:{output}" for output, owner in build.outputs.items()
-                           if owner == unit}
-                elements |= outputs or {EVENT}
+            elements = decision_elements(build, catalog, item["id"], unit,
+                                         binds.get((item["id"], unit)) or [])
         found[(str(item.get("kind")), str(item["id"]), unit)] = static_cells(build, elements)
     return found
+
+
+def decision_elements(build: Build, catalog, entry_id: str, unit: str,
+                      binds: list[str]) -> set[str]:
+    """The spec elements an unconfirmed decision decides in a build, for its static reach
+    (`unconfirmed_reach`): the ADaM columns its value writes; the outputs of its unit (or
+    the whole event) where its entry writes the parameters of a table family; and, where
+    its value writes nothing, every column of the build's datasets that another value of
+    its entry writes."""
+    alternatives = compiler.compile_template(catalog, entry_id)
+    elements = set(binds)
+    writes = {part for alternative in alternatives.values() for part in alternative or {}}
+    if "params" in writes:
+        outputs = {f"ars:{output}" for output, owner in build.outputs.items() if owner == unit}
+        elements |= outputs or {EVENT}
+    if not elements:
+        datasets = {name for alternative in alternatives.values()
+                    for name in ((alternative or {}).get("adam") or {})}
+        elements = {graph.adam_id(name, column) for name in sorted(datasets)
+                    if name in (build.adam or {}) for column in build.adam[name].column_names}
+    return elements
 
 
 def stamp_grids(build: Build, reached: dict[tuple[str, str, str], set[str]]) -> None:
@@ -1366,11 +1399,19 @@ def old_build(study_: Study) -> Build:
 
 
 def read_changes(path: Path) -> dict[Key, dict | None]:
-    """Decision records (JSON lines): each record's value replaces that decision's."""
+    """Decision records (JSON lines): each record's value replaces that decision's. A
+    rejected record is never built (ADR-030, decision 1); a value the file sets is
+    unconfirmed, whatever review its record carries (`Study.edited`)."""
+    from specfirst.compile import records as record_rules
+
     found = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
             record = json.loads(line)
+            if record_rules.review_state(record) == "rejected":
+                raise RebuildError(f"{record['id']} ({record['unit']}) in {path.name}: rejected "
+                                   f"by the {record['review'].get('by')}; a rejected record "
+                                   "is never built (ADR-030, decision 1)")
             found[(str(record["id"]), str(record["unit"]))] = record.get("value")
     return found
 
@@ -1386,7 +1427,9 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
     """`specfirst rebuild <study> [--edit NAME|all] [--set ID UNIT VALUE] [--decisions FILE]
     [--random N [--seed TEXT]] [--diff] [--full] [--strict] [--out DIR] [--allow-proposed]`.
     A vector of a catalog of record version 2 that holds a rejected record, or an
-    unconfirmed one without --allow-proposed, is refused (ADR-030, decision 1)."""
+    unconfirmed one without --allow-proposed, is refused (ADR-030, decision 1); so is
+    an edit without the flag, whose decisions nobody confirmed, and a rejected record of
+    --decisions."""
     from specfirst.compile import unconfirmed
     from specfirst.score.kit import KitError
 
@@ -1410,6 +1453,13 @@ def main(root: Path, name: str, edits: list[str] | None, sets: list[list[str]] |
         runs += sampled
         if not runs:
             raise RebuildError("say what to change: --edit, --set, --decisions or --random")
+        # The decisions an edit sets are unconfirmed (ADR-030, decision 1).
+        screened = runs if unconfirmed.reviewed(made.machine.catalog) else []
+        for edit_name, edit_changes in screened:
+            refused = unconfirmed.refused(made.machine.catalog, made.edited(edit_changes),
+                                          allow_proposed)
+            if refused:
+                raise RebuildError(f"{edit_name}: " + "; ".join(refused))
         import time
 
         start = time.perf_counter()

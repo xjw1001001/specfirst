@@ -129,14 +129,19 @@ def read_log(folder: Path) -> list[dict]:
 
 
 def current(records: list[dict], entries: list[dict], order: list[Key]) -> list[dict]:
-    """A vector with the catalog edits of a log, in catalog order."""
+    """A vector with the catalog edits of a log, in catalog order. A record keeps its
+    review; a decision the log edits has none: nobody confirmed its new value (ADR-030,
+    decision 1)."""
     values = {(r["id"], r["unit"]): r["value"] for r in records}
+    reviews = {(r["id"], r["unit"]): r["review"] for r in records if r.get("review")}
     for entry in entries:
         if entry.get("kind") == "catalog":
             values[(entry["id"], entry["unit"])] = entry["new"]
+            reviews.pop((entry["id"], entry["unit"]), None)
     known = set(order)
     keys = [key for key in order if key in values] + sorted(k for k in values if k not in known)
-    return [{"id": key[0], "unit": key[1], "value": values[key]}
+    return [{"id": key[0], "unit": key[1], "value": values[key],
+             **({"review": reviews[key]} if key in reviews else {})}
             for key in keys if values[key] is not None]
 
 
@@ -147,8 +152,9 @@ def log_problems(folder: Path, records: list[dict], name: str = LOG, start: str 
     before it (the first: of the vector, or `start`), an old value that is not the vector's
     at that point, a diff, grids or a proposal that are not the file the line names. A
     line of the kind `review` (ADR-030, "What does not change") changes a review state and
-    nothing else; `name` and `start` read a kit's reviews.log.jsonl, whose first line
-    follows the SHA-256 of the records file it reviews, and `roles` are the catalog's."""
+    nothing else, and stands only in a kit's reviews.log.jsonl, which holds no other kind;
+    `name` and `start` read that file, whose first line follows the SHA-256 of the records
+    file it reviews, and `roles` are the catalog's."""
     path = folder / name
     if not path.is_file():
         return [f"{name}: not written"]
@@ -172,7 +178,14 @@ def log_problems(folder: Path, records: list[dict], name: str = LOG, start: str 
         if not str(entry.get("reason") or "").strip():
             found.append(f"{name} line {number}: no reason")
         if entry.get("kind") == "review":
+            if name != REVIEW_LOG:
+                found.append(f"{name} line {number}: a review line stands in {REVIEW_LOG} "
+                             "beside the kit's records, not here")
             found += review_line_problems(f"{name} line {number}", entry, states, roles)
+            continue
+        if name == REVIEW_LOG:
+            found.append(f"{name} line {number}: kind {entry.get('kind')!r}: {REVIEW_LOG} "
+                         "holds review lines only")
             continue
         for field in ("diff", "view", "proposal", "fragment"):
             if field not in entry:
@@ -228,11 +241,22 @@ def review_line_problems(where: str, entry: dict, states: dict[Key, str],
         states[key] = to
     if roles is not None and entry.get("by") not in roles:
         found.append(f"{where}: `by` is {entry.get('by')!r}, no role of the catalog")
-    if not _UTC.match(str(entry.get("time") or "")):
+    if not _utc(str(entry.get("time") or "")):
         found.append(f"{where}: `time` is {entry.get('time')!r}, not an ISO time in UTC")
     if "point" in entry and not _POINT.match(str(entry["point"])):
         found.append(f"{where}: `point` is {entry['point']!r}, not SME-<n>")
     return found
+
+
+def _utc(text: str) -> bool:
+    """An ISO time in UTC to the second, a time that exists."""
+    if not _UTC.match(text):
+        return False
+    try:
+        datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return False
+    return True
 
 
 def _append(folder: Path, entry: dict) -> None:
@@ -765,6 +789,12 @@ def main(root: Path, name: str, folder: Path | None = None, sets: list[str] | No
         if why:
             return _custom(root, folder, study, entries, head, key, value, why, statement,
                            fragment, out)
+        # The value an edit sets is unconfirmed (ADR-030, decision 1).
+        if unconfirmed.reviewed(study.machine.catalog):
+            refused = unconfirmed.refused(study.machine.catalog, study.edited({key: value}),
+                                          allow_proposed)
+            if refused:
+                raise EditError("; ".join(refused))
         return _catalog(root, folder, study, entries, head, key, value, full, out, plants)
     except (EditError, rebuild.RebuildError, KitError, OSError, ValueError, KeyError) as error:
         out(f"edit: FAIL ({error})")

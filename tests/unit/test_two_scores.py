@@ -9,6 +9,7 @@ cells correct apart for the cells only confirmed decisions reach and the others.
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
@@ -97,6 +98,13 @@ def test_a_wrong_cell_counts_in_its_group():
     gold = {"T": grid(["1", "2", "3", "4"])}
     candidate = {"T": grid(["1", "x", "3", "y"])}
     reach = {"cell:T/r1/c1": ("pop.safety.rule",), "cell:T/r2/c1": ("pop.safety.rule",)}
+    # A cell that waits for a decision without a value (ADR-014) is in no group.
+    waiting = buildscore.score("visible", gold, candidate,
+                               pending={"cell:T/r3/c1": (("tfl.population", "t"),)},
+                               unconfirmed={**reach, "cell:T/r3/c1": ("tfl.ae.summary.rows",)})
+    assert waiting.two_scores() == {"cells": [2, 3], "confirmed_only": [1, 1],
+                                    "unconfirmed": [1, 2], "names": ["pop.safety.rule"],
+                                    "custom": [0, 0], "custom_names": []}
     scored = buildscore.score("visible", gold, candidate, unconfirmed=reach)
     assert scored.two_scores() == {"cells": [2, 4], "confirmed_only": [1, 2],
                                    "unconfirmed": [1, 2], "names": ["pop.safety.rule"],
@@ -140,6 +148,96 @@ def test_the_score_report_carries_the_line_of_the_two_scores(chain):
     for line in said:
         cells = line.split("cells ")[1].split(";")[0]
         assert f"; confirmed only 0 of 0; unconfirmed {cells}: " in line, line
+
+
+ALONE = "ae.related.values"
+
+
+@pytest.fixture(scope="module")
+def reviewed_case(chain):
+    """HAND01 on the draft pair with gold's records reviewed: every one confirmed but
+    `ae.related.values`, which reaches some cells of the table and not all."""
+    machine = chain[0]
+    case = hand.case(machine.catalog, machine.house)
+    return replace(case, gold=reviewed(case.gold, (ALONE,)))
+
+
+def test_the_scorer_builds_gold_with_its_reviews(chain, reviewed_case):
+    """Review G1: gold's reviews reach the scorer's gold build, so the cells that only
+    confirmed decisions reach are "confirmed only" and the line names the proposed
+    decision alone."""
+    from specfirst.score import report, scorer
+
+    machine = chain[0]
+    assert all("review" in r for r in reviewed_case.gold_vector())
+    result = scorer.run(machine, reviewed_case, reviewed_case.gold_vector(), prove=False)
+    for name, scored in result.builds.items():
+        two = scored.two_scores()
+        assert two["names"] == [ALONE], name
+        assert two["confirmed_only"][1] > 0 and two["unconfirmed"][1] > 0, two
+        assert two["confirmed_only"][1] + two["unconfirmed"][1] == two["cells"][1]
+    said = [line for line in report.lines(result) if "confirmed only" in line]
+    assert len(said) == 2 and all(line.endswith(f": {ALONE}") for line in said), said
+
+
+def test_at_stage_t_gold_takes_the_reach_of_the_build_its_adam_came_from(chain):
+    """Review G3: a build on delivered ADaM has no graph, so a decision that reaches the
+    cells through the derivations of ADaM (the start of treatment) reaches none there;
+    gold's reach at stage T is that of its stage C build, and so is its stamp."""
+    from specfirst.score import scorer
+
+    machine, through = chain[0], "trt.start.source"
+    case = hand.case(machine.catalog, machine.house)
+    case = replace(case, gold=reviewed(case.gold, (through,)))
+    _, at_c = scorer.staged(machine, case, "visible")
+    _, at_t = scorer.staged(machine, replace(case, stage="T"), "visible")
+    key = next(key for key in at_c.reached if key[1] == through)
+    assert at_c.reached[key] and at_t.reached == at_c.reached
+    assert unconfirmed_cells(at_t) == unconfirmed_cells(at_c)
+    stamped = [output for output, grid in at_t.grids.items()
+               if unconfirmed.stamp([through]) in grid["footnotes"]]
+    assert stamped == sorted(at_t.grids)
+    # The cached build on delivered ADaM, whose graph is empty, is not changed.
+    plain = machine.build(at_t.records, Data(at_t.data, adam=at_t.adam), hand.ARMS)
+    assert plain is not at_t and plain.reached[key] == set()
+    assert not any(unconfirmed.is_stamp(note) for grid in plain.grids.values()
+                   for note in grid["footnotes"])
+
+
+def test_a_rule_reaches_the_cells_of_what_reads_its_columns(chain, builds):
+    """Review G5: a provisional rule that governs a column an analysis reads reaches its
+    cells; a rule that names no column reaches every cell."""
+    from specfirst.edit import rebuild
+
+    machine, made = chain[0], builds["confirmed"]
+    every = {cell for grid in made.grids.values() for cell in cells_of(grid)}
+    rules = [{"kind": "rule", "id": "r.saffl", "binds": ["adam:ADSL.SAFFL"]},
+             {"kind": "rule", "id": "r.none", "binds": []},
+             {"kind": "rule", "id": "r.ittfl", "binds": ["adam:ADAE.ITTFL"]}]
+    reach = rebuild.unconfirmed_reach(made, machine.catalog, rules, {})
+    assert reach == {("rule", "r.saffl", ""): every, ("rule", "r.none", ""): every,
+                     ("rule", "r.ittfl", ""): set()}
+
+
+def test_a_value_that_writes_nothing_reaches_what_another_value_writes(chain):
+    """Review G4: `bds.eot.record: none` writes nothing; another value writes rows of
+    ADVS, so its elements are the columns of ADVS the build has, and none without ADVS."""
+    import pyarrow as pa
+
+    from specfirst.edit import rebuild
+    from specfirst.score.candidate import Build
+
+    machine = chain[0]
+    unit = machine.catalog.entry("bds.eot.record").units[0]
+    with_advs = Build("x", [], adam={"ADVS": pa.table({"USUBJID": ["a"], "AVAL": [1.0]}),
+                                     "ADSL": pa.table({"USUBJID": ["a"]})})
+    assert rebuild.decision_elements(with_advs, machine.catalog, "bds.eot.record", unit,
+                                     []) == {"adam:ADVS.USUBJID", "adam:ADVS.AVAL"}
+    assert rebuild.decision_elements(with_advs, machine.catalog, "bds.eot.record", unit,
+                                     ["adam:ADVS._EOTRN"]) == {"adam:ADVS._EOTRN"}
+    without = Build("x", [], adam={"ADSL": pa.table({"USUBJID": ["a"]})})
+    assert rebuild.decision_elements(without, machine.catalog, "bds.eot.record", unit,
+                                     []) == set()
 
 
 @pytest.mark.parametrize(("before", "after"), [("proposed", "confirmed"),

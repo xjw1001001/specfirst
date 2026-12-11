@@ -208,8 +208,8 @@ def test_rebuild_and_edit_refuse_a_vector_nobody_confirmed(pairs, monkeypatch, t
     from specfirst.edit import loop, rebuild
 
     proposed = {"state": "proposed", "by": "study-statistician"}
-    fake = SimpleNamespace(machine=SimpleNamespace(catalog=pairs[4][0]), name="fake",
-                           records=reviewed_vector(pairs[4], pop_safety_rule=proposed))
+    fake = rebuild.Study("fake", SimpleNamespace(catalog=pairs[4][0]), None,
+                         reviewed_vector(pairs[4], pop_safety_rule=proposed), lambda chosen: None)
     monkeypatch.setattr(rebuild, "study", lambda root, name: fake)
     monkeypatch.setattr(loop, "_study", lambda root, name, folder: (fake, fake, []))
 
@@ -229,6 +229,18 @@ def test_rebuild_and_edit_refuse_a_vector_nobody_confirmed(pairs, monkeypatch, t
         assert loop.main(repo_root(), "fake", tmp_path, out=said.append,
                          allow_proposed=allow) == 1
         assert said == [f"edit: FAIL ({wanted})"]
+
+
+def test_the_edit_page_leaves_the_stamp_out_of_the_footnotes_it_compares():
+    """Review G7: an edit that changes only which unconfirmed decisions reach a grid
+    changes no footnote of the table."""
+    from specfirst.edit import page
+
+    before = {"titles": ["T"], "footnotes": ["Note."]}
+    after = {**before, "footnotes": ["Note.", unconfirmed.stamp(["pop.safety.rule"])]}
+    assert page._parts(before, after) == []
+    other = {**after, "footnotes": ["Other.", unconfirmed.stamp(["pop.safety.rule"])]}
+    assert len(page._parts(before, other)) == 1 and "Other." in page._parts(before, other)[0]
 
 
 def test_a_comparison_of_two_builds_leaves_the_stamp_out():
