@@ -29,6 +29,26 @@ first for the slice "adverse event summary first" (ADR-005).
   first live round waits for the owner's amount (30 runs on the dev kits
   16, 17, 25, 26 and 27, a cap of USD 25 recommended) and for K11 to K13.
 
+- read-1b and read-1c (2026-12-09): output identity and the plan as a
+  score (issue #38), the parts of an output scored apart (issue #50);
+  ADR-033 (section "read-1b and read-1c" below). An output is a family
+  and a variant key; `specfirst kit cut` takes every component of a table
+  or none; the pilot kit states `design.features`, which every caller
+  reads from the kit of its own root; the build score gives the plan
+  (recall and precision over variant IDs, missing and extra by axis) and
+  a verdict per part (titles, column headers, row labels, cells,
+  footnotes), rows paired in two passes. Reports: docs/reports/read-1b.md,
+  docs/reports/read-1c.md. Reviews: docs/reports/read-1b.review.md (pass
+  1 not signed for F1; pass 2 signed on G1 to G4; pass 3 signed on H1;
+  all met) and docs/reports/read-1c.review.md (pass 1 not signed for F1
+  and F2; pass 2 signed). Ten gates passed on clean clones of `66a3fe7`:
+  read-1b, read-1c, read-1a, read-2a, read-2c, real-3, real-5b, std-2b,
+  std-2d, std-3; after the merges of `main`, read-1b and real-6 on
+  `13da6ac`, read-1b and read-1c on `6acdc19`, and `make test` and
+  `make lint` (the gate read-1b) on `9a417f4`. Model use: none;
+  spend: USD 0. SME-54, SME-55 and SME-56 wait for a subject matter
+  expert.
+
 - read-2b (2026-12-08): the hash of a unit, the input set of a run, leak
   proofs that do not rely on the reader (issues #46, #51 and #44,
   ADR-031; section "read-2b" below). run.json is record version 2
@@ -540,6 +560,76 @@ For other tracks:
   value the twin has would show it as it is.
 - gen: when `GENERATOR` changes, the unit tests of the scorer write their
   kit again and assert nothing that depends on its seed.
+
+## read-1b and read-1c (track score, issues #38 and #50, 2026-12-07)
+
+Branch `track/score`. ADR-033. Reports: docs/reports/read-1b.md,
+docs/reports/read-1c.md. Reviews: docs/reports/read-1b.review.md,
+docs/reports/read-1c.review.md. Passed 2026-12-09 (above, "Passed"): the
+ten gates on clean clones of `66a3fe7`. `main` was merged into the branch
+nine times after (docs/reports/read-1b.md, "The merges of `main`"): on
+`13da6ac`, whose conflict was in src/specfirst/kit.py (`features` and
+real-6's `compile`, both kept), the gates read-1b and real-6 passed on
+clean clones; on `6acdc19` (read-3a), the gates read-1b and read-1c; on
+`9a417f4` (catalog-4a), `make test` and `make lint` on a clean clone
+(the gate read-1b); on the last, `812da34` (documents and records of
+the BACKLOG, no code), the base session's light set. CHANGELOG.md now
+lists ADR-033 and the gates read-1b and read-1c (lesson 179).
+
+What exists now:
+
+- `src/specfirst/outputid.py`: an output is a table family and a variant
+  key on the axes `subset`, `population`, `period`, `cut`, `component`
+  (SME-54); `variant(...).id` writes the variant ID, `parse` reads one back
+  (issue #51 lists planned outputs by it); `plan` scores a plan both ways.
+- kit.yaml of a real kit: `family` and `variant` per output (the pilot's
+  ten: SME-55); `design.features` (the design record of ADR-030, of which
+  read-1b writes the features only). `specfirst kit cut <kit> --outputs
+  ID...` takes every component of a table or refuses.
+- The pilot folder (`specfirst run pilot`) is `pilot-2`: a cut of the kit
+  with `design.features` in its manifest; a run is scored with the
+  features of the folder it read. A folder or run of `pilot-1` is refused.
+- The build score: `planning` (recall and precision over variant IDs,
+  missing and extra by axis); the parts of each output (titles, column
+  headers, row labels, cells, footnotes) with a verdict each, the output
+  taking the strictest; rows paired in two passes (SME-56); the stamp
+  "Unconfirmed decisions (N): ..." of catalog version 4 left out of the
+  footnotes. The four scores and `perfect` do not read the parts; a row
+  paired in the second pass counts its cells as right, so `correct` and
+  `lenient` can rise where rows of zeros pair (limit (b)), and the counts
+  of wrong cells the sweep prints can fall. The attribution follows the
+  same pairing.
+- `specfirst score defects` runs the twelve defects of section 9.5, then
+  the three of the parts (`defects.PART_DEFECTS`: W1-footnote, W2-label,
+  W3-numbers).
+- Every caller of the pilot's features reads the kit of its own root,
+  `score.pilot.features(root)`: the rebuild (`pilot_vector`), the matrix
+  (`pilot_matrix`) and std-3's edit loop (`known_records`, two lines of
+  std's file, 2026-12-08); a unit test fails on any other module of
+  `src/` that names `PILOT_FEATURES`.
+
+Left for later (none is this part's):
+
+- A second pass for columns (ADR-033, decision 5, limit a). A reworded
+  row whose label stands twice in its section is not paired (limit d).
+- Titles and footnotes go by position (decision 6): on the pilot all three
+  titles of arm S differ because the key's first is the output number.
+  Pairing lines in order, as rows pair, would find "Safety Population".
+- The adapter of `Accept` over `specfirst.machine.accepted` (issue #43)
+  once that is on `main`: titles to `title`, footnotes to `footnote`,
+  column headers to `column` (which needs the column pass first); row
+  labels and cells have no kind there.
+- The review page (`viewer/model.py`) reads no features yet ("no kit
+  states them yet"): it could read `design.features`, which changes the
+  page.
+- On catalog@4 the pilot kit must state `design.crossover` and
+  `design.ascending_dose_cohorts` too (`feature_problems` refuses it
+  otherwise); catalog4's part 4c writes the rest of `design`.
+- The round record (issue #47) can take `part_counts()`, `verdicts()` and
+  `planning` as they are.
+- `specfirst edit` and `specfirst rebuild` do not catch `PilotError`: a
+  pilot kit that states no features ends both with a traceback, not a
+  FAIL line (read-1b review pass 3, H5; it did before read-1b too).
 
 ## Next
 

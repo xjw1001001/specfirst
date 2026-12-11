@@ -481,10 +481,11 @@ def pilot_matrix(root: Path, vector: str = "house", span: int = SPAN,
         raise SeparationError(f"no vector {vector!r} of the pilot: {', '.join(PILOT_VECTORS)}")
     machine = machine or Machine(root)
     data = pilot_data(root)
-    from specfirst.score.pilot import PILOT_FEATURES
+    from specfirst.score import pilot as scorepilot
 
+    # The features of the design, as the kit of this root states them (issue #38).
     records = house_vector(machine.catalog, machine.house, PILOT_VECTORS[vector],
-                           features=PILOT_FEATURES)
+                           features=scorepilot.features(root))
     made = Mutation(machine, data, pilot_arms(data), records, span).matrix(
         study=f"{PILOT}, vector {vector}")
     made["vector"] = vector

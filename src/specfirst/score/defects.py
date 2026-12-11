@@ -36,6 +36,21 @@ and `DEFECTS` says so for each: the table has no p-value, no sort but the
 order of its treatment columns, and no list of sites. Two do not apply at
 all: the adverse event summary has no quantile and no baseline value
 (docs/decisions/ADR-008.md, decision 7).
+
+The parts of an output (issue #50, docs/decisions/ADR-033.md). Three more
+defects, `PART_DEFECTS`, are planted for the score of the parts
+(specfirst.score.parts): a wording error must read as a wording error and a
+number error as a number error. For these the part is the attribution:
+
+    detected     on every dataset the part the defect is planted in has the
+                 verdict `differs`
+    attributed   no other part differs; a wording error leaves every cell
+                 right; a reworded label is one label that differs, of a
+                 row both tables have, and not a row that is missing and a
+                 row more; every wrong cell and every axis is owned by the
+                 layer the defect was planted at
+
+They are not defects of section 9.5 and are counted apart (`part_suite`).
 """
 
 from __future__ import annotations
@@ -48,9 +63,10 @@ from decimal import ROUND_HALF_UP, Decimal
 from urllib.parse import quote
 
 from specfirst.gen import display
+from specfirst.score import parts as partsmod
 from specfirst.score import report, scorer
-from specfirst.score.build import table_of
-from specfirst.score.candidate import Data, Hooks, Key, Machine
+from specfirst.score.build import compare_output, table_of
+from specfirst.score.candidate import Data, Hooks, Key, Machine, vector
 from specfirst.score.scorer import Case, Result
 
 DOCUMENTS = "L0"  # the layer of a citation (section 4.1)
@@ -79,6 +95,7 @@ class Defect:
     plant: Callable[[Machine, Case, list[dict]], Planted | str] | None = None
     twin_only: bool = False
     dimension: str | None = None  # a citation defect: the dimension of the reading score
+    part: str | None = None  # a defect of the parts (issue #50): the part that must differ
 
 
 @dataclass
@@ -118,6 +135,9 @@ def _with_value(records: list[dict], key: Key, value: dict) -> list[dict]:
                            **({"source": "document_rule", "scoring": "scored"} if v1
                               else {"class": "document_rule"})}]
     return [{**r, "value": value} if (r["id"], r["unit"]) == key else r for r in records]
+
+
+with_value = _with_value
 
 
 def _gold_value(case: Case, key: Key) -> dict | None:
@@ -406,6 +426,54 @@ def _span(machine: Machine, case: Case, records: list[dict]) -> Planted | str:
                    "another decision; the quote is unchanged", changed, decision=key)
 
 
+PLANTED_FOOTNOTE = "Percentages are of the subjects of each column."
+REWORDED = " (reworded)"
+
+
+def _footnote(machine: Machine, case: Case, records: list[dict]) -> Planted | str:
+    """One footnote more than the plan has, where the footnotes of the table are written:
+    in the layout when it lists them (layout spec v0 may), else in the display of the ARS
+    file."""
+    name = display.output_id(_layout(machine, case))
+
+    def plant(compiled) -> None:
+        layout = compiled.layouts[TABLE_UNIT]
+        if display.is_v0(layout) and layout.get("footnotes") is not None:
+            layout["footnotes"] = [*layout["footnotes"], PLANTED_FOOTNOTE]
+            return
+        output = next(item for item in compiled.ars["outputs"] if item.get("id") == name)
+        shown = sorted(output["displays"], key=lambda item: item.get("order", 0))[0]["display"]
+        shown.setdefault("displaySections", []).append({
+            "sectionType": "Footnote", "orderedSubSections": [{"order": 1, "subSection": {
+                "id": "Disp_PLANTED_Footnote_1", "text": PLANTED_FOOTNOTE}}]})
+
+    return Planted("the display of the table gets a footnote that the plan does not have: "
+                   f"'{PLANTED_FOOTNOTE}'; every decision is the gold decision", records,
+                   hooks=Hooks(f"{case.id}/footnote-more", compiled=plant))
+
+
+def _label(machine: Machine, case: Case, records: list[dict]) -> Planted | str:
+    listed = display.listed_rows(_layout(machine, case))
+    if not listed:
+        return "the gold table has no row that shows an analysis"
+    analysis, label = listed[0]
+
+    def plant(compiled) -> None:
+        layout = compiled.layouts[TABLE_UNIT]
+        if display.is_v0(layout):
+            items = [(item, "id") for row in layout["rows"]
+                     if isinstance(row.get("analyses"), list)
+                     for item in row["analyses"] if isinstance(item, dict)]
+        else:
+            items = [(row, "analysis") for row in layout["rows"]]
+        row = next(item for item, key in items if str(item.get(key)) == analysis)
+        row["label"] = label + REWORDED
+
+    return Planted(f"in the layout, the label of the first row, '{label}', is worded in "
+                   f"another way: '{label}{REWORDED}'; its analysis and every number stay",
+                   records, hooks=Hooks(f"{case.id}/label-reworded", compiled=plant))
+
+
 _NO_NUMBER = ("does not apply: the adverse event summary shows counts of subjects and "
               "percents, and nothing near it: ")
 
@@ -448,11 +516,82 @@ DEFECTS = (
 )
 
 
+# The defects of the parts of an output (issue #50): the three cases of its acceptance.
+PART_DEFECTS = (
+    Defect("W1-footnote", "a changed footnote fails the footnote part only", "L5",
+           "the table of the house has no footnote to change (open-default@3); planted as "
+           "the nearest thing it has, one footnote more, in the ARS file. A footnote that "
+           "is changed is held on a grid made by hand (tests/unit/test_score_parts.py)",
+           _footnote, part="footnotes"),
+    Defect("W2-label", "a renamed row label is one label error, not cell errors", "L7",
+           "planted in the layout: the label of the first row gets other words",
+           _label, part="row_labels"),
+    Defect("W3-numbers", "two swapped numbers are cell errors, with the labels right", "L6",
+           "the plant of S1-arms: in the results, the results of two arms of one analysis "
+           "are exchanged", _arms, part="cells"),
+)
+
+
 # ---- the suite -------------------------------------------------------------------------
+
+
+def _judge_part(defect: Defect, planted: Planted, result: Result) -> Outcome:
+    """Whether a defect of the parts shows in its part and in no other."""
+    outcome = Outcome(defect, planted, result=result)
+    seen = []
+    for name, score in result.builds.items():
+        made = [output for output in score.outputs if output.produced]
+        differing = [part for part in partsmod.PARTS
+                     if any(output.parts[part].verdict == partsmod.DIFFERS for output in made)]
+        counts = score.part_counts()
+        outcome.shows[name] = (
+            "parts that differ: " + (", ".join(partsmod.WORDS[p] for p in differing) or "none")
+            + f"; {counts[defect.part].line()}; {len(score.wrong())} of "
+            f"{score.denominators()['all']} gold cells wrong, strict {score.strict} of "
+            f"{score.in_gold}")
+        seen.append(defect.part in differing)
+        if len(made) != score.in_gold:
+            outcome.problems.append(f"{name}: {score.in_gold - len(made)} outputs of gold were "
+                                    "not produced")
+        if differing != [defect.part]:
+            others = [partsmod.WORDS[part] for part in differing if part != defect.part]
+            outcome.problems.append(
+                f"{name}: " + (f"the {partsmod.WORDS[defect.part]} do not differ"
+                               if defect.part not in differing else
+                               f"other parts differ too: {', '.join(others)}"))
+        if defect.part != "cells" and score.wrong():
+            outcome.problems.append(f"{name}: {len(score.wrong())} cells are wrong: a wording "
+                                    "error reads as a number error")
+        if defect.part == "row_labels":
+            labels = counts["row_labels"]
+            relabelled = sum(len(output.relabelled_rows) for output in made)
+            if (labels.differs, labels.extra, relabelled) != (1, 0, 1):
+                outcome.problems.append(
+                    f"{name}: {labels.differs} labels differ, the candidate shows "
+                    f"{labels.extra} rows more, and {relabelled} rows are paired by their "
+                    "cells: wanted is one label that differs, of a row both tables have")
+        owners, axes = result.owners[name], result.axes[name]
+        other_axes = sum((not output.rows_equal) + (not output.columns_equal) for output in made)
+        if len(owners) != len(score.wrong()) or len(axes) != other_axes:
+            outcome.problems.append(
+                f"{name}: {len(score.wrong())} wrong cells have {len(owners)} owners, and "
+                f"{other_axes} axes that are not the gold axes have {len(axes)}")
+        for owner in [*owners, *axes]:
+            where = getattr(owner, "cell", None) or f"axis {getattr(owner, 'axis', '')}"
+            if owner.layer != defect.layer or owner.decisions:
+                names = ", ".join(key[0] for key in owner.decisions) or "no decision"
+                outcome.problems.append(f"{name}, {where}: owned by layer {owner.layer} and "
+                                        f"{names}; planted at {defect.layer}, no decision "
+                                        "changed")
+    outcome.detected = bool(seen) and all(seen)
+    outcome.attributed = outcome.detected and not outcome.problems
+    return outcome
 
 
 def judge(defect: Defect, planted: Planted, result: Result) -> Outcome:
     """Whether a planted defect was detected and attributed to its layer."""
+    if defect.part:
+        return _judge_part(defect, planted, result)
     outcome = Outcome(defect, planted, result=result)
     if defect.dimension:
         marks = {item.key: item.marks()[defect.dimension] for item in result.reading.decisions}
@@ -575,6 +714,72 @@ def suite(machine: Machine, case: Case, out: Out = print) -> tuple[bool, list[Ou
         f"apply to the slice; {len(planted)} of {len(applies)} planted here; {len(passed)} "
         f"of {len(planted)} detected and attributed; {len(silent)} silent on these data")
     return len(passed) == len(planted), outcomes
+
+
+def first_pass_alone(machine: Machine, case: Case,
+                     planted: Planted) -> dict[str, tuple[int, int, int]]:
+    """A planted candidate scored as before issue #50, by the first pass of the row
+    pairing alone: per dataset, the gold cells that are wrong, the rows of gold the
+    candidate lacks and the rows it has more. What the second pass is held against
+    (rule R5)."""
+    ours = vector(machine.catalog, machine.house, case.gold, planted.records, case.units,
+                  case.features)
+    found = {}
+    for name in case.data:
+        data, gold = scorer.staged(machine, case, name)
+        made = machine.build(ours, data, case.arms(ours), planted.hooks)
+        scores = [compare_output(output, grid, made.grids.get(output), pair_again=False)
+                  for output, grid in sorted(gold.grids.items())]
+        found[name] = (sum(len(score.wrong) for score in scores),
+                       sum(score.parts["row_labels"].differs for score in scores
+                           if score.produced),
+                       sum(len(score.extra_rows) for score in scores))
+    return found
+
+
+def part_suite(machine: Machine, case: Case, out: Out = print) -> tuple[bool, list[Outcome]]:
+    """Plant the defects of the parts on a case (issue #50). Returns whether the control
+    holds and each was planted and shows in its part and in no other, with the outcomes."""
+    control = scorer.control(machine, case)
+    out(f"planted defects of the parts on the case {case.id}, stage {case.stage}")
+    verdicts = [score.verdicts() for score in control.builds.values()]
+    identical = all(set(found) <= {partsmod.IDENTICAL} for found in verdicts)
+    if not control.perfect or not identical:
+        for line in report.lines(control):
+            out("  " + line)
+        out("the control does not score 100% with every part identical: no planted defect "
+            "counts")
+        return False, []
+    out("  control: the gold decisions, through the parser, score 100%, and every part of "
+        "every output is identical")
+    records, documents = scorer.control_records(machine, case)
+    outcomes = []
+    for defect in PART_DEFECTS:
+        outcome = run_one(machine, case, defect, records, documents)
+        outcomes.append(outcome)
+        out(f"  {defect.id}: {defect.plan}")
+        if outcome.planted is None:
+            out(f"    not planted on this case: {outcome.reason}")
+            continue
+        out(f"    planted at {defect.layer} ({defect.note}): {outcome.planted.what}")
+        for name, shows in outcome.shows.items():
+            out(f"    {name}: {shows}")
+        for name, score in outcome.result.builds.items():
+            for output in score.outputs:
+                for note in output.parts.get(defect.part, partsmod.Part(defect.part)).notes[:3]:
+                    out(f"    {name}: {output.output}: {note}")
+            for layer, unit, decisions, cells, _ in _owned(outcome.result, name):
+                out(f"    {name}: {cells} owned by layer {layer}, unit {unit}, decision "
+                    f"{decisions}")
+        for problem in outcome.problems:
+            out(f"    problem: {problem}")
+        out(f"    detected in the {partsmod.WORDS[defect.part]}: "
+            f"{'yes' if outcome.detected else 'NO'}; in no other part, and attributed to its "
+            f"layer: {'yes' if outcome.attributed else 'NO'}")
+    passed = [outcome for outcome in outcomes if outcome.passed]
+    out(f"planted defects of the parts on {case.id}: {len(passed)} of {len(PART_DEFECTS)} "
+        "planted, detected in their part and in no other")
+    return len(passed) == len(PART_DEFECTS), outcomes
 
 
 def _owned(result: Result, name: str) -> list[tuple[str, str, str, str, str]]:

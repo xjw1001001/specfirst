@@ -1,0 +1,361 @@
+gate read-1c at commit 6acdc19930e3f9130fda7d3032839d9f548f8b33 (clean)
+
+== [1/12] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-DWIsAW/env/venv-specfirst-1522141094/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  983.3 GB free on the build path; 983.3 GB free on the temporary folder; 448.3 GB free on the host drive C: of the WSL disk (registry); 14.2 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by the caller
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 257015: clean-clone issue-31 in specfirst-real, since 2026-12-11T11:54:05Z
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 222437: gen-rest-make-test-3 in specfirst-gen, since 2026-12-11T11:05:53Z
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 208897: gate gen-2a in specfirst-gen3, since 2026-12-11T10:37:34Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.6 s)
+
+== [2/12] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-DWIsAW/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.6 s)
+
+== [3/12] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/12] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+........................................................................ [ 64%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+...................................................................      [100%]
+2587 passed, 96 deselected in 1687.78s (0:28:07)
+-- PASS unit tests (1689.0 s)
+
+== [5/12] hand-made study: specfirst.score.gate.hand_table: HAND01 against the table worked out by hand
+HAND01, visible: 7 subjects, 8 adverse events; columns Placebo | Low Dose | High Dose | Total
+  (column header)                                              (N=2) | (N=2) | (N=2) | (N=6)
+  Any adverse event                                            1 ( 50.0) | 1 ( 50.0) | 2 (100.0) | 4 ( 66.7)
+  Related adverse event                                        0 (  0.0) | 1 ( 50.0) | 1 ( 50.0) | 2 ( 33.3)
+  Serious adverse event                                        0 (  0.0) | 1 ( 50.0) | 1 ( 50.0) | 2 ( 33.3)
+  Serious related adverse event                                0 (  0.0) | 1 ( 50.0) | 0 (  0.0) | 1 ( 16.7)
+  Fatal adverse event                                          0 (  0.0) | 0 (  0.0) | 1 ( 50.0) | 1 ( 16.7)
+  Adverse event leading to discontinuation of study treatment  0 (  0.0) | 0 (  0.0) | 1 ( 50.0) | 1 ( 16.7)
+HAND01, visible: 28 of 28 cells are the cells worked out by hand
+HAND01, twin: 9 subjects, 7 adverse events; columns Placebo | Low Dose | High Dose | Total
+  (column header)                                              (N=3) | (N=2) | (N=2) | (N=7)
+  Any adverse event                                            1 ( 33.3) | 2 (100.0) | 1 ( 50.0) | 4 ( 57.1)
+  Related adverse event                                        0 (  0.0) | 2 (100.0) | 0 (  0.0) | 2 ( 28.6)
+  Serious adverse event                                        0 (  0.0) | 1 ( 50.0) | 0 (  0.0) | 1 ( 14.3)
+  Serious related adverse event                                0 (  0.0) | 1 ( 50.0) | 0 (  0.0) | 1 ( 14.3)
+  Fatal adverse event                                          0 (  0.0) | 0 (  0.0) | 0 (  0.0) | 0 (  0.0)
+  Adverse event leading to discontinuation of study treatment  0 (  0.0) | 0 (  0.0) | 1 ( 50.0) | 1 ( 14.3)
+HAND01, twin: 28 of 28 cells are the cells worked out by hand
+-- PASS hand-made study (2.0 s)
+
+== [6/12] parser control: specfirst score hand --arm C (both stages)
+parser control on HAND01, stage C: 22 decisions; value 22 of 22; status 22 of 22; quote 22 of 22; span 22 of 22
+  visible: produced 1 of 1; cells correct 28 of 28, 28 and 28 (its three denominators); strict 1 of 1; lenient 1 of 1
+  twin: produced 1 of 1; cells correct 28 of 28, 28 and 28 (its three denominators); strict 1 of 1; lenient 1 of 1
+parser control on HAND01, stage C: 100%
+parser control on HAND01, stage T: 7 decisions; value 7 of 7; status 7 of 7; quote 7 of 7; span 7 of 7
+  visible: produced 1 of 1; cells correct 28 of 28, 28 and 28 (its three denominators); strict 1 of 1; lenient 1 of 1
+  twin: produced 1 of 1; cells correct 28 of 28, 28 and 28 (its three denominators); strict 1 of 1; lenient 1 of 1
+parser control on HAND01, stage T: 100%
+planted in the document: '[1/s1] An adverse event is related to study treatment when its causality is one of "POSSIBLE", "PROBABLE".' with "PROBABLE" in place of "POSSIBLE", "PROBABLE"
+  the control is not 100%: wrong by value: ae.related.values; twin: 4 cells wrong
+the control fails on the changed document: yes
+-- PASS parser control (2.7 s)
+
+== [7/12] planted defects: specfirst score defects
+planted defects on the case hand01, stage C
+  control: the gold decisions, through the parser, score 100%
+  S1-arms: arms exchanged in one analysis (E3)
+    planted at L6 (planted in the results, after the engine): in the results of the first analysis in which two arms differ, the results of the two arms are exchanged
+    visible: 2 of 28 gold cells wrong, strict 0 of 1
+    twin: 2 of 28 gold cells wrong, strict 0 of 1
+    visible: 2 cells owned by layer L6, unit -, decision -
+    twin: 2 cells owned by layer L6, unit -, decision -
+    detected: yes; attributed to its layer: yes
+  S2-set: a wrong analysis set
+    planted at L5 (the table names another analysis set (decision tfl.population)): tfl.population (tfl-ae-summary): {"rule": "safety"} becomes {"rule": "randomized"}
+    visible: 12 of 28 gold cells wrong, strict 0 of 1
+    twin: 11 of 28 gold cells wrong, strict 0 of 1
+    visible: 12 cells owned by layer L5, unit tfl-ae-summary, decision tfl.population; confirmed 12 of 12
+    twin: 11 cells owned by layer L5, unit tfl-ae-summary, decision tfl.population; confirmed 11 of 11
+    detected: yes; attributed to its layer: yes
+  S2-set-rule: a wrong analysis set
+    planted at L4 (the set of the table is formed by another rule (a decision of mod-populations)): pop.safety.rule (mod-populations): {"rule": "randomized_and_dosed"} becomes {"rule": "at_least_one_dose"}
+    visible: every score 100%
+    twin: 9 of 28 gold cells wrong, strict 0 of 1
+    twin: 9 cells owned by layer L4, unit mod-populations, decision pop.safety.rule; confirmed 9 of 9
+    detected: yes; attributed to its layer: yes
+  S3-window: a window off by one day
+    planted at L4 (treatment emergence ends one day later (decision ae.teae.end)): ae.teae.end (mod-ae-emergence): {"days": 30, "rule": "last_dose_plus_days"} becomes {"days": 31, "rule": "last_dose_plus_days"}
+    visible: every score 100%
+    twin: 2 of 28 gold cells wrong, strict 0 of 1
+    twin: 2 cells owned by layer L4, unit mod-ae-emergence, decision ae.teae.end; confirmed 2 of 2
+    detected: yes; attributed to its layer: yes
+  S4-denominator: a wrong denominator
+    planted at L5 (planted in the ARS file: no decision of the slice changes a denominator): in the ARS file, the percent of the second row takes its denominator from the subjects counted in the first row, not from the subjects of the analysis set
+    visible: 2 of 28 gold cells wrong, strict 0 of 1
+    twin: 1 of 28 gold cells wrong, strict 0 of 1
+    visible: 2 cells owned by layer L5, unit -, decision -
+    twin: 1 cells owned by layer L5, unit -, decision -
+    detected: yes; attributed to its layer: yes
+  S5-column: a missing column
+    planted at L7 (planted in the layout): in the layout, the total column is left out; the ARS file still has its analyses
+    visible: 7 of 28 gold cells wrong, strict 0 of 1
+    twin: 7 of 28 gold cells wrong, strict 0 of 1
+    visible: 7 cells owned by layer L7, unit -, decision -
+    visible: the axis columns owned by layer L7, unit -, decision -
+    twin: 7 cells owned by layer L7, unit -, decision -
+    twin: the axis columns owned by layer L7, unit -, decision -
+    detected: yes; attributed to its layer: yes
+  S6-quantile: a changed quantile definition (E4)
+    does not apply: the adverse event summary shows counts of subjects and percents, and nothing near it: no quantile
+  S7-rounded: a p-value rounded twice (E25)
+    planted at L6 (the table has no p-value; planted as the nearest thing it has, a percent rounded twice, in the results after the engine): in the results, every percent is rounded to a whole number before the grid rounds it to one decimal
+    visible: 6 of 28 gold cells wrong, strict 0 of 1
+    twin: 6 of 28 gold cells wrong, strict 0 of 1
+    visible: 6 cells owned by layer L6, unit -, decision -
+    twin: 6 cells owned by layer L6, unit -, decision -
+    detected: yes; attributed to its layer: yes
+  S8-baseline: a baseline taken from the wrong record (E26)
+    does not apply: the adverse event summary shows counts of subjects and percents, and nothing near it: no baseline value
+  S9-sort: an unstable sort
+    planted at L7 (the slice orders one thing, the treatment columns: planted as the other order, read as a decision (tfl.columns.arms). An order that changes from run to run is for P1 to find): tfl.columns.arms (tfl-ae-summary): {"rule": "ascending_dose_placebo_first"} becomes {"rule": "protocol_order"}
+    visible: 0 of 28 gold cells wrong, strict 0 of 1
+    twin: 0 of 28 gold cells wrong, strict 0 of 1
+    visible: the axis columns owned by layer L7, unit tfl-ae-summary, decision tfl.columns.arms; confirmed yes
+    twin: the axis columns owned by layer L7, unit tfl-ae-summary, decision tfl.columns.arms; confirmed yes
+    detected: yes; attributed to its layer: yes
+  S9-sort-build: an unstable sort
+    planted at L7 (the same order, wrong in the build: planted in the layout, no decision changed): in the layout, the treatment columns are ordered by the other rule; every decision is the gold decision
+    visible: 0 of 28 gold cells wrong, strict 0 of 1
+    twin: 0 of 28 gold cells wrong, strict 0 of 1
+    visible: the axis columns owned by layer L7, unit -, decision -
+    twin: the axis columns owned by layer L7, unit -, decision -
+    detected: yes; attributed to its layer: yes
+  S10-frozen: a frozen site list (caught on the twin only)
+    planted at L4 (the slice has no site list; its frozen list is the causality values that count as related, cut down to those the visible data hold (decision ae.related.values)): ae.related.values (mod-ae-emergence): {"rule": "stated_list", "values": ["POSSIBLE", "PROBABLE"]} becomes {"rule": "stated_list", "values": ["POSSIBLE"]}
+    visible: every score 100%
+    twin: 2 of 28 gold cells wrong, strict 0 of 1
+    twin: 2 cells owned by layer L4, unit mod-ae-emergence, decision ae.related.values; confirmed 2 of 2
+    detected: yes; attributed to its layer: yes
+  S11-quote: a quote that is not in the document
+    planted at L0 (planted in a citation of the candidate): ae.related.values (mod-ae-emergence): the quote gets words the document does not have
+    reading: quote: wrong for ae.related.values
+    detected: yes; attributed to its layer: yes
+  S12-span: a citation that points at the wrong span
+    planted at L0 (planted in a citation of the candidate): ae.related.values (mod-ae-emergence): the citation names the anchor 2/s1, that of another decision; the quote is unchanged
+    reading: span: wrong for ae.related.values
+    detected: yes; attributed to its layer: yes
+planted defects on hand01: 14 entries for the twelve defects of section 9.5 (two are planted in two ways); 2 do not apply to the slice; 12 of 12 planted here; 12 of 12 detected and attributed; 0 silent on these data
+every defect that applies is planted on HAND01, detected and attributed: yes
+-- PASS planted defects (16.3 s)
+
+== [8/12] parts: specfirst.score.gate.part_defects: the defects of the parts, and the first pass alone
+planted defects of the parts on the case hand01, stage C
+  control: the gold decisions, through the parser, score 100%, and every part of every output is identical
+  W1-footnote: a changed footnote fails the footnote part only
+    planted at L5 (the table of the house has no footnote to change (open-default@3); planted as the nearest thing it has, one footnote more, in the ARS file. A footnote that is changed is held on a grid made by hand (tests/unit/test_score_parts.py)): the display of the table gets a footnote that the plan does not have: 'Percentages are of the subjects of each column.'; every decision is the gold decision
+    visible: parts that differ: footnotes; footnotes: differs (0 of 0 identical, 1 more than gold has); 0 of 28 gold cells wrong, strict 1 of 1
+    twin: parts that differ: footnotes; footnotes: differs (0 of 0 identical, 1 more than gold has); 0 of 28 gold cells wrong, strict 1 of 1
+    visible: Out_AESUM: footnote 1: 'Percentages are of the subjects of each column.' is shown, and gold does not have it
+    twin: Out_AESUM: footnote 1: 'Percentages are of the subjects of each column.' is shown, and gold does not have it
+    detected in the footnotes: yes; in no other part, and attributed to its layer: yes
+  W2-label: a renamed row label is one label error, not cell errors
+    planted at L7 (planted in the layout: the label of the first row gets other words): in the layout, the label of the first row, 'Any adverse event', is worded in another way: 'Any adverse event (reworded)'; its analysis and every number stay
+    visible: parts that differ: row labels; row labels: differs (6 of 7 identical, 1 differs); 0 of 28 gold cells wrong, strict 0 of 1
+    twin: parts that differ: row labels; row labels: differs (6 of 7 identical, 1 differs); 0 of 28 gold cells wrong, strict 0 of 1
+    visible: Out_AESUM: row 2: 'Any adverse event' is shown as 'Any adverse event (reworded)'
+    visible: the axis rows owned by layer L7, unit -, decision -
+    twin: Out_AESUM: row 2: 'Any adverse event' is shown as 'Any adverse event (reworded)'
+    twin: the axis rows owned by layer L7, unit -, decision -
+    detected in the row labels: yes; in no other part, and attributed to its layer: yes
+  W3-numbers: two swapped numbers are cell errors, with the labels right
+    planted at L6 (the plant of S1-arms: in the results, the results of two arms of one analysis are exchanged): in the results of the first analysis in which two arms differ, the results of the two arms are exchanged
+    visible: parts that differ: cells; cells: differs (26 of 28 identical, 2 differ); 2 of 28 gold cells wrong, strict 0 of 1
+    twin: parts that differ: cells; cells: differs (26 of 28 identical, 2 differ); 2 of 28 gold cells wrong, strict 0 of 1
+    visible: Out_AESUM: cell cell:Out_AESUM/r2/c2: '1 ( 50.0)' is shown as '2 (100.0)'
+    visible: Out_AESUM: cell cell:Out_AESUM/r2/c3: '2 (100.0)' is shown as '1 ( 50.0)'
+    visible: 2 cells owned by layer L6, unit -, decision -
+    twin: Out_AESUM: cell cell:Out_AESUM/r2/c2: '2 (100.0)' is shown as '1 ( 50.0)'
+    twin: Out_AESUM: cell cell:Out_AESUM/r2/c3: '1 ( 50.0)' is shown as '2 (100.0)'
+    twin: 2 cells owned by layer L6, unit -, decision -
+    detected in the cells: yes; in no other part, and attributed to its layer: yes
+planted defects of the parts on hand01: 3 of 3 planted, detected in their part and in no other
+  W2-label by the first pass alone, visible: 4 gold cells wrong, 1 rows of gold not shown, 1 rows more than gold has
+  W2-label by the first pass alone, twin: 4 gold cells wrong, 1 rows of gold not shown, 1 rows more than gold has
+every defect of the parts is planted on HAND01 and shows in its part and in no other: yes; without the second pass the reworded label reads as a row that is missing, a row more and wrong cells: yes
+-- PASS parts (3.9 s)
+
+== [9/12] pilot: specfirst score pilot (report only)
+pilot CDISCPILOT01, arm S (the house standard alone), stage T (table decisions on the reference ADaM); report only
+key: the results CDISC's ARS example embeds for its adverse event summary (Out14-3-1-1), as the kit's layout places them
+  row | column | key | arm S | state
+  (column header) | Placebo | (N=86) | (N=86) | equal
+  (column header) | Xanomeline Low Dose | (N=84) | (N=84) | equal
+  (column header) | Xanomeline High Dose | (N=84) | (N=84) | equal
+  Any adverse event | Placebo | 65 ( 75.6) | 65 ( 75.6) | equal
+  Any adverse event | Xanomeline Low Dose | 77 ( 91.7) | 77 ( 91.7) | equal
+  Any adverse event | Xanomeline High Dose | 76 ( 90.5) | 76 ( 90.5) | equal
+  Related adverse event | Placebo | 43 ( 50.0) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Related adverse event | Xanomeline Low Dose | 72 ( 85.7) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Related adverse event | Xanomeline High Dose | 70 ( 83.3) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Serious adverse event | Placebo | 0 (  0.0) | 0 (  0.0) | equal
+  Serious adverse event | Xanomeline Low Dose | 1 (  1.2) | 1 (  1.2) | equal
+  Serious adverse event | Xanomeline High Dose | 2 (  2.4) | 2 (  2.4) | equal
+  Serious related adverse event | Placebo | 0 (  0.0) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Serious related adverse event | Xanomeline Low Dose | 1 (  1.2) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Serious related adverse event | Xanomeline High Dose | 1 (  1.2) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Fatal adverse event | Placebo | 2 (  2.3) | 2 (  2.3) | equal
+  Fatal adverse event | Xanomeline Low Dose | 1 (  1.2) | 1 (  1.2) | equal
+  Fatal adverse event | Xanomeline High Dose | 0 (  0.0) | 0 (  0.0) | equal
+  Fatal related adverse event | Placebo | 1 (  1.2) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Fatal related adverse event | Xanomeline Low Dose | 0 (  0.0) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Fatal related adverse event | Xanomeline High Dose | 0 (  0.0) | - | the row is not built: the reference ADaM has no ADAE.RELGR1, which the house standard writes by ae.related.values
+  Adverse event leading to dose modification | Placebo | 0 (  0.0) | - | missing; explained by tfl.ae.summary.rows = {"rows": ["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"], "rule": "stated_rows"}
+  Adverse event leading to dose modification | Xanomeline Low Dose | 0 (  0.0) | - | missing; explained by tfl.ae.summary.rows = {"rows": ["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"], "rule": "stated_rows"}
+  Adverse event leading to dose modification | Xanomeline High Dose | 0 (  0.0) | - | missing; explained by tfl.ae.summary.rows = {"rows": ["ANY", "RELATED", "SERIOUS", "SERIOUS_RELATED", "FATAL", "FATAL_RELATED", "DOSE_MODIFIED", "DISCONTINUATION"], "rule": "stated_rows"}
+  Adverse event leading to discontinuation of study treatment | Placebo | 0 (  0.0) | 0 (  0.0) | equal
+  Adverse event leading to discontinuation of study treatment | Xanomeline Low Dose | 0 (  0.0) | 0 (  0.0) | equal
+  Adverse event leading to discontinuation of study treatment | Xanomeline High Dose | 0 (  0.0) | 0 (  0.0) | equal
+  reference ADaM: valid: yes
+  reference ADaM: produced: 1 of 1 outputs in gold
+  reference ADaM: cells correct: 15 of 15 gold cells of the rows that gold and the candidate both have
+  reference ADaM: cells correct: 15 of 27 gold cells of the outputs produced
+  reference ADaM: cells correct: 15 of 27 gold cells (an output that was not produced counts as wrong)
+  reference ADaM: whole output, strict: 0 of 1 outputs in gold (both axes equal and every cell equal)
+  reference ADaM: whole output, lenient: 0 of 1 outputs in gold (every gold cell present and equal)
+  reference ADaM: parts: titles: differs (0 of 3 identical, 3 differ); column headers: identical (3 of 3 identical); row labels: differs (1 of 9 identical, 8 differ); cells: differs (15 of 27 identical, 12 differ); footnotes: differs (0 of 2 identical, 2 differ)
+  reference ADaM: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its titles, row labels, cells, footnotes
+  reference ADaM: Out_AESUM, titles: title 1: 'Table 14.3.1.<x>.<y>' is shown as 'Summary of Treatment-Emergent Adverse Events'
+  reference ADaM: Out_AESUM, titles: title 2: 'Overall Summary of Treatment-Emergent Adverse Events' is shown as 'Safety Population'
+  reference ADaM: Out_AESUM, titles: title 3: 'Safety Population' is not shown
+  reference ADaM: Out_AESUM, row labels: row 2: 'Any adverse event' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, row labels: row 3: 'Related adverse event' is not shown
+  reference ADaM: Out_AESUM, row labels: row 4: 'Serious adverse event' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, row labels: row 5: 'Serious related adverse event' is not shown
+  reference ADaM: Out_AESUM, row labels: row 6: 'Fatal adverse event' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, row labels: row 7: 'Fatal related adverse event' is not shown
+  reference ADaM: Out_AESUM, row labels: row 8: 'Adverse event leading to dose modification' is not shown
+  reference ADaM: Out_AESUM, row labels: row 9: 'Adverse event leading to discontinuation of study treatment' is indented by 1 and shown indented by 0
+  reference ADaM: Out_AESUM, footnotes: footnote 1: 'Note: TEAE=Treatment-Emergent Adverse Events.' is not shown
+  reference ADaM: Out_AESUM, footnotes: footnote 2: '[a] Dose Modification includes Dose Reduced; Drug Interrupted in the AE action taken with study treatment.' is not shown
+  reference ADaM: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+  the rows are not the key's (the key has 4 rows that arm S lacks): no other value of one table decision makes them equal
+  cells of the key that differ or are missing: 12. Of the 15 cells of the rows both tables have, 0 differ and are explained by another value of one table decision, and 0 are unexplained. 12 are in rows that arm S does not build: 3 explained by another value of one table decision, 9 for a variable the reference ADaM lacks, 0 in rows the catalog does not have, 0 in rows the table decisions do not ask for that no one table decision gives; the open cells and those without a row are classed by the crosswalk of rows, not by a build
+  variables the house template reads: 9; in the reference ADaM under the same name: ADAE.AEACN, ADAE.AESDTH, ADAE.AESER, ADAE.TRTEMFL, ADAE.USUBJID, ADSL.SAFFL, ADSL.TRT01A, ADSL.USUBJID
+  variables the house template reads and the reference ADaM does not have: 1
+    ADAE.RELGR1: the house standard writes it by ae.related.values; rows not built: RELATED, SERIOUS_RELATED, FATAL_RELATED
+  analyses of the example with no row in the catalog: none
+  the crosswalk of rows (example analysis = house row): An07_01_TEAE_Summ_ByTrt = ANY, An07_02_RelTEAE_Summ_ByTrt = RELATED, An07_03_SerTEAE_Summ_ByTrt = SERIOUS, An07_04_RelSerTEAE_Summ_ByTrt = SERIOUS_RELATED, An07_05_TEAELd2Dth_Summ_ByTrt = FATAL, An07_06_RelTEAELd2Dth_Summ_ByTrt = FATAL_RELATED, An07_07_TEAELd2DoseMod_Summ_ByTrt = DOSE_MODIFIED, An07_08_TEAELd2TrtDsc_Summ_ByTrt = DISCONTINUATION
+pilot: report only; its scores decide nothing in this gate
+-- PASS pilot (1.4 s)
+
+== [10/12] pilot tests: SPECFIRST_STRICT=1 pytest tests/score -s -q
+....
+4 passed in 6.70s
+-- PASS pilot tests (7.1 s)
+
+== [11/12] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-DWIsAW/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.1 s)
+
+== [12/12] ASCII: python -m specfirst.asciicheck
+ASCII check: 1485 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.6 s
+PASS  pins                 1.6 s
+PASS  lint                 0.1 s
+PASS  unit tests        1689.0 s
+PASS  hand-made study      2.0 s
+PASS  parser control       2.7 s
+PASS  planted defects     16.3 s
+PASS  parts                3.9 s
+PASS  pilot                1.4 s
+PASS  pilot tests          7.1 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE read-1c: PASS

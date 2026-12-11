@@ -10,7 +10,8 @@
 
 The numbers are those of the report docs/reports/read-1a.md, moved to the
 default pair of catalog-2c (`catalog@2`, `open-default@2`; its report says
-how). They are held here so that a change of the scorer that moves them is
+how); the counts of the parts of P1 are those of docs/reports/read-1c.md
+(issue #50). They are held here so that a change of the scorer that moves them is
 seen; they decide nothing about the reader, and nothing is tuned on them
 (PLAN.md section 6.1).
 
@@ -74,6 +75,21 @@ def arm_s() -> None:
             "ADaM lacks, 0 in rows the catalog does not have, 0 in rows the table decisions "
             "do not ask for that no one table decision gives;") in text
     assert "rows not built: RELATED, SERIOUS_RELATED, FATAL_RELATED" in text
+    # Issue #50 (read-1c, ADR-033 decision 6): each part against the key, whose titles,
+    # footnotes and indents are the kit's layout. Titles go by position: arm S shows the
+    # house's two titles, the key the output number first, so all three differ.
+    parts = {name: (part.gold, part.identical, part.differs, part.extra, part.in_order)
+             for name, part in score.part_counts().items()}
+    assert parts == {"titles": (3, 0, 3, 0, True), "column_headers": (3, 3, 0, 0, True),
+                     "row_labels": (9, 1, 8, 0, True), "cells": (27, 15, 12, 0, True),
+                     "footnotes": (2, 0, 2, 0, True)}
+    assert score.verdicts() == {"differs": 1}
+    assert ("parts: titles: differs (0 of 3 identical, 3 differ); column headers: identical "
+            "(3 of 3 identical); row labels: differs (1 of 9 identical, 8 differ); cells: "
+            "differs (15 of 27 identical, 12 differ); footnotes: differs (0 of 2 identical, 2 "
+            "differ)") in text
+    assert ("Out_AESUM, row labels: row 2: 'Any adverse event' is indented by 1 and shown "
+            "indented by 0") in text
 
 
 def arm_r() -> None:
@@ -166,6 +182,14 @@ def pilot_folder() -> None:
         assert (manifest["tier"], manifest["split"]) == ("C", "pilot")
         assert all(sha256_file(folder / path) == sha for path, sha in manifest["files"].items())
         assert task_pilot.KEY in manifest["files"] and task_pilot.EXAMPLE in manifest["files"]
+        # The task is a cut of the kit for one output, and takes the features of the
+        # design along (issue #38, ADR-033).
+        assert (manifest["kit"], manifest["generator"]) == (2, "pilot-2")
+        assert manifest["cut"] == {"kit": pilot.KIT, "outputs": [
+            {"id": pilot.OUTPUT, "variant": pilot.UNIT}]}
+        assert manifest["design"] == {"features": pilot.features(root)}
+        assert pilot.feature_problems(Machine(root).catalog,
+                                      manifest["design"]["features"]) == []
         sap = (folder / tasks.DOCUMENTS["sap"]).read_text(encoding="ascii")
         # 51 pages; pdftotext ends the last with a form feed too, which starts no page.
         assert sap.startswith("[1/p1] ") and "[51/p" in sap and "[52/p" not in sap

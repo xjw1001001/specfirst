@@ -10,6 +10,15 @@ One folder per kit (PLAN.md section 8).
   data and documents stay in the fetch cache and are assembled into
   `build/kits/<id>/` by `specfirst kit assemble <id>`, each checked against
   its pinned SHA-256. `cdiscpilot01` is the first.
+  Its manifest says which output each of its outputs is: `family` (a table
+  family of the catalog, or `custom:<slug>`) and, where the output has one,
+  a `variant` key on the axes `subset`, `population`, `period`, `cut` and
+  `component` (`specfirst.outputid`; issue #38, ADR-033). Outputs that
+  differ only in `component` are the layouts of one delivered table and
+  travel together: `specfirst kit cut <id> --outputs ID...` refuses a cut
+  that takes some of them. `design.features` states the features of the
+  study's design, which a default of the house may depend on (`design` is
+  the design record of the kit, ADR-030).
 - Small generated fixtures (tier A) may be committed here with their data.
   There is none yet.
 - A generated kit (tier A) is written by `specfirst gen kit` or `gen kits`

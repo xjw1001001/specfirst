@@ -63,7 +63,7 @@ relation after "or" is read with it ("4 points or more", a bound after its
 number, is not "4 points more than at baseline"; pass 5, F27). A form of a
 sign, a bound or a relation the readers miss ("0.05 > p", "1e-3", "less than",
 "4 or more" against "more than 4") thus makes the texts differ: the comparison
-fails toward `differs` (lesson 184). So does a range written with a dash
+fails toward `differs` (lesson 190). So does a range written with a dash
 against one written in words.
 
 What the rules do not see (the limit of the catalogue; ADR-032, decision 1):
@@ -405,7 +405,7 @@ def marks_of(catalogue: Catalogue, text: str) -> tuple[str, ...]:
     it is the word "minus" (a difference: the CSR's "minus" and our "less" of the change
     from baseline). So a sign, a relation or a bound in a form the readers do not read
     ("1e-3", "0.05 > p", "less than or equal to") still differs from a text without it,
-    wherever it stands: the verdict fails toward `differs` (lesson 184).
+    wherever it stands: the verdict fails toward `differs` (lesson 190).
     """
     base = _plain(text)
     plain = "".join("-" if char in _MINUS else char for char in base)

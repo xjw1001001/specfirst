@@ -190,7 +190,7 @@ not found in the arm map; doses are now read in one form on both sides.
 
 Three review passes each found forms of a fact the rules did not read (a
 number's sign behind "+/-" or a no-break space, a qualifier apart from its
-set, a possessive, a set after a colon): lessons 183 and 184. After pass 3
+set, a possessive, a set after a colon): lessons 189 and 190. After pass 3
 the readers take those forms, and what they do not take is compared as it
 stands (`accepted.marks_of`): the marks that may carry a value and the
 words of a relation or a number, in their order. A form a reader misses
