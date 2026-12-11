@@ -10,17 +10,20 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
 
 ## Status
 
-- exam-1 and exam-2 are on track/exam with main merged up to 8f37da8:
+- exam-1 and exam-2 are on track/exam with main merged up to c3ecbfc:
   25bcb8f merges a9f80b1 (catalog-4a, methods #32, ops' four slots,
-  read-3a), c1216c9 merges 8f37da8 (docs only). From 25bcb8f on, exam's
-  lessons 149 to 154 are 174 to 179; the section "exam" of gen.md and the
-  review passes keep the old numbers as written. Lesson 180 is new.
+  read-3a), c1216c9 merges 8f37da8 (docs only), the next merge c3ecbfc
+  (read-1b, read-1c, ADR-033: conflicts in CLAUDE.md, docs/lessons.md and
+  score/scorer.py's Case, both sides kept). From 25bcb8f on, exam's
+  lessons 149 to 154 were 174 to 179, and from the merge of main c3ecbfc
+  they are 180 to 185; the section "exam" of gen.md and the review passes
+  keep the old numbers as written. Lesson 186 is new.
 - standard/provenance/catalog@4.yaml is written (261c553; held out 20
   after review P4-F1).
 - Reviews on 261c553, not signed: pass 4 of exam-1 (P4-F1 the pilot's
   ADSL wording, P4-F2 lesson numbers, P4-F3 `run repeats` without a seen
   count) and pass 10 of exam-2 (P10-F1 the wait of sealed exams is over by
-  the merge, P10-F2 lesson numbers). All answered in the next commit. For
+  the merge, P10-F2 lesson numbers). All answered in 57d2cd0. For
   P10-F1 the base session chose, for the owner (2026-12-11), to lift
   `job.SEALED_WAITS` with review N9 in the same change, and asked that the
   scorer be held too: a sealed exam runs main only while every held path
@@ -32,15 +35,19 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   files other than pyproject.toml; after review P11-F1 the top folder's
   files are held but a named list of texts, since `python -m` imports a
   module there first).
+- Reviews on 57d2cd0: pass 5 of exam-1 signed (notes: main moved; three
+  sentences corrected); pass 11 of exam-2 not signed (P11-F1 the top
+  folder's files, P11-F2 two stale texts), answered in f7d971a.
 - Cost for the owner (noted by the base session): after a freeze, tag,
   commit the sealed seed and run the sealed exam before the next code
   merge into main.
 - For the owner, from the base session: a ruleset that protects tags (a
   moved tag moves the freeze).
-- Next: a fresh review of that commit (passes 5 and 11), `make test` and
-  `make lint` on it, then the clean-clone gates of the final commit, one
-  after another: exam-2, exam-1, read-3a, read-1d, read-1a, gen-2a,
-  repo-1, read-2a. Then "ready" to the base session, and the merge.
+- Next: `make test` and `make lint` on the merge of c3ecbfc, a fresh
+  review of f7d971a and that merge (passes 6 and 12), then the
+  clean-clone gates of the final commit, one after another: exam-2,
+  exam-1, read-3a, read-1d, read-1a, read-1b, read-1c, gen-2a, repo-1,
+  read-2a. Then "ready" to the base session, and the merge.
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
   scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
   -- CMD` take a free one of the four themselves (ADR-034, second

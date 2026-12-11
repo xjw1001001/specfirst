@@ -94,6 +94,7 @@ from specfirst.score.build import (
     adam_differences,
     ard_differences,
     axes_without,
+    second_pass,
     table_of,
 )
 from specfirst.score.candidate import SUBJECT_KEY, Build, Key, Machine, pending_cells
@@ -393,8 +394,10 @@ class _Runs:
         self._wanted = {output: table_of(grid) for output, grid in gold.grids.items()}
 
     def _table(self, decisions: tuple[Key, ...], output: str):
-        """The grid of the candidate built again with these decisions at gold, and the
-        gold cells that still wait in that build (ADR-014)."""
+        """The grid of the candidate built again with these decisions at gold, the gold
+        cells that still wait in that build (ADR-014), and the rows of gold it shows under
+        another label, paired as the scorer pairs them (`build.second_pass`, ADR-033
+        decision 5): a claim holds when the scorer would call the cell right."""
         name = (tuple(sorted(decisions)), output)
         if name not in self._tables:
             chosen = set(decisions)
@@ -407,14 +410,23 @@ class _Runs:
             records.sort(key=lambda r: order.get((r["id"], r["unit"]), len(order)))
             made = self.rebuild(records)
             grid = made.grids.get(output)
-            self._tables[name] = (None if grid is None else table_of(grid),
-                                  set(pending_cells(self.gold, made)))
+            waiting = set(pending_cells(self.gold, made))
+            table, paired = None if grid is None else table_of(grid), {}
+            if table is not None:
+                wanted = self._wanted[output]
+                waits = {key for key, cell in wanted.cells.items() if cell["id"] in waiting}
+                rows = axes_without(wanted, waits)[0] if waits else wanted.rows
+                counted = {key: cell for key, cell in wanted.cells.items() if key not in waits}
+                paired = second_pass(wanted, table, rows, counted)
+            self._tables[name] = (table, waiting, paired)
         return self._tables[name]
 
     def cell(self, decisions: tuple[Key, ...], wrong: WrongCell) -> bool:
-        """With these decisions at gold, the cell has the gold text."""
-        table, _ = self._table(decisions, wrong.output)
-        found = None if table is None else table.cells.get((wrong.row, wrong.column))
+        """With these decisions at gold, the cell has the gold text: in its row, or in the
+        row the scorer pairs with it by its cells."""
+        table, _, paired = self._table(decisions, wrong.output)
+        row = paired.get(wrong.row, wrong.row)
+        found = None if table is None else table.cells.get((row, wrong.column))
         wanted = self._wanted[wrong.output].cells[(wrong.row, wrong.column)]["text"]
         return found is not None and found["text"] == wanted
 
@@ -422,7 +434,7 @@ class _Runs:
         """With these decisions at gold, the axis is the gold axis, without the rows or
         columns of gold whose every cell still waits for a decision without a value
         (ADR-014, decision 3: they leave the axis that is held)."""
-        table, waiting = self._table(decisions, output)
+        table, waiting, _ = self._table(decisions, output)
         if table is None:
             return False
         wanted = self._wanted[output]

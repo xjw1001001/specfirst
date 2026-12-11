@@ -212,7 +212,7 @@ GATE exam-1: PASS
 
 An earlier chain on `930c35c` was stopped by the session that started it
 when `3907340` superseded that commit; stopping the chain's script hung up
-its running gate (lesson 175). No log of that run is kept and no result
+its running gate (lesson 181). No log of that run is kept and no result
 of it is claimed.
 
 track/exam then took main `6b83949` (read-1d, the round record of #47, and
@@ -234,7 +234,8 @@ standard/BACKLOG.yaml) on top, without a conflict. The conflicts of
 exam-1 and exam-2 side by side), src/specfirst/score/report.py (main's
 provenance on a score's lines, exam-1's `seen` column) and
 docs/lessons.md (main's rows 149 to 173, then this track's six, renumbered
-149 to 154 -> 174 to 179). env/engines.json was taken from main and
+149 to 154 -> 174 to 179, and 180 to 185 after the merge of main
+`c3ecbfc`). env/engines.json was taken from main and
 written again with `specfirst engines manifest --write` ("10 entries
 written; 1 moved to superseded": env/requirements.lock, `by` the
 checkout's lock with pyrage).
@@ -323,7 +324,7 @@ blocking. What was done:
   Define-XML: a search of every file of `p7` and a mechanical pass over
   the alternatives only the pilot supports; sixteen items carry the study,
   nine alone (above); a unit test holds the rule; ADR-041 decision 5 and
-  point D, lesson 174 and docs/state/gen.md corrected.
+  point D, lesson 180 and docs/state/gen.md corrected.
 - F2, `{entry}` as evidence any item can give: it counts for the item's
   own entry only, and for a new or removed item only when the entry's file
   changed (`provenance.classify`; the whole history passes); decision 4 and
@@ -339,7 +340,7 @@ blocking. What was done:
   the Limits.
 - F7, the row before the reference: `seen add` writes the reference first
   (test `test_no_row_is_written_when_the_reference_cannot_be`).
-- F8, texts: decisions 7 and 8 and lesson 174 reworded.
+- F8, texts: decisions 7 and 8 and lesson 180 reworded.
 - F9, a killed run's scratch: `atexit` removes it after an interrupt (not
   after a kill).
 
@@ -375,7 +376,8 @@ catalog@4): not signed. What was done, in the next commit:
   wording without the study: `0eb37c6bb03f` and `66155fba0f6b` carry
   `{study: cdiscpilot01}` beside `{entry}` (above; held out 20).
 - P4-F2, lessons cited by their numbers before the merge: this report cites
-  174 and 175; the review passes and docs/state/gen.md keep the old
+  180 and 181 (174 and 175 before the merge of main `c3ecbfc`); the
+  review passes and docs/state/gen.md keep the old
   numbers as written.
 - P4-F3, `run repeats` without a seen count: each line of a unit says
   "seen k of n kits" (above), planted first.
