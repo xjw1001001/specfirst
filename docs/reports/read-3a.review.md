@@ -814,3 +814,658 @@ runs is recorded, and the first point of K16 before a run is kept from
 read-3a on.
 
 signed
+
+## Pass 3
+
+Reviewer: a fresh-context agent (Claude, model Opus 5.5) that wrote
+none of the work under review and saw none of its sessions (rule R7).
+Date: 2026-12-11.
+
+Commits reviewed: `96e0b89` (ADR-038, "Amendment of read-3a
+(2026-12-11): the review's findings K11 to K14"), `9df8431` (the plants,
+tests only) and `b5010e9` (the fix) on `track/read`, against `8facc96`
+(origin/main: read-3a as merged, signed in pass 2); `git diff
+8facc96..b5010e9`, 12 files. Every file was read at its commit (`git
+show b5010e9:<path>`), never from the worktree. Probes and tests ran on
+trees of `git archive` in a scratch folder of their own under /tmp in
+WSL: `new` (`b5010e9`), `old` (`8facc96`), `mix` (the src of `8facc96`
+with the tests of `b5010e9`) and `mut` (a copy of `new` with one
+mutation at a time). The brief asks: (1) does the code do what each
+item of the amendment says, and close K11 to K14 as pass 2 described
+them; (2) base's check 1, a run killed between run.json and the removal
+of started.json is counted once; (3) base's check 2, each of the four
+new gate checks fails on its plant; (4) rule R5 for the plants; (5)
+does the change break what passed; (6) do the ADR, docs/reader-api.md,
+CHANGELOG.md and the two commit messages claim only what the code
+does.
+
+### Files read, SHA-256
+
+At `b5010e9` (`git show b5010e9:<path> | sha256sum`):
+
+    7d5e6e274751c0490be28252e3603cebf7da51a44317ad8e53d6c951e39ed005  docs/decisions/ADR-038.md (the amendment; decision 6)
+    3cd3a480b3593a909910233b7253812218c03938b2c57a4040f1aa6e8c21e861  docs/reader-api.md (the diff)
+    fabea3721d2a495729539b9ffeb92816ff82fd9007a14317e81152d2f2736661  CHANGELOG.md (the diff)
+    8bafe77f2fb597fefe684b6905a604c3a1fdd041fe60869c03dc8d56fc3d1ba2  src/specfirst/harness/runs.py
+    6c90a129559ab6a2b017ee309b2027274097d2084f42f7ade76632cade1d35ec  src/specfirst/harness/record.py
+    15050f5e2120e7df42c708085bcaea860a1bdc55d9ce845272aa2b75cdbee923  src/specfirst/harness/outputs.py
+    6d4d3da65f7869e8a62b9d33a4c5a5f4cbc751ea296b75afc748370287579e9a  src/specfirst/harness/gate3a.py
+    72dba960e047b28b207308bf9986ad63bc6d817aa3bb2ada88d13f093a5d73c1  src/specfirst/gates.py (the entry read-3a, _read3a)
+    dca7bc125e9d006564908ae7a30124830ded8a54785ec1fcb76a6a2e6801d4ed  tests/unit/test_repeats.py
+    d0b68968d17d3be4237f354b39a7d1ab4529df1735028f09f22bfcab37ea9390  tests/unit/test_harness.py (the diff)
+    3b65876ef391c3f104a3ac4a2a17b0fc9e13d53b843e2003ff874ab12b4ec60a  tests/unit/test_api.py (the diff)
+    52f250b216de49aea9b181435ed6df435c61bb3df5e1167a582975e112608e2e  tests/unit/test_ledger.py (the diff)
+    6f8ef162d79d83a1d8866abcbeb9f47b613310dae12a0fda479230dd31b57bd5  src/specfirst/harness/adapter.py (run, command, Reader.stub)
+    c4867682220f47c5445e96bbf7a48305dd52cd27204ef50d6a6558f0c5a6b0d3  docs/state/read.md (the read-3a part)
+
+Unchanged by the three commits, read where the change reaches them (the
+same hashes as in pass 2):
+
+    3c1e5b80e9eaf97c84753bcbb1aa77376258cf0c6003fcf9351c953c259b7c70  src/specfirst/score/rounds.py
+    b971f300f9e8ab96f5cf42ebbd4f43b62066756e72844d028e98d95d66e7a8e4  src/specfirst/harness/command.py
+    315e48edf2ac8388cc68051d182e984c3f09210eae60592167a7d609d47ddeea  src/specfirst/harness/repeats.py
+    635eb9796f63472163fb7d49810d8f93c9c51fa2684caf9c19179c1e60cbbbce  src/specfirst/harness/ledger.py
+    047c0b9bb74c06ed77849b64988dff552b4a183ba66dfc5f8c7969df02b4a16e  src/specfirst/harness/api.py
+
+At `8facc96`: docs/reports/read-3a.review.md,
+`5cc94762b8e3296688c572241782053a6389d563bf01857fb43ec95a8a22013e`
+(passes 1 and 2; the findings K11 to K16). `git diff --stat
+8facc96..b5010e9` over src/specfirst/harness/kept,
+src/specfirst/harness/replies, src/specfirst/score, standard, .github
+and PLAN.md is empty, and `diff -rq` of the two archives over the same
+folders finds no source file that differs.
+
+The track session's logs in its scratch folder (`<scratch>`) were read:
+plants-before.kept.log, plants-after.log, mutate.log, gatemut.log.
+
+### Commands and output
+
+No model was called, no key used, nothing spent; no gate was run here.
+Under WSL, with scripts/env.sh sourced from the worktree for its Python
+only. That environment holds an editable install of the worktree's
+src (`import specfirst` gave /mnt/d/.../specfirst-read/src), so every
+command set PYTHONPATH to the absolute src of the tree it tested (each
+script printed where specfirst came from), which `adapter.run` hands
+on to the stub reader's process (`{**os.environ, ...}`);
+SPECFIRST_CACHE was an empty folder of the scratch folder
+(/tmp/pass3-k17/cache). The scripts are in `<scratch>/pass3/`. Steps 1
+to 4 build no kit and ran as they are; steps 5 and 6 ran under the
+code's slot, one at a time (`python -m specfirst.resources hold
+review3-plants -- bash inner.sh`, then `hold review3-stopped -- python
+probe4.py`).
+
+The track session's logs, read first: plants-before.kept.log ("start
+... at 8facc96": 13 failed, 112 passed, the 13 failures the plants of
+K11 to K13: five cases of `test_why_a_run_is_left_out`, three tests of
+test_repeats.py, five of test_harness.py); plants-after.log ("start
+... at 96e0b89": 306 passed); mutate.log (three K14 plants, each
+failing on a file mutation; the mutations are named, not shown);
+gatemut.log (two mutations of base's check 1, and the four gate checks
+as they are and on 13 in-process mutations). plants-before.kept.log
+names the worktree's test files (/mnt/d/.../specfirst-read/tests/...);
+it and plants-after.log ended (09:28 and 10:34 UTC) before `9df8431`
+and `b5010e9` were committed (10:39 UTC), and mutate.log began at
+10:34: they ran on the worktree as it stood, not on the commits, so
+step 5 runs them again on archives.
+
+1. `probe1.sh`: in-memory probes at `b5010e9`, no kit (`probe1.py`),
+   condensed:
+
+        A. the kept runs
+          R-task-65d0aae26078: record 2, outputs/decisions.jsonl lines 23, no records
+            score_reasons []; no_score None; why_left_out not fresh: replayed; charged None
+          probe-task-50024a8d7ca2: record 1, no purpose, decisions.jsonl lines None
+            score_reasons [('not_read_back', 'out/decisions.jsonl is missing')]
+            (at 8facc96, tree old: score_reasons [], no_score None)
+        B. _read_back of a CLI record of arm R
+          whole (3, 3): []           cut (3, 2): 1 of 3 lines ... are not JSON objects
+          missing: out/decisions.jsonl is missing      (3, None): ... is not UTF-8
+          empty file (0, 0): []      before the amendment, lines 3: []
+          before the amendment, lines None: ... is missing
+          no decisions.jsonl in outputs, or no outputs: the record does not show ... read back
+          arm S or C with (3, 2): []
+          API run (answers records 0): not read back: no score (the record does not show
+            every answer read back into output files)
+        C. a run that ended with a result, 40 turns of 30, a model with no price
+          over_budget ['no price for claude-new-6', 'turns: 40 is over the budget of 30']
+          score_reasons [('unpriced', ...), ('no_end', 'turns: 40 ...')]
+          why_left_out unpriced; over USD 1.5 as well: unpriced
+        D. a run of a model stopped at its time limit (no result event)
+          record.cost(None, ...): usd 0.0, turns 0, unpriced_models []
+          charged 0.0; spent of three such runs (0.0, 0.0, 3)
+          cap_budget under a cap of USD 25: Budget(turns=100, seconds=2700, usd=10.0), None
+        E. run.json and started.json in one folder (base's check 1)
+          R-a (record 0.5); R-d (record 0.7, mark 1.5); R-u (record 0.2, unpriced, mark 1.5)
+          charged 0.5, 0.7, 0.2; spent (1.4, 0.7, 3)
+          unpriced_runs ['R-u used claude-new-6, which has no price']; cap_budget refuses on it
+          without R-u: spent (1.2, 0.7, 2), cap_budget gives USD 10
+          a stub's run.json beside a mark: charged None
+          a run.json cut short beside a mark: charged and cap_budget raise JSONDecodeError
+        F. the round record's kind of these CLI runs
+          decisions missing: score_reasons not_read_back; rounds.cli_failure invalid_output
+          unpriced: score_reasons unpriced; rounds.cli_failure over_budget
+          in rounds.FAILURES: invalid_output True, over_budget True, not_read_back False,
+            unpriced False
+
+2. `lockprobe.sh`: `runs.cap_lock` held by a second process, on ext4
+   (/tmp) and on drvfs (a folder under /mnt/c), the same output for
+   both:
+
+        holder: held
+        second process while held: refused: another run under a cap holds ... (its lock
+          .cap-lock): the runs of a capped series are made one after another
+        holder: released / second process after release: taken
+        same process, nested: refused
+        after the holder was killed (SIGKILL): taken
+        files: ['.cap-lock']
+
+3. `probe2.sh`: a decisions.jsonl of two records, the first quote
+   holding U+2028 (written with `ensure_ascii=False`):
+
+        each line parses as JSON when split on \n: [True, True]
+        _file_line: {'lines': 3, 'records': 1}
+        outputs.read keeps: ['d2']
+        _read_back: [('not_read_back', '2 of 3 lines of out/decisions.jsonl are not JSON objects')]
+
+4. `probe3.sh`: the remedies of the stop on a model with no price.
+   R-a used claude-opus-5-5, R-b the same tokens of claude-opus-5-5
+   and of claude-new-6 (200,000 in, 40,000 out each; records made by
+   `record.cost`):
+
+        R-b as recorded: usd 1.6 unpriced_models ['claude-new-6']
+        charged R-b: 1.6 ; spent: (3.2, 1.6, 2)
+        cap_budget(25): R-b used claude-new-6, which has no price: ... add the price to
+          specfirst.harness.record.PRICES, or move the run away
+        with claude-new-6 now in record.PRICES:
+          record.dollars of R-b's tokens now: 3.2
+          charged R-b: 1.6 ; spent: (3.2, 1.6, 2)
+          cap_budget(25): R-b used claude-new-6, which has no price: ... (the same)
+        R-b moved away: spent (1.6, 1.6, 1) ; cap_budget(25): Budget(..., usd=10.0), None
+
+5. `heavy1.sh` (12:38 to 12:43 UTC, slot 0, after a wait of 58
+   minutes): `inner.sh`, each pytest run as
+
+        cd /tmp/pass3-k17/<tree> && PYTHONPATH=/tmp/pass3-k17/<tree>/src \
+          python -m pytest -q -p no:cacheprovider -rf <files> [-k <names>]
+
+   and the mutations by `mutate.py`, each in a fresh copy of `new`:
+
+        1. rule R5, the tests of b5010e9 on the src of 8facc96 (tree mix)
+          test_repeats.py test_ledger.py: 8 failed, 110 passed
+            FAILED test_why_a_run_is_left_out[change16..19-not_read_back] (4),
+              [change21-unpriced], test_a_decisions_file_not_read_back_and_an_unpriced_
+              model_are_named, test_a_run_whose_record_was_never_written_is_charged_at_
+              its_budget, test_under_a_cap_a_run_whose_cost_is_not_known_stops_the_series
+          test_harness.py -k (the five new tests): 5 failed
+            decisions_do_not_read_back, did_not_finish_is_charged, never_share_a_folder,
+            never_writes_over_a_probe, price_list_lacks
+          test_api.py -k (the two new tests): 2 passed
+        2. the same at b5010e9 (tree new): 118 passed; 5 passed; 2 passed
+        3. one mutation at a time (tree mut), then its plant
+          M1 api.preview: `if fallback == "free_text":` -> `if False:`
+             test_with_the_fallback_the_bound_is_the_larger_of_the_two_requests: 1 failed
+          M2 ledger._kept_problems: the version check -> `if False:`
+             test_a_kept_ledger_of_another_version_is_not_whole: 1 failed
+          M3 rounds.Scorer.score: `asked = set() if run.api else asks_of(run, units_of)`
+             test_a_round_record_counts_the_asks_of_an_api_run: 1 failed
+          M4 runs.charged: the mark read before run.json
+             test_a_run_whose_record_was_never_written_is_charged_at_its_budget: 1 failed
+          M5 runs._read_back: a record without `records` given not_read_back
+             test_why_a_run_is_left_out[change20-None] (the record made before): 1 failed,
+             22 passed
+          M7 runs.cap_lock: LOCK_SH in place of LOCK_EX
+             test_two_runs_under_a_cap_never_share_a_folder_of_runs: 1 failed
+          M8 runs._file_line: `records` counted as the lines that are not blank
+             test_a_cli_run_whose_decisions_do_not_read_back_has_no_score: 1 failed
+
+   The totals of the first part, 13 failed and 112 passed, are those of
+   plants-before.kept.log and of `9df8431`'s message, test for test.
+
+6. `heavy2.sh` (`probe4.py`, 12:53 UTC, slot 2): K17 through
+   `runs.run`. The stub behind a command of its own (gate3a's
+   `_model_reader`, so `Reader.stub` is false), a plan that sleeps 60
+   seconds after writing, a budget of 30 turns, 5 seconds and USD 1.5,
+   under a cap of USD 5, repeat 1, on gate3a's first kit (its scratch
+   removed after):
+
+        reader adapter claude-code ; provenance fresh
+        end: result False stopped True events 11
+        cost.usd 0.0 ; budget {'turns': 30, 'seconds': 5, 'usd': 1.5}
+        started.json left False
+        charged 0.0 ; spent (0.0, 0.0, 1)
+        cap_budget(5.0) (Budget(turns=30, seconds=5, usd=1.5), None)
+
+7. The clean-clone gate read-3a of `b5010e9`, run by the track session
+   from the worktree meanwhile (read, not run, here):
+   build/gates/read-3a/clean-clone.log names commit
+   b5010e99d4e1a5a545035453818d31cf59009aae and ends "clean clone gate
+   read-3a: PASS"; clone/gate.log: "2529 passed, 96 deselected" (the
+   unit tests) and all 18 checks PASS, among them:
+
+        read back: whole lines 23, records 23; scored / cut lines 23, records 22;
+          not read back ... (1 of 23 lines ...) / missing lines None; ... is missing;
+          planted, cut short: found; planted, no out/decisions.jsonl: found
+        cap: stopped before its record: started.json budget_usd 1.5; charged 1.5,
+          spent (1.5, 1.5, 1); planted, the stopped run's folder under a cap: found;
+          the next run: charged 0.00044, started.json removed True; planted, a second
+          run under a cap while the first holds the folder: found; planted, a probe
+          over a probe a model answered: found
+        unpriced: reasons [('unpriced', 'no price for claude-new-6')]; planted, a
+          charged run with a model of no price, under a cap of USD 25: found
+        plants: preview USD 1.096393, with the fallback 1.104256 (the fallback's own
+          1.104256); a kept ledger of version 1: found; the round record's asks
+          given 1, gold 1, hits 1; a scorer that reads no ask of an API run: found
+          (asks given 0 of 1)
+
+   The other four gates of `b5010e9` (read-2a, read-1d, read-2c,
+   read-2b) had not finished when this was written; the logs in
+   build/gates/ for read-2a, read-1d and read-2b are of earlier commits.
+
+### K11 to K14 at b5010e9
+
+- K11, closed as pass 2 described it. `_file_line` (runs.py:615-623)
+  now writes, for each output file, `records` beside `lines`:
+  `outputs.records_read` (outputs.py:210-220) counts the objects of the
+  same `_lines` (outputs.py:43-65) that `outputs.read` hands the scorer
+  (outputs.py:223-226), so `records` is what the scorer reads back.
+  `_read_back` (runs.py:1238-1256) runs in the branch of
+  `score_reasons` for a run of arm R that is not an API run
+  (runs.py:1224-1235: the CLI's and the stub's runs, not arms S and C):
+  no block of the file, a missing file, a file not UTF-8, or more lines
+  than records give `not_read_back` with words that say which; a block
+  without `records` (a record made before) gives nothing unless the
+  file is missing. `no_score` gives "not read back: no score (<words>)"
+  (runs.py:1196-1197), and `runs.score`, `pilot.score` and `run
+  repeats` read it as before. Step 1, B: each case as item 1 says; an
+  empty file is scored on the house defaults (the reader gave no record,
+  none was lost). The unit plants and the gate check "read back" hold
+  the cut and the missing file (step 5; gatemut.log). Left: a valid line
+  with a Unicode line separator is read as two broken lines (K21), and a
+  key the task does not ask or a second record of a key is still scored
+  for a CLI run (K22); pass 2 named neither.
+- K12, closed for the three cases pass 2 named; K17 is one it did not
+  name. (a) The mark: written only when `not reader.stub`
+  (runs.py:515-520), after the trace check and just before
+  `adapter.run`, with the budget `cap_budget` gave (runs.py:467-470:
+  under a cap, what is left of it); removed after run.json
+  (runs.py:611). `charged` (runs.py:1058-1074) reads run.json when it is
+  there and the mark only when it is not (`_started`, 1077-1087, which
+  refuses a mark without a number rather than count nothing); the check
+  that a capped run never writes over a charged folder (runs.py:480-483)
+  now refuses a folder that holds only a mark. (b) The lock: `run` wraps
+  all of `_made` in `cap_lock(runs_dir)` for a run of arm R under a cap
+  (runs.py:449-452), so it is held from `cap_budget` to run.json and the
+  mark's removal; `cap_lock` (runs.py:1120-1137) takes `flock(LOCK_EX |
+  LOCK_NB)` on `<runs>/.cap-lock` and refuses when it is held. Step 2:
+  it holds between processes on ext4 and on drvfs, is released when the
+  holder ends or is killed, and refuses a second hold in one process
+  (which the gate check uses). `spent` and the round record read
+  folders only, `run repeats` reads `*/run.json`: `.cap-lock` is
+  skipped by all three. Two capped series in one folder can no longer
+  run at once: a run of one is refused while a run of the other holds
+  the lock, and each run reads all that was spent before it. (c) `runs.probe` refuses
+  before `probe_targets` when `charged(runs_dir / name)` is not None
+  (runs.py:720-724): a probe a model answered, or one stopped before its
+  record. Two notes: `specfirst run probe` does not catch RunError
+  (command.py:221-226), so the refusal reaches the person as a traceback
+  (loud, nothing written in the folder of runs; every RunError of `run
+  probe` was one before); and a run.json cut short by a kill while it
+  was written makes `charged`, `spent` and `cap_budget` raise
+  JSONDecodeError (step 1, E): loud, so the cap is not passed silently.
+- K13, closed, but for the order of K19 and the way out of K18.
+  `record.unpriced_line` (record.py:237-242) makes the line of
+  `over_budget` (record.py:257-259) and the line `score_reasons`
+  matches (runs.py:1228-1230): only that line becomes `unpriced`; "no
+  limit or no figure in the record" stays `no_end`. Under a cap,
+  `cap_budget` refuses while `unpriced_runs` names a charged run whose
+  record names a model with no price (runs.py:1105-1118, 1144-1148); `run
+  arm --cap` prints the refusal before the task is built
+  (command.py:235-240, exit 2) and `runs.run` holds it again under the
+  lock.
+- K14, closed. The three plants: test_api.py
+  `test_with_the_fallback_the_bound_is_the_larger_of_the_two_requests`
+  (`preview` without and with `fallback="free_text"`: the larger bound,
+  the same key), test_ledger.py
+  `test_a_kept_ledger_of_another_version_is_not_whole` (versions
+  `LEDGER - 1` and none) and test_api.py
+  `test_a_round_record_counts_the_asks_of_an_api_run` (an API run with
+  an ask, through `rounds.make`). Each fails on a mutation of the code
+  it holds (step 5, M1 to M3; M3 is pass 2's own mutation of
+  `Scorer.score`, `asked = set() if run.api else asks_of(...)`, which
+  pass 2 could not run). The gate check "plants" holds the same three
+  (the ledger at version 1 only). The state file says "but for two
+  plants (K14)" since `8facc96`, as item 5 says; at `b5010e9` it still
+  lists K11 to K14 as open, which is the track's to change after this
+  pass.
+
+Question 1, in short: a CLI run is no longer counted when its decisions
+file is missing or does not parse, but one whose decisions name a key
+the task does not ask, or a key twice, is (K22). A run of a model is no
+longer lost to the cap when its record was never written, when two
+capped runs start at once, or when a probe is made again; it still is
+when it has no result event (charged USD 0, K17), and when the stop on
+a model with no price is lifted the only way that works (moving the run
+away, K18). No run is charged twice (below). No model with no price
+passes as `no_end`; the reverse happens for a run over its turns,
+seconds or USD (K19).
+
+### Base's two checks
+
+1. A run killed after run.json is written and before started.json is
+   removed is counted once, at what its record says. `charged` returns
+   from run.json whenever it is a file (runs.py:1066-1074), in both
+   directions (a stub's run.json beside a mark is not charged); `spent`
+   calls `charged` once per folder (runs.py:1094-1102); `unpriced_runs`
+   reads run.json once per charged folder and skips a folder that has
+   none (runs.py:1108-1110); `cap_budget` reads the two once each
+   (runs.py:1144-1150); `runs.probe` calls `charged` once
+   (runs.py:720). Step 1, E: the folder with run.json (USD 0.7) and a
+   mark (USD 1.5) is charged 0.7, and three folders sum to 1.4, counted
+   3; the unpriced one is named once. The plant
+   (`test_a_run_whose_record_was_never_written_is_charged_at_its_budget`,
+   folder R-d) passes at `b5010e9` and fails on M4, the mark read before
+   run.json (step 5); gatemut.log has that mutation and a second (`spent`
+   counting both files), each failing.
+2. The four new checks of gate3a.py, read one by one:
+   - "read back" (gate3a.py:492-519): three stub runs, the whole file,
+     the last record cut to 30 characters, no file. Good: the whole run
+     has no reason and `run score` scores it. Planted: the cut run's
+     score is the refusal, the missing run's first reason is
+     `not_read_back`, "out/decisions.jsonl is missing". With `_read_back`
+     undone both are NOT FOUND (gatemut.log). The cut plant takes any
+     reason (`if runs.no_score(...)`) and shows its words; it would
+     hold for a wrong reason too, which no code here gives.
+   - "cap" (gate3a.py:525-570): the stub behind a command of its own,
+     which the harness takes for a model's reader (`Reader.stub` is
+     false), under a cap of USD 5 and stopped by a mock of `kit_canaries`
+     after the reader. Good: the mark with USD 1.5, no run.json, charged
+     1.5, spent (1.5, 1.5, 1); the next run (repeat 2) leaves no mark and
+     is charged its cost; no folder of repeat 3. Planted: the stopped
+     run's folder refused under a cap; a run of repeat 3 while the check
+     holds `cap_lock`; a probe over a planted probe record of a model
+     (record unchanged). gatemut.log: each of five mutations (no mark,
+     the mark not charged, the mark kept, no lock, the probe written
+     over) makes it fail; step 5's M7 (a shared lock) fails its unit
+     plant the same way.
+   - "unpriced" (gate3a.py:576-596): a stub run whose plan's
+     `model_usage` holds `claude-new-6`; good: its reasons are exactly
+     [("unpriced", "no price for claude-new-6")]; planted: `cap_budget`
+     over two planted records, one unpriced, refuses. Two mutations
+     (gatemut.log) make it fail.
+   - "plants" (gate3a.py:602-648): good: the bound with the fallback
+     equals the fallback request's own and is above the plain one; a
+     ledger of one API run has no problem; the round record of the API
+     run counts its ask (given, gold, hits 1). Planted: a kept ledger of
+     version 1; `asks_of` patched to nothing. The first "planted" line
+     compares two outputs of the code as it is (the plain bound is below
+     the fallback's), not a defect put in; the check still fails with the
+     fallback's bound undone, through its good part (gatemut.log,
+     "mutated preview").
+   Each check's good part holds the fixed behaviour and fails with the
+   fix undone (gatemut.log, 13 mutations, each "the check fails"); what
+   the log prints of each mutated run agrees with the code. In the
+   clean-clone gate read-3a of `b5010e9` (step 7)
+   each of the four passes and prints each of its planted defects
+   found.
+
+Question 4, rule R5: step 5 confirms on archives what the track's logs
+say of the worktree. The 13 plants of K11 to K13 fail on the src of
+`8facc96` and pass at `b5010e9`; the three plants of K14 pass on
+`8facc96` (they hold code that was there) and each fails on its own
+mutation (M1 to M3); `9df8431`'s count (13 failed, 112 passed) is
+the one step 5 finds. M4, M5, M7 and M8 show that the plants of base's
+check 1, of a record made before, of the lock's exclusion and of the
+count of `records` fail when that code is undone.
+
+Question 5, what passed:
+- The kept dry run: src/specfirst/harness/kept is unchanged; its record
+  (record 2, `lines` 23, no `records`) gives no reason, reads
+  `replayed`, is never charged (step 1, A), as at `8facc96`. The kept
+  isolation probe probe-task-50024a8d7ca2 (record 1, no `purpose`, no
+  decisions file) now gives `not_read_back` where it gave none; no code,
+  test or gate scores it (`git grep`), and item 1 says a missing file
+  shows (K20 for the commit message).
+- A stub run of arm R writes no mark (`Reader.stub`, runs.py:515) and is
+  never charged; its record gets `records`, and a stub plan whose
+  decisions read back whole has no reason. The unit tests of the
+  clean-clone gate read-3a pass at `b5010e9` (step 7: 2529 passed, the
+  96 the gate deselects aside), so no stub run of a test relied on a
+  decisions file that does not read back; the gates read-2a, read-1d,
+  read-2c and read-2b of `b5010e9` had not finished (step 7).
+- A scored API run: the API branch of `score_reasons` is unchanged, and
+  `no_score` puts the API's own words in the parentheses, which are the
+  words it printed before (step 1, B; test_repeats.py asserts them).
+- The ledger: ledger.py unchanged; `scored` is `no_score is None`, and
+  an API record gets no new reason.
+- The round record of read-1d: rounds.py unchanged; it reads a CLI run's
+  kind by `cli_failure`, not by `score_reasons`, and run folders only,
+  so neither `records` nor `.cap-lock` reaches it (K20 for item 3).
+- A record made before this change: with its decisions file there it
+  reads as before (step 1, B; the case of `test_why_a_run_is_left_out`);
+  without the file, or without a block of `outputs`, it now has
+  `not_read_back`, as item 1 says.
+
+Question 6: items 1, 4 (but its third point, K18) and 5 of the
+amendment, docs/reader-api.md's paragraph (which leaves out "not
+UTF-8", no false claim), CHANGELOG.md and `9df8431`'s message say what
+the code does; item 2's order (K19), item 3's round record and
+`b5010e9`'s "read as before" (K20) do not.
+
+### New findings
+
+#### K17 (not blocking): a run of a model with no result event is charged USD 0 under a cap
+
+`record.cost` takes a run's cost from its `result` event only
+(record.py:170-186), and `adapter.run` kills a reader at its time limit
+(adapter.py:253-262), so a run stopped there has no result event, its
+record says `cost.usd` 0.0, and `charged` returns that (runs.py:1074).
+Step 6, through `runs.run` under a cap of USD 5: a run taken for a
+model's, stopped at its 5 seconds, records `end.result` false and
+`cost.usd` 0.0, is charged 0.0, and the next run gets its whole USD
+1.5. Step 1, D: three such records are charged 0.0 each, `spent` is
+(0.0, 0.0, 3), and under a cap of USD 25 the next run starts with USD
+10, its arm's whole budget; each stopped run may have spent up to its
+own `--max-budget-usd`. A CLI that ends with no result event for
+another reason is charged the same. It is the case the mark answers (a
+run whose cost is not known counts at the most it could have cost), but
+with run.json written, so the mark is gone and the record's 0.0 counts;
+decision 6's "charges every run ... that a model answered" holds with a
+charge of nothing. The change did not make it (`charged` and `record.cost` are
+`8facc96`'s here) and pass 2 did not name it. The kept dry run took 82
+seconds of its 2,700, so a stop is rare, but a reader that hangs ends
+there. Next to it: a folder that holds the mark and no run.json is
+charged, but `run repeats` (`run_folders` reads `*/run.json`,
+repeats.py:150) and the round record (`_record_of`, rounds.py:135-142)
+do not list it, where decision 5 counts "every other run" left out by
+reason.
+
+Fix: in `charged`, a model's run whose record shows no result event
+(`end.result` false) counts at its budget (`budget.usd`, in the record),
+or at the usage its transcript's assistant events carry when that is
+larger; plant a record with `end.result` false and `cost.usd` 0.0 that
+is charged its budget. List a folder with a mark and no record in `run
+repeats` as left out (for example `no_record`).
+
+#### K18 (not blocking): a stop on a model with no price is lifted only by moving the run, and its cost, off the cap
+
+`unpriced_runs` reads `cost.unpriced_models` as the record wrote it
+when the run was made (runs.py:1105-1118), and `charged` reads its
+`cost.usd` (runs.py:1074), which left that model's tokens out; neither
+looks at `record.PRICES` again. So the first way out that item 4 of the
+amendment ("until the price is added to `record.PRICES` (a change of
+code) or the run is moved away", ADR-038.md:418-420) and the refusal
+("add the price to specfirst.harness.record.PRICES, or move the run
+away", runs.py:1146-1148) name lifts nothing. Step 4: R-b recorded
+USD 1.6; with claude-new-6 priced, its tokens cost USD 3.2, `charged`
+still says 1.6, and `cap_budget` refuses with the same words. Moved
+away, `spent` falls from 3.2 to 1.6 and the next run starts: R-b's
+whole USD 3.2 is off the cap, not only the part that had no price. The
+stop itself is right: no run starts while a cost is not known.
+
+Fix: in `unpriced_runs` name only the models `record.price` still
+lacks, and in `charged` price the record's `cost.tokens_by_model` with
+today's `PRICES` when the models it named are priced now (the record
+stays as written); plant: with the price added (a monkeypatch of
+`PRICES`) the stop is lifted and the run is charged its whole cost. Or
+name only the way that works, and say that the run moved away leaves
+the cap, so the cap must be lowered by its cost.
+
+#### K19 (not blocking): `unpriced` comes before `no_end` for a run over its turns, seconds or USD
+
+`over_budget` writes "no price for ..." before the lines of turns,
+seconds and USD (record.py:257-266), and `score_reasons` keeps that
+order (runs.py:1228-1230). For a run that ended with a result but over
+its turns, seconds or USD and used a model with no price, the first
+reason, the one `no_score` gives and `run repeats` counts, is
+`unpriced`. Step 1, C: 40 turns of 30 and unpriced gives `unpriced`;
+over USD too, the same. Item 2 of the amendment (ADR-038.md:385-386)
+says "a run that did not end within its budget gives `no_end` first";
+the plant has only a stopped run, whose `no_end` comes from `end`
+(runs.py:1226-1227). The run is left out either way; only the reason it
+is counted under differs.
+
+Fix: put the `no_end` lines of `over_budget` ahead of `unpriced` in
+`score_reasons`, and plant a run over its turns with a model of no price
+in `test_why_a_run_is_left_out`; or write item 2 as the code is ("a run
+with no result, an error result or a stop gives `no_end` first").
+
+#### K20 (not blocking): claims the code does not back
+
+- Item 3 of the amendment (ADR-038.md:395-400): "until then the content
+  check refuses a round with such a run (loudly: no wrong record is
+  written)". At `b5010e9`, as on main, the round record reads a CLI
+  run's kind by `rounds.cli_failure` (rounds.py:188-202, 205-211), not
+  by `runs.score_reasons`: a run whose decisions file is missing or does
+  not parse is `invalid_output`, an unpriced run `over_budget`, both in
+  `rounds.FAILURES` (step 1, F). No round is refused; it is recorded
+  with such a run left out under those names. No count is wrong, but the
+  sentence describes a state the code is not in, and holds only once the
+  rounds track reads a CLI run's kind from `score_reasons`. Fix: say so
+  in item 3.
+- `b5010e9`'s message: "A record made before this has no count and is
+  read as before." A record made before with no decisions file, or no
+  block of `outputs`, now has `not_read_back` where it had no reason:
+  the kept isolation probe probe-task-50024a8d7ca2 (record 1, no
+  `purpose`) gives "not read back: no score (out/decisions.jsonl is
+  missing)" where it gave none (step 1, A, on both trees). Item 1's own
+  words ("only a missing file shows") are right, and nothing scores the
+  kept probe; the message overstates. Fix: the report says so.
+- The amendment's Consequences (ADR-038.md:439) and record.py's
+  docstring put `records` in "a CLI run's record"; `_file_line` writes
+  it for every arm, S and C too (runs.py:594). Harmless.
+
+#### K21 (not blocking): a valid line with a Unicode line separator in a string is read as two broken lines
+
+`outputs._lines` splits a file with `str.splitlines()` (outputs.py:53),
+which also breaks at U+2028, U+2029 and U+0085; JSON lets these stand
+unescaped in a string, and a model that copies a quote may write them
+so. `_file_line` counts lines the same way (runs.py:621-622). Step 3: a
+two-line decisions.jsonl whose first quote holds U+2028, each line JSON
+when split at "\n", records `lines` 3 and `records` 1; `outputs.read`
+keeps only the second record, and `_read_back` says "2 of 3 lines of
+out/decisions.jsonl are not JSON objects". Before the amendment the
+first record was lost and its decision took the house default; now the
+run is left out, with words that miscount the file. Fix: split at "\n"
+only (dropping a trailing "\r") in `_lines` and in `_file_line`'s count;
+plant a quote with U+2028.
+
+#### K22 (not blocking): a CLI run whose decisions name a key the task does not ask, or a key twice, is scored
+
+ADR-037, decision 15 makes these two problems the failure
+`invalid_output` of an API run (api.py:888-896,
+`outputs.key_problems`, outputs.py:111-120) because they change which
+decisions the scorer reads, and keeps the two readers comparable.
+Nothing reads `key_problems` for a CLI run (`git grep`), and
+`score_reasons` has no reason for them: a CLI record whose unit is
+misspelt leaves the decision it answers on its house default, one of
+two records of a key is scored, and `run repeats` counts the run. Not
+K11 as pass 2 framed it, and the amendment claims nothing of it; it is
+the other way a CLI run is still counted with a decision lost (question
+1). Fix: count `outputs.key_problems` when the run is made and give a
+CLI run a reason for it, with a plant; or decide in ADR-038 that a CLI
+run is scored on them, and why the readers differ.
+
+### The text correction of K18 to K20
+
+Asked for by the base session after the section above. The correction
+is not committed: it was read as `git diff -- docs/decisions/ADR-038.md`
+in the worktree (HEAD `b5010e9`). Each changed sentence was held
+against the code at `b5010e9`:
+
+- Item 2 (K19): "a run that did not end (no result event, an error,
+  stopped at its time limit) gives `no_end` first, but a run over its
+  turns, seconds or USD that also used a model with no price gives
+  `unpriced` first". This holds. `score_reasons` puts the `no_end` of
+  `end` ahead of every line of `over_budget` (runs.py:1226-1230), and
+  `over_budget` writes the line with no price before the lines of
+  turns, seconds and USD (record.py:257-266). See step 1, C.
+- Item 3 (K20): on main the round record files these runs under
+  `invalid_output` and `over_budget`, both in `rounds.FAILURES`, and
+  refuses no round. This holds (rounds.py:101-106, 188-211; step 1,
+  F). One point is loose but not wrong: `cli_failure` gives the first
+  kind of `CLI_FAILURES` that holds, so a run that also has command
+  problems, a rewritten tool, a task problem, a sealed trace or a
+  canary hit is filed under that kind instead. The sentence about the
+  rounds track's amendment of ADR-039 is a plan of another track and
+  cannot be checked at `b5010e9`.
+- Item 4, third point (K18): the stop holds while the run is in the
+  folder of runs; adding the price does not lift it, although the
+  refusal says it does; moving the run away lifts it and takes the
+  run's whole cost off the cap. This holds. `unpriced_runs` reads the
+  record's `cost.unpriced_models` (runs.py:1105-1118), `charged` reads
+  its `cost.usd` (runs.py:1074), and neither reads `record.PRICES`
+  again; the refusal's words are runs.py:1146-1148. See step 4.
+- Consequences (K20): `records` is in the record of every run that
+  `runs.run` makes, arms S, C and R. This holds: `_file_line`
+  (runs.py:594, 615-623) serves every arm, the probe included. "An API
+  run's record has none" also holds: `api.run` writes its outputs
+  with its own `_file_line`, which gives `lines` and `sha256` only
+  (api.py:686-689, 978).
+- Status: it names the correction, the base session's approval and a
+  second amendment for the code of K17 to K22. It claims nothing about
+  the code.
+
+Two things the text-only correction leaves as they are, both
+expected:
+- record.py's docstring, which is code, still puts `records` in "the
+  blocks of `outputs` of a CLI run" (record.py:49-50).
+- The refusal in runs.py still offers adding the price as a way out.
+  The ADR now says so.
+
+The correction is ASCII with LF line ends. Nothing in it is still
+wrong. The commit message's "read as before" is left to the report,
+as the base session says.
+
+### Verdict (pass 3)
+
+K11 to K14 are closed in `b5010e9` as pass 2 described them: a CLI run
+whose decisions file is missing, not UTF-8 or holds a line that is not
+a JSON object has no score (`not_read_back`); a run of a model stopped
+before its record is charged at its budget and never written over
+under a cap; a second run under a cap in one folder of runs is refused
+while the first holds it, between processes on a Windows drive too; a
+probe a model answered is never written over; a model with no price
+has a reason of its own and stops a capped series; and the three
+missing plants are there. Base's check 1 holds: a folder with both
+run.json and the mark is charged once, at its record. Each of the four
+new gate checks passes in the clean-clone gate read-3a of `b5010e9`
+and fails with its fix undone (gatemut.log; M4, M7 and M8 for the unit
+plants of the same code). Rule R5 holds on archives: the 13 plants of
+K11 to K13 fail on `8facc96`'s code, and the three of K14 pass there
+and fail on M1 to M3 (M3 being pass 2's mutation, now run). Nothing
+that passed is broken: the kept dry run, stub runs, a scored API run,
+the ledger and the round record read as before, and the unit tests
+pass in the gate (2529); the one record made before that reads
+otherwise is the kept isolation probe, now `not_read_back`, which
+nothing scores.
+
+K17 to K22 are new and not blocking. K17 and K18 are what the cap still
+does not see (a run with no result event charged USD 0; a stop on a
+model with no price whose only working way out takes the run's cost
+off the cap); they belong with K12 and K13, before a capped series runs
+unattended, and the base session's hold on the owner's live round
+should cover them. K19 and K20 are words (an order and three claims)
+for the next text. K21 and K22 are what a CLI run's reading still
+loses or mislays, best settled before the first live round.
+
+signed
