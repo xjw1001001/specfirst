@@ -42,13 +42,14 @@ SME-75), gen 6 (SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std
 (SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are held for
 gen-rest, and real4's start at SME-100; they come into the list once
 each track sends its points to the base session. SME-54 to SME-92 come
-from branches not yet on `main` (track/score, track/real, track/rounds,
-track/phmpt, track/gen3), except SME-60 to SME-74 (track/catalog4, on
-`main` since `a9f80b1`), SME-75 (track/read, on `main` since `bad3089`),
-SME-76 to SME-78 (track/pvkit, on `main` since `37d4aeb`) and SME-79 to
-SME-84 (track/methods, on `main` since `8ee14f0`, a squash of
-track/methods at `b1f9dc8`): each section says which, and at which
-commit the point was checked.
+from branches not yet on `main` (track/real, track/rounds, track/phmpt,
+track/gen3), except SME-54 to SME-56 (track/score, on `main` since
+`377713d`), SME-60 to SME-74 (track/catalog4, on `main` since
+`a9f80b1`), SME-75 (track/read, on `main` since `bad3089`), SME-76 to
+SME-78 (track/pvkit, on `main` since `37d4aeb`) and SME-79 to SME-84
+(track/methods, on `main` since `8ee14f0`, a squash of track/methods at
+`b1f9dc8`): each section says which, and at which commit the point was
+checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -997,7 +998,7 @@ gold/exceptions.yaml, counted from 0.
   outside source states the five axes: issue #38 is this project's own
   request, and CDISC ARS v1 has outputs and `mainListOfContents`, not
   these axes.
-- Current state: follows A on track/score (not yet on `main`).
+- Current state: follows A on `main` since `377713d` (track/score).
 - Numbers: none: the names of outputs, no result.
 
 #### SME-55 The family and variant of each of the pilot's 10 outputs
@@ -1019,7 +1020,7 @@ gold/exceptions.yaml, counted from 0.
 - Recommended: A, per recommendation, pending SME review (read-1b).
   Sources: CDISC ARS v1 example (Out14-3-3-1a, Out14-3-3-1b); ICH E3,
   section 14.
-- Current state: follows A on track/score (not yet on `main`).
+- Current state: follows A on `main` since `377713d` (track/score).
 - Numbers: the planning score counts outputs by these IDs; no cell.
 
 #### SME-56 A row with another label and the same cells is the same row
@@ -1041,7 +1042,7 @@ gold/exceptions.yaml, counted from 0.
 - Recommended: A, per recommendation, pending SME review (read-1c). No
   outside source states the rule: issue #50, item 3, is this project's
   own request.
-- Current state: follows A on track/score (not yet on `main`). Columns
+- Current state: follows A on `main` since `377713d` (track/score). Columns
   still pair by header only; a second pass for columns is a follow-up of
   ADR-033.
 - Numbers: the cells counted right for a candidate whose row label is
