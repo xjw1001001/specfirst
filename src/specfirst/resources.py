@@ -6,16 +6,19 @@
 - `heavy(job)`: a slot of the heavy-job lock of the machine. Slot 0 is the
   file and the flock(2) lock of `flock /run/lock/specfirst-heavy.lock
   <command>` (util-linux, flock(1)), so a job that takes it here and a job
-  wrapped by hand exclude each other; slot 1 is
-  /run/lock/specfirst-heavy.1.lock beside it (the amendment of ADR-034). A
-  job takes any free slot, and slot 1 only with the job's floor of memory
-  and a reserve for the job in slot 0 to grow. It then runs on the
-  processors of its slot (slot k: 4k to 4k+3). A job whose caller already
-  holds a slot (the wrapper is one of its ancestors) takes none. The wait
-  has a limit, and who holds a slot is written beside it.
+  wrapped by hand exclude each other; slots 1 to 3 are
+  /run/lock/specfirst-heavy.<k>.lock beside it (the amendments of ADR-034).
+  A job takes any free slot, and one after the first only with the job's
+  floor of memory and a reserve for the job in slot 0 to grow. It then runs
+  on the processors of its slot (slot k: 4k to 4k+3). A job whose caller
+  already holds a slot (the wrapper is one of its ancestors) takes none. The
+  wait has a limit; who holds a slot is written beside it, and who waits for
+  one in the folder specfirst-waiting beside them.
 - `core_lock(job)`: one run or step of CDISC CORE at a time in the machine,
   whatever slots the gates that start them hold (lesson 32); a step of a gate
   holds it around all its runs.
+- `cancel(job)`: stop a job of this checkout, named exactly, that holds or
+  waits for a slot; a holder only when asked.
 
 Only the standard library is used: scripts call this module with the system
 Python before the environment of a checkout exists.
@@ -26,6 +29,7 @@ Python before the environment of a checkout exists.
     python3 -m specfirst.resources slot-paths
     python3 -m specfirst.resources lock --fd N [--fd M] --job JOB --pid PID [--floor JOB]
     python3 -m specfirst.resources release --pid PID
+    python3 -m specfirst.resources cancel JOB [--holder]
 """
 
 from __future__ import annotations
@@ -286,13 +290,14 @@ def require(
 DEFAULT_LOCK = Path("/run/lock/specfirst-heavy.lock")
 DEFAULT_WAIT_S = 6 * 3600.0
 
-# The amendment of ADR-034. Two heavy jobs at once were measured to fit on this
-# machine with room to spare (16.6 GB; a job's process tree at most 2.3 GB, the
-# rest of the machine at most 1.4 GB); a third waits for a run of CORE to be
-# measured. Slot k runs on processors SLOT_CPUS*k to SLOT_CPUS*k+3. A job in a
-# slot after the first needs its floor of memory and SLOT_RESERVE_GB more: room
-# for the job in slot 0 to grow to its peak (2.3 GB measured), with a margin.
-SLOTS = 2
+# The amendments of ADR-034. Four heavy jobs at once were measured to fit on this
+# machine (16.6 GB; a job's process tree at most 2.63 GB, CORE included, the rest
+# of the machine at most 1.35 GB: 4.76 GB left; a fifth would leave 2.1 GB). Slot k
+# runs on processors SLOT_CPUS*k to SLOT_CPUS*k+3. A job in a slot after the first
+# needs its floor of memory and SLOT_RESERVE_GB more: room for the job in slot 0 to
+# grow to its peak, with a margin. Three jobs at their peaks leave 7.39 GB, so the
+# reserve refuses a fourth only past the peaks measured.
+SLOTS = 4
 SLOT_CPUS = 4
 SLOT_RESERVE_GB = 4.0
 # How long a job waits on slot 0 before it asks the other slots again.
@@ -526,6 +531,66 @@ def _comm(pid: int, proc: Path = Path("/proc")) -> str | None:
         return None
 
 
+def process_start(pid: int, proc: Path = Path("/proc")) -> int | None:
+    """When the process started, in clock ticks since boot (field 22 of /proc/<pid>/stat).
+
+    With the pid it names one process: a pid is used again after its process ends.
+    """
+    try:
+        stat = (proc / str(pid) / "stat").read_text(encoding="ascii", errors="replace")
+    except OSError:
+        return None
+    fields = stat.rsplit(")", 1)[-1].split()  # from field 3, the state
+    return int(fields[19]) if len(fields) > 19 and fields[19].isdigit() else None
+
+
+def code_root() -> Path | None:
+    """The checkout this code was loaded from: a job's own, and the one `cancel` stops jobs of.
+
+    The clean-clone script runs this module from its checkout (PYTHONPATH), and
+    every checkout has an environment of its own (scripts/env.sh).
+    """
+    found = Path(__file__).resolve().parents[2]
+    return found if (found / "PLAN.md").is_file() else None
+
+
+def waiting_by_hand(lock: Path, proc: Path = Path("/proc")) -> list[int]:
+    """The processes of flock(1) that wait for the lock: an open file on it carries no lock.
+
+    They sleep in flock(2) and take the lock the moment it is let go, before a job
+    of the code that asks a slot after the first every SLOT_POLL_S seconds (lesson
+    155). A job of the code is never named: its command is not flock.
+    """
+    try:
+        wanted = os.stat(lock)
+        pids = sorted(int(entry) for entry in os.listdir(proc) if entry.isdigit())
+    except OSError:
+        return []
+    found = []
+    for pid in pids:
+        if _comm(pid, proc) != "flock":
+            continue
+        base = proc / str(pid)
+        try:
+            names = os.listdir(base / "fd")
+        except OSError:
+            continue
+        on_file = holding = False
+        for name in names:
+            try:
+                if not _same_file(os.stat(base / "fd" / name), wanted):
+                    continue
+                info = (base / "fdinfo" / name).read_text(encoding="ascii", errors="replace")
+            except OSError:
+                continue
+            on_file = True
+            holding = holding or any(line.startswith("lock:") and "FLOCK" in line
+                                     for line in info.splitlines())
+        if on_file and not holding:
+            found.append(pid)
+    return found
+
+
 def read_holder(lock: Path) -> dict | None:
     try:
         found = json.loads(holder_file(lock).read_text(encoding="utf-8"))
@@ -552,18 +617,50 @@ def describe_holder(lock: Path, proc: Path = Path("/proc")) -> str:
     return f"pid {pid} (ended; a process it started holds the lock), wrapped by hand"
 
 
-def _write_holder(lock: Path, pid: int, job: str, checkout: str | None) -> None:
-    note = {"pid": pid, "job": job,
-            "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+def _note(pid: int, job: str, checkout: str | None) -> dict:
+    """Who holds or waits: the job's name, its checkout (the folder's name for people, the full
+    path for `cancel`) and the process with its start, so that a pid used again is not it."""
+    note: dict = {"pid": pid, "job": job,
+                  "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     if checkout:
         note["checkout"] = checkout
-    target = holder_file(lock)
+    root = code_root()
+    if root is not None:
+        note["root"] = str(root)
+    start = process_start(pid)
+    if start is not None:
+        note["start"] = start
+    return note
+
+
+def _write_note(target: Path, note: dict) -> None:
     try:
         scratch = target.with_name(f"{target.name}.{os.getpid()}")
         scratch.write_text(json.dumps(note, sort_keys=True) + "\n", encoding="utf-8")
         os.replace(scratch, target)
     except OSError:
         pass  # the note is for people; the lock does not depend on it
+
+
+def _write_holder(lock: Path, pid: int, job: str, checkout: str | None) -> None:
+    _write_note(holder_file(lock), _note(pid, job, checkout))
+
+
+def waiting_folder() -> Path:
+    """Where a job of the code that waits for a slot leaves its note, beside the slots."""
+    return lock_file().with_name("specfirst-waiting")
+
+
+def _write_waiting(pid: int, job: str, checkout: str | None) -> None:
+    folder = waiting_folder()
+    with contextlib.suppress(OSError):
+        folder.mkdir(mode=0o777, exist_ok=True)
+    _write_note(folder / f"{pid}.json", _note(pid, job, checkout))
+
+
+def _remove_waiting(pid: int) -> None:
+    with contextlib.suppress(OSError):
+        (waiting_folder() / f"{pid}.json").unlink()
 
 
 def remove_holder(lock: Path, pid: int) -> bool:
@@ -656,25 +753,33 @@ def _state(lock: Path) -> str:
 
 
 def _states(locks: Sequence[Path], short: dict[int, str] | None = None) -> str:
-    """The state of each slot; `short`: why a slot that was free was let go."""
+    """The state of each slot; `short`: why a slot that was free was let go. A slot after the
+    first says how many wait for it by hand: they take it before a job of the code."""
     short = short or {}
 
     def state(slot: int, lock: Path) -> str:
         found = _state(lock)
-        return f"free, but {short[slot]}" if found == "free" and slot in short else found
+        found = f"free, but {short[slot]}" if found == "free" and slot in short else found
+        waiting = len(waiting_by_hand(lock)) if slot > 0 else 0
+        if waiting:
+            found += f" ({waiting} waiting by hand, who take it before this job)"
+        return found
 
     return "; ".join(f"heavy lock {lock}: {state(slot, lock)}" for slot, lock in enumerate(locks))
 
 
 def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None],
-          limit: float, floor_of: str | None) -> tuple[int, float | None]:
+          limit: float, floor_of: str | None,
+          on_wait: Callable[[], None] = lambda: None) -> tuple[int, float | None]:
     """Put the lock on the first free slot that the job may take; the slot and the wait.
 
     Every slot is asked without waiting, in order. A slot after the first is
     let go again when the memory is under the job's floor and the reserve.
     With none to take, the job waits on slot 0, as `flock` by hand waits, and
     asks the others again every SLOT_POLL_S seconds. No slot is a queue: when
-    one is freed, any of its waiters may take it (lesson 108).
+    one is freed, any of its waiters may take it (lesson 108), and a waiter by
+    hand on a slot after the first takes it first (lesson 155). `on_wait` runs
+    once, when the job starts to wait.
     """
     assert fcntl is not None
     started = time.monotonic()
@@ -693,6 +798,7 @@ def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None
             short[slot] = why
         if not told:
             out(f"{_states(locks, short)}; waiting up to {_span(limit)}")
+            on_wait()
             told = True
         left = limit - (time.monotonic() - started)
         if left <= 0:
@@ -765,18 +871,21 @@ def acquire(
     own = fds is None
     opened = [_open(path) for path in locks] if fds is None else list(fds)[:len(locks)]
     locks = locks[:len(opened)]
+    holder = os.getpid() if pid is None else pid
     try:
-        slot, waited = _take(job, locks, opened, out, limit, floor_of)
+        slot, waited = _take(job, locks, opened, out, limit, floor_of,
+                             on_wait=lambda: _write_waiting(holder, job, checkout))
     except BaseException:
         if own:
             for number in opened:
                 os.close(number)
         raise
+    finally:
+        _remove_waiting(holder)
     if own:
         for other, number in enumerate(opened):
             if other != slot:
                 os.close(number)
-    holder = os.getpid() if pid is None else pid
     _write_holder(locks[slot], holder, job, checkout)
     before = os.sched_getaffinity(0) if pid is None and hasattr(os, "sched_getaffinity") else None
     cpus = _pin(slot, 0 if pid is None else pid)
@@ -877,6 +986,122 @@ def core_lock(
         release(held)
 
 
+# -- stopping one's own job --------------------------------------------------------
+
+
+def _read_note(path: Path) -> dict | None:
+    try:
+        found = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return found if isinstance(found, dict) and isinstance(found.get("pid"), int) else None
+
+
+def _notes() -> list[tuple[str, Path, dict, bool]]:
+    """Every note of a job of the code: what it does, its file, the note, whether it holds."""
+    found = []
+    for slot, lock in enumerate(slot_files()):
+        note = read_holder(lock)
+        if note is not None:
+            found.append((f"holding slot {slot} ({lock})", holder_file(lock), note, True))
+    folder = waiting_folder()
+    for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+        note = _read_note(path)
+        if note is not None:
+            found.append(("waiting for a slot", path, note, False))
+    return found
+
+
+def _tree(pid: int, proc: Path = Path("/proc")) -> list[int]:
+    """The process and every process under it, the process first."""
+    children: dict[int, list[int]] = {}
+    try:
+        pids = sorted(int(entry) for entry in os.listdir(proc) if entry.isdigit())
+    except OSError:
+        pids = []
+    for each in pids:
+        parent = _parent(each, proc)
+        if parent is not None:
+            children.setdefault(parent, []).append(each)
+    found: list[int] = []
+    todo = [pid]
+    while todo:
+        current = todo.pop(0)
+        if current not in found:
+            found.append(current)
+            todo.extend(children.get(current, []))
+    return found
+
+
+def _forget(path: Path, pid: int) -> None:
+    """Remove a note when it still names the process."""
+    note = _read_note(path)
+    if note is not None and note["pid"] == pid:
+        with contextlib.suppress(OSError):
+            path.unlink()
+
+
+def cancel(job: str, holder: bool = False, out: Callable[[str], None] = say,
+           root: Path | None = None) -> int:
+    """Stop the jobs named `job`, the name as given, of this checkout; how many were signalled.
+
+    The second amendment of ADR-034. A job's note names its checkout (the full
+    path, `root`) and its process with its start. A job of another checkout, or
+    whose checkout is not recorded, is never stopped, nor a process that is not
+    the one recorded (a pid is used again), nor a job that holds a slot unless
+    `holder`. SIGTERM goes to the job's process and every process under it; the
+    clean-clone script then deletes its clone and lets its slot go, which can
+    take minutes. A note that names no live job (its process has ended, or its
+    pid is another process's now) is removed: a job ended by a signal leaves
+    its note (review J2 of pass 4). `root`: this checkout (`code_root`).
+    """
+    mine = root if root is not None else code_root()
+    stopped = 0
+    named = False
+    for what, path, note, holds in _notes():
+        if note.get("job") != job:
+            continue
+        named = True
+        pid = note["pid"]
+        recorded = note.get("root")
+        place = note.get("checkout") or (Path(recorded).name if recorded else "a checkout "
+                                         "not recorded")
+        name = f"pid {pid}: {job}, {what}, in {place}"
+        if mine is None or not recorded or Path(recorded) != Path(mine):
+            why = ("this code is not in a checkout" if mine is None
+                   else "its checkout is not recorded" if not recorded
+                   else "a job of another checkout")
+            out(f"not stopped: {name}: {why}")
+            continue
+        if not _alive(pid):
+            _forget(path, pid)
+            out(f"not stopped: {name}: it has ended (its note is removed)")
+            continue
+        start = note.get("start")
+        if start is None:
+            out(f"not stopped: {name}: the process is not the one recorded (its start time is "
+                "not recorded)")
+            continue
+        if process_start(pid) != start:
+            _forget(path, pid)
+            out(f"not stopped: {name}: the process is not the one recorded (its start time "
+                "differs; its note is removed)")
+            continue
+        if holds and not holder:
+            out(f"not stopped: {name}: a holder is stopped only with --holder")
+            continue
+        for member in _tree(pid):
+            if member != os.getpid():
+                with contextlib.suppress(OSError):
+                    os.kill(member, signal.SIGTERM)
+        _forget(path, pid)
+        out(f"SIGTERM sent to {name}; and to every process under it")
+        stopped += 1
+    if not named:
+        out(f"no job named '{job}' of this checkout holds or waits for a slot")
+    return stopped
+
+
 # -- report and command line -------------------------------------------------------
 
 
@@ -903,6 +1128,9 @@ def report(root: Path | None = None) -> list[str]:
         cpus = slot_cpus(slot)
         where = f"processors {_cpus_label(cpus)}" if cpus else "no processors of its own here"
         state = "no flock on this system" if fcntl is None else _state(lock)
+        waiting = waiting_by_hand(lock) if fcntl is not None else []
+        if waiting:
+            state += "; waiting by hand: " + ", ".join(f"pid {pid}" for pid in waiting)
         lines.append(f"heavy lock slot {slot} {lock} ({where}): {state}")
     core = core_lock_file()
     state = "no flock on this system" if fcntl is None else _state(core)
@@ -979,6 +1207,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="the job whose memory floor a slot after the first asks")
     p_release = commands.add_parser("release", help="remove the note beside the slot")
     p_release.add_argument("--pid", type=int, required=True)
+    p_cancel = commands.add_parser("cancel", help="stop a job of this checkout, named exactly, "
+                                                  "that holds or waits for a slot")
+    p_cancel.add_argument("job")
+    p_cancel.add_argument("--holder", action="store_true",
+                          help="stop it also when it holds a slot")
     args = parser.parse_args(argv)
     try:
         if args.command == "report":
@@ -1004,10 +1237,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             for path in slot_files():
                 remove_holder(path, args.pid)
             return 0
+        if args.command == "cancel":
+            return 0 if cancel(args.job, holder=args.holder) else 1
         rest = args.rest[1:] if args.rest[:1] == ["--"] else args.rest
         if not rest:
             parser.error("hold: no command")
-        with heavy(args.job, floor_of=args.job if args.job in FLOORS else None):
+        # The note names the checkout, as a gate's does (review J3 c of pass 4).
+        here = code_root()
+        with heavy(args.job, checkout=here.name if here is not None else None,
+                   floor_of=args.job if args.job in FLOORS else None):
             sys.stdout.flush()
             return subprocess.call(rest)
     except Refused as error:
