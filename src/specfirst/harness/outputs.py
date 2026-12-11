@@ -95,6 +95,32 @@ def _answer_problems(where: str, record: dict, anchor: object,
     return []
 
 
+def _key_problem(where: str, record: dict, wanted: set[tuple[str, str]],
+                 seen: set[tuple[str, str]]) -> str | None:
+    """A record of a key the task does not ask, or a second record of a key: the problems
+    that change which decisions the scorer reads (ADR-037, decision 15)."""
+    key = (str(record.get("id")), str(record.get("unit")))
+    if key not in wanted:
+        return f"{where}: {key[0]} ({key[1]}) is not a decision this task asks for"
+    if key in seen:
+        return f"{where}: a second record of {key[0]} ({key[1]})"
+    seen.add(key)
+    return None
+
+
+def key_problems(out_dir: Path, keys: tuple[tuple[str, str], ...]) -> list[str]:
+    """Of the problems of out/decisions.jsonl, those of its keys only: a key the task does
+    not ask, a second record of a key. They void a run of the API reader; every other
+    problem leaves it scored, as a run of the CLI reader is (ADR-037, decision 15)."""
+    found: list[str] = []
+    wanted, seen = set(keys), set()
+    for number, record in _lines(out_dir / "decisions.jsonl", "decisions.jsonl", []):
+        problem = _key_problem(f"decisions.jsonl:{number}", record, wanted, seen)
+        if problem:
+            found.append(problem)
+    return found
+
+
 def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
                       keys: tuple[tuple[str, str], ...], documents: Documents,
                       asks: list[dict] | None = None,
@@ -111,11 +137,9 @@ def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
         found += [f"{where}: {problem}" for problem in schemas.problems(catalog.record_schema,
                                                                        checked)]
         key = (str(record.get("id")), str(record.get("unit")))
-        if key not in wanted:
-            found.append(f"{where}: {key[0]} ({key[1]}) is not a decision this task asks for")
-        elif key in seen:
-            found.append(f"{where}: a second record of {key[0]} ({key[1]})")
-        seen.add(key)
+        problem = _key_problem(where, record, wanted, seen)
+        if problem:
+            found.append(problem)
         for field in MACHINE_FIELDS_V1 if v1 else MACHINE_FIELDS:
             if field in record:
                 found.append(f"{where}: `{field}` is filled by the machine, not the reader")

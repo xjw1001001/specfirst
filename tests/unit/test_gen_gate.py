@@ -225,6 +225,14 @@ def test_parallel_runs_of_core_stay_within_the_memory(monkeypatch):
     assert gate.core_workers(available_mb=0, processors=1) == 1
 
 
+def test_runs_of_core_are_counted_by_the_processors_of_the_slot(monkeypatch):
+    """Item 3 of the second amendment of ADR-034 (review H4): a gate in a slot runs on the
+    slot's 4 processors, so at most 2 runs of CORE, however many the machine has."""
+    monkeypatch.setattr(gate.os, "cpu_count", lambda: 32)
+    monkeypatch.setattr(gate.os, "sched_getaffinity", lambda pid: {4, 5, 6, 7}, raising=False)
+    assert gate.core_workers(available_mb=640000) == min(2, gate.MAX_WORKERS // cdisccore.POOL_SIZE)
+
+
 def test_a_planted_defect_counts_only_with_its_rule_dataset_and_subject(root, catalog, tmp_path,
                                                                         monkeypatch):
     """Lesson 36: a finding that merely lists the subject somewhere is not the planted one."""

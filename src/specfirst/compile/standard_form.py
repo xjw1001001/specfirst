@@ -22,6 +22,14 @@ state the fixed rules of an entry, `[ae.teae.start/no_start_date] <text>`,
 which hold for every alternative and are not decisions, and a decision whose
 value depends on the design, one numbered line per case,
 `[pop.safety.rule/1] <statement>`, each after a line that says when it holds.
+
+From `catalog@4` an entry may list wordings known to have more than one
+reading (`ambiguous`, ADR-029, decision 4). Each has one sentence of the
+standard form, without slots, that stands at the decision's anchor in place
+of a statement: the documents use this wording, and the study is asked which
+reading holds. It states no value; `parse_asked` reads it back to its entry
+and its item, and the readers of decisions (`parse_document`, `parse_full`)
+refuse a document that holds one.
 """
 
 from __future__ import annotations
@@ -40,7 +48,8 @@ _ANCHOR = re.compile(r"\[(?:[0-9]+/s[0-9]+|" + _ENTRY_ANCHOR + r")\]")
 _POSITION = re.compile(r"^[0-9]+/s[0-9]+$")
 ANCHOR_STYLES = ("position", "entry")
 # Lines of a document that say more about a statement; the parser skips them.
-NOTE_PREFIXES = ("Meaning: ", "Source: ")
+# "Provisional: " from open-default@4 (ADR-029, decision 3).
+NOTE_PREFIXES = ("Meaning: ", "Source: ", "Provisional: ")
 _CATALOG = re.compile(r"^Catalog: (\S+) (\S+)$")
 _LEAD = re.compile(r"^[^A-Z]*")  # what may stand before the first capital letter of a line
 _SECTION = re.compile(r"^## ([0-9]+) (.+) \(([a-z0-9-]+)\)$")
@@ -174,8 +183,27 @@ class StandardForm:
                     self._templates[key] = compile_template(alternative)
                 except StandardFormError as error:
                     self._broken[key] = str(error)
+        # The sentences that ask about a known ambiguous wording -> (entry ID, item ID).
+        self._asks: dict[str, tuple[str, str]] = {}
+        for entry in catalog.entries.values():
+            for item in entry.ambiguous:
+                text = " ".join(str(item.get("statement", "")).split())
+                if text:
+                    self._asks.setdefault(text, (entry.id, str(item.get("id"))))
 
     # -- one statement -------------------------------------------------------
+
+    def ask_statement(self, entry_id: str, item_id: str) -> str:
+        """The sentence that asks about an ambiguous wording of an entry (ADR-029, 4)."""
+        entry = self.catalog.entries.get(entry_id)
+        for item in entry.ambiguous if entry is not None else ():
+            if item.get("id") == item_id and item.get("statement"):
+                return " ".join(str(item["statement"]).split())
+        raise StandardFormError(f"the catalog has no ambiguous wording {entry_id}/{item_id}")
+
+    def asked(self, statement: str) -> tuple[str, str] | None:
+        """The (entry ID, item ID) a sentence asks about, or None when it asks nothing."""
+        return self._asks.get(" ".join(statement.split()))
 
     def template(self, entry_id: str, rule: str) -> Template:
         key = (entry_id, rule)
@@ -312,13 +340,15 @@ class StandardForm:
 
         `records` need `id`, `unit` and `value`; in place of `value`, `cases`
         lists `{when, value}` for a decision that depends on the design (anchors
-        by entry only). With `explain`, each statement is followed by a line
-        "Meaning:" with the definition of its alternative and the notes of its
-        entry; `after(record, value)` gives more such lines (they start with
-        "Source: "). The parser skips them. With `anchors="entry"` every anchor
-        names its entry, and with `fixed` the fixed rules of the entries of a
-        unit follow its statements. `sections` are (heading, paragraphs) put
-        before the first unit. Returns the Markdown text.
+        by entry only), or `ask` names an ambiguous wording of the entry, whose
+        sentence then stands at the anchor. With `explain`, each statement is
+        followed by a line "Meaning:" with the definition of its alternative
+        and the notes of its entry; `after(record, value)` gives more such
+        lines (they start with "Source: " or "Provisional: "). The parser skips
+        them. With `anchors="entry"` every anchor names its entry, and with
+        `fixed` the fixed rules of the entries of a unit follow its statements.
+        `sections` are (heading, paragraphs) put before the first unit. Returns
+        the Markdown text.
         """
         if anchors not in ANCHOR_STYLES:
             raise StandardFormError(f"anchors are one of {', '.join(ANCHOR_STYLES)}")
@@ -384,7 +414,9 @@ class StandardForm:
                 anchor = f"{section}/s{number}"
             else:
                 anchor = self.anchor_of(record["id"], record["unit"])
-            if "cases" in record:
+            if "ask" in record:
+                lines += [f"[{anchor}] {self.ask_statement(record['id'], record['ask'])}", ""]
+            elif "cases" in record:
                 for count, case in enumerate(record["cases"], start=1):
                     lines += [case["say"], ""]
                     statement = self.render(record["id"], record["unit"], case["value"])
@@ -419,8 +451,26 @@ class StandardForm:
 
         Cases: (entry, unit) -> the records of its numbered lines, in order.
         Fixed rules: the anchors `<entry>/<rule>`, each stated with its text.
+        A document that asks about an ambiguous wording is refused here, so that
+        no reader of decisions loses the question (`parse_asked` reads it).
+        """
+        doc, records, cases, fixed, asks = self.parse_asked(text)
+        if asks:
+            raise StandardFormError(
+                f"the document asks about {len(asks)} ambiguous wordings "
+                f"({', '.join(ask['anchor'] for ask in asks)}), which state no value: read it "
+                "with parse_asked")
+        return doc, records, cases, fixed
+
+    def parse_asked(self, text: str) -> tuple[str, list[dict], dict, list[str], list[dict]]:
+        """`parse_full`, with the ambiguous wordings the document asks about (ADR-029, 4).
+
+        Asks: one item per sentence of an entry's `ambiguous` list, with `id`,
+        `unit`, `ask` (the ID of the wording), `statement` and `anchor`, in
+        the order of the document. An asked decision is not stated as well.
         """
         doc = None
+        asks: list[dict] = []
         cases: dict[tuple[str, str], list[dict]] = {}
         fixed: list[str] = []
         current_unit = None
@@ -459,7 +509,8 @@ class StandardForm:
                 if line.startswith("[") or _ANCHOR.search(line):
                     raise StandardFormError(f"line {number}: not an anchored statement: {line}")
                 bare = _LEAD.sub("", line).rstrip("*_` ")
-                if bare and not line.startswith(("#", *NOTE_PREFIXES)) and self.matches(bare):
+                if bare and not line.startswith(("#", *NOTE_PREFIXES)) and (
+                        self.matches(bare) or self.asked(bare)):
                     raise StandardFormError(f"line {number}: a statement without its anchor: "
                                             f"{line}")
                 if " ".join(bare.split()) in texts:
@@ -488,6 +539,28 @@ class StandardForm:
                         raise StandardFormError(f"line {number}: anchor {anchor} is used twice")
                     fixed.append(anchor)
                     continue
+            ask = self.asked(statement)
+            if ask is not None:
+                entry_id, item_id = ask
+                unit = section_unit.get(anchor.split("/")[0]) if _POSITION.match(anchor) \
+                    else current_unit
+                if unit not in self.catalog.entries[entry_id].units:
+                    raise StandardFormError(
+                        f"line {number}: {entry_id} is asked about in the section of {unit}, "
+                        "which is not a unit of the entry")
+                if not _POSITION.match(anchor) and anchor != self.anchor_of(entry_id, unit):
+                    raise StandardFormError(f"line {number}: the anchor {anchor} does not name "
+                                            f"{self.anchor_of(entry_id, unit)}")
+                if anchor in seen.values():
+                    raise StandardFormError(f"line {number}: anchor {anchor} is used twice")
+                if (entry_id, unit) in seen:
+                    raise StandardFormError(
+                        f"line {number}: {entry_id} ({unit}) is stated twice, "
+                        f"at {seen[(entry_id, unit)]} and {anchor}")
+                seen[(entry_id, unit)] = anchor
+                asks.append({"id": entry_id, "unit": unit, "ask": item_id,
+                             "statement": statement, "anchor": anchor})
+                continue
             try:
                 entry_id, unit, value = self.parse(statement)
             except StandardFormError as error:
@@ -532,7 +605,7 @@ class StandardForm:
         for key in cases:
             if key in seen:
                 raise StandardFormError(f"{key[0]} ({key[1]}) is stated both alone and by cases")
-        return doc, records, cases, fixed
+        return doc, records, cases, fixed, asks
 
     def _fixed_rule(self, anchor: str) -> dict | None:
         """The fixed rule an anchor `<entry>/<rule>` names, or None."""
@@ -544,18 +617,26 @@ class StandardForm:
 
 
 def decision_record(parsed: dict, doc: str, status: str, source: str,
-                    schema: str = "decision-record") -> dict:
+                    schema: str = "decision-record", review: dict | None = None) -> dict:
     """A decision record for one parsed statement, citing it, in the schema a catalog names.
 
     Version 0 (`decision-record`) has the class `source`; version 1
-    (`decision-record.v1`, ADR-024) has the source and is scored. The two share
-    document_rule, house_default and study_input (specfirst.compile.records).
+    (`decision-record.v1`, ADR-024) has the source and is scored, and so has
+    version 2 (`decision-record.v2`, ADR-029), which may carry a `review`. The
+    three share document_rule, house_default and study_input
+    (specfirst.compile.records).
     """
     record = {"id": parsed["id"], "unit": parsed["unit"], "value": parsed["value"],
               "status": status}
-    if schema == "decision-record.v1":
+    if schema in ("decision-record.v1", "decision-record.v2"):
         record |= {"source": source, "scoring": "scored"}
+        if review is not None:
+            if schema != "decision-record.v2":
+                raise ValueError(f"a record of '{schema}' has no review")
+            record["review"] = dict(review)
     elif schema == "decision-record":
+        if review is not None:
+            raise ValueError(f"a record of '{schema}' has no review")
         record["class"] = source
     else:
         raise ValueError(f"unknown record schema '{schema}'")

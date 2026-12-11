@@ -9,6 +9,11 @@ to exercise one rule of the house parent specs or of a catalog decision.
     S3  randomized to Low Dose and never dosed
     S4  dosed without being randomized; no exposure end date
 
+DM (from catalog@4, ADR-029): the reason for having no arm, ARMNRS, null for
+every subject, so that the parent spec of ADSL of open-default@4 runs; the arm
+codes are those of SDTMIG before version 3.3 (S4: NOTASSGN). No subject failed
+screening: a test that needs one adds it (tests/unit/test_catalog4_on_tiny.py).
+
 QS (from catalog@3, ADR-024): S1 has records of two questionnaires after the
 treatment start, S2 of one only.
 VS (from catalog@3): one position per test (SITTING for SYSBP) and no time
@@ -130,7 +135,7 @@ def tables() -> dict[str, pa.Table]:
     def with_study(rows: list[tuple]) -> list[tuple]:
         return [(STUDY, *row) for row in rows]
 
-    dm = [(STUDY, usubjid, usubjid[1:], "01", age, "YEARS", *rest)
+    dm = [(STUDY, usubjid, usubjid[1:], "01", age, "YEARS", *rest, None)
           for usubjid, age, *rest in DM]
     ae = [(STUDY, usubjid, seq, decod.title(), decod, soc, soc, "MILD", ser, rel, acn,
            "RECOVERED/RESOLVED", dth, start, end)
@@ -142,7 +147,8 @@ def tables() -> dict[str, pa.Table]:
           for usubjid, seq, code, test, value, dtc, visit, visitnum, visitdy in VS]
     return {
         "dm": _table(["STUDYID", "USUBJID", "SUBJID", "SITEID", "AGE", "AGEU", "SEX", "RACE",
-                      "ETHNIC", "ARM", "ARMCD", "ACTARM", "RFSTDTC", "RFXSTDTC"], dm,
+                      "ETHNIC", "ARM", "ARMCD", "ACTARM", "RFSTDTC", "RFXSTDTC", "ARMNRS"],
+                     dm,
                      {"AGE": number}),
         "ex": _table(["STUDYID", "USUBJID", "EXSEQ", "EXTRT", "EXDOSE", "EXSTDTC", "EXENDTC"],
                      with_study(EX), {"EXSEQ": integer, "EXDOSE": number}),

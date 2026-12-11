@@ -1,0 +1,26 @@
+id: tfl.columns.total
+units: [tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit]
+applies_when: design.multiple_arms
+question: Is there a total column?
+alternatives:
+  - id: all_arms
+    statement: "A total column of {output} pools all treatment arms."
+  - id: none
+    statement: "There is no total column in {output}."
+  - id: active_arms
+    statement: "A total column of {output} pools the treatment arms other than {control}."
+    definition: The control is named by its treatment label as the treatment columns show it.
+    slots:
+      control: {type: text, examples: [Placebo, "Active Control"]}
+notes: A total column is the last column.
+compile: templates/tfl.columns.total.yaml
+phrasings: phrasings/tfl.columns.total.yaml
+reading: knowledge/tfl.columns.total.md
+probes: [output_shape]
+sources:
+  - ref: p6
+    path: documents/CSR.pdf
+    where: "Table 14-2.01 with a Total column; Table 14-5.01 without one"
+  - ref: fda-stf
+    where: "Table 2, page 8: the demographics table with a column Total Population; Table 7, page 17, and Table 15, page 27: the arms without a total (the review of #14, 2026-11-11)"
+    evidence: cited

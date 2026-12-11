@@ -1,0 +1,9 @@
+entry: tfl.ae.socpt.threshold
+alternatives:
+  none:
+    params: {term_threshold: {rule: none}}
+  min_percent_any_arm:
+    params: {term_threshold: {rule: min_percent_any_arm, percent: {$get: percent}}}
+  # catalog@4 (ADR-029, decision 6): the percentage of all arms together.
+  min_percent_overall:
+    params: {term_threshold: {rule: min_percent_overall, percent: {$get: percent}}}

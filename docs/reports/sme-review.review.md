@@ -2833,3 +2833,819 @@ unscheduled records, the template does not (4320 cells), and neither
 option here moves that: ours derives CHG whatever the analysis visit".
 
 Verdict: SIGNED (pass 18) of 6f9601c
+
+# Pass 19
+
+Reviewer: as in passes 7 to 18; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-09.
+
+Under review: the uncommitted change of docs/state/sme-review.md on
+`4c86b7c` (HEAD, = `origin/main`), `git diff -- docs/state/sme-review.md`:
+eight hunks, 16 lines in and 11 out, from blob `b35b839` to `c3b4f72`. It
+moves SME-79 to SME-84 (track methods, issue #32) to `main`: the count
+paragraph, the "Checked at" paragraph of "Survival methods" and the six
+"Current state" lines. A bare ":N" is a line of the list in the working
+tree (2,080 lines). docs/state/base.md is also changed in the working
+tree; it is not under review. This file is at HEAD as pass 18 committed
+it (`eba8d72`, an ancestor of HEAD).
+
+## What I checked, and how
+
+The squash, against git:
+
+    $ git cat-file -p 8ee14f0 | grep ^parent
+    parent a257938431be58979ab86866bf00f9bc30b7de7f
+    $ git rev-parse 8ee14f0^{tree} b1f9dc8^{tree}
+    1da92c8c59a6a2e2cb5583be48228e3badfdceff
+    1da92c8c59a6a2e2cb5583be48228e3badfdceff
+    $ git diff --name-only 8ee14f0 4c86b7c
+    docs/reports/issue-32.md
+    docs/state/methods.md
+
+What track methods did after `e5eaa43`, commit by commit on its first
+parent, and the merges of `main` it took:
+
+    $ git log --first-parent --no-merges --format=%h e5eaa43..b1f9dc8 |
+        while read c; do f=$(git diff --name-only $c^ $c | grep -v ^docs/)
+        echo "$c ${f:-(docs/ only)}"; done
+    b1f9dc8 (docs/ only)
+    8deb487 (docs/ only)
+    046c05a (docs/ only)
+    8e694b0 (docs/ only)
+    13c33db (docs/ only)
+    0a50e75 (docs/ only)
+    e9a63b1 tests/unit/test_recompute_survival.py
+    b39a0f9 (docs/ only)
+    350f504 CHANGELOG.md
+    $ git log --first-parent --merges --format='%h %p' e5eaa43..b1f9dc8
+    cb7f079 954122e a257938
+    954122e 8e694b0 37d4aeb
+    9d779d1 13c33db b58f27f
+    74022ac e9a63b1 5b02b63
+
+(each second parent is on `main`.) Whether a merge changed methods' own
+files: for each of the 44 files of `git diff --name-only a257938
+8ee14f0`, the track's own patch at `e5eaa43` (against its merge base with
+`main`, `6b83949`) and at `b1f9dc8` (against `a257938`), by `git
+patch-id --stable`:
+
+    same: 35
+    differ: CHANGELOG.md docs/lessons.md
+    docs/reports/issue-32.0a50e75.issue-29.gate.log
+    docs/reports/issue-32.74022ac.real-5b.gate.log
+    docs/reports/issue-32.e5eaa43.clean-clone.gate.log
+    docs/reports/issue-32.md docs/reports/issue-32.review.md
+    docs/state/methods.md tests/unit/test_recompute_survival.py
+
+and what a point cites, on `main`:
+
+    $ git diff --stat e5eaa43 4c86b7c -- standard/methods/model.cox_ph.yaml \
+        standard/methods/estimate.km_product_limit.yaml \
+        standard/methods/test.logrank.yaml standard/methods/registry.json \
+        tests/survival/test_survival_pilot.py docs/decisions/ADR-045.md \
+        env/system.lock; echo "exit $?"
+    exit 0
+    $ (python) docs/reports/issue-32.md, "Numbers for the SME points"
+    b39a0f9: lines 152 to 328; main (4c86b7c = b1f9dc8 there): 169 to 346
+    the same text but its first paragraph (b39a0f9 :157-159, main
+      :174-177: "The code is that of `e5eaa43`; the commits after it
+      change docs only" became "The commands printed these outputs on
+      `e5eaa43`; on the merged tip `74022ac` they print the same")
+    SME-82's lines 287 to 327 at b39a0f9 = lines 305 to 345 on main
+
+Then the scripts:
+
+    $ for b in score real catalog4 methods read pvkit; do ...
+    track/score: not on main
+    track/real: not on main
+    track/catalog4: not on main
+    track/methods: not on main
+    track/read: on main
+    track/pvkit: on main
+    $ python -I counts2.py docs/state/sme-review.md (working tree)
+    paragraph lines 37 to 46
+    total claimed 84 = sum of counts 84 = headings 84
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 4 ranges give 4 headings under it 4 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..84 each once: True
+    $ bytes (python -I), working tree
+    docs/state/sme-review.md: bytes=115435 lines=2080 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1714, 1831 (the two old headings)
+
+## What holds
+
+- The squash: `8ee14f0` has one parent, `a257938`, and the tree of
+  `b1f9dc8`, so `main` holds track methods at `b1f9dc8` byte for byte;
+  `4c86b7c` after it changes issue-32.md and methods.md only. Review
+  pass 7 signed `046c05a` (issue-32.review.md:971-978 at `b1f9dc8`); the
+  two commits after it change docs/ only, so "(review pass 7)" (:1860)
+  holds.
+- The six "Current state" lines (:1895, 1916, 1945, 1967, 1987, 2005)
+  name `main` and `8ee14f0`. On `main` the three entries, ADR-045 and
+  the pilot test are those of `e5eaa43` (the empty stat above), so A
+  (and A at 95) is what `main` follows.
+- The count paragraph (:37-46): score, real and catalog4 are not on
+  `main`, and their sections say so (:639, 668, 693, 853, 875, 897,
+  1601); read and pvkit are, since `bad3089` and `37d4aeb`; methods is on
+  `main` as a squash, not as an ancestor (`origin/track/methods` is not
+  an ancestor of `main`), which the paragraph says. 84 points, each once.
+- The claim "nothing a point below cites changed after `e5eaa43`", for
+  what the points cite as code, entries, test and ADR: holds. The track's
+  own commits after `e5eaa43` touch docs/ only, but for CHANGELOG.md
+  (`350f504`) and tests/unit/test_recompute_survival.py (`e9a63b1`); its
+  four merges take `main` (each second parent is on `main`), and the
+  track's own patch of every code, entry and test file is the same at
+  `e5eaa43` and at `b1f9dc8` (35 of 44; the other 9 are those two files
+  and seven under docs/). So your reading is confirmed, with one word on
+  the test (S75 b), and one on the report the points cite (S75 a, S76).
+  survival is 3.8-12 at both ends (env/system.lock:33).
+- S74 (pass 18): closed in `148c06b`, as proposed.
+
+## New
+
+### S75 (does not block) "nothing a point below cites changed"
+
+Where: :1861-1863.
+
+What: (a) the points cite docs/reports/issue-32.md for every pilot number
+(:1872-1876; SME-82 :1971), and it changed after `e5eaa43`: its "Numbers
+for the SME points" were written in `b39a0f9`, and on `main` the section
+stands 17 lines lower with a new first paragraph (above). The numbers
+themselves are the same, and the paragraph's own parenthesis says
+documents changed, so the sentence means the code; read literally it is
+false for the one document the points cite. (b) "the variable names of
+one test": `e9a63b1` also takes ROOT from `specfirst.paths.repo_root()`
+(a new import) in place of `Path(__file__).resolve().parents[2]`; no
+point cites that test.
+
+Fix: "no entry, test, engine or ADR a point below cites changed after
+`e5eaa43` (the track's commits since then are merges of `main`,
+documents, and one unit test's names and root, `e9a63b1`); the numbers
+stand unchanged in docs/reports/issue-32.md on `main`".
+
+### S76 (does not block) The lines of issue-32.md on `main`
+
+Where: :1874-1876 ("at `b39a0f9` ... lines 152 to 327"); SME-82 :1971
+("lines 287 to 327").
+
+What: both hold at `b39a0f9`, which the paragraph names; but `b39a0f9`
+is on track/methods only (a squash keeps no ancestor), and on `main` the
+same text is at lines 169 to 346 and 305 to 345. A reader of `main`
+following the numbers starts in "Choices per recommendation" (:147-168
+there), and for SME-82 in the block of SME-80 and SME-81 (:226-304),
+missing the last 18 lines of SME-82's.
+
+Fix: cite issue-32.md at `8ee14f0` (or `main`), "Numbers for the SME
+points", lines 169 to 346, and in SME-82 lines 305 to 345; or keep
+`b39a0f9` and say it is on track/methods only.
+
+Verdict: SIGNED (pass 19) of blob c3b4f72 on 4c86b7c; S75, S76 do not block
+
+# Pass 20
+
+Reviewer: as in passes 7 to 19; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-09.
+
+Under review: the uncommitted change on `2ef068f` (HEAD, = `origin/main`),
+`git diff -- docs/state/sme-review.md docs/state/base.md`: in the list
+(blob `77a90bd` to `ea08837`, three hunks) the "Added since" line, the
+count paragraph and a new section "Phrasing families and documents" under
+"## Track gen" with SME-91 and SME-92; in base.md (blob `31632a0` to
+`a1d8152`) one date. A bare ":N" is a line of the list in the working tree
+(2,158 lines). Pass 19 is at HEAD as I wrote it (committed in `1bac2cf`),
+and S75 and S76 are applied as proposed (:1936-1954, :2049).
+
+## What I checked, and how
+
+The diff read in full; each statement of SME-91 and SME-92 held to its
+sources at `3d92210`: docs/reports/gen-3b.md :9-169 ("Numbers for SME-91
+and SME-92"), docs/decisions/ADR-049.md decisions 2, 3, 4 and 5
+(:65-128, 130-152, 167-177), src/specfirst/gen/natural_families.py
+(`FAMILY_RULES` :85-92, `MAX_LIKENESS_MEDIAN` :63) and
+src/specfirst/gen/documents.py (`_PROTOCOL_SECTIONS`, `_SAP_SECTIONS`,
+`_TABLE_SECTIONS`, `SECTIONS` :74-114, `home_of` :123-135); the numbers
+recomputed from the store; then the counts and the dates.
+
+    $ git merge-base --is-ancestor 3d92210 origin/track/gen3; echo $?
+    0
+    $ git merge-base --is-ancestor origin/track/gen3 origin/main; echo $?
+    1
+    $ git diff --stat c51f3b7 3d92210
+     docs/reports/gen-3b.md | 169 +++++++++++++++++++++++++++++++++++++++++
+     1 file changed, 169 insertions(+)
+    $ git diff --stat 3d92210 2782713 -- src/specfirst/gen/rewrites \
+        src/specfirst/gen/natural_families.py src/specfirst/gen/documents.py \
+        docs/decisions/ADR-049.md; echo "exit $?"
+    exit 0
+    $ diff <(git show 3d92210:docs/reports/gen-3b.md | sed -n 9,169p) \
+        <(git show 2782713:docs/reports/gen-3b.md | sed -n 126,286p); echo $?
+    0
+
+Between `3d92210` and `2782713` the branch merged `main` (`8ee14f0`), set
+GENERATOR to gen-1b.1 (src/specfirst/gen/__init__.py), changed one unit
+test (test_gen_families.py) and the gate's descriptions, and filled the
+report around the section, which moved to :126-286 unchanged; nothing the
+two points cite changed. At `2782713` the report's Verdict is "(Filled in
+once the gates have run.)" and no gen-3b.review.md exists, so "the review
+and the gate gen-3b are still to come" (:1029-1030) holds.
+
+The numbers, from the store at `3d92210` (the report's script, run with
+Windows Python on `git show` copies of families/m1.jsonl and m2.jsonl):
+
+    m1 105 median 0.8295 min 0.3439 max 0.9737 accepted attempt > 1: 0
+    m2 105 median 0.6377 min 0.2421 max 0.943 accepted attempt > 1: 5
+    m2 < m1: 86 of 105
+    trt.end.source last_ex_end_date
+     std: The treatment end date is the latest end date of an exposure
+      record with a dose.
+     m2: Only exposure records with a dose are considered, and the latest
+      of their end dates is the treatment end date.
+    (the five m2 records of two attempts, ae.teae.end, tfl.output.include,
+    tfl.population, date.studyday.origin, bds.eot.record: the first
+    attempt's text equals the m1 text, blanks and case aside, and has no
+    read-back; every accepted attempt of m1 and m2 holds one read-back)
+
+The counts and the bytes:
+
+    $ python -I counts2.py docs/state/sme-review.md (working tree)
+    paragraph lines 37 to 49
+    total claimed 86 = sum of counts 86 = headings 86
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 6 ranges give 6 headings under it 6 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    numbers 1..92 each once: False
+    $ python -I: the headings "#### SME-n"
+    headings 86 dupes []
+    missing in 1..92: [85, 86, 87, 88, 89, 90]
+    SME-91 :1034 and SME-92 :1073, both under "## Track gen"
+    SME-85 to SME-90 named only at :41-42
+    $ bytes (python -I), working tree
+    docs/state/sme-review.md: bytes=120237 lines=2158 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1792, 1909 (the two old headings)
+    docs/state/base.md: high=0 cr=0 tab=0 last=0a; the same lines over 79
+      as at HEAD (:11, 200-206, a table); the changed line is 72
+
+The refs SME-85 to SME-90 could come from:
+
+    $ git rev-parse --short origin/track/rounds origin/track/phmpt
+    1d85b91
+    b623b6d
+    $ git grep -n -E "SME-(8[5-9]|90)" origin/track/rounds -- docs
+    origin/track/rounds:docs/decisions/ADR-046.md:12:review (the owner's
+      standing rule of 2026-11-23; SME-85 in
+    $ (every local and origin branch) git grep -l -E "SME-8[6-9]|SME-90"
+    (nothing)
+
+The dates:
+
+    $ git log -1 --format=%cd --date=iso 8ee14f0
+    2026-12-09 22:48:34 -0500
+    $ TZ=UTC git log -1 --format=%cd --date=iso-local 8ee14f0
+    2026-12-10 03:48:34 +0000
+
+## What holds
+
+- SME-91. The m1 brief is FAMILY_RULES["m1"] word for word
+  (natural_families.py:86-87; gen-3b.md:22-24); the m2 brief is a fair
+  summary of :88-92, in the words of ADR-049:118-120. Option A's gate
+  (m2's median below m1's and at most 0.75) is ADR-049:125-127 and
+  `MAX_LIKENESS_MEDIAN`. C is the report's question 3 (:106-108); B is
+  the base session's, from question 1 (:100-101). Every number holds:
+  105 and 105 accepted (gen-3b.md:37-38); the likeness as defined
+  (:42-43); 0.830 (0.344 to 0.974) and 0.638 (0.242 to 0.943), rounded
+  from :72-73; 86 of 105 (:74); five m2 texts written twice, the first
+  the m1 text refused by the sameness check (:73, 92-94; ADR-049:121-124);
+  every accepted text accepted on its first read-back (:94-96); the
+  furthest m2 text and its standard form word for word (:77, 79).
+- SME-92. The protocol and SAP headings of option A are `SECTIONS`
+  (documents.py:96-114) as gen-3b.md:126-150 prints them, the four
+  subsections of "Planned outputs" being the four table families of
+  `_TABLE_SECTIONS`. The six `bds.*` decisions of the new section
+  (gen-3b.md:144), the three new subsections and the sections left out
+  (:153-158), and "The protocol keeps the analysis sets and the causality
+  values that count as related" (ADR-049:167-169) hold; B and C are the
+  report's questions 2 and 3 (:164-169).
+- Which decisions stand where: decision 3 for the briefs and decision 5
+  for the headings, each saying "per recommendation, pending SME review"
+  with its number (ADR-049:127-128, 177).
+- The count paragraph: 86 = 33 + 5 + 6 + 36 + 6, each heading under the
+  track it is counted in, each number once; 85 to 90 are the only
+  numbers missing and are named as held. track/gen3 is not on `main`;
+  score, real and catalog4 are not either (pass 19).
+- "Added since": SME-91 and SME-92 with 2026-12-09, the date of
+  `3d92210` (2026-12-09 23:03:12 -0500).
+- base.md: "Merged on 2026-12-09" is the committer date of `8ee14f0` in
+  its own zone, -0500; see S79 for UTC.
+
+## New
+
+### S77 (does not block) SME-91: which kits, and what the read-back holds
+
+Where: :1036-1037; :1056-1059.
+
+What: (a) "a generated kit states each decision in one of two phrasing
+families, drawn by its seed": a kit of split train, dev or test draws
+each statement's family among m1 and m2 (ADR-049:120-121); a sealed kit
+takes every paragraph from the held-out family, now the stand-in
+`h0-test` (:146-152). (b) "read back by a second model on two
+renderings": a template without a slot whose output has one phrase
+renders the same both ways and is read once, 68 of the 105 (:80-81). (c)
+"so a text that states another rule is refused whatever its wording":
+the verifier is a model that judges whether the text states the rule
+exactly (:83-89), held to planted items in each call (:98-107); it
+refuses what it reads as another rule. That is the SME's own question 2,
+which the reason should not answer in advance.
+
+Fix: (a) "a kit of split train, dev or test states each decision in one
+of two phrasing families, drawn by its seed (a sealed kit in the
+held-out family)"; (b, c) "Every text is read back by a second model,
+which gets the entry's question and alternatives, never the template,
+and must pick the alternative, read its values and judge the text exact,
+nothing added or left out; each call holds planted items it must catch
+(ADR-049, decision 2). A text the verifier reads as another rule is
+refused."
+
+### S78 (does not block) The count paragraph: SME-85 to SME-90
+
+Where: :41-45.
+
+What: (a) "come into the list once their branches are public": both
+branches are on `origin` already, track/rounds at `1d85b91` and
+track/phmpt at `b623b6d`; track/rounds' ADR-046:10-13 already names
+SME-85 (decision 1, the rule that sorts a column into a layer, per
+recommendation). No branch, local or on `origin`, holds SME-86 to
+SME-90, and base.md:224 names only "SME-91 and SME-92 are gen-docs',
+gen-rest's start at SME-93", so the holding of 86 to 90 for phmpt stands
+on no committed file. (b) "SME-54 to SME-92 come from branches not yet
+on `main` (track/score, track/real, track/catalog4, track/gen3)": the
+range takes in 85 to 90, which are none of those. (c) :45 is a short
+line.
+
+Fix: (a) "come into the list once each track sends its points to the
+base session (SME-85 is named in ADR-046 on track/rounds)", and a line in
+base.md that holds 86 to 90 for phmpt; (b) "SME-54 to SME-84, SME-91 and
+SME-92 come from"; (c) wrap :44-49 again.
+
+### S79 (does not block) Dates in two zones
+
+Where: base.md:157; :16; :1055, :1092.
+
+What: `8ee14f0` was committed at 2026-12-09 22:48:34 -0500, that is
+2026-12-10 03:48:34 UTC. base.md:360 dates another merge in UTC
+("`fd9886f` (2026-12-09 UTC)", 2026-12-08 19:12 -0500), and
+docs/state/methods.md:28 on `main` says "Merged to main as `8ee14f0`
+(2026-12-10)"; the change makes base.md and methods.md disagree. Likewise
+SME-91 and SME-92 give their recommendation as 2026-12-09, and ADR-049:5
+records the answers to Q1 to Q8 on 2026-12-10, for the commit `7c9899e`
+of 2026-12-09 22:44 -0500. Each date is true in one zone.
+
+Fix: name the zone where a date falls between them, as base.md:360 does:
+"Merged on 2026-12-09 (-0500; 2026-12-10 UTC)".
+
+Verdict: SIGNED (pass 20) of blobs ea08837, a1d8152 on 2ef068f; S77-S79 minor
+
+# Pass 21
+
+Reviewer: as in passes 7 to 20; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-09.
+
+Under review: the uncommitted change of docs/state/sme-review.md on
+`44a2b0c` (HEAD, = `origin/main`), `git diff -- docs/state/sme-review.md`:
+four hunks, blob `f007e83` to `18e36fb`. It adds SME-85 in a new section
+"## Track rounds" (:2092-2140), checked at `1d85b91` of track/rounds, and
+changes the count paragraph and the "Added since" line. A bare ":N" is a
+line of the list in the working tree (2,211 lines). docs/state/base.md
+changed in the working tree while this pass ran (SME-93 to SME-99 held
+for gen-rest); it is not under review. Pass 20 is at HEAD as I wrote it
+(`c1432c8`), and S77 to S79 are applied (:1036, 1057-1061, 1095).
+
+## What I checked, and how
+
+The diff read in full; each statement of SME-85 held to its sources at
+`1d85b91`: docs/decisions/ADR-046.md (status :3-15, decision 1 :49-76,
+decisions 3 to 6 :88-127, "Consequences" :227-236, "For the owner"
+:238-245, "Sources" :247-255), src/specfirst/score/layers.py (`mark`
+:84-108, `score` :148-172), tests/unit/test_layers.py (the fixtures
+:36-85, the two tests :145-162); PLAN.md section 9.3 on `main` (:842-848).
+
+    $ git merge-base --is-ancestor 8f5bf40 1d85b91; echo $?
+    0
+    $ git merge-base --is-ancestor 06a2ff6 1d85b91; echo $?
+    0
+    $ git log --format=%h 1d85b91 -- src/specfirst/score/layers.py \
+        tests/unit/test_layers.py
+    8f5bf40
+    $ git log --format=%h -S SME-85 1d85b91 -- docs/decisions/ADR-046.md
+    06a2ff6
+    $ git diff 8f5bf40 1d85b91 -- docs/decisions/ADR-046.md | grep ^@@
+    @@ -1,15 +1,18 @@
+    @@ -116,7 +119,7 @@ What there is to build on:
+    @@ -136,6 +139,91 @@ What there is to build on:
+
+(the status lines, decision 6's `kit_sets` and the new decisions 8 and
+9: decisions 1 to 4 are as drafted with the code.) Who calls the rule:
+
+    $ git grep -n -E "import.*\blayers\b|layers\.(mark|score|values)" \
+        1d85b91 -- src scripts tests | cut -d: -f2 | sort | uniq -c
+          8 tests/unit/test_layers.py
+    $ git show 1d85b91:src/specfirst/score/layers.py | grep -n "mark("
+    84:def mark(gold: Build, binds: dict[Key, list[str]]) -> dict[str, str]:
+    151:    marked = mark(gold, binds)
+
+So `mark` is called by `score` in its own module and by the tests;
+nothing in src/ or scripts/ imports `specfirst.score.layers` (gates.py,
+the command line and `specfirst.score.kit` included).
+
+The counts (counts2.py with "rounds" added to its track names) and the
+bytes:
+
+    $ python -I counts3.py docs/state/sme-review.md (working tree)
+    paragraph lines 37 to 49
+    total claimed 87 = sum of counts 87 = headings 87
+    real count 33 ranges give 33 headings under it 33 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 6 ranges give 6 headings under it 6 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    rounds count 1 ranges give 1 headings under it 1 same set True
+    numbers 1..92 each once: False
+    $ python -I: the headings "#### SME-n"
+    headings 87 dupes [] missing in 1..92: [86, 87, 88, 89, 90]
+    SME-85 :2101, under "## Track rounds"
+    $ for b in score real catalog4 rounds gen3 phmpt; do ...
+    track/score: not on main
+    track/real: not on main
+    track/catalog4: not on main
+    track/rounds: not on main
+    track/gen3: not on main
+    track/phmpt: not on main
+    $ bytes (python -I), working tree
+    docs/state/sme-review.md: bytes=123434 lines=2211 high=0 cr=0 tab=0
+      last=0a; over 79 columns: :1795, 1912 (the two old headings)
+
+## What holds
+
+- The section's head (:2096-2099): track/rounds is on `origin` and not on
+  `main`; decisions 5 and 6 "are written only once" score-parts is on
+  `main` (ADR-046:13-15); `8f5bf40` adds layers.py and test_layers.py,
+  unchanged since, and `06a2ff6` is the first commit whose ADR-046 holds
+  "SME-85" (:11-13).
+- Question (:2103-2109): PLAN.md section 9.3's bullet (:846-848), in
+  columns for variables; the two cases and the issue's example are
+  ADR-046:72-76 almost word for word ("decided by" for "set by").
+- Where (:2110-2111): decision 1, and "For the owner" names its rule as
+  per recommendation (:240-242); `mark`; the test file.
+- Option A (:2112-2118) is decision 1 (:53-64) and `mark` (:93-108):
+  printed is the closure of what the analyses behind printed cells read;
+  used is what any analysis reads or what a decision reaches through the
+  column, a working column of it (`through`) or a column it derives from,
+  closed over `derives_from`; conformance is the rest. In the tests
+  WEIGHTBL (set by a decision) is used and STUDYID and SITEID (copied from
+  SDTM, read by nothing; SITEID's edge goes to `sdtm:DM.SITEID`) are
+  conformance (test_layers.py:38-46, 60-71).
+- Option B is fair: what an analysis reads, and nothing a decision only
+  reaches; the conformance share is reported apart, never in a headline,
+  and no decision is named for it (decision 3, :88-90), so "credited to no
+  one" is PLAN 9.3's own words for that layer. Option C is a fair
+  opposite: it moves the first of decision 1's three kinds of
+  conformance column ("a variable copied from SDTM, a constant, an
+  identifier", :63) to used; see S82 for its edge.
+- Recommended (:2123-2128): the date is that of `06a2ff6` (2026-12-09
+  01:45 -0500, the same day in UTC); the sources are ADR-046's
+  (:249-252). The reason holds but for one reading, S80.
+- Current state (:2129-2134): the two tests exist under those names and
+  pin the two cases: the first with WEIGHTBL, RACEFL, BMIBL and HEIGHTBL
+  used, and conformance when no decision sets them (the plant,
+  :152-155); the second with the exact sets of each layer, STUDYID and
+  SITEID among the conformance columns. "Nothing calls it yet" and "no
+  output prints a layer share" hold: no command, gate or score imports
+  the module (above). The path to `score kit`: S81.
+- Numbers (:2135-2140): decision 4 (:95-97) says attribution is unchanged
+  and only printed columns lie on a path, so under A, B and C the printed
+  layer, the ARD rows, the cells and their owners are the same; B and C
+  move columns only between used and conformance.
+- The count paragraph (:37-49): 87 = 33 + 5 + 6 + 36 + 6 + 1, each
+  heading under the track it is counted in, each number once; SME-86 to
+  SME-90 are the only numbers missing below 93 and are held for phmpt,
+  which base.md:224-227 now records (P1 to P5; pass 20's S78 a). Every
+  branch the paragraph names as not on `main` is not.
+- "Added since" (:16): SME-85 joins SME-79 to SME-84, SME-91 and SME-92
+  on 2026-12-09, -0500.
+
+## New
+
+### S80 (does not block) SME-85: what ADaMIG asks, in the reason
+
+Where: :2125-2126.
+
+What: "ADaMIG v1.3 (section 2) asks for it for traceability, not for
+analysis". ADR-046 says the house carries such a column "as ADaMIG v1.3
+asks of the dataset" (:63-64) and cites section 2 for "traceability;
+analysis ready data" (:250-251). "not for analysis" is the list's
+reading; ADaMIG is not in this checkout and was not read here.
+
+Fix: "a plain SDTM copy carries no choice; the house carries it as
+ADaMIG v1.3 asks of an ADaM dataset (section 2, traceability; ADR-046,
+decision 1)".
+
+### S81 (does not block) SME-85: how the shares reach `score kit`
+
+Where: :2132-2134.
+
+What: (a) "the shares reach `specfirst score kit` and the round lines
+through ADR-046 decisions 5 and 6, after score-parts is on `main`":
+decisions 5 and 6 are the round line and its schema (:99-127), and they
+are what waits for score-parts (:13-15); that `score kit` prints the
+shares is in "Consequences" (:229-231), with no tie to score-parts. (b)
+"Nothing calls it yet": `layers.score` calls `mark` (layers.py:151);
+nothing outside the module and its tests calls either.
+
+Fix: "Nothing outside the module and its tests calls it yet: `specfirst
+score kit` is to print the shares (ADR-046, "Consequences"), and the
+round lines carry them through decisions 5 and 6, after score-parts is on
+`main`."
+
+### S82 (does not block) SME-85: option C and an identifier copied from SDTM
+
+Where: :2120-2122.
+
+What: "every column carried from SDTM is used ...; conformance keeps only
+constants and identifiers". An identifier copied from SDTM (STUDYID,
+SITEID, the tests' conformance columns, test_layers.py:38-39, 62) is
+both; C does not say which it is.
+
+Fix: "C: as A, but every column carried from SDTM other than an
+identifier or a constant is used (traceability as use)".
+
+Verdict: SIGNED (pass 21) of blob 18e36fb on 44a2b0c; S80-S82 do not block
+
+# Pass 22
+
+Reviewer: as in passes 7 to 21; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-11.
+
+Under review: the uncommitted change of docs/state/sme-review.md on
+`14c3a6d` (HEAD, = `origin/main`), `git diff -- docs/state/sme-review.md`:
+three hunks, blob `4d7e66f` to `3938012`. It adds SME-86 to SME-90 under
+"## Track real" in a new section "### The kit mrna-1273-p201-d57
+(phmpt-1, ADR-047; at `1fa0db4`)" (:820-959), and changes the "Added
+since" line (:16-17) and the count paragraph (:38-50). A bare ":N" is a
+line of the list in the working tree (2,355 lines); "the report" is
+docs/reports/phmpt-1.md at `1fa0db4` (743 lines). The sponsor's programs
+were not opened: their citations are held by file name and line range to
+the report, the backlog records and gold/exceptions.yaml only. Pass 21
+is at HEAD as I wrote it (`604425f` adds its 175 lines and removes
+none), and S80 to S82 are applied (SME-85, :2242-2284).
+
+## What I checked, and how
+
+The diff read in full. The branch and the run the counts come from:
+
+    $ git rev-parse --short origin/track/phmpt
+    1fa0db4
+    $ git merge-base --is-ancestor 1fa0db4 origin/main; echo $?
+    1
+    $ git merge-base --is-ancestor 4bff4f2 1fa0db4; echo $?
+    0
+    $ git diff --name-only 4bff4f2 1fa0db4 -- kits tests/phmpt | wc -l
+    0
+
+After `4bff4f2` the track's own commits change CHANGELOG.md, ADR-047.md,
+the report, docs/state/phmpt.md and tests/unit/test_reproduce_mask.py;
+`308f777`, `a365922` and `d80fdf8` merge `main` (issue #32's code, then
+docs only). The five points against the report (:260-379):
+
+    $ git show 1fa0db4:docs/reports/phmpt-1.md > ph1.md
+    $ sed -n 260,379p ph1.md > rep.md
+    $ sed -n 840,959p docs/state/sme-review.md \
+        | sed 's/^#### /### /' > lst.md
+    $ diff rep.md lst.md | cut -c1-70
+    1c1
+    < ### SME-86 `bds.timepoint.handling`: one baseline by parameter, anal
+    ---
+    > ### SME-86 `bds.timepoint.handling`: one baseline by parameter
+
+Every number of the five "Numbers" fields against the report's section
+"Numbers for SME-86 to SME-90" (:380-510), by a script (nums22.py) that
+looks for each in that section:
+
+    $ python -I nums22.py docs/state/sme-review.md ph1.md | wc -l
+    35
+    $ python -I nums22.py docs/state/sme-review.md ph1.md \
+        | grep -c "NOT FOUND"
+    0
+
+How the counts are taken (`sme_numbers`, the test that prints them):
+
+    $ git show 1fa0db4:tests/phmpt/test_reproduce_phmpt.py \
+        | grep -n "both = \|for r in ours.values()" | cut -c1-72
+    343:    both = sorted(set(ours) & set(theirs))
+    380:                     for r in ours.values() if r["AVISIT"] is not No
+
+The backlog records, the catalog's alternatives and the entries:
+
+    $ p='id: ph\.(bds-baseline-across|bds-unsch|bds-sched|trt-end|trta)'
+    $ git show 1fa0db4:standard/BACKLOG.yaml \
+        | grep -oE "$p[^,]*, layer: [a-z]+, target: [^,]+" \
+        | cut -d' ' -f2,4,6-
+    ph.trt-end-rfxendtc, catalog, trt.end.source
+    ph.trta-by-dose, catalog, "TRTA of an occurrence or a BDS record"
+    ph.bds-baseline-across-timepoints, catalog, bds.timepoint.handling
+    ph.bds-unscheduled-windows, catalog, bds.window.table
+    ph.bds-scheduled-then-earliest, catalog, bds.window.tiebreak
+    $ for e in bds.timepoint.handling bds.window.table \
+        bds.unscheduled.use bds.window.tiebreak trt.end.source; do \
+        echo $e: $(git show 1fa0db4:standard/catalog@3/entries/$e.yaml \
+        | sed -n 's/^  - id: //p'); done | fold -s -w 74
+    bds.timepoint.handling: one_per_visit per_timepoint
+    bds.window.table: protocol_windows midpoint_windows nominal_visit
+    bds.unscheduled.use: compete excluded unscheduled_visit
+    bds.window.tiebreak: closest_then_earlier closest_then_later last_record
+    trt.end.source: last_ex_end_date last_ex_start_date
+    ds_date_when_ex_missing last_ex_record_end
+    last_ex_record_end_else_disposition
+    $ git show 1fa0db4:kits/mrna-1273-p201-d57/gold/exceptions.yaml \
+        > exc.yaml
+    $ python -I excidx2.py exc.yaml
+    ADAE[1] :75 TRTA ph.trta-by-dose
+    ADVS[4] :301 TRTA ph.trta-by-dose
+    ADVS[5] :307 TRTA ph.trta-by-dose
+    ADVS[7] :329 ABLFL,AVISIT,AVISITN,ANL01FL ph.bds-baseline-across-timepoints
+    ADVS[9] :351 AVISIT,AVISITN ph.bds-unscheduled-windows
+    ADVS[10] :360 ANL01FL ph.bds-unscheduled-windows
+    ADVS[14] :391 BASE,CHG ph.bds-baseline-across-timepoints
+    ADVS[15] :403 BASE ph.bds-baseline-across-timepoints
+    ADVS[16] :410 CHG ph.bds-baseline-across-timepoints
+    ADVS[22] :453 AWRANGE,AWTARGET,AWTDIFF ph.bds-unscheduled-windows
+    ADAE 13 ADSL 13 ADVS 25
+
+(excidx2.py counts the entries of each dataset from 0 and prints the
+ones the list cites, with their variables and backlog record.) Also read
+at `1fa0db4`: ADR-047 (decision 6 :128-144, decision 8 :157-203, "For
+the owner" :222-246), the five catalog entries in full where the options
+quote them, open-default@3/defaults.yaml (:17, 56, 61-63, 66), the five
+records of gold/decisions/p201.jsonl, kit.yaml (:49-73, 142-164) and
+PLAN.md section 6.1 (:500-507). Who names P1 to P5:
+
+    $ git show 1fa0db4:docs/decisions/ADR-047.md | grep -cwE "P[1-5]"
+    0
+    $ git show 1fa0db4:docs/reports/phmpt-1.md | grep -nwE "P1 to P5"
+    246:Points P1 to P5 of phmpt-1, numbered SME-86 to SME-90 by the base
+
+The count paragraph, the headings and the bytes (scripts of passes 20
+and 21):
+
+    $ python -I counts3.py docs/state/sme-review.md
+    paragraph lines 38 to 50
+    total claimed 92 = sum of counts 92 = headings 92
+    real count 38 ranges give 38 headings under it 38 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 6 ranges give 6 headings under it 6 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    rounds count 1 ranges give 1 headings under it 1 same set True
+    numbers 1..92 each once: True
+    $ for b in score real catalog4 rounds phmpt gen3; do \
+        git merge-base --is-ancestor origin/track/$b origin/main \
+        && echo $b on main || echo $b not on main; done
+    score not on main
+    real not on main
+    catalog4 not on main
+    rounds not on main
+    phmpt not on main
+    gen3 not on main
+
+bytes.py: ASCII only, LF only, no tab; the two lines over 79 columns are
+the two of HEAD (:1795 and 1912 there, :1936 and 2053 now), none new.
+
+## What holds
+
+- 1fa0db4 is origin/track/phmpt's tip and is not on `main`; 4bff4f2 is
+  its ancestor, and the kit's folder and tests/phmpt are the same at both,
+  so the counts of `4bff4f2` are those of the kit at `1fa0db4`. What
+  `main`'s code (merged in `308f777`) does to them is the pending gate on
+  the merge, which the section says is still to come.
+- The five points are the report's :260-379 word for word, but for the
+  heading level and SME-86's heading, which drops ", analysis by time
+  point"; option C keeps it ("and the analysis records by time point").
+- Every count of the five is printed in the report's section "Numbers"
+  (the lines `SME-<n>:` and the gate's `exception` and `differ` lines,
+  :399-509), and the sums hold: 607 + 4193 = 4800, 4755 + 45 = 4800,
+  8281 + 7 = 8288, 4800 + 45 + 4193 = 9038. "The same 4193" and "4193 of
+  which the program does not flag" hold together: ADVS entry 7 explains
+  4193 of 4193 cells of our ABLFL Y where the program's is not, each a
+  screening record of no time point (report :412, 421).
+- ADR-047, decision 8 (:185-203) names each of SME-86 to SME-90 with the
+  alternative the gold takes and its backlog record, as the points do;
+  "For the owner" (:245-246) names the five as "SME-86 to SME-90 in
+  docs/state/sme-review.md". Decision 6 is "names only" (:130).
+- The five backlog records exist at `1fa0db4` (standard/BACKLOG.yaml
+  :416, 431, 449, 452, 455), layer catalog, ADR-047; four add an
+  alternative to the decision the point names, `ph.trta-by-dose` adds an
+  entry, as SME-90 says no decision holds TRTA. Their reasons cite the
+  members and lines the points' "Source" lines give (SME-86's L343-L349,
+  for CHG, is cited by ADVS entries 14 and 16).
+- Every alternative the points name is in catalog@3, and trt.end.source
+  has exactly those five, so "B to E, the catalog's other alternatives"
+  holds. The house's defaults are as the points say: `one_per_visit`
+  ("refused, not reduced"), `nominal_visit`, `last_record`, `compete`,
+  `last_ex_end_date`. `one_per_visit` refuses records of two time points
+  of one parameter in one visit; `nominal_visit` gives an unscheduled
+  record no analysis visit; the two window alternatives take every
+  post-baseline record by windows of the study day.
+- gold/decisions/p201.jsonl holds 30 records; `bds.window.tiebreak` and
+  `trt.end.source` are `default`, `house_default`, scoring `excluded`
+  ("not scored"); `bds.timepoint.handling`, `bds.window.table` and
+  `bds.unscheduled.use` are `stated` and scored, as pvkit's SME-76 to
+  SME-78 records are on `main` (kits/pharmaverse-generic/gold/decisions/
+  generic.jsonl): the same practice, not a question for this list.
+- The entries the points cite, counted from 0, are the ones the gate
+  prints (ADVS[7], [9], [10], [14], [15], [16], report :420-451) and carry the
+  backlog record the point names. No entry of gold/exceptions.yaml cites
+  `ph.bds-scheduled-then-earliest` (p201.jsonl names it once, in the
+  record of `bds.window.tiebreak`), as SME-88 says.
+- The three program members cited are documents of kind `sponsor` in
+  kit.yaml (:56-73). PLAN.md 6.1, tier D (:507): "never a reading input".
+- The intro's "Not yet on `main`: the gate phmpt-1 on the merge, the
+  review and the verdict are still to come" is true: the report's
+  verdict is "Not yet given" (:12), the gate on a clean clone of the
+  merge is pending (:22-25), and "The review has not run yet" (:29,
+  742-743). The counts come from the clean clone of `4bff4f2` (:382-383),
+  each with its command.
+- The count paragraph: 92 = 38 + 5 + 6 + 36 + 6 + 1; real 38 = 26 + 1 +
+  3 + 3 + 5; each heading is under the track it is counted in and each
+  number from 1 to 92 is used once. SME-93 to SME-99 for gen-rest and
+  real4 from SME-100 are base.md:227-229 at HEAD. Every branch named as
+  not on `main` is not.
+- Counting phmpt under real is consistent with pvkit: both are tier D
+  reproduction kits (PLAN.md 6.1 names pharmaverse-generic and the
+  phmpt.org trials in one row), compared by `specfirst.reproduce` "as in
+  ADR-042", with backlog records `ph.<slug>` "held like ADR-042's
+  `pv.<slug>`" (ADR-047, decision 8); the paragraph names track/phmpt as
+  it names track/pvkit. pvkit's package is real-6, phmpt's is phmpt-1, so
+  the grouping is by kind of work, not by package name; the list already
+  groups that way in places (gen-3b of track/gen3 under gen, read-1b and
+  read-1c of track/score under read), though read-1e of track/rounds
+  has a section of its own.
+- No subject is named. The 142 added lines hold counts, dataset and
+  variable names, visit names (Screening, Screening Unscheduled 1, Visit
+  1 Day 1) and time points (PRE-DOSE, POST-DOSE), the members' document
+  numbers and lines, commits and the list's own dates. USUBJID is only a
+  key's name; no identifier, date or value of a participant ("the 2
+  events that start before the dose on day 1" is a count). Visit names
+  and controlled terms are what ADR-047, decision 8 lets
+  gold/exceptions.yaml hold (:174-176).
+- "Added since" (:16-17): SME-86 to SME-90 on 2026-12-11, -0500; the
+  points came into ADR-047 and the report in `a2e0e82`, 2026-12-11
+  00:46:11 -0500.
+
+## New
+
+### S83 (does not block) The intro: not every count is on the shared rows
+
+Where: :835-836.
+
+What: "The counts are on the rows both sides hold (ADVS by USUBJID,
+PARAMCD and VSSEQ, 38439 records)". SME-88's 38280 groups are not: they
+"take every record of ours with an analysis visit and a value, those only
+ours has included, not only the rows both sides hold" (report :469-470),
+and `sme_numbers` builds them from `ours.values()`, not from `both`
+(test_reproduce_phmpt.py:343, 380). And SME-89's 600 are subjects of
+ADSL, SME-90's 2 are rows of ADAE: the parenthesis names ADVS only. It does
+not block: 38280 is the number the report prints, and SME-88's finding
+(no group holds two records) holds over all of ours, so over the shared
+rows too. The report says the same at :256-257; track phmpt may want it
+too.
+
+Fix: "The counts are on the rows both sides hold (ADSL 600, ADAE 301,
+ADVS by USUBJID, PARAMCD and VSSEQ, 38439), except SME-88's groups, which
+take every record of ours with an analysis visit and a value; they name
+no subject."
+
+### S84 (does not block) The intro: whose names P1 to P5 are
+
+Where: :829.
+
+What: "(points P1 to P5 of ADR-047, decision 8)". ADR-047 has no P1 to
+P5 (grep above); decision 8 lists the five by their SME numbers. The
+names are the report's (:246, "Points P1 to P5 of phmpt-1") and
+base.md's (:225).
+
+Fix: "(points P1 to P5 of phmpt-1; ADR-047, decision 8)".
+
+### S85 (does not block) base.md still holds SME-86 to SME-90
+
+Where: docs/state/base.md:225-227 at HEAD, outside the diff.
+
+What: "SME-86 to SME-90 are held for phmpt's points P1 to P5 (...)". With
+this change they are in the list.
+
+Fix: with the same commit, base.md to say they are in the list, checked
+at `1fa0db4` of track/phmpt.
+
+Verdict: SIGNED (pass 22) of blob 3938012 on 14c3a6d; S83-S85 do not block

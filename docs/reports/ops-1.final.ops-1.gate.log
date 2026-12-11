@@ -1,0 +1,185 @@
+clean clone gate ops-1
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+resources: 997.4 GB free on the folder of the clone (/tmp), floor 8 GB
+resources: 445.2 GB free on the host drive C: that holds the WSL disk (registry), floor 8 GB
+resources: 15.8 GB of memory available, floor 2 GB
+repository: /mnt/d/trial_work/specfirst/.git
+commit:     7fd9a446ae95e958c14576511cad9823834f78c3
+clone:      /tmp/specfirst-clean-ZRO30V/specfirst
+environment and cache: /tmp/specfirst-clean-ZRO30V/env
+
+$ git clone --quiet --no-local /mnt/d/trial_work/specfirst/.git /tmp/specfirst-clean-ZRO30V/specfirst
+
+$ git -C /tmp/specfirst-clean-ZRO30V/specfirst checkout --quiet --detach 7fd9a446ae95e958c14576511cad9823834f78c3
+
+$ git -C /tmp/specfirst-clean-ZRO30V/specfirst log -1 --format=%H %s
+7fd9a446ae95e958c14576511cad9823834f78c3 Merge origin/main into track/ops: the base session's docs (2ef068f)
+
+$ bash env/install.sh
+python environment: /tmp/specfirst-clean-ZRO30V/env/venv-specfirst-3971070380
+R library: /tmp/specfirst-clean-ZRO30V/env/r-lib
+R packages: 99 wanted, 99 to install from https://packagemanager.posit.co/cran/__linux__/noble/2026-11-10
+R library matches the lock: 99 packages in /tmp/specfirst-clean-ZRO30V/env/r-lib
+CDISC CORE v1.0.0: /tmp/specfirst-clean-ZRO30V/env/core/f3282a0d870b-d90ef34c553d
+source: fetched f3282a0d870bbdf57e326e9992cceea3ed0d9af5
+python     3.12.3  (/tmp/specfirst-clean-ZRO30V/env/venv-specfirst-3971070380/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  993.3 GB free on the build path; 993.3 GB free on the temporary folder; 441.5 GB free on the host drive C: of the WSL disk (registry); 15.2 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 553: clean-clone read-2a in specfirst-read, since 2026-12-11T05:45:16Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by the caller
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 765 (flock), wrapped by hand; waiting by hand: pid 1066, pid 1402
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 539 (flock), wrapped by hand; waiting by hand: pid 811, pid 1116
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+
+$ specfirst fetch
+cache: /tmp/specfirst-clean-ZRO30V/env/cache
+ok   p7              fetched  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           fetched  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             fetched  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              fetched  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          fetched  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           fetched  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           fetched  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            fetched  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           fetched  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        fetched  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   fetched  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  fetched  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      fetched  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm fetched  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam fetched  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         fetched  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+
+$ specfirst gate ops-1 --clean
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 688); not taken again
+resources: 986.3 GB free on the build path, floor 2 GB
+resources: 986.3 GB free on the temporary folder, floor 2 GB
+resources: 433.9 GB free on the host drive C: that holds the WSL disk (registry), floor 2 GB
+resources: 15.1 GB of memory available, floor 1 GB
+gate ops-1 at commit 7fd9a446ae95e958c14576511cad9823834f78c3 (clean)
+
+== [1/8] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-ZRO30V/env/venv-specfirst-3971070380/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  986.3 GB free on the build path; 986.3 GB free on the temporary folder; 433.9 GB free on the host drive C: of the WSL disk (registry); 15.1 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 553: clean-clone read-2a in specfirst-read, since 2026-12-11T05:45:16Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by the caller
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 765 (flock), wrapped by hand; waiting by hand: pid 1066, pid 1402
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 539 (flock), wrapped by hand; waiting by hand: pid 811, pid 1116
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.5 s)
+
+== [2/8] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [3/8] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+..............................................................           [100%]
+2438 passed, 96 deselected in 1159.36s (0:19:19)
+-- PASS unit tests (1160.5 s)
+
+== [4/8] resources: specfirst.resources.gate_check: every job above its floor here, a planted floor refused, this run under the heavy lock
+build: 983.7 GB free on the build path, floor 2 GB; 983.7 GB free on the temporary folder, floor 2 GB; 434.5 GB free on the host drive C: that holds the WSL disk (registry), floor 2 GB; 14.3 GB of memory available, floor 1 GB
+clean-clone: 983.7 GB free on the build path, floor 8 GB; 983.7 GB free on the temporary folder, floor 8 GB; 434.5 GB free on the host drive C: that holds the WSL disk (registry), floor 8 GB; 14.3 GB of memory available, floor 2 GB
+core: 983.7 GB free on the build path, floor 0.5 GB; 983.7 GB free on the temporary folder, floor 0.5 GB; 434.5 GB free on the host drive C: that holds the WSL disk (registry), floor 0.5 GB; 14.3 GB of memory available, floor 2 GB
+gate: 983.7 GB free on the build path, floor 2 GB; 983.7 GB free on the temporary folder, floor 2 GB; 434.5 GB free on the host drive C: that holds the WSL disk (registry), floor 2 GB; 14.3 GB of memory available, floor 1 GB
+planted floor (gate.disk=99999999): refused: gate: 983.7 GB free on the build path, 99999999 GB needed (from SPECFIRST_FLOORS); 983.7 GB free on the temporary folder, 99999999 GB needed (from SPECFIRST_FLOORS)
+heavy lock /run/lock/specfirst-heavy.1.lock: held for this run by pid 688
+-- PASS resources (0.0 s)
+
+== [5/8] planted defects: pytest tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot: none skipped, the acceptance tests ran
+........................................................................ [ 48%]
+........................................................................ [ 96%]
+.....                                                                    [100%]
+149 passed in 32.86s
+35 acceptance tests named, 0 problems
+-- PASS planted defects (33.1 s)
+
+== [6/8] hook: specfirst.pushcheck.hook_check: scripts/hooks/pre-push runs, the allow-list reads, make and CI name it
+scripts/hooks/pre-push: mode 100755 in the index
+scripts/pushcheck-allow.txt: 6 names, 2 hosts, 3 addresses
+hook: 0 problems
+-- PASS hook (0.0 s)
+
+== [7/8] pushed tree: specfirst pushcheck tree HEAD
+pushcheck: the tree of HEAD: 1 commit, 1449 files, 347865 lines scanned; 0 findings
+-- PASS pushed tree (1.8 s)
+
+== [8/8] ASCII: python -m specfirst.asciicheck
+ASCII check: 1449 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        1160.5 s
+PASS  resources            0.0 s
+PASS  planted defects     33.1 s
+PASS  hook                 0.0 s
+PASS  pushed tree          1.8 s
+PASS  ASCII                0.0 s
+GATE ops-1: PASS
+
+clean clone gate ops-1: PASS (clone: /tmp/specfirst-clean-ZRO30V/specfirst)
+The log is in build/gates/ops-1/ here; the clone is deleted now unless
+SPECFIRST_KEEP_CLONE=1 (docs/lessons.md, lesson 73).
+copied: the clone's build/gates/ops-1/ to build/gates/ops-1/clone/ here
+clone deleted: /tmp/specfirst-clean-ZRO30V

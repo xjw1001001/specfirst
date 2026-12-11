@@ -116,7 +116,13 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
                               the last level is shown only when the result of the part
                               is at least this in one column of a group (not the
                               total); with `nested`, a row of the first level only when
-                              one of its nested rows is
+                              one of its nested rows is. With `pooled: {analysis: <ID>,
+                              operation: <ID>}` (amendment of catalog-4, ADR-029,
+                              decision 6) the part is a count and the columns of the
+                              groups are taken together: the row is shown only when
+                              100 times the sum of the part's results over those
+                              columns, divided by the sum over them of the named
+                              result (the subjects of each column), is at least this
         zero: {part: n, cell: "{n}"}   optional (amendment of std-2c), also in an
                               analyses and a groups block: when the result of the part
                               is 0, the cell shows this template, whose parts are some
@@ -226,6 +232,11 @@ threshold, a part of a terms block that shows another analysis with the
 same groupings (the number of events beside the number of subjects), the
 text of a p-value below the smallest shown, and decimals relative to the
 data. A layout without these keys is built as before.
+
+The amendment of catalog-4 (ADR-029, decision 6) adds one optional key to
+the threshold of a terms block, `pooled`: the percentage of all columns of
+the groups together (tfl.ae.socpt.threshold `min_percent_overall`). A
+threshold without it is read as before.
 """
 
 from __future__ import annotations
@@ -328,10 +339,14 @@ class Total:
 
 @dataclass(frozen=True)
 class Threshold:
-    """The rows of a terms block that are shown (amendment of std-2c)."""
+    """The rows of a terms block that are shown (amendment of std-2c). With `pooled`, the
+    (analysis, operation) of the subjects of a column, the part's counts are summed over
+    the columns of the groups and compared as a percentage of those subjects (amendment of
+    catalog-4)."""
 
     part: str
     at_least: float
+    pooled: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -603,14 +618,23 @@ def _terms(data: dict, where: str, problems: list[str]) -> Block | None:
     threshold = None
     given_threshold = data.get("threshold")
     if given_threshold is not None:
-        if (not isinstance(given_threshold, dict) or set(given_threshold) != {"part", "at_least"}
+        pooled = given_threshold.get("pooled") if isinstance(given_threshold, dict) else None
+        if (not isinstance(given_threshold, dict)
+                or not {"part", "at_least"} <= set(given_threshold) <= {"part", "at_least",
+                                                                       "pooled"}
                 or given_threshold["part"] not in names
                 or isinstance(given_threshold["at_least"], bool)
                 or not isinstance(given_threshold["at_least"], int | float)):
             problems.append(f"{where}: 'threshold' gives a 'part' of the block and the number "
                             "it is 'at_least'")
+        elif "pooled" in given_threshold and (
+                not isinstance(pooled, dict) or set(pooled) != {"analysis", "operation"}
+                or not all(isinstance(value, str) and value for value in pooled.values())):
+            problems.append(f"{where}: 'threshold.pooled' names the 'analysis' and the "
+                            "'operation' of the subjects of a column")
         else:
-            threshold = Threshold(given_threshold["part"], float(given_threshold["at_least"]))
+            threshold = Threshold(given_threshold["part"], float(given_threshold["at_least"]),
+                                  (pooled["analysis"], pooled["operation"]) if pooled else None)
     nested = None
     given = data.get("nested")
     if given is not None:
@@ -1313,6 +1337,21 @@ def _terms_problems(layout: Layout, event: ars.Event, block: Block, where: str) 
         found += _part_problems(event, shown, part, f"{at}, part '{part.name}'")
     found += _extra_problems(layout, event, block.extra, at,
                              [(layout.grouping, False), (block.grouping or "", True)])
+    if block.threshold is not None and block.threshold.pooled is not None:
+        # The subjects of a column: an analysis split by the column grouping alone
+        # (amendment of catalog-4).
+        name, operation = block.threshold.pooled
+        subjects = event.analyses.get(name)
+        if subjects is None:
+            found.append(f"{at}: the threshold is pooled over '{name}', which is not in the "
+                         "reporting event")
+        else:
+            if event.operations.get(operation, (None,))[0] != subjects.get("methodId"):
+                found.append(f"{at}: the threshold is pooled over '{name}', and '{operation}' "
+                             "is not an operation of its method")
+            if splits(subjects) != [(layout.grouping, True)]:
+                found.append(f"{at}: the threshold is pooled over '{name}', which is not split "
+                             f"by the column grouping {layout.grouping} alone")
     if block.nested is None:
         return found
     inner = event.analyses.get(block.nested.analysis)

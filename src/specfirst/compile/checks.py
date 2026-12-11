@@ -34,6 +34,7 @@ from jsonschema import validators
 from specfirst import schemas, sources
 from specfirst.compile import house as house_module
 from specfirst.compile import predicate, tiny
+from specfirst.compile import records as records_module
 from specfirst.compile.catalog import Catalog
 from specfirst.compile.compiler import (
     ARS_LISTS,
@@ -64,6 +65,10 @@ VARIANT_ADAM = "../data"
 ARS_SCHEMA = ("ars", "project/jsonschema/ars_ldm.schema.json")
 _PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 NOTE_HEADINGS = ("## Where it is stated", "## Words to look for", "## Traps")
+# The section of a reading note that names every ambiguous wording of its entry
+# (catalog@4: ADR-029, decision 4).
+AMBIGUOUS_HEADING = "## Known ambiguous wording"
+_ROLE = re.compile(r"^[a-z][a-z0-9-]*$")
 
 
 # -- catalog -----------------------------------------------------------------
@@ -104,6 +109,17 @@ def catalog_problems(catalog: Catalog, root: Path) -> list[str]:
                     problems.append(f"units {other} and {unit.id}: "
                                     "one phrase starts with the other")
             phrases[unit.id] = unit.phrase
+    if "roles" in catalog.raw:  # from catalog@4 (ADR-029, decision 2)
+        raw = catalog.raw["roles"]
+        if not isinstance(raw, dict) or not raw:
+            problems.append("catalog.yaml: `roles` is a mapping of role to its line")
+        for role, text in (raw.items() if isinstance(raw, dict) else ()):
+            if not isinstance(role, str) or not _ROLE.match(role):
+                problems.append(f"catalog.yaml: '{role}' is not the name of a role")
+            if not isinstance(text, str) or not text.strip():
+                problems.append(f"catalog.yaml: the role '{role}' has no line that says who "
+                                "it is")
+    problems += ambiguous_problems(catalog)
     skeletons: dict[str, str] = {}
     for entry in catalog.entries.values():
         where = entry.id
@@ -163,6 +179,52 @@ def catalog_problems(catalog: Catalog, root: Path) -> list[str]:
     return problems
 
 
+def ambiguous_problems(catalog: Catalog) -> list[str]:
+    """The ambiguous wordings of the entries fit their entries and each other (ADR-029, 4).
+
+    An item's ID is used once in its entry; a reading that names an
+    alternative names one of the entry, and no two readings the same one; an
+    example uses only slots of the alternatives its readings name; the
+    sentence of the standard form is one line with single spaces, is no
+    statement of any alternative, and asks about one item only.
+    """
+    problems = []
+    form = StandardForm(catalog)
+    asked: dict[str, str] = {}
+    for entry in catalog.entries.values():
+        ids = [item.get("id") for item in entry.ambiguous]
+        if len(set(ids)) != len(ids):
+            problems.append(f"{entry.id}: an ambiguous wording's ID is used twice")
+        known = {alternative.id: alternative for alternative in entry.alternatives}
+        for item in entry.ambiguous:
+            where = f"{entry.id}/{item.get('id')}"
+            named = [reading.get("alternative") for reading in item.get("readings") or []
+                     if isinstance(reading, dict) and "alternative" in reading]
+            for rule in named:
+                if rule not in known:
+                    problems.append(f"{where}: a reading names '{rule}', which is not an "
+                                    "alternative of the entry")
+            if len(set(named)) != len(named):
+                problems.append(f"{where}: two readings name the same alternative")
+            slots = {slot.name for rule in named if rule in known for slot in known[rule].slots}
+            for example in item.get("examples") or []:
+                for name in sorted(set(_PLACEHOLDER.findall(str(example))) - slots):
+                    problems.append(f"{where}: an example uses '{{{name}}}', which is no slot "
+                                    "of an alternative its readings name")
+            statement = str(item.get("statement", ""))
+            if not statement:
+                continue  # the schema reports it
+            if "  " in statement or statement != statement.strip() or "\n" in statement:
+                problems.append(f"{where}: the statement must be one line with single spaces")
+            if form.matches(statement):
+                problems.append(f"{where}: its statement is the statement of an alternative: "
+                                f"'{statement}'")
+            if statement in asked:
+                problems.append(f"{where}: the same sentence as {asked[statement]}")
+            asked.setdefault(statement, where)
+    return problems
+
+
 # -- sources -----------------------------------------------------------------
 
 
@@ -199,6 +261,15 @@ def source_problems(catalog: Catalog, root: Path, cache: Path | None = None) -> 
         for rule in entry.fixed_rules:  # from catalog@2
             cited += [(f"{entry.id}/{rule.get('id')}", s) for s in rule.get("sources") or []
                       if isinstance(s, dict)]
+        for item in entry.ambiguous:  # from catalog@4: every reading has a public source
+            for number, reading in enumerate(item.get("readings") or [], start=1):
+                if not isinstance(reading, dict):
+                    continue
+                where = f"{entry.id}/{item.get('id')}, reading {number}"
+                if not reading.get("sources"):
+                    problems.append(f"{where}: no public source")
+                cited += [(where, s) for s in reading.get("sources") or []
+                          if isinstance(s, dict)]
         for where, source in cited:
             ref = source.get("ref")
             if ref not in catalog.sources:
@@ -397,6 +468,19 @@ def wording_problems(catalog: Catalog) -> list[str]:
         for alternative in entry.alternatives:
             if f"`{alternative.id}`" not in text:
                 problems.append(f"{entry.id}: the reading notes do not cover `{alternative.id}`")
+        if entry.ambiguous:  # from catalog@4 (ADR-029, decision 4)
+            head, found, section = text.partition(AMBIGUOUS_HEADING)
+            if not found:
+                problems.append(f"{entry.id}: the reading notes lack the heading "
+                                f"'{AMBIGUOUS_HEADING}'")
+            section = section.split("\n## ")[0]
+            for item in entry.ambiguous:
+                if found and f"`{item.get('id')}`" not in section:
+                    problems.append(f"{entry.id}: the section '{AMBIGUOUS_HEADING}' of the "
+                                    f"reading notes does not name `{item.get('id')}`")
+        elif AMBIGUOUS_HEADING in text:
+            problems.append(f"{entry.id}: the reading notes have the heading "
+                            f"'{AMBIGUOUS_HEADING}', and the entry lists no such wording")
     return problems
 
 
@@ -484,7 +568,54 @@ def roundtrip_problems(catalog: Catalog) -> tuple[list[str], int]:
         for alternative in entry.alternatives:
             if (entry.id, alternative.id) not in tried:
                 problems.append(f"{entry.id}/{alternative.id}: no statement was tried")
-    return problems, len(samples)
+    asks = ask_problems(catalog, form)
+    return problems + asks[0], len(samples) + asks[1]
+
+
+def ask_problems(catalog: Catalog, form: StandardForm | None = None) -> tuple[list[str], int]:
+    """The sentence of every ambiguous wording makes the round trip (ADR-029, decision 4).
+
+    Alone it reads back to its entry and its item; in a document, at the
+    anchor of its decision for every unit of the entry and in either anchor
+    style, `parse_asked` gives it back and `parse_full` refuses the document.
+    Returns the problems and the number of sentences tried.
+    """
+    form = form or StandardForm(catalog)
+    problems = []
+    tried = 0
+    for entry in catalog.entries.values():
+        for item in entry.ambiguous:
+            item_id = str(item.get("id"))
+            label = f"{entry.id}/{item_id}"
+            try:
+                statement = form.ask_statement(entry.id, item_id)
+            except StandardFormError as error:
+                problems.append(f"{label}: cannot render: {error}")
+                continue
+            if form.asked(statement) != (entry.id, item_id):
+                problems.append(f"{label}: '{statement}' reads back to {form.asked(statement)}")
+            for unit in entry.units:
+                tried += 1
+                wanted = [(entry.id, unit, item_id)]
+                for anchors in ("position", "entry"):
+                    try:
+                        text = form.render_document(
+                            "sap", "Standard form", [{"id": entry.id, "unit": unit,
+                                                      "ask": item_id}], anchors=anchors)
+                        asks = form.parse_asked(text)[4]
+                    except StandardFormError as error:
+                        problems.append(f"{label} ({unit}): document round trip: {error}")
+                        continue
+                    if [(a["id"], a["unit"], a["ask"]) for a in asks] != wanted:
+                        problems.append(f"{label} ({unit}): the parsed question differs from "
+                                        "the rendered one")
+                    try:
+                        form.parse_full(text)
+                        problems.append(f"{label} ({unit}): a reader of decisions accepts a "
+                                        "document that asks")
+                    except StandardFormError:
+                        pass
+    return problems, tried
 
 
 def document_problems(catalog: Catalog, records: list[dict], doc: str = "sap") -> list[str]:
@@ -599,6 +730,12 @@ def house_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
     for record in records:
         for problem in schemas.problems(catalog.record_schema, record, root=root):
             problems.append(f"house: default {record['id']}: {problem}")
+        if catalog.record_schema in records_module.REVIEWED:
+            # A default record says who decides it (ADR-029, decisions 2 and 3).
+            if "review" not in record:
+                problems.append(f"house: default {record['id']}: no review")
+            for problem in records_module.review_problems(catalog, record, house):
+                problems.append(f"house: default {problem}")
     for dataset, meta in house.adam.items():
         if not (house.directory / str(meta.get("parent", ""))).is_file():
             problems.append(f"house: the parent spec of {dataset} is missing")
@@ -685,7 +822,7 @@ def defaults_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
     if raw is None:
         return [f"house: {house.label} has no defaults.yaml"]
     problems = [f"house: defaults.yaml: schema: {problem}"
-                for problem in schemas.problems("house-defaults", raw, root=root)]
+                for problem in schemas.problems(house.defaults_schema, raw, root=root)]
     if raw.get("house") != house.label:
         problems.append(f"house: defaults.yaml is for '{raw.get('house')}', not {house.label}")
     if raw.get("catalog") != catalog.label:
@@ -727,6 +864,15 @@ def defaults_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
                         problems.append(f"{where}: `when` names the unknown feature '{name}'")
                 except predicate.PredicateError as error:
                     problems.append(f"{where}: `when`: {error}")
+            if case.get("provisional"):  # house-defaults.v1 (ADR-029, decision 3)
+                if case.get("decides") not in catalog.roles:
+                    problems.append(f"{where}: provisional, decided by '{case.get('decides')}', "
+                                    f"which is not a role of {catalog.label}")
+                if case.get("decides") == "house":
+                    problems.append(f"{where}: provisional, and decided by the house: a "
+                                    "default the house decides is not provisional")
+                if case.get("rule") is None:
+                    problems.append(f"{where}: provisional, but no default")
             if case.get("rule") is None:
                 if case.get("values"):
                     problems.append(f"{where}: no default, but slot values")
@@ -740,6 +886,42 @@ def defaults_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
                 form.check_value(entry_id, unit, value)
             except StandardFormError as error:
                 problems.append(f"{where}: {error}")
+    return problems + provisional_rule_problems(catalog, house)
+
+
+def provisional_rule_problems(catalog: Catalog, house: House) -> list[str]:
+    """The provisional rules of house.yaml: each has an ID of its own, its text, a role of
+    the catalog that decides it and a reason (ADR-029, decision 3)."""
+    problems = []
+    raw = house.raw.get("provisional_rules")
+    if raw is None:
+        return problems
+    if house.defaults_schema == house_module.DEFAULTS_SCHEMA:
+        return [f"house: house.yaml lists provisional rules, and {house.label} has the "
+                "defaults schema of version 0, which marks nothing provisional"]
+    if not isinstance(raw, list) or len(house.provisional_rules) != len(raw):
+        return ["house: house.yaml: `provisional_rules` is a list of mappings"]
+    seen: set[str] = set()
+    for rule in house.provisional_rules:
+        name = str(rule.get("id", ""))
+        where = f"house: house.yaml: the provisional rule '{name}'"
+        if not re.match(r"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$", name) or name in seen:
+            problems.append(f"{where}: an ID of its own, in lower case")
+        seen.add(name)
+        if name in catalog.entries:
+            problems.append(f"{where}: an entry of the catalog has this ID; a default of the "
+                            "entry is marked in defaults.yaml")
+        for key in ("text", "reason"):
+            text = rule.get(key)
+            if not isinstance(text, str) or not text.strip().endswith("."):
+                problems.append(f"{where}: `{key}` is a sentence")
+        if rule.get("decides") not in catalog.roles or rule.get("decides") == "house":
+            problems.append(f"{where}: decided by '{rule.get('decides')}', which is not a role "
+                            f"of {catalog.label} other than the house")
+        if "point" in rule and not re.match(r"^SME-[0-9]+$", str(rule["point"])):
+            problems.append(f"{where}: `point` names a point of the review list, SME-<n>")
+        for extra in sorted(set(rule) - {"id", "text", "decides", "reason", "point"}):
+            problems.append(f"{where}: the unknown field '{extra}'")
     return problems
 
 

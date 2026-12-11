@@ -16,6 +16,13 @@ alternative needs (`default_values`). From `open-default@2` the house holds
 them in `defaults.yaml` (ADR-020, decision 2); a default there may depend on
 the design (`cases` with `when`). STANDARD.md is rendered from the catalog
 and the house, so it can never disagree with them.
+
+From `open-default@4` the manifest names the schema of defaults.yaml
+(`defaults_schema`: house-defaults.v1, ADR-029, decision 3): a default or a
+case may be `provisional`, decided by a role of the catalog for a reason, and
+the manifest may list provisional rules of the parent specs that no entry
+asks about (`provisional_rules`). STANDARD.md prints both, and a default
+record of version 2 carries the review they give (`records.default_review`).
 """
 
 from __future__ import annotations
@@ -23,12 +30,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from specfirst.compile import predicate, versions
+from specfirst.compile import predicate, records, versions
 from specfirst.compile.catalog import Catalog, read_yaml
 from specfirst.compile.standard_form import StandardForm, decision_record
 from specfirst.paths import repo_root
 
 DOCUMENT_ID = "house"
+# The schema of defaults.yaml when house.yaml names none (open-default@2 and @3).
+DEFAULTS_SCHEMA = "house-defaults"
 
 
 class HouseError(ValueError):
@@ -58,6 +67,18 @@ class House:
     def catalog_label(self) -> str:
         """The catalog version the house needs."""
         return f"catalog@{self.catalog_version}"
+
+    @property
+    def defaults_schema(self) -> str:
+        """The schema of its defaults.yaml (standard/schemas/)."""
+        return str(self.raw.get("defaults_schema") or DEFAULTS_SCHEMA)
+
+    @property
+    def provisional_rules(self) -> list[dict]:
+        """The rules of its parent specs that no entry asks about and that a role still
+        decides: {id, text, decides, reason, point?} (ADR-029, decision 3)."""
+        return [rule for rule in (self.raw.get("provisional_rules") or [])
+                if isinstance(rule, dict)]
 
     def read(self, relative: str) -> object:
         return read_yaml(self.directory / relative)
@@ -187,6 +208,45 @@ def choice(catalog: Catalog, house: House, entry_id: str, unit: str,
     return found[0] if found[0].get("rule") is not None else None
 
 
+def case_of(catalog: Catalog, house: House, entry_id: str, unit: str,
+            value: dict) -> dict | None:
+    """The choice of defaults.yaml that gives a value for an (entry, unit): the first of
+    its cases with that rule and those slot values, or None."""
+    if house.defaults_file is None:
+        return None
+    for case in choices(house, entry_id, unit, catalog.entry(entry_id).per_family):
+        if case.get("rule") is not None and \
+                {"rule": case["rule"], **(case.get("values") or {})} == value:
+            return case
+    return None
+
+
+def provisional(catalog: Catalog, house: House) -> list[dict]:
+    """Every provisional default of the house, in catalog order, a default by design case
+    by case: {id, unit, value, decides, reason, point?, when?} (ADR-029, decision 3)."""
+    found = []
+    for entry_id, unit in catalog.keys():
+        for case in choices(house, entry_id, unit, catalog.entry(entry_id).per_family):
+            if case.get("provisional") and case.get("rule") is not None:
+                item = {"id": entry_id, "unit": unit,
+                        "value": {"rule": case["rule"], **(case.get("values") or {})},
+                        "decides": str(case.get("decides")), "reason": str(case.get("reason"))}
+                for key in ("point", "when"):
+                    if case.get(key):
+                        item[key] = str(case[key])
+                found.append(item)
+    return found
+
+
+def _review(catalog: Catalog, house: House, item: dict) -> dict | None:
+    """The review of a default record read back from the standards document, when the
+    catalog's records carry one."""
+    if catalog.record_schema not in records.REVIEWED:
+        return None
+    return records.default_review(
+        case_of(catalog, house, item["id"], item["unit"], item["value"]))
+
+
 def by_design(catalog: Catalog, house: House, entry_id: str, unit: str) -> bool:
     """True when the default of an (entry, unit) depends on the design."""
     if house.defaults_file is None:
@@ -231,7 +291,8 @@ def default_records(catalog: Catalog, house: House) -> list[dict]:
     _, parsed, _, _ = StandardForm(catalog).parse_full(standards_document(catalog, house))
     order = {key: number for number, key in enumerate(catalog.keys())}
     found = [decision_record(item, DOCUMENT_ID, "default", "house_default",
-                             schema=catalog.record_schema) for item in parsed]
+                             schema=catalog.record_schema,
+                             review=_review(catalog, house, item)) for item in parsed]
     return sorted(found, key=lambda record: order[(record["id"], record["unit"])])
 
 
@@ -333,7 +394,8 @@ def _document(catalog: Catalog, house: House) -> str:
     form = StandardForm(catalog)
     raw = house.raw
     # The record of version 1 has a source where version 0 has a class (ADR-024, 2a).
-    field = "source" if catalog.record_schema == "decision-record.v1" else "class"
+    field = "source" if records.split(catalog.record_schema) else "class"
+    marked = house.defaults_schema != DEFAULTS_SCHEMA  # defaults that may be provisional
     preface = (
         f"This is the house standard {house.label}: {house.title}.",
         f"Status: {_status(house)}. Version {house.version} of the house standard "
@@ -354,13 +416,20 @@ def _document(catalog: Catalog, house: House) -> str:
         "with \"Meaning:\" repeats what the catalog says the statement means, and a line that "
         "starts with \"Source:\" names the public sources of the statement's alternative, or, "
         "when it has none of its own, \"the sources of the entry\", which may support another "
-        "alternative of the same question; neither is a statement of its own.",
+        "alternative of the same question; neither is a statement of its own." + (
+            " A line that starts with \"Provisional:\" says that the default above it is the "
+            "house's proposal and not yet a rule: it names the role that decides it for a "
+            "study and the reason. A decision taken from such a default is proposed until a "
+            "person in that role confirms it (ADR-029)." if marked else ""),
         "The statements are in the standard form of the decision catalog: a parser reads "
         "each one back to its decision. Do not edit this file by hand. It is rendered from "
         "the catalog, from `house.yaml` and `defaults.yaml` of this house, and from "
         f"standard/versions.yaml; `specfirst house --house {house.label}` fails when it "
         "differs.",
     )
+    design_rule = " ".join(str(catalog.raw.get("design_rule") or "").split())
+    if design_rule:  # from catalog@4 (ADR-029, decision 7)
+        preface = (*preface[:4], f"Design: {design_rule}", *preface[4:])
     sections = []
     terms = catalog.raw.get("terms") or {}
     if terms:
@@ -373,18 +442,18 @@ def _document(catalog: Catalog, house: House) -> str:
         sections.append(("Conventions every table assumes", (
             "No decision states these rules; every table of this standard follows them.",
             "\n".join(f"- {' '.join(str(item).split())}" for item in conventions))))
-    records = []
+    stated = []
     for entry_id, unit in catalog.keys():
         if by_design(catalog, house, entry_id, unit):
             cases = choices(house, entry_id, unit, catalog.entry(entry_id).per_family)
-            records.append({"id": entry_id, "unit": unit, "cases": [
+            stated.append({"id": entry_id, "unit": unit, "cases": [
                 {"say": _say(catalog, case),
                  "value": {"rule": case["rule"], **(case.get("values") or {})}}
                 for case in cases]})
             continue
         value = default_value(catalog, house, entry_id, unit)
         if value is not None:
-            records.append({"id": entry_id, "unit": unit, "value": value})
+            stated.append({"id": entry_id, "unit": unit, "value": value})
 
     def after(record: dict, value: dict) -> list[str]:
         entry = catalog.entry(record["id"])
@@ -395,9 +464,12 @@ def _document(catalog: Catalog, house: House) -> str:
             if case.get("rule") == value["rule"] and case.get("sources"):
                 lines.append(f"Source: the choice of this house, {cited(catalog, case['sources'])}")
                 break
+        case = case_of(catalog, house, record["id"], record["unit"], value) if marked else None
+        if case is not None and case.get("provisional"):
+            lines.append(_provisional_line(case))
         return lines
 
-    text = form.render_document(DOCUMENT_ID, f"House standard {house.label}", records,
+    text = form.render_document(DOCUMENT_ID, f"House standard {house.label}", stated,
                                 preface, explain=True, anchors="entry", after=after,
                                 fixed=True, sections=tuple(sections))
     lines = [text.rstrip("\n"), "", "## Decisions without a default", "",
@@ -412,12 +484,26 @@ def _document(catalog: Catalog, house: House) -> str:
         lines += ["", "## Conformance rules of the parent specs", "",
                   "The parent specs fix these rules; no decision states them.", ""]
         lines += [f"- {' '.join(str(item).split())}" for item in conformance]
+    if house.provisional_rules:
+        lines += ["", "## Provisional rules of the parent specs", "",
+                  "The parent specs follow these rules and no decision states them. Each is "
+                  "the house's proposal: the role it names decides it for a study, and until "
+                  "then a build that follows it lists it as unconfirmed.", ""]
+        for rule in house.provisional_rules:
+            lines.append(f"- `{rule.get('id')}`: {' '.join(str(rule.get('text', '')).split())} "
+                         f"{_provisional_line(rule)}")
     changes = raw.get("change_log") or []
     if changes:
         lines += ["", "## Change log", ""]
         lines += [f"- {item.get('version')} ({item.get('date')}): "
                   f"{' '.join(str(item.get('text', '')).split())}" for item in changes]
     return "\n".join(lines) + "\n"
+
+
+def _provisional_line(case: dict) -> str:
+    """The line under a provisional default: who decides it, and why."""
+    role = str(case.get("decides", "")).replace("-", " ")
+    return f"Provisional: decided by the {role}. {' '.join(str(case.get('reason', '')).split())}"
 
 
 def default_decisions(catalog: Catalog, house: House,
@@ -437,5 +523,6 @@ def default_decisions(catalog: Catalog, house: House,
                     parsed.append(line)
                     break
         parsed = form.order(parsed)
-    return [decision_record(item, doc, "default", "house_default", catalog.record_schema)
+    return [decision_record(item, doc, "default", "house_default", catalog.record_schema,
+                            review=_review(catalog, house, item))
             for item in parsed]

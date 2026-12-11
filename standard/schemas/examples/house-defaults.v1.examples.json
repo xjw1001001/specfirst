@@ -1,0 +1,126 @@
+{
+  "schema": "house-defaults.v1",
+  "valid": [
+    {
+      "name": "a settled default, a stated null and a provisional default with its role, reason and point",
+      "instance": {
+        "house": "open-default@4",
+        "catalog": "catalog@4",
+        "defaults": {
+          "ae.teae.end": {
+            "rule": "last_dose_plus_days",
+            "values": { "days": 30 },
+            "sources": [{ "ref": "admiral", "where": "derive_var_trtemfl(), end_window", "evidence": "read" }]
+          },
+          "pop.efficacy.rule": { "rule": null },
+          "pop.adsl.subjects": {
+            "rule": "all_dm",
+            "provisional": true,
+            "decides": "study-statistician",
+            "reason": "ADaMIG asks for one record per subject and leaves the choice of subjects to the producer.",
+            "point": "SME-64"
+          }
+        }
+      }
+    },
+    {
+      "name": "a default by design whose cases are provisional",
+      "instance": {
+        "house": "open-default@4",
+        "catalog": "catalog@4",
+        "defaults": {
+          "pop.safety.rule": {
+            "cases": [
+              {
+                "when": "design.randomized",
+                "rule": "randomized_and_dosed",
+                "provisional": true,
+                "decides": "study-statistician",
+                "reason": "The guide's sentence has two readings."
+              },
+              { "rule": "at_least_one_dose" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a provisional default of one table family",
+      "instance": {
+        "house": "open-default@4",
+        "catalog": "catalog@4",
+        "defaults": {
+          "tfl.population": {
+            "units": {
+              "tfl-demographics": { "rule": "randomized" },
+              "tfl-ae-summary": {
+                "rule": "safety",
+                "provisional": true,
+                "decides": "safety-physician",
+                "reason": "Another set is in use for this table."
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "a provisional default without the role that decides",
+      "why": "provisional needs decides and reason",
+      "instance": {
+        "house": "open-default@4", "catalog": "catalog@4",
+        "defaults": { "pop.adsl.subjects": { "rule": "all_dm", "provisional": true, "reason": "The producer chooses." } }
+      }
+    },
+    {
+      "name": "a provisional default without a reason",
+      "why": "provisional needs decides and reason",
+      "instance": {
+        "house": "open-default@4", "catalog": "catalog@4",
+        "defaults": { "pop.adsl.subjects": { "rule": "all_dm", "provisional": true, "decides": "study-statistician" } }
+      }
+    },
+    {
+      "name": "a role on a default that is not provisional",
+      "why": "decides, reason and point belong to a provisional default only",
+      "instance": {
+        "house": "open-default@4", "catalog": "catalog@4",
+        "defaults": { "pop.adsl.subjects": { "rule": "all_dm", "decides": "study-statistician" } }
+      }
+    },
+    {
+      "name": "provisional: false",
+      "why": "a default is provisional or carries no mark; false would be a second way to say settled",
+      "instance": {
+        "house": "open-default@4", "catalog": "catalog@4",
+        "defaults": { "pop.adsl.subjects": { "rule": "all_dm", "provisional": false } }
+      }
+    },
+    {
+      "name": "a reason that is not a sentence",
+      "why": "the standards document prints the reason",
+      "instance": {
+        "house": "open-default@4", "catalog": "catalog@4",
+        "defaults": { "pop.adsl.subjects": { "rule": "all_dm", "provisional": true, "decides": "study-statistician", "reason": "tbd" } }
+      }
+    },
+    {
+      "name": "a person's name as the role",
+      "why": "a role is a name of the catalog's list, never a person",
+      "instance": {
+        "house": "open-default@4", "catalog": "catalog@4",
+        "defaults": { "pop.adsl.subjects": { "rule": "all_dm", "provisional": true, "decides": "A. Reviewer", "reason": "The producer chooses." } }
+      }
+    },
+    {
+      "name": "a default without a rule",
+      "why": "what version 0 holds, version 1 holds",
+      "instance": {
+        "house": "open-default@4", "catalog": "catalog@4",
+        "defaults": { "pop.adsl.subjects": { "provisional": true, "decides": "study-statistician", "reason": "The producer chooses." } }
+      }
+    }
+  ]
+}

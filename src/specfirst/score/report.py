@@ -92,8 +92,13 @@ def owner_lines(name: str, owners: list[attribute.Owner],
     return said
 
 
-def lines(result: Result) -> list[str]:
-    said = [f"case {result.case}, arm {result.arm}, stage {result.stage}"]
+def lines(result: Result, provenance: str | None = None) -> list[str]:
+    """The score as text. `provenance` names where the answers scored came from (a run
+    record's, in words: `fresh`, `replayed <kept run>`, `stored <call>`, `none`; issue
+    #40, ADR-038): the first line and the last line of the score carry it. A score of an
+    arm that is no run record (`specfirst score kit`, `hand`) names none."""
+    tail = f", provenance {provenance}" if provenance else ""
+    said = [f"case {result.case}, arm {result.arm}, stage {result.stage}{tail}"]
     said += reading_lines(result.reading)
     said.append("build score:")
     for score in result.builds.values():
@@ -113,5 +118,6 @@ def lines(result: Result) -> list[str]:
                     "it binds (ADR-014); gold cells that wait for it: " + ", ".join(
                         f"{count} of {name}" for name, count in cells.items()))
     said.append(f"case {result.case}, arm {result.arm}: "
-                f"{'every score is 100%' if result.perfect else 'not every score is 100%'}")
+                f"{'every score is 100%' if result.perfect else 'not every score is 100%'}"
+                + tail)
     return said

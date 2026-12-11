@@ -215,8 +215,19 @@ def test_available_memory_on_macos_counts_purgeable_pages():
     assert resources.meminfo_available("MemFree: 5 kB\n") is None
 
 
-def test_free_bytes_asks_the_nearest_folder_that_exists(tmp_path):
-    assert resources.free_bytes(tmp_path / "not" / "yet" / "made") == resources.free_bytes(tmp_path)
+def test_free_bytes_asks_the_nearest_folder_that_exists(tmp_path, monkeypatch):
+    # The folder asked is held, not two readings of a disk that other jobs write to: the free
+    # bytes of /tmp moved by 4096 between two calls in a gate on the shared machine (lesson 158).
+    asked = []
+
+    def statvfs(path):
+        asked.append(Path(path))
+        return SimpleNamespace(f_bavail=7, f_frsize=4096)
+
+    monkeypatch.setattr(resources.os, "statvfs", statvfs)
+    assert resources.free_bytes(tmp_path / "not" / "yet" / "made") == 7 * 4096
+    assert resources.free_bytes(tmp_path) == 7 * 4096
+    assert asked == [tmp_path, tmp_path]
 
 
 def test_the_report_gives_numbers_and_a_line_per_slot_and_for_core(machine, monkeypatch,
@@ -227,9 +238,11 @@ def test_the_report_gives_numbers_and_a_line_per_slot_and_for_core(machine, monk
     lines = resources.report(tmp_path)
     assert lines[0].startswith("912.7 GB free on the build path; 912.7 GB free on the temporary "
                                "folder; 15.8 GB of memory available")
-    first, second = resources.slot_files()
+    first, *others = resources.slot_files()
+    assert len(others) == 3  # the second amendment: four slots
     assert lines[1:] == [f"heavy lock slot 0 {first} (processors 0-3): free",
-                         f"heavy lock slot 1 {second} (processors 4-7): free",
+                         *(f"heavy lock slot {k} {path} (processors {4 * k}-{4 * k + 3}): free"
+                           for k, path in enumerate(others, start=1)),
                          f"CORE lock {resources.core_lock_file()}: free"]
     with resources.heavy("report demo", lambda line: None):
         assert resources.report(tmp_path)[1] == (f"heavy lock slot 0 {first} (processors 0-3): "
@@ -286,6 +299,17 @@ def slots(tmp_path, monkeypatch) -> list[Path]:
     return [path, path.with_name("heavy.1.lock")]
 
 
+@pytest.fixture
+def four_slots(tmp_path, monkeypatch) -> list[Path]:
+    """The four slots of the second amendment of ADR-034, files of the test, as `slots`."""
+    path = tmp_path / "lockdir" / "heavy.lock"
+    path.parent.mkdir()
+    monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(path))
+    monkeypatch.setenv("SPECFIRST_HEAVY_SLOTS", "4")
+    monkeypatch.setenv("SPECFIRST_SLOT_RESERVE", "0")
+    return [path] + [path.with_name(f"heavy.{k}.lock") for k in range(1, 4)]
+
+
 def a_holder(tmp_path: Path, name: str) -> tuple[str, Path, Path]:
     """A shell command that says it started, then holds until it is released."""
     started, go = tmp_path / f"{name}.started", tmp_path / f"{name}.release"
@@ -327,7 +351,12 @@ def test_of_two_heavy_jobs_the_second_waits_then_runs(lock, root, tmp_path, firs
         if first == "code":
             note = json.loads(resources.holder_file(lock).read_text(encoding="utf-8"))
             assert note["pid"] == one.pid and note["job"] == "first"
-            assert set(note) == {"pid", "job", "since"}
+            # The second amendment: the checkout the code runs from and the start of the
+            # process, for `cancel`; no command line. `hold` names its checkout too (J3 c).
+            assert set(note) == {"pid", "job", "since", "checkout", "root", "start"}
+            assert note["root"] == str(resources.code_root())
+            assert note["checkout"] == resources.code_root().name
+            assert note["start"] == resources.process_start(one.pid)
         go.write_text("", encoding="ascii")
         out_two = two.communicate(timeout=20)[0]
         out_one = one.communicate(timeout=20)[0]
@@ -339,7 +368,7 @@ def test_of_two_heavy_jobs_the_second_waits_then_runs(lock, root, tmp_path, firs
     if first == "code":
         assert f"heavy lock {lock}: taken" in out_one
     if second == "code":
-        who = (f"pid {one.pid}: first, since " if first == "code"
+        who = (f"pid {one.pid}: first in {root.name}, since " if first == "code"
                else f"pid {one.pid} (flock), wrapped by hand")
         assert f"heavy lock {lock}: held by {who}" in out_two
         assert "waiting up to 360 min" in out_two and "taken after" in out_two
@@ -540,12 +569,17 @@ def held_by_hand(path: Path, tmp_path: Path, name: str) -> tuple[subprocess.Pope
 def test_the_slots_are_the_lock_and_a_numbered_file_beside_it(monkeypatch, tmp_path):
     monkeypatch.delenv("SPECFIRST_HEAVY_SLOTS", raising=False)
     monkeypatch.delenv("SPECFIRST_HEAVY_LOCK")
-    assert resources.SLOTS == 2
+    assert resources.SLOTS == 4
     if resources.DEFAULT_LOCK.parent.is_dir():
         assert resources.slot_files() == [Path("/run/lock/specfirst-heavy.lock"),
-                                          Path("/run/lock/specfirst-heavy.1.lock")]
+                                          Path("/run/lock/specfirst-heavy.1.lock"),
+                                          Path("/run/lock/specfirst-heavy.2.lock"),
+                                          Path("/run/lock/specfirst-heavy.3.lock")]
         assert resources.core_lock_file() == Path("/run/lock/specfirst-core.lock")
     monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(tmp_path / "x.lock"))
+    assert resources.slot_files() == [tmp_path / "x.lock", tmp_path / "x.1.lock",
+                                      tmp_path / "x.2.lock", tmp_path / "x.3.lock"]
+    monkeypatch.setenv("SPECFIRST_HEAVY_SLOTS", "2")
     assert resources.slot_files() == [tmp_path / "x.lock", tmp_path / "x.1.lock"]
     assert resources.core_lock_file() == tmp_path / "specfirst-core.lock"
     monkeypatch.setenv("SPECFIRST_HEAVY_SLOTS", "1")
@@ -559,6 +593,11 @@ def test_the_slots_are_the_lock_and_a_numbered_file_beside_it(monkeypatch, tmp_p
     assert resources.slot_cpus(1, 32) == [4, 5, 6, 7]
     assert resources.slot_cpus(1, 6) == [4, 5]
     assert resources.slot_cpus(1, 4) == []
+    # Slots 2 and 3: the files and processors of the slots run by hand before them.
+    assert resources.slot_cpus(2, 32) == [8, 9, 10, 11]
+    assert resources.slot_cpus(3, 32) == [12, 13, 14, 15]
+    assert resources.slot_cpus(3, 14) == [12, 13]
+    assert resources.slot_cpus(2, 8) == []
 
 
 @pytest.mark.parametrize("first", ["hand", "code"])
@@ -705,15 +744,204 @@ def test_with_no_slot_free_in_time_the_job_is_refused(slots, root, tmp_path):
             "after 0 s") in done.stdout
 
 
+def test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not(machine, slots, root,
+                                                                      tmp_path, monkeypatch):
+    """Item 4 of the second amendment. A waiter by hand sleeps in flock(2) and takes a slot the
+    moment it is let go; a job of the code asks a slot after the first every 5 seconds, so it
+    comes after (lesson 155). doctor names the waiters by hand, and the waiting line says that
+    they come first. A job of the code waits on slot 0 asleep in flock(2) too, and is not one."""
+    # The report names slot 1's processors only on a machine that has them; CI has 4 (lesson 157).
+    monkeypatch.setattr(resources.os, "cpu_count", lambda: 32)
+    env = environment(slots[0], root)
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    by_hand = subprocess.Popen(["flock", str(slots[1]), "true"])
+    job = None
+    try:
+        assert until(lambda: resources.waiting_by_hand(slots[1]) == [by_hand.pid])
+        job = subprocess.Popen(hold("code", "true"), env=env, stdout=subprocess.PIPE, text=True)
+        first = job.stdout.readline()
+        assert until(lambda: os.path.exists(resources.waiting_folder() / f"{job.pid}.json"))
+        assert resources.waiting_by_hand(slots[0]) == []  # the job of the code is not named
+        lines = resources.report()
+    finally:
+        released(*holders)
+        by_hand.wait(timeout=20)
+        if job is not None:
+            job.communicate(timeout=30)
+    assert first == (f"heavy lock {slots[0]}: held by pid {holders[0][0].pid} (flock), wrapped "
+                     f"by hand; heavy lock {slots[1]}: held by pid {holders[1][0].pid} (flock), "
+                     "wrapped by hand (1 waiting by hand, who take it before this job); "
+                     "waiting up to 360 min\n")
+    assert lines[2] == (f"heavy lock slot 1 {slots[1]} (processors 4-7): held by pid "
+                        f"{holders[1][0].pid} (flock), wrapped by hand; waiting by hand: pid "
+                        f"{by_hand.pid}")
+    assert lines[1].endswith("wrapped by hand")  # slot 0: none by hand
+    assert job.returncode == 0
+    assert not (resources.waiting_folder() / f"{job.pid}.json").exists()  # review J2 of pass 4
+
+
+# -- cancel: a job of this checkout, by its name ------------------------------------
+
+
+def plant_waiting(process: subprocess.Popen, job: str, root: Path, start: int | None) -> Path:
+    """The note a job of the code leaves while it waits for a slot, planted for `process`."""
+    note = resources.waiting_folder() / f"{process.pid}.json"
+    note.parent.mkdir(exist_ok=True)
+    note.write_text(json.dumps({"pid": process.pid, "job": job, "since": "2026-12-09T03:31:11Z",
+                                "checkout": root.name, "root": str(root), "start": start}),
+                    encoding="ascii")
+    return note
+
+
+def test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so(slots, root, tmp_path):
+    """`python -m specfirst.resources cancel JOB`: the job and every process under it."""
+    env = environment(slots[0], root)
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    ran = tmp_path / "ran"
+    try:
+        job = subprocess.Popen(hold("mine", "sh", "-c", f"echo yes > '{ran}'"), env=env,
+                               stdout=subprocess.PIPE, text=True)
+        note = resources.waiting_folder() / f"{job.pid}.json"
+        assert until(note.exists)
+        recorded = json.loads(note.read_text(encoding="ascii"))
+        began = resources.process_start(job.pid)  # while it lives
+        done = subprocess.run([sys.executable, "-m", "specfirst.resources", "cancel", "mine"],
+                              env=env, capture_output=True, text=True, timeout=30)
+        code = job.wait(timeout=20)
+        again = subprocess.run([sys.executable, "-m", "specfirst.resources", "cancel", "mine"],
+                               env=env, capture_output=True, text=True, timeout=30)
+    finally:
+        released(*holders)
+    assert recorded["root"] == str(root) and began is not None and recorded["start"] == began
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout.splitlines() == [f"SIGTERM sent to pid {job.pid}: mine, waiting for a "
+                                        f"slot, in {root.name}; and to every process under it"]
+    assert code == -signal.SIGTERM and not ran.exists() and not note.exists()
+    assert again.returncode == 1
+    assert again.stdout.splitlines() == ["no job named 'mine' of this checkout holds or waits "
+                                         "for a slot"]
+
+
+def test_cancel_stops_only_its_own_job_and_by_its_exact_name(slots, root, tmp_path,
+                                                            monkeypatch):
+    """The two cases of 2026-12-09: a job of the same name in another checkout, and a name
+    that holds the one asked (a pattern matched another session's script). A note of the code
+    before the second amendment records no checkout: not stopped, and the line says why."""
+    mine, other, longer, older = (subprocess.Popen(["sleep", "60"]) for _ in range(4))
+    try:
+        plant_waiting(mine, "gate gen-1a", root, resources.process_start(mine.pid))
+        plant_waiting(other, "gate gen-1a", tmp_path / "specfirst-other",
+                      resources.process_start(other.pid))
+        plant_waiting(longer, "clean-clone gate gen-1a", root, resources.process_start(longer.pid))
+        (resources.waiting_folder() / f"{older.pid}.json").write_text(json.dumps(
+            {"pid": older.pid, "job": "gate gen-1a", "since": "2026-12-09T03:31:11Z",
+             "checkout": root.name}), encoding="ascii")
+        said: list[str] = []
+        assert resources.cancel("gate gen-1a", out=said.append, root=root) == 1
+        assert mine.wait(timeout=20) == -signal.SIGTERM
+        assert other.poll() is None and longer.poll() is None and older.poll() is None
+        assert resources.cancel("gen-1a", out=said.append, root=root) == 0
+        monkeypatch.setattr(resources, "code_root", lambda: None)
+        nowhere: list[str] = []
+        assert resources.cancel("gate gen-1a", out=nowhere.append) == 0
+        assert other.poll() is None and longer.poll() is None and older.poll() is None
+    finally:
+        for process in (mine, other, longer, older):
+            process.kill()
+            process.wait()
+    assert sorted(said) == sorted([
+        f"SIGTERM sent to pid {mine.pid}: gate gen-1a, waiting for a slot, in {root.name}; and "
+        "to every process under it",
+        f"not stopped: pid {other.pid}: gate gen-1a, waiting for a slot, in specfirst-other: a "
+        "job of another checkout",
+        f"not stopped: pid {older.pid}: gate gen-1a, waiting for a slot, in {root.name}: its "
+        "checkout is not recorded",
+        "no job named 'gen-1a' of this checkout holds or waits for a slot"])
+    assert sorted(nowhere) == sorted([
+        f"not stopped: pid {other.pid}: gate gen-1a, waiting for a slot, in specfirst-other: this "
+        "code is not in a checkout",
+        f"not stopped: pid {older.pid}: gate gen-1a, waiting for a slot, in {root.name}: this "
+        "code is not in a checkout"])
+
+
+def gone(pid: int) -> bool:
+    """The process has ended: no such pid, or a zombie its new parent has yet to reap."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="ascii", errors="replace")
+    except OSError:
+        return True
+    return stat.rsplit(")", 1)[-1].split()[0] == "Z"
+
+
+def test_cancel_stops_a_holder_only_with_holder(slots, root, tmp_path):
+    env = environment(slots[0], root)
+    child, go = tmp_path / "child", tmp_path / "go"
+    script = f"echo $$ > '{child}'; while [ ! -e '{go}' ]; do sleep 0.02; done"
+    job = subprocess.Popen(hold("holding", "sh", "-c", script), env=env,
+                           stdout=subprocess.DEVNULL)
+    try:
+        assert until(lambda: child.exists() and child.read_text(encoding="ascii").strip())
+        under = int(child.read_text(encoding="ascii"))
+        said: list[str] = []
+        assert resources.cancel("holding", out=said.append, root=root) == 0
+        time.sleep(0.2)
+        assert job.poll() is None
+        assert resources.cancel("holding", holder=True, out=said.append, root=root) == 1
+        code = job.wait(timeout=20)
+        assert until(lambda: gone(under))  # the process under the job, too
+    finally:
+        released((job, go))
+    where = f"holding slot 0 ({slots[0]}), in {root.name}"
+    assert said == [f"not stopped: pid {job.pid}: holding, {where}: a holder is stopped only "
+                    "with --holder",
+                    f"SIGTERM sent to pid {job.pid}: holding, {where}; and to every process "
+                    "under it"]
+    assert code == -signal.SIGTERM and not resources.holder_file(slots[0]).exists()
+    assert subprocess.run(["flock", "-n", str(slots[0]), "true"]).returncode == 0
+
+
+def test_cancel_stops_no_process_but_the_one_recorded(slots, root):
+    """A pid is used again after its process ends: the start time recorded must match. The note
+    names no live job then and is removed (review J2 of pass 4); a note with no start is kept."""
+    reused, unknown = subprocess.Popen(["sleep", "60"]), subprocess.Popen(["sleep", "60"])
+    try:
+        note = plant_waiting(reused, "old job", root, resources.process_start(reused.pid) + 1)
+        kept = plant_waiting(unknown, "older job", root, None)
+        said: list[str] = []
+        assert resources.cancel("old job", out=said.append, root=root) == 0
+        assert resources.cancel("older job", out=said.append, root=root) == 0
+        time.sleep(0.2)
+        assert reused.poll() is None and unknown.poll() is None
+        assert not note.exists() and kept.exists()
+    finally:
+        for process in (reused, unknown):
+            process.kill()
+            process.wait()
+    assert said == [f"not stopped: pid {reused.pid}: old job, waiting for a slot, in {root.name}: "
+                    "the process is not the one recorded (its start time differs; its note is "
+                    "removed)",
+                    f"not stopped: pid {unknown.pid}: older job, waiting for a slot, in "
+                    f"{root.name}: the process is not the one recorded (its start time is not "
+                    "recorded)"]
+
+
 SHOW_CPUS = [sys.executable, "-c", "import os; print(sorted(os.sched_getaffinity(0)))"]
-needs_eight = pytest.mark.skipif((os.cpu_count() or 1) < 8 or not hasattr(os, "sched_getaffinity"),
-                                 reason="processors 0 to 7 are needed")
 
 
-@needs_eight
+def more_processors_than(count: int):
+    """Run only with more than `count` processors: `count` is the highest processor a test
+    expects, so the machine has every processor of the slots it names, and no set it expects is
+    the one the job starts with (`every_processor`, all of them). The skip says what the test
+    needs (review H1 of the amendment, J1 of pass 4: a skip fails the gate ops-1)."""
+    return pytest.mark.skipif((os.cpu_count() or 1) <= count
+                              or not hasattr(os, "sched_getaffinity"),
+                              reason=f"more than {count} processors are needed")
+
+
+@more_processors_than(7)
 def test_a_job_runs_on_the_processors_of_its_slot(slots, root, tmp_path, monkeypatch,
                                                   every_processor):
-    assert len(every_processor) > 8  # neither set below is the one the job starts with
+    assert len(every_processor) >= 8  # neither set below is the one the job starts with
     monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")
     env = environment(slots[0], root)
     alone = subprocess.run(hold("alone", *SHOW_CPUS), env=env, capture_output=True, text=True,
@@ -730,7 +958,29 @@ def test_a_job_runs_on_the_processors_of_its_slot(slots, root, tmp_path, monkeyp
     assert f"heavy lock {slots[1]}: taken (slot 1, processors 4-7)" in beside.stdout
 
 
-@needs_eight
+@more_processors_than(15)
+def test_slots_2_and_3_run_on_processors_8_to_15(four_slots, root, tmp_path, monkeypatch,
+                                                  every_processor):
+    """Item 1 of the second amendment: slot k on processors 4k to 4k+3 for every slot."""
+    assert len(every_processor) >= 16  # neither set below is the one the job starts with
+    monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")
+    env = environment(four_slots[0], root)
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(four_slots[:2])]
+    try:
+        third = subprocess.run(hold("third", *SHOW_CPUS), env=env, capture_output=True,
+                               text=True, timeout=30)
+        holders.append(held_by_hand(four_slots[2], tmp_path, "slot2"))
+        fourth = subprocess.run(hold("fourth", *SHOW_CPUS), env=env, capture_output=True,
+                                text=True, timeout=30)
+    finally:
+        released(*holders)
+    assert third.stdout.splitlines()[-1] == "[8, 9, 10, 11]", third.stdout + third.stderr
+    assert f"heavy lock {four_slots[2]}: taken (slot 2, processors 8-11)" in third.stdout
+    assert fourth.stdout.splitlines()[-1] == "[12, 13, 14, 15]", fourth.stdout + fourth.stderr
+    assert f"heavy lock {four_slots[3]}: taken (slot 3, processors 12-15)" in fourth.stdout
+
+
+@more_processors_than(4)
 def test_in_one_process_the_processors_come_back_when_the_slot_goes(slots, monkeypatch,
                                                                     every_processor):
     monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")

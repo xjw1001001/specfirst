@@ -26,6 +26,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 from urllib.parse import quote
 
@@ -354,12 +355,26 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
 
     def kept(block: layouts.Block, nested: bool, values: dict[str, results.Group]) -> bool:
         """A row of the last level is shown when it meets the threshold in one column of a
-        group (std-2c)."""
+        group (std-2c); with a pooled threshold, when the part's counts summed over the
+        columns of the groups are at least that percentage of the subjects of those columns
+        (catalog-4). The pooled comparison is exact: counts are whole numbers and the
+        threshold is read as the decimal number it is written as."""
         if block.threshold is None:
             return True
-        return any(result(block, block.threshold.part, nested, group, values)
-                   >= block.threshold.at_least
-                   for _, group, _ in columns if group[0] not in (EXTRA, layouts.TOTAL))
+        groups = [group for _, group, _ in columns if group[0] not in (EXTRA, layouts.TOTAL)]
+        if block.threshold.pooled is None:
+            return any(result(block, block.threshold.part, nested, group, values)
+                       >= block.threshold.at_least for group in groups)
+        name, operation = block.threshold.pooled
+        have = subjects = Fraction(0)
+        for group in groups:
+            have += Fraction(repr(float(
+                result(block, block.threshold.part, nested, group, values))))
+            analysis, placed_groups = placed(name, group)
+            found = (rows or {}).get(ard_id(event, analysis, operation, placed_groups))
+            value = found.get("raw_value") if found else None
+            subjects += Fraction(repr(float(value))) if isinstance(value, int | float) else 0
+        return subjects > 0 and 100 * have >= Fraction(repr(block.threshold.at_least)) * subjects
 
     def terms(block: layouts.Block) -> list[PlannedRow]:
         """One row per value of a data-driven row grouping, each followed by the rows of the

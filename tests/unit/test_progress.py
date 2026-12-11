@@ -522,30 +522,46 @@ def test_a_process_that_opens_a_connection_under_the_cut_fails():
 
 
 def test_confirmed_and_pending_come_from_a_house_that_marks_its_defaults(built, tmp_path, git):
-    repo, _, data = built
-    assert {row["review"] is None for row in data["rows"]} == {True}  # no version marks any
+    # The newest house is the draft open-default@4 of ADR-029, which marks its defaults
+    # (decision 3); open-default@3 marks none. Until catalog-4a this test marked @3 itself.
+    from specfirst.compile import house as houses
+    from specfirst.compile import versions as versioning
+
+    repo, out, data = built
+    known = versioning.load(repo)
+    label = progress._newest(known, "house", "open-default")
+    rows = {row["unit"]: row for row in data["rows"]}
+    review = rows["tfl-ae-summary"]["review"]
+    assert review["house"] == label and review["pending"] >= 1  # the fatal row (#35)
+    assert review["confirmed"] + review["pending"] == review["of"]
+    # A unit counts its own entries only: the provisional defaults of mod-populations and
+    # tfl-ae-summary are not tfl-demographics' (the unit filter of review_counts; review H1
+    # of catalog-4a).
+    assert rows["tfl-demographics"]["review"]["pending"] == 0
+    page = (out / "index.html").read_text(encoding="ascii")
+    assert f"{review['confirmed']} of {review['of']}" in page
+    marks_none = progress.Tree(repo, known, house=houses.load(
+        versioning.folder(repo, "open-default@3")))
+    assert progress.review_counts(marks_none, "tfl-ae-summary") is None
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "--quiet", str(repo), str(clone)], check=True,
                    capture_output=True)
-    house = clone / "standard" / "houses" / "open-default@3"
-    text = (house / "house.yaml").read_text(encoding="ascii")
-    (house / "house.yaml").write_text(text + "defaults_schema: house-defaults.v1\n",
-                                      encoding="ascii")
-    text = (house / "defaults.yaml").read_text(encoding="ascii")
-    marked = ("  tfl.ae.summary.rows:\n    rule: standard_rows\n    provisional: true\n"
-              "    decides: safety-physician\n    reason: The fatal row is one rule of three.\n")
-    assert "  tfl.ae.summary.rows: {rule: standard_rows}\n" in text
-    (house / "defaults.yaml").write_text(text.replace(
-        "  tfl.ae.summary.rows: {rule: standard_rows}\n", marked), encoding="ascii")
-    git(clone, "commit", "--quiet", "-am", "a provisional default (ADR-029, decision 3)")
+    defaults = versioning.folder(clone, label) / "defaults.yaml"
+    text, count = re.subn(r"  tfl\.ae\.summary\.rows:[^\n]*\n(?:    [^\n]*\n)+",
+                          "  tfl.ae.summary.rows: {rule: standard_rows}\n",
+                          defaults.read_text(encoding="ascii"), count=1)
+    assert count == 1
+    defaults.write_text(text, encoding="ascii")
+    git(clone, "commit", "--quiet", "-am", "the fatal row confirmed by the house")
     found = progress.build(clone, tmp_path / "site", progress.Inputs(
         built_at=progressgate.BUILT_AT))
     rows = {row["unit"]: row for row in found["rows"]}
-    review = rows["tfl-ae-summary"]["review"]
-    assert review["pending"] == 1 and review["confirmed"] == review["of"] - 1 >= 1
+    after = rows["tfl-ae-summary"]["review"]
+    assert (after["pending"], after["confirmed"], after["of"]) == (
+        review["pending"] - 1, review["confirmed"] + 1, review["of"])
     assert rows["tfl-demographics"]["review"]["pending"] == 0
     page = (tmp_path / "site" / "index.html").read_text(encoding="ascii")
-    assert f"{review['confirmed']} of {review['of']}" in page
+    assert f"{after['confirmed']} of {after['of']}" in page
 
 
 def test_a_unit_with_entries_only_on_a_track_branch(built, tmp_path, git):
@@ -554,7 +570,10 @@ def test_a_unit_with_entries_only_on_a_track_branch(built, tmp_path, git):
     subprocess.run(["git", "clone", "--quiet", str(repo), str(clone)], check=True,
                    capture_output=True)
     git(clone, "checkout", "--quiet", "-b", "side")
-    folder = clone / "standard" / "catalog@3"
+    from specfirst.compile import versions as versioning
+
+    # The page reads the newest catalog: the draft catalog@4 from catalog-4a (ADR-029).
+    folder = versioning.folder(clone, progress._newest(versioning.load(clone), "catalog"))
     entry = (folder / "entries" / "tfl.vs.layout.yaml").read_text(encoding="ascii")
     (folder / "entries" / "tfl.example.rows.yaml").write_text(
         entry.replace("id: tfl.vs.layout", "id: tfl.example.rows").replace(

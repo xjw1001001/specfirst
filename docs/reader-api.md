@@ -28,18 +28,46 @@ kept answer belongs to.
 
 ## What a run records
 
-`<runs>/<name>/api.json`: the request keys, whether the answer is fresh or
-replayed, the cost, and `failure` when the run did not give a record for
-every answer of its reply: the kind (`rate_limited`, `refusal`,
-`max_tokens`, `invalid_request`, `invalid_output`, `cache_miss`, ...), the
-status, the stop reason and the full error. A reply with no decision, or
-with one answer that cannot be read back, is `invalid_output`. A failed run
-writes no output file and has no score: the scorer would put the house
-default in the place of what it lacks. It is counted in the ledger of its
-round, `<runs>/<round>/ledger.json`:
+`<runs>/<name>/run.json`, record version 2 as every run of the harness
+(ADR-038): the unit hashes, the inputs and the trace of the task's build,
+the canary scan, the request keys, the provenance of the answer (`fresh`:
+the API answered now; `stored`: the cache answered, with the request key),
+the cost, and `failure` when the run did not give a record for every
+answer of its reply: the kind (`rate_limited`, `refusal`, `max_tokens`,
+`invalid_request`, `invalid_output`, `cache_miss`, `canary`, ...), the
+status, the stop reason and the full error. A reply with no decision, with
+one answer that cannot be read back, with a second record of a key or with
+a key the task does not ask, is `invalid_output`; a citation of an anchor
+the document lacks is a problem of the run, which is scored (ADR-037,
+decision 15). A failed run writes no output file and has no score: the
+scorer would put the house default in the place of what it lacks. It is
+counted in the ledger of its round, `<runs>/<round>/ledger.json`:
 
-    round 6 (live): live 5, replayed 0, failed 1 (rate_limited 1), scored 5 of 6 kits,
+    round 6 (live): fresh 5, stored 0, failed 1 (rate_limited 1), scored 5 of 6 runs,
     USD 3.90 of a cap of USD 10.00
+
+`specfirst run score RUN --kit KIT` scores an API run as any run, and names
+its provenance on its first and last line.
+
+## Fresh repeats
+
+One run of a kit is one draw of the model. A round can run every kit under
+both conditions, three fresh repeats each, repeat by repeat:
+
+    specfirst run round NAME --kits DIR --live --cap USD --conditions notes,catalog \
+      --repeats 3 --tasks DIR --runs DIR --cache DIR
+
+and `specfirst run repeats --runs DIR --kits DIR` gives, per dimension, the
+mean and the range of the fresh runs, a difference between the conditions
+only where the ranges do not overlap, and the decisions that change
+between fresh runs, by unit and class (ADR-038). A stored or replayed run
+is never counted as fresh (a kept run is replayed, read from its folder),
+and neither is a run without a score (`runs.no_score`: a failed run, the
+isolation probe, a run cut short or over its budget, a leak). The CLI
+reader does the same run by run, all runs in one folder:
+`specfirst run arm KIT --arm R --condition COND --repeat N --cap USD`;
+under a cap a folder that holds a charged run is never written over, so a
+run that failed is made again under a new repeat number.
 
 ## Before the first live round: the owner's steps
 
@@ -58,12 +86,13 @@ environment that does not exist creates it without any protection.
    When it is reached the API answers an HTTP 400 with no code of its
    own, so the run records `invalid_request` (only the tier's monthly cap
    comes as `spend_limit`); two of them in a row stop the round.
-5. Check that ADR-037, decision 15 is carried out: until then one wrong
-   anchor in a reply makes the whole run a failure.
+5. ADR-037, decision 15 is carried out (read-3a): one wrong anchor in a
+   reply is a problem of the run, not a failure.
 
 Then a live round, on kits of the gate seed only: Actions, reader, Run
 workflow, on main, with the name of the round (a new name), the kit
-numbers ("1 2 3") and the cap in US dollars. The job waits for your review
+numbers ("1 2 3"), the cap in US dollars, the conditions and the number of
+fresh repeats. The job waits for your review
 before it gets the key. Its cache starts as a copy of the store, so an
 answer kept there is given again and not paid for, and a round name kept
 there is refused before anything is sent; for a fresh answer to a kept

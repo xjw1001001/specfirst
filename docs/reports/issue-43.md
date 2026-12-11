@@ -190,7 +190,7 @@ not found in the arm map; doses are now read in one form on both sides.
 
 Three review passes each found forms of a fact the rules did not read (a
 number's sign behind "+/-" or a no-break space, a qualifier apart from its
-set, a possessive, a set after a colon): lessons 164 and 165. After pass 3
+set, a possessive, a set after a colon): lessons 183 and 184. After pass 3
 the readers take those forms, and what they do not take is compared as it
 stands (`accepted.marks_of`): the marks that may carry a value and the
 words of a relation or a number, in their order. A form a reader misses
@@ -453,10 +453,11 @@ Added after the clean-clone gates of the final commit.
 ## Lesson numbers
 
 The lessons of issues #43 and #39 were written as 107 to 120. At the
-merge with main `a257938` they became 149 to 162 (plus 42), and at the
-merge with main `4c86b7c` (issue #32's lessons 149 to 154) 155 to 168
-(plus 6), with their references in ADR-032, this report,
-docs/state/real.md and the comments of
+merge with main `a257938` they became 149 to 162 (plus 42), at the merge
+with main `4c86b7c` (issue #32's lessons 149 to 154) 155 to 168 (plus
+6), and at the merge with main `a9f80b1` (catalog-4a; main's lessons up
+to 173) 174 to 187 (plus 19), with their references in ADR-032, this
+report, docs/state/real.md and the comments of
 src/specfirst/machine/accepted.py. The review files keep the numbers
 they had when written: 107 to 120 in passes 1 to 7, 149 to 162 in the
 addendum to pass 7.
