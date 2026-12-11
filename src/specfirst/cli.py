@@ -488,6 +488,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.outputs and args.action != "cut":
             print(f"kit {args.action}: --outputs is an option of `kit cut` only")
             return 2
+        if (args.references or args.reason is not None) and args.action != "lock":
+            print(f"kit {args.action}: --references and --reason are options of `kit lock` "
+                  "only")
+            return 2
+        if args.reason is not None and not args.references:
+            print("kit lock: --reason goes with --references (why the reference records are "
+                  "re-pinned); `kit lock` alone takes no reason")
+            return 2
         if args.action == "assemble":
             return kit.run_assemble(root, args.kit)
         if args.action == "cut":
