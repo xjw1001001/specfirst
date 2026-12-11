@@ -12,7 +12,9 @@ files, the ADRs and the reports they name. Nothing else was changed. A
 point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
-SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 (2026-12-08);
+SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
+(2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
+-0500), SME-86 to SME-90 (2026-12-11, -0500);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -33,12 +35,19 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-75 points: track real 30 (SME-01 to SME-26, SME-33, SME-57 to SME-59),
-read 5 (SME-27, SME-54 to SME-56, SME-75), gen 4 (SME-28, SME-29, SME-32
-and SME-34), std 36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to
-SME-74). SME-54 to SME-75 come from branches not yet on `main`
-(track/score, track/real, track/catalog4, track/read): each section says
-which, and at which commit the point was checked.
+92 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+SME-76 to SME-78, SME-86 to SME-90), read 5 (SME-27, SME-54 to SME-56,
+SME-75), gen 6 (SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std
+36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to SME-74), methods 6
+(SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are held for
+gen-rest, and real4's start at SME-100; they come into the list once
+each track sends its points to the base session. SME-54 to SME-92 come
+from branches not yet on `main` (track/score, track/real,
+track/catalog4, track/rounds, track/phmpt, track/gen3), except SME-75
+(track/read, on `main` since `bad3089`), SME-76 to SME-78 (track/pvkit,
+on `main` since `37d4aeb`) and SME-79 to SME-84 (track/methods, on
+`main` since `8ee14f0`, a squash of track/methods at `b1f9dc8`): each
+section says which, and at which commit the point was checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -691,6 +700,265 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
 - Numbers: none. An SME should judge whether a delivered table would be
   expected to carry any of the left-out facts in its footnotes.
 
+### The reproduction kit pharmaverse-generic (pvkit, real-6, ADR-042)
+
+Checked at `d8684a4` of track/pvkit, on `main` since `37d4aeb`. The
+counts come from its gate on the clean clone of `403896e`
+(docs/reports/real-6.md, section "Numbers for SME-76 to SME-78").
+
+SME-76 to SME-78 are choices of real-6 per recommendation, pending SME
+review. They are decisions of the kit kits/pharmaverse-generic (tier D,
+PLAN.md 6.1: never a reading input), cited from the public admiral
+templates that built its reference ADaM, pharmaverseadam 1.4.0
+(`c7d3881`): admiral v1.5.0 at `3d82115b`, on pharmaversesdtm 1.5.0. The
+kit reads pharmaversesdtm 1.6.0 (`0357d9c`), whose data the kit reads
+are those of 1.5.0 (ADR-042, decision 4). Where a template's rule is no
+alternative of `catalog@3`, the gold takes the nearest one, the kit's
+gold/exceptions.yaml explains each difference it makes, and the missing
+alternative is a record `pv.<slug>` of standard/BACKLOG.yaml. All three
+are on `main` since `37d4aeb`.
+
+#### SME-76 `ae.start.imputation`: a start date with a year only
+
+- Question: How is a partial adverse event start date completed, and is
+  a date with a known year only completed too?
+- Where: ADR-042, decision 5;
+  kits/pharmaverse-generic/gold/decisions/generic.jsonl, record
+  `ae.start.imputation`; gold/exceptions.yaml, ADAE, entry 0;
+  standard/BACKLOG.yaml, `pv.ae-start-year-only`.
+- Options: A, `first_of_month_not_before_first_dose`: a known month is
+  completed with its first day, or with the treatment start date when it
+  falls in that month; a date with an unknown month is not completed.
+  B, `first_of_month`, without the treatment start. C, `not_completed`.
+  D, not in the catalog: as the template, an unknown month is completed
+  too, with the first of January or the treatment start in that year
+  (`highest_imputation = "M"`, `min_dates = exprs(TRTSDT)`).
+- Recommended: A, per recommendation, pending SME review (pvkit): the
+  alternative nearest the template. Source: admiral v1.5.0,
+  inst/templates/ad_adae.R L77-L82.
+- Current state: follows A (`main`, `37d4aeb`); D is the backlog record
+  `pv.ae-start-year-only`.
+- Numbers: 11 of the 1191 ADAE records have a start date with a year
+  only (years 1977 to 2007, each before the treatment start:
+  gold/exceptions.yaml, ADAE, entry 0). They differ from the reference in
+  ASTDT, ASTDTF, ASTDY and TRTEMFL, and those four fields differ in no
+  other record: ours leaves ASTDT, ASTDTF and ASTDY missing and flags the
+  event emergent (its proof holds on 11 of 11), so 11 events that began
+  in a year before the treatment start count as treatment-emergent in
+  ours and not in the reference. An SME should judge whether a start
+  date with a year only should be completed at all.
+
+#### SME-77 `bds.unscheduled.use`: unscheduled records for baseline only
+
+- Question: Do records of unscheduled visits compete for baseline, for
+  analysis visits, or for baseline only?
+- Where: ADR-042, decision 5; generic.jsonl, record `bds.unscheduled.use`;
+  standard/BACKLOG.yaml, `pv.bds-visits-by-name` (target
+  `bds.window.table and bds.unscheduled.use`).
+- Options: A, `compete`: they compete for baseline and for analysis
+  visits. B, `excluded`: used for neither. C, not in the catalog: as the
+  template, they compete for baseline (ABLFL reads every record on or
+  before TRTSDT, whatever the visit) but get no analysis visit (no AVISIT
+  for a VISIT that holds SCREEN, UNSCHED, RETRIEVAL or AMBUL).
+- Recommended: A, per recommendation, pending SME review (pvkit). The
+  record's statement is the catalog's rendering of `compete`, which the
+  record check requires word for word. A is the alternative nearest the
+  template: like it, A lets unscheduled records compete for baseline,
+  and under `nominal_visit` (SME-51) a post-baseline unscheduled record
+  gets no analysis visit with either; B leaves them out of baseline
+  too. Source: admiral v1.5.0, inst/templates/ad_advs.R L133-L137
+  (analysis visits) and L185-L195 (baseline).
+- Current state: follows A (`main`, `37d4aeb`); C is the backlog record
+  `pv.bds-visits-by-name`.
+- Numbers: none on this data: `compete` and `excluded` give the same
+  ADVS. The one unscheduled visit by the catalog's rule, UNSCHEDULED 3.1
+  (10 records), comes after the treatment start and has no analysis
+  visit with either alternative, and ABLFL is equal on both sides. The
+  cells of the gap `pv.bds-visits-by-name` are not this decision's:
+  AVISIT, AVISITN and ANL01FL of the 4310 records of the ambulatory ECG
+  and retrieval visits, the 265 baselines from a screening visit and the
+  44 end-of-treatment records come from the template's rule by name on
+  planned visits (`bds.window.table`, SME-51); the 4320 CHG cells, 10 of
+  them on UNSCHEDULED 3.1, come from where each side derives CHG (ours on
+  every post-baseline record with a BASE, the template only where
+  AVISITN > 0), which neither SME-51 nor this decision moves. An SME
+  should judge whether "baseline only" deserves its own alternative.
+
+#### SME-78 `bds.eot.record`: which visits the end-of-treatment record reads
+
+- Question: Which record does the end-of-treatment record repeat?
+- Where: ADR-042, decision 5; generic.jsonl, record `bds.eot.record`;
+  standard/BACKLOG.yaml, `pv.eot-window`.
+- Options: A, `last_analysis_visit` with `after` 5: the last analysis
+  visit whose AVISITN is greater than 5, whatever its date (the
+  treatment end date is not read). B, `last_on_treatment_value`: the last
+  post-baseline value on or before the date of last dose (it reads the
+  treatment end date). C, `none`. D, not in the catalog: as the
+  template, the last record with 4 < AVISITN <= 13, ANL01FL "Y" (on
+  treatment) and no DTYPE, where AVISITN is the week number.
+- Recommended: A, per recommendation, pending SME review (pvkit). The
+  kit's AVISITN is VISITNUM (`bds.window.table`, nominal visit), and
+  WEEK 4 is VISITNUM 5 in pharmaversesdtm's VS, so `after` 5 is the
+  template's lower bound. The upper bound (week 13) and the treatment end
+  have no slot. Source: admiral v1.5.0, inst/templates/ad_advs.R
+  L250-L261 (the filter) and L138-L142 (AVISITN).
+- Current state: follows A (`main`, `37d4aeb`); D is the backlog record
+  `pv.eot-window`.
+- Numbers: ours has 2449 end-of-treatment records of a collected
+  parameter, the reference 2079. 370 are ours only: 326 from the gap
+  `pv.eot-window` (no upper bound, no treatment end; 160 of them repeat
+  a record of the retrieval visit) and 44 from `pv.bds-visits-by-name`
+  (they repeat a record of the ambulatory ECG removal visit, an analysis
+  visit in ours and none in the template). The other 2079 match every
+  one of the reference's; on 1931 of them ours repeats another record
+  than the reference's (VSSEQ, ADT, ADY, VISIT and VISITNUM differ), with
+  AVAL different on 1726 and CHG on 1726. Each record, ours and the
+  reference's, holds the values of the record its VSSEQ names (2449 of
+  2449, 2079 of 2079). An SME should judge whether an end-of-treatment
+  record should read the treatment end date.
+
+### The kit mrna-1273-p201-d57 (phmpt-1, ADR-047; at `1fa0db4`)
+
+Checked at `1fa0db4` of track/phmpt (public). Not yet on `main`: the
+gate phmpt-1 on the merge, the review and the verdict are still to come.
+The counts come from the gate's run on the clean clone of `4bff4f2`
+(docs/reports/phmpt-1.md at `1fa0db4`, section "Numbers for SME-86 to
+SME-90", each with the command that printed it).
+
+SME-86 to SME-90 are choices of phmpt-1 per recommendation, pending SME
+review (points P1 to P5 of phmpt-1; ADR-047, decision 8). They are
+choices of the kit kits/mrna-1273-p201-d57 (tier D, PLAN.md 6.1: never a
+reading input) where a rule of the sponsor's programs is no alternative
+of `catalog@3`. The programs are public documents the kit names in
+kit.yaml (documents of kind `sponsor`), cited by file and line; the gold
+quotes names only (ADR-047, decision 6). The missing alternative is a
+record `ph.<slug>` of standard/BACKLOG.yaml. The counts are on the rows
+both sides hold (ADSL 600, ADAE 301, ADVS by USUBJID, PARAMCD and VSSEQ,
+38439), except SME-88's groups, which take every record of ours with an
+analysis visit and a value; they name no subject. A path gold/... below
+is in the kit's folder; "ADVS entry n" is the n-th entry of ADVS in
+gold/exceptions.yaml, counted from 0.
+
+#### SME-86 `bds.timepoint.handling`: one baseline by parameter
+
+- Question: Where vital signs are taken at time points of a dosing day
+  (PRE-DOSE, POST-DOSE), is baseline one record by parameter, whatever the
+  time point, or one by parameter and time point?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, record
+  `bds.timepoint.handling`; gold/exceptions.yaml, ADVS entries 7, 14, 15
+  and 16; standard/BACKLOG.yaml, `ph.bds-baseline-across-timepoints`.
+- Options: A, `per_timepoint`: a baseline, analysis records and an
+  end-of-treatment record for each time point. B, `one_per_visit`: one
+  time point per visit; data with records of two time points of one
+  parameter in one visit are refused, so the build fails on this data.
+  C, not in the catalog, as the program: one baseline by parameter, the
+  last record on or before the first dose (on the dose's date only
+  PRE-DOSE), and the analysis records by time point.
+- Recommended: A, per recommendation, pending SME review (phmpt): the one
+  alternative that builds here. Source: 3819306-3819316-a20.txt
+  L269-L301 (ABLFL and BASE), L343-L349 (CHG), L366-L379 (ANL01FL).
+- Current state: follows A on track/phmpt; C is the backlog record
+  `ph.bds-baseline-across-timepoints`.
+- Numbers: the program flags 4800 baselines: 4193 records of Visit 1 Day
+  1 at PRE-DOSE and 607 of Screening. Ours flags the same 4193 for the
+  time point PRE-DOSE and 4800 for the records of no time point (4755 of
+  Screening, 45 of Screening Unscheduled 1), 4193 of which the program
+  does not flag. 8288 records (8281 POST-DOSE, 7 PRE-DOSE) have no BASE
+  and no CHG in ours and have them in the program's; on the records of
+  no time point our BASE differs on 16395, our CHG on 13241. An SME
+  should judge whether a baseline across time points deserves its own
+  alternative.
+
+#### SME-87 `bds.window.table`: unscheduled records by windows of the study day
+
+- Question: Does a record of an unscheduled visit get an analysis visit,
+  by a window of the study day, or none?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, records
+  `bds.window.table` and `bds.unscheduled.use`; gold/exceptions.yaml,
+  ADVS entries 9, 10 and 22; standard/BACKLOG.yaml,
+  `ph.bds-unscheduled-windows`.
+- Options: A, `nominal_visit`: the analysis visit is the visit's name;
+  an unscheduled record gets none (with `bds.unscheduled.use`
+  `compete`, it may still be a baseline). B, `protocol_windows`, or C,
+  `midpoint_windows`: every post-baseline record by windows of the study
+  day, the scheduled ones too. D, not in the catalog, as the program: a
+  scheduled record by its visit's name, an unscheduled one by windows of
+  the study day, with AWRANGE, AWTARGET and AWTDIFF.
+- Recommended: A, per recommendation, pending SME review (phmpt): it
+  follows the program for every scheduled record, which B and C do not.
+  Source: 3819306-3819316-a20.txt L65-L90 and L307-L363.
+- Current state: follows A on track/phmpt; D is the backlog record
+  `ph.bds-unscheduled-windows`.
+- Numbers: of the 159 unscheduled records both sides hold, the program
+  gives 109 an analysis visit and 60 ANL01FL Y; ours gives none of the
+  109 an analysis visit or ANL01FL. Ours gives an analysis visit or
+  ANL01FL to 45 unscheduled records, as many as its baselines of
+  Screening Unscheduled 1 (SME-86).
+
+#### SME-88 `bds.window.tiebreak`: a scheduled record first, then the earliest
+
+- Question: When two records fall in one analysis visit and time point,
+  which one is analysed?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, record
+  `bds.window.tiebreak` (the house's default, not scored);
+  standard/BACKLOG.yaml, `ph.bds-scheduled-then-earliest`.
+- Options: A, `last_record`, the house's default. B,
+  `closest_then_earlier`, or C, `closest_then_later`: by the distance to
+  the window's target day. D, not in the catalog, as the program: a
+  scheduled record first, then the earliest.
+- Recommended: A, the house's default, not scored: no alternative states
+  the program's rule. Source: 3819306-3819316-a20.txt L366-L379.
+- Current state: follows A on track/phmpt; D is the backlog record
+  `ph.bds-scheduled-then-earliest`, which no entry cites.
+- Numbers: none on this data: of our 38280 groups of a subject,
+  parameter, analysis visit and time point with a value, none holds two
+  records. An SME should judge whether D deserves an alternative for when
+  unscheduled records get windows (SME-87).
+
+#### SME-89 `trt.end.source`: the end of treatment from DM.RFXENDTC
+
+- Question: Is the date of the last dose read from DM.RFXENDTC or from
+  the exposure records?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, record
+  `trt.end.source` (the house's default, not scored);
+  standard/BACKLOG.yaml, `ph.trt-end-rfxendtc`.
+- Options: A, `last_ex_end_date`, the house's default: the latest end
+  date of an exposure record with a dose. B to E, the catalog's other
+  alternatives from EX or DS (`last_ex_start_date`,
+  `ds_date_when_ex_missing`, `last_ex_record_end`,
+  `last_ex_record_end_else_disposition`). F, not in the catalog, as the
+  program: DM.RFXENDTC.
+- Recommended: A, the house's default, not scored: no alternative reads
+  RFXENDTC. Source: 3819344-3819357-ad.txt L355-L358 and L375.
+- Current state: follows A on track/phmpt; F is the backlog record
+  `ph.trt-end-rfxendtc`.
+- Numbers: none on this data: for each of the 600 subjects of both sides
+  our TRTEDT and the program's TR01EDT are the date of DM.RFXENDTC. The
+  variables differ by name only (TR01EDT, TR01EDTM and TRTEDTM not built;
+  our TRTEDT not in the reference).
+
+#### SME-90 TRTA before the first dose: missing, or TRT01A
+
+- Question: Is the actual treatment (TRTA) of a record before the first
+  dose missing, or the subject's TRT01A?
+- Where: ADR-047, decision 8; gold/exceptions.yaml, ADAE entry 1 and
+  ADVS entries 4 and 5; standard/BACKLOG.yaml, `ph.trta-by-dose`. No
+  decision of catalog@3 holds it: the house writes TRT01A on every
+  record.
+- Options: A, TRT01A on every record (the house's rule). B, not in the
+  catalog, as the program: the treatment of the dose a record follows,
+  missing before the first.
+- Recommended: none taken; the house's rule stands, the gap is recorded.
+  Source: 3819489-3819494-mad.txt L143-L263 (the macro trta); its call
+  for ADVS, 3819306-3819316-a20.txt L441.
+- Current state: follows A on track/phmpt; B is the backlog record
+  `ph.trta-by-dose`.
+- Numbers: TRTA is missing in the program's ADVS on 9038 records, 4800 of
+  Screening, 45 of Screening Unscheduled 1 and 4193 of Visit 1 Day 1 at
+  PRE-DOSE, and in its ADAE on the 2 events that start before the dose on
+  day 1; ours holds TRT01A on all of them. An SME should judge whether
+  the catalog needs a decision for TRTA by dose.
+
 ## Track read
 
 #### SME-27 The crosswalk of the pilot's AE summary rows
@@ -798,8 +1066,8 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   list is also the owner's scope choice. Sources, as ADR-031 names them:
   ICH E9, section 5.1 (the analysis is specified before the data are
   seen); ICH E3, section 14; CDISC ARS v1, `mainListOfContents`.
-- Current state: follows A on track/read (not yet on `main`): every
-  generated kit holds the file.
+- Current state: follows A on `main` (track/read, merged in `bad3089`):
+  every generated kit holds the file.
 - Numbers: none; the answers name, they compute nothing.
 
 ## Track gen
@@ -897,6 +1165,84 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   (kits 1 and 10; docs/reports/gen-2b.md).
 - Take with SME-28: one CORE rule for v3.4 names ARMNRS "UNPLANNED
   TREATMENT" as the case in which RFSTDTC may be filled.
+
+### Phrasing families and documents (gen-3b, ADR-049; at `3d92210`)
+
+Checked at `3d92210` of track/gen3 (public; the head of the branch was
+`2782713` when this was written). Not yet on `main`: the review and the
+gate gen-3b are still to come. The numbers are in docs/reports/gen-3b.md at
+`3d92210`, "Numbers for SME-91 and SME-92", each with the command that
+printed it, from the store src/specfirst/gen/rewrites/ at `c51f3b7`.
+
+#### SME-91 The briefs of the phrasing families m1 and m2
+
+- Question: a kit of split train, dev or test states each decision in one
+  of two phrasing families, drawn by its seed (a sealed kit in the
+  held-out family). A model rewrites each statement template
+  under a brief per family. m1: "Reword freely: change the sentence
+  structure and the ordinary words; the meaning must stay exactly the
+  same. Use the future or the present tense." m2: move well away from the
+  template (another sentence structure, placeholders in another order where
+  the meaning allows, ordinary words replaced), the meaning exactly the
+  same. Would a sponsor's writer follow such briefs; is the future tense
+  of m1 ("will be") usual in a SAP or a protocol; do the m2 texts state
+  the same rule as the standard form, as a statistician reads them; and
+  is m2 far enough from the standard form to test a reader that has
+  learned only the standard wording?
+- Where: ADR-049, decision 3; src/specfirst/gen/natural_families.py,
+  `FAMILY_RULES`; the texts in src/specfirst/gen/rewrites/families/
+  (m1.jsonl, m2.jsonl).
+- Options: A, the two briefs as written, m2's median likeness to the
+  standard form held below m1's and at most 0.75 by the gate (taken). B,
+  m1 in the present tense only. C, a third family that moves further than
+  m2 (a later part).
+- Recommended: A, per recommendation, pending SME review (2026-12-09
+  -0500; 2026-12-10 UTC). Every text is read back by a second model, which
+  gets the entry's question and alternatives, never the template, and must
+  pick the alternative, read its values and judge the text exact, nothing
+  added or left out; each call holds planted items it must catch (ADR-049,
+  decision 2). A text the verifier reads as another rule is refused.
+- Current state: follows A on track/gen3.
+- Numbers: on the 105 statement templates of catalog@3, each family has
+  105 accepted texts. Likeness (the difflib ratio of the text and the
+  statement, both with probe values): m1 median 0.830 (0.344 to 0.974),
+  m2 median 0.638 (0.242 to 0.943); m2 moved further than m1 on 86 of
+  105. Five m2 texts were written twice: the first gave the m1 text word
+  for word and the sameness check refused it. Every accepted text passed
+  its first read-back. The m2 text furthest from the standard form, for
+  `trt.end.source`: "Only exposure records with a dose are considered, and
+  the latest of their end dates is the treatment end date." (standard: "The
+  treatment end date is the latest end date of an exposure record with a
+  dose.").
+
+#### SME-92 The headings of the natural protocol and SAP
+
+- Question: a kit's protocol and SAP state its decisions under headings.
+  Are these the headings a sponsor's documents commonly use, and would a
+  reader look for each decision where it stands? Should the analysis
+  windows and visit rules (`bds.*`) stand in a SAP section of their own,
+  "Analysis visits and baseline values", or under the table of vital signs
+  by visit? Should the table decisions of each family (`tfl.*`) stand under
+  its output in "Planned outputs", or in the section of their domain (the
+  columns of the adverse event tables under "Adverse events")?
+- Where: ADR-049, decision 5; src/specfirst/gen/documents.py, `SECTIONS`
+  and `home_of`.
+- Options: A, as built (taken): protocol: Synopsis, Study design, Study
+  treatment, Assessments (Vital signs, Adverse events, Disposition),
+  Statistical considerations (Analysis sets); SAP: Introduction, Treatment
+  groups, Study treatment and study days, Disposition, Adverse events,
+  Baseline characteristics, Analysis visits and baseline values, Planned
+  outputs (one subsection per table family). B, `bds.*` under "Vital signs
+  by visit". C, each family's `tfl.*` in the section of its domain.
+- Recommended: A, per recommendation, pending SME review (2026-12-09
+  -0500; 2026-12-10 UTC).
+- Current state: follows A on track/gen3.
+- Numbers: new in gen-3b are the SAP section "Analysis visits and baseline
+  values" (the six `bds.*` decisions) and three subsections of "Planned
+  outputs" (demographics, adverse events by organ class and term, vital
+  signs by visit). The protocol keeps the analysis sets and the causality
+  values that count as related. A section without a decision of the kit is
+  left out, so a kit of the slice has the sections it had under gen-3a.
 
 ## Track std
 
@@ -1407,7 +1753,8 @@ of this list found them missing.
   visit in title case with its week. Should the subset of visits, and the
   name and number of the analysis visit, be slots?
 - Where: std-2c1, "The freeze"; BACKLOG `i17.visit-subset` (open, a
-  candidate for catalog@4); docs/reports/std-2c1.md.
+  candidate for catalog@4); docs/reports/std-2c1.md; BACKLOG
+  `pv.bds-visits-by-name` (real-6, ADR-042).
 - Options: A, as in catalog@3. B, slots for the subset of visits and for
   the name and number of the analysis visit (a version 4).
 - Recommended: A for catalog@3, per recommendation, pending SME review
@@ -1418,7 +1765,19 @@ of this list found them missing.
 - Current state: follows A; the pilot's record (SME-42) stays custom over
   version 3.
 - Numbers: none on the pilot, whose record is custom; the documents count
-  none for generated kits.
+  none for generated kits. On the reproduction kit pharmaverse-generic
+  (real-6, on `main` since `37d4aeb`; docs/reports/real-6.md, "Numbers
+  for SME-76 to SME-78", paragraph SME-77): the 4310 records of the
+  ambulatory ECG (2060 and 1890) and retrieval (360) visits are each
+  their own analysis visit in ours, with ANL01FL Y, and get none in
+  admiral's template (AVISIT, AVISITN and ANL01FL differ in 4310 cells
+  each); ours derives CHG on them and on the 10 unscheduled records, the
+  template does not (4320 cells), and neither option here moves that:
+  ours derives CHG whatever the analysis visit; a baseline from a
+  screening visit is Baseline in ours (AVISIT and AVISITN in 265 cells
+  each); and 44 end-of-treatment records repeat a record of the
+  ambulatory ECG removal visit (SME-78). Each is an entry of the backlog
+  record `pv.bds-visits-by-name`.
 - Take with SME-42 and SME-50.
 
 #### SME-52 The labels and cell templates of the house layout templates
@@ -1715,6 +2074,216 @@ catalog-4d).
   heading is on `main`.
 - Numbers: none changes; a build on catalog@4 lists these decisions as
   unconfirmed (ADR-030).
+
+## Track methods
+
+### Survival methods (issue #32, ADR-045; at `e5eaa43`)
+
+Checked at `e5eaa43` of track/methods (review pass 3 signed it;
+the clean-clone gate issue-32 passed 11/11 on it). On `main` since
+`8ee14f0`, a squash of track/methods at `b1f9dc8` (review pass 7); no
+entry, test, engine or ADR a point below cites changed after `e5eaa43`
+(the track's commits since then are merges of `main`, documents, and
+one unit test's names and root, `e9a63b1`); the numbers stand unchanged
+in docs/reports/issue-32.md on `main`.
+
+SME-79 to SME-84 are choices of issue #32 per recommendation, pending SME
+review: three methods of the registry, `estimate.km_product_limit`,
+`test.logrank` and `model.cox_ph`, written from their public definitions.
+The R side cites the documentation of the R package survival. The SAS
+side is secondary, cited through the PHUSE CAMIS project's comparison of
+R and SAS for survival analysis
+(https://psiaims.github.io/CAMIS/Comp/r-sas_survival.html, read
+2026-12-09); the SAS/STAT pages were not read. The pilot numbers are those
+of the gate's own event (SME-84), each with the command that printed it:
+docs/reports/issue-32.md on `main` (`4c86b7c`), "Numbers for the SME
+points", lines 169 to 346.
+
+#### SME-79 `model.cox_ph`, option `ties`: tied event times
+
+- Question: Which partial likelihood does the Cox model use where events
+  share a time?
+- Where: ADR-045, decisions 2 and 3; standard/methods/model.cox_ph.yaml,
+  statement 3 and option `ties` (default `breslow`).
+- Options: A, `breslow` (Breslow 1974; SAS PROC PHREG's default,
+  TIES=BRESLOW, secondary). B, `efron` (Efron 1977; the default of R
+  survival::coxph). C, `discrete`, the conditional logistic likelihood
+  (SAS TIES=DISCRETE, which is R's ties "exact", per issue-32's review
+  and the coxph documentation). Not offered: SAS TIES=EXACT, Kalbfleisch
+  and Prentice's exact marginal likelihood, which R survival does not
+  compute (ADR-045, decision 2 and "Not decided here").
+- Recommended: A, per recommendation, pending SME review (methods): the
+  default of SAS PROC PHREG (ADR-045, decision 3), so a reproduction of a
+  CSR hazard ratio programmed with that procedure and its default starts
+  from the likelihood it used; efron is one option away.
+- Current state: follows A (`main`, `8ee14f0`).
+- Numbers: with tied event times each option gives a different hazard
+  ratio; without ties they agree. Pilot, hazard ratio against placebo:
+  Low Dose 4.1191 (A), 4.1477 (B), 4.1757 (C); High Dose 4.9834,
+  5.0260, 5.0736 (about 0.7 to 1.8 per cent apart).
+
+#### SME-80 `estimate.km_product_limit`: the transform and level of the limits
+
+- Question: On which scale are the pointwise limits of the Kaplan-Meier
+  curve, and so the limits of the median, computed, and at which level?
+- Where: ADR-045, decisions 1 and 3;
+  standard/methods/estimate.km_product_limit.yaml, statement 6, options
+  `ci_transform` (default `log_log`) and `confidence_level` (default 95;
+  90, 95 or 99).
+- Options: A, `log_log` (SAS PROC LIFETEST's default, CONFTYPE=LOGLOG,
+  secondary). B, `log` (R survival::survfit's default, conf.type "log").
+  C, `linear` (R "plain"; the SAS name was not checked). The limits of the
+  median follow Brookmeyer and Crowley (1982) on the pointwise limits.
+- Recommended: A at 95, per recommendation, pending SME review
+  (methods): SAS's default, and its pointwise limits stay inside [0, 1]
+  without clipping.
+- Current state: follows A at 95 (`main`, `8ee14f0`).
+- Numbers: the limits of the median change, not the median. Pilot,
+  median (limits) in days: Low Dose 33 (27, 48) under A, 33 (28, 51)
+  under B, 33 (27, 48) under C; High Dose 36 (23, 46), 36 (25, 47),
+  36 (24, 46); Placebo missing (its curve stays above 1/2).
+
+#### SME-81 `estimate.km_product_limit`: a curve that stays at 1/2
+
+- Question: What is the median where the Kaplan-Meier curve stays at
+  exactly 1/2 to the last time?
+- Where: ADR-045, decision 3 and "Not decided here";
+  estimate.km_product_limit.yaml, statement 7 (R's rule in the project's
+  own words: the documentation of quantile.survfit and, where it is
+  silent, this case among them, the results of survival 3.8-12). Not an
+  option value.
+- Options: A, R's rule: the time where the line at 1/2 meets the curve,
+  the midpoint of a flat part at 1/2 (quantile.survfit's documentation);
+  where the curve stays at exactly 1/2 to the last time, the midpoint of
+  that last part, which the documentation does not cover: survival
+  3.8-12's result (statement 7), as CAMIS, Reason 1, describes R
+  (secondary). B, SAS's rule: the first time the curve is below 1/2, so
+  where it stays at 1/2 to the last time the median itself is reported
+  not estimable, NE (CAMIS, Reason 1, secondary).
+- Recommended: A, per recommendation, pending SME review (methods):
+  documented, with its tolerance, where the curve meets or lies at 1/2;
+  at a last part at 1/2, survival 3.8-12's result, which the
+  recomputation scripts check against survival itself. An SME should
+  know that in this case A is one version's observed behaviour, not R's
+  documented rule.
+- Current state: follows A (`main`, `8ee14f0`); B is not an option.
+- Numbers: only a curve that ends at exactly 1/2 differs. The vector
+  "the curve ends at 1/2" (times 1 to 4, events at 1 and 2) gives 3
+  under A and NE under B. No arm of the pilot's event is in that case.
+
+#### SME-82 `model.cox_ph`: limits, test, and results not given
+
+- Question: Which limits and test does the Cox model report, and when are
+  its results missing?
+- Where: ADR-045, decisions 1 and 3; model.cox_ph.yaml, statements 5 to 8.
+- Options: A, Wald limits and the Wald test from the model-based
+  (observed information) variance (Cox 1972; ADR-045, decision 1). Not
+  offered: a robust (sandwich) variance and Firth's penalized likelihood
+  (ADR-045, "Not decided here"); likelihood-ratio and score tests (not
+  offered, and not in ADR-045). That PHREG's default output is the same
+  was not checked.
+- Recommended: A, per recommendation, pending SME review (methods), with
+  every result missing when the likelihood has no finite maximum (a group
+  with records and no event), when the reference or a second group has no
+  records, when there is no event, when a coefficient is not estimable, or
+  when coxph warns: a number from a fit that did not converge is not
+  given.
+- Current state: follows A (`main`, `8ee14f0`).
+- Numbers: none on the pilot (nothing is missing there). On the vector
+  "a group without an event" coxph warns that it did not converge and
+  returns a coefficient of -21.45 with a standard error of 28760; the
+  R engine gives every result missing (issue-32.md, lines 305 to 345).
+
+#### SME-83 `test.logrank`: the variance and the strata
+
+- Question: Which variance does the log-rank test use at tied times, and
+  how are strata combined?
+- Where: ADR-045, decision 1; standard/methods/test.logrank.yaml,
+  statements 1 to 5, option `strata`.
+- Options: A, the hypergeometric variance at tied times (Mantel 1966; Peto
+  and Peto 1972), as R survdiff with rho = 0 computes it; the statistic
+  with the Moore-Penrose inverse and its rank as degrees of freedom, as
+  `test.cmh`; stratified: U and V summed over the strata. Not offered:
+  weighted tests (Peto-Peto, Fleming-Harrington; ADR-045, "Not decided
+  here"). That SAS LIFETEST uses the same variance was not checked.
+- Recommended: A, per recommendation, pending SME review (methods):
+  survdiff's default, the textbook log-rank test.
+- Current state: follows A (`main`, `8ee14f0`).
+- Numbers: equal to survdiff's on the pilot (3.2e-14 relative
+  unstratified, 3.5e-15 by SEX). Pilot p-values: 8.18e-14 unstratified,
+  1.36e-13 stratified by SEX.
+
+#### SME-84 The gate's own survival event
+
+- Question: Is the event the gate uses on the pilot a fair test of the
+  three methods?
+- Where: ADR-045, decision 8; tests/survival/test_survival_pilot.py.
+- Options: A, the pilot's ADTTE, PARAMCD TTDE (time to the first
+  dermatologic event), the analysis set SAFFL = "Y", groups by TRTA, the
+  log-rank test unstratified and stratified by SEX, the Cox model against
+  Placebo under each `ties`. Others: TRTP instead of TRTA, another
+  analysis set, other strata.
+- Recommended: A, per recommendation, pending SME review (methods). It is
+  a test design and claims no study number: no CSR table of the pilot is
+  a time-to-event table, and Figure 14-1 is not built here.
+- Current state: follows A (`main`, `8ee14f0`).
+- Numbers: the event has 152 events and 102 censored records in the
+  three arms. The other options would change nothing the gate checks
+  (the engines agree, the ties apart, the scripts reproduce, the plants
+  are seen); they were not run.
+
+## Track rounds
+
+### The layers of ADaM scoring (read-1e, ADR-046; at `1d85b91`)
+
+Checked at `1d85b91` of track/rounds (public). Not yet on `main`: the
+part waits for score-parts (ADR-033) to be on `main` before its decisions
+5 and 6 are written. The rule is coded at `8f5bf40`; ADR-046 names SME-85
+from `06a2ff6`.
+
+#### SME-85 Which ADaM columns are "used" and which "conformance only"
+
+- Question: PLAN.md section 9.3 scores ADaM in three layers: columns that
+  reach a printed number, columns used but not printed, and columns there
+  for conformance only, checked for compliance and credited to no one.
+  Which unprinted columns count as used? Two cases: a column a decision
+  reaches but no printed number reads (the issue's example: the baseline
+  weight, set by the choice of baseline record, printed by no table of
+  the slice), and a column copied from SDTM that no analysis reads.
+- Where: ADR-046, decision 1, and its section "For the owner";
+  src/specfirst/score/layers.py, `mark`; tests/unit/test_layers.py.
+- Options: A (taken): printed: an analysis behind a printed gold cell
+  reads it, in any role, or a column such an analysis reads derives from
+  it; used: an analysis of the reporting event reads it, or a decision
+  reaches it (sets it, one of its working columns, or a column it derives
+  from), or a used column derives from it; conformance: every other
+  column. The baseline weight is used; an unread SDTM copy is
+  conformance. B: used only when an analysis reads it; a column a
+  decision reaches and no analysis reads is conformance, so an error in
+  the baseline weight is credited to no one. C: as A, but every column
+  carried from SDTM other than an identifier or a constant is used
+  (traceability as use); conformance keeps only constants and
+  identifiers.
+- Recommended: A, per recommendation, pending SME review (2026-12-09,
+  -0500). A column a decision reaches carries an analysis choice, so an
+  error in it is the reader's; a plain SDTM copy carries no choice, and
+  the house carries it as ADaMIG v1.3 asks of an ADaM dataset (section 2,
+  traceability; ADR-046, decision 1).
+  Sources: PLAN.md section 9.3; CDISC ADaMIG v1.3, section 2; CDISC ARS
+  v1 (an analysis names the variables it reads).
+- Current state: follows A on track/rounds: `layers.mark` codes it, and
+  two tests pin the two cases
+  (`test_a_column_a_decision_reaches_and_no_printed_number_reads_is_used`,
+  `test_every_other_column_is_conformance`). Nothing outside the module
+  and its tests calls it yet: `specfirst score kit` is to print the
+  shares (ADR-046, "Consequences"), and the round lines carry them
+  through decisions 5 and 6, after score-parts is on `main`.
+- Numbers: none yet; no output prints a layer share. Under A, B and C the
+  printed layer, the ARD share, every printed cell and its attribution are
+  the same (ADR-046, decision 4); only columns move between used and
+  conformance, which changes the share of each per dataset. Under B a
+  wrong value in a decision-reached, unprinted column moves no credited
+  share; under C a wrong SDTM copy lowers the used share.
 
 ## Answered by the owner before the rule (not counted above)
 

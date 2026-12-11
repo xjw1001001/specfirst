@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# ops-1, rule R5 on the code itself: break one thing at a time in a throwaway
-# clone of this checkout's HEAD and run the tests that must then fail.
+# ops-1 and its amendments, rule R5 on the code itself: break one thing at a
+# time in a throwaway clone of this checkout's HEAD and run the tests that
+# must then fail.
 #
 #   bash docs/reports/ops-1.planted.sh
 #
@@ -59,7 +60,9 @@ planted() { # <what is broken> <file> <old> <new> <tests...>
   git checkout -q -- .
 }
 
-ALL="$T/test_resources.py $T/test_gate_progress.py $T/test_clean_clone.py $T/test_pushcheck.py $T/test_ops_gate.py"
+ALL="$T/test_resources.py $T/test_gate_progress.py $T/test_clean_clone.py $T/test_pushcheck.py $T/test_ops_gate.py
+  $T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs
+  $T/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot"
 echo
 echo "== nothing planted: $ALL"
 # shellcheck disable=SC2086
@@ -74,7 +77,8 @@ planted "a job under its floor is not refused (issue #54)" \
   "$T/test_clean_clone.py::test_under_the_floor_nothing_is_cloned"
 
 planted "the heavy lock is reported as taken and never taken (issue #54)" \
-  src/specfirst/resources.py $'        if not _flock_now(fd):\n' $'        if False:\n' \
+  src/specfirst/resources.py $'            if not _flock_now(fd):\n                continue\n' \
+  $'            if False:\n                continue\n' \
   "$T/test_resources.py::test_of_two_heavy_jobs_the_second_waits_then_runs" \
   "$T/test_clean_clone.py::test_a_second_job_waits_for_the_lock_then_runs"
 
@@ -121,9 +125,215 @@ planted "the log writer is not ended after the wait (review finding N1)" \
   scripts/clean_clone_gate.sh $'    kill -KILL "$teepid" 2>/dev/null\n' $'    :\n' \
   "$T/test_clean_clone.py::test_a_process_left_behind_keeps_neither_the_script_nor_the_lock"
 
-planted "a step keeps the descriptor of the lock (review finding N1, the lock)" \
-  scripts/clean_clone_gate.sh '"$@" {lockfd}>&-' '"$@"' \
-  "$T/test_clean_clone.py::test_a_process_left_behind_keeps_neither_the_script_nor_the_lock"
+planted "a step keeps the descriptors of the slots (review finding N1, the lock)" \
+  scripts/clean_clone_gate.sh $'      eval "exec ${fd}<&-"\n' $'      :\n' \
+  "$T/test_clean_clone.py::test_a_process_left_behind_keeps_neither_the_script_nor_the_lock" \
+  "$T/test_clean_clone.py::test_a_process_left_behind_keeps_neither_slot"
+
+# The amendment of ADR-034: two slots, the reserve, the processors, the lock of CORE.
+
+planted "slot 1 is never asked (amendment, item 2)" \
+  src/specfirst/resources.py $'        for slot, fd in enumerate(fds):\n' \
+  $'        for slot, fd in enumerate(fds[:1]):\n' \
+  "$T/test_resources.py::test_with_slot_0_held_a_second_job_takes_slot_1_at_once" \
+  "$T/test_resources.py::test_the_gate_check_passes_in_slot_1" \
+  "$T/test_clean_clone.py::test_with_slot_0_held_the_script_takes_slot_1"
+
+planted "the script hands over the descriptor of slot 0 only (amendment, item 5)" \
+  scripts/clean_clone_gate.sh '  fdargs+=(--fd "$fd")' \
+  '  [ "${#fdargs[@]}" -gt 0 ] || fdargs+=(--fd "$fd")' \
+  "$T/test_clean_clone.py::test_with_slot_0_held_the_script_takes_slot_1"
+
+planted "a job waiting on slot 0 never asks slot 1 again (amendment, item 2)" \
+  src/specfirst/resources.py \
+  'if _flock_within(fds[0], left if len(fds) == 1 else min(SLOT_POLL_S, left)):' \
+  'if _flock_within(fds[0], left):' \
+  "$T/test_resources.py::test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[1]"
+
+planted "slot 1 is kept under the reserve (amendment, item 3)" \
+  src/specfirst/resources.py $'            why = _slot_memory(slot, floor_of) if slot > 0 else None\n' \
+  $'            why = None\n' \
+  "$T/test_resources.py::test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0"
+
+planted "a wrapper of slot 1 is not seen (amendment, item 5)" \
+  src/specfirst/resources.py $'    for slot, path in enumerate(locks):\n' \
+  $'    for slot, path in enumerate(locks[:1]):\n' \
+  "$T/test_resources.py::test_a_job_under_a_wrapper_of_slot_1_takes_no_slot"
+
+planted "a job stays on the processors it had (amendment, item 4)" \
+  src/specfirst/resources.py $'    cpus = _pin(slot, 0 if pid is None else pid)\n' \
+  $'    cpus: list[int] = []\n' \
+  "$T/test_resources.py::test_a_job_runs_on_the_processors_of_its_slot" \
+  "$T/test_clean_clone.py::test_the_script_and_its_gate_run_on_the_processors_of_the_slot"
+
+planted "the processors are not given back with the slot (amendment, item 4)" \
+  src/specfirst/resources.py $'            os.sched_setaffinity(0, held.cpus_before)\n' $'            pass\n' \
+  "$T/test_resources.py::test_in_one_process_the_processors_come_back_when_the_slot_goes"
+
+planted "the lock of CORE locks nothing (amendment, item 6)" \
+  src/specfirst/resources.py \
+  'held = _exclusive(job, core_lock_file(), out, wait_s, "CORE lock", quiet_held=True)' \
+  'held = Held(core_lock_file(), None, None, None)' \
+  "$T/test_resources.py::test_two_runs_of_core_never_overlap" \
+  "$T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs"
+
+planted "a run of CORE takes no lock (amendment, item 6)" \
+  src/specfirst/cdisccore.py 'with resources.core_lock(f"CDISC CORE on {out.name}"):' \
+  'with open(os.devnull):' \
+  "$T/test_resources.py::test_a_run_of_core_holds_the_core_lock"
+
+planted "the CORE step of a gate takes no lock (amendment, item 6)" \
+  src/specfirst/gen/gate.py 'with resources.core_lock("the CORE step of a gate", out):' \
+  'with open(os.devnull):' \
+  "$T/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs"
+
+planted "a slot the clean-clone script holds is reported free (lesson 126)" \
+  src/specfirst/resources.py \
+  '    if _locks_pid(lock) is not None or _keeper(lock) is not None:' \
+  '    if _locks_pid(lock) is not None:' \
+  "$T/test_resources.py::test_a_lock_kept_after_its_taker_ended_is_held"
+
+planted "doctor names slot 0 only (amendment, item 7)" \
+  src/specfirst/resources.py $'    for slot, lock in enumerate(locks):\n' \
+  $'    for slot, lock in enumerate(locks[:1]):\n' \
+  "$T/test_resources.py::test_the_report_gives_numbers_and_a_line_per_slot_and_for_core"
+
+# Review pass 3 of the amendment (docs/reports/ops-1.review.md, G2 and G5).
+planted "slot 1 asks the reserve but not the floor of the job (amendment, item 3)" \
+  src/specfirst/resources.py \
+  '    base = floor(floor_of)[0].memory_gb if floor_of in FLOORS else 0.0' \
+  '    base = 0.0' \
+  "$T/test_resources.py::test_slot_1_asks_the_floor_of_the_job_and_4_gb_more" \
+  "$T/test_clean_clone.py::test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone"
+
+planted "the reserve of slot 1 is 0.4 GB, not 4 (amendment, item 3)" \
+  src/specfirst/resources.py $'SLOT_RESERVE_GB = 4.0\n' $'SLOT_RESERVE_GB = 0.4\n' \
+  "$T/test_resources.py::test_slot_1_asks_the_floor_of_the_job_and_4_gb_more"
+
+planted "gate and build ask slot 1 without their floor (amendment, item 3)" \
+  src/specfirst/cli.py \
+  '        with resources.heavy(f"{job} {name}", checkout=root.name, floor_of=job):' \
+  '        with resources.heavy(f"{job} {name}", checkout=root.name):' \
+  "$T/test_resources.py::test_slot_1_asks_the_floor_of_the_job_and_4_gb_more"
+
+planted "the script asks slot 1 without the floor of a clean clone (amendment, item 3)" \
+  scripts/clean_clone_gate.sh '--pid $$ --floor clean-clone \' '--pid $$ \' \
+  "$T/test_clean_clone.py::test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone"
+
+planted "the script closes an inherited descriptor of slot 0 only (review G2 b)" \
+  scripts/clean_clone_gate.sh \
+  $'    for lockfile in "${lockfiles[@]}"; do\n      if [ "$link" -ef "$lockfile" ]; then' \
+  $'    for lockfile in "${lockfiles[@]:0:1}"; do\n      if [ "$link" -ef "$lockfile" ]; then' \
+  "$T/test_clean_clone.py::test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind"
+
+planted "a refusal says slot 1 is free, not why it was let go (review G5 b)" \
+  src/specfirst/resources.py \
+  '                          f"{spent}; {_states(locks, short)}")' \
+  '                          f"{spent}; {_states(locks)}")' \
+  "$T/test_resources.py::test_slot_1_asks_the_floor_of_the_job_and_4_gb_more"
+
+planted "the reserve and the floor are read only when slot 1 is asked (review G5 c)" \
+  src/specfirst/resources.py $'    locks = _settings(job, floor_of)\n' \
+  $'    locks = slot_files()\n' \
+  "$T/test_resources.py::test_a_reserve_or_floor_that_cannot_be_read_refuses_the_job_at_once"
+
+planted "the helper pins itself, not the script's shell (review G1)" \
+  src/specfirst/resources.py '    cpus = _pin(slot, 0 if pid is None else pid)' \
+  '    cpus = _pin(slot, 0)' \
+  "$T/test_clean_clone.py::test_the_script_and_its_gate_run_on_the_processors_of_the_slot"
+
+planted "the script drops the reason the slots cannot be read (review G5 a)" \
+  scripts/clean_clone_gate.sh '"slot-paths): ${slots:-no output}" >&2' '"slot-paths)" >&2' \
+  "$T/test_clean_clone.py::test_slots_that_cannot_be_read_stop_the_script_with_the_reason"
+
+# The second amendment of ADR-034: four slots, CORE by the slot's processors, the waiters by
+# hand, cancel.
+planted "the slots are two again (second amendment, item 1)" \
+  src/specfirst/resources.py $'SLOTS = 4\n' $'SLOTS = 2\n' \
+  "$T/test_resources.py::test_the_slots_are_the_lock_and_a_numbered_file_beside_it" \
+  "$T/test_resources.py::test_the_report_gives_numbers_and_a_line_per_slot_and_for_core"
+
+planted "the runs of CORE are counted by the machine's processors (second amendment, item 3)" \
+  src/specfirst/gen/gate.py \
+  '        processors = (len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity")' \
+  '        processors = (os.cpu_count() or 1 if hasattr(os, "sched_getaffinity")' \
+  "$T/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot"
+
+planted "a waiter by hand is not named (second amendment, item 4)" \
+  src/specfirst/resources.py $'        if on_file and not holding:\n' $'        if False:\n' \
+  "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
+
+planted "a job of the code is named as a waiter by hand (second amendment, item 4)" \
+  src/specfirst/resources.py $'        if _comm(pid, proc) != "flock":\n' \
+  $'        if _comm(pid, proc) is None:\n' \
+  "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
+
+planted "the waiting line does not say who comes first (second amendment, item 4)" \
+  src/specfirst/resources.py $'        waiting = len(waiting_by_hand(lock)) if slot > 0 else 0\n' \
+  $'        waiting = 0\n' \
+  "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
+
+planted "a job of the code that waits leaves no note (second amendment, item 5)" \
+  src/specfirst/resources.py $'            on_wait()\n' $'            pass\n' \
+  "$T/test_resources.py::test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so"
+
+planted "cancel stops a job of another checkout (second amendment, item 5)" \
+  src/specfirst/resources.py \
+  '        if mine is None or not recorded or Path(recorded) != Path(mine):' \
+  '        if mine is None:' \
+  "$T/test_resources.py::test_cancel_stops_only_its_own_job_and_by_its_exact_name"
+
+planted "cancel takes the name as a pattern (second amendment, item 5)" \
+  src/specfirst/resources.py $'        if note.get("job") != job:\n' \
+  $'        if job not in note.get("job", ""):\n' \
+  "$T/test_resources.py::test_cancel_stops_only_its_own_job_and_by_its_exact_name"
+
+planted "cancel stops a holder without --holder (second amendment, item 5)" \
+  src/specfirst/resources.py $'        if holds and not holder:\n' $'        if False:\n' \
+  "$T/test_resources.py::test_cancel_stops_a_holder_only_with_holder"
+
+planted "cancel stops a process whose pid was used again (second amendment, item 5)" \
+  src/specfirst/resources.py \
+  $'        if process_start(pid) != start:\n' $'        if False:\n' \
+  "$T/test_resources.py::test_cancel_stops_no_process_but_the_one_recorded"
+
+planted "cancel stops the job's process only, not those under it (second amendment, item 5)" \
+  src/specfirst/resources.py $'        for member in _tree(pid):\n' $'        for member in [pid]:\n' \
+  "$T/test_resources.py::test_cancel_stops_a_holder_only_with_holder"
+
+# Review pass 4 of the second amendment.
+planted "slots 2 and 3 run on the processors of slot 1 (review J6)" \
+  src/specfirst/resources.py $'    cpus = slot_cpus(slot)\n    if not cpus:\n        return []\n' \
+  $'    cpus = slot_cpus(min(slot, 1))\n    if not cpus:\n        return []\n' \
+  "$T/test_resources.py::test_slots_2_and_3_run_on_processors_8_to_15"
+
+planted "a job of the code that took its slot leaves its waiting note (review J2)" \
+  src/specfirst/resources.py $'    finally:\n        _remove_waiting(holder)\n' \
+  $'    finally:\n        pass\n' \
+  "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
+
+planted "cancel keeps a note whose pid is another process's now (review J2)" \
+  src/specfirst/resources.py \
+  $'            _forget(path, pid)\n            out(f"not stopped: {name}: the process is not the one' \
+  $'            out(f"not stopped: {name}: the process is not the one' \
+  "$T/test_resources.py::test_cancel_stops_no_process_but_the_one_recorded"
+
+planted "cancel calls a note with no checkout a job of another checkout (review J3 a)" \
+  src/specfirst/resources.py $'                   else "its checkout is not recorded" if not recorded\n' \
+  $'                   else "a job of another checkout" if not recorded\n' \
+  "$T/test_resources.py::test_cancel_stops_only_its_own_job_and_by_its_exact_name"
+
+planted "a job of hold names no checkout (review J3 c)" \
+  src/specfirst/resources.py \
+  $'        with heavy(args.job, checkout=here.name if here is not None else None,\n' \
+  $'        with heavy(args.job, checkout=None,\n' \
+  "$T/test_resources.py::test_of_two_heavy_jobs_the_second_waits_then_runs"
+
+# The base session's request of 2026-12-10: the test of free_bytes holds the folder asked.
+planted "free_bytes asks the path itself, not the nearest folder that exists (lesson 158)" \
+  src/specfirst/resources.py $'    while not probe.exists() and probe != probe.parent:\n' \
+  $'    while False:\n' \
+  "$T/test_resources.py::test_free_bytes_asks_the_nearest_folder_that_exists"
 
 echo
 echo "planted defects not caught: $not_caught"

@@ -1,0 +1,56 @@
+# Method registry entry (PLAN.md section 7.3). Format: README.md in this folder.
+# Python and R (rule R11), like the other tests (issue #32, ADR-045).
+id: test.logrank
+kind: test
+title: Log-rank test of the groups, unstratified or stratified
+takes: >-
+  the records of a cell: the time to the event (the analysis variable), the
+  censor value (the one column the option censor names) and the group of the
+  one compared grouping; the strata columns the option strata names
+operations:
+  p_value:
+    result: number
+    ars_names: ["P-value"]
+semantics:
+  - >-
+    The records are those of the cell that belong to a group of the compared
+    grouping, have a time and a censor value (estimate.km_product_limit,
+    statement 1) and a value of every column the option strata names. A
+    stratum is one combination of values of the strata columns that occurs on
+    the records; with no strata columns there is one stratum.
+  - >-
+    Within a stratum, at every event time t, n(t) and d(t) are as in
+    estimate.km_product_limit, statement 2 (a record censored at t is at risk
+    at t), and n_g(t) and d_g(t) are the same counts among the records of
+    group g. Group g adds d_g(t) - d(t) n_g(t) / n(t) to its observed minus
+    expected events, and the pair of groups g and h adds w(t) n_g(t) / n(t)
+    (delta_gh - n_h(t) / n(t)) to their covariance, where w(t) = d(t) (n(t) -
+    d(t)) / (n(t) - 1), and w(t) = 0 when n(t) = 1. Tied events at one time
+    are counted by this hypergeometric variance, not broken (Mantel, 1966;
+    Peto and Peto, 1972).
+  - >-
+    U is the vector of the observed minus expected events summed over the
+    event times and over the strata, and V their covariance summed the same
+    way. The option strata gives the stratified log-rank test; with no strata
+    columns it is the unstratified test. A group without records is left out.
+  - >-
+    The statistic is U' V+ U, where V+ is the Moore-Penrose inverse of V, and
+    its degrees of freedom are the rank of V, a singular value counted as 0 as
+    in test.cmh, statement 4. p_value is the probability that a chi-square
+    variable with these degrees of freedom is at least the statistic.
+  - >-
+    The result is missing when fewer than 2 groups have records, when there is
+    no event, or when the degrees of freedom are 0.
+options:
+  censor:
+    takes: columns
+    default: []
+  strata:
+    takes: columns
+    default: []
+implementations: [python, r]
+vectors: tests/methods/test_logrank.json
+xref:
+  ars_example: []
+  siera: []
+  acdc: null

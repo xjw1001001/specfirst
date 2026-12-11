@@ -52,9 +52,11 @@ the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
   WSL, `SPECFIRST_WSL_DISTRO`); scripts/pushcheck-allow.txt; the CI job
   `pushcheck`, separate from `checks`.
 - `make hooks` sets `core.hooksPath` for the repository and every worktree.
-  `make install` does not call it in this wave: the base session runs
-  `make hooks` once, after the eight sessions of the wave have merged.
-  Until then the CI job `pushcheck` is the only check of a push.
+  `make install` does not call it in this wave. The base session set it
+  in the shared repository on 2026-12-09: each worktree runs the hook of
+  its own branch, one whose branch predates the hook runs none, and one
+  without an environment has its pushes stopped until `make install`
+  (docs/reports/ops-1.hooks-worktrees.sh; report, section 10.6).
 - For the owner: GitHub push protection, an optional setting. The commit
   `1ad238e` on main holds a Windows user folder name in two lines of
   docs/reports/read-2a.review.md; the tree no longer does (report,
@@ -76,11 +78,93 @@ the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
   their own code 0. The hook and CI of those tracks run their own code,
   and a merge runs code that reads both.
 
+### ops-1, amendment: two slots of the heavy lock, a lock of CORE
+
+The coordinating session's request of 2026-12-08, after an hour of the
+machine was measured (ADR-034, the amendment; the report, section 9).
+Approved by the base session for the owner on 2026-12-08. Status: merged
+to main on 2026-12-09, after the gates ops-1, base-0 and gen-1a on clean
+clones of `e2c19f2`, of `6ec672d` (the merge of main into `track/ops`,
+in the new form: each job took its slot itself) and of `391713c` and
+`9696158` (the merges of read-1d and of main's docs), and review pass 3,
+signed (docs/reports/ops-1.review.md; report, sections 9.7, 9.8).
+
+- Two slots: slot 0 `/run/lock/specfirst-heavy.lock` on processors 0 to 3,
+  slot 1 `/run/lock/specfirst-heavy.1.lock` on 4 to 7. A job takes the
+  first free slot; slot 1 only with its memory floor and 4 GB more free
+  (`SPECFIRST_SLOT_RESERVE`), else it lets slot 1 go and waits for slot 0.
+  The job sets its own processors: no `taskset` by hand.
+  `SPECFIRST_HEAVY_SLOTS=1` is the one lock of before.
+- The lock of CORE, `/run/lock/specfirst-core.lock`: `cdisccore.validate`
+  and the CORE step of a gen gate hold it, so two slots never run CORE at
+  once. `specfirst doctor` prints one line per slot and one for CORE.
+- A third slot waits for a run of CORE measured: the clean-clone gate
+  gen-1a of this change ran on slot 0 under the sampler (report, section
+  9.6). Its job took at most 2.63 GB, CORE 2.48 GB in two runs; with
+  three heavy jobs at once, `MemAvailable` stayed at 10.10 GB or more.
+  On these figures the coordinating session asked for four slots of the
+  code (slots 0 to 3, processors 4k to 4k+3, the lock of CORE over every
+  slot): the second amendment, after this merge.
+- The rule for heavy work from this merge: `python -m specfirst.resources
+  hold JOB -- CMD`, or `specfirst gate`, `specfirst build` and
+  `scripts/clean_clone_gate.sh` by themselves; no `flock` or `taskset` by
+  hand. The interim forms by hand with `SPECFIRST_HEAVY_LOCK` rename the
+  slots in doctor (review G6); the interim slots 2 (`specfirst-heavy.2.lock`,
+  processors 8 to 11) and 3 (`specfirst-heavy.3.lock`, 12 to 15, from
+  2026-12-09) are known to no code until the second amendment.
+- A job queued by hand (`flock` without `-n`) on slot 1 takes it before
+  any job of the code, which asks slot 1 every 5 s: gen-1a waited 86
+  minutes and lost slot 1 to a job queued after it (report, "Not done").
+  Lesson 155 and its check: the second amendment (below).
+- From the review: H1 (a test asserts more than 8 processors), H4
+  (`core_workers` counts the machine's processors, not the slot's), and
+  "3000 MB" in the amendment, which is MiB (3.15 GB): done in the second
+  amendment (below).
+
+### ops-1, second amendment: four slots, `cancel`, the queue by hand named
+
+The coordinating session's request of 2026-12-09 (ADR-034, the second
+amendment; the report, section 10). Approved by the base session for the
+owner on 2026-12-09. Status: on `track/ops`; review pass 4 signed f6bad51
+with eight findings, none blocking; J1 to J3, J6 and J7 are fixed in
+8bfcdc1, J4 and part of J2 are under "Not done". On 8bfcdc1 the planted
+script catches 49 of 49, and the clean-clone gates ops-1, gen-1a and
+base-0 PASS. Main at 4c86b7c is merged as 798e6a3 (lessons 155 to 157);
+44b08f3 makes the test of `free_bytes` hold the folder it asks, at the base
+session's request (lesson 158); main's docs at 2ef068f are merged as
+7fd9a44, the final code. On 7fd9a44 the base session's merge checks and
+the test files pass, the planted script catches 50 of 50, CI passes, and
+the clean-clone gate ops-1 PASS (2026-12-11, run again after the restart
+of 2026-12-10). Review pass 5 signed 7fd9a44 on conditions, now met, with
+eight findings, none blocking; K2 (a test of two live readings of memory)
+is under "Not done". Main's docs are merged after it (14c3a6d, 93c7b87),
+each with the base session's checks of a docs-only merge. The base
+session is told before the merge.
+
+- Four slots: slot k is `/run/lock/specfirst-heavy.<k>.lock` (slot 0
+  `specfirst-heavy.lock`) on processors 4k to 4k+3, the files and
+  processors of the slots run by hand until now. The reserve is
+  unchanged. No form by hand is needed from this merge.
+- `python -m specfirst.resources cancel JOB [--holder]`: stops the jobs of
+  that exact name whose recorded checkout is the caller's, after checking
+  the process's start time; a holder only with `--holder`; SIGTERM to the
+  process and every process under it ("SIGTERM sent to ..."); a line for
+  each job it does not stop says why. A job of the code that waits for a
+  slot leaves a note in `/run/lock/specfirst-waiting/`; a job killed from
+  outside leaves it until the next `cancel` of its name. A job of `hold`
+  names its checkout in doctor.
+- `specfirst doctor` and the waiting line name the jobs that wait for a
+  slot by hand (`resources.waiting_by_hand`, lesson 155).
+- The CORE step counts the processors of its slot (H4); the tests of the
+  processors run from 8 processors (16 for slots 2 and 3), so the gate
+  ops-1 needs 16 (H1, J1); ADR-034 says 3000 MiB (3.15 GB).
+- CI: the job `checks` checks out with `fetch-depth: 0`.
+
 ## Open
 
-- ADR-000 is a proposal until the owner has read it. Four schema points in
-  its item 7 need the owner's word, at N1 at the latest. One of them is
-  review finding N1: which decision records must cite (std-1 owns it).
+- ADR-000's four schema points of item 7: the owner took ADR-004's
+  recommendations at N1 (2026-11-17); ADR-024 applied points 3 and 4 in
+  `catalog@3` (standard/BACKLOG.yaml, `i20.record-points`, done).
 - ADR-005 (adverse event summary first: a slice through real-3, gen and
   read, with interim gates) was approved by the owner on 2026-11-17. The
   tracks real, gen and read follow it: real-3a and gen-1a come first.
@@ -89,6 +173,56 @@ the scan of the push: 12 commits, 66 files, 0 findings; the tree of HEAD:
 - The Ubuntu distribution has no Linux user; the environment is root's.
 - `evidence/csr_hylaw_spike.py` holds typed-in CSR values: decide before
   the repository becomes public (report, finding 11).
+- After site-2 (2026-12-09): P4-3 of its review, the round reader of the
+  progress page (`roundfiles._shown`) hides only the parts of a path that
+  have the form of a kit ID, while read-1d's `shown_path` hides every part
+  that is not the folder, a catalog unit, a round file name or the README;
+  roundfiles should use read-1d's function. And read-1e's `kit_sets` on
+  the plant `with_kit_id` of `progressgate` ("seeds", so the kit-ID check
+  alone catches it): site-2 merged first, so it goes with rounds' merge.
+
+- Merged on 2026-12-09, each checked by the base session (parents, the
+  signed and gated commits, only docs after them, no hand resolution in
+  src/ or tests/, ci green): ops-1's amendment (`5b02b63`), site-2
+  (`b58f27f`; the live page seen at 375 px), real-6, the kit
+  pharmaverse-generic (`37d4aeb`). The pre-push hook is on for the
+  repository and every worktree since 2026-12-09 (`core.hooksPath
+  scripts/hooks`, set by the base session after ops' test; a dry-run push
+  ran it).
+- For the owner: commit `3088171` on the public branch track/real holds,
+  in two lines of docs/reports/issue-43.review.md, a path under the
+  Windows user folder; a push script ignored pushcheck's exit. A clean
+  copy waits in refcheck's worktree. Rewriting the public branch (a push
+  with lease) is the owner's act; until then nothing goes on top of it,
+  and main never takes it.
+- For the owner: the branch track/methods (`80f6b22`), to delete or keep.
+- Merged on 2026-12-09 (-0500; 2026-12-10 UTC), checked by the base
+  session: issue #32 (methods, ADR-045) as one squash commit, `8ee14f0`,
+  of track/methods at `b1f9dc8` (tree equal, `git diff` empty; the commit
+  `80f6b22`, which followed the steps of an LGPL function for the median,
+  is not reachable from `main`), then its record `4c86b7c` (documents
+  only); ci, reader and pages green on both. Issue #32 closed.
+- The pre-push hook (`core.hooksPath scripts/hooks`) was set by the base
+  session on 2026-12-09 under the owner's standing delegation of this wave
+  ("decide by recommendation", 2026-12-07), not on a word of the owner's
+  on the hook itself; ADR-034 leaves when to set it to the owner (ops'
+  review, J8). For the owner: keep it, or turn it off.
+- The machine slept from 13:42 to 19:37 on 2026-12-09 and WSL stopped:
+  every gate and test run of every track died (a clone got SIGHUP), and
+  the tracks started them again after 21:03. While heavy jobs run, the
+  base session holds the app's keep-awake and a watcher task; a closed lid
+  or a chosen sleep still stops them.
+- Issue #19 closed (done in `catalog@3`, ADR-024). Issues #16, #17, #20
+  and #25 are done but for items that need a record in
+  standard/BACKLOG.yaml first (#16: the purpose term of demographics.yaml;
+  #17: BASETYPE and AGEGR1N; #20: point 1, imported `cites` edges
+  re-pointed to the deciding record; #25: an option of `specfirst
+  compile` for the SDTM's columns, and the generator passing them),
+  written after catalog4's merge. #13 waits for catalog@4, #23 for real-4.
+- PLAN.md section 6's heading said "three tiers" over the table of four
+  (real-6, review finding N2h; ADR-042, "For the owner", left it to the
+  base session): "four tiers" since 2026-12-09, approved by the base
+  session under the owner's delegation of this wave.
 
 ## Next
 
@@ -122,6 +256,25 @@ with ADR numbers reserved so that none collide:
   (tfl.output.include, the rows and columns of a shell; ADR-031, point D,
   Q3). The round record can take score-parts' `part_counts`, `verdicts`
   and `planning` as they are (ADR-033).
+- Started on 2026-12-09 on the owner's word ("Start both"): gen-rest
+  (gen-1b and gen-2c, ADR-048: every M1 table family in a generated kit;
+  specfirst-gen, track/gen) and gen-docs (gen-3b, ADR-049: phrasing
+  families of the statement templates, a stand-in for the family held out
+  for the exam; specfirst-gen3, track/gen3). ADR-048 and ADR-049 were
+  approved by the base session for the owner. The held-out family is
+  written only once the exam's recipient exists, encrypted to it (gen-3c).
+  Next free numbers: ADR-050. SME-85 is rounds' (ADR-046, decision 1),
+  SME-86 to SME-90 are phmpt's points P1 to P5 (in the list, checked at
+  `1fa0db4` of track/phmpt), SME-91 and SME-92 are gen-docs', SME-93 to
+  SME-99 are held for gen-rest (SME-93: the columns kept for conformance
+  alone, to be read with SME-85), and real4's start at SME-100.
+- Windows Update restarted the machine at 01:31 and 01:33 on 2026-12-10
+  (-0500; the process TrustedInstaller, a security update, a .NET update
+  and a driver): WSL and every job of every track died, and nothing ran
+  until 00:43 on 2026-12-11. The tracks kept every gate that had passed
+  on the same commit and ran the rest again. Keep-awake does not stop
+  such a restart; active hours or a pause of updates while gates run are
+  the owner's settings.
 - Shared formats go through the base session: run.json (harness-ids owns
   record version 2; api-prep adds its fields after that is on main),
   kit.yaml (catalog4's design record, score-parts' output IDs, refcheck's
@@ -278,3 +431,38 @@ Next:
   parameter for the exported commit) is with the coordinating session.
 - CHANGELOG.md does not list ADR-043 (phmpt-assess, from main), so
   `python -m specfirst.release check` fails on main. ADR-040 is listed.
+
+### site-2: the page as a dashboard
+
+Asked by the owner through the coordinating session (2026-12-09), on
+`track/site`. Decisions: ADR-040, "Amendment of site-2". Evidence:
+docs/reports/site-2.md and site-2.gate.log. Review:
+docs/reports/site-2.review.md (five passes; pass 5 signed `e262c73`).
+Status: the clean-clone gate site-2 PASS on `e262c73` (2026-12-09; 11
+checks, every plant found); main's amendment of ADR-034 merged after it
+(`fa42f5a`), with `make test` and `make lint` on the merge commit. The
+follow-ups: read-1e's `kit_sets` on the plant `with_kit_id` of
+`progressgate` for whichever of site and rounds merges second; P4-3, the
+round reader's paths through read-1d's `shown_path`.
+
+- The page: a header with the commit linked and the freshness pill; seven
+  summary tiles; "Overall", the outputs of the newest round of each row by
+  class (strict, lenient, produced, not produced), one bar per column;
+  the table, a card per row under 43.75rem; lettered notes; "How to read
+  this page"; light and dark themes from the tokens of `:root`. On a
+  phone the tiles stand three to a row and the notes, "The standard" and
+  "How this page was built" fold (`progress._fold`, classes `fold` and
+  `wide`).
+- progress.json format 2: each score holds `outputs` (strict, lenient,
+  produced, gold of the scored line, `build.twin.outputs`). A scored line
+  whose outputs are missing or not nested stops the build.
+- The script labels freshness and filters rows; `progress.SCRIPT_SHA256`
+  pins it. pages.yml is unchanged: `progressgate stale` reads the pill's
+  class list.
+- The gate `site-2`: the checks of site-1, then "no-JS reading", "card
+  layout" and "contrast" (`specfirst.progressgate` nojs, cards, contrast),
+  each on the checkout's page and on a page with scored rounds
+  (`progressgate.scored_repository`). `python -m specfirst.progressgate
+  demo OUT [BUILT_AT]` builds that page, for screenshots.
+- Contrast pairs live in `progressgate.PAIRS`: a new pairing of tokens in
+  the stylesheet needs a line there.

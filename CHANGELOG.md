@@ -26,7 +26,10 @@ first commit.
 - The decision catalog, its standard form, the compiler, and the house
   standard `open-default`, in three frozen versions.
 - The method registry with numbered semantics and test vectors, the
-  model-based methods and the repeated-measures model included.
+  model-based methods and the repeated-measures model included; the
+  survival methods (the Kaplan-Meier estimate, the log-rank test, the Cox
+  model with its ties as an option) and curve data compared as multisets
+  per time.
 - The study generator for a parallel-group design: SDTM checked with CDISC
   CORE, gold by construction, a twin, probes, and documents in standard and
   natural form.
@@ -35,21 +38,30 @@ first commit.
   of a run and leak proofs, and a kept dry run.
 - The reader through the public API: answers read back by slot type, a
   cache of answers with a replay that sends nothing, failures recorded and
-  never scored, and a cost ledger per round.
+  never scored, and a cost ledger per round. From read-3a the provenance
+  of every run and score line, repeats of fresh runs and their spread
+  (`specfirst run repeats`), and ADR-016's cap held for every repeat.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
 - For the shared machine: floors of free disk and memory for the heavy
   commands, the heavy lock taken by the gate, the build and the
   clean-clone script, and the scan of what a push sends (a pre-push hook
-  and a CI job).
+  and a CI job). The heavy lock has four slots, each with its own
+  processors, and a run of CDISC CORE holds a lock of its own (the
+  amendments of ADR-034). `python -m specfirst.resources cancel JOB`
+  stops a job of one's own checkout, and `specfirst doctor` names the
+  jobs that wait for a slot by hand.
 - For contributors and releases: the contributor guide, issue forms, code
   owners, the security policy, the lesson numbers check, `ci_fetchable`
   for sources, this changelog, and the engine manifest with
   `specfirst engines`.
 - The progress page (`specfirst progress`): one row per unit and table
   family with its newest scores, built from committed files and git only,
-  readable with scripts off, and its workflow for GitHub Pages.
+  readable with scripts off, and its workflow for GitHub Pages. From site-2
+  a dashboard: a card per row on a phone, light and dark themes, summary
+  tiles, the outputs of the newest rounds by class, filters, and
+  progress.json format 2 (ADR-040, amendment of site-2).
 
 ### Decision records
 
@@ -86,7 +98,12 @@ first commit.
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
+- ADR-038: Fresh runs, their provenance and their spread; the API reader in run.json (read-3a)
+- ADR-039: The round record: counts only, written once (read-1d)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
+- ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
+- ADR-045: Survival conventions in the method registry (issue #32)
 
 ### Standard versions frozen
 
@@ -105,9 +122,10 @@ docs/reports/:
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
-- read: `read-1a`, `read-2a`, `read-2b`, `read-2c`
+- read: `read-1a`, `read-2a`, `read-2b`, `read-2c`, `read-3a`
 - ops: `ops-1`
 - repo: `repo-1`
+- methods: `issue-32`
 
 ### Schema versions
 

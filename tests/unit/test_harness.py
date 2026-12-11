@@ -314,6 +314,38 @@ def test_arm_s_and_arm_c_run_through_the_harness(root, kit_dir, scratch):
     assert asked == listed
 
 
+def test_under_a_cap_a_charged_run_is_never_written_over(root, kit_dir, scratch):
+    """Review of read-3a, K4: under a cap a folder that holds a charged run of arm R is
+    never removed (its cost would be lost to the cap); a run over the cap is refused
+    before anything is written; a run under it gets what is left of it."""
+    keys = tasks.build(root, kit_dir, scratch / "tasks").keys
+    plan = gate.stub_plan(kit_dir, keys, scratch / "stub-cap")
+    runs_dir = scratch / "runs-cap"
+    shutil.rmtree(runs_dir, ignore_errors=True)
+    given = {"reader": adapter.stub_reader(), "env": {"SPECFIRST_STUB_PLAN": str(plan)}}
+    made = runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=5.0, repeat=1,
+                    **given)
+    assert runs.charged(made.folder) is None  # a stub's plan: no model, nothing charged
+    # Planted: the record of a model's fresh run of USD 2 in that folder.
+    planted = {**made.record, "provenance": record.provenance("fresh"),
+               "reader": {**made.record["reader"], "adapter": "claude-code"},
+               "cost": {**made.record["cost"], "usd": 2.0}}
+    (made.folder / runs.RUN_JSON).write_text(json.dumps(planted), encoding="utf-8")
+    assert runs.spent(runs_dir) == (2.0, 2.0, 1)
+    with pytest.raises(runs.RunError, match="never written over"):
+        runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=10.0, repeat=1, **given)
+    assert runs.charged(made.folder) == 2.0
+    second = runs_dir / (made.folder.name[:-1] + "2")
+    with pytest.raises(runs.RunError, match="would pass the cap of USD 5.90"):
+        runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=5.9, repeat=2, **given)
+    assert not second.exists()
+    made = runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=6.5, repeat=2,
+                    **given)
+    assert made.folder == second
+    assert made.record["budget"]["usd"] == min(record.BUDGETS["R"].usd, 4.5)
+    shutil.rmtree(runs_dir, ignore_errors=True)
+
+
 def test_arm_r_with_the_stub_reader_and_its_kept_run(root, kit_dir, scratch):
     seed = genkits.kit_seed(SEED, NUMBER)
     keys = tasks.build(root, kit_dir, scratch / "tasks").keys
@@ -995,6 +1027,12 @@ def test_the_trace_finds_a_step_that_opens_what_is_sealed(root, kit_dir, scratch
     assert any("problems" in line for line in runs.lines(made))
     # Known before the reader starts: no reader started (review of read-2b, N5).
     assert made.record["end"]["message"].startswith("refused before the reader started")
+    # The same with a model as the reader: none started, so no answer is fresh, and the
+    # run has no score (review of read-3a, K3).
+    made = runs.run(root, kit_dir, "R", scratch / "tasks", scratch / "runs",
+                    reader=adapter.Reader(("no-such-reader",), "claude-test"), name="R-leaky")
+    assert made.record["provenance"] == record.provenance("none")
+    assert runs.no_score(made.record).startswith("sealed: ")
 
 
 def test_gold_has_no_influence_on_a_task(root, kit_dir, scratch, tmp_path):

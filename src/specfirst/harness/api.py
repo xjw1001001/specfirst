@@ -16,7 +16,11 @@ ask about is recorded as `asked`.
 A run that did not give a record for every answer of its reply, read back, is a
 failure with a kind, never an empty or a partial output:
 
-    schema_limits, cache_miss, no_key                    nothing was sent
+    schema_limits, cache_miss, no_key, no_time           nothing was sent
+    sealed, task_folder                                  nothing was sent: the build of
+                                                         the task opened what it may not,
+                                                         or its folder holds what a
+                                                         reader may not get (ADR-031)
     rate_limited, overloaded, api_error, connection      after the last retry
     spend_limit, invalid_request, authentication, billing, permission, not_found,
     request_too_large, http_error                        not retried
@@ -24,18 +28,27 @@ failure with a kind, never an empty or a partial output:
     invalid_output                                       the answer's text is no reply,
                                                          holds no decision or an answer
                                                          that cannot be read back, or its
-                                                         output files fail their check
+                                                         output files hold a second record
+                                                         of a key or a key the task does
+                                                         not ask (decision 15: any other
+                                                         problem of theirs is recorded,
+                                                         and the run is scored)
+    canary                                               the answer or the output files
+                                                         hold a canary of the kit
+                                                         (ADR-010, decision 5)
 
 A failed run is never scored: the scorer would put the house default in the place of
 every decision it lacks. The full error is in the record. Nothing falls back on its
 own: `Policy.fallback` `free_text` allows one more request without the schema after
 an HTTP 400 on the request with it, and the run is then labelled `free_text_fallback`.
 
-    <runs>/<name>/api.json          the record of the run: the fields of run.json, and at
-                                    the top level `api`, `provenance`, `failure`,
-                                    `fallback_after`, `calls`, `usd_recorded`, `answers`
-                                    (they move into run.json with record version 2;
-                                    until then `specfirst run score` reads no API run)
+    <runs>/<name>/run.json          the record of the run, record version 2 as every
+                                    run of the harness (unit hashes, core, machine,
+                                    inputs and trace, canary scan; ADR-038), and at the
+                                    top level `api`, `provenance`, `failure`,
+                                    `fallback_after`, `calls`, `usd_recorded`, `answers`;
+                                    `specfirst run score` reads it as any run
+    <runs>/<name>/oracle/asks.jsonl an answer `asked`, logged as an ask of arm C
     <runs>/<name>/transcript.jsonl  one event per request, attempt and response, and a
                                     `result` event of the CLI's shape for the cost
     <runs>/<name>/answers.json      what the read-back noted and what it could not read
@@ -62,8 +75,9 @@ from specfirst.compile import catalog as catalogs
 from specfirst.compile.catalog import Catalog
 from specfirst.compile.slots import render_value
 from specfirst.gen import kits as genkits
-from specfirst.harness import adapter, answers, outputs, record
+from specfirst.harness import adapter, answers, canary, oracle, outputs, record, runs, trace
 from specfirst.harness import task as tasks
+from specfirst.harness import units as unit_hashes
 from specfirst.machine.canonical import content_hash, json_text, sha256_file
 
 ADAPTER = "api-1"  # a change of the prompt, the parameters or the read of an answer: a new one
@@ -72,21 +86,25 @@ URL = "https://api.anthropic.com/v1/messages"
 KEY_VARIABLE = "ANTHROPIC_API_KEY"
 MAX_TOKENS = 16000
 EFFORT = "high"  # set, not left to the model's default
-TIMEOUT = 600  # seconds, one HTTP request
+# Seconds, one HTTP request. urllib's timeout bounds each operation on the socket: the
+# connection, the wait for the first byte of the answer, each read of its body. Without
+# streaming the API sends nothing until its answer is whole, so the wait for the first
+# byte is the time of the request; the reads of the body after it are short.
+TIMEOUT = 600
+FLOOR_SECONDS = 60.0  # no request is sent with less of the time budget of its run left
 RETRIES = 5
 BACKOFF = (1.0, 2.0, 4.0, 8.0, 16.0)  # seconds before retry 1 to 5; `retry-after` may ask more
 MODES = ("replay", "live")
 FALLBACKS = ("none", "free_text")
 SCHEMA, FREE_TEXT = "schema", "free_text_fallback"
-RECORD = 1  # the version of api.json
 CACHE = 1  # the version of a cache entry
-RUN_JSON = "api.json"
+RUN_JSON = runs.RUN_JSON  # record version 2 (ADR-031), as every run of the harness
 ANSWERS_JSON = "answers.json"
 WORKSPACE = "workspace"
 PLANTED_ID = "msg_planted"  # the `id` of a planted response: never one of the API's
 
 RETRIED = ("rate_limited", "overloaded", "api_error", "connection")
-NOT_SENT = ("schema_limits", "cache_miss", "no_key")
+NOT_SENT = ("schema_limits", "cache_miss", "no_key", "no_time")
 BY_STATUS = {400: "invalid_request", 401: "authentication", 402: "billing", 403: "permission",
              404: "not_found", 413: "request_too_large"}
 BY_STOP = {"end_turn": "ok", "refusal": "refusal", "max_tokens": "max_tokens"}
@@ -498,7 +516,7 @@ class Called:
     request: Request
     response: dict | None = None
     failure: dict | None = None
-    provenance: str = "none"  # fresh | replayed | none
+    provenance: str = "none"  # fresh | stored (from the cache) | none
     attempts: int = 0  # HTTP requests sent
     retries: int = 0
     events: list[dict] = field(default_factory=list)
@@ -546,9 +564,9 @@ def call(request: Request, cache: Cache, mode: str, transport: Transport | None 
     held = cache.get(request)
     if held is not None:
         kind, _ = classify(Reply(200, json_text(held)))
-        made.response, made.provenance = held, "replayed"
+        made.response, made.provenance = held, "stored"
         made.failure = _stop_failure(kind, held, 0, [])
-        made.events.append({"type": "response", "provenance": "replayed", "kind": kind,
+        made.events.append({"type": "response", "provenance": "stored", "kind": kind,
                             "message": held})
         return made
     if mode == "replay":
@@ -562,6 +580,14 @@ def call(request: Request, cache: Cache, mode: str, transport: Transport | None 
     waits: list[float | None] = []
     while True:
         left = None if deadline is None else deadline - clock()
+        if left is not None and left < FLOOR_SECONDS and made.attempts == 0:
+            # A request sent with seconds left may time out while the API still makes,
+            # and bills, its answer, which the run would then record as costing nothing
+            # (the second review of read-2c, G3).
+            made.failure = _failure("no_time", error=(
+                f"{max(left, 0.0):g} s of the time budget of the run are left, under the "
+                f"floor of {FLOOR_SECONDS:g} s for a request: nothing sent"))
+            return made
         if left is None:
             reply = transport(request.body)
         else:
@@ -581,9 +607,10 @@ def call(request: Request, cache: Cache, mode: str, transport: Transport | None 
             event["stopped"] = "the last retry"
             break
         wait = max(BACKOFF[made.retries], asked or 0.0)
-        if deadline is not None and clock() + wait >= deadline:
-            event["stopped"] = (f"a wait of {wait:g} s would leave no time of the time budget "
-                                f"of the run ({deadline - clock():g} s left)")
+        if deadline is not None and clock() + wait + FLOOR_SECONDS > deadline:
+            event["stopped"] = (f"a wait of {wait:g} s would leave less than the floor of "
+                                f"{FLOOR_SECONDS:g} s of the time budget of the run for the "
+                                f"next request ({deadline - clock():g} s left)")
             break
         event["wait"] = wait
         sleep(wait)
@@ -678,10 +705,7 @@ def answer(task: tasks.Task, catalog: Catalog, cache: Cache, mode: str,
     deadline = None if seconds is None else clock() + seconds
     docs = [doc for doc, path in tasks.DOCUMENTS.items() if (task.folder / path).is_file()]
     schema = answers.reply_schema(catalog, task.keys, docs)
-    block = {"adapter_version": ADAPTER, "anthropic_version": API_VERSION,
-             "answer_schema_sha256": answers.schema_sha256(schema), "request_sha256": [],
-             "fallback": policy.fallback, "answer_mode": SCHEMA, "effort": EFFORT,
-             "max_tokens": MAX_TOKENS, "model_fallback": "none", "bound_usd": None}
+    block = {**_block(policy), "answer_schema_sha256": answers.schema_sha256(schema)}
     limits = answers.schema_problems(schema)
     if limits:
         return [], None, _failure("schema_limits", error=limits), block
@@ -723,11 +747,29 @@ def answer(task: tasks.Task, catalog: Catalog, cache: Cache, mode: str,
     return called, read, None, block
 
 
+def _block(policy: Policy) -> dict:
+    """The `api` block of a record before a request is made."""
+    return {"adapter_version": ADAPTER, "anthropic_version": API_VERSION,
+            "answer_schema_sha256": None, "request_sha256": [], "fallback": policy.fallback,
+            "answer_mode": SCHEMA, "effort": EFFORT, "max_tokens": MAX_TOKENS,
+            "model_fallback": "none", "bound_usd": None}
+
+
+QUESTION = "What does the study decide for {entry}?"  # arm C's question (runs._control)
+
+
+def questions_of(read: answers.ReplyRead) -> list[dict]:
+    """The question of each `asked` answer: the reader cannot ask, so the harness asks
+    for it, in its fixed words, and logs the ask (ADR-038, decision 3)."""
+    return [{"decision": item["id"], "question": QUESTION.format(entry=item["id"]),
+             "unit": item["unit"]} for item in read.records if item.get("status") == "asked"]
+
+
 def out_files(read: answers.ReplyRead) -> dict[str, bytes]:
     """The output files of a reply read back, by name: a function of the reply alone, so
-    a replay gives them byte for byte. The API reader asks nothing: no question."""
+    a replay gives them byte for byte. The questions are those of its `asked` answers."""
     found = {"decisions.jsonl": read.records, "unmapped.jsonl": read.unmapped,
-             "questions.jsonl": []}
+             "questions.jsonl": questions_of(read)}
     return {name: "".join(json_text(line) + "\n" for line in lines).encode("ascii")
             for name, lines in found.items()}
 
@@ -742,17 +784,26 @@ def replayed_files(response: dict, catalog: Catalog, docs: Iterable[str]) -> dic
 
 
 def preview(root: Path, kit_dir: Path, tasks_dir: Path, cache: Cache, stage: str = "C",
-            condition: str = "notes", model: str = record.MODEL, repeat: int = 0) -> dict:
+            condition: str = "notes", model: str = record.MODEL, repeat: int = 0,
+            fallback: str | None = None) -> dict:
     """The request of a run before it starts: its key, whether the cache holds its answer,
-    and the bound of what it costs."""
+    and the bound of what it costs. With the fallback `free_text` the bound is the larger
+    of the request's and the fallback's (the schema in the text: a larger body), which is
+    sent after an HTTP 400 that costs nothing (review of read-3a, K5)."""
     manifest = genkits.read_manifest(kit_dir)
     catalog = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
     task = tasks.build(root, kit_dir, tasks_dir, stage, condition)
     docs = [doc for doc, path in tasks.DOCUMENTS.items() if (task.folder / path).is_file()]
     request = build_request(task.folder, catalog, task.keys,
                             answers.reply_schema(catalog, task.keys, docs), model, repeat)
+    bound = bound_usd(request)
+    if fallback == "free_text":
+        second = bound_usd(build_request(task.folder, catalog, task.keys, answers.reply_schema(
+            catalog, task.keys, docs), model, repeat, FREE_TEXT))
+        known = [value for value in (bound, second) if value is not None]
+        bound = max(known) if known else None
     return {"key": request.key, "cached": cache.get(request) is not None,
-            "bound_usd": bound_usd(request), "bytes": request.size, "task": task.id}
+            "bound_usd": bound, "bytes": request.size, "task": task.id}
 
 
 def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache,
@@ -761,9 +812,12 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
         transport: Transport | None = None, budget: record.Budget | None = None,
         env: dict[str, str] | None = None, name: str | None = None,
         sleep: Callable[[float], None] = time.sleep,
-        clock: Callable[[], float] = time.monotonic) -> ApiRun:
-    """Run the API reader on a kit: build the task, answer it from the cache or the API,
-    read the reply back, check the output files and write the record."""
+        clock: Callable[[], float] = time.monotonic, seed: str | None = None,
+        seed_file: Path | None = None) -> ApiRun:
+    """Run the API reader on a kit: build the task, hold what its build opened and the
+    task folder to what a reader may get, answer it from the cache or the API, read the
+    reply back, check and scan the output files and write the record (run.json, record
+    version 2; ADR-038)."""
     if mode not in MODES:
         raise ApiError(f"a mode is one of {', '.join(MODES)}, not '{mode}'")
     for folder in (tasks_dir, runs_dir, kit_dir):
@@ -776,42 +830,100 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
     policy = policy or Policy()
     budget = budget or record.BUDGETS["R"]
     manifest = genkits.read_manifest(kit_dir)
+    if seed is not None and genkits.seed_sha256(seed) != manifest.get("seed_sha256"):
+        raise ApiError("the seed given is not the seed of the kit (its SHA-256 differs)")
     catalog = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
-    task = tasks.build(root, kit_dir, tasks_dir, stage, condition)
-    run_dir = runs_dir / (name or f"A-{task.id}-{repeat}")
-    shutil.rmtree(run_dir, ignore_errors=True)
-    run_dir.mkdir(parents=True)
+    # Everything before the request is recorded: what it opens and lists is held against
+    # what a task may be built from (specfirst.harness.trace; ADR-031, decision 11).
+    with trace.recording() as events:
+        task = tasks.build(root, kit_dir, tasks_dir, stage, condition, tasks.DOCS)
+        run_dir = runs_dir / (name or f"A-{task.id}-{repeat}")
+        shutil.rmtree(run_dir, ignore_errors=True)
+        run_dir.mkdir(parents=True)
+        kit_sha = sha256_file(kit_dir / genkits.MANIFEST)
+        oracle.write_oracle(kit_dir, run_dir, canary.planted(kit_sha, oracle.ORACLE))
+        (run_dir / runs.TASK_JSON).write_text(json.dumps({
+            "id": task.id, "stage": stage, "condition": condition,
+            "inputs": task.inputs_record, "units": list(task.units),
+            "keys": [list(key) for key in task.keys], "manifest": task.manifest}, indent=1,
+            sort_keys=True) + "\n", encoding="ascii", newline="\n")
+        texts = runs.task_texts(task)
+        documents = outputs.task_documents(task.folder)
+    opened = trace.examine(
+        events, kit_dir, {path for path in task.taken if path.startswith("gold/")}
+        | {trace.ORACLE}, {"seed": seed_file.resolve().parent} if seed_file else None,
+        apart=(run_dir, tasks_dir))
+    folder_problems = tasks.problems(task.folder, kit_dir, stage, tasks.DOCS)
+    hashes = unit_hashes.hashes(root, task.units, *unit_hashes.kit_pair(root, manifest))
     if mode == "live" and transport is None:
         key = (env if env is not None else os.environ).get(KEY_VARIABLE)
         transport = http(key) if key else None
     started = time.monotonic()
-    called, read, failure, block = answer(task, catalog, cache, mode, transport, model, repeat,
-                                          policy, sleep, clock, float(budget.seconds))
+    if opened["problems"]:
+        # Known before anything is sent: nothing is sent, nothing is spent (ADR-031).
+        called, read, block = [], None, _block(policy)
+        failure = _failure("sealed", error=opened["problems"])
+    elif folder_problems:
+        called, read, block = [], None, _block(policy)
+        failure = _failure("task_folder", error=folder_problems)
+    else:
+        called, read, failure, block = answer(task, catalog, cache, mode, transport, model,
+                                              repeat, policy, sleep, clock,
+                                              float(budget.seconds))
     wall = time.monotonic() - started
     out = run_dir / WORKSPACE / tasks.OUT
     invalid: list[str] = []
     if failure is None and read is not None:
         out.mkdir(parents=True)
-        for file, data in out_files(read).items():
+        files = out_files(read)
+        for file, data in files.items():
             (out / file).write_bytes(data)
-        invalid = outputs.problems(out, catalog, task.keys,
-                                   outputs.task_documents(task.folder), [])
-        if invalid:  # output files the harness refuses are no output: never scored
+        for line in questions_of(read):
+            # The reader cannot ask: an `asked` answer is logged as an ask, as arm C logs
+            # one, and the scorer reads the log (its question is in out/questions.jsonl).
+            oracle.ask(catalog, run_dir, run_dir / WORKSPACE, line["decision"],
+                       line["question"], line["unit"], write_question=False)
+        invalid = outputs.problems(out, catalog, task.keys, documents,
+                                   oracle.read_asks(run_dir))
+        void = outputs.key_problems(out, task.keys)
+        if void:
+            # A second record of a key, or a key the task does not ask, changes which
+            # decisions the scorer reads: no output, never scored. Any other problem (an
+            # anchor the document lacks, a record the record schema refuses) leaves the
+            # run scored, as a run of the CLI reader is (ADR-037, decision 15).
             shutil.rmtree(out)
-            failure = _failure("invalid_output", status=200, error=invalid,
+            failure = _failure("invalid_output", status=200, error=void,
                                stop_reason=(called[-1].response or {}).get("stop_reason"),
                                attempts=called[-1].attempts)
     usage, answered = _usage(called)
-    provenance = called[-1].provenance if called else "none"
+    last = called[-1] if called else None
+    provenance = record.provenance(
+        last.provenance if last else "none",
+        last.request.key if last and last.provenance == "stored" else None)
+    events_out = [event for made in called for event in made.events]
+    transcript = run_dir / adapter.TRANSCRIPT
+    transcript.write_bytes("".join(json_text(event) + "\n" for event in events_out)
+                           .encode("ascii"))
+    # The canary scan of ADR-010, decision 5: the answer as the API gave it, and the
+    # output files. A hit voids the run, as a failure: the reader saw what it may not.
+    written = outputs.read(out, "decisions.jsonl") if out.is_dir() else []
+    canaries = runs.kit_canaries(root, kit_dir, texts, "R", kit_sha, seed, written, tasks.DOCS)
+    names = sorted(path.name for path in out.iterdir()) if out.is_dir() else []
+    hits = (canary.scan_transcript(canaries, transcript)
+            + canary.scan_files(canaries, out, names, "workspace:out"))
+    if hits and failure is None:
+        shutil.rmtree(out)
+        failure = _failure("canary", status=200, error=[hit.line() for hit in hits],
+                           stop_reason=(last.response or {}).get("stop_reason") if last else None,
+                           attempts=last.attempts if last else 0)
     result = {"type": "result", "subtype": "error" if failure else "success",
               "is_error": failure is not None, "num_turns": sum(m.attempts for m in called),
               "duration_ms": 0, "duration_api_ms": 0, "session_id": "api",
               "result": f"failed: {failure['kind']}" if failure else
               f"{len(read.records) if read else 0} records", "total_cost_usd": None,
               "usage": usage, "modelUsage": {}, "permission_denials": []}
-    events = [event for made in called for event in made.events] + [result]
-    (run_dir / adapter.TRANSCRIPT).write_bytes(
-        "".join(json_text(event) + "\n" for event in events).encode("ascii"))
+    with transcript.open("ab") as handle:
+        handle.write((json_text(result) + "\n").encode("ascii"))
     notes = {"decisions": read.decisions if read else 0,
              "records": len(read.records) if read else 0,
              "unreadable": (read.decisions - len(read.records)) if read else 0,
@@ -820,19 +932,20 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
         (json.dumps(notes, indent=1, sort_keys=True, ensure_ascii=True) + "\n").encode("ascii"))
     cost = record.cost(result, wall, answered or model)
     recorded = cost["usd"]
-    if provenance != "fresh":
-        cost["usd"] = 0.0  # a replayed answer costs nothing now
+    if provenance["source"] != "fresh":
+        cost["usd"] = 0.0  # an answer taken from the cache costs nothing now
     calls = {"live": sum(made.attempts for made in called),
-             "replayed": sum(1 for made in called if made.provenance == "replayed"),
+             "stored": sum(1 for made in called if made.provenance == "stored"),
              "retries": sum(made.retries for made in called)}
-    kit_sha = sha256_file(kit_dir / genkits.MANIFEST)
     first = called[0].failure if len(called) > 1 else None
+    asks = oracle.read_asks(run_dir)
     made = {
-        "api_record": RECORD,
+        "record": record.RECORD,
         "run": run_dir.name,
         "arm": "R",
         "stage": stage,
         "condition": condition,
+        "repeat": repeat,
         "task": {"id": task.id, "manifest_sha256": content_hash(task.manifest),
                  "units": list(task.units), "decisions": len(task.keys),
                  "knowledge": task.knowledge,
@@ -840,7 +953,13 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
                                if (task.folder / path).is_file()]},
         "kit": {"id": manifest["id"], "split": manifest["split"],
                 "generator": manifest["generator"], "kit_yaml_sha256": kit_sha,
+                "seed_checked": seed is not None,
                 "catalog": tasks.kit_catalog(root, manifest)},
+        "units": hashes["units"],
+        unit_hashes.CORE: hashes[unit_hashes.CORE],
+        unit_hashes.MACHINE: hashes[unit_hashes.MACHINE],
+        "inputs": {**task.inputs_record, "considered": tasks.counts(task.considered),
+                   "trace": opened},
         "reader": {"adapter": "api", "model": model,
                    "models_used": [answered] if answered else []},
         "budget": record.budget_dict(budget),
@@ -857,8 +976,13 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
         "answers": {key: notes[key] if isinstance(notes[key], int) else len(notes[key])
                     for key in ("decisions", "records", "unreadable", "notes", "problems")},
         "outputs": {file: _file_line(out / file) for file in tasks.OUTPUTS},
+        "asks": [{key: item.get(key) for key in ("decision", "unit", "answered")}
+                 for item in asks],
+        "task_problems": folder_problems,
         "valid": failure is None and not invalid,
         "problems": invalid,
+        "canary": {"count": len(canaries), "sources": canaries.sources(),
+                   "hits": [hit.line() for hit in hits]},
     }
     over = [] if failure else [
         f"{what}: {have} is over the budget of {limit}"
@@ -867,7 +991,8 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
     if cost["unpriced_models"]:
         over.append(f"no price for {', '.join(cost['unpriced_models'])}")
     made["over_budget"] = over
-    made["passed"] = bool(failure is None and not invalid and not notes["problems"] and not over)
+    made["passed"] = bool(failure is None and not invalid and not notes["problems"] and not over
+                          and not hits and not folder_problems and not opened["problems"])
     (run_dir / RUN_JSON).write_bytes(
         (json.dumps(made, indent=1, sort_keys=True, ensure_ascii=True) + "\n").encode("ascii"))
     return ApiRun(run_dir, made)
@@ -877,56 +1002,26 @@ def read_record(folder: Path) -> dict:
     return json.loads((folder / RUN_JSON).read_text(encoding="ascii"))
 
 
-def no_score(made: dict) -> str | None:
-    """Why a run has no score: it failed, or its record does not show every answer read
-    back into valid output files. A failed run is counted among the failures of its
-    round and holds its place in every count of runs; it is never scored as a run that
-    wrote no decision, or fewer than it answered, which would give it the score of the
-    house defaults in their place. The ledger counts a run scored exactly when this is
-    None (specfirst.harness.ledger.entry)."""
-    failed = made.get("failure")
-    if failed:
-        return (f"failed: {failed['kind']}: no score (a failed run is counted, never scored "
-                "as empty output)")
-    held = made.get("answers") or {}
-    if (not made.get("valid") or made.get("problems") or held.get("problems")
-            or held.get("unreadable") or not held.get("records")):
-        return ("not valid: no score (the record does not show every answer read back into "
-                "valid output files)")
-    return None
+# Why a run has no score (`runs.no_score`): it failed, or its record does not show every
+# answer read back. The ledger counts a run scored exactly when this is None.
+no_score = runs.no_score
 
 
 def score(root: Path, kit_dir: Path, folder: Path) -> list[str]:
-    """The score of an API run on its kit; a failed run has none."""
-    from specfirst.score import kit as kits
-    from specfirst.score import report, scorer
-    from specfirst.score.reading import unmapped_keys
-
-    made = read_record(folder)
-    refused = no_score(made)
-    if refused:
-        return [refused]
-    kit = kits.load(kit_dir)
-    machine = kits.machine_of(root, kit)
-    problems = kits.gold_problems(machine, kit)
-    if problems:
-        return [f"problem: {problem}" for problem in problems] + [
-            "the scorer's build of the gold decisions is not the gold of the kit: no score"]
-    out = folder / WORKSPACE / tasks.OUT
-    result = scorer.run(machine, kits.case(kit, machine.catalog, made["stage"]),
-                        outputs.read(out, "decisions.jsonl"), arm=made["arm"], asked=set(),
-                        unmapped=unmapped_keys(outputs.read(out, "unmapped.jsonl")))
-    return report.lines(result)
+    """The score of an API run on its kit, as any run of record version 2 is scored
+    (`runs.score`): a failed run has none; its asks logged, its provenance named."""
+    return runs.score(root, kit_dir, folder)
 
 
 def lines(made: ApiRun) -> list[str]:
     """What `specfirst run api` prints of a run."""
     rec = made.record
     api, calls = rec["api"], rec["calls"]
-    found = [f"run {rec['run']}: {api['mode']}, {rec['provenance']}, answer mode "
+    found = [f"run {rec['run']}: {api['mode']}, provenance "
+             f"{record.provenance_text(rec['provenance'])}, answer mode "
              f"{api['answer_mode']}, task {rec['task']['id']}",
              f"requests: {', '.join(api['request_sha256']) or 'none'}",
-             f"calls: {calls['live']} live, {calls['replayed']} replayed, "
+             f"calls: {calls['live']} live, {calls['stored']} stored, "
              f"{calls['retries']} retries; USD {rec['cost']['usd']:.2f} now, "
              f"{rec['usd_recorded']:.2f} recorded"]
     if rec["failure"]:

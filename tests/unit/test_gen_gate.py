@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from specfirst import cdisccore, cli, gates
+from specfirst import cdisccore, cli, gates, resources
 from specfirst.cdisccore import EXECUTION_ERROR, ISSUE, Finding
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import GENERATOR, command, gate, pgfix, present, study
@@ -225,6 +225,14 @@ def test_parallel_runs_of_core_stay_within_the_memory(monkeypatch):
     assert gate.core_workers(available_mb=0, processors=1) == 1
 
 
+def test_runs_of_core_are_counted_by_the_processors_of_the_slot(monkeypatch):
+    """Item 3 of the second amendment of ADR-034 (review H4): a gate in a slot runs on the
+    slot's 4 processors, so at most 2 runs of CORE, however many the machine has."""
+    monkeypatch.setattr(gate.os, "cpu_count", lambda: 32)
+    monkeypatch.setattr(gate.os, "sched_getaffinity", lambda pid: {4, 5, 6, 7}, raising=False)
+    assert gate.core_workers(available_mb=640000) == min(2, gate.MAX_WORKERS // cdisccore.POOL_SIZE)
+
+
 def test_a_planted_defect_counts_only_with_its_rule_dataset_and_subject(root, catalog, tmp_path,
                                                                         monkeypatch):
     """Lesson 36: a finding that merely lists the subject somewhere is not the planted one."""
@@ -320,6 +328,33 @@ def test_the_reports_of_core_outlive_the_scratch_folder(root, catalog, tmp_path,
     said.clear()
     gate.core_check(root, said.append, tmp_path, seeds)
     assert not any("are kept" in line for line in said)
+
+
+def test_the_core_step_holds_the_core_lock_while_core_runs(root, catalog, tmp_path, monkeypatch):
+    """The amendment of ADR-034: two gates in two slots never run CORE at once (lesson 32)."""
+    import os
+
+    seeds = ("unit-lock",)
+    gate.generate_all(root, tmp_path / "first", seeds)
+    core = resources.core_lock_file()
+    held: list[bool] = []
+
+    def fake(root_, folder, which):
+        held.append(resources.holding_ancestor(core) == os.getpid())
+        (folder / "core").mkdir(exist_ok=True)
+        return _counted(study.read_tables(folder, which))
+
+    def planted(*args):
+        held.append(resources.holding_ancestor(core) == os.getpid())
+        return True
+
+    monkeypatch.setattr(gate, "run_core", fake)
+    monkeypatch.setattr(gate, "planted_core_defects", planted)
+    said: list[str] = []
+    gate.core_check(root, said.append, tmp_path, seeds)
+    assert held == [True, True, True]  # the planted run and the two of the seed
+    assert resources.holding_ancestor(core) is None  # given back after the step
+    assert said[0] == f"CORE lock {core}: taken"
 
 
 # -- controlled terms ------------------------------------------------------------

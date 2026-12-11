@@ -38,7 +38,7 @@ from pathlib import Path
 import yaml
 
 import specfirst
-from specfirst import cdisccore
+from specfirst import cdisccore, resources
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import datasetjson, pgfix, present, probes, sdtm, study, terms
 from specfirst.gen import design as designs
@@ -370,7 +370,10 @@ def core_workers(available_mb: int | None = None, processors: int | None = None)
     if available_mb is None:
         available_mb = available_memory_mb()
     if processors is None:
-        processors = os.cpu_count() or 1
+        # The processors this process may run on: those of its slot of the heavy lock (item 3
+        # of the second amendment of ADR-034, review H4), not those of the machine.
+        processors = (len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity")
+                      else os.cpu_count() or 1)
     by_rule = MAX_WORKERS // cdisccore.POOL_SIZE
     by_memory = (available_mb // 2) // CORE_RUN_MEMORY_MB
     by_processors = processors // (2 * cdisccore.POOL_SIZE)
@@ -531,8 +534,20 @@ def core_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SEED
 
     The reports of CORE are copied to `keep`, whatever the check says: the
     scratch folder is removed after the gate, and a report is the evidence
-    for every line the check prints.
+    for every line the check prints. The step holds the lock of CORE around
+    all its runs: two gates in two slots of the heavy lock never run CORE at
+    once (the amendment of ADR-034, lesson 32).
     """
+    try:
+        with resources.core_lock("the CORE step of a gate", out):
+            return _core_check(root, out, folder, seeds, keep)
+    except resources.Refused as error:
+        out(str(error))
+        return False
+
+
+def _core_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...],
+                keep: Path | None) -> bool:
     catalog = catalogs.load(catalogs.default_dir(root))
     label = study.catalog_label(catalog)
     explained = load_explained()
