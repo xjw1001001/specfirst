@@ -23,6 +23,12 @@ first commit.
   specifications, two result engines (Python and R), the grids of the
   safety and efficacy tables that are built so far with their cell-level
   trace, and every difference from a reference classified.
+- The whole delivered output compared with the CSR (issues #43 and #39):
+  titles, column labels, the population line and footnotes under the
+  frozen catalogue of accepted text differences (`accepted@1`), every
+  word of a CSR page held to one field of its parsed grid, and a record of
+  each reference by hash with append-only sign-offs by role and a class of
+  its own for a reference made by a method the registry does not hold.
 - The decision catalog, its standard form, the compiler, and the house
   standard `open-default`, in three frozen versions.
 - The method registry with numbered semantics and test vectors, the
@@ -101,6 +107,7 @@ first commit.
 - ADR-029: Version 4 of the standard: a review state, the subjects of ADSL, known ambiguous wording, design features by definition
 - ADR-030: What reads version 4: a build that refuses unreviewed decisions, two scores, one review list, a reader that asks, the stated design of a kit
 - ADR-031: Run record version 2: the hash of a unit, the input set of a run, and leak proofs that do not rely on the reader
+- ADR-032: The whole delivered output is compared; a reference has a record, sign-offs and a cause for another method (issues #43 and #39, items 1, 2 and 4)
 - ADR-034: Resource gates in code, a scan of what a push sends, a bounded end of the clean-clone script (issues #49 and #54, review finding N1 of clone-cleanup)
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
@@ -117,6 +124,7 @@ first commit.
 - `catalog@1` and `open-default@1`, 2026-11-17.
 - `catalog@2` and `open-default@2`, 2026-11-21.
 - `catalog@3` and `open-default@3`, 2026-12-05.
+- `accepted@1`, the catalogue of accepted text differences, 2026-12-07.
 
 ### Gates passed
 
@@ -125,7 +133,7 @@ docs/reports/:
 
 - base: `base-0`
 - real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
-  `issue-29`, `issue-31`
+  `issue-29`, `issue-31`, `issue-43`, `issue-39`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`, `catalog-4a`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
