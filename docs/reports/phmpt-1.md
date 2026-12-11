@@ -253,8 +253,10 @@ build/kits/mrna-1273-p201-d57/gold/reference/programs/; each is cited by
 file and line (the gold quotes names only, ADR-047, decision 6). The
 missing alternative is a record `ph.<slug>` of standard/BACKLOG.yaml. The
 counts, each with the command that prints it, are in the next section;
-they are on the rows both sides hold (ADVS by USUBJID, PARAMCD and VSSEQ,
-38439 records) and name no subject. "ADVS entry n" is the n-th entry of
+they are on the rows both sides hold (ADSL 600, ADAE 301, ADVS by
+USUBJID, PARAMCD and VSSEQ, 38439), except SME-88's groups, which take
+every record of ours with an analysis visit and a value, and they name
+no subject. "ADVS entry n" is the n-th entry of
 ADVS in gold/exceptions.yaml, from 0.
 
 ### SME-86 `bds.timepoint.handling`: one baseline by parameter, analysis by time point
@@ -381,7 +383,9 @@ ADVS in gold/exceptions.yaml, from 0.
 
 The counts of the five points, from the gate's run on the clean clone of
 `4bff4f2`: the test `ours-stated` prints them (lines `SME-<n>:`, on the
-rows both sides hold; function `sme_numbers` of
+rows both sides hold, ADSL 600, ADAE 301 and ADVS 38439, except SME-88's
+groups, which take every record of ours with an analysis visit and a
+value; function `sme_numbers` of
 tests/phmpt/test_reproduce_phmpt.py), and the check "reproduce" prints
 the entries that explain the cells. No line names a subject.
 
