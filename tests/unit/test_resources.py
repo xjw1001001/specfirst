@@ -721,10 +721,10 @@ def test_a_planted_memory_is_read_and_named(machine, slots, tmp_path, monkeypatc
     Every message that gives memory says where it came from; slot 1 reads it too.
     """
     planted = tmp_path / "planted-meminfo"
-    planted.write_text("MemTotal: 2000000 kB\nMemAvailable: 3000000 kB\n", encoding="ascii")
+    planted.write_text("MemTotal: 4000000 kB\nMemAvailable: 3000000 kB\n", encoding="ascii")
     monkeypatch.setenv("SPECFIRST_MEMINFO", str(planted))
     assert resources.memory_source() == (planted, " (SPECFIRST_MEMINFO)")
-    assert resources.available_memory() == 3000000 * 1024  # not the 15.4 GB of the machine
+    assert resources.available_memory() == 3000000 * 1024  # not the 15.8 GB of `machine`
     assert resources.require("core")[-1] == ("3.1 GB of memory available (SPECFIRST_MEMINFO), "
                                              "floor 2 GB")
     monkeypatch.setenv("SPECFIRST_FLOORS", "core.memory=4")
@@ -746,21 +746,31 @@ def test_a_planted_memory_is_read_and_named(machine, slots, tmp_path, monkeypatc
         f"heavy lock {slots[1]}: free, but 3.1 GB of memory available (SPECFIRST_MEMINFO), "
         "6 GB needed with the reserve of 4 GB of slot 1 (SPECFIRST_SLOT_RESERVE); "
         "waiting for slot 0")
+    said: list[str] = []  # a slot taken says so too: `hold` prints no other line (L2, pass 6)
+    with resources.heavy("planted", said.append) as held:
+        assert held.slot == 0
+    assert said == [f"heavy lock {slots[0]}: taken (slot 0, memory from {planted} "
+                    "(SPECFIRST_MEMINFO))"]
     monkeypatch.delenv("SPECFIRST_MEMINFO")
     assert resources.memory_source() == (machine.meminfo, "")
     assert resources.require("core")[-1] == "15.8 GB of memory available, floor 2 GB"
 
 
-@pytest.mark.parametrize("text", [None, "MemTotal: 2000000 kB\n"])
+@pytest.mark.parametrize(("content", "reason"), [
+    (None, "cannot read {}: No such file or directory"),
+    (b"MemTotal: 2000000 kB\nMemAvailable: 3000 MB\n", "{} has no line 'MemAvailable: <n> kB'"),
+    # A byte order mark, as PowerShell writes a file (L1 of review pass 6).
+    (bytes([0xEF, 0xBB, 0xBF]) + b"MemAvailable: 3000000 kB\n", "{} is not ASCII text"),
+], ids=["missing", "no-kB-line", "not-ascii"])
 def test_a_planted_memory_that_gives_no_number_refuses_the_job_at_once(machine, slots,
-                                                                       monkeypatch, text):
+                                                                       monkeypatch, content,
+                                                                       reason):
     """Not the memory of the machine instead, nor no check of memory; doctor says why."""
     planted = machine.tmp / "planted-meminfo"
-    if text is not None:
-        planted.write_text(text, encoding="ascii")
+    if content is not None:
+        planted.write_bytes(content)
     monkeypatch.setenv("SPECFIRST_MEMINFO", str(planted))
-    why = (f"SPECFIRST_MEMINFO: cannot read {planted}: No such file or directory" if text is None
-           else f"SPECFIRST_MEMINFO: {planted} has no line MemAvailable")
+    why = "SPECFIRST_MEMINFO: " + reason.format(planted)
     with pytest.raises(Refused) as refused:
         resources.require("core")
     assert str(refused.value) == why

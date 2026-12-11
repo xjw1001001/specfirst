@@ -169,9 +169,13 @@ def available_memory() -> int | None:
     except OSError as error:
         if note:
             raise Refused(f"SPECFIRST_MEMINFO: cannot read {path}: {error.strerror}") from None
+    except UnicodeDecodeError:
+        if note:
+            raise Refused(f"SPECFIRST_MEMINFO: {path} is not ASCII text") from None
+        raise
     else:
         if note and found is None:
-            raise Refused(f"SPECFIRST_MEMINFO: {path} has no line MemAvailable")
+            raise Refused(f"SPECFIRST_MEMINFO: {path} has no line 'MemAvailable: <n> kB'")
         return found
     if sys.platform == "darwin":  # pragma: no cover (not run on macOS here)
         try:
@@ -912,8 +916,10 @@ def acquire(
     _write_holder(locks[slot], holder, job, checkout)
     before = os.sched_getaffinity(0) if pid is None and hasattr(os, "sched_getaffinity") else None
     cpus = _pin(slot, 0 if pid is None else pid)
+    planted, note = memory_source()
     parts = ([f"slot {slot}"] if len(locks) > 1 else []) + (
-        [f"processors {_cpus_label(cpus)}"] if cpus else [])
+        [f"processors {_cpus_label(cpus)}"] if cpus else []) + (
+        [f"memory from {planted}{note}"] if note else [])  # a variable left set shows
     where = f" ({', '.join(parts)})" if parts else ""
     after = f" after {_span(waited)}" if waited is not None else ""
     out(f"heavy lock {locks[slot]}: taken{after}{where}")

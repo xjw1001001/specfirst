@@ -363,6 +363,15 @@ planted "doctor fails on a planted memory that gives no number (K2)" \
   src/specfirst/resources.py $'    except Refused as error:  # doctor never fails on the numbers\n' \
   $'    except OSError as error:  # doctor never fails on the numbers\n' \
   "$K2_NONE"
+# Review pass 6: L1 (a file that is not ASCII) and L2 (`hold` names a planted memory).
+planted "a planted memory file that is not ASCII crashes the job and doctor (L1 of pass 6)" \
+  src/specfirst/resources.py $'    except UnicodeDecodeError:\n        if note:\n' \
+  $'    except UnicodeDecodeError:\n        if False:\n' \
+  "$K2_NONE"
+planted "a slot taken does not say the memory was planted (L2 of pass 6)" \
+  src/specfirst/resources.py $'        [f"memory from {planted}{note}"] if note else [])' \
+  $'        [] if note else [])' \
+  "$K2_READ"
 
 echo
 echo "planted defects not caught: $not_caught"
