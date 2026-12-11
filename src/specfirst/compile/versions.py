@@ -9,8 +9,8 @@ answer that froze it, and, when frozen, the git tree hash of its folder:
 
 A catalog version names the schema of its decision records (`record`,
 ADR-024, decision 1): `decision-record` (version 0) for `catalog@1` and
-`catalog@2`, `decision-record.v1` from `catalog@3`; a house takes its
-catalog's (`record_schema`).
+`catalog@2`, `decision-record.v1` for `catalog@3`, `decision-record.v2` from
+`catalog@4` (ADR-029); a house takes its catalog's (`record_schema`).
 
 A label names a version: `catalog@2`, `open-default@2`. Every loader takes a
 label; without one it takes the default pair below, the pair the slice of
@@ -45,8 +45,9 @@ VERSIONS = "standard/versions.yaml"
 DEFAULT_CATALOG = "catalog@3"
 DEFAULT_HOUSE = "open-default@3"
 STATUSES = ("draft", "frozen")
-# The schemas of a decision record a catalog version may name (ADR-024, decision 1).
-RECORD_SCHEMAS = ("decision-record", "decision-record.v1")
+# The schemas of a decision record a catalog version may name (ADR-024, decision 1;
+# ADR-029, decision 2: version 2 from `catalog@4`).
+RECORD_SCHEMAS = ("decision-record", "decision-record.v1", "decision-record.v2")
 # The tree of every frozen version, pinned here as well as in versions.yaml, so that
 # a frozen folder changed together with its line of versions.yaml still fails (review
 # of catalog-2a, F1). A freeze adds its line; nothing else changes one.

@@ -308,10 +308,16 @@ citations:
 binds: ["adam:ADAE.TRTEMFL"]    # filled by the compiler; also layout:<unit>/<part>
 identifiable: separated         # filled by the machine, never by the agent
 separation: separated           # filled by the machine: the class of ADR-019 (4.7)
+review:                         # version 2 only: the value's review for this study
+  state: confirmed              # proposed | confirmed | rejected; none: proposed
+  by: study-statistician        # a role of the catalog, never a person's name
+  point: SME-35                 # optional: the point of the review list
 ```
 
-This is version 1 of the record (standard/schemas/decision-record.v1.schema.json,
-ADR-024), the record of `catalog@3`; standard/versions.yaml names the
+This is version 2 of the record (standard/schemas/decision-record.v2.schema.json,
+ADR-029), the record of `catalog@4`; version 1
+(standard/schemas/decision-record.v1.schema.json, ADR-024), the record of
+`catalog@3`, is the same without `review`. standard/versions.yaml names the
 record schema of each catalog version. Version 0, with one field `class` in
 place of `source` and `scoring`, stays for the records of `catalog@1` and
 `catalog@2`. Status and source are tied: `default` comes from
@@ -324,7 +330,12 @@ the `evidence` of the reference. `evidence` points into the reference (the
 CSR, the reference ADaM); it is never a reader's input, so it is not a
 citation. An optional `scope` (parameters or an output) is reserved, and
 no version compiles it yet. The record check holds `statement` equal to
-the rendering of `value`.
+the rendering of `value`. In version 2 a record without `review` is
+proposed: nobody in the role that decides has accepted the value for this
+study. A reader never writes the field; a person of the role confirms or
+rejects the value, a rejected record is never compiled, and each change is
+a line of `decisions.log.jsonl` (section 7.6). The roles are listed in
+`catalog.yaml`.
 
 ### 4.4 Standard form
 
@@ -338,6 +349,12 @@ is the list of statements for its decisions, grouped by unit.
 - It is unambiguous: a parser maps any standard-form statement back to its
   decision without a model. Decisions to statements to decisions is an exact
   round trip.
+
+From `catalog@4` an entry may list wording that documents use with two or
+more known readings (ADR-029). For each such wording the standard form has
+one sentence without slots that says the study is asked which reading
+holds; the parser maps it back to the entry and the wording, and the answer
+is a person's.
 
 ### 4.5 Decision classes
 
@@ -442,6 +459,7 @@ alternatives:
     statement: "Baseline is the mean of all values before the first dose."
 house_default: last_before_first_dose          # null: ask a person when the documents are silent
 # From catalog@2 the line above is a field of the house's defaults.yaml, not of the entry (ADR-020)
+# From catalog@4 an entry may list `ambiguous` wording: its readings, their sources, the sentence that asks (ADR-029)
 compile: templates/adam/bds_baseline.yaml.j2   # one yamaa fragment per alternative
 phrasings: phrasings/bds_baseline.yaml         # natural variants the generator may use
 reading: knowledge/bds_baseline.md             # where documents state it, synonyms, traps
@@ -467,11 +485,16 @@ sources:
 4. Silence. When the documents do not state a decision, use the house
    default and cite the house standard. If the entry has no default, ask a
    person. Never guess. Asking too much and asking too little both cost
-   points.
+   points. A document that states a decision in a wording the entry lists
+   as ambiguous is not silent, so the house default does not apply: a
+   person is asked, unless something else in the documents settles the
+   reading (ADR-029).
 5. Every alternative has a public source, a set of phrasings and at least
    one probe that separates it from each sibling.
 6. `applies_when` is a predicate over design features (section 6.2). The
-   design decides which questions exist.
+   design decides which questions exist. A design feature is what the
+   design section of the protocol states, and a kit cites it there; it is
+   never derived from records (ADR-029, ADR-030).
 7. Output inclusion is a decision too: which table families a study needs
    and in which variants. The planned output list is the ARS
    `mainListOfContents`.

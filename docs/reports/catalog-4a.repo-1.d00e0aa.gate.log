@@ -1,0 +1,187 @@
+gate repo-1 at commit d00e0aa4b20b9190fde8ee4bb11cbe366882d219 (clean)
+
+== [1/12] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-P67gfe/env/venv-specfirst-3992331831/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  974.6 GB free on the build path; 974.6 GB free on the temporary folder; 419.9 GB free on the host drive C: of the WSL disk (registry); 14.6 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.3.lock (processors 0-3): held by the caller
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.3.1.lock (processors 4-7): free
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.6 s)
+
+== [2/12] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-P67gfe/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.5 s)
+
+== [3/12] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/12] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.........................................                                [100%]
+2561 passed, 91 deselected in 1334.82s (0:22:14)
+-- PASS unit tests (1336.3 s)
+
+== [5/12] lessons: python -m specfirst.lessons; a number twice, a number left out, a number main has
+lessons: 156 rows, numbered 1 to 156
+planted: lesson 156 a second time: seen
+planted: lesson 158 after lesson 156: seen
+planted: a branch and main that each add another lesson 156: seen
+planted: a branch that gives lesson 156 of main another row: seen
+-- PASS lessons (0.0 s)
+
+== [6/12] issue forms and owners: specfirst.repogate.community_check: the required fields of each form; CODEOWNERS for each path CLAUDE.md names
+catalog-entry.yml: 5 required fields; an issue carries 7 headings
+planted: catalog-entry.yml with 'probe' not required: seen
+defect.yml: 5 required fields; an issue carries 6 headings
+planted: defect.yml with 'environment' not required: seen
+method-semantics.yml: 5 required fields; an issue carries 6 headings
+planted: method-semantics.yml with 'sources' not required: seen
+CODEOWNERS: PLAN.md, docs/decisions/, standard/schemas/ owned by @xjw1001001
+planted: CODEOWNERS without PLAN.md: seen
+planted: CODEOWNERS without docs/decisions/: seen
+planted: CODEOWNERS without standard/schemas/: seen
+-- PASS issue forms and owners (0.0 s)
+
+== [7/12] sources in CI: specfirst fetch --ci: a source with ci_fetchable: false is skipped and named
+sources: 16 pinned, 0 with ci_fetchable: false
+skip behind-terms    not fetched in CI: ci_fetchable is false (terms, a login or a registration)  (example/behind-terms)
+fetch: every pin verified but those of 1 skipped source(s): behind-terms
+planted: a source with ci_fetchable: false, in CI: skipped and named: seen
+planted: the same source outside CI, not in the cache: fails: seen
+-- PASS sources in CI (0.0 s)
+
+== [8/12] study data in git: specfirst.kit.tracked_data_problems on the maintained files; a data file in a new kit folder
+study data in git: 1660 maintained files checked, 0 problems; kit folders: cdiscpilot01, pharmaverse-generic
+  kits/planted-new-kit: no usable kit.yaml (no kit 'planted-new-kit': /tmp/specfirst-clean-P67gfe/specfirst/kits/planted-new-kit/kit.yaml does not exist)
+  kits/planted-new-kit/inputs/data/sdtm/dm.parquet: a tier ? kit folder holds kit.yaml, README.md and the files of our own its manifest names (the exceptions, the layouts), nothing else
+  docs/planted/adsl.xpt: study data or a study document in git
+planted: a data file in a new kit folder and one outside every kit: seen
+-- PASS study data in git (0.2 s)
+
+== [9/12] engine manifest: specfirst engines manifest --check
+engines: 10 entries, 0 superseded; env/engines.json is the manifest of the checkout
+planted: a lock changed and the manifest not written again: seen
+-- PASS engine manifest (0.0 s)
+
+== [10/12] engines fetch: specfirst engines fetch, then --verify; a wrong SHA-256; a pin of a superseded entry
+engines: /tmp/specfirst-repo1-2y1a0u3z/engines
+ok   env/core-requirements.lock       d90ef34c553d  fetched  sha256 d90ef34c553df4ce7318c955e426d82ee4c04cee719a77038ef62993ec86b124
+ok   env/core-sdist.txt               c9f21a973762  fetched  sha256 c9f21a973762a50edfaf037ab66598768b01f9682af5bb9d6e773b591df038c1
+ok   env/core-source.txt              v1.0.0 f3282a0d870bbdf57e326e9992cceea3ed0d9af5  fetched  sha256 c5eea4f009254c90c89160a4d9586a4c054c19c38a415a36f9dcc91c2aebedda
+ok   env/r-packages.lock              da0e23f50b99  fetched  sha256 da0e23f50b9945f01a1deb3c9eee76f28f7248030b541fdf3081305c047d82fe
+ok   env/r-repo.txt                   2026-11-10  fetched  sha256 fe939ffb0ef37f1ae21edcc149f2eb7045df3ed2cb422feb50596c76c294d10d
+ok   env/r-version.txt                4.6.2-1.2404.0  fetched  sha256 a0818bb6f17fe905b6b73eae1b09ef5ae5fee8a2ca274b359ba8679ea5306943
+ok   env/requirements.lock            595a534d3aa2  fetched  sha256 595a534d3aa28977c338fe8e49f42cb46ba4eb77666375e07f0f3caccbba19d7
+ok   env/system.lock                  fd4a834cd862  fetched  sha256 fd4a834cd8627294ce8a6d9a449590e3e4246736772ce26ba644b2bb7ccdbfb1
+ok   standard/methods/registry.json   00378d07862e  fetched  sha256 00378d07862e1508bab1617bacf0eb8d8f3b9853a2f4cc7115545374dc503389
+ok   yamaa                            0.7.0  fetched  sha256 39bfd94c81930fb9ceb8632084fea2006ec0f886fa7d232053c40b7fb9f2e341
+engines: 10 files, every SHA-256 as the manifest has it
+engines: /tmp/specfirst-repo1-2y1a0u3z/engines
+ok   env/core-requirements.lock       d90ef34c553d  present  sha256 d90ef34c553df4ce7318c955e426d82ee4c04cee719a77038ef62993ec86b124
+ok   env/core-sdist.txt               c9f21a973762  present  sha256 c9f21a973762a50edfaf037ab66598768b01f9682af5bb9d6e773b591df038c1
+ok   env/core-source.txt              v1.0.0 f3282a0d870bbdf57e326e9992cceea3ed0d9af5  present  sha256 c5eea4f009254c90c89160a4d9586a4c054c19c38a415a36f9dcc91c2aebedda
+ok   env/r-packages.lock              da0e23f50b99  present  sha256 da0e23f50b9945f01a1deb3c9eee76f28f7248030b541fdf3081305c047d82fe
+ok   env/r-repo.txt                   2026-11-10  present  sha256 fe939ffb0ef37f1ae21edcc149f2eb7045df3ed2cb422feb50596c76c294d10d
+ok   env/r-version.txt                4.6.2-1.2404.0  present  sha256 a0818bb6f17fe905b6b73eae1b09ef5ae5fee8a2ca274b359ba8679ea5306943
+ok   env/requirements.lock            595a534d3aa2  present  sha256 595a534d3aa28977c338fe8e49f42cb46ba4eb77666375e07f0f3caccbba19d7
+ok   env/system.lock                  fd4a834cd862  present  sha256 fd4a834cd8627294ce8a6d9a449590e3e4246736772ce26ba644b2bb7ccdbfb1
+ok   standard/methods/registry.json   00378d07862e  present  sha256 00378d07862e1508bab1617bacf0eb8d8f3b9853a2f4cc7115545374dc503389
+ok   yamaa                            0.7.0  present  sha256 39bfd94c81930fb9ceb8632084fea2006ec0f886fa7d232053c40b7fb9f2e341
+engines: 10 files, every SHA-256 as the manifest has it
+FAIL standard/methods/registry.json   00378d07862e  sha256 is cf80f8f53e01234185cb00d64ea5ab6097a3bf14c0a8d753ab8fe07a80e4adc6, the manifest has 00378d07862e1508bab1617bacf0eb8d8f3b9853a2f4cc7115545374dc503389; not replaced: remove /tmp/specfirst-repo1-2y1a0u3z/engines/00378d07862e1508bab1617bacf0eb8d8f3b9853a2f4cc7115545374dc503389/registry.json
+planted: another SHA-256 for standard/methods/registry.json in the fetch folder: seen
+refused: standard/methods/registry.json at 000000000000 is superseded; the current entry is 00378d07862e (pins.engine_set)
+engines pin: nothing written; 1 refused. Build the kit again with the current engines, then pin it with --rebuilt
+planted: a kit that holds a superseded entry: refused and named: seen
+-- PASS engines fetch (0.3 s)
+
+== [11/12] release: python -m specfirst.release check; the changelog without a decision record
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+planted: [Unreleased] with a record git never added: seen
+planted: [Unreleased] without ADR-043: seen
+-- PASS release (0.0 s)
+
+== [12/12] ASCII: python -m specfirst.asciicheck
+ASCII check: 1660 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.6 s
+PASS  pins                 1.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        1336.3 s
+PASS  lessons              0.0 s
+PASS  issue forms and owners      0.0 s
+PASS  sources in CI        0.0 s
+PASS  study data in git      0.2 s
+PASS  engine manifest      0.0 s
+PASS  engines fetch        0.3 s
+PASS  release              0.0 s
+PASS  ASCII                0.0 s
+GATE repo-1: PASS
