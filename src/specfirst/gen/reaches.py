@@ -50,10 +50,13 @@ _M1_ROWS = {**probes.REACHES, "pop.safety.rule": _SAFETY_RULE}
 _AE_SUMMARY = dict(_M1_ROWS)
 
 # Adverse events by organ class and term: the same sets, groupings, dates and emergence
-# as the summary; no row of related events.
+# as the summary, and the same columns (tfl.columns.arms: by the treatment of the first
+# exposure record the active arms share one column in this table too, as in demographics
+# and vital signs); no row of related events. The other rows of tfl.* in the summary's
+# table hold always or name its rows (tfl.ae.summary.rows).
 _AE_SOC_PT = {
     **{entry_id: reach for entry_id, reach in _M1_ROWS.items()
-       if not entry_id.startswith("tfl.")},
+       if not entry_id.startswith("tfl.") or entry_id == "tfl.columns.arms"},
     "ae.related.values": {
         "when": {"never": True},
         "note": "the table of adverse events by organ class and term has no row of related "
@@ -113,12 +116,6 @@ def claimed(family: str, entry_id: str, values: dict[str, dict], parameters: dic
     """Whether the output of `family` can show a difference between the alternatives of
     the entry under the view `values` of the vector, given that it reads the decision."""
     return probes.holds(condition(family, entry_id)["when"], values, parameters)
-
-
-def table_of(families: tuple[str, ...]) -> dict[str, dict[str, dict]]:
-    """The conditions of these families as the log of probes repeats them: family -> entry
-    -> condition, for every entry a table names."""
-    return {family: dict(REACHES_M1.get(family, {})) for family in families}
 
 
 def problems(catalog: catalogs.Catalog) -> list[str]:

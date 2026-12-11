@@ -67,3 +67,23 @@ def test_unscheduled_records_are_read_where_some_rule_lets_them_in(baseline, win
     values = {"bds.baseline.rule": {"rule": baseline}, "bds.window.table": {"rule": window},
               "bds.eot.record": {"rule": eot}, **_scope(*visits)}
     assert reaches.claimed("tfl-vitals-by-visit", "bds.unscheduled.use", values, {}) is claimed
+
+
+def test_every_table_limits_the_order_of_its_columns_as_the_summary_does():
+    """By the treatment of the first exposure record the active arms share one column, and
+    with the placebo arm first in the protocol the two orders of the columns are one: so in
+    every table with a column per arm, not only in the summary (the table by organ class
+    and term had lost the row with the other rows of tfl.*, so a kit drawing it there would
+    claim a pair no data separate, and not be written)."""
+    summary = reaches.condition("tfl-ae-summary", "tfl.columns.arms")
+    assert not summary["when"].get("always")
+    for family in reaches.REACHES_M1:
+        assert reaches.condition(family, "tfl.columns.arms") == summary, family
+    one_column = {"tfl.population": {"rule": "safety"},
+                  "pop.safety.grouping": {"rule": "actual"},
+                  "trt.actual.source": {"rule": "first_ex_treatment"}}
+    for family in reaches.REACHES_M1:
+        assert not reaches.claimed(family, "tfl.columns.arms", one_column,
+                                   {"placebo_first": True}), family
+        assert reaches.claimed(family, "tfl.columns.arms", one_column,
+                               {"placebo_first": False}), family
