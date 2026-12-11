@@ -88,7 +88,8 @@ class Kit:
 
     def __init__(self, root: Path, kit_dir: Path, catalog, house):
         vector, self.said = records_v3(kit_dir, catalog, house)
-        compiled = compiler.compile_decisions(catalog, house, vector, REFERENCE)
+        compiled = compiler.compile_decisions(catalog, house, vector, REFERENCE,
+                                              allow_proposed=True)
         if UNIT not in compiled.layouts:
             raise layout.LayoutError(f"{kit_dir.name}: the compile has no layout of {UNIT}")
         self.data = compiled.layouts[UNIT]

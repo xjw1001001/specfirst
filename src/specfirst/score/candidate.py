@@ -419,7 +419,8 @@ class Machine:
             try:
                 self._compiled[key] = compiler.compile_decisions(
                     self.catalog, self.built, records, f"../../{HOUSE}",
-                    sdtm_dir=f"../../{SDTM}", adam_dir="../../adam", pending=True, sdtm=sdtm)
+                    sdtm_dir=f"../../{SDTM}", adam_dir="../../adam", pending=True, sdtm=sdtm,
+                    allow_proposed=True)  # a reader's vector is unconfirmed (ADR-030, 1)
             except compiler.CompileError as error:
                 self._compiled[key] = "compile: " + "; ".join(error.problems)
         return self._compiled[key]

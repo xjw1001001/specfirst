@@ -167,7 +167,9 @@ def compile_records(catalog: catalogs.Catalog, house: houses.House, records: lis
     up = "/".join([".."] * depth)
     options = {"sdtm_dir": f"{up}/inputs/data/sdtm", "adam_dir": "../../data/adam"}
     view = house_view(house)
-    compiled = compiler.compile_decisions(catalog, view, records, f"{up}/{HOUSE}", **options)
+    # The gold of a generated kit holds the provisional defaults (ADR-030, decision 1).
+    compiled = compiler.compile_decisions(catalog, view, records, f"{up}/{HOUSE}",
+                                          allow_proposed=True, **options)
     if bind:
         compiler.bind_tables(catalog, view, records, compiled, f"{up}/{HOUSE}", **options)
     return compiled

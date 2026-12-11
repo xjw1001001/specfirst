@@ -383,7 +383,8 @@ def structural_probe_problems(catalog: Catalog, house: House) -> list[str]:
             records = [{**r, "value": value} if (r["id"], r["unit"]) == (entry_id, unit) else r
                        for r in base]
             try:
-                files = compile_decisions(catalog, house, records, reference).files
+                files = compile_decisions(catalog, house, records, reference,
+                                          allow_proposed=True).files
             except CompileError as error:
                 problems.append(f"{entry_id}/{rule}: {error.problems[0]}")
                 files = {}
@@ -891,7 +892,9 @@ def defaults_problems(catalog: Catalog, house: House, root: Path) -> list[str]:
 
 def provisional_rule_problems(catalog: Catalog, house: House) -> list[str]:
     """The provisional rules of house.yaml: each has an ID of its own, its text, a role of
-    the catalog that decides it and a reason (ADR-029, decision 3)."""
+    the catalog that decides it and a reason (ADR-029, decision 3), and binds the ADaM
+    columns of the parent specs it governs, by which a build stamps the grids it reaches
+    (ADR-030, decision 1)."""
     problems = []
     raw = house.raw.get("provisional_rules")
     if raw is None:
@@ -920,7 +923,19 @@ def provisional_rule_problems(catalog: Catalog, house: House) -> list[str]:
                             f"of {catalog.label} other than the house")
         if "point" in rule and not re.match(r"^SME-[0-9]+$", str(rule["point"])):
             problems.append(f"{where}: `point` names a point of the review list, SME-<n>")
-        for extra in sorted(set(rule) - {"id", "text", "decides", "reason", "point"}):
+        binds = rule.get("binds")
+        if not isinstance(binds, list) or not binds or not all(
+                isinstance(b, str) and re.match(r"^adam:[A-Z][A-Z0-9]*\.[A-Z][A-Z0-9_]*$", b)
+                for b in binds):
+            problems.append(f"{where}: `binds` lists the ADaM columns it governs, "
+                            "adam:<DATASET>.<COLUMN>")
+        else:
+            for bind in binds:
+                dataset, column = bind[len("adam:"):].split(".", 1)
+                spec = (house.raw.get("adam") or {}).get(dataset) or {}
+                if column not in (spec.get("columns") or []):
+                    problems.append(f"{where}: {bind} is no column of the parent specs")
+        for extra in sorted(set(rule) - {"id", "text", "decides", "reason", "point", "binds"}):
             problems.append(f"{where}: the unknown field '{extra}'")
     return problems
 
@@ -1040,7 +1055,8 @@ def compile_all(catalog: Catalog, house: House, out_dir: Path) -> list[Variant]:
     for variant in found:
         try:
             variant.compiled = compile_decisions(catalog, house, variant.records, house_ref,
-                                                 sdtm_dir=VARIANT_SDTM, adam_dir=VARIANT_ADAM)
+                                                 sdtm_dir=VARIANT_SDTM, adam_dir=VARIANT_ADAM,
+                                                 allow_proposed=True)
         except CompileError as error:
             variant.problems = [f"{variant.label}: {problem}" for problem in error.problems]
         except (TemplateError, KeyError, TypeError) as error:
@@ -1075,7 +1091,8 @@ def shown_with(catalog: Catalog, house: House, found: list[Variant], variant: Va
                 for r in other.records]
         try:
             compiled = compile_decisions(catalog, house, both, house_ref,
-                                         sdtm_dir=VARIANT_SDTM, adam_dir=VARIANT_ADAM)
+                                         sdtm_dir=VARIANT_SDTM, adam_dir=VARIANT_ADAM,
+                                         allow_proposed=True)
         except CompileError:
             continue
         if compiled.files != other.compiled.files:

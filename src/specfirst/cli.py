@@ -214,6 +214,9 @@ def build_parser() -> argparse.ArgumentParser:
                            help="where the ADaM specs read SDTM, relative to <out>/adam")
     p_compile.add_argument("--adam", default=".",
                            help="where the ADaM specs write ADaM, relative to <out>/adam")
+    p_compile.add_argument("--allow-proposed", action="store_true",
+                           help="compile decisions nobody confirmed (a catalog of record "
+                                "version 2) and list them in compile.json (ADR-030)")
     _pair_arguments(p_compile)
 
     p_render = commands.add_parser(
@@ -351,7 +354,8 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
     reference = compiler.relative_reference(standard.directory, out / "adam")
     try:
         compiled = compiler.compile_decisions(known, standard, records, reference,
-                                              sdtm_dir=args.sdtm, adam_dir=args.adam)
+                                              sdtm_dir=args.sdtm, adam_dir=args.adam,
+                                              allow_proposed=args.allow_proposed)
     except compiler.CompileError as error:
         for problem in error.problems:
             print(f"cannot compile: {problem}")
@@ -361,6 +365,9 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
     arstext.annotate(known, standard, records, compiled)
     compiled.write(out)
     print(f"compiled {len(records)} decisions into {len(compiled.files) + 1} files in {out}")
+    if compiled.unconfirmed:
+        print(f"unconfirmed ({len(compiled.unconfirmed)}): "
+              + ", ".join(item["id"] for item in compiled.unconfirmed))
     return 0
 
 

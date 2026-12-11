@@ -76,7 +76,8 @@ class House:
     @property
     def provisional_rules(self) -> list[dict]:
         """The rules of its parent specs that no entry asks about and that a role still
-        decides: {id, text, decides, reason, point?} (ADR-029, decision 3)."""
+        decides: {id, text, decides, reason, point?, binds} (ADR-029, decision 3; `binds`,
+        the ADaM columns it governs: ADR-030, decision 1)."""
         return [rule for rule in (self.raw.get("provisional_rules") or [])
                 if isinstance(rule, dict)]
 

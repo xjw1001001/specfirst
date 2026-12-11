@@ -178,7 +178,7 @@ def test_the_house_template_compiles_each_rule_of_the_threshold(root, value, wan
     key = ("tfl.ae.socpt.threshold", "tfl-ae-soc-pt")
     vector = [{**record, "value": value} if (record["id"], record["unit"]) == key else record
               for record in checks.base_vector(catalog, house)]
-    compiled = compile_decisions(catalog, house, vector, "../house")
+    compiled = compile_decisions(catalog, house, vector, "../house", allow_proposed=True)
     assert checks.layout_problems(compiled) == []
     soc = layout.parse(compiled.layouts["tfl-ae-soc-pt"])
     block = next(block for block in soc.blocks if block.kind == "terms")
