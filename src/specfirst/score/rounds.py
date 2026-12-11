@@ -611,30 +611,40 @@ def path_of_units(root: Path, scorer_of: Scorer, unit: str, kind: str,
     """`conditions.path` (ADR-046, decision 5): each unit whose decisions an element on the
     path of a gold cell of the round's unit reaches, with its hash in the checkout, sorted.
     Over the kits of the runs and the stages they read, on both datasets: the cells of a
-    table family's own outputs, of every output for a module (`layers.on_path`)."""
+    table family's own outputs, of every output for a module (`layers.on_path`).
+
+    What each decision binds is the kit's gold/spec/compile.json: the compile of its gold
+    vector with the ARS elements and the parts of layout each decision sets
+    (`compiler.bind_tables`). The scorer's own compile binds ADaM columns only."""
+    from specfirst.gen import gold as kitgold
     from specfirst.score import kit as kitscore
     from specfirst.score import layers, scorer
 
     reached: set[str] = set()
     done: set[tuple[str, str]] = set()
+    bound: dict[str, tuple[dict, dict]] = {}  # kit folder -> (binds, layout binds)
     for run, folder in runs:
         stage = str(run.record.get("stage") or "C")
-        if (str(folder.resolve()), stage) in done:
+        where = str(folder.resolve())
+        if (where, stage) in done:
             continue
-        done.add((str(folder.resolve()), stage))
+        done.add((where, stage))
+        if where not in bound:
+            spec = json.loads((folder / kitgold.SPEC / "compile.json").read_text(
+                encoding="ascii"))
+            bound[where] = ({(item["id"], item["unit"]): item.get("binds") or []
+                             for item in spec["decisions"]},
+                            {(item["id"], item["unit"]): item.get("layout") or []
+                             for item in spec["decisions"]})
+        binds, layout_binds = bound[where]
         kit, machine = scorer_of.kit(folder)
         case = kitscore.case(kit, machine.catalog, stage)
-        compiled = machine.compile(case.gold_vector())
-        if isinstance(compiled, str):
-            raise RoundError("a kit's gold decisions do not compile: the kit or the scorer "
-                             "is wrong, no round")
         outputs = None if kind == "module" else {
             str(item["id"]) for item in kit.manifest.get("outputs") or []
             if str(item.get("unit")) == unit}
         for name in DATASETS:
             _, gold = scorer.staged(machine, case, name)
-            reached |= {key[1] for key in layers.on_path(gold, compiled.binds,
-                                                         compiled.layout_binds, outputs)}
+            reached |= {key[1] for key in layers.on_path(gold, binds, layout_binds, outputs)}
     catalog, house = unit_hashes.pair(root)
     return {name: unit_hashes.unit_hash(root, name, catalog, house) for name in sorted(reached)}
 

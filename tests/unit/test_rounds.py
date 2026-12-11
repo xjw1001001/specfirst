@@ -8,7 +8,9 @@ first (rule R5): in the record, and where the writer takes a label from its inpu
 
 from __future__ import annotations
 
+import ast
 import copy
+import inspect
 import json
 import shutil
 from fractions import Fraction
@@ -767,6 +769,39 @@ def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
     assert rounds.failure_kind(output) is None and runs.no_score(output) is None
     # Arms S and C start no reader: only what reaches every arm leaves them out.
     assert rounds.failure_kind({"arm": "S", "end": {}}) is None
+
+
+def _first_strings(tree: ast.AST, call: str | None = None) -> set[str]:
+    """The literal first items of the pairs in a tree, or of the calls of `call`."""
+    found = set()
+    for node in ast.walk(tree):
+        items = (node.args if call and isinstance(node, ast.Call)
+                 and getattr(node.func, "id", None) == call
+                 else node.elts if not call and isinstance(node, ast.Tuple)
+                 and len(node.elts) == 2 else [])
+        if items and isinstance(items[0], ast.Constant) and isinstance(items[0].value, str):
+            found.add(items[0].value)
+    return found
+
+
+def test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts():
+    """A reason `runs.score_reasons` gives, and a failure the API reader writes, are kinds
+    the round counts, read from their source: a reason added there (read-3's `unpriced`)
+    fails here until rounds.NO_SCORE takes it, and the content check would refuse a round
+    that holds it. The CLI's record whose answers are not all read back is `not_read_back`
+    as the API's is."""
+    from specfirst.harness import api as apis
+
+    reasons = _first_strings(ast.parse(inspect.getsource(runs.score_reasons)))
+    assert {"sealed", "not_read_back", "no_end"} <= reasons
+    assert reasons <= set(rounds.NO_SCORE), sorted(reasons - set(rounds.NO_SCORE))
+    written = _first_strings(ast.parse(inspect.getsource(apis)), "_failure")
+    assert {"cache_miss", "sealed", "invalid_output", "canary"} <= written
+    assert written <= set(rounds.FAILURES), sorted(written - set(rounds.FAILURES))
+    classified = _first_strings(ast.parse(inspect.getsource(apis.classify)))
+    assert classified <= set(rounds.FAILURES), sorted(classified - set(rounds.FAILURES))
+    cli = {"arm": "R", "reader": {"adapter": "cli"}, "answers": {"records": []}}
+    assert rounds.failure_kind(cli) == "not_read_back" and runs.no_score(cli) is not None
 
 
 def test_a_kept_run_is_replayed_whatever_its_record_says(tmp_path):
