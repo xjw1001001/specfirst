@@ -473,6 +473,12 @@ def _attempt_m1(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_
             log, scratch, p2_of=p2_output(study.read_tables(kit_dir, "twin"), design))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
+    # Base, 2026-12-11: P4 covers every decision of the kit, and every one an output reads
+    # (the reach of the gold), or the kit is not written.
+    read = {f"{record['id']}@{record['unit']}" for record in records
+            if set(by_output["twin"].get(gold.decision_id(record, catalog), {}))
+            & set(outputs.values())}
+    problems += verify.p4_coverage(matrix, records, read)
     defects += [f"twin: P4: {problem}" for problem in problems]
     write_json(kit_dir / IDENTIFIABILITY, matrix)
     states = verify.identifiable(matrix)
@@ -803,7 +809,11 @@ def _check_m1(root: Path, kit_dir: Path, manifest: dict, catalog: catalogs.Catal
             scratch, p2_of=p2_output(study.read_tables(kit_dir, "twin"), design))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
-    problems += [f"twin: P4: {problem}" for problem in [*defects, *unfit]]
+    # Base, 2026-12-11: the new mutation covers every decision of the kit, and every one
+    # the kit's matrix says an output reads.
+    read = {verify._name(item) for item in kept.get("decisions") or [] if item.get("read")}
+    covered = verify.p4_coverage(matrix, records, read)
+    problems += [f"twin: P4: {problem}" for problem in [*defects, *unfit, *covered]]
     if kept != json.loads(json.dumps(matrix)):
         problems.append(f"{IDENTIFIABILITY} is not the matrix a new mutation gives")
     if manifest["properties"].get("identifiability") != json.loads(json.dumps(
@@ -815,7 +825,9 @@ def _check_m1(root: Path, kit_dir: Path, manifest: dict, catalog: catalogs.Catal
                  for r in records if (r["id"], r["unit"]) in states
                  and states[(r["id"], r["unit"])] != r.get("identifiable")]
     summary = matrix["summary"]
-    say(f"  twin: P4 {summary['builds']} builds of {summary['decisions']} decisions over "
+    valued = sum(1 for record in records if record.get("value") is not None)
+    say(f"  twin: P4 {summary['builds']} builds of {summary['decisions']} decisions (of the "
+        f"kit's {valued} with a value; {summary['read']} read by an output) over "
         f"{len(outputs)} outputs: {len(summary['separated'])} separated "
         f"({len(summary['separated_by_refusal'])} only by a refusal), "
         f"{summary['applicable']} applicable, {len(summary['applicable_and_unseparated'])} "

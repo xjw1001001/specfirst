@@ -59,3 +59,29 @@ def test_the_gate_has_the_checks_of_gen_2a_on_kits_of_m1():
     assert gate2c.SEED == "gen-2c" and gate2c.COUNT == 10
     assert set(gate2c.NEW_FAMILIES) == {"tfl-demographics", "tfl-ae-soc-pt",
                                         "tfl-vitals-by-visit"}
+
+
+def test_the_plant_of_the_coverage_of_p4_needs_a_check_that_sees_it(tmp_path, monkeypatch):
+    """Base, 2026-12-11: the gate plants a matrix of P4 with no decision and one without a
+    decision an output reads. On a kit whose matrix covers its decisions the plant holds;
+    with a coverage check that sees nothing it fails (rule R5)."""
+    from specfirst.gen import gold, verify
+    from specfirst.machine.canonical import write_jsonl
+
+    kit_dir = gate2c.kit_folder(tmp_path, 1)
+    items = [_item("tfl.ae.socpt.counts", "tfl-ae-soc-pt", True, True),
+             _item("tfl.ae.socpt.sort", "tfl-ae-soc-pt", False, False)]
+    write_json(kit_dir / kits.IDENTIFIABILITY,
+               {"data": "twin", "outputs": [], "summary": {"decisions": 2}, "decisions": items})
+    write_jsonl(kit_dir / gold.DECISIONS,
+                [{"id": item["id"], "unit": item["unit"], "value": {"rule": "subjects"}}
+                 for item in items])
+    said: list[str] = []
+    assert gate2c.planted_coverage(said.append, kit_dir)
+    assert [line.split(":")[0] for line in said] == [
+        "planted defect", "planted defect"]
+    assert "checked no decision" in said[0] and "tfl.ae.socpt.counts@tfl-ae-soc-pt" in said[1]
+    monkeypatch.setattr(verify, "p4_coverage", lambda matrix, records, read: [])
+    said.clear()
+    assert not gate2c.planted_coverage(said.append, kit_dir)
+    assert said and "was not seen" in said[0]

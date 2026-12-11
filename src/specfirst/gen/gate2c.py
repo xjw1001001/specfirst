@@ -15,7 +15,8 @@ Planted defects (rule R5), each in a copy or a build of its own:
   changed;
 - P3: the cut paths of gen-2a, and an ADaM column that nothing uses;
 - P4: per table family beyond the slice, a build whose twin lacks the probes of that family
-  is not written; a matrix that calls an unseparated decision separated;
+  is not written; a matrix that calls an unseparated decision separated; a matrix of no
+  decision, and one without a decision an output reads (base, 2026-12-11);
 - the coverage over the ten kits: matrices in which no kit separates a decision.
 
 The bound and the planted defects of the exact Fisher test are unit tests
@@ -239,6 +240,39 @@ def planted_matrix(root: Path, out: Out, kit_dir: Path) -> bool:
     return True
 
 
+def planted_coverage(out: Out, kit_dir: Path) -> bool:
+    """P4 fails when it checks no decision of a kit, or fewer than the decisions the kit's
+    outputs read (base, 2026-12-11; `verify.p4_coverage`): the kit's own matrix passes, the
+    same matrix with no decision and with one read decision taken out does not."""
+    with open(kit_dir / kits.IDENTIFIABILITY, encoding="ascii") as handle:
+        matrix = json.load(handle)
+    records = kits.read_decisions(kit_dir)
+    read = {verify._name(item) for item in matrix["decisions"] if item["read"]}
+    own = verify.p4_coverage(matrix, records, read)
+    if own or not read:
+        out(f"the matrix of kit {PLANTED} does not cover the kit, or no output reads a "
+            f"decision: {own}")
+        return False
+    taken = next(item for item in matrix["decisions"] if item["read"])
+    kept = [item for item in matrix["decisions"] if item is not taken]
+    planted = {
+        "no decision": ({**matrix, "decisions": [],
+                         "summary": {**matrix["summary"], "decisions": 0}},
+                        "checked no decision"),
+        f"without {verify._name(taken)}": ({**matrix, "decisions": kept,
+                                            "summary": {**matrix["summary"],
+                                                        "decisions": len(kept)}},
+                                           verify._name(taken)),
+    }
+    for name, (changed, wanted) in planted.items():
+        found = verify.p4_coverage(changed, records, read)
+        if not any(wanted in problem for problem in found):
+            out(f"a matrix of P4 {name} was not seen: {found}")
+            return False
+        out(f"planted defect: a matrix of P4 {name}: {'; '.join(found)[:300]}")
+    return True
+
+
 # ---- the checks ---------------------------------------------------------------------------
 
 
@@ -255,7 +289,8 @@ def kits_check(root: Path, out: Out, folder: Path, seed: str = SEED,
     planted = kit_folder(folder, PLANTED)
     if not (gate2.planted_p1(root, out, folder, seed, scope=scopes.M1)
             and planted_p2(root, out, planted) and planted_p3(root, out, planted, catalog)
-            and planted_without(root, out, folder, seed, PLANTED)):
+            and planted_without(root, out, folder, seed, PLANTED)
+            and planted_coverage(out, planted)):
         return False
     ok = True
     ids = []

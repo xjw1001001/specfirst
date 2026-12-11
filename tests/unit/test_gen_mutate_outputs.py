@@ -4,7 +4,9 @@ decision of the vector, so that the matrix logic meets each case. Each defect P4
 is planted (rule R5): a pair the claiming output does not separate, an output that does not
 read the decision and changes, an output whose condition says it cannot differ and that
 differs, and a build that fails for a reason that is not a refusal. A refusal by a
-verification of `verify.REFUSALS` separates."""
+verification of `verify.REFUSALS` separates. The coverage of a matrix (`verify.p4_coverage`)
+fails on a P4 over the empty set of decisions, on one that leaves out a decision an output
+reads, and on a summary that counts other decisions."""
 
 from __future__ import annotations
 
@@ -134,3 +136,46 @@ def test_the_refusals_are_verifications_of_the_catalog(root):
     assert verify.refused_by("x one-position-per-parameter-and-visit y") == \
         "one-position-per-parameter-and-visit"
     assert verify.refused_by("a column is missing") is None
+
+
+def _every(root, kit, monkeypatch, only):
+    """mutate_outputs over the decisions of `only` (None: every decision of the kit)."""
+    catalog, house, design, records = kit
+    Bench.shows = staticmethod(_honest)
+    monkeypatch.setattr(gold, "Workbench", Bench)
+    name = gold.decision_id({"id": DECISION[0], "unit": DECISION[1]}, catalog)
+    log = [{"data": "twin", "parameters": {}}]
+    return verify.mutate_outputs(root, catalog, house, root, "twin", design, records,
+                                 {name: {"Out_AESOCPT": ["adam:ADAE.AEDECOD"]}}, OUTPUTS, log,
+                                 root, only=only)
+
+
+def test_p4_fails_when_it_checks_no_decision_or_fewer_than_the_kit_reads(
+        root, kit, monkeypatch):
+    """Base, 2026-12-11: a P4 over an empty set of decisions passed with zero of everything.
+    The coverage of the matrix must fail on it, and on a matrix that leaves out a decision
+    an output reads; a matrix of every decision passes."""
+    _, _, _, records = kit
+    read = {f"{DECISION[0]}@{DECISION[1]}"}
+    wanted = [r for r in records if r.get("value") is not None]
+    full = {"decisions": [{"id": r["id"], "unit": r["unit"],
+                           "read": f"{r['id']}@{r['unit']}" in read} for r in wanted],
+            "summary": {"decisions": len(wanted)}}
+    assert verify.p4_coverage(full, records, read) == []
+    # Planted: the empty set, as the scratch run gave it.
+    empty, defects, unfit = _every(root, kit, monkeypatch, set())
+    assert (empty["summary"]["decisions"], defects, unfit) == (0, [], [])
+    found = verify.p4_coverage(empty, records, read)
+    assert len(found) == 1 and found[0].startswith("checked no decision")
+    # Planted: one decision checked, not the one an output reads.
+    other = ("tfl.ae.socpt.sort", "tfl-ae-soc-pt")
+    one, _, _ = _every(root, kit, monkeypatch, {other})
+    found = verify.p4_coverage(one, records, read)
+    assert any(line.startswith(f"checked 1 of the kit's {len(wanted)} decisions")
+               for line in found)
+    assert any("an output reads" in line and f"{DECISION[0]}@{DECISION[1]}" in line
+               for line in found)
+    # Planted: a summary that counts another number of decisions than the matrix holds.
+    counted = {**full, "summary": {"decisions": len(wanted) + 1}}
+    assert any("the summary counts" in line for line in verify.p4_coverage(
+        counted, records, read))

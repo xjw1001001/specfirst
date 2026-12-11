@@ -670,3 +670,14 @@ def test_the_country_codes_are_those_of_iso_3166():
     from specfirst.gen import terms
 
     assert sorted(terms.COUNTRIES) == ["CAN", "DEU", "ESP", "GBR", "POL", "USA"]
+
+
+def test_a_study_with_no_decision_or_no_pair_to_check_fails_the_probe_check():
+    """Base, 2026-12-11: a coverage of nothing passes with zero of everything, so the check
+    of the probes fails a study with no decision that applies or no pair of alternatives
+    (`gate.nothing_to_check`; the gate plants it with no unit)."""
+    assert gate.nothing_to_check(12, 40) == []
+    for entries, pairs in ((0, 0), (12, 0), (0, 40)):
+        found = gate.nothing_to_check(entries, pairs)
+        assert found == [f"nothing to check: {entries} decisions apply, {pairs} pairs of "
+                         "alternatives"]

@@ -666,6 +666,40 @@ def identifiable(matrix: dict) -> dict[tuple[str, str], str]:
             if item["identifiable"] != NO_ALTERNATIVE}
 
 
+def p4_coverage(matrix: dict, records: list[dict], read: set[str]) -> list[str]:
+    """What a matrix of P4 left out (base, 2026-12-11): a P4 that checked no decision, a
+    decision of the kit with a value that it did not mutate, a decision an output reads
+    (`read`: names `id@unit`, from the reach of the gold or from the kit's matrix) that it
+    did not check as read, and a summary that counts other decisions than the matrix
+    holds. Empty for a matrix of every decision of the kit."""
+    items = matrix.get("decisions") or []
+    checked = {_name(item) for item in items}
+    checked_read = {_name(item) for item in items if item.get("read")}
+    wanted = {f"{record['id']}@{record['unit']}" for record in records
+              if record.get("value") is not None}
+    problems = []
+    if not checked:
+        problems.append(f"checked no decision; the kit has {len(wanted)} with a value, "
+                        f"{len(read)} of them read by an output")
+    missing = sorted(wanted - checked)
+    if missing and checked:
+        problems.append(f"checked {len(wanted & checked)} of the kit's {len(wanted)} decisions "
+                        f"with a value; not checked: {_some(missing)}")
+    unread = sorted(read - checked_read)
+    if unread and checked:
+        problems.append(f"checked {len(read & checked_read)} of the {len(read)} decisions an "
+                        f"output reads as read; not: {_some(unread)}")
+    counted = (matrix.get("summary") or {}).get("decisions")
+    if counted != len(items):
+        problems.append(f"the summary counts {counted} decisions, the matrix holds {len(items)}")
+    return problems
+
+
+def _some(names: list[str], most: int = 10) -> str:
+    more = f" and {len(names) - most} more" if len(names) > most else ""
+    return ", ".join(names[:most]) + more
+
+
 def grid_of(kit_dir: Path, which: str) -> dict | None:
     """The grid of the output of the slice in a kit, as written."""
     import json

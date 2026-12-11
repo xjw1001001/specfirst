@@ -820,12 +820,26 @@ def terms_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SEE
 # -- probes --------------------------------------------------------------------
 
 
+def nothing_to_check(entries: int, pairs: int) -> list[str]:
+    """A study whose check of the probes has no decision or no pair of alternatives to
+    check fails: a coverage of nothing passes with zero of everything (base, 2026-12-11)."""
+    if entries and pairs:
+        return []
+    return [f"nothing to check: {entries} decisions apply, {pairs} pairs of alternatives"]
+
+
 def planted_probe_defects(out: Out, catalog: catalogs.Catalog, design: dict, log: list[dict],
                           tables: dict[str, list[dict]],
                           units: tuple[str, ...] = probes.SLICE_UNITS) -> bool:
-    """The coverage check must see a probe that is not in the data, and a missing log line;
-    for a study of the scope m1 also a probe of the table by organ class and term whose
-    events are taken away."""
+    """The coverage check must see a study with no decision to check, a probe that is not
+    in the data, and a missing log line; for a study of the scope m1 also a probe of the
+    table by organ class and term whose events are taken away."""
+    pairs, _, _ = present.coverage(catalog, design, log, tables, units=())
+    found = nothing_to_check(len(probes.slice_entries(catalog, design, ())), pairs)
+    if not found:
+        out("the check did not see a study with no decision to check")
+        return False
+    out(f"planted defect: no unit, so no decision of the study to check: {found[0]}")
     target = next(r for r in log if r["data"] == "twin"
                   and r["probe"] == "ae_on_first_dose_date_without_time")
     subject = target["subjects"][0]
@@ -909,7 +923,9 @@ def probes_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SE
         problems += [f"visible data: {problem}" for problem in found]
         needed = [probe for probe in probes.needed(catalog, design, units)
                   if probe not in probes.NOT_PLANTABLE]
-        out(f"seed {seed}: {len(probes.slice_entries(catalog, design, units))} decisions apply, "
+        entries = probes.slice_entries(catalog, design, units)
+        problems += nothing_to_check(len(entries), pairs)
+        out(f"seed {seed}: {len(entries)} decisions apply, "
             f"{pairs} pairs of alternatives; twin: {checked} of {len(needed)} probes logged and "
             f"found in the data; visible: {len(visible)} probes logged and found; "
             f"{len(problems)} problems")
