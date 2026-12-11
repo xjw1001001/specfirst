@@ -111,6 +111,7 @@ first commit.
 - ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 - ADR-045: Survival conventions in the method registry (issue #32)
+- ADR-046: ADaM scored in three layers, and one end-to-end row per round (read-1e)
 
 ### Standard versions frozen
 
