@@ -135,8 +135,7 @@ REACHES: dict[str, dict] = {
                 "such a subject has no planned arm (in a randomized design the arm is "
                 "assigned at randomization: DM.ARMCD empty, ARMNRS NOT ASSIGNED, SDTMIG "
                 "v3.4 DM; per recommendation, pending SME review), so it stands in a column "
-                "only by actual treatment, and only a table on the safety set or on a part of "
-                "it (the efficacy-evaluable set) reads the rule"},
+                "only by actual treatment, and only a table on the safety set reads the rule"},
     "pop.safety.grouping": {
         "when": {"all_of": [{"decision": "tfl.population", "is": ["safety"]},
                             {"none_of": [{"decision": "trt.actual.source",

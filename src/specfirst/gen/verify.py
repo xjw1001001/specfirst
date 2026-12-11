@@ -64,9 +64,14 @@ Out = Callable[[str], None]
 NOT_READ = "the output does not read what the decision sets"
 # The state of a decision that has nothing to be changed to: neither separated nor not.
 NO_ALTERNATIVE = "no_alternative"
+# The texts of a kit of the slice stay those of gen-2a byte for byte (a kit of the slice
+# keeps its files; a unit test pins them); a kit of m1 names the premise of the row.
 NO_PROBE = ("the output reads it, but under the other decisions of the kit its alternatives "
-            "give the same output on any data of this design that follow SDTMIG v3.4 and "
-            "keep the premise its row names (probes.REACHES)")
+            "give the same output on any data of this design that follow SDTMIG v3.4 "
+            "(probes.REACHES)")
+NO_PROBE_M1 = ("the output reads it, but under the other decisions of the kit its "
+               "alternatives give the same output on any data of this design that follow "
+               "SDTMIG v3.4 and keep the premise its row names (reaches.REACHES_M1)")
 
 
 # ---- P2 --------------------------------------------------------------------------------
@@ -589,7 +594,7 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
             notes = sorted({(tables.get(each) or {}).get(record["id"], {}).get("note", "")
                             for each in read_by} - {""})
             state = "unseparated"
-            reason = NO_PROBE + (f"; {'; '.join(notes)}" if notes else "") + \
+            reason = NO_PROBE_M1 + (f"; {'; '.join(notes)}" if notes else "") + \
                 f": the same outputs under {same}"
         matrix.append({"id": record["id"], "unit": record["unit"], "read": bool(read_by),
                        "outputs": read_by,

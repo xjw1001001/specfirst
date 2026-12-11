@@ -195,7 +195,7 @@ def generate(root: Path, design: dict, seed: str, out: Path,
     """Write one study folder and return its manifest. The probes are planted for the
     decision vector `values` (a kit's); without one, for the vector of a study of its own
     (`own_values`). A study of the scope m1 plants for `vector`, by (entry, unit)
-    (`own_vector` without one). The manifest names the vector and the scope."""
+    (`own_vector` without one). The manifest names the vector, and for m1 its scope."""
     catalog = catalogs.load(catalogs.default_dir(root))
     label = catalog_label(catalog)
     if design.get("catalog") != label:
@@ -231,7 +231,6 @@ def generate(root: Path, design: dict, seed: str, out: Path,
     canonical.write_jsonl(out / "gold" / "probes.jsonl", log)
     manifest = {
         "generator": made_by,
-        "scope": designs.scope(design),
         "catalog": {"name": catalog.name, "version": catalog.version},
         "archetype": design["archetype"],
         "study": designs.study_id(design),
@@ -244,6 +243,10 @@ def generate(root: Path, design: dict, seed: str, out: Path,
         "counts": counts,
         "files": file_hashes(out),
     }
+    if designs.scope(design) == scopes.M1:
+        # Only m1 names its scope: a study of the slice keeps the manifest of gen-2a byte
+        # for byte (base, 2026-12-11); a reader takes no scope for the slice.
+        manifest["scope"] = scopes.M1
     canonical.write_json(out / "study.json", manifest)
     return manifest
 

@@ -337,7 +337,6 @@ def _generate(root: Path, seed: str, out: Path, split: str, with_r: bool, say: O
         "tier": "A",
         "archetype": design["archetype"],
         "slice": SLICE,
-        "scope": scopes.SLICE,
         "split": split,
         "generator": GENERATOR,
         "catalog": {"name": catalog.name, "version": catalog.version},

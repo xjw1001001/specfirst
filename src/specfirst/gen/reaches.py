@@ -32,13 +32,27 @@ from specfirst.gen import probes
 
 ALWAYS = {"always": True}
 
-# The adverse event summary: the slice's table, as the slice has it.
-_AE_SUMMARY = dict(probes.REACHES)
+# The row of pop.safety.rule in m1: its condition as in the slice, its note names the
+# set of a part of the safety set too (the efficacy-evaluable set of demographics and
+# vital signs). The slice keeps its own note byte for byte (`probes.REACHES`; base,
+# 2026-12-11: a kit of the slice keeps its files).
+_SAFETY_RULE = {
+    **probes.REACHES["pop.safety.rule"],
+    "note": "the two rules differ in the subjects dosed without being randomized; such a "
+            "subject has no planned arm (in a randomized design the arm is assigned at "
+            "randomization: DM.ARMCD empty, ARMNRS NOT ASSIGNED, SDTMIG v3.4 DM; per "
+            "recommendation, pending SME review), so it stands in a column only by actual "
+            "treatment, and only a table on the safety set or on a part of it (the "
+            "efficacy-evaluable set) reads the rule"}
+_M1_ROWS = {**probes.REACHES, "pop.safety.rule": _SAFETY_RULE}
+
+# The adverse event summary: the slice's table, with the row of pop.safety.rule of m1.
+_AE_SUMMARY = dict(_M1_ROWS)
 
 # Adverse events by organ class and term: the same sets, groupings, dates and emergence
 # as the summary; no row of related events.
 _AE_SOC_PT = {
-    **{entry_id: reach for entry_id, reach in probes.REACHES.items()
+    **{entry_id: reach for entry_id, reach in _M1_ROWS.items()
        if not entry_id.startswith("tfl.")},
     "ae.related.values": {
         "when": {"never": True},
@@ -47,7 +61,7 @@ _AE_SOC_PT = {
 }
 
 # Demographics and vital signs: the sets and groupings as in the summary.
-_SETS_AND_GROUPS = {entry_id: probes.REACHES[entry_id] for entry_id in (
+_SETS_AND_GROUPS = {entry_id: _M1_ROWS[entry_id] for entry_id in (
     "trt.planned.source", "trt.actual.source", "pop.randomized.rule", "pop.safety.rule",
     "pop.safety.grouping", "pop.efficacy.rule", "tfl.columns.arms")}
 

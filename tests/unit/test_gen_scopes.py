@@ -11,7 +11,7 @@ import pytest
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile.standard_form import StandardForm
-from specfirst.gen import decisions, kits, pgfix, probes, scopes, study
+from specfirst.gen import decisions, kits, pgfix, probes, reaches, scopes, study, verify
 from specfirst.gen import design as designs
 from specfirst.gen.rng import Stream
 
@@ -25,6 +25,13 @@ SLICE_VECTORS_GEN_2A = "057751f570f6b17db854fcfbe861a378c8fe8c41a5318c3f8495e669
 # probes or Parquet), each as its path, a zero byte, its bytes and a zero byte, in path
 # order. ADR-048 decision 8: gen-1b changes no SDTM, design or truth of a slice study.
 SLICE_STUDY_GEN_2A_4 = "40c956dc7fe92760933167b640f362c99e93532680915b08e71d546a36379431"
+
+# study.json and the log of probes of that study as main 40d4b1d wrote them in kit 4 of
+# the seed gen-2a (sha256 of each file; the compare of the slice kits, 2026-12-11).
+# Base, 2026-12-11: a kit of the slice keeps its files byte for byte; no scope in its
+# manifests, and the texts of gen-2a in its log and identifiability.
+SLICE_STUDY_JSON_GEN_2A_4 = "b1d0cdd8837c09cc0284d3fe2da2d22aac2f11b55ca0907d74b42601ada1955d"
+SLICE_PROBES_GEN_2A_4 = "5cb4d8648644452d27db01ef364d0c1fe967fa2e75569229494642786b816804"
 
 # The field paths of the ten slice designs of the seed gen-2a as main drew them before
 # ADR-048 (an item of a list is "[]"), and their vital sign tests. ADR-048 decision 4:
@@ -169,6 +176,32 @@ def test_a_slice_study_keeps_its_sdtm_design_and_truth(root, catalog, house, tmp
         digest.update(name.encode("ascii") + b"\0" + (tmp_path / name).read_bytes() + b"\0")
     assert len(names) == 27
     assert digest.hexdigest() == SLICE_STUDY_GEN_2A_4
+    assert "scope" not in study.read_manifest(tmp_path)
+    for name, wanted in (("study.json", SLICE_STUDY_JSON_GEN_2A_4),
+                         ("gold/probes.jsonl", SLICE_PROBES_GEN_2A_4)):
+        assert hashlib.sha256((tmp_path / name).read_bytes()).hexdigest() == wanted, name
+
+
+def test_the_slice_keeps_the_texts_of_gen_2a_and_m1_has_its_own():
+    """The texts a kit of the slice writes in its log of probes and its identifiability:
+    those of gen-2a, word for word (base, 2026-12-11). The wording of m1 lives apart, so an
+    edit of it cannot reach a kit of the slice."""
+    assert verify.NO_PROBE == (
+        "the output reads it, but under the other decisions of the kit its alternatives "
+        "give the same output on any data of this design that follow SDTMIG v3.4 "
+        "(probes.REACHES)")
+    assert probes.REACHES["pop.safety.rule"]["note"] == (
+        "the two rules differ in the subjects dosed without being randomized; such a "
+        "subject has no planned arm (in a randomized design the arm is assigned at "
+        "randomization: DM.ARMCD empty, ARMNRS NOT ASSIGNED, SDTMIG v3.4 DM; per "
+        "recommendation, pending SME review), so it stands in a column only by actual "
+        "treatment, and only a table on the safety set reads the rule")
+    assert "keep the premise its row names" in verify.NO_PROBE_M1
+    for family, table in reaches.REACHES_M1.items():
+        if "pop.safety.rule" in table:
+            row = table["pop.safety.rule"]
+            assert row["when"] == probes.REACHES["pop.safety.rule"]["when"], family
+            assert "efficacy-evaluable set" in row["note"], family
 
 
 def test_a_scope_names_its_units(catalog):
