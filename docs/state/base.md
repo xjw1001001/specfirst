@@ -275,6 +275,30 @@ with ADR numbers reserved so that none collide:
   on the same commit and ran the rest again. Keep-awake does not stop
   such a restart; active hours or a pause of updates while gates run are
   the owner's settings.
+- Merged on 2026-12-11, each verified by the base session on origin
+  (parents, tree, gate logs, review) and with CI green:
+  - ops-1's second amendment (four slots of the heavy lock, `cancel`) as
+    `40d4b1d`; #49 and #54 closed. Every heavy job takes its slot through
+    the code from then on, never `flock` or `taskset` by hand.
+  - read-3a (ADR-038: fresh runs, provenance, spread) as `4a2ff9f`, with
+    a docs-only `8facc96` after it; #40 closed. Its amendment for the
+    review's findings K11 to K14 (ADR-038, approved by the base session
+    on 2026-12-11) is on track/read; the first live round (30 runs on
+    five unseen dev kits, a cap of USD 25 proposed) waits for the owner.
+  - catalog-4a (catalog@4 and open-default@4, drafts; ADR-029, ADR-030)
+    as `a9f80b1`, CI green. #34, #35, #36 and #42 stay open: catalog-4a
+    is their first part, and catalog-4b, catalog-4c, the freeze (the
+    owner's act) and catalog-4d hold the rest (docs/reports/catalog-4a.md,
+    "The acceptance points of the issues, by part"). SME-60 to SME-74 are
+    on main with it. From this merge the checks of
+    a docs-only merge add tests/unit/test_reviewlist.py, which reads this
+    list (H5 of catalog-4a's review).
+- Approved for the owner on 2026-12-11: the narrowing of ADR-044,
+  decision 7 (real-4: no option `leading_zero`); the amendment of
+  ADR-039 by read-1e (a round leaves out the runs `runs.no_score` gives
+  no score); the amendment of ADR-038 for K11 to K14. read-2a's kept dry
+  run was made again by gen-docs (gen-3b) on 2026-12-11 for USD 0.738,
+  the first of the two remakes of this wave.
 - Shared formats go through the base session: run.json (harness-ids owns
   record version 2; api-prep adds its fields after that is on main),
   kit.yaml (catalog4's design record, score-parts' output IDs, refcheck's

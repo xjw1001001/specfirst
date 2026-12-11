@@ -3649,3 +3649,217 @@ Fix: with the same commit, base.md to say they are in the list, checked
 at `1fa0db4` of track/phmpt.
 
 Verdict: SIGNED (pass 22) of blob 3938012 on 14c3a6d; S83-S85 do not block
+
+# Pass 23
+
+Reviewer: as in passes 7 to 22; same limits (this checkout only, other
+branches through git, no web). Date: 2026-12-11.
+
+Under review: the uncommitted change of docs/state/sme-review.md on
+`a9f80b1` (HEAD, = `origin/main`, the merge of track/catalog4),
+`git diff -- docs/state/sme-review.md`: six hunks, blob `718b99a` to
+`ddbdda9`. It moves SME-60 to SME-74 to `main` in the count paragraph
+(:45-51), rewrites the intro of "### catalog@4" (:1825-1837), SME-61's
+option (c) (:1866-1871), and the current state of SME-64 (:1923-1924),
+SME-73 (:2056-2057) and SME-74 (:2078-2080). A bare ":N" is a line of the
+list in the working tree (2,363 lines). Pass 22 is at HEAD as I wrote it
+(its text at HEAD equals my draft, byte for byte), and S83 to S85 are
+applied (:836-838, 829; base.md:267).
+
+## What I checked, and how
+
+The diff read in full; then the sources at `a9f80b1` against the list:
+
+    $ git log -1 --format='%h %p' a9f80b1
+    a9f80b1 8facc96 ffd53e0
+    $ git merge-base --is-ancestor e26bf70 ffd53e0; echo $?
+    0
+    $ git log --format=%h e26bf70..a9f80b1 -- docs/decisions/ADR-029.md \
+        'standard/catalog@4' 'standard/houses/open-default@4'
+    abc6ec3
+    b2bff06
+
+`ffd53e0` is the tip of origin/track/catalog4. After `e26bf70` two
+commits of the track, both of 2026-12-08, change what the points cite:
+`b2bff06` (catalog.yaml's comment on the design features, the entry,
+template and reading note of `pop.adsl.subjects`, probes.yaml, the note
+of `tfl.columns.arms`, defaults.yaml, house.yaml, ADR-029) and `abc6ec3`
+(ADR-029's status, two reading notes). The diff the base session named
+(`git diff e26bf70 a9f80b1 -- docs/decisions/ADR-029.md
+'standard/catalog@4' 'standard/houses/open-default@4'
+docs/reports/catalog-4a.md`) read in full but for the report, which I
+read where the points cite it (:109-266 there). The rest the points cite
+did not change:
+
+    $ git diff --stat e26bf70 a9f80b1 -- docs/decisions/ADR-003.md \
+        docs/decisions/ADR-030.md 'standard/catalog@4/sources.yaml' \
+        'standard/catalog@4/migration.yaml' \
+        'standard/catalog@4/entries/tfl.ae.socpt.threshold.yaml' \
+        'standard/catalog@4/entries/tfl.columns.arms.yaml'
+    $
+
+Who names the points, and the versions:
+
+    $ git grep -c "SME-6[0-9]\|SME-7[0-4]" a9f80b1 -- standard \
+        | cut -d: -f2-
+    standard/catalog@4/catalog.yaml:2
+    standard/catalog@4/knowledge/tfl.columns.arms.md:1
+    standard/houses/open-default@4/defaults.yaml:6
+    standard/houses/open-default@4/house.yaml:1
+    standard/schemas/examples/decision-record.v2.examples.json:1
+    standard/schemas/examples/house-defaults.v1.examples.json:1
+    $ git show a9f80b1:standard/versions.yaml | sed -n '32,33p;55,56p'
+      catalog@4:
+        status: draft
+      open-default@4:
+        status: draft
+
+(at `e26bf70` no file of standard/ named any of them.) The numbers, from
+the report's section "Which subjects ADSL holds":
+
+    $ git show a9f80b1:docs/reports/catalog-4a.md | sed -n 177,189p \
+        | grep -E "^(DM 306|all_dm|exclude|dispos|randomized_or|AE rec)" \
+        | cut -c1-74
+    DM 306; screen failure by arm code 52, by DS 52; randomized 254 (by DS rec
+    all_dm: 306 subjects
+    exclude_screen_failures: 254 subjects
+    disposition_or_dosed: 306 subjects
+    randomized_or_dosed: 254 subjects
+    AE records 1191, of screen failures 0; VS records 29643, of screen failure
+
+The count paragraph and the bytes (the scripts of passes 21 and 22):
+
+    $ python -I counts3.py docs/state/sme-review.md
+    paragraph lines 38 to 51
+    total claimed 92 = sum of counts 92 = headings 92
+    real count 38 ranges give 38 headings under it 38 same set True
+    read count 5 ranges give 5 headings under it 5 same set True
+    gen count 6 ranges give 6 headings under it 6 same set True
+    std count 36 ranges give 36 headings under it 36 same set True
+    methods count 6 ranges give 6 headings under it 6 same set True
+    rounds count 1 ranges give 1 headings under it 1 same set True
+    numbers 1..92 each once: True
+    $ for b in score real rounds phmpt gen3 catalog4; do \
+        git merge-base --is-ancestor origin/track/$b a9f80b1 \
+        && echo $b in || echo $b not in; done
+    score not in
+    real not in
+    rounds not in
+    phmpt not in
+    gen3 not in
+    catalog4 in
+
+bytes.py: ASCII only, LF only, no tab; the two lines over 79 columns are
+the two headings of HEAD (SME-66 and SME-74, now :1942 and 2060), none
+new.
+
+## What holds
+
+- The count paragraph (:45-51): track/catalog4 is in `a9f80b1` (its
+  second parent), the other five branches named are not; SME-60 to
+  SME-74 are all of the section "### catalog@4" and no other point comes
+  from that branch. 92 points, each number once, as before.
+- The intro (:1825-1837): `a9f80b1` is of 2026-12-11 06:24 -0500;
+  catalog@4 and open-default@4 are `draft` in standard/versions.yaml;
+  the report holds the pilot's numbers and the script that counts them in
+  its section "Which subjects ADSL holds" (catalog-4a.md:109, the output
+  :170-191, the script :207-266). Each number of the intro and of SME-60,
+  SME-61, SME-62, SME-63 and SME-65 is printed there: 306, 52 by arm code
+  and 52 by DS, 306 with a disposition event, 254 dosed (a subject with
+  any EX record, :234), no ARMNRS, no RANDOMIZED record, 306 / 254 / 306 /
+  254 under the four rules, 1191 AE and 29643 VS records, none of a
+  screen failure. No kit names catalog@4 (`git grep` of kits/: none).
+- SME-61, option (c) (:1866-1871): the entry's definition since
+  `b2bff06` (pop.adsl.subjects.yaml:21-26) in shorter words; the
+  template filters on DSCAT = 'DISPOSITION EVENT' and DSDECOD = 'SCREEN
+  FAILURE', and the report's count of 52 by DS takes that category
+  (:230-231), so the number still holds.
+- SME-64 (:1923-1924): defaults.yaml:31, `point: SME-64`, on
+  `pop.adsl.subjects`.
+- SME-73 (:2056-2057): defaults.yaml:13-15, "Which defaults are
+  provisional and which role decides each are per recommendation,
+  pending SME review (SME-73, SME-74)". The roles of catalog.yaml are the
+  five SME-73 lists.
+- SME-74 (:2078-2080): `point: SME-74` on the two cases of
+  `pop.safety.rule` (defaults.yaml:42, 50) and on `tfl.ae.summary.rows`
+  (:143): three records; and on the rule `adae.population-flags`
+  (house.yaml:112). The reasons, roles and the fatal row are as SME-74's
+  options say.
+- Nothing else the points cite changed after `e26bf70` in a way the list
+  no longer matches, but for S86 to S89 below: the comment of catalog.yaml
+  on the design features (SME-70, SME-71) is the one the list has cited
+  since `b2bff06`; the reading note of `tfl.columns.arms` says what SME-72
+  says (no public source for an arm with N = 0); the probe change of
+  `tfl.ae.socpt.threshold` (pairs instead of `all`) is cited by no point;
+  ADR-029 decision 2 now has the schema hold `point`, which no point
+  cites; the backlog records the points name (`i36.randfl-case`,
+  `i36.later-datasets`, `i42.planned-arms`) are as they were, the last
+  one with "per recommendation, pending SME review" added.
+
+## New
+
+### S86 (does not block) The intro: at which commit the points were checked
+
+Where: :1826.
+
+What: "checked on track/catalog4 at `e26bf70`". The points now match
+`a9f80b1`: SME-61, SME-64, SME-73 and SME-74 follow `b2bff06`, as SME-70
+and SME-71 have since pass 12; `e26bf70` is older than both commits that
+changed what they cite.
+
+Fix: "checked on track/catalog4 at `e26bf70`, and again on `main` at
+`a9f80b1` (the changes of `b2bff06` and `abc6ec3`)".
+
+### S87 (does not block) SME-70 to SME-72: the files that name them
+
+Where: :2015, 2030, 2044.
+
+What: SME-64, SME-73 and SME-74 now say which file names them; SME-70
+and SME-71 are named by catalog.yaml:99-101 ("their definitions are per
+recommendation, pending SME review (SME-70, SME-71)") and SME-72 by the
+reading note of `tfl.columns.arms` (knowledge/tfl.columns.arms.md:31-32),
+and the list does not say so.
+
+Fix: SME-70 and SME-71: "catalog@4 (draft): catalog.yaml names this
+point; no entry names the feature yet." SME-72: "catalog@4 (draft); the
+entry's reading note names this point."
+
+### S88 (does not block) SME-61: the question and option (c)
+
+Where: :1862.
+
+What: the question still asks about "a subject with a DS record SCREEN
+FAILURE who was randomized later", while (c) now takes only a disposition
+event; a SCREEN FAILURE record of another category is no screen failure
+(catalog-4a.md:159-160).
+
+Fix: "a subject with a disposition event SCREEN FAILURE who was
+randomized later".
+
+### S89 (does not block) SME-65: where ADR-029 holds the rule
+
+Where: :1931.
+
+What: "ADR-029 (its fourth addition, with the report of catalog-4a)".
+Since `abc6ec3` ADR-029's status says the restriction was approved as a
+text of decision 5 on 2026-12-08 (:8-14 there), and decision 5 holds it
+(:175-178); "the fourth addition" is the report's name for it
+(catalog-4a.md:127-128).
+
+Fix: "ADR-029, decision 5 (the fourth addition of catalog-4a, approved
+as text on 2026-12-08)".
+
+### S90 (does not block) SME-74: the sources of `pop.safety.rule`
+
+Where: :2075-2077.
+
+What: "Sources, as defaults.yaml names them for `pop.safety.rule`: FDA
+... and ICH E9, section 6.3". defaults.yaml names a third (:44): CDISC
+Pilot 7's ADSL spec, SAFFL "randomized and dosed". It was so at
+`e26bf70` too.
+
+Fix: "...section 2.1.1 (one reading of an ambiguous sentence), ICH E9,
+section 6.3, and CDISC Pilot 7's ADSL (SAFFL: randomized and dosed);
+none for the other two."
+
+Verdict: SIGNED (pass 23) of blob ddbdda9 on a9f80b1; S86-S90 do not block

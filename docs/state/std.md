@@ -443,8 +443,12 @@ and `make lint` (2667 passed), and the light checks. The review
 (docs/reports/catalog-4a.review.md) is signed on conditions in two
 passes and a last look, whose conditions H1 to H4 are met (its addendum
 1); its addendum 2 signs the last runs, the merge `8f92f98` and its gate
-on the condition H9, met in the commit of the addendum. Not merged into
-main yet.
+on the condition H9, met in the commit of the addendum. Merged into
+main as `a9f80b1` (from `ffd53e0`, track/catalog4 with main's `8facc96`
+merged in at `8f92f98`); CI on main green: ci run 48773457923 (checks,
+pushcheck), pages run 48773458045, reader run 48773458119. This record
+stays on track/catalog4 until the next merge into main brings it (the
+base session's word: no move of main by documents alone now).
 
 - catalog-4a, version 4 as a draft: the review state of a record
   (decision-record.v2), provisional house defaults and rules
