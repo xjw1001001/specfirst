@@ -353,3 +353,57 @@ kept run R-task-65d0aae26078: arm R, reader claude-code, model claude-opus-5-5, 
 read-2a was queued on `9ab3ac6` on 12-10 behind the jobs that waited for
 a slot then; a restart of the machine by Windows Update (12-10, 06:31 UTC)
 ended the queue before it started, and it ran on 12-11.
+
+After the gates, main moved three times more. Its docs (`2ef068f`, then
+`93c7b87`) were merged as `13937ce` and `76f5a1c`: docs/state/ and
+docs/reports/ only, no conflict outside docs/lessons.md. The checks of a
+docs-only merge on `76f5a1c` found one problem: `python -m
+specfirst.release check` failed, because git added ADR-038 and
+CHANGELOG.md did not list it. `9372601` lists ADR-038 and the gate
+read-3a in CHANGELOG.md. Then ops-1's second amendment of ADR-034
+(`40d4b1d`: four slots of the heavy lock, `resources cancel`) changed
+src/specfirst/resources.py, gates.py, gen/gate.py and their tests; it was
+merged as `1a092ea` (parents `9372601`, track/read, and `40d4b1d`, main).
+Only docs/lessons.md conflicted (read-3a's rows follow main's, 159 to
+165); gates.py, CHANGELOG.md and CLAUDE.md merged by themselves. Code
+changed, so the merge took the full unit suite: the gate read-3a on a
+clean clone of `1a092ea`, whose first checks are ruff and the whole unit
+suite, after the lesson numbers and the release check in the worktree:
+
+```
+python -m specfirst.lessons --against origin/main
+lessons: 165 rows, numbered 1 to 165, and none of the new ones is on origin/main
+exit 0
+python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+bash scripts/clean_clone_gate.sh read-3a "" 1a092eac31f55670ad722d5cbb447805436d54e4
+gate read-3a at commit 1a092eac31f55670ad722d5cbb447805436d54e4 (clean)
+heavy lock /run/lock/specfirst-heavy.1.lock: taken after 105 min (slot 1, processors 4-7)
+All checks passed!
+2511 passed, 96 deselected in 1446.81s (0:24:06)
+PASS  environment          0.6 s
+PASS  pins                 2.2 s
+PASS  lint                 0.1 s
+PASS  unit tests        1448.3 s
+PASS  record 2            37.2 s
+PASS  asks                 3.6 s
+PASS  failures             5.4 s
+PASS  provenance           5.2 s
+PASS  repeats             50.5 s
+PASS  budget               8.7 s
+PASS  workflow             0.0 s
+PASS  scratch removed      0.0 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.1 s
+GATE read-3a: PASS
+```
+
+It ran on 12-11 from 06:32 to 08:47 UTC, the last 30 minutes in slot 1;
+its log is docs/reports/read-3a.merge.gate.log. Its other checks print
+what they printed on `9dd223c`, the round of repeats included (fresh 12,
+USD 9.36 of a cap of USD 50.00, planted), with three differences: the
+hash of the machine (`b688b4d9805d` for `c3902f438359`: the method
+registry of `4c86b7c`), three more pinned sources in "cache untouched",
+and 1462 files in the ASCII check for 1418. With no conflict in src/ or
+tests/, the five gates above stand for `1a092ea`.

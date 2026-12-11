@@ -22,7 +22,8 @@ first for the slice "adverse event summary first" (ADR-005).
   "read-3"). The gates read-3a (14 of 14), read-1d (10 of 10), read-2c
   (18 of 18) and read-2b (15 of 15) passed on clean clones of `9dd223c`,
   read-2a (19 of 19) on `9ab3ac6`, the merge of main with the methods of
-  issue #32. Model use: none; spend: USD 0. The first live round waits
+  issue #32; read-3a again on `1a092ea`, the merge of ops-1's four slots
+  (2511 unit tests). Model use: none; spend: USD 0. The first live round waits
   for the owner's amount (30 runs on the dev kits 16, 17, 25, 26 and 27,
   a cap of USD 25 recommended) and for K11 to K13.
 
