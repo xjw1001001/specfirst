@@ -377,6 +377,10 @@ records:
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
      kind: add a record, status: waits, for: catalog-4c (ADR-030), adr: ADR-030,
      reason: "the stated design of a kit with its citations; the pilot's features leave the code; a consistency check that warns and never triggers"}
+  # #38 item 4: the reading rule of a repeat at another data cut (ADR-033)
+  - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
+     kind: add a reading rule, status: waits, for: the next catalog version (i23.table-variants), adr: ADR-033,
+     reason: "issue #38, item 4: plan a repeat of an output at another data cut only when the documents name it; ADR-033 scores the plan and writes no rule for the reader (What it does not do)"}
   # ADR-042 (real-6): what the catalog lacks, found with the reproduction kit
   # pharmaverse-generic. pharmaverseadam 1.4.0 (commit c7d3881) holds datasets of
   # therapeutic groups no entry of catalog@3 reaches; each record names the
