@@ -46,19 +46,31 @@ Done:
   (decision 6, held by the record check with a plant); keys masked as
   `S<n>`; `build.keys` (ADVS by USUBJID, PARAMCD, VSSEQ: the sponsor's has
   no DTYPE or ATPTN).
-- gold/exceptions.yaml: every difference explained (311 entries, 45
-  pins). The exceptions name no participant: no condition on an
-  identifying column or with a date, no pin of fewer than ten values;
+- gold/exceptions.yaml: every difference explained (51 entries, 311 by
+  variable, 45 pins). The exceptions name no participant: no condition on
+  an identifying column or with a date, no pin of fewer than ten values;
   `pin: column` for a share smaller than that (the TRTA of two events of
-  ADAE), added to ADR-047, decision 8.
+  ADAE), added to ADR-047, decision 8. Decision 8 says how a key is
+  masked: the identifier's rank among both sides (corrected to the code,
+  approved by the base session for the owner on 2026-12-09);
+  tests/unit/test_reproduce_mask.py holds the mask to it.
 - standard/BACKLOG.yaml: the twelve datasets the kit does not build and
   17 gaps of the catalog (`ph.<slug>`).
 - The gate phmpt-1 and tests/phmpt (H1 to H9, `ours-stated`); H9-column is
   the plant of `pin: column`, which the base session approved for the owner
   on 2026-12-09.
 
-Next: the gate phmpt-1 and its clean-clone run, the report and its
-review, then the base session is told before the merge to main.
+- The gate phmpt-1 passed on a clean clone of `4bff4f2`. main at
+  `4c86b7c` (issue #32) merged in as `308f777`, without a conflict in src/
+  or tests/, and at `2ef068f` (docs only) as `a365922`; on the merge
+  `make test`, `make lint`, `make ascii`, the base session's checks
+  before a push, the kit's report and
+  the checks of real-6, repo-1, std-2c1 and real-2 the change touches
+  pass. The report: docs/reports/phmpt-1.md, with the section "Numbers
+  for SME-86 to SME-90" the base session asked for.
+
+Next: the review (docs/reports/phmpt-1.review.md); the SHA it signs goes
+to the base session, which is told before main is pushed.
 
 What point B must do, from ADR-043 and the review (the list it started
 from):
