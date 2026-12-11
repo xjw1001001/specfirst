@@ -41,6 +41,10 @@ first commit.
   never scored, and a cost ledger per round. From read-3a the provenance
   of every run and score line, repeats of fresh runs and their spread
   (`specfirst run repeats`), and ADR-016's cap held for every repeat.
+  After its review (K11 to K14), a CLI run whose decisions do not all
+  read back, or that used a model with no price, has no score under a
+  reason of its own; a run stopped before its record is charged at its
+  budget, and the runs of a capped series are made one after another.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).

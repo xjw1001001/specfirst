@@ -67,7 +67,17 @@ isolation probe, a run cut short or over its budget, a leak). The CLI
 reader does the same run by run, all runs in one folder:
 `specfirst run arm KIT --arm R --condition COND --repeat N --cap USD`;
 under a cap a folder that holds a charged run is never written over, so a
-run that failed is made again under a new repeat number.
+run that failed is made again under a new repeat number. The runs of a
+capped series are made one after another: a run under a cap holds a
+lock on its folder of runs, and a second one there is refused. A run of a
+model stopped before its record (its folder holds started.json and no
+run.json) is charged at its budget and never written over under a cap;
+a run that used a model with no price stops a capped series, since its
+cost is not known. A CLI run whose out/decisions.jsonl is missing or
+holds a line that is not a JSON object has no score (`not_read_back`).
+Run the isolation probe in another folder of runs than the series: a
+probe a model answered is never written over (ADR-038, amendment of
+K11 to K14).
 
 ## Before the first live round: the owner's steps
 

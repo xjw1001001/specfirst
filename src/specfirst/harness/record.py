@@ -46,6 +46,13 @@ Fields that read-3a adds to version 2, which change the meaning of none of the a
                 A record without the field, made before read-3a, reads as `unknown`, and
                 is never counted as fresh.
     repeat      the number of a fresh repeat of the same task (0 by default)
+
+A field that the amendment of K11 to K14 adds (docs/decisions/ADR-038.md), to the blocks
+of `outputs` of a CLI run:
+
+    records     the lines of the file that are JSON objects: what the scorer reads back
+                of it; null when the file is missing or not UTF-8. A record without it,
+                made before the amendment, shows only a missing file (`lines` null).
 """
 
 from __future__ import annotations
@@ -227,6 +234,14 @@ def budget_dict(budget: Budget) -> dict:
     return asdict(budget)
 
 
+def unpriced_line(models: object) -> str | None:
+    """The line of `over_budget` that names the models with no price, or None: the
+    reason `unpriced` of a run (`runs.score_reasons`; ADR-038, amendment of K11 to K14)."""
+    if not models or not isinstance(models, list):
+        return None
+    return f"no price for {', '.join(str(model) for model in models)}"
+
+
 def over_budget(record: dict) -> list[str]:
     """Why a run record is not a run that ended within its budget."""
     found = []
@@ -239,8 +254,9 @@ def over_budget(record: dict) -> list[str]:
         found.append(f"the reader ended with an error: {end.get('message')}")
     if end.get("stopped"):
         found.append("the harness stopped the reader at its time limit")
-    if spent.get("unpriced_models"):
-        found.append(f"no price for {', '.join(spent['unpriced_models'])}")
+    unpriced = unpriced_line(spent.get("unpriced_models"))
+    if unpriced:
+        found.append(unpriced)
     for name, limit, have in (("turns", budget.get("turns"), spent.get("turns")),
                               ("seconds", budget.get("seconds"), spent.get("wall_seconds")),
                               ("usd", budget.get("usd"), spent.get("usd"))):

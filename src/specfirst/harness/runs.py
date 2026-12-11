@@ -30,6 +30,7 @@ by bytes and which by version (specfirst.harness.binding, ADR-017).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -53,6 +54,11 @@ from specfirst.machine.canonical import content_hash, json_text, sha256_file
 
 ARMS = ("S", "R", "C")
 RUN_JSON = "run.json"
+# Written before the reader of a model starts, removed after run.json: a run stopped
+# between the two is charged at its budget (review of read-3a, K12; ADR-038, amendment of
+# K11 to K14).
+STARTED_JSON = "started.json"
+CAP_LOCK = ".cap-lock"  # in a folder of runs: one run under a cap at a time
 TASK_JSON = "task.json"
 KIT_JSON = "private/kit.json"
 WORKSPACE = "workspace"
@@ -417,11 +423,13 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     given); an item outside the registry is refused before anything is written.
     `repeat` numbers a fresh run of the same kit and condition (issue #40, ADR-038): its
     folder is <arm>-<task>-r<repeat> from repeat 1 on. `cap` holds ADR-016's rule over
-    the runs of arm R in `runs_dir` (`cap_budget`): the run is refused before anything is
-    written when it would pass the cap, its budget in USD is what is left of the cap, and
-    a folder that holds a charged run is never written over (its cost would be lost).
+    the runs of arm R in `runs_dir` (`cap_budget`): the run is refused before its folder
+    is written when it would pass the cap, its budget in USD is what is left of the cap,
+    and a folder that holds a charged run is never written over (its cost would be lost).
     `purpose` is `read`, or `probe` for the isolation probe, which is no reading run
-    (`no_score`)."""
+    (`no_score`). A run under a cap holds the folder of runs (`cap_lock`) from its reading
+    of what was spent to its record: the runs of a capped series are made one after
+    another (ADR-038, amendment of K11 to K14)."""
     if arm not in ARMS:
         raise RunError(f"an arm is one of {', '.join(ARMS)}, not '{arm}'")
     if repeat < 0:
@@ -436,6 +444,20 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         home = tasks.inside_checkout(folder)
         if home is not None:
             raise RunError(f"{folder} lies inside the checkout {home} (PLAN.md section 11.2)")
+    given = (root, kit_dir, arm, tasks_dir, runs_dir, stage, condition, reader, seed,
+             seed_file, budget, env, name, chosen, repeat, cap, purpose)
+    if cap is not None and arm == "R":
+        with cap_lock(runs_dir):
+            return _made(*given)
+    return _made(*given)
+
+
+def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
+          stage: str, condition: str, reader: adapter.Reader | None, seed: str | None,
+          seed_file: Path | None, budget: record.Budget | None,
+          env: dict[str, str] | None, name: str | None, chosen: tasks.Inputs, repeat: int,
+          cap: float | None, purpose: str) -> Run:
+    """The run of `run`, after its checks (and under a cap, its lock)."""
     manifest = genkits.read_manifest(kit_dir)
     if seed is not None and genkits.seed_sha256(seed) != manifest.get("seed_sha256"):
         raise RunError("the seed given is not the seed of the kit (its SHA-256 differs)")
@@ -490,6 +512,12 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
                              "before the run opened what is sealed (inputs.trace)", started)
     elif arm == "R":
         assert reader is not None
+        if not reader.stub:
+            # Charged at its budget until its record is written (review of read-3a, K12).
+            (run_dir / STARTED_JSON).write_text(json.dumps(
+                {"arm": arm, "adapter": "claude-code", "budget_usd": budget.usd,
+                 "run": run_dir.name}, indent=1, sort_keys=True) + "\n", encoding="ascii",
+                newline="\n")
         outcome = adapter.run(reader, task.folder, run_dir, settings_value, budget, env)
     elif arm == "S":
         _write_out(task, [])
@@ -580,15 +608,19 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
                           or opened["problems"])
     (run_dir / RUN_JSON).write_text(json.dumps(made, indent=1, sort_keys=True) + "\n",
                                     encoding="utf-8", newline="\n")
+    (run_dir / STARTED_JSON).unlink(missing_ok=True)
     return Run(run_dir, made, hits)
 
 
 def _file_line(path: Path) -> dict:
+    """An output file in the record: its lines that are not blank, those of them that are
+    JSON objects (`records`, from the amendment of K11 to K14: what the scorer reads
+    back), its hash."""
     if not path.is_file():
-        return {"lines": None, "sha256": None}
+        return {"lines": None, "records": None, "sha256": None}
     text = path.read_bytes().decode("utf-8", errors="replace")
     return {"lines": sum(1 for line in text.splitlines() if line.strip()),
-            "sha256": sha256_file(path)}
+            "records": outputs.records_read(path), "sha256": sha256_file(path)}
 
 
 def input_lines(rec: dict) -> list[str]:
@@ -685,6 +717,11 @@ def probe(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path,
     reader = reader or adapter.default_reader()
     task = tasks.build(root, kit_dir, tasks_dir, stage, condition)
     name = f"probe-{task.id}"
+    if charged(runs_dir / name) is not None:
+        # Its cost would be lost to a cap over this folder (review of read-3a, K12).
+        raise RunError(f"refused: {name} holds a probe a model answered, whose cost a cap "
+                       "counts: run the probe in another folder of runs, or move the "
+                       "folder away")
     targets = probe_targets(root, kit_dir, runs_dir / name)
     shown = [adapter.windows_path(path) if reader.windows else str(path) for path in targets]
     bash = shown[-1].replace("\\", "/")
@@ -1022,10 +1059,13 @@ def charged(folder: Path) -> float | None:
     """What the run in `folder` counts under a cap (ADR-016, decision 7; ADR-038,
     decision 6), or None: a run of arm R whose reader is a model (the CLI or the API, not
     a stub) and whose answers are fresh, or of unknown provenance (a record made before
-    read-3a). A kept run (`replayed`) or a stored answer costs nothing now."""
+    read-3a). A kept run (`replayed`) or a stored answer costs nothing now. A folder that
+    holds the mark of a run of a model and no record (`STARTED_JSON`: its harness stopped
+    between the reader and the record) counts at the run's budget, the most it could have
+    cost (review of read-3a, K12)."""
     path = folder / RUN_JSON
     if not path.is_file():
-        return None
+        return _started(folder)
     made = json.loads(path.read_text(encoding="utf-8"))
     if made.get("arm") != "R" or unit_hashes.adapter_of(made) not in ("claude-code", "api"):
         return None
@@ -1034,21 +1074,78 @@ def charged(folder: Path) -> float | None:
     return float((made.get("cost") or {}).get("usd") or 0.0)
 
 
+def _started(folder: Path) -> float | None:
+    """The budget in USD of the run of a model whose mark `folder` holds, or None."""
+    path = folder / STARTED_JSON
+    if not path.is_file():
+        return None
+    try:
+        return float(json.loads(path.read_text(encoding="utf-8"))["budget_usd"])
+    except (ValueError, KeyError, TypeError):
+        raise RunError(f"{path}: not the mark of a run (no budget_usd): what the run cost is "
+                       "not known; move the folder away") from None
+
+
+def _run_folders(runs_dir: Path) -> list[Path]:
+    return sorted(path for path in runs_dir.iterdir() if path.is_dir()) \
+        if runs_dir.is_dir() else []
+
+
 def spent(runs_dir: Path) -> tuple[float, float, int]:
     """What the charged runs of arm R in a folder of runs cost (`charged`): the sum, the
     dearest, and how many."""
     costs = []
-    for path in sorted(runs_dir.glob(f"*/{RUN_JSON}")) if runs_dir.is_dir() else []:
-        usd = charged(path.parent)
+    for folder in _run_folders(runs_dir):
+        usd = charged(folder)
         if usd is not None:
             costs.append(usd)
     return round(sum(costs), 6), max(costs, default=0.0), len(costs)
+
+
+def unpriced_runs(runs_dir: Path) -> list[str]:
+    """The charged runs of a folder of runs whose record names a model with no price
+    (`cost.unpriced_models`): what they cost is not known (review of read-3a, K13)."""
+    found = []
+    for folder in _run_folders(runs_dir):
+        if charged(folder) is None or not (folder / RUN_JSON).is_file():
+            continue
+        made = json.loads((folder / RUN_JSON).read_text(encoding="utf-8"))
+        models = (made.get("cost") or {}).get("unpriced_models") or []
+        if models:
+            found.append(f"{folder.name} used {', '.join(map(str, models))}, which "
+                         + ("has" if len(models) == 1 else "have") + " no price")
+    return found
+
+
+@contextlib.contextmanager
+def cap_lock(runs_dir: Path):
+    """Hold a folder of runs for one run under a cap (review of read-3a, K12): an
+    exclusive lock on <runs>/.cap-lock, taken without waiting, released when the run is
+    recorded or stops. A second run under a cap there is refused: the runs of a capped
+    series are made one after another. The lock holds between processes of WSL on a
+    Windows drive too."""
+    import fcntl
+
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    with open(runs_dir / CAP_LOCK, "a+b") as handle:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise RunError(f"refused: another run under a cap holds {runs_dir} (its lock "
+                           f"{CAP_LOCK}): the runs of a capped series are made one after "
+                           "another") from None
+        yield
 
 
 def cap_budget(runs_dir: Path, cap_usd: float,
                budget: record.Budget) -> tuple[record.Budget, str | None]:
     """The budget of a run of arm R under a cap over the runs in `runs_dir`: its USD is
     the smaller of its own and what is left of the cap; and why the run may not start."""
+    unknown = unpriced_runs(runs_dir)
+    if unknown:
+        return budget, ("; ".join(unknown) + ": what it cost is not known, so the cap cannot "
+                        "be held; add the price to specfirst.harness.record.PRICES, or move "
+                        "the run away")
     spent_usd, dearest, count = spent(runs_dir)
     refused = cap_problem(cap_usd, spent_usd, dearest)
     if refused:
@@ -1079,7 +1176,10 @@ def no_score(made: dict) -> str | None:
     probe, when the steps before it opened what is sealed (no reader started), when a
     canary of the kit reached it, when its task folder holds what a reader may not get,
     when it did not end within its budget (no result, an error result, stopped, over its
-    turns, seconds or USD: what it wrote may be cut short), when its command line did not
+    turns, seconds or USD: what it wrote may be cut short), when it used a model with no
+    price (`unpriced`: what it cost is not known), when its decisions were not all read
+    back (`not_read_back`: out/decisions.jsonl missing, not UTF-8, or a line that is not a
+    JSON object; ADR-038, amendment of K11 to K14), when its command line did not
     hold the deny rules, or when it rewrote a tool. A problem of the output files other
     than a second record of a key or a key the task does not ask (the failure
     `invalid_output` of an API run) leaves the run scored: the scorer grades citations
@@ -1094,16 +1194,15 @@ def no_score(made: dict) -> str | None:
         return (f"failed: {code[len('failed:'):]}: no score (a failed run is counted, never "
                 "scored as empty output)")
     if code == "not_read_back":
-        return ("not read back: no score (the record does not show every answer read back "
-                "into output files)")
+        return f"not read back: no score ({text})"
     more = f" (and {len(reasons) - 1} more)" if len(reasons) > 1 else ""
     return f"{code}: {text}: no score{more}"
 
 
 def score_reasons(made: dict) -> list[tuple[str, str]]:
     """Why a run has no score (`no_score`), each as (reason, words): `failed:<kind>`,
-    `probe`, `sealed`, `canary`, `task_folder`, `not_read_back`, `no_end`, `command`,
-    `tools`. The first is the one `no_score` gives and `run repeats` counts."""
+    `probe`, `sealed`, `canary`, `task_folder`, `not_read_back`, `no_end`, `unpriced`,
+    `command`, `tools`. The first is the one `no_score` gives and `run repeats` counts."""
     failed = made.get("failure")
     if failed:
         kind = failed.get("kind") if isinstance(failed, dict) else failed
@@ -1126,11 +1225,35 @@ def score_reasons(made: dict) -> list[tuple[str, str]]:
         end = made.get("end") or {}
         if not end.get("result") or end.get("is_error") or end.get("stopped"):
             reasons.append(("no_end", "no result, an error result, or stopped"))
-        reasons += [("no_end", problem) for problem in made.get("over_budget") or []]
+        unpriced = record.unpriced_line((made.get("cost") or {}).get("unpriced_models"))
+        reasons += [("unpriced" if problem == unpriced else "no_end", problem)
+                    for problem in made.get("over_budget") or []]
+        reasons += _read_back(made)
         reasons += [("command", problem)
                     for problem in (made.get("reader") or {}).get("command_problems") or []]
         reasons += [("tools", f"rewritten {path}") for path in made.get("tools_changed") or []]
     return reasons
+
+
+def _read_back(made: dict) -> list[tuple[str, str]]:
+    """Why the decisions of a CLI run were not all read back (review of read-3a, K11):
+    the scorer would give each record lost its house default. Counted when the run is made
+    (`outputs.<file>.records`); a record made before the amendment shows a missing file only."""
+    where = f"{tasks.OUT}/decisions.jsonl"
+    held = (made.get("outputs") or {}).get("decisions.jsonl")
+    if not isinstance(held, dict):
+        return [("not_read_back", f"the record does not show {where} read back")]
+    if held.get("lines") is None:
+        return [("not_read_back", f"{where} is missing")]
+    if "records" not in held:
+        return []
+    if held["records"] is None:
+        return [("not_read_back", f"{where} is not UTF-8")]
+    lost = int(held["lines"]) - int(held["records"])
+    if lost > 0:
+        return [("not_read_back", f"{lost} of {held['lines']} lines of {where} are not JSON "
+                 "objects")]
+    return []
 
 
 def score(root: Path, kit_dir: Path, folder: Path) -> list[str]:
