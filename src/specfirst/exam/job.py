@@ -28,8 +28,8 @@ Refused before any kit is written:
 - a sealed seed whose code is not that of its freeze (review N9; ADR-041, the
   amendment of 2026-12-11, which lifted the wait of sealed exams): a freeze tag the
   repository does not hold; a held path of the checkout (fail closed: every path but
-  docs/, kits/, tests/, scripts/, the rest of .github/ and the top folder's files other
-  than pyproject.toml; `freeze.held`) whose content is not that of the tag's commit; or,
+  docs/, kits/, tests/, scripts/, the rest of .github/ and the texts of the top folder;
+  `freeze.held`) whose content is not that of the tag's commit; or,
   as a second guard, a unit of the catalog the kits are written with, the core reader
   or the machine whose hash (ADR-031) is not the tag's (`specfirst.exam.freeze`);
 - a seed of the index that is also the seed of another name, when one of them is

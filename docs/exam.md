@@ -154,8 +154,10 @@ runs.
    main that freezes the reader and push the tag first. The job holds main's
    code to that commit's (review N9): any path changed on main after the
    freeze but docs/, kits/, tests/, scripts/, the rest of .github/ and the
-   top folder's files other than pyproject.toml stops its sealed exam, and
-   a new freeze takes a new tag and a new sealed seed. So tag main, commit
+   texts of the top folder (README.md, PLAN.md, CHANGELOG.md and the like;
+   a module or a setup file there is held, since `python -m` and `pip
+   install -e .` read it) stops its sealed exam, and a new freeze takes a
+   new tag and a new sealed seed. So tag main, commit
    the sealed seed and run the exam before code is merged into main again.
 
    ```text
@@ -231,8 +233,8 @@ holds them to every rule again, in case the index was written by hand.
 - A sealed seed whose code is not that of its freeze (review N9; ADR-041,
   the amendment of 2026-12-11): a freeze tag the repository does not hold;
   a held path (fail closed: every path but docs/, kits/, tests/, scripts/,
-  the rest of .github/ and the top folder's files other than
-  pyproject.toml) whose content at the checkout is not its content at the
+  the rest of .github/ and the texts of the top folder) whose content at
+  the checkout is not its content at the
   tag's commit, or that one side lacks; or, as a second guard, a
   unit of the catalog the kits are written with, the core reader or the
   machine whose hash (ADR-031) is not the tag's. The job says which, never a
@@ -318,9 +320,9 @@ review of the environment is the only guard, and the workflow lets one exam
 run at a time. A sealed exam runs main as it is, held to the code of its
 freeze tag's commit, fail closed: every path but docs/ and kits/ (the
 records, the seeds and the seen list, written after the tag), tests/,
-scripts/, the rest of .github/ and the top folder's files other than
-pyproject.toml, so the reader's harness and API adapter, the scorer and the
-job itself are those of the freeze. Not held: those paths, the runner's
+scripts/, the rest of .github/ and the texts of the top folder, so the
+reader's harness and API adapter, the scorer, the job itself and any module
+of the top folder are those of the freeze. Not held: those paths, the runner's
 image and its Python, a tag put on
 a commit that does not hold what was meant, and a tag moved after the freeze
 (a ruleset that protects tags is the owner's setting). A seed found in the

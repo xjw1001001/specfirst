@@ -263,7 +263,9 @@ wrote the notes on track/catalog4 without records (review pass 4, N4):
 
 The review's phrase search (pass 4, run 3: four words or more of each new
 item in the pilot's SAP and CSR, the 819 text files of `p7` and the ARS
-example) found those two and otherwise common wording: "all randomized
+example) found `0eb37c6bb03f`; `66155fba0f6b` restates a sentence of the
+SAP in other words, which a phrase search cannot see, and was found by
+reading. Otherwise it found common wording: "all randomized
 subjects and" (ICH E9), "in any treatment group" and "5% of subjects in"
 (the CSR's section 12.2.2; the readings come from tern, cardinal and the
 FDA guide, ADR-029), "by system organ class and preferred term". Those
@@ -294,8 +296,9 @@ gate read-3a pass the checkout's kits/seen.yaml), and every line of a unit
 kits", counted over the set by `splits.seen_count`. Planted first: the
 tests `test_a_line_of_a_unit_says_how_many_of_the_set_are_seen` and
 `test_run_repeats_reads_the_kit_seed_and_the_checkouts_seen_list` failed
-on the code before the change (`AttributeError: 'Draw' object has no
-attribute 'seed'`, 2 failed).
+on the code before the change (2 failed: one with `AttributeError: 'Draw'
+object has no attribute 'seed'`, the other with a `TypeError`, since
+`repeats.summary` took no seen list; review pass 5 ran them again).
 
 ## For the owner
 
@@ -386,6 +389,13 @@ catalog@4): not signed. What was done, in the next commit:
   items): passed to the base session for the catalog track; no change
   here.
 
+Pass 5, on `57d2cd0`: signed, no finding. P5-N1, main moved to `c3ecbfc`
+(read-1b and read-1c, 18 files of src/ and standard/): merged next, with
+the lessons renumbered, the full `make test` and a fresh review of the
+merge. P5-N2, three sentences said a little more than what happened (the
+phrase search, the error of one planted test, `f1e818a8aeb4` in the
+Limits): corrected.
+
 ## Limits
 
 - The provenance of catalog@1 to @3 is a reconstruction from the history,
@@ -422,7 +432,9 @@ catalog@4): not signed. What was done, in the next commit:
   alternative without sources of its own is public through its entry: in
   the nine entries whose top-level sources are only `ars` and `p6`, 17 such
   alternatives are named by 24 items of catalog@2 and of @3 (19 and 35 in
-  catalog@1) that cite the entry alone (review pass 2, N2).
+  catalog@1) that cite the entry alone (review pass 2, N2). In catalog@4,
+  the new item of tfl.columns.arms, `f1e818a8aeb4`, cites the pilot beside
+  `{entry}`, so it counts held out (review pass 4, N1).
 - `{entry}` counts as changed on any change of the entry file's bytes, a
   comment line included (review pass 2, N1; ADR-041, decision 3).
 - A held-out kit read by a person who does not record it on the seen list

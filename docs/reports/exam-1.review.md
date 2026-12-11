@@ -927,3 +927,168 @@ clean-clone gates of `261c553`, the author's `make test` (queued), or
 catalog@4's own content beyond its provenance (catalog-4a's review).
 
 Verdict (pass 4): not signed
+
+## Pass 5 (the answers to pass 4)
+
+Reviewer: a fresh context (rule R7), asked by the base session; it wrote
+none of the work package and none of passes 1 to 4, and read those passes
+for their findings, notes and verdicts only. Date: 2026-12-11. Commits
+reviewed on `track/exam`: `7549560` (ADR-041, the amendment of exam-2,
+text only; no file of exam-1) and `57d2cd0` ("exam-1, exam-2: review
+passes 4 and 10 answered; sealed exams held to the code of their freeze
+(N9)"). Between `261c553` (pass 4) and them lies `c1216c9`, the merge of
+main `8f37da8` (docs and four records of standard/BACKLOG.yaml, no
+conflict). exam-1's share of `57d2cd0`: standard/provenance/catalog@4.yaml
+(two lines), src/specfirst/harness/repeats.py, harness/command.py and
+harness/gate3a.py (the seen count of `run repeats`),
+tests/unit/test_repeats.py, docs/reports/exam-1.md, and a clause each of
+CLAUDE.md, CHANGELOG.md and docs/state/exam.md. The rest of `57d2cd0` is
+exam-2's (pass 11 of docs/reports/exam-2.review.md). The worktree was
+clean at `57d2cd0` (Windows git). The light checks ran under WSL in the
+worktree with PYTHONDONTWRITEBYTECODE=1 and `ruff --no-cache`; the scripts
+lay in a scratch folder of the session, outside every checkout, and their
+scratch output went to /tmp and was removed. Nothing was written into the
+worktree but this section and pass 11; nothing committed, pushed or
+posted. No gate, no clean clone, no model, no spend; no seed file opened,
+no key handled.
+
+### Files read, SHA-256 at 57d2cd0
+
+    74bd3beb5300792ca9013c133081c89d485cd92ef7fea4fe5f82b4474e8ceed6  standard/provenance/catalog@4.yaml
+    92210b2d08d0a198ffd2fb04474895ce947e24909d4af741bdb4672c9394424a  src/specfirst/harness/repeats.py
+    90d42823be67f9569f295b8876a8356d4912448bb021206b8c042b171c889493  src/specfirst/harness/command.py
+    f37cd4eb4d9d27c8b5b2f060b580043e2a3379d06d2b034239a1b00cb8bfdad6  src/specfirst/harness/gate3a.py
+    48947ca27fb14ab4fc333e9c2746155c2f3241adde81ac320c93a09709f308f3  src/specfirst/gen/splits.py
+    0005db04a1cf4b5f3ac9309b9cc48bd6d327295cb980987df0391fd7fc0462b8  tests/unit/test_repeats.py
+    642b6bcab7f7df21a1b1884e303578f448858fe8a14514714e405c2342fff014  docs/reports/exam-1.md
+    d50028e063e9b1a525f9761ee360e6c7d80a1f2b8de75ee6f886569d0d2f7da2  docs/state/exam.md
+    6956c338da6413b7567fe0b92976ef5cf110f92869a673b9ef2da6aff97012c8  docs/lessons.md (rows 173 to 180)
+    25777155fd0ff68d04bd5e9a1dc57f74362b8841aa2e27fcfce5e9585c2b49ba  CHANGELOG.md
+    86e8e21bd0e1106da0246a4d612de0449b9258076e55890ee059cf8eb13076b3  CLAUDE.md
+    a5fa3e2c6d1070e977e701312152fbeedcd7c0dab38fefc52e36a2c0b71ffc48  docs/decisions/ADR-041.md
+    d96a31862e5221ff8bcbad34775d30d07464c7469ad77d4de671fa7e345c3aa4  docs/reports/exam-1.review.md (before this section)
+
+Also read: `git diff 261c553 57d2cd0` and `git diff c1216c9 57d2cd0` of
+these files (Windows git), `git log 8f37da8..origin/main` and its
+`--stat` for src/, standard/ and docs/lessons.md.
+
+### What was run
+
+1. Light checks (WSL, 15:23 to 15:25 UTC), each in the worktree:
+
+       $ ruff check --no-cache .
+       All checks passed!
+       $ specfirst run provenance
+       catalog@1: 479 items, 479 new, 0 removed; ... held out 1
+       catalog@2: 494 items, 97 new, 82 removed; ... held out 7
+       catalog@3: 522 items, 32 new, 4 removed; ... held out 16
+       catalog@4: 542 items, 25 new, 5 removed; items with evidence that is public 533, train 0, held out 20
+       to prune (items of catalog@1 to catalog@3, ...): 9    (the nine of passes 2 to 4)
+       provenance: ok                                         (exit 0)
+       $ python -m specfirst.release check
+       release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+       $ python -m specfirst.asciicheck
+       ASCII check: 1751 files checked, 0 with non-ASCII bytes
+       $ pytest -q -p no:cacheprovider tests/unit/test_exam_job.py tests/unit/test_repeats.py tests/unit/test_gates.py
+       91 passed in 7.73s
+       $ python -m specfirst.lessons --against origin/main     (exit 1)
+       lessons: lesson 174 is on origin/main already (found in read-1c); renumber to 180
+       ... (175 to 179 likewise, to 181 to 185)
+       lessons: lesson 180 then follows as 186
+
+   origin/main, the local ref, is `c3ecbfc`, which `57d2cd0` does not
+   hold (`git merge-base --is-ancestor origin/main 57d2cd0`: exit 1):
+   P5-N1.
+2. The records of the four items of catalog@4 that carry the pilot
+   (standard/provenance/catalog@4.yaml): `0eb37c6bb03f` (lines 830 to
+   834), `53b745457f5b`, `66155fba0f6b` (lines 852 to 856) and
+   `f1e818a8aeb4`: each `{entry}` and `{study: cdiscpilot01}`.
+3. Rule R5 of P4-F3: src/, tests/ and pyproject.toml of `c1216c9`
+   exported (Windows `git archive`) into /tmp, test_repeats.py of
+   `57d2cd0` copied over it, `pytest -q -p no:cacheprovider
+   tests/unit/test_repeats.py -k seen` there (pyproject.toml's `pythonpath
+   = ["src", "tests"]` imports the export's modules; the TypeError shows
+   it), run twice with the same result (the second at 15:49 UTC):
+
+       E   TypeError: summary() takes 1 positional argument but 2 were given   (test_repeats.py:254)
+       E   AttributeError: 'Draw' object has no attribute 'seed'               (test_repeats.py:283)
+       2 failed, 31 deselected in 0.70s
+
+   On `57d2cd0` both pass (run 1). The export was removed.
+
+### The findings and notes of pass 4, judged on 57d2cd0
+
+- **P4-F1 answered.** `0eb37c6bb03f` and `66155fba0f6b` carry
+  `{study: cdiscpilot01}` beside `{entry}`; held out goes from 18 to 20,
+  neither item is listed to prune (rule 2 holds through the changed
+  entry), and `provenance: ok` (runs 1 and 2). The report's new section
+  "The provenance of catalog@4" says how the records were made (rule 3
+  for the 517 kept items, `{entry}` for a new item of a changed entry,
+  the study where ADR-029 or the review says the pilot prompted an item,
+  `{entry}` for the five removed), which was the rest of the fix and N4.
+- **P4-F2 answered.** exam-1.md cites lesson 175 (line 215) and 174
+  (lines 323 and 339); rows 174 and 175 of docs/lessons.md are exam-1's
+  (149 and 150 before the merge). docs/state/exam.md says once that
+  exam's 149 to 154 are 174 to 179 from `25bcb8f` on, for gen.md and the
+  review passes, which keep their numbers. The numbers move again with
+  the next merge of main (P5-N1).
+- **P4-F3 answered.** `repeats.collect` keeps the seed_sha256 of each
+  run's kit on its Draw; `summary(draws, rows)` counts, per unit of a
+  line, the kits of the set that the seen list marks for that unit
+  (`splits.seen_count`, "of" the size of the set); `lines` ends each
+  spread line and each difference line of a unit with "seen k of n kits".
+  `specfirst run repeats` and the gate read-3a pass `splits.load(root)`,
+  the checkout's kits/seen.yaml, so a private dev seed's kits are held to
+  the same list as the round record's. A kit outside the set, or seen
+  for another unit, does not count (the test). Planted first (run 3).
+  The line of the decisions that change "by unit" carries no count; it is
+  no score line, and PLAN.md 6.7 asks the count of score lines.
+- **P4-N1.** The section on catalog@4 names `f1e818a8aeb4` with the
+  study; see P5-N2 for the Limits.
+- **P4-N2, P4-N3, P4-N5.** Passed to the base session and listed among
+  docs/state/exam.md's follow-ups: the right place, as they concern
+  catalog@1 to @3, the catalog track and a word of two tracks.
+- **P4-N4 answered.** The Limits say that catalog@4's records too were
+  written after its notes, held to rule 2 in full (catalog@4 is not
+  reconstructed), and that from catalog-4b on the part that writes a
+  note writes its record.
+
+### New findings (must change)
+
+None.
+
+### Notes
+
+- **P5-N1. Main moved.** origin/main (the local ref) is `c3ecbfc`: it
+  merges read-1b and read-1c (`377713d`) and the base session's
+  `797bc48`, all before `57d2cd0` was committed. Its six new lessons are
+  174 to 179, so the lessons check against it fails (run 1), and the next
+  merge of main renumbers exam's 174 to 180 as 180 to 186: the citations
+  that P4-F2 and P10-F2 fixed (exam-1.md lines 215, 323, 339; exam-2.md)
+  and the sentence of docs/state/exam.md change again. The same merge
+  changes 18 files of src/ and standard/ (`git diff --name-only 8f37da8
+  origin/main -- src standard`), among them nine of src/specfirst/score/
+  (scorer.py, kit.py, build.py among them), which exam-1's seen column
+  and exam-2's records call: a pass like pass 4 at that merge.
+  docs/state/exam.md still says main is merged up to `8f37da8` and plans
+  the clean-clone gates of the final commit before "ready"; with main at
+  `c3ecbfc`, the merge of main comes first, or the gates run on a commit
+  the merge then changes.
+- **P5-N2. Three sentences of the report say a little more than what
+  happened.** "The review's phrase search ... found those two": pass 4's
+  search found `0eb37c6bb03f`; `66155fba0f6b` was read, and pass 4 says
+  a phrase search cannot see it. "failed on the code before the change
+  (`AttributeError ...`, 2 failed)": one of the two fails with a
+  TypeError (run 3). P4-N1 "stated above and in the Limits": the Limits
+  still count the items public through `ars` alone for catalog@2 and @3
+  (24 items per version), without catalog@4's `f1e818a8aeb4`. None
+  changes what was done.
+
+### What the signature covers
+
+exam-1's share of `57d2cd0` (above), with `7549560` (no file of exam-1),
+as code, data and text. Not the clean-clone gates of the final commit,
+the author's `make test` on `57d2cd0` (queued), or the next merge of
+main (P5-N1).
+
+Verdict (pass 5): signed

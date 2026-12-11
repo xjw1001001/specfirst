@@ -3081,3 +3081,410 @@ The merge `25bcb8f` as it bears on exam-2's code, workflow and texts, and
 author's `make test` on `261c553` (queued).
 
 Verdict (pass 10): not signed
+
+## Pass 11 (the lift of the wait and N9, fail closed)
+
+Reviewer: a fresh context (rule R7), asked by the base session; it wrote
+none of the work package and none of passes 1 to 10, and wrote pass 5 of
+docs/reports/exam-1.review.md on the same commits. Date: 2026-12-11.
+Commits reviewed on `track/exam`: `7549560` (ADR-041, the amendment of
+2026-12-11, text only) and `57d2cd0` (the amendment's final text, with
+`specfirst.exam.freeze`, the job, the gate, the tests and the documents).
+Between `261c553` (pass 10) and them lies `c1216c9`, the merge of main
+`8f37da8` (docs and four records of standard/BACKLOG.yaml, no conflict, no
+file of exam-2). The worktree was clean at `57d2cd0` (Windows git). The
+checks ran under WSL in the worktree with PYTHONDONTWRITEBYTECODE=1 and
+`ruff --no-cache`; the scripts lay in a scratch folder of the session,
+outside every checkout; scratch repositories and output went to /tmp and
+were removed; every scratch git ran with no GIT_* variable of the caller.
+Nothing was written into the worktree but this section and pass 5 of
+exam-1; nothing committed, pushed or posted. No `specfirst gate`, no clean
+clone, no model, no spend; no seed file opened, no key made or drawn, no
+kit written. A probe of a whole sealed round asked for a slot of the
+heavy lock and never got one (run 9).
+
+### Files read, SHA-256 at 57d2cd0
+
+    689ae0d476bba16fd4713d16b575480eaca1bc2e7516bd50b3ab84265c84aea8  src/specfirst/exam/freeze.py
+    d23146687850c96b600da4f7edd706727c4015e8f6171736e29762c746e8e127  src/specfirst/exam/job.py
+    60a7ceef860a6bbd781832e40d2b7fad1fe62fd296edf83b54b322bfd70dc0c6  src/specfirst/exam/sealgate.py
+    77469c5c9a7590f818dcca07a6d23fd7de12c4b69a07391dbf80e29cba98c34e  src/specfirst/exam/workflow.py
+    63e5f27d1a09e371d3534e3ffae04f76795eaf7b397830d60a36a0f54e58b789  src/specfirst/exam/seeds.py
+    3c686960bc906346cbadb0c9b785e8b9ab8f96ebaaa754ead8ea86c659b136b7  src/specfirst/harness/units.py
+    075ead27b4915423213f1dece37bf20e9e239e9a0b2f25a6d13c7d730f179c7d  src/specfirst/score/rounds.py
+    9cb5b15643abf4f291f7be77892b174bdddf02d12f3ec5d19dba5dba59ce6f83  src/specfirst/paths.py
+    737543622cdcd51326ed146a15f7a122ce8a5d9ddafbcc7589d0a19cce692807  src/specfirst/gates.py
+    9c2183017a2c033def03c92bae2f69afe1947fac318c0c85eabdba8aa0153829  src/specfirst/gen/kits.py
+    35492615e2aabbd269d4c9855a6b62ba832532db9d001d2988ae0e03c833112d  src/specfirst/compile/versions.py
+    b8fb7a730315d1b5485a6822a01d67e6611ac7bf8031bac2df2cb1466beab15b  tests/unit/test_exam_freeze.py
+    cf796d04ed082618e7852fe78c4d48a0d89aff8c7990dece15937d95ae34ce95  tests/unit/test_exam_job.py
+    07f4248cb358fef74947a0db8f0b5f2366817a971dc3742d3243aa5ae3ca1a6a  .github/workflows/exam.yml
+    368e869e0be706786234b8e3e766755e2462cb63513e0e0e7abf9563899beec1  docs/exam.md
+    a5fa3e2c6d1070e977e701312152fbeedcd7c0dab38fefc52e36a2c0b71ffc48  docs/decisions/ADR-041.md
+    dd74af5d523fd40320140e6e0424dac0e78f55857b2364f704edb22b583783df  docs/reports/exam-2.md
+    d50028e063e9b1a525f9761ee360e6c7d80a1f2b8de75ee6f886569d0d2f7da2  docs/state/exam.md
+    6956c338da6413b7567fe0b92976ef5cf110f92869a673b9ef2da6aff97012c8  docs/lessons.md
+    25777155fd0ff68d04bd5e9a1dc57f74362b8841aa2e27fcfce5e9585c2b49ba  CHANGELOG.md
+    86e8e21bd0e1106da0246a4d612de0449b9258076e55890ee059cf8eb13076b3  CLAUDE.md
+    e041864ada8cd9fffa39049d5315918963b81cf41a2b47f9f526a6304fbc674b  pyproject.toml
+    74cd89692b14cfc19d45fb32ef5798ab760dae8461943c867b230c54f8e8ea58  .gitignore
+    5d921570fe00b83d772a261e9fb4ddbd9eaaed5f77fe2c55cea9bb090b81587f  .gitattributes
+    73ba0cdcea9834d6698075f95dc6fb8c2f9ac1f9590e38418eb93d585923ff34  docs/reports/exam-2.review.md (before this section)
+
+Also read: the whole diff `c1216c9..57d2cd0` and `261c553..7549560`
+(Windows git), `7549560..57d2cd0` of ADR-041, and `git ls-files -s` (no
+symlink, mode 120000, in the repository).
+
+### What was run
+
+1. Light checks (WSL, 15:23 to 15:25 UTC), each in the worktree: `ruff
+   check --no-cache .` (all checks passed), `python -m
+   specfirst.release check` (holds), `python -m specfirst.asciicheck`
+   (1751 files, 0 with non-ASCII bytes), `pytest -q -p no:cacheprovider
+   tests/unit/test_exam_job.py tests/unit/test_repeats.py
+   tests/unit/test_gates.py` (91 passed in 7.73s), and:
+
+       $ specfirst exam workflow
+       .github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+       $ specfirst exam check
+       seeds: 0 encrypted (dev 0, test 0, sealed 0); no recipient yet
+       seeds: ok
+       $ python -m specfirst.lessons --against origin/main     (exit 1: main moved, P11-N6)
+
+2. `pytest -q -p no:cacheprovider tests/unit/test_exam_freeze.py` (15:29
+   to 15:35 UTC): `10 passed in 355.15s (0:05:55)`.
+3. `freeze.held` and `_left_by_a_tool` on names (probe, read only):
+
+       pyproject.toml: held, part pyproject.toml
+       setup.py, setup.cfg, MANIFEST.in, specfirst.py, yaml.py, pip.py,
+       sitecustomize.py, .gitattributes, .gitignore, Makefile, README.md: not held
+       Docs/x.py, KITS/x.py: held, part "another part of the code"
+       docs/x.py, .github/actions/a/action.yml, .github/workflows/exam.yaml: not held
+       .venv/lib/python3.12/site-packages/evil.pth: held, part "another part of the code"
+         (not left by a tool: only /.venv/ in .gitignore keeps it out)
+
+4. `python -m` and the working folder (probe; a folder of /tmp as the
+   working folder, the checkout's venv and editable install):
+
+       a yaml.py there:     python -m specfirst exam workflow       -> exit 7, "SHADOWED: a yaml.py of the working folder ran"
+       the same with -P:    python -P -m specfirst exam workflow    -> exit 0, the workflow check's line
+       a specfirst.py there, printing one line:
+                            python -m specfirst exam kits x         -> exit 0, "exam: the code is that of the freeze catalog-4"
+
+5. setuptools 84.2.1 (env/requirements.lock), read with `inspect`:
+   `setuptools.build_meta._BuildMetaBackend.run_setup` reads `setup.py`
+   of the project folder and `exec()`s it; with no file it runs the
+   default `from setuptools import setup; setup()`.
+6. Scratch repositories in /tmp (probe; `freeze.commit_of`, and the files
+   part of the check, `differences` over `files_of(held_paths(clone))`
+   and `hashes_of(repo, tag, [])`, since those trees hold no standard):
+
+       commit_of: a lightweight tag A; an annotated tag A; a tag on a tree None;
+         a tag `dup` on A and a branch `dup` on B: A; `main` None; a missing name None;
+         a branch named refs/tags/brtag (refs/heads/refs/tags/brtag) on B, no such tag: B   (P11-N1)
+       a held src/a[1].py, the checkout the tag's own commit:          []
+       a held symlink src/link.py, the checkout the tag's own commit: ['exam: refused: src/ differs from the freeze linktag']
+       a held name that is not UTF-8:                                 raises UnicodeDecodeError
+       main adds yaml.py, setup.py, setup.cfg and sitecustomize.py at the top after the tag:  []
+
+7. The checkout, read only: 1125 held paths, 7.2 MB; none with a glob or
+   pathspec magic character; the held parts are those of `freeze.NAMED`;
+   the only held file of the top folder is pyproject.toml.
+8. A sound exam on this checkout (probe, 15:42 to 15:44 UTC, read only;
+   the gate's `sealgate._freeze_repo` builds the scratch repositories in
+   /tmp and `sealgate.cleanup` removes them):
+
+       freeze repo of the held paths built in 19 s
+       kits_problems, the tag of the checkout's held paths: [] 24 s
+       kits_problems, the scorer's tag: ['exam: refused: src/ differs from the freeze gate-freeze-1'] 43 s
+       scratch removed: /tmp/specfirst-exam2-1mudnw7i True
+
+9. Not run: a whole sealed round under an audit hook (the gate's sealed
+   kits, its planted round, `exam record` with and without the scorer's
+   tag, and which unheld paths each step opens or writes). Queued as
+   `python -m specfirst.resources hold review-p11-audit` at 15:22:49 UTC,
+   it waited 21 minutes behind four jobs of other sessions and was
+   cancelled by its name at 15:44 UTC before it started. What it would
+   have shown is read from the code below, and the gate's sealed round
+   (the author's queued probe) runs the same steps.
+
+### The findings and notes of pass 10, judged on 57d2cd0
+
+- **P10-F1 answered, as the base session decided** (option a, with N9 in
+  the same change): `job.SEALED_WAITS`, `job.WAITS` and their refusal are
+  gone (test_exam_job.py asserts it); `specfirst.exam.freeze` holds a
+  sealed seed's checkout to its tag's commit in `exam kits` before any
+  kit and in `exam record` before any record is kept; the gate's check of
+  the job now fails when a record of its dev round scores no line, and
+  runs a sealed round on a scratch tag; ADR-041 (decisions 14 and 16,
+  point E, the amendment), docs/exam.md (steps 5 and 6, the refusals, the
+  limit), the job's and the gate's docstrings, exam.yml's header comment,
+  the report and docs/state/exam.md say so. What the decision holds is
+  held as the code says, except the top folder (P11-F1); two texts were
+  not brought along (P11-F2).
+- **P10-F2 answered.** exam-2.md cites 176 to 179 (lines 217, 273, 318;
+  the row of P3-N6 names both numbers); docs/state/exam.md says once that
+  149 to 154 are 174 to 179 from `25bcb8f` on. They move again with the
+  next merge of main (P11-N6).
+- **P10-N1** answered by exam-1's P4-F3 (pass 5 of exam-1: planted,
+  answered). **P10-N2** answered in docs/exam.md step 6. **P10-N3**: no
+  change asked, none made.
+
+### The freeze check (N9), adversarially
+
+- **A path the rule misses.** The top folder: P11-F1. Nothing else the
+  job runs or installs lies outside the held paths: the workflow's steps
+  (exam.yml lines 64 to 118) run `.venv/bin/python` on src/ (held) with
+  env/requirements.lock (held) and pyproject.toml (held), and use no
+  local action (`workflow.STEPS` pins the two actions). The workflow's
+  own rules already keep `PYTHONPATH`, `BASH_ENV` and the like out of the
+  steps (decision 13, review P2-F1); the working folder on `sys.path` is
+  the same kind of door (P11-F1).
+- **Unheld state the job reads.** Read from the code (run 9 did not
+  run): of docs/ and kits/, the job's path reads kits/seeds/ (seeds.py),
+  kits/seen.yaml (splits.py) and docs/rounds/ (job.py), and `exam check
+  --history` reads every file only to look for a plaintext seed; no module
+  of src/ imports tests or scripts. Item 3 says so. `exam round` writes its
+  tasks, runs and cache under `--work` ($RUNNER_TEMP), and `exam kits` and
+  `exam record` refuse an output folder inside the checkout
+  (`_empty_outside`), so the second check meets the checkout as the first
+  left it.
+- **Symlinks.** A held symlink has no SHA-256 on either side, and a path
+  whose hash `here` lacks differs: refused even when both sides hold the
+  same link (run 6). Fail closed; the repository holds no symlink today
+  (P11-N3).
+- **A file git ignores but Python imports.** On the runner the checkout
+  is a fresh clone, so every file of a held folder is tracked: `ls-files
+  --cached` lists it whatever .gitignore says, and `ls-tree` lists it on
+  the tag's side, so a module force-added under an ignored name is
+  compared. Untracked files come only from the job's own steps (/.venv/,
+  src/specfirst.egg-info/, /build/, `__pycache__/`), all ignored, and
+  those in src/ also skipped by `_left_by_a_tool`; the steps are held
+  (exam.yml), but a top-level setup.py run by the install is not
+  (P11-F1).
+- **Tags.** An annotated tag peels to its commit; a tag on a tree or a
+  blob has no commit and is refused as no tag; a tag and a branch of one
+  name give the tag; a branch named `refs/tags/<tag>` is taken (run 6,
+  P11-N1, not reachable on the runner).
+- **Case and Unicode.** `held` compares bytes, case-sensitively: Docs/ or
+  KITS/ is held ("another part of the code"), docs/ is not. A path name
+  that is not UTF-8 raises UnicodeDecodeError, which `exam kits` and
+  `exam record` turn into "exam: FAILED (UnicodeDecodeError)". A name
+  with glob characters archives and compares as itself (run 6).
+- **The order.** `write_kits`: the tag's form, the round, the folder, the
+  owner's steps, the seed decrypted, then every refusal and, for a sealed
+  seed with a tag, `kits_problems`; no kit and no "the code is that of
+  the freeze" while any line refuses. A sealed seed without a tag, or a
+  tag with a dev or test seed, is refused there. `record_round`:
+  `rounds.make` raises on sealed kits without `--freeze` and on dev kits
+  with one; with a tag the records are written into the empty folder,
+  then the content checks, PartialLine, NO_LINE and `record_problems`;
+  any refusal or exception removes every record of the round
+  (`_remove`), and the upload step, which has no `if`, runs only when
+  every step passed. No route keeps a sealed record without the check.
+- **When git fails.** `commit_of` turns a failing `rev-parse` into "no
+  tag" (refused). Any other FreezeError, a missing git
+  (FileNotFoundError), an archive member the tar "data" filter refuses and
+  a UnicodeDecodeError reach the `except Exception` of `write_kits` and
+  `record_round`: "exam: FAILED (<class>)", exit 1. `_unit_hashes`
+  swallows errors, but then the checkout's core reader and machine are
+  None, which `differences` refuses, and the tag's missing units differ.
+  No failure lets an exam through. No test plants a git failure in the
+  job (P11-N5).
+- **A sound exam refused on the runner?** Before `exam kits` the steps
+  write the venv (/.venv/), the editable install (src/specfirst.egg-info/,
+  perhaps /build/) and Python's caches (`__pycache__/`), all ignored by
+  the top .gitignore; `exam check --history` and `exam workflow` write
+  nothing into the checkout. On this checkout, a tag of its own held paths
+  gives no line and the scorer's tag gives src/ (run 8). So a runner whose
+  main has the tag's held paths passes. That rests on two unheld files of the top
+  folder: .gitignore must keep ignoring /.venv/ and /build/, or every
+  sealed exam is refused ("another part of the code", fail closed), and
+  .gitattributes decides the bytes of both sides (P11-N3).
+
+### The lines the job prints
+
+The freeze's lines are those of `LINE_FORMS` (a part from the closed list
+`NAMED` + `OTHER`, a unit as a label, "the core reader", "the machine",
+the tag); `write_kits` and `record_round` print them through
+`say_checked`, so each is held to its form, the block list and #47's
+content check, and `exam log` reads them again. `part_of` names a held
+folder of the top, the workflow file or pyproject.toml, never a path
+below a part; no line names a hash (test
+`test_every_line_is_a_line_of_the_job_and_names_no_hash`, every unit of
+the catalog). A unit whose name falls outside the label form would be
+withheld, and the job still fails. An error prints its class only.
+
+### The plants and the tests (rule R5)
+
+- test_exam_freeze.py: each test names its defect and would fail on it:
+  a unit (skills/ and the unit's line), the machine, the scorer, a lock,
+  the workflow, third_party/sources.yaml and a folder no list names on
+  the tag's side; a folder added and a held file deleted on the
+  checkout's; an unheld change and what a tool leaves that must not
+  count; a missing tag and a branch of the tag's name; a record's core
+  hash. The report's seven sabotages agree with what each test asserts.
+  None plants the top folder (P11-F1).
+- test_exam_job.py: the sealed exam calls `kits_problems(root, root,
+  tag)`, prints its line and writes no kit; with no problem it prints
+  "the code is that of the freeze" before the kits; a dev seed is not
+  checked; a record that `record_problems` refuses is removed. Each fails
+  on its defect (a check not called, called with another repository, a
+  record kept).
+- The gate (sealgate.refusals_check, `_sealed_round`): the four tags of
+  the amendment's item 5, each refused with its line and no kit; the
+  sealed round's records kept, the same runs against the scorer's tag
+  keeping none, a second exam refused on the records the job wrote. Each
+  plant fails if its guard goes (no check, inclusion by name, the record
+  not held). The new check "each record of the dev round scores a line"
+  has no plant of its own; it reads the records the dev round wrote. The
+  gate's steps run `python -I -u -c DRIVER`, not `python -m specfirst`
+  from the checkout, so they cannot see P11-F1. The gate's output on
+  `57d2cd0` is not in the report (P11-N4); the author's probe of it is
+  queued, and run 8 does the check of `exam kits` with the gate's first
+  and second tags on this checkout.
+
+### Texts
+
+ADR-041 (decision 14, point E, decision 16, the amendment), docs/exam.md,
+the docstrings of freeze, job and sealgate, gates.py's description of the
+check, CHANGELOG.md, exam.yml's header, the report's new section and
+Limits, and docs/state/exam.md agree with the code and with each other on
+what is held, the four exceptions, the two checks, the lines and the
+limits, and the old wait (`job.SEALED_WAITS`) now stands only as history:
+ADR-041 (decision 16's text, line 465, and item 1), docs/state/exam.md,
+and the report's gate output of an earlier commit (line 121), which lines
+167 to 173 explain (the dev records then left out as `set_unknown`, before
+read-3a). Not brought along: P11-F2. The parts are named by exclusion everywhere, as the base
+session approved.
+
+### Findings (must change)
+
+#### P11-F1. The top folder's files are not held, and the job runs them
+
+Item 3 of the amendment holds every path but docs/, kits/, tests/,
+scripts/, the rest of .github/ and "the files of the top folder but
+pyproject.toml" (`freeze.held`: a path without "/" is held only if it is
+pyproject.toml). It gives a reason for the first four (the job reads
+nothing else of docs/ and kits/, and does not run tests/ or scripts/) and
+none for the last two. Two steps of exam.yml do run files of the top
+folder:
+
+- Every step of specfirst is `.venv/bin/python -m specfirst ...` with the
+  checkout as working folder (lines 76 to 117), and the setup step calls
+  `.venv/bin/python -m pip`. `python -m` puts the working folder first on
+  `sys.path` (no `-P`, `-I` or PYTHONSAFEPATH), before site-packages and
+  the editable install's src/. A top-level `yaml.py` then runs in place
+  of PyYAML, a `pyrage.py`, `pyarrow.py` or `numpy.py` in place of theirs,
+  a `pip.py` in place of pip, and a `specfirst.py` in place of the whole
+  job (run 4: the last printed "exam: the code is that of the freeze
+  catalog-4" and exited 0).
+- `pip install --no-build-isolation -e .` runs setuptools' build backend
+  in the checkout, which `exec()`s a top-level setup.py and reads
+  setup.cfg (run 5): code that runs before any check and can write into
+  /.venv/, which no check reads.
+
+With such a file committed on main after the tag, `kits_problems` finds
+nothing (run 6: "[]"), so a sealed exam runs and its records are
+kept while code the job runs is not the freeze's. Item 4's "when they are
+equal, running main is running the tag" does not hold, and at the top the
+rule is not fail closed: a file added there later is unheld by default.
+In good faith such a file is unlikely (a setup.py shim, a tasks.py), but
+fail closed was asked so that what no list foresaw is held.
+
+Fix (the set is the one the base session approved, so the change is
+theirs to approve): hold the top folder's files too, but a named list of
+texts the job never reads or runs (README.md, CHANGELOG.md, PLAN.md,
+CLAUDE.md, LICENSE, CITATION.cff, CODE_OF_CONDUCT.md, CONTRIBUTING.md,
+SECURITY.md, Makefile, .gitignore), so that setup.py, setup.cfg, any
+module and any file added later are held ("another part of the code"),
+and .gitattributes with them (P11-N3). Plant it: `held("setup.py")` and
+`held("yaml.py")` true, `held("README.md")` false, and a tag whose
+commit lacks a top-level file main has refused. Then item 3, decision 14,
+docs/exam.md (step 5, the refusals, the limit), the docstrings, the
+report and docs/state/exam.md. Running each step with `python -P` would
+close the `sys.path` half alone, not setup.py, and would change scripts
+exam.yml holds character for character; the named list suffices.
+
+#### P11-F2. Two texts still describe the check before the base session's ask
+
+- docs/reports/exam-2.md, "For the owner" (lines 531 to 535): "The job
+  holds main's units to that commit's, so run the sealed exam before
+  main changes a unit; a later change of any unit needs a new freeze and
+  a new sealed seed." The job holds every held path: a change of the
+  scorer, a lock or the workflow, which changes no unit, stops the sealed
+  exam too. This is the list the owner reads. Fix: say "main's code
+  (every path but ...)" as docs/exam.md step 5 does.
+- docs/state/exam.md, Follow-ups (lines 75 and 76): "No test or gate of
+  exam writes a real sealed kit (the job check runs a dev seed), so gen-3b
+  breaks none of them." The job check now writes five sealed kits of the
+  throwaway seed `sealed-1` and takes them through `exam kits`, `round`
+  and `record`; the same follow-up makes `exam kits` refuse a sealed set
+  whose manifest says `documents.test_only`. Whether gen-3b breaks the
+  gate's sealed round is now a point to check in that follow-up, not
+  "none". Fix: name the sealed round there.
+
+### Notes (not blocking)
+
+- **P11-N1. A branch named `refs/tags/<tag>` is taken as the freeze.**
+  `git rev-parse --verify "refs/tags/<tag>^{commit}"` applies git's
+  lookup rules to the full name: with no tag `<tag>`, it finds
+  `refs/heads/refs/tags/<tag>` (run 6: B). On the runner the checkout's
+  branches are `refs/remotes/origin/*`, which those rules do not reach
+  from that name, so it does not arise there; freeze.py's "a branch ...
+  is no freeze" holds only so far. `git show-ref --verify --hash
+  refs/tags/<tag>` (an exact name), then `^{commit}`, would make it exact.
+- **P11-N2. The check is main's own code.** `exam kits` and `exam
+  record` run main's freeze.py: it holds main to the tag against a change
+  made in good faith, not against a main whose freeze.py, job.py or
+  exam.yml was changed to pass; there the owner's review of the
+  environment is the guard. Item 6 ("What is not held") could say so.
+- **P11-N3. Two unheld files of the top folder bear on the check, and a
+  held symlink always differs.** .gitignore must keep ignoring /.venv/
+  and /build/, or the venv the job makes is "another part of the code"
+  and every sealed exam is refused (fail closed). .gitattributes decides
+  the bytes of the checkout (eol, ident, working-tree-encoding), while
+  `git archive` applies the tag's own attributes (and export-ignore,
+  export-subst) to the other side; with CRLF read as LF a change of eol
+  passes. Holding .gitattributes (P11-F1) closes that. A held symlink is
+  refused even when the tag holds the same link; comparing link targets
+  would take it, if the repository ever holds one.
+- **P11-N4. "the gate's plants below".** The report's row of P10-F1 ends
+  "the gate's plants below", but no output of the gate's new checks
+  ("refusals" with four tags, "the job" with its sealed round) on
+  `57d2cd0` stands in the report; R8 wants it there with the gates of
+  the final commit.
+- **P11-N5. No plant of a git failure.** That an error in `freeze`
+  fails the job is the work of the generic `except` of `write_kits` and
+  `record_round`; no test of the job makes `kits_problems` or
+  `record_problems` raise. A test with each raising FreezeError would
+  hold it.
+- **P11-N6. Main moved, and "code" is wider than it reads.** origin/main
+  is `c3ecbfc` (read-1b, read-1c and base), not in `57d2cd0`: the lessons
+  check against it fails, the next merge renumbers exam's lessons 174 to
+  180 as 180 to 186, and it changes 18 files of src/ and standard/, nine
+  of them in src/specfirst/score/ (scorer.py, kit.py, build.py among
+  them), which `rounds.make` calls: a pass like pass 10 then (pass 5 of
+  exam-1, P5-N1). And the held paths include files that do not read
+  as code: standard/BACKLOG.yaml (the base session's records, as in
+  `8f37da8`), third_party/SOURCES.md, .claude/settings.json, evidence/
+  and viewer/. docs/exam.md step 5 lists the exceptions exactly, but
+  "before code is merged into main again" (there, item 3 and
+  docs/state/exam.md's "before the next code merge") could name them, so
+  that a BACKLOG record after a freeze is not merged in the belief that
+  it changes no code.
+- **P11-N7. Small things.** ADR-041's Consequences list exam-2's new
+  modules without `specfirst.exam.freeze`. Item 3 says "ADR-031's list"
+  of what a tool leaves; freeze skips its folders, names and suffixes
+  but not ADR-031's names that start with a dot (stricter, so .claude/ is
+  held). `write_kits`'s docstring says "`repo` the tag of a sealed seed's
+  freeze" for the repository that holds the tag.
+
+### What the signature would cover
+
+`7549560` and `57d2cd0` as code, workflow and text for exam-2. Not the
+clean-clone gates of the final commit, the author's `make test` and probe
+of the gate's checks on `57d2cd0` (queued), or the next merge of main
+(P11-N6).
+
+Verdict (pass 11): not signed

@@ -13,9 +13,9 @@ the job, counts only (issue #57; docs/decisions/ADR-041.md, decisions 10 to 16).
                  than five kits, a round number already recorded, a sealed seed without a
                  freeze tag or under another, a tag with a dev seed, a sealed seed whose
                  code is not that of its freeze tag's commit (a unit's skill changed, the
-                 scorer changed, a folder on one side only, a tag the repository lacks;
-                 review N9), one seed under two names, and a second sealed exam of a
-                 freeze once its record is committed (the acceptance)
+                 scorer changed, a module of the top folder on one side only, a tag the
+                 repository lacks; review N9), one seed under two names, and a second
+                 sealed exam of a freeze once its record is committed (the acceptance)
     the job      the steps of the workflow, each a process of its own whose output
                  (stdout and stderr) is the log, as `2>&1 | tee` makes it: five dev kits
                  of a throwaway seed, the round through a planted API, the round records
@@ -152,14 +152,14 @@ def _git(folder: Path, *words: str) -> None:
 SCORER = "src/specfirst/score/rounds.py"  # a file of the scorer, in no unit's hash
 
 
-NEW_PART = "added-folder/README.md"  # a folder freeze.NAMED does not name: held all the same
+NEW_PART = "yaml.py"  # a module of the top folder: `python -m` imports it first (P11-F1)
 
 
 def _freeze_repo(root: Path, name: str = "freeze", change: str | None = None) -> Path:
     """A scratch repository with the checkout's held paths (`freeze.held_paths`) in one
     commit, tagged FREEZE (review N9): as they are; with a line added to the skill of UNIT
-    (`change="unit"`) or to a file of the scorer (`change="scorer"`); with a file in a
-    folder the checkout lacks (`change="new"`); or with no tag (`change="none"`)."""
+    (`change="unit"`) or to a file of the scorer (`change="scorer"`); with a module of the
+    top folder the checkout lacks (`change="new"`); or with no tag (`change="none"`)."""
     folder = _scratch() / name
     if f"repo:{name}" not in _STATE:
         folder.mkdir(parents=True)
@@ -402,9 +402,10 @@ def refusals_check(root: Path, out: Out) -> bool:
         ("a sealed exam whose scorer differs at its freeze tag's commit, in no unit's "
          "hash (review N9)", "sealed-1", "scorer", None, FREEZE, "1",
          f"exam: refused: src/ differs from the freeze {FREEZE}"),
-        ("a sealed exam whose freeze tag holds a folder the checkout lacks, one the "
-         "freeze does not name (fail closed, review N9)", "sealed-1", "new", None, FREEZE,
-         "1", f"exam: refused: {freezes.OTHER} differs from the freeze {FREEZE}"),
+        ("a sealed exam whose freeze tag holds a module of the top folder the checkout "
+         "lacks, which `python -m` imports first (fail closed, review N9 and P11-F1)",
+         "sealed-1", "new", None, FREEZE, "1",
+         f"exam: refused: {freezes.OTHER} differs from the freeze {FREEZE}"),
         ("a freeze tag the repository does not hold (review N9)", "sealed-1", "no tag",
          None, FREEZE, "1", f"exam: refused: the freeze {FREEZE} is no tag of the "
          "repository"),

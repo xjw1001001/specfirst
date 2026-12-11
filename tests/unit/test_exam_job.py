@@ -6,6 +6,7 @@ round and writes the records)."""
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -123,6 +124,14 @@ def test_a_sealed_exam_runs_only_on_the_code_of_its_freeze(tmp_path, monkeypatch
     code, printed = _kits(root, environ, tmp_path, TAG, "5")
     assert code == 0 and printed[-3:] == [f"exam: the code is that of the freeze {TAG}",
                                           "exam: 5 kits written (sealed)", "exam: ok"], printed
+    # Review P11-N5: when the check itself fails (git), the exam does not run.
+    def fails(root, repo, tag):
+        raise freeze.FreezeError("git archive failed")
+    monkeypatch.setattr(freeze, "kits_problems", fails)
+    shutil.rmtree(tmp_path / "kits")
+    code, printed = _kits(root, environ, tmp_path, TAG, "5")
+    assert code == 1 and printed[-1] == "exam: FAILED (FreezeError)", printed
+    assert not (tmp_path / "kits").exists()
     root, environ = _root(tmp_path / "dev")
     monkeypatch.setattr(freeze, "kits_problems", lambda root, repo, tag: [differs])
     assert _kits(root, environ, tmp_path / "dev")[0] == 0  # no freeze, no check
@@ -388,18 +397,21 @@ def test_the_record_step_writes_one_record_per_unit_and_prints_counts(tmp_path, 
             ([{"kits": 3}], None, ["exam: FAILED (PartialLine)"]),
             ([{"kits": 5}], TAG, None),
             ([{"kits": 5}], TAG, [f"exam: refused: src/ differs from the freeze {TAG}",
-                                  "exam: FAILED"]))):
+                                  "exam: FAILED"]),
+            ([{"kits": 5}], TAG, ["exam: FAILED (FreezeError)"]))):
         def make(root, unit, number, folders, kits_dir=None, freeze=None, lines=lines):
             record = {"unit": unit, "round": number, "kits": {"count": 5}, "lines": lines,
                       "left_out": {"kit_missing": 0, "kit_differs": 0, "set_unknown": 0,
                                    "not_current": 0, "failed": {}, "kits_without_run": 0}}
             return rounds.Made(record, [])
         monkeypatch.setattr(rounds, "make", make)
-        # Review N9 of exam-2: the records of a sealed round are held to its freeze.
-        monkeypatch.setattr(freeze, "record_problems",
-                            lambda root, records, repo, tag, n=number: [
-                                f"exam: refused: src/ differs from the freeze {tag}"]
-                            if n == 3 else [])
+        # Review N9 of exam-2: the records of a sealed round are held to its freeze; when
+        # the check itself fails (git), no record is kept (review P11-N5).
+        def held(root, records, repo, tag, n=number):
+            if n == 4:
+                raise freeze.FreezeError("git archive failed")
+            return [f"exam: refused: src/ differs from the freeze {tag}"] if n == 3 else []
+        monkeypatch.setattr(freeze, "record_problems", held)
         printed = []
         folder = tmp_path / f"rounds-{number + 3}"
         code = job.record_round(root, "1", tmp_path / "kits", tmp_path / "work", folder,

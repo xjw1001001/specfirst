@@ -1,9 +1,10 @@
 """The code of a freeze (review N9 of exam-2; ADR-041, the amendment of 2026-12-11): a
 sealed exam runs main as it is, but only while main's code is that of the commit of its
 freeze tag. Fail closed: every path is held but docs/, kits/, tests/, scripts/, the rest
-of .github/ and the top folder's files other than pyproject.toml; the hashes of ADR-031
-are a second guard. A scratch repository holds the checkout's held paths under tags: one
-of the same tree, and one per planted change (rule R5: each refusal is planted)."""
+of .github/ and the texts of the top folder (a module there is imported first by `python
+-m`, review P11-F1); the hashes of ADR-031 are a second guard. A scratch repository holds
+the checkout's held paths under tags: one of the same tree, and one per planted change
+(rule R5: each refusal is planted)."""
 
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ NEW = "added-folder/README.md"
 CHANGES = {"unit": f"skills/{UNIT}/SKILL.md", "machine": "src/specfirst/machine/__init__.py",
            "scorer": "src/specfirst/score/rounds.py", "env": "env/requirements.lock",
            "workflow": ".github/workflows/exam.yml", "sources": "third_party/sources.yaml",
-           "new": NEW}
+           "new": NEW, "top": "yaml.py"}
 UNHELD = ("docs/rounds/x/round-001.json", "kits/seeds/seeds.yaml", "kits/seen.yaml",
           "tests/unit/test_x.py", "scripts/x.sh", ".github/workflows/ci.yml", "README.md",
           "Makefile")
@@ -59,6 +60,7 @@ def repo(tmp_path_factory) -> Path:
     _git(folder, "commit", "-q", "-m", "the freeze")
     _git(folder, "tag", "same")
     _git(folder, "branch", "branch")
+    _git(folder, "update-ref", "refs/heads/refs/tags/fake", "same")  # a branch, not a tag
     for tag, paths in [*((tag, [path]) for tag, path in CHANGES.items()),
                        ("unheld", list(UNHELD))]:
         _git(folder, "checkout", "-q", "same")
@@ -78,11 +80,13 @@ def _line(what: str, tag: str) -> str:
 def test_held_fails_closed() -> None:
     for path in ("src/specfirst/exam/job.py", "standard/versions.yaml", "env/r-version.txt",
                  "third_party/sources.yaml", ".claude/settings.json", "pyproject.toml",
-                 ".github/workflows/exam.yml", NEW, "a-new-top/x/y.txt"):
+                 ".github/workflows/exam.yml", NEW, "a-new-top/x/y.txt", "setup.py",
+                 "setup.cfg", "yaml.py", "specfirst.py", ".gitattributes", ".gitignore"):
         assert freeze.held(path), path
     for path in UNHELD:
         assert not freeze.held(path), path
     assert freeze.part_of("a-new-top/x/y.txt") == freeze.OTHER
+    assert freeze.part_of("yaml.py") == freeze.OTHER
     assert freeze.part_of(".github/workflows/exam.yml") == ".github/workflows/exam.yml"
 
 
@@ -114,11 +118,14 @@ def test_code_in_no_units_hash_changed_after_the_freeze_is_refused(repo) -> None
         _line(".github/workflows/exam.yml", "workflow")]
     assert freeze.kits_problems(ROOT, repo, "sources") == [_line("third_party/", "sources")]
     assert freeze.kits_problems(ROOT, repo, "new") == [_line(freeze.OTHER, "new")]
+    # A module of the top folder: `python -m specfirst` imports it before the venv's.
+    assert freeze.kits_problems(ROOT, repo, "top") == [_line(freeze.OTHER, "top")]
 
 
 def test_a_tag_the_repository_does_not_hold_is_refused(repo) -> None:
-    # A branch of that name is no freeze: only refs/tags/ names one.
-    for name in ("gate-freeze-9", "branch"):
+    # A branch of that name is no freeze, nor a branch named refs/tags/<name>: only the
+    # ref refs/tags/<name> itself names one (review P11-N1).
+    for name in ("gate-freeze-9", "branch", "fake"):
         assert freeze.kits_problems(ROOT, repo, name) == [
             f"exam: refused: the freeze {name} is no tag of the repository"]
 
@@ -160,6 +167,12 @@ def test_the_checkouts_own_paths_fail_closed(repo, tmp_path) -> None:
     (clone / "a-new-top" / "x.py").write_bytes(b"print('held')\n")
     assert freeze.kits_problems(clone, clone, "same") == [_line(freeze.OTHER, "same")]
     shutil.rmtree(clone / "a-new-top")
+    for name in ("specfirst.py", "setup.py"):  # imported or run from the top folder
+        (clone / name).write_bytes(b"print('held')\n")
+        assert freeze.kits_problems(clone, clone, "same") == [_line(freeze.OTHER, "same")]
+        (clone / name).unlink()
+    (clone / "README.md").write_bytes(b"a text no step reads\n")
+    assert freeze.kits_problems(clone, clone, "same") == []
     scorer.write_bytes(scorer.read_bytes() + b"# changed\r\n")
     (clone / "pyproject.toml").unlink()
     assert freeze.kits_problems(clone, clone, "same") == [

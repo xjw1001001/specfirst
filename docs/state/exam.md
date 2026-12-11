@@ -29,7 +29,9 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   first committed alone as 7549560 at the base session's ask, then
   approved with one change: the held paths fail closed, every path but
   docs/, kits/, tests/, scripts/, the rest of .github/ and the top folder's
-  files other than pyproject.toml).
+  files other than pyproject.toml; after review P11-F1 the top folder's
+  files are held but a named list of texts, since `python -m` imports a
+  module there first).
 - Cost for the owner (noted by the base session): after a freeze, tag,
   commit the sealed seed and run the sealed exam before the next code
   merge into main.
@@ -72,8 +74,11 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
     of its freeze. `m1` for the first sealed seed is provisional; it is
     settled when that seed is made.
   - An amendment of ADR-041; its text goes to the base session first.
-  - No test or gate of exam writes a real sealed kit (the job check runs a
-    dev seed), so gen-3b breaks none of them.
+  - The job check of the gate exam-2 writes the kits of a throwaway sealed
+    seed (`sealed-1`, kits 1 to 5, scratch state) and runs a sealed round
+    on them; gen-3b's refusal of a test-only manifest must leave those
+    kits writable, or the gate needs a kit set gen-3b allows (review
+    P11-F2).
 - The seen list: the base session marks the dev kits 5, 6, 7 and 15 of
   ADR-016 seen with the owner after exam-1 is on main (`gen seen add`).
 - Review pass 4's notes for the base session: P4-N2 (catalog@1 to @3's

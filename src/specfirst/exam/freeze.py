@@ -8,9 +8,11 @@ tag (the amendment, item 4, says why the job does not check out the tag instead)
                                     the unheld ones: docs/ and kits/ (the round records,
                                     the seeds and the seen list, written after the tag:
                                     the job reads them as state), tests/, scripts/,
-                                    .github/ but its workflows/exam.yml, and the files of
-                                    the top folder but pyproject.toml. A folder added to
-                                    the repository is held
+                                    .github/ but its workflows/exam.yml, and the texts of
+                                    the top folder (UNHELD_TOP_FILES). A folder or a file
+                                    added to the repository is held: the job runs
+                                    `python -m` in the top folder, which imports a module
+                                    there first (review P11-F1 of exam-2)
     hashes_of(repo, tag, names)     at the commit of `refs/tags/<tag>` of the git
                                     repository `repo`, its held paths exported into a
                                     temporary folder (`git archive`): the SHA-256 of each,
@@ -54,10 +56,14 @@ from specfirst.paths import git_env
 
 UNHELD_FOLDERS = ("docs/", "kits/", "tests/", "scripts/")
 HELD_IN_GITHUB = (".github/workflows/exam.yml",)
-HELD_TOP_FILES = ("pyproject.toml",)
+# Texts of the top folder that no step imports, installs or runs.
+UNHELD_TOP_FILES = ("CHANGELOG.md", "CITATION.cff", "CLAUDE.md", "CODE_OF_CONDUCT.md",
+                    "CONTRIBUTING.md", "LICENSE", "Makefile", "PLAN.md", "README.md",
+                    "SECURITY.md")
 # The parts a line names: the held folders and files of the repository at the amendment.
 NAMED = ("src/", "skills/", "standard/", "env/", "r/", "third_party/", "evidence/",
-         "viewer/", ".claude/", "pyproject.toml", ".github/workflows/exam.yml")
+         "viewer/", ".claude/", "pyproject.toml", ".gitignore", ".gitattributes",
+         ".github/workflows/exam.yml")
 OTHER = "another part of the code"
 WORDS = {units.CORE: "the core reader", units.MACHINE: "the machine"}
 
@@ -69,7 +75,7 @@ class FreezeError(RuntimeError):
 def held(path: str) -> bool:
     """Whether a path of the repository (POSIX, from its top) is held to the freeze."""
     if "/" not in path:
-        return path in HELD_TOP_FILES
+        return path not in UNHELD_TOP_FILES
     top = path.split("/", 1)[0] + "/"
     if top == ".github/":
         return path in HELD_IN_GITHUB
@@ -125,10 +131,13 @@ def files_of(root: Path, paths: Iterable[str]) -> dict[str, str | None]:
 
 
 def commit_of(repo: Path, tag: str) -> str | None:
-    """The commit of the tag `tag` of `repo`, or None: a branch or a commit of that name
-    is no freeze."""
+    """The commit of the tag `tag` of `repo`, or None: a branch or a commit of that name,
+    and a branch named `refs/tags/<tag>`, is no freeze (the ref is matched exactly, review
+    P11-N1)."""
     try:
-        found = _git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}")
+        named = _git(repo, "show-ref", "--verify", "--hash", f"refs/tags/{tag}")
+        found = _git(repo, "rev-parse", "--verify", "--quiet",
+                     named.decode("ascii").strip() + "^{commit}")
     except FreezeError:
         return None
     return found.decode("ascii").strip() or None

@@ -25,7 +25,7 @@ done the job reports which step is missing, writes no kit and ends well.
 | seed files | `exam.seeds`, `kits/seeds/` | `keygen`, `recipient`, `encrypt` (age, ASCII armored, through pyrage; `--new` draws the seed in memory, so no plaintext seed file exists); the index `seeds.yaml` (recipient; per name a split, the seed's SHA-256, its kits and a sealed seed's one freeze in the round record's form, written once; a sealed seed is no other seed of the index); `open_seed` decrypts in memory with SPECFIRST_SEED_KEY and holds the seed to the index |
 | no plaintext in git | `seeds.problems`, `seeds.history_problems`, `specfirst exam check [--history]` | every maintained file, whole, line by line and each run of a seed's alphabet inside a line, against the SHA-256 of every seed of the index and of every seen kit's seed, and each run as the set seed of a seen kit; with `--history`, every blob of every commit; no private age key; the folder holds the files the index lists and the README |
 | the job's steps | `exam.job`, `specfirst exam kits\|round\|record\|log` | kits: decrypt, refuse, write the kits outside every checkout; round: the API reader on them under a cap, the harness's output to a file; record: one round record of #47 per unit, its content check twice; log: the job's log read again |
-| refusals | `job.refusals`, `job.recorded` | before any kit: a train kit, a seen kit, fewer than 5 kits, a round number already recorded, a sealed seed without a freeze tag or under another freeze than its own, a tag with a dev or test seed or of another form, one seed under a sealed name and another, a sealed seed whose code (fail closed: every path but docs/, kits/, tests/, scripts/, the rest of .github/ and the top folder's files other than pyproject.toml; and the unit hashes) is not that of its freeze tag's commit (review N9; until 2026-12-11 a sealed seed while `job.SEALED_WAITS` named ADR-037 decision 13), a second sealed exam of a freeze; after the round, no record of a sealed round that scores no line or names a hash other than its freeze's, or of a line with some of the kits |
+| refusals | `job.refusals`, `job.recorded` | before any kit: a train kit, a seen kit, fewer than 5 kits, a round number already recorded, a sealed seed without a freeze tag or under another freeze than its own, a tag with a dev or test seed or of another form, one seed under a sealed name and another, a sealed seed whose code (fail closed: every path but docs/, kits/, tests/, scripts/, the rest of .github/ and the texts of the top folder; and the unit hashes) is not that of its freeze tag's commit (review N9; until 2026-12-11 a sealed seed while `job.SEALED_WAITS` named ADR-037 decision 13), a second sealed exam of a freeze; after the round, no record of a sealed round that scores no line or names a hash other than its freeze's, or of a line with some of the kits |
 | N5 of read-1e | `seeds.kits_problems`, `seeds.freeze_problems` | the kits of a seed and a sealed seed's freeze, written once; a freeze has one sealed seed: two rounds' kit sets are equal or share no kit, with no ledger beside the sealed seeds |
 | counts only | `job.LINE_FORMS`, `job.say_checked`, `job.log_problems` | each line has a form of fixed words, integers, amounts and labels; it and each label go through #47's `roundcheck.why` against the kits' content, plus a block list of the seed's lines and the kits' seeds and IDs; a failing line is withheld and fails the job; the mask commands go to descriptor 3, past the log file |
 | not run | `job.not_run` | no recipient or no seed, no secret: a notice and a line each, no kit, exit 0; later steps say "not run" |
@@ -467,20 +467,21 @@ the amendment of 2026-12-11).
 
 | Finding or note | Change | Planted first |
 | --- | --- | --- |
-| P10-F1 the wait is over by the merge | `job.SEALED_WAITS` and its refusal removed; `specfirst.exam.freeze`: `exam kits` refuses a sealed seed whose tag the repository lacks, or whose code is not that of the tag's commit: every held path, fail closed (all but docs/, kits/, tests/, scripts/, the rest of .github/ and the top folder's files other than pyproject.toml, the base session's change on approving the text; what `pip install -e .`, a system or an editor leave aside), then the unit hashes, the core reader, the machine; `exam record` checks the parts again and the hashes the records name, and keeps no record of the round that fails; the gate's dev records must each score a line; the gate runs a sealed round on a scratch tag; ADR-041 amended (7549560, the base session's ask to hold the scorer too: item 4 says why main is held to the tag rather than the tag checked out), docs/exam.md steps 5 and 6 and "The limit, stated", the job's docstring, exam.yml's header comment | tags whose commit changes a unit's skill, the machine, the scorer (in no unit's hash), a lock of env/, the workflow, third_party/sources.yaml, a folder no list names; a tag of changes to unheld paths only (no difference); a folder added to the checkout, a held file deleted; a tag the repository lacks, a branch of the tag's name; a record with another hash; an install's metadata, a cache, an editor's file and CRLF line ends that must not count: tests/unit/test_exam_freeze.py fails with no file compared, with a list that fails open, with every path held, with what a tool leaves counted, with the checkout's untracked files not read, on a check that finds nothing and on one that reads any ref (below); the gate's plants below |
+| P10-F1 the wait is over by the merge | `job.SEALED_WAITS` and its refusal removed; `specfirst.exam.freeze`: `exam kits` refuses a sealed seed whose tag the repository lacks, or whose code is not that of the tag's commit: every held path, fail closed (all but docs/, kits/, tests/, scripts/, the rest of .github/ and the texts of the top folder (README.md and the like: a module there is held, review P11-F1), the base session's change on approving the text; what `pip install -e .`, a system or an editor leave aside), then the unit hashes, the core reader, the machine; `exam record` checks the parts again and the hashes the records name, and keeps no record of the round that fails; the gate's dev records must each score a line; the gate runs a sealed round on a scratch tag; ADR-041 amended (7549560, the base session's ask to hold the scorer too: item 4 says why main is held to the tag rather than the tag checked out), docs/exam.md steps 5 and 6 and "The limit, stated", the job's docstring, exam.yml's header comment | tags whose commit changes a unit's skill, the machine, the scorer (in no unit's hash), a lock of env/, the workflow, third_party/sources.yaml, a folder no list names; a tag of changes to unheld paths only (no difference); a folder added to the checkout, a held file deleted; a tag the repository lacks, a branch of the tag's name; a record with another hash; an install's metadata, a cache, an editor's file and CRLF line ends that must not count: tests/unit/test_exam_freeze.py fails with no file compared, with a list that fails open, with every path held, with what a tool leaves counted, with the checkout's untracked files not read, on a check that finds nothing and on one that reads any ref (below); the gate's plants below |
 | P10-F2 lessons cited by their old numbers | 151 to 154 -> 176 to 179 in this report; docs/state/exam.md says it once | - |
 | P10-N1 `run repeats` without a seen count | exam-1's P4-F3: each line of a unit says "seen k of n kits" | in exam-1's report |
 | P10-N2 a round stops at the first run the cap holds back | docs/exam.md step 6: a cap covers every kit with the reserve on top | - |
 | P10-N3 CLAUDE.md on provenance | no change asked | - |
 
 The tests of the freeze, then the same with each guard broken in turn
-(`freeze` patched in a script outside the checkout, rule R5):
+(`freeze` patched in a script outside the checkout, rule R5), on the tree
+of the commit after pass 11:
 
 ```text
-$ ruff check src/specfirst/exam tests/unit/test_exam_freeze.py tests/unit/test_exam_job.py
+$ ruff check .
 All checks passed!
 $ pytest -q tests/unit/test_exam_freeze.py tests/unit/test_exam_job.py
-39 passed in 335.39s (0:05:35)
+39 passed in 354.27s (0:05:54)
 == no file compared (the unit hashes alone)
 5 failed, 5 passed (a unit, the machine, code in no unit's hash, a record, the checkout's own paths)
 == held by a list, fail open (the list before the base session's change)
@@ -491,11 +492,36 @@ $ pytest -q tests/unit/test_exam_freeze.py tests/unit/test_exam_job.py
 1 failed, 9 passed (the checkout's own paths)
 == the checkout's untracked files not read
 1 failed, 9 passed (the checkout's own paths)
+== the top folder's files unheld but pyproject.toml (the rule before review P11-F1)
+3 failed, 7 passed (held fails closed, code in no unit's hash, the checkout's own paths)
+== the tag's ref resolved as rev-parse resolves a name (before review P11-N1)
+1 failed, 9 passed (a tag the repository does not hold: the branch refs/heads/refs/tags/fake)
 == a check that finds nothing
 6 failed, 4 passed
 == a freeze read from any ref, not only a tag
-1 failed, 9 passed (a tag the repository does not hold)
+7 failed, 3 passed (`show-ref --verify` takes a full ref only: every freeze is refused)
 ```
+
+An earlier form of `record_problems` compared the checkout's files with the
+tag's and also asked for the core reader and the machine, which only a
+record names: every sealed record would have been refused. The test of a
+record found it before the commit.
+
+### Pass 11 (on `57d2cd0`)
+
+The eleventh review did not sign. What changed, in the next commit:
+
+| Finding or note | Change | Planted first |
+| --- | --- | --- |
+| P11-F1 the top folder's files are run, not held | every file of the top folder is held but ten named texts (README.md, CHANGELOG.md, PLAN.md, CLAUDE.md, LICENSE, CITATION.cff, CODE_OF_CONDUCT.md, CONTRIBUTING.md, SECURITY.md, Makefile): each step runs `python -m` there, which imports a module of the current folder first, and `pip install -e .` would run a setup.py; agreed by the base session for the owner; ADR-041 (the amendment, items 3, 5, 6), docs/exam.md, the job's docstring | `held` of setup.py, setup.cfg, yaml.py, specfirst.py, .gitattributes; a tag holding a top-level yaml.py; a specfirst.py and a setup.py added to a checkout; a changed README.md that must not count; the gate's third refusal is now a top-level yaml.py; the rule before the change fails 3 tests |
+| P11-F2 two stale texts | "For the owner" here says the held paths; docs/state/exam.md says the job check runs a throwaway sealed round | - |
+| P11-N1 a branch named `refs/tags/<tag>` taken as the freeze | `commit_of` matches the ref exactly (`git show-ref --verify`) | the branch `refs/heads/refs/tags/fake`; `rev-parse` of the name fails the test |
+| P11-N2 the check is main's own code | ADR-041 item 6: it guards against drift, not a commit that changes the check | - |
+| P11-N3 .gitignore and .gitattributes | held (P11-F1) | in the tests of P11-F1 |
+| P11-N4 no gate output for the commit | the clean-clone gate below | - |
+| P11-N5 no test of the check failing inside the job | `exam kits` and `exam record` with a `FreezeError`: no kit, no record, "exam: FAILED (FreezeError)" | test_exam_job.py |
+| P11-N6 "code" is wider than it reads | ADR-041 item 3 lists every held folder and file | - |
+| P11-N7 the Consequences omit the freeze | a bullet for the amendment | - |
 
 An earlier form of `record_problems` compared the checkout's files with the
 tag's and also asked for the core reader and the machine, which only a
@@ -530,9 +556,11 @@ job 107 s). The gates of the final commit follow below.
   delete the file; encrypt seeds with `--new`.
 - A sealed exam needs its freeze tag first: tag the commit of main that
   freezes the reader and push the tag (docs/exam.md, step 5). The job holds
-  main's units to that commit's, so run the sealed exam before main changes
-  a unit; a later change of any unit needs a new freeze and a new sealed
-  seed.
+  main's held paths (all but docs/, kits/, tests/, scripts/, the rest of
+  .github/ and the texts of the top folder) and unit hashes to that
+  commit's, so commit the sealed seed and run the sealed exam before code
+  is merged into main again; a later change of a held path needs a new
+  freeze and a new sealed seed.
 - An exam's round records come back as the artifact `exam-rounds`; they
   are committed into docs/rounds/ by hand, and that commit is what refuses
   a second sealed exam of the freeze.
@@ -551,8 +579,8 @@ job 107 s). The gates of the final commit follow below.
   leaves none).
 - A sealed exam runs main as it is, held to the code of its freeze tag's
   commit, fail closed: every path but docs/, kits/, tests/, scripts/, the
-  rest of .github/ and the top folder's files other than pyproject.toml,
-  and the hashes of ADR-031 as a second guard. Not held: those, the
+  rest of .github/ and the texts of the top folder, and the hashes of
+  ADR-031 as a second guard. Not held: those, the
   runner's image
   and its Python, a tag on a commit that does not hold what was meant, and
   a tag moved after the freeze (a ruleset that protects tags is the owner's
