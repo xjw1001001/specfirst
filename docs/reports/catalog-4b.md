@@ -22,7 +22,10 @@ refusal of `rebuild`, `edit` and `build`; the stamp; the two scores; the
 review lines of a log; the gate catalog-4b; PLAN.md; BACKLOG; lessons 174
 and 175), `66677b4` (merges main `8f37da8`: SME-60 to SME-74, documents
 only), `1751c1c` (two older test fakes of a study get a machine; lesson
-176), COMMIT4 (this report and the state).
+176), `1d0d1e9` (this report and the state, for the first pass of the
+review), `708c16c` (the fixes of the review's findings G1 to G7, G8's
+docstring and G12's time; lesson 177), and the commit of this report for
+the second pass.
 
 ## What the part makes
 
@@ -40,11 +43,30 @@ compile lists the unconfirmed decisions and the provisional house rules
 whose columns it writes in `compile.json` (`unconfirmed`); `specfirst
 build` lists them in the build's manifest (`gold/build.json`).
 
+The vectors those screens read keep their reviews (review, G2). Each
+study `rebuild.study` loads carries the reviews of its records: the
+pilot's vector (`rebuild.pilot_vector`) and SEP01's (`separate.house_vector`)
+give a value the kit's records state the review of that record, a value
+taken from the house the review of its default
+(`house.review_of_default`: confirmed by `house`, or proposed by the role
+of a provisional default), and a value marked `not_included` none; a kit
+folder's gold vector keeps its records' reviews (`Case.gold_vector`).
+`Study.edited` and `loop.current` keep the review of every decision an
+edit does not set and drop the edited one's, so an edited decision is
+proposed. `rebuild --decisions FILE` refuses a rejected record of the
+file. `rebuild` screens the loader's vector and the vector of each edit,
+`edit` the vector with its edit: on a study of version 4 an edit is an
+unconfirmed decision, so `specfirst edit` and `specfirst rebuild --edit`
+need `--allow-proposed` there.
+
 A provisional rule of the house names the ADaM columns it governs
 (`binds`, open-default@4: `adae.population-flags` binds `adam:ADAE.ITTFL`
 and `adam:ADAE.SAFFL`); `checks.provisional_rule_problems` holds each
 bind to a column of the house's parent specs. A provisional rule never
 stops a compile (ADR-029, point D): no vector holds it, and it is listed.
+The draft's change_log names the field (review, G11), and its
+STANDARD.md is rendered again (`specfirst house --write --house
+open-default@4`: "house standard: 0 problems").
 
 The scorer, the generator (`gen.gold.compile_records`), the layout check
 and the checks of the standard pass the flag: a reader's vector is
@@ -79,20 +101,30 @@ naming them in the compile's order (`unconfirmed.stamp`).
   decision (`compiled.binds`), or to the rule (its `binds`); a decision
   whose entry writes the parameters of a table family reaches every cell
   of the outputs of its unit, and of every output when its unit has none.
+  A decision whose value writes nothing (`bds.eot.record: none`) reaches
+  every column of the build's datasets that another value of its entry
+  writes (`rebuild.decision_elements`; review, G4), and a rule that names
+  no column reaches every cell (G5): too many cells, never too few.
   A partial rebuild stamps as the full build of the same vector does
   (`rebuild.same` holds the two), and replaces a grid it takes from the
   old build rather than changing it (lesson 174).
+- At stage T a build reads gold's delivered ADaM and has no graph, so
+  the reach of gold there is that of gold's stage C build, whose ADaM it
+  is, with its stamp (`candidate.with_reach`; review, G3).
 - `specfirst build` of a kit whose `standard` names a catalog of record
   version 2 (`machine.build.review_stamp`): the reach goes through the
-  kit's graph from each record's `binds` (`machine.build.kit_cells`, the
-  same rule as `static_cells`); a record without `binds` reaches every
-  cell. The grid and its page are written again with the stamp, before
+  kit's graph from each record's `binds` (`machine.build.kit_cells`); a
+  record without `binds` reaches every cell. Unlike `static_cells`, it
+  follows no working column (`through`) and reads no `layout:` element;
+  no record of kits/ binds either today (review, G8; the docstring says
+  so). The grid and its page are written again with the stamp, before
   the manifest hashes them.
 - No comparison reads the stamp: `separation.printed` (the separation
   classes, the rebuild's cell changes and the parts of a grid that
   differ), the grid's check against its layout (`grid.compare_reference`),
-  the CSR comparison (`csr.compare` reads no footnote) and the build score
-  (`score.build.table_of` reads the axes and the cells).
+  the CSR comparison (`csr.compare` reads no footnote), the build score
+  (`score.build.table_of` reads the axes and the cells) and the parts of
+  a grid the edit page says differ (`page._parts`; review, G7).
 
 The same vector built in the scorer's chain, and the vector with every
 decision confirmed (the provisional rule is listed and reaches no cell:
@@ -114,15 +146,26 @@ build, all confirmed: ok=True; unconfirmed: adae.population-flags
 
 ### Two scores (#35, item 4; ADR-030, decision 2)
 
-Where gold's records carry a review, the scorer passes the cells its
-unconfirmed decisions and provisional rules reach
+Over a catalog of record version 2 the scorer builds gold from its
+records with their reviews (`Case.gold_vector` keeps `review`; review,
+G1; a gold of version 3 has none, so its vector keeps its bytes), passes
+the cells gold's unconfirmed decisions and provisional rules reach
 (`candidate.unconfirmed_cells`) to the build score, and
 `BuildScore.two_scores` counts the cells correct of all gold cells, of
 the cells only confirmed decisions reach and of the others, with the
 names of what reaches them; a cell that an unconfirmed custom record
 (`custom:<slug>`) reaches is counted apart. Pending cells (ADR-014) are
-in no group. The reading score keeps its report by class and by unit;
-the new groups are one line a dataset, after the build score's lines.
+in no group. The compile refuses a custom record, so today no compile
+lists one and the custom group is filled only by a test's map of cells
+(review, G9): it waits for a path that builds a custom record and scores
+it. The reading score keeps its report by class and by unit; the new
+groups are one line a dataset, after the build score's lines. ADR-030,
+decision 2, has the build score report both groups "by class and by
+unit as now"; the build score reports no
+class or unit, and PLAN.md 9.3 as approved says "of all gold cells and of
+each group", so this part reads the words as one line a dataset; the
+other reading, each group split by the class and the unit of the
+decisions behind it, is not done (review, G11).
 
 The confirmed build scored against the gold with two proposed decisions;
 then `specfirst score hand`'s chain on the draft pair, whose gold records
@@ -161,9 +204,14 @@ own: the fields of the agreed line and nothing else (no value, no diff),
 start), `to` another state, `by` a role of the catalog, `time` an ISO
 time in UTC, `point` a point of the review list. With `name` and `start`
 it reads a kit's `gold/decisions/reviews.log.jsonl`, whose first line
-follows the SHA-256 of the records file (`loop.REVIEW_LOG`). The edit
-loop passes the catalog's roles to both of its checks. No kit has the
-file yet: the part that writes the pilot's review lines is catalog-4d.
+follows the SHA-256 of the records file (`loop.REVIEW_LOG`). A review
+line stands only in that file and that file holds only review lines
+(review, G6): the rest of the loop reads every line that is not
+`catalog` as `custom`. `time` is held to the form `_now` writes and to a
+date and time of the calendar (G12). The edit loop passes the catalog's
+roles to both of its checks. No kit has the file yet: the part that
+writes the pilot's review lines is catalog-4d, with the check of the kit
+that reads them (BACKLOG `i35.kit-review-lines`).
 
 ### PLAN.md
 
@@ -175,14 +223,14 @@ Sections 8 and 9.1 are catalog-4c's.
 
 | ADR-030 | Acceptance point | Where |
 | --- | --- | --- |
-| 1 | `compile_decisions`, `specfirst compile`, `build`, `rebuild` (and `edit`) refuse a rejected record and an unconfirmed decision; the refusal names the decision and its role | here: test_unconfirmed.py, test_kit_review.py |
+| 1 | `compile_decisions`, `specfirst compile`, `build`, `rebuild` (and `edit`) refuse a rejected record and an unconfirmed decision; the refusal names the decision and its role | here: test_unconfirmed.py, test_kit_review.py; `rebuild` and `edit` through the real loaders of the pilot and SEP01, each edit and `--decisions FILE` (test_review_loaders.py) |
 | 1 | `--allow-proposed` compiles; `compile.json` and the build's manifest list the unconfirmed decisions and the provisional rules reached | here: test_unconfirmed.py, test_kit_review.py |
 | 1 | The stamp on every grid one of them reaches by the graph | here, for the scorer's chain, a rebuild and `specfirst build`; the generator's gold at catalog-4d (BACKLOG `i35.generator-stamp`) |
 | 1 | The scorer and the generator pass the flag | here (`c6885dc`) |
-| 1 | Comparisons leave the stamp out; the score line carries the list | here: test_grid.py, test_unconfirmed.py, test_efficacy.py, test_two_scores.py |
-| 2 | Two scores, one line, custom records apart, the reach static | here: test_two_scores.py |
+| 1 | Comparisons leave the stamp out; the score line carries the list | here: test_grid.py, test_unconfirmed.py (the edit page too), test_efficacy.py, test_two_scores.py; `gen.layoutcheck.compare` with the generator's stamp at catalog-4d |
+| 2 | Two scores, one line, custom records apart, the reach static | here: test_two_scores.py, with gold built through `scorer.run` with its reviews, the reach at stage T, a rule's reach and a value that writes nothing; the custom group has no producer yet (G9) |
 | 3 | `specfirst status --review` (catalog-4a) and the gate check "review list" | here: the gate catalog-4b |
-| What does not change | The review line in std-3's log check, with planted defects | here: test_review_log.py |
+| What does not change | The review line in std-3's log check, with planted defects; only in a kit's reviews.log.jsonl | here: test_review_log.py; the kit's check of the file at catalog-4d (`i35.kit-review-lines`) |
 | 8 | PLAN.md 7.6 and 9.3 | here; 8 and 9.1 in catalog-4c |
 
 ## Planted defects (R5)
@@ -234,7 +282,9 @@ $ . scripts/env.sh && nice -n 19 python plant_4b.py
   grids of a generated kit outside the scorer's chain, and the generator
   moves to version 4 in catalog-4d (ADR-030, decision 7; point B chose
   the stamp in a kit's gold). No kit names a draft version before then
-  (ADR-020). BACKLOG `i35.generator-stamp` waits for catalog-4d.
+  (ADR-020). BACKLOG `i35.generator-stamp` waits for catalog-4d; with it,
+  `gen.layoutcheck.compare` (a generated kit's grid against its rebuilt
+  one, which reads footnotes) leaves the stamp out (review, G7).
 - No kit, task, run or edited study is on version 4, so no gate output
   carries the stamp or the new score line; they show on HAND01 over the
   draft pair, on the toy event of the grid tests and in the unit tests.
@@ -243,13 +293,22 @@ $ . scripts/env.sh && nice -n 19 python plant_4b.py
   the gates that build the pilot, and the two builds of the check P1
   (`build.determinism`, which runs `specfirst build` in a new process),
   then need `--allow-proposed`, which catalog-4d decides with the base
-  session.
+  session. So do `specfirst edit` and `specfirst rebuild --edit` on such
+  a study, since an edited decision is proposed.
+- `reproduce.build` (real-6) compiles a kit's records through `Machine`,
+  which passes the flag, after `reproduce.vector` drops each record's
+  `review`: a reproduction kit on version 4 would build a rejected record.
+  No kit is on version 4; catalog-4d screens those records (review, G10).
+- The review lines of a kit (BACKLOG `i35.kit-review-lines`, catalog-4d):
+  the pilot has two records files (safety.jsonl, efficacy.jsonl) beside
+  one log, and no caller computes the `start` of the log yet; a line's
+  `point` is held to the form SME-n, not to a heading of
+  docs/state/sme-review.md; no check of a kit reads the log, and `kit
+  lock` does not know the file (review, G12).
 - The round record's `review` counts (ADR-039, `score.rounds`) stay empty:
   they count a reading's decisions on kits of version 4.
-- `loop.current` takes the values of a log and drops a record's `review`,
-  so an edited decision of a study on version 4 counts as proposed; and
-  the readers of `record_schema` named in catalog-4a's report still take
-  version 2 as version 0. Both are catalog-4d's, with the slice.
+- The readers of `record_schema` named in catalog-4a's report still take
+  version 2 as version 0: catalog-4d's, with the slice.
 
 ## The tests
 
@@ -317,6 +376,69 @@ $ python -c "reviewlist.check(repo_root(), print)"
 review list: items from the data 5 (provisional defaults 4, provisional rules 1, records nobody confirmed 0); with a point of docs/state/sme-review.md: 5
 review list: 0 problems
 ```
+
+## The review's first pass and its fixes
+
+The fresh reviewer did not sign the first pass (docs/reports/
+catalog-4b.review.md, findings G1 to G12). `708c16c` fixes what it asked:
+
+| Finding | What was wrong | What changed |
+| --- | --- | --- |
+| G1 (must) | the scorer built gold from `id`, `unit` and `value`, so every gold decision counted as proposed | `Case.gold_vector` keeps `review`; a test through `scorer.run` with gold's reviews |
+| G2 (must) | every loader of `rebuild` and `edit` dropped the reviews, `Study.edited` dropped all of them, `--decisions FILE` built a rejected record, and the test faked the loader | the loaders keep the reviews (the kit record's, or the house's for a default), `Study.edited` and `loop.current` drop only the edited one's, `read_changes` refuses a rejected record, each edit is screened; tests through the real loaders of the pilot and SEP01 |
+| G3 | at stage T the reach followed no edge, so an unconfirmed value that made gold's ADaM reached no cell | gold at stage T takes the reach and the stamp of its stage C build (`candidate.with_reach`) |
+| G4 | a value that writes nothing (`bds.eot.record: none`) reached no cell | it reaches what another value of its entry writes (`rebuild.decision_elements`) |
+| G5 | a rule's reach, "pending in none" and G1/G2 had no test that could fail | a rule that reaches cells (and one that names no column); a pending cell in the groups' test; G1 and G2 above |
+| G6 | a review line was accepted in an edit log, which the loop reads as custom | review lines only in reviews.log.jsonl, and only they there |
+| G7 | the edit page compared the stamp | `page._parts` compares `without_stamp` of both |
+| G8 (note) | `kit_cells` is not quite `static_cells` | the docstring and "The stamp" say what it does not follow |
+| G9 (note) | the custom group has no producer | "Two scores" says so |
+| G10 (note) | `reproduce.build` builds a kit's records unscreened | "What it does not do", for catalog-4d |
+| G11 (note) | the report's commits, the reading of "by class and by unit", `binds` in the change_log | the commits, "Two scores", the change_log of open-default@4 |
+| G12 (note) | the review lines for catalog-4d; `time` held to the form only | `time` held to the calendar (`loop._utc`); the rest in BACKLOG `i35.kit-review-lines` |
+
+The plants of the fixes (a second scratch script of the session, the same
+mechanism as the first; 23 plants):
+
+```
+$ . scripts/env.sh && nice -n 19 python plant_4b_fix.py
+== start 22:56:33
+...
+== plants exit 0
+== end 23:01:48
+```
+
+| Plant | What it breaks | File | Test | Planted | Clean |
+| --- | --- | --- | --- | --- | --- |
+| g1-gold-review | a case's gold vector drops `review` | score/scorer.py | test_the_gold_vector_of_a_case_keeps_its_reviews | 1 failed in 4.05s; caught | 1 passed in 3.47s |
+| g1-scorer-line | the same, seen through `scorer.run` | score/scorer.py | test_the_scorer_builds_gold_with_its_reviews | 1 failed in 6.05s; caught | 1 passed in 12.29s |
+| g3-stage-t | gold at stage T keeps the T build's empty reach | score/scorer.py | test_at_stage_t_gold_takes_the_reach_of_the_build_its_adam_came_from | 1 failed in 8.67s; caught | 1 passed in 7.45s |
+| g3-shared-grids | `with_reach` stamps the cached T build's grids in place | score/candidate.py | test_at_stage_t_gold_takes_the_reach_of_the_build_its_adam_came_from | 1 failed in 9.19s; caught | 1 passed in 7.75s |
+| g4-writes-nothing | a value that writes nothing reaches nothing | edit/rebuild.py | test_a_value_that_writes_nothing_reaches_what_another_value_writes | 1 failed in 5.51s; caught | 1 passed in 4.50s |
+| g5-rule-binds | a rule reaches every cell whatever it binds | edit/rebuild.py | test_a_rule_reaches_the_cells_of_what_reads_its_columns | 1 failed in 8.78s; caught | 1 passed in 8.34s |
+| g5-rule-none | a rule that names no column reaches nothing | edit/rebuild.py | test_a_rule_reaches_the_cells_of_what_reads_its_columns | 1 failed in 9.32s; caught | 1 passed in 9.05s |
+| g5-pending | pending cells are counted in the groups | score/build.py | test_a_wrong_cell_counts_in_its_group | 1 failed in 4.07s; caught | 1 passed in 3.23s |
+| g2-edited-keeps | `Study.edited` drops every review | edit/rebuild.py | test_an_edit_keeps_the_reviews_of_what_it_does_not_set | 1 failed in 4.16s; caught | 1 passed in 3.23s |
+| g2-edited-drops | `Study.edited` keeps the edited decision's review | edit/rebuild.py | test_an_edit_keeps_the_reviews_of_what_it_does_not_set | 1 failed in 4.14s; caught | 1 passed in 3.48s |
+| g2-current | `loop.current` keeps the review of an edited decision | edit/loop.py | test_an_edit_keeps_the_reviews_of_what_it_does_not_set | 1 failed in 4.18s; caught | 1 passed in 3.68s |
+| g2-pilot-kit | the pilot's vector drops the kit record's review | edit/rebuild.py | test_the_pilots_vector_keeps_the_kit_records_review_and_the_houses | 1 failed in 5.16s; caught | 1 passed in 6.98s |
+| g2-pilot-house | the pilot's vector drops the house's review of a default | edit/rebuild.py | test_the_pilots_vector_keeps_the_kit_records_review_and_the_houses | 1 failed in 5.13s; caught | 1 passed in 6.39s |
+| g2-house-vector | SEP01's vector drops the house's reviews | gen/separate.py | test_the_vector_of_sep01_carries_the_reviews_of_the_house | 1 failed in 6.01s; caught | 1 passed in 7.24s |
+| g2-stated | a stated value takes the house's review | gen/separate.py | test_a_stated_value_has_no_review_even_where_it_is_the_houses | 1 failed in 6.65s; caught | 1 passed in 6.36s |
+| g2-default-review | a catalog without reviews gets a default review | compile/house.py | test_a_review_of_a_default_is_the_houses | 1 failed in 4.73s; caught | 1 passed in 6.66s |
+| g2-read-changes | `--decisions FILE` builds a rejected record | edit/rebuild.py | test_a_rejected_record_of_a_decisions_file_is_refused | 1 failed in 3.85s; caught | 1 passed in 4.06s |
+| g2-rebuild-edits | `rebuild` screens no vector | edit/rebuild.py | test_rebuild_and_edit_screen_the_loaders_vector_and_each_edit | 1 failed in 6.33s; caught | 1 passed in 7.30s |
+| g2-loop-edit | `edit` does not screen its edit | edit/loop.py | test_rebuild_and_edit_screen_the_loaders_vector_and_each_edit | 1 failed in 6.42s; caught | 1 passed in 7.61s |
+| g6-review-in-log | a review line passes in an edit log | edit/loop.py | test_a_review_line_stands_only_in_the_review_log | 1 failed in 4.83s; caught | 1 passed in 5.32s |
+| g6-other-in-review-log | a catalog line passes in reviews.log.jsonl | edit/loop.py | tests/unit/test_review_log.py | 1 failed, 19 passed in 5.72s; caught | 20 passed in 6.39s |
+| g12-time | `time` is held to the form only | edit/loop.py | tests/unit/test_review_log.py | 1 failed, 19 passed in 5.79s; caught | 20 passed in 6.35s |
+| g7-page | the edit page compares the stamp | edit/page.py | test_the_edit_page_leaves_the_stamp_out_of_the_footnotes_it_compares | 1 failed in 3.29s; caught | 1 passed in 3.26s |
+
+The tests of the fixes, on the working tree that became `708c16c` (ruff with
+`nice`; the older test files through `python -m specfirst.resources hold
+catalog4b-fix-tests`):
+
+FIXTESTS
 
 ## The gate
 

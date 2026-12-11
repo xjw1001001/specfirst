@@ -467,10 +467,14 @@ base session's word: no move of main by documents alone now).
   rebuild and `specfirst build`, read by no comparison; the two scores
   (`BuildScore.two_scores`, one line, custom records apart); review lines
   in std-3's log check; the gate catalog-4b (catalog-4a's checks and
-  "review list"); PLAN.md 7.6 and 9.3. Report: docs/reports/catalog-4b.md.
-  On track/catalog4: `c6885dc`, `c26b0ac`, `1751c1c`; the gates on clean
-  clones of `1751c1c` and the fresh review are in the report; not merged
-  into main yet.
+  "review list"); PLAN.md 7.6 and 9.3. The loaders of `rebuild` and
+  `edit` and the scorer's gold keep the records' reviews (a house default
+  takes the house's, `house.review_of_default`); an edit drops only the
+  edited decision's, so on version 4 an edit needs `--allow-proposed`.
+  Report: docs/reports/catalog-4b.md. On track/catalog4: `c6885dc`,
+  `c26b0ac`, `1751c1c`, `1d0d1e9` and `708c16c` (the review's first pass,
+  G1 to G7, fixed); the gates on clean clones and the second pass of the
+  review are in the report; not merged into main yet.
 - The default pair stays version 3 until catalog-4d: no kit, task, kept
   run or score names version 4.
 - For catalog-4d, from catalog-4b: the generator's gold grids take the
@@ -479,9 +483,14 @@ base session's word: no move of main by documents alone now).
   pilot's records are `proposed`, `specfirst build cdiscpilot01` refuses
   them without `--allow-proposed`, so the gates that build the pilot and
   the two builds of P1 (`build.determinism`) need the flag, to be agreed
-  with the base session; the round record's `review` counts get their
-  values; `loop.current` drops a record's `review`, so an edited decision
-  counts as proposed.
+  with the base session, and so do `specfirst edit` and `rebuild --edit`
+  on such a study; the round record's `review` counts get their values;
+  `gen.layoutcheck.compare` leaves the stamp out once the generator
+  stamps; `reproduce.build` screens a kit's records (review, G10); a
+  kit's review lines (BACKLOG `i35.kit-review-lines`: which records file
+  the log follows, a check of the kit that reads it, `kit lock`); the
+  custom group of the two scores has no producer until a custom record is
+  built and scored (G9).
 - Next: catalog-4c (core-reader sections 4 and 5 with #38's
   reading rule of the data cut, the scoring of asks, the stated design in
   kit.yaml), the owner's freeze, catalog-4d (the slice on version 4; the
