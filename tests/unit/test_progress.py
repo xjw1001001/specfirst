@@ -534,6 +534,10 @@ def test_confirmed_and_pending_come_from_a_house_that_marks_its_defaults(built, 
     review = rows["tfl-ae-summary"]["review"]
     assert review["house"] == label and review["pending"] >= 1  # the fatal row (#35)
     assert review["confirmed"] + review["pending"] == review["of"]
+    # A unit counts its own entries only: the provisional defaults of mod-populations and
+    # tfl-ae-summary are not tfl-demographics' (the unit filter of review_counts; review H1
+    # of catalog-4a).
+    assert rows["tfl-demographics"]["review"]["pending"] == 0
     page = (out / "index.html").read_text(encoding="ascii")
     assert f"{review['confirmed']} of {review['of']}" in page
     marks_none = progress.Tree(repo, known, house=houses.load(
@@ -555,6 +559,7 @@ def test_confirmed_and_pending_come_from_a_house_that_marks_its_defaults(built, 
     after = rows["tfl-ae-summary"]["review"]
     assert (after["pending"], after["confirmed"], after["of"]) == (
         review["pending"] - 1, review["confirmed"] + 1, review["of"])
+    assert rows["tfl-demographics"]["review"]["pending"] == 0
     page = (tmp_path / "site" / "index.html").read_text(encoding="ascii")
     assert f"{after['confirmed']} of {after['of']}" in page
 
