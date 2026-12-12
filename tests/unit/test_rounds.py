@@ -644,6 +644,69 @@ def test_make_records_how_the_kit_sets_of_a_round_are_held(root, runs_dir, kits_
     assert sealed.record["conditions"]["kit_sets"] == "seeds"
 
 
+def _exam_round(root, runs_dir, kit_dir, into: Path, split: str, tag: str | None,
+                monkeypatch, real_make=None) -> tuple[int, list[str], list[dict]]:
+    """The record step of the exam job (`job.record_round`, exam-2) on a copy of the kit of
+    `split` and the run of arm S on it, through the real `find_runs` and `make` (or
+    `real_make`): its exit, what it printed, the records it would write. The record is
+    one kit's, so the five-kit rule of the content check (held by its own tests) and the
+    freeze of a sealed round (held by exam's) are taken out here."""
+    from specfirst.exam import freeze as freezes
+    from specfirst.exam import job
+
+    written: list[dict] = []
+
+    def write(root, made, out):
+        written.append(made.record)
+        path = rounds.path_of(out, made.record["unit"], made.record["round"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{}", encoding="ascii")
+        return path
+    monkeypatch.setattr(rounds, "write", write)
+    monkeypatch.setattr(rounds, "content_problems", lambda record: [])
+    monkeypatch.setattr(freezes, "record_problems", lambda root, records, repo, tag: [])
+    if real_make is not None:
+        monkeypatch.setattr(rounds, "make", real_make)
+    kits, found = _on_split(runs_dir, kit_dir, into, split)
+    work = into / "work"
+    (work / "runs").mkdir(parents=True)
+    shutil.move(str(found), str(work / "runs" / job.round_name(1)))
+    printed: list[str] = []
+    code = job.record_round(root, "1", kits, work, into / "out", tag, printed.append)
+    return code, printed, written
+
+
+def test_the_exam_jobs_record_step_names_seeds_to_make_on_a_dev_and_a_sealed_round(
+        root, runs_dir, kit_dir, tmp_path, monkeypatch):
+    """read-1e changes make's contract (ADR-046, decision 8): the record step of the exam
+    job names how the kit sets of its rounds are held, "seeds", so make writes its dev and
+    its sealed rounds. Through the real make, not a stand-in (review P3-F1 of read-1e)."""
+    for split, tag in (("dev", None), ("sealed", "freeze-1")):
+        code, printed, written = _exam_round(root, runs_dir, kit_dir, tmp_path / split, split,
+                                             tag, monkeypatch)
+        assert code == 0 and printed[-1] == "exam: ok", printed
+        assert written and UNIT in {item["unit"] for item in written}
+        for item in written:
+            assert item["conditions"]["split"] == split
+            assert item["conditions"]["kit_sets"] == "seeds"
+            assert item["conditions"]["freeze"] == tag
+
+
+def test_the_exam_jobs_record_step_without_kit_sets_fails_through_the_real_make(
+        root, runs_dir, kit_dir, tmp_path, monkeypatch):
+    """The same step with `kit_sets` taken out of its call fails on a dev and on a sealed
+    round: the real make refuses both (ADR-046, decision 8), and nothing is written. A
+    stand-in of make can no longer hide a call without it (review P3-F1 of read-1e)."""
+    real = rounds.make
+
+    def without(*args, kit_sets=None, **named):
+        return real(*args, **named)
+    for split, tag in (("dev", None), ("sealed", "freeze-1")):
+        code, printed, written = _exam_round(root, runs_dir, kit_dir, tmp_path / split, split,
+                                             tag, monkeypatch, real_make=without)
+        assert (code, printed, written) == (1, ["exam: FAILED (RoundError)"], [])
+
+
 def test_round_record_refuses_a_freeze_tag_and_writes_nothing(root, runs_dir, kits_dir,
                                                               tmp_path):
     """A sealed round is written by the exam job (ADR-046, decision 8; ADR-041)."""

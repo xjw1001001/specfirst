@@ -354,8 +354,12 @@ def test_the_record_step_writes_one_record_per_unit_and_prints_counts(tmp_path, 
     found = [rounds.Run(runs / "one", {"task": {"units": ["tfl-ae-summary", "mod-treatment"]}},
                         True)]
     monkeypatch.setattr(rounds, "find_runs", lambda folders: found)
+    asked: list[str] = []
 
-    def make(root, unit, number, folders, kits_dir=None, freeze=None):
+    # read-1e's make takes `kit_sets` (ADR-046, decision 8): a stand-in without it hid
+    # that the step named none (review P3-F1 of read-1e); this one requires it.
+    def make(root, unit, number, folders, kits_dir=None, freeze=None, *, kit_sets):
+        asked.append(kit_sets)
         record = {"unit": unit, "round": number, "kits": {"count": 5}, "lines": [],
                   "left_out": {"kit_missing": 0, "kit_differs": 0, "set_unknown": 5,
                                "not_current": 0, "failed": {}, "kits_without_run": 0}}
@@ -375,6 +379,7 @@ def test_the_record_step_writes_one_record_per_unit_and_prints_counts(tmp_path, 
     out = tmp_path / "rounds"
     assert job.record_round(root, "1", tmp_path / "kits", tmp_path / "work", out, None,
                             printed.append) == 0, printed
+    assert asked == ["seeds", "seeds"]  # the kit sets of the exam's rounds: by its seeds
     assert printed == [
         "exam: record: mod-treatment, round 1: 5 kits, 0 lines, 5 runs left out; the content "
         "check passed",
@@ -399,7 +404,9 @@ def test_the_record_step_writes_one_record_per_unit_and_prints_counts(tmp_path, 
             ([{"kits": 5}], TAG, [f"exam: refused: src/ differs from the freeze {TAG}",
                                   "exam: FAILED"]),
             ([{"kits": 5}], TAG, ["exam: FAILED (FreezeError)"]))):
-        def make(root, unit, number, folders, kits_dir=None, freeze=None, lines=lines):
+        def make(root, unit, number, folders, kits_dir=None, freeze=None, *, kit_sets,
+                 lines=lines):
+            assert kit_sets == "seeds"
             record = {"unit": unit, "round": number, "kits": {"count": 5}, "lines": lines,
                       "left_out": {"kit_missing": 0, "kit_differs": 0, "set_unknown": 0,
                                    "not_current": 0, "failed": {}, "kits_without_run": 0}}
