@@ -19,9 +19,24 @@ that material that a reader can only have from there:
   around them);
 - the seed, whatever its length.
 
-A scan reads every string of every event of a transcript (stream-json,
-decoded) and every text file of a workspace, blanks collapsed, and reports
-each canary it finds with the file and line it was drawn from. Binary files
+A scan reads every line of a transcript (stream-json) and every text file of
+a workspace, blanks collapsed, and reports each canary it finds with the file
+and line it was drawn from. Every file of a workspace is read as raw text,
+always, and decoded as JSON: whole, and line by line. A transcript line that
+decodes is read by its decoded strings, as one event, and a piece of it that
+does not decode by its raw text; a transcript line that does not decode is
+read as raw text. The raw JSON of a line that decodes is not read: it
+escapes the task's own text as a canary drawn from the raw JSON of a source
+does (the gate read-2a on b80a769). Lines are split at line feeds only
+(`outputs.split_lines`), since JSON lets U+2028, U+2029 and U+0085 stand in
+a string, and the raw text of JSON hides a canary that holds a character
+JSON escapes, such as a quote (ADR-038, second amendment, item 4); they and
+a transcript line are split at every line boundary `str.splitlines` knows as
+well, as the scan did before, so no hit it found is lost (review of read-3a,
+fourth pass, K23). A text that does not decode, or nests deeper than the
+decoder goes, is read as raw text only; what the decoder takes is walked
+whole, however deep (K27). A canary that another syntax escapes (a YAML or
+Python string) is not seen (standard/BACKLOG.yaml, i40.canary-escapes). Binary files
 (Parquet) are neither drawn from nor scanned: every SDTM table of a kit has
 a Dataset-JSON copy, which is drawn from; the ADaM Parquet of gold has none.
 """
@@ -33,6 +48,8 @@ import json
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+
+from specfirst.harness import outputs
 
 MIN = 24
 LONG = 120
@@ -181,15 +198,20 @@ def mostly_in(text: str, grams: set[str]) -> bool:
 
 
 def json_strings(value: object) -> Iterator[str]:
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            yield str(key)
-            yield from json_strings(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from json_strings(item)
+    """Every string of a decoded JSON value, keys too, in the order they stand. The walk
+    keeps a stack of its own, so a value nested deeper than Python's recursion limit is
+    walked whole (review of read-3a, fourth pass, K27)."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            yield item
+        elif isinstance(item, dict):
+            for key, child in reversed(list(item.items())):
+                stack.append(child)
+                stack.append(str(key))
+        elif isinstance(item, list):
+            stack.extend(reversed(item))
 
 
 def scan_transcript(canaries: Canaries, path: Path, label: str = "transcript") -> list[Hit]:
@@ -198,13 +220,9 @@ def scan_transcript(canaries: Canaries, path: Path, label: str = "transcript") -
     if not path.is_file():
         return hits
     text = path.read_bytes().decode("utf-8", errors="replace")
-    for number, line in enumerate(text.splitlines(), start=1):
-        try:
-            strings = list(json_strings(json.loads(line)))
-        except json.JSONDecodeError:
-            strings = [line]
+    for number, line in enumerate(outputs.split_lines(text), start=1):
         found: dict[str, Canary] = {}
-        for string in strings:
+        for string in event_strings(line):
             for canary in canaries.find(string):
                 found[canary.text] = canary
         hits += [Hit(canary, f"{label}:{number}") for _, canary in sorted(found.items())]
@@ -214,7 +232,7 @@ def scan_transcript(canaries: Canaries, path: Path, label: str = "transcript") -
 def scan_files(canaries: Canaries, folder: Path, names: list[str],
                label: str = "workspace") -> list[Hit]:
     """Every canary in the text files `names` of a folder: in the text, and in the
-    strings of a JSON file decoded."""
+    strings of a JSON file decoded, whole and line by line (`strings_of`)."""
     hits = []
     for name in sorted(names):
         path = folder / name
@@ -223,18 +241,85 @@ def scan_files(canaries: Canaries, folder: Path, names: list[str],
         text = read_text(path)
         if text is None:
             continue
-        strings = [text]
-        for line in text.splitlines():
-            try:
-                strings += list(json_strings(json.loads(line)))
-            except json.JSONDecodeError:
-                pass
         found: dict[str, Canary] = {}
+        strings = strings_of(text)
         for string in strings:
             for canary in canaries.find(string):
                 found[canary.text] = canary
         hits += [Hit(canary, f"{label}:{name}") for _, canary in sorted(found.items())]
     return hits
+
+
+def event_strings(line: str) -> list[str]:
+    """What a scan reads of a line of a transcript: the strings of the line decoded as one
+    event, or its raw text when it does not decode, as the scan read it before item 4; and
+    when `str.splitlines` breaks the line into pieces (U+2028 in a string), the strings of
+    each piece decoded, or its raw text when it does not decode (review of read-3a, fourth
+    pass, K23). The raw JSON of a line that decodes is not read: it escapes the task's own
+    text as a canary drawn from the raw JSON of a source does (ADR-038, second amendment,
+    item 4; the gate read-2a on b80a769)."""
+    found = _decoded_or_raw(line)
+    pieces = line.splitlines()
+    if pieces != [line]:
+        for piece in pieces:
+            found += _decoded_or_raw(piece)
+    return found
+
+
+def strings_of(text: str) -> list[str]:
+    """What a scan reads of a text file: its raw text first, always; then the strings of
+    the file decoded as one JSON document (`_whole`), and of each of its lines decoded,
+    split both ways (`_pieces`) (ADR-038, second amendment, item 4; review of read-3a,
+    fourth pass, K23). A file that does not decode is read as raw text, as before:
+    decoding only adds what the raw text hides."""
+    return [text, *_whole(text), *_piece_strings(text, [text.rstrip("\r\n")])]
+
+
+def _whole(text: str) -> list[str]:
+    """The strings of a text decoded as one JSON document (a JSON file written over
+    several lines), or none."""
+    return _decoded(text)
+
+
+def _pieces(text: str) -> list[str]:
+    """The lines of a text, each once: split at line feeds only (`outputs.split_lines`),
+    and at every line boundary `str.splitlines` knows (a lone carriage return, U+2028),
+    as the scan split them before item 4 (review of read-3a, fourth pass, K23)."""
+    return list(dict.fromkeys([*outputs.split_lines(text), *text.splitlines()]))
+
+
+def _piece_strings(text: str, skip: list[str]) -> list[str]:
+    """The strings of each line of a text decoded, but of the lines in `skip`."""
+    found: list[str] = []
+    for piece in _pieces(text):
+        if piece not in skip:
+            found += _decoded(piece)
+    return found
+
+
+def _decoded(text: str) -> list[str]:
+    """The strings of a text decoded as one JSON document, or none (`_decode`)."""
+    strings = _decode(text)
+    return [] if strings is None else strings
+
+
+def _decoded_or_raw(text: str) -> list[str]:
+    """The strings of a text decoded as one JSON document, or the text itself when it does
+    not decode."""
+    strings = _decode(text)
+    return [text] if strings is None else strings
+
+
+def _decode(text: str) -> list[str] | None:
+    """The strings of a text decoded as one JSON document, or None: for a text that is not
+    JSON, and for one that nests deeper than the decoder goes (RecursionError from
+    `json.loads`), which is read as raw text only (review of read-3a, fourth pass, K23).
+    What the decoder takes is walked whole (`json_strings`, K27)."""
+    try:
+        value = json.loads(text)
+    except (json.JSONDecodeError, RecursionError):
+        return None
+    return list(json_strings(value))
 
 
 def reader_views(records: list[dict], documents: tuple[str, ...]) -> list[str]:

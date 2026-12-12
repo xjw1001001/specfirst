@@ -15,9 +15,10 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   read-3a), c1216c9 merges 8f37da8 (docs only), the next merge c3ecbfc
   (read-1b, read-1c, ADR-033: conflicts in CLAUDE.md, docs/lessons.md and
   score/scorer.py's Case, both sides kept). From 25bcb8f on, exam's
-  lessons 149 to 154 were 174 to 179, and from the merge of main c3ecbfc
-  they are 180 to 185; the section "exam" of gen.md and the review passes
-  keep the old numbers as written. Lessons 186 and 187 are new.
+  lessons 149 to 154 were 174 to 179, from the merge of main c3ecbfc 180
+  to 185, and from that of 7d59929 they are 183 to 188; the section "exam"
+  of gen.md and the review passes keep the old numbers as written. Lessons
+  189 and 190 are new (186 and 187 before the merge of 7d59929).
 - standard/provenance/catalog@4.yaml is written (261c553; held out 20
   after review P4-F1).
 - Reviews on 261c553, not signed: pass 4 of exam-1 (P4-F1 the pilot's

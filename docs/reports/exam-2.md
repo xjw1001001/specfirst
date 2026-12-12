@@ -214,7 +214,7 @@ SEALGATE FAIL
 
 The planted round now takes the cap of read-2c's gate, USD 10
 (`sealgate.CAP_USD`; nothing is spent), docs/exam.md says in step 6 which cap
-starts a run, and lesson 182 says why the light tests missed it (the unit
+starts a run, and lesson 185 says why the light tests missed it (the unit
 test of the round step stubs `ledger.run_round`).
 
 (Long problem lines shortened with "..." here; the gate log holds them whole.)
@@ -270,8 +270,8 @@ answered in the code, its plant and the documents:
 | N8 | the acceptance test finds a seed once the index has one (the plants above show it) | - |
 | N9 | decision 16 and the limit: a sealed exam runs main as it is | - |
 
-Lessons 183 (a check of what a program shows reads the process's output) and
-184 (one form, one constant).
+Lessons 186 (a check of what a program shows reads the process's output) and
+187 (one form, one constant).
 
 The second review (pass 2 of docs/reports/exam-2.review.md, on a200136)
 judged F1 to F6, F8 and the notes fixed and planted, F7 partly, and did not
@@ -315,12 +315,12 @@ findings:
 | Finding | Change | Planted (R5) |
 | --- | --- | --- |
 | P3-F1 any SHA passes as a pin; the action steps are free | each action is its reviewed pin (`workflow.CHECKOUT_USES`, `UPLOAD_USES`); the steps are `workflow.STEPS`, in order, each once | the checkout and the upload pinned to other commits, a second checkout, no checkout, two scripts swapped |
-| P3-F2 scripts compared with line ends folded | every `run` is compared character for character; lesson 185 | `exec 3>&1` joined to the next line; a line end before the `2>&1 \| tee` of the kits, the round and the record |
+| P3-F2 scripts compared with line ends folded | every `run` is compared character for character; lesson 188 | `exec 3>&1` joined to the next line; a line end before the `2>&1 \| tee` of the kits, the round and the record |
 | P3-N1, P3-N2 YAML tricks, a secret in a step's name | none: GitHub refuses such a file, and masks a secret no code receives | - |
 | P3-N3 the test of one constant | the test reads the module's source for the import and `TAG = FREEZE` | - |
 | P3-N4 a seed glued to other characters | a seed file's seed is 64 hexadecimal digits on one line, which the check finds glued to anything | a seed glued on both sides; seeds of other forms refused |
 | P3-N5 `gh` is not in WSL here | docs/exam.md step 3: the editor route first, `gh` where it is installed | - |
-| P3-N6 old lesson numbers in passes 1 and 2 | the reviews' texts stay as written: their lessons 133, 134 and 135 are 182, 183 and 184 (151 to 153 before the merge of main a9f80b1, 176 to 178 before that of c3ecbfc) | - |
+| P3-N6 old lesson numbers in passes 1 and 2 | the reviews' texts stay as written: their lessons 133, 134 and 135 are 185, 186 and 187 (151 to 153 before the merge of main a9f80b1, 176 to 178 before that of c3ecbfc, 182 to 184 before that of 7d59929) | - |
 | P3-N7 main moved | merged again before the gates of the final commit | - |
 
 The gate's check of the workflow alone, and the three test files, on the
@@ -450,7 +450,7 @@ later pass (each would change docs/exam.md, and none breaks a goal of #57):
 read-3a) and `c1216c9` main `8f37da8` (docs, four BACKLOG records); the
 conflicts kept both sides (docs/reports/exam-1.md, "The merge of
 catalog@4"). This track's lessons 149 to 154 became 174 to 179 (180 to 185
-after the merge of main `c3ecbfc`); the texts
+after the merge of main `c3ecbfc`, 183 to 188 after that of `7d59929`); the texts
 here cite the new numbers, the review passes and docs/state/gen.md keep the
 old ones as written.
 
@@ -459,7 +459,7 @@ ADR-037 decision 13: an API run writes run.json with its input selection
 and unit hashes, so each record of the job's dev round scores a line, and
 by decision 14 the gate's check of the job then fails ("a record scores the
 API reader's runs: lift job.SEALED_WAITS"). The light tests did not see it
-(lesson 186). The base session chose, for the owner, to lift the wait on
+(lesson 189). The base session chose, for the owner, to lift the wait on
 one condition: never without review N9, a sealed round held to its freeze
 tag's commit, in the same change. It then asked that the scorer be held
 too (the amendment's text was committed alone as `7549560` for it to read),
@@ -469,7 +469,7 @@ the amendment of 2026-12-11).
 | Finding or note | Change | Planted first |
 | --- | --- | --- |
 | P10-F1 the wait is over by the merge | `job.SEALED_WAITS` and its refusal removed; `specfirst.exam.freeze`: `exam kits` refuses a sealed seed whose tag the repository lacks, or whose code is not that of the tag's commit: every held path, fail closed (all but docs/, kits/, tests/, scripts/, the rest of .github/ and the texts of the top folder (README.md and the like: a module there is held, review P11-F1), the base session's change on approving the text; what `pip install -e .`, a system or an editor leave aside), then the unit hashes, the core reader, the machine; `exam record` checks the parts again and the hashes the records name, and keeps no record of the round that fails; the gate's dev records must each score a line; the gate runs a sealed round on a scratch tag; ADR-041 amended (7549560, the base session's ask to hold the scorer too: item 4 says why main is held to the tag rather than the tag checked out), docs/exam.md steps 5 and 6 and "The limit, stated", the job's docstring, exam.yml's header comment | tags whose commit changes a unit's skill, the machine, the scorer (in no unit's hash), a lock of env/, the workflow, third_party/sources.yaml, a folder no list names; a tag of changes to unheld paths only (no difference); a folder added to the checkout, a held file deleted; a tag the repository lacks, a branch of the tag's name; a record with another hash; an install's metadata, a cache, an editor's file and CRLF line ends that must not count: tests/unit/test_exam_freeze.py fails with no file compared, with a list that fails open, with every path held, with what a tool leaves counted, with the checkout's untracked files not read, on a check that finds nothing and on one that reads any ref (below); the gate's plants below |
-| P10-F2 lessons cited by their old numbers | 151 to 154 -> 176 to 179 in this report (182 to 185 after the merge of main `c3ecbfc`); docs/state/exam.md says it once | - |
+| P10-F2 lessons cited by their old numbers | 151 to 154 -> 176 to 179 in this report (182 to 185 after the merge of main `c3ecbfc`, 185 to 188 after that of `7d59929`); docs/state/exam.md says it once | - |
 | P10-N1 `run repeats` without a seen count | exam-1's P4-F3: each line of a unit says "seen k of n kits" | in exam-1's report |
 | P10-N2 a round stops at the first run the cap holds back | docs/exam.md step 6: a cap covers every kit with the reserve on top | - |
 | P10-N3 CLAUDE.md on provenance | no change asked | - |
@@ -625,7 +625,7 @@ sealed round with `exam: FAILED (RoundError)`, and so "second sealed exam
 NOT REFUSED". The clean clone, where no commit moves HEAD during the
 run, writes and keeps the four sealed records: the probe's failure was
 the author's commit made during its record step (the round record's
-conditions name the checkout's commit, ADR-039; lesson 187).
+conditions name the checkout's commit, ADR-039; lesson 190).
 
 ### The merge of main `6a68fdf` and its gates
 
