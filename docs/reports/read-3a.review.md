@@ -1983,3 +1983,551 @@ stops on input no CLI writes), K25 a plant for a claim that holds, and
 K26 words, among them item 5's rule, which no code holds.
 
 signed
+
+### The fixes of K23 to K26 at ac6af25
+
+Reviewer: the same agent as pass 4, asked by the base session to check
+the fixes of its findings. Date: 2026-12-11 (US Eastern; 2026-12-12
+around 02:20 UTC).
+
+Commits: `80c7fd1` (pass 4 committed: its last 514 lines are the
+section as written here, SHA-256 cdb399bb...), `b074014` (plants, tests
+only: tests/unit/test_canary_lines.py, tests/unit/test_repeats.py) and
+`ac6af25` (the fix: canary.py, record.py, repeats.py, runs.py,
+gate3a.py, gates.py, docs/reader-api.md, CHANGELOG.md); `git diff
+3200620..ac6af25`, 11 files, one of them this report. The tests at
+`ac6af25` are those of `b074014` (`git diff --stat b074014 ac6af25 --
+tests/` is empty). Every file was read at its commit. Probes and tests
+ran on trees of `git archive` under /tmp/pass4b in WSL: `ac6af25`,
+`3200620`, `c1ee7b5`, `mix-3200620` and `mix-c1ee7b5` (the src of the
+older commit with the two test files of `ac6af25`), and `mut` (a copy
+of `ac6af25` with mutation MA); all were removed after. No model, no
+key, no spend; no gate and no test that builds a kit was run. The
+scripts are in `<scratch>/pass4b/`.
+
+At `ac6af25` (`git show ac6af25:<path> | sha256sum`):
+
+    a60b8bf59901d1a7203a3f1f8fbd6a725e887074b52775555905571e3fa54ae8  src/specfirst/harness/canary.py
+    deb993f30b41a95d9c4cf290358315a904719d658a8c4a9ece4aea545a10ab51  src/specfirst/harness/record.py
+    8ecce9dd44a93df962e0f2ca22898ab33e00df1fdaed967626a38e7b30f0a279  src/specfirst/harness/repeats.py
+    9b69f74c0cf61a41fed9dd06b5c6cb7e6dae48b29110fabd644ef1a9b4f7b867  src/specfirst/harness/runs.py
+    8dc2065fef1fa33e03085c31dbae10cbd3855d24a2988307e82302147a1f830a  src/specfirst/harness/gate3a.py
+    301585a9dc5049aeb0c55ed7ee01845f85df5a28a812c5b6f054f2233b2aaa08  src/specfirst/gates.py
+    e102fee8659529158d2b0875c2296ed120196799783317c8b6e80812e0192f23  docs/reader-api.md
+    d0415ab8d21396582bcca02109890451d3f240b72a59eb1c539a220c8d322330  CHANGELOG.md
+    e01ccca4e3c4286adb7115a2267319a18963acd7983218d1d32f2c0358a1ece9  tests/unit/test_canary_lines.py
+    d0870d77c550c4072b45d6c894a60cad670bb5e03934d36616c76e4b6ffd9fa8  tests/unit/test_repeats.py
+
+Commands and output, condensed:
+
+1. The track session's logs (`<scratch>`): plants4.log (the six plants
+   on `3200620`: "4 failed, 2 passed"; the K23 plants on `c1ee7b5`: 3
+   passed; the K25 plant under MA on `3200620`: "assert 0.02 == 3.0";
+   ruff "All checks passed!"); deep4.log (Python 3.12.3, recursion
+   limit 1000; the deep plant at depth 100000: fails on `3200620` with
+   RecursionError, passes on `c1ee7b5`); light5.log (in the worktree at
+   `ac6af25`: ruff clean; the two test files 61 passed; `_canary_scan`
+   and `_priced_later` PASS with each mutation found; its backlog call
+   failed with a TypeError of the call itself, `problems()` takes
+   `root`). The gates of `3200620`: read-2c PASS (cc17.log, 02:08 UTC,
+   its "replay" of the kept round among its checks); read-2b and read-1d
+   ended with exit 143 at 02:06 (stopped, no result). The gates of
+   `ac6af25` (cc20 to cc23: read-3a, read-2a, read-2c, read-2b) started
+   at 02:12 and had not ended at 02:19.
+
+2. `r5.sh`:
+
+        ac6af25: specfirst from /tmp/pass4b/ac6af25/src/...; the two files: 61 passed
+        the six plants on mix-3200620, together: 5 failed, 1 passed (K25's passes)
+          split_another_way, raw_json_of_a_transcript_event, nested_too_deep,
+          json_but_not_an_object, mark_cut_short
+        the deep plant alone: 1 failed; after a test of test_repeats.py: failed;
+          with both whole files: 5 failed, 56 passed
+        the K23 plants on mix-c1ee7b5: 3 passed
+
+3. `probes.sh` at `ac6af25` (my cases of pass 4), condensed:
+
+        probe2, two JSON records with a quoted canary apart by
+          LF, CRLF, CR, VT, FF, U+001C, U+001E, U+0085, U+2028     1 each (c1ee7b5: 1 each)
+          a document over 200,000 lines nested 100,000 deep         1 (c1ee7b5: 1)
+          a transcript event, the canary only in its raw syntax:
+            no separator 1 (c1ee7b5: 0); U+2028 elsewhere 1 (c1ee7b5: 1)
+        probe1, A: a run with no result event and a line '[]' or 'null': charged 2.0,
+          cap_budget None; D: a mark cut short: collect lists it; spent raises RunError
+        probe4, K24: lines [] null 3 "text" and one message: charged 2.0, cap_budget
+          USD 10.0; a mark cut short, not UTF-8, or a list: ('R-x', 'no_record');
+          spent raises RunError ("not the mark of a run ... move the folder away")
+        probe4, K25: cost.usd 3.0, its tokens now worth 0.02: charged 3.0
+        mutation MA (`_repriced` returns the priced tokens only): 1 failed
+          (test_a_run_priced_again_is_never_charged_less_than_its_recorded_cost:
+          assert 0.02 == 3.0), 60 passed
+
+   `probe3`: (1) one line, a quoted canary in a JSON string at the
+   bottom of d brackets, in a file and in a transcript event:
+
+        depth   500, 900, 950: decodes, walked; c1ee7b5 / 3200620 / ac6af25: 1 / 1 / 1
+        depth  1000 to 8000: json.loads decodes it, json_strings raises RecursionError;
+                              RecursionError / RecursionError / 0
+        depth 20000: json.loads raises RecursionError;  RecursionError / RecursionError / 0
+
+   (2) 4000 random texts of JSON records, events, raw canaries,
+   broken JSON and every line boundary, scanned as a file and as a
+   transcript by `c1ee7b5` and `ac6af25`, with five canaries (a quote, a
+   gold record's JSON, plain, a backslash, a combining accent): hits of
+   `c1ee7b5` lost at `ac6af25`: 0; `ac6af25` finds more in 29 files and
+   721 transcripts; neither scan raised.
+
+   `probe4`, the gate's parts: `_canary_scan` at `ac6af25`: hits 1 in
+   each of the seven, its six mutations found, True; with
+   `scan_transcript` and `scan_files` of `3200620`: hits 1, 0, 1, 1, 1,
+   0, RecursionError, False. `_priced_later`: "a run of cost.usd 3.0
+   whose tokens by model now price at USD 0.02: charged 3.0"; "a
+   runs._repriced with no floor at cost.usd: found (charged 0.02)"; True.
+
+4. `checks.sh` at `ac6af25`: `backlog.problems` [] ; the ten changed
+   files and the review: ASCII, no CR, a final LF.
+
+(a) K23, K24 and K25 are closed as pass 4 described them. K23: my three
+cases give their hits again (records apart by any of eight breaks; the
+raw syntax of a transcript event, now also without a separator; the
+deep document over many lines), through `event_strings` (a transcript
+line raw, decoded, and its pieces decoded), `_pieces` (lines split both
+ways) and `_decoded` (RecursionError caught). K24: `transcript_tokens`
+passes over a line that is not an object, so `charged` and `cap_budget`
+read past it; `no_record` lists a folder whose mark is cut short, not
+UTF-8 or not an object, while `spent` still refuses on such a mark, as
+it should (its cost is not known). K25: the floor is `runs._repriced`,
+and MA now fails a plant.
+
+(b) No hit that `c1ee7b5` found is missed at `ac6af25`, for a file or a
+transcript. A file is read as [raw text, the whole decoded, every line
+of both splits decoded] (`strings_of`), a superset of `c1ee7b5`'s [raw
+text, every `str.splitlines` line decoded]: the one line skipped is the
+text without its final CR and LF, whose decoding is the whole's. A
+transcript line split at LF is read raw, decoded, and in pieces at
+every `str.splitlines` boundary, decoded; every such boundary is
+whitespace to `str.split`, so after the blanks are collapsed each
+piece's raw text stands inside the line's, and `c1ee7b5`'s reading of a
+piece (decoded, or raw when it does not decode) is covered. The 4000
+random texts, each scanned both ways, agree (0 lost). The one change in
+kind is where `c1ee7b5` stopped with RecursionError: that was no hit,
+and it is K27.
+Item 4's "decoding only adds what the raw text hides" now holds for a
+transcript too. Read the other way, the scan finds more than before
+(the raw text of every transcript line): read-2a's check of the kept
+dry run under it had not ended.
+
+(c) Rule R5 holds: on `3200620`'s code the five plants of K23 and K24
+fail and K25's passes, as `b074014` says; K25's fails under MA, on
+`3200620` (plants4.log) and on `ac6af25` (here); the three K23 plants
+pass on `c1ee7b5`. plants4.log counts the deep plant among the passed
+on `3200620`; deep4.log and every order run here fail it with the file
+as committed (its hash is in plants4's copy too). I could not reproduce
+that pass; a document shallower than the decoder's limit (about 8000
+here) would end at the bare middle line in a JSONDecodeError, which
+`3200620` catches, so plants4 may have run an earlier, shallower plant.
+deep4.log and this run are the evidence.
+
+(d) Each planted defect of the gate's canary part is real: each new
+mutation is `3200620`'s code for its part (a decodable transcript line
+read without its raw text; lines split at LF only; a decoder that lets
+RecursionError through), and each changes only its own hit (light5.log
+and here). With `3200620`'s scan the part gives 0 for the raw syntax
+and for the records split at U+2028 and RecursionError for deep.json,
+and returns False: it would not pass with the fix undone.
+`_priced_later`'s new plant is real (MA) and its good part holds the
+floor (3.0). The deep.json plant's middle line is bare text, so that
+document never decodes: it plants the decoder's RecursionError, not the
+walk's (K27).
+
+(e) The words hold: gates.py's two descriptions; canary.py's and
+record.py's docstrings; docs/reader-api.md (on main `find_runs` passes
+over a child folder with no run.json, rounds.py:145-160, and
+`cli_failure` files a run whose only problem is a key `invalid_output`,
+rounds.py:188-202); CHANGELOG.md; `b074014`'s message (each count
+checked) and `ac6af25`'s, which corrects `7db6981`'s two counts as pass
+4 found them. One phrase overstates what the code does: "nests deeper
+than the decoder goes" (canary.py:32-33, 283-284, and `ac6af25`'s
+message); see K27.
+
+(f) One new finding.
+
+#### K27 (not blocking): a document the decoder takes but too deep to walk is read as raw text only, silently
+
+`_decoded` (canary.py:281-288) catches RecursionError around both
+`json.loads` and the recursive walk `json_strings` (canary.py:195-204).
+Here `json.loads` takes a line nested up to 8000 deep, but
+`json_strings` raises from about 1000 (probe3, 1). A quoted canary in a
+string at the bottom of such a line, in a workspace file or in a
+transcript event (a tool's input object is the reader's to shape):
+`c1ee7b5` and `3200620` stopped with RecursionError (in `runs._made`
+the run of a model then had no record: charged at its budget, no
+score), `ac6af25` finds nothing and goes on. A loud stop became a
+silent miss; beyond the decoder's limit (depth 20000) the same. It is
+no hit `c1ee7b5` found, so (b) holds, and it needs a reader that nests
+a gold line a thousand deep, so it is unlikely, of a kind with
+i40.canary-escapes. Fix: walk the decoded value with an explicit stack,
+so that every document the decoder takes gives all its strings, and
+catch RecursionError around `json.loads` only (or count a document that
+cannot be read as a problem of the run); say "deeper than the decoder
+goes" only of what `json.loads` refuses. Plant: a line nested 2000 deep
+with the quoted canary in its innermost string, found.
+
+Verdict (the fixes): K23, K24 and K25 are closed at `ac6af25` as
+described, each with a plant that fails on `3200620` (K25's under MA)
+and a gate part that fails with its fix undone; the scan finds every
+hit `c1ee7b5`'s found, for files and transcripts; K26's words and the
+two new messages claim what the code does, but for the phrase of K27.
+K27 is new and not blocking. The clean-clone gates of `ac6af25` had not
+ended when this was written; read-2a's check of the kept dry run is the
+one that shows whether the wider transcript scan stays clean on it.
+
+signed
+
+### The fix of K27 at b80a769
+
+Reviewer: the same agent as pass 4. Date: 2026-12-11 (US Eastern;
+2026-12-12 around 02:30 UTC). Commits: `afd35e3` (the plant, tests
+only: tests/unit/test_canary_lines.py) and `b80a769` (the fix:
+canary.py, gate3a.py); `git diff ac6af25..b80a769`, 3 files, read at
+the commits. Trees of `git archive` under /tmp/pass4c in WSL:
+`b80a769`, `ac6af25`, `3200620`, `c1ee7b5`, and three mix trees (the src
+of an older commit with test_canary_lines.py of `b80a769`); removed
+after. No model, no key, no spend, no gate, no test that builds a kit.
+The scripts are in `<scratch>/pass4c/`.
+
+At `b80a769` (`git show b80a769:<path> | sha256sum`), each ASCII with
+LF line ends:
+
+    1fd8bc89b47a76410d4a9027644b126c75936f58a5be3c5625086b7fda9f8b9b  src/specfirst/harness/canary.py
+    114c5e6ce6ab5ed6e626288847af03e98a885751673b027ca22f4dce870b641b  src/specfirst/harness/gate3a.py
+    cc4763eb6ddefa79bae92cb5a8358e9e7535b0c9933e2fcce5c6593220163182  tests/unit/test_canary_lines.py
+
+Commands and output, condensed (`run.sh`):
+
+    b80a769: test_canary_lines.py and test_repeats.py: 62 passed
+    the K27 plant on the code of ac6af25: 1 failed (no hit)
+      of 3200620: 1 failed (canary.py:200: RecursionError)
+      of c1ee7b5: 1 failed (canary.py:192: RecursionError)
+    probe5, a quoted canary in the innermost string; c1ee7b5 / ac6af25 / b80a769:
+      depth   900: one line 1 / 1 / 1; over lines 1 / 1 / 1; transcript 1 / 1 / 1
+      depth  1000, 3000, 8000 (json.loads takes it):
+                   one line RecursionError / 0 / 1; over lines 1 / 1 / 1;
+                   transcript RecursionError / 0 / 1
+      depth 12000, 16000, 20000 (json.loads raises RecursionError):
+                   one line RecursionError / 0 / 0; over lines 1 / 1 / 1;
+                   transcript RecursionError / 0 / 0
+      the deepest list json.loads takes here: 9994
+    json_strings of b80a769 against the recursive walk of ac6af25: 20000 of 20000
+      random decoded values, and 129 of 129 values nested 1 to 899 deep, give the same
+      strings in the same order
+    4000 random texts (nesting up to 400), each scanned as a file and as a transcript:
+      b80a769 differs from ac6af25 in 0 scans; misses a hit of c1ee7b5 in 0; finds more
+      than c1ee7b5 in 656; no scan raised
+    gate5.py: _canary_scan at b80a769: hits 1 in each of eight, its seven mutations
+      found, True; "a walk that recurses, its RecursionError caught": hits
+      [1, 1, 1, 1, 1, 1, 1, 0]; with scan_transcript and scan_files of ac6af25:
+      deep-line.json 0, False
+
+The track session's logs agree: plants5.log (the plant of `afd35e3`,
+whose copy has its hash: on `ac6af25` no hit, on `3200620` and `c1ee7b5`
+RecursionError) and light6.log (in the worktree at `b80a769`: ruff
+clean, 62 passed, both gate parts PASS, the order probe 5000 of 5000).
+The clean-clone gates of `b80a769` (cc25 to cc28: read-3a, read-2a,
+read-2c, read-2b) started at 02:26 and had not ended at 02:30.
+
+(a) K27 is closed. `json_strings` (canary.py:196-210) walks with a
+stack of its own, and `_decoded` (canary.py:287-296) catches
+RecursionError around `json.loads` only. Every value the decoder takes
+is now walked whole, so none is missed for its depth: a quoted canary
+at the bottom of a line nested 1000 to 8000 deep is found in a file and
+in a transcript event, where `c1ee7b5` and `3200620` stopped and
+`ac6af25` found nothing. What the decoder refuses (here deeper than
+9994) is read as raw text only, as the docstring says; see K28.
+
+(b) The walk gives the same strings in the same order as before for
+every value. It is a pre-order walk: a dict pushes its pairs reversed,
+value under key, and a list its items reversed, so the first key or
+item is popped first and its subtree is walked before the next. Other
+values give nothing, as before. 20000 random values and 129 deep ones
+agree. So no hit changes on a value the recursive walk could finish:
+on 8000 random scans `b80a769` and `ac6af25` find the same.
+
+(c) The plant is real on the three older codes (no hit on `ac6af25`,
+RecursionError on `3200620` and `c1ee7b5`), and passes at `b80a769`.
+The gate's new mutation is real: it is `ac6af25`'s `_decoded` (a
+recursive walk, RecursionError caught around it), it changes only
+deep-line.json's hit, and with `ac6af25`'s scan the part returns False.
+
+(d) `b80a769`'s message claims what the code does: the stack, the order
+(its probe compares with the recursive walk of `c1ee7b5`, the same
+walk), RecursionError caught around `json.loads` only, the three
+earlier behaviours (shown above), and the gate's new plant and mutation.
+canary.py's docstring ("what the decoder takes is walked whole, however
+deep") and gate3a.py's comment hold too.
+
+(e) One new finding.
+
+#### K28 (not blocking): the decoder's own depth limit is a known blind spot not on the backlog
+
+A line nested deeper than `json.loads` goes (9994 here) is read as raw
+text only (canary.py:30-34, 287-296), so a canary holding a quote at its
+bottom is not seen: one line and transcript 0 at depths 12000 to 20000,
+where `c1ee7b5` stopped with RecursionError. The docstring states it,
+and it is what the fix of K27 chose; it needs a reader that nests a
+gold line ten thousand deep. But standard/BACKLOG.yaml records the
+scan's known limit as i40.canary-escapes, "a canary that a syntax other
+than JSON escapes", and does not name this one. Fix: add it to
+i40.canary-escapes' reason (a JSON text nested deeper than the decoder
+goes is read as raw text only), or count such a text as a problem of
+the run (fail closed).
+
+Verdict (the fix of K27): K27 is closed at `b80a769`. Its plant fails
+on `ac6af25`, `3200620` and `c1ee7b5` and passes at `b80a769`; the
+gate's mutation is real; the walk keeps every string and its order, so
+no hit changes on a value that is not deep; the message claims only
+what the code does. K28 is new and not blocking: words for the
+backlog. The clean-clone gates of `b80a769` had not ended.
+
+signed
+
+### The fix of read-2a's canary at 481b4b1
+
+Reviewer: the same agent as pass 4. Date: 2026-12-11 (US Eastern;
+2026-12-12 around 03:50 UTC). Commits: `17a73b4` (plants, tests only:
+tests/unit/test_canary_lines.py) and `481b4b1` (the fix: canary.py,
+gate3a.py, gates.py, ADR-038, standard/BACKLOG.yaml); `git diff
+b80a769..481b4b1`, 6 files, read at the commits. Trees of `git archive`
+under /tmp/pass4d and /tmp/pass4e in WSL: `481b4b1`, `b80a769`,
+`3200620`, `c1ee7b5`, and three mix trees (the src of an older commit
+with test_canary_lines.py of `481b4b1`); removed after. No model, no
+key, no spend, no gate, no test that builds a kit. The scripts are in
+`<scratch>/pass4d/`.
+
+The cause was mine. K23's fix asked that the scan read every
+transcript line as raw text too, and `ac6af25` did that. I did not see
+that the raw JSON of an honest line escapes the task's own text the
+same way a canary drawn from the raw JSON of a source is escaped. In my
+fuzz of `ac6af25` I counted its extra hits (29 files, 721 transcripts)
+as a gain. I did not ask which of them a reader that reads nothing
+protected would get. The gate read-2a on `b80a769` found the false
+positive. Its output is kept in `<scratch>/cc26-read-2a.out`:
+
+- line 262: the gate's honest transcript of 137 events, 2 canaries;
+- line 267: FAIL canary scan;
+- lines 526-528: the kept dry run R-task-65d0aae26078, at transcript:22
+  and :28;
+- line 573: FAIL arm R, kept dry run.
+
+Every hit is the same canary, store:calls/catalog-2c-readback-1.request.json:82.
+It is a sentence of the house standard with its quote escaped (\").
+The base session judged it a false positive, and so do I.
+
+At `481b4b1` (`git show 481b4b1:<path> | sha256sum`), each file is
+ASCII with LF line ends. The test file is the same at `17a73b4`.
+
+    debbe834803c3f151f7b3db9e244f765c116e4ed7813a016c6626d4d6612d28e  src/specfirst/harness/canary.py
+    dbb42053ca8d4b328b79f42759ec77ae55628cf051c7c16be9af4e3ac914dbc8  src/specfirst/harness/gate3a.py
+    0d274b8d1224b6dd9c1899f498260ca1295b04efe5bdd66a72dc4124da092e81  src/specfirst/gates.py
+    f1381a5f26abe2e57df081ca516e94a95f95509958feaf755ea1a24cd50b3858  tests/unit/test_canary_lines.py
+    202eb123564259987023347e88c3fb33e2d9fb01b01b30e6380ff7c79792db19  docs/decisions/ADR-038.md
+    a0d2996e3f6897ebf3194330cbbf810ee736a87293538e4b391ee7829abc4617  standard/BACKLOG.yaml
+
+Commands and output, condensed (`run.sh`, `run7.sh`). Where four
+figures stand, they are for c1ee7b5 / 3200620 / b80a769 / 481b4b1.
+
+    481b4b1: test_canary_lines.py and test_repeats.py: 64 passed; ruff on the four
+      changed Python files: clean; compile.backlog.problems: []
+    test_canary_lines.py of 481b4b1 on the code of
+      b80a769: 1 failed (the honest line: a hit at transcript:1)
+      3200620: 5 failed (records on lines split another way, the raw JSON of a
+               transcript event, a file nested too deep, the K27 plant, the guard)
+      c1ee7b5: 6 failed (the five plants of item 4 and K21 with a line separator
+               or a file over several lines; the K27 plant, RecursionError);
+               the honest line and the guard pass
+    probe6, the house sentence against the canary cut from it with JSON escapes:
+      transcript, the line of the test (ensure_ascii true or false)   0 / 0 / 1 / 0
+      transcript, U+2028 or U+0085 in another string, or U+2029 in
+        the same string                                               1 / 0 / 1 / 1
+      transcript, that line cut short; two events on one line         1 / 1 / 1 / 1
+      file out/decisions.jsonl, the sentence as a statement           1 / 1 / 1 / 1
+      file notes.md, the sentence as plain text                       0 / 0 / 0 / 0
+    probe6, K23 and K27 cases (a canary holding a quote):
+      two records joined by \n or \r\n, file and transcript           1 / 1 / 1 / 1
+      joined by \r, \x0b, \x0c, \x1c, \x1e, U+0085, U+2028 or U+2029  1 / 0 / 1 / 1
+      a canary only in the raw syntax of an event, no break           0 / 0 / 1 / 0
+        U+2028 or U+0085 in another string of the event               1 / 0 / 1 / 1
+      a transcript line that is not JSON                              1 / 1 / 1 / 1
+      nested 3000 or 8000 deep, file and transcript
+                                       RecursionError / RecursionError / 1 / 1
+      nested 12000 deep                RecursionError / RecursionError / 0 / 0 (K28)
+    probe6, 4000 random texts (records, raw words, records cut short, tool results
+      of the house sentence; every separator str.splitlines knows), each scanned
+      as a file and as a transcript:
+      481b4b1 misses a hit of c1ee7b5 in 0 scans, of 3200620 in 0; finds a hit
+      b80a769 did not in 0; files differ from b80a769 in 0; transcripts with
+      fewer hits than b80a769: 179 (the store canary with \" in 47, a canary of an
+      event's raw syntax in 72, a gold record as one JSON line in 62); no scan raised
+    probe6, mutations of event_strings: the gate part _canary_scan; test_canary_lines.py
+      none                                               True; 12 passed
+      every line read raw too (ac6af25)                  False; the honest line fails
+      no raw piece (pieces decoded only)                 False; 2 failed
+      no piece at all (3200620's transcript scan)        False; 2 failed
+      an unbroken line that does not decode, not read    True; the guard fails (K30)
+    probe7, the kept dry run against the canary read-2a printed (its first 70
+      characters): b80a769 transcript:22 and :28; c1ee7b5 and 481b4b1 none; the
+      workspace none at all three; str.splitlines breaks no line of the transcript
+    the gate part _canary_scan at 481b4b1: hits 1, 1, 0, 1, 1, 1, 1, 1, 1; its
+      eight mutations found; True
+
+The track session's logs agree:
+
+- plants8.log: the two new tests. On `b80a769` the honest line fails
+  with the hit; on `3200620` the guard fails; on `c1ee7b5` both pass.
+- light9.log: ruff clean, 64 passed, the backlog test passed, both gate
+  parts PASS, and the two new mutations found.
+
+The clean-clone gates of `481b4b1` (cc30 to cc33: read-3a, read-2a,
+read-2c, read-2b) started at 03:38 UTC. At 03:48 none had finished a
+check.
+
+(a) Yes, in transcripts and in files, and nothing beyond `b80a769`.
+c1ee7b5 numbers a hit by `str.splitlines` and 481b4b1 by split_lines,
+so I compare the canaries found in each text, as in pass 4. The fuzz
+gives 0, 0 and 0, and the code shows why, not only for these texts:
+
+- c1ee7b5 reads each piece that `str.splitlines` cuts from the whole
+  transcript, by its decoded strings or by its raw text.
+  `split_lines`, followed by `line.splitlines()` (canary.py:253-266),
+  cuts the same pieces: a trailing \r is a boundary either way. 481b4b1
+  reads each piece the same way, and reads the line's decoded strings
+  besides.
+- 3200620 reads each line of `split_lines`, decoded or raw.
+  `_decoded_or_raw(line)` is the first thing 481b4b1 reads.
+- Neither older scan catches RecursionError. Where they raise, 481b4b1
+  reads on.
+- Nothing beyond `b80a769`: `b80a769` read the raw line and every
+  decoded string that 481b4b1 reads. A raw piece is the text between
+  two line boundaries, and `squeeze` turns those boundaries into
+  blanks. So a canary in a squeezed piece also stands in the squeezed
+  line.
+- Files: `strings_of` and its helpers are unchanged, and `_decoded`
+  keeps its meaning through `_decode`.
+
+Against `b80a769`, 481b4b1 gives up only hits that the raw JSON of an
+unbroken line that decodes held: 179 transcripts. Among them are the
+false positive and two canaries of raw JSON syntax that c1ee7b5 did
+not find either. A read of a protected file is still a string of a
+tool result, and a canary drawn from raw JSON stands there as it was
+drawn.
+
+(b) K23's case 2 is still found. The raw syntax of an event with U+2028
+or U+0085 in another string gives 1 at 481b4b1, as at c1ee7b5, through
+its raw pieces. The plant
+test_a_canary_in_the_raw_json_of_a_transcript_event_is_found passes,
+and it fails when the pieces are read decoded only. No other K23, K21
+or K27 plant is lost: 12 of 12 pass in test_canary_lines.py, and they
+fail on the older codes as before. With no break, the case gives 0
+again, as at c1ee7b5 and 3200620. K23 did not count that case as a
+loss, since c1ee7b5 never found it, and the docstring says so.
+
+(c) The honest-line plant is real. It fails on `b80a769`'s code with a
+hit at transcript:1, and it passes on c1ee7b5, 3200620 and 481b4b1. It
+asserts that the file holds the escaped quote, so it tests the raw
+form. The gate's case uses the same sentence; its canary, cut from
+`json.dumps`, keeps the escape. It gives 0 hits at 481b4b1. The gate's
+mutation "every line read raw too, as at ac6af25" brings the hit back
+(1), and the part returns False. My own copy of that mutation does the
+same and fails the unit plant. probe7 shows the fix on the real kept
+transcript.
+
+(d) Mostly.
+
+- 17a73b4's message claims what its plants do (above).
+- 481b4b1's message, item 4's new sentence and the BACKLOG record
+  claim what the code does: decoded strings for a line that decodes,
+  the raw text of a piece that does not decode, every hit of c1ee7b5
+  and 3200620, none beyond `b80a769`, and files unchanged.
+- Two sentences say more than the code does. canary.py:28 and 258 say
+  "The raw JSON of a line that decodes is not read". gates.py:1996
+  says "none in the raw JSON of an honest transcript line". When
+  `str.splitlines` breaks a line, its raw pieces are read, and the
+  false positive comes back (K29).
+- The gate's mutation "a transcript scan that reads no piece of a line
+  that does not decode" (gate3a.py:694) also leaves out the raw text of
+  a whole line that does not decode. Its name says less than it does
+  (K30).
+
+(e) Two new findings, neither blocking.
+
+#### K29 (not blocking): the false positive is narrowed, not gone, and two sentences say it is gone
+
+At 481b4b1, the house sentence still gives the store canary in three
+kinds of honest case (probe6):
+
+- a transcript line that `str.splitlines` breaks: U+2028, U+2029 or
+  U+0085 anywhere in it, characters a JSON writer may leave raw
+  (JavaScript's JSON.stringify does);
+- a transcript line that does not decode: cut short, or two events on
+  one line;
+- a JSON file of the workspace that quotes the sentence
+  (out/decisions.jsonl).
+
+c1ee7b5 gave the same in all of them, so nothing is worse than before item
+4. A false positive fails closed: the run is refused, never scored.
+Item 4 says the kept dry run and the kept rounds hold none of those
+characters, and probe7 finds no broken line in the kept transcript.
+
+The root cause is in standard/BACKLOG.yaml as i40.canary-forms, to be
+done before any live round. Its fix (draw canaries from decoded
+strings, compare the allow list decoded) ends all of them. But two
+sentences hold only for a line that `str.splitlines` does not break:
+canary.py's "The raw JSON of a line that decodes is not read", and the
+check description in gates.py, "none in the raw JSON of an honest
+transcript line". No text names the workspace case. The same record
+could also name what the scan now gives up: a canary of raw JSON
+syntax, in an event that decodes and is not broken, is no longer seen,
+as before item 4.
+
+Fix:
+- add "unless `str.splitlines` breaks it" to both sentences;
+- put the broken line, the line that does not decode and the workspace
+  file in i40.canary-forms' reason, and plant them with its change.
+
+#### K30 (not blocking): no plant of the gate part holds a transcript line that does not decode
+
+`event_strings` reads such a line as raw text. That was c1ee7b5's first
+behaviour: a line cut short, two events on one line, text that is not
+JSON. probe6 has a mutation that drops that read and keeps the rest.
+It passes the canary section of the gate part read back (True). Only
+the unit guard test_every_hit_the_scan_before_item_4_found_is_still_found
+catches it, and the gate's unit tests run that guard. The part's own
+mutation "no piece of a line that does not decode" drops that read
+too: it uses `_decoded(line)`. So the part catches it only through the
+plant of the raw JSON of an event.
+
+Fix:
+- add a gate plant: a transcript line that does not decode, holding a
+  canary without a quote, as plain.json does for files;
+- make the mutation's name, or its body, match what it does.
+
+Verdict (the fix of read-2a's canary): 481b4b1 fixes the false positive
+that read-2a found on `b80a769`, for the lines it came from. An honest
+transcript line that decodes is read by its decoded strings, and the
+kept dry run gives no hit of that canary.
+
+- 481b4b1 loses no hit that c1ee7b5 or 3200620 found, in transcripts
+  or in files, and finds none that `b80a769` did not. For transcripts
+  the code shows it; files are unchanged; 8000 random scans give 0, 0
+  and 0.
+- K23's case 2 and every K23, K21 and K27 plant still pass. K28 stays
+  open, planned before any live round.
+- The plants of 17a73b4 are real, and the gate's new mutation brings
+  the false positive back.
+- K29 and K30 are new and not blocking: words and a plant. The false
+  positive stands only where c1ee7b5 had it, and its root cause is on
+  the backlog.
+
+The clean-clone gates of `481b4b1` had not ended.
+
+signed
