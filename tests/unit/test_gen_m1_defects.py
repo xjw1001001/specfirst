@@ -93,10 +93,12 @@ def test_the_columns_of_rows_an_ae_summary_leaves_out_are_named():
         {"type": "reads", "from": "ars:An_Any", "to": "adam:ADAE.USUBJID"},
     ]
     columns = {"ADAE": ["AEACN", "AESER", "TRTEMFL", "USUBJID"]}
-    assert conformance.orphans(columns, edges, set()) == []
+    event = {"analyses": [{"id": "An_Any", "dataset": "ADAE", "variable": "TRTEMFL",
+                           "methodId": "Mth"}], "methods": [{"id": "Mth"}]}
+    assert conformance.orphans(columns, edges, set(), event=event) == []
     before = {key: value for key, value in conformance.COLUMNS.items()
               if key not in {("ADAE", "AEACN"), ("ADAE", "AESER")}}
-    assert conformance.orphans(columns, edges, set(), before) == [
+    assert conformance.orphans(columns, edges, set(), before, event=event) == [
         "adam:ADAE.AEACN", "adam:ADAE.AESER"]
     assert conformance.COLUMNS[("ADAE", "AEACN")] == (conformance.PUBLIC_ADAM, "adae")
     assert conformance.COLUMNS[("ADAE", "AESER")] == (conformance.PUBLIC_ADAM, "adae")
