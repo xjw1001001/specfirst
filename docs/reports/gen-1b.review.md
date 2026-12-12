@@ -1097,3 +1097,435 @@ committed and held to their output files.
 
 Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
 gen-1b
+
+## Pass 3 (2026-12-11, commit 67d9f0d)
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-1b; pass 3 of R7. Correctness only, no style.
+
+Commit reviewed: `67d9f0d` (HEAD of `track/gen`). Its code is that of
+`379d35d`: `git diff ff13ecf..HEAD -- src/ tests/` lies in 379d35d
+(plant_demog.py, plant_vitals.py, tests/unit/test_gen_parts.py); 67d9f0d
+changes docs/ only.
+
+Result: NOT SIGNED. Blocking: J17 (the vital signs part, as changed for
+J14, takes a cell that the kit's planned table does not show before it
+gives a shown cell a size, and the probe check counts it; the report gives
+a wrong reason for the change it made to kit 2 of gen-1b). J18 and J19 do
+not block. J2 and J11 to J16 are settled; J14's change of the recipe is
+the cause of J17.
+
+### What I read (pass 3)
+
+- CLAUDE.md; PLAN.md 13.5 (gen-1, gen-2); ADR-048 decisions 4, 5, 7, 9
+  and the amendment of gen-1b; docs/state/gen.md (the lines of 379d35d);
+  passes 1 and 2 above.
+- docs/reports/gen-1b.md, all of it; docs/reports/gen-2c.md (the slice
+  compares after J1 and after 379d35d).
+- `git diff ff13ecf..HEAD -- src/ tests/ docs/` and around it:
+  plant_vitals.py (`cells`, `_row_decimals`, `_rounding_half`,
+  `_half_in_cells`, `mean_texts`, `_resizable`, `_drop_values`,
+  `_candidates`, `_move_values`, `_find_rounding_half`, `_shown`,
+  `_scope`); plant_demog.py (`_rounding_half`, `_half_in_columns`,
+  `_resize`, `_move_ages`, `_Hold`, the line of `_pvalue_limit` and
+  `_find_pvalue`, `texts`, `pvalue`, `_SPARSE_WALK`); probes.py
+  (`lines_hold`, `all_recipes`, `plant`, `PER_TABLE`); present.py
+  (`keys`, `serves`, `coverage`); reference_vitals.py (`table`,
+  `analysis_records`); tests/unit/test_gen_parts.py, all of it.
+- The author's files, read only: in the gen session's scratch folder
+  g1bdry.py, g1bdry2.out, all2.sh, all2_inner.sh, all2.out, robust.py,
+  robust.sh, robust.out, robust1.out, robust2.out, robsum.txt,
+  smetotals.py, smetotals.out, sme2.txt, smepilot.txt, slicecmp.py,
+  slicecmp_diff.py, slicecmp5.sh, slicecmp5.out, ut1.sh, ut1.out,
+  walk.out, plants/plant_j3.py, plant_j11.py, plant_j14.py,
+  plant_j15.py; /root/gen-rest/g1b/sme2.txt and smepilot.txt (the same
+  bytes); the kept studies /root/gen-rest/g1b/scratch2/first (379d35d)
+  and /root/gen-rest/g1b/scratch/first (c0eca9d).
+
+Every script of mine is under /root/gen-rest/review-1b3, outside the
+checkout; every plant is in memory. No gate, kit build, CORE run or study
+folder was made; nothing on GitHub; no model call. Nothing in the checkout
+was changed but this file.
+
+### What I ran, with output (pass 3)
+
+All under WSL, `cd /mnt/d/trial_work/specfirst-gen && . scripts/env.sh`,
+at `67d9f0d`; every output is a file of /root/gen-rest/review-1b3.
+
+The unit tests and the author's four plants, one test each (`units.sh`;
+P is the folder plants/ of the gen session's scratch):
+
+```text
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_parts.py
+32 passed in 112.97s (0:01:52)
+$ PYTHONPATH=P python -m pytest -q -p no:cacheprovider --tb=line \
+    -p plant_j11 tests/unit/test_gen_parts.py::\
+test_a_cell_given_a_size_that_takes_no_half_gets_its_values_back
+.../src/specfirst/gen/plant_vitals.py:719: TypeError: unsupported
+  operand type(s) for -: 'set' and 'list'
+1 failed in 9.00s
+$ ... -p plant_j14 ...::test_a_cell_that_prints_alike_is_missed
+tests/unit/test_gen_parts.py:174: AssertionError: ('gen-1b-4', [])
+1 failed in 48.49s
+$ ... -p plant_j15 ...::\
+test_a_move_that_loses_a_line_planted_before_is_passed_over
+tests/unit/test_gen_parts.py:530: Failed: DID NOT RAISE RuntimeError
+1 failed in 10.83s
+$ ... -p plant_j3 ...::test_an_m1_log_names_the_rows_of_its_tables
+tests/unit/test_gen_parts.py:562: AssertionError: gen-1b-2
+1 failed in 51.97s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_scopes.py
+11 passed in 7.80s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_smefacts.py
+9 passed in 3.78s
+```
+
+The SME totals by my own script (`tot3.py`: one regular expression per
+point over the whole line, each line must match; not smetotals.py), on
+/root/gen-rest/g1b/sme2.txt, visible; twin:
+
+```text
+$ python3 tot3.py /root/gen-rest/g1b/sme2.txt
+lines parsed 80
+94 tp1 36103; 46956          94 tp2 6; 15
+94 other position 0; 0       94 later subjects 4; 10
+94 no position 21184; 28003  94 datasets with tp2 4; 10
+95 visits 23; 36             95 other 0; 0           95 vs 38; 58
+96 rec 1615; 2054            96 eq 1607; 2038
+96 ne 5; 10                  96 wo 3; 6
+97 subj 1615; 2054           97 norace 6; 13         97 pl 6; 13
+97 enr 6; 17                 97 nosex 0; 0
+visible range (10.5, 60.5)   twin range (7.8, 56.5)
+unscheduled numbers, both: 1.1, 2.1, 3.1, 5.1, 7.1, 13.1
+twin per seed: unscheduled [3, 4, 4, 4, 4, 3, 4, 3, 4, 3];
+  norace [1, 2, 1, 3, 1, 1, 1, 1, 1, 1];
+  ETHNIC NR [0, 2, 2, 0, 2, 3, 2, 2, 2, 2]
+visible per seed: unscheduled [1, 3, 2, 2, 4, 3, 3, 0, 3, 2];
+  norace [0, 2, 1, 2, 0, 0, 0, 0, 1, 0]
+probes of the subjects, SME-95: only_unscheduled_predose_value 14; 20,
+  unscheduled_record_inside_window 5; 10,
+  postbaseline_value_but_visit_missed 4; 6 (23; 36), and lines that
+  name the same subjects (term_at_display_threshold 1; 3, ...)
+SME-96 not equal: collected_bmi_differs_from_derived 5; 10 (and lines
+  naming the same subjects); without: baseline_value_of_other_test_only
+  3; 6
+```
+
+The report's blocks against their files, and the sparse row of each kept
+study against its ETHNIC NOT REPORTED (`quotes3.py`; a quoted line ending
+"(...)" must start a line of the file):
+
+```text
+$ python3 quotes3.py
+gate checks run again (g1bdry2.out): 58 lines quoted, 0 not found
+pilot (smepilot.txt): 4 lines quoted, 0 not found
+totals (smetotals.out): 24 lines quoted, 0 not found
+smefacts (sme2.txt): 6 lines quoted, 0 not found
+robustness (robsum.txt): 8 lines quoted, 0 not found
+ut1.out has '370 passed in 690.47s (0:11:30)': True
+robust.out == robust1.out: True
+gen-1b-2 twin: sparse row [('ETHNIC', 'NOT REPORTED', 2, 2)];
+  ETHNIC NOT REPORTED 2
+gen-1b-6 twin: sparse row [('ETHNIC', 'NOT REPORTED', 3, 3)];
+  ETHNIC NOT REPORTED 3
+(20 datasets: equal where the row is on ETHNIC, 0 where it is on
+RACEGR1 (gen-1b-1, gen-1b-4) or not planted)
+```
+
+The walk sizes of the refused tables, past the report's 150 characters
+(robust1.out):
+
+```text
+REFUSED gen-1b-v3 2 tfl-demographics Race: ... the walk has a size of
+  2767806500 partial
+REFUSED gen-1b-v3 5 tfl-demographics Age group: ... the walk has a size
+  of 88149056 partial tables, more than 2000
+```
+
+The subjects of the kept studies, c0eca9d (scratch/first) against 379d35d
+(scratch2/first), and every line that carries `resized` (`subjects3.py`):
+
+```text
+$ python3 subjects3.py
+gen-1b-1 twin 175 -> 176 ... gen-1b-10 twin 236 -> 255
+(each seed, visible and twin) resized lines: []
+total 3623 3669
+```
+
+Kit 2 of the set gen-1b (resized by `dropped` at ff13ecf, pass 2; no
+longer in RESIZED) made in memory with HEAD's modules and with
+plant_vitals or plant_demog of ff13ecf exec'd into the module, as the
+author's plants do (`kit2.py`; the vital signs part, condensed):
+
+```text
+$ python kit2.py head
+  DIABP FOLLOW-UP 'TNB-108 50 mg once daily' n 60 resized None
+  shown False
+$ python kit2.py old-vitals
+  DIABP WEEK 4 'TNB-108 100 mg once daily' n 64 resized {'dropped': 1}
+  shown True
+$ python kit2.py old-demog
+  DIABP FOLLOW-UP 'TNB-108 50 mg once daily' n 60 resized None
+  shown False
+$ python kit2.py old-both
+  DIABP WEEK 4 'TNB-108 100 mg once daily' n 64 resized {'dropped': 1}
+  shown True
+(in all four: 235 subjects, 61 lines; the demographics part AGE,
+'TNB-108 100 mg once daily', n 80, no lever; sparse_categorical_row on
+ETHNIC, 2 added)
+```
+
+Where the vital signs part lies, and whether the kit's own table (its
+view, its lists) prints apart under the two rules of tfl.rounding.rule
+(`vis3.py`: the ten kept twins of 379d35d, then the twins of kits 1 to 10
+of gen-1b, gen-1b-v3 and gen-2c made in memory):
+
+```text
+$ python vis3.py gen-1b gen-1b-v3 gen-2c
+gate gen-1b-1 .. gen-1b-10: shown True, the table apart (1 to 9
+  cells); gen-1b-7: shown False, the study does not plan the table
+gen-1b 2: part DIABP FOLLOW-UP TNB-108 50 mg once daily n 60 resized
+  None shown False the table does not show the visit FOLLOW-UP; own
+  cell ('80.2', '80.3'); the kit's table under the two rules: ALIKE
+the other 29 kits: shown True and the table apart (1 to 11 cells), or
+  the study does not plan the table (gen-1b 7, gen-1b-v3 7, gen-2c 7)
+vis3 done
+exit 0
+```
+
+`mean_texts` against the whole table (`cells3.py`): first the part's cell
+of each kept twin under its own view against the cell of the whole
+vital signs table cut to its parameter (its own lists when shown, every
+analysis visit when not), both rules; then views made of every
+combination of the values of tfl.vs.layout, tfl.decimals.rule and
+tfl.columns.total that the ten logs carry, the part's parameter at four
+analysis visits, every column, both rules:
+
+```text
+$ python cells3.py
+values met in the ten logs: tfl.vs.layout side_by_side, stacked;
+  tfl.decimals.rule relative_to_data and two stated_decimals; ...
+gen-1b-1: PULSE FOLLOW-UP High Dose shown True layout side_by_side
+  decimals relative_to_data total none: mean_texts ('70.2', '70.3')
+  whole table ('70.2', '70.3') same
+(gen-1b-2 to gen-1b-10 the same way: same; gen-1b-4 ('130.12',
+'130.13') with total active_arms, gen-1b-6 stacked, gen-1b-7 shown
+False, gen-1b-9 stacked, stated_decimals, total all_arms)
+cells checked 4822 mismatches 0
+combinations met (layout, decimals, Total column, visit listed):
+  the 16 of {side_by_side, stacked} x {relative_to_data,
+  stated_decimals} x {False, True} x {False, True}
+exit 0
+```
+
+R4 of the new code on the kits whose parts take a lever and on kit 2 of
+gen-1b (`det3.py`, SHA-256 of the JSON of log and SDTM, first 16 hex):
+
+```text
+$ PYTHONHASHSEED=1 python det3.py
+gen-1b 9 7edaf9d5549c73aa resized [{'lever': 'withdrawn',
+  'subjects': 3}]
+gen-1b-v3 3 0a84e8fd1d0f8ec1 resized [{'dropped': 2}]
+gen-1b-v3 10 155583ba52e12090 resized [{'lever': 'not_evaluable',
+  'subjects': 3}]
+gen-1b 2 11d219daf999dca2 resized []
+$ cd /tmp && PYTHONHASHSEED=2 TZ=Pacific/Kiritimati LC_ALL=C \
+    python det3.py
+(the same four lines)
+```
+
+The digests of gen-1b 9 and gen-1b-v3 3 are those pass 2 had at ff13ecf
+(det.py, same digest): 379d35d changed neither kit.
+
+### Findings (pass 3)
+
+#### J17. BLOCKS: the vital signs part in a cell its planned table hides
+
+The part takes a cell that a planned table does not show before it gives
+a shown cell a size, and the probe check counts it.
+
+Where: src/specfirst/gen/plant_vitals.py, `_rounding_half` (:621-625:
+`_half_in_cells` on every cell as it stands first, `_resizable` only
+after) and `_half_in_cells` (:707-719: a cell the table does not show is
+sorted after the shown ones, but taken as it stands whenever `mean_texts`
+of the table cut to that cell prints it apart); `_find_rounding_half`
+(:872-881: the same test, so such a line is found);
+tests/unit/test_gen_parts.py:402 (`RESIZED` without kit 2 of gen-1b);
+docs/reports/gen-1b.md:339-340 (J16: "Kit 2 of gen-1b needs no lever
+since the sparse row moved off RACEGR1 (J13)").
+
+Failure scenario: at ff13ecf a cell as it stands was kept only when the
+whole table printed apart under the two rules or could not be made
+(`one is None or one.rows != two.rows`, ff13ecf plant_vitals.py:724), so
+for a planned table a hidden cell was kept only when
+that table separated the pair anyway. 379d35d put the part's own cell
+of the cut table in its place, which a hidden cell passes. Kit 2 of the
+set gen-1b: at ff13ecf the part left one value out of DIABP WEEK 4
+(shown); at HEAD it plants DIABP FOLLOW-UP, "the table does not show the
+visit FOLLOW-UP", and the kit's own vital signs table prints the same
+under both rules of tfl.rounding.rule (vis3.py: ALIKE). The finder gives
+[] and `present.coverage` counts tfl.rounding.rule (tfl-vitals-by-visit)
+met by the part: J1's failure scenario on this kit (P4 of gen-2c finds
+the pair unseparated and the kit is not written, decision 7). The cause
+is plant_vitals of 379d35d (kit2.py: with plant_vitals of ff13ecf the kit
+takes `{'dropped': 1}` again; with plant_demog of ff13ecf alone nothing
+changes), not the sparse row, which lies on ETHNIC under both. Taking
+kit 2 out of RESIZED removed the one test that failed on it. Not met on
+the ten gate seeds (their parts are shown wherever the study plans the
+table, as test_the_mean_of_a_vital_sign_lies_at_a_half_and_prints_apart
+holds, and every such table prints apart) nor on the other 29 kits of
+vis3.py; the robustness run cannot see it, it runs the finders.
+
+What would settle it: for a table the study plans, a cell it does not
+show only when no shown cell can carry the half, a cell given a size
+included (or, as at ff13ecf, only when the kit's table prints apart under
+the two rules); the finder reports a part in a cell a planned table does
+not show unless that table prints apart; a test on kit 2 of gen-1b (back
+in RESIZED, or `shown` held for the kits of the sets as the gate seeds
+hold it) that fails on the code of 379d35d; the J16 sentence corrected.
+
+#### J18. Does not block: the reason the report gives for 3669 subjects
+
+Where: docs/reports/gen-1b.md:437-438, "The levers add subjects (3669 a
+build, 3623 before)".
+
+Failure scenario: no study of that run takes a lever: no line of the ten
+logs of scratch2/first, visible or twin, carries `resized`
+(subjects3.py), and the twins of the gate seeds had their 2054 subjects
+already at ff13ecf (pass 2, twins.py: 176, 145, 158, 155, 149, 323, 220,
+289, 184, 255, as now). The 46 came with the parts of bdd2965 and the
+choices of the recipes that moved with them (gen-1b-10's twin alone has
+19 more). A reader takes the gate for a run of the levers; only the unit
+tests and the robustness run reach them.
+
+What would settle it: the sentence corrected.
+
+#### J19. Does not block: small slips of the report
+
+- docs/reports/gen-1b.md:640-641: "kits 2 and 5 of the set gen-1b-v3 (88
+  million and 2.8 billion partial tables)": robust1.out gives kit 2
+  2,767,806,500 (Race) and kit 5 88,149,056 (Age group); swapped.
+- docs/reports/gen-1b.md:561-562: the block of
+  tests/unit/test_gen_smefacts.py says "8 passed in 4.27s"; the file has
+  9 tests at HEAD (9 passed above, and at ff13ecf in pass 2), so the
+  output predates the section that says it is recomputed.
+- The robustness run stopped at its 51st case, before its summary
+  ("parts planted: ..."), so "every part planted in every design" rests
+  on 0 FAILED and 0 PROBLEMS, not on a count; the 20 designs of gen-rob
+  11 to 30 waited for a slot when the report was committed (robust2.out)
+  and are in no number.
+
+What would settle it: the three corrected.
+
+### Verdicts on pass 2's findings (and J2)
+
+- J11: settled. The loop variable is `records` (plant_vitals.py:637);
+  `test_a_cell_given_a_size_that_takes_no_half_gets_its_values_back`
+  refuses the first cell given a size in kit 3 of gen-1b-v3, holds that
+  its values come back and that a later cell carries the half, and fails
+  on plant_j11 with the TypeError (above).
+- J12: settled. The pilot block is the output of `python -m
+  specfirst.gen.smefacts --pilot` line for line (quotes3.py); SME-95
+  says 863 visits of a fractional number, 122 named UNSCHEDULED with 16
+  numbers, the five planned fractional visits, 2070 VS records with 10
+  at an unscheduled visit and no SVUPDES, as the output does.
+- J13: settled by the Limits (31,229,288 and 26,206,328 as in pass 2 and
+  robust1.out).
+- J14: settled as asked: `mean_texts` gives the part's own cell under
+  both rules to the recipe and to the finder;
+  `test_a_cell_that_prints_alike_is_missed` fails on plant_j14
+  (gen-1b-4). The same change in the recipe causes J17.
+- J15: settled: `lines_hold` after each move `_half_in_columns` would
+  keep, with the ages and the p-value line put back when a line is lost;
+  `test_a_move_that_loses_a_line_planted_before_is_passed_over` fails on
+  plant_j15. The demographics part is planted before the vital signs
+  part (`probes.all_recipes`), so the RuntimeError it expects is the
+  demographics part's.
+- J16: settled for the lever (`_resize` gives None for "withdrawn" under
+  randomized_with_postbaseline), for the test of the levers
+  (`test_each_lever_is_taken_where_it_is_needed`) and for the wording of
+  J3; its sentence on kit 2 is wrong (J17).
+- J2 (pass 1): settled. My own sums of the 80 lines agree with every
+  total of the report and of smetotals.out, and the readings beside them
+  hold: time point 2 in every twin and in 4 visible datasets, one subject
+  each; the unscheduled visits only of the three probes named; each body
+  mass index not equal a subject of collected_bmi_differs_from_derived,
+  each without a weight or height one of
+  baseline_value_of_other_test_only; ETHNIC NOT REPORTED the sparse row's
+  subjects on ETHNIC in all 20 datasets (2 or 3, in 8 twins); 0 to 3
+  subjects without a race a dataset; 7.8 to 60.5 kg/m2.
+
+J1 and J3 to J10 at HEAD: J3 to J10 stay settled (the new code touches
+none of their places; the plant of J3 still fails its test; the moves of
+the vital signs part, J8's, are those of ff13ecf). J1 holds on the gate
+seeds (62 or 63 decisions, 0 problems, every vital signs part in a cell
+its planned table shows, each such table apart) and is reopened by J17
+for designs outside them.
+
+### The questions of the brief (pass 3)
+
+1. J11 to J16: above. Each test the report names passes; each of the
+   four plants makes its test fail (R5).
+2. J2 and J12: every number of "Numbers for SME-94 to SME-97" and every
+   pilot line agrees with sme2.txt and smepilot.txt (tot3.py,
+   quotes3.py).
+3. `lines_hold` runs after every move either part keeps and after every
+   lever (the vital signs part checks the cell left out and the moves
+   together); what it cannot see is what the finders do not check (J5,
+   J6, J8 of the Limits). Every undo is complete: the values and ages
+   moved, the p-value line, the lists of records and visits, the
+   subjects added (`Planter.fresh` and its hook change only the new
+   subject); kits 9 of gen-1b and 3 of gen-1b-v3 keep pass 2's digests.
+   `mean_texts` is right as a function (cells3.py), but a right own cell
+   in a cell the table does not show is J17.
+4. R4: det3.py, the same digests across hash seed, time zone, locale and
+   folder; the gate's own determinism check in g1bdry2.out (10 seeds, 0
+   problems). Slice: the parts are planted only with a vector
+   (`probes.plant`), `mean_texts`, `_resize` and `_half_in_columns` are
+   reached only from them and from their finders, which no slice line
+   names; test_gen_scopes.py passes (slice kit 4 by hash) and
+   slicecmp5.out gives "differ: 0" on the kits of gen-2a 1 to 10 made
+   from branch5.tar (its plant_vitals.py, plant_demog.py, probes.py and
+   present.py hash as at 379d35d).
+5. The gate's checks again: the quoted block is in g1bdry2.out line for
+   line (the "planted for" lines left out, as said); the counts that
+   changed hold (62 or 63 decisions, 100 or 109 pairs, 6 parts a twin,
+   103 terms by UNKNOWN in RACE and ETHNIC, git diff c0eca9d..HEAD of
+   terms.py; CORE: 18 entries, 0 findings unexplained), but not the
+   reason for 3669 subjects (J18). The robustness run: 50 done, 0 FAILED,
+   0 PROBLEMS, the four REFUSED as quoted (J19 for the walk sizes). The
+   refusals do not touch the gate gen-1b: none of its four checks
+   calculates a reference table, the demographics finders take a walk
+   above the bound as "refused" (`plant_demog.texts` catches
+   `exact.TableTooLarge`), the demographics part compares the mean of
+   AGE, which needs no p-value, and gen-1b-7 passes (g1bdry2.out). They
+   are gen-2c's (P2 refuses such a kit; kit 2 of the seed gen-2c), as
+   docs/state/gen.md records.
+
+### Not checked in pass 3
+
+- The gate gen-1b, its determinism, CORE and terms checks: not run (the
+  author's g1bdry2.out only).
+- How often J17 occurs beyond the 40 designs of vis3.py; P4 of gen-2c on
+  kit 2 of gen-1b (its alike table is the reference's, not a build).
+- The 20 designs of gen-rob 11 to 30 (not run by the author either).
+- Uncommitted changes. While this section was being written (22:41,
+  after my last run ended at 22:40), the working tree took changes to
+  src/specfirst/gen/plant_vitals.py and tests/unit/test_gen_parts.py
+  that name J17 (`table_apart`, kit 2 of gen-1b back in RESIZED). They
+  are not in 67d9f0d and were not reviewed. None of my runs loaded them:
+  each imported the code before 22:38, and kit2.py and vis3.py show the
+  behaviour of 379d35d.
+
+### Verdict (pass 3)
+
+NOT SIGNED. J17: the change made for J14 lets the vital signs part sit in
+a cell that a planned table does not show, where ff13ecf gave a shown
+cell a size, and the probe check counts the pair met while the kit's
+table does not separate it (kit 2 of gen-1b); the report gives a wrong
+reason for it. J18 and J19 do not block. To sign: J17 fixed with a test
+that fails on the code of 379d35d, and the three sentences of J17 to J19
+corrected.
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-1b

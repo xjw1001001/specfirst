@@ -398,14 +398,16 @@ def test_a_study_of_the_slice_keys_every_decision_once(catalog):
 
 # Kits of the sets of tests/unit/test_gen_plant_vitals.py where no column or cell has a
 # number of values a mean at a half needs until the part gives it one (`plant_demog._resize`,
-# `plant_vitals._drop_values`).
-RESIZED = (("gen-1b", 9), ("gen-1b-v3", 3), ("gen-1b-v3", 10))
+# `plant_vitals._drop_values`). In kit 2 of gen-1b a cell of the vital signs table that the
+# table does not show could carry the half as it is; a cell it shows is given a size first
+# (finding J17 of the third review).
+RESIZED = (("gen-1b", 2), ("gen-1b", 9), ("gen-1b-v3", 3), ("gen-1b-v3", 10))
 HALVES = ("statistic_at_rounding_half@tfl-demographics",
           "statistic_at_rounding_half@tfl-vitals-by-visit")
 
 
 # The lever each of them takes.
-LEVERS = {("gen-1b", 9): "withdrawn", ("gen-1b-v3", 3): "dropped",
+LEVERS = {("gen-1b", 2): "dropped", ("gen-1b", 9): "withdrawn", ("gen-1b-v3", 3): "dropped",
           ("gen-1b-v3", 10): "not_evaluable"}
 
 
@@ -491,10 +493,10 @@ def test_a_cell_given_a_size_that_takes_no_half_gets_its_values_back(root, catal
             tried.append((cell, [(subject, record) for subject, record, _ in done]))
         return done
 
-    def half(p, why, before, only=None):
+    def half(p, why, before, only=None, hidden=None):
         if only is not None and len(tried) == 1:
             return None
-        return real_half(p, why, before, only=only)
+        return real_half(p, why, before, only=only, hidden=hidden)
 
     monkeypatch.setattr(plant_vitals, "_drop_values", drop)
     monkeypatch.setattr(plant_vitals, "_half_in_cells", half)
@@ -537,6 +539,30 @@ def test_a_size_that_is_undone_is_missed(resized):
         changed = {subject for subject, own in record["by_subject"].items()
                    if {"added", "left", "dropped"} & set(own)}
         assert {problem.split(":")[0] for problem in problems} >= changed, (kit, problems)
+
+
+def test_a_shown_cell_is_given_a_size_before_a_hidden_cell_is_taken(resized):
+    """Kit 2 of gen-1b plans the vital signs table; its part sits in a cell the table shows,
+    given a size, not in a cell the table does not show (finding J17 of the third
+    review)."""
+    design, log, tables = resized[("gen-1b", 2)]
+    detail = _line(log, "statistic_at_rounding_half@tfl-vitals-by-visit")["detail"]
+    assert detail["decisions"]["tfl.output.include"]["rule"] == "included"
+    assert detail["shown"] and detail["resized"] == {"dropped": 1}
+
+
+def test_a_hidden_cell_of_a_table_that_prints_alike_is_missed(root, catalog, monkeypatch):
+    """A part planted, as before finding J17, in a cell the planned table does not show,
+    while that table prints alike under both rules: the finder reports it."""
+    with monkeypatch.context() as patch:
+        patch.setattr(plant_vitals, "_resizable", lambda p, hidden=None: [])
+        patch.setattr(plant_vitals, "table_apart", lambda tables, view: True)
+        design, log, tables = _kit_twin(root, catalog, "gen-1b", 2)
+    record = _line(log, "statistic_at_rounding_half@tfl-vitals-by-visit")
+    assert not record["detail"]["shown"]
+    assert not plant_vitals.table_apart(tables, record["detail"]["decisions"])
+    problems = present.find(record, tables, design)
+    assert any("the table prints alike under both rules" in problem for problem in problems)
 
 
 def test_the_gate_sees_a_log_without_the_parts(studies, catalog):

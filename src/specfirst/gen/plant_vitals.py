@@ -601,7 +601,8 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
     number of values is a multiple of 2**(d+1) (`probes.at_half`). Of the cells of the
     parameters of tfl.vs.scope (not weight, height or body mass index, which the
     demographics table reads) whose number of values allows it, those the table shows
-    first (`_shown`), the one whose sum lies nearest a half: values of subjects whom no line
+    first (`_shown`), as they are and then given a size (below), the one whose sum lies
+    nearest a half first: values of subjects whom no line
     that holds values of the vital signs names (`_values_kept`), those no line names first
     (`probes.Planter.taken`), one record of the parameter at that visit each, take a unit
     more or less in turn, `VALUE_STEP` at most each, until the sum lies there (a sum there
@@ -611,32 +612,36 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
     is given one: the values of a few such subjects at that visit are left out (a test not
     done at a visit the subject attends), never the last value after day 1 of the test of
     pop.efficacy.rule. A choice is kept only when every line planted so far is still found
-    in the data (`probes.lines_hold`). When the study does not plan the table, or its
-    lists leave a cell out, the cell is planted all the same (the detail says so).
+    in the data (`probes.lines_hold`). Only when no cell the table shows can carry the
+    half, a size given included, is a cell it does not show taken (the detail says so):
+    every cell when the study does not plan the table; for a table it plans, a cell its
+    lists leave out, and only when that table prints apart under the two rules all the
+    same (`table_apart`; finding J17 of the third review).
     Raises RuntimeError when no cell allows it. Per recommendation, pending SME review: a
     pressure or a pulse a few units from the drawn one is as plausible as it, and so is a
     test not done at one visit."""
     probe = "statistic_at_rounding_half"
     why: Counter = Counter()
     before = set(probes.lines_hold(p))
-    planted = _half_in_cells(p, why, before)
-    if planted is not None:
-        return planted
-    for cell, count in _resizable(p):
-        dropped = _drop_values(p, cell, count)
-        if dropped is None:
-            continue
-        planted = _half_in_cells(p, why, before, only=cell)
+    for hidden in (False, True):
+        planted = _half_in_cells(p, why, before, hidden=hidden)
         if planted is not None:
-            planted.keys[:0] = [subject.key for subject, _, _ in dropped
-                                if subject.key not in planted.keys]
-            for subject, record, _ in dropped:
-                planted.per_key.setdefault(subject.key, {}).update(
-                    {"dropped": {"test": record.code, "visit": record.visit_name}})
-            planted.detail["resized"] = {"dropped": len(dropped)}
             return planted
-        for subject, _, records in dropped:
-            subject.vitals = records
+        for cell, count in _resizable(p, hidden):
+            dropped = _drop_values(p, cell, count)
+            if dropped is None:
+                continue
+            planted = _half_in_cells(p, why, before, only=cell)
+            if planted is not None:
+                planted.keys[:0] = [subject.key for subject, _, _ in dropped
+                                    if subject.key not in planted.keys]
+                for subject, record, _ in dropped:
+                    planted.per_key.setdefault(subject.key, {}).update(
+                        {"dropped": {"test": record.code, "visit": record.visit_name}})
+                planted.detail["resized"] = {"dropped": len(dropped)}
+                return planted
+            for subject, _, records in dropped:
+                subject.vitals = records
     raise RuntimeError(f"probe {probe}: no cell of the vital signs table can carry a mean at "
                        "a rounding half: " + "; ".join(f"{count} cells: {text}" for text, count
                                                        in sorted(why.items())))
@@ -676,9 +681,11 @@ def _candidates(p: probes.Planter, items: list, test: str, visit: str,
 
 
 def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
-                   only: tuple[str, str, str] | None = None) -> probes.Planted | None:
-    """`_rounding_half` on the cells as they are (`only`: one of them): the line, or None
-    with the reasons counted in `why`."""
+                   only: tuple[str, str, str] | None = None,
+                   hidden: bool | None = None) -> probes.Planted | None:
+    """`_rounding_half` on the cells as they are (`only`: one of them; `hidden`: those the
+    table does not show, or those it shows): the line, or None with the reasons counted in
+    `why`."""
     probe = "statistic_at_rounding_half"
     design = p.ctx.design
     view = _view(p)
@@ -692,6 +699,9 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
         if test not in whole or visit not in later or \
                 only is not None and (test, visit, label) != only:
             continue
+        unseen = not _shown(p, test, visit)["shown"]
+        if hidden is not None and unseen != hidden:
+            continue
         places = _row_decimals(found, test, visit, view)
         if len(items) % 2 ** (places + 1):
             why[f"values not a multiple of {2 ** (places + 1)}"] += 1
@@ -704,9 +714,9 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
             why["no sum at a half"] += 1
             continue
         records = _candidates(p, items, test, visit, kept)
-        hidden = not _shown(p, test, visit)["shown"]
-        plans.append((hidden, abs(shift), order, test, visit, label, shift, records, places))
-    for *_, test, visit, label, shift, records, places in sorted(plans, key=lambda x: x[:3]):
+        plans.append((unseen, abs(shift), order, test, visit, label, shift, records, places))
+    for unseen, _, _, test, visit, label, shift, records, places in sorted(
+            plans, key=lambda x: x[:3]):
         moved = _move_values(records, shift)
         if moved is None:
             why["too few free values to move the sum"] += 1
@@ -715,7 +725,8 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
         after = cells(tables, view).get((test, visit, label), [])
         texts = mean_texts(tables, view, test, visit, label)
         if after and probes.at_half(sum(v for _, v, _ in after) / len(after), places) and \
-                (texts is None or texts[0] != texts[1]):
+                (texts is None or texts[0] != texts[1]) and \
+                (not unseen or table_apart(tables, view)):
             lost = set(probes.lines_hold(p)) - before
             if not lost:
                 total = sum(v for _, v, _ in after)
@@ -732,6 +743,20 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
         for _, record, drawn in moved:
             record.value = drawn
     return None
+
+
+def table_apart(tables: dict[str, list[dict]], view: dict[str, dict]) -> bool:
+    """Whether the vital signs table prints apart under the two rules of tfl.rounding.rule
+    (a row whose texts differ); True when the study does not plan it or it cannot be
+    calculated, where the part's own cell decides (`mean_texts`)."""
+    other = {**view, "tfl.rounding.rule":
+             {"rule": _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]}}
+    try:
+        one = reference_vitals.table(tables, view, [])
+        two = reference_vitals.table(tables, other, [])
+    except reference.CannotCalculate:
+        return True
+    return one is None or two is None or one.rows != two.rows
 
 
 def mean_texts(tables: dict[str, list[dict]], view: dict[str, dict], test: str, visit: str,
@@ -763,10 +788,11 @@ def mean_texts(tables: dict[str, list[dict]], view: dict[str, dict], test: str, 
     return texts[0], texts[1]
 
 
-def _resizable(p: probes.Planter) -> list[tuple[tuple[str, str, str], int]]:
+def _resizable(p: probes.Planter, hidden: bool | None = None
+               ) -> list[tuple[tuple[str, str, str], int]]:
     """The cells that `_rounding_half` may give a number of values a mean at a half needs,
-    with how many values each leaves out: the cells the table shows first, the fewest
-    values left out first."""
+    with how many values each leaves out: the cells the table shows first (`hidden`: only
+    those it does not show, or only those it shows), the fewest values left out first."""
     design = p.ctx.design
     view = _view(p)
     whole = {t["testCode"] for t in designs.vital_signs(design) if t["decimals"] == 0} \
@@ -777,9 +803,9 @@ def _resizable(p: probes.Planter) -> list[tuple[tuple[str, str, str], int]]:
     for order, ((test, visit, label), items) in enumerate(sorted(found.items())):
         if test in whole and visit in later:
             count = len(items) % 2 ** (_row_decimals(found, test, visit, view) + 1)
-            if count and count < len(items):
-                hidden = not _shown(p, test, visit)["shown"]
-                plans.append((hidden, count, order, (test, visit, label)))
+            unseen = not _shown(p, test, visit)["shown"]
+            if count and count < len(items) and hidden in (None, unseen):
+                plans.append((unseen, count, order, (test, visit, label)))
     return [(cell, count) for _, count, _, cell in sorted(plans)]
 
 
@@ -879,6 +905,9 @@ def _find_rounding_half(record: dict, data: present.Data, design: dict) -> list[
             problems.append(f"the mean of {detail['test']} at {detail['visit']} in "
                             f"{detail['column']} shows {texts[0]} under both rules of "
                             "tfl.rounding.rule")
+        elif not detail["shown"] and not table_apart(data.tables, view):
+            problems.append(f"{detail['not_shown']}, and the table prints alike under both "
+                            "rules of tfl.rounding.rule")
     return problems
 
 
