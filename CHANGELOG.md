@@ -88,7 +88,8 @@ first commit.
   freeze and a sealed exam whose code is not that of its freeze tag's
   commit, runs the reader and returns round records, counts only; the
   spread of fresh runs says, for each unit, how many kits of its set are
-  seen.
+  seen, and each line of a round record how many of the kits it counted,
+  never more (ADR-041, the amendment of 2026-12-12).
 
 ### Decision records
 
