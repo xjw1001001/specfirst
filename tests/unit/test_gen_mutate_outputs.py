@@ -123,8 +123,9 @@ def test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision(
     assert (defects, unfit) == ([], [])
     assert asked == [(DECISION, "Out_DM")]
     item = matrix["decisions"][0]
-    assert item["identifiable"] == "separated"
-    assert item["outputs"] == ["tfl-ae-soc-pt", "tfl-demographics"]
+    assert item["identifiable"] == "separated" and item["read"]
+    assert item["outputs"] == ["tfl-ae-soc-pt"]
+    assert item["read_through_variants"] == ["tfl-demographics"]
     demographics = item["pairs"][0]["outputs"]["tfl-demographics"]
     assert demographics["read"] and demographics["claimed"] and demographics["separated"]
 
@@ -234,6 +235,37 @@ def _three(monkeypatch):
         return [*found, {"rule": "planted_third"}]
 
     monkeypatch.setattr(verify, "options", options)
+
+
+def test_the_check_of_a_written_kit_gives_the_matrix_read_through_variants(
+        root, kit, monkeypatch):
+    """The check of a written kit takes the gold build's reach from the kept matrix
+    (`kits.kept_reach`) and mutates again: it must give the same matrix. Three values, the
+    demographics table read only through the builds of the two that are not the kit's
+    own, and changed by every pair: the pair of those two is read as the pairs with the
+    kit's own are, in the writing and in the check (C1 of the first review of gen-2c,
+    kit 10: last_on_treatment_value against last_analysis_visit)."""
+    _three(monkeypatch)
+    texts = {"subjects": "48", "subjects_and_events": "47", "planted_third": "46"}
+
+    def shows(rule):
+        return {**_honest(rule), "Out_DM": _grid(texts[rule])}
+
+    def reads(shown, key, output):
+        return output == "Out_DM"
+
+    written, defects, unfit = _run(root, kit, monkeypatch, shows, variant_reads=reads)
+    assert (defects, unfit) == ([], [])
+    item = written["decisions"][0]
+    assert item["outputs"] == ["tfl-ae-soc-pt"]
+    assert item["read_through_variants"] == ["tfl-demographics"]
+    assert all(pair["outputs"]["tfl-demographics"]["read"] for pair in item["pairs"])
+    catalog, house, design, records = kit
+    again = verify.mutate_outputs(
+        root, catalog, house, root, "twin", design, records,
+        kits.kept_reach(written, OUTPUTS, records, catalog), OUTPUTS,
+        [{"data": "twin", "parameters": {}}], root, only={DECISION}, variant_reads=reads)
+    assert again[0] == written and again[1:] == ([], [])
 
 
 def test_a_variant_the_engines_refuse_never_separates_and_a_claimed_decision_is_unfit(
