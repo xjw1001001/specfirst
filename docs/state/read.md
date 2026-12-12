@@ -27,10 +27,15 @@ first for the slice "adverse event summary first" (ADR-005).
   at `4f329b2`); CI on main green (runs 48748395280, ci, 48748395265,
   reader, and 48748395184, pages). Model use: none; spend: USD 0. The
   amendment of ADR-038 (2026-12-11) closes K11 to K14 on track/read
-  (`b5010e9`; review pass 3 signed; section "read-3"). The first live
+  (`b5010e9`; review pass 3 signed; section "read-3"). Its second
+  amendment closes K17 to K22 and widens the canary scan (item 4), and
+  review pass 4's K23 to K27 are closed with it, and the false positive
+  the gate read-2a found on `b80a769` (`481b4b1`; pass 4 and its three
+  subsections signed; the gates read-3a, read-2a, read-2c, read-2b and
+  read-1d on clean clones of `481b4b1`). The first live
   round waits for the owner's amount (30 runs on the dev kits 16, 17,
-  25, 26 and 27, a cap of USD 25 recommended) and for K17 and K18, the
-  second amendment.
+  25, 26 and 27, a cap of USD 25 recommended) and for K28, K29 and K30
+  (below), fixed before any live round.
 
 - read-1b and read-1c (2026-12-09): output identity and the plan as a
   score (issue #38), the parts of an output scored apart (issue #50);
@@ -868,35 +873,136 @@ docs/reports/read-3a.md, "The amendment of K11 to K14"):
   and that the rounds track's amendment of ADR-039 brings it to
   `runs.no_score`.
 
-Open from the review's third pass, none blocking, for a second amendment
-of ADR-038 (plants first, its texts to the base session):
+K17 to K22 are closed by the second amendment of ADR-038 (its section
+"Second amendment of read-3a (2026-12-11)", approved by the base session
+for the owner with two edits and the round-record sentences of item 5;
+item 4 widened the same day to the canary scan and a kept run's binding;
+plants `7db6981` and `1620010`, tests only, then the fixes `3b2d079` and
+`3200620`; docs/reports/read-3a.md, "The second amendment of K17 to
+K22"):
 
-- K17, before any live round: `record.cost` takes a run's cost from its
-  result event only, so a run of a model stopped at its time limit (no
-  result event) records USD 0.0 and is charged 0 under a cap; a folder
-  with started.json and no run.json is not listed by `run repeats` or
-  the round record.
-- K18, before any live round: a run that used a model with no price
-  stops a capped series; adding the price to `record.PRICES` does not
-  lift the stop (`unpriced_runs` and `charged` read the record as
-  written), though the refusal's words say it does; moving the run away
-  does, and takes its whole cost off the cap.
-- K19: `unpriced` comes before `no_end` for a run over its turns,
-  seconds or USD that used a model with no price (the amendment's item 2
-  now says so).
-- K20: `b5010e9`'s message says a record made before "is read as
-  before"; the kept isolation probe probe-task-50024a8d7ca2 now reads
-  `not_read_back` (nothing scores it). record.py's docstring still puts
-  `records` in a CLI run's record only; `_file_line` writes it for every
-  arm of `runs.run`.
-- K21: `outputs._lines` and `_file_line` split with `str.splitlines`,
-  which breaks a valid line at U+2028, U+2029 or U+0085 inside a string.
-- K22: a CLI run whose decisions name a key the task does not ask, or a
-  key twice, is scored (an API run fails `invalid_output`, ADR-037,
-  decision 15).
+- K17: a CLI run with no result event (`runs._no_result`) is charged the
+  most it could have cost: the largest of `cost.usd`, the cost of its
+  transcript (`record.transcript_tokens`, each message once by id, cache
+  writes at the one-hour price) and `budget.usd`. Such a run with no
+  `budget.usd` has a cost that is not known: a capped series stops, as
+  for K13. A folder with started.json and no run.json is listed by `run
+  repeats` as left out, `no_record` (`repeats.no_record`).
+- K18: a run that used a model with no price is priced again from its
+  `tokens_by_model` at the `record.PRICES` of the checkout that charges
+  it, once every model it used has a price: the stop lifts, and the run
+  is charged the whole cost, never less than `cost.usd`
+  (`runs._repriced`). The refusal names "add the price" only when a
+  model has no price.
+- K19: `runs._budget_reasons` puts every `no_end` before `unpriced`.
+- K20: record.py's docstring says `records` is in every record of
+  `runs.run`, and names `key_problems`.
+- K21: `outputs.split_lines` splits at "\n" only (a "\r" before it is
+  dropped); `outputs._lines`, `runs._file_line`, `runs.tool_writes`,
+  `runs.transcript_events`, `pilot.records_of`, `canary.scan_transcript`
+  and `binding.kept_form` and `replay` use it.
+- K22: a CLI run of arm R records `key_problems`; `runs.score_reasons`
+  gives the reason `keys` for a stray key or a key twice, after
+  `not_read_back`.
+- Item 4, the canary scan: every file of a workspace is read as raw
+  text, always, and decoded as JSON, whole and line by line; a
+  transcript line that decodes is read by its decoded strings, a piece
+  of it that does not decode by its raw text, and a line that does not
+  decode as raw text; lines are split at line feeds and at every
+  boundary `str.splitlines` knows, and a decoded value is walked whole,
+  however deep. A canary holding a quote in an event or a line with
+  U+2028, or in a JSON file written over several lines, gives its hit,
+  and every hit the scan found before still does. A canary that another
+  syntax escapes (YAML, a Python string) is still not seen:
+  standard/BACKLOG.yaml, `i40.canary-escapes` (open).
 
-K17 and K18 must be closed before any live round; the base session tells
-the owner so when it puts the round to them (2026-12-11).
+Review pass 4 of `3200620` is signed, with no blocking finding. Its
+findings K23 to K27 were closed on track/read, plants first, and the
+reviewer signed each fix in a subsection of pass 4 (`b074014`,
+`ac6af25`; `afd35e3`, `b80a769`):
+
+- K23: the scan of item 4 could miss a hit the scan before it found
+  (records on lines split at a lone carriage return or U+2028; the raw
+  JSON of a transcript event; a file nested too deep to decode, which
+  raised RecursionError).
+- K24: `record.transcript_tokens` raised on a transcript line that
+  decodes to something other than an object; `repeats.no_record` on a
+  started.json cut short.
+- K25: no plant held "never less than `cost.usd`".
+- K26: words (docstrings, docs/reader-api.md: no code holds item 5's
+  rule yet; the counts of `7db6981`'s message).
+- K27: a line the decoder takes, nested deeper than Python's recursion
+  limit, gave no hit at `ac6af25` (a walk that recursed, its error
+  caught); `canary.json_strings` now walks with a stack of its own.
+
+Then the gate read-2a on `b80a769` failed its checks "canary scan" and
+"arm R, kept dry run": since `ac6af25` the scan read the raw JSON of
+every transcript line, which escapes a quote of the task's own house
+standard (read by the kept dry run R-task-65d0aae26078 at transcript:22
+and :28) as a canary drawn from the raw JSON of the store does
+(store:calls/catalog-2c-readback-1.request.json:82). A false positive,
+no gold quote; the session stopped and reported it, and the base
+session approved the fix for the owner (2026-12-12): a transcript line
+that decodes is read by its decoded strings again (plants `17a73b4`,
+fix `481b4b1`; item 4's sentence in the base session's words; review
+pass 4, its third subsection). The root cause, a canary drawn from raw
+JSON keeps its escapes, is standard/BACKLOG.yaml `i40.canary-forms`
+(open), done with K28 (below).
+
+The gate read-3a keeps 18 checks; read back, cap and unpriced hold the
+plants of K17 to K27, each failing on an in-process mutation of its fix.
+The gates read-3a, read-2a, read-2c, read-2b and read-1d passed on clean
+clones of `481b4b1`; with its scan, read-2a's kept dry run and read-2c's
+kept replies give no canary hit.
+
+Open, from review pass 4 (the base session, 2026-12-12: none of them
+holds the merge; each is fixed with the K28 change, before any live
+round):
+
+- K28: the canary scan fails open on a JSON text nested deeper than the
+  decoder takes (about 10,000 levels; 9994 in the reviewer's probe): it
+  is read as raw text only, so a canary holding a quote at its bottom is
+  missed, where `c1ee7b5` stopped with RecursionError. The next change
+  refuses such a run (no score; it is not scanned as raw text alone) and
+  adds the limit to standard/BACKLOG.yaml, plants first, the deep text
+  built in memory in the test, never as a file under kits/ or tests/.
+  It goes before any live round and before any round record of a fresh
+  run.
+- `i40.canary-forms`, with K28: draw every canary from decoded strings,
+  drop each one the task's own text holds (compared decoded), and search
+  every scan for the decoded and the JSON-escaped form. If that changes
+  the canary set a kept run's record or binding names, the base session
+  is told before it is built.
+- K29 (pass 4, its third subsection), with `i40.canary-forms`: the false
+  positive is narrowed, not gone: the house sentence still gives the
+  store's escaped canary in a transcript line that `str.splitlines`
+  breaks (U+2028, U+2029 or U+0085 in it), in a transcript line that
+  does not decode, and in a workspace JSON file that quotes it, as at
+  `c1ee7b5` (fail-closed: an honest run may be refused, no leak is
+  hidden). Two texts claim more than the code does: canary.py's
+  docstring ("The raw JSON of a line that decodes is not read") and
+  gates.py's description of "read back" ("none in the raw JSON of an
+  honest transcript line"); both are to say "unless `str.splitlines`
+  breaks it" or better, and the three cases go into the reason of
+  `i40.canary-forms`. The words go to the base session first, with the
+  K28 change.
+- K30 (the same subsection): the gate read-3a's canary part has no plant
+  of a transcript line that does not decode; a mutation that drops the
+  raw read of such a line passes it (the unit guard catches it), and its
+  mutation "no piece of a line that does not decode" drops that read
+  too. With the K28 change, a plant of such a line in that part, failing
+  before the fix and passing after; it goes to the base session first.
+
+Item 5 of the second amendment: the rounds track takes `keys` and
+`no_record`, and `round record` then refuses a run whose reason it does
+not know. Until that is on main, no round record is written from a run
+made after this amendment. On `c1ee7b5`, `round record` files a CLI run
+whose only problem is a key as `invalid_output`, refuses a folder with
+started.json and no run.json given alone, and passes over one inside a
+folder of runs.
+
+A live round needs K17, K18, K28, K29 and K30 on main; the base session
+tells the owner so when it puts the round to them.
 
 Left for read-3 itself: the first live round. Its amount is the owner's
 (ADR-038, "The cost of the first live round": the next five dev kits of

@@ -77,7 +77,21 @@ cost is not known. A CLI run whose out/decisions.jsonl is missing or
 holds a line that is not a JSON object has no score (`not_read_back`).
 Run the isolation probe in another folder of runs than the series: a
 probe a model answered is never written over (ADR-038, amendment of
-K11 to K14).
+K11 to K14). A CLI run with no result event (stopped at its time limit)
+is charged the most it could have cost: its budget, or what its
+transcript's messages cost when that is more; one whose record names no
+budget.usd stops a capped series. A run that used a model with no price
+is charged its whole cost once the checkout has the price; moving it
+away takes that cost off the cap. A CLI run whose decisions name a key
+the task does not ask, or a key twice, has no score (`keys`), as an API
+run with one fails; `run repeats` lists a folder with started.json and
+no run.json as left out (`no_record`). The round record does not know
+these two reasons yet: until the rounds track takes them, no round
+record is written from a run made after this (ADR-038, second
+amendment). That is a rule for whoever runs `round record`, and no code
+holds it yet: on main, `round record` files a CLI run whose only
+problem is a key as `invalid_output`, and passes over a folder with
+started.json and no run.json inside a folder of runs.
 
 ## Before the first live round: the owner's steps
 

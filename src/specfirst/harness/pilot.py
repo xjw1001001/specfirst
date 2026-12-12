@@ -66,7 +66,7 @@ from specfirst import kit as realkits
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.gen import gold as kitgold
-from specfirst.harness import binding, record, runs
+from specfirst.harness import binding, outputs, record, runs
 from specfirst.harness import task as tasks
 from specfirst.machine.canonical import sha256_file, write_json
 from specfirst.score import pilot as scorepilot
@@ -247,7 +247,7 @@ def records_of(run_dir: Path) -> list[dict]:
     path = run_dir / "workspace" / tasks.OUT / "decisions.jsonl"
     if not path.is_file():
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in outputs.split_lines(path.read_text(encoding="utf-8"))
             if line.strip()]
 
 

@@ -340,8 +340,8 @@ def tool_writes(transcript: Path) -> list[str]:
     if not transcript.is_file():
         return found
     pattern = re.compile(r"(^|/)bin/[^/]+$")
-    for number, line in enumerate(transcript.read_text(
-            encoding="utf-8", errors="replace").splitlines(), start=1):
+    for number, line in enumerate(outputs.split_lines(transcript.read_text(
+            encoding="utf-8", errors="replace")), start=1):
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
@@ -599,6 +599,7 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         "task_problems": folder_problems,
         "valid": not invalid,
         "problems": invalid,
+        "key_problems": outputs.key_problems(task.folder / tasks.OUT, task.keys),
         "canary": {"count": len(canaries), "sources": canaries.sources(),
                    "hits": [hit.line() for hit in hits]},
     }
@@ -619,7 +620,7 @@ def _file_line(path: Path) -> dict:
     if not path.is_file():
         return {"lines": None, "records": None, "sha256": None}
     text = path.read_bytes().decode("utf-8", errors="replace")
-    return {"lines": sum(1 for line in text.splitlines() if line.strip()),
+    return {"lines": sum(1 for line in outputs.split_lines(text) if line.strip()),
             "records": outputs.records_read(path), "sha256": sha256_file(path)}
 
 
@@ -904,7 +905,7 @@ def bind(root: Path, kept: Path, kit_dir: Path, tasks_dir: Path) -> tuple[Path |
 def transcript_events(transcript: Path) -> tuple[dict, dict | None]:
     """The init event and the last result event of a transcript."""
     init, result = {}, None
-    for line in transcript.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in outputs.split_lines(transcript.read_text(encoding="utf-8", errors="replace")):
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
@@ -1062,7 +1063,17 @@ def charged(folder: Path) -> float | None:
     read-3a). A kept run (`replayed`) or a stored answer costs nothing now. A folder that
     holds the mark of a run of a model and no record (`STARTED_JSON`: its harness stopped
     between the reader and the record) counts at the run's budget, the most it could have
-    cost (review of read-3a, K12)."""
+    cost (review of read-3a, K12). A run's cost is read again (`_cost_now`, ADR-038,
+    second amendment): a CLI run with no result event counts the most it could have
+    cost, and a record that named a model with no price is priced again once the
+    checkout has the price."""
+    found = _charge(folder)
+    return found if found is None or isinstance(found, float) else found[0]
+
+
+def _charge(folder: Path) -> float | tuple[float, list[str], bool] | None:
+    """`charged` and why the cost is not known: a folder with a mark and no record gives
+    the mark's budget; a charged run gives `_cost_now`; any other folder None."""
     path = folder / RUN_JSON
     if not path.is_file():
         return _started(folder)
@@ -1071,7 +1082,58 @@ def charged(folder: Path) -> float | None:
         return None
     if provenance(folder, made)["source"] not in ("fresh", record.UNKNOWN):
         return None
-    return float((made.get("cost") or {}).get("usd") or 0.0)
+    return _cost_now(folder, made)
+
+
+def _no_result(made: dict) -> bool:
+    """A CLI run whose record shows no result event: stopped at its time limit, or ended
+    with none (review of read-3a, third pass, K17). A record with no `end` is not one."""
+    end = made.get("end")
+    return (unit_hashes.adapter_of(made) == "claude-code" and isinstance(end, dict)
+            and end.get("result") is False)
+
+
+def _cost_now(folder: Path, made: dict) -> tuple[float, list[str], bool]:
+    """What a charged run cost, read again (ADR-038, second amendment), the models whose
+    price the checkout still lacks, and whether a run with no result event names no
+    budget. Never less than the record's `cost.usd`.
+
+    - K18: a record that named a model with no price (`cost.unpriced_models`) is priced
+      again from its `cost.tokens_by_model` at PRICES once each of those models has a
+      price; a record that keeps no tokens by model stays not known.
+    - K17: a CLI run with no result event (`_no_result`) counts the largest of its
+      budget (`budget.usd`), what its transcript's assistant messages cost (each message
+      once, by its id) and its `cost.usd`: the most it could have cost. A model of the
+      transcript with no price, or no `budget.usd`, leaves its cost not known."""
+    given = made.get("cost") if isinstance(made.get("cost"), dict) else {}
+    usd = float(given.get("usd") or 0.0)
+    listed = [str(model) for model in given.get("unpriced_models") or []]
+    lacking = [model for model in listed if record.price(model) is None]
+    if listed and not lacking:
+        by_model = given.get("tokens_by_model")
+        if isinstance(by_model, dict) and not record.priced(by_model)[1]:
+            usd = _repriced(usd, by_model)
+        else:
+            lacking = listed
+    no_budget = False
+    if _no_result(made):
+        transcript = folder / adapter.TRANSCRIPT
+        lines = outputs.split_lines(transcript.read_text(
+            encoding="utf-8", errors="replace")) if transcript.is_file() else []
+        spent, unknown = record.priced(record.transcript_tokens(lines))
+        lacking += [model for model in unknown if model not in lacking]
+        budget = made.get("budget") if isinstance(made.get("budget"), dict) else {}
+        limit = budget.get("usd")
+        no_budget = not isinstance(limit, (int, float)) or isinstance(limit, bool)
+        usd = max(usd, spent, 0.0 if no_budget else float(limit))
+    return round(usd, 6), lacking, no_budget
+
+
+def _repriced(usd: float, by_model: dict) -> float:
+    """K18: a record's tokens by model priced at the checkout's PRICES, never less than
+    the `cost.usd` it holds (ADR-038, second amendment, item 2; review of read-3a, fourth
+    pass, K25): the CLI's own figure may count what its tokens by model do not."""
+    return max(usd, record.priced(by_model)[0])
 
 
 def _started(folder: Path) -> float | None:
@@ -1103,18 +1165,24 @@ def spent(runs_dir: Path) -> tuple[float, float, int]:
 
 
 def unpriced_runs(runs_dir: Path) -> list[str]:
-    """The charged runs of a folder of runs whose record names a model with no price
-    (`cost.unpriced_models`): what they cost is not known (review of read-3a, K13)."""
-    found = []
-    for folder in _run_folders(runs_dir):
-        if charged(folder) is None or not (folder / RUN_JSON).is_file():
-            continue
-        made = json.loads((folder / RUN_JSON).read_text(encoding="utf-8"))
-        models = (made.get("cost") or {}).get("unpriced_models") or []
-        if models:
-            found.append(f"{folder.name} used {', '.join(map(str, models))}, which "
-                         + ("has" if len(models) == 1 else "have") + " no price")
-    return found
+    """The charged runs of a folder of runs whose cost is not known (review of read-3a,
+    K13): a model the checkout has no price for, in the record (`cost.unpriced_models`)
+    or, for a CLI run with no result event, in its transcript; or such a run whose record
+    names no `budget.usd` (ADR-038, second amendment). A model priced since the run is
+    no longer named (K18)."""
+    return [problem for folder in _run_folders(runs_dir)
+            for problem in _unknown_cost(folder)]
+
+
+def _unknown_cost(folder: Path) -> list[str]:
+    found = _charge(folder)
+    if not isinstance(found, tuple):
+        return []
+    _, models, no_budget = found
+    said = [f"{folder.name} used {', '.join(models)}, which "
+            + ("has" if len(models) == 1 else "have") + " no price"] if models else []
+    return said + ([f"{folder.name} has no result event and no budget.usd"]
+                   if no_budget else [])
 
 
 @contextlib.contextmanager
@@ -1143,9 +1211,12 @@ def cap_budget(runs_dir: Path, cap_usd: float,
     the smaller of its own and what is left of the cap; and why the run may not start."""
     unknown = unpriced_runs(runs_dir)
     if unknown:
+        # A price can be added only for a model that has none; every run can be moved.
+        priceable = any(problem.endswith(" no price") for problem in unknown)
         return budget, ("; ".join(unknown) + ": what it cost is not known, so the cap cannot "
-                        "be held; add the price to specfirst.harness.record.PRICES, or move "
-                        "the run away")
+                        "be held; " + ("add the price to specfirst.harness.record.PRICES, "
+                                       "or " if priceable else "")
+                        + "move the run away, which takes its whole cost off the cap")
     spent_usd, dearest, count = spent(runs_dir)
     refused = cap_problem(cap_usd, spent_usd, dearest)
     if refused:
@@ -1179,13 +1250,14 @@ def no_score(made: dict) -> str | None:
     turns, seconds or USD: what it wrote may be cut short), when it used a model with no
     price (`unpriced`: what it cost is not known), when its decisions were not all read
     back (`not_read_back`: out/decisions.jsonl missing, not UTF-8, or a line that is not a
-    JSON object; ADR-038, amendment of K11 to K14), when its command line did not
-    hold the deny rules, or when it rewrote a tool. A problem of the output files other
-    than a second record of a key or a key the task does not ask (the failure
-    `invalid_output` of an API run) leaves the run scored: the scorer grades citations
-    and status itself (ADR-037, decision 15). The ledger of a round counts a run scored
-    exactly when this is None (specfirst.harness.ledger.entry); `run repeats` counts a
-    fresh run exactly when this is None (specfirst.harness.repeats)."""
+    JSON object; ADR-038, amendment of K11 to K14), when its decisions name a key the
+    task does not ask or a key twice (`keys`, what voids an API run as `invalid_output`;
+    ADR-038, second amendment), when its command line did not hold the deny rules, or
+    when it rewrote a tool. Any other problem of the output files leaves the run scored:
+    the scorer grades citations and status itself (ADR-037, decision 15). The ledger of a
+    round counts a run scored exactly when this is None (specfirst.harness.ledger.entry);
+    `run repeats` counts a fresh run exactly when this is None
+    (specfirst.harness.repeats)."""
     reasons = score_reasons(made)
     if not reasons:
         return None
@@ -1202,7 +1274,8 @@ def no_score(made: dict) -> str | None:
 def score_reasons(made: dict) -> list[tuple[str, str]]:
     """Why a run has no score (`no_score`), each as (reason, words): `failed:<kind>`,
     `probe`, `sealed`, `canary`, `task_folder`, `not_read_back`, `no_end`, `unpriced`,
-    `command`, `tools`. The first is the one `no_score` gives and `run repeats` counts."""
+    `keys`, `command`, `tools`. The first is the one `no_score` gives and `run repeats`
+    counts."""
     failed = made.get("failure")
     if failed:
         kind = failed.get("kind") if isinstance(failed, dict) else failed
@@ -1225,14 +1298,23 @@ def score_reasons(made: dict) -> list[tuple[str, str]]:
         end = made.get("end") or {}
         if not end.get("result") or end.get("is_error") or end.get("stopped"):
             reasons.append(("no_end", "no result, an error result, or stopped"))
-        unpriced = record.unpriced_line((made.get("cost") or {}).get("unpriced_models"))
-        reasons += [("unpriced" if problem == unpriced else "no_end", problem)
-                    for problem in made.get("over_budget") or []]
+        reasons += _budget_reasons(made.get("over_budget") or [], record.unpriced_line(
+            (made.get("cost") or {}).get("unpriced_models")))
         reasons += _read_back(made)
+        # A key the task does not ask, or a key twice (K22): what voids an API run.
+        reasons += [("keys", problem) for problem in made.get("key_problems") or []]
         reasons += [("command", problem)
                     for problem in (made.get("reader") or {}).get("command_problems") or []]
         reasons += [("tools", f"rewritten {path}") for path in made.get("tools_changed") or []]
     return reasons
+
+
+def _budget_reasons(held: list[str], unpriced: str | None) -> list[tuple[str, str]]:
+    """The lines of a CLI run's `over_budget` as reasons: every `no_end` before
+    `unpriced` (review of read-3a, third pass, K19; ADR-038, second amendment). A run over
+    its budget that also used a model with no price did not end within it."""
+    return ([("no_end", problem) for problem in held if problem != unpriced]
+            + [("unpriced", problem) for problem in held if problem == unpriced])
 
 
 def _read_back(made: dict) -> list[tuple[str, str]]:

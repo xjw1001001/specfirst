@@ -405,6 +405,78 @@ def test_a_cli_run_whose_decisions_do_not_read_back_has_no_score(root, kit_dir, 
                             "decisions.jsonl")) == len(lines) - 1
 
 
+def test_a_line_with_a_unicode_line_separator_in_a_string_reads_back_whole(
+        root, kit_dir, scratch):
+    """Review of read-3a, third pass, K21: JSON lets U+2028, U+2029 and U+0085 stand in
+    a string, and a model that copies a quote may write them so. A line of
+    out/decisions.jsonl that holds them is one record, where the run counts its lines
+    and records and where the scorer reads them; a file with CRLF line ends reads as
+    before."""
+    plan = _plan(root, kit_dir, scratch, "stub-k21")
+    records = json.loads(plan.read_text(encoding="utf-8"))["records"]
+    records[0]["statement"] = "one" + chr(0x2028) + "two" + chr(0x2029) + "three" + \
+        chr(0x85) + "four"
+    text = "".join(json.dumps(item, sort_keys=True, ensure_ascii=False) + "\n"
+                   for item in records)
+    for name, written in (("separators", text), ("crlf", text.replace("\n", "\r\n"))):
+        path = _plan(root, kit_dir, scratch, f"stub-k21-{name}",
+                     write={"out/decisions.jsonl": written})
+        made = runs.run(root, kit_dir, "R", scratch / "tasks", scratch / "runs-k21",
+                        reader=adapter.stub_reader(), env={"SPECFIRST_STUB_PLAN": str(path)},
+                        budget=record.kept_budget("R"), name=f"R-k21-{name}")
+        held = made.record["outputs"]["decisions.jsonl"]
+        assert (name, held["lines"], held["records"]) == (name, len(records), len(records))
+        assert runs.score_reasons(made.record) == []
+        assert outputs.read(made.folder / runs.WORKSPACE / tasks.OUT,
+                            "decisions.jsonl") == records
+
+
+def test_a_transcript_line_with_a_unicode_line_separator_is_one_event(tmp_path):
+    """Review of read-3a, third pass, K21: the CLI writes its events as JSON lines and may
+    leave U+2028 and U+2029 in a string as they are. Such an event is one event where the
+    harness reads the transcript: a rewrite of bin/ in it is seen, its result is read."""
+    sep = chr(0x2028)
+    events = [{"type": "system", "subtype": "init", "model": record.MODEL},
+              {"type": "assistant", "message": {"id": "m1", "content": [
+                  {"type": "tool_use", "name": "Write",
+                   "input": {"file_path": "bin/check", "content": "echo ok" + sep + "exit 0"}}]}},
+              {"type": "result", "subtype": "success", "result": "done" + sep + chr(0x2029),
+               "num_turns": 2}]
+    path = tmp_path / adapter.TRANSCRIPT
+    path.write_text("".join(json.dumps(event, ensure_ascii=False) + "\n" for event in events),
+                    encoding="utf-8")
+    assert runs.tool_writes(path) == ["transcript:2: Write bin/check"]
+    init, result = runs.transcript_events(path)
+    assert init.get("subtype") == "init" and (result or {}).get("num_turns") == 2
+
+
+def test_a_cli_run_whose_decisions_name_a_key_not_asked_or_twice_has_no_score(
+        root, kit_dir, scratch):
+    """Review of read-3a, third pass, K22: a record of a key the task does not ask for,
+    or a second record of a key, changes which decisions the scorer reads. It voids an
+    API run (ADR-037, decision 15); a CLI run with one now has no score, the reason
+    `keys`, counted when the run is made (`key_problems`)."""
+    plan = _plan(root, kit_dir, scratch, "stub-k22")
+    records = json.loads(plan.read_text(encoding="utf-8"))["records"]
+    stray = {**records[0], "unit": "no-such-unit"}
+    made = {}
+    for name, given in (("whole", records), ("stray", [*records, stray]),
+                        ("twice", [*records, records[0]])):
+        path = _plan(root, kit_dir, scratch, f"stub-k22-{name}", records=given)
+        made[name] = runs.run(root, kit_dir, "R", scratch / "tasks", scratch / "runs-k22",
+                              reader=adapter.stub_reader(),
+                              env={"SPECFIRST_STUB_PLAN": str(path)},
+                              budget=record.kept_budget("R"), name=f"R-k22-{name}")
+    assert made["whole"].record["key_problems"] == []
+    assert runs.score_reasons(made["whole"].record) == []
+    for name, words in (("stray", "is not a decision this task asks for"),
+                        ("twice", "a second record of")):
+        assert len(made[name].record["key_problems"]) == 1
+        code, text = runs.score_reasons(made[name].record)[0]
+        assert (name, code) == (name, "keys") and words in text
+        assert runs.score(root, kit_dir, made[name].folder)[0].startswith("keys: ")
+
+
 def test_a_run_the_harness_did_not_finish_is_charged_at_its_budget(root, kit_dir, scratch,
                                                                    monkeypatch):
     """Review of read-3a, K12: before the reader of a model starts, its run
