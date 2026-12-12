@@ -666,3 +666,168 @@ left. P2-1 (pass 1's wrong index, copied into the report), P2-3 and
 P2-5 are one-line text fixes that can go in before the merge to main.
 P2-2 and P2-4 can go into their records for phmpt-2. P2-6 is the base
 session's. The merge `b69b373` and its runs are for pass 2b.
+
+## Pass 2b
+
+- Reviewer: the same independent agent as passes 1 and 2 (not a new
+  context), reading the delta `71b7efa..bac37b5`.
+- Date: 2026-12-12.
+- Commit read: `bac37b5` (the merge `b69b373` of main `c1ee7b5`, then
+  the fixes of pass 2 and the report's section on the merge). The
+  checkout stood at `bac37b5`, clean.
+- Read: `git diff 71b7efa b69b373` (the names; src/specfirst/gates.py in
+  full), `git diff b69b373 bac37b5` (the report, the state,
+  standard/BACKLOG.yaml, and this file's pass 2, added unchanged),
+  src/specfirst/reproduce.py L1106-L1115, `load` of
+  src/specfirst/compile/backlog.py, ADAE L64-L71 and ADVS L121-L128 from
+  the fetch cache by member path, and the two run logs behind the
+  report's new blocks (the chain on `b69b373`; the checks on the final
+  tree before the commit), kept outside the checkout.
+- Run: Windows git, read only; every read-only command of the report
+  again, by a script that compares each output with the report's block;
+  `pytest --collect-only` on main's four changed test files as they are
+  and as they were at `cf80a27` (the old files copied outside the
+  checkout). No gate, `make`, `specfirst reproduce`, tests/pilot or
+  tests/reproduce; no web request; the kit's gold/reference/ not opened;
+  nothing written outside this section.
+
+### 1. The merge `b69b373`
+
+- `git merge-tree --write-tree --name-only 71b7efa c1ee7b5` exits 0,
+  names no conflicted file and prints
+  `37ffc38c6c410cfd05e58aa41c02ce0ae98b5126`, which is also what
+  `git rev-parse b69b373^{tree}` prints: git's own merge, parents
+  `71b7efa` and `c1ee7b5`.
+- main's side, from the merge base `cf80a27`: 22 files (CHANGELOG.md,
+  ADR-038, docs/reader-api.md, the seven gate logs
+  docs/reports/read-3a.amend*.gate.log, read-3a's report, review and
+  state, src/specfirst/gates.py, harness/gate3a.py, outputs.py,
+  record.py, runs.py, tests/unit/test_api.py, test_harness.py,
+  test_ledger.py, test_repeats.py). Only CHANGELOG.md and gates.py are
+  changed on both sides. In gates.py main adds one hunk, four checks in
+  read-3a's gate; the branch's hunks are elsewhere (the kit's check
+  `_kit_assembles` and the gate phmpt-1). main's changes of the harness
+  and the tests name no reproduce, phmpt or kit code (0 hits). Nothing
+  of phmpt's in src/ or tests/ is touched.
+- `git rev-list --merges --first-parent 4bff4f2..bac37b5` counts seven
+  merges; the second parent of each is the main commit that the report,
+  "For the base session" and the state name. The loop over env/, r/,
+  scripts/, third_party/ and Makefile prints nothing for `b69b373`.
+
+### 2. The fixes of pass 2
+
+- P2-1: ADAE[12] at report L54, L229 and L938; ADAE[9] is left only as
+  the quote in the P2 table. Fixed.
+- P2-2: `ph.participant-checks` says "passes 1 and 2" and names
+  ADAE[1]'s condition (TRTEMFL the empty text, 2 events, a form, the
+  column pinned), as section 2 of pass 2 counted it. Fixed.
+- P2-3: report L1037-L1043 now says that pass 1 read the programs from
+  the fetch cache, and quotes rule 2 for the base session to put to the
+  owner. Fixed, with one word too wide (P2b-1).
+- P2-4: `ph.input-members` names the mapping spec. The program lines
+  agree: `mapspec=` is ADAE L70 and ADVS L127, beside `maploc=` (the
+  sponsor's project folder) at L69 and L126. Fixed.
+- P2-5: report L963-L964 "fixed in `d5973e9` (the blocks of F11 filled
+  in the commit after it)", and the state "F11, the report's blocks, in
+  `71b7efa`". Fixed.
+- The P2 table in section "Review" has one row per finding of pass 2,
+  and each row says what was done; its closing sentence says what pass 2
+  ran and found. Both hold, but for P2b-2.
+
+### 3. The report's new text, rerun
+
+All 25 read-only commands of the report print what it shows, among them
+the history `4bff4f2..b69b373`, both merge-tree lines and the loop with
+`b69b373` (35 other commands skipped: make, pytest, python, cmp and the
+holds). The Verdict's sentence on `b69b373`, the bullet on it (its list
+of files is main's side above), the subsection "The merge `b69b373`",
+"For the base session" (seven merges) and the state's new bullets say
+the same as the logs and git.
+
+### 4. The two new blocks against their logs
+
+- The block on `b69b373`: every output line is in the chain's log under
+  its own command, and every step there exits 0: `make test` 2863
+  passed, 106 deselected in 6018.30s after a wait of 82 minutes for
+  slot 2; the reproduce's class counts and PASS line; both `cmp` exit 0
+  without output (against the kept report of `ba7fa23`); lint, ASCII
+  (1764 files), lessons, release and the five unit files (147 passed in
+  258.04s); the mask test (16 passed in 2.18s); A5-adapted (1 passed, 5
+  deselected in 9.62s). The call of repo-1's and std-2c1's checks is the
+  log's call byte for byte, and the report's twelve lines are what its
+  grep keeps of the log's unfiltered output, line for line.
+- The block on the final tree: its 32 output lines are the run's output
+  line for line; the run adds only its exit lines (all 0) and a count of
+  6 checks True. The run's call of repo-1's and std-2c1's checks is the
+  first block's call byte for byte. The log names HEAD `b69b373` with
+  the four files of `bac37b5` modified; that the report then held a
+  placeholder where these outputs stand I take from the base session.
+
+### 5. The deductions
+
+- 18 tests: collected under `-m "not evidence"`, test_api 73 (71 at
+  `cf80a27`), test_harness 53 (48), test_ledger 77 (76), test_repeats 41
+  (31): 18 more, and 2845 + 18 = 2863. `71b7efa` changes only
+  docs/reports/phmpt-1.md and docs/state/phmpt.md. Holds.
+- Seven files: main adds exactly the seven gate logs and deletes none;
+  nothing else from `d5973e9` to `bac37b5` adds or deletes a file: 1757
+  + 7 = 1764 in both counts. Holds.
+- `reproduce.backlog_problems` (L1106-L1115) loads the file with
+  `backlog.load` (a YAML parse, the records that are mappings) and keeps
+  `record.get("id")` alone; an unreadable file is its only other
+  outcome. The two reasons changed are quoted strings, and the second
+  block's backlog check finds 0 problems. Holds.
+
+### 6. Markers, bytes, paths, names
+
+No non-ASCII byte and no CR in the report, the state, this file or
+standard/BACKLOG.yaml, in `bac37b5` and in the worktree. The only `@@`
+in `git show bac37b5` is pass 2's sentence that no marker is left. No
+home folder, Windows user path, e-mail address, personal name or the
+folder of the run logs in those files, in the diffs of `b69b373` and
+`bac37b5` or in their messages (git's author field aside); the report
+calls the folder of the kept copies `$KEPT`.
+
+### 7. Findings of pass 2b
+
+#### P2b-1. "the ADaM there": pass 1 read only the sponsor's ADSL in gold/reference/ (not blocking)
+
+Evidence: report L1040-L1042: "the reviewer of pass 1 read the ADaM
+there by script, printing counts only, and the programs from the fetch
+cache". Pass 1 read in the assembled kit's gold/reference/ only the
+sponsor's ADSL, for its identifier scan (DM came from the kit's
+inputs/), and every program and every other table from the fetch cache
+(section "Method"; P2-3 proposed "the sponsor's ADSL").
+Fix: "the reviewer of pass 1 read the sponsor's ADSL there by script
+(its identifier scan), printing counts only, and the programs and the
+other tables from the fetch cache".
+
+#### P2b-2. The P2 table names a section "In short" (nit, not blocking)
+
+Evidence: report L1084: "fixed in sections "In short", ...". "In short"
+is the list at L39 in section "Verdict"; no heading has that name.
+Fix: "fixed in section "Verdict" (its list "In short"), ...".
+
+Notes, no finding:
+
+- The chain on `b69b373` ran in this worktree from 02:53Z to 06:17Z, the
+  hours in which pass 2 wrote its section into this file, uncommitted.
+  "The checkout at `b69b373`" therefore held uncommitted text of docs
+  (ASCII, counts only); the light checks ran again on the final tree.
+- The first block shows the commands in another order than they ran
+  (the log: the checks before a push, repo-1's and std-2c1's call,
+  A5-adapted, the mask test); each output stands alone. Like the block
+  on `d5973e9`, it leaves out the empty line pytest prints before
+  "--- A5-adapted".
+- The rule that the gates stand when nothing of the branch's in src/ or
+  tests/ conflicts, with the full `make test` on the last merge, is the
+  base session's word; no file of the repository states it.
+
+### Verdict of pass 2b
+
+SIGNED at `bac37b5`. No finding is blocking. The merge `b69b373` is
+git's own and touches nothing of phmpt's in src/ or tests/; its runs
+are in the logs as the report shows them, and the deductions on 18
+tests, seven files and the kit's backlog check hold. P2-1 to P2-5 are
+fixed. P2b-1 and P2b-2 are one-line text fixes that can go in before
+the merge to main or with phmpt-2.

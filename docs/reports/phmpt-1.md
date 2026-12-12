@@ -796,17 +796,6 @@ $ nice -n 10 pytest tests/unit/test_release.py tests/unit/test_sources.py tests/
 ........................................................................ [ 97%]
 ...                                                                      [100%]
 147 passed in 258.04s (0:04:18)
-$ nice -n 10 pytest tests/unit/test_reproduce_mask.py -q -p no:cacheprovider
-................                                                         [100%]
-16 passed in 2.18s
-$ SPECFIRST_STRICT=1 nice -n 10 pytest tests/pilot -k A5-adapted -s -q -p no:cacheprovider
---- A5-adapted
-recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
-recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
-compared 288 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
-compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
-.
-1 passed, 5 deselected in 9.62s
 $ python -c "from pathlib import Path; from specfirst import repogate; from specfirst.compile import gate; r = Path.cwd(); [print('--', c.__module__ + '.' + c.__name__ + ':', c(r, print)) for c in (repogate.lessons_check, repogate.community_check, repogate.sources_check, repogate.tracked_check, repogate.release_check, gate.backlog_check)]" | grep -E '^-- |^lessons:|^sources:|^study data in git:|^release:|^backlog:|^standard/BACKLOG'
 lessons: 179 rows, numbered 1 to 179
 -- specfirst.repogate.lessons_check: True
@@ -820,10 +809,24 @@ release: the checkout holds: one version (0.0.0), the changelog and its decision
 standard/BACKLOG.yaml: 168 records for 33 issues; 58 open, 17 accepted, 69 done, 24 waits
 backlog: 0 problems
 -- specfirst.compile.gate.backlog_check: True
+$ SPECFIRST_STRICT=1 nice -n 10 pytest tests/pilot -k A5-adapted -s -q -p no:cacheprovider
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 288 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 9.62s
+$ nice -n 10 pytest tests/unit/test_reproduce_mask.py -q -p no:cacheprovider
+................                                                         [100%]
+16 passed in 2.18s
 ```
 
 Each `cmp` exited 0: the kit's report is the same byte for byte as on
-`ba7fa23`. `make test` counts 18 tests more than on `d5973e9`, all from
+`ba7fa23`. While these ran, the review's pass 2 and the fixes of its
+findings were written into the working tree, uncommitted (docs, and two
+reasons of standard/BACKLOG.yaml); the checks before a push and those
+that read the backlog ran again on the final tree (below). `make test` counts 18 tests more than on `d5973e9`, all from
 main's side: the branch's only commit after `d5973e9`, `71b7efa`,
 changes docs. The ASCII check and the check of study data count seven
 files more, main's.
@@ -1038,7 +1041,8 @@ need no `specfirst kit lock`. The kit's gold/reference/ is the project's
 kit layout and holds only the public release; it is not the employer
 folder that CLAUDE.md rule 2 means. The phmpt session read it (the
 programs by hand, the ADaM by script); the reviewer of pass 1 read the
-ADaM there by script, printing counts only, and the programs from the
+sponsor's ADSL there by script (its identifier scan), printing counts
+only, and the programs and the other tables from the
 fetch cache. Rule 2 says, word for word, "a folder named reference/";
 the base session puts its wording to the owner.
 
@@ -1081,7 +1085,7 @@ fix commit and this report as filled, with six findings, none blocking:
 
 | Finding | What was done |
 | --- | --- |
-| P2-1 the pinned entry of ADAE that `ours-stated` does not hold is ADAE[12], not ADAE[9] | fixed in sections "In short", "Our values" and "What the checks do not cover" |
+| P2-1 the pinned entry of ADAE that `ours-stated` does not hold is ADAE[12], not ADAE[9] | fixed in section "Verdict" (its list "In short") and sections "Our values" and "What the checks do not cover" |
 | P2-2 `ph.participant-checks` said the review counted every condition, map and pin by script; pass 1 counted part, pass 2 the rest | the record says passes 1 and 2, and names ADAE[1]'s condition (an empty text on 2 events, a form, its column pinned) |
 | P2-3 the reviewer of pass 1 read the programs from the fetch cache, not in gold/reference/ | fixed in section "Review, pass 1"; the report quotes rule 2's wording, which the base session puts to the owner |
 | P2-4 the calls of revsupp also read a mapping spec (`mapspec`, an xlsx) | `ph.input-members` names it |
@@ -1092,5 +1096,11 @@ Pass 2 reran the report's 24 commands that read the gate's log, git or
 the checkout and got the outputs shown, and found no marker left and no
 identifier of the sponsor's DM in the logs, the report, the review, the
 state or the changed files. The fixes of pass 2 and the section on the
-merge `b69b373` (section "The gate") are in the commit after the merge;
-the review's pass 2b reads them.
+merge `b69b373` (section "The gate") are in `bac37b5`. Pass 2b signed
+`bac37b5` with two findings of text, none blocking, both fixed in the
+commit after it: P2b-1, the reviewer of pass 1 read only the sponsor's
+ADSL in gold/reference/ (section "Review, pass 1"), and P2b-2, "In
+short" is a list of section "Verdict" (the table above). It also noted
+that the runs on `b69b373` had the fixes of pass 2 in the working tree,
+uncommitted; section "The merge `b69b373`" now says so, and shows the
+commands in the order they ran.

@@ -99,12 +99,13 @@ Done:
 
 - The review, pass 2, signed at `71b7efa`, six findings, none blocking:
   five of text (P2-1 to P2-5), fixed in the commit after the merge
-  `b69b373`; P2-6, SME-90's option B in docs/state/sme-review.md, is the
-  base session's.
+  `b69b373`, in `bac37b5`; P2-6, SME-90's option B in
+  docs/state/sme-review.md, is the base session's. Pass 2b signed
+  `bac37b5` (the merge and those fixes), two findings of text, none
+  blocking, fixed in the commit after it.
 
-Next: the review's pass 2b on the merge and the fixes of pass 2; then
-"ready" to the base session, which merges to main (nothing is merged to
-main by this track). The base session corrects SME-90's option B in
+Next: "ready" to the base session, which merges to main (nothing is
+merged to main by this track). The base session corrects SME-90's option B in
 docs/state/sme-review.md to the sentence of ADR-047. phmpt-2: the six
 records `ph.<slug>` of the review, the datasets the kit does not build,
 Pilot 7's second pin, `provenance.STUDY_SOURCES` once exam-1 is on main.
