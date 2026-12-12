@@ -82,11 +82,13 @@ from specfirst.gen import (
     decisions,
     display,
     documents,
+    exact,
     gold,
     person,
     pgfix,
     probes,
     reference,
+    reference_demog,
     scopes,
     sdtm,
     study,
@@ -94,6 +96,7 @@ from specfirst.gen import (
 )
 from specfirst.gen import design as designs
 from specfirst.gen.rng import Stream, seed_sha256
+from specfirst.machine import methods as machine_methods
 from specfirst.machine import registry as registries
 from specfirst.machine import runner
 from specfirst.machine.canonical import sha256_file, write_json
@@ -376,43 +379,80 @@ def _generate(root: Path, seed: str, out: Path, split: str, with_r: bool, say: O
 # ---- a kit of the scope m1 (ADR-048) ------------------------------------------------------
 
 
-def too_large(catalog: catalogs.Catalog, design: dict, seed: str,
-              vector: scopes.Vector) -> str | None:
-    """Why the hand calculation of the demographics table of a kit of m1 would refuse its
-    data, on the visible data or the twin, or None. Only a table with the tests of
-    anova_fisher meets it: an exact Fisher test above `exact.MAX_TABLES` partial tables
-    (`reference.TooLarge`; ADR-048, decision 5 and its amendment of gen-2c). Another
-    refusal is not this function's: P2 reports it as a defect of the kit."""
+# The reason a kit of m1 passes over a design for its data (kit.yaml, `designs_redrawn`).
+FISHER_WALK = "fisher_walk"
+
+
+def fisher_refusal(counts: list[list[int]]) -> str | None:
+    """Why an exact Fisher test of a table of counts cannot be summed where a kit needs
+    it, or None: the hand calculation of P2 refuses a walk of `exact.walk_size` above
+    `exact.MAX_TABLES` (ADR-048, decision 5), and the engines refuse more than
+    `FISHER_MAX_TABLES` tables with the table's margins (test.fisher.exact, statement 6;
+    the machine's own walk, which R's counts alike). Each bound is held with the count
+    and the constant of the step that refuses; a table at a bound is kept."""
+    size = exact.walk_size(counts)
+    if size > exact.MAX_TABLES:
+        return (f"the hand calculation's walk has a size of {size} partial tables, more "
+                f"than {exact.MAX_TABLES}")
+    try:
+        machine_methods.fisher_exact_p(counts)
+    except machine_methods.MethodError as error:
+        return f"the engines: {error}"
+    return None
+
+
+def fisher_walk(catalog: catalogs.Catalog, design: dict, seed: str,
+                vector: scopes.Vector) -> str | None:
+    """Why the demographics table of a kit of m1 cannot be built or checked on the data
+    of its design, or None: a table it compares with Fisher's exact test (the tests of
+    anova_fisher) that one of the two bounds refuses (`fisher_refusal`), on the visible
+    data or the twin, simulated in memory as `study.generate` simulates them, before any
+    file is written (ADR-048, decision 5 and its amendment of gen-2c)."""
     family = "tfl-demographics"
     view = scopes.view(vector, family)
-    if (view.get("tfl.tests.include") or {}).get("rule") != "anova_fisher":
+    if not scopes.included(vector, family) or \
+            (view.get("tfl.tests.include") or {}).get("rule") != "anova_fisher":
         return None
-    arms = gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))
-    for which in study.PLACES:  # as study.generate simulates them
+    arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
+            for arm in gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))]
+    for which in study.PLACES:
         people, _ = study.simulate(design, catalog, seed, which, study.VISIBLE_SHARE,
                                    scopes.view(vector, scopes.SLICE_OUTPUT), vector)
         try:
-            verify.reference_of(family, sdtm.build(design, people), view, arms, design)
-        except reference.TooLarge as error:
-            return f"{which}: {error}"
+            found = reference_demog.fisher_tables(sdtm.build(design, people), view, arms)
         except reference.CannotCalculate:
-            return None
+            return None  # P2 reports it as a defect of the kit
+        for label, counts in found:
+            why = fisher_refusal(counts)
+            if why is not None:
+                return f"{which}: {label}: {why}"
     return None
 
 
 def m1_design(catalog: catalogs.Catalog, house: houses.House, seed: str, label: str,
-              split: str, scenario: dict) -> tuple[dict, int, scopes.Vector, list[str]]:
+              split: str, scenario: dict
+              ) -> tuple[dict, int, scopes.Vector, list[tuple[int, str]]]:
     """The design of a kit of m1, how many designs were drawn before it, its vector, and
-    why each design passed over for its data was (`too_large`). Such a design is drawn
-    again as one that cannot carry the scenario is (`sample_design`), deterministically."""
-    start, passed = 0, []
+    the designs passed over for their data, each with why (`fisher_walk`). Such a design
+    is drawn again as one that cannot carry the scenario is (`sample_design`: the seeds
+    `<seed>/design-<n>`, `MAX_DESIGNS` at most), so the kit stays a function of its seed.
+    Raises KitError, before any file is written, when the draws run out."""
+    start, redrawn = 0, []
     while True:
-        design, drawn = sample_design(seed, label, split, scenario, scopes.M1, start)
+        try:
+            design, drawn = sample_design(seed, label, split, scenario, scopes.M1, start)
+        except KitError:
+            if not redrawn:
+                raise
+            raise KitError(
+                f"no design for the scenario after {MAX_DESIGNS} draws: {len(redrawn)} "
+                f"passed over for their data ({FISHER_WALK}), the last: design "
+                f"{redrawn[-1][0]}, {redrawn[-1][1]}") from None
         vector = draw_vector(catalog, house, design, seed, split, scenario["values"])
-        why = too_large(catalog, design, seed, vector)
+        why = fisher_walk(catalog, design, seed, vector)
         if why is None:
-            return design, drawn, vector, passed
-        passed.append(f"design {drawn}: {why}")
+            return design, drawn, vector, redrawn
+        redrawn.append((drawn, why))
         start = drawn + 1
 
 
@@ -546,7 +586,8 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
     label = study.catalog_label(catalog)
     scenario_number = scenario_of(seed, number)
     scenario = decisions.m1_scenario(scenario_number)
-    design, designs_drawn, vector, _ = m1_design(catalog, house, seed, label, split, scenario)
+    design, designs_drawn, vector, redrawn = m1_design(catalog, house, seed, label, split,
+                                                       scenario)
     generated = study.generate(root, design, seed, out, vector=vector)
     gold.copy_house(house, out)
     log = study.read_probes(out)
@@ -586,7 +627,11 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
         },
         "study": {"id": designs.study_id(design), "arms": len(designs.arms(design)),
                   "designs_drawn_before": designs_drawn, "domains": generated["domains"],
-                  "visible_share": generated["visible_share"]},
+                  "visible_share": generated["visible_share"],
+                  # ADR-048, the amendment of gen-2c: only a kit that passed over a design
+                  # for its data names it, so that every other kit keeps its bytes.
+                  **({"designs_redrawn": [{"design": number, "reason": FISHER_WALK}
+                                          for number, _ in redrawn]} if redrawn else {})},
         "units": list(units),
         "datasets": list(gold.M1_DATASETS),
         "outputs": [{"unit": family, "id": outputs[family]} for family in units

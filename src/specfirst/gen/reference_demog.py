@@ -201,7 +201,7 @@ def fisher_p(table: list[list[int]], label: str) -> float | None:
     try:
         return exact.fisher_p(table)
     except exact.TableTooLarge as error:
-        raise reference.TooLarge(f"{label}: {error}") from error
+        raise CannotCalculate(f"{label}: {error}") from error
 
 
 def pvalue_text(p: float | None, values: Values) -> str:
@@ -357,12 +357,27 @@ def _continuous(name: str, of: dict[str, object], members, groups, values: Value
     return rows
 
 
-def _categorical(name: str, of: dict[str, object], members, groups, sizes,
-                 values: Values, tests: str | None) -> list[tuple[str, list[str]]]:
+def _counts(of: dict[str, object], members, groups) -> tuple[list, list[list[int]]]:
+    """The categories of a categorical row and the subjects of each in each column."""
     # READING: the categories are those a member of the table has (a subject of the
     # analysis set in a column), A to Z by the code points of the text, as the
     # machine's data-driven grouping lists its groups.
     categories = sorted({of[person.usubjid] for person, _ in members} - {None})
+    return categories, [[sum(1 for person, group in members
+                             if group in pool and of[person.usubjid] == category)
+                         for _, pool in groups] for category in categories]
+
+
+def _treatment_columns(counts: list[list[int]], groups) -> list[list[int]]:
+    """The counts of the treatment columns, the Total column left out: the table a test
+    compares."""
+    treatment = [n for n, (label, _) in enumerate(groups) if label != reference.TOTAL_LABEL]
+    return [[row[n] for n in treatment] for row in counts]
+
+
+def _categorical(name: str, of: dict[str, object], members, groups, sizes,
+                 values: Values, tests: str | None) -> list[tuple[str, list[str]]]:
+    categories, counts = _counts(of, members, groups)
     denominator = values["tfl.denominator"]["rule"]
     if denominator == "analysis_set_per_column":
         totals = list(sizes)
@@ -372,20 +387,49 @@ def _categorical(name: str, of: dict[str, object], members, groups, sizes,
                   for _, pool in groups]
     else:
         raise CannotCalculate(f"tfl.denominator: {denominator}")
-    counts = [[sum(1 for person, group in members
-                   if group in pool and of[person.usubjid] == category)
-               for _, pool in groups] for category in categories]
     rows = [(category, [reference.cell_text(count, total, values)
                         for count, total in zip(row, totals, strict=True)])
             for category, row in zip(categories, counts, strict=True)]
     if tests is not None and rows:
-        treatment = [n for n, (label, _) in enumerate(groups) if label != reference.TOTAL_LABEL]
-        table_ = [[row[n] for n in treatment] for row in counts]
+        table_ = _treatment_columns(counts, groups)
         p = pvalue_text(chisq_p(table_) if tests == "anova_chisq"
                         else fisher_p(table_, LABELS[name]), values)
         rows = [(label, [*texts, p if place == 0 else ""])
                 for place, (label, texts) in enumerate(rows)]
     return rows
+
+
+def _subjects(tables: Tables, values: Values, arms: list[reference.Arm]):
+    """The members of the table's columns, the columns, their sizes, and the
+    characteristics of each member (`subject_values`)."""
+    members, groups, sizes = reference.columns(tables, values, arms)
+    demography = {row["USUBJID"]: row for row in tables["DM"]}
+    vitals: dict[str, list[dict]] = {}
+    for row in tables.get("VS", []):
+        vitals.setdefault(row["USUBJID"], []).append(row)
+    characteristics = {person.usubjid: subject_values(
+        demography[person.usubjid], vitals.get(person.usubjid, []), values, person)
+        for person, _ in members}
+    return members, groups, sizes, characteristics
+
+
+def fisher_tables(tables: Tables, values: Values, arms: list[reference.Arm]
+                  ) -> list[tuple[str, list[list[int]]]]:
+    """The tables of counts the demographics table compares with Fisher's exact test, by
+    the label of their row, as `table` forms them; none when the study does not plan the
+    table or it shows no test of anova_fisher. The kit writer holds them to the bounds of
+    the exact sum (`kits.fisher_walk`; ADR-048, the amendment of gen-2c)."""
+    if values["tfl.output.include"]["rule"] == "not_included" or \
+            values["tfl.tests.include"]["rule"] != "anova_fisher":
+        return []
+    members, groups, _, characteristics = _subjects(tables, values, arms)
+    found = []
+    for name in values["tfl.demog.rows"]["rows"]:
+        if name in LABELS and name not in CONTINUOUS:
+            of = {subject: values_of[name] for subject, values_of in characteristics.items()}
+            found.append((LABELS[name], _treatment_columns(_counts(of, members, groups)[1],
+                                                           groups)))
+    return found
 
 
 def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | None:
@@ -399,14 +443,7 @@ def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | 
     tests = values["tfl.tests.include"]["rule"]
     if tests not in ("none", "anova_chisq", "anova_fisher"):
         raise CannotCalculate(f"tfl.tests.include: {tests}")
-    members, groups, sizes = reference.columns(tables, values, arms)
-    demography = {row["USUBJID"]: row for row in tables["DM"]}
-    vitals: dict[str, list[dict]] = {}
-    for row in tables.get("VS", []):
-        vitals.setdefault(row["USUBJID"], []).append(row)
-    characteristics = {person.usubjid: subject_values(
-        demography[person.usubjid], vitals.get(person.usubjid, []), values, person)
-        for person, _ in members}
+    members, groups, sizes, characteristics = _subjects(tables, values, arms)
     rows: list[tuple[str, list[str]]] = []
     for name in shown_rows["rows"]:
         if name not in LABELS:
