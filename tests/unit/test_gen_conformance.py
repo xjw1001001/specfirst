@@ -80,16 +80,35 @@ def test_every_source_is_of_a_known_kind():
             assert place == dataset.lower()
 
 
-def test_a_public_source_names_its_pinned_tag_and_none_is_judged(root):
+def test_a_public_source_names_its_pinned_tag_and_one_column_is_judged(root):
     pinned = [line for line in (root / "third_party" / "SOURCES.md").read_text().splitlines()
               if line.startswith("| pharmaverseadam |")]
     assert len(pinned) == 1 and f"Tag {conformance.PUBLIC_ADAM_TAG}." in pinned[0]
-    # Every column left in the layer conformance has a public source (SME-93 judges none).
-    assert {kind for kind, _ in conformance.COLUMNS.values()} == {conformance.PUBLIC_ADAM}
+    # Every column left in the layer conformance has a public source but ADVS.AVALU, which
+    # pharmaverseadam's advs has not: judged as the unit of an analysis value, the class
+    # decision 6 names, under SME-93 (the third writing of the m1 kits of gen-2c).
+    judged = sorted(column for column, (kind, _) in conformance.COLUMNS.items()
+                    if kind == conformance.ADAMIG)
+    assert judged == [("ADVS", "AVALU")]
+    assert {kind for kind, _ in conformance.COLUMNS.values()} == {conformance.PUBLIC_ADAM,
+                                                                  conformance.ADAMIG}
     assert conformance.SME == "SME-93"
     lines = conformance.listing()
-    assert len(lines) == len(conformance.COLUMNS) == 14
+    assert len(lines) == len(conformance.COLUMNS) == 19
     assert "ADAE.AETERM: pharmaverseadam v1.4.0, dataset adae" in lines
+    assert "ADVS.DTYPE: pharmaverseadam v1.4.0, dataset advs" in lines
+    assert "ADVS.AVALU: ADaMIG v1.3 / OCCDS v1.1, judged: the unit of an analysis value " \
+        "(SME-93)" in lines
+
+
+def test_the_columns_of_advs_that_kit_10_of_gen_2c_left_unused_are_named():
+    """Kit 10 of the seed gen-2c (no end-of-treatment record, protocol windows) was not
+    written: P3 found ADVS.ASEQ, AVALU, DTYPE, PARAM and VISITNUM in the layer conformance
+    and off the list (the third writing of the m1 kits)."""
+    columns = {"ADVS": ["ASEQ", "AVALU", "DTYPE", "PARAM", "VISITNUM", "USUBJID"]}
+    assert conformance.orphans(columns, [], set()) == ["adam:ADVS.USUBJID"]
+    assert conformance.orphans(columns, [], set(), named={}) == [
+        f"adam:ADVS.{name}" for name in sorted(columns["ADVS"])]
 
 
 def test_a_conformance_column_left_off_the_list_fails_and_a_decided_one_passes():

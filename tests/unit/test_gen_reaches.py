@@ -87,3 +87,50 @@ def test_every_table_limits_the_order_of_its_columns_as_the_summary_does():
                                    {"placebo_first": True}), family
         assert reaches.claimed(family, "tfl.columns.arms", one_column,
                                {"placebo_first": False}), family
+
+
+# The rows of the amendment of gen-2c (the third writing of the m1 kits): the treatment
+# end, the end-of-study record and the origin of the study day reach the vital signs table
+# only as these rows say (ADVS of open-default@3: _EOTCAND, ADY).
+_ON_TREATMENT = {"bds.eot.record": {"rule": "last_on_treatment_value"}}
+
+
+@pytest.mark.parametrize("eot, visits, claimed", [
+    ("last_on_treatment_value", ("Week 2", EOT), True),
+    ("last_on_treatment_value", ("Week 2",), False),
+    ("last_analysis_visit", ("Week 2", EOT), False),
+    ("none", ("Week 2", EOT), False),
+])
+def test_the_treatment_end_is_read_by_the_last_value_on_treatment_only(eot, visits, claimed):
+    values = {"bds.eot.record": {"rule": eot}, **_scope(*visits)}
+    assert reaches.claimed("tfl-vitals-by-visit", "trt.end.source", values, {}) is claimed
+
+
+@pytest.mark.parametrize("end, eot, visits, claimed", [
+    ("ds_date_when_ex_missing", "last_on_treatment_value", ("Week 2", EOT), True),
+    ("ds_date_when_ex_missing", "last_on_treatment_value", ("Week 2",), False),
+    ("ds_date_when_ex_missing", "last_analysis_visit", ("Week 2", EOT), False),
+    ("last_ex_end_date", "last_on_treatment_value", ("Week 2", EOT), False),
+    ("last_ex_record_end_else_disposition", "last_on_treatment_value", ("Week 2", EOT),
+     False),
+])
+def test_the_end_of_study_record_is_read_through_the_treatment_end_only(end, eot, visits,
+                                                                        claimed):
+    values = {"trt.end.source": {"rule": end}, "bds.eot.record": {"rule": eot},
+              **_scope(*visits)}
+    assert reaches.claimed("tfl-vitals-by-visit", "disp.status.record", values, {}) is claimed
+
+
+@pytest.mark.parametrize("window, tiebreak, claimed", [
+    ("nominal_visit", "last_record", False),
+    ("nominal_visit", "closest_then_earlier", True),
+    ("nominal_visit", "closest_then_later", True),
+    ("protocol_windows", "last_record", True),
+    ("midpoint_windows", "last_record", True),
+])
+def test_the_origin_of_the_study_day_is_read_by_windows_and_by_distances(window, tiebreak,
+                                                                         claimed):
+    values = {"bds.window.table": {"rule": window}, "bds.window.tiebreak": {"rule": tiebreak},
+              **_scope("Week 2", EOT)}
+    assert reaches.claimed("tfl-vitals-by-visit", "date.studyday.origin", values,
+                           {}) is claimed

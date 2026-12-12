@@ -321,7 +321,8 @@ def _unreachable(entry_id, view):
 
 
 def test_every_probe_of_the_family_has_a_recipe_and_a_check(catalog, studies):
-    assert sorted(plant_vitals.RECIPES) == sorted(PROBES)
+    # A key with "@" is the part of a probe of the slice (test_gen_vitals_parts.py).
+    assert sorted(p for p in plant_vitals.RECIPES if "@" not in p) == sorted(PROBES)
     assert sorted(plant_vitals.FINDERS) == sorted({**plant_vitals.RECIPES, **plant_vitals.LATE})
     for design, _, _, _ in studies.values():
         listed = set(probes.needed(catalog, design, UNITS))
