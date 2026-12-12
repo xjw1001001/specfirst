@@ -530,6 +530,32 @@ between `36c343a` and `b911b6d` is main's (catalog-4a, read-3a, ops-1's
 four slots, score-parts), with the hand-resolved standard/versions.yaml
 and standard/BACKLOG.yaml of the merge `161bc0e`.
 
+## The merge of main 7d59929
+
+Main moved on to `7d59929` (read-3a's second amendment, ADR-038: the
+harness, specfirst.resources, the gate read-3a's checks) and was merged
+as `ee29dc4`, on `d0a5c61` (this report with the gates of `b911b6d`).
+Only docs/lessons.md conflicted: main's lessons 180 to 182 first, then
+this work's renumbered 183 to 197 ("Lesson numbers"); CHANGELOG.md,
+src/specfirst/gates.py and standard/BACKLOG.yaml merged without
+conflict, main's lines added to this work's. Main changed nothing under
+kits/, src/specfirst/machine/, standard/accepted@1/ or tests/defects/,
+nor src/specfirst/cli.py or src/specfirst/kit.py (`git diff --stat
+377713d 7d59929 -- ...` is empty), so the pins and the planted defects
+stand as above. On `ee29dc4` (2026-12-12):
+
+- `python -m specfirst.lessons --against origin/main`: `197 rows,
+  numbered 1 to 197, and none of the new ones is on origin/main`;
+  `python -m specfirst.release check`: exit 0.
+- Under a slot of the heavy lock (`python -m specfirst.resources hold
+  refcheck-make-test`; 10:30:01Z to 12:16:53Z): `make test` `3144
+  passed, 99 deselected in 5892.34s`; `make lint` `All checks passed!`;
+  `make ascii` `1774 files checked, 0 with non-ASCII bytes`.
+
+The merge has no hand-written resolution of code (the comments of
+src/specfirst/machine/accepted.py name the new lesson numbers), so the
+six gates of `b911b6d` were not run again.
+
 ## The gates
 
 `scripts/clean_clone_gate.sh <wp> "" <commit>`: each gate on a fresh full

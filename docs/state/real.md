@@ -145,8 +145,11 @@ viewer, the 30 CSR tables (PLAN.md section 13.3).
   exited 0 on clean clones of `36c343a` (2026-12-10 and 2026-12-11);
   std-2a, std-2b, std-2d, read-2a, std-2c1 and catalog-2a on clean clones
   of `b911b6d`, the merge of main `377713d` with its test and F38
-  (2026-12-11 and 2026-12-12), whose code passed `make test` (3096 passed), `make lint`
-  and `make ascii`; `specfirst kit lock` was not needed after the merge.
+  (2026-12-11 and 2026-12-12), whose code passed `make test` (3096
+  passed), `make lint` and `make ascii`; `specfirst kit lock` was not
+  needed after the merge. Main `7d59929` (read-3a) merged as `ee29dc4`,
+  lessons renumbered 183 to 197: `make test` (3144 passed), `make lint`
+  and `make ascii` on it.
   Evidence: docs/reports/issue-43.md and issue-39.md (commands and
   output; the gate logs stay in build/gates/<wp>/clone/). Review:
   docs/reports/issue-43.review.md (passes 1 to 6 NOT SIGNED, their
