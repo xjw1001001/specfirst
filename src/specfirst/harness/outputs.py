@@ -207,6 +207,19 @@ def task_documents(task_dir: Path) -> Documents:
                       for doc, path in tasks.DOCUMENTS.items() if (task_dir / path).is_file()})
 
 
+def records_read(path: Path) -> int | None:
+    """How many lines of an output file are JSON objects (blank lines aside): what the
+    scorer reads back of it (`read`); None when the file is missing or not UTF-8 (review
+    of read-3a, K11; ADR-038, amendment of K11 to K14)."""
+    if not path.is_file():
+        return None
+    try:
+        path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return len(_lines(path, path.name, []))
+
+
 def read(out_dir: Path, name: str) -> list[dict]:
     """The records of an output file (an empty list when it is missing)."""
     found: list[str] = []
