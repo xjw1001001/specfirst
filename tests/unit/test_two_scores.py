@@ -204,6 +204,29 @@ def test_at_stage_t_gold_takes_the_reach_of_the_build_its_adam_came_from(chain):
                    for note in grid["footnotes"])
 
 
+def test_at_stage_t_gold_keeps_the_edges_and_the_reach_of_its_stage_c_build(chain):
+    """`scorer.staged` after the merge of read-1e (ADR-046) and catalog-4b (ADR-030): at
+    stage T gold of record version 2 is built again on the ADaM of its stage-C build, a
+    build with no graph, no `derives_from` edges and no working columns. The build it
+    returns holds the stage-C gold's edges and working columns, which the layers and the
+    path read (read-1e's line), and its reach and stamp, which the two scores read
+    (catalog-4b's line); either line alone leaves the other out."""
+    from specfirst.score import scorer
+
+    machine, through = chain[0], "trt.start.source"
+    case = hand.case(machine.catalog, machine.house)
+    case = replace(case, gold=reviewed(case.gold, (through,)))
+    _, at_c = scorer.staged(machine, case, "visible")
+    _, at_t = scorer.staged(machine, replace(case, stage="T"), "visible")
+    assert at_c.reviewed and at_t.reviewed and "/visible/T/" in at_t.data
+    assert at_c.edges and at_c.through
+    assert at_t.edges == at_c.edges and at_t.through == at_c.through
+    key = next(key for key in at_c.reached if key[1] == through)
+    assert at_c.reached[key] and at_t.reached == at_c.reached
+    assert all(unconfirmed.stamp([through]) in grid["footnotes"]
+               for grid in at_t.grids.values())
+
+
 def test_a_rule_reaches_the_cells_of_what_reads_its_columns(chain, builds):
     """Review G5: a provisional rule that governs a column an analysis reads reaches its
     cells; a rule that names no column reaches every cell."""
