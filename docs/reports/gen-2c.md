@@ -151,7 +151,9 @@ gen-3b lands first, changes the documents of every kit and bumps the
 GENERATOR to `gen-1b.1`. Once it is on main and merged here, the compare
 runs again against that main; the slice kits of the branch must equal
 main's byte for byte, and then no second remake of read-2a's dry run is
-needed for gen-1b. (to come)
+needed for gen-1b. Not run: gen-3b is not on main at the time of this
+report. The compare is a step of the merge of gen-3b into the branch
+(docs/state/gen.md).
 
 ## The m1 kit: two defects of the first build
 
@@ -336,9 +338,39 @@ M tfl.ae.socpt.sort@tfl-ae-soc-pt read ['tfl-ae-soc-pt'] separated applicable pa
 
 ### The count of decisions P4 checked, by kit
 
-(to come with the gate gen-2c: for each of the ten kits, the decisions with
-a value, the decisions P4 checked, those an output reads, separated,
-applicable, and the builds)
+From the matrices of the ten kits of the sixth writing (`3a185c5`, below;
+scratch `k12/p4count.py`, which reads `gold/identifiability.json` and
+`gold/decisions.jsonl` of each kit): the decisions with a value, those P4
+checked, those an output reads, separated, applicable, the builds, the
+pairs and the pairs claimed, and the decisions an output reads only
+through what another value sets (decision 3 of the amendment, below):
+
+```text
+$ python p4count.py k12/kits/kit-1 ... kit-10
+kit | with a value | P4 checked | read | separated | applicable | builds | pairs | claimed | read through a variant
+kit-1 | 63 | 63 | 60 | 58 | 58 | 155 | 128 | 119 | -
+kit-2 | 63 | 63 | 61 | 59 | 59 | 154 | 125 | 119 | -
+kit-3 | 62 | 62 | 59 | 56 | 56 | 148 | 116 | 110 | -
+kit-4 | 63 | 63 | 59 | 56 | 56 | 152 | 122 | 116 | -
+kit-5 | 63 | 63 | 58 | 53 | 53 | 152 | 122 | 100 | -
+kit-6 | 62 | 62 | 58 | 56 | 56 | 149 | 119 | 111 | -
+kit-7 | 62 | 62 | 43 | 43 | 42 | 149 | 119 | 78 | -
+kit-8 | 63 | 63 | 62 | 62 | 62 | 155 | 128 | 127 | -
+kit-9 | 63 | 63 | 59 | 58 | 58 | 154 | 125 | 118 | -
+kit-10 | 63 | 63 | 61 | 61 | 61 | 154 | 125 | 123 | bds.eot.record@mod-bds-visits: tfl-vitals-by-visit
+```
+
+P4 checks every decision with a value in every kit. Kit 7 reads the
+fewest (43) and claims the fewest pairs (78 of 119): it leaves out the
+vital signs table (`tfl.output.include` of that table `not_included`:
+three outputs, 165 files), so no output reads the decisions of the visits
+module or of that table, and its demographics table has no tests
+(`tfl.tests.include` `none`), so none reads `tfl.pvalue.format`. Its one
+decision separated and not applicable is `bds.timepoint.handling`: no
+output reads it, and its other value `one_per_visit` is refused on the
+twin (`one-time-point-per-parameter-and-visit`), a pair P4 counts as
+separated. The gate gen-2c, on the merge of gen-3b, gives the matrix
+again.
 
 ## What reads one output refuses a kit of m1 (base, 2026-12-11)
 
@@ -1091,6 +1123,830 @@ slice's `GENERATOR` stays `read-2b.1`. count.records changes the slice
 kits' `registry_sha256` only, under `pins`, which the binding of
 read-2a's kept dry run leaves unbound (`binding.UNBOUND`).
 
+## The third writing of the m1 kits (2026-12-12) and what stopped it
+
+The ten kits of the seed gen-2c in two trees of `98dbab2` (the three
+parts of the amendment and GENERATOR_M1 `gen-2c.1`), each with the
+stand-in for gen-3b's `documents.home_of`: B as it is, A without the
+redraw of a design over Fisher's bound (to show what the redraw changes),
+under `python -m specfirst.resources hold gen-kits7`, in
+/root/gen-rest/k7. Kits 4 and 7 are written in both trees, byte for byte
+the same (177 and 165 files, 0 differ); the redraw changes no written
+kit. From the scratch script `facts.py` on tree B:
+
+```text
+kit 4: written; study SFMHUW6F; generator gen-2c.1; designs_drawn_before 2; redrawn []
+  tfl.ae.socpt.counts ['subjects']; P4: 63 decisions, 56 separated, 0 applicable and unseparated; pairs 122, not computed 2 {'test.fisher.exact': 2}, decisions ['tfl.tests.include@tfl-demographics']
+  P2 cells at an exact half {'visible': {}, 'twin': {}}; P4 variants at a half 2
+kit 7: written; study SFTUQZ4N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+  tfl.ae.socpt.counts ['subjects']; P4: 62 decisions, 43 separated, 0 applicable and unseparated; pairs 119, not computed 2 {'test.fisher.exact': 2}, decisions ['tfl.tests.include@tfl-demographics']
+  P2 cells at an exact half {'visible': {}, 'twin': {}}; P4 variants at a half 0
+```
+
+(2) and the half rule work as approved: in each written kit P4 counts
+two variants of `tfl.tests.include` apart as not computed (Fisher's
+bound), and kit 4's P4 met two variants at an exact half. The other
+eight kits are not written, for four causes:
+
+```text
+kit   tree B (98dbab2)
+1     SFEF69JK: date.studyday.origin unseparated in tfl-vitals-by-visit (dm_rfstdtc, treatment_start)
+2     SFS3W4WL: demo.race.pooling claimed, and no value the engines computed separates it (not_pooled not computed: test.fisher.exact)
+3     SFCE5TJ7: Out_AESOCPT.shell.json: the mock shell has other cells than the grid (visible and twin)
+5     SFQVKN6N: trt.end.source (4 pairs) and date.studyday.origin unseparated in tfl-vitals-by-visit
+6     SFSDBH3W: as kit 3
+8     SFKGCYF5: trt.end.source (2 pairs: ds_date_when_ex_missing with last_ex_end_date, last_ex_record_end) and disp.status.record unseparated in tfl-vitals-by-visit
+9     SFNY62S2: as kit 3
+10    SF4B2JJ2: as kit 3, and P3: ADVS.ASEQ, AVALU, DTYPE, PARAM, VISITNUM unused (visible and twin)
+```
+
+Tree A refuses kit 2 with the raw MethodError of the kit's own vector;
+tree B passes over that design and refuses the next by rule (2). Kit
+10's full list and kits 5 and 8 in full come from a second run in
+process (`full.py`, under `hold gen-kits8`), whose last lines are these:
+
+```text
+kit 10: study SF4B2JJ2: 12 defects: visible: Out_AESOCPT.shell.json: the mock shell has other cells than the grid; visible: P3: adam:ADVS.ASEQ: an ADaM column in the layer conformance of SME-85 (no analysis reads it, no decision reaches it, nothing used is made from it) that the conformance list does not name; visible: P3: adam:ADVS.AVALU: ...; visible: P3: adam:ADVS.DTYPE: ...; visible: P3: adam:ADVS.PARAM: ...; visible: P3: adam:ADVS.VISITNUM: ...
+kit 1: study SFEF69JK: the twin does not separate 1 pairs of alternatives that an output reads and that no other decision makes equal: date.studyday.origin@mod-treatment: dm_rfstdtc and treatment_start can differ in tfl-vitals-by-visit under these decisions; the two builds on the twin give the same outputs there (decisions: date.studyday.origin@mod-treatment)
+kit 5: study SFQVKN6N: the twin does not separate 5 pairs ...: trt.end.source@mod-treatment: last_ex_record_end_else_disposition and last_ex_end_date ...; ... and last_ex_start_date ...; ... and ds_date_when_ex_missing ...; ... and last_ex_record_end ...; date.studyday.origin@mod-treatment: treatment_start and dm_rfstdtc ...
+kit 8: study SFKGCYF5: the twin does not separate 3 pairs ...: trt.end.source@mod-treatment: ds_date_when_ex_missing and last_ex_end_date ...; ... and last_ex_record_end ...; disp.status.record@mod-populations: disposition_event and disposition_event_by_subcategory ...
+```
+
+(The twin repeats kit 10's six defects; "..." stands for the same text.)
+The slice kits of gen-2a in tree B against main `cf80a27`: 1326 files
+each, 10 differ, each a kit.yaml; kit 4's diff is line 19,
+`registry_sha256` (`6e0b3af7...` to `c803841e...`). The fourth writing
+shows the line of all ten.
+
+### The shell check under subjects_and_events (f53a7e8 plants, ce7fa8a the fix)
+
+Under `tfl.ae.socpt.counts` `subjects_and_events` (kits 3, 6 and 9) a row
+of a level names the ARD rows of two analyses, the subjects and the
+events of the level (`An_AESOCPT_Soc`, `An_AESOCPT_Soc_Events`); the
+check held a level's row to one analysis and found "other cells". The
+plants, in tests/unit/test_gen_shells.py, before the fix:
+
+```text
+$ python -m pytest -q tests/unit/test_gen_shells.py
+FAILED tests/unit/test_gen_shells.py::test_the_rows_of_a_level_with_its_events_pass
+1 failed, 11 passed
+```
+
+After `ce7fa8a` (`verify._level_of` gives the sorted analyses of such a
+row; the rows of one placeholder are those of the same analyses): 12
+passed, ruff clean. Three planted check bodies, each the fix undone in
+one way, fail the tests they should (scratch `sh/plant_*.py`): one
+analysis per row fails the pass test; the first analysis only fails
+`events_of_no_value`; the first analysis by place fails
+`events_on_one_row_only` and `events_of_the_other_level`.
+
+### Kit 10: five columns of ADVS for conformance
+
+A kit without an end-of-treatment record (kit 10: `bds.eot.record` none)
+leaves ADVS.ASEQ, AVALU, DTYPE, PARAM and VISITNUM in the layer
+conformance. `conformance.COLUMNS` names them under decision 6's kinds:
+four stand in pharmaverseadam's advs; AVALU does not, and is judged as
+the unit of an analysis value (the class decision 6 names), under SME-93.
+The R check on the fetch cache (scratch `k9/pva4.R`):
+
+```text
+$ git -C $SPECFIRST_CACHE/pharmaverseadam rev-parse HEAD
+c7d3881173b01504286cf6784622420401ddaa41
+$ Rscript --vanilla pva4.R
+ADVS ASEQ present, 65032 of 65032 rows with a value
+ADVS AVALU ABSENT
+ADVS DTYPE present, 23084 of 65032 rows with a value
+ADVS PARAM present, 65032 of 65032 rows with a value
+ADVS VISITNUM present, 44972 of 65032 rows with a value
+datasets of pharmaverseadam with AVALU:
+  adab : AVALU, 340 of 6430 rows with a value; PARAM TRUE
+  adapet_neuro : AVALU, 34 of 83 rows with a value; PARAM TRUE
+  adbcva_ophtha : AVALU, 7672 of 7672 rows with a value; PARAM TRUE
+  adis_vaccine : AVALU, 56 of 64 rows with a value; PARAM TRUE
+  adoe_ophtha : AVALU, 11420 of 19136 rows with a value; PARAM TRUE
+  adpc : AVALU, 4479 of 4479 rows with a value; PARAM TRUE
+  adpp : AVALU, 2688 of 2688 rows with a value; PARAM FALSE
+  adppk : AVALU, 3024 of 3522 rows with a value; PARAM TRUE
+```
+
+So the house's AVALU (issue #17) stands in eight public BDS datasets,
+not in their vital signs; SME-93 gets its first judged row. The plants
+first (tests/unit/test_gen_conformance.py: the list of 19 with one judged
+column; kit 10's five columns off the list are orphans): 2 failed, 9
+passed; after: 11 passed, ruff clean.
+
+### Three rows of REACHES_M1 for the vital signs table
+
+The table read `trt.end.source`, `disp.status.record` and
+`date.studyday.origin` with no row, so they were claimed always. What
+ADVS of open-default@3 reads of them:
+
+- the treatment end date only in `_EOTCAND` ("ADT <= TRTEDT"), the
+  candidates of `bds.eot.record` `last_on_treatment_value`, whose record
+  stands in the visit End of Treatment only;
+- the end-of-study record only as the treatment end date
+  `ds_date_when_ex_missing` gives a subject without an exposure end date;
+- the study day (ADY) only in the windows of `bds.window.table` and in
+  `_AWDIFF`, the distance the closest rules of `bds.window.tiebreak` sort
+  by; under `nominal_visit` a record takes its visit, and `last_record`
+  keeps the latest by date.
+
+The rows (kind (a), per recommendation, pending SME review, SME-98):
+`trt.end.source` when End of Treatment is shown and the record is the
+last value on treatment; `disp.status.record` when, besides, the
+treatment end is `ds_date_when_ex_missing`; `date.studyday.origin` unless
+nominal visits and `last_record`. Kit 5 (End of Treatment not shown)
+then claims neither treatment end nor end-of-study record. Plants first
+(tests/unit/test_gen_reaches.py, vectors made by hand): 8 failed, 17
+passed; after: 25 passed, ruff clean.
+
+### The parts of three probes for the vital signs table
+
+Where a row claims them, the twin carries no subject that separates them
+in this table: the slice's probes are built around the adverse event
+tables. Three parts, keys "<probe>@tfl-vitals-by-visit" of
+`plant_vitals.RECIPES`, planted where the probe is and only where the
+row claims the decision; each adds subjects who complete the study
+without adverse events (docstrings of `plant_vitals._origin`,
+`_treatment_end`, `_end_of_study`):
+
+- `reference_start_before_first_dose`: one subject, DM.RFSTDTC two days
+  before the first dose; two records of SYSBP at a treatment visit the
+  table shows, the later higher. Under a closest rule two days before
+  the target day and a day after it (each origin keeps another); under
+  `last_record` on the target day and the last day of the window (the
+  later leaves the window under dm_rfstdtc).
+- `no_exposure_end_date`: two subjects, the value at the last treatment
+  visit above the visit before, the follow-up value above that. One has
+  no exposure end date and one disposition event, of the kind the kit's
+  end-of-study record takes, on the date of the last treatment visit;
+  the other (an active arm) an exposure record of dose zero from the last
+  treatment visit. Every two of the five sources give one of them
+  another value in the cell End of Treatment; the second's steps are
+  twice the first's, so the two do not cancel in one column.
+- `two_disposition_events`: two subjects without an exposure end date,
+  the follow-up value above that of the last treatment visit: one with a
+  treatment-level disposition event on the date of the last treatment
+  visit and a study-level one at the end of the study, the other with the
+  treatment-level one only, still in the study. Every two values of the
+  decision give one of them another value.
+
+Per recommendation, pending SME review (SME-98's premises, taken with
+the slice's recipes): a subject still in the study after a
+treatment-level disposition event; where the end-of-study record is the
+study record, a study-level event at the last treatment visit with the
+follow-up visit after it.
+
+The plants, tests/unit/test_gen_vitals_parts.py on the twins of kits 1, 5
+and 8 of gen-2c (each part planted where its row claims it and only
+there; found again; each pair of alternatives separated in a column, by
+a calculation by hand of the templates; seven planted defects, each part
+undone in the data, missed by its check). Before, in a copy of HEAD with
+the new test file:
+
+```text
+$ cd <copy of HEAD>; python -m pytest -q tests/unit/test_gen_vitals_parts.py
+FAILED tests/unit/test_gen_vitals_parts.py::test_every_part_has_a_recipe_and_a_check
+FAILED tests/unit/test_gen_vitals_parts.py::test_a_part_is_planted_where_the_table_can_show_its_decision_and_only_there
+FAILED tests/unit/test_gen_vitals_parts.py::test_the_two_origins_keep_different_values_at_the_planted_visit
+FAILED tests/unit/test_gen_vitals_parts.py::test_every_two_sources_of_the_treatment_end_differ_in_a_column
+FAILED tests/unit/test_gen_vitals_parts.py::test_every_two_end_of_study_records_differ_in_a_column
+5 failed, 8 passed in 20.15s
+```
+
+(The eight that pass find nothing to check: no part is planted.) After:
+13 passed in 25.94s, the seven planted defects each missed; ruff clean.
+
+The related suites (19 files, under `python -m specfirst.resources hold
+gen-rel3`) found two failures the parts bring out:
+
+```text
+FAILED tests/unit/test_gen_reference_vitals.py::test_every_pair_a_probe_separates_gives_two_tables
+FAILED tests/unit/test_gen_plant_demog.py::test_the_weight_probe_is_the_heaviest_subject_under_both_records
+2 failed, 323 passed in 2048.71s (0:34:08)
+```
+
+- The first counted every key of `plant_vitals.RECIPES` in each log
+  (`assert 12 == 14`); a part is planted only where its row claims the
+  decision, so the test now holds the probes of the table and leaves the
+  parts to tests/unit/test_gen_vitals_parts.py.
+- The second is a defect of the planting that the parts bring out: in
+  gen-1b-5 a subject of `term_at_display_threshold` (one of the slice's
+  count probes, planted after plant_vitals; it sizes columns the parts
+  have grown, so it adds one subject more) has a weight of 121.9 kg, above
+  the 116.2 kg at screening of the subject of
+  `weight_at_screening_and_day_1`, which must be the heaviest. No subject
+  added after the weight probe had its weight held. The fix,
+  `plant_demog._Lighter`: once the weight probe is planted, every subject a
+  later recipe adds (`probes.Planter.on_fresh`) has its weights moved down
+  by as much, the largest at most 3 kg below the probe's screening weight
+  (the margin `_weight_cap` keeps for the recipes of the body mass index),
+  and its collected body mass index derived again. No such recipe reads a
+  weight. The failing test is its plant.
+
+```text
+$ ruff check src/specfirst/gen/plant_demog.py tests/unit/test_gen_reference_vitals.py
+All checks passed!
+$ python -m pytest -q tests/unit/test_gen_plant_demog.py tests/unit/test_gen_reference_vitals.py
+44 passed in 121.74s (0:02:01)
+```
+
+### Kit 2: a decision whose every other value is refused (base, 2026-12-12)
+
+Kit 2's second design passes its own vector, and rule (2) leaves it
+unfit: `demo.race.pooling` has two values, and the other, `not_pooled`,
+gives a race table over a bound, so no computed variant separates the
+decision. Base's answer (for the owner, 2026-12-12; option (a),
+narrowed): draw the design again only when refusals leave P4 nothing to
+compute. A decision with one refused value and another computed (kits
+4 and 7: `tfl.tests.include`, whose anova_fisher is refused and
+anova_chisq or none computed) stays with rule (2).
+
+The change (`kits.fisher_variants`, `kits.m1_design`):
+
+- after the kit's own vector passes `fisher_walk`, `fisher_variants`
+  takes each decision of the demographics view that the condition of
+  `reaches.REACHES_M1` claims (under `probes.Parameters.of_kit`, the
+  parameters P4 and the log of the probes take), and each value
+  `verify.options` gives but the first (the kit's own), its slots
+  fitted (`decisions.fit_slots`), as P4 builds them. A value is refused
+  when a table `reference_demog.fisher_tables` forms under it is
+  refused by `fisher_refusal` on the visible data or the twin, as the
+  kit's own vector is held. The first computed value ends the decision;
+  a decision whose every other value is refused is the reason. A value
+  that gives the table no test of Fisher's is computed without a
+  simulation; otherwise each dataset of the design is simulated once,
+  shared with `fisher_walk` (`memo`).
+- kit.yaml, `designs_redrawn`: each entry names its reason,
+  `fisher_walk` or `fisher_walk_variant`; the error when the draws run
+  out counts the two apart.
+- ADR-048, the amendment of gen-2c on the redraw: the paragraph after "a
+  design over a bound ... drawn again" (text below, sent to base with
+  "ready").
+
+The plants (tests/unit/test_gen_fisher_redraw.py), first, on a copy of
+HEAD `ce7fa8a` with the new tests:
+
+```text
+$ cd <copy of HEAD ce7fa8a>; python -m pytest -q tests/unit/test_gen_fisher_redraw.py
+E       assert (2, 'visible:...than 2000000') == (2, 'fisher_w...than 2000000')
+E       ValueError: not enough values to unpack (expected 3, got 2)
+E       AttributeError: module 'specfirst.gen.kits' has no attribute 'fisher_variants'
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'passed over for their data \\(fisher_walk: '
+E         Actual message: 'no design for the scenario after 50 draws: 29 passed over for their data (fisher_walk), the last: design 49, twin: Race: planted'
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_design_over_the_bound_is_drawn_again
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_decision_whose_every_other_value_is_refused_draws_again
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_decision_with_one_refused_value_and_one_computed_is_kept
+FAILED tests/unit/test_gen_fisher_redraw.py::test_the_draws_run_out_with_a_refusal_and_no_kit
+4 failed, 4 passed in 108.71s (0:01:48)
+$ cd <copy of HEAD ce7fa8a>; python -m pytest -q tests/unit/test_gen_fisher_redraw.py::test_a_value_refused_on_the_visible_data_alone_counts
+E       AttributeError: module 'specfirst.gen.kits' has no attribute 'fisher_variants'
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_value_refused_on_the_visible_data_alone_counts
+1 failed in 0.85s
+```
+
+(The visible-data test was added after the first run; the four that pass
+on HEAD are those of the first amendment, unchanged in what they hold.)
+
+After, and each planted defect (pytest plugins of the session's scratch
+folder: `plant_novariants`, the variants not checked; `plant_anyvalue`,
+any refused value a reason; `plant_walkreason`, the kit's own vector over
+a bound recorded as a variant; `plant_twinonly`, a value held to the twin
+only):
+
+```text
+$ ruff check src/specfirst/gen/kits.py tests/unit/test_gen_fisher_redraw.py
+All checks passed!
+$ python -m pytest -q --durations=8 tests/unit/test_gen_fisher_redraw.py   (before the visible-data test was added)
+8 passed in 350.82s (0:05:50)
+$ python -m pytest -q tests/unit/test_gen_fisher_redraw.py::test_a_value_refused_on_the_visible_data_alone_counts
+1 passed in 5.22s
+$ pytest -q -p plant_novariants tests/unit/test_gen_fisher_redraw.py::test_a_decision_whose_every_other_value_is_refused_draws_again tests/unit/test_gen_fisher_redraw.py::test_a_value_refused_on_the_visible_data_alone_counts
+tests/unit/test_gen_fisher_redraw.py:109: AssertionError
+tests/unit/test_gen_fisher_redraw.py:127: IndexError
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_decision_whose_every_other_value_is_refused_draws_again
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_value_refused_on_the_visible_data_alone_counts
+2 failed in 20.52s
+$ pytest -q -p plant_novariants tests/unit/test_gen_fisher_redraw.py::test_a_value_refused_on_the_visible_data_alone_counts   (after it draws kit 2's second design itself, not through m1_design)
+tests/unit/test_gen_fisher_redraw.py:140: AssertionError
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_value_refused_on_the_visible_data_alone_counts
+1 failed in 4.27s
+$ pytest -q -p plant_anyvalue tests/unit/test_gen_fisher_redraw.py::test_a_decision_with_one_refused_value_and_one_computed_is_kept
+tests/unit/test_gen_fisher_redraw.py:158: AssertionError
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_decision_with_one_refused_value_and_one_computed_is_kept
+1 failed in 20.28s
+$ pytest -q -p plant_walkreason tests/unit/test_gen_fisher_redraw.py::test_a_design_over_the_bound_is_drawn_again
+tests/unit/test_gen_fisher_redraw.py:96: AssertionError
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_design_over_the_bound_is_drawn_again
+1 failed in 211.61s (0:03:31)
+$ pytest -q -p plant_twinonly tests/unit/test_gen_fisher_redraw.py::test_a_value_refused_on_the_visible_data_alone_counts
+tests/unit/test_gen_fisher_redraw.py:140: AssertionError
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_value_refused_on_the_visible_data_alone_counts
+1 failed in 4.72s
+```
+
+The three cases base listed: kit 2's shape (`demo.race.pooling`, two
+values, the other refused) redraws as `fisher_walk_variant`; kit 7's
+`tfl.tests.include` (three values, anova_fisher refused, anova_chisq
+computed) keeps its first design; kit 2's first design, its own vector
+over a bound, still redraws as `fisher_walk`. The kit 2 tests share one
+`m1_design` (`_kit_2`, cached), which takes most of the file's time on a
+loaded machine.
+
+The two reasons on the robustness run's 70 m1 designs (gen-1b's,
+docs/reports/gen-1b.md under J1: the ten studies of the gate gen-1b,
+kits 1 to 10 of gen-1b, gen-1b-v3 and gen-2c and kits 1 to 30 of
+gen-rob, the first design of each under its own vector; `robust4.py` of
+the session's scratch folder, under `python -m specfirst.resources hold
+gen-robust4`):
+
+(to come: `robust4.py` waits for a slot of the heavy lock.)
+
+## The fourth writing of the m1 kits (2026-12-12)
+
+On the merge `b8fc151` (every fix above, main `449dcaf` merged), with the
+stand-in for gen-3b's `documents.home_of` (scratch `m1patch.py`, until
+gen-3b is merged), under `python -m specfirst.resources hold gen-kits10`
+(scratch `k10/run.sh`): nine of the ten kits are written.
+
+```text
+$ python m1cmp.py
+written /root/gen-rest/k10/kits failed ['kit 10: a build in a process of its own failed: cannot write the kit: study SF4B2JJ2: 2 defects: twin: P4: bds.eot.record@mod-bds-visits: tfl-vitals-by-visit does not read what the decision sets, and yet last_on_treatment_value changes it; twin: P4: bds.eot.record@mod-bds-visits: tfl-vitals-by-visit does not read what the decision sets, and yet last_analysis_visit changes it']
+$ python facts.py kits
+kit 1: written; study SFEF69JK; generator gen-2c.1; designs_drawn_before 0; redrawn []
+  tfl.ae.socpt.counts ['subjects']; P4: 63 decisions, 58 separated, 0 applicable and unseparated; pairs 128, not computed 2 {'test.fisher.exact': 2}, decisions ['tfl.tests.include@tfl-demographics']
+  P2 cells at an exact half {'visible': {}, 'twin': {}}; P4 variants at a half 1
+  SME-120: 0 cells of events in the gold ARD, 0 above their subjects, 0 unpaired; ADAE 145 records, 129 treatment-emergent, 129 distinct by subject, term and start date, 0 without AESEQ
+kit 2: written; study SFHEBKKQ; generator gen-2c.1; designs_drawn_before 12; redrawn [{'design': 2, 'reason': 'fisher_walk'}, {'design': 3, 'reason': 'fisher_walk_variant'}, {'design': 4, 'reason': 'fisher_walk'}, {'design': 7, 'reason': 'fisher_walk'}, {'design': 10, 'reason': 'fisher_walk'}, {'design': 11, 'reason': 'fisher_walk'}]
+  tfl.ae.socpt.counts ['subjects_and_events']; P4: 63 decisions, 59 separated, 0 applicable and unseparated; pairs 125, not computed 0 {}, decisions []
+  P2 cells at an exact half {'visible': {}, 'twin': {'tfl-vitals-by-visit': 1}}; P4 variants at a half 140
+  SME-120: 123 cells of events in the gold ARD, 31 above their subjects, 0 unpaired; ADAE 308 records, 296 treatment-emergent, 295 distinct by subject, term and start date, 0 without AESEQ
+kit 3: written; study SFCE5TJ7; generator gen-2c.1; designs_drawn_before 0; redrawn []
+  tfl.ae.socpt.counts ['subjects_and_events']; P4: 62 decisions, 56 separated, 0 applicable and unseparated; pairs 116, not computed 2 {'test.fisher.exact': 2}, decisions ['tfl.tests.include@tfl-demographics']
+  P2 cells at an exact half {'visible': {}, 'twin': {}}; P4 variants at a half 3
+  SME-120: 205 cells of events in the gold ARD, 47 above their subjects, 0 unpaired; ADAE 280 records, 264 treatment-emergent, 263 distinct by subject, term and start date, 0 without AESEQ
+kit 4: written; study SFMHUW6F; generator gen-2c.1; designs_drawn_before 2; redrawn []
+  tfl.ae.socpt.counts ['subjects']; P4: 63 decisions, 56 separated, 0 applicable and unseparated; pairs 122, not computed 2 {'test.fisher.exact': 2}, decisions ['tfl.tests.include@tfl-demographics']
+  P2 cells at an exact half {'visible': {}, 'twin': {}}; P4 variants at a half 2
+  SME-120: 0 cells of events in the gold ARD, 0 above their subjects, 0 unpaired; ADAE 191 records, 181 treatment-emergent, 181 distinct by subject, term and start date, 0 without AESEQ
+kit 5: written; study SFQVKN6N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+  tfl.ae.socpt.counts ['subjects']; P4: 63 decisions, 53 separated, 0 applicable and unseparated; pairs 122, not computed 0 {}, decisions []
+  P2 cells at an exact half {'visible': {'tfl-vitals-by-visit': 1}, 'twin': {'tfl-vitals-by-visit': 1}}; P4 variants at a half 160
+  SME-120: 0 cells of events in the gold ARD, 0 above their subjects, 0 unpaired; ADAE 151 records, 143 treatment-emergent, 143 distinct by subject, term and start date, 0 without AESEQ
+kit 6: written; study SFSDBH3W; generator gen-2c.1; designs_drawn_before 1; redrawn []
+  tfl.ae.socpt.counts ['subjects_and_events']; P4: 62 decisions, 56 separated, 0 applicable and unseparated; pairs 119, not computed 2 {'test.fisher.exact': 2}, decisions ['tfl.tests.include@tfl-demographics']
+  P2 cells at an exact half {'visible': {}, 'twin': {}}; P4 variants at a half 6
+  SME-120: 123 cells of events in the gold ARD, 27 above their subjects, 0 unpaired; ADAE 273 records, 255 treatment-emergent, 255 distinct by subject, term and start date, 0 without AESEQ
+kit 7: written; study SFTUQZ4N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+  tfl.ae.socpt.counts ['subjects']; P4: 62 decisions, 43 separated, 0 applicable and unseparated; pairs 119, not computed 2 {'test.fisher.exact': 2}, decisions ['tfl.tests.include@tfl-demographics']
+  P2 cells at an exact half {'visible': {}, 'twin': {}}; P4 variants at a half 0
+  SME-120: 0 cells of events in the gold ARD, 0 above their subjects, 0 unpaired; ADAE 173 records, 160 treatment-emergent, 159 distinct by subject, term and start date, 0 without AESEQ
+kit 8: written; study SFKGCYF5; generator gen-2c.1; designs_drawn_before 0; redrawn []
+  tfl.ae.socpt.counts ['subjects']; P4: 63 decisions, 62 separated, 0 applicable and unseparated; pairs 128, not computed 2 {'test.fisher.exact': 2}, decisions ['tfl.tests.include@tfl-demographics']
+  P2 cells at an exact half {'visible': {}, 'twin': {}}; P4 variants at a half 1
+  SME-120: 0 cells of events in the gold ARD, 0 above their subjects, 0 unpaired; ADAE 389 records, 372 treatment-emergent, 372 distinct by subject, term and start date, 0 without AESEQ
+kit 9: written; study SFNY62S2; generator gen-2c.1; designs_drawn_before 0; redrawn []
+  tfl.ae.socpt.counts ['subjects_and_events']; P4: 63 decisions, 58 separated, 0 applicable and unseparated; pairs 125, not computed 0 {}, decisions []
+  P2 cells at an exact half {'visible': {}, 'twin': {}}; P4 variants at a half 3
+  SME-120: 68 cells of events in the gold ARD, 5 above their subjects, 0 unpaired; ADAE 68 records, 65 treatment-emergent, 65 distinct by subject, term and start date, 0 without AESEQ
+kit 10: not written
+```
+
+Kit 2 passed over six designs for their data, five as `fisher_walk` and
+one, design 3 (its second design of the scenario), as
+`fisher_walk_variant` (base's rule above); it is written from design 12,
+study SFHEBKKQ.
+
+### Kit 10: an output that reads only what the other value sets
+
+Kit 10's own value of `bds.eot.record` is `none`, and its vital signs
+table states the visit End of Treatment (`tfl.vs.scope`), so the row of
+REACHES_M1 claims the decision there. The template of `none` sets
+nothing (catalog@3, templates/bds.eot.record.yaml: `none: {}`), so the
+gold build's reach (`gold.reach_by_output`) has the table read nothing
+the decision sets, and P4 took the change the other two values make (the
+record of End of Treatment, the row template `eot`) for a defect of the
+reach. ADR-048, decision 3, names this very claim ("`bds.eot.record`
+against none only where `tfl.vs.scope` lists the visit End of
+Treatment"); the code could never claim it when the kit's own value is
+none. The fix (`23a6d04` the plant, `181d2a8` the code): for a pair with
+the kit's own value, an output that the gold build does not read and that
+the other value changes reads the decision where it reads an element that
+value sets in its own build (`gold.reads`, `reach_by_output` for one
+decision and output; a variant is built on a copy of the kit's SDTM at
+the same path). Otherwise the change stays a defect. Only such a pair
+asks it, so a kit with none keeps its matrix and its bytes. A pair that
+the variant does not change is not asked, as before: a claim that rests
+only on a variant's build and is not separated is not seen (a limit).
+
+```text
+$ cd <copy of b8fc151>; python -m pytest -q tests/unit/test_gen_mutate_outputs.py
+(every test: TypeError: mutate_outputs() got an unexpected keyword argument 'variant_reads')
+12 failed, 2 passed in 1.40s
+$ ruff check src/specfirst/gen/gold.py src/specfirst/gen/verify.py tests/unit/test_gen_mutate_outputs.py
+All checks passed!
+$ python -m pytest -q tests/unit/test_gen_mutate_outputs.py tests/unit/test_gen_m1_defects.py
+19 passed in 9.00s
+$ pytest -q -p plant_novariantread tests/unit/test_gen_mutate_outputs.py
+tests/unit/test_gen_mutate_outputs.py:123: AssertionError
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision
+1 failed, 13 passed in 6.01s
+$ pytest -q -p plant_alwaysread tests/unit/test_gen_mutate_outputs.py
+tests/unit/test_gen_mutate_outputs.py:101: AssertionError
+tests/unit/test_gen_mutate_outputs.py:124: AssertionError
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_output_that_does_not_read_the_decision_and_changes_is_a_defect
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision
+2 failed, 12 passed in 6.41s
+```
+
+(`plant_novariantread`: the variant's build never asked, the code before;
+`plant_alwaysread`: every variant's build read, the reach check lost.)
+
+The first review (C1 of its final report) found that `181d2a8` would
+write kit 10 and fail its check. The matrix's `outputs` held the readers
+through a variant as well, and the check of a written kit
+(`kits._check_m1`) rebuilds the gold build's reach from them. So in the
+check the pair of kit 10's two other values (last_on_treatment_value
+against last_analysis_visit) was read and claimed, while in the writing,
+which asked a variant's build only for a pair with the kit's own value,
+it was not: "identifiability.json is not the matrix a new mutation
+gives", and the gate gen-2c fails. `gold.reads` ran in no test (the
+tests stub `variant_reads`). The fix (`87c6704` the tests, `bbcce1a` the
+code): the matrix's `outputs` are the gold build's readers again, which
+the check takes (`kits.kept_reach`, the check's code moved into a
+function the test calls). The outputs read only through a variant are
+named apart (`read_through_variants`, written only where there are any,
+so a kit without them keeps its bytes). A separated pair asks the build
+of either of its values other than the kit's own.
+
+```text
+$ ruff check src/specfirst/gen/verify.py src/specfirst/gen/kits.py src/specfirst/gen/gold.py tests/unit/test_gen_mutate_outputs.py tests/unit/test_gen_gold_reads.py
+All checks passed!
+$ python -m pytest -q tests/unit/test_gen_mutate_outputs.py tests/unit/test_gen_gold_reads.py tests/unit/test_gen_m1_defects.py
+24 passed in 13.41s
+$ python -m pytest -q -p plant_firstonly tests/unit/test_gen_mutate_outputs.py
+tests/unit/test_gen_mutate_outputs.py:262: AssertionError
+FAILED tests/unit/test_gen_mutate_outputs.py::test_the_check_of_a_written_kit_gives_the_matrix_read_through_variants
+1 failed, 14 passed in 6.33s
+$ python -m pytest -q -p plant_outputsunion tests/unit/test_gen_mutate_outputs.py
+tests/unit/test_gen_mutate_outputs.py:127: AssertionError
+tests/unit/test_gen_mutate_outputs.py:260: AssertionError
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision
+FAILED tests/unit/test_gen_mutate_outputs.py::test_the_check_of_a_written_kit_gives_the_matrix_read_through_variants
+2 failed, 13 passed in 6.28s
+$ python -m pytest -q -p plant_readsnothing tests/unit/test_gen_gold_reads.py
+tests/unit/test_gen_gold_reads.py:45: AssertionError
+tests/unit/test_gen_gold_reads.py:52: AssertionError
+FAILED tests/unit/test_gen_gold_reads.py::test_an_output_that_reads_a_column_the_decision_sets_reads_it
+FAILED tests/unit/test_gen_gold_reads.py::test_an_output_whose_layout_the_decision_sets_reads_it
+2 failed, 2 passed in 3.63s
+$ python -m pytest -q -p plant_nolayout tests/unit/test_gen_gold_reads.py
+tests/unit/test_gen_gold_reads.py:52: AssertionError
+FAILED tests/unit/test_gen_gold_reads.py::test_an_output_whose_layout_the_decision_sets_reads_it
+1 failed, 3 passed in 3.51s
+```
+
+(`plant_firstonly`: only a pair with the kit's own value asks, as in
+`181d2a8`, so the pair of the two other values is a defect;
+`plant_outputsunion`: `outputs` holds the readers through a variant, as
+in `181d2a8`; `plant_readsnothing`: `gold.reads` always false;
+`plant_nolayout`: the layout binds left out of what an output reads.)
+
+The same run compared the slice kits gen-2a 1 to 10 of `b8fc151` with
+those of main `449dcaf` (scratch `slicecmp.py`; the three outputs and their
+files):
+
+```text
+$ python slicecmp_diff.py slice-main slice
+files: 1326 and 1326; only in one: 0; differ: 10
+   kit-1/kit.yaml
+   (kit-2/kit.yaml to kit-10/kit.yaml, the same)
+$ diff slice-main/kit-1/kit.yaml slice/kit-1/kit.yaml
+19c19
+<   registry_sha256: 6e0b3af7c3f4d9c1255a6da929c25adbeb296c3d8483ec3184149683543def9b
+---
+>   registry_sha256: c803841ee369f1903a317c21e3e17d3ae9980a1be74a67c3f4f7709b507110b6
+```
+
+Each of the ten kit.yaml differs in that one line, the same two hashes
+(the method `count.records`), and in nothing else: the slice's
+`GENERATOR` is unchanged by the commits of gen-2c up to `b8fc151`, and
+read-2a's kept dry run (kit 4) is bound to no line that changed
+(`binding.UNBOUND` holds `pins`).
+
+The run also wrote "B0", the same tree with `kits.fisher_variants` giving
+None, to show that a kit passing over no design for the new reason keeps
+its bytes. That compare is void: it found kit 2 the same as well, with
+`fisher_walk_variant` still in its `designs_redrawn`. The writer runs
+`kits.py` as `__main__` in a process of its own
+(`kits.generate_apart`), and the stub was appended after the
+`if __name__ == "__main__"` block, so it was defined only after the kit
+was written. The fifth writing does it again with the stub before that
+block (scratch `k11/b0patch.py`).
+
+### The fifth writing, on `181d2a8`
+
+Under `python -m specfirst.resources hold gen-kits11` (scratch
+`k11/run.sh`), with the stand-in for gen-3b's `documents.home_of`, all ten
+kits are written:
+
+```text
+$ python m1cmp.py   16:58:17
+written /root/gen-rest/k11/kits failed []
+$ python facts.py kits
+kit 1: written; study SFEF69JK; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 2: written; study SFHEBKKQ; generator gen-2c.1; designs_drawn_before 12; redrawn [{'design': 2, 'reason': 'fisher_walk'}, {'design': 3, 'reason': 'fisher_walk_variant'}, {'design': 4, 'reason': 'fisher_walk'}, {'design': 7, 'reason': 'fisher_walk'}, {'design': 10, 'reason': 'fisher_walk'}, {'design': 11, 'reason': 'fisher_walk'}]
+kit 3: written; study SFCE5TJ7; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 4: written; study SFMHUW6F; generator gen-2c.1; designs_drawn_before 2; redrawn []
+kit 5: written; study SFQVKN6N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 6: written; study SFSDBH3W; generator gen-2c.1; designs_drawn_before 1; redrawn []
+kit 7: written; study SFTUQZ4N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 8: written; study SFKGCYF5; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 9: written; study SFNY62S2; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 10: written; study SF4B2JJ2; generator gen-2c.1; designs_drawn_before 0; redrawn []
+```
+
+Kits 1 to 9 are byte for byte those of the fourth writing on `b8fc151`
+(the fix reaches no pair of theirs):
+
+```text
+$ python slicecmp_diff.py k10/kits/kit-1 k11/kits/kit-1
+files: 177 and 177; only in one: 0; differ: 0
+(kits 2 to 9 the same: differ 0 each, 165 to 177 files)
+kit 10: written on 181d2a8 yes, on b8fc151 no
+```
+
+B0, the same tree with `kits.fisher_variants` giving None, defined before
+the main block (scratch `k11/b0patch.py`): every kit but 2 is byte for
+byte the same, kit 10 included, and kit 2 without the check keeps its
+design 3 and is not written, for the reason the check exists:
+
+```text
+$ python m1cmp.py (B0)   17:13:19
+written /root/gen-rest/k11/kits-B0 failed ['kit 2: a build in a process of its own failed: cannot write the kit: study SFS3W4WL: the twin does not separate 1 pairs of alternatives that an output reads and that no other decision makes equal: demo.race.pooling@mod-demographics: an output claims it, and no value the engines computed separates it on the twin (not_pooled not computed: test.fisher.exact) (decisions: demo.race.pooling@mod-demographics)']
+$ python slicecmp_diff.py kits-B0/kit-1 kits/kit-1
+files: 177 and 177; only in one: 0; differ: 0
+kit 2: written with the check yes, without it no
+(kits 3 to 10 the same: differ 0 each)
+```
+
+So a kit that passes over no design for the reason `fisher_walk_variant`
+keeps its bytes (base's condition), and kit 2 is the only one of the ten
+the reason reaches. The slice kits gen-2a 1 to 10 are unchanged from
+`b8fc151`:
+
+```text
+$ python slicecmp_diff.py k10/slice k11/slice   # b8fc151 against 181d2a8
+files: 1326 and 1326; only in one: 0; differ: 0
+```
+
+This writing does not check kit 10 again: the check of a written kit
+(`kits.check`) would give it another matrix (C1 of the first review's
+final report, fixed in `bbcce1a`). The sixth writing checks it.
+
+### The sixth writing, on `3a185c5`
+
+The fix of C1 (`87c6704` the tests, `bbcce1a` the code) and P3 through
+`layers.mark` (`3a185c5`, below). Under `python -m specfirst.resources
+hold gen-kits12` (scratch `k12/run.sh`), with the stand-in for gen-3b's
+`documents.home_of`, all ten kits are written, with the studies and the
+designs drawn again of the fifth writing:
+
+```text
+$ python m1cmp.py   17:30:33
+written /root/gen-rest/k12/kits failed []
+$ python facts.py kits
+kit 1: written; study SFEF69JK; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 2: written; study SFHEBKKQ; generator gen-2c.1; designs_drawn_before 12; redrawn [{'design': 2, 'reason': 'fisher_walk'}, {'design': 3, 'reason': 'fisher_walk_variant'}, {'design': 4, 'reason': 'fisher_walk'}, {'design': 7, 'reason': 'fisher_walk'}, {'design': 10, 'reason': 'fisher_walk'}, {'design': 11, 'reason': 'fisher_walk'}]
+kit 3: written; study SFCE5TJ7; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 4: written; study SFMHUW6F; generator gen-2c.1; designs_drawn_before 2; redrawn []
+kit 5: written; study SFQVKN6N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 6: written; study SFSDBH3W; generator gen-2c.1; designs_drawn_before 1; redrawn []
+kit 7: written; study SFTUQZ4N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 8: written; study SFKGCYF5; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 9: written; study SFNY62S2; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 10: written; study SF4B2JJ2; generator gen-2c.1; designs_drawn_before 0; redrawn []
+```
+
+Kits 1 to 9 are byte for byte those of the fifth writing on `181d2a8`, so
+P3 through `layers.mark` changes no byte of them. Kit 10 differs in two
+files, by the fix of C1 alone: decision `bds.eot.record` keeps the
+outputs that read its own value (none) apart from those that read what
+another value sets (`read_through_variants`), and the pair of its two
+other values, which `181d2a8` did not ask, is read and claimed:
+
+```text
+$ python slicecmp_diff.py k11/kits/kit-1 k12/kits/kit-1
+files: 177 and 177; only in one: 0; differ: 0
+(kits 2 to 9 the same: differ 0 each)
+$ python slicecmp_diff.py k11/kits/kit-10 k12/kits/kit-10
+files: 176 and 176; only in one: 0; differ: 2
+   gold/identifiability.json
+   kit.yaml
+$ diff k11/kits/kit-10/gold/identifiability.json k12/kits/kit-10/gold/identifiability.json   # both through python -m json.tool
+2263,2265c2263
+<             "outputs": [
+<                 "tfl-vitals-by-visit"
+<             ],
+---
+>             "outputs": [],
+2338c2336
+<                     "claimed": false,
+---
+>                     "claimed": true,
+2363,2364c2361,2362
+<                             "claimed": false,
+<                             "read": false,
+---
+>                             "claimed": true,
+>                             "read": true,
+2373a2372,2374
+>             "read_through_variants": [
+>                 "tfl-vitals-by-visit"
+>             ],
+5289c5290
+<         "pairs_claimed": 122,
+---
+>         "pairs_claimed": 123,
+$ diff k11/kits/kit-10/kit.yaml k12/kits/kit-10/kit.yaml
+326c326
+<     pairs_claimed: 122
+---
+>     pairs_claimed: 123
+358c358
+<   gold/identifiability.json: 279ccbf327bdbb2deeca5d6bf5f5c2f444a26d7058e3c9ff92607704d031414d
+---
+>   gold/identifiability.json: b01f1e28a745a7263fa8cb0c16a1f70b5059bed0d864bda60086767f9cc57937
+```
+
+Then the check of a written kit, the gate's (`kits.check`: P2 to P4
+decided again, scratch `k12/check.py`, which cuts each line at 400
+characters), on kit 10 and kit 2, the kit drawn again:
+
+```text
+$ python check.py kits/kit-10 kits/kit-2   17:46:52
+    kit sf4b2jj2 (test, scope m1): 175 files have the hashes of kit.yaml; 63 decision records; 4 outputs; documents: 63 of 63 decisions recovered
+      visible: P2 cells equal to the hand calculation: tfl-demographics 125 of 125; tfl-ae-summary 28 of 28; tfl-ae-soc-pt 140 of 140; tfl-vitals-by-visit 810 of 810; ADaM columns unused: 0 (SME-85: 70 of 86 printed or used, 16 in the layer conformance; the conformance list names 19 columns, 3 of them used here); engines: 1728 results in both, 0 disagree; largest relative difference 2.2e-16 (allowed 1
+      twin: P2 cells equal to the hand calculation: tfl-demographics 130 of 130; tfl-ae-summary 28 of 28; tfl-ae-soc-pt 140 of 140; tfl-vitals-by-visit 810 of 810; ADaM columns unused: 0 (SME-85: 70 of 86 printed or used, 16 in the layer conformance; the conformance list names 19 columns, 3 of them used here); engines: 1738 results in both, 0 disagree; largest relative difference 2.2e-16 (allowed 1e-0
+      twin: P4 154 builds of 63 decisions (of the kit's 63 with a value; 61 read by an output) over 4 outputs: 61 separated (0 only by a refusal), 61 applicable, 0 applicable and unseparated, 0 pairs refused, 0 pairs not computed
+/root/gen-rest/k12/kits/kit-10: 45 problems
+  documents, readback: sap#3/p1 (demo.bmi.rule): the store has no accepted text for its statement
+  documents, readback: sap#3/p1 (demo.bmi.rule): read-back: no read-back of this text in the store
+(42 more lines "documents, readback", two for each of 21 more paragraphs)
+  documents, summary: the summary has 89 lines, more than 60
+    kit sfhebkkq (train, scope m1): 176 files have the hashes of kit.yaml; 63 decision records; 4 outputs; documents: 63 of 63 decisions recovered
+      visible: P2 cells equal to the hand calculation: tfl-demographics 130 of 130; tfl-ae-summary 21 of 21; tfl-ae-soc-pt 63 of 63; tfl-vitals-by-visit 304 of 304; ADaM columns unused: 0 (SME-85: 75 of 86 printed or used, 11 in the layer conformance; the conformance list names 19 columns, 8 of them used here); engines: 1034 results in both, 0 disagree; largest relative difference 1.4e-13 (allowed 1e-
+      twin: P2 cells equal to the hand calculation: tfl-demographics 125 of 125; tfl-ae-summary 21 of 21; tfl-ae-soc-pt 63 of 63; tfl-vitals-by-visit 303 of 304 (1 at an exact half); ADaM columns unused: 0 (SME-85: 75 of 86 printed or used, 11 in the layer conformance; the conformance list names 19 columns, 8 of them used here); engines: 1026 results in both, 0 disagree; largest relative difference 3.
+      twin: P4 154 builds of 63 decisions (of the kit's 63 with a value; 61 read by an output) over 4 outputs: 59 separated (0 only by a refusal), 59 applicable, 0 applicable and unseparated, 0 pairs refused, 0 pairs not computed
+/root/gen-rest/k12/kits/kit-2: 42 problems
+  documents, slots: sap#5/p1 (demo.age.groups): slot check: 'years' is out of the order of the statement
+  documents, readback: sap#5/p1 (demo.age.groups): the store has no accepted text for its statement
+  documents, readback: sap#5/p1 (demo.age.groups): read-back: no read-back of this text in the store
+(38 more lines "documents, readback", two for each of 19 more paragraphs)
+  documents, summary: the summary has 91 lines, more than 60
+```
+
+P2, P3 and P4 hold on both kits: every cell equals the hand calculation on
+the visible data and the twin (kit 2's one cell at an exact half is the
+count its kit.yaml holds), no column of the ADaM is unused, and no
+applicable decision is unseparated. The check decides P4 again from the
+kit's own `outputs` (`kits.kept_reach`) and compares the matrix with the
+kit's: it reports no difference, so C1 holds on a written kit 10.
+
+Every problem the check reports is one of the documents
+(`documents.problems`): 44 and 40 lines "readback", two for each
+paragraph of a statement that src/specfirst/gen/rewrites on this branch
+has no accepted text for (the statements m1 adds: 22 paragraphs of kit
+10, 20 of kit 2); "summary", the summary longer than `documents.MAX_LINES`
+(60); and in kit 2 "slots", the phrasing template of `demo.age.groups`
+with the cut points `[50]`, for which the store here has no text ("An age
+group starts at each of the following ages in years, ...: 50."). These
+are gen-3b's (ADR-049): its store holds the statements of m1 (19 lines
+name `bds.eot.record` under src/specfirst/gen/rewrites on
+`origin/track/gen3` at `ff9dac6`, none here), its summary takes
+`max_lines(records)` in place of 60, and it draws a paragraph from the
+phrasing families of the template store. The writing wrote both kits
+with these problems (it refuses a kit on P1 to P4); the check counts
+them, and the gate's check `kits` runs the check. So the gate gen-2c can
+pass only on the merge of gen-3b, as the gate gen-1b, which needs its
+`documents.home_of`; the writing on that merge shows whether these lines
+go, and whether the slot check of `demo.age.groups` holds there.
+
+## The merge of main b9ff762 (read-1e) and P3 through `layers.mark`
+
+read-1e of the track rounds landed on main as `b9ff762`, merged here as
+`dc581f9` (CHANGELOG.md: both decision records kept; docs/lessons.md:
+main's 191 to 195 kept, gen-2c's row renumbered 196). Main brings the
+gate read-1e, whose check "layers on kits" writes five slice kits, so the
+registry change reaches it too (below).
+
+```text
+$ python -m specfirst.lessons --against origin/main
+lessons: 196 rows, numbered 1 to 196, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ ruff check .
+All checks passed!
+```
+
+Base's rule of 2026-12-10: once read-1e is on main, P3 calls
+`specfirst.score.layers.mark` and the stand-in goes, inside gen-2c if
+rounds lands first. `conformance.printed_or_used` (`f167ef1` the tests,
+`3a185c5` the code) marks one dataset of a kit with `layers.mark`: the
+column names of its ADaM, its ARS file (the analyses and what each reads,
+`ars.reads`), the `derives_from` edges of its graph, its working columns
+and the elements its decisions set. It holds no cell paths, which only
+split printed from used. The stand-in read what an analysis reads from
+the graph's `reads` edges, and P3 already holds those to the ARS file
+(`verify.p3`: "its reads edges are not the columns the ARS file names"),
+so the two should mark a kit alike. The sixth writing compares every kit
+with the fifth.
+
+```text
+$ ruff check src/specfirst/gen/conformance.py src/specfirst/gen/verify.py tests/unit/test_gen_conformance.py tests/unit/test_gen_m1_defects.py
+All checks passed!
+$ python -m pytest -q tests/unit/test_gen_conformance.py tests/unit/test_gen_m1_defects.py tests/unit/test_layers.py
+60 passed in 10.70s
+$ python -m pytest -q -p plant_markall tests/unit/test_gen_conformance.py tests/unit/test_gen_m1_defects.py
+(eight AssertionError lines)
+FAILED tests/unit/test_gen_conformance.py::test_an_orphan_column_is_reported
+FAILED tests/unit/test_gen_conformance.py::test_a_conformance_rule_taken_away_or_a_decision_missing_is_reported
+FAILED tests/unit/test_gen_conformance.py::test_an_analysis_no_cell_shows_makes_what_it_reads_used
+FAILED tests/unit/test_gen_conformance.py::test_the_columns_of_advs_that_kit_10_of_gen_2c_left_unused_are_named
+FAILED tests/unit/test_gen_conformance.py::test_a_conformance_column_left_off_the_list_fails_and_a_decided_one_passes
+FAILED tests/unit/test_gen_conformance.py::test_the_report_counts_both_rules
+FAILED tests/unit/test_gen_conformance.py::test_p3_marks_the_layers_of_read_1e
+FAILED tests/unit/test_gen_m1_defects.py::test_the_columns_of_rows_an_ae_summary_leaves_out_are_named
+8 failed, 8 passed in 7.76s
+```
+
+(`plant_markall`: the layers P3 takes mark every column used.
+`test_p3_marks_the_layers_of_read_1e` holds the call to read-1e's own
+case of tests/unit/test_layers.py, and plants the working column and the
+ARS file away inside it.)
+
+## The findings of the first review (pass 1, on `b8fc151` to `4bf5ba5`)
+
+docs/reports/gen-2c.review.md, pass 1: not signed; C1 and C2 block.
+
+- C1, kit 10 not written, and then (in the final report) the check of
+  kit 10 under `181d2a8`: both fixes and the writings above ("Kit 10: an
+  output that reads only what the other value sets"); the paragraph on
+  decision 3 of ADR-048's amendment "what stopped the m1 kits" is
+  proposed, for base's approval.
+- C2, the report not complete: filled in this report (the robustness
+  count, the fourth and fifth writings and their compares, SME-120, the
+  gates); standard/BACKLOG.yaml `pv.fisher-large-tables` gives the count
+  of each reason, as the ADR says.
+- C3, a variant only the hand calculation refuses: the sentence of
+  ADR-048 ("rule (2) handles it") was wrong for that case. It now says
+  that rule (2) handles a value the engines refuse, and that a value only
+  the hand calculation refuses is computed by the engines while P2 cannot
+  check its grid, so the kit is not written (it fails closed). No code
+  changed; whether such a value should rather count as not computed, or
+  draw again, goes to base with the text. Recommended: keep it failing
+  closed and record it in `pv.fisher-large-tables`, since the gate's kits
+  are all written without meeting it (the fifth writing).
+- C4, `fisher_variants` draws again where P4 would not need it: (a) the
+  visible data is base's rule ("on the visible data or the twin"); (b)
+  the claim without the gold build's reach makes it draw again more
+  often, never less. Both go to base with the text; the robustness count
+  shows the size.
+- C5, the claim filter without a plant:
+  `test_a_decision_no_output_claims_is_no_reason_to_draw_again` (the
+  commit after `181d2a8`):
+
+```text
+$ ruff check tests/unit/test_gen_fisher_redraw.py
+All checks passed!
+$ python -m pytest -q tests/unit/test_gen_fisher_redraw.py::test_a_decision_no_output_claims_is_no_reason_to_draw_again
+1 passed in 11.21s
+$ python -m pytest -q -p plant_noclaim tests/unit/test_gen_fisher_redraw.py::test_a_decision_no_output_claims_is_no_reason_to_draw_again
+tests/unit/test_gen_fisher_redraw.py:168: AssertionError
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_decision_no_output_claims_is_no_reason_to_draw_again
+1 failed in 5.28s
+```
+
+  (`plant_noclaim`: the filter dropped; line 168 is the assertion that
+  the design is kept.)
+- C6, the P2 half rule and a half the double holds exactly: the display
+  methods are Python alone, and their vectors hold such halves under both
+  rules (0.125, 0.5, 2.5, 6.25, 18.75 and negatives,
+  tests/methods/display_round_half_even.json and
+  display_round_half_away_from_zero.json). The other neighbour of such a
+  half can come only from a display that fails its vectors first. A
+  sentence of the P2 half rule in ADR-048 says so (proposed, for base).
+- C7, `GENERATOR_M1` over later changes: the version names the bytes of
+  what leaves the track. No m1 kit has left it (origin/main has no
+  `GENERATOR_M1`), and the kits of earlier trees in /root/gen-rest are
+  scratch kits, not kits of record. gen-2c.1 names the kits of the commit
+  that merges.
+- C8, the new SDTM shapes of the three parts and CORE: the gates gen-1b
+  and gen-2c on the final commit run CORE on them (below).
+
 ## What the change reaches (base's impact list)
 
 Base asked for a list of every artifact that names `registry_sha256` or
@@ -1144,11 +2000,18 @@ gen-2c.1).
   (kits/seen.yaml), which the change does not touch. But its dev and
   sealed kits are written anew from their seeds by `exam kits`, and
   their bytes change: `registry_sha256` in every kit.yaml, and in a kit
-  of the scope m1 the generator and what the fixes reach. As base asked,
-  exam (local_753fe5ab) is asked before the merge, with base copied. The
-  merge also changes paths a sealed exam holds (src/, standard/,
-  env/engines.json), so exam's cost stands: after a freeze, the sealed
-  exam runs before the next merge into main that changes a held path.
+  of the scope m1 the generator and what the fixes reach. Exam's code is
+  on main since `b3e7a87` (2026-12-12): there kits/seeds/seeds.yaml has
+  `recipient: null` and no seed, and kits/seen.yaml has `seen: []`, so
+  no dev, sealed or seen kit exists whose bytes could change. Base's
+  condition (ask exam, local_753fe5ab, with base copied, if exam's
+  sealed or seen kits would change bytes) does not arise. The gates
+  exam-1 and exam-2 write slice kits of throwaway seeds
+  (`exam.gate1`, `exam.job.write_kits`) and hold no bytes of them, so
+  they run on the final commit too. The merge also changes paths a
+  sealed exam holds (src/, standard/, env/engines.json), so exam's cost
+  stands: after a freeze, the sealed exam runs before the next merge into
+  main that changes a held path.
 - rounds: a committed round record (docs/rounds/) is counts only and
   never changes. A run recorded after the merge is left out as
   `kit_differs` when its kit.yaml is not the one now written (its
@@ -1173,7 +2036,13 @@ final commit: methods (the gate of the method registry), recompute
 (issue-29), the real-* checks (the real kits build and check), read-2a,
 read-2b, and the gates of the gen track (gen-1b, gen-2c and the eight of
 the seed gen-2a: gen-2a, gen-2b, gen-3a, read-1a, read-2a, read-2b,
-read-2c, issue-29). Their results are under "Gates".
+read-2c, issue-29), exam-1 and exam-2, which write slice kits, and
+read-1e (main `b9ff762`), whose check "layers on kits" writes five. Their
+results are under "Gates".
+
+## Gates
+
+(to come: on clean clones of the final commit, after gen-3b's merge, above.)
 
 ## Numbers for SME-93, SME-98 and SME-99
 
@@ -1181,9 +2050,13 @@ ADR-048, decision 10, per recommendation, pending SME review. SME-94 to
 SME-97 (the data) are in docs/reports/gen-1b.md.
 
 - SME-93, the columns kept for conformance alone, taken with SME-85: the
-  twelve above, each in pharmaverseadam v1.4.0, none judged; on the m1 kit
-  of the second build they are the layer conformance, 12 of 87 ADaM
-  columns, and 75 are printed or used.
+  19 of `conformance.COLUMNS`: the twelve above, AEACN and AESER of ADAE
+  (`a3105d6`) and five of ADVS (kit 10 of the third writing, above). 18
+  stand in pharmaverseadam v1.4.0; one is judged, ADVS.AVALU (ADaMIG, the
+  unit of an analysis value; absent from pharmaverseadam's advs, present
+  in eight of its other BDS datasets). On the m1 kit of the second build
+  the twelve were the layer conformance, 12 of 87 ADaM columns, and 75
+  were printed or used.
 - SME-98, the premises of the rows of `reaches.REACHES_M1`, taken with
   SME-34 (whose premise, the row of `pop.safety.rule`, is of the same
   form): 15 entries have a row that limits a claim in some table. From
@@ -1194,8 +2067,8 @@ SME-98: 15 entries whose claim a row of REACHES_M1 limits
 SME-98 ae.related.values (tfl-ae-summary, tfl-ae-soc-pt): a table without a row of related events does not read the causality | the table of adverse events by organ class and term has no row of related events; it does not read the causality
 SME-98 bds.eot.record (tfl-vitals-by-visit): the end-of-treatment record stands in the visit End of Treatment only; a table that does not show that visit does not read the rule
 SME-98 bds.unscheduled.use (tfl-vitals-by-visit): a record of an unscheduled visit is no baseline under a scheduled baseline visit, has no analysis visit under nominal visits, and is repeated at End of Treatment only by the last value on treatment, in a table that shows that visit
-SME-98 date.studyday.origin (tfl-ae-summary, tfl-ae-soc-pt): no row of the adverse event summary reads a study day; ASTDY and AENDY of ADAE differ
-SME-98 disp.status.record (tfl-ae-summary, tfl-ae-soc-pt): the table reads the end-of-study date only where it stands in for a missing exposure end date, and only through an emergence window
+SME-98 date.studyday.origin (tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): no row of the adverse event summary reads a study day; ASTDY and AENDY of ADAE differ | the study day (ADY) places a record in a window and gives its distance from the target day (_AWDIFF); under nominal visits a record takes its visit, and last_record keeps the latest by date
+SME-98 disp.status.record (tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): the table reads the end-of-study date only where it stands in for a missing exposure end date, and only through an emergence window | the end-of-study date reaches the table only as the treatment end date of a subject without an exposure end date (ds_date_when_ex_missing), read by the last value on treatment in the visit End of Treatment
 SME-98 pop.efficacy.rule (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): only a table on the efficacy-evaluable set reads it
 SME-98 pop.randomized.rule (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): only a table on the randomized set reads it
 SME-98 pop.safety.grouping (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): only a table on the safety set reads it, and with actual treatment the same as planned the two groupings are one
@@ -1204,18 +2077,75 @@ SME-98 tfl.columns.arms (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vi
 SME-98 tfl.pvalue.format (tfl-demographics): a table without tests shows no p-value
 SME-98 tfl.quantile.definition (tfl-demographics): the median of a group is the same by both definitions; only a table that shows the quartiles reads the definition
 SME-98 trt.actual.source (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): only a table on the safety set grouped by actual treatment reads it
-SME-98 trt.end.source (tfl-ae-summary, tfl-ae-soc-pt): only an emergence window reads the treatment end date
+SME-98 trt.end.source (tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): only an emergence window reads the treatment end date | the treatment end date is read only by the end-of-treatment record last_on_treatment_value (ADVS _EOTCAND: on or before TRTEDT), which stands in the visit End of Treatment only
 SME-98 trt.planned.source (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit): a table grouped by actual treatment does not read planned treatment
 ```
 
-  Four rows are new in m1 (`bds.eot.record`, `bds.unscheduled.use`,
-  `tfl.pvalue.format`, `tfl.quantile.definition`); the others are the
+  Seven rows are new in m1: those of four entries (`bds.eot.record`,
+  `bds.unscheduled.use`, `tfl.pvalue.format`, `tfl.quantile.definition`)
+  and the rows of the vital signs table for three entries of the slice
+  (`date.studyday.origin`, `disp.status.record`, `trt.end.source`; their
+  note after "|", from the third writing, above); the others are the
   slice's rows of `probes.REACHES`, and the table by organ class and term
   takes their notes as they are, so three of them name "the adverse event
   summary" or "the table" where they hold for it too (`date.studyday.origin`,
   `disp.status.record`, `ae.related.values` beside its own note). The texts
   stay, since a slice kit keeps its bytes (base, 2026-12-11). How many
-  pairs each row leaves unclaimed in the gate's kits comes with the gate.
+  pairs each row leaves unclaimed, summed over the ten kits of the sixth
+  writing (scratch `k12/p4count.py`: a pair an output reads and no row
+  claims; an entry whose output reads no pair in any kit is not listed):
+
+```text
+entry | table | pairs read | of them not claimed
+ae.related.values | tfl-ae-summary | 36 | 0
+bds.eot.record | tfl-vitals-by-visit | 27 | 6
+bds.unscheduled.use | tfl-vitals-by-visit | 9 | 0
+date.studyday.origin | tfl-vitals-by-visit | 6 | 0
+disp.status.record | tfl-ae-soc-pt | 1 | 0
+disp.status.record | tfl-ae-summary | 1 | 0
+disp.status.record | tfl-vitals-by-visit | 1 | 0
+pop.efficacy.rule | tfl-ae-soc-pt | 1 | 0
+pop.efficacy.rule | tfl-ae-summary | 2 | 0
+pop.efficacy.rule | tfl-demographics | 3 | 0
+pop.efficacy.rule | tfl-vitals-by-visit | 3 | 0
+pop.randomized.rule | tfl-ae-soc-pt | 2 | 0
+pop.randomized.rule | tfl-ae-summary | 3 | 0
+pop.randomized.rule | tfl-demographics | 5 | 0
+pop.randomized.rule | tfl-vitals-by-visit | 2 | 0
+pop.safety.grouping | tfl-ae-soc-pt | 7 | 3
+pop.safety.grouping | tfl-ae-summary | 5 | 2
+pop.safety.grouping | tfl-demographics | 2 | 2
+pop.safety.grouping | tfl-vitals-by-visit | 4 | 2
+pop.safety.rule | tfl-ae-soc-pt | 8 | 7
+pop.safety.rule | tfl-ae-summary | 7 | 6
+pop.safety.rule | tfl-demographics | 5 | 5
+pop.safety.rule | tfl-vitals-by-visit | 7 | 6
+tfl.columns.arms | tfl-ae-soc-pt | 10 | 0
+tfl.columns.arms | tfl-ae-summary | 10 | 0
+tfl.columns.arms | tfl-demographics | 10 | 0
+tfl.columns.arms | tfl-vitals-by-visit | 9 | 0
+tfl.pvalue.format | tfl-demographics | 4 | 0
+tfl.quantile.definition | tfl-demographics | 10 | 5
+trt.actual.source | tfl-ae-soc-pt | 9 | 0
+trt.actual.source | tfl-ae-summary | 6 | 0
+trt.actual.source | tfl-demographics | 3 | 0
+trt.actual.source | tfl-vitals-by-visit | 6 | 0
+trt.end.source | tfl-ae-soc-pt | 70 | 0
+trt.end.source | tfl-ae-summary | 70 | 0
+trt.end.source | tfl-vitals-by-visit | 60 | 20
+trt.planned.source | tfl-ae-soc-pt | 9 | 0
+trt.planned.source | tfl-ae-summary | 9 | 0
+trt.planned.source | tfl-demographics | 10 | 0
+trt.planned.source | tfl-vitals-by-visit | 8 | 0
+```
+
+  Rows that leave pairs unclaimed, by their notes: `bds.eot.record` (6 of
+  27: the record stands in the visit End of Treatment only),
+  `pop.safety.rule` (the premise of SME-34), `pop.safety.grouping` (only
+  a table on the safety set reads it), `tfl.quantile.definition` (5 of
+  10: only a table that shows the quartiles reads it) and
+  `trt.end.source` in the vital signs table (20 of 60: only the
+  end-of-treatment record reads the treatment end date).
 - SME-99, the readings of the references: 17 marked READING in a comment,
   5 in `reference` (gen-2a, the adverse event summary; SME-29 is about one
   of them, the time of the first dose), 2 in `reference_demog` and 10 in
@@ -1245,3 +2175,55 @@ SME-98 trt.planned.source (tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-
   earlier m1 build, 31 rows, and the vital signs grid, 71 rows, cell for
   cell; docs/state/gen.md), so where a reading is the machine's reading it
   agrees; whether either is the statistician's reading is the question.
+
+## SME-120: which records a number of events counts
+
+Base numbered gen-rest's second block SME-120 to SME-129 (2026-12-12);
+the semantics of `count.records` take SME-120. It is written like SME-93
+to SME-99, per recommendation and pending SME review.
+
+- Question: under `tfl.ae.socpt.counts` `subjects_and_events`, the
+  number of events in a cell of the table by organ class and term. Is it
+  every treatment-emergent ADAE record of the cell, or events told apart
+  another way?
+- Where: ADR-048, amendment of gen-2c, "A method for a count of
+  records"; standard/methods/count.records.yaml, statements 1 to 4; the
+  house open-default@3, ars/ae-soc-pt.yaml (`Mth_EventCount` on
+  ADAE.AESEQ, data subset `Dss_TEAE`) and ars/common.yaml
+  (`Mth_EventCount`: "Method registry: count.records").
+- Options:
+  - A: every record of the cell whose analysis variable (AESEQ) is not
+    missing, one per ADAE record.
+  - B: distinct events, records told apart by subject, preferred term and
+    analysis start date, so a record repeated with the same term and
+    start counts once.
+  - C: every record of the cell, a missing analysis variable included.
+- Recommended: A, per recommendation, pending SME review. Sources:
+  - SDTMIG v3.4, AE: one record per adverse event per subject, AESEQ
+    unique within a subject.
+  - catalog@3, knowledge/tfl.ae.socpt.counts.md: a subject with several
+    events of one term counts once as a subject and once per event in the
+    number of events.
+- Current state: A on track/gen (`ac6da2a`: the entry `count.records`,
+  Python and R, with vectors and a recompute template).
+- Numbers, from the kits of the fourth writing and kit 10 of the fifth
+  (`facts.py`, above; kits 1 to 9 are the same bytes in both):
+
+  | kit | count | cells of events | above their subjects | ADAE records | treatment-emergent | distinct by subject, term, start |
+  |---|---|---|---|---|---|---|
+  | 2 | subjects_and_events | 123 | 31 | 308 | 296 | 295 |
+  | 3 | subjects_and_events | 205 | 47 | 280 | 264 | 263 |
+  | 6 | subjects_and_events | 123 | 27 | 273 | 255 | 255 |
+  | 9 | subjects_and_events | 68 | 5 | 68 | 65 | 65 |
+  | 10 | subjects_and_events | 164 | 53 | 659 | 645 | 643 |
+
+  The other five kits count subjects only (`tfl.ae.socpt.counts`
+  `subjects`), so no cell of theirs counts events.
+
+  In every kit, no event cell lacks a cell of subjects ("0 unpaired"),
+  and no ADAE record lacks AESEQ. So C gives the same numbers as A in
+  every kit. B can differ from A in kits 2, 3 and 10 only. Kits 2 and 3
+  each have one treatment-emergent record with the subject, term and
+  start date of another, and kit 10 has two; A counts them and B does
+  not, wherever the cells of their term and class count them. Kit 7 has
+  such a record too, but its table counts subjects only.

@@ -632,14 +632,13 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   pharmaverseadam v1.4.0, none judged (`python -m
   specfirst.gen.conformance KIT [visible|twin]` prints it). SME-93 asks
   whether the 12 are there for conformance alone, taken with SME-85.
-  `conformance.used_by_layers` is a stand-in for rounds' code
-  (`specfirst.score.layers.mark`, read-1e): held to the cases rounds pins
-  (WEIGHTBL, BMIBL, HEIGHTBL, RACEFL through its working column, AGE used;
-  STUDYID, SITEID, AESEQ, AESEV conformance), working columns from
-  `score.candidate.passes_through` on the kit's specs. Once read-1e is on
-  main, P3 calls `layers.mark` and the stand-in goes; if rounds lands
-  before gen-2c merges, the switch is made inside gen-2c (base,
-  2026-12-10). The report of gen-2c checks the list on the new m1 kits
+  P3 calls rounds' `specfirst.score.layers.mark` (read-1e, on main as
+  b9ff762, merged here as dc581f9): `conformance.printed_or_used`
+  (3a185c5, tests f167ef1) marks one dataset of a kit from its ADaM column
+  names, ARS file, graph edges and working columns
+  (`score.candidate.passes_through` on the kit's specs); the stand-in
+  `used_by_layers` is gone (base, 2026-12-10: the switch inside gen-2c if
+  rounds lands first). The report of gen-2c checks the list on the new m1 kits
   (`listed_but_used`, orphans). SME block of this track: SME-93 to SME-99
   (base, 2026-12-10; SME-98 taken with SME-34); SME-100 on is real4's.
 - the gate gen-1b's probe coverage (`gate.probes_check` on
@@ -707,7 +706,7 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   the merge. make test 5 on a9290a7: 1 failed, 2961 passed; the failure
   was `test_the_gate_checks_see_their_planted_defects`, which still counted
   three plants of the probe check after 44f40f8 added a fourth (no unit);
-  the test now counts four and names the new one (lesson 191). The unit
+  the test now counts four and names the new one (lesson 196). The unit
   suite on a clean clone of c0eca9d (`scripts/clean_clone_gate.sh ops-1`,
   base's choice instead of make test in place): 2962 passed, gate ops-1
   passed; pushed 2026-12-11. main cf80a27 (ops-1 K2) merged as efb93c6.
@@ -826,7 +825,60 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   statistics at an exact half rounded wrongly in doubles (kits 5 and 8).
   55db6a6 and a3105d6 not pushed until kits are written and compared.
   docs/reports/gen-2c.md, "The m1 kits of gen-2c: the first writing".
-- not started: the R7 review of gen-2c, the clean clones of the gates.
+- base's approvals of 2026-12-12 (for the owner), each planted first:
+  the method `count.records` (a9e858f, ac6da2a; Python and R, vectors,
+  recompute template; registry.json and env/engines.json written again;
+  SME-120); decision 7 as amended, a variant the engines refuse is not
+  computed (7fae3e8, 5487a6a; counted apart, never separates; a claimed
+  decision no computed variant separates is unfit); P2 at an exact half
+  (6cd429a, 2fb295f; exact arithmetic, the printed other neighbour only,
+  proof `half_in_floating_error`, counted per kit); (3), a change of the
+  registry's rounding, dropped (SME-26 answer A stands). GENERATOR_M1
+  `gen-2c.1` (4768f94); the slice's GENERATOR stays `read-2b.1`.
+  ADR-048's amendment "what stopped the m1 kits of gen-2c".
+- the third writing (2026-12-12) and its fixes: the shell check under
+  subjects_and_events (f53a7e8, ce7fa8a); five ADVS columns for
+  conformance and three rows of REACHES_M1 for the vital signs table
+  (91ab717; SME-93 now 19 columns, 18 pharmaverseadam, ADVS.AVALU
+  judged); the parts of three probes for the vital signs table
+  (`plant_vitals`, 964a0de and 91ab717); `plant_demog._Lighter` keeps a
+  later fresh subject under the weight probe (ee10cbb).
+- kit 2: a decision whose every other value is refused (base's narrowed
+  rule (a)): `kits.fisher_variants`, reason `fisher_walk_variant` in
+  `designs_redrawn` (e223830 plants, d6c34d3 code, ADR paragraph to base
+  with "ready"). main 449dcaf (exam-1, exam-2) merged as b8fc151; lesson
+  renumbered 191 (196 after main b9ff762); `make install` run (pyrage).
+- kit 10: P4 reads a variant's build where the gold build does not read
+  the decision (bds.eot.record none sets nothing; 23a6d04, 181d2a8), and
+  the matrix keeps the gold readers in `outputs` for the check, the
+  others in `read_through_variants` (87c6704, bbcce1a; C1 of the first
+  review). ADR-048's paragraph on decision 3 proposed, for base.
+- writings of the ten m1 kits of gen-2c (scratch, /root/gen-rest/k10 to
+  k12, each with a stand-in for gen-3b's `documents.home_of`): on b8fc151
+  kits 1 to 9 (kit 10 refused by P4); on 181d2a8 all ten, kits 1 to 9 the
+  same bytes, B0 (no `fisher_variants`) the same but kit 2 (refused), the
+  slice kits unchanged; on 3a185c5 all ten, kits 1 to 9 the same bytes
+  again (P3 through `layers.mark` changes none), kit 10 differs in its
+  matrix by C1's fix alone. `kits.check` of kits 10 and 2: P2 to P4 hold,
+  the matrix decided again equals the kit's; every problem is one of the
+  documents (no accepted text for the statements m1 adds, the summary
+  over 60 lines, a slot check of the template of `demo.age.groups`),
+  which gen-3b's store and summary rule are for: the gate gen-2c passes
+  only on the merge of gen-3b.
+- the robustness count of the two reasons (scratch `k9/robust4.py`): waits
+  for a slot of the heavy lock; then the report and pv.fisher-large-tables.
+- the R7 review of gen-2c, pass 1 (on b8fc151 to 4bf5ba5): not signed;
+  C1 (kit 10's check) and C2 (the report) block; answered in the report's
+  section "The findings of the first review". Pass 2: after the report
+  is complete (the robustness count), by the same reviewer.
+- SME block of this track's second part: SME-120 to SME-129 (base,
+  2026-12-12); SME-120, which records a number of events counts, is
+  written in docs/reports/gen-2c.md (recommended A, every ADAE record of
+  the cell with AESEQ, pending SME review).
+- gates: wait for gen-3b on main and its merge here (home_of, the store
+  of the m1 statements, the summary rule); then the final writing and the
+  gates the registry change reaches, on clean clones of the final commit
+  (docs/reports/gen-2c.md, "What the change reaches").
 
 ### What M1 is
 
@@ -958,8 +1010,9 @@ designs of the seed `gen-2a`, counted with `catalog.keys()` and
   `probes.jsonl` with the new probes.
 - `inputs/docs/` and `gold/docs/`: written by `documents` for the units of
   the scope, as today (gen-3b fills the store of the natural form for the
-  new statements; until then those paragraphs are `missing`, which only
-  the gate gen-3a checks, and it runs on slice kits).
+  new statements; until then those paragraphs are `missing`, which
+  `kits.check` counts (the gate gen-2c's check `kits`, as gen-2c's sixth
+  writing showed), as does the gate gen-3a on slice kits).
 
 ### The slice stays
 
