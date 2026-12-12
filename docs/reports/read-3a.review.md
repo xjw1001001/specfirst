@@ -6606,3 +6606,83 @@ waiting for a heavy slot at 15:07 UTC, and cc113 (read-2b) and cc114
 (read-1d) had no log: none had ended.
 
 signed
+
+### Addendum: the reword of K59 to K61 (2ffd775)
+
+Read at 15:09 to 15:15 UTC, same reviewer. Commit `2ffd775`
+(2ffd7752c2755613d1c20c25a755a455e065f95c) on `track/read`, parent
+`6b6d911`. Every file was read at its commit (`git show`, `git diff`,
+Windows git, read only); the backlog was checked on a tree of `git
+archive 2ffd775` under /tmp/rev11b in WSL (light: no kit, no model, no
+spend; the folders removed at the end; `<scratch>/rev11/p11b.sh`,
+`p11b_backlog.py`, `p11b.log`).
+
+Commands and output:
+
+    git diff --numstat 6b6d911..2ffd775               -> 287 0 docs/reports/read-3a.review.md; 4 4 standard/BACKLOG.yaml
+    git diff -U0 6b6d911..2ffd775 -- <this file>        -> one hunk, @@ -6321,0 +6322,287 @@ (appended)
+    git show <c>:<this file> | head -n 6321 | sha256sum -> dec7e812... for 6b6d911 and for 2ffd775
+    git show 2ffd775:<this file> | tail -n 287          -> a8d4922d..., the hash of the section as I wrote it
+                                                           (<scratch>/rev11/pass11.md)
+    git diff -U0 6b6d911..2ffd775 -- standard/BACKLOG.yaml -> lines 482, 486, 488, 491 only
+    sha256 at 2ffd775: standard/BACKLOG.yaml 80ba12f9dd5f5e70190e40359718c0b21d60ac56cd7dbda70fa20323355bcb4d
+                       docs/reports/read-3a.review.md 9e9244e192682e0b5cb50cf01712443c7be3fea8db899b9e81a10727069a9865
+    p11b.sh (yaml.safe_load, 6b6d911's file beside it):
+      records 141 -> 141; same ids in the same order: True
+      changed: i40.canary-planted-store (reason, 761 -> 1106 characters), i40.canary-stray-quote
+        (reason, 755 -> 922), i40.canary-words (reason and target, 938 -> 986); each reason ASCII
+      backlog.problems(root): []
+      standard/BACKLOG.yaml: 0 bytes outside ASCII, 0 CR, last byte 0x0a
+      tests/unit/test_versions.py: 17 passed in 3.00s
+
+The records against K59 to K61:
+
+- i40.canary-stray-quote (line 482), K59: "main finds the leak where the
+  code does not at 7 of 80 offsets of a Markdown line (of main's 20,
+  with a task that gives the value bare; none with a task that quotes
+  it) and at 5 of 80 of a YAML flow line (of main's 15, with either
+  task)", citing "eleventh pass, K59". As asked; every number is pass
+  10's step 8 (O1 md 13 / 20 / 13 and 7 lost, mdq 0 lost; O5 main 15
+  and 5 lost with md and mdq). No new claim; the rest of the reason is
+  unchanged.
+- i40.canary-words (lines 486, 488), K60: the target adds
+  `specfirst.harness.canary` and `standard/BACKLOG.yaml
+  (i40.canary-forms)`; the item reads "canary.py, CHANGELOG.md, ADR-038
+  and i40.canary-forms say the object values were tested against tasks
+  in Markdown, YAML or JSON, and the unit test uses Markdown and JSON
+  (eleventh pass, K60)". As asked; the places named are the ones step 6
+  of this pass found. The rest unchanged.
+- i40.canary-planted-store (line 491), K61: "The case needs a store
+  paragraph for a key the task asks, with a value other than gold's
+  that runs.answers_offered does not give and slot texts the task holds;
+  whether the gate's kit and the test's kit have one is not yet checked
+  (eleventh pass, K61). Such a paragraph found on both kits, or else a
+  case built for it (a store paragraph with a value the catalog does not
+  offer, its slot texts planted in the task), in the gate and the test
+  alike, would close it". As asked, and it claims no more than K61 did.
+  The code's choice has one more condition, a value of more than one
+  key (`len(value) > 1`, gate.py:563, test_harness.py:658-659). Neither the
+  record nor K61 names it. A value of the rule alone is always offered
+  (answers_offered gives `{"rule": id}` for every alternative), so a
+  value that is not offered is never excluded by it; no finding.
+
+Everything else in both files is unchanged: the review file is
+`6b6d911`'s with this pass's section appended byte for byte, and the
+backlog's other 138 records parse identical in the same order.
+`backlog.problems(root)` stays [].
+
+The track session's evidence: light119.sh (on the worktree: backlog
+problems, asciicheck, test_versions.py) has no output in `<scratch>`, so
+its "[], ASCII clean, 17 passed" is the coordinator's word, matched
+here on the tree (no asciicheck on an archive; the byte check above).
+Heavy jobs, read at 15:12 UTC: the jobs on `6b6d911` were stopped while
+waiting (mt115.log "Terminated", "make test exit 143 end
+2026-12-12T15:08:20Z"; cc110 ended at 15:08:18Z without a clone
+gate.log). On `2ffd775`, mt125 ("== start 2026-12-12T15:11:05Z ... at
+2ffd775") and cc120 (read-3a), cc121 (read-2a) and cc122 (read-2c) had
+passed lessons and `release check` (exit 0) and were waiting for a heavy
+slot; cc123 and cc124 had no log. None had ended.
+
+No new finding. K59 to K61 are closed by the reword.
+
+signed
