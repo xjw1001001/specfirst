@@ -471,11 +471,13 @@ def output_ids(compiled) -> dict[str, str]:
     return {unit: display.output_id(layout) for unit, layout in sorted(compiled.layouts.items())}
 
 
-def p2_output(tables: reference.Tables, design: dict):
-    """P2 of one output of a kit of the scope m1, as `verify.mutate_outputs` calls it."""
+def p2_output(tables: reference.Tables, design: dict, halves: list[str] | None = None):
+    """P2 of one output of a kit of the scope m1, as `verify.mutate_outputs` calls it; the
+    cells accepted at an exact half go to `halves`, when given."""
     def check(family: str, values: dict[str, dict], arms: list[dict],
               made: dict | None) -> list[str]:
-        return verify.p2_output(family, tables, values, arms, made, design) or []
+        return verify.p2_output(family, tables, values, arms, made, design,
+                                halves=halves) or []
     return check
 
 
@@ -524,13 +526,17 @@ def _attempt_m1(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_
         cells: dict[str, dict] = {}
         for family, output in outputs.items():
             made = shown.grids.get(output)
+            halves: list[str] = []
             differ = verify.p2_output(family, tables, scopes.view(vector, family), arms, made,
-                                      design)
+                                      design, halves=halves)
             defects += [f"{which}: P2 of {family}: {problem}" for problem in differ or []]
             count = sum(len(row["cells"]) for row in made["rows"]) if made else 0
+            # ADR-048, amendment of gen-2c: the cells P2 accepts at an exact half, apart.
             cells[family] = {"cells": count, "reference": differ is not None,
                              "cells_equal_to_the_reference":
-                                 count - len(differ) if differ is not None else None}
+                                 count - len(differ) - len(halves)
+                                 if differ is not None else None,
+                             verify.HALF_PROOF: len(halves)}
         defects += [f"{which}: {problem}" for problem in verify.shell_problems(kit_dir, which)]
         lines, problems = verify.p3(root, kit_dir, which, records, catalog, whole=True)
         defects += [f"{which}: P3: {problem}" for problem in problems]
@@ -549,12 +555,15 @@ def _attempt_m1(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_
     if defects:
         return properties, defects, [], outputs
     scratch = Path(tempfile.mkdtemp(prefix="specfirst-kit-"))
+    variant_halves: list[str] = []
     try:
         matrix, problems, unfit = verify.mutate_outputs(
             root, catalog, house, kit_dir, "twin", design, records, by_output["twin"], outputs,
-            log, scratch, p2_of=p2_output(study.read_tables(kit_dir, "twin"), design))
+            log, scratch, p2_of=p2_output(study.read_tables(kit_dir, "twin"), design,
+                                          variant_halves))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
+    properties["twin"][f"p4_{verify.HALF_PROOF}"] = len(variant_halves)
     # Base, 2026-12-11: P4 covers every decision of the kit, and every one an output reads
     # (the reach of the gold), or the kit is not written.
     read = {f"{record['id']}@{record['unit']}" for record in records
@@ -846,13 +855,21 @@ def _check_m1(root: Path, kit_dir: Path, manifest: dict, catalog: catalogs.Catal
         for family, output in outputs.items():
             view = scopes.view(vector, family)
             made = _grid(kit_dir, which, output)
-            differ = verify.p2_output(family, tables, view, arms, made, design)
+            halves: list[str] = []
+            differ = verify.p2_output(family, tables, view, arms, made, design, halves=halves)
             if differ is None:
                 said.append(f"{family} no reference")
                 continue
             problems += [f"{which}: P2 of {family}: {problem}" for problem in differ]
+            kept = (((manifest.get("properties") or {}).get(which) or {}).get("outputs")
+                    or {}).get(family) or {}
+            if kept.get(verify.HALF_PROOF, 0) != len(halves):
+                problems.append(f"{which}: P2 of {family}: {len(halves)} cells at an exact half "
+                                f"({verify.HALF_PROOF}), and {MANIFEST} says "
+                                f"{kept.get(verify.HALF_PROOF, 0)}")
             cells = sum(len(row["cells"]) for row in made["rows"]) if made else 0
-            said.append(f"{family} {cells - len(differ)} of {cells}")
+            said.append(f"{family} {cells - len(differ) - len(halves)} of {cells}"
+                        + (f" ({len(halves)} at an exact half)" if halves else ""))
             path = kit_dir / place / REFERENCE / f"{family}.json"
             again = verify.reference_of(family, tables, view, arms, design)
             if not path.is_file():
@@ -889,12 +906,19 @@ def _check_m1(root: Path, kit_dir: Path, manifest: dict, catalog: catalogs.Catal
     by_output = {gold.decision_id(record, catalog): by_output.get(
         f"{record['id']}@{record['unit']}", {}) for record in records}
     scratch = Path(tempfile.mkdtemp(prefix="specfirst-kit-check-"))
+    variant_halves: list[str] = []
     try:
         matrix, defects, unfit = verify.mutate_outputs(
             root, catalog, house, kit_dir, "twin", design, records, by_output, outputs, log,
-            scratch, p2_of=p2_output(study.read_tables(kit_dir, "twin"), design))
+            scratch, p2_of=p2_output(study.read_tables(kit_dir, "twin"), design,
+                                     variant_halves))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
+    kept_halves = ((manifest.get("properties") or {}).get("twin") or {}).get(
+        f"p4_{verify.HALF_PROOF}", 0)
+    if kept_halves != len(variant_halves):
+        problems.append(f"twin: P4: {len(variant_halves)} cells of the variants at an exact "
+                        f"half ({verify.HALF_PROOF}), and {MANIFEST} says {kept_halves}")
     # Base, 2026-12-11: the new mutation covers every decision of the kit, and every one
     # the kit's matrix says an output reads.
     read = {verify._name(item) for item in kept.get("decisions") or [] if item.get("read")}

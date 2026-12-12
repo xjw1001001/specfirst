@@ -47,6 +47,9 @@ recommendation, pending SME review.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from fractions import Fraction
 
 from specfirst.gen import exact, reference
@@ -93,6 +96,34 @@ def data_decimals(value: Fraction) -> int:
     return len(text.partition(".")[2])
 
 
+# P2 at an exact half (ADR-048, amendment of gen-2c): within `other_side_of_halves`, a
+# value that lies exactly on a half at its shown decimals is shown as the other neighbour.
+_OTHER_SIDE: ContextVar[bool] = ContextVar("other_side_of_halves", default=False)
+
+
+@contextmanager
+def other_side_of_halves() -> Iterator[None]:
+    """Within it, `shown` and `sqrt_shown` give a value that lies exactly on a half at the
+    shown decimals the other neighbour of that half than the rounding rule gives: what the
+    engines print for a double just across the half. Only the exact fraction decides
+    whether a value is on a half; every other value is shown as always."""
+    token = _OTHER_SIDE.set(True)
+    try:
+        yield
+    finally:
+        _OTHER_SIDE.reset(token)
+
+
+def on_half(value: Fraction, decimals: int) -> bool:
+    """Whether an exact fraction lies on a half at `decimals` decimals (0.125 at two)."""
+    return (abs(value) * 10 ** decimals).denominator == 2
+
+
+def _digits(whole: int, decimals: int) -> str:
+    text = str(whole).rjust(decimals + 1, "0")
+    return text if decimals == 0 else f"{text[:-decimals]}.{text[-decimals:]}"
+
+
 def shown(value: Number, decimals: int, rule: str) -> str:
     """display.pattern for the mask of `decimals` decimals ("XX.XX", "XX"): rounded by
     tfl.rounding.rule, padded on the left to the mask when it has a point; the empty text
@@ -100,6 +131,10 @@ def shown(value: Number, decimals: int, rule: str) -> str:
     if value is None:
         return ""
     digits = reference.rounded(abs(value), decimals, rule)
+    if _OTHER_SIDE.get() and on_half(value, decimals):
+        low = math.floor(abs(value) * 10 ** decimals)
+        chosen = int(digits.replace(".", ""))
+        digits = _digits(low if chosen == low + 1 else low + 1, decimals)
     sign = "-" if value < 0 and digits.strip("0.") else ""   # a zero has no sign
     return sign + (digits.rjust(decimals + 3) if decimals else digits)
 
@@ -115,9 +150,13 @@ def sqrt_shown(square: Number, decimals: int, rule: str) -> str:
     if rule not in ("half_away_from_zero", "half_even"):
         raise CannotCalculate(f"tfl.rounding.rule: {rule}")
     four = 4 * square * 10 ** (2 * decimals)
-    whole = (math.isqrt(math.floor(four)) + 1) // 2
-    if whole and four == (2 * whole - 1) ** 2 and rule == "half_even" and whole % 2 == 1:
+    upper = (math.isqrt(math.floor(four)) + 1) // 2
+    whole = upper
+    tie = bool(upper) and four == (2 * upper - 1) ** 2
+    if tie and rule == "half_even" and upper % 2 == 1:
         whole -= 1   # a tie, to the even neighbour
+    if tie and _OTHER_SIDE.get():   # the other neighbour of the tie (`other_side_of_halves`)
+        whole = upper - 1 if whole == upper else upper
     text = str(whole).rjust(decimals + 1, "0")
     if decimals:
         text = f"{text[:-decimals]}.{text[-decimals:]}".rjust(decimals + 3)

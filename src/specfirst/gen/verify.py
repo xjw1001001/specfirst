@@ -50,6 +50,7 @@ calculation must agree on it too.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from itertools import combinations
 from pathlib import Path
@@ -118,6 +119,52 @@ def differences(ours: dict | None, theirs: dict | None, names: tuple[str, str]) 
     return found
 
 
+# P2 at an exact half (ADR-048, amendment of gen-2c; SME-26's answer A stands): the proof
+# grid.half_problem names on the pilot, for the same difference.
+HALF_PROOF = "half_in_floating_error"
+_NUMBER = re.compile(r"(\d+(?:\.\d+)?)")
+
+
+def across_a_half(printed: str, ours: str, other: str) -> bool:
+    """Whether a cell the grid shows as `printed` is the hand calculation `ours` with one
+    number or more taken to the other neighbour of an exact half, as `other` (the hand
+    calculation within `reference_demog.other_side_of_halves`) shows them, and nothing
+    else changed: each number of the cell, with the text before it, is that of `ours` or
+    that of `other`, and at least one is that of `other` alone."""
+    split = [_NUMBER.split(text) for text in (printed, ours, other)]
+    if printed == ours or len({len(parts) for parts in split}) != 1 or \
+            split[0][-1] != split[1][-1]:
+        return False
+    units = [list(zip(parts[0:-1:2], parts[1::2], strict=True)) for parts in split]
+    return all(mine in (theirs, flipped) for mine, theirs, flipped in zip(*units, strict=True))
+
+
+def half_differences(ours: dict | None, theirs: dict | None, other: dict | None,
+                     halves: list[str] | None = None) -> list[str]:
+    """`differences` of a grid and its hand calculation, where a cell `across_a_half` of
+    `other` is no difference: it is named in `halves` with the proof `HALF_PROOF`."""
+    found = differences(ours, theirs, ("the grid", "the reference"))
+    if not found or ours is None or theirs is None or other is None or \
+            ours["columns"] != theirs["columns"] or \
+            [row[0] for row in ours["rows"]] != [row[0] for row in theirs["rows"]] or \
+            [row[0] for row in other["rows"]] != [row[0] for row in theirs["rows"]]:
+        return found
+    kept = []
+    for (label, one), (_, two), (_, three) in zip(ours["rows"], theirs["rows"], other["rows"],
+                                                  strict=True):
+        for column, first, second, third in zip(ours["columns"], one, two, three, strict=True):
+            if first == second:
+                continue
+            where = f"row '{label or 'header'}', column '{column}'"
+            if across_a_half(first, second, third):
+                if halves is not None:
+                    halves.append(f"{where}: the grid {first!r}, the reference {second!r}: "
+                                  f"the other neighbour of an exact half ({HALF_PROOF})")
+            else:
+                kept.append(f"{where}: the grid {first!r}, the reference {second!r}")
+    return kept
+
+
 def changed_cells(one: dict | None, two: dict | None) -> int:
     """How many cells two table views do not share, by row label and column label."""
     def cells(view: dict | None) -> dict[tuple[str, str], str]:
@@ -160,16 +207,27 @@ def reference_of(family: str, tables: reference.Tables, values: dict[str, dict],
 
 
 def p2_output(family: str, tables: reference.Tables, values: dict[str, dict],
-              arms: list[dict], made: dict | None, design: dict) -> list[str] | None:
+              arms: list[dict], made: dict | None, design: dict,
+              halves: list[str] | None = None) -> list[str] | None:
     """P2 of one output of a kit of the scope m1: why its grid is not its reference; None
-    when the family has no reference."""
+    when the family has no reference. A cell that differs only where the hand calculation
+    lies exactly on a half, shown by the engines as the other neighbour, is no difference
+    (ADR-048, amendment of gen-2c): it goes to `halves`, when given."""
+    from specfirst.gen import reference_demog
+
     try:
         expected = reference_of(family, tables, values, arms, design)
     except reference.CannotCalculate as error:
         return [f"the reference cannot be calculated: {error}"]
     if expected is None:
         return None
-    return differences(table_view(made), reference_view(expected), ("the grid", "the reference"))
+    found = differences(table_view(made), reference_view(expected), ("the grid", "the reference"))
+    if not found:
+        return found
+    with reference_demog.other_side_of_halves():
+        other = reference_of(family, tables, values, arms, design)
+    return half_differences(table_view(made), reference_view(expected), reference_view(other),
+                            halves)
 
 
 # ---- P3 --------------------------------------------------------------------------------
