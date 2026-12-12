@@ -741,7 +741,9 @@ def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
     """read-3a (ADR-038): the kind a round counts is the run's own failure, else the first
     reason of `runs.score_reasons`; a run has one exactly when `runs.no_score` gives a
     reason. Each reason planted; every kind is one the content check takes. A CLI run reads
-    back every line of out/decisions.jsonl (`outputs`, read-3a's amendment, K11)."""
+    back every line of out/decisions.jsonl (`outputs`, read-3a's amendment, K11); its
+    decisions name a key the task does not ask, or a key twice: `keys` (`key_problems`,
+    read-3's second amendment of ADR-038, K22)."""
     read = {"arm": "R", "passed": True, "end": {"result": True},
             "outputs": {"decisions.jsonl": {"lines": 1, "records": 1}}}
     assert rounds.failure_kind(read) is None
@@ -753,6 +755,7 @@ def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
         "no_end": {**read, "end": {"result": True, "stopped": True}},
         "command": {**read, "reader": {"command_problems": ["x"]}},
         "tools": {**read, "tools_changed": ["x"]},
+        "keys": {**read, "key_problems": ["x"]},
         "unpriced": {**read, "over_budget": [record.unpriced_line(["m"])],
                      "cost": {"unpriced_models": ["m"]}},
         "not_read_back": {"arm": "R", "reader": {"adapter": "api"},
@@ -763,10 +766,10 @@ def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
     for kind, made in planted.items():
         assert rounds.failure_kind(made) == kind, kind
         assert runs.no_score(made) is not None and kind in rounds.FAILURES, kind
-    # `keys` and `no_record` are read-3's (its second amendment of ADR-038), not on main:
-    # planted through score_reasons in the next test.
+    # `no_record` is no reason of a record: a folder with the mark of a run and no record
+    # refuses the round (`find_runs`; the last test of the kinds).
     assert set(rounds.NO_SCORE) == {kind for kind in planted if kind != "rate_limited"} | {
-        "keys", "no_record"}
+        "no_record"}
     # The CLI's decisions not all read back (K11): lines that are no JSON object, none.
     for held in ({"lines": 2, "records": 1}, {"lines": None}, {"lines": 1, "records": None}):
         assert rounds.failure_kind({**read, "outputs": {"decisions.jsonl": held}}) == (
@@ -786,8 +789,8 @@ def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
 
 def _strings(node: ast.AST, module) -> set[str]:
     """The strings an expression can be: a literal, either branch of a conditional
-    expression (read-3's `"unpriced" if ... else "no_end"`), or a name the module binds to
-    a string."""
+    expression (read-3a's amendment gave `"unpriced" if ... else "no_end"`), or a name the
+    module binds to a string."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return {node.value}
     if isinstance(node, ast.IfExp):
@@ -800,7 +803,7 @@ def _strings(node: ast.AST, module) -> set[str]:
 def _first_strings(function, call: str | None = None) -> set[str]:
     """The first items of the pairs in a function, or of the calls of `call`, with those of
     the functions of its own module it calls by name (runs.score_reasons calls
-    `_read_back`)."""
+    `_read_back` and `_budget_reasons`)."""
     module = inspect.getmodule(function)
     found: set[str] = set()
     seen: set[str] = set()
@@ -828,13 +831,15 @@ def test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts():
     the round counts, read from their source: a reason added there fails here until
     rounds.NO_SCORE takes it, and the content check would refuse a round that holds it.
     The source is read through conditional expressions and the helpers it calls (read-3a's
-    amendment gives `unpriced` in one and `not_read_back` in `_read_back`, which the first
-    form of this test missed). The CLI's record whose answers are not all read back is
+    amendment gave `unpriced` in one and `not_read_back` in `_read_back`, which the first
+    form of this test missed; its second amendment gives `unpriced` in `_budget_reasons`
+    and `keys`). The CLI's record whose answers are not all read back is
     `not_read_back` as the API's is."""
     from specfirst.harness import api as apis
 
     reasons = _first_strings(runs.score_reasons)
-    assert {"sealed", "not_read_back", "no_end", "unpriced", "command", "tools"} <= reasons
+    assert {"sealed", "not_read_back", "no_end", "unpriced", "keys", "command",
+            "tools"} <= reasons
     assert reasons <= set(rounds.NO_SCORE), sorted(reasons - set(rounds.NO_SCORE))
     written = _first_strings(apis, "_failure")
     assert {"cache_miss", "sealed", "invalid_output", "canary"} <= written
@@ -849,8 +854,9 @@ def test_a_round_refuses_a_run_whose_reason_it_does_not_count(root, tmp_path, mo
     """Fail closed (ADR-039, amendment of read-1e, point 4): a run whose reason for no score
     is no kind of rounds.FAILURES refuses the round, before anything is counted, and the
     refusal names neither the kind nor the run. read-3's `keys` (a second record of a key,
-    or a key the task does not ask) is planted through score_reasons, as read-3's second
-    amendment of ADR-038 gives it: a kind the round counts and the content check takes. A
+    or a key the task does not ask) is planted through score_reasons too, as read-3's
+    second amendment of ADR-038 gives it: a kind the round counts and the content check
+    takes. A
     folder that holds the mark of a run of a model and no record (started.json, no
     run.json; read-3's `no_record`) refuses the round, given alone or in a folder of runs:
     the run may have cost money, and no round record would hold it."""

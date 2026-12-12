@@ -35,7 +35,7 @@ were typed in round@0 by read-1d and are now filled.
 
 The test files read-1e touches, under one slot of the heavy lock (slot 1,
 taken after 21 min), on fee64ee, a commit nobody edited while it ran
-(lesson 180):
+(lesson 183):
 
 ```
 $ python -m specfirst.resources hold rounds-read1e-test -- python -m pytest -q -p no:cacheprovider tests/unit/test_rounds.py tests/unit/test_layers.py tests/unit/test_score_kit.py tests/unit/test_progress.py tests/unit/test_schemas.py tests/unit/test_roundledger.py tests/unit/test_score_hand.py tests/unit/test_gates.py tests/unit/test_layout.py
@@ -263,6 +263,66 @@ for a CLI run, started.json marks a run before its record; gates.py,
 docs/state/read.md, CHANGELOG.md). No conflict. Not docs only, so the
 full `make test` and `make lint` ran on it (run 3, above).
 
+### The merge of main (7d59929) into the branch
+
+a0fa8b6 merges main at 7d59929: read-3a's second
+amendment of ADR-038, K17 to K30 (`runs.score_reasons` gives `keys` from
+a record's `key_problems`; `_budget_reasons` puts every `no_end` before
+`unpriced`; `run repeats` lists a folder with started.json and no
+run.json as left out, `no_record`; harness files, gates.py, docs). One
+conflict, docs/lessons.md: both sides kept, and read-1e's lessons 180 to
+183 renumbered 183 to 186 after main's last, 182 (the review file of pass
+1 names them by their old numbers). Not docs only: the full `make test`
+runs on it in the clean-clone gate below.
+
+With it, read-3's second amendment is in the branch: once read-1e is on
+main, both are, and the window of point 4 closes for a run made after
+that amendment. A record made before it has no `key_problems` and reads
+as before (ADR-038, second amendment, item 5): such a run with a key
+twice is still scored on its first record of the key.
+
+Adapted on the merge, in test_rounds.py: the kind test plants `keys`
+through a record (`key_problems`), beside the plant through
+`score_reasons`, and `no_record` is the one kind of `rounds.NO_SCORE` no
+record gives; the guard requires `keys` among the reasons it reads, and
+reads `_budget_reasons`.
+
+Both sets of plants on the merge (the base's "whichever of you merges
+second runs both sets of plants on the merge"): read-3a's plant files of
+its second amendment hold no kit (test_repeats, test_canary_lines) and
+ran with read-1e's kit-free plants; test_harness's run in the full
+`make test` of the clean-clone gate.
+
+```
+$ bash <scratch>/quick.sh      (a0fa8b6 and this commit's test_rounds.py)
+== make lint
+All checks passed!
+== make ascii
+ASCII check: 1765 files checked, 0 with non-ASCII bytes
+== lessons
+lessons: 186 rows, numbered 1 to 186, and none of the new ones is on origin/main
+== release
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+== plants
+$ python -m pytest -q tests/unit/test_rounds.py -k "every_reason_and_failure or first_reason_of_no_score or refuses_a_run_whose_reason"
+3 passed, 34 deselected in 31.33s
+$ python -m pytest -q tests/unit/test_layers.py
+44 passed in 3.22s
+== read-3a plants of its second amendment (kit-free)
+$ python -m pytest -q tests/unit/test_repeats.py tests/unit/test_canary_lines.py
+64 passed in 4.89s
+```
+
+The plant of `keys` through a record fails with `keys` taken out of
+`rounds.NO_SCORE` alone (then restored):
+
+```
+$ python -m pytest -q tests/unit/test_rounds.py -k first_reason_of_no_score
+E           AssertionError: keys
+E           assert ('keys: x: no score' is not None and 'keys' in ('api_error', 'authentication', 'billing', 'cache_miss', 'canary', 'command', ...))
+1 failed, 36 deselected in 4.43s
+```
+
 The full unit tests of the final commit run again in the clean-clone gate
 (its check "unit tests"), below.
 
@@ -308,7 +368,7 @@ LSFILES
 - The full make test of the merge of main through e2cae97 failed eight
   tests of test_progress.py: site-2's `progressgate._round` copied the dev
   example's `kit_sets` into a train round, which decision 8 refuses. Fixed
-  in e216239 (lesson 181).
+  in e216239 (lesson 184).
 - Run 1 failed two tests of the round record: the path did not name the
   round's own unit. The scorer's compile (`Machine.compile`) binds the
   ADaM columns a decision writes and nothing more; the ARS elements and the
@@ -318,7 +378,7 @@ LSFILES
   decision's binds there (298a552), the file test_score_kit.py already
   holds `kits.OWNING_LAYER` against; the amendment's "the compile of the
   gold vector" is that file. The tests of `layers.on_path` had passed on
-  binds written by hand (lesson 182).
+  binds written by hand (lesson 185).
 - `CHANGELOG.md` did not list ADR-046 after the merge of main
   (`python -m specfirst.release check` failed); listed in b3af128.
 
@@ -383,7 +443,7 @@ asked for is scored on its first record of the key (review N2; point 4).
   a kit, test_the_gold_of_both_stages_has_one_layer_per_column_and_one_path
   and the per-layer `of` of arm C equal at both stages (test_score_kit.py).
   The gate's rounds are of stage C, which is why nothing there saw it
-  (lesson 183).
+  (lesson 186).
 - N1, fixed in edaed33: a dataset left out as a whole (`adam:<DATASET>`
   in the candidate's pending) counts every value of it as waiting, not
   wrong. Plant: test_a_dataset_that_waits_as_a_whole_leaves_every_count_and_is_counted_apart.
