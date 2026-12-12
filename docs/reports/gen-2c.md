@@ -1461,7 +1461,108 @@ gen-rob, the first design of each under its own vector; `robust4.py` of
 the session's scratch folder, under `python -m specfirst.resources hold
 gen-robust4`):
 
-(to come: `robust4.py` waits for a slot of the heavy lock.)
+```text
+$ python robust4.py   # on the working tree of 922b470 with the change   18:56:19
+gate gen-1b-1: kept   1s
+gate gen-1b-2: kept   196s
+gate gen-1b-3: kept   196s
+gate gen-1b-4: kept   196s
+gate gen-1b-5: kept   410s
+gate gen-1b-6: kept   410s
+gate gen-1b-7: fisher_walk: visible: Race: the hand calculation's walk has a size of 122345200 partial tables, more than 2000000   415s
+gate gen-1b-8: kept   415s
+gate gen-1b-9: kept   415s
+gate gen-1b-10: fisher_walk: twin: Race: the hand calculation's walk has a size of 2089305 partial tables, more than 2000000   432s
+gen-1b 1: kept   432s
+gen-1b 2: fisher_walk: visible: Race: the engines: test.fisher.exact: more than 10000000 tables to sum; the method does not approximate   457s
+gen-1b 3: kept   457s
+gen-1b 4: kept   457s
+gen-1b 5: kept   457s
+gen-1b 6: kept   457s
+gen-1b 7: kept   457s
+gen-1b 8: kept   457s
+gen-1b 9: kept   457s
+gen-1b 10: kept   457s
+gen-1b-v3 1: kept   457s
+gen-1b-v3 2: fisher_walk: visible: Race: the hand calculation's walk has a size of 665133384 partial tables, more than 2000000   458s
+gen-1b-v3 3: kept   458s
+gen-1b-v3 4: kept   458s
+gen-1b-v3 5: fisher_walk: visible: Age group: the hand calculation's walk has a size of 90580628 partial tables, more than 2000000   478s
+gen-1b-v3 6: kept   797s
+gen-1b-v3 7: kept   797s
+gen-1b-v3 8: kept   797s
+gen-1b-v3 9: kept   797s
+gen-1b-v3 10: kept   973s
+gen-2c 1: kept   973s
+gen-2c 2: fisher_walk: visible: Race: the hand calculation's walk has a size of 2415322 partial tables, more than 2000000   978s
+gen-2c 3: kept   978s
+gen-2c 4: kept   978s
+gen-2c 5: kept   978s
+gen-2c 6: kept   978s
+gen-2c 7: kept   978s
+gen-2c 8: kept   978s
+gen-2c 9: kept   978s
+gen-2c 10: kept   978s
+gen-rob 1: kept   978s
+gen-rob 2: fisher_walk_variant: demo.race.pooling@mod-demographics: every other value is refused: not_pooled: visible: Race: the hand calculation's walk has a size of 266900694 partial tables, more than 2000000   1135s
+gen-rob 3: kept   1224s
+gen-rob 4: kept   1224s
+gen-rob 5: kept   1224s
+gen-rob 6: fisher_walk: visible: Race: the engines: test.fisher.exact: more than 10000000 tables to sum; the method does not approximate   1232s
+gen-rob 7: kept   1483s
+gen-rob 8: kept   1483s
+gen-rob 9: kept   1483s
+gen-rob 10: kept   1484s
+gen-rob 11: kept   1484s
+gen-rob 12: fisher_walk: visible: Age group: the hand calculation's walk has a size of 142744980 partial tables, more than 2000000   1484s
+gen-rob 13: kept   1484s
+gen-rob 14: fisher_walk: visible: Age group: the hand calculation's walk has a size of 38619588 partial tables, more than 2000000   1485s
+gen-rob 15: kept   1485s
+gen-rob 16: kept   1485s
+gen-rob 17: kept   1485s
+gen-rob 18: kept   1485s
+gen-rob 19: kept   1485s
+gen-rob 20: fisher_walk: visible: Race: the engines: test.fisher.exact: more than 10000000 tables to sum; the method does not approximate   1519s
+gen-rob 21: kept   1519s
+gen-rob 22: fisher_walk: visible: Race: the engines: test.fisher.exact: more than 10000000 tables to sum; the method does not approximate   1532s
+gen-rob 23: kept   1532s
+gen-rob 24: kept   1532s
+gen-rob 25: kept   1532s
+gen-rob 26: kept   1532s
+gen-rob 27: kept   1532s
+gen-rob 28: kept   1532s
+gen-rob 29: kept   1532s
+gen-rob 30: kept   1532s
+designs 70 {'fisher_walk': 11, 'fisher_walk_variant': 1, 'kept': 58}
+robust4 exit 0
+```
+
+(`with the change`: the working tree was `922b470` itself, clean.) Of the
+70 first designs, 12 are drawn again and 58 kept:
+
+- `fisher_walk`, 11: the hand calculation's walk in 7 and the engines'
+  bound in 4. The 7 are the six robust3 found on `3e4ec01` (the study of
+  seed 7 of the gate gen-1b, kits 2 and 5 of gen-1b-v3, kit 2 of gen-2c,
+  kits 12 and 14 of gen-rob) and the twin of seed 10 of the gate gen-1b
+  (2,089,305 partial tables, just above the bound). robust3 calculated
+  the twin only; `kits.fisher_walk` looks at the visible data first and
+  names the first bound it meets, so the six are named here by their
+  visible data. robust3 found the twin of seed 10 under the bound on
+  `3e4ec01`: the planting has changed since. The engines' bound (more
+  than 10,000,000 tables, `test.fisher.exact`) refuses kit 2 of gen-1b
+  and kits 6, 20 and 22 of gen-rob; robust3 ran no engine.
+- `fisher_walk_variant`, 1: kit 2 of gen-rob, whose demographics table
+  claims `demo.race.pooling`, and its other value `not_pooled` is refused
+  (the hand calculation's walk on the visible data, 266,900,694 partial
+  tables).
+
+Two of the twelve are studies of the gate gen-1b (seeds 7 and 10). They
+are not kits and are never drawn again, and the gate gen-1b calculates no
+table (its checks: determinism, CDISC CORE, controlled terms, probe
+coverage), so neither moves a gate. Of the ten kits of gen-2c only kit 2
+has a first design drawn again (`fisher_walk`; its later designs are in
+its kit.yaml, above). standard/BACKLOG.yaml `pv.fisher-large-tables`
+holds the counts.
 
 ## The fourth writing of the m1 kits (2026-12-12)
 
@@ -2008,11 +2109,10 @@ docs/reports/gen-2c.review.md, pass 1: not signed; C1 and C2 block.
   proposed, for base's approval.
 - C2, the report not complete: filled in this report: the fourth, fifth
   and sixth writings and their compares, SME-120 with kit 10, the P4
-  count by kit and the unclaimed pairs of SME-98's rows. Still to come
-  (D3 of the second review): the robustness count (its job waits for a
-  slot of the heavy lock), and with it the count of each reason in
-  standard/BACKLOG.yaml `pv.fisher-large-tables`; the gates, on the merge
-  of gen-3b.
+  count by kit and the unclaimed pairs of SME-98's rows; after D3 of the
+  second review, the robustness count and with it the count of each
+  reason in standard/BACKLOG.yaml `pv.fisher-large-tables`. Still to
+  come: the gates, on the merge of gen-3b.
 - C3, a variant only the hand calculation refuses: the sentence of
   ADR-048 ("rule (2) handles it") was wrong for that case. It now says
   that rule (2) handles a value the engines refuse, and that a value only

@@ -868,8 +868,12 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   over 60 lines, a slot check of the template of `demo.age.groups`),
   which gen-3b's store and summary rule are for: the gate gen-2c passes
   only on the merge of gen-3b.
-- the robustness count of the two reasons (scratch `k9/robust4.py`): waits
-  for a slot of the heavy lock; then the report and pv.fisher-large-tables.
+- the robustness count of the two reasons (scratch `k9/robust4.py`, on
+  922b470): of the 70 first designs, fisher_walk 11 (hand walk 7, the six
+  of robust3 and the twin of gate seed 10; the engines' bound 4),
+  fisher_walk_variant 1 (gen-rob 2), kept 58; in the report and
+  pv.fisher-large-tables. The gate gen-1b calculates no table, so its two
+  studies over a bound (seeds 7, 10) move no gate.
 - the R7 review of gen-2c, pass 1 (on b8fc151 to 4bf5ba5): not signed;
   C1 (kit 10's check) and C2 (the report) block; answered in the report's
   section "The findings of the first review". Pass 2 (on a3fdfbb, the
