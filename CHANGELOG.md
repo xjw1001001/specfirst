@@ -161,6 +161,7 @@ docs/reports/:
 - ops: `ops-1`
 - repo: `repo-1`
 - methods: `issue-32`
+- phmpt: `phmpt-1`
 
 ### Schema versions
 

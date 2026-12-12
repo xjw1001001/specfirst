@@ -60,7 +60,7 @@ Done:
   the plant of `pin: column`, which the base session approved for the owner
   on 2026-12-09.
 
-- main merged in nine times: `4c86b7c` (issue #32) as `308f777`, with
+- main merged in eleven times: `4c86b7c` (issue #32) as `308f777`, with
   one conflict, CHANGELOG.md; `2ef068f` and `14c3a6d` (docs only) as
   `a365922` and `d80fdf8`; `40d4b1d` (ops-1's four slots) as `ba7fa23`;
   `8f37da8` (catalog-4a, read-3a) as `e24497f`, git's own merge;
@@ -81,6 +81,17 @@ Done:
   real-6's reproduce, the checks before a push, the mask test,
   A5-adapted, the checks of repo-1 and std-2c1 and the unit tests that
   read the backlog passed.
+  At slot 3 of the base session's merge queue (2026-12-12): `b9ff762`
+  (exam-1, exam-2, read-1e) as `7d66c71`, with one conflict,
+  CHANGELOG.md's list of decision records (ADR-046, then ADR-047);
+  `adec999` puts SME-86 to SME-90 on main in docs/state/sme-review.md;
+  `2dc1291` (docs only) as `d9c2b0f`, git's own merge. exam changed
+  src/specfirst/kit.py, which the gate's check "kit" calls: the gate
+  phmpt-1 passed again on a clean clone of `adec999` (3213 unit tests;
+  the kit's report and the plants the same as before); on the checkout
+  at `adec999`, after `make install` (pyrage), real-6's reproduce, the
+  checks before a push, the mask test, A5-adapted, the checks of repo-1
+  and std-2c1 and the unit tests that read the backlog passed.
 - The gate phmpt-1 passed on a clean clone of `d5973e9` (the fix commit
   of the review's pass 1, on the merge `faff084`); on the checkout at
   `d5973e9` `make test` (2845 passed), real-6's reproduce and plants and
@@ -117,14 +128,17 @@ Done:
   and the merge `e8acfe3`), two findings of text, none blocking, fixed
   in `2936ea0`. Pass 2d signed `75a782f` (the merge `158d4ef` and its
   section in the report), one finding of layout, none blocking, fixed
-  in the commit after it.
+  in the commit after it. The sections of the report on the slot's
+  merges came after pass 2d; the base session's steps for the slot name
+  no review pass.
 
-Next: "ready" to the base session, which gives the track a slot of its
-merge queue and merges to main (nothing is merged to main by this
-track); exam's merge comes first, then main is merged in once more.
+Next: track/phmpt is merged to main at slot 3 of the base session's
+merge queue, on its word of 2026-12-12, in the merge commit after this
+state's last commit; the base session gets its SHA, and catalog-4b
+comes after it.
 phmpt-2: the six records `ph.<slug>` of the review, the datasets the
 kit does not build, Pilot 7's second pin, `provenance.STUDY_SOURCES`
-once exam-1 is on main.
+(exam-1 is on main now).
 
 What point B must do, from ADR-043 and the review (the list it started
 from):
