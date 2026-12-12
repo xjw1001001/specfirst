@@ -256,7 +256,11 @@ def test_every_pair_a_probe_separates_gives_two_tables(catalog, made):
         parameters = probes.Parameters.of(design).as_record()
         mine = [record for record in log
                 if present.part_name(record) in plant_vitals.RECIPES]
-        assert len(mine) == len(plant_vitals.RECIPES)
+        # Every probe of the table; a part of a slice probe only where its row of
+        # REACHES_M1 claims the decision (tests/unit/test_gen_vitals_parts.py).
+        assert sorted(present.part_name(record) for record in mine
+                      if "@" not in present.part_name(record)) == \
+            sorted(probe for probe in plant_vitals.RECIPES if "@" not in probe)
         gold_table = _table(design, tables, view, arms)
         assert "rows" in gold_table, (number, gold_table)
         entries = {entry for record in mine for entry in record["separates"]} & set(view)

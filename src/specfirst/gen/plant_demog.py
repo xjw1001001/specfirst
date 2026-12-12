@@ -755,7 +755,32 @@ def _weight_two_records(p: probes.Planter) -> probes.Planted:
     detail = {"weight": {"screening": screening, "first_dose_date": day_1},
               "height": {"screening": heights[0], "first_dose_date": heights[1]},
               "screening_visit": designs.encounters(design)[0]["label"], **_note(view)}
+    p.on_fresh.append(_Lighter(design, screening - 3.0).keep)
     return probes.Planted(probe, "planted", [subject.key], detail)
+
+
+@dataclass
+class _Lighter:
+    """Keeps the subject of weight_at_screening_and_day_1 the heaviest: every subject a
+    later recipe adds (`probes.Planter.on_fresh`; plant_vitals, the count probes of the
+    slice and plant_socpt add them, more where the columns they size grow) has its weights
+    moved down by as much, so that the largest is at most `cap`, 3 kg below the probe's
+    screening weight as `_weight_cap` keeps the recipes of the body mass index, and its
+    collected body mass index derived again. No such recipe reads a weight."""
+    design: dict
+    cap: float
+
+    def keep(self, people: list[Subject], subject: Subject) -> None:
+        weights = [v.value for v in subject.vitals if v.code == "WEIGHT" and v.value]
+        if not weights or max(weights) <= self.cap:
+            return
+        places = _decimals(self.design).get("WEIGHT", 1)
+        unit = 10.0 ** -places
+        shift = math.ceil(round((max(weights) - self.cap) / unit, 6)) * unit
+        for vital in subject.vitals:
+            if vital.code == "WEIGHT" and vital.value:
+                vital.value = round(vital.value - shift, places)
+        _recompute_bmi(self.design, subject)
 
 
 def _find_weight(record: dict, data: present.Data, design: dict) -> list[str]:
