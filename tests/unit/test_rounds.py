@@ -668,6 +668,12 @@ def _exam_round(root, runs_dir, kit_dir, into: Path, split: str, tag: str | None
     if real_make is not None:
         monkeypatch.setattr(rounds, "make", real_make)
     kits, found = _on_split(runs_dir, kit_dir, into, split)
+    # The step makes one record per unit of the runs' tasks: the run is scoped to UNIT
+    # alone, so make scores it once (a unit test, not minutes per unit).
+    for path in found.glob(f"*/{runs.RUN_JSON}"):
+        copied = json.loads(path.read_text(encoding="utf-8"))
+        copied["task"]["units"] = [UNIT]
+        path.write_text(json.dumps(copied, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     work = into / "work"
     (work / "runs").mkdir(parents=True)
     shutil.move(str(found), str(work / "runs" / job.round_name(1)))
@@ -685,7 +691,7 @@ def test_the_exam_jobs_record_step_names_seeds_to_make_on_a_dev_and_a_sealed_rou
         code, printed, written = _exam_round(root, runs_dir, kit_dir, tmp_path / split, split,
                                              tag, monkeypatch)
         assert code == 0 and printed[-1] == "exam: ok", printed
-        assert written and UNIT in {item["unit"] for item in written}
+        assert [item["unit"] for item in written] == [UNIT]
         for item in written:
             assert item["conditions"]["split"] == split
             assert item["conditions"]["kit_sets"] == "seeds"
