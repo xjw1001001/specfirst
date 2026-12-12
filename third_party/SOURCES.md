@@ -55,6 +55,7 @@ repository at the pinned commit on 2026-11-11.
 | pharmaversesdtm | https://github.com/pharmaverse/pharmaversesdtm | 0357d9c44f22d2665db2c746fc7aa13b01be736b | Apache-2.0; CDISC pilot sets under CDISC terms | Tag v1.6.0. API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2.0)". `README.md`: "Some test datasets have been sourced from the CDISC pilot project" and "other datasets have been constructed ad-hoc by the {admiral} team". |
 | pharmaverseadam | https://github.com/pharmaverse/pharmaverseadam | c7d3881173b01504286cf6784622420401ddaa41 | Apache-2.0 | Tag v1.4.0. API: `Apache-2.0` (`LICENSE.md`). `DESCRIPTION`: "License: Apache License (>= 2)". `README.md`: the ADaM "is populated by an script that executes the `{admiral}`" templates and those of six extension packages. |
 | admiral | https://github.com/pharmaverse/admiral | 3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a | Apache-2.0 | Tag v1.5.0. `LICENSE.md` is Apache License 2.0; `DESCRIPTION`: "License: Apache License (>= 2)". `R/data.R` on `admiral_adsl`: "Derived from the `dm` and `ds` datasets using `{admiral}`". |
+| phmpt-p201 | https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/ | zips md-production-040125.zip (698950743 bytes, ETag 7a19867c785081d4fe530e5e9f444cb6-41) and md-production-050125.zip (835113192 bytes, ETag dad719eeeb532a16e5f71a466f5468d8-49); the kits pin it as b12f95f73b3920fb860df93296ffea68d8f630e7bdf23c07e01a33202068b428 (`zips_pin`) | no licence found: fetch, never redistribute (ADR-043) | The evidence of the candidate row "PHMPT Full Productions" below, read 2026-12-08: no terms of use, no licence for the sponsors' documents, programs or datasets. Both objects answered 200 with these sizes and ETags on 2026-12-08 and 2026-12-09. |
 
 The last three rows were the candidates pharmaversesdtm and pharmaverseadam
 of issue #55 and a third source added with them; real-6 pinned them for
@@ -68,6 +69,16 @@ packages' license says, as for p7 and phuse: fetched, never committed. The
 kit pins 15 of their files by SHA-256 (`kits/pharmaverse-generic/kit.yaml`):
 six SDTM sets, three ADaM sets, `admiral_adsl`, three templates and two
 functions of admiral.
+
+The row `phmpt-p201` is the candidate "PHMPT Full Productions" below,
+pinned by phmpt-1 (ADR-047) on 2026-12-09 with the base session's approval
+for the owner. It is a source of zips, not a repository: `specfirst fetch`
+reads only the members the kit `mrna-1273-p201-d57` names, by HTTP range
+from the S3 objects phmpt.org links (never from phmpt.org), after each
+zip's size and ETag are found as pinned; each member is pinned by SHA-256 in
+`kits/mrna-1273-p201-d57/kit.yaml`. Nothing of it is committed, and no
+report quotes more of it than ADR-043's decision 1 allows. Its
+`ci_fetchable` is false: its terms for reuse are unclear.
 
 Note on ars and c360i. The plan lists "CC BY 4.0 for content" for the two
 CDISC repositories. At the pinned commits only the MIT `LICENSE` file states
@@ -109,13 +120,18 @@ named, and the sources' own public pages. Nothing was downloaded, no
 account was made and no terms were accepted to read it. The first two
 candidates of this table, pharmaversesdtm 1.6.0 and pharmaverseadam 1.4.0,
 are pinned since real-6 (2026-12-08) and have their rows under "Pinned
-sources", with the evidence quoted here.
+sources", with the evidence quoted here. The rows of the PHMPT releases and
+of Pilot 7's PHMPT reproduction are those of ADR-043, read on 2026-12-08,
+written here by phmpt-1 before its pin (ADR-047). The first is pinned since
+phmpt-1 as `phmpt-p201`, with its row under "Pinned sources"; the second is
+not pinned (ADR-047, decision 4).
 
 The rules for every new source (ADR-035):
 
 1. A row here with the evidence of its terms, quoted, before a pin.
 2. `ci_fetchable` in `sources.yaml`: `false` for a source behind terms, a
-   login or a registration. `specfirst fetch` skips such a source in CI
+   login or a registration, or one whose terms for reuse are unclear
+   (ADR-043, ADR-047). `specfirst fetch` skips such a source in CI
    and names it; on the owner's machine it is held to its pin like any
    other.
 3. Nothing is redistributed from a source without an open license, and no
@@ -131,6 +147,8 @@ The rules for every new source (ADR-035):
 | PHUSE Test Data Factory | https://github.com/phuse-org/TestDataFactory | commit 0557319912669dd7ee0fd3b9cf020e187166c844 (last push 2021-12-07) | The API reports no license and the root holds no license file. `README.md`: "We will use this repository to share the source datasets and also to upload the modified / updated datasets". No statement of terms for the data was found. | true, once the owner has found the terms | The pilot's SDTM and ADaM brought up to date, not new studies; pilot 1 above reads the copy in the pinned source phuse (`data/adam/TDF_ADaM_v1.0.zip`). Fetch only, never redistribute. |
 | NIDA Data Share (NIDA CTN) | https://datashare.nida.nih.gov/ | pages `/`, `/content/registration-agreement` and `/content/data-share-policy` | "Prior to downloading any study data, the user will be prompted to complete a registration agreement for data use." The agreement asks the user "not to transfer any portion of the received data, with or without charge, to any other entity or individual". No license is named. On the day it was read the site said that access to the data was paused. | false | Real protocols and data: the transfer test of Tier B. On the owner's machine only, after the owner has registered and accepted the agreement; nothing of the data or derived from single records is committed; scores only, as ADR-016. |
 | Project Data Sphere | https://data.projectdatasphere.org/ | pages `/projectdatasphere/html/home` and `/projectdatasphere/html/terms` | Home: "Register now for full access to our datasets". Terms of Use: "No part of any content or software that is intended for access only by registered users may be accessed, used, copied, downloaded or stored in a retrieval system by anyone who is not a registered user." The privacy text names an "Online Services User Agreement" with "contractual obligations and restrictions"; it is shown at registration and was not read. | false | Mostly comparator arms of oncology trials, few documents. Last; on the owner's machine only, after the owner has read and accepted that agreement; nothing derived is committed. |
+| PHMPT Full Productions (FOIA releases of COVID-19 vaccine submissions) | https://phmpt.org/multiple-file-downloads/; the 78 zips on `mdata0612`, `pdata0916` and `p1215data0612` `.s3.us-east-2.amazonaws.com` | listing, privacy policy, sitemap and the HEAD of every zip, 2026-12-08 | No terms of use: seven usual paths answer 404 and the sitemap lists none. Footer: "Copyright (c) Public Health and Medical Professionals for Transparency 2025." The records are FDA's FOIA production; 21 CFR 601.51(e) makes such data "immediately available for public disclosure", a rule of disclosure, not a licence. DOJ OIP (FOIA Update Vol. IV, No. 4): "The Copyright Act regulates only the reproduction and distribution of documents, not access to them". No licence found for the sponsors' documents, programs or datasets. | false (point E) | Reproduction kits (ADR-042), first mRNA-1273-P201 Day 57; BNT162-01 held out for reading. Members by range from S3, pinned by SHA-256; never committed; aggregate results only; no participant-level value or subject identifier; phmpt.org itself is never scripted. |
+| Pilot 7 PHMPT reproduction | https://github.com/RConsortium/submissions-pilot7-synthetic-data, folders `phmpt/` and `docs/phmpt/` | commit 99050b9c5123c6aafa24f3947dba8dd652c6fe1d | `LICENSE`: MIT, scope "Original Pilot 7 code and documentation only." `LICENSING.md`: "The code, specifications and generated pages in these folders are original work under the root MIT License", except `phmpt/scripts/convert_jmp.py`, a port of the MIT-licensed JMPReader.jl. `phmpt/NOTICE.md`: "This folder holds no PHMPT material". API: `NOASSERTION`. | true | Member map, analysis set and differences as the starting exceptions; not its range reader (ADR-047, decision 4: the range reader is ours; said after phmpt-1's review, pass 1, F13). Specs read, not run (yamaa 0.9.0). |
 
 What the table does not settle, for the owner's check: whether the terms
 of the CDISC pilot data allow each use above (the repository

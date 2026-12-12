@@ -6,6 +6,7 @@
     specfirst gen kit --seed S --out DIR [--split train] [--number N]
     specfirst gen kits --seed S --count N --out DIR [--first K]
     specfirst gen verify DIR [--no-mutation]
+    specfirst gen seen [check|add ...]       (the seen list; issue #37, ADR-041)
     specfirst gen natural requests|propose|readback-requests|readback|status ...
     specfirst gen separate sep01|cdiscpilot01 [--vector house|own] [--full]
                            [--write-records] [--check FILE]
@@ -31,7 +32,10 @@ line; such a file must lie outside every checkout, because the seeds of dev,
 test and sealed kits are secrets (PLAN.md sections 6.7 and 8). The seed is
 then the whole content of the file, a line end included, so that
 `seed_sha256` of the manifest is what `sha256sum` says of the seed file.
-The gate seeds are development seeds and are in `specfirst.gen.gate`.
+The gate seeds are development seeds and are in `specfirst.gen.gate`. A seed
+file kits/seeds/<name>.age is the exception: encrypted to the key of the exam,
+it is committed, and opens only where SPECFIRST_SEED_KEY holds that key (issue
+#57, specfirst.exam.seeds).
 """
 
 from __future__ import annotations
@@ -51,23 +55,40 @@ class SeedError(ValueError):
     """The seed cannot be taken as given."""
 
 
+def outside_checkouts(path: Path, root: Path | None = None) -> None:
+    """Raise SeedError when `path` lies inside `root` or inside any checkout."""
+    path = Path(path).expanduser().resolve()
+    inside = [root.resolve()] if root is not None and root.resolve() in (
+        path, *path.parents) else []
+    # Another worktree or clone is a checkout as well: its mark is an entry `.git`.
+    inside += [folder for folder in path.parents if (folder / ".git").exists()]
+    if inside:
+        raise SeedError(f"{path} is inside the checkout {inside[0]}; a seed file stays outside "
+                        "every repository (PLAN.md section 6.7)")
+
+
 def read_seed(root: Path, seed: str | None, seed_file: str | None) -> str:
     """The seed text: from the command line, or the content of a file outside every checkout.
 
     The content is taken byte for byte: the SHA-256 that a manifest gives
-    for the seed is the SHA-256 of the seed file (PLAN.md section 6.7).
+    for the seed is the SHA-256 of the seed file (PLAN.md section 6.7). A file
+    kits/seeds/<name>.age of the checkout is a seed encrypted to the key of the
+    exam (issue #57, ADR-041): it is decrypted in memory with the key in
+    SPECFIRST_SEED_KEY and held to the SHA-256 of kits/seeds/seeds.yaml.
     """
     if (seed is None) == (seed_file is None):
         raise SeedError("give exactly one of --seed and --seed-file")
     if seed is not None:
         return seed
     path = Path(seed_file).expanduser().resolve()
-    inside = [root.resolve()] if root.resolve() in (path, *path.parents) else []
-    # Another worktree or clone is a checkout as well: its mark is an entry `.git`.
-    inside += [folder for folder in path.parents if (folder / ".git").exists()]
-    if inside:
-        raise SeedError(f"{path} is inside the checkout {inside[0]}; a seed file stays outside "
-                        "every repository (PLAN.md section 6.7)")
+    if path.suffix == ".age":
+        from specfirst.exam import seeds
+
+        try:
+            return seeds.open_seed(root, seeds.name_of_file(root, path))
+        except (seeds.SealError, OSError) as error:
+            raise SeedError(str(error)) from error
+    outside_checkouts(path, root)
     try:
         text = path.read_bytes().decode("ascii")
     except UnicodeDecodeError as error:
@@ -103,6 +124,19 @@ def _parser() -> argparse.ArgumentParser:
     for sub in (p_design, p_study, p_kit, p_kits):
         sub.add_argument("--seed", help="the seed, as text")
         sub.add_argument("--seed-file", help="a file outside the checkout that holds the seed")
+    p_seen = actions.add_parser("seen", help="the seen list kits/seen.yaml: check it, or mark "
+                                "a dev or test kit seen for a unit (issue #37, ADR-041)")
+    p_seen.add_argument("step", nargs="?", default="check", choices=("check", "add"))
+    p_seen.add_argument("--kit", help="add: the kit folder (outside every checkout)")
+    p_seen.add_argument("--unit", help="add: the unit whose failure was read")
+    p_seen.add_argument("--by", choices=("person", "improver"), help="add: who read it")
+    p_seen.add_argument("--read", choices=("transcript", "records", "failures"),
+                        help="add: what was read beyond the aggregate scores")
+    p_seen.add_argument("--date", help="add: the day it was read, YYYY-MM-DD")
+    p_seen.add_argument("--seed-file", dest="seen_seed_file",
+                        help="add: the seed file of the kit's set, outside every checkout; "
+                        "the kit's reference is written beside it")
+    p_seen.add_argument("--number", type=int, help="add: the kit's number in its set")
     p_verify = actions.add_parser("verify", help="decide the properties of a written kit again")
     p_verify.add_argument("folder", help="a kit folder")
     p_verify.add_argument("--no-mutation", action="store_true",
@@ -211,6 +245,8 @@ def main(root: Path, argv: Sequence[str]) -> int:
         return _natural(root, args)
     if args.action == "separate":
         return _separate(root, args)
+    if args.action == "seen":
+        return _seen(root, args)
     if args.action == "verify":
         from specfirst.gen import kits
 
@@ -399,6 +435,29 @@ def _natural(root: Path, args: argparse.Namespace) -> int:
         print(f"the kits state {len(wanted)} statements; without an accepted text: "
               f"{len(missing)}")
     return 0
+
+
+def _seen(root: Path, args: argparse.Namespace) -> int:
+    from specfirst.gen import splits
+
+    if args.step == "add":
+        named = {"--kit": args.kit, "--unit": args.unit, "--by": args.by, "--read": args.read,
+                 "--date": args.date, "--seed-file": args.seen_seed_file}
+        missing = [flag for flag, value in named.items() if not value]
+        if missing:
+            print("specfirst gen seen add: give " + ", ".join(missing))
+            return 2
+        try:
+            row = splits.add(root, Path(args.kit), args.unit, args.by, args.read, args.date,
+                             Path(args.seen_seed_file), args.number)
+        except (splits.SeenError, SeedError, OSError) as error:
+            print(f"cannot mark the kit seen: {error}")
+            return 1
+        print(f"seen: a {row['split']} kit for {row['unit']}, written to {splits.SEEN}; its "
+              f"number and ID beside the seed file ({splits.REFS_SUFFIX})")
+    said = splits.lines(root)
+    print("\n".join(said))
+    return 0 if said[-1].endswith("ok") else 1
 
 
 def _secret_kits(root: Path, store: Path, folders: list[Path]) -> list[str]:

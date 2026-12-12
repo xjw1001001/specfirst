@@ -80,6 +80,15 @@ first commit.
   provisional house defaults, known ambiguous wording, the subjects of
   ADSL as a decision, design features by definition, and the review list
   (`specfirst status --review`).
+- For held-out kits: where each item of the reading notes was learned
+  (`standard/provenance/`), the list of dev and test kits read beyond their
+  scores (`kits/seen.yaml`), and the exam: seeds encrypted to the owner's
+  key (`kits/seeds/`) and a job by hand in a protected environment that
+  refuses train, seen and recorded kits, a second sealed exam of a
+  freeze and a sealed exam whose code is not that of its freeze tag's
+  commit, runs the reader and returns round records, counts only; the
+  spread of fresh runs says, for each unit, how many kits of its set are
+  seen.
 
 ### Decision records
 
@@ -122,9 +131,12 @@ first commit.
 - ADR-038: Fresh runs, their provenance and their spread; the API reader in run.json (read-3a)
 - ADR-039: The round record: counts only, written once (read-1d)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-041: Where each reading rule was learned, and which held-out kits are seen (exam-1, issue #37)
 - ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 - ADR-045: Survival conventions in the method registry (issue #32)
+- ADR-046: ADaM scored in three layers, and one end-to-end row per round (read-1e)
+- ADR-047: Members of a zip as a pinned source, and the reproduction kit mrna-1273-p201-d57 (phmpt-1)
 
 ### Standard versions frozen
 
@@ -143,11 +155,13 @@ docs/reports/:
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`, `catalog-4a`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
-- read: `read-1a`, `read-1b`, `read-1c`, `read-2a`, `read-2b`, `read-2c`,
-  `read-3a`
+- read: `read-1a`, `read-1b`, `read-1c`, `read-1d`, `read-1e`, `read-2a`,
+  `read-2b`, `read-2c`, `read-3a`
+- exam: `exam-1`, `exam-2`
 - ops: `ops-1`
 - repo: `repo-1`
 - methods: `issue-32`
+- phmpt: `phmpt-1`
 
 ### Schema versions
 
@@ -157,6 +171,7 @@ docs/reports/:
   the draft `catalog@4`.
 - `house-defaults`: version 0, and version 1 in the draft `open-default@4`.
 - `ard`, `grid`, `graph`: version 0.
+- `round` (the round record, docs/rounds/): version 0.
 - Kit manifest (`kit.yaml`): format 0 for a kit of real data, format 1 for
   a generated kit.
 - Layout: version 0. Binding of a kept run: format 1.

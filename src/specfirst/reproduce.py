@@ -6,7 +6,8 @@ frozen catalog and house (`standard`), each record citing the line of the public
 that built the reference (the admiral templates for pharmaverseadam). The check:
 
     assemble   the pinned files from the fetch cache, every SHA-256 checked
-    read       every .rda file of the kit through base R (`specfirst.rda`)
+    read       every .rda file of the kit through base R (`specfirst.rda`), every .xpt
+               file through pandas (`specfirst.xpt`, phmpt-1)
     compile    the decision records over the kit's standard (`score.candidate.Machine`,
                the chain of the scorer: the compiler, yamaa), the datasets that
                `build.compile` names, on the kit's SDTM
@@ -55,7 +56,10 @@ one entry each. A condition names a column of the side it reads.
 Our values. A proof reads the reference's side; where it leaves ours open (`PINNED`: the
 cells of `cells`, a variable only we have, rows only we have) the entry pins
 them: `ours` is the digest of our values in its share (`digest`: each value with its
-kind, and the kind of the column), and a change of our build there fails the entry. A
+kind, and the kind of the column), and a change of our build there fails the entry. An
+entry with `pin: column` pins its variable's column in our build, every row (an entry of
+rows: all our rows), not its share: a share of fewer than `FEWEST_PINNED` values in a kit
+of real participants (ADR-047, decision 8). A
 pin holds our values to those of the build the entry was written on, whose values the
 comment of the entry states; it does not show that they are right. A blank or a relabel
 fixes ours by the reference's value. No proof says that a cell is a copy of another
@@ -69,6 +73,7 @@ report prints every entry with its count.
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import re
@@ -79,7 +84,7 @@ from pathlib import Path
 import yaml
 
 from specfirst import kit as kits
-from specfirst import rda
+from specfirst import rda, xpt
 from specfirst.machine.compare import kind as storage_kind
 from specfirst.paths import build_dir
 
@@ -220,7 +225,7 @@ def rows_of(table, keys: tuple[str, ...]) -> dict[tuple, dict]:
         key = tuple(DERIVED[name](row) if name in DERIVED and name not in row else row[name]
                     for name in keys)
         if key in found:
-            raise ReproduceError(f"the key {keys} = {key} is there twice")
+            raise ReproduceError(f"the key {keys} = {_shown(key)} is there twice")
         found[key] = row
     return found
 
@@ -363,6 +368,7 @@ class Entry:
     sources: tuple[str, ...]
     where: str
     ours: str | None = None  # the pin of our values in its share
+    pin: str = "share"  # what `ours` pins: its share, or with `pin: column` every row
 
     @property
     def kind(self) -> str:
@@ -446,7 +452,7 @@ def load_exceptions(path: Path) -> list[Entry]:
             if not isinstance(item, dict):
                 raise ReproduceError(f"{where}: expected a mapping")
             unknown = set(item) - {"variable", "variables", "rows", "class", "proof",
-                                   "backlog", "sources", "ours"}
+                                   "backlog", "sources", "ours", "pin"}
             if unknown:
                 raise ReproduceError(f"{where}: unknown key {', '.join(sorted(unknown))}")
             klass, proof = item.get("class"), item.get("proof")
@@ -474,15 +480,21 @@ def load_exceptions(path: Path) -> list[Entry]:
                                      "the side of 'rows')")
             side = rows or proof.get("side", "reference")
             pins = _pins(item, names, where)
+            pin = item.get("pin", "share")
+            if pin not in ("share", "column"):
+                raise ReproduceError(f"{where}: 'pin' is share or column")
             for name in names or [None]:
                 entry = Entry(dataset, name, side, klass, proof, item.get("backlog"),
                               tuple(item.get("sources") or ()),
                               f"{where}.{name}" if item.get("variables") else where,
-                              pins.get(name))
+                              pins.get(name), pin)
                 if entry.ours is not None and not entry.pins:
                     raise ReproduceError(f"{where}: 'ours' pins our values where the proof "
                                          f"leaves them open ({', '.join(PINNED)}, rows only "
                                          "we have)")
+                if pin == "column" and not (entry.pins and entry.kind != "not_reference"):
+                    raise ReproduceError(f"{where}: 'pin: column' pins our column where the "
+                                         "proof pins a share (cells, rows only we have)")
                 entry.conditions()  # each condition must parse
                 entry.absent()
                 found.append(entry)
@@ -496,6 +508,7 @@ class Explained:
     problems: list[str] = field(default_factory=list)
     share: set[tuple] = field(default_factory=set)  # the keys it explains
     ours: str | None = None  # the digest of our values in its share, for an entry that pins
+    values: int = 0  # how many of our values (rows or cells) that digest stands for
 
 
 @dataclass
@@ -517,10 +530,32 @@ def _selected(rows: dict[tuple, dict], conditions: list[Condition]) -> set[tuple
     return {key for key, row in rows.items() if all(c.holds(row) for c in conditions)}
 
 
+# The values a run shows by their rank and not as they are: value -> `S<n>` (`masks`).
+MASK: contextvars.ContextVar[dict[str, str] | None] = contextvars.ContextVar("mask",
+                                                                            default=None)
+
+
+def masks(columns: tuple[str, ...], *tables) -> dict[str, str]:
+    """Each value of the `columns` (`build.mask`) in any of the tables, sorted, to `S<n>`,
+    its place from 1: what a report shows of a subject of a release with no licence
+    (ADR-047, decision 8)."""
+    values = {str(v) for table in tables for name in columns if name in table.column_names
+              for v in table.column(name).to_pylist() if v is not None}
+    return {value: f"S{n}" for n, value in enumerate(sorted(values), 1)}
+
+
+def _shown(key: tuple) -> str:
+    """A row key as a report prints it, a masked value by its rank."""
+    mask = MASK.get()
+    if mask:
+        key = tuple(mask.get(part, part) if isinstance(part, str) else part for part in key)
+    return str(key)
+
+
 def _keys_text(keys: set[tuple] | list[tuple], limit: int = 3) -> str:
     shown = sorted(keys, key=_order)[:limit]
     more = len(keys) - len(shown)
-    return ", ".join(str(key) for key in shown) + (f" and {more} more" if more > 0 else "")
+    return ", ".join(_shown(key) for key in shown) + (f" and {more} more" if more > 0 else "")
 
 
 def _select(entry: Entry, rows: dict[tuple, dict], other: dict[tuple, dict]) -> set[tuple]:
@@ -700,15 +735,17 @@ def _pin(entry: Entry, diff: DatasetDiff, found: Explained) -> None:
     rows = diff.built_rows
     kinds = diff.built_kinds
     if entry.variable is None:
-        made, what = rows_digest(rows, found.share, kinds), f"{len(found.share)} rows"
+        keys = set(rows) if entry.pin == "column" else found.share
+        made, what = rows_digest(rows, keys, kinds), f"{len(keys)} rows"
+        found.values = len(keys)
     elif entry.variable not in diff.built_columns:
         return
-    elif entry.kind == "not_reference":
+    elif entry.kind == "not_reference" or entry.pin == "column":
         made = cells_digest(rows, rows, entry.variable, kinds[entry.variable])
-        what = f"{len(rows)} cells"
+        what, found.values = f"{len(rows)} cells", len(rows)
     else:
         made = cells_digest(rows, found.share, entry.variable, kinds[entry.variable])
-        what = f"{len(found.share)} cells"
+        what, found.values = f"{len(found.share)} cells", len(found.share)
     found.ours = made
     if entry.ours is None:
         found.problems.append(f"our values in its {what} are not pinned (ours: {made})")
@@ -809,6 +846,46 @@ def pinned(diffs: dict[str, DatasetDiff], entries: list[Entry]) -> list[Entry]:
     return found
 
 
+# ---- the participants of a kit of real data ---------------------------------------------
+
+# A kit whose subjects are masked (`build.mask`) holds real participants: its exceptions
+# name no participant (ADR-047, decision 8). A pin of fewer values than this could stand
+# for a value of one participant: an entry whose share is smaller pins its variable's
+# column instead (`pin: column`). A condition holds no value of an identifying column
+# and no date (a column may still be tested for missing or present, or matched by).
+FEWEST_PINNED = 10
+IDENTIFYING = ("USUBJID", "SUBJID", "SITEID", "INVID", "INVNAM", "RANDNUM")
+_DATE = re.compile(r"[0-9]{4}-[0-9]{2}")
+
+
+def participant_problems(entries: list[Entry], explanation: Explanation,
+                         mask: tuple[str, ...]) -> list[str]:
+    """Why the exceptions of a kit of real participants could name one of them: a
+    condition with a value of a column that names a participant, or with a date, and a
+    pin of fewer than `FEWEST_PINNED` values."""
+    problems = []
+    identifying = set(IDENTIFYING) | set(mask)
+    for entry in entries:
+        tests = entry.conditions()
+        absent = entry.absent()
+        if absent is not None:
+            tests += absent[1]
+        for test in tests:
+            if test.column in identifying and test.test not in ("missing", "present"):
+                problems.append(f"{entry.where}: a condition with a value of {test.column}, "
+                                "a column that names a participant (ADR-047, decision 8)")
+            values = test.value if isinstance(test.value, list) else [test.value]
+            if any(isinstance(value, str) and _DATE.search(value) for value in values):
+                problems.append(f"{entry.where}: a condition on {test.column} holds a date "
+                                "(ADR-047, decision 8)")
+    for item in explanation.explained:
+        if item.ours is not None and item.values < FEWEST_PINNED:
+            problems.append(f"{item.entry.where}: its pin stands for {item.values} value(s), "
+                            f"fewer than {FEWEST_PINNED}: it could stand for a value of one "
+                            "participant (ADR-047, decision 8)")
+    return problems
+
+
 # ---- the kit ---------------------------------------------------------------------------
 
 
@@ -825,14 +902,21 @@ def load(root: Path, kit_id: str) -> kits.Kit:
 
 def read_folder(root: Path, kit: kits.Kit, folder: str, work: Path,
                 dest: Path | None = None) -> dict[str, object]:
-    """Every .rda file the kit lists under `folder`, by its stem, as Arrow tables; from the
-    assembled kit in `dest` (build/kits/<kit> unless given)."""
+    """Every .rda and .xpt file the kit lists under `folder`, by its stem, as Arrow tables;
+    from the assembled kit in `dest` (build/kits/<kit> unless given). A stem twice is
+    refused."""
     dest = dest or kits.assembled_dir(root, kit.id)
     found = {}
     for item in sorted(kit.files, key=lambda item: item.path):
-        if item.path.startswith(folder + "/") and item.path.endswith(".rda"):
-            stem = item.path[len(folder) + 1:-len(".rda")]
-            found[stem] = rda.read_one(root, dest / item.path, work / folder)
+        if not item.path.startswith(folder + "/") or "/" in item.path[len(folder) + 1:]:
+            continue
+        stem, _, suffix = item.path[len(folder) + 1:].rpartition(".")
+        if suffix not in ("rda", "xpt"):
+            continue
+        if stem in found:
+            raise ReproduceError(f"{folder}: two files hold the dataset {stem}")
+        found[stem] = (rda.read_one(root, dest / item.path, work / folder) if suffix == "rda"
+                       else xpt.read_one(dest / item.path))
     return found
 
 
@@ -874,6 +958,24 @@ def cited_lines(text: str, anchor: str) -> str | None:
 _BLANKS = re.compile(r"\s+")
 
 
+# The quote of a sponsor's program (a document of kind "sponsor"): one to three dataset or
+# variable names, nothing else of the program (ADR-047, decision 6).
+SPONSOR_QUOTE = re.compile(r"^[A-Z][A-Z0-9_]{0,7}(?: [A-Z][A-Z0-9_]{0,7}){0,2}$")
+
+
+def sponsor_quote_problem(quote: object, lines: str) -> str | None:
+    """Why `quote` is not a names-only quote of the cited lines of a sponsor's program: each
+    name stands in them as a word of its own, in any case (SAS reads names so)."""
+    if not isinstance(quote, str) or not SPONSOR_QUOTE.match(quote):
+        return ("is not one to three dataset or variable names, the only quote of a "
+                "sponsor's program (ADR-047, decision 6):")
+    missing = [name for name in quote.split(" ")
+               if not re.search(rf"(?<![A-Za-z0-9_]){name}(?![A-Za-z0-9_])", lines, re.I)]
+    if missing:
+        return f"names {', '.join(missing)}, not in"
+    return None
+
+
 def _squeeze(text: str) -> str:
     """Blanks do not count, as in the quote check of machine.decisions."""
     return _BLANKS.sub("", str(text))
@@ -887,7 +989,9 @@ def record_problems(root: Path, kit: kits.Kit, found: list[dict], folder: Path) 
     the house's default (machine.decisions.catalog_problems). A decision is answered once.
     A citation of a program of the kit names a line or a range of lines, and its quote
     stands in those lines (blanks do not count); with a SHA-256, it is the pinned one. A
-    citation of the house quotes its STANDARD.md. A stated record cites a program.
+    citation of the house quotes its STANDARD.md. A stated record cites a program. A
+    quote of a sponsor's program is one to three names that stand in the cited lines
+    (`sponsor_quote_problem`).
     """
     from specfirst.compile import catalog as catalogs
     from specfirst.compile import house as houses
@@ -897,6 +1001,7 @@ def record_problems(root: Path, kit: kits.Kit, found: list[dict], folder: Path) 
     catalog = catalogs.load(catalogs.default_dir(root, kit.standard[0]))
     house = houses.load(houses.default_dir(root, kit.standard[1]))
     documents = {doc.id: doc.file for doc in kit.documents}
+    sponsor = {doc.id for doc in kit.documents if doc.kind == "sponsor"}
     pinned = {entry.path: entry.sha256 for entry in kit.files}
     quotes = held.kit_quotes(root, kit, folder)
     texts: dict[str, str] = {}
@@ -933,6 +1038,10 @@ def record_problems(root: Path, kit: kits.Kit, found: list[dict], folder: Path) 
             if lines is None:
                 problems.append(f"{name}: the anchor {anchor!r} of {doc} names no lines "
                                 "(L<n> or L<first>-L<last>)")
+            elif doc in sponsor:
+                problem = sponsor_quote_problem(quote, lines)
+                if problem:
+                    problems.append(f"{name}: the quote {quote!r} {problem} {doc} {anchor}")
             elif not _squeeze(quote) or _squeeze(quote) not in _squeeze(lines):
                 problems.append(f"{name}: the quote {quote!r} is not in {doc} {anchor}")
         if record.get("status") == "stated" and not cited_programs:
@@ -1023,15 +1132,27 @@ def check(root: Path, kit: kits.Kit, folder: Path, sdtm: dict[str, object],
     outcome.pending = dict(made.pending)
     outcome.pending_problems = pending_problems(found, made.pending)
     outcome.warnings = list(made.warnings)
+    tables = {}
     for name in kit.compile:
         table = reference.get(reference_name(name))
         if table is None:
-            raise ReproduceError(f"the kit has no reference {reference_name(name)}.rda")
+            raise ReproduceError(f"the kit has no reference {reference_name(name)} (.rda or "
+                                 ".xpt)")
+        tables[name] = table
         outcome.built[name] = made.adam[name]
-        outcome.diffs[name] = compare(name, table, made.adam[name])
-    if entries is None:
-        entries = load_exceptions(folder / kit.exceptions) if kit.exceptions else []
-    outcome.explanation = explain(outcome.diffs, entries)
+    mask = masks(kit.mask, *tables.values(), *outcome.built.values()) if kit.mask else None
+    token = MASK.set(mask)
+    try:
+        for name, table in tables.items():
+            outcome.diffs[name] = compare(name, table, made.adam[name], kit.keys_of(name))
+        if entries is None:
+            entries = load_exceptions(folder / kit.exceptions) if kit.exceptions else []
+        outcome.explanation = explain(outcome.diffs, entries)
+        if kit.mask:
+            outcome.explanation.unexplained += participant_problems(
+                entries, outcome.explanation, kit.mask)
+    finally:
+        MASK.reset(token)
     outcome.backlog_problems = backlog_problems(root, entries)
     return outcome
 
@@ -1059,7 +1180,7 @@ def run(root: Path, kit_id: str, out: Out = print) -> int:
         sdtm = read_folder(root, kit, kit.sdtm, work)
         reference = read_folder(root, kit, kit.reference, work)
         outcome = check(root, kit, folder, sdtm, reference)
-    except (rda.RdaError, ReproduceError, OSError, yaml.YAMLError) as error:
+    except (rda.RdaError, xpt.XptError, ReproduceError, OSError, yaml.YAMLError) as error:
         out(f"reproduce {kit_id}: {error}")
         return 1
     lines = report_lines(outcome)

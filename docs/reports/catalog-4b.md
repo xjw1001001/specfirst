@@ -19,19 +19,20 @@ through the base session on 2026-12-11 before the commit.
 Commits: `c6885dc` (the refusal of the compile, `--allow-proposed`,
 `compile.json`'s list, the `binds` of a provisional rule), `c26b0ac` (the
 refusal of `rebuild`, `edit` and `build`; the stamp; the two scores; the
-review lines of a log; the gate catalog-4b; PLAN.md; BACKLOG; lessons 183
-and 184), `66677b4` (merges main `8f37da8`: SME-60 to SME-74, documents
+review lines of a log; the gate catalog-4b; PLAN.md; BACKLOG; lessons 196
+and 197), `66677b4` (merges main `8f37da8`: SME-60 to SME-74, documents
 only), `1751c1c` (two older test fakes of a study get a machine; lesson
-185), `1d0d1e9` (this report and the state, for the first pass of the
+198), `1d0d1e9` (this report and the state, for the first pass of the
 review), `708c16c` (the fixes of the review's findings G1 to G7, G8's
-docstring and G12's time; lesson 186), `3ac8586` (this report of the
+docstring and G12's time; lesson 199), `3ac8586` (this report of the
 fixes and the review's first pass), `bc79492` (merges main `cf80a27`:
 read-1b, read-1c and ops-1 K2, with code; see "The merge of main
 `cf80a27`"), `1015407` (merges main `c1ee7b5`, read-3a's amendment), `fc6dc26`
 (the gates and the review's signature), and `b7b1278` (merges main
 `7d59929`, read-3a's second amendment, ahead of the merge into main).
 The lessons of catalog-4b were 174 to 177 until `bc79492`, then 180 to
-183, and follow main's 182 as 183 to 186 from `b7b1278`; the review's
+183, follow main's 182 as 183 to 186 from `b7b1278`, and follow main's 195
+as 196 to 199 from the merge of main `5d3a10f`; the review's
 passes cite the numbers of their time.
 
 ## What the part makes
@@ -116,7 +117,7 @@ naming them in the compile's order (`unconfirmed.stamp`).
   no column reaches every cell (G5): too many cells, never too few.
   A partial rebuild stamps as the full build of the same vector does
   (`rebuild.same` holds the two), and replaces a grid it takes from the
-  old build rather than changing it (lesson 183).
+  old build rather than changing it (lesson 196).
 - At stage T a build reads gold's delivered ADaM and has no graph, so
   the reach of gold there is that of gold's stage C build, whose ADaM it
   is, with its stamp (`candidate.with_reach`; review, G3).
@@ -350,7 +351,7 @@ FAILED tests/unit/test_edit.py::test_a_sample_of_random_edits_that_holds_little_
 The screen of `rebuild.main` reads the catalog of the study's machine
 first; two older tests fake a study without one. `1751c1c` gives each fake
 a machine whose catalog is of record version 1, as a study on version 3
-has (lesson 185):
+has (lesson 198):
 
 ```
 $ ruff check tests/unit/test_rebuild.py tests/unit/test_edit.py
@@ -456,7 +457,7 @@ cases (it keys them by value now); the test of stage T took
 `ae.related.values`, which reads its column itself and so has a reach at
 stage T too (it takes `trt.start.source`). Then the two new test files
 on the final tree, and the 25 older test files that reach the changed
-functions (lesson 185):
+functions (lesson 198):
 
 ```
 $ ruff check .
@@ -526,7 +527,8 @@ these terms:
   last.
 - CLAUDE.md is main's text with catalog-4b's two additions (the gate
   catalog-4b; the refusal, the stamp and the two scores); the lessons of
-  catalog-4b follow main's 179 as 180 to 183 (183 to 186 since `b7b1278`).
+  catalog-4b follow main's 179 as 180 to 183 (183 to 186 since `b7b1278`, 196 to 199
+  since the merge of `5d3a10f`).
 
 On the merge, resolved in the tree before its commit (a script of the
 session; lint, ASCII and lessons with `nice`, pytest through `python -m
