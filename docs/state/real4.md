@@ -108,11 +108,13 @@ difference and its proof, every cell traced. Worktree
   than ten: ask the base session for a block before committing. Each point
   goes to the base session once its commit is public: the question, where,
   the options, the recommendation, the current state and the numbers.
-- Once refcheck is on main: merge main (with ops' `40d4b1d` and
-  catalog-4a's `a9f80b1`) in one full `make test`, then the shared pieces 1
-  and 2 of the report (the parser, the kit scaffolding and the gate), and
-  tell the base session when piece 2 is pushed; then the layout kinds in
-  the order the parts need them. At that merge (the base session,
+- Once refcheck is on main: merge main (with ops' `40d4b1d`,
+  catalog-4a's `a9f80b1` and exam's `b3e7a87`) in one full `make test`;
+  exam adds pyrage to the lock, so `make install` once in this worktree
+  (under `resources hold`) before that make test or a gate on the merge.
+  Then the shared pieces 1 and 2 of the report (the parser, the kit
+  scaffolding and the gate), and tell the base session when piece 2 is
+  pushed; then the layout kinds in the order the parts need them. At that merge (the base session,
   2026-12-11): env/engines.json is not merged by hand but written again
   (`specfirst engines manifest --write`, then `--check`); main's lessons
   end at 173, so a row added here is renumbered after it (`python -m
