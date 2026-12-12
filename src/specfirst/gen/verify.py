@@ -554,12 +554,12 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
       output that does not read the decision and changes; an output that
       reads it, whose condition says it cannot differ, and that differs.
       An output the gold build does not read reads the decision for a pair
-      that changes it where the build of a value of the pair other than the
-      kit's own reads an element that value sets (`variant_reads`:
-      `gold.reads` on that build unless given, a test): the kit's own value
-      may set nothing (decision 3, `bds.eot.record` against none). The
-      matrix names such outputs apart (`read_through_variants`); its
-      `outputs` stay the gold build's readers.
+      where the build of a value of the pair other than the kit's own reads
+      an element that value sets (`variant_reads`: `gold.reads` on that
+      build unless given, a test), separated or not: the kit's own value may
+      set nothing (decision 3, `bds.eot.record` against none). The matrix
+      names such outputs apart (`read_through_variants`); its `outputs` stay
+      the gold build's readers.
 
     A build refused by a verification of `REFUSALS` is one outcome: it
     differs from every built output and from a refusal by another
@@ -665,11 +665,13 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                 separated = not not_computed and views[first][each] != views[second][each]
                 read = each in read_by
                 # The kit's own value may set nothing an output reads (bds.eot.record none,
-                # whose template sets nothing): where a pair changes the output, the output
-                # reads the decision for that pair if it reads an element that a value of
-                # the pair other than the kit's own sets in its own build (ADR-048,
-                # decision 3). Otherwise the change is a defect of the reach, below.
-                if not read and separated:
+                # whose template sets nothing): the output reads the decision for a pair if
+                # it reads an element that a value of the pair other than the kit's own
+                # sets in its own build (ADR-048, decision 3), whether or not the pair
+                # changes it. Each build answers once, for every pair of its value; a
+                # claimed pair the twin does not separate is then unfit, and a pair that
+                # changes an output that reads in neither build is a defect, below.
+                if not read:
                     for index in (first, second):
                         if index and built[index] is not None and not read:
                             if (index, each) not in asked:
