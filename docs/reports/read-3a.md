@@ -807,3 +807,408 @@ that of `d79b15f` in two lines only: 2765 unit tests for 2761 (four more, from
 ops-1's K2), and 1750 files in the ASCII check for 1744. The hash of
 the compiler and the machine is that of `d79b15f`. This is the gate of
 the tip merged into main.
+
+## The second amendment of K17 to K22, and item 4 (`6725a31` to `3200620`)
+
+The review's third pass left K17 to K22 open, none blocking; K17 and
+K18 had to be closed before any live round. ADR-038's section "Second
+amendment of read-3a (2026-12-11)" says what changes. The base session
+approved it for the owner with two edits (item 1: a run with no result
+event and no `budget.usd` has a cost that is not known, so a capped
+series stops; item 2: "at the `record.PRICES` of the checkout that
+charges it") and the round-record sentences at the end of item 5
+(`6725a31`). It then approved item 4 widened to the canary scan and a
+kept run's binding, with two sentences of its own and the BACKLOG
+record `i40.canary-escapes` (`bff373b`, `3200620`). The gate read-3a
+keeps 18 checks; read back, cap and unpriced hold the new plants, each
+with an in-process mutation of its fix. Plants came first each time:
+
+| Finding | What changed | Planted in |
+| --- | --- | --- |
+| K17: a CLI run with no result event charged USD 0 | `runs._cost_now` charges a CLI run with no result event (`runs._no_result`) the largest of `cost.usd`, its transcript's cost (`record.transcript_tokens`: each message once by id, cache writes at the one-hour price) and `budget.usd`; with no `budget.usd` its cost is not known and a capped series stops; `repeats.no_record` lists a folder with started.json and no run.json as left out, `no_record` | test_repeats.py `test_a_cli_run_with_no_result_event_is_charged_the_most_it_could_have_cost`, `test_a_cli_run_with_no_result_event_and_no_budget_stops_a_capped_series`, `test_a_folder_with_a_mark_and_no_record_is_listed_as_left_out`; gate "cap" |
+| K18: a price added later did not lift the stop | a record that named a model with no price is priced again from `cost.tokens_by_model` once each of those models has a price, never less than `cost.usd`; the refusal names "add the price" only when a model has no price, and says that moving the run away takes its whole cost off the cap | test_repeats.py `test_a_price_added_after_the_run_lifts_the_stop_and_charges_the_whole_cost`; gate "cap" |
+| K19: `unpriced` before `no_end` | `runs._budget_reasons` puts every `no_end` first | test_repeats.py `test_why_a_run_is_left_out` (two cases); gate "unpriced" |
+| K20: words | record.py's docstring: `records` and `key_problems` in every record of `runs.run` | (words) |
+| K21: `str.splitlines` on a run's JSON lines | `outputs.split_lines` (at "\n" only, a trailing "\r" dropped) in `outputs`, `runs`, `pilot`, `canary` and `binding` | test_harness.py `test_a_line_with_a_unicode_line_separator_in_a_string_reads_back_whole`, `test_a_transcript_line_with_a_unicode_line_separator_is_one_event`; gate "read back" |
+| K22: a CLI run with a key not asked or twice was scored | `key_problems` in the record; `runs.score_reasons` gives `keys` for a CLI run of arm R | test_repeats.py `test_why_a_run_is_left_out` (one case); test_harness.py `test_a_cli_run_whose_decisions_name_a_key_not_asked_or_twice_has_no_score`; gate "read back" |
+| Item 4: the canary scan | every file read as raw text and decoded as JSON, whole and line by line (`canary.strings_of`); a kept run's binding reads whole lines | test_canary_lines.py (six tests, one a guard); gate "read back" |
+
+Before the fix, for the base session's question on the round record,
+on the code of `c1ee7b5` and again on `b80a769` (rounds.py is the
+rounds track's and unchanged), and the canary scan of a quote with
+U+2028 and of a JSON file over several lines (scripts roundcheck.py,
+canarycheck.py, canarycheck2.py, on trees from `git archive`):
+
+```
+== on the code of c1ee7b5
+-- roundcheck.py
+key problem only -> invalid_output
+R-x alone -> RoundError: <tmp>/runs/R-x: holds no run (run.json) and no folder of one
+folder of runs -> ['R-ok']
+-- canarycheck.py
+transcript plain -> 1 hits
+files plain -> 1 hits
+transcript u2028 -> 0 hits
+files u2028 -> 0 hits
+-- canarycheck2.py
+pretty json -> 0 hits
+one-line json -> 1 hits
+== on the code of b80a769
+-- roundcheck.py
+key problem only -> invalid_output
+R-x alone -> RoundError: <tmp>/runs/R-x: holds no run (run.json) and no folder of one
+folder of runs -> ['R-ok']
+-- canarycheck.py
+transcript plain -> 1 hits
+files plain -> 1 hits
+transcript u2028 -> 1 hits
+files u2028 -> 1 hits
+-- canarycheck2.py
+pretty json -> 1 hits
+one-line json -> 1 hits
+```
+
+So `round record` files a CLI run whose only problem is a key as
+`invalid_output`, refuses a folder with started.json and no run.json
+given alone, and passes over one inside a folder of runs. Item 5 says
+that the rounds track takes `keys` and `no_record`, and that until then
+no round record is written from a run made after the amendment; no code
+holds that rule yet (docs/reader-api.md says so).
+
+The plants of `7db6981` in the worktree on the code of `c1ee7b5`, under
+the code's slot (plants3.log):
+
+```
+python -m specfirst.resources hold read-plants3 -- python -m pytest -q -p no:cacheprovider \
+  tests/unit/test_repeats.py tests/unit/test_harness.py --tb=short -rf \
+  -k 'no_result_event or mark_and_no_record or price_added_after or why_a_run_is_left_out
+      or unicode_line_separator or key_not_asked_or_twice'
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change23-no_end]
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change24-no_end]
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change25-keys]
+FAILED tests/unit/test_repeats.py::test_a_cli_run_with_no_result_event_is_charged_the_most_it_could_have_cost
+FAILED tests/unit/test_repeats.py::test_a_folder_with_a_mark_and_no_record_is_listed_as_left_out
+FAILED tests/unit/test_repeats.py::test_a_price_added_after_the_run_lifts_the_stop_and_charges_the_whole_cost
+FAILED tests/unit/test_harness.py::test_a_line_with_a_unicode_line_separator_in_a_string_reads_back_whole
+FAILED tests/unit/test_harness.py::test_a_transcript_line_with_a_unicode_line_separator_is_one_event
+FAILED tests/unit/test_harness.py::test_a_cli_run_whose_decisions_name_a_key_not_asked_or_twice_has_no_score
+9 failed, 24 passed, 71 deselected in 158.72s (0:02:38)
+```
+
+The tenth plant (no `budget.usd`, base's edit to item 1) and the canary
+plants, on trees from `git archive` (r5logs.log):
+
+```
+== the plants of 7db6981 (test_repeats.py) on the code of c1ee7b5
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change23-no_end]
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change24-no_end]
+FAILED tests/unit/test_repeats.py::test_why_a_run_is_left_out[change25-keys]
+FAILED tests/unit/test_repeats.py::test_a_cli_run_with_no_result_event_is_charged_the_most_it_could_have_cost
+FAILED tests/unit/test_repeats.py::test_a_cli_run_with_no_result_event_and_no_budget_stops_a_capped_series
+FAILED tests/unit/test_repeats.py::test_a_folder_with_a_mark_and_no_record_is_listed_as_left_out
+FAILED tests/unit/test_repeats.py::test_a_price_added_after_the_run_lifts_the_stop_and_charges_the_whole_cost
+7 failed, 42 passed in 0.61s
+== the plants of test_canary_lines.py (as at 3200620) on the code of 3b2d079
+FAILED tests/unit/test_canary_lines.py::test_a_canary_in_a_transcript_event_with_a_line_separator_is_found
+FAILED tests/unit/test_canary_lines.py::test_a_canary_in_an_output_line_with_a_line_separator_is_found
+FAILED tests/unit/test_canary_lines.py::test_a_canary_in_a_json_file_written_over_several_lines_is_found
+FAILED tests/unit/test_canary_lines.py::test_a_kept_form_of_a_line_with_a_line_separator_is_one_record
+FAILED tests/unit/test_canary_lines.py::test_a_write_in_a_transcript_event_with_a_line_separator_is_replayed
+5 failed, 1 passed in 0.54s
+```
+
+The one that passed is the guard: a file that is not JSON, and a
+transcript line that is not JSON, still give their hit from the raw
+text.
+
+Three clean-clone gates of `3200620` passed before review pass 4's
+fixes: read-3a (18 of 18, 2782 unit tests), read-2a (19 of 19; its
+check "arm R, kept dry run": "canary scan clean against the canaries
+of the kit written now: yes") and read-2c (18 of 18). Read-2b and
+read-1d of `3200620` were stopped (exit 143) once the fixes below were
+due; their gates follow on `481b4b1` (below).
+
+## The review, pass 4: signed; K23 to K27, and K28 open
+
+The reviewer's fourth pass (docs/reports/read-3a.review.md, "Pass 4")
+read `3200620` against `c1ee7b5`: K17 to K22 are closed as pass 3
+described them, and item 4 holds for its plants. Verdict: signed. Its
+new findings, none blocking, were closed on track/read before the
+merge, plants first, because K23 and K27 made the leak check fail open
+where it had not; the reviewer signed each fix in a subsection of pass 4
+("The fixes of K23 to K26 at ac6af25", "The fix of K27 at b80a769"):
+
+| Finding | What changed | Planted in |
+| --- | --- | --- |
+| K23: the scan of item 4 missed hits the scan before it found | at `ac6af25` a transcript line was read as raw text always (`canary.event_strings`), which `481b4b1` takes back (below); the lines of a file and the pieces of a transcript line are split at line feeds and at every boundary `str.splitlines` knows (`canary._pieces`), each decoded; the decoder's RecursionError leaves a text to its raw text (`canary._decoded`) | test_canary_lines.py `test_records_on_lines_split_another_way_still_decode_line_by_line`, `test_a_canary_in_the_raw_json_of_a_transcript_event_is_found`, `test_a_file_nested_too_deep_to_decode_is_scanned_as_raw_text`; gate "read back" |
+| K24: two crashes of new code | `record.transcript_tokens` passes over a line that decodes to something other than an object; `repeats.no_record` lists a folder whose started.json is cut short | test_repeats.py `test_a_transcript_line_that_is_json_but_not_an_object_is_passed_over`, `test_a_mark_cut_short_is_still_listed_as_no_record` |
+| K25: no plant of the floor at `cost.usd` | the floor is `runs._repriced` | test_repeats.py `test_a_run_priced_again_is_never_charged_less_than_its_recorded_cost`; gate "cap" |
+| K26: words | canary.py's and record.py's docstrings; docs/reader-api.md: no code holds item 5's rule yet; `ac6af25`'s message gives the counts `7db6981`'s message got wrong (23 cases of `test_why_a_run_is_left_out` before it, not 24; its transcript plant holds U+2028 and U+2029, not U+0085). ADR-038 is unchanged | (words) |
+| K27: a line the decoder takes, nested deeper than the recursion limit, gave no hit at `ac6af25` | `canary.json_strings` walks with a stack of its own, in the order the strings stand; `_decoded` catches RecursionError around `json.loads` only | test_canary_lines.py `test_a_canary_in_a_document_nested_deeper_than_the_recursion_limit_is_found`; gate "read back" |
+
+The plants of `b074014` on trees from `git archive` (plants4.log): on
+the code of `3200620`, the three K23 plants and the two K24 plants fail
+and K25's passes, as code already there; on the code of `c1ee7b5` the
+three K23 plants pass (the scan before item 4 found each hit); with the
+floor removed from `runs._cost_now` (mutation MA), K25's fails:
+
+```
+== the six new plants on the code of 3200620
+FAILED tests/unit/test_canary_lines.py::test_records_on_lines_split_another_way_still_decode_line_by_line
+FAILED tests/unit/test_canary_lines.py::test_a_canary_in_the_raw_json_of_a_transcript_event_is_found
+FAILED tests/unit/test_repeats.py::test_a_transcript_line_that_is_json_but_not_an_object_is_passed_over
+FAILED tests/unit/test_repeats.py::test_a_mark_cut_short_is_still_listed_as_no_record
+4 failed, 2 passed in 6.68s
+== the K23 plants on the code of c1ee7b5 (the scan before item 4)
+3 passed, 6 deselected in 0.74s
+== the K25 plant on 3200620 with mutation MA
+<tmp>/mut/tests/unit/test_repeats.py:443: AssertionError: assert 0.02 == 3.0
+1 failed, 51 deselected in 0.99s
+```
+
+In that run the deep-file plant was 5000 levels deep, and the decoder
+of Python 3.12 takes 5000 levels, so it passed on `3200620`; at 100000
+levels, as committed, it fails there and passes on `c1ee7b5`
+(deep4.log):
+
+```
+3.12.3 recursion limit 1000
+== the deep-file plant (depth 100000) on the code of 3200620
+/usr/lib/python3.12/json/decoder.py:353: RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
+1 failed, 8 deselected in 0.81s
+== the deep-file plant (depth 100000) on the code of c1ee7b5
+1 passed, 8 deselected in 1.44s
+```
+
+The plant of `afd35e3` (plants5.log):
+
+```
+== the K27 plant on the code of ac6af25
+<tmp>/ac6af25/tests/unit/test_canary_lines.py:136: assert [] == [Canary(text=...ons.jsonl:3')]
+1 failed, 9 deselected in 0.59s
+== the K27 plant on the code of 3200620
+<tmp>/3200620/src/specfirst/harness/canary.py:200: RecursionError: maximum recursion depth exceeded
+1 failed, 9 deselected in 50.69s
+== the K27 plant on the code of c1ee7b5
+<tmp>/c1ee7b5/src/specfirst/harness/canary.py:192: RecursionError: maximum recursion depth exceeded
+1 failed, 9 deselected in 47.21s
+```
+
+On `b80a769`, in the worktree (light6.log): ruff, the two plant files,
+and the two parts of the gate that build no kit, run directly:
+
+```
+== ruff
+All checks passed!
+== pytest (plants)
+62 passed in 5.75s
+== _canary_scan
+a canary holding a quote: hits in the transcript event with U+2028 1, the raw JSON of a transcript event 1, out/decisions.jsonl 1, notes.json 1, plain.json 1, split.jsonl 1, deep.json 1, deep-line.json 1
+  planted, str.splitlines for outputs.split_lines: found (hits [0, 1, 0, 1, 1, 1, 1, 1])
+  planted, a scan that decodes no JSON file whole: found (hits [1, 1, 1, 0, 1, 1, 1, 0])
+  planted, a scan that leaves out the raw text: found (hits [1, 1, 1, 1, 0, 1, 0, 1])
+  planted, a scan of a transcript line that leaves out its raw text: found (hits [1, 0, 1, 1, 1, 1, 1, 1])
+  planted, a scan that splits lines at line feeds only: found (hits [1, 1, 1, 1, 1, 0, 1, 1])
+  planted, a decoder that lets RecursionError through: found (hits [1, 1, 1, 1, 1, 1, 'RecursionError', 1])
+  planted, a walk that recurses, its RecursionError caught: found (hits [1, 1, 1, 1, 1, 1, 1, 0])
+== _canary_scan: PASS
+== _priced_later
+a run that used claude-new-6, USD 0.2 known: R-later used claude-new-6, which has no price: what it cost is not known, so the cap cannot be held; add the price to specfirst.harness.record.PRICES, or move the run away, which takes its whole cost off the cap
+its price added: unpriced [], charged 2.2 (USD 2.2 in all), refused None
+a run of cost.usd 3.0 whose tokens by model now price at USD 0.02: charged 3.0
+  planted, a record.priced that prices nothing: found (charged 0.2, not USD 2.2)
+  planted, a runs._repriced with no floor at cost.usd: found (charged 0.02, not USD 3.0)
+== _priced_later: PASS
+order: 5000 of 5000 values give the same strings in the same order
+```
+
+The reviewer's own probes (scripts in the session's scratch folder,
+named in the review): on 4000 random texts, each scanned as a file and
+as a transcript, `b80a769` finds every hit `c1ee7b5` found and raises on
+none; 20000 random values and 129 values nested 1 to 899 deep walk to
+the same strings in the same order as the recursive walk.
+
+K28, open (the base session, 2026-12-12: it does not hold the merge):
+the canary scan fails open on a JSON text nested deeper than the
+decoder takes (about 10,000 levels; 9994 in the reviewer's probe): it
+is read as raw text only, so a canary holding a quote at its bottom is
+missed, where `c1ee7b5` stopped with RecursionError; fixed before any
+live round (a run with such a text has no score; the limit goes into
+standard/BACKLOG.yaml).
+
+## The gate read-2a on `b80a769`: a false positive, and `481b4b1`
+
+The clean-clone gate read-2a on `b80a769` failed two checks (2789 unit
+tests passed). Its log was cleared from build/gates/read-2a/clone/ when
+the next read-2a started; the job kept the gate's whole output
+(cc26-read-2a.out, in the session's scratch folder):
+
+```
+bash scripts/clean_clone_gate.sh read-2a "" b80a76929fc1c1ea605a5e6c0294c8a9c0f629c0
+a transcript of 137 events with every file of the task, the oracle's answers, the records of a reader that reads gold right and their statements: 2 canaries, e.g. transcript:17: holds 'y Displays\", output Out14-3-1-1, without its rows of related fatal ev' (from store:calls/catalog-2c-readback-1.request.json:82)
+-- FAIL canary scan (9.6 s)
+kept run R-task-65d0aae26078: arm R, reader claude-code, model claude-opus-5-5, used ['claude-opus-5-5'], CLI 2.1.327
+  transcript:22: holds 'y Displays\", output Out14-3-1-1, without its rows of related fatal ev' (from store:calls/catalog-2c-readback-1.request.json:82)
+  transcript:28: holds 'y Displays\", output Out14-3-1-1, without its rows of related fatal ev' (from store:calls/catalog-2c-readback-1.request.json:82)
+  a task that agrees with the task it read on every bound part, within budget, valid output files that are the run's own, canary scan clean against the canaries of the kit written now: NO
+-- FAIL arm R, kept dry run (6.2 s)
+GATE read-2a: FAIL
+```
+
+Transcript lines 22 and 28 of the kept dry run are the tool results of
+its Reads of `<task>\knowledge\tfl-ae-summary\SKILL.md` and
+`<task>\inputs\house\STANDARD.md`; the sentence they and the store hold
+is the house standard's "The rows and their order are those of the ARS
+example "Common Safety Displays", output Out14-3-1-1, without its rows
+of related fatal events ...". The canary was drawn from the store's raw
+JSON, so its quote stays escaped; since `ac6af25` the scan read the raw
+JSON of every transcript line, which escapes the task's own text the
+same way. Not a leak, and no gold quote. As the base session had
+ordered for a hit in a kept run, the session stopped (no commit, no gate
+changed, no run made again) and reported; the remaining gates of
+`b80a769` were stopped while they waited for a slot. The base session
+approved the fix for the owner (2026-12-12): a transcript line that
+decodes is read by its decoded strings again, as at `c1ee7b5` and
+`3200620`; a piece of it that `str.splitlines` breaks off is read by its
+decoded strings, or its raw text when it does not decode; a line that
+does not decode is read as raw text; workspace files keep their raw
+scan. Item 4's sentence now reads, in the base session's words: "Every
+file of a workspace is still scanned as raw text too, and a file that
+does not decode as JSON is scanned as before; a transcript line that
+decodes is scanned by its decoded strings, and a piece of it that does
+not decode by its raw text." The root cause, a canary drawn from raw
+JSON keeps its escapes, so the allow list misses a sentence of the task
+that holds a quote, is standard/BACKLOG.yaml `i40.canary-forms`, done
+with K28 before any live round.
+
+The plants of `17a73b4`: an honest transcript line against a canary
+drawn with JSON escapes gives no hit; and a guard that rewrites the
+scan of `c1ee7b5` in the test and holds the scan to it on 400 texts
+drawn with `random.Random(40)` (JSON records, raw words and broken
+records, joined at every line boundary `str.splitlines` knows), each
+scanned as a transcript and as a file: every canary the old scan finds,
+the scan finds. On trees from `git archive` (plants8.log):
+
+```
+== the two new tests on the code of b80a769
+FAILED tests/unit/test_canary_lines.py::test_an_honest_transcript_line_gives_no_hit_of_a_canary_drawn_with_json_escapes
+1 failed, 1 passed, 10 deselected in 0.96s
+== the two new tests on the code of 3200620
+FAILED tests/unit/test_canary_lines.py::test_every_hit_the_scan_before_item_4_found_is_still_found
+1 failed, 1 passed, 10 deselected in 0.70s
+== the two new tests on the code of c1ee7b5
+2 passed, 10 deselected in 0.99s
+```
+
+On `481b4b1`, in the worktree (light9.log):
+
+```
+== ruff
+All checks passed!
+== pytest (plants, backlog)
+64 passed in 6.06s
+1 passed, 16 deselected in 2.72s
+== _canary_scan
+a canary holding a quote: hits in the transcript event with U+2028 1, the raw JSON of a transcript event 1, an honest transcript line, against a canary drawn with JSON escapes 0, out/decisions.jsonl 1, notes.json 1, plain.json 1, split.jsonl 1, deep.json 1, deep-line.json 1
+  planted, str.splitlines for outputs.split_lines: found (hits [0, 1, 0, 0, 1, 1, 1, 1, 1])
+  planted, a scan that decodes no JSON file whole: found (hits [1, 1, 0, 1, 0, 1, 1, 1, 0])
+  planted, a scan that leaves out the raw text: found (hits [1, 1, 0, 1, 1, 0, 1, 0, 1])
+  planted, a transcript scan that reads no piece of a line that does not decode: found (hits [1, 0, 0, 1, 1, 1, 1, 1, 1])
+  planted, a transcript scan that reads every line raw too, as at ac6af25: found (hits [1, 1, 1, 1, 1, 1, 1, 1, 1])
+  planted, a scan that splits lines at line feeds only: found (hits [1, 1, 0, 1, 1, 1, 0, 1, 1])
+  planted, a decoder that lets RecursionError through: found (hits [1, 1, 0, 1, 1, 1, 1, 'RecursionError', 1])
+  planted, a walk that recurses, its RecursionError caught: found (hits [1, 1, 0, 1, 1, 1, 1, 1, 0])
+== _canary_scan: PASS
+== _priced_later: PASS
+```
+
+The reviewer checked `b80a769..481b4b1` in a third subsection of pass 4
+("The fix of read-2a's canary at 481b4b1"): `481b4b1` misses no hit
+that `c1ee7b5` or `3200620` found, in transcripts or in files, and finds
+none that `b80a769` did not (8000 random scans); K23's case of the raw
+JSON of an event broken by U+2028 is still found; the honest-line plant
+is real, and on the kept dry run `b80a769` hits transcript:22 and :28
+where `481b4b1` gives no hit. Verdict: signed. Its new findings do not
+block and go with K28 and `i40.canary-forms`, before any live round:
+K29, the false positive is narrowed, not gone (the house sentence still
+gives the store's escaped canary in a transcript line that
+`str.splitlines` breaks, in one that does not decode, and in a workspace
+JSON file that quotes it, as at `c1ee7b5`, fail-closed), so canary.py's
+docstring and the description of "read back" say too much; K30, the
+gate's canary part has no plant of a transcript line that does not
+decode. The base session deferred both to the K28 change (2026-12-12):
+K29 is fail-closed, so its cases may refuse an honest run but hide no
+leak. With that change the words for the two texts, the reason of
+`i40.canary-forms` with the three cases, and K30's plant go to it
+first. A live round needs K17, K18, K28, K29 and K30 on main.
+
+## The gates of `481b4b1`
+
+Five gates ran on clean clones of `481b4b1`, each taking a slot of the
+heavy lock itself, at most four jobs of the session at once: read-3a,
+whose read back check holds the canary part; read-2a, whose canary scan
+check and kept dry run the scan reads; read-2c, whose API runs and kept
+round the scan reads; read-2b, whose leak proofs read it; read-1d, whose
+round record reads the runs. The slots were held by other tracks' jobs
+when they were queued; each gate waited for one after its clone. In the
+worktree first:
+
+```
+python -m specfirst.lessons --against origin/main
+lessons: 182 rows, numbered 1 to 182, and none of the new ones is on origin/main
+exit 0
+python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+bash scripts/clean_clone_gate.sh read-3a "" 481b4b19653b8ac4366c4a1d717fcba01238c1c1
+bash scripts/clean_clone_gate.sh read-2a "" 481b4b19653b8ac4366c4a1d717fcba01238c1c1
+bash scripts/clean_clone_gate.sh read-2c "" 481b4b19653b8ac4366c4a1d717fcba01238c1c1
+bash scripts/clean_clone_gate.sh read-2b "" 481b4b19653b8ac4366c4a1d717fcba01238c1c1
+bash scripts/clean_clone_gate.sh read-1d "" 481b4b19653b8ac4366c4a1d717fcba01238c1c1
+```
+
+| Gate | Queued to end (UTC, 12-12) | Slot, wait | Checks | Unit suite | Result | Log |
+| --- | --- | --- | --- | --- | --- | --- |
+| read-2c | 03:38 to 05:04 | slot 1, 43 min | 18 | 2791 passed, 96 deselected | GATE read-2c: PASS (the kept round 6.json: 5 of 5 outputs byte-identical, its failed run kept as a failure, nothing sent) | docs/reports/read-3a.amend2.read-2c.gate.log |
+| read-2b | 03:38 to 06:09 | slot 0, 110 min | 15 | 2791 passed, 96 deselected | GATE read-2b: PASS (the kept dry run: its units and core current, its machine not current, older code) | docs/reports/read-3a.amend2.read-2b.gate.log |
+| read-1d | 05:05 to 06:30 | slot 1, 30 min | 10 | 2791 passed, 96 deselected | GATE read-1d: PASS (round 001 of tfl-ae-summary on 5 train kits, left out: none; made again, the same bytes) | docs/reports/read-3a.amend2.read-1d.gate.log |
+| read-3a | 03:38 to 06:42 | slot 0, 140 min | 18 | 2791 passed, 96 deselected | GATE read-3a: PASS | docs/reports/read-3a.amend2.gate.log |
+| read-2a | 03:38 to 06:42 | slot 2, 141 min | 19 | 2791 passed, 96 deselected | GATE read-2a: PASS (the kept dry run `R-task-65d0aae26078`: provenance `replayed`, canary scan clean) | docs/reports/read-3a.amend2.read-2a.gate.log |
+
+The gate read-2a, its canary scan and its kept dry run (cut at the end
+of a line, as `...`; the log holds them whole):
+
+```
+a transcript of 137 events with every file of the task, the oracle's answers, the records of a reader that reads gold right and their statements: no canary
+-- PASS canary scan (5.7 s)
+kept run R-task-65d0aae26078: arm R, reader claude-code, model claude-opus-5-5, used ['claude-opus-5-5'], CLI 2.1.327
+  a task that agrees with the task it read on every bound part, within budget, valid output files that are the run's own, canary scan clean against the canaries of the kit written now: yes
+-- PASS arm R, kept dry run (3.6 s)
+GATE read-2a: PASS
+```
+
+The gate read-3a, read back's canary part:
+
+```
+a canary holding a quote: hits in the transcript event with U+2028 1, the raw JSON of a transcript event 1, an honest transcript line, against a canary drawn with JSON escapes 0, out/decisions.jsonl 1, notes.json 1, plain.json 1, split.jsonl 1, deep.json 1, deep-line.json 1
+  planted, a transcript scan that reads no piece of a line that does not decode: found (hits [1, 0, 0, 1, 1, 1, 1, 1, 1])
+  planted, a transcript scan that reads every line raw too, as at ac6af25: found (hits [1, 1, 1, 1, 1, 1, 1, 1, 1])
+-- PASS read back (21.7 s)
+GATE read-3a: PASS
+```
+
+The gate read-2c on the reverted scan, as the base session asked: every
+API run scans its transcript and output files (`api.py`), and a hit
+fails the run as `canary`; the kept round gives its outputs byte for
+byte, and its one failed run is the cache miss of an answer that failed
+live:
+
+```
+failed: sfphbktr-notes-r0: cache_miss (no score)
+kept round: 6.json: 5 of 5 outputs byte-identical, 1 failed runs kept as failures, nothing sent
+GATE read-2c: PASS
+```
+
+Model use: none; spend: USD 0. The round of repeats of the gate read-3a
+prints what it printed before (fresh 12, USD 9.36 of a cap of USD 50.00,
+planted).
