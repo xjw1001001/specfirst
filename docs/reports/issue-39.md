@@ -240,6 +240,28 @@ six on `b911b6d` (the merge of main `377713d`, its test and F38), with
 the merge and its review, are in docs/reports/issue-43.md, "The gates"
 and "The merge of main 377713d".
 
+## CI on the first push
+
+The first push of this work, track/refcheck at `2b425d3` (2026-12-12),
+failed CI in the job `checks`, step "Unit tests": `2 failed, 3106
+passed, 36 skipped, 99 deselected in 1285.94s`, the cases `data4` ('Out2'
+is no output with a reference) and `data5` (output 'Out1' has two
+records) of `test_a_manifest_of_another_shape_is_refused`
+(tests/unit/test_references.py). `make test` had passed on the same code
+in WSL. Their manifests held a reference record made in the
+`parametrize` list, that is when pytest collected the tests, before the
+fixture `poppler` stood in for the version of pdftotext: the record
+named the machine's pdftotext, 24.02.0 in WSL and none on CI's machine,
+where the shape check refused the record before the check under test.
+
+In WSL with pdftotext off the PATH (the virtual environment's folder
+alone), `python -m pytest tests/unit/test_references.py -q -k
+manifest_of_another_shape`, before the fix: `2 failed, 9 passed, 35
+deselected in 2.27s`, the same two cases. With each manifest made in the
+test: `11 passed, 35 deselected in 2.02s` without pdftotext and `11
+passed, 35 deselected in 2.21s` with it; the whole file `46 passed in
+5.77s`; ruff `All checks passed!`. Lesson 198.
+
 ## Not done here
 
 - Item 3 (engines in a content-addressed cache).

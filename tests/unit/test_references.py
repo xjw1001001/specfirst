@@ -99,28 +99,32 @@ def change(path: str, value) -> list[dict]:
     return [made]
 
 
+# Each manifest is made in the test, under the fixture `poppler`: a record made when
+# the tests are collected would name the pdftotext of the machine, none on CI's.
 @pytest.mark.parametrize(("data", "message"), [
-    (manifest(change("grid", "the grid itself")), "a reference record has exactly"),
-    (manifest(change("grid", None)), "a reference record has exactly"),
-    (manifest(change("parser.poppler", None)), "a reference record has exactly"),
-    (manifest(change("source.page", "3")), "a reference record has exactly"),
-    (manifest(change("output", "Out2")), "'Out2' is no output with a reference"),
-    (manifest([record_now(), record_now()]), "output 'Out1' has two records"),
-    (manifest({"Out1": record_now()}), "expected a list of reference records"),
-    (manifest(build={**manifest()["build"], "signoffs": "gold/signoffs.txt"}),
+    (lambda: manifest(change("grid", "the grid itself")), "a reference record has exactly"),
+    (lambda: manifest(change("grid", None)), "a reference record has exactly"),
+    (lambda: manifest(change("parser.poppler", None)), "a reference record has exactly"),
+    (lambda: manifest(change("source.page", "3")), "a reference record has exactly"),
+    (lambda: manifest(change("output", "Out2")), "'Out2' is no output with a reference"),
+    (lambda: manifest([record_now(), record_now()]), "output 'Out1' has two records"),
+    (lambda: manifest({"Out1": record_now()}), "expected a list of reference records"),
+    (lambda: manifest(build={**manifest()["build"], "signoffs": "gold/signoffs.txt"}),
      "build.signoffs: must be a .jsonl file of our own"),
-    (manifest(build={**manifest()["build"], "reference_log": "gold/signoffs.jsonl"}),
+    (lambda: manifest(build={**manifest()["build"], "reference_log": "gold/signoffs.jsonl"}),
      "build.reference_log: must be a .jsonl file of our own"),
-    (manifest(standard={"catalog": "catalog@3", "house": "open-default@3",
-                        "accepted": "open-default@3"}), "may name the catalogue of accepted"),
-    (manifest(results=[{"id": "eff", "ars": "gold/events/eff.json", "outputs": [
+    (lambda: manifest(standard={"catalog": "catalog@3", "house": "open-default@3",
+                                "accepted": "open-default@3"}),
+     "may name the catalogue of accepted"),
+    (lambda: manifest(results=[{"id": "eff", "ars": "gold/events/eff.json", "outputs": [
         {"id": "Out1", "layout": "gold/layout/Out1.yaml",
          "reference": {**REFERENCE, "produced_by": {"engine": "SAS"}}}]}]),
      "'produced_by' names the 'engine' and its 'release'"),
 ])
 def test_a_manifest_of_another_shape_is_refused(data, message):
+    manifest_now = data()
     with pytest.raises(kits.KitError, match=message):
-        kits.parse_kit(data)
+        kits.parse_kit(manifest_now)
 
 
 # ---- a parse made now against the record ------------------------------------------------
