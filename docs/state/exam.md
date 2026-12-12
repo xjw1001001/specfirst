@@ -75,10 +75,17 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
 - b922978 changes the docstring of `job.write_kits` (`repo` is the
   repository of the freeze tag, review P12-N4): `make test` 3024 passed,
   96 deselected; no gate's check is described there (the base session:
-  make test is enough); review pass 14 signed, no finding. It joins the
-  queue of code merges into main.
-- Next: the merge of b922978 on the base session's word; read-1e's P3-N2
-  (its ADR text to the base session first); the follow-ups below.
+  make test is enough); review pass 14 signed, no finding. It is not
+  merged alone: it lands with P3-N2 as one code merge, so that the other
+  tracks merge main once (the base session, 2026-12-12). track/exam is
+  therefore not merged into main until then, not even for docs.
+- Next, in this order (the base session, 2026-12-12): when read-1e's
+  merge is on main, merge main into track/exam; write P3-N2's amendment
+  of ADR-041 (approved, text below), its refusals planted first, then the
+  change; `make test`; the clean-clone gates read-1d, read-1e and exam-2
+  of the final code commit; a fresh review of b922978 and P3-N2
+  together; "ready" to the base session, then a slot in the order of
+  ready reports. Until read-1e lands nothing waits on exam.
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
   scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
   -- CMD` take a free one of the four themselves (ADR-034, second
@@ -102,11 +109,33 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   `kit_sets="seeds"` in its own branch, with a test through the real
   `make` and the gate exam-2 on a clean clone of its final commit. Exam
   does not change job.py for it.
-- Now that exam is on main, read-1e's reviewer note P3-N2: the content
-  check accepts a line whose `seen` exceeds its `of`, and the round
-  schema's text still says "Null until that is on main". The schema text
-  changes only through an ADR: the proposed text goes to the base session
-  first.
+- read-1e's reviewer note P3-N2: the content check accepts a line whose
+  `seen` exceeds its `of`, and the round schema's text still says "Null
+  until that is on main". Exam writes it after read-1e lands (read-1e
+  rewrites rounds.py). Its amendment of ADR-041, approved by the base
+  session for the owner on 2026-12-12 with two edits (the gates; the
+  sentence on round@0), to be written as:
+  - Title: "Amendment of 2026-12-12: the `seen` of a round line
+    (read-1e's review, P3-N2)".
+  - 1. The description of a line's `seen` in
+    standard/schemas/round.schema.json, in place of "Null until that is
+    on main": "Issue #37 (ADR-041): of the kits of the line, how many
+    exam's seen list (kits/seen.yaml) marks for this unit
+    (specfirst.gen.splits.seen_count, by seed_sha256); never a hash.
+    `seen` is at most `of`, and `of` at most the line's `kits`; the
+    content check holds both. `rounds.make` writes it on every line from
+    exam-1 on; null stays allowed for a record written before." The
+    shape does not change (null or {seen, of}).
+  - 2. `rounds.content_problems` refuses a line whose `seen` has `seen`
+    above `of`, or `of` above the line's `kits`; each refusal planted
+    first (R5).
+  - Consequences: one sentence of a schema's description and one check
+    of the content check; the gates read-1d, read-1e and exam-2 run again
+    on a clean clone. JSON Schema cannot compare two fields, so the check
+    holds the bound. "round@0 is unreleased (CHANGELOG: no version
+    released) and docs/rounds/ holds no record, so a description edit of
+    round@0 breaks no record and no release." That is why it is an edit
+    of round@0, not a round@1.
 - Handed over (the base session, 2026-12-12): the items below go to the
   sessions of gen-3b (gen-docs: the test-only refusal and the gate's
   `sealed-1` kits, whose way past the refusal it proposes to exam first)
