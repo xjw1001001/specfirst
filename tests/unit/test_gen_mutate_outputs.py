@@ -130,6 +130,55 @@ def test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision(
     assert demographics["read"] and demographics["claimed"] and demographics["separated"]
 
 
+def test_a_claimed_pair_read_only_through_the_other_value_that_does_not_separate_is_unfit(
+        root, kit, monkeypatch):
+    """The kit's own value sets nothing an output reads, the other value's build reads the
+    demographics table, and the twin gives that table the same under both: the pair is
+    claimed and not separated, so the kit is unfit. A variant's build is asked whether the
+    output reads the decision for every pair, separated or not (D2 of the second review of
+    gen-2c: bds.eot.record none against a value the twin does not tell from it)."""
+    def shows(rule):
+        return {"Out_AESOCPT": _grid("3 (10.0)"), "Out_DM": _grid("48")}
+
+    def reads(shown, key, output):
+        return output == "Out_DM"
+
+    matrix, defects, unfit = _run(root, kit, monkeypatch, shows, by_output={},
+                                  variant_reads=reads)
+    assert defects == [] and len(unfit) == 1 and "tfl-demographics" in unfit[0]
+    item = matrix["decisions"][0]
+    assert item["outputs"] == [] and item["read_through_variants"] == ["tfl-demographics"]
+    demographics = item["pairs"][0]["outputs"]["tfl-demographics"]
+    assert demographics["read"] and demographics["claimed"] and not demographics["separated"]
+
+
+def test_a_value_s_build_reads_the_decision_for_every_pair_of_it(root, kit, monkeypatch):
+    """Three values; the kit's own sets nothing the demographics table reads, and the
+    builds of the other two read it. The twin gives the table of the kit's own under the
+    second value and another under the third: each build answers once, for every pair of
+    its value, so all three pairs read the decision, and the pair the twin does not
+    separate makes the kit unfit (D2 of the second review of gen-2c)."""
+    _three(monkeypatch)
+    texts = {"subjects": "48", "subjects_and_events": "48", "planted_third": "46"}
+
+    def shows(rule):
+        return {"Out_AESOCPT": _grid("3 (10.0)"), "Out_DM": _grid(texts[rule])}
+
+    asked = []
+
+    def reads(shown, key, output):
+        asked.append(output)
+        return output == "Out_DM"
+
+    matrix, defects, unfit = _run(root, kit, monkeypatch, shows, by_output={},
+                                  variant_reads=reads)
+    item = matrix["decisions"][0]
+    assert [pair["outputs"]["tfl-demographics"]["read"] for pair in item["pairs"]] == \
+        [True, True, True]
+    assert asked.count("Out_DM") == 2
+    assert defects == [] and len(unfit) == 1 and "subjects_and_events" in unfit[0]
+
+
 def test_an_output_whose_condition_says_it_cannot_differ_and_differs_is_a_defect(
         root, kit, monkeypatch):
     never = {"tfl-ae-soc-pt": {DECISION[0]: {"when": {"never": True}, "note": "planted"}}}
@@ -180,7 +229,8 @@ def _every(root, kit, monkeypatch, only):
     log = [{"data": "twin", "parameters": {}}]
     return verify.mutate_outputs(root, catalog, house, root, "twin", design, records,
                                  {name: {"Out_AESOCPT": ["adam:ADAE.AEDECOD"]}}, OUTPUTS, log,
-                                 root, only=only)
+                                 root, only=only,
+                                 variant_reads=lambda shown, key, output: False)
 
 
 def test_p4_fails_when_it_checks_no_decision_or_fewer_than_the_kit_reads(
