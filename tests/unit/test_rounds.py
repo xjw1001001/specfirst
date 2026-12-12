@@ -776,6 +776,8 @@ def test_a_lines_seen_counts_no_more_kits_than_it_counted(root):
 
     def found(seen: object, strict: bool = False) -> list[str]:
         planted = copy.deepcopy(dev)
+        # `runs` apart from `kits`, so that the bound is read from `kits` (review P9-N1).
+        planted["lines"][1]["runs"] = kits + 7
         planted["lines"][1]["seen"] = seen
         problems = (roundcheck.problems(root, planted) if strict
                     else rounds.content_problems(planted))
