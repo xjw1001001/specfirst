@@ -21,6 +21,9 @@ into a folder outside every checkout (what a reader gets of a kit is the same).
                  answered, fresh or of unknown provenance, and no stored, kept or
                  stub's run
     workflow     reader.yml hands the conditions and the repeats to the round
+    read back, cap, unpriced, plants
+                 the findings K11 to K14 of the review (ADR-038, "Amendment of
+                 read-3a", 2026-12-11): below
 
 Each check first shows that it fails on what it is for (rule R5).
 """
@@ -30,17 +33,22 @@ from __future__ import annotations
 import copy
 import json
 import shutil
+import sys
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
+from unittest import mock
 
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import gate2, splits
 from specfirst.gen import kits as genkits
 from specfirst.harness import (
+    adapter,
+    answers,
     api,
     binding,
     canary,
+    gate,
     ledger,
     oracle,
     record,
@@ -422,6 +430,221 @@ def workflow_check(root: Path, out: Out) -> bool:
             text.replace(' --repeats "$REPEATS"', ""))),
     ]
     return not found and named and all(planted)
+
+
+# ---- the amendment of K11 to K14 (ADR-038, "Amendment of read-3a", 2026-12-11) -------------
+#
+#     read back    a CLI run whose out/decisions.jsonl is cut short or missing: counted when
+#                  the run is made, and no score (`not_read_back`); the whole file scored
+#     cap          a run of a model stopped before its record: charged at its budget and
+#                  never written over under a cap; a second run under a cap in the same
+#                  folder of runs refused while the first holds it; a probe a model
+#                  answered never written over
+#     unpriced     a model with no price: the reason `unpriced`, not `no_end`; under a cap,
+#                  no next run
+#     plants       the fallback's bound in `api.preview`; a kept ledger of another version;
+#                  the asks of an API run in the round record
+#
+# Every reader is the stub, behind a command of its own where the harness must take it for
+# a model's reader (`adapter.Reader.stub` is false).
+
+UNPRICED = "claude-new-6"  # a model name the price list does not hold
+
+
+class _Stopped(Exception):
+    """The harness stopped after the reader spent: a closed WSL, Ctrl-C, an error."""
+
+
+def _plan(root: Path, name: str, **change: object) -> Path:
+    """A stub plan of a reader that reads gold right, changed by `change` (a key given
+    None is dropped)."""
+    keys = tasks.build(root, _kits(root)[0], _scratch() / "tasks").keys
+    plan = json.loads(gate.stub_plan(_kits(root)[0], keys, _scratch() / name).read_text(
+        encoding="utf-8"))
+    plan.update(change)
+    path = _scratch() / name / "stub-plan.json"
+    path.write_text(json.dumps({key: value for key, value in plan.items()
+                                if value is not None}), encoding="utf-8")
+    return path
+
+
+def _model_reader() -> adapter.Reader:
+    """The stub behind a command of its own: taken for a model's reader."""
+    script = _scratch() / "model-reader"
+    script.write_text(f'#!/bin/sh\nexec "{sys.executable}" -m specfirst.harness.stub "$@"\n',
+                      encoding="ascii")
+    script.chmod(0o755)
+    return adapter.Reader((str(script),))
+
+
+def _refusal(call: Callable[[], object]) -> list[str]:
+    """The words of a run refused, or none when it was not."""
+    try:
+        call()
+    except runs.RunError as error:
+        return [str(error)]
+    return []
+
+
+# ---- K11: the decisions of a CLI run read back ---------------------------------------------
+
+
+def read_back(root: Path, out: Out) -> bool:
+    plan = _plan(root, "stub-back")
+    lines = [json.dumps(item, sort_keys=True)
+             for item in json.loads(plan.read_text(encoding="utf-8"))["records"]]
+    cut = "\n".join([*lines[:-1], lines[-1][:30]]) + "\n"  # the last record cut short
+    made = {}
+    for name, path in (("whole", plan),
+                       ("cut", _plan(root, "stub-cut", write={"out/decisions.jsonl": cut})),
+                       ("missing", _plan(root, "stub-missing", records=None))):
+        made[name] = runs.run(root, _kits(root)[0], "R", _scratch() / "tasks",
+                              _scratch() / "runs-back", reader=adapter.stub_reader(),
+                              env={"SPECFIRST_STUB_PLAN": str(path)},
+                              budget=record.kept_budget("R"), name=f"R-{name}")
+        held = made[name].record["outputs"]["decisions.jsonl"]
+        out(f"{name}: out/decisions.jsonl lines {held['lines']}, records {held['records']}; "
+            + (runs.no_score(made[name].record) or "scored"))
+    scored = runs.score(root, _kits(root)[0], made["whole"].folder)
+    out(f"the whole file, run score: {scored[0]}")
+    good = runs.no_score(made["whole"].record) is None and scored[0].startswith("case ")
+    planted = [
+        _holds(out, "the last record of out/decisions.jsonl cut short",
+               runs.score(root, _kits(root)[0], made["cut"].folder)
+               if runs.no_score(made["cut"].record) else []),
+        _holds(out, "no out/decisions.jsonl", [runs.no_score(made["missing"].record) or ""]
+               if runs.score_reasons(made["missing"].record)[:1] == [
+                   ("not_read_back", "out/decisions.jsonl is missing")] else []),
+    ]
+    return good and all(planted)
+
+
+# ---- K12: what the cap of run arm --cap sees -----------------------------------------------
+
+
+def cap(root: Path, out: Out) -> bool:
+    kit, work = _kits(root)[0], _scratch() / "tasks"
+    given = {"reader": _model_reader(), "budget": record.Budget(30, 120, 1.5),
+             "env": {"SPECFIRST_STUB_PLAN": str(_plan(root, "stub-cap"))}}
+    runs_dir = _scratch() / "runs-cap"
+    task_id = tasks.build(root, kit, work).id
+    folder = runs_dir / f"R-{task_id}-r1"
+    with mock.patch.object(runs, "kit_canaries", side_effect=_Stopped("stopped")):
+        try:
+            runs.run(root, kit, "R", work, runs_dir, cap=5.0, repeat=1, **given)
+        except _Stopped:
+            pass
+    mark = folder / runs.STARTED_JSON
+    started = json.loads(mark.read_text(encoding="ascii")) if mark.is_file() else None
+    spent = runs.spent(runs_dir)
+    out(f"a run of a model stopped before its record: transcript "
+        f"{(folder / adapter.TRANSCRIPT).is_file()}, run.json {(folder / runs.RUN_JSON).is_file()}"
+        f", {runs.STARTED_JSON} {started}; charged {runs.charged(folder)}, spent {spent}")
+    good = (started is not None and not (folder / runs.RUN_JSON).exists()
+            and runs.charged(folder) == 1.5 and spent == (1.5, 1.5, 1))
+    planted = [_holds(out, "the stopped run's folder under a cap", _refusal(
+        lambda: runs.run(root, kit, "R", work, runs_dir, cap=10.0, repeat=1, **given)))]
+    made = runs.run(root, kit, "R", work, runs_dir, cap=10.0, repeat=2, **given)
+    out(f"the next run under the cap: {made.folder.name}, adapter "
+        f"{made.record['reader']['adapter']}, provenance {made.record['provenance']['source']}"
+        f", charged {runs.charged(made.folder)}, {runs.STARTED_JSON} removed "
+        f"{not (made.folder / runs.STARTED_JSON).exists()}")
+    good = good and not (made.folder / runs.STARTED_JSON).exists()
+    good = good and runs.charged(made.folder) == made.record["cost"]["usd"]
+    with runs.cap_lock(runs_dir):
+        planted.append(_holds(out, "a second run under a cap while the first holds the "
+                              "folder", _refusal(lambda: runs.run(
+                                  root, kit, "R", work, runs_dir, cap=10.0, repeat=3,
+                                  **given))))
+    good = good and not (runs_dir / f"R-{task_id}-r3").exists()
+    probes = _scratch() / "runs-probe"
+    first = {"arm": "R", "purpose": "probe", "reader": {"adapter": "claude-code"},
+             "provenance": record.provenance("fresh"), "cost": {"usd": 0.4}}
+    (probes / f"probe-{task_id}").mkdir(parents=True)
+    (probes / f"probe-{task_id}" / runs.RUN_JSON).write_text(json.dumps(first),
+                                                            encoding="ascii")
+    planted.append(_holds(out, "a probe over a probe a model answered", _refusal(
+        lambda: runs.probe(root, kit, work, probes, reader=adapter.stub_reader()))))
+    good = good and json.loads((probes / f"probe-{task_id}" / runs.RUN_JSON).read_text(
+        encoding="ascii")) == first
+    return good and all(planted)
+
+
+# ---- K13: a model with no price ------------------------------------------------------------
+
+
+def unpriced(root: Path, out: Out) -> bool:
+    usage = {"inputTokens": 10, "outputTokens": 20, "cacheCreationInputTokens": 0,
+             "cacheReadInputTokens": 0}
+    path = _plan(root, "stub-unpriced", model_usage={record.MODEL: usage, UNPRICED: usage})
+    made = runs.run(root, _kits(root)[0], "R", _scratch() / "tasks", _scratch() / "runs-price",
+                    reader=adapter.stub_reader(), env={"SPECFIRST_STUB_PLAN": str(path)},
+                    budget=record.kept_budget("R"), name="R-unpriced")
+    reasons = runs.score_reasons(made.record)
+    out(f"a run that used {UNPRICED}: unpriced_models {made.record['cost']['unpriced_models']}"
+        f", over_budget {made.record['over_budget']}; reasons {reasons}")
+    good = reasons == [("unpriced", f"no price for {UNPRICED}")]
+    runs_dir = _scratch() / "runs-price-cap"
+    for name, models in (("R-a", []), ("R-b", [UNPRICED])):
+        (runs_dir / name).mkdir(parents=True)
+        (runs_dir / name / runs.RUN_JSON).write_text(json.dumps(
+            {"arm": "R", "reader": {"adapter": "claude-code"},
+             "provenance": record.provenance("fresh"),
+             "cost": {"usd": 0.5, "unpriced_models": models}}), encoding="ascii")
+    _, refused = runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])
+    return good and _holds(out, "a charged run with a model of no price, under a cap of USD "
+                           "25", [refused] if refused else [])
+
+
+# ---- K14: the plants ----------------------------------------------------------------------
+
+
+def plants(root: Path, out: Out) -> bool:
+    from specfirst.score import rounds
+
+    kit = _kits(root)[0]
+    catalog = catalogs.load(catalogs.default_dir(root))
+    task = tasks.build(root, kit, _scratch() / "tasks")
+    cache = api.Cache(_scratch() / "c-preview")
+    plain = api.preview(root, kit, _scratch() / "tasks", cache)
+    both = api.preview(root, kit, _scratch() / "tasks", cache, fallback="free_text")
+    free = api.bound_usd(api.build_request(
+        task.folder, catalog, task.keys, answers.reply_schema(
+            catalog, task.keys, list(tasks.DOCUMENTS)), mode=api.FREE_TEXT))
+    out(f"preview: bound USD {plain['bound_usd']}; with the fallback free_text USD "
+        f"{both['bound_usd']}; the fallback's own request USD {free}")
+    good = free is not None and both["bound_usd"] == free > plain["bound_usd"]
+    good = _holds(out, "a preview that gives the request's bound with the fallback", [
+        f"the request's USD {plain['bound_usd']} is below the fallback's USD {free}"]
+        if free is not None and plain["bound_usd"] < free else []) and good
+    reply = api.planted_reply(kit, catalog, task.keys)
+    clock = _Clock()
+    runs_dir = _scratch() / "runs-api"
+    made = api.run(root, kit, _scratch() / "tasks", runs_dir, api.Cache(_scratch() / "c-asks"),
+                   "live", transport=api.Planted([api.planted_ok(api.planted_message(
+                       reply, usage=USAGE))]), name="asked", sleep=clock.sleep, clock=clock)
+    book = ledger.summary("k14", 10.0, [made.record])
+    out(f"the ledger of one API run: version {book['ledger']}, problems "
+        f"{ledger._kept_problems(book)}")
+    good = good and ledger._kept_problems(book) == []
+    good = _holds(out, "a kept ledger of version 1", ledger._kept_problems(
+        {**book, "ledger": 1})) and good
+    gold = sorted((item["entry"], item["unit"]) for item in reply["decisions"]
+                  if item.get("status") == "asked")
+    unit = gold[0][1] if gold else ""
+    want = sum(1 for _, of in gold if of == unit)
+
+    def asks_line() -> dict:
+        (line,) = rounds.make(root, unit, 1, [runs_dir], kit.parent).record["lines"]
+        return line["reading"]["asks"]
+
+    found = asks_line()
+    out(f"the round record of {unit} from the API run: asks {found}; gold asks {want}")
+    good = good and want > 0 and found == {"given": want, "gold": want, "hits": want}
+    with mock.patch.object(rounds, "asks_of", lambda run, units_of: set()):
+        lost = asks_line()
+    return _holds(out, "a scorer that reads no ask of an API run", [
+        f"asks given {lost['given']} of {want}"] if lost["given"] != want else []) and good
 
 
 def done(root: Path, out: Out) -> bool:

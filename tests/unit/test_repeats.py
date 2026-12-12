@@ -5,6 +5,7 @@ among fresh ones, a changing decision."""
 from __future__ import annotations
 
 import json
+import shutil
 
 import pytest
 
@@ -133,8 +134,14 @@ def made(**more: object) -> dict:
             "kit": {"id": "kit-0"}, "provenance": record.provenance("fresh"),
             "reader": {"adapter": "claude-code", "model": "m"},
             "end": {"result": True, "stopped": False}, "canary": {"hits": []},
-            "inputs": {"selection": "docs", "trace": {"problems": []}}, "task_problems": []}
+            "inputs": {"selection": "docs", "trace": {"problems": []}}, "task_problems": [],
+            "outputs": {"decisions.jsonl": {"lines": 3, "records": 3, "sha256": "d" * 64}}}
     return {**base, **more}
+
+
+def decisions(lines: int | None, records: int | None) -> dict:
+    return {"outputs": {"decisions.jsonl": {"lines": lines, "records": records,
+                                            "sha256": None if lines is None else "d" * 64}}}
 
 
 @pytest.mark.parametrize(("change", "reason"), [
@@ -158,6 +165,22 @@ def made(**more: object) -> dict:
     ({"reader": {"adapter": "claude-code", "model": "m", "command_problems": ["no deny"]}},
      "command"),
     ({"tools_changed": ["bin/ask"]}, "tools"),
+    # A CLI run whose decisions were not all read back (review of read-3a, K11):
+    # the file missing, not UTF-8, a line that is not a JSON object, or a record that does
+    # not show the file. The house default never stands in for a record lost.
+    (decisions(None, None), "not_read_back"),
+    (decisions(3, None), "not_read_back"),
+    (decisions(3, 2), "not_read_back"),
+    ({"outputs": {}}, "not_read_back"),
+    # A record made before the amendment names no count of records: only a missing file shows.
+    ({"outputs": {"decisions.jsonl": {"lines": 3, "sha256": "d" * 64}}}, None),
+    # A model the price list lacks (K13): its own reason, not `no_end`; a run that did not
+    # end gives `no_end` first.
+    ({"over_budget": ["no price for claude-new-6"],
+      "cost": {"unpriced_models": ["claude-new-6"]}}, "unpriced"),
+    ({"over_budget": ["the harness stopped the reader at its time limit",
+                      "no price for claude-new-6"], "end": {"result": True, "stopped": True},
+      "cost": {"unpriced_models": ["claude-new-6"]}}, "no_end"),
 ])
 def test_why_a_run_is_left_out(change: dict, reason: str | None) -> None:
     given = made(**change)
@@ -210,6 +233,70 @@ def test_a_failed_run_of_either_reader_has_no_score(tmp_path) -> None:
                                         encoding="ascii")
     # No kit is read: the refusal comes first.
     assert runs.score(tmp_path, tmp_path / "no-kit", folder)[0].startswith("failed: no_key")
+
+
+def test_a_decisions_file_not_read_back_and_an_unpriced_model_are_named() -> None:
+    """Review of read-3a, K11 and K13: what `no_score` gives for each."""
+    said = "not read back: no score ({})"
+    assert runs.no_score(made(**decisions(3, 2))) == said.format(
+        "1 of 3 lines of out/decisions.jsonl are not JSON objects")
+    assert runs.no_score(made(**decisions(None, None))) == said.format(
+        "out/decisions.jsonl is missing")
+    assert runs.no_score(made(**decisions(3, None))) == said.format(
+        "out/decisions.jsonl is not UTF-8")
+    assert runs.no_score(made(outputs={})) == said.format(
+        "the record does not show out/decisions.jsonl read back")
+    # The API reader's words stand as they were (ADR-037, decision 10).
+    assert runs.no_score(made(reader={"adapter": "api"}, answers={"records": 0})) == \
+        said.format("the record does not show every answer read back into output files")
+    assert runs.no_score(made(over_budget=["no price for claude-new-6"],
+                              cost={"unpriced_models": ["claude-new-6"]})) == \
+        "unpriced: no price for claude-new-6: no score"
+
+
+def charge(folder, usd: float = 0.5, unpriced: tuple = ()) -> None:
+    folder.mkdir(parents=True)
+    given = {"arm": "R", "reader": {"adapter": "claude-code"},
+             "provenance": record.provenance("fresh"),
+             "cost": {"usd": usd, "unpriced_models": list(unpriced)}}
+    (folder / runs.RUN_JSON).write_text(json.dumps(given), encoding="ascii")
+
+
+def test_a_run_whose_record_was_never_written_is_charged_at_its_budget(tmp_path) -> None:
+    """Review of read-3a, K12: run.json is written last; the mark a run of a
+    model leaves before its reader starts is charged at the run's budget until then."""
+    runs_dir = tmp_path / "runs"
+    charge(runs_dir / "R-a", 0.5)
+    (runs_dir / "R-b").mkdir()
+    (runs_dir / "R-b" / runs.STARTED_JSON).write_text(json.dumps(
+        {"arm": "R", "adapter": "claude-code", "budget_usd": 1.5}), encoding="ascii")
+    (runs_dir / "R-c").mkdir()  # an empty folder costs nothing
+    assert runs.charged(runs_dir / "R-b") == 1.5
+    assert runs.spent(runs_dir) == (2.0, 1.5, 2)
+    # When run.json is there, it is what counts: a harness stopped after the record and
+    # before the mark was removed leaves a run counted once, at what it cost.
+    charge(runs_dir / "R-d", 0.7)
+    (runs_dir / "R-d" / runs.STARTED_JSON).write_text(json.dumps(
+        {"arm": "R", "adapter": "claude-code", "budget_usd": 1.5}), encoding="ascii")
+    assert runs.charged(runs_dir / "R-d") == 0.7
+    assert runs.spent(runs_dir) == (2.7, 1.5, 3)
+    # A mark that names no budget: what the run cost is not known, and the cap is not held.
+    (runs_dir / "R-c" / runs.STARTED_JSON).write_text("{}", encoding="ascii")
+    with pytest.raises(runs.RunError, match="not the mark of a run"):
+        runs.spent(runs_dir)
+
+
+def test_under_a_cap_a_run_whose_cost_is_not_known_stops_the_series(tmp_path) -> None:
+    """Review of read-3a, K13: a charged run that used a model the price list
+    lacks cost more than its record says, so the cap cannot be held: no next run starts
+    under a cap until the price is added or the run moved away."""
+    runs_dir = tmp_path / "runs"
+    charge(runs_dir / "R-a")
+    charge(runs_dir / "R-b", unpriced=("claude-new-6",))
+    _, refused = runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])
+    assert refused is not None and "R-b used claude-new-6, which has no price" in refused
+    shutil.rmtree(runs_dir / "R-b")
+    assert runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])[1] is None
 
 
 def test_a_kept_run_is_never_counted_as_fresh_and_a_run_is_read_on_its_own_kit(
