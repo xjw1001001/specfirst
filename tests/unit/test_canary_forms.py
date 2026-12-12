@@ -21,7 +21,15 @@ quote of a value right after its key's colon keeps the quote, so a key with its 
 `pieces` cuts in two stays a canary; K38, plants of `runs.keep` and `run arm --keep` with a
 run they cannot keep. K36's plant fails on the code of the fifth pass; K38's fail on the code
 before the fifth pass (the keep wrote before it read, and the command let the error through)
-and on a mutation of the code that undoes either."""
+and on a mutation of the code that undoes either.
+
+Then the seventh pass (the base session, 2026-12-12): K39 and K40, a key with a value of at
+most PIECE characters that `pieces` cuts apart stays a canary wherever the boundary falls,
+whatever form the task gives the value in and wherever the value stands in a list; K42,
+plants of what K36 left without one: a value after the bracket that opens a list, a decoded
+string's line, and runs of blanks before the boundary. K39's plant fails on the code of the
+sixth pass, K40's on it and on the code of the fifth; K42's fail on the code of the fifth pass
+and on a mutation of the code of the sixth or of this change."""
 
 import json
 import sys
@@ -591,6 +599,93 @@ def test_a_value_cut_from_its_key_by_a_piece_stays_a_canary(tmp_path):
         '{"order": "ascending_dose_placebo_first"}\n', encoding="utf-8")
     assert [hit.canary.text for hit in canary.scan_files(canaries, tmp_path,
                                                          ["out/notes.txt"])] == [value]
+
+
+# K39, K40 and K42 (review of read-3a, seventh pass): a key with its value that `pieces`
+# cuts apart, the leak of the key with its value written alone.
+OPTIONS = "# Options\n\n- order: ascending_dose_placebo_first, or descending_dose\n"
+LEAK = '{"order": "ascending_dose_placebo_first"}'
+STEP = ("Subjects are counted once per preferred term, at the highest severity they reported "
+        "in the treatment period")
+
+
+def _leak(tmp_path, line: str, task: str, leak: str) -> list[str]:
+    """The canaries of one line of gold against a task, and the canaries a leak written
+    alone in a workspace file gives."""
+    path = tmp_path / "layout.jsonl"
+    path.write_text(line + "\n", encoding="utf-8")
+    canaries = canary.build([("kit:gold/spec/layout.jsonl", path)], [task], [], [])
+    (tmp_path / "out").mkdir(exist_ok=True)
+    (tmp_path / "out" / "notes.txt").write_text(leak + "\n", encoding="utf-8")
+    return [hit.canary.text for hit in canary.scan_files(canaries, tmp_path, ["out/notes.txt"])]
+
+
+def test_a_short_value_cut_before_its_quote_stays_a_canary_against_a_json_task(tmp_path):
+    """K39, seventh pass: a value of 23 characters, cut from its key before its quote, and a
+    task in JSON that lists it. At the sixth pass the piece's core kept the quote, '"<value>',
+    24 characters, which the task's JSON holds, so the piece was dropped, where the fifth
+    pass compared it raw (its core of 23 characters too short to compare) and kept it."""
+    line = '{"note": "' + NOTE + '", "order": "placebo_first_ascending"}'
+    value = canary.pieces(line)[2]
+    assert value == '"placebo_first_ascending"}'
+    task = json.dumps({"options": {"order": ["placebo_first_ascending", "descending_dose"]}})
+    assert _leak(tmp_path, line, task, '{"order": "placebo_first_ascending"}') == [value]
+
+
+def test_a_cut_inside_a_short_value_stays_a_canary(tmp_path):
+    """K40, seventh pass: the boundary falls two characters into a value of 28 characters.
+    Before this change the piece's core was the rest of the value, which the task holds in
+    either form, so the piece was dropped and the leak gave no hit; main finds it."""
+    line = '{"note": "' + NOTE[:135] + '", "order": "ascending_dose_placebo_first"}'
+    value = canary.pieces(line)[2]
+    assert value == 'cending_dose_placebo_first"}'
+    task_json = json.dumps({"options": {"order": ["ascending_dose_placebo_first",
+                                                  "descending_dose"]}})
+    for task in (OPTIONS, task_json):
+        assert _leak(tmp_path, line, task, LEAK) == [value]
+
+
+def test_a_later_element_of_a_list_cut_from_its_key_stays_a_canary(tmp_path):
+    """K40, seventh pass: the boundary falls before the comma ahead of a list's second
+    element. Before this change the piece's core was the element alone, which the task
+    lists, so the piece was dropped; main finds the leak."""
+    line = ('{"note": "' + NOTE[:120]
+            + '", "order": ["descending_dose", "ascending_dose_placebo_first"]}')
+    value = canary.pieces(line)[2]
+    assert value == ', "ascending_dose_placebo_first"]}'
+    leak = '{"order": ["descending_dose", "ascending_dose_placebo_first"]}'
+    assert _leak(tmp_path, line, OPTIONS, leak) == [value]
+
+
+def test_a_long_value_first_in_a_list_cut_from_its_key_stays_a_canary(tmp_path):
+    """K42, seventh pass: a value longer than PIECE characters, first in a list, the
+    boundary before the bracket that opens the list or between the bracket and the quote.
+    The colon stands before the quote through the bracket (K36, as the base session widened
+    it), so the piece is compared raw; without the bracket in that rule it is dropped as the
+    value's words, which the task gives."""
+    task = f"# Options\n\n- steps: {STEP}, or each event once\n"
+    for key, start in (("steps", '["'), ("step", '"')):
+        line = '{"note": "' + NOTE + f'", "{key}": ["{STEP}"]}}'
+        head = canary.pieces(line)[2]
+        assert head.startswith(start + "Subjects are") and len(STEP) + 2 > canary.PIECE
+        assert _leak(tmp_path, line, task, f'{{"{key}": ["{STEP}"]}}') == [head]
+
+
+def test_a_decoded_line_cut_before_a_value_stays_a_canary(tmp_path):
+    """K42, seventh pass: a JSON string that holds the line of K36's plant as JSON text; its
+    decoded line is cut between the key's colon and the value's quote, and the value's piece
+    of the decoded line stays a canary; without the rule on decoded lines it is dropped."""
+    line = json.dumps({"payload": ORDER})
+    assert _leak(tmp_path, line, OPTIONS, LEAK) == ['"ascending_dose_placebo_first"}']
+
+
+def test_runs_of_blanks_before_the_boundary_leave_the_value_a_canary(tmp_path):
+    """K42, seventh pass: K36's line with a run of blanks before the boundary, which
+    `pieces` squeezes; the rule cuts the squeezed line as `pieces` does, so the value's piece
+    is marked; on the line as written it marks other pieces and the value's is dropped."""
+    line = ORDER.replace('{"note": "', '{"note":      "')
+    assert canary.squeeze(line) == ORDER and json.loads(line) == json.loads(ORDER)
+    assert _leak(tmp_path, line, OPTIONS, LEAK) == ['"ascending_dose_placebo_first"}']
 
 
 def _unkept_run(tmp_path):
