@@ -2141,8 +2141,9 @@ docs/reports/gen-2c.review.md, pass 1: not signed; C1 and C2 block.
 - C1, kit 10 not written, and then (in the final report) the check of
   kit 10 under `181d2a8`: both fixes and the writings above ("Kit 10: an
   output that reads only what the other value sets"); the paragraph on
-  decision 3 of ADR-048's amendment "what stopped the m1 kits" is
-  proposed, for base's approval.
+  decision 3 of ADR-048's amendment "what stopped the m1 kits",
+  rewritten after D2 of the second review, approved by base for the owner
+  (2026-12-12).
 - C2, the report not complete: filled in this report: the fourth, fifth
   and sixth writings and their compares, SME-120 with kit 10, the P4
   count by kit and the unclaimed pairs of SME-98's rows; after D3 of the
@@ -2157,12 +2158,14 @@ docs/reports/gen-2c.review.md, pass 1: not signed; C1 and C2 block.
   changed; whether such a value should rather count as not computed, or
   draw again, goes to base with the text. Recommended: keep it failing
   closed and record it in `pv.fisher-large-tables`, since the gate's kits
-  are all written without meeting it (the fifth writing).
+  are all written without meeting it (the fifth writing). Base, for the
+  owner (2026-12-12): approved; the record names the case.
 - C4, `fisher_variants` draws again where P4 would not need it: (a) the
   visible data is base's rule ("on the visible data or the twin"); (b)
   the claim without the gold build's reach makes it draw again more
   often, never less. Both go to base with the text; the robustness count
-  shows the size.
+  shows the size (1 of 70 designs). Base, for the owner (2026-12-12):
+  `fisher_variants` stays as written.
 - C5, the claim filter without a plant:
   `test_a_decision_no_output_claims_is_no_reason_to_draw_again` (the
   commit after `181d2a8`):
@@ -2453,7 +2456,11 @@ to SME-99, per recommendation and pending SME review.
     events of one term counts once as a subject and once per event in the
     number of events.
 - Current state: A on track/gen (`ac6da2a`: the entry `count.records`,
-  Python and R, with vectors and a recompute template).
+  Python and R, with vectors and a recompute template). Base, for the
+  owner (2026-12-12): A, pending SME review, as written; no house file
+  changed (the line `Method registry: count.records` of the house is in
+  open-default@1 to @3). The point goes into docs/state/sme-review.md
+  at the merge.
 - Numbers, from the kits of the fourth writing and kit 10 of the fifth
   (`facts.py`, above; kits 1 to 9 are the same bytes in both):
 

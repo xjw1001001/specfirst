@@ -891,7 +891,24 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
 - SME block of this track's second part: SME-120 to SME-129 (base,
   2026-12-12); SME-120, which records a number of events counts, is
   written in docs/reports/gen-2c.md (recommended A, every ADAE record of
-  the cell with AESEQ, pending SME review).
+  the cell with AESEQ, pending SME review; base approved A as written,
+  2026-12-12). At the merge into main: SME-120's "Current state" line and
+  a note on the block SME-120 to SME-129 go into docs/state/sme-review.md
+  (base, 2026-12-12).
+- base approved for the owner (2026-12-12) the texts of
+  gen-2c-texts-for-base-2026-12-12.md (shared notes): the paragraph on
+  fisher_walk_variant (with the edit "the kit's own, which it lists
+  first"), decision 3 after D2, the end of the P2 half rule, SME-120, the
+  ADR-049 amendment of decision 9 (committed in the merge of gen-3b, with
+  "approved by the base session 2026-12-12"; draft in the scratch folder,
+  adr049-amend.md), C3 fail closed (in pv.fisher-large-tables), C4 as
+  written. Next: gen-3b lands (slot 5, after catalog-4b), the merge of it
+  here, the final writing (compared kit by kit with the seventh: a kit
+  where no output is read only through a variant keeps its matrix and
+  its bytes, base 2026-12-12; the gate's `kits.check` holds each matrix
+  to the kit's), the clean-clone gates gen-1b, gen-2c and
+  gen-3b and the rest on the final commit, review pass 3, the impact
+  list, then "ready" for a merge slot.
 - gates: wait for gen-3b on main and its merge here (home_of, the store
   of the m1 statements, the summary rule); then the final writing and the
   gates the registry change reaches, on clean clones of the final commit
