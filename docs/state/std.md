@@ -475,8 +475,9 @@ base session's word: no move of main by documents alone now).
   `c26b0ac`, `1751c1c`, `1d0d1e9`, `708c16c` (the review's first pass,
   G1 to G7, fixed), `3ac8586`, the merges of main `bc79492` (cf80a27,
   with the conflicts the base session approved) and `1015407` (c1ee7b5);
-  the gates on clean clones of `1015407` and the second pass of the
-  review are in the report; not merged into main yet.
+  the eight gates pass on clean clones of `1015407`, and the fresh review
+  signed in its second pass (docs/reports/catalog-4b.review.md); not
+  merged into main yet: the base session gives the slot for the merge.
 - The default pair stays version 3 until catalog-4d: no kit, task, kept
   run or score names version 4.
 - For catalog-4d, from catalog-4b: the generator's gold grids take the
@@ -494,7 +495,10 @@ base session's word: no move of main by documents alone now).
   custom group of the two scores has no producer until a custom record is
   built and scored (G9); one rule for the stamp in `score.parts` and
   `compile.unconfirmed` (BACKLOG `i35.one-stamp-rule`, with a test of a
-  stamp that is not last).
+  stamp that is not last, and `score.parts.BUILD_STAMP`, which no code
+  reads since the merge of main `cf80a27`); a score at stage T through
+  `scorer.run` with reviewed gold, holding the cell IDs of gold's grids at
+  stages C and T equal (review, second pass, G13).
 - Next: catalog-4c (core-reader sections 4 and 5 with #38's
   reading rule of the data cut, the scoring of asks, the stated design in
   kit.yaml), the owner's freeze, catalog-4d (the slice on version 4; the

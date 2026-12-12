@@ -460,3 +460,187 @@ For a signature:
 G8 to G12 are notes; fix them where it is cheap. The plant script of the
 report, if the author can share it, would let the second pass rerun the
 plants.
+
+## Second pass
+
+- Commits reviewed: `708c16c` (the fixes of G1 to G7, G8's docstring,
+  G12's time, BACKLOG, the change_log of open-default@4, a lesson),
+  `bc79492` (the merge of main `cf80a27`: the resolution and catalog-4b's
+  side over main), `1015407` (the merge of main `c1ee7b5`, no conflict),
+  and `3ac8586` and `c1c0ded` (the report and docs/state/std.md; the
+  first pass above is committed in `3ac8586` as written). Head: `c1c0ded`.
+  `git diff --shortstat 1d0d1e9 708c16c`: 16 files changed, 491
+  insertions(+), 38 deletions(-). `git diff --shortstat cf80a27 bc79492
+  -- src tests CLAUDE.md standard`: 35 files changed, 1805 insertions(+),
+  87 deletions(-). `git diff --stat bc79492 1015407 -- src`: gates.py
+  and harness/ only (read-3a's amendment), nothing catalog-4b reads.
+  `git diff --stat 1015407 c1c0ded`: docs/reports/catalog-4b.md and
+  docs/state/std.md only.
+- Reviewer: the same fresh context as the first pass
+- Date: 2026-12-12 (UTC)
+
+### What I checked and how
+
+- Read `git diff 1d0d1e9 708c16c` in full (source and tests), the new
+  tests/unit/test_review_loaders.py at head, and each fix against its
+  finding (below).
+- The resolution of `bc79492`: for each file, catalog-4b's own changes
+  against its side of the merge,
+
+  ```
+  $ diff <(git diff -U0 a8376d7 708c16c -- F | grep '^[-+]' | grep -v '^+++\|^---') \
+         <(git diff -U0 cf80a27 bc79492 -- F | grep '^[-+]' | grep -v '^+++\|^---')
+  ```
+
+  prints nothing for edit/rebuild.py, edit/loop.py and
+  score/candidate.py; for score/build.py only the signature of `score`
+  (main's `planning` and `accept`, then `*, unconfirmed`) and its
+  docstring; for score/scorer.py only the call (`case.accept,
+  unconfirmed=unconfirmed_cells(gold)`); for CLAUDE.md main's line with
+  catalog-4b's sentence added. So the resolution keeps both sides and
+  changes nothing else.
+- The callers of `build.score` at head (`git grep -n "build\.score("`):
+  the scorer twice (the run passes the reach by keyword; the count of
+  changes passes none), score/pilot.py and score/rounds.py (neither),
+  and the tests (by keyword: test_pending, test_score_hand,
+  test_score_parts, test_two_scores, which now names the reach). None
+  passes a seventh argument by place.
+- The callers of `compile_decisions` at head: the same eight as in the
+  first pass (main added none); each passes `allow_proposed` (cli.py the
+  flag, the seven others True).
+- The readers of footnotes in the files main changed: score/build.py
+  (the parts of an output, through `parts.without_stamp` on both sides),
+  score/pilot.py (the key grid, from the plan), score/defects.py (a
+  planted footnote added to the layout, so before any stamp). The stamp is
+  always written last (`Machine.stamp`, `stamp_grids`, `review_stamp`),
+  so main's rule (the stamp only as the last footnote) and catalog-4b's
+  (the stamp wherever it stands) agree on every grid built today;
+  `parts.without_stamp` tests the footnote with `unconfirmed.is_stamp`,
+  the same prefix as `BUILD_STAMP`, and test_score_parts.py still holds
+  that a stamp that is not last is kept. BACKLOG `i35.one-stamp-rule`
+  names the choice for catalog-4d.
+- The plant scripts of the session (plant_4b.py, 26 plants;
+  plant_4b_fix.py, 23 plants; in the session's scratch folder under
+  <user>): each plant is (file, text, planted text, test); the text must
+  occur once, the file is written back in a `finally`, then every plant's
+  test runs again on the clean source. plant_4b_run.log: 26 caught, 26
+  clean, 0 not caught; plant_4b_fix_run.log: 23 caught,
+  23 clean, "plants exit 0" (both logs). I read each planted text of
+  plant_4b_fix.py against the code (of plant_4b.py, the log only): each
+  removes or inverts the line the fix added (for example
+  `g3-shared-grids`: `grids=built.grids` instead of a copy;
+  `g2-stated`: a stated value counted as a default; `g5-pending`: the
+  pending cells counted), so each test fails for the reason its row
+  says. I did not rerun them: they write into src/, and I edit nothing
+  there.
+- The targeted tests of the fixes at `c1c0ded`, with `nice -n 19` and no
+  lock (a script of mine under WSL):
+
+  ```
+  $ nice -n 19 python -m pytest -q -p no:cacheprovider
+      tests/unit/test_review_loaders.py tests/unit/test_review_log.py
+      tests/unit/test_score_parts.py
+      "tests/unit/test_unconfirmed.py::test_the_edit_page_leaves_the_stamp_out_of_the_footnotes_it_compares"
+      tests/unit/test_two_scores.py
+  .................................................................        [100%]
+  65 passed in 34.63s
+  ```
+
+### The findings of the first pass
+
+- G1 (fixed). `Case.gold_vector` keeps a record's `review` where it has
+  one (version 3 gold has none, so its vector, the T stage's
+  `content_hash` and the machine's cache keys keep their bytes).
+  `test_the_scorer_builds_gold_with_its_reviews` goes through
+  `scorer.run` with gold reviewed but `ae.related.values` and asserts the
+  names, a confirmed-only count above zero and the two lines; plants
+  `g1-gold-review` and `g1-scorer-line` are caught. The other users of
+  `gold_vector` (score/defects.py, score/rounds.py, the kit folder of
+  `rebuild.study`) take the review with it, which matters only on
+  version 4.
+- G2 (fixed). `pilot_vector` gives a kit record its own review and a
+  house default the house's (`house.review_of_default`, None over a
+  catalog without reviews); `separate.house_vector` (SEP01, and the
+  pilot's house vectors of `gen separate`) the same, with no review for a
+  stated value; `Study.edited` and `loop.current` keep every review but
+  the edited decisions'; `read_changes` refuses a rejected record;
+  `rebuild.main` screens the loader's vector and each edit's,
+  `loop.main` the vector with its edit. The tests go through the real
+  loaders of SEP01 and of the pilot (with the pilot's kit.yaml since the
+  merge) and through `rebuild.main` and `loop.main` up to the first
+  build; eleven plants are caught. `write_records` writes edited records
+  without a review, which is right: nobody confirmed them.
+- G3 (fixed). At stage T gold takes the reach, the unconfirmed list and
+  the stamp of its stage C build (`candidate.with_reach`), on a copy, so
+  the cached T build keeps its empty reach (the test checks both). See
+  G13.
+- G4 (fixed). `rebuild.decision_elements`: a value that binds nothing
+  and writes no parameters reaches every column of the build's datasets
+  that another value of its entry writes, and nothing when the build has
+  none of them; a rule without `binds` reaches every cell.
+- G5 (fixed). A rule that reaches every cell through ADSL.SAFFL, one that
+  names no column, one that reaches none; a pending cell in the groups'
+  test; G1 and G2 through the loaders.
+- G6 (fixed). A review line outside reviews.log.jsonl and any other kind
+  inside it are problems, each with a test and a plant.
+- G7 (fixed). `page._parts` compares the footnotes without the stamp;
+  BACKLOG `i35.generator-stamp` names `gen.layoutcheck.compare`.
+- G8 to G12 (notes): answered as the report's table says: the docstring
+  of `kit_cells`; G9 and G10 in "Two scores" and "What it does not do";
+  the commits, the reading of "by class and by unit" and the change_log;
+  `time` held to the calendar (`loop._utc`), the rest in BACKLOG
+  `i35.kit-review-lines`.
+- The report: the acceptance table, "What it does not do", "The review's
+  first pass and its fixes" and "The merge of main `cf80a27`" agree with
+  the code I read. The lessons of catalog-4b are 180 to 183 after main's
+  179; the report's numbers are the new ones.
+
+### New findings
+
+#### G13 (note): no test scores at stage T with reviewed gold
+
+`test_at_stage_t_gold_takes_the_reach_of_the_build_its_adam_came_from`
+checks `staged` at stage T (the reach, `unconfirmed_cells` and the stamp
+on every grid), not `scorer.run`. The two scores at T look up the cell
+IDs of gold's T grids in the reach of gold's C build; they are the same
+IDs (the same layouts on the same ADaM), and the stamp on every T grid
+shows that each grid shares at least one of them, but no assertion holds
+the whole set: if the IDs ever drifted, every cell would count as
+"confirmed only" and no test would fail. An assertion that the cell IDs
+of `at_t.grids` and `at_c.grids` are equal, or a `scorer.run` on
+`hand.case(..., stage="T")` with reviewed gold, would hold it. Not a
+condition.
+
+#### G14 (note): a confirmed record of `--decisions FILE` counts as unconfirmed
+
+`read_changes` keeps only each record's value, and `Study.edited` drops
+the review of every decision it sets, so a record of the file that says
+`confirmed` is built as unconfirmed (refused without the flag, then named
+in the stamp). The docstring of `read_changes` says so; the report (The
+refusal) says only that the file's rejected records are refused. It is
+the strict side and does no harm today; say it in the report, or keep the
+file record's review when it has one. Not a condition.
+
+#### G15 (note): `score.parts.BUILD_STAMP` is no longer read
+
+Since the merge, `parts.without_stamp` tests the footnote with
+`unconfirmed.is_stamp`, and nothing reads `BUILD_STAMP` (`git grep -n
+BUILD_STAMP` finds only its definition and docs/state/std.md). Drop it
+with `i35.one-stamp-rule`, or use it there. Not a condition.
+
+### Signature (second pass)
+
+SIGNED
+
+by a fresh context, for `c6885dc`, `c26b0ac`, `1751c1c`, `1d0d1e9`,
+`708c16c`, `3ac8586`, `bc79492`, `1015407` and `c1c0ded` against
+`a8376d7` and main `c1ee7b5`, on one condition: the eight gates on clean
+clones of `1015407` (catalog-4b, with the full unit suite; std-3; std-2b;
+std-2d; read-1a; real-6; gen-2a; std-2c1) pass, and their commands and
+lines are in the report's section "The gate" (GATES today). If one
+fails, a fix that changes code needs this review again; a fix of the
+test environment alone does not.
+
+Conditions 1 and 2 of the first pass are met (G1 to G7 fixed, each with
+a test that fails on its plant); condition 3's targeted tests are in the
+report and pass here (65 passed). G13 to G15 are notes.

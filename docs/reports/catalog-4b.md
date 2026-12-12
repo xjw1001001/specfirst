@@ -58,7 +58,9 @@ folder's gold vector keeps its records' reviews (`Case.gold_vector`).
 `Study.edited` and `loop.current` keep the review of every decision an
 edit does not set and drop the edited one's, so an edited decision is
 proposed. `rebuild --decisions FILE` refuses a rejected record of the
-file. `rebuild` screens the loader's vector and the vector of each edit,
+file; a record of the file that says confirmed is an edit all the same,
+so it is unconfirmed too: refused without the flag, and named in the
+stamp (the strict side; review, second pass, G14). `rebuild` screens the loader's vector and the vector of each edit,
 `edit` the vector with its edit: on a study of version 4 an edit is an
 unconfirmed decision, so `specfirst edit` and `specfirst rebuild --edit`
 need `--allow-proposed` there.
@@ -477,6 +479,19 @@ Each test of the fixes also passed on the clean source after its plant
 (the column "Clean" above). The whole unit suite runs in the gate
 catalog-4b on a clean clone of the merge (below).
 
+The second pass of the review signed on the condition that the eight
+gates pass (below), with three notes:
+
+- G13: no test scores at stage T through `scorer.run` with reviewed gold;
+  the test holds `staged`. If the cell IDs of gold's grids at stages C
+  and T ever differed, every cell at T would count as confirmed only. An
+  assertion that they are equal comes with catalog-4d, when kits of
+  version 4 are scored (docs/state/std.md).
+- G14: said under "The refusal" above.
+- G15: `score.parts.BUILD_STAMP` is read by no code since the merge; it
+  stays as main has it, as the base session asked, and goes or is used
+  with BACKLOG `i35.one-stamp-rule`.
+
 ## The merge of main `cf80a27`
 
 Main moved by read-1b and read-1c (track score: the plan as a score, the
@@ -560,8 +575,160 @@ full suite of both merges runs in the gate catalog-4b on a clean clone of
 
 ## The gate
 
-GATES
+The eight gates on clean clones of the merge `1015407` (a script of the
+session runs `scripts/clean_clone_gate.sh` for each, in two chains, and
+the script takes a free slot itself; the waits were for slots that other
+checkouts held). The gate catalog-4b runs the full unit suite (`pytest -m
+"not evidence"`), which covers `make test` on both merges of main:
+
+```
+$ bash scripts/clean_clone_gate.sh catalog-4b <shared repository> 1015407   # 00:23:35 to 00:58:40 UTC; slot taken after 30 s (slot 1, processors 4-7)
+gate catalog-4b at commit 10154077a8606c191fd2c2444ade54827d7677fa (clean)
+PASS  environment          0.7 s
+PASS  pins                 1.5 s
+PASS  lint                 0.2 s
+PASS  unit tests        1713.1 s
+PASS  frozen               0.2 s
+PASS  catalog              1.7 s
+PASS  public sources       0.0 s
+PASS  round trip           0.8 s
+PASS  yamaa check         30.3 s
+PASS  yamaa run           16.1 s
+PASS  ARS schema           1.3 s
+PASS  house standard       0.8 s
+PASS  migration            0.3 s
+PASS  backlog              0.1 s
+PASS  defaults             0.0 s
+PASS  templates            0.2 s
+PASS  review list          0.1 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.0 s
+GATE catalog-4b: PASS
+
+$ bash scripts/clean_clone_gate.sh std-3 <shared repository> 1015407   # 00:58:40 to 01:54:17 UTC; slot taken (slot 1, processors 4-7)
+gate std-3 at commit 10154077a8606c191fd2c2444ade54827d7677fa (clean)
+PASS  environment          0.6 s
+PASS  pins                 1.3 s
+PASS  lint                 0.1 s
+PASS  unit tests        1863.6 s
+PASS  three edits        223.9 s
+PASS  P1 of the loop     245.7 s
+PASS  random edits       359.2 s
+PASS  planted defects    270.5 s
+PASS  cache untouched      0.9 s
+PASS  ASCII                0.7 s
+GATE std-3: PASS
+
+$ bash scripts/clean_clone_gate.sh std-2b <shared repository> 1015407   # 01:54:17 to 03:37:43 UTC; slot taken after 42 min (slot 3, processors 12-15)
+gate std-2b at commit 10154077a8606c191fd2c2444ade54827d7677fa (clean)
+PASS  environment          0.9 s
+PASS  pins                 1.2 s
+PASS  lint                 0.1 s
+PASS  unit tests        2323.2 s
+PASS  rebuild            321.0 s
+PASS  P1 of the diff     351.9 s
+PASS  planted defects     72.7 s
+PASS  cache untouched      0.3 s
+PASS  ASCII                0.1 s
+GATE std-2b: PASS
+
+$ bash scripts/clean_clone_gate.sh std-2d <shared repository> 1015407   # 03:37:43 to 09:47:29 UTC; slot taken after 203 min (slot 0, processors 0-3)
+gate std-2d at commit 10154077a8606c191fd2c2444ade54827d7677fa (clean)
+PASS  environment          0.5 s
+PASS  pins                 1.1 s
+PASS  lint                 0.1 s
+PASS  unit tests        1491.3 s
+PASS  kit                  0.2 s
+PASS  by result         2255.4 s
+PASS  matrix             887.5 s
+PASS  reproducible      3195.0 s
+PASS  planted defects    192.9 s
+PASS  cache untouched      0.3 s
+PASS  ASCII                0.3 s
+GATE std-2d: PASS
+
+$ bash scripts/clean_clone_gate.sh read-1a <shared repository> 1015407   # 00:23:35 to 04:25:43 UTC; slot taken after 154 min (slot 1, processors 4-7)
+gate read-1a at commit 10154077a8606c191fd2c2444ade54827d7677fa (clean)
+PASS  environment          1.0 s
+PASS  pins                 1.6 s
+PASS  lint                 0.1 s
+PASS  unit tests        2203.6 s
+PASS  hand-made study      3.6 s
+PASS  separation          86.3 s
+PASS  parser control       3.9 s
+PASS  standard alone       6.2 s
+PASS  planted defects     18.6 s
+PASS  pilot                1.6 s
+PASS  pilot tests         10.8 s
+PASS  kits of gen-2a    1721.4 s
+PASS  cache untouched      0.3 s
+PASS  ASCII                0.2 s
+GATE read-1a: PASS
+
+$ bash scripts/clean_clone_gate.sh real-6 <shared repository> 1015407   # 04:25:43 to 07:08:43 UTC; slot taken after 115 min (slot 1, processors 4-7)
+gate real-6 at commit 10154077a8606c191fd2c2444ade54827d7677fa (clean)
+PASS  environment          0.5 s
+PASS  pins                 1.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        1562.7 s
+PASS  kit                  0.1 s
+PASS  reproduce           42.0 s
+PASS  P1 determinism      37.1 s
+PASS  planted defects    293.6 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.0 s
+GATE real-6: PASS
+
+$ bash scripts/clean_clone_gate.sh gen-2a <shared repository> 1015407   # 07:08:43 to 10:56:30 UTC; slot taken after 176 min (slot 0, processors 0-3)
+gate gen-2a at commit 10154077a8606c191fd2c2444ade54827d7677fa (clean)
+PASS  environment          0.6 s
+PASS  pins                 1.3 s
+PASS  lint                 0.1 s
+PASS  registry             0.1 s
+PASS  unit tests        1441.6 s
+PASS  method vectors      20.5 s
+PASS  pilot tests         63.0 s
+PASS  kits               304.8 s
+PASS  separation          58.5 s
+PASS  engines              0.1 s
+PASS  splits               0.8 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE gen-2a: PASS
+
+$ bash scripts/clean_clone_gate.sh std-2c1 <shared repository> 1015407   # 10:56:30 to 11:31:17 UTC; slot taken after 2 min (slot 2, processors 8-11)
+gate std-2c1 at commit 10154077a8606c191fd2c2444ade54827d7677fa (clean)
+PASS  environment          0.7 s
+PASS  pins                 1.2 s
+PASS  lint                 0.1 s
+PASS  unit tests        1570.2 s
+PASS  frozen               0.1 s
+PASS  catalog              0.8 s
+PASS  public sources       0.0 s
+PASS  round trip           0.3 s
+PASS  yamaa check         14.9 s
+PASS  yamaa run            9.2 s
+PASS  ARS schema           0.9 s
+PASS  house standard       0.6 s
+PASS  migration            0.2 s
+PASS  backlog              0.1 s
+PASS  defaults             0.0 s
+PASS  templates            0.2 s
+PASS  layout v0           59.1 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE std-2c1: PASS
+```
 
 ## The review
 
-REVIEW
+docs/reports/catalog-4b.review.md, by a fresh context. The first pass
+(on `1751c1c` and `1d0d1e9`) did not sign: findings G1 to G12, of which G1
+and G2 had to be fixed and G3 to G7 should be. The second pass (on
+`708c16c`, `bc79492`, `1015407`, `3ac8586` and `c1c0ded`) found them fixed
+or deferred by name, read the resolution of the merge of main `cf80a27`
+and the change of `score.parts.without_stamp`, ran the tests of the fixes
+(65 passed), and signed on one condition: the eight gates on clean clones
+of `1015407` pass, with their lines here. They pass (above). Its three new
+notes, G13 to G15, are answered under "The review's first pass and its
+fixes"; none is a condition.
