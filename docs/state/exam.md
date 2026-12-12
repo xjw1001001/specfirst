@@ -94,9 +94,19 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   8696f1a): signed, no finding; its notes answered in
   docs/reports/exam-1.md (section "The `seen` of a round line") and in
   ADR-041's Status paragraph (P9-N4).
-- Next: "ready" to the base session, then a slot in the order of ready
-  reports; at the slot, fetch, merge main again if it moved, and merge
-  track/exam into main as one code merge (b922978 with P3-N2).
+- Ready on 8696f1a (the base session, 2026-12-12): `make test`, the five
+  clean-clone gates and review pass 9 with its addendum; P9-N4's Status
+  text approved, P9-N2 and P9-N3 as left. Slot 7 in the order of ready
+  reports, after catalog-4b, gen-3b and refcheck. ab1acdb merges main
+  151a4ac (phmpt-1) without a conflict; its `make test` and gates were
+  stopped at the base session's ask, since each slot before exam's moves
+  main again.
+- Next, at slot 7 (the base session): merge main; `make install` if the
+  lock changed; `make test`, lint and the light set; a gate runs again
+  only where the merge conflicts in src/ or tests/, or where main's new
+  code touches a file that gate reads, each named with its reason; then
+  merge track/exam into main as one code merge (b922978 with P3-N2),
+  tell the base session before pushing main, and push.
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
   scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
   -- CMD` take a free one of the four themselves (ADR-034, second
