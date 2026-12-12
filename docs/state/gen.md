@@ -674,6 +674,12 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   `== genkits.GENERATOR`, with a unit test, on track/gen3 and lands first.
   Take it from main; do not make the change here. Merging before gen-docs:
   tell base first.
+- base, 2026-12-12, the merge queue: exam has the next code merge into
+  main; no code merge into main until exam-1 and exam-2 land or base lifts
+  the hold (8 hours at most). Work, test, push track/gen and ask for review
+  as usual; when ready to merge, tell base and take the slot base gives (in
+  the order tracks report ready); merge main once more after exam lands.
+  Docs-only merges into main are not held.
 - the first m1 kit (kit 1 of the set gen-1b, both engines, written by a
   scratch script through `kits._attempt_m1` under `resources hold`, kept in
   /root/gen-rest/m1/k1; the script patches in track/gen3's
@@ -794,12 +800,32 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
 - gen-2c, the bound of the exact Fisher test: the robustness run (70 m1
   designs on 3e4ec01) finds 6 demographics tables above `exact.MAX_TABLES`,
   among them kit 2 of the seed gen-2c, which P2 would refuse, failing the
-  gate gen-2c. Base asked (2026-12-12): A, draw such a design again
-  (recommended), or B, the bound at the engines' 10 million. No answer yet;
-  A is on the branch (`kits.m1_design`, `kits.too_large`,
-  `reference.TooLarge`; tests/unit/test_gen_fisher_redraw.py, two plants)
-  with the amendment of gen-2c of ADR-048, proposed for base's approval;
-  docs/reports/gen-2c.md, "A design over the bound ... is drawn again".
+  gate gen-2c. Base chose A (2026-12-12, for the owner): such a design is
+  drawn again, with conditions; base approved the amendment of gen-2c of
+  ADR-048 (55db6a6, replacing 82df2f4's proposed text) and the BACKLOG
+  record `pv.fisher-large-tables`. The code (8e9cbef): both bounds, each
+  with its own count (`kits.fisher_refusal`: `exact.walk_size` against
+  `exact.MAX_TABLES`, the engines' `methods.fisher_exact_p` against
+  `FISHER_MAX_TABLES`), `kits.fisher_walk`, `kits.m1_design`,
+  `reference_demog.fisher_tables`; kit.yaml `designs_redrawn` (reason
+  `fisher_walk`) only when a design was passed over; a refusal when the
+  draws run out. Six tests, five plants that fail them. Slice compare on
+  8e9cbef: differ 0 (kit 4 of gen-2a, read-2a's kept kit, among them).
+  docs/reports/gen-2c.md, "A design over a bound ... is drawn again".
+- gen-2c, the m1 kits of the gate (2026-12-12): no kit of gen-2c 1 to 10
+  can be written yet, before the redraw or with it (both trees with the
+  stand-in for gen-3b's home_of; the redraw changes kit 2 only). Fixed in
+  a3105d6, each test failing under its plant: a treatment grouping of two
+  analysis sets (`gold.resolve_groupings`), one treatment visit listed
+  twice (tfl.vs.scope), ADAE.AEACN and AESER in `conformance.COLUMNS`
+  (SME-93). Left, none in this track's files, sent to base with a
+  recommendation each (one question, 2026-12-12; no answer yet): no
+  `count.records` in the method registry (P4 builds every alternative, so
+  every kit with the SOC/PT table fails); the engines' Fisher refusal of a
+  P4 variant stops the kit (`mutate_outputs` catches GoldError only);
+  statistics at an exact half rounded wrongly in doubles (kits 5 and 8).
+  55db6a6 and a3105d6 not pushed until kits are written and compared.
+  docs/reports/gen-2c.md, "The m1 kits of gen-2c: the first writing".
 - not started: the R7 review of gen-2c, the clean clones of the gates.
 
 ### What M1 is

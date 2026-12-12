@@ -737,8 +737,10 @@ $ pytest -q tests/unit/test_gen_smefacts.py
   the set gen-1b-v3 (Race, 2.8 billion partial tables; Age group, 88
   million), kits 12 and 14 of the set gen-rob (Age group, 1.0 billion and
   94 million) and kit 2 of gen-2c, the seed of the gate gen-2c (Race, 5.2
-  million): 6 of 70 designs; what the kit writer does with them is
-  gen-2c's to decide (docs/state/gen.md).
+  million): 6 of 70 m1 designs on `3e4ec01` (4 of the first 50). The kit
+  writer draws such a design again (ADR-048, the amendment of gen-2c,
+  approved by base on 2026-12-12; docs/reports/gen-2c.md); the gate
+  gen-1b's studies are not kits and keep theirs.
 - EPOCH on the first dose date is decided by date (finding J10;
   `sdtm.epoch_of`, SE by date): untimed records of that date carry EPOCH
   TREATMENT and VSLOBXFL Y, while in m1 the flag compares times. The slice

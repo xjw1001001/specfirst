@@ -502,50 +502,282 @@ named but used here: 0
 shows ETHNIC, ADSL.ETHNIC is used and counts as "named but used"; the gate's
 ten kits give those counts.
 
-## A design over the bound of the exact Fisher test is drawn again (proposed)
+## A design over a bound of the exact Fisher test is drawn again
 
-The robustness run of gen-1b (docs/reports/gen-1b.md, under J1: 70 m1
-designs on `3e4ec01`) found 6 demographics tables whose exact Fisher test
-(`tfl.tests.include` anova_fisher) walks more than `exact.MAX_TABLES`
-partial tables, one of them kit 2 of the seed gen-2c (Race, 5.2 million).
-Such a kit was not written (P2: "the reference cannot be calculated"), so
-the gate gen-2c, which writes all ten kits, would fail on it. Base was asked
-(2026-12-12) to choose between drawing such a design again (A,
-recommended) and raising the bound to the engines' 10 million tables (B,
-which saves kit 2 and none of the larger tables). No answer yet; A is on
-the branch as the amendment of gen-2c of ADR-048, proposed for base's
-approval, and comes out if base chooses otherwise.
+The robustness run of gen-1b (docs/reports/gen-1b.md, under J1) found
+demographics tables, with the tests of anova_fisher, whose exact Fisher
+walk is above `exact.MAX_TABLES`: 6 of 70 m1 designs on `3e4ec01` (4 of
+the first 50, on `379d35d`). One is kit 2 of the seed gen-2c, the gate's,
+which was not written (P2: "the reference cannot be calculated"), so the
+gate gen-2c, which writes all ten kits, would fail on it.
 
-The change: `kits.m1_design` draws the design and vector of a kit of m1;
-`kits.too_large` simulates both datasets of the design in memory and
-calculates the demographics table by hand when it shows the tests of
-anova_fisher; a refusal for the size of a table (`reference.TooLarge`, a
-kind of `CannotCalculate` that `reference_demog.fisher_p` now raises) draws
-the next design of `kits.sample_design` (its new argument `start`), any
-other refusal is left to P2. A slice kit is not touched (it has no
-demographics table), nor is the study of a seed of the gate gen-1b
-(`gate.design_of` calls `kits.sample_design` as before).
+| design | table | partial tables of the walk |
+|---|---|---|
+| gate gen-1b, seed 7 (a study of the gate, not a kit) | Race | 31,229,288 |
+| gen-1b-v3, kit 2 | Race | 2.8 billion |
+| gen-1b-v3, kit 5 | Age group | 88 million |
+| gen-rob, kit 12 | Age group | 1,016,902,128 |
+| gen-rob, kit 14 | Age group | 94,361,619 |
+| gen-2c, kit 2 | Race | 5,214,434 |
 
-Tests (tests/unit/test_gen_fisher_redraw.py): kit 2 of gen-2c, whose first
-design refuses, gets a later one that does not; kit 1 keeps its design; a
-refusal of another kind draws no design again. The plants (pytest plugins
-of the session's scratch folder): `m1_design` without the loop, and the old
-refusal as a plain `CannotCalculate`.
+Base chose (2026-12-12, for the owner) to draw such a design again (A)
+over raising the bound (B), with conditions; the amendment of gen-2c of
+ADR-048 states it, and standard/BACKLOG.yaml records the bias
+(`pv.fisher-large-tables`: m1 kits do not cover such designs; a test for
+large tables is for later).
+
+The change (`8e9cbef`):
+
+- `kits.fisher_refusal(counts)`: two bounds refuse an exact Fisher test,
+  each held with the count and the constant of the step that refuses. The
+  hand calculation's walk, `exact.walk_size` against `exact.MAX_TABLES`
+  (2,000,000); then the engines' own walk,
+  `specfirst.machine.methods.fisher_exact_p`, which refuses more than
+  `FISHER_MAX_TABLES` (10,000,000) tables with the margins
+  (test.fisher.exact, statement 6; R's `fisher_sum` counts the same
+  tables). The two counts differ, so a table may pass one and not the
+  other. A table at a bound is kept.
+- `kits.fisher_walk(catalog, design, seed, vector)`: when the m1 kit plans
+  the demographics table with the tests of anova_fisher, it simulates the
+  visible data and the twin in memory (`study.simulate`, as
+  `study.generate` does), forms the tables the table compares
+  (`reference_demog.fisher_tables`, factored out of
+  `reference_demog.table`, whose output does not change) and gives the
+  first refusal. Another refusal of the hand calculation is left to P2.
+- `kits.m1_design`: draws the next design of `kits.sample_design` (its
+  argument `start`; seeds `<kit seed>/design-<n>`, `MAX_DESIGNS`) until
+  none is refused; when the draws run out it raises KitError, which names
+  `fisher_walk`, and `kits.generate` leaves no folder.
+- kit.yaml, `study`: `designs_drawn_before` counts every design passed
+  over; `designs_redrawn` lists each one passed over for its data,
+  `{design: <n>, reason: fisher_walk}`, and only when there is one, so
+  every other kit keeps its bytes. `reference.TooLarge` of `82df2f4` is
+  gone.
+
+Tests (tests/unit/test_gen_fisher_redraw.py) and their plants (pytest
+plugins of the session's scratch folder, R5), run on `8e9cbef`:
+
+- over the bound: the first design of kit 2 of gen-2c is refused (Race,
+  the hand calculation's walk) and a later design is kept; plant
+  `plant_noloop` (`m1_design` without the loop);
+- within the bounds: kit 1 of gen-2c keeps its first design;
+- at the bound, a design: with `exact.MAX_TABLES` set to the largest walk
+  of the first design of kit 2 of gen-2c it is kept, one below it is
+  refused; plant `plant_atbound` (>= for >);
+- at a bound, a table: a 2 x 3 table at each bound (its walk size; its
+  tables with the margins counted by brute force in the test) is kept, one
+  above is refused; plants `plant_atbound` and `plant_noengines` (the
+  engines' bound not held);
+- the draws run out: every design refused gives KitError naming
+  `fisher_walk`, and `kits.generate` writes no folder; plant
+  `plant_runout` (sample_design's error passed on as it is);
+- another refusal of the hand calculation draws no design again.
 
 ```text
 $ ruff check src/specfirst/gen tests/unit
 All checks passed!
 $ pytest -q tests/unit/test_gen_fisher_redraw.py
-3 passed in 34.86s
-$ pytest -q -p plant_noloop tests/unit/test_gen_fisher_redraw.py::test_a_design_over_the_fisher_bound_is_drawn_again
-tests/unit/test_gen_fisher_redraw.py:40: assert 2 > 2
-1 failed in 7.69s
-$ pytest -q -p plant_anyrefusal tests/unit/test_gen_fisher_redraw.py::test_a_design_over_the_fisher_bound_is_drawn_again
-tests/unit/test_gen_fisher_redraw.py:37: assert (None is not None)
-1 failed in 8.80s
+......                                                                   [100%]
+6 passed in 82.41s (0:01:22)
+$ pytest -q -p plant_noloop tests/unit/test_gen_fisher_redraw.py::test_a_design_over_the_bound_is_drawn_again
+tests/unit/test_gen_fisher_redraw.py:88: assert 2 > 2
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_design_over_the_bound_is_drawn_again
+1 failed in 8.35s
+$ pytest -q -p plant_atbound tests/unit/test_gen_fisher_redraw.py::test_a_design_at_the_bound_is_kept
+tests/unit/test_gen_fisher_redraw.py:110: assert "twin: Race: the hand calculation's walk has a size of 5214434 partial tables (planted)" is None
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_design_at_the_bound_is_kept
+1 failed in 32.93s
+$ pytest -q -p plant_atbound tests/unit/test_gen_fisher_redraw.py::test_a_table_at_a_bound_is_kept_and_one_above_is_refused
+tests/unit/test_gen_fisher_redraw.py:123: assert "the hand calculation's walk has a size of 36 partial tables (planted)" is None
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_table_at_a_bound_is_kept_and_one_above_is_refused
+1 failed in 2.40s
+$ pytest -q -p plant_noengines tests/unit/test_gen_fisher_redraw.py::test_a_table_at_a_bound_is_kept_and_one_above_is_refused
+tests/unit/test_gen_fisher_redraw.py:130: TypeError: argument of type 'NoneType' is not iterable
+FAILED tests/unit/test_gen_fisher_redraw.py::test_a_table_at_a_bound_is_kept_and_one_above_is_refused
+1 failed in 2.41s
+$ pytest -q -p plant_runout tests/unit/test_gen_fisher_redraw.py::test_the_draws_run_out_with_a_refusal_and_no_kit
+tests/unit/test_gen_fisher_redraw.py:139: AssertionError: Regex pattern did not match.
+FAILED tests/unit/test_gen_fisher_redraw.py::test_the_draws_run_out_with_a_refusal_and_no_kit
+1 failed in 2.79s
 $ pytest -q tests/unit/test_gen_reference_demog.py tests/unit/test_gen_exact.py tests/unit/test_gen_decisions.py tests/unit/test_gen_gate2c.py tests/unit/test_gen_mutate_outputs.py
-56 passed in 28.77s
+........................................................                 [100%]
+56 passed in 28.78s
 ```
+
+A kit under the bounds keeps its bytes. The slice kits of gen-2a, 1 to 10
+(kit 4 is the kit of read-2a's kept dry run), written on `8e9cbef` and
+compared with those of main `cf80a27`:
+
+```text
+$ python slicecmp_diff.py /root/gen-rest/cmp4/kits-main /root/gen-rest/cmp6/kits-branch
+files: 1326 and 1326; only in one: 0; differ: 0
+```
+
+The m1 kits of gen-2c, 1 to 10, before the change and with it: no kit can
+be written yet in either tree, so their bytes cannot be compared; kits 1
+and 3 to 10 draw the same study and fail alike in both, and kit 2 draws
+another design with the change. The next section.
+
+## The m1 kits of gen-2c: the first writing (2026-12-12)
+
+The gate gen-2c writes kits 1 to 10 of the seed `gen-2c` (`gate2.write_all`,
+scope m1). They were first written for the before/after compare of the
+redraw: on `fc12005` (before it) and on `8e9cbef` (with it), each tree with
+the stand-in for gen-3b's `documents.home_of` (the entries of
+mod-bds-visits stated in the SAP section "visits"), under `python -m
+specfirst.resources hold gen-m1cmp2`, in /root/gen-rest/m1cmp2. No kit was
+written in either tree. Kits 1 and 3 to 10 drew the same study in both and
+failed in the same way; kit 2 drew another design with the redraw (study
+SFHHK36V before, SFS3W4WL with it), as it should. The failures, by kit
+(the tree of `8e9cbef`; the messages cut):
+
+```text
+kit 1: study SFEF69JK: visible: cannot be built: grouping 'Grp_TRT01P' is used with the analysis sets ['AnalysisSet_ITT', 'AnalysisSet_SAF']; its groups can be listed for one
+kit 2: study SFS3W4WL: visible: cannot be built: grouping 'Grp_TRT01P' is used with the analysis sets ['AnalysisSet_EFF', 'AnalysisSet_ITT']; its groups can be listed for one
+kit 3: study SFCE5TJ7: visible: cannot be built: operation 'Mth_EventCount_n' ('Count of records') of method 'Mth_EventCount' is not bound to the method registry
+kit 4: W6F: 4 defects: visible: P3: adam:ADAE.AEACN: an ADaM column in the layer conformance of SME-85 (no analysis reads it, no decision reaches it, nothing used is made from it) that the conformance list does not name; visible: P3: adam:ADAE.AESER: (the same); twin: (the same two)
+kit 5: study SFQVKN6N: 3 defects: visible: P2 of tfl-vitals-by-visit: row 'Mean (SD)', column 'Change from baseline': the grid '- 0.387 ( 1.0396)', the reference '- 0.388 ( 1.0396)'; (two more of the same kind, one on the twin)
+kit 6: study SFSDBH3W: (as kit 1)
+kit 7: StandardFormError: tfl.vs.scope/stated_lists: slot 'visits': an item is listed twice
+kit 8: study SFKGCYF5: (as kit 2)
+kit 9: study SFNY62S2: (as kit 2)
+kit 10: study SF4B2JJ2: (as kit 2)
+```
+
+Before the redraw kit 2 (study SFHHK36V) failed as kit 3 does.
+
+Five defects. Three are in the generator and are fixed in `a3105d6`, each
+held by a test of tests/unit/test_gen_m1_defects.py that fails under its
+plant (rule R5):
+
+1. One treatment grouping, several analysis sets (kits 1, 2, 6, 8, 9,
+   10). The four tables of m1 share `Grp_TRT01P`; the demographics are on
+   one analysis set, the adverse events on another, and
+   `gold.resolve_groupings` listed the groups of a grouping for one set
+   only. It now lists them from the records of any of the sets of the
+   analyses that use the grouping. A grouping of one set keeps its groups,
+   so no slice kit moves. Plant `plant_oneset` (the old refusal).
+2. One treatment visit, listed twice (kit 7). The option "baseline, the
+   first and the last treatment visit, end of treatment" of the visits of
+   tfl.vs.scope named WEEK 4 twice in a study whose one treatment visit it
+   is. It now names it once; the study keeps three options. Plant
+   `plant_twice` (the old option).
+3. Two conformance columns (kit 4). An AE summary without the rows of
+   serious events and of the action taken leaves ADAE.AESER and ADAE.AEACN
+   in the layer conformance of SME-85. `conformance.COLUMNS` names both,
+   pharmaverseadam v1.4.0, dataset adae (SME-93, pending SME review).
+   Plant `plant_twelve` (the list of twelve). Checked on the fetch cache
+   as the twelve were:
+
+```text
+$ git -C $SPECFIRST_CACHE/pharmaverseadam rev-parse HEAD
+c7d3881173b01504286cf6784622420401ddaa41
+$ Rscript --vanilla pva2.R
+ADAE AEACN present, 0 of 1191 rows with a value
+ADAE AESER present, 1191 of 1191 rows with a value
+R version 4.6.2 (2026-10-29)
+```
+
+AEACN stands in pharmaverseadam's ADAE with no value in any of its 1191
+rows.
+
+```text
+$ ruff check src/specfirst/gen tests/unit
+All checks passed!
+$ pytest -q tests/unit/test_gen_m1_defects.py
+.....                                                                    [100%]
+5 passed in 4.56s
+$ pytest -q -p plant_oneset tests/unit/test_gen_m1_defects.py::test_a_grouping_of_two_analysis_sets_lists_the_groups_of_both
+plant_oneset.py:17: specfirst.gen.gold.GoldError: grouping 'ARM' is used with the analysis sets ['ALL', 'SAF']; its groups can be listed for one
+FAILED tests/unit/test_gen_m1_defects.py::test_a_grouping_of_two_analysis_sets_lists_the_groups_of_both
+1 failed in 2.37s
+$ pytest -q -p plant_twice tests/unit/test_gen_m1_defects.py::test_a_study_with_one_treatment_visit_lists_it_once
+tests/unit/test_gen_m1_defects.py:80: AssertionError: assert [['Baseline',...f Treatment']] == []
+FAILED tests/unit/test_gen_m1_defects.py::test_a_study_with_one_treatment_visit_lists_it_once
+1 failed in 3.52s
+$ pytest -q -p plant_twelve tests/unit/test_gen_m1_defects.py::test_the_columns_of_rows_an_ae_summary_leaves_out_are_named
+tests/unit/test_gen_m1_defects.py:96: AssertionError: assert ['adam:ADAE.A...m:ADAE.AESER'] == []
+FAILED tests/unit/test_gen_m1_defects.py::test_the_columns_of_rows_an_ae_summary_leaves_out_are_named
+1 failed in 3.25s
+$ pytest -q tests/unit/test_gen_conformance.py tests/unit/test_gen_gold.py tests/unit/test_soc_pt_pairs.py tests/unit/test_gen_decisions.py tests/unit/test_gen_reference_vitals.py tests/unit/test_gen_scopes.py
+...........................................................              [100%]
+59 passed in 223.47s (0:03:43)
+```
+
+### Second writing, with the three fixes (2026-12-12)
+
+The same ten kits, with `a3105d6`'s three files in both trees (`fc12005`
+with them, and `a3105d6`), the same stand-in, under `python -m
+specfirst.resources hold gen-m1cmp3`, in /root/gen-rest/m1cmp3. Still no
+kit is written in either tree; kits 1 and 3 to 10 fail alike in both, and
+kit 2 changes as the redraw changes it. The last line of each failure:
+
+```text
+kit   before the redraw (fc12005 + the fixes)       with it (a3105d6)
+1     test.fisher.exact: more than 10000000 tables   the same
+2     SFHHK36V: Mth_EventCount_n not bound           test.fisher.exact: more than 10000000 tables
+3     SFCE5TJ7: Mth_EventCount_n not bound           the same
+4     test.fisher.exact: more than 10000000 tables   the same
+5     SFQVKN6N: P2 of tfl-vitals-by-visit (3 cells)  the same
+6     SFSDBH3W: Mth_EventCount_n not bound           the same
+7     test.fisher.exact: more than 10000000 tables   the same
+8     SFKGCYF5: P2 of tfl-demographics, Q1           the same
+9     SFNY62S2: Mth_EventCount_n not bound           the same
+10    SF4B2JJ2: Mth_EventCount_n not bound           the same
+```
+
+Three causes are left, none in the generator's files. They went to base
+on 2026-12-12 with a recommendation each (below); gen-2c waits for the
+answer.
+
+1. No method for a count of records (kits 3, 6, 9, 10). The house
+   open-default@3 binds `Mth_EventCount` ("Method registry:
+   count.records") for the alternative `subjects_and_events` of
+   tfl.ae.socpt.counts, and the method registry has no entry
+   `count.records`. P4 builds every alternative of a decision
+   (`verify.options`), so no kit with the table by organ class and term
+   can be written, whichever alternative it draws. Recommended: the entry
+   `count.records`, Python and R, with vectors, a statement and a
+   recompute template.
+2. The engines' bound of Fisher's test in P4 (kits 1, 2, 4, 7). The kit's
+   own vector passes the redraw; a variant of P4 does not. Kit 1, by a
+   scratch script that wraps `methods.fisher_exact_p`:
+
+```text
+REFUSED margins rows [32, 64, 60] cols [25, 14, 2, 6, 1, 108] via kits.py:594:_generate_m1 > kits.py:553:_attempt_m1 > verify.py:524:mutate_outputs > gold.py:419:show > gold.py:342:show > gold.py:284:python_results > ard.py:723:run > ard.py:596:results
+MethodError: test.fisher.exact: more than 10000000 tables to sum; the method does not approximate
+```
+
+   `verify.mutate_outputs` counts a GoldError of a verification of
+   `REFUSALS` as an outcome and any other GoldError as a defect; the
+   engines' MethodError is neither, and it stops the kit. Recommended: the
+   engines' refusal of statement 6 counted as a refusal of a verification
+   (ADR-048 decision 7), apart, as the others are.
+3. A statistic at an exact half, in doubles (kits 5 and 8). P2 is right;
+   the engines break the rule half away from zero. Kit 5: the mean change
+   from baseline of WEIGHT at WEEK 4, Low Dose (n = 24), is exactly
+   -31/80 = -0.3875; CHG is AVAL - BASE in doubles and carries noise, and
+   the mean of the doubles is -0.38749999999999957, printed -0.387. Kit 8:
+   Q1 of BMIBL, High Dose, intent-to-treat set (n = 64), sas5, is the
+   average of 21.5 and 21.6, exactly 431/20 = 21.55, and in doubles
+   21.549999999999997, printed 21.5; here the inputs are clean. From the
+   scratch scripts:
+
+```text
+('WEIGHT', 'WEEK 4', 'Low Dose', 'Low Dose') n=24 d=3: double mean -0.38749999999999957 -> -0.387; exact -31/80 = -0.3875 -> -0.388
+('WEIGHT', 'WEEK 16', 'Placebo', 'Placebo') n=16 d=3: double mean -0.587499999999999 -> -0.587; exact -47/80 = -0.5875 -> -0.588
+twin ('WEIGHT', 'WEEK 16', 'Low Dose', 'Low Dose') n=32 d=3: double mean -0.03749999999999831 -> -0.037; exact -3/80 = -0.0375 -> -0.038
+ITTFL n=64 q1: double 21.549999999999997 -> 21.5; exact 431/20 = 21.55 -> 21.6
+```
+
+   The ADVS of kit 5 holds 1022 values of CHG with such noise on the
+   visible data and 1454 on the twin. Recommended: the display rounding
+   takes a double to 12 significant digits before it rounds, with a
+   statement and vectors (Python only; the engines' values do not change).
+
+All three change the method registry: `registry_sha256` of every kit,
+and (3) the rounding rule that read-2a's kept dry run is bound to. One
+remake of the dry run would serve them and gen-3b's GENERATOR bump.
 
 ## Numbers for SME-93, SME-98 and SME-99
 
