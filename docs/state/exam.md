@@ -103,12 +103,13 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
 
 ## Follow-ups
 
-- Taken by read-1e (track/rounds; the base session, 2026-12-12): read-1e's
+- Done by read-1e (track/rounds; the base session, 2026-12-12): read-1e's
   `rounds.make` requires `conditions.kit_sets` (round@0, ADR-046) for dev
-  and sealed rounds, so read-1e makes `job.record_round` pass
-  `kit_sets="seeds"` in its own branch, with a test through the real
-  `make` and the gate exam-2 on a clean clone of its final commit. Exam
-  does not change job.py for it.
+  and sealed rounds, so read-1e's 0f5369f makes `job.record_round` pass
+  `kit_sets="seeds"`, plants first (915bed4), with a test through the
+  real `make` on a dev and a sealed round and one without `kit_sets`;
+  the gate exam-2 passed on a clean clone of 7bae15f, read-1e's
+  final code commit. Exam does not change job.py for it.
 - read-1e's reviewer note P3-N2: the content check accepts a line whose
   `seen` exceeds its `of`, and the round schema's text still says "Null
   until that is on main". Exam writes it after read-1e lands (read-1e
