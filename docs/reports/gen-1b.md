@@ -229,35 +229,55 @@ FAILED tests/unit/test_gen_parts.py::test_an_m1_log_names_the_rows_of_its_tables
 1 failed in 45.82s
 ```
 
-Robustness: a script of the session's scratch folder (`robust.py`) plants
-the m1 data of 50 designs on `379d35d` (the ten seeds of the gate, visible
-and twin; the twins of kits 1 to 10 of the seeds gen-1b, gen-1b-v3, gen-2c
-and gen-rob), runs the probe check by table (`present.coverage`) on each
-twin and calculates the four tables by hand (`verify.reference_of`) under
-the twin's own vector. A recipe that raises is FAILED, a problem of the
-probe check PROBLEMS, a table the hand calculation refuses REFUSED. It ran
-under `python -m specfirst.resources hold gen-robust-dry` (slot 1); its
-51st case stopped on an error of the script itself (it took the scenario
-by the kit's number, not modulo the ten scenarios; fixed), and the 20
-designs left run again later.
+Robustness: a script of the session's scratch folder (`robust3.py`) plants
+the m1 data of 70 designs on `3e4ec01` (the ten seeds of the gate, visible
+and twin; the twins of kits 1 to 10 of the seeds gen-1b, gen-1b-v3 and
+gen-2c and of kits 1 to 30 of the seed gen-rob), runs the probe check by
+table (`present.coverage`) on each twin and calculates the four tables by
+hand (`verify.reference_of`) under the twin's own vector. A recipe that
+raises is FAILED, a problem of the probe check PROBLEMS, a table the hand
+calculation refuses REFUSED; at the end it counts the parts planted. For
+the gate's seeds it also writes the log of the probes (visible, then twin,
+as `study.generate` writes probes.jsonl) and compares it byte for byte with
+the probes.jsonl of the study of the gate run of `379d35d`
+(/root/gen-rest/g1b/scratch2/first). It ran under `python -m
+specfirst.resources hold gen-robust3`. (The run on `379d35d` stopped at its
+51st case on an error of the script itself, which took the scenario by the
+kit's number, not modulo the ten scenarios; finding J19.)
 
 ```text
-$ grep -c "^done" robust1.out; grep -c "^FAILED" robust1.out; grep -c "^PROBLEMS" robust1.out; grep "^REFUSED" robust1.out | cut -c1-150
-50
-0
-0
+$ grep -E '^(log of|REFUSED|FAILED|PROBLEMS|cases|parts planted|gate logs|robust3 exit)' robust3.out  (REFUSED cut at 150 characters)
+log of gen-1b-1 the same as in the gate run of 379d35d
+log of gen-1b-2 the same as in the gate run of 379d35d
+log of gen-1b-3 the same as in the gate run of 379d35d
+log of gen-1b-4 the same as in the gate run of 379d35d
+log of gen-1b-5 the same as in the gate run of 379d35d
+log of gen-1b-6 the same as in the gate run of 379d35d
+log of gen-1b-7 the same as in the gate run of 379d35d
+log of gen-1b-8 the same as in the gate run of 379d35d
+log of gen-1b-9 the same as in the gate run of 379d35d
+log of gen-1b-10 the same as in the gate run of 379d35d
 REFUSED gate gen-1b-7 tfl-demographics Race: Fisher's exact test: the table [[0, 1, 0, 0], [1, 6, 6, 4], [5, 10, 6, 4], [1, 0, 0, 0], [4, 1, 1, 2], [4
 REFUSED gen-1b-v3 2 tfl-demographics Race: Fisher's exact test: the table [[2, 1, 1, 3], [7, 7, 7, 5], [5, 9, 11, 15], [1, 1, 1, 0], [2, 2, 2, 2], [31
 REFUSED gen-1b-v3 5 tfl-demographics Age group: Fisher's exact test: the table [[13, 24, 30, 12], [3, 8, 4, 0], [13, 11, 21, 43], [3, 5, 4, 1]] is too
 REFUSED gen-2c 2 tfl-demographics Race: Fisher's exact test: the table [[8, 6, 9, 18], [10, 12, 13, 9], [30, 50, 45, 53]] is too large for an exact su
+REFUSED gen-rob 12 tfl-demographics Age group: Fisher's exact test: the table [[33, 10, 40, 22], [7, 3, 15, 7], [24, 54, 21, 15], [7, 1, 3, 4]] is too
+REFUSED gen-rob 14 tfl-demographics Age group: Fisher's exact test: the table [[17, 27, 16, 19], [3, 5, 2, 8], [11, 15, 40, 17], [1, 5, 3, 1]] is too 
+cases 70 failed 0 with problems 0 references refused 6
+parts planted: {'category_with_zero_count@tfl-ae-soc-pt': 79, 'category_with_zero_count@tfl-demographics': 79, 'data_decimals_differ_from_stated@tfl-demographics': 75, 'statistic_at_rounding_half@tfl-ae-soc-pt': 75, 'statistic_at_rounding_half@tfl-demographics': 75, 'statistic_at_rounding_half@tfl-vitals-by-visit': 75}
+gate logs the same: 10 of 10
+robust3 exit 0
 ```
 
-Every part planted in every design: no recipe failed and no probe check
-found a problem. The four refusals are the exact Fisher test of the
-demographics table above `exact.MAX_TABLES` (a line of the Limits; for
-the gate gen-2c, docs/reports/gen-2c.md). The gate's seeds gen-1b-1 to
-gen-1b-10 and their parts are checked again below ("The checks of the gate
-run again").
+No recipe failed and no probe check found a problem. The parts counted are
+458: 6 in each of the 70 twins (420) and the 38 of the visible data of the
+gate's seeds (5, 2, 3, 3, 5, 6, 5, 6, 3 and 0 by seed, the run below); a
+twin carries one line of a part at most, so each twin has all six. The 6
+refusals are the exact Fisher test of the demographics table above
+`exact.MAX_TABLES` (a line of the Limits; for the gate gen-2c,
+docs/reports/gen-2c.md). The logs of the ten studies
+of the gate are those of the run of `379d35d`, so the J17 change moves no
+probe of them and the checks of that run below stand for `3e4ec01`.
 
 The choices of the parts (an age a year or two from the drawn one, a pressure
 a few units from it, a subject who withdraws before day 2, a test not done
@@ -705,9 +725,10 @@ $ pytest -q tests/unit/test_gen_smefacts.py
   subjects later recipes add do not carry it over. The robustness run
   (above, under J1) finds such designs: besides gen-1b-7, kits 2 and 5 of
   the set gen-1b-v3 (Race, 2.8 billion partial tables; Age group, 88
-  million) and kit 2 of gen-2c, the seed of the gate gen-2c (Race, 5.2
-  million); what the kit writer does with them is gen-2c's to decide
-  (docs/state/gen.md).
+  million), kits 12 and 14 of the set gen-rob (Age group, 1.0 billion and
+  94 million) and kit 2 of gen-2c, the seed of the gate gen-2c (Race, 5.2
+  million): 6 of 70 designs; what the kit writer does with them is
+  gen-2c's to decide (docs/state/gen.md).
 - EPOCH on the first dose date is decided by date (finding J10;
   `sdtm.epoch_of`, SE by date): untimed records of that date carry EPOCH
   TREATMENT and VSLOBXFL Y, while in m1 the flag compares times. The slice
