@@ -311,7 +311,10 @@ def person_inputs(root: Path, out: Out) -> bool:
                         p for p in _person_problems(root, folder, "outputid", kit_id)
                         if "is not an output ID" in p]),
     ]
-    return not found and manifest["generator"].startswith("read-2b") and all(planted)
+    # The kit is held to the generator of the checkout, which writes inputs/person/ (from
+    # read-2b.1); a name that starts with read-2b failed every kit after the bump to
+    # gen-1b.1 (gen-3b, tests/unit/test_gate2b.py).
+    return not found and manifest["generator"] == genkits.GENERATOR and all(planted)
 
 
 # ---- the input sets and the allow list (issues #51 and #44, item 1) -----------------------
