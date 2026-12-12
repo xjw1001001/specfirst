@@ -3868,3 +3868,147 @@ the clean-clone gates of the final commit (queued), or a later merge of
 main.
 
 Verdict (pass 12): signed
+
+## Pass 13 (the merges of main 6a68fdf and 7d59929)
+
+Reviewer: a fresh context (rule R7), asked by the base session; it wrote
+none of the work package and none of passes 1 to 12, and writes pass 7 of
+docs/reports/exam-1.review.md on the same commits (its runs are those
+listed there; the ones that bear on exam-2 are repeated here). Date:
+2026-12-12. Commits reviewed on `track/exam`: `a4951d0`, the merge of
+main `6a68fdf` (read-3a's amendment K11 to K14, ops-1 K2, the base
+session's SME-90), no conflict, and `3fc0610`, the merge of main
+`7d59929` (read-3a's second amendment, K17 to K27 and item 4), with
+conflicts in src/specfirst/harness/repeats.py (exam-1's) and
+docs/lessons.md; `0bb108d` between them changes docs only. Neither merge
+changes a file of src/specfirst/exam/, tests/unit/test_exam_*.py or
+.github/workflows/exam.yml. The worktree was clean at `3fc0610`
+(Windows git). Checks under WSL in the worktree with
+PYTHONDONTWRITEBYTECODE=1, `ruff --no-cache` and `pytest -p
+no:cacheprovider`; scripts in a scratch folder of the session, scratch
+output in /tmp, removed. Nothing was written into the worktree but this
+section and pass 7 of exam-1; nothing committed, pushed or posted. No
+`specfirst gate`, no clean clone, no heavy job, no model, no spend; no
+seed file opened and no key drawn.
+
+### Files read, SHA-256 at 3fc0610
+
+    d07427318ac29a29cb8af005cb4fd14aef7ca17188d8371db615946649b01344  src/specfirst/exam/job.py
+    075ead27b4915423213f1dece37bf20e9e239e9a0b2f25a6d13c7d730f179c7d  src/specfirst/score/rounds.py
+    047c0b9bb74c06ed77849b64988dff552b4a183ba66dfc5f8c7969df02b4a16e  src/specfirst/harness/api.py
+    635eb9796f63472163fb7d49810d8f93c9c51fa2684caf9c19179c1e60cbbbce  src/specfirst/harness/ledger.py
+    9b69f74c0cf61a41fed9dd06b5c6cb7e6dae48b29110fabd644ef1a9b4f7b867  src/specfirst/harness/runs.py
+    deb993f30b41a95d9c4cf290358315a904719d658a8c4a9ece4aea545a10ab51  src/specfirst/harness/record.py
+    debbe834803c3f151f7b3db9e244f765c116e4ed7813a016c6626d4d6612d28e  src/specfirst/harness/canary.py
+    a227e3342b450bf8164a89d4ce21514b166148ac236c4655e434b9c3b112e780  src/specfirst/harness/outputs.py
+    ea2773f5d426f23485c889524bba1ed5c44e290d948ab43f41758be2bf46e25a  src/specfirst/gates.py
+    07f4248cb358fef74947a0db8f0b5f2366817a971dc3742d3243aa5ae3ca1a6a  .github/workflows/exam.yml
+    db32d633581aab38cc8eefc2d5752c0b5d2e78e8d0a1221d474312a6829ffa12  docs/lessons.md
+    fd89bc713b643c5cfa4cdb1cafc8f54fb14f52fe781ac312457dde8d16226467  docs/reports/exam-2.md
+    7f42b3d5dfcc8814ae4f270bb2fc1367f981c593fb9711b15db470d9bed030c2  docs/state/exam.md
+    1778d37a384d838de724d13a27c1b8109746cefb078adaae5c6500e4dcf3e493  CHANGELOG.md
+    78ba26d68a3824bb9274131d5339bc145e4a0e9a35702fcfb26d0381e471e1fe  CLAUDE.md
+    e24c915989dde5a11c0f314e1adc21c9773532f2726aa1d9d32bf43883082cf7  docs/reports/exam-2.review.md (before this section)
+
+job.py, rounds.py and exam.yml hash as in pass 12. Also read (Windows
+git): the two merges' messages and `--stat`; `git diff --stat` of each
+merge against its branch parent over src/specfirst/exam, the exam's test
+files, .github, harness/api.py, harness/ledger.py, harness/units.py and
+src/specfirst/score (empty for both); `git diff 9821779 3fc0610` of
+runs.py, record.py, canary.py, outputs.py, binding.py and pilot.py; `git
+diff 7d59929 3fc0610` and `git diff 0bb108d 3fc0610` of gates.py and
+exam's texts.
+
+### What was run
+
+1. The light checks of pass 7 of exam-1, run 1 (ruff, the lessons
+   check against origin/main `7d59929`: 190 rows, release, ASCII: 1793
+   files, provenance: ok), and (09:30 UTC):
+
+       $ specfirst exam workflow
+       .github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+       $ specfirst exam check
+       seeds: 0 encrypted (dev 0, test 0, sealed 0); no recipient yet
+       seeds: ok
+
+2. Each side against each merge (pass 7 of exam-1, run 2): for src/ and
+   tests/ both merges hold exactly the changes of both sides.
+3. docs/lessons.md (pass 7 of exam-1, run 3): rows 1 to 182 are main's,
+   183 to 190 are the branch's 180 to 187 with their texts and tracks;
+   185 to 190 are exam-2's.
+4. Tests (pass 7 of exam-1, run 4): test_repeats.py `54 passed in
+   3.85s`; `pytest -q -p no:cacheprovider tests/unit/test_seen.py
+   test_canary_lines.py test_gates.py test_exam_job.py
+   test_exam_workflow.py test_provenance.py` (09:50 UTC): `191 passed in
+   20.07s`. Not run: test_exam_freeze.py (the merges change no file it
+   tests; it is in the author's `make test`) and test_rounds.py, whose
+   fixture generates a kit (a first run with it was stopped, as pass 7
+   says).
+
+### Answers to the questions of the brief, for exam-2
+
+- **The merges keep both sides** (run 2). gates.py at `3fc0610` is main's
+  file with the gates exam-1 and exam-2 and their helpers `_exam1`,
+  `_exam2` added unchanged; read-3a's new checks (read back, cap,
+  unpriced with their K17 to K22 texts) are main's.
+- **Main's new code and the exam's job.** The job runs the API reader
+  (`ledger.run_round`) and writes the records with `rounds.make`;
+  api.py, ledger.py, units.py, score/rounds.py and score/roundcheck.py are
+  unchanged by both merges. In `runs.score_reasons` the API branch (a
+  failure, the purpose, sealed, canary, task folder, every answer read
+  back) is unchanged; main's new reasons `unpriced`, `keys` and the CLI's
+  `not_read_back` by `outputs.records` stand under `arm == "R"` for CLI
+  runs, and `runs.run`'s mark (`started.json`) and `key_problems` are
+  written by the CLI path, which the job does not take. `record.cost`
+  sums the same four kinds (`KINDS`). What does reach an API run is
+  main's canary scan (item 4, K23, K27; api.py lines 912 to 913): it reads
+  a JSON file whole and line by line, splits lines at line feeds only, and
+  by K23 finds every hit the scan before it found; the raw JSON of a
+  decoded transcript line is not read (lesson 182), so an honest
+  transcript stays clean. A hit would make a run of the round unscored
+  (`canary`), which the job counts and the gate's planted round would
+  show; that check is the author's gate exam-2 on `3fc0610` (queued,
+  P13-N2). `outputs._lines`, which the scorer uses to read a run's out/
+  files, now splits at line feeds only: a record holding U+2028 now reads
+  back instead of breaking. The round record's counts and its `seen` per
+  line come from `rounds.make`, unchanged.
+- **The freeze.** Main's new code lies in held paths (src/), so a freeze
+  tag made before `3fc0610` would be refused on it, as ADR-041 item 3
+  says; none exists (`exam check`: no seed, no recipient).
+- **The lessons and exam-2's citations**, each read against its row:
+  exam-2.md 185 (line 217, the stubbed `ledger.run_round`), 186 and 187
+  (lines 273 to 274, a process's output; one form, one constant), 188
+  (line 318, scripts compared character for character), 189 (line 462,
+  the tripwire `job.SEALED_WAITS`), 190 (line 628, a probe that straddled
+  a commit); the chains of P3-N6 (133 to 135 -> 151 to 153 -> 176 to 178
+  -> 182 to 184 -> 185 to 187, line 323), of P10-F2 (151 to 154 -> 176 to
+  179 -> 182 to 185 -> 185 to 188, line 472) and of the track's six (149
+  to 154 -> 174 to 179 -> 180 to 185 -> 183 to 188, line 452); and
+  docs/state/exam.md lines 17 to 21 (183 to 188; 189 and 190 new, 186 and
+  187 before). All point where they mean. exam-1's line 131 does not
+  (pass 7 of exam-1, P7-F1); it is exam-1's text.
+
+### Findings (must change)
+
+None.
+
+### Notes (not blocking)
+
+- **P13-N1. docs/state/exam.md is one merge behind.** Its status says
+  "main merged up to c3ecbfc" and has a bullet for `a4951d0` but none for
+  `3fc0610` (its two conflicts, and its `make test` and gates once they
+  have run); exam-2.md has a section for `6a68fdf` and names `7d59929`
+  only in the renumbering parentheses.
+- **P13-N2. The gates of `3fc0610`.** The author's `make test` and the
+  clean-clone gates read-3a, exam-2 and exam-1 of `3fc0610` are queued;
+  the gate exam-2's check "the job" is the one run that holds the
+  planted round to main's new canary scan. Their output belongs in the
+  reports (R8).
+
+### What the signature covers
+
+The merges `a4951d0` and `3fc0610` as code, workflow and text for exam-2.
+Not the author's `make test` on `3fc0610`, its clean-clone gates, or a
+later merge of main.
+
+Verdict (pass 13): signed

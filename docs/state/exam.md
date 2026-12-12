@@ -10,7 +10,7 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
 
 ## Status
 
-- exam-1 and exam-2 are on track/exam with main merged up to c3ecbfc:
+- exam-1 and exam-2 are on track/exam with main merged up to 7d59929:
   25bcb8f merges a9f80b1 (catalog-4a, methods #32, ops' four slots,
   read-3a), c1216c9 merges 8f37da8 (docs only), the next merge c3ecbfc
   (read-1b, read-1c, ADR-033: conflicts in CLAUDE.md, docs/lessons.md and
@@ -54,6 +54,14 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
 - a4951d0 merges main 6a68fdf (read-3a's amendment, ops-1 K2) without a
   conflict: `make test` 2998 passed, 96 deselected; the clean-clone gates
   read-3a, exam-2 and exam-1 of a4951d0 pass.
+- 3fc0610 merges main 7d59929 (read-3a's second amendment): conflicts in
+  harness/repeats.py (`collect`: exam-1's kit seed, then main's draws of
+  folders with no record) and docs/lessons.md, both sides kept. Review
+  pass 13 (exam-2) signed; pass 7 (exam-1) not signed for P7-F1, a lesson
+  cited by an old number, fixed in texts. The base session holds code
+  merges into main for exam until this merge lands, the run on 3fc0610
+  fails, or 8 hours after its message of 2026-12-12 (docs-only merges
+  into main may still come; they need only the light set here).
 - Next: "ready" to the base session (with the reminder that pyrage needs
   `make install` in every checkout), then, on its word, fetch, merge to
   main, push main and track/exam, CI.

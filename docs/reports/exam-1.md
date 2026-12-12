@@ -128,7 +128,7 @@ alone and are listed to prune (point D): `tfl.ae.socpt.sort`
 `95a2101919fb`, `pop.efficacy.rule` `a46c0db46b0c` and `trt.end.source`
 `04d7083c79e3` (catalog@3). The unit test
 `test_an_item_that_names_an_alternative_learned_on_a_study_cites_the_study`
-holds every version to the mechanical rule. Lesson 124. The searches cannot
+holds every version to the mechanical rule. Lesson 183. The searches cannot
 see a phrase the notes reword, or a pattern learned by reading the pilot's
 data rather than its words (Limits).
 
@@ -219,8 +219,8 @@ track/exam then took main `6b83949` (read-1d, the round record of #47, and
 site-1, repo-1 and phmpt-assess before it). Its conflict in
 src/specfirst/gates.py, the gates of exam-1 and read-1d side by side, is
 resolved by keeping both; docs/lessons.md keeps main's rows 110 to 123,
-and this part's two lessons are now 124 and 125 (the review names them 110
-and 111). A conflict in src/ means the gates above are run again on the
+and this part's two lessons became 124 and 125 (the review names them 110
+and 111; they are 183 and 184 from the merge of main `7d59929`). A conflict in src/ means the gates above are run again on the
 commit that merges into main.
 
 ### The gates of `9821779` (review P6-N2)
@@ -304,6 +304,31 @@ wait for a slot), each with `2998 passed, 96 deselected`:
 | exam-1 | 07:20 to 09:12 | 11 | 1558 s | GATE exam-1: PASS |
 
 Its gate exam-1's log: docs/reports/exam-1.gate.log.
+
+### The merge of main `7d59929` (review P7-N2, P13-N1)
+
+`3fc0610` merges main `7d59929` (read-3a's second amendment, K17 to K27
+and item 4 of ADR-038), keeping both sides of its two conflicts:
+src/specfirst/harness/repeats.py, where `collect` sets each draw's kit
+seed for the seen list (exam-1) and then adds main's draws of the run
+folders with a mark and no record (K24; such a draw has no kit and no
+seed and stands on a line of its own, so it never enters a seen count),
+and docs/lessons.md (main's rows 180 to 182, then this track's eight rows
+as 183 to 190, texts unchanged). git merged src/specfirst/gates.py,
+src/specfirst/harness/gate3a.py, tests/unit/test_repeats.py and
+CHANGELOG.md. Light checks before the commit: ruff, ASCII, the lessons
+against origin/main, the engine manifest, test_repeats.py and
+test_gates.py (`83 passed`); the release check after it. Review pass 7
+of exam-1 and pass 13 of exam-2 read both merges (their sections in the
+review files).
+
+Pass 7, on `3fc0610`: not signed, one finding. P7-F1, "Lesson 124" in
+the section on the provenance of catalog@1 to @3 had kept its number
+through every renumbering since the merge of `6b83949`; row 124 is now
+ops-1's: it says "Lesson 183" (the pilot's sixteen bullets). P7-N1, "are
+now 124 and 125" read as current: it says what they became and are.
+P7-N2, the merge of `7d59929`: written up above and in
+docs/state/exam.md.
 
 ## The merge of catalog@4 (main a9f80b1 and 8f37da8, 2026-12-11)
 

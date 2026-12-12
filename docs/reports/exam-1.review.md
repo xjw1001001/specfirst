@@ -1249,3 +1249,201 @@ data and text. Not the author's `make test` on `9821779`, the clean-clone
 gates of the final commit, or a later merge of main.
 
 Verdict (pass 6): signed
+
+## Pass 7 (the merges of main 6a68fdf and 7d59929)
+
+Reviewer: a fresh context (rule R7), asked by the base session; it wrote
+none of the work package and none of passes 1 to 6, read those passes for
+their findings, notes and verdicts only, and writes pass 13 of
+docs/reports/exam-2.review.md on the same commits. Date: 2026-12-12.
+Commits reviewed on `track/exam`: `a4951d0`, the merge of main `6a68fdf`
+(read-3a's amendment K11 to K14, ops-1 K2, the base session's SME-90),
+parents `ebac2bc` and `6a68fdf`, no conflict; and `3fc0610`, the merge of
+main `7d59929` (read-3a's second amendment, K17 to K27 and item 4),
+parents `0bb108d` and `7d59929`, two conflicts (src/specfirst/harness/
+repeats.py and docs/lessons.md). `0bb108d` between them changes docs only.
+The worktree was clean at `3fc0610` (Windows git). The checks ran under
+WSL in the worktree with PYTHONDONTWRITEBYTECODE=1, `ruff --no-cache` and
+`pytest -p no:cacheprovider`; the scripts, the probe and the plant plugin
+lay in a scratch folder of the session, outside every checkout; scratch
+output went to /tmp and was removed. Nothing was written into the
+worktree but this section and pass 13; nothing committed, pushed or
+posted. No `specfirst gate`, no clean clone, no heavy job (every slot was
+held by the author's `make test` and gates), no model, no spend; no seed
+file opened.
+
+### Files read, SHA-256 at 3fc0610
+
+    74fa56b3db0de13717cd5cf68dc54db5e6664fac0e1b7f555fdc3968b8c2f53a  src/specfirst/harness/repeats.py
+    71d55ce1d6b397137f92c431bf9589caf6ff1da53f6e21c1c28f4bd6d8dd1d3d  src/specfirst/harness/gate3a.py
+    90d42823be67f9569f295b8876a8356d4912448bb021206b8c042b171c889493  src/specfirst/harness/command.py
+    9b69f74c0cf61a41fed9dd06b5c6cb7e6dae48b29110fabd644ef1a9b4f7b867  src/specfirst/harness/runs.py
+    deb993f30b41a95d9c4cf290358315a904719d658a8c4a9ece4aea545a10ab51  src/specfirst/harness/record.py
+    ea2773f5d426f23485c889524bba1ed5c44e290d948ab43f41758be2bf46e25a  src/specfirst/gates.py
+    48947ca27fb14ab4fc333e9c2746155c2f3241adde81ac320c93a09709f308f3  src/specfirst/gen/splits.py
+    a15460cc883865a9186ae83e9fe1910deda133f66a712d8698fe7719327bf342  tests/unit/test_repeats.py
+    db32d633581aab38cc8eefc2d5752c0b5d2e78e8d0a1221d474312a6829ffa12  docs/lessons.md
+    40540ddadf231d33c420cebc4604d54b8aa4748beae0db9fae31fdf57e902040  docs/reports/exam-1.md
+    fd89bc713b643c5cfa4cdb1cafc8f54fb14f52fe781ac312457dde8d16226467  docs/reports/exam-2.md
+    7f42b3d5dfcc8814ae4f270bb2fc1367f981c593fb9711b15db470d9bed030c2  docs/state/exam.md
+    1778d37a384d838de724d13a27c1b8109746cefb078adaae5c6500e4dcf3e493  CHANGELOG.md
+    78ba26d68a3824bb9274131d5339bc145e4a0e9a35702fcfb26d0381e471e1fe  CLAUDE.md
+    d3d8af3f2152765646a0c806e2bbd8b82db983af15a842578eccf9685fdefb63  docs/reports/exam-1.review.md (before this section)
+
+splits.py and command.py hash as in pass 6. Also read (Windows git):
+`git show a4951d0` and `git show 3fc0610` (messages and `--stat`); `git
+diff 7d59929 3fc0610 -- src tests` (what the branch adds to main: in full
+for repeats.py, gate3a.py, command.py, gates.py and test_repeats.py); `git
+diff 0bb108d 3fc0610` of repeats.py, record.py, gates.py, CHANGELOG.md,
+docs/lessons.md and exam's three texts (what main brought); `git diff
+ebac2bc a4951d0` of record.py, test_repeats.py and CHANGELOG.md; and `git
+diff 9821779 3fc0610` of runs.py (the hunks), outputs.py and canary.py.
+
+### What was run
+
+1. Light checks (WSL, 09:21 to 09:22 UTC), each in the worktree:
+
+       $ ruff check --no-cache .
+       All checks passed!
+       $ python -m specfirst.lessons --against origin/main
+       lessons: 190 rows, numbered 1 to 190, and none of the new ones is on origin/main
+       origin/main 7d59929; git merge-base --is-ancestor origin/main HEAD: exit 0
+       $ python -m specfirst.release check
+       release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+       $ python -m specfirst.asciicheck
+       ASCII check: 1793 files checked, 0 with non-ASCII bytes
+       $ specfirst run provenance          (exit 0; the items to prune listed as before)
+       provenance: ok
+
+2. Each side against each merge, src/ and tests/ (Windows git; `git diff
+   --numstat`, and the changed lines of `git diff -U0`): what a side
+   changed over the merge base is exactly what the merge changed over the
+   other parent.
+
+       a4951d0 (base c3ecbfc): branch side == 6a68fdf..a4951d0: True; main side == ebac2bc..a4951d0: True
+       3fc0610 (base 6a68fdf): branch side == 7d59929..3fc0610: True; main side == 0bb108d..3fc0610: True
+       test functions in test_repeats.py: ebac2bc 18, 6a68fdf 19, a4951d0 21;
+         0bb108d 21, 7d59929 26, 3fc0610 28; each merge the union of its parents, none lost,
+         none twice; lines removed from the branch's file by either merge: one, main's own
+         change of the helper `made` (6a68fdf adds `outputs` to the planted record)
+
+3. docs/lessons.md (each revision's file by `git show`, compared by a
+   script):
+
+       3fc0610: 190 rows, numbered 1..190 in order: True (the worktree's file is the blob)
+       3fc0610: rows 1..182 == main 7d59929 rows 1..182: True; non-row lines == 7d59929's: True
+       0bb108d exam rows: [180, 181, 182, 183, 184, 185, 186, 187]
+       3fc0610 rows 183..190 == 0bb108d exam rows +3, texts and tracks unchanged: True
+       3fc0610 rows 180..182: read-3a; 183, 184: exam-1; 185..190: exam-2
+       a4951d0: rows 1..179 == main 6a68fdf rows 1..179: True (main changed row 158 only)
+       a4951d0: rows 180..187 == ebac2bc rows 180..187: True
+
+4. `pytest -q -p no:cacheprovider tests/unit/test_repeats.py` (09:24
+   UTC): `54 passed in 3.85s`, the 28 functions with their parametrized
+   cases, among them exam-1's two and main's tests of K17 to K27 (the
+   reasons `unpriced` and `keys`, `no_record`, a mark cut short, the
+   charges of a cap). Beside them (09:50 UTC): `pytest -q -p
+   no:cacheprovider tests/unit/test_seen.py test_canary_lines.py
+   test_gates.py test_exam_job.py test_exam_workflow.py
+   test_provenance.py`: `191 passed in 20.07s`. A first run of that set
+   with test_rounds.py and test_score_kit.py added was stopped by the
+   reviewer at 09:49 UTC (its own process, checked by its command, parent
+   and cwd; it held no lock): test_rounds.py's module fixture generates a
+   kit, a heavy step outside this pass; 158 tests had passed and none had
+   failed; its pytest folder was removed.
+
+5. Probe of `no_record` and the seen count (a script in the scratch folder,
+   on folders under /tmp; `runs.machine_for` replaced so no kit is built):
+
+       collect: [('R-a', 'kit-0', 'no_gold', 'aaaa'), ('R-c', 'kit-1', 'no_gold', 'bbbb'),
+                 ('R-y', 'None', 'no_record', '""'), ('R-z', 'None', 'no_record', '""')]
+       no_record draws: seeds ['', ''] kits ['None', 'None'] own line: True
+       summary per line: (runs, counted, set, seen) = [(2, 0, [], {}), (1, 0, [], {}), (1, 0, [], {})]
+       four kits, two seen for adsl: set ['k0', 'k1', 'k2', 'k3'] seen {'adsl': {'seen': 2, 'of': 4}}
+       no_record forced onto that line, seed "": set unchanged, kits ['None', 'k0', ...],
+         seen {'adsl': {'seen': 2, 'of': 4}}, left_out {'no_record': 1}, same seen as without: True
+       the same with the seed of a seen kit (as if the seed were set after main's line): same: True
+       specfirst run repeats on the folder (exit 0): the line of the two runs and one line per
+         marked folder, each "left out: no_record 1", "no kit has 3 fresh runs counted ...";
+         no line says "seen"
+
+6. Plants (rule R5): a pytest plugin, loaded with `-p`, rebuilds
+   `repeats.collect` without one line, as a resolution that took one side
+   of the conflict would; nothing on disk changes.
+
+       seed-dropped       without `found[-1].seed = seeds.get(str(kit_id), "")` (main's side)
+                          1 failed, 53 passed: test_run_repeats_reads_the_kit_seed_and_the_checkouts_seen_list
+       no-record-dropped  without `found += [no_record(folder) ...]` (exam's side)
+                          2 failed, 52 passed: test_a_folder_with_a_mark_and_no_record_is_listed_as_left_out,
+                          test_a_mark_cut_short_is_still_listed_as_no_record
+
+### Answers to the questions of the brief
+
+1. **Both sides kept, nothing lost.** Run 2 holds for every file of src/
+   and tests/ of both merges. In `collect`, the seed of a run's kit is set
+   inside the loop over run records (`found[-1].seed`), before main's
+   `found += [no_record(...)]`; a `no_record` draw is made after the loop
+   and keeps the default seed "" and the kit "None" (the mark names no
+   kit). It cannot add a kit to the seen count: `summary` maps only draws
+   with a seed (`if item.seed`) and only kits of the set, and a draw with
+   no counted run is never in the set (kit "None" is short under every
+   condition); it stands on a line of its own (its line has no stage, core
+   or machine), whose set is empty, so its line prints no seen count (run
+   5). Even a seed set on it by mistake would change nothing (run 5, last
+   case). Main's new code changes no line of `summary`, `lines`, `_seen` or
+   the seed: its reasons `unpriced`, `keys` and `not_read_back` (record.py,
+   runs.py) only decide which runs are counted, so a kit may leave the set,
+   and "of n kits" is the set as before. In gate3a.py's `repeats_check`
+   exam-1's seen list goes to the live round's summary; main's replay
+   summary takes none and has an empty set (the merge message says so).
+   command.py's `run repeats` is exam-1's, unchanged since pass 6. What
+   the exam's job and its round records do is answered in pass 13 of
+   exam-2 (no file of its path changed).
+2. **The tests.** test_repeats.py at `3fc0610` is the union of its parents
+   (run 2); exam-1's two tests of the seen count and main's tests of K17
+   to K27 run and pass (run 4); each side of the conflict in `collect` is
+   held by a test (run 6). No exam-1 test was lost in either auto-merge.
+3. **The lessons.** 190 rows in order; main's rows unchanged; exam's
+   eight are 183 to 190 with their texts (run 3). Citations in exam-1.md,
+   each read against its row: 184 (line 215, the chain stopped: row 184),
+   183 (lines 416 and 432, the pilot's bullets: row 183), "183 and 184
+   (174 and 175 before ..., 180 and 181 before ...)" (lines 467 to 469),
+   the renumbering sentences (lines 316 to 318, 325 to 327) and lesson 71
+   (line 346, the titrated arm: row 71) point where they mean. Line 131
+   does not (P7-F1); line 222 tells the merge of `6b83949` in the present
+   tense (P7-N1). The citations of exam-2.md and docs/state/exam.md are
+   checked in pass 13: all correct.
+
+### Findings (must change)
+
+- **P7-F1. exam-1.md line 131 cites "Lesson 124", which is ops-1's row.**
+  The sentence after the unit test of the mechanical rule meant exam-1's
+  lesson of the pilot's sixteen bullets: lesson 110 when written
+  (`930c35c`), 124 after the merge of main `6b83949`, and 183 at
+  `3fc0610`. No renumbering since `6b83949` changed it, and P4-F2's
+  answer (lines 467 to 469) says the report cites 183 and 184 only. Row
+  124 at `3fc0610` is "ops-1 amendment" (the heavy lock's sampler
+  printing GB). Write "Lesson 183."
+
+### Notes
+
+- **P7-N1. exam-1.md line 222 says "are now 124 and 125".** It tells the
+  merge of `6b83949`, when that was true; rows 124 and 125 are ops-1's
+  now. "were then 124 and 125 (183 and 184 at `3fc0610`)" would keep the
+  history and the pointer right.
+- **P7-N2. The merge of `7d59929` is not in exam-1's report or the state
+  file yet.** Its code conflict is exam-1's (`collect`); exam-1.md has a
+  section for `a4951d0` and names `7d59929` only in the renumbering
+  parentheses, and docs/state/exam.md's status still says "main merged up
+  to c3ecbfc" and has no bullet for `3fc0610`. A sentence on how the
+  conflict was resolved, with the author's `make test` and the clean-clone
+  gates read-3a, exam-2 and exam-1 of `3fc0610` once they have run (R8),
+  completes it.
+
+### What the signature would cover
+
+exam-1's share of the merges `a4951d0` and `3fc0610` (above), as code,
+tests and text. Not the author's `make test` on `3fc0610`, its clean-clone
+gates, or a later merge of main.
+
+Verdict (pass 7): not signed

@@ -661,6 +661,29 @@ the same twelve checks and the same sealed round:
   planted, a second sealed exam of the freeze, on the records the job wrote (acceptance): refused (exam: refused: a sealed round of the freeze gate-freeze-1 exists (4 records))
 ```
 
+### The merge of main `7d59929` (review P7-N2, P13-N1)
+
+`3fc0610` merges main `7d59929` (read-3a's second amendment, K17 to K27
+and item 4 of ADR-038), keeping both sides of its two conflicts:
+src/specfirst/harness/repeats.py, where `collect` sets each draw's kit
+seed for the seen list (exam-1) and then adds main's draws of the run
+folders with a mark and no record (K24; such a draw has no kit and no
+seed and stands on a line of its own, so it never enters a seen count),
+and docs/lessons.md (main's rows 180 to 182, then this track's eight rows
+as 183 to 190, texts unchanged). git merged src/specfirst/gates.py,
+src/specfirst/harness/gate3a.py, tests/unit/test_repeats.py and
+CHANGELOG.md. Light checks before the commit: ruff, ASCII, the lessons
+against origin/main, the engine manifest, test_repeats.py and
+test_gates.py (`83 passed`); the release check after it. Review pass 7
+of exam-1 and pass 13 of exam-2 read both merges (their sections in the
+review files).
+
+Pass 13, on `3fc0610`: signed, no finding. P13-N1, the merge of
+`7d59929` was not written up: above. P13-N2, `make test` and the gates
+read-3a, exam-2 and exam-1 on `3fc0610` (the check "the job" of exam-2 is
+the run that holds the planted round to main's wider canary scan):
+below, once run.
+
 ## For the owner
 
 - The steps, in order: docs/exam.md, "The owner's steps" (ADR-041, point
