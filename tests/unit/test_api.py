@@ -167,6 +167,22 @@ def test_the_bound_of_a_request_is_above_what_a_planted_answer_costs(request_):
     assert api.bound_usd(api.Request({**request_.body, "model": "no-such-model"})) is None
 
 
+def test_with_the_fallback_the_bound_is_the_larger_of_the_two_requests(
+        root, kit_dir, scratch, catalog, task, schema, request_):
+    """Review of read-3a, K5, planted with K14: the fallback's request holds the
+    schema in its text, a larger body, so its bound is the larger; `preview` with the
+    fallback gives it, and without the fallback the request's own."""
+    cache = api.Cache(scratch / "cache-preview")
+    plain = api.preview(root, kit_dir, scratch / "tasks", cache)
+    both = api.preview(root, kit_dir, scratch / "tasks", cache, fallback="free_text")
+    free = api.bound_usd(api.build_request(task.folder, catalog, task.keys, schema,
+                                           mode=api.FREE_TEXT))
+    assert plain["bound_usd"] == api.bound_usd(request_)
+    assert free is not None and free > plain["bound_usd"]
+    assert both["bound_usd"] == free
+    assert both["key"] == plain["key"]  # the run's request is the same request
+
+
 # ---- the cache -----------------------------------------------------------------------------
 
 
@@ -838,6 +854,33 @@ def test_an_asked_answer_is_logged_as_an_ask(root, kit_dir, scratch, reply):
         json.loads(line)["question"] for line in held.splitlines()]
     # Planted: without the log, the scorer would read no ask (runs.score reads the log).
     assert runs.score(root, kit_dir, made.folder)[0].startswith("case ")
+
+
+def test_a_round_record_counts_the_asks_of_an_api_run(root, kit_dir, scratch, reply,
+                                                      monkeypatch):
+    """Review of read-3a, K14: the round record of read-1d scores an API run
+    through `Scorer.score`, which reads its asks from the log (`rounds.asks_of`); a scorer
+    that read none for an API run is planted."""
+    from specfirst.score import rounds
+
+    runs_dir = scratch / "runs-round-asks"
+    clock = Clock()
+    api.run(root, kit_dir, scratch / "tasks", runs_dir, api.Cache(scratch / "cache-round"),
+            "live", transport=api.Planted([good(reply)]), name="asked", sleep=clock.sleep,
+            clock=clock)
+    gold = sorted((item["entry"], item["unit"]) for item in reply["decisions"]
+                  if item.get("status") == "asked")
+    assert gold
+    unit = gold[0][1]
+    want = sum(1 for _, of in gold if of == unit)
+
+    def asks() -> dict:
+        (line,) = rounds.make(root, unit, 1, [runs_dir], kit_dir.parent).record["lines"]
+        return line["reading"]["asks"]
+
+    assert asks() == {"given": want, "gold": want, "hits": want}
+    monkeypatch.setattr(rounds, "asks_of", lambda run, units_of: set())
+    assert asks()["given"] == 0  # found: the record would count no ask
 
 
 def test_a_canary_in_the_answer_voids_the_run(root, kit_dir, scratch, reply):

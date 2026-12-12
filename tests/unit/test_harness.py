@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -344,6 +345,154 @@ def test_under_a_cap_a_charged_run_is_never_written_over(root, kit_dir, scratch)
     assert made.folder == second
     assert made.record["budget"]["usd"] == min(record.BUDGETS["R"].usd, 4.5)
     shutil.rmtree(runs_dir, ignore_errors=True)
+
+
+def _model_reader(scratch: Path) -> adapter.Reader:
+    """The stub behind a command of its own: the harness takes it for a model's reader
+    (`adapter.Reader.stub` is false), so its run is fresh and charged."""
+    script = scratch / "model-reader"
+    script.write_text(f'#!/bin/sh\nexec "{sys.executable}" -m specfirst.harness.stub "$@"\n',
+                      encoding="ascii")
+    script.chmod(0o755)
+    return adapter.Reader((str(script),))
+
+
+def _plan(root, kit_dir, scratch, name: str, **change) -> Path:
+    """A stub plan of a reader that reads gold right, changed by `change` (a key given
+    None is dropped)."""
+    keys = tasks.build(root, kit_dir, scratch / "tasks").keys
+    plan = json.loads(gate.stub_plan(kit_dir, keys, scratch / name).read_text(
+        encoding="utf-8"))
+    plan.update(change)
+    path = scratch / name / "stub-plan.json"
+    path.write_text(json.dumps({key: value for key, value in plan.items()
+                                if value is not None}), encoding="utf-8")
+    return path
+
+
+def test_a_cli_run_whose_decisions_do_not_read_back_has_no_score(root, kit_dir, scratch):
+    """Review of read-3a, K11: a CLI run that wrote no out/decisions.jsonl, or a
+    line of it that is not a JSON object, is counted when the run is made and has no
+    score; the house default never stands in for a record lost."""
+    plan = _plan(root, kit_dir, scratch, "stub-k11")
+    lines = [json.dumps(item, sort_keys=True)
+             for item in json.loads(plan.read_text(encoding="utf-8"))["records"]]
+    cut = "\n".join([*lines[:-1], lines[-1][:30]]) + "\n"  # the last record cut short
+    made = {}
+    for name, path in (
+            ("whole", plan),
+            ("cut", _plan(root, kit_dir, scratch, "stub-k11-cut",
+                          write={"out/decisions.jsonl": cut})),
+            ("missing", _plan(root, kit_dir, scratch, "stub-k11-missing", records=None))):
+        made[name] = runs.run(root, kit_dir, "R", scratch / "tasks", scratch / "runs-k11",
+                              reader=adapter.stub_reader(), env={"SPECFIRST_STUB_PLAN": str(path)},
+                              budget=record.kept_budget("R"), name=f"R-k11-{name}")
+    held = made["whole"].record["outputs"]["decisions.jsonl"]
+    assert held["lines"] == held["records"] == len(lines) > 1
+    assert runs.score_reasons(made["whole"].record) == []
+    held = made["cut"].record["outputs"]["decisions.jsonl"]
+    assert (held["lines"], held["records"]) == (len(lines), len(lines) - 1)
+    assert runs.score(root, kit_dir, made["cut"].folder) == [
+        f"not read back: no score (1 of {len(lines)} lines of out/decisions.jsonl are not "
+        "JSON objects)"]
+    held = made["missing"].record["outputs"]["decisions.jsonl"]
+    assert (held["lines"], held["records"]) == (None, None)
+    assert runs.score_reasons(made["missing"].record)[0] == (
+        "not_read_back", "out/decisions.jsonl is missing")
+    # Planted, the first two lines of the scorer's reading: the run cut short reads one
+    # record fewer, and would have been scored with the house default in its place.
+    assert len(outputs.read(made["cut"].folder / runs.WORKSPACE / tasks.OUT,
+                            "decisions.jsonl")) == len(lines) - 1
+
+
+def test_a_run_the_harness_did_not_finish_is_charged_at_its_budget(root, kit_dir, scratch,
+                                                                   monkeypatch):
+    """Review of read-3a, K12: before the reader of a model starts, its run
+    folder holds a mark with the run's budget; a harness stopped before run.json leaves
+    the mark, charged at that budget and never written over under a cap. A run that ends
+    removes it."""
+    reader = _model_reader(scratch)
+    given = {"reader": reader, "env": {"SPECFIRST_STUB_PLAN": str(
+        _plan(root, kit_dir, scratch, "stub-k12"))}, "budget": record.Budget(30, 120, 1.5)}
+    runs_dir = scratch / "runs-k12"
+    shutil.rmtree(runs_dir, ignore_errors=True)
+    task_id = tasks.build(root, kit_dir, scratch / "tasks").id
+
+    def stopped(*args, **kwargs):
+        raise KeyboardInterrupt  # the harness stopped after the reader spent
+
+    monkeypatch.setattr(runs, "kit_canaries", stopped)
+    with pytest.raises(KeyboardInterrupt):
+        runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=5.0, repeat=1, **given)
+    monkeypatch.undo()
+    folder = runs_dir / f"R-{task_id}-r1"
+    assert (folder / adapter.TRANSCRIPT).is_file() and not (folder / runs.RUN_JSON).exists()
+    assert json.loads((folder / runs.STARTED_JSON).read_text(encoding="ascii"))[
+        "budget_usd"] == 1.5
+    assert runs.charged(folder) == 1.5 and runs.spent(runs_dir) == (1.5, 1.5, 1)
+    with pytest.raises(runs.RunError, match="never written over"):
+        runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=10.0, repeat=1, **given)
+    assert (folder / runs.STARTED_JSON).is_file()
+    made = runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=10.0, repeat=2,
+                    **given)
+    assert made.record["reader"]["adapter"] == "claude-code"
+    assert made.record["provenance"]["source"] == "fresh"
+    assert not (made.folder / runs.STARTED_JSON).exists()
+    assert runs.charged(made.folder) == made.record["cost"]["usd"] < 1.5
+    shutil.rmtree(runs_dir, ignore_errors=True)
+
+
+def test_two_runs_under_a_cap_never_share_a_folder_of_runs(root, kit_dir, scratch):
+    """Review of read-3a, K12: a run under a cap holds a lock on its folder of
+    runs from the cap's reading to its record; a second one there is refused before
+    anything is written. A run without a cap takes no lock."""
+    runs_dir = scratch / "runs-k12-lock"
+    shutil.rmtree(runs_dir, ignore_errors=True)
+    given = {"reader": adapter.stub_reader(), "env": {"SPECFIRST_STUB_PLAN": str(
+        _plan(root, kit_dir, scratch, "stub-k12-lock"))}}
+    with runs.cap_lock(runs_dir):
+        with pytest.raises(runs.RunError, match="one after another"):
+            runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=5.0, repeat=1,
+                     **given)
+        assert [path for path in runs_dir.iterdir() if path.is_dir()] == []
+        free = runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, repeat=3, **given)
+        assert free.passed
+    made = runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=5.0, repeat=1,
+                    **given)
+    assert made.passed
+    shutil.rmtree(runs_dir, ignore_errors=True)
+
+
+def test_the_probe_never_writes_over_a_probe_a_model_answered(root, kit_dir, scratch):
+    """Review of read-3a, K12: a probe a model answered is charged under a cap;
+    a second probe in its folder would remove it, so it is refused before anything is
+    written."""
+    runs_dir = scratch / "runs-probe"
+    shutil.rmtree(runs_dir, ignore_errors=True)
+    folder = runs_dir / f"probe-{tasks.build(root, kit_dir, scratch / 'tasks').id}"
+    folder.mkdir(parents=True)
+    first = {"arm": "R", "purpose": "probe", "reader": {"adapter": "claude-code"},
+             "provenance": record.provenance("fresh"), "cost": {"usd": 0.4}}
+    (folder / runs.RUN_JSON).write_text(json.dumps(first), encoding="ascii")
+    with pytest.raises(runs.RunError, match="another folder of runs"):
+        runs.probe(root, kit_dir, scratch / "tasks", runs_dir, reader=adapter.stub_reader())
+    assert json.loads((folder / runs.RUN_JSON).read_text(encoding="ascii")) == first
+    shutil.rmtree(runs_dir, ignore_errors=True)
+
+
+def test_a_model_the_price_list_lacks_is_named_and_not_no_end(root, kit_dir, scratch):
+    """Review of read-3a, K13: a run that ended within its budget but used a
+    model with no price has its own reason, `unpriced`."""
+    usage = {"inputTokens": 10, "outputTokens": 20, "cacheCreationInputTokens": 0,
+             "cacheReadInputTokens": 0}
+    path = _plan(root, kit_dir, scratch, "stub-k13",
+                 model_usage={record.MODEL: usage, "claude-new-6": usage})
+    made = runs.run(root, kit_dir, "R", scratch / "tasks", scratch / "runs",
+                    reader=adapter.stub_reader(), env={"SPECFIRST_STUB_PLAN": str(path)},
+                    budget=record.kept_budget("R"), name="R-k13")
+    assert made.record["cost"]["unpriced_models"] == ["claude-new-6"]
+    assert made.record["over_budget"] == ["no price for claude-new-6"]
+    assert runs.score_reasons(made.record) == [("unpriced", "no price for claude-new-6")]
 
 
 def test_arm_r_with_the_stub_reader_and_its_kept_run(root, kit_dir, scratch):
