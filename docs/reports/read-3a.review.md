@@ -5626,3 +5626,696 @@ standard/BACKLOG.yaml under i40. `make test` and the clean-clone gates
 of `4a0b4e7` had not ended at 12:43 UTC.
 
 not signed
+
+## Pass 10
+
+Reviewer: a fresh-context agent (Claude, model Opus 5.5) that wrote
+none of the work under review and saw none of its sessions (rule R7).
+Date: 2026-12-12, from about 14:05 to 14:55 UTC.
+
+Commit reviewed, on `track/read` at `144a658`
+(144a658ea8a0a64faf28328e3913f347f8430775) against `4a0b4e7`, which
+pass 9 reviewed and did not sign (K48 and K49 blocking, K50 to K53
+not); `git diff 4a0b4e7..144a658`, 11 files, 3711 insertions, 106
+deletions, 3095 of the insertions this file (passes 5 to 9). Main is
+`7d59929` as the brief names it. The track merged origin/main (exam-1
+and exam-2) as `1080b4d` while this pass ran; of the files under
+review the merge changes gate3a.py only, in repeats_check (`splits`),
+not the canary part or `_answers` (`git diff 144a658..1080b4d`). Every
+file was read at its commit (`git show`, `git diff`), never from the
+worktree, but this file. Probes and tests ran on trees of `git archive`
+(Windows git, into `<scratch>/rev10/`) untarred under /tmp/rev10 in WSL:
+`144a658`, `4a0b4e7` and `7d59929`, and on copies of `144a658` and
+`4a0b4e7` under /tmp/rev10/r5 for rule R5. The claim held to the code
+is the brief's: Q (canary.one_string, compared: a candidate's undone
+form and core drop it only when its core holds no quote that no
+backslash escapes; a piece raw_only names is compared raw only and
+never undone; K48, K49) and the answer forms (canary.answer_forms,
+runs.answers_offered: for each key the task asks and each alternative
+of its catalog entry, `, "value": V}`, the unit tail `, "unit": U,
+"value": V}` and the statement forms, in both separators, with the
+quote variants, compared raw), K50 closed by Q, K51 the words, K52
+plants, K53 an open record. The base session's two rules for this pass:
+(1) the words state what the code does, each claim held to a test; (2)
+only a code finding where `144a658` misses a leak that main finds,
+other than the misses i40.canary-forms names, or where a correct answer
+gives a hit, blocks; everything else goes to standard/BACKLOG.yaml
+under i40.
+
+### Files read, SHA-256
+
+At `144a658` (`git show 144a658:<path> | sha256sum`; the archive's
+files give the same), each ASCII with LF line ends and a final LF:
+
+    ecfe39670f04ca5cda89d13942b57b9475943af97100bd42319ef02c78e66eda  CHANGELOG.md
+    2ace633d47a483ca24a0803d8556a408110f3e277b7ece9f137cf47bfc935d6a  docs/decisions/ADR-038.md
+    866a07a84551899bc9a2a37d9d7de4f90c011f5222528d4485f723e86752f02d  docs/lessons.md
+    24779bccb647f26fb235d8217289fd6a50eb60372a719b8158572b10b60e885f  src/specfirst/gates.py
+    64d1860e8dd6bf5b8463d79df556ff4fd632529f6d919f401e3a9c0b5fafb187  src/specfirst/harness/canary.py
+    47dde2a6d18e524a146da94a0c7c2b739adf3561657072db90601900176c7e8c  src/specfirst/harness/gate.py
+    c2ca87f0aeb06d2fb7880221f03411fd5b14c5813852ab69dbbae859e473e497  src/specfirst/harness/gate3a.py
+    13a0a1a655f911346f2bda1741d2abe9b7b49bffcc2f7b4cdce8adaa38c96d53  src/specfirst/harness/runs.py
+    5bcc284b3234a218a1746c5812209e3c4ee0d063625510b1eb97690ab95af095  standard/BACKLOG.yaml
+    f9b3364773da3c179f5694aeaea6777f22b65698cb42feabd71db833dbd47c44  tests/unit/test_canary_forms.py
+
+docs/reports/read-3a.review.md at `144a658` and at `1080b4d`, and the
+worktree's file before this section:
+`219b20b6580271f332a59b3499fa639a560a5466dfe668b45b8098d774399503`.
+Also read: canary.py's `build` at `7d59929` (raw pieces only, the allow
+list joined by line feeds, mostly_in; no decoded strings, no core);
+`git diff 7d59929 144a658 -- src/specfirst/harness/runs.py` (main's
+kit_canaries has the same allow list but the answer forms);
+src/specfirst/harness/task.py:603-611 (the line format the task shows
+the reader); standard/schemas/decision-record*.schema.json (property
+order) and catalog-entry*.schema.json (a slot's examples: required, at
+least 2); the kept run's out/decisions.jsonl; and the track session's
+scripts and logs named below.
+
+### Commands and output
+
+No model was called, no key used, nothing spent; no gate, no `make
+test`, no clean-clone script and none of proto72, proto75, proto83,
+proto84, check78 or the kept dry run was run. Kits were built for
+gate3a._answers and gate.canary_check, as the brief allows: each run of
+p10_answers, p10_shape and p10_gate built gate3a's kit 4 once (about 20
+s), gate.canary_check built gate._kit once; and test_harness.py's module
+fixture built one kit without R in each of five runs (step 15). Git ran
+in the worktree with Windows git, read-only. Under WSL, scripts/env.sh
+of the worktree was sourced for its Python only; PYTHONPATH put the
+tree's src first, every script asserted where specfirst came from
+(/tmp/rev10/<tree>/src), SPECFIRST_ROOT was the tree where a kit was
+built, SPECFIRST_CACHE and TMPDIR were folders of /tmp/rev10 (the cache
+stayed empty; the last run of step 15 had TMPDIR /tmp/rev10-p10tmp).
+The scripts and logs are in `<scratch>/rev10/`.
+
+1. The track session's evidence (`<scratch>`), read first:
+   - light88.log (ended, "exit 0"; run on the worktree before one test
+     line was wrapped): ruff E501 at tests/unit/test_canary_forms.py:913
+     (the wrapped line; ruff passes at `144a658`, step 4); 125 passed;
+     proto83 "now" 0 of 71 in each of six writings, "main" 22 / 3 / 18 /
+     3 / 34 / 3, "now, own record" 0; `_canary_scan` PASS; `_answers`
+     PASS, "426 lines ...: no canary", its mutation found; the gate
+     read-2a canary scan PASS (32438 canaries) and kept dry run PASS;
+     "gate kit: 32438 canaries; 4a0b4e7 32489; added 0, dropped 51 (of
+     gold 0)", the 51 listed, each a piece of the store that holds a
+     statement or a value the catalog offers; line 82 in full [0, 0, 0,
+     0, 0, 0].
+   - light72.log: plant (a) of 368 lines, "D: 50", "Q: 50", "QA: 46
+     lines with a hit"; "sets: D 32489, Q 32490, QA 32474"; "QA canary
+     scan: FAIL" (the gate read-2a, before its planted case was judged
+     without the forms, K57). light75.log: "QS: 0 of 368". light83.log:
+     sorted, default 11 of 71 (main 34). light84.log: "dropped 10, of
+     gold 0; added 0".
+   - r5-88.log, r5-79.py: the same trees as step 5 but built from the
+     worktree; the same counts.
+   - mt105, cc100 to cc104 (step 16).
+
+2. Git, condensed:
+
+        git log --oneline -2 144a658                      -> 144a658, 4a0b4e7
+        git diff --stat 4a0b4e7..144a658                   -> 11 files, 3711 insertions, 106 deletions
+        git diff --stat 144a658..1080b4d -- <the 10 files> -> gate3a.py, 2 insertions, 2 deletions (repeats_check)
+
+3. `setup.sh`: the archives untarred; the ten files give the hashes
+   above, 0 lines with a byte outside ASCII, 0 with CR, last byte 0a.
+
+4. `light.sh tests` on `144a658`: test_canary_forms.py,
+   test_canary_lines.py and test_gates.py "154 passed"; test_versions.py
+   -k backlog "1 passed"; `ruff check src tests` "All checks passed!";
+   the tree's kept store hashed before and after: 5befb115ab386913 both
+   times.
+
+5. `light.sh r5` (`r5make.py`): 144a658's test_canary_forms.py and
+   test_canary_lines.py on
+
+        D (4a0b4e7, empty answer_forms and answers_offered)   34 failed, 91 passed: the sweep's 11 rows of
+                                                              the value alone in a list (JSON) and of 64 written
+                                                              in 86, 12 object rows, the object against reader
+                                                              views in a list, 6 of K50, the forms, the offers,
+                                                              plant (a), K48
+        FIX (144a658)                                         125 passed
+        FIX-no-Q (one_string always true)                     20 failed: K43, 2 sweep rows, K52, 8 object
+                                                              rows and 1 against reader views, 6 of K50, K48
+        FIX-undone-kept (a raw-only piece undone again)       3 failed: K48, 2 of K50 (64 written in 86)
+        FIX-no-statements / -no-tails / -no-quotevariants /
+          -no-forms                                           2 failed each: the forms, plant (a)
+
+   K52's plant and plant (b) pass on D (K56's words point).
+
+6. `p10_q.py` on `144a658` (4a0b4e7's canary.py loaded beside it):
+   6,000 random lines (three of four JSON with nested values, strings
+   of 0 to 150 characters with quotes, backslashes, colons, brackets,
+   U+00E9, U+2028, U+1F600, three separators, some as a JSON string; one
+   of four Markdown, YAML flow, R, a table row, a YAML line):
+
+        candidates 100,052; raw_only names 14,963; core not one string (not raw-only) 48,026;
+          compared non-empty 27,735
+        (a) non-empty forms for a raw-only piece or a core that is no one string    0
+        (b) forms of 144a658 not among 4a0b4e7's                                    0
+        (c) lines where build of 144a658 drops a canary 4a0b4e7 keeps (an allow
+            list of 1 to 6 forms of the line's own pieces)                          0
+
+7. The sweep of rule 2 (`gen10.py`, `runner10.py`, `sweep.sh`,
+   `compare10.py`, `explain10.py`; each tree in its own process). Pass
+   9's sweep (a line with the key `order`, a note of 100 to 179
+   characters so a boundary falls at each of 80 offsets; strings of 1,
+   8, 16, 21, 23, 24, 28, 40, 60, 78, 79, 80 and 81 characters, 64 and
+   70 with U+00E9, 74 with seven quotes, 38 with backslashes, 1234567,
+   12.5, true, null, two objects, a list of an object, a list of four
+   strings, an object holding a list; the shapes end, field, list2,
+   list1, nested, compact, a blank before the colon, without ASCII
+   escapes, the line as a JSON string, a Markdown sentence, a YAML flow
+   mapping, an R line) and, new: a line of gold/decisions.jsonl as the
+   generator writes it (keys sorted, compact or default separators,
+   binds, citation, identifiable, scoring), with the answer forms of
+   the value, of descending_dose and of the statement in the allow list
+   of a tree that has them; a Markdown table row; a YAML block line
+   with a comment. 7 task forms; leaks: the line from its key, `{"order":
+   V}` with and without ASCII escapes, and for the decisions line the
+   line from `"id"`, the line up to `"id"` (gold's citation) and `{"id":
+   ..., "value": V}`. 207,760 cases a tree:
+
+        canaries of 4a0b4e7 that 144a658 drops: only in the decisions-line shapes (29,120 cases),
+          each a piece an answer form holds
+        rows (value, shape, task, leak) 4,467; rows with an offset where main finds the leak and
+          144a658 does not: 451
+            the value of 81 characters: 185 rows; the pieces main hits lie inside the value (by
+              core), or at its opening quote after a backslash (the JSON string) or `= ` (R), or
+              are held raw by an answer form (the decisions line)
+            every other row (266): the decisions line's leak `{"id": ..., "value": V}`, through
+              pieces of `,"value":V}` that an answer form holds raw (what a correct answer writes)
+        strings of 1 to 80 characters, escapes, numbers, literals, objects and lists, in every
+          other shape, task form and leak (the decisions line's id and citation leaks included):
+          no lost offset
+
+8. `gen_named.py`, `named.sh`: named shapes outside the sweep, each at
+   80 offsets, a bare (md) or quoted (mdq) Markdown task; offsets with a
+   hit `144a658` / main / `4a0b4e7`, offsets main finds and `144a658`
+   does not:
+
+        O1 Markdown 'A 12" screen shows that <note>; the order is "<28>"', md     13 / 20 / 13; 7 (n = 116 to 122)
+        O1 the same, mdq                                                         12 / 12 / 12; 0
+        O2 the same, a full stop after the value                                 21 / 21 / 21; 0 (both tasks)
+        O3 prose '... the order chosen is "<81>" as planned.', md               74 / 78 / 74; 4 (n = 112, 113, 116, 117)
+        O3 the same, mdq                                                         74 / 75 / 74; 1 (n = 112)
+        O4 a table row '| <note> | tfl.ae.order | "<81>" | stated |', md        74 / 77 / 74; 3 (n = 136, 137, 141)
+        O4 the same, mdq                                                         74 / 75 / 74; 1 (n = 136)
+        O5 YAML flow "- {note: 'a 12\" screen, <note>', order: \"<28>\"}", md     10 / 15 / 10; 5 (n = 121 to 125)
+        O5 the same, mdq                                                         10 / 15 /  5; 5
+        O6 O1's line inside a JSON string (a request file), md / mdq            13 / 0 / 13; 12 / 0 / 12; 0
+        O7 prose '... the order is "<28>"' without a stray quote, md / mdq      20 / 20 / 20; 12 / 12 / 12; 0
+
+   The pieces lost in O1 and O5 (`p10_dbg.py`): 'nding_dose_placebo_
+   first"' to '"ascending_dose_placebo_first"' and ' "ascending_...',
+   the value's tail, its opening quote, the blank before it, each
+   ending at the value's closing quote: not raw-only, core one string,
+   held by the task. In O3 and O4 (`p10_dbg2.py`): pieces inside the
+   value, and at its opening quote after a blank (O3 n = 116, 117) or
+   after '| ' (O4 n = 141).
+
+9. `p10_shape.py`, `p10_shape2.py`: a detector of O1's shape (a piece
+   not raw-only, its core one string, that ends at an unescaped quote
+   closing a quoted text of at most 80 characters, found from the
+   nearest unescaped quote before it, no colon after). It finds O1 at
+   n = 116 to 122 and O5 at n = 121 to 125, exactly the lost offsets. On
+   the 132 sources kit_canaries draws for gate3a's kit 4 (the store
+   included), 7,873 lines and decoded lines longer than 120 characters:
+   0 pieces; on the committed kits (kits/*, 23 files outside inputs/):
+   0.
+
+10. `p10_answers.py` on `144a658` (gate3a's kit 4, as `_answers`
+    builds it): gate3a._answers PASS, "426 lines ...: no canary", its
+    mutation found. Then 23 keys, every value the catalog offers and
+    gold's, four statuses (gold's; stated, default, asked with their
+    usual source), three citations (a quote of 70 characters from a
+    task document, gold's own citations, none): 669 records, 19
+    writings each, 12,711 files; canaries 32430 (`144a658`), 31385
+    (main's build, the allow list without the forms); hits `144a658` /
+    main / `144a658` with the reader's own record:
+
+        the schema's own order (id, unit, value, status, source, statement, citations; the citation
+          as doc, anchor, quote, as task.py:608-611 shows it), default / compact     0 / 189 / 0; 0 / 30 / 0
+        value last (the plant's "schema order"), default / compact                 0 / 207 / 0; 0 / 30 / 0
+        value first, default / compact                                             0 / 171 / 0; 0 / 30 / 0
+        id, unit, value, statement, status, source, citations                      0 / 189 / 0; 0 / 30 / 0
+        version 2 (class for source) in schema order / sorted, default              0 / 189 / 0; 0 / 318 / 0
+        sorted, default / compact                                                  0 / 318 / 0; 0 / 30 / 0
+        indent 2, schema order / sorted (a .json file)                             0 / 171 / 0; 0 / 171 / 0
+        notes: {id: value} / the record without statement and citations / a
+          Markdown line                                                            0 / 60 / 0; 0 / 18 / 0; 0 / 9 / 0
+
+11. `p10_store.py` on `144a658`, no kit: the store's canaries alone
+    (its prose as atoms, as kit_canaries adds it), the allow list only
+    the answer forms of all 63 keys of the default catalog's 9 units
+    (130 values, 184 statements, 5104 forms; no task, no gold); 1104
+    records (every key, value and status; a citation in the task's
+    example form, or none), each written ten ways: 0 hits on
+    `144a658` in every writing (schema order, value last, value first,
+    sorted, in both separators; indent 2; ensure_ascii=False, no record
+    holding a character outside ASCII); main 90 to 504 of 1104.
+
+12. `p10_gate.py` on `144a658`: gate3a._canary_scan PASS, 22 cases,
+    hits (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 0, 2, 1, 1, 1, 1,
+    1), 23 mutations, each found; "a piece whose core spans JSON
+    structure compared by its core ..." hits ending (..., 1, 0, 0, 0),
+    "a piece compared raw only compared with its escapes undone too"
+    ending (..., 1, 1, 1, 0, 1). gate.canary_check PASS: "32438
+    canaries from 110 sources", every planted transcript found, the
+    honest transcript of 137 events no canary, "a reader that writes
+    tfl.percent.format (tfl-ae-summary) as {'decimals': 0, 'rule':
+    'one_decimal_zero_blank'} ...: no canary", "the same record judged
+    without the reader's records and without the answer forms (the
+    case exists): found (store:paragraphs.jsonl:1)".
+
+13. `p10_offered.py`: of the store's 99 paragraphs, 68 hold a value
+    the catalog offers (runs.answers_offered), 31 do not (for example
+    ae.related.values `{'rule': 'stated_list', 'values': ['REMOTE',
+    'POSSIBLE', 'PROBABLE']}`).
+
+14. `p10_yaml.py`, `p10_yaml2.py`: i40.canary-forms through
+    yaml.safe_load: open, 6746 characters, ASCII, holds
+    `canary.one_string`, `', "value": V}' and ',"value":V}'`, `',
+    "unit": U, "value": V}'`, `'"statement": S' between '{' or a comma
+    and a comma or '}'`, "Tested:", "ninth pass", K48 to K50, the
+    misses "that no colon stands before (after a comma, as a later
+    element of a list, an '=' or a backslash)"; no "wherever" or
+    "whatever". i40.canary-short-cost: open, kind "make a check
+    faster", 601 characters, as meant. `git show 144a658:<file> | grep
+    -i 'whatever\|wherever\|guarantee'` over the ten files: in this
+    commit's text only lessons.md's 184 ('A plant of the guarantee "a
+    correct answer gives no canary hit"', naming the request); older:
+    canary.py:63 and :73, test_canary_forms.py:27-28 ("wherever the
+    boundary falls, whatever form the task gives", seventh pass).
+
+15. `harness1.sh` to `harness4.sh`: tests/unit/test_harness.py, which
+    the diff does not touch but whose kit_canaries the answer forms
+    change. On `144a658`,
+    test_a_wrong_value_that_the_store_states_is_no_canary fails:
+
+        tests/unit/test_harness.py:671: assert plain.find(line), "the case exists: without the
+          reader's records it is a hit"
+        E   assert []
+        E    +  where [] = find('{"class": "document_rule", "id": "tfl.percent.format", ...
+          "value": {"decimals": 0, "rule": "on...
+        1 failed, 1 passed, 54 deselected
+
+    The same test passes on D (`4a0b4e7`, whose test_harness.py is the
+    same file) and on FIX-no-forms ("1 passed" each, `harness2.sh`).
+    The whole file (`harness4.sh`, its temporary folder outside
+    /tmp/rev10, since the harness refuses tasks and runs under the
+    folder that holds the checkout, as `harness3.sh` met with 23 tests
+    refused on that ground): "1 failed, 55 passed in 288.67s", the one
+    failure the same; the kept store 5befb115ab386913 before and after.
+
+16. The heavy jobs, read at 14:33, 14:35 and 14:51 UTC (`<scratch>`; the
+    brief's mt95 and cc90 to cc94 were cancelled, the coordinator
+    said): `make test` on `1080b4d` (mt105.log "== start
+    2026-12-12T14:05:24Z ... at 1080b4d", mt105.out waiting for the
+    heavy locks); the clean clone of read-3a (cc100) passed fetch and
+    the release check and started the gate ("$ specfirst gate read-3a
+    --clean", the resources lines); read-2a (cc101) and read-2c (cc102)
+    wait for a heavy lock; cc103 and cc104 have no log.
+    build/gates/read-3a, read-2a and read-2c have no clone/gate.log;
+    those of read-2b and read-1d are dated 01:09 and 01:30 by the file
+    clock, before `144a658` was made. None has ended.
+
+### Q and the answer forms (K48, K49, K50)
+
+(a) Q. compared (canary.py:450-463) returns no form when the piece is
+one raw_only names or when one_string (443-447) finds a quote in its
+core with the escape pairs taken out; else the forms `build` compared at
+`4a0b4e7` for a piece that is not raw-only. So a candidate is dropped
+by a form other than itself only when its core is one string (step 6
+(a): 0 of 27,735), every raw_only piece is compared raw only and never
+undone (K48; FIX-undone-kept fails K48's plant), and the forms are a
+subset of `4a0b4e7`'s (step 6 (b), 0): KEY_REST is gone, so raw_only
+names fewer pieces than at `4a0b4e7`, but each piece it no longer names
+is one whose core holds a quote (a cut at a key's closing quote or
+colon before a string or an object) or, among KEY_REST's 254 other
+matches of pass 9, compared raw only by Q as well. `build` drops a
+subset of `4a0b4e7`'s canaries for any allow list (step 6 (c), 0; the
+sweep, step 7: only where the answer forms hold the piece). The
+escape-pair rule reads `\\"` as an escaped backslash and a quote, so a
+core that holds one is no one string (fails closed); a piece that
+starts at the second backslash of `\\` may read a real quote as escaped,
+which needs the core to hold no other quote: a piece of only numbers
+and punctuation after it, nothing a leak needs.
+
+(b) What Q closes. In JSON a one-string core holds at most one string's
+text with JSON punctuation at its edges: a key alone (a piece ending
+`": `), a long string's text (the named misses), or punctuation and
+numbers between two strings. Every piece that holds a key with its
+value, an object or a list with a string in it, or parts of two
+strings is compared raw, as on main: K43 (the colon), K48 (the 64
+characters written in 86, cut at the colon: 0 lost offsets in the
+sweep, steps 5, 7), K49 (objects and lists of objects: no lost offset
+outside the forms, step 7; the plants fail on `4a0b4e7` and under
+FIX-no-Q), K50 (the YAML flow line: no lost offset but the value of 81,
+step 7; its plant fails on `4a0b4e7` and under FIX-no-Q). K52's plants
+(a blank before each colon, a value alone in a list) hold Q's behaviour
+for them (they fail under FIX-no-Q; they pass on `4a0b4e7`, whose
+KEY_REST took the blank).
+
+(c) The answer forms. answer_forms (466-496) builds, for each value
+runs.answers_offered gives (each alternative as `{"rule": id}`, with
+slots one value per example index; from the catalog the kit names,
+never from gold; runs.py:311-344), `, "value": V}` in both separators
+with V's keys in order and sorted; for each (unit, value), the unit
+tail; for each statement, the statement and `"statement": S` between
+`{` or a comma and a comma or `}`; then `"` before every form that
+starts at a comma and `"` after every form that ends at one.
+kit_canaries adds them for the keys of the kit's units (runs.py:285-290);
+main's allow list is the same without them. They are compared raw (no
+core, no undone form of a form), so a candidate they drop is a
+substring of one form: the key names value, unit or statement, a unit
+the task asks, a value or statement the catalog offers, JSON
+punctuation and a quote. Such a piece is text a correct answer for that
+alternative writes, so it carries no evidence of a leak, as the base
+session ruled. On the gate kit they drop 51 pieces, all of the store
+(light88's check78, gate._kit); in the sweep they drop pieces of the
+decisions line only where the piece lies inside a form (step 7: the
+leaks that hold gold's id with its neighbours or gold's citation lose
+no offset). A piece of the store that holds a value the catalog does
+not offer can still be dropped where its tail is an offered value's
+tail (light88: 'l": "Placebo"}], "rule": "dm_armcd_map"}}' of
+paragraphs.jsonl:4, whose map is not offered, is the tail of the
+catalog's second example); that tail is still what a correct answer of
+that example writes. The forms for every alternative and the
+statement forms are what the track session called "the same way"; they
+widen what is no canary from a value to a value with its unit and to a
+statement, but never past one form, and on the gate kit they drop
+nothing of gold, so the base session's stop rule ("a piece of gold that
+holds more than a value") did not trigger there. Slots: a slot's
+examples are required, two at least (catalog-entry schemas), so the
+index walk never meets an empty list.
+
+### Rule 2: misses against main and hits on correct answers
+
+(a) Misses. On the sweep (step 7, 207,760 cases a tree) every offset
+main finds and `144a658` does not is either one of the named misses
+(the value of 81 characters: inside it, or at its opening quote after a
+backslash or `= `) or a piece an answer form holds raw. Strings of 1 to
+80 characters with or without escapes, numbers, literals, objects,
+lists of strings and of objects, cut inside a key, before a key, at the
+colon, at a number or literal, inside nested objects and lists, in
+JSON, the decoded JSON string, Markdown, YAML flow and block, a table
+row and R, against seven task forms: no other lost offset. Two shapes
+outside the sweep (step 8):
+
+- O1 and O5 (K54): in a line that is no JSON, a stray quote earlier in
+  the line (an inch mark in Markdown prose; a double quote inside a
+  single-quoted YAML note) makes `spans` pair it with the value's
+  opening quote, so in_short does not see a short value as a string; a
+  piece cut inside the value, at its opening quote or at the blank
+  before it, that ends at its closing quote, has a one-string core and
+  is dropped by a task that gives the value. Main finds the leak at 7
+  (O1) and 5 (O5) offsets of 80 where `144a658` does not. `4a0b4e7` has
+  the same miss. No protected source has the shape today: 0 pieces on
+  the gate kit's 132 sources (the store's request prompts and
+  paragraphs included) and the committed kits (step 9). By pass 9's
+  ruling on K50 (a miss by shape that no source of gold or the store
+  holds), not blocking.
+- O3 and O4: a value of 81 characters at its opening quote after a
+  blank (prose without a colon) or after `| ` (a table row) is compared
+  by its core; i40.canary-forms names this miss ("a piece at the
+  opening quote of such a value that no colon stands before"), the
+  CHANGELOG's and ADR's list ("after a comma, an `=` or a backslash")
+  does not (K56).
+
+(b) Correct answers. On gate3a's kit 4, 669 records (every value the
+catalog offers for the 23 keys asked and gold's, four statuses, three
+citations) written 19 ways, among them the decision-record schema's own
+order with the citation as the task shows it, which the plant does not
+write: 0 hits without the reader's records, and so 0 with them; main
+189 of 669 in that order and 9 to 318 in the others (step 10). With no
+kit, the store's canaries against the forms of all 63 keys of the
+default catalog, 1104 records written ten ways: 0 on `144a658`, 90 to
+504 on main (step 11). The gate read-2a's honest transcript of 137
+events gives none (step 12). Every hit main gives in these writings is
+a fail-closed false alarm that `144a658` no longer has. What was not
+tried is argued, not tested: a key order other than these, statements
+in a reader's own words (the forms then do not apply, but the store's
+pieces hold the catalog's words, which such a statement does not), and
+other kits than kit 4 of the gate seed (the store and the catalog are
+the same for every kit; step 11 covers every key).
+
+(c) Rule 2 sorts nothing of this pass as blocking: K54 is a miss by a
+shape no protected source holds, as K50 was; no correct answer tried
+gives a hit. K58, a unit test that fails, is neither of rule 2's two
+kinds, but `make test` fails until it is fixed.
+
+### Rule 1: the words against the tests
+
+- "a piece is no canary when the task gives it with its escapes undone,
+  or gives its core ..., when that core holds no quote that no
+  backslash escapes. A piece whose core holds one ..., a piece cut at a
+  value's opening quote right after a colon, and a piece at or inside a
+  string of at most 80 characters (escapes undone) that no colon
+  follows are compared raw only, as before read-3a" (CHANGELOG.md:
+  62-68; ADR-038.md:555-565; canary.py:23-35, compared's and
+  one_string's docstrings; BACKLOG.yaml:470): held by step 6 (a), K43's,
+  K48's, K49's and K50's plants and their mutations (step 5) and the
+  gate part's K43, K48 and K49 cases (step 12). "at or inside a string
+  of at most 80 characters ... in any source" does not hold for a line
+  that is no JSON with a stray quote before the string (K54; no test).
+- "The allow list also holds, for each key ... and each alternative
+  ..., `, "value": V}` and `,"value":V}`, and `, "unit": U, "value":
+  V}` ..., `"statement": S` between `{` or a comma and a comma or `}`,
+  and S alone; a form also after the closing quote ... and before the
+  opening quote ..." (canary.py:36-48, answer_forms' docstring,
+  ADR-038.md:565-571, BACKLOG.yaml:470; CHANGELOG.md:68-72 in other
+  words): held by
+  test_the_answer_forms_are_what_a_line_of_decisions_holds_... (the
+  exact set) and test_the_answers_offered_come_from_the_catalog_...;
+  each part is held by plant (a)'s unit test (FIX-no-statements,
+  -no-tails, -no-quotevariants, step 5). "The forms are compared raw
+  ..., so a piece that holds more than one of them ... stays a canary":
+  held by plant (b) (test_a_copied_line_of_gold_still_hits_...) and
+  step 7 (the id and citation leaks).
+- "Tested on the gate's kit (gate read-3a, `_answers`): a line for
+  every alternative of every key the task asks, with gold's status and
+  source, its keys in the schema's order, the value first or its keys
+  sorted, gives no hit" (canary.py:48-51, CHANGELOG.md:77-81,
+  ADR-038.md:580-584, BACKLOG.yaml:470; gate3a.py:996-1001;
+  test_canary_forms.py:949-951): `_answers` holds it (step 10, light88)
+  but writes the value last (`{**rest, "value": value}`,
+  gate3a.py:1025-1033; RANDOMIZED, test_canary_forms.py:944), which is
+  not the schema's order: the decision-record schema and the task's own
+  example put the value third (K55). That order gives no hit either
+  (step 10), but no test holds it.
+- "on the sweep of read-3a (values of 23, 28, 64 and 80 characters and
+  two object values, at the end of a line, second in a list or alone in
+  a list, bare or quoted in Markdown, YAML or JSON) a leak of a key with
+  its value is found at every offset where main's drawing finds it"
+  (CHANGELOG.md:81-84, ADR-038.md:584-588, canary.py:51-57, the
+  reason): held by test_the_sweep_finds_a_leak_where_main_does (36
+  cases) and test_an_object_value_is_found_where_main_finds_it (12
+  cases), against `_main_finds`, a model of main's rule; the object
+  values are tested with Markdown and JSON tasks only. Step 7 holds it
+  against main's own code for every task form.
+- "Known misses: a piece inside a value longer than 80 characters, or
+  at its opening quote after a comma, an `=` or a backslash"
+  (CHANGELOG.md:84-88, ADR-038.md:588-594): K46's plant and step 7;
+  incomplete, an opening quote after a blank or a pipe is a miss too
+  (step 8, O3, O4; K56). canary.py:57-62 and the reason ("that no colon
+  stands before") cover it.
+- gates.py:1998-2004 ("read back"): "a key with its value stays a
+  canary, against a task that quotes the value, where a piece boundary
+  cuts it at the key's colon, at the value's opening quote, or inside a
+  value of at most 80 characters or an object value; a line of
+  out/decisions.jsonl for each alternative of each key the task asks,
+  its keys in any of three orders: no canary": held by the gate part's
+  K43 and K48 cases (quoted task), K36 and K40 (a bare task, so "a task
+  that quotes the value" holds for them by the unit sweep, not the
+  gate), K49 (a task that gives the object as JSON text) and `_answers`
+  (three orders, two separators). As said.
+- The reason of i40.canary-short-cost (K53): the numbers are pass 9's
+  (step 5 there); the code of in_short is unchanged; renders as meant
+  (step 14). i40.canary-forms renders as meant (step 14).
+- `144a658`'s message: Q, KEY_REST gone, the forms, the gate's 22 cases
+  and 23 mutations, `_answers` "written six ways", the gate read-2a's
+  planted case (its twin in test_harness.py was not changed and fails,
+  K58), the plants, K53's record, lesson 184: hold (steps 4, 5, 12,
+  14). "(46 and 11 lines on the gate kit; main 50 and 34)": 46 and
+  11 are light72's QA and light83's sorted rows; 34 is main's (light83);
+  50 is light72's "D" (`4a0b4e7`) and "Q", not main's (K56). "on the
+  gate kit the forms drop pieces of the store only, none of gold":
+  light88. "The review file holds passes 5 to 9": so.
+- The test module's docstring (test_canary_forms.py:40-49): "Their
+  plants fail on the code of the eighth pass": not so for K52's plants
+  and plant (b), which pass on `4a0b4e7` (step 5; K56).
+
+### The gate checks, rule R5, what passed, the claims
+
+(a) The gate read-3a, canary part: 22 cases, 23 mutations, each found,
+PASS (step 12). K48's case (a value of 64 characters written in 86, cut
+at the colon, a quoted task) and K49's (the object, the boundary at the
+closing quote of its first key, a JSON-text task) give 1 each; the
+mutation one_string always true gives K43's, K48's and K49's cases 0,
+and compared with the undone form kept gives K48's 0.
+
+(b) Read back's `_answers`: PASS on `144a658` (426 lines, no canary;
+the mutation "the allow list without its answer forms" found, a store
+statement piece), steps 10 and light88. Its lines write the value last,
+value first and sorted (K55).
+
+(c) The gate read-2a's changed case: `bare` (no reader records, no
+forms) finds the store piece; `own` (with the records) finds none,
+PASS (step 12). Since the reader's value is a catalog example, the
+forms alone drop the piece, so the case no longer shows that the
+reader's records drop it (light72: before the change the scan failed
+on exactly this case; K57). Its twin in the unit tests,
+test_harness.py's test_a_wrong_value_that_the_store_states_is_no_canary,
+was not changed and fails (step 15, K58).
+
+(d) Rule R5 (step 5). Each new plant fails on `4a0b4e7` or under the
+mutation of the part it holds: K48's (D, FIX-undone-kept), K49's and
+K50's (D, FIX-no-Q), K52's (FIX-no-Q), the forms and plant (a) (D and
+each form undone). Plant (b) holds that a copied line still hits and
+passes everywhere, as it should.
+
+(e) What passed. On `144a658`: 154 tests of the canary files and
+test_gates.py, the backlog test, ruff (step 4); the gate read-3a canary
+part and `_answers`, the gate read-2a canary scan (steps 10, 12). From
+light88 (the worktree, equal to `144a658` but a wrapped test line), not
+run here: the gate read-2a's kept dry run PASS; line 82 in full [0, 0,
+0, 0, 0, 0]; the gate kit's set 32438 against `4a0b4e7`'s 32489, added
+0, dropped 51, of gold 0 (32489 - 51 = 32438; my gate.canary_check
+gives 32438 too). Failed here: test_harness.py's
+test_a_wrong_value_that_the_store_states_is_no_canary (K58). `make
+test` and the clean-clone gates of `1080b4d` had not ended at 14:51
+UTC (step 16).
+
+### New findings
+
+#### K54 (not blocking): a short quoted value in a line that is no JSON, after a stray quote, is dropped by its core
+
+canary.py:384-419 (spans pairs quotes from the left; in_short marks only
+the strings spans finds) with compared (450-463); the words at
+canary.py:30-35 and BACKLOG.yaml:470 ("in any source ... at or inside a
+string of at most PIECE characters"). Case (step 8, O1): the Markdown
+line 'A 12" screen shows that <note of 116 characters>; the order is
+"ascending_dose_placebo_first"', the task '- order:
+ascending_dose_placebo_first, or descending_dose', the leak 'the order
+is "ascending_dose_placebo_first"': the last piece
+'nding_dose_placebo_first"' is not raw-only, its core
+'nding_dose_placebo_first' is held by the task, so it is dropped; main
+keeps it and finds the leak (7 of 80 offsets, n = 116 to 122, the cut
+inside the value, at its opening quote or at the blank before it). O5,
+a YAML flow line with a double quote inside a single-quoted note: 5
+offsets, either task. `4a0b4e7` has the same miss (13 of main's 20).
+Not blocking under rule 2 as pass 9 sorted K50: no protected source has
+the shape (step 9: 0 pieces on the gate kit's 132 sources with the
+store, 0 on the committed kits). Backlog: an open record under i40 (or
+a line of i40.canary-forms' misses): "in a line that is no JSON, a
+short quoted value after an unpaired quote is not read as a string, so
+a piece cut inside it or at its opening quote is compared by its core";
+or mark in in_short a cut whose piece ends at an unescaped quote that
+closes a quoted text of at most PIECE characters with no colon after
+(the detector of p10_shape.py), with plants of O1 and O5.
+
+#### K55 (not blocking): "its keys in the schema's order" is not the schema's order
+
+CHANGELOG.md:80, ADR-038.md:583, canary.py:50, BACKLOG.yaml:470,
+gate3a.py:999 and test_canary_forms.py:951 say the plant writes the
+keys "in the schema's order"; `_answers` (gate3a.py:1025-1033) and
+`_answer_lines` (RANDOMIZED, test_canary_forms.py:944) write id, unit,
+status, source, statement, citations, then the value. The
+decision-record schema's property order, its examples, and the line the
+task shows the reader (task.py:608-611) are id, unit, value, status,
+source, statement, citations, the citation as doc, anchor, quote. That
+order gives no hit on the gate kit (0 of 669 against main's 189, step
+10) or against all 63 keys (step 11), so the claim's substance holds,
+but no test holds it. Backlog: an open record under i40 (words and a
+plant): add the task's example order to `_answers` and `_answer_lines`,
+or say "the value last".
+
+#### K56 (not blocking): the words of the misses and of the evidence
+
+CHANGELOG.md:84-86 and ADR-038.md:589-590 list the misses at a long
+value's opening quote as "after a comma, an `=` or a backslash"; after a
+blank (prose without a colon) or after `| ` (a table row) the piece is
+compared by its core too (step 8, O3 n = 116, 117; O4 n = 141), which
+canary.py:57-59 and the reason cover by "that no colon stands before".
+`144a658`'s message gives main 50 for light72's plant, which is
+`4a0b4e7`'s count; the test module's docstring (test_canary_forms.py:
+46-49) says the ninth pass's plants fail on the code of the eighth
+pass, which K52's plants and plant (b) do not; canary.py:52-55 and the
+CHANGELOG say the object values were tested against tasks in
+Markdown, YAML or JSON, and the unit test uses Markdown and JSON (step
+7 holds YAML); test_canary_forms.py:27-28 keeps "wherever the boundary
+falls, whatever form the task gives" (seventh pass). Backlog: an open
+record under i40 for the words, or fixed with K55's.
+
+#### K57 (not blocking): the gate read-2a's planted case no longer shows that the reader's records drop a canary
+
+gate.py:562-581. The case takes the first store paragraph whose value
+differs from gold's and whose slot texts the task holds; that value,
+{"decimals": 0, "rule": "one_decimal_zero_blank"}, is a catalog example,
+so the answer forms drop the store piece without the reader's records.
+The check that the case exists now removes both, and "no canary" with
+the records holds for any own_records: a regression in which the
+reader's records allowed nothing would pass the gate (light72's QA
+failed this case before the change). tests/unit/test_harness.py:700-702
+hold own_records' output, not its effect on the canaries. 31 of the
+store's 99 values are not offered by the catalog (step 13). Backlog: an
+open record under i40: choose a paragraph whose value
+runs.answers_offered does not give (with slot texts the task holds), or
+add the case judged with the forms and without the records, which must
+find the piece.
+
+#### K58 (not blocking under rule 2; `make test` fails until it is fixed): the unit test of the reader's records fails on `144a658`
+
+tests/unit/test_harness.py:647-674 (`_store_value`,
+test_a_wrong_value_that_the_store_states_is_no_canary), a file the diff
+does not touch. It picks the store paragraph as gate.py does (on the
+test's kit the same item, tfl.percent.format with {"decimals": 0,
+"rule": "one_decimal_zero_blank"}) and asserts at line 671 that
+kit_canaries without the reader's records finds the line ("the case
+exists"). kit_canaries now adds the answer forms, which drop the store
+piece, so the assertion fails (step 15: "assert []"). It passes on
+`4a0b4e7` and on `144a658` with the forms emptied. `make test` runs it
+(Makefile:34-35, `pytest -m "not evidence"`; the test has no mark), so
+`make test` fails on `144a658` and on `1080b4d`, and so does every gate
+that runs `make test`. The gate's twin was patched (gate.py:575-578,
+K57); this test was not, and the track session's light runs (light72 to
+light88) ran test_canary_forms.py, test_canary_lines.py and
+test_gates.py, not test_harness.py. Not a leak main finds and
+`144a658` misses, nor a hit on a correct answer, so not blocking under
+rule 2; but no backlog item either: fix it before the gates, with K57's
+fix (a paragraph whose value runs.answers_offered does not give, in the
+test and the gate alike), or judge the test's "case exists" without the
+answer forms as gate.py:577 does; then run test_harness.py whole.
+
+### Verdict (pass 10)
+
+Q is built as the base session chose it: `compared` drops a candidate by
+a form other than itself only when its core is one string, every piece
+raw_only names is compared raw only and never undone, and the drops are
+a subset of `4a0b4e7`'s for any allow list (0 of 27,735 non-empty forms
+outside the rule, 0 drops beyond `4a0b4e7`'s in 6,000 random lines and
+in the sweep but where an answer form holds the piece). K48, K49 and K50
+are closed in the code: on a sweep of 207,760 cases a tree (values of 1
+to 81 characters, escapes, numbers, literals, objects and lists; JSON,
+the decoded JSON string, Markdown, YAML flow and block, a table row, R,
+a decisions line as gold writes it; seven task forms) every offset main
+finds and `144a658` misses is a named miss or a piece an answer form
+holds. The answer forms drop only substrings of a form, text a correct
+answer writes, and on the gate kit only pieces of the store. No correct
+answer tried gives a hit: 12,711 writings on the gate kit (the schema's
+own order, which the plant leaves out, included) and 11,040 against the
+forms of every key of the catalog, with and without the reader's
+records, where main gives hundreds. The plants are real (R5), the gate
+part has real cases for K48 and K49, and `_answers` passes. Rule 2 finds
+one more miss against main, K54 (a short quoted value after a stray
+quote in a line that is no JSON), of a shape no protected source holds,
+not blocking as K50 was. K54 to K57 are not blocking and go to
+standard/BACKLOG.yaml under i40. K58 is outside rule 2's two kinds and
+so not blocking, but test_harness.py's
+test_a_wrong_value_that_the_store_states_is_no_canary fails on
+`144a658`, so `make test` on `144a658` and `1080b4d` fails until it is
+fixed (with K57's fix, or as gate.py:577 judges the case). `make test`
+and the clean-clone gates of `1080b4d` had not ended at 14:51
+UTC.
+
+signed
