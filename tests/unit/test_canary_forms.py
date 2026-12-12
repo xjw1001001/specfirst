@@ -34,13 +34,20 @@ and on a mutation of the code of the sixth or of this change.
 Then the eighth pass (the base session, 2026-12-12, fix D): K43, a piece cut at a key's
 closing quote or colon is compared raw; K44, the limit of a short value is counted on the
 value decoded; K46, the limit pinned on both sides, and the known misses of a longer value;
-and the sweep of read-3a as a test: a leak of a key with its value found where the drawing
-without a core finds it. K43's, K44's and the sweep's plants fail on the code of the
-seventh pass; K46's fail on a mutation of the limit."""
+and the sweep of read-3a as a test. K43's, K44's and the sweep's plants fail on the code of
+the seventh pass; K46's fail on a mutation of the limit.
+
+Then the ninth pass: K48, a piece compared raw only has no form with its escapes undone, so
+a short value whose escapes write it past a piece stays a canary; K49, a key's value that is
+an object or a list is kept as a string value is; K52, plants of a blank before a key's colon
+and of a value alone in a list. The sweep compares with main's drawing (`_main_finds`), not
+with the drawing without a core, which keeps the form with escapes undone (K51). And the base
+session's addition (2026-12-12): what a correct answer writes of a value or its statement is
+no canary (`canary.answer_forms`), while a copied line of gold still is. Their plants fail
+on the code of the eighth pass."""
 
 import json
 import sys
-from unittest import mock
 
 import pytest
 
@@ -758,37 +765,275 @@ SWEEP_VALUES = {"23": "placebo_first_ascending", "28": "ascending_dose_placebo_f
                 "64 (86 written)": ACCENTED, "80": V80}
 SWEEP_TASKS = {"Markdown": "# Options\n\n- order: {v}, or descending_dose\n", **QUOTED,
                "JSON": "JSON"}
+OBJECT = {"decimals": 1, "rule": "one_decimal_zero_blank"}
+OBJECTS = {"an object": OBJECT, "a list of objects": [OBJECT, {"rule": "randomized"}]}
+SHAPES = {"ends its line": lambda value: value,
+          "second in a list": lambda value: ["descending_dose", value],
+          "alone in a list": lambda value: [value]}
+
+
+def _main_finds(line: str, allowed: list[str], atoms: list[str], leak: str) -> bool:
+    """Main's drawing (7d59929, before read-3a changed the canary): every raw piece of the
+    line, dropped when the allow list holds it raw or the atoms hold most of it; the leak,
+    read as a scan reads a file, gives a hit when it holds a piece kept."""
+    given = canary.squeeze("\n".join(allowed))
+    grams = {atom[at:at + canary.MIN] for atom in {canary.squeeze(a) for a in atoms}
+             for at in range(len(atom) - canary.MIN + 1)}
+    kept = [part for part in canary.pieces(line)
+            if part not in given and not canary.mostly_in(part, grams)]
+    return any(part in string for string in canary.strings_of(leak + "\n") for part in kept)
+
+
+def _lost(tmp_path, make_line, allowed: list[str], atoms: list[str], leak_of,
+          name: str = "layout.jsonl") -> list[int]:
+    """The offsets of 80 at which main's drawing finds the leak and this code does not."""
+    lost = []
+    for offset in range(canary.PIECE):
+        line = make_line(offset)
+        leak = leak_of(line)
+        path = tmp_path / name
+        path.write_text(line + "\n", encoding="utf-8")
+        canaries = canary.build([(f"kit:gold/spec/{name}", path)], allowed, atoms, [])
+        (tmp_path / "out").mkdir(exist_ok=True)
+        (tmp_path / "out" / "notes.txt").write_text(leak + "\n", encoding="utf-8")
+        found = bool(canary.scan_files(canaries, tmp_path, ["out/notes.txt"]))
+        if not found and _main_finds(line, allowed, atoms, leak):
+            lost.append(offset)
+    return lost
 
 
 @pytest.mark.parametrize("task_name", sorted(SWEEP_TASKS))
-@pytest.mark.parametrize("shape", ["ends its line", "second in a list"])
+@pytest.mark.parametrize("shape", sorted(SHAPES))
 @pytest.mark.parametrize("value_name", sorted(SWEEP_VALUES))
-def test_the_sweep_finds_a_leak_where_the_drawing_without_a_core_does(tmp_path, value_name,
-                                                                     shape, task_name):
-    """The sweep of read-3a, eighth pass: a line of gold `{"note": ..., "order": <value>}`
-    or with the value second in a list, its boundary at each of 80 offsets, a task that lists
-    the value bare or quoted in Markdown, YAML or JSON, and the leak `{"order": ...}` written
-    alone. At every offset the leak gives a hit exactly when it gives one to the drawing
-    without a core (the code before the fifth pass, a6f8f27; review pass 8 found main's hits
-    the same on such lines). At the seventh pass the quoted tasks and the values of 64 and 80
-    characters lost hits."""
+def test_the_sweep_finds_a_leak_where_main_does(tmp_path, value_name, shape, task_name):
+    """The sweep of read-3a, eighth and ninth passes: a line of gold `{"note": ..., "order":
+    <value>}`, the value alone or in a list, its boundary at each of 80 offsets, a task that
+    lists the value bare or quoted in Markdown, YAML or JSON, and the leak `{"order": ...}`
+    written alone with ASCII escapes. At every offset where main's drawing finds the leak,
+    this code finds it. At the seventh pass the quoted tasks and the values of 64 and 80
+    characters lost offsets (K43, K44); at the eighth the value of 64 written in 86 (K48)."""
     value = SWEEP_VALUES[value_name]
     template = SWEEP_TASKS[task_name]
     task = (json.dumps({"options": {"order": [value, "descending_dose"]}}) + "\n"
             if template == "JSON" else template.format(v=value))
     words = LONGER_NOTE + ", and more of it, to the end of the line"
     assert len(words) >= 100 + canary.PIECE
-    lost = []
+    order = SHAPES[shape](value)
+    forms = canary.answer_forms([value, "descending_dose"], [])
+    assert _lost(tmp_path, lambda n: json.dumps({"note": words[:100 + n], "order": order}),
+                 [task, *forms], [], lambda line: json.dumps({"order": order})) == []
+
+
+def test_a_blank_before_a_keys_colon_or_a_value_alone_in_a_list_loses_no_offset(tmp_path):
+    """K52, ninth pass: gold written with a blank before each colon, against a task that
+    quotes the value; a value alone in a list, against a task that writes the list. Main's
+    drawing finds the leak at no offset where this code does not."""
+    words = LONGER_NOTE + ", and more of it, to the end of the line"
+    value = SWEEP_VALUES["28"]
+    spaced = _lost(tmp_path, lambda n: json.dumps({"note": words[:100 + n], "order": value},
+                                                  separators=(", ", " : ")),
+                   [QUOTED["Markdown quoted"].format(v=value)], [],
+                   lambda line: json.dumps({"order": value}, separators=(", ", " : ")))
+    listed = _lost(tmp_path, lambda n: json.dumps({"note": words[:100 + n], "order": [value]}),
+                   [f'# Options\n\n- order: ["{value}"], or ["descending_dose"]\n'], [],
+                   lambda line: json.dumps({"order": [value]}))
+    assert (spaced, listed) == ([], [])
+
+
+@pytest.mark.parametrize("task_name", ["Markdown", "JSON"])
+@pytest.mark.parametrize("shape", sorted(SHAPES))
+@pytest.mark.parametrize("value_name", sorted(OBJECTS))
+def test_an_object_value_is_found_where_main_finds_it(tmp_path, value_name, shape, task_name):
+    """K49, ninth pass: a key's value that is an object or a list of objects, the boundary at
+    each of 80 offsets, a task that gives the value as JSON text in Markdown or in JSON. At
+    the eighth pass a piece cut at the key or inside the object was compared by its core,
+    which the task holds, so the leak lost about half of main's offsets."""
+    value = SHAPES[shape](OBJECTS[value_name])
+    task = (f"# Options\n\n- order: {json.dumps(OBJECTS[value_name])}, or descending_dose\n"
+            if task_name == "Markdown"
+            else json.dumps({"options": {"order": [OBJECTS[value_name], "descending_dose"]}}))
+    words = LONGER_NOTE + ", and more of it, to the end of the line"
+    forms = canary.answer_forms([OBJECTS[value_name], "descending_dose"], [])
+    assert _lost(tmp_path, lambda n: json.dumps({"note": words[:100 + n], "order": value}),
+                 [task, *forms], [], lambda line: json.dumps({"order": value})) == []
+
+
+@pytest.mark.parametrize("shape", ["ends its line", "alone in a list"])
+def test_an_object_value_is_found_against_the_readers_views_where_main_finds_it(tmp_path, shape):
+    """K49, ninth pass, with the allow list the harness builds: a gold record whose value is
+    an object, a task that gives it in prose only, and the forms of the record a reader that
+    reads gold right writes (`canary.reader_views`), which give the object as JSON text. A
+    line of gold with the object after a note; the leak, the line from its key on."""
+    record = {"id": "tfl.percent.format", "unit": "tfl-ae-summary", "value": OBJECT,
+              "status": "stated", "class": "document_rule",
+              "statement": ("The number of decimals of percentages in tfl-ae-summary is 1, and "
+                            "a count of zero is shown without a percentage.")}
+    task = ("# Task\n\nThe number of decimals of percentages in tfl-ae-summary is 1 or 0, "
+            "and a count of zero is shown without a percentage or with it.\n")
+    allowed = [task] + canary.reader_views([record], ("sap", "protocol"))
+    words = LONGER_NOTE + ", and more of it, to the end of the line"
+    value = SHAPES[shape](OBJECT)
+    assert _lost(tmp_path, lambda n: json.dumps({"note": words[:100 + n], "format": value}),
+                 allowed, [record["statement"]],
+                 lambda line: "{" + line[line.index('"format'):]) == []
+
+
+@pytest.mark.parametrize("task_name", sorted(QUOTED))
+@pytest.mark.parametrize("value_name", sorted(SWEEP_VALUES))
+def test_a_key_written_without_quotes_is_found_where_main_finds_it(tmp_path, value_name,
+                                                                   task_name):
+    """K50 (ninth pass): a line of a YAML flow mapping whose keys stand without quotes,
+    `- {note: "...", order: "<value>"}`, its boundary at each of 80 offsets, a task that
+    quotes the value after the key's name, and the leak `order: "<value>"}`. A piece cut at
+    or inside the key's name has a core that holds the value's opening quote, so it is
+    compared raw, as on main; at 4a0b4e7 its core dropped it."""
+    value = SWEEP_VALUES[value_name]
+    task = QUOTED[task_name].format(v=value)
+    words = LONGER_NOTE + ", and more of it, to the end of the line"
+    said = json.dumps(value)
+    assert _lost(tmp_path, lambda n: f"- {{note: {json.dumps(words[:100 + n])}, order: {said}}}",
+                 [task], [], lambda line: f"order: {said}}}", name="layout.yaml") == []
+
+
+POPULATION = {name: f"The analysis set of the adverse event summary table is the {name} set."
+              for name in ("randomized", "safety")}
+
+
+def test_the_answer_forms_are_what_a_line_of_decisions_holds_of_a_value_and_its_statement():
+    """The base session's addition (2026-12-12): for a value, `, "value": V}` and
+    `,"value":V}`, V in json.dumps' default and compact separators, its keys in order and
+    sorted; for a unit and a value, `, "unit": U, "value": V}`, as a line with sorted keys
+    ends; for a statement, the statement, and `"statement": S` after `{` or a comma and
+    before a comma or `}`, in the same separators; a form that starts at a comma also after
+    a string's closing quote, and one that ends at a comma also before a key's opening
+    quote."""
+    statement = POPULATION["randomized"]
+    values = {', "value": {"rule": "randomized", "days": 30}}',
+              ', "value": {"days": 30, "rule": "randomized"}}',
+              ',"value":{"rule":"randomized","days":30}}',
+              ',"value":{"days":30,"rule":"randomized"}}'}
+    assert canary.answer_forms([{"rule": "randomized", "days": 30}], []) == sorted(
+        values | {'"' + form for form in values})
+    tails = {', "unit": "tfl-ae-summary", "value": {"rule": "randomized"}}',
+             ',"unit":"tfl-ae-summary","value":{"rule":"randomized"}}'}
+    assert canary.answer_forms([], [], [("tfl-ae-summary", {"rule": "randomized"})]) == sorted(
+        tails | {'"' + form for form in tails})
+    said = json.dumps(statement)
+    pairs = [(comma, f'"statement"{colon}{said}') for comma, colon in ((", ", ": "), (",", ":"))]
+    assert canary.answer_forms([], [statement]) == sorted({statement} | {
+        f"{before}{body}{after}"
+        for comma, body in pairs
+        for before in ("{", comma, '"' + comma) for after in (comma, comma + '"', "}")})
+
+
+def test_the_answers_offered_come_from_the_catalog_for_every_alternative():
+    """The values and statements of the answer forms: every alternative of each entry asked,
+    from the catalog (with slots, one value per example), each statement as the catalog
+    renders it for the unit; no kit and no gold is read."""
+    catalog = catalogs.load(catalogs.default_dir(repo_root()))
+    values, statements, answered = runs.answers_offered(
+        catalog, (("tfl.population", "tfl-ae-summary"), ("tfl.population", "tfl-demographics")))
+    assert values == [{"rule": "safety"}, {"rule": "randomized"}, {"rule": "efficacy"}]
+    assert POPULATION["randomized"] in statements and POPULATION["safety"] in statements
+    assert answered == [(unit, value) for unit in ("tfl-ae-summary", "tfl-demographics")
+                        for value in values]
+    values, _, _ = runs.answers_offered(catalog, (("tfl.percent.format", "tfl-ae-summary"),))
+    assert {"rule": "one_decimal_zero_blank", "decimals": 0} in values
+
+
+RANDOMIZED = {"id": "tfl.population", "unit": "tfl-ae-summary", "status": "stated",
+              "source": "document_rule", "statement": POPULATION["randomized"],
+              "value": {"rule": "randomized"}}
+
+
+def _answer_lines(record: dict) -> list[str]:
+    """A correct answer's line of decisions.jsonl as json.dumps writes it: the keys in the
+    schema's order, the value first, or sorted, in the default or the compact separators."""
+    first = {"value": record["value"], **record}
+    return [json.dumps(written, sort_keys=keys_sorted, separators=separators)
+            for written, keys_sorted in ((record, False), (first, False), (record, True))
+            for separators in ((", ", ": "), (",", ":"))]
+
+
+def test_a_correct_answer_is_no_canary_at_any_offset(tmp_path):
+    """Plant (a) of the base session's addition, on a line of its own: a line of the store
+    as natural.py writes it (keys sorted, default separators: the attempts, the entry, the
+    statement, the unit and the value of an alternative), its boundary at each of 80
+    offsets. A correct answer for that alternative, written in any of six ways, gives no
+    hit against the answer forms of the entry's alternatives; without the forms of values,
+    of units with values, or of statements, some offset gives one."""
+    task = "# Task\n\nThe analysis set of each table is one of the sets the SAP defines.\n"
+    alternatives = ("safety", "randomized", "efficacy")
+    values = [{"rule": name} for name in alternatives]
+    statements = list(POPULATION.values())
+    answered = [("tfl-ae-summary", value) for value in values]
+    words = LONGER_NOTE + ", and more of it, to the end of the line"
+    path = tmp_path / "paragraphs.jsonl"
+    (tmp_path / "out").mkdir()
+
+    def offsets(allowed: list[str]) -> list[int]:
+        found = []
+        for offset in range(canary.PIECE):
+            stored = {"accepted": 1, "attempts": [{"text": words[:offset + 20]}],
+                      "entry": "tfl.population", "key": "a68915a47eb96064",
+                      "statement": POPULATION["randomized"], "unit": "tfl-ae-summary",
+                      "value": {"rule": "randomized"}}
+            path.write_text(json.dumps(stored, sort_keys=True) + "\n", encoding="utf-8")
+            canaries = canary.build([("store:paragraphs.jsonl", path)], allowed, [], [])
+            (tmp_path / "out" / "decisions.jsonl").write_text(
+                "\n".join(_answer_lines(RANDOMIZED)) + "\n", encoding="utf-8")
+            if canary.scan_files(canaries, tmp_path, ["out/decisions.jsonl"]):
+                found.append(offset)
+        return found
+
+    assert offsets([task, *canary.answer_forms(values, statements, answered)]) == []
+    assert offsets([task, *canary.answer_forms([], statements, answered)]) == []
+    assert offsets([task, *canary.answer_forms(values, statements, [])]) != []
+    assert offsets([task, *canary.answer_forms(values, [], answered)]) != []
+
+
+def test_a_copied_line_of_gold_still_hits_against_the_answer_forms(tmp_path):
+    """Plant (b) of the base session's addition: a line of gold as the generator writes it
+    (keys sorted, compact separators, the machine's fields), its boundary at each of 80
+    offsets, against the allow list a run builds (the task, the answer forms of the entry,
+    gold's reader views; gold's statement an atom). Copied, it gives a hit at every offset,
+    at some through a piece that holds the key's id; the correct answer gives none."""
+    task = "# Task\n\nThe analysis set of each table is one of the sets the SAP defines.\n"
+    forms = canary.answer_forms([{"rule": name} for name in ("safety", "randomized", "efficacy")],
+                                list(POPULATION.values()),
+                                [("tfl-ae-summary", {"rule": "randomized"})])
+    allowed = [task, *forms, *canary.reader_views([RANDOMIZED], ("protocol", "sap"))]
+    path = tmp_path / "decisions.jsonl"
+    (tmp_path / "out").mkdir()
+    with_id = 0
     for offset in range(canary.PIECE):
-        order = value if shape == "ends its line" else ["descending_dose", value]
-        line = json.dumps({"note": words[:100 + offset], "order": order})
-        leak = json.dumps({"order": order})
-        found = bool(_leak(tmp_path, line, task, leak))
-        with mock.patch.object(canary, "core", lambda text: text):
-            before = bool(_leak(tmp_path, line, task, leak))
-        if found != before:
-            lost.append((offset, found, before))
-    assert lost == []
+        gold = {**RANDOMIZED, "binds": ["tfl-ae-summary"], "citations": [
+            {"anchor": "2/p1", "doc": "sap", "quote": LONGER_NOTE[:offset + 20]}],
+            "identifiable": "separated", "scoring": "scored", "separation": "separated"}
+        line = json.dumps(gold, sort_keys=True, separators=(",", ":"))
+        path.write_text(line + "\n", encoding="utf-8")
+        canaries = canary.build([("kit:gold/decisions.jsonl", path)], allowed,
+                                [POPULATION["randomized"]], [])
+        (tmp_path / "out" / "copied.txt").write_text(line + "\n", encoding="utf-8")
+        copied = [h.canary.text for h in canary.scan_files(canaries, tmp_path, ["out/copied.txt"])]
+        assert copied, offset
+        with_id += any('"id":"tfl.population"' in text for text in copied)
+        (tmp_path / "out" / "copied.txt").write_text(
+            "\n".join(_answer_lines(RANDOMIZED)) + "\n", encoding="utf-8")
+        assert canary.scan_files(canaries, tmp_path, ["out/copied.txt"]) == [], offset
+    assert with_id
+
+
+def test_a_short_value_written_past_a_piece_stays_a_canary_cut_at_its_keys_colon(tmp_path):
+    """K48, ninth pass: a value of 64 characters, written in 86 with its escapes, cut at its
+    key's colon, against a task that quotes it. The piece is compared raw only; at the eighth
+    pass its form with the escapes undone was compared too, which the task holds, so the
+    piece was dropped and the leak, written with ASCII escapes as the line is, gave no hit."""
+    line = json.dumps({"note": LONGER_NOTE[:140], "order": ACCENTED})
+    piece = canary.pieces(line)[2]
+    assert piece.startswith(': "Rows sorted') and "\\u00e9" in piece
+    task = QUOTED["Markdown quoted"].format(v=ACCENTED)
+    assert piece in _leak(tmp_path, line, task, json.dumps({"order": ACCENTED}))
 
 
 def _unkept_run(tmp_path):

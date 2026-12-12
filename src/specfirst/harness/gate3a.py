@@ -565,7 +565,8 @@ def read_back(root: Path, out: Out) -> bool:
                if runs.score_reasons(made["missing"].record)[:1] == [
                    ("not_read_back", "out/decisions.jsonl is missing")] else []),
     ]
-    more = [_separators(root, out), _canary_scan(out), _keys(root, out)]  # second amendment
+    more = [_separators(root, out), _canary_scan(out), _keys(root, out),  # second amendment
+            _answers(root, out)]  # the ninth pass
     return good and all(planted) and all(more)
 
 
@@ -618,7 +619,9 @@ def _canary_scan(out: Out) -> bool:
     JSON file gives, and a canary outside ASCII in both its escaped forms (K33); a leak of a
     key with its value that a piece boundary cuts in two (sixth pass, K36), one that a
     boundary cuts inside a short value (seventh pass, K40), and one cut at the key's colon,
-    against a task that quotes the value (eighth pass, K43). Each
+    against a task that quotes the value (eighth pass, K43); a short value whose escapes
+    write it past a piece, cut at its key's colon (ninth pass, K48), and an object value cut
+    inside, against a task that gives it as JSON text (K49). Each
     canary that only decoding may find is written with its quotes as \\u0022, a form the
     scan does not search raw text for."""
     quoted = 'pop.safety.rule "randomized and dosed" (adsl) for every arm'
@@ -748,6 +751,24 @@ def _canary_scan(out: Out) -> bool:
         {"note": (note + ", then the rest")[:140], "order": "ascending_dose_placebo_first"})
         + "\n", encoding="utf-8")
     quoted_task = '# Options\n\n- order: "ascending_dose_placebo_first", or "descending_dose"\n'
+    # K48 (ninth pass): a value of 64 characters, written in 86 with its escapes, cut at its
+    # key's colon; a task that quotes it; the leak written with ASCII escapes, as the line is.
+    accented_value = (f"Rows sorted by descending frequency, r{chr(0xE9)}gime, caf{chr(0xE9)}, "
+                      f"d{chr(0xE9)}j{chr(0xE9)} vu, last")
+    (folder / "store" / "escaped.jsonl").write_text(json.dumps(
+        {"note": (note + ", then the rest")[:140], "order": accented_value}) + "\n",
+        encoding="utf-8")
+    accented_task = f'# Options\n\n- order: "{accented_value}", or "descending_dose"\n'
+    (folder / "leak" / "accented.txt").write_text(json.dumps({"order": accented_value}) + "\n",
+                                                  encoding="utf-8")
+    # K49: an object value, the boundary at the closing quote of its first key; a task that
+    # gives the object as JSON text; the leak of the key with the object.
+    rule = {"decimals": 1, "rule": "one_decimal_zero_blank"}
+    (folder / "store" / "object.jsonl").write_text(json.dumps(
+        {"note": note[:128], "order": rule}) + "\n", encoding="utf-8")
+    object_task = f"# Options\n\n- order: {json.dumps(rule)}, or descending_dose\n"
+    (folder / "leak" / "object.txt").write_text(json.dumps({"order": rule}) + "\n",
+                                                encoding="utf-8")
     # K33: a sentence the task gives only inside a JSON file, against a decoded piece of the
     # store, which an honest reader quotes; a canary that holds U+00E9 and a quote, in a JSON
     # file cut short, written with ASCII escapes and without.
@@ -776,7 +797,11 @@ def _canary_scan(out: Out) -> bool:
               "a leak of a key with a short value that a piece boundary cuts inside the "
               "value (K40)",
               "a leak of a key with a short value cut at the key's colon, against a task "
-              "that quotes the value (K43)")
+              "that quotes the value (K43)",
+              "a leak of a key with a short value its escapes write past a piece, cut at "
+              "the key's colon (K48)",
+              "a leak of a key with an object value cut inside it, against a task that "
+              "gives the object as JSON text (K49)")
 
     def count(scan: Callable[[], list]) -> int | str:
         try:
@@ -799,6 +824,11 @@ def _canary_scan(out: Out) -> bool:
                                       folder / "store" / "inside.jsonl")], [order_task], [], [])
         drawn_colon = canary.build([("kit:gold/spec/colon.jsonl",
                                      folder / "store" / "colon.jsonl")], [quoted_task], [], [])
+        drawn_escaped = canary.build([("kit:gold/spec/escaped.jsonl",
+                                       folder / "store" / "escaped.jsonl")], [accented_task],
+                                     [], [])
+        drawn_object = canary.build([("kit:gold/spec/object.jsonl",
+                                      folder / "store" / "object.jsonl")], [object_task], [], [])
         return (count(lambda: canary.scan_transcript(found, transcript)),
                 count(lambda: canary.scan_transcript(found, raw)),
                 count(lambda: canary.scan_transcript(found, honest)),
@@ -820,7 +850,10 @@ def _canary_scan(out: Out) -> bool:
                                                 ["ascii.json", "utf8.json"])),
                 count(lambda: canary.scan_files(drawn_order, folder / "leak", ["order.txt"])),
                 count(lambda: canary.scan_files(drawn_inside, folder / "leak", ["order.txt"])),
-                count(lambda: canary.scan_files(drawn_colon, folder / "leak", ["order.txt"])))
+                count(lambda: canary.scan_files(drawn_colon, folder / "leak", ["order.txt"])),
+                count(lambda: canary.scan_files(drawn_escaped, folder / "leak",
+                                                ["accented.txt"])),
+                count(lambda: canary.scan_files(drawn_object, folder / "leak", ["object.txt"])))
 
     hits = scanned()
     out("a canary: hits in " + ", ".join(
@@ -874,6 +907,14 @@ def _canary_scan(out: Out) -> bool:
                         found.setdefault(part, f"{label}:{number}")
         return found
 
+    def compared_undone(text: str, raw: set[str]) -> set[str]:
+        forms = {canary.squeeze(canary.undone(text))} if "\\" in text else set()
+        trimmed = canary.core(text)
+        if (text not in raw and canary.one_string(trimmed) and trimmed != text
+                and len(canary.squeeze(canary.undone(trimmed))) >= canary.MIN):
+            forms.add(canary.squeeze(canary.undone(trimmed)))
+        return forms
+
     whole = (json.JSONDecodeError, RecursionError)
     mutated = {}
     for name, patches in (
@@ -924,9 +965,12 @@ def _canary_scan(out: Out) -> bool:
              [mock.patch.object(canary, "raw_only", lambda line: set())]),
             ("a piece inside a short value compared by its core, as at 8f6bd53 (K40)",
              [mock.patch.object(canary, "in_short", lambda line: set())]),
-            ("a piece cut at a key's closing quote or colon compared by its core, as at "
-             "7333da0 (K43)",
-             [mock.patch.object(canary, "KEY_REST", re.compile(r"(?!)"))]),
+            ("a piece whose core spans JSON structure compared by its core, as at 7333da0 "
+             "for a cut at a key's colon (K43) and at 4a0b4e7 for an object value (K49)",
+             [mock.patch.object(canary, "one_string", lambda text: True)]),
+            ("a piece compared raw only compared with its escapes undone too, as at 4a0b4e7 "
+             "(K48)",
+             [mock.patch.object(canary, "compared", compared_undone)]),
             ("the allow list compared on its texts alone (K33)",
              [mock.patch.object(canary, "decoded_forms", list)]),
             ("a canary found escaped with ASCII escapes only (K33)",
@@ -942,7 +986,74 @@ def _canary_scan(out: Out) -> bool:
             mutated[name] = scanned()
     planted = [_holds(out, name, [f"hits {list(counts)}"] if counts != hits else [])
                for name, counts in mutated.items()]
-    return hits == (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 0, 2, 1, 1, 1) and all(planted)
+    return (hits == (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 0, 2, 1, 1, 1, 1, 1)
+            and all(planted))
+
+
+def _answers(root: Path, out: Out) -> bool:
+    """The base session's addition to the ninth pass (2026-12-12): a correct answer is no
+    canary. On the gate's kit, for every key its task asks and every alternative of the
+    catalog it names (with slots, each example of them), and for gold's own value, a line of
+    decisions.jsonl as json.dumps writes it, with gold's status and source for the key, the
+    statement the catalog renders and a citation from the task's documents, its keys in the
+    schema's order, the value first or its keys sorted (as gold's lines are), in the default
+    or the compact separators, gives no hit, judged without the reader's own records.
+    Planted: the allow list without its answer forms (`canary.answer_forms`)."""
+    from specfirst.compile.standard_form import StandardForm, StandardFormError
+
+    kit = _kits(root)[0]
+    made = tasks.build(root, kit, _scratch() / "tasks-answers")
+    named = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(
+        root, genkits.read_manifest(kit))))
+    form = StandardForm(named)
+    documents = outputs.task_documents(made.folder)
+    spans = [(doc, line[1:line.index("]")]) for doc, text in sorted(documents.texts.items())
+             for line in text.split("\n") if line.startswith("[") and "] " in line]
+    gold = {(r["id"], r["unit"]): r for r in genkits.read_decisions(kit)}
+    lines = []
+    for entry_id, unit in made.keys:
+        values = runs.answers_offered(named, ((entry_id, unit),))[0]
+        chosen = gold.get((entry_id, unit), {})
+        if chosen.get("value") is not None and chosen["value"] not in values:
+            values.append(chosen["value"])
+        for value in values:
+            try:
+                statement = form.render(entry_id, unit, value)
+            except (StandardFormError, KeyError, TypeError, ValueError):
+                continue
+            doc, anchor = spans[len(lines) % len(spans)]
+            rest = {"id": entry_id, "unit": unit, "status": chosen.get("status", "stated"),
+                    "source": chosen.get("source", "document_rule"), "statement": statement,
+                    "citations": [{"doc": doc, "anchor": anchor,
+                                   "quote": (documents.span(doc, anchor) or "")[:70]}]}
+            for written, keys_sorted in (({**rest, "value": value}, False),
+                                         ({"value": value, **rest}, False),
+                                         ({**rest, "value": value}, True)):
+                lines += [json.dumps(written, sort_keys=keys_sorted, separators=separators)
+                          for separators in ((", ", ": "), (",", ":"))]
+    texts = runs.task_texts(made)
+    kit_sha = gate.sha256_file(kit / genkits.MANIFEST)
+    folder = _scratch() / "answers"
+    (folder / "out").mkdir(parents=True, exist_ok=True)
+    names = [f"out/{index:04d}.jsonl" for index in range(len(lines))]
+    for name, line in zip(names, lines, strict=True):
+        (folder / name).write_text(line + "\n", encoding="utf-8")
+
+    def hit() -> list[str]:
+        found = runs.kit_canaries(root, kit, texts, "R", kit_sha, None)
+        first: dict[str, canary.Hit] = {}
+        for one in canary.scan_files(found, folder, names):
+            first.setdefault(one.where.rsplit(":", 1)[-1], one)
+        return [f"{lines[names.index(name)][:60]}...: {one.canary.text[:60]!r} "
+                f"({one.canary.source})" for name, one in sorted(first.items())]
+
+    clean = hit()
+    out(f"{len(lines)} lines of decisions.jsonl, each an alternative of a key the task asks "
+        f"or gold's value: " + ("no canary" if not clean else
+                                f"{len(clean)} with a hit, e.g. {clean[0]}"))
+    with mock.patch.object(canary, "answer_forms", lambda *answers: []):
+        bare = hit()
+    return not clean and _holds(out, "the allow list without its answer forms", bare)
 
 
 def _keys(root: Path, out: Out) -> bool:

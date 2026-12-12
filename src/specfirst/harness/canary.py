@@ -23,23 +23,43 @@ that material that a reader can only have from there:
   escapes undone (`undone`). A candidate is dropped too when the allow
   list holds its core: the candidate with the JSON syntax at its edges
   taken off (`core`: quotes and punctuation, never a key), its escapes
-  undone, of MIN characters at least. A piece is compared raw only, never
-  by its core (`raw_only`), in any source, when it starts at a quote and a
-  colon or at a colon before a string's opening quote (in JSON a key's
-  closing quote or its colon), or at a string's opening quote right after
-  a colon (a key's value), through blanks and the brackets that open a
-  list; or at or inside a string of at most PIECE characters, its escapes
-  undone, that no colon follows (in JSON a short value or an element of a
-  list, not a key). On the sweep of read-3a (tests/unit/
-  test_canary_forms.py: values of 23, 28, 64 and 80 characters at the end
-  of a line or second in a list, a task that gives the value bare or
-  quoted in Markdown, YAML or JSON, the boundary at each of 80 offsets) a
-  leak of a key with its value gives a hit where the drawing without a
-  core gives one. Known misses: a piece inside a value longer than PIECE
-  characters, and a piece at the opening quote of such a value after a
-  comma, are compared by their core, so such a value whose words the task
-  gives is found only through the piece that holds its key or starts at
-  its opening quote right after the key's colon;
+  undone, of MIN characters at least. Both hold only for a candidate whose
+  core is the text of one string: it holds no quote that no backslash
+  escapes (`compared`, `one_string`). A piece whose core holds such a
+  quote (in JSON a key with its value, or parts of two strings) is
+  compared raw only, as on main (K43, K48, K49), and so is a piece, in
+  any source, that starts at a string's opening quote right after a colon
+  (a key's value), through blanks and the brackets that open a list
+  (`after_key`, K36), or at or inside a string of at most PIECE
+  characters, its escapes undone, that no colon follows (in JSON a short
+  value or an element of a list, not a key; `in_short`, K39, K40, K44).
+  The allow list also holds, for each key the units of the kit ask and
+  each alternative of its entry in the catalog the kit names, what a line
+  of decisions.jsonl holds of that value written last, `, "value": V}`
+  and `,"value":V}`, and `, "unit": U, "value": V}` as a line with
+  sorted keys ends, and of its statement as the catalog renders it,
+  `"statement": S` between `{` or a comma and a comma or `}`, and S
+  alone; a form also after the closing quote of the string before it
+  and before the opening quote of the key after it (`answer_forms`,
+  `runs.answers_offered`; the base session,
+  2026-12-12): a text a correct answer writes is no canary. The forms are
+  compared raw like the rest of the allow list, so a piece that holds
+  more than one of them (an id, a citation, the machine's fields) stays a
+  canary. Tested on the gate's kit (gate read-3a, `_answers`): a line for
+  every alternative of every key the task asks, with gold's status and
+  source, its keys in the schema's order, the value first or its keys
+  sorted, gives no hit. Tested on the sweep
+  of read-3a (tests/unit/test_canary_forms.py: values of 23, 28, 64 and
+  80 characters and two object values, at the end of a line, second in a
+  list or alone in a list, a task that gives the value bare or quoted in
+  Markdown, YAML or JSON, the boundary at each of 80 offsets): the leak of
+  a key with its value gives a hit at every offset where main's drawing
+  gives one. Known misses: a piece inside a string longer than PIECE
+  characters, and a piece at the opening quote of such a string that no
+  colon stands before (after a comma, an `=` or a backslash), are
+  compared by their core, so such a value whose words the task gives is
+  found only through the piece that holds its key or starts at its
+  opening quote right after the key's colon;
 - the seed, whatever its length.
 
 A scan reads every line of a transcript (stream-json) and every text file of
@@ -59,12 +79,14 @@ which the allow list does not hold; the scan finds it where it reads such a
 text, for example a JSON note an honest reader writes, raw or decoded, a Write
 call's content in a transcript line, a citation's quote. A key with its value can say
 which of the alternatives a task lists gold chose, so no key is taken off, the
-pieces `raw_only` names are compared raw (K36, K40, K43), and JSON inside a
+pieces `raw_only` names and those whose core spans JSON structure are compared
+raw (K36, K40, K43, K49), and JSON inside a
 string is not decoded again, which would split a copied line of gold into key
 and value. Or a piece that starts inside an escape other than \\" keeps the
 escape's tail and stays a canary (K34). (i40.canary-forms; review of read-3a,
 fourth pass, K29, fifth pass, K31, sixth pass, K36, K37, seventh pass, K39 to
-K42, eighth pass, K43 to K47; the base session, 2026-12-12.) Lines are split at
+K42, eighth pass, K43 to K47, ninth pass, K48 to K53; the base session,
+2026-12-12.) Lines are split at
 line feeds only
 (`outputs.split_lines`), since JSON lets U+2028, U+2029 and U+0085 stand in
 a string, and the raw text of JSON hides a canary that holds a character
@@ -322,19 +344,18 @@ CLOSING = re.compile(r'"[\s,:}\]]*$')
 STRING_START = re.compile(r'[\s\[,]*"')
 # What follows a key: a colon.
 KEY_END = re.compile(r'\s*:')
-# A piece cut at a key's closing quote or at its colon, before its value's opening quote
-# (review of read-3a, eighth pass, K43).
-KEY_REST = re.compile(r'"?\s*:[\s\[]*"')
 # The rest of a JSON string after its opening quote, through its closing quote.
 STRING_REST = re.compile(r'(?:[^"\\\n]|\\.)*"')
 
 
 def raw_only(line: str) -> set[str]:
-    """The pieces of a line (`pieces`) that are compared with the allow list raw only, never
-    by their core: a piece cut at a key's closing quote, colon or value's opening quote
-    (`after_key`; review of read-3a, sixth pass, K36, eighth pass, K43), or at or inside a
-    string of at most PIECE characters decoded that is no key (`in_short`; seventh pass,
-    K39, K40, eighth pass, K44). The line is squeezed and cut as `pieces` cuts it."""
+    """The pieces of a line (`pieces`) that are compared with the allow list raw only, though
+    their core is the text of one string: a piece cut at a value's opening quote right after
+    a colon (`after_key`; review of read-3a, sixth pass, K36), or at or inside a string of at
+    most PIECE characters decoded that is no key (`in_short`; seventh pass, K39, K40, eighth
+    pass, K44). A piece cut at a key's closing quote or colon has a core that holds a quote,
+    so it is compared raw only too (`compared`; eighth pass, K43). The line is squeezed and
+    cut as `pieces` cuts it."""
     line = squeeze(line)
     if len(line) <= LONG:
         return set()
@@ -343,17 +364,12 @@ def raw_only(line: str) -> set[str]:
 
 
 def after_key(line: str) -> set[int]:
-    """The offsets at which `pieces` cuts a squeezed line at a quote and a colon or at a
-    colon before a string's opening quote, through blanks and the brackets that open a list
-    (in JSON a key's closing quote or its colon, K43), or before a string's opening quote
-    that follows a colon through the same (in JSON the opening quote of a key's value, the
-    key standing in the piece before; K36, with the brackets as the base session widened
-    it). In any source."""
+    """The offsets at which `pieces` cuts a squeezed line before a string's opening quote
+    that follows a colon, through blanks and the brackets that open a list: in JSON the
+    opening quote of a key's value, the key standing in the piece before (K36, with the
+    brackets as the base session widened it). In any source."""
     found = set()
     for at in range(PIECE, len(line), PIECE):
-        if KEY_REST.match(line, at, at + PIECE):
-            found.add(at)
-            continue
         start = STRING_START.match(line, at, at + PIECE)
         if not start:
             continue
@@ -407,8 +423,8 @@ def core(text: str) -> str:
     """A candidate with the JSON syntax at its edges taken off: at its start blanks, `{`,
     `[` and `,`, then an opening quote; at its end a quote no backslash escapes, and the
     punctuation after it. A key stays: a key with its value can say which of the
-    alternatives a task lists gold chose (rule (3) of the base session, 2026-12-12). A piece
-    `raw_only` names has no core (`build`)."""
+    alternatives a task lists gold chose (rule (3) of the base session, 2026-12-12). It is
+    compared only when it is the text of one string (`compared`)."""
     start = OPENING.match(text)
     if start:
         text = text[start.end():]
@@ -418,6 +434,66 @@ def core(text: str) -> str:
         if (len(head) - len(head.rstrip("\\"))) % 2 == 0:
             text = head
     return text
+
+
+# An escape of a JSON string and the character it escapes.
+ESCAPE_PAIR = re.compile(r"\\.")
+
+
+def one_string(text: str) -> bool:
+    """Whether a core is the text of one string: it holds no quote that no backslash
+    escapes (review of read-3a, ninth pass, K49). A core that holds one spans JSON
+    structure, a key and its value or parts of two strings."""
+    return '"' not in ESCAPE_PAIR.sub("", text)
+
+
+def compared(text: str, raw: set[str]) -> set[str]:
+    """The forms of a candidate, besides the candidate itself, that drop it when the allow
+    list holds them: none for a piece `raw_only` names (`raw`) or whose core is not
+    `one_string`, so those are compared raw only, as on main (review of read-3a, ninth pass,
+    K48, K49); else the candidate with its escapes undone when it holds a backslash, and
+    its core with its escapes undone, of MIN characters at least, when the core differs
+    (fifth pass, K31)."""
+    trimmed = core(text)
+    if text in raw or not one_string(trimmed):
+        return set()
+    forms = {squeeze(undone(text))} if "\\" in text else set()
+    if trimmed != text and len(squeeze(undone(trimmed))) >= MIN:
+        forms.add(squeeze(undone(trimmed)))
+    return forms
+
+
+def answer_forms(values: list[object], statements: list[str],
+                 answered: list[tuple[str, object]] = ()) -> list[str]:
+    """What a line of decisions.jsonl holds of a value written last, `, "value": V}` and
+    `,"value":V}`, V the value as JSON with its keys in their order and sorted; of a value
+    for a unit in a line with sorted keys, `, "unit": U, "value": V}` (`answered`: pairs of a
+    unit and a value); and of a statement, the statement itself and `"statement": S` after
+    `{` or a comma and before a comma or `}`; each in json.dumps' default separators and in
+    compact ones, a form that starts at a comma also after a string's closing quote, and one
+    that ends at a comma also before the next key's opening quote (the base session,
+    2026-12-12; review of read-3a, ninth pass). A text a
+    correct answer writes is no canary: these join the allow list for every alternative the
+    catalog offers for a key a task asks (`runs.kit_canaries`). Only these short texts, so a
+    piece of a line of gold that holds more (an id, a citation, the machine's fields) stays a
+    canary."""
+    forms = set(statements)
+    for comma, colon in ((", ", ": "), (",", ":")):
+        for value in values:
+            for keys_sorted in (False, True):
+                text = json.dumps(value, sort_keys=keys_sorted, separators=(comma, colon))
+                forms.add(f'{comma}"value"{colon}{text}}}')
+        for unit, value in answered:
+            for keys_sorted in (False, True):
+                text = json.dumps(value, sort_keys=keys_sorted, separators=(comma, colon))
+                forms.add(f'{comma}"unit"{colon}{json.dumps(unit)}{comma}"value"{colon}{text}}}')
+        for statement in statements:
+            said = f'"statement"{colon}{json.dumps(statement)}'
+            forms.update(before + said + after for before in ("{", comma)
+                         for after in (comma, "}"))
+    forms.update(['"' + form for form in forms if form.startswith(",")])
+    forms.update([form + '"' for form in forms if form.endswith(",") or form.endswith(", ")])
+    return sorted(forms)
 
 
 def decoded_forms(texts: list[str]) -> list[str]:
@@ -446,13 +522,11 @@ def build(sources: list[tuple[str, Path]], allowed: list[str], atoms: list[str],
     # A candidate that holds a JSON escape is dropped too when the allow list holds it with
     # its escapes undone (i40.canary-forms, as the base session narrowed it, 2026-12-12),
     # and any candidate when the allow list holds its core of MIN characters at least, its
-    # escapes undone (K31), but a piece that `raw_only` names (K36, K39, K40, K43, K44).
+    # escapes undone (K31), but a piece that `raw_only` names or whose core spans JSON
+    # structure, which is compared raw only (K36, K39, K40, K43, K44, K48, K49).
     plain: dict[str, set[str]] = {}
     for text in candidates:
-        forms = {squeeze(undone(text))} if "\\" in text else set()
-        trimmed = text if text in raw else core(text)
-        if trimmed != text and len(squeeze(undone(trimmed))) >= MIN:
-            forms.add(squeeze(undone(trimmed)))
+        forms = compared(text, raw)
         if forms:
             plain[text] = forms
     every = {form for forms in plain.values() for form in forms}

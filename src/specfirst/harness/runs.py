@@ -282,6 +282,12 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     allowed += [oracle.NO_ANSWER, oracle.UNKNOWN]
     gold = genkits.read_decisions(kit_dir)
     allowed += canary.reader_views(gold, tuple(tasks.DOCUMENTS))
+    # What a correct answer writes of a value: never a canary (the base session, 2026-12-12;
+    # review of read-3a, ninth pass).
+    manifest = genkits.read_manifest(kit_dir)
+    named = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
+    allowed += canary.answer_forms(*answers_offered(
+        named, tasks.keys_of(named, tuple(manifest.get("units") or ()))))
     if arm == "C":
         allowed += [(kit_dir / path).read_text(encoding="ascii") for path in sorted(reads)]
     atoms = [str(r.get("statement")) for r in gold if r.get("statement")] + answers
@@ -300,6 +306,41 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     if seed:
         always.append(("seed", seed))
     return canary.build(sources, allowed, atoms, always)
+
+
+def answers_offered(catalog, keys: tuple[tuple[str, str], ...]
+                    ) -> tuple[list[dict], list[str], list[tuple[str, dict]]]:
+    """Every value the catalog offers for the keys, its statement as the catalog renders it
+    for each unit, and each pair of a unit and a value (`canary.answer_forms`): for each
+    entry, each alternative as `{"rule": <its ID>}`, or, with slots, one value for each
+    example of its slots, as `answers.probes` makes them. From the catalog, never from gold
+    (the base session, 2026-12-12)."""
+    from specfirst.compile.standard_form import StandardForm, StandardFormError
+
+    form = StandardForm(catalog)
+    values: list[dict] = []
+    statements: set[str] = set()
+    answered: list[tuple[str, dict]] = []
+    for entry_id in dict.fromkeys(entry for entry, _ in keys):
+        offered = []
+        for alternative in catalog.entries[entry_id].alternatives:
+            slots = alternative.slots
+            if not slots:
+                offered.append({"rule": alternative.id})
+                continue
+            most = max(len(slot.examples) for slot in slots)
+            offered += [{"rule": alternative.id, **{
+                slot.name: slot.examples[min(index, len(slot.examples) - 1)]
+                for slot in slots}} for index in range(most)]
+        values += [value for value in offered if value not in values]
+        for unit in (unit for entry, unit in keys if entry == entry_id):
+            answered += [(unit, value) for value in offered if (unit, value) not in answered]
+            for value in offered:
+                try:
+                    statements.add(form.render(entry_id, unit, value))
+                except (StandardFormError, KeyError, TypeError, ValueError):
+                    continue
+    return values, sorted(statements), answered
 
 
 def design_features(manifest: dict) -> list[str]:
