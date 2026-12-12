@@ -10,7 +10,11 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
 
 ## Status
 
-- exam-1 and exam-2 are on track/exam with main merged up to 7d59929:
+- exam-1 and exam-2 are on main: b3e7a87 merges track/exam at 25b144c
+  into main 7d59929 (2026-12-12, the base session's slot for code merges);
+  CI of main green (ci, reader, pages). Every checkout runs `make
+  install` once for pyrage (the base session warns the sessions).
+- Before that, track/exam merged main up to 7d59929:
   25bcb8f merges a9f80b1 (catalog-4a, methods #32, ops' four slots,
   read-3a), c1216c9 merges 8f37da8 (docs only), the next merge c3ecbfc
   (read-1b, read-1c, ADR-033: conflicts in CLAUDE.md, docs/lessons.md and
@@ -61,13 +65,9 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   cited by an old number, fixed in texts; pass 8 (exam-1, on ee5b7da)
   signed. `make test` of 3fc0610: 3024 passed, 96 deselected; the
   clean-clone gates read-3a, exam-2 and exam-1 of 3fc0610 pass, each with
-  3024 passed. The base session holds code merges into main for exam
-  until this merge lands, the run on 3fc0610 fails, or 8 hours after its
-  message of 2026-12-12 (docs-only merges into main may still come; they
-  need only the light set here).
-- Next: "ready" to the base session (with the reminder that pyrage needs
-  `make install` in every checkout), then, as it said, fetch, merge to
-  main, push main and track/exam, CI.
+  3024 passed. The base session held code merges into main for exam
+  until this merge landed; "ready" went to it with these results.
+- Next: the follow-ups below, each on the base session's word.
 - Left for the next change of code: the docstring of `job.write_kits`
   ("`repo` the tag", review P12-N4).
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
@@ -84,7 +84,6 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   tests/unit/test_reviewlist.py -q`, recorded with their output in the
   report. A change of src/, tests/, standard/, env/, r/, kits/, scripts/,
   third_party/ or docs/rounds/ needs the full `make test`.
-- After the merge every checkout runs `make install` once (pyrage).
 
 ## Follow-ups
 
@@ -94,12 +93,20 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   `kit_sets="seeds"` in its own branch, with a test through the real
   `make` and the gate exam-2 on a clean clone of its final commit. Exam
   does not change job.py for it.
-- After exam's merge, read-1e's reviewer note P3-N2: the content check
-  accepts a line whose `seen` exceeds its `of`, and the round schema's
-  text still says "Null until that is on main". The schema text changes
-  only through an ADR: the proposed text goes to the base session first.
-- When gen-3b (ADR-049) and gen-rest (ADR-048) are on main, in the same
-  follow-up (agreed with the base session for the owner, 2026-12-09):
+- Now that exam is on main, read-1e's reviewer note P3-N2: the content
+  check accepts a line whose `seen` exceeds its `of`, and the round
+  schema's text still says "Null until that is on main". The schema text
+  changes only through an ADR: the proposed text goes to the base session
+  first.
+- Handed over (the base session, 2026-12-12): the items below go to the
+  sessions of gen-3b (gen-docs: the test-only refusal and the gate's
+  `sealed-1` kits, whose way past the refusal it proposes to exam first)
+  and gen-rest (the seed's scope), each sent its list with the places in
+  exam's code; exam answers their questions. The exam job's check of the
+  real held-out family's ciphertext is gen-3c's, with track exam (ADR-049
+  decision 4), when that family is written. As agreed with the base
+  session for the owner (2026-12-09), when gen-3b (ADR-049) and gen-rest
+  (ADR-048) are on main:
   - `exam kits` refuses a sealed set whose manifest says
     `documents.test_only`, before the paid round (a second guard to
     ADR-046 decision 10).
@@ -116,7 +123,8 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
     kits writable, or the gate needs a kit set gen-3b allows (review
     P11-F2).
 - The seen list: the base session marks the dev kits 5, 6, 7 and 15 of
-  ADR-016 seen with the owner after exam-1 is on main (`gen seen add`).
+  ADR-016 seen with the owner now that exam-1 is on main (`gen seen
+  add`).
 - Review pass 4's notes for the base session: P4-N2 (catalog@1 to @3's
   `55886b776397` is close to the pilot CSR's wording; adding the study is
   allowed by rule 3), P4-N3 (catalog track: `d467c9ed428c` of
