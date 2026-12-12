@@ -54,7 +54,8 @@ class Bench:
         return type("Shown", (), {"grids": made})()
 
 
-def _run(root, kit, monkeypatch, shows, by_output=None, reach_tables=None):
+def _run(root, kit, monkeypatch, shows, by_output=None, reach_tables=None,
+         variant_reads=None):
     catalog, house, design, records = kit
     Bench.shows = staticmethod(shows)
     monkeypatch.setattr(gold, "Workbench", Bench)
@@ -62,9 +63,10 @@ def _run(root, kit, monkeypatch, shows, by_output=None, reach_tables=None):
     if by_output is None:
         by_output = {name: {"Out_AESOCPT": ["adam:ADAE.AEDECOD"]}}
     log = [{"data": "twin", "parameters": {}}]
-    return verify.mutate_outputs(root, catalog, house, root, "twin", design, records,
-                                 by_output, OUTPUTS, log, root, reach_tables=reach_tables,
-                                 only={DECISION})
+    return verify.mutate_outputs(
+        root, catalog, house, root, "twin", design, records, by_output, OUTPUTS, log, root,
+        reach_tables=reach_tables, only={DECISION},
+        variant_reads=variant_reads or (lambda shown, key, output: False))
 
 
 def _honest(rule):
@@ -97,6 +99,34 @@ def test_an_output_that_does_not_read_the_decision_and_changes_is_a_defect(
 
     _, defects, _ = _run(root, kit, monkeypatch, shows)
     assert any("tfl-demographics does not read" in line for line in defects)
+
+
+def test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision(
+        root, kit, monkeypatch):
+    """The kit's own value sets nothing the output reads (bds.eot.record none, whose
+    template sets nothing), and the other value adds what the output shows (the record of
+    End of Treatment): the output reads the decision for that pair, through the build of
+    the other value (ADR-048, decision 3: `bds.eot.record` against none), and the pair is
+    claimed and separated, not a defect. Kit 10 of gen-2c, its fourth writing."""
+    def shows(rule):
+        made = _honest(rule)
+        made["Out_DM"] = _grid("48" if rule == "subjects" else "47")
+        return made
+
+    asked = []
+
+    def reads(shown, key, output):
+        asked.append((key, output))
+        return output == "Out_DM"
+
+    matrix, defects, unfit = _run(root, kit, monkeypatch, shows, variant_reads=reads)
+    assert (defects, unfit) == ([], [])
+    assert asked == [(DECISION, "Out_DM")]
+    item = matrix["decisions"][0]
+    assert item["identifiable"] == "separated"
+    assert item["outputs"] == ["tfl-ae-soc-pt", "tfl-demographics"]
+    demographics = item["pairs"][0]["outputs"]["tfl-demographics"]
+    assert demographics["read"] and demographics["claimed"] and demographics["separated"]
 
 
 def test_an_output_whose_condition_says_it_cannot_differ_and_differs_is_a_defect(
