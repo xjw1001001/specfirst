@@ -839,10 +839,10 @@ Each `cmp` exited 0: the kit's report is the same byte for byte as on
 `ba7fa23`. While these ran, the review's pass 2 and the fixes of its
 findings were written into the working tree, uncommitted (docs, and two
 reasons of standard/BACKLOG.yaml); the checks before a push and those
-that read the backlog ran again on the final tree (below). `make test` counts 18 tests more than on `d5973e9`, all from
-main's side: the branch's only commit after `d5973e9`, `71b7efa`,
-changes docs. The ASCII check and the check of study data count seven
-files more, main's.
+that read the backlog ran again on the final tree (below). `make test`
+counts 18 tests more than on `d5973e9`, all from main's side: the
+branch's only commit after `d5973e9`, `71b7efa`, changes docs. The
+ASCII check and the check of study data count seven files more, main's.
 
 The fixes of the review's pass 2 (section "Review") come after the
 merge, in the commit that adds this section: text in docs/ and in the
@@ -925,7 +925,6 @@ $ nice -n 10 pytest tests/unit/test_release.py tests/unit/test_sources.py tests/
 ...                                                                      [100%]
 147 passed in 258.82s (0:04:18)
 ```
-
 
 ## Planted defects (rule R5)
 
@@ -1149,6 +1148,9 @@ merge `b69b373` (section "The gate") are in `bac37b5`. Pass 2b signed
 commit after it: P2b-1, the reviewer of pass 1 read only the sponsor's
 ADSL in gold/reference/ (section "Review, pass 1"), and P2b-2, "In
 short" is a list of section "Verdict" (the table above). It also noted
-that the runs on `b69b373` had the fixes of pass 2 in the working tree,
-uncommitted; section "The merge `b69b373`" now says so, and shows the
-commands in the order they ran.
+that pass 2's text was in the working tree, uncommitted, during the runs
+on `b69b373`; with the fixes of pass 2, which were there too, section
+"The merge `b69b373`" now says so, and shows the commands in the order
+they ran. Pass 2c signed `22a216b` (the fixes of pass 2b and the merge
+`e8acfe3`, docs only) with two findings of text, none blocking: this
+sentence and the wrapping of a line, both fixed in the commit after it.

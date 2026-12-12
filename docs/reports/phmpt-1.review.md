@@ -831,3 +831,113 @@ are in the logs as the report shows them, and the deductions on 18
 tests, seven files and the kit's backlog check hold. P2-1 to P2-5 are
 fixed. P2b-1 and P2b-2 are one-line text fixes that can go in before
 the merge to main or with phmpt-2.
+
+## Pass 2c
+
+- Reviewer: the same independent agent as passes 1, 2 and 2b (not a new
+  context), reading the delta `bac37b5..22a216b`: `2abd454` (the fixes
+  of pass 2b), the merge `e8acfe3` of main `6a68fdf`, and `22a216b` (the
+  report and the state for that merge).
+- Date: 2026-12-12.
+- Commit read: `22a216b`; the checkout stood there, clean. Pass 2b's
+  section went into `2abd454` as written (165 lines added, none
+  removed).
+- Read: `git diff bac37b5 22a216b` (the report, the state, this file),
+  `git diff c1ee7b5 6a68fdf` (docs/state/sme-review.md), ADR-047's
+  SME-90, the report's SME-90 and F1 row, ADAE L171-L173 and L334-L337,
+  ADVS L190-L202 and L440-L441 and mad L143-L145 and L196-L200 from the
+  fetch cache by member path, and the two run logs behind the blocks
+  checked here (the chain on `b69b373`; the checks on `e8acfe3`), kept
+  outside the checkout.
+- Run: Windows git, read only; every read-only command of the report
+  again, by the script of pass 2b. No gate, `make`, pytest or `specfirst
+  reproduce`; no web request; the kit's gold/reference/ not opened;
+  nothing written outside this section.
+
+### 1. Pass 2b's findings
+
+- P2b-1: report L1090-L1092 now says the reviewer of pass 1 read "the
+  sponsor's ADSL there by script (its identifier scan), printing counts
+  only, and the programs and the other tables from the fetch cache", as
+  proposed. Fixed.
+- P2b-2: the P2 table's row P2-1 says 'section "Verdict" (its list "In
+  short")'. Fixed.
+- The block on `b69b373` now runs in the log's order (the checks before
+  a push, repo-1's and std-2c1's call, A5-adapted, the mask test): its
+  34 output lines occur in the chain's log in the same order. The new
+  sentence on the working tree (L839-L842) says what pass 2b's note
+  asked for.
+
+### 2. The merge `e8acfe3`
+
+- `git merge-tree --write-tree --name-only 2abd454 6a68fdf` exits 0,
+  names no conflicted file and prints
+  `d6af90bbb717c579c18f9b4dfb5a1f483f578b81`, which is also
+  `e8acfe3^{tree}`: git's own merge, parents `2abd454` and `6a68fdf`.
+- From the merge base `c1ee7b5`, main's side is `c2de71d` (merged into
+  main as `6a68fdf`) and changes docs/state/sme-review.md only. `git diff
+  --stat b69b373 e8acfe3 -- src tests` prints nothing.
+- `git rev-list --merges --first-parent 4bff4f2..22a216b` counts eight
+  merges, and the second parent of `e8acfe3` is `6a68fdf`, as the
+  report, "For the base session" and the state say.
+- The block of the checks before a push on `e8acfe3` is its log line
+  for line, but for the log's exit lines (all 0) and its line naming
+  the commit `e8acfe3`. That the report and the state were then changed
+  in the working tree, without these outputs, is the base session's word.
+
+### 3. SME-90 on main
+
+docs/state/sme-review.md (SME-90, L942-L969) on main now gives option
+B as the treatment of the dose MDOSREF names: in ADAE the dose AEREFID
+names, missing where it names none, and in ADVS the dose a record
+follows, missing before the first. That agrees with ADR-047's sentence
+and with what the F1 row says was done, and it is the report's SME-90
+word for word but for the note in parentheses (main's names the commit
+`d5973e9`). Its citations resolve: ADAE L171-L173 set
+MDOSREF from AEREFID and L336 calls `%trta`; ADVS L190-L202 set it by
+time and L441 calls `%trta`; mad L143 opens the macro and L196-L200
+looks up a column named MDOSREF (or ATPTREF). The Verdict, the F1 row,
+"For the base session", the P2 table and the state mark P2-6 as done
+by `c2de71d`, merged in as `e8acfe3`.
+
+### 4. Reruns and scans
+
+- All 27 read-only commands of the report print what it shows, among
+  them the history `4bff4f2..e8acfe3`, both new merge-tree lines, the
+  loop with `e8acfe3` (it prints nothing for it) and the `--stat` on
+  src and tests.
+- No non-ASCII byte and no CR in the report, the state, this file or
+  docs/state/sme-review.md at `22a216b`, and none in the five commit
+  messages. The only `@@` in the diffs is pass 2b's sentence on
+  markers. No home folder, Windows user path, personal name, e-mail
+  address (other than the generic co-author line of the messages) or the
+  folder of the run logs in the files, the diffs or the messages.
+
+### 5. Findings of pass 2c
+
+#### P2c-1. The Review section says pass 2b noted the fixes in the working tree (nit, not blocking)
+
+Evidence: report L1151-L1153: pass 2b "also noted that the runs on
+`b69b373` had the fixes of pass 2 in the working tree, uncommitted".
+Pass 2b noted pass 2's own section in this file; it did not know about
+the fixes. That the fixes were there too comes from the base session,
+and section "The merge `b69b373`" says it in its own words.
+Fix: "It also noted that pass 2's text was in the working tree,
+uncommitted, during the runs on `b69b373`; with the fixes of pass 2,
+which were there too, section "The merge `b69b373`" now says so".
+
+#### P2c-2. Two points of layout (nit, not blocking)
+
+Evidence: report L842 is one line of 121 characters in wrapped prose.
+L928-L929 are two empty lines before "## Planted defects".
+Fix: wrap L842; drop one empty line.
+
+### Verdict of pass 2c
+
+SIGNED at `22a216b`. No finding is blocking. Pass 2b's two findings are
+fixed, and the block on `b69b373` now follows the log's order. The
+merge `e8acfe3` is git's own and brings only docs/state/sme-review.md.
+Its src/ and tests/ are those of `b69b373`, and the checks before a push
+on it are as the report shows. SME-90's option B on main agrees with
+ADR-047, the report and the program lines. P2c-1 and P2c-2 are
+one-line text fixes.

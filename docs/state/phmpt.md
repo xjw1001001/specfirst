@@ -105,7 +105,9 @@ Done:
   docs/state/sme-review.md, corrected by the base session on main
   (`c2de71d`, merged in as `e8acfe3`, docs only). Pass 2b signed
   `bac37b5` (the merge and those fixes), two findings of text, none
-  blocking, fixed in `2abd454`.
+  blocking, fixed in `2abd454`. Pass 2c signed `22a216b` (those fixes
+  and the merge `e8acfe3`), two findings of text, none blocking, fixed
+  in the commit after it.
 
 Next: "ready" to the base session, which merges to main (nothing is
 merged to main by this track). phmpt-2: the six
