@@ -321,9 +321,10 @@ class Planter:
     # subjects (specfirst.gen.plant_demog).
     on_fresh: list[Callable[[list[Subject], Subject], None]] = field(default_factory=list)
     # The keys of the subjects that the lines planted so far name (`plant`): a recipe that
-    # changes subjects already there leaves them alone (`plant_demog.LATE`, `plant_vitals.
-    # LATE`), but for the base subjects whose ages pvalue_below_display_limit moved, whose
-    # line the part of the demographics table updates (`plant_demog._rounding_half`).
+    # changes subjects already there takes those no line names first, and of the others
+    # only those whose lines hold nothing it changes (`plant_demog._ages_kept`,
+    # `plant_vitals._values_kept`); the line of pvalue_below_display_limit takes the ages
+    # the part of the demographics table moves (`plant_demog._rounding_half`).
     taken: set[str] = field(default_factory=set)
     # The lines planted so far, in order (`plant`).
     results: list[Planted] = field(default_factory=list)
@@ -1176,9 +1177,11 @@ def all_recipes() -> dict[str, Callable[[Planter], Planted | None]]:
     families of M1 beyond it (specfirst.gen.plant_demog, plant_vitals: they add subjects
     outside the spared arm), the count probes of the slice, then the probes of the
     table of adverse events by organ class and term (plant_socpt: frequencies of terms,
-    after the counts that change events of the spared arm), last the parts that change
-    values of subjects already there and add none (`plant_demog.LATE`, `plant_vitals.LATE`:
-    a mean at a rounding half, which a subject added after it would move).
+    after the counts that change events of the spared arm), last the parts that put a
+    mean at a rounding half, which a subject added after it would move (`plant_demog.LATE`,
+    `plant_vitals.LATE`): they change values of subjects already there, and add subjects or
+    leave values out only where no column or cell has a size the half needs, kept only when
+    every line planted before is still found (`lines_hold`).
 
     A key "<probe>@<family>" is the part of a probe of the slice that a family of M1
     needs in its own table (the count probes: a percentage or a mean at a rounding half,
