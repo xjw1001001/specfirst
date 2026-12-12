@@ -26,6 +26,7 @@ from specfirst.compile.template import midpoint_windows
 from specfirst.gen import (
     decisions,
     kits,
+    plant_demog,
     plant_vitals,
     present,
     probes,
@@ -102,7 +103,9 @@ def test_every_kit_is_planted(planted):
 
 
 def _mine(log):
-    return {record["probe"]: record for record in log if record["probe"] in PROBES}
+    """The lines of the family's own probes; a part of a probe for another table (detail
+    `family`, `present.part_name`) is not one of them."""
+    return {record["probe"]: record for record in log if present.part_name(record) in PROBES}
 
 
 def _view(vector):
@@ -318,7 +321,8 @@ def _unreachable(entry_id, view):
 
 
 def test_every_probe_of_the_family_has_a_recipe_and_a_check(catalog, studies):
-    assert sorted(plant_vitals.RECIPES) == sorted(PROBES) == sorted(plant_vitals.FINDERS)
+    assert sorted(plant_vitals.RECIPES) == sorted(PROBES)
+    assert sorted(plant_vitals.FINDERS) == sorted({**plant_vitals.RECIPES, **plant_vitals.LATE})
     for design, _, _, _ in studies.values():
         listed = set(probes.needed(catalog, design, UNITS))
         assert set(PROBES) <= listed
@@ -589,17 +593,24 @@ def test_a_subject_who_stops_early_has_an_end_of_treatment_record_as_its_line_sa
 def test_one_value_has_one_decimal_more_than_its_test(studies):
     """The planted value is the only one of its parameter with more decimals than the test
     is collected with: under relative_to_data its rows have one decimal more than those of
-    every other visit, Baseline among them."""
+    every other visit, Baseline among them. The part for the demographics table takes
+    another test unless that table shows the weight alone (`plant_demog._more_decimals`);
+    then its subject's values up to the first dose have the decimals too."""
     for kit, (design, vector, log, tables) in studies.items():
         record = _mine(log)["data_decimals_differ_from_stated"]
         detail = record["detail"]
+        part = next(r for r in log if present.part_name(r) ==
+                    "data_decimals_differ_from_stated@tfl-demographics")
+        if part["detail"]["test"] == detail["test"]:
+            assert "HEIGHTBL" not in plant_demog.shown_rows(part["detail"]["decisions"]), kit
+        demog = set(part["subjects"]) if part["detail"]["test"] == detail["test"] else set()
         view = _view(vector)
         scope = view["tfl.vs.scope"]
         collected = {t["testCode"]: t["decimals"] for t in designs.vital_signs(design)}
         assert detail["test"] == scope["parameters"][0], kit
         assert detail["decimals"] == collected[detail["test"]] + 1, kit
         more = [(row["USUBJID"], row["VISIT"]) for row in tables["VS"]
-                if row["VSTESTCD"] == detail["test"]
+                if row["VSTESTCD"] == detail["test"] and row["USUBJID"] not in demog
                 and plant_vitals._places(row["VSSTRESC"]) > collected[detail["test"]]]
         assert more == [(record["subjects"][0], detail["visit"])], kit
         rule = view["tfl.decimals.rule"]
@@ -731,6 +742,64 @@ def test_a_probe_that_is_undone_in_the_data_is_missed(catalog, studies, probe, k
     assert present.find(record, broken, changed), f"the check still finds {probe}"
     _, _, missing = present.coverage(catalog, changed, log, broken, units=UNITS)
     assert any(line.startswith(f"probe {probe}:") for line in missing)
+
+
+def _baseline_visit_too(t, r, d):
+    """The subject of the role other_planned_visit has its value before the first dose at
+    the scheduled baseline visit again."""
+    subject = next(s for s, own in r["by_subject"].items()
+                   if own["role"] == "other_planned_visit")
+    for row in _rows(t, subject, r["detail"]["test"]):
+        if row["VISIT"] == r["by_subject"][subject]["visit"]:
+            row["VISIT"] = r["detail"]["scheduled_baseline_visit"]
+
+
+def _scheduled_on_treatment(t, r, d):
+    """The unscheduled values of the subject of the role unscheduled_on_treatment written at
+    the last treatment visit."""
+    subject = next(s for s, own in r["by_subject"].items()
+                   if own["role"] == "unscheduled_on_treatment")
+    last = plant_vitals._last_treatment(d)
+    for row in _rows(t, subject, r["detail"]["test"]):
+        if row["VISITDY"] is None:
+            row["VISIT"], row["VISITNUM"] = last["label"], float(last["visitNumber"])
+            row["VISITDY"] = last["plannedDay"]
+
+
+# The two roles of only_unscheduled_predose_value that UNDO does not break (finding J7 of the
+# first review of gen-1b).
+ROLES = {"other_planned_visit": _baseline_visit_too,
+         "unscheduled_on_treatment": _scheduled_on_treatment}
+
+
+@pytest.mark.parametrize("role", sorted(ROLES))
+def test_each_role_of_the_unscheduled_probe_is_missed_when_undone(studies, role):
+    for kit in DEFECTS:
+        design, _, log, tables = _kit(studies, kit)
+        record = _mine(log)["only_unscheduled_predose_value"]
+        broken = copy.deepcopy(tables)
+        ROLES[role](broken, record, design)
+        subject = next(s for s, own in record["by_subject"].items() if own["role"] == role)
+        problems = present.find(record, broken, design)
+        assert any(problem.startswith(subject) for problem in problems), (kit, role, problems)
+
+
+def test_a_value_after_the_end_outside_every_window_is_missed(studies):
+    """last_visit_after_treatment_end: the follow-up record moved to a day after every window
+    of the follow-up visit is no analysis visit (finding J6 of the first review of gen-1b)."""
+    for kit in DEFECTS:
+        design, _, log, tables = _kit(studies, kit)
+        record = _mine(log)["last_visit_after_treatment_end"]
+        subject, detail = record["subjects"][0], record["detail"]
+        assert present.find(record, tables, design) == []
+        latest = max(high or low for table in plant_vitals.windows(design).values()
+                     for low, high in table.values())
+        broken = copy.deepcopy(tables)
+        for row in _rows(broken, subject, detail["test"]):
+            if row["VISIT"] == detail["follow_up"]:
+                row["VSDTC"] = _on(broken, subject, latest + 30)
+        problems = present.find(record, broken, design)
+        assert any("outside the window" in problem for problem in problems), (kit, problems)
 
 
 def test_a_line_without_subjects_is_missed(studies):

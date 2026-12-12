@@ -6,6 +6,7 @@ gives each count with the command that printed it (rule R8). The points are SME-
 SME-99 of docs/state/sme-review.md (the block of track gen). This prints the counts:
 
     python -m specfirst.gen.smefacts [--gen-1b DIR] [FOLDER...]
+    python -m specfirst.gen.smefacts --pilot
 
 A FOLDER is a study (`specfirst gen study`) or a kit of the scope m1 (`specfirst gen kit`):
 both hold gold/design.yaml, gold/probes.jsonl and the visible and twin SDTM. `--gen-1b DIR`
@@ -37,6 +38,12 @@ Then, from the code alone:
 
 SME-93, the columns kept for conformance alone, has its own command on a built kit:
 `python -m specfirst.gen.conformance KIT [visible|twin]`.
+
+`--pilot` prints, for comparison, what the public CDISC pilot (the kit cdiscpilot01, its
+SDTM copied from the fetch cache into a temporary folder) does where SME-94 to SME-96 ask:
+its time points with their reference and elapsed time, its visits of a fractional number
+and their records of VS, whether its SV has SVUPDES, and its records of the body mass
+index (finding J9 of the first review of gen-1b).
 """
 
 from __future__ import annotations
@@ -216,6 +223,74 @@ def folder_lines(folder: Path) -> list[str]:
     return lines
 
 
+PILOT = "cdiscpilot01"
+
+
+def pilot_facts(tables: Tables) -> dict:
+    """SME-94 to SME-96 on a study of the form of the pilot (its VS and SV): the records of VS
+    by time point, name, position, reference and elapsed time; the visits of SV whose number
+    is fractional, those named UNSCHEDULED among them, and their records of VS; whether SV
+    has the column SVUPDES; the records of the body mass index."""
+    vs, sv = tables.get("VS", []), tables.get("SV", [])
+    points = Counter((int(float(row["VSTPTNUM"])), row.get("VSTPT"), row.get("VSPOS"),
+                      row.get("VSTPTREF") or "none", row.get("VSELTM") or "none")
+                     for row in vs if row.get("VSTPTNUM") is not None)
+    fractional = [row for row in sv if row.get("VISITNUM") is not None
+                  and float(row["VISITNUM"]) != int(float(row["VISITNUM"]))]
+    named = [row for row in fractional if str(row["VISIT"]).startswith("UNSCHEDULED")]
+    every, unplanned = {_key(row) for row in fractional}, {_key(row) for row in named}
+    at = [row for row in vs if row.get("VISITNUM") is not None and _key(row) in every]
+    return {"timed": dict(sorted(points.items())),
+            "fractional": len(fractional), "unscheduled": len(named),
+            "unscheduled_numbers": sorted({float(row["VISITNUM"]) for row in named}),
+            "planned_fractional": dict(sorted(Counter(
+                (float(row["VISITNUM"]), row["VISIT"]) for row in fractional
+                if not str(row["VISIT"]).startswith("UNSCHEDULED")).items())),
+            "vs_at_fractional": len(at),
+            "vs_at_unscheduled": sum(1 for row in at if _key(row) in unplanned),
+            "svupdes": any("SVUPDES" in row for row in sv),
+            "bmi_records": sum(1 for row in vs if row.get("VSTESTCD") == "BMI")}
+
+
+def pilot_lines(tables: Tables) -> list[str]:
+    facts = pilot_facts(tables)
+    timed = "; ".join(f"{number} {name} {position} VSTPTREF {ref} VSELTM {eltm}: {count}"
+                      for (number, name, position, ref, eltm), count in facts["timed"].items())
+    numbers = ", ".join(f"{n:g}" for n in facts["unscheduled_numbers"])
+    planned = "; ".join(f"{n:g} {name}: {count}"
+                        for (n, name), count in facts["planned_fractional"].items())
+    return [f"SME-94 {PILOT}: at a time point: {timed or 'none'}",
+            f"SME-95 {PILOT}: {facts['fractional']} visits of a fractional number, "
+            f"{facts['unscheduled']} named UNSCHEDULED and the number ({numbers or 'none'}); "
+            f"the others: {planned or 'none'}; VS records at them: "
+            f"{facts['vs_at_fractional']}, {facts['vs_at_unscheduled']} at an unscheduled "
+            f"visit; SV has SVUPDES: {'yes' if facts['svupdes'] else 'no'}",
+            f"SME-96 {PILOT}: {facts['bmi_records']} VS records of BMI"]
+
+
+def _pilot_tables() -> Tables:
+    """The pilot's VS and SV, copied from the fetch cache by pinned hash."""
+    import shutil
+    import tempfile
+
+    import pyarrow.parquet as pq
+
+    from specfirst import kit as kits
+    from specfirst.paths import repo_root
+
+    root = repo_root()
+    kit = kits.load_kit(root, PILOT)
+    work = Path(tempfile.mkdtemp(prefix="specfirst-smefacts-"))
+    try:
+        problems = kits.assemble(root, kit, work)
+        if problems:
+            raise RuntimeError("the pilot kit cannot be assembled: " + "; ".join(problems[:3]))
+        return {name.upper(): pq.read_table(work / kit.sdtm / f"{name}.parquet").to_pylist()
+                for name in ("vs", "sv")}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def code_lines() -> list[str]:
     lines = []
     found = premises()
@@ -231,6 +306,10 @@ def code_lines() -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if args == ["--pilot"]:
+        for line in pilot_lines(_pilot_tables()):
+            print(line)
+        return 0
     folders = []
     if args[:1] == ["--gen-1b"]:
         if len(args) < 2:

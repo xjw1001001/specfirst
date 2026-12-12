@@ -190,14 +190,27 @@ Totals over the ten seeds (visible; twin), summed from the 80 lines:
   2: 6; 15, one subject per dataset where a probe planted it (the twin in
   every seed, the visible data in 4 of 10). In another position than their
   time point's: 0; 0. The other tests (weight, height, temperature, BMI)
-  have no position.
+  have no position. The pilot (below) numbers its time points 815, 816
+  and 817 (the third "AFTER STANDING FOR 3 MINUTES", STANDING), with
+  VSTPTREF "PATIENT SUPINE" or "PATIENT STANDING" and VSELTM PT5M, PT1M or
+  PT3M; the generator numbers the two it writes 1 and 2 and writes neither
+  VSTPTREF nor VSELTM (both permissible in SDTMIG v3.4 VS). Whether a study
+  numbers its time points so, and whether it needs the reference and the
+  elapsed time, is the question of SME-94.
 - SME-95, unscheduled visits (VISITNUM the planned visit before it plus
   0.1, VISIT "UNSCHEDULED" and that number, SVUPDES "Unscheduled visit", no
   VISITDY; `plant_vitals._unscheduled`). Visits: 23; 36 (0 to 4 a dataset),
   numbers 1.1, 2.1, 3.1, 5.1, 7.1 and 13.1; named otherwise: 0; 0; VS
   records at them: 38; 58. Only probes write them
   (`only_unscheduled_predose_value`, `unscheduled_record_inside_window`,
-  `postbaseline_value_but_visit_missed`); the base process has none.
+  `postbaseline_value_but_visit_missed`); the base process has none. The
+  pilot (below) numbers an unscheduled visit as the planned visit before it
+  plus 0.1, 0.2 or 0.3 and names it "UNSCHEDULED" and that number (1.1 to
+  13.1, 21 numbers), as the generator does; it also gives fractional
+  numbers to visits it plans (3.5 AMBUL ECG PLACEMENT, 8.1 WEEK 10 (T) and
+  others, with a VISITDY), and its SV has no SVUPDES (SDTMIG v3.4 SV makes
+  it permissible: "Description of Unplanned Visit"). Of its 2070 VS records
+  at fractional visits, 10 are at an unscheduled visit (UNSCHEDULED 3.1).
 - SME-96, the body mass index (collected at screening in every m1 design,
   the weight over the square of the height of that visit at one decimal).
   Records: 1604; 2019, one per subject. Equal to the weight and height of
@@ -205,13 +218,33 @@ Totals over the ten seeds (visible; twin), summed from the 80 lines:
   `collected_bmi_differs_from_derived`, which plants the difference. No
   weight or height at the visit: 3; 6, each a subject of
   `baseline_value_of_other_test_only`. Values from 7.8 to 60.5 kg/m2
-  (below).
+  (below). The pilot collects no body mass index (0 VS records of BMI;
+  weight and height, the height at screening, and BMIBL derived in its
+  ADSL); CDISC CT has the test (VSTESTCD BMI, C16358, in the pinned package
+  sdtmct-2025-09-26), so a collected value follows SDTMIG v3.4. No public
+  source says how often a study collects it rather than derives it; that
+  is the question of SME-96, which the probe
+  `collected_bmi_differs_from_derived` needs answered either way.
 - SME-97, a categorical characteristic without a value (`plant_demog.
   _missing_value`: RACE null, an Expected variable of DM, rather than NOT
   REPORTED or UNKNOWN). Subjects without a race: 6; 13, every one planted
   by `missing_characteristic_value` (0 to 3 a dataset). ETHNIC NOT
   REPORTED: 6; 16, the value of the sparse row (`plant_demog._SPARSE_VALUES`),
   not a missing value. Without a sex: 0; 0.
+
+The pilot's facts come from the public CDISC pilot kit (`cdiscpilot01`,
+its SDTM from the fetch cache, read in place; a script of the session in
+its scratch folder, not committed):
+
+```text
+time points [((815.0, 'AFTER LYING DOWN FOR 5 MINUTES', 'SUPINE', 'PATIENT SUPINE'), 8208), ((817.0, 'AFTER STANDING FOR 3 MINUTES', 'STANDING', 'PATIENT STANDING'), 8207), ((816.0, 'AFTER STANDING FOR 1 MINUTE', 'STANDING', 'PATIENT STANDING'), 8204)]
+ELTM/RFTDTC [(('PT5M', False), 8208), (('PT3M', False), 8207), (('PT1M', False), 8204), (('', False), 5024)]
+SV unscheduled 863 of 3559
+their names [('AMBUL ECG PLACEMENT', 208), ('WEEK 10 (T)', 156), ('WEEK 14 (T)', 141), ('WEEK 18 (T)', 124), ('WEEK 22 (T)', 112), ('UNSCHEDULED 1.1', 52), ('UNSCHEDULED 1.2', 11), ('UNSCHEDULED 5.1', 10)]
+SV columns ['DOMAIN', 'STUDYID', 'SVENDTC', 'SVSTDTC', 'USUBJID', 'VISIT', 'VISITDY', 'VISITNUM']
+VS at unscheduled 2070 [('AMBUL ECG PLACEMENT', 2060), ('UNSCHEDULED 3.1', 10)]
+BMI in VS 0
+```
 
 The unit tests of `specfirst.gen.smefacts` hold each count on rows made by
 hand and plant what it counts (a record in another time point's position,
@@ -241,6 +274,55 @@ $ pytest -q tests/unit/test_gen_smefacts.py
   (`probes.NOT_PLANTABLE`, decision 4): both alternatives of
   `bds.timepoint.handling` refuse such data. It goes to base for the std
   track.
+- A logged probe can be found where its pair is not told apart by it in
+  the kit's table (finding J5 of the first review): `sparse_categorical_row`
+  planted on ETHNIC when the kit's rows leave ETHNIC out (the pair of
+  `tfl.pvalue.method` is then told apart by the p-values of the rows the
+  table shows, with or without the probe's subjects);
+  `term_order_differs_between_columns` logged `separable: False` with no
+  subjects when the sort column pools every treatment column (not met in
+  the ten twins; `soc_frequency_order_not_alphabetical` claims the same
+  pair); the structural probes (`output_shape`,
+  `end_of_treatment_visit_shown`, `pvalue_column_shown`), found on any
+  data, on which every pair of `tfl.pvalue.format` and the pair
+  (last_on_treatment_value, none) of `bds.eot.record` rest. The gate gen-1b
+  counts these as met; P4 of gen-2c checks each pair on the kit's own
+  tables. Likewise `category_with_zero_count@tfl-demographics` planted on
+  ETHNIC when the table shows neither ETHNIC nor unpooled races: the pair
+  of `tfl.percent.format` then rests on the zeros the base data give.
+- Finders weaker than the catalog text (finding J6): `_find_ages`,
+  `_find_races`, `_find_weight` and `_find_collected` do not check that the
+  subject stands in a column of the kit's analysis set (every one does in
+  the ten twins); `term_frequency_order_not_alphabetical` holds the order
+  in the highest dose's column, the sort column and the total, not in every
+  arm; `category_with_zero_count@tfl-ae-soc-pt` plants no arm whose size
+  makes the percentage a fraction (`varies: decimals`), nor does the part
+  for the demographics table; the planted body mass index of
+  `derived_bmi_with_more_decimals` is the largest when it is planted, and
+  a later recipe may add a larger one (39.4965 behind 40.2 in gen-1b-5),
+  so the finder holds its first dropped digit only (the docstring says
+  so). `_find_after_end` now checks the window of the follow-up visit
+  (below).
+- Gaps of R5 (finding J7): the checks of the whole table in
+  `_find_collected` and `_find_bmi_decimals` never decide on the ten twins
+  (the table differs with the planted subject removed) and no plant
+  covers them; `test_every_pair_a_probe_claims_shows_different_cells_by_hand`
+  passes for 7 of its 8 probes with the probe's subjects removed (the base
+  data separate those pairs), so the R5 of those recipes rests on the
+  finders' plants per subject. The two other roles of
+  `only_unscheduled_predose_value` and the m1 branch of
+  `gate.planted_probe_defects` now have plants (below).
+- `plant_vitals._delta` (finding J8) takes a fifth of the arm's size plus
+  40 so that the mean of a column moves by at least 0.2; nothing holds
+  that bound for the column the table shows (its analysis set and
+  grouping, with subjects planted later), and the finders check the
+  difference of the values, not the move of the mean. On the ten twins the
+  smallest ratio is 0.229 by arm and 0.234 by the table's column, none
+  below 0.2.
+- EPOCH on the first dose date is decided by date (finding J10;
+  `sdtm.epoch_of`, SE by date): untimed records of that date carry EPOCH
+  TREATMENT and VSLOBXFL Y, while in m1 the flag compares times. The slice
+  does the same; a point for the SME and std tracks, not a change here.
 
 ## Still to come
 

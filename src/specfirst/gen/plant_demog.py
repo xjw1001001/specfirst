@@ -50,6 +50,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
+from fractions import Fraction
 
 from specfirst.compile.template import cut_labels
 from specfirst.gen import decisions, exact, present, probes, reference, sdtm, subjects
@@ -91,8 +92,26 @@ _HELD_AGE = 1e-6
 # draws (ETHNIC) or draws least (RACE), and the value a later subject drawn with it gets.
 _SPARSE_GAP = 0.01
 _SPARSE_FLOOR = 0.005
+# The largest walk of the Fisher test of the row (exact.walk_size) the probe plants on: a
+# quarter of what fisher_p takes, as the subjects later recipes add make the walk larger
+# (kit 2 of the set gen-1b: 206 subjects, 1,630,479 partial tables; 235 subjects at the
+# end, 2,456,325, above exact.MAX_TABLES).
+_SPARSE_WALK = exact.MAX_TABLES // 4
 _SPARSE_VALUES = {"ETHNIC": "NOT REPORTED", "RACE": "NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER"}
 _SPARSE_OTHER = {"ETHNIC": "NOT HISPANIC OR LATINO", "RACE": "WHITE"}
+# The value of the part of category_with_zero_count for this table: a term of CDISC CT
+# (Ethnic Group C66790, Race C74457: UNKNOWN, C17998) that the base process never draws.
+_ZERO_VALUE = "UNKNOWN"
+# The last decimal of the weight of the part of data_decimals_differ_from_stated: not zero,
+# so that the value is written with all its decimals.
+_LAST_DECIMAL = 3
+# How far the part of statistic_at_rounding_half moves the age of one subject, in years.
+_AGE_STEP = 2
+# How many shifts of the sum of ages the part tries in a column (`_rounding_half`).
+_SHIFTS = 4
+# How the part gives a column a size a mean at a half needs (`_resize`), in this order.
+_LEVERS = ("withdrawn", "not_evaluable")
+_OTHER_ROUNDING = {"half_even": "half_away_from_zero", "half_away_from_zero": "half_even"}
 
 
 # ---- the table by hand ---------------------------------------------------------------------
@@ -804,7 +823,11 @@ def _bmi_decimals(p: probes.Planter) -> probes.Planted:
     another statistic) of the column differs by one and a half units of the last decimal
     shown. Weights stay below those of weight_at_screening_and_day_1, which so stays the
     heaviest subject (`_weight_cap`); a body mass index above 40 at a height of 140 cm or
-    more is one a study can record (per recommendation, pending SME review)."""
+    more is one a study can record (per recommendation, pending SME review).
+
+    The subject is the largest body mass index when it is planted; a subject a later recipe
+    adds may have a larger one (the planter does not keep it), and the check holds only the
+    first dropped digit of the planted value (finding J6 of the first review of gen-1b)."""
     probe = "derived_bmi_with_more_decimals"
     view = p.view(FAMILY)
     design = p.ctx.design
@@ -1004,8 +1027,9 @@ def _sparse_row(p: probes.Planter) -> probes.Planted:
     The row is ETHNIC when the table shows it, else RACEGR1 when the table shows the races
     unpooled (under fixed_groups every group is a large one), else ETHNIC, which the
     table then does not show (the detail says so); a row whose Fisher test is too large
-    for an exact sum is passed over. The age group and the sex are the rows of
-    pvalue_below_display_limit, whose p-values are below what three decimals show. The
+    for an exact sum, or near it (`_SPARSE_WALK`), is passed over. The age group and the
+    sex are the rows of pvalue_below_display_limit, whose p-values are below what three
+    decimals show. The
     category is a value the base process never draws, NOT REPORTED (ETHNIC; a term of
     CDISC CT), or the race it draws least, NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER
     (half a percent). Two to six subjects of it are added to one column other than the
@@ -1026,6 +1050,8 @@ def _sparse_row(p: probes.Planter) -> probes.Planted:
         planted = _SPARSE_VALUES[variable]
         for number in range(2, 7):
             table_of = _with_added(found, label, row, planted, number, view)
+            if exact.walk_size(table_of) > _SPARSE_WALK:
+                break
             try:
                 tests = (methods.chisq_p(table_of), exact.fisher_p(table_of))
             except exact.TableTooLarge:
@@ -1076,6 +1102,10 @@ def _find_sparse(record: dict, data: present.Data, design: dict) -> list[str]:
         chisq = pvalue(found, detail["row"], view, "anova_chisq")
         fisher = pvalue(found, detail["row"], view, "anova_fisher")
     except exact.TableTooLarge:
+        # Planted without p-values: every row's Fisher test was too large for an exact sum
+        # (`_sparse_row`); the line says so, and the subjects are all there is to find.
+        if not detail["separated"] and detail["p_values"]["anova_fisher"] is None:
+            return problems
         return [*problems, f"the Fisher test of {detail['row']} is too large for an exact sum"]
     if pvalue_text(chisq, view) == pvalue_text(fisher, view):
         problems.append(f"the chi-square and the Fisher p-value of {detail['row']} show the "
@@ -1374,6 +1404,482 @@ def _find_quantiles(record: dict, data: present.Data, design: dict) -> list[str]
     return problems
 
 
+# ---- the parts of decision 4 of ADR-048 ------------------------------------------------------
+#
+# The recipes that serve the adverse event summary serve every table, each for the table's own
+# analysis set, grouping, rounding rule and decimals. These are the parts of three probes for
+# the demographics table, logged as lines "<probe>@tfl-demographics" (`present.part_name`).
+
+
+def _more_decimals(p: probes.Planter) -> probes.Planted:
+    """The part of data_decimals_differ_from_stated for this table: a subject whose weight
+    at every visit up to the first dose (screening, the first dose date) is collected with
+    one decimal more than its test is, its last decimal not zero; its height when the table
+    shows the height and not the weight, or both and the weight is the parameter of the
+    probe's recipe for the vital signs table (`plant_vitals._more_decimals`), which so keeps
+    the only value of its parameter with more decimals; the detail says which. When the
+    table shows the weight alone and that recipe takes it as well (the third list of
+    decisions.DEMOG_ROWS), the Baseline row of the weight in the vital signs table has one
+    decimal more too.
+
+    tfl.decimals.rule relative_to_data takes the decimals of the data per row ("the values
+    summarized in the row"): the row of the baseline weight then has the test's decimals
+    and one more, more than any decimals a study may state show for its range
+    (`decisions.STATED_DECIMALS`), so the two alternatives print that row apart; every
+    table a study states shows AGE (whole years) as well, which no stated decimals give
+    the same as the row planted here. Its collected body mass index follows the weight.
+    Per recommendation, pending SME review: a weight read with one decimal more (another
+    scale at screening) is plausible data, as for the vital signs table
+    (`plant_vitals._more_decimals`)."""
+    probe = "data_decimals_differ_from_stated"
+    from specfirst.gen import plant_vitals
+
+    view = p.view(FAMILY)
+    design = p.ctx.design
+    rows = shown_rows(view)
+    # The test of the probe's own recipe for the vital signs table (its first parameter):
+    # left to it when the table shows the other row.
+    parameters, _ = plant_vitals._scope(p)
+    owned = next((code for code in parameters if code in _decimals(design)), None)
+    row = min(("WEIGHTBL", "HEIGHTBL"), key=lambda name: (name not in rows, name[:-2] == owned))
+    test = row[:-2]
+    collected = _decimals(design)[test]
+    decimals = collected + 1
+    rule = view.get("tfl.decimals.rule") or {}
+    stated = {name: rule[name] for name in decisions.STATED_DECIMALS} \
+        if rule.get("rule") == "stated_decimals" else \
+        {name: options[0] for name, options in decisions.STATED_DECIMALS.items()}
+    subject = p.fresh(f"{probe}-demog")
+    changed = [v for v in subject.vitals if v.code == test and subject.first_dose is not None
+               and v.date <= subject.first_dose]
+    if not changed:
+        raise RuntimeError(f"probe {probe}: the subject has no {test} up to the first dose")
+    for vital in changed:
+        vital.value = round(round(vital.value, collected) + _LAST_DECIMAL * 10.0 ** -decimals,
+                            decimals)
+        vital.decimals = decimals
+    _recompute_bmi(design, subject)
+    detail = {"family": FAMILY, "row": row, "test": test, "decimals": decimals,
+              "stated": stated, "beyond_stated": decimals > stated["range"],
+              "decisions": _decisions(view), **_note(view, row=row)}
+    return probes.Planted(probe, "planted", [subject.key], detail,
+                          {subject.key: {"test": test, "decimals": decimals}})
+
+
+def _find_more_decimals(record: dict, data: present.Data, design: dict) -> list[str]:
+    detail = record["detail"]
+    view = detail["decisions"]
+    test = detail["test"]
+
+    def check(subject: str) -> str | None:
+        first = data.first_dose(subject)
+        if first is None:
+            return "no first dose"
+        places = [_places(r["VSSTRESC"]) for r in data.vitals(subject, test)
+                  if (day := present._date(r["VSDTC"])) is not None and day <= first]
+        if not places or any(found != detail["decimals"] for found in places):
+            return f"the values of {test} up to the first dose have {places} decimals, not " \
+                f"{detail['decimals']}"
+        return None
+
+    problems = present._each(record, check)
+    if detail["shown"]:
+        rule = view["tfl.decimals.rule"]
+        other = {"rule": "relative_to_data"} if rule["rule"] == "stated_decimals" else \
+            {"rule": "stated_decimals", **detail["stated"]}
+        found = table(data.tables, view)
+        if not [key for key in differences(found, view, "tfl.decimals.rule", other)
+                if key[0] == detail["row"]]:
+            problems.append(f"the row {detail['row']} shows the same under both rules of "
+                            "tfl.decimals.rule")
+    return problems
+
+
+def _places(text: str | None) -> int:
+    """The decimals of a written number."""
+    if not text or "." not in text:
+        return 0
+    return len(text.split(".")[1])
+
+
+def _zero_count(p: probes.Planter) -> probes.Planted:
+    """The part of category_with_zero_count for this table: a subject whose ethnicity is
+    UNKNOWN (CDISC CT, Ethnic Group), a term the base process never draws, in one column
+    other than the spared arm's (the smallest, not that of the highest dose when there is
+    another), so that the row of ETHNIC shows a count of zero in every other treatment
+    column, with or without its percentage (tfl.percent.format). When the table shows the
+    races unpooled and not the ethnicity, its race is UNKNOWN (Race) instead, in the row
+    RACEGR1; else ETHNIC, which the table then does not show (the detail says so).
+
+    No later recipe gives a subject that value: the base process draws neither, and the
+    planter changes only the category of the sparse row (`_Hold.keep`). Planted before
+    sparse_categorical_row, which tunes its tests on the rows as they then stand. Per
+    recommendation, pending SME review: a subject who does not know an ethnicity or a race
+    is recorded as UNKNOWN, a term of the codelist; a race left null stays the missing value
+    of missing_characteristic_value."""
+    probe = "category_with_zero_count"
+    _, found, view, _ = _now(p)
+    rows = shown_rows(view)
+    races = "RACEGR1" in rows and view["demo.race.pooling"]["rule"] == "not_pooled"
+    row, variable = ("RACEGR1", "RACE") if "ETHNIC" not in rows and races else \
+        ("ETHNIC", "ETHNIC")
+    arm, label = _quiet_columns(p, found)[0]
+    subject = p.fresh(f"{probe}-demog", arm=arm)
+    setattr(subject, variable.lower(), _ZERO_VALUE)
+    detail = {"family": FAMILY, "row": row, "variable": variable, "category": _ZERO_VALUE,
+              "column": label, "decisions": _decisions(view), **_note(view, row=row)}
+    return probes.Planted(probe, "planted", [subject.key], detail,
+                          {subject.key: {"variable": variable, "value": _ZERO_VALUE}})
+
+
+def _find_zero_count(record: dict, data: present.Data, design: dict) -> list[str]:
+    detail = record["detail"]
+    view = detail["decisions"]
+
+    def check(subject: str) -> str | None:
+        row = data.dm.get(subject)
+        wanted = record["by_subject"][subject]
+        if row is None:
+            return "not in DM"
+        return None if row[wanted["variable"]] == wanted["value"] else \
+            f"{wanted['variable']} is {row[wanted['variable']]}, not {wanted['value']}"
+
+    problems = present._each(record, check)
+    found = table(data.tables, view)
+    by_column = [sum(1 for r in records if value(r, detail["row"], view) == detail["category"])
+                 for _, records in found.groups()]
+    if not any(by_column) or all(by_column):
+        problems.append(f"{detail['category']} of {detail['row']} is not in one treatment "
+                        f"column and absent from another: {by_column}")
+    elif detail["shown"]:
+        rule = view["tfl.percent.format"]
+        other = {**rule, "rule": "one_decimal_always" if rule["rule"] ==
+                 "one_decimal_zero_blank" else "one_decimal_zero_blank"}
+        if not [key for key in differences(found, view, "tfl.percent.format", other)
+                if key[:2] == (detail["row"], detail["category"])]:
+            problems.append(f"the count of zero of {detail['category']} shows the same under "
+                            "both rules of tfl.percent.format")
+    return problems
+
+
+def _rounding_half(p: probes.Planter) -> probes.Planted:
+    """The part of statistic_at_rounding_half for this table: the mean age of a column at a
+    rounding half, exact in binary, at the decimals of the mean (a mean of an integer
+    measurement, decision 4 of ADR-048), so that the two rounding rules print it apart.
+
+    Planted last (`LATE`): every subject is there, so the columns are final. A mean of
+    whole years lies at such a half at d decimals only when the number of ages is a
+    multiple of 2**(d+1) (`probes.at_half`); the count probes made the column of the spared
+    arm a multiple of 8, 16 or 32 in their own table, which is mostly the same column here.
+    Of the columns (the treatment columns and the total) whose number of ages allows it,
+    the one whose sum of ages lies nearest a half (then the next nearest, four sums a
+    column at most): subjects in it that no line names (`probes.Planter.taken`), then
+    those named only by lines that hold no age (`_ages_kept`: the probes of the other
+    tables, which hold events, values and dates), then those whose ages
+    pvalue_below_display_limit moved (that probe takes the column whose arm has the most
+    subjects, which may be the only one of a fitting size; its line then takes their new
+    ages and p-value), none added by a recipe of this table, take a year more or less in
+    turn, two at most each, inside their age group (demo.age.groups) and the planned ages,
+    until the sum lies there (a sum there already: one a year up, another a year down, so
+    that the line names the subjects that hold it). A choice that moves what the planter
+    keeps (the p-value of AGE, a column whose quartiles differ: `_Hold.ages_hold`) is
+    passed over.
+
+    When the table's analysis set is not the one the other tables count in, no column may
+    have a fitting size; then a column is given one (`_resize`): subjects who withdraw
+    before any visit after day 1 (in the safety and randomized sets, not the
+    efficacy-evaluable set, as dosed_without_postbaseline_value) are added to a column of
+    the safety or randomized set, or free subjects of a column of the efficacy-evaluable
+    set lose what makes them evaluable (their values of the rule's test after day 1, or
+    the rule's visit). A size is kept only when every line planted so far is still found
+    in the data (`probes.lines_hold`). Raises RuntimeError when no column allows it. Per
+    recommendation, pending SME review: an age a year or two from the drawn one is as
+    plausible as it, and so are such withdrawals and missing values."""
+    probe = "statistic_at_rounding_half"
+    why: dict[str, str] = {}
+    planted = _half_in_columns(p, why)
+    if planted is not None:
+        return planted
+    _, found, view, _ = _now(p)
+    before = set(probes.lines_hold(p))
+    for lever in _LEVERS:
+        for label, _ in found.columns:
+            for arm in _arms_of(p, found, label):
+                changed = _resize(p, lever, label, arm)
+                if changed is None:
+                    continue
+                keys, per_key, undo = changed
+                problems = sorted(set(probes.lines_hold(p)) - before)
+                planted = None if problems else _half_in_columns(p, why, only=label)
+                if planted is not None:
+                    planted.keys[:0] = [key for key in keys if key not in planted.keys]
+                    for key, own in per_key.items():
+                        planted.per_key.setdefault(key, {}).update(own)
+                    planted.detail["resized"] = {"lever": lever, "subjects": len(keys)}
+                    return planted
+                why[f"{label} ({lever})"] = problems[0] if problems else why.get(label, "")
+                undo()
+    ae = p.view("tfl-ae-summary")
+    sets = (f"{view['tfl.population']['rule']} set by "
+            f"{(view.get('pop.safety.grouping') or {}).get('rule')}; the summary of adverse "
+            f"events: {ae['tfl.population']['rule']} by "
+            f"{(ae.get('pop.safety.grouping') or {}).get('rule')}")
+    raise RuntimeError(f"probe {probe}: no column of the demographics table ({sets}) can carry "
+                       "a mean age at a rounding half: "
+                       + "; ".join(f"{label}: {text}" for label, text in why.items()))
+
+
+def _half_in_columns(p: probes.Planter, why: dict[str, str], only: str | None = None
+                     ) -> probes.Planted | None:
+    """`_rounding_half` on the columns as they are (`only`: one of them): the line, or None
+    with the reason of each column in `why`."""
+    probe = "statistic_at_rounding_half"
+    _, found, view, by_id = _now(p)
+    places = decimals_of(view, "mean", data_decimals(found, "AGE", view))
+    step = 2 ** (places + 1)
+    other = {"rule": _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]}
+    limits = p.ctx.design["studyDesign"]["population"]["plannedAge"]
+    low, high = int(limits["minValue"]), int(limits["maxValue"])
+    groups = view["demo.age.groups"]
+    held = p.__dict__.get("demog_hold")
+    pvalue = next((line for line in p.results if line.probe == "pvalue_below_display_limit"),
+                  None)
+    kept = _ages_kept(p, pvalue)
+    plans = []
+    for order, (label, records) in enumerate(found.columns):
+        if only is not None and label != only:
+            continue
+        ages = [r["AGE"] for r in records if r["AGE"] is not None]
+        why[label] = f"{len(ages)} ages, not a multiple of {step}"
+        if not ages or len(ages) % step:
+            continue
+        total = sum(ages)
+        # The shifts that put the sum at a half, the smallest first: up to the four nearest,
+        # as far as the ages can move (two years each).
+        shifts = sorted((delta for delta in range(-_AGE_STEP * len(ages),
+                                                  _AGE_STEP * len(ages) + 1)
+                         if probes.at_half(Fraction(total + delta, len(ages)), places)),
+                        key=lambda delta: (abs(delta), delta))[:_SHIFTS]
+        why[label] = f"{len(ages)} ages, no sum at a half"
+        if not shifts:
+            continue
+        # Subjects no line names first, then those named by lines that hold no age, then
+        # those whose ages the p-value probe moved (its line takes their new ages, below).
+        free = sorted((by_id[r["USUBJID"]] for r in records
+                       if r["AGE"] is not None and by_id[r["USUBJID"]].key not in kept
+                       and not _of_this_table(by_id[r["USUBJID"]])),
+                      key=lambda s: (s.key in p.taken, pvalue is not None
+                                     and s.key in pvalue.per_key, s.usubjid))
+        plans += [(abs(shift), order, label, shift, free, len(ages)) for shift in shifts]
+    for _, _, label, shift, free, size in sorted(plans, key=lambda plan: plan[:2]):
+        moved = _move_ages(free, shift, groups, low, high)
+        why[label] = f"{size} ages, {len(free)} free subjects cannot move the sum by {shift}"
+        if moved is None:
+            continue
+        _, after, _, _ = _now(p)
+        apart = ("AGE", "Mean (SD)", label) in differences(after, view, "tfl.rounding.rule",
+                                                           other)
+        why[label] = f"{size} ages, sum moved by {shift}: " + (
+            "the ages no longer keep what the planter keeps" if apart
+            else "the two rules print the mean alike")
+        if apart and (held is None or held.ages_hold(p.people)):
+            ages = [r["AGE"] for r in after.column(label) if r["AGE"] is not None]
+            if pvalue is not None:
+                for subject, _ in moved:
+                    if "age" in pvalue.per_key.get(subject.key, {}):
+                        pvalue.per_key[subject.key]["age"] = subject.age
+                pvalue.detail["age"]["p_value"] = methods.anova_oneway_p(
+                    [[r["AGE"] for r in rows if r["AGE"] is not None]
+                     for _, rows in after.groups()])
+            detail = {"family": FAMILY, "row": "AGE", "column": label, "n": size,
+                      "sum": sum(ages), "mean": str(Fraction(sum(ages), size)),
+                      "decimals": places, "decisions": _decisions(view), **_note(view)}
+            return probes.Planted(probe, "planted", [s.key for s, _ in moved], detail,
+                                  {s.key: {"age": s.age, "drawn": age} for s, age in moved})
+        for subject, age in moved:
+            subject.age = age
+    return None
+
+
+def _arms_of(p: probes.Planter, found: Table, label: str) -> list[str]:
+    """The arms whose subjects stand in a column: its own, or for the total every arm, the
+    arms other than the spared one first."""
+    own = [arm for arm, name in found.arms.items() if name == label]
+    return own or [*[arm for arm in p.others if arm in found.arms],
+                   *[arm for arm in found.arms if arm not in p.others]]
+
+
+def _resize(p: probes.Planter, lever: str, label: str, arm: str
+            ) -> tuple[list[str], dict[str, dict], Callable[[], None]] | None:
+    """Give a column of the demographics table a number of ages that a mean at a half needs
+    (`_rounding_half`), by `lever` through the subjects of `arm`: the keys of the subjects
+    it adds or changes, what each line says of them, and how to undo it; None when the
+    lever does not apply to the table's analysis set or cannot give the size.
+
+    "withdrawn": subjects of the arm who withdraw on day 3 to 5, before any visit after
+    day 1 (stage `p.fresh` with `stop_day`), in the safety and the randomized set and not
+    in the efficacy-evaluable set; for a table of the safety or the randomized set.
+    "not_evaluable": free subjects of the column (no line names them) lose their values of
+    the test of pop.efficacy.rule after day 1 (baseline_and_postbaseline) or the visit
+    the rule names (attended_visit); for a table of the efficacy-evaluable set."""
+    probe = "statistic_at_rounding_half"
+    _, found, view, by_id = _now(p)
+    places = decimals_of(view, "mean", data_decimals(found, "AGE", view))
+    step = 2 ** (places + 1)
+    size = sum(1 for r in found.column(label) if r["AGE"] is not None)
+    population = view["tfl.population"]["rule"]
+    if lever == "withdrawn":
+        count = -size % step
+        if population not in ("safety", "randomized") or not count:
+            return None
+        stop = p.rng.child(probe, "withdrawn").between(3, 5)
+        added = [p.fresh(f"{probe}-withdrawn", number, arm=arm, stop_day=stop,
+                         reason="WITHDRAWAL BY SUBJECT") for number in range(1, count + 1)]
+
+        def undo_added() -> None:
+            for subject in added:
+                p.people.remove(subject)
+
+        return ([s.key for s in added],
+                {s.key: {"added": "withdrawn", "stop_day": stop} for s in added}, undo_added)
+    rule = view.get("pop.efficacy.rule") or {}
+    count = size % step
+    if population != "efficacy" or not count or \
+            rule.get("rule") not in ("baseline_and_postbaseline", "attended_visit"):
+        return None
+    taken: list[tuple[Subject, list, list]] = []   # subject, its vitals and visits before
+    for r in sorted(found.column(label), key=lambda r: r["USUBJID"]):
+        subject = by_id[r["USUBJID"]]
+        if len(taken) == count:
+            break
+        if subject.probes or subject.key in p.taken or subject.planned_arm != arm and \
+                subject.actual_arm != arm or subject.first_dose is None:
+            continue
+        if rule["rule"] == "baseline_and_postbaseline":
+            gone = [v for v in subject.vitals
+                    if v.code == rule["test"] and v.date > subject.first_dose]
+            visits: list = []
+        else:
+            visits = [v for v in subject.visits if v.name == rule["visit"]]
+            gone = [v for v in subject.vitals if v.visit_name == rule["visit"]]
+        if not gone and not visits:
+            continue
+        taken.append((subject, subject.vitals, subject.visits))
+        subject.vitals = [v for v in subject.vitals if all(v is not g for g in gone)]
+        subject.visits = [v for v in subject.visits if all(v is not g for g in visits)]
+    said = {"left": "efficacy", **({"test": rule["test"]}
+                                   if rule["rule"] == "baseline_and_postbaseline"
+                                   else {"visit": rule["visit"]})}
+
+    def undo_taken() -> None:
+        for subject, vitals, visits in taken:
+            subject.vitals, subject.visits = vitals, visits
+
+    if len(taken) < count:
+        undo_taken()
+        return None
+    return [s.key for s, _, _ in taken], {s.key: dict(said) for s, _, _ in taken}, undo_taken
+
+
+def _part_name(line: probes.Planted) -> str:
+    family = line.detail.get("family")
+    return f"{line.probe}@{family}" if family else line.probe
+
+
+def _of_this_table(subject: Subject) -> bool:
+    """Whether a recipe of this table (a probe or a part) added the subject."""
+    names = {name.split("@")[0] for name in FINDERS}
+    return any(probe.removesuffix("-demog") in names for probe in subject.probes)
+
+
+def _ages_kept(p: probes.Planter, pvalue: probes.Planted | None) -> set[str]:
+    """The subjects whose ages a line planted so far holds: those a line of this table names
+    (but pvalue_below_display_limit, whose line `_rounding_half` updates), and those whose
+    own detail in any line names an age. The lines of the other tables hold events, values
+    of vital signs and dates, not ages."""
+    return {key for line in p.results if line is not pvalue for key in line.keys
+            if _part_name(line) in FINDERS or "age" in line.per_key.get(key, {})}
+
+
+def _move_ages(free: list[Subject], shift: int, groups: dict, low: int, high: int
+               ) -> list[tuple[Subject, int]] | None:
+    """Move the ages of the subjects by `shift` years in all, a year each in turn and
+    `_AGE_STEP` at most each, inside their age group and [low, high]: the subjects moved,
+    each with its former age, or None (nothing moved) when they cannot take it all. A shift
+    of zero moves two subjects, one a year up and one a year down, so that the line names
+    subjects whose ages hold the half."""
+    former = {subject.key: subject.age for subject in free}
+    moved: list[tuple[Subject, int]] = []
+
+    def fits(subject: Subject, age: int) -> bool:
+        return low <= age <= high and \
+            age_group(age, groups) == age_group(former[subject.key], groups)
+
+    def move(subject: Subject, sign: int) -> None:
+        if subject.age == former[subject.key]:
+            moved.append((subject, former[subject.key]))
+        subject.age += sign
+
+    if shift == 0:
+        up = next((s for s in free if fits(s, s.age + 1)), None)
+        down = next((s for s in free if s is not up and fits(s, s.age - 1)), None)
+        if up is None or down is None:
+            return None
+        move(up, 1)
+        move(down, -1)
+        return moved
+    sign = 1 if shift > 0 else -1
+    left = abs(shift)
+    for _ in range(_AGE_STEP):
+        for subject in free:
+            if left and fits(subject, subject.age + sign):
+                move(subject, sign)
+                left -= 1
+    if left:
+        for subject, age in moved:
+            subject.age = age
+        return None
+    return moved
+
+
+def _find_rounding_half(record: dict, data: present.Data, design: dict) -> list[str]:
+    detail = record["detail"]
+    view = detail["decisions"]
+
+    def check(subject: str) -> str | None:
+        row = data.dm.get(subject)
+        if row is None:
+            return "not in DM"
+        own = record["by_subject"][subject]
+        if "age" in own and row["AGE"] != own["age"]:
+            return f"AGE is {row['AGE']}, not {own['age']}"
+        first = data.first_dose(subject)
+        if own.get("added") == "withdrawn" and (first is None or any(
+                (d := present._date(r["VSDTC"])) and d > first for r in data.vitals(subject))):
+            return "a value of the vital signs after the first dose, or no first dose"
+        if own.get("left") == "efficacy" and "test" in own and any(
+                (d := present._date(r["VSDTC"])) and first and d > first
+                for r in data.vitals(subject, own["test"])):
+            return f"a value of {own['test']} after the first dose"
+        if own.get("left") == "efficacy" and "visit" in own and any(
+                r["VISIT"] == own["visit"] for r in data.rows("SV", subject)):
+            return f"a visit {own['visit']}"
+        return None
+
+    problems = present._each(record, check)
+    found = table(data.tables, view)
+    ages = [r["AGE"] for r in found.column(detail["column"]) if r["AGE"] is not None]
+    if not ages or not probes.at_half(Fraction(sum(ages), len(ages)), detail["decimals"]):
+        problems.append(f"the mean age of {detail['column']} ({sum(ages)} / {len(ages)}) is "
+                        f"not at a rounding half at {detail['decimals']} decimals")
+    other = {"rule": _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]}
+    if ("AGE", "Mean (SD)", detail["column"]) not in differences(found, view,
+                                                                 "tfl.rounding.rule", other):
+        problems.append(f"the mean age of {detail['column']} shows the same under both rules "
+                        "of tfl.rounding.rule")
+    return problems
+
+
 # ---- what the planter keeps ----------------------------------------------------------------
 
 
@@ -1424,6 +1930,21 @@ class _Hold:
             subject.age = self._age(columns, label, subject.age)
         if self.sex and subject.sex in ("F", "M"):
             subject.sex = self._sex(columns, label, subject.sex)
+
+    def ages_hold(self, people: list[Subject]) -> bool:
+        """Whether the ages of the study keep what the planter keeps of them: the p-value of
+        AGE below `_HELD_AGE`, a column whose quartiles differ by the two definitions."""
+        ages: dict[str, list[int]] = {name: [] for name in self.labels}
+        for person in people:
+            where = self.label_of(person)
+            if where in ages and person.age is not None:
+                ages[where].append(person.age)
+        if self.age_column:
+            found = methods.anova_oneway_p(list(ages.values()))
+            if found is None or found >= _HELD_AGE:
+                return False
+        return not self.quartiles or any(
+            any(_quartile_texts(values, *self.quartiles)) for values in ages.values())
 
     def _age(self, columns: dict[str, list[Subject]], label: str, drawn: int | None
              ) -> int | None:
@@ -1502,6 +2023,8 @@ RECIPES: dict[str, Callable[[probes.Planter], probes.Planted | None]] = {
     "weight_at_screening_and_day_1": _weight_two_records,
     "derived_bmi_with_more_decimals": _bmi_decimals,
     "collected_bmi_differs_from_derived": _collected_bmi,
+    "data_decimals_differ_from_stated@tfl-demographics": _more_decimals,
+    "category_with_zero_count@tfl-demographics": _zero_count,
     "sparse_categorical_row": _sparse_row,
     "pvalue_below_display_limit": _pvalue_limit,
     "group_size_separating_quantiles": _quantile_groups,
@@ -1516,6 +2039,13 @@ FINDERS: dict[str, Callable] = {
     "sparse_categorical_row": _find_sparse,
     "pvalue_below_display_limit": _find_pvalue,
     "group_size_separating_quantiles": _find_quantiles,
+    "data_decimals_differ_from_stated@tfl-demographics": _find_more_decimals,
+    "category_with_zero_count@tfl-demographics": _find_zero_count,
+    "statistic_at_rounding_half@tfl-demographics": _find_rounding_half,
+}
+# The parts planted after every recipe that adds subjects (`probes.all_recipes`).
+LATE: dict[str, Callable[[probes.Planter], probes.Planted | None]] = {
+    "statistic_at_rounding_half@tfl-demographics": _rounding_half,
 }
 # The probes whose property rests on whole columns: tuned on the data as they stand when
 # they run, and kept by the planter from then on (`_Hold`). Planted after every recipe that

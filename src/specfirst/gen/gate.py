@@ -833,7 +833,8 @@ def planted_probe_defects(out: Out, catalog: catalogs.Catalog, design: dict, log
                           units: tuple[str, ...] = probes.SLICE_UNITS) -> bool:
     """The coverage check must see a study with no decision to check, a probe that is not
     in the data, and a missing log line; for a study of the scope m1 also a probe of the
-    table by organ class and term whose events are taken away."""
+    table by organ class and term whose events are taken away, and a log without the parts
+    of the probes planted once per table (`probes.PER_TABLE`)."""
     pairs, _, _ = present.coverage(catalog, design, log, tables, units=())
     found = nothing_to_check(len(probes.slice_entries(catalog, design, ())), pairs)
     if not found:
@@ -891,6 +892,17 @@ def planted_probe_defects(out: Out, catalog: catalogs.Catalog, design: dict, log
         return False
     out(f"planted defect: the events of the term at the display threshold are removed: "
         f"{problems[0][:150]}")
+    # Without its parts for the other tables, a probe planted once per table serves only its
+    # own table: the pairs of tfl.rounding.rule of the demographics table lose their probe.
+    whole = [r for r in log if "@" not in present.part_name(r)]
+    _, _, problems = present.coverage(catalog, design, whole, tables, units=units)
+    lost = [problem for problem in problems
+            if problem.startswith("tfl.rounding.rule (tfl-demographics)")]
+    if not lost:
+        out("the check did not see a log without the parts of a probe for the other tables")
+        return False
+    out(f"planted defect: the parts of the probes for one table are left out of the log: "
+        f"{len(problems)} problems, for example: {lost[0][:150]}")
     return True
 
 
@@ -941,7 +953,7 @@ def probes_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SE
         problems += [f"visible data: {problem}" for problem in found]
         needed = [probe for probe in probes.needed(catalog, design, units)
                   if probe not in probes.NOT_PLANTABLE]
-        entries = probes.slice_entries(catalog, design, units)
+        entries = present.keys(catalog, design, units)
         problems += nothing_to_check(len(entries), pairs)
         out(probes_line(seed, len(entries), pairs, checked, len(needed),
                         [r for r in log if r["data"] == "twin"], visible, len(problems)))

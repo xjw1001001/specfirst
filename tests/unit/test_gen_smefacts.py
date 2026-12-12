@@ -140,3 +140,40 @@ def test_the_studies_of_the_gate_gen_1b_are_written_once(tmp_path: Path, monkeyp
     assert len(calls) == 1
     assert smefacts.main(["--gen-1b"]) == 2
     assert "--gen-1b needs a folder" in capsys.readouterr().out
+
+
+def _pilot_vs(subject, code, visit, point=None, name=None, position=None, ref=None, eltm=None):
+    return {"USUBJID": subject, "VSTESTCD": code, "VISITNUM": visit, "VSTPTNUM": point,
+            "VSTPT": name, "VSPOS": position, "VSTPTREF": ref, "VSELTM": eltm}
+
+
+def test_the_facts_of_a_study_of_the_pilot_form():
+    """`--pilot` (finding J9): time points with their reference, visits of a fractional
+    number, SVUPDES, records of BMI; each count moves with a planted row."""
+    sv = [{"USUBJID": "A", "VISITNUM": 3.0, "VISIT": "BASELINE"},
+          {"USUBJID": "A", "VISITNUM": 3.1, "VISIT": "UNSCHEDULED 3.1"},
+          {"USUBJID": "A", "VISITNUM": 3.5, "VISIT": "AMBUL ECG PLACEMENT"}]
+    vs = [_pilot_vs("A", "SYSBP", 3.0, 815, "AFTER LYING DOWN FOR 5 MINUTES", "SUPINE",
+                    "PATIENT SUPINE", "PT5M"),
+          _pilot_vs("A", "SYSBP", 3.1, 815, "AFTER LYING DOWN FOR 5 MINUTES", "SUPINE",
+                    "PATIENT SUPINE", "PT5M"),
+          _pilot_vs("A", "PULSE", 3.5, 816, "AFTER STANDING FOR 1 MINUTE", "STANDING",
+                    "PATIENT STANDING", "PT1M"),
+          _pilot_vs("A", "WEIGHT", 3.0)]
+    found = smefacts.pilot_facts({"VS": vs, "SV": sv})
+    assert found["timed"] == {
+        (815, "AFTER LYING DOWN FOR 5 MINUTES", "SUPINE", "PATIENT SUPINE", "PT5M"): 2,
+        (816, "AFTER STANDING FOR 1 MINUTE", "STANDING", "PATIENT STANDING", "PT1M"): 1}
+    assert (found["fractional"], found["unscheduled"]) == (2, 1)
+    assert found["unscheduled_numbers"] == [3.1]
+    assert found["planned_fractional"] == {(3.5, "AMBUL ECG PLACEMENT"): 1}
+    assert (found["vs_at_fractional"], found["vs_at_unscheduled"]) == (2, 1)
+    assert not found["svupdes"] and found["bmi_records"] == 0
+    planted = smefacts.pilot_facts({
+        "VS": [*vs, _pilot_vs("A", "BMI", 3.1)],
+        "SV": [*sv[:1], {**sv[1], "SVUPDES": "Unscheduled visit"}, sv[2]]})
+    assert planted["svupdes"] and planted["bmi_records"] == 1
+    assert planted["vs_at_unscheduled"] == 2
+    lines = smefacts.pilot_lines({"VS": vs, "SV": sv})
+    assert lines[0].startswith("SME-94 cdiscpilot01: at a time point: 815 AFTER LYING")
+    assert "SV has SVUPDES: no" in lines[1] and lines[2].endswith("0 VS records of BMI")

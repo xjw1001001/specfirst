@@ -320,6 +320,13 @@ class Planter:
     # a recipe whose property rests on whole columns keeps it while later recipes add
     # subjects (specfirst.gen.plant_demog).
     on_fresh: list[Callable[[list[Subject], Subject], None]] = field(default_factory=list)
+    # The keys of the subjects that the lines planted so far name (`plant`): a recipe that
+    # changes subjects already there leaves them alone (`plant_demog.LATE`, `plant_vitals.
+    # LATE`), but for the base subjects whose ages pvalue_below_display_limit moved, whose
+    # line the part of the demographics table updates (`plant_demog._rounding_half`).
+    taken: set[str] = field(default_factory=set)
+    # The lines planted so far, in order (`plant`).
+    results: list[Planted] = field(default_factory=list)
 
     def view(self, family: str) -> dict[str, dict]:
         """entry -> value as the table `family` reads the vector (`scopes.view`); the slice
@@ -935,6 +942,20 @@ def is_rounding_half(count: int, total: int, decimals: int = 1) -> bool:
         (scaled.numerator // scaled.denominator) % 2 == 0
 
 
+def at_half(value: Fraction, places: int) -> bool:
+    """Whether a value lies exactly halfway between two values at `places` decimals, exact in
+    binary floating point (its denominator a power of two, as `is_rounding_half` asks of a
+    percentage), so that half to even and half away from zero round it apart: the digit
+    before the half of its magnitude is even (2.25 at one decimal, not 2.75)."""
+    if value.denominator & (value.denominator - 1):
+        return False
+    twice = 2 * value * 10 ** places
+    if twice.denominator != 1 or twice.numerator % 2 == 0:
+        return False
+    scaled = abs(value) * 10 ** places
+    return (scaled.numerator // scaled.denominator) % 2 == 0
+
+
 def half_sizes(decimals: int) -> int:
     """The sizes of a group for which a count at a rounding half exists are the multiples
     of this number (`is_rounding_half`)."""
@@ -1140,6 +1161,14 @@ WITHOUT_DATA = ("structural", "design")
 # adverse event summary pin the column of the spared arm).
 _AFTER = ("last_exposure_record_spans_days", "category_with_zero_count",
           "statistic_at_rounding_half")
+# The probes planted once per table family (ADR-048, decision 4): the family whose table
+# the line of the probe itself serves; a part "<probe>@<family>" (`all_recipes`) serves
+# the table of its family. In a study of the scope m1 a pair of an entry that several
+# families read is met for one family only by a line for that family's table
+# (`specfirst.gen.present.coverage`); every other probe serves every table.
+PER_TABLE = {"statistic_at_rounding_half": "tfl-ae-summary",
+             "category_with_zero_count": "tfl-ae-summary",
+             "data_decimals_differ_from_stated": "tfl-vitals-by-visit"}
 
 
 def all_recipes() -> dict[str, Callable[[Planter], Planted | None]]:
@@ -1147,17 +1176,21 @@ def all_recipes() -> dict[str, Callable[[Planter], Planted | None]]:
     families of M1 beyond it (specfirst.gen.plant_demog, plant_vitals: they add subjects
     outside the spared arm), the count probes of the slice, then the probes of the
     table of adverse events by organ class and term (plant_socpt: frequencies of terms,
-    after the counts that change events of the spared arm).
+    after the counts that change events of the spared arm), last the parts that change
+    values of subjects already there and add none (`plant_demog.LATE`, `plant_vitals.LATE`:
+    a mean at a rounding half, which a subject added after it would move).
 
     A key "<probe>@<family>" is the part of a probe of the slice that a family of M1
-    needs in its own table (the count probes: a percentage at a rounding half, a count
-    of zero); it is planted where the probe is, at its place in this order, and logged
-    as a line of that probe with the family in its detail."""
+    needs in its own table (the count probes: a percentage or a mean at a rounding half,
+    a count of zero; the decimals of the data); it is planted where the probe is, at its
+    place in this order, and logged as a line of that probe with the family in its
+    detail."""
     from specfirst.gen import plant_demog, plant_socpt, plant_vitals
 
     first = {probe: recipe for probe, recipe in RECIPES.items() if probe not in _AFTER}
     return {**first, **plant_demog.RECIPES, **plant_vitals.RECIPES,
-            **{probe: RECIPES[probe] for probe in _AFTER}, **plant_socpt.RECIPES}
+            **{probe: RECIPES[probe] for probe in _AFTER}, **plant_socpt.RECIPES,
+            **plant_demog.LATE, **plant_vitals.LATE}
 
 
 # Probes that no study can carry, with the reason. The verifications of both alternatives of
@@ -1213,6 +1246,26 @@ def spared_arm(design: dict, picked: list[str]) -> str | None:
     return Parameters.of(design).spared_arm if "category_with_zero_count" in picked else None
 
 
+def lines_hold(p: Planter) -> list[str]:
+    """The problems of the lines planted so far, found again in the data as they stand
+    (`present.find`): a late part that adds subjects or takes values checks with it that no
+    line loses what it planted (`plant_demog._resize`, `plant_vitals._rounding_half`)."""
+    from specfirst.gen import present, sdtm
+
+    subjects.assign_identifiers(p.ctx.design, p.people)
+    tables = sdtm.build(p.ctx.design, p.people)
+    by_key = {subject.key: subject.usubjid for subject in p.people}
+    problems = []
+    for line in p.results:
+        record = {"probe": line.probe, "where": line.where,
+                  "subjects": sorted(by_key[key] for key in line.keys),
+                  "by_subject": {by_key[key]: own for key, own in sorted(line.per_key.items())},
+                  "detail": line.detail}
+        problems += [f"{present.part_name(record)}: {problem}"
+                     for problem in present.find(record, tables, p.ctx.design)]
+    return problems
+
+
 def plant(ctx: subjects.Context, catalog: catalogs.Catalog, people: list[Subject], rng: Stream,
           picked: list[str], values: dict[str, dict],
           vector: dict[tuple[str, str], dict] | None = None) -> list[Planted]:
@@ -1233,6 +1286,8 @@ def plant(ctx: subjects.Context, catalog: catalogs.Catalog, people: list[Subject
             result = recipe(planter)
             if result is not None:
                 planted.append(result)
+                planter.taken.update(result.keys)
+                planter.results.append(result)
     return planted
 
 
@@ -1271,14 +1326,35 @@ def claimed_pairs(catalog: catalogs.Catalog, design: dict, probe: str) -> dict[s
     return claims
 
 
+def _reach_rows(design: dict) -> dict[str, dict]:
+    """entry -> what the field `reaches` of a line of the log names for it (`log`)."""
+    from specfirst.gen import reaches, scopes
+
+    if designs.scope(design) == scopes.SLICE:
+        return REACHES
+
+    found: dict[str, dict] = {}
+    for family, table in reaches.REACHES_M1.items():
+        for entry_id, row in table.items():
+            found.setdefault(entry_id, {})[family] = row
+    return found
+
+
 def log(design: dict, catalog: catalogs.Catalog, which: str, planted: list[Planted],
         people: list[Subject], values: dict[str, dict],
         vector: dict[tuple[str, str], dict] | None = None) -> list[dict]:
     """The lines of probes.jsonl for one dataset. Subjects must carry their identifiers.
     `values` is the decision vector the probes were planted for (of a study of the scope
     m1: the view of the adverse event summary of its `vector`, gen-2c gives the conditions
-    of every family)."""
+    of every family).
+
+    `reaches` holds the rows of the conditions of the entries a line serves: of a slice
+    study the rows of `REACHES`, entry -> row; of a study of the scope m1 the rows of
+    `specfirst.gen.reaches.REACHES_M1`, entry -> family -> row, for every family whose
+    table has a row for the entry (decision 3 of ADR-048 corrects the note of
+    `pop.safety.rule` there; the slice keeps its own)."""
     by_key = {subject.key: subject.usubjid for subject in people}
+    rows = _reach_rows(design)
     parameters = Parameters.of_kit(design, values).as_record()
     order = list(catalog.probes)
     records = []
@@ -1298,8 +1374,8 @@ def log(design: dict, catalog: catalogs.Catalog, which: str, planted: list[Plant
             "separates": separates,
             "varies": dict(recipe.get("varies") or {}),
             "stresses": list(recipe.get("stresses") or []),
-            "reaches": {entry_id: REACHES[entry_id] for entry_id in dict.fromkeys(served)
-                        if entry_id in REACHES},
+            "reaches": {entry_id: rows[entry_id] for entry_id in dict.fromkeys(served)
+                        if entry_id in rows},
             "subjects": sorted(by_key[key] for key in item.keys),
             "by_subject": {by_key[key]: value for key, value in sorted(item.per_key.items())},
             "detail": item.detail,

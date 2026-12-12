@@ -42,13 +42,17 @@ at random besides.)
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import math
+from collections import Counter
 from collections.abc import Callable
+from fractions import Fraction
 
 from specfirst.compile.template import midpoint_windows
-from specfirst.gen import decisions, present, probes, sdtm
+from specfirst.gen import decisions, present, probes, reference, reference_vitals, sdtm, subjects
 from specfirst.gen import design as designs
+from specfirst.gen import reference_demog as demog
 from specfirst.gen.subjects import DAY, Date, Dose, Subject, Visit, Vital
 
 FAMILY = "tfl-vitals-by-visit"
@@ -63,6 +67,12 @@ STANDING_DROP = 6
 # The last decimal of the value of data_decimals_differ_from_stated, which has one decimal
 # more than its test: not zero, so that the value is written with all of them.
 LAST_DECIMAL = 3
+# The tests the demographics table reads (its baseline weight, height and body mass index):
+# the part of statistic_at_rounding_half leaves their values alone.
+DEMOGRAPHIC_TESTS = ("WEIGHT", "HEIGHT", "BMI")
+# How far that part moves one value, in units of its test.
+VALUE_STEP = 3
+_OTHER_ROUNDING = {"half_even": "half_away_from_zero", "half_away_from_zero": "half_even"}
 
 
 # -- what the table shows --------------------------------------------------------------
@@ -539,6 +549,318 @@ RECIPES: dict[str, Callable] = {
 }
 
 
+# -- the part of statistic_at_rounding_half (decision 4 of ADR-048) -----------------------
+
+
+def cells(tables: dict[str, list[dict]], view: dict[str, dict]
+          ) -> dict[tuple[str, str, str], list[tuple[str, Fraction, Fraction | None]]]:
+    """(parameter, analysis visit, column) -> (USUBJID, value, change from baseline) of the
+    analyzed values of the vital signs table under a view, as `reference_vitals.table`
+    forms them from the same functions, for every parameter of tfl.vs.scope."""
+    members, groups, _ = reference.columns(tables, view, [])
+    dm = {row["USUBJID"]: row for row in tables["DM"]}
+    rows: dict[tuple[str, str], list[dict]] = {}
+    for row in tables.get("VS", []):
+        rows.setdefault((row["USUBJID"], row["VSTESTCD"]), []).append(row)
+    found: dict[tuple[str, str, str], list[tuple[str, Fraction, Fraction | None]]] = {}
+    for person, group in members:
+        for parameter in view["tfl.vs.scope"]["parameters"]:
+            for visit, value, change in reference_vitals.analysis_records(
+                    person, dm[person.usubjid], rows.get((person.usubjid, parameter), []),
+                    view):
+                for label, pool in groups:
+                    if group in pool:
+                        found.setdefault((parameter, visit, label), []).append(
+                            (person.usubjid, value, change))
+    return found
+
+
+def _row_decimals(found: dict, parameter: str, visit: str, view: dict[str, dict]) -> int:
+    """The decimals of the mean in the row of a parameter and visit: of the data of the row,
+    its values and, side by side, its changes (`reference_vitals.table`)."""
+    side = view["tfl.vs.layout"]["rule"] == "side_by_side"
+    numbers = [number for (test, at, _), items in found.items() if (test, at) == (parameter, visit)
+               for _, value, change in items
+               for number in ([value, change] if side and change is not None else [value])]
+    return demog._decimals(view, reference_vitals._data([numbers]))["mean"]
+
+
+def _tables(p: probes.Planter) -> dict[str, list[dict]]:
+    subjects.assign_identifiers(p.ctx.design, p.people)
+    return sdtm.build(p.ctx.design, p.people, probes._REFERENCE_DOMAINS)
+
+
+def _rounding_half(p: probes.Planter) -> probes.Planted:
+    """The part of statistic_at_rounding_half for this table: the mean of a parameter of
+    whole units at an analysis visit after day 1, in one column, at a rounding half exact in
+    binary at the decimals of its row (a mean of an integer measurement, decision 4 of
+    ADR-048), so that the two rounding rules print it apart.
+
+    Planted last (`probes.all_recipes`): every subject is there, so the numbers of values
+    are final. A mean of whole numbers lies at such a half at d decimals only when the
+    number of values is a multiple of 2**(d+1) (`probes.at_half`). Of the cells of the
+    parameters of tfl.vs.scope (not weight, height or body mass index, which the
+    demographics table reads) whose number of values allows it, those the table shows
+    first (`_shown`), the one whose sum lies nearest a half: values of subjects whom no line
+    that holds values of the vital signs names (`_values_kept`), those no line names first
+    (`probes.Planter.taken`), one record of the parameter at that visit each, take a unit
+    more or less in turn, `VALUE_STEP` at most each, until the sum lies there (a sum there
+    already: one value a unit up, another a unit down, so that the line names the subjects
+    that hold it); the table is calculated again and must print the cell apart under the
+    other rule. When no cell has such a number of values, a cell is given one: the values
+    of a few such subjects at that visit are left out (a test not done at a visit the
+    subject attends), never the last value after day 1 of the test of
+    pop.efficacy.rule. A choice is kept only when every line planted so far is still found
+    in the data (`probes.lines_hold`). When the study does not plan the table, or its
+    lists leave a cell out, the cell is planted all the same (the detail says so).
+    Raises RuntimeError when no cell allows it. Per recommendation, pending SME review: a
+    pressure or a pulse a few units from the drawn one is as plausible as it, and so is a
+    test not done at one visit."""
+    probe = "statistic_at_rounding_half"
+    why: Counter = Counter()
+    before = set(probes.lines_hold(p))
+    planted = _half_in_cells(p, why, before)
+    if planted is not None:
+        return planted
+    for cell, count in _resizable(p):
+        dropped = _drop_values(p, cell, count)
+        if dropped is None:
+            continue
+        planted = _half_in_cells(p, why, before, only=cell)
+        if planted is not None:
+            planted.keys[:0] = [subject.key for subject, _, _ in dropped
+                                if subject.key not in planted.keys]
+            for subject, record, _ in dropped:
+                planted.per_key.setdefault(subject.key, {}).update(
+                    {"dropped": {"test": record.code, "visit": record.visit_name}})
+            planted.detail["resized"] = {"dropped": len(dropped)}
+            return planted
+        for subject, _, before in dropped:
+            subject.vitals = before
+    raise RuntimeError(f"probe {probe}: no cell of the vital signs table can carry a mean at "
+                       "a rounding half: " + "; ".join(f"{count} cells: {text}" for text, count
+                                                       in sorted(why.items())))
+
+
+def _values_kept(p: probes.Planter) -> set[str]:
+    """The subjects whose values of the vital signs a line planted so far holds: those a
+    line of this table names, and those of a line whose detail, or whose own detail of the
+    subject, names a test, tests, a value or vital signs (the probes of the slice on VS,
+    the parts of the demographics table on weight and height)."""
+    words = ("test", "tests", "value", "vitals")
+    kept = set()
+    for line in p.results:
+        family = line.detail.get("family")
+        name = f"{line.probe}@{family}" if family else line.probe
+        whole = name in FINDERS or any(word in line.detail for word in words)
+        kept |= {key for key in line.keys
+                 if whole or any(word in line.per_key.get(key, {}) for word in words)}
+    return kept
+
+
+def _candidates(p: probes.Planter, items: list, test: str, visit: str,
+                kept: set[str]) -> list[tuple[Subject, Vital]]:
+    """The records of a cell whose values the part may move or leave out: one record of
+    the parameter at that visit, of a subject whose values no line holds, those no line
+    names first."""
+    by_id = {subject.usubjid: subject for subject in p.people}
+    found = []
+    for usubjid, value, _ in sorted(items, key=lambda item: item[0]):
+        subject = by_id[usubjid]
+        if subject.key in kept:
+            continue
+        own = [v for v in subject.vitals if v.code == test and v.visit_name == visit]
+        if len(own) == 1 and own[0].value == float(value):
+            found.append((subject, own[0]))
+    return sorted(found, key=lambda pair: (pair[0].key in p.taken, pair[0].usubjid))
+
+
+def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
+                   only: tuple[str, str, str] | None = None) -> probes.Planted | None:
+    """`_rounding_half` on the cells as they are (`only`: one of them): the line, or None
+    with the reasons counted in `why`."""
+    probe = "statistic_at_rounding_half"
+    design = p.ctx.design
+    view = _view(p)
+    whole = {t["testCode"] for t in designs.vital_signs(design) if t["decimals"] == 0} \
+        - set(DEMOGRAPHIC_TESTS)
+    later = [e["label"] for e in decisions.post_baseline_encounters(design)]
+    other = {**view, "tfl.rounding.rule": {
+        "rule": _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]}}
+    found = cells(_tables(p), view)
+    kept = _values_kept(p)
+    plans = []
+    for order, ((test, visit, label), items) in enumerate(sorted(found.items())):
+        if test not in whole or visit not in later or \
+                only is not None and (test, visit, label) != only:
+            continue
+        places = _row_decimals(found, test, visit, view)
+        if len(items) % 2 ** (places + 1):
+            why[f"values not a multiple of {2 ** (places + 1)}"] += 1
+            continue
+        total = sum(value for _, value, _ in items)
+        shift = min((delta for delta in range(-len(items), len(items) + 1)
+                     if probes.at_half((total + delta) / len(items), places)),
+                    key=lambda delta: (abs(delta), delta), default=None)
+        if shift is None:
+            why["no sum at a half"] += 1
+            continue
+        records = _candidates(p, items, test, visit, kept)
+        hidden = not _shown(p, test, visit)["shown"]
+        plans.append((hidden, abs(shift), order, test, visit, label, shift, records, places))
+    for *_, test, visit, label, shift, records, places in sorted(plans, key=lambda x: x[:3]):
+        moved = _move_values(records, shift)
+        if moved is None:
+            why["too few free values to move the sum"] += 1
+            continue
+        tables = _tables(p)
+        after = cells(tables, view).get((test, visit, label), [])
+        try:
+            one = reference_vitals.table(tables, view, [])
+            two = reference_vitals.table(tables, other, [])
+        except reference.CannotCalculate:
+            one = two = None
+        if after and probes.at_half(sum(v for _, v, _ in after) / len(after), places) and \
+                (one is None or one.rows != two.rows):
+            lost = set(probes.lines_hold(p)) - before
+            if not lost:
+                total = sum(v for _, v, _ in after)
+                detail = {"family": FAMILY, "test": test, "visit": visit, "column": label,
+                          "n": len(after), "sum": str(total), "mean": str(total / len(after)),
+                          "decimals": places, "decisions": copy.deepcopy(view),
+                          **_shown(p, test, visit)}
+                return probes.Planted(probe, "planted", [s.key for s, _, _ in moved], detail,
+                                      {s.key: {"test": test, "visit": visit, "value": r.value,
+                                               "drawn": drawn} for s, r, drawn in moved})
+            why["a line planted before is lost"] += 1
+        else:
+            why["the two rules print the cell alike"] += 1
+        for _, record, drawn in moved:
+            record.value = drawn
+    return None
+
+
+def _resizable(p: probes.Planter) -> list[tuple[tuple[str, str, str], int]]:
+    """The cells that `_rounding_half` may give a number of values a mean at a half needs,
+    with how many values each leaves out: the cells the table shows first, the fewest
+    values left out first."""
+    design = p.ctx.design
+    view = _view(p)
+    whole = {t["testCode"] for t in designs.vital_signs(design) if t["decimals"] == 0} \
+        - set(DEMOGRAPHIC_TESTS)
+    later = [e["label"] for e in decisions.post_baseline_encounters(design)]
+    found = cells(_tables(p), view)
+    plans = []
+    for order, ((test, visit, label), items) in enumerate(sorted(found.items())):
+        if test in whole and visit in later:
+            count = len(items) % 2 ** (_row_decimals(found, test, visit, view) + 1)
+            if count and count < len(items):
+                hidden = not _shown(p, test, visit)["shown"]
+                plans.append((hidden, count, order, (test, visit, label)))
+    return [(cell, count) for _, count, _, cell in sorted(plans)]
+
+
+def _drop_values(p: probes.Planter, cell: tuple[str, str, str], count: int
+                 ) -> list[tuple[Subject, Vital, list[Vital]]] | None:
+    """Leave out `count` values of a cell (`_rounding_half`): the subjects, the records left
+    out and the subjects' records before, or None (nothing left out) when the cell has too
+    few. A subject keeps its last value after day 1 of the test of pop.efficacy.rule
+    (baseline_and_postbaseline)."""
+    test, visit, label = cell
+    view = _view(p)
+    rule = view.get("pop.efficacy.rule") or {}
+    items = cells(_tables(p), view).get(cell, [])
+    dropped = []
+    for subject, record in _candidates(p, items, test, visit, _values_kept(p)):
+        if len(dropped) == count:
+            break
+        if rule.get("rule") == "baseline_and_postbaseline" and rule.get("test") == test and \
+                subject.first_dose is not None and sum(
+                    1 for v in subject.vitals
+                    if v.code == test and v.date > subject.first_dose) < 2:
+            continue
+        dropped.append((subject, record))
+    if len(dropped) < count:
+        return None
+    done = []
+    for subject, record in dropped:
+        done.append((subject, record, subject.vitals))
+        subject.vitals = [v for v in subject.vitals if v is not record]
+    return done
+
+
+def _move_values(records: list[tuple[Subject, Vital]], shift: int
+                 ) -> list[tuple[Subject, Vital, float]] | None:
+    """Move the values by `shift` units in all, a unit each in turn and `VALUE_STEP` at most
+    each: the records moved with their former values, or None (nothing moved) when they
+    cannot take it all. A shift of zero moves two values, one a unit up and one down, so
+    that the line names subjects whose values hold the half."""
+    moved: list[tuple[Subject, Vital, float]] = []
+
+    def move(subject: Subject, record: Vital, sign: int) -> None:
+        if not any(r is record for _, r, _ in moved):
+            moved.append((subject, record, record.value))
+        record.value += sign
+
+    if shift == 0:
+        if len(records) < 2:
+            return None
+        move(*records[0], 1)
+        move(*records[1], -1)
+        return moved
+    sign = 1 if shift > 0 else -1
+    left = abs(shift)
+    for _ in range(VALUE_STEP):
+        for subject, record in records:
+            if left:
+                move(subject, record, sign)
+                left -= 1
+    if left:
+        for _, record, drawn in moved:
+            record.value = drawn
+        return None
+    return moved
+
+
+def _find_rounding_half(record: dict, data: present.Data, design: dict) -> list[str]:
+    detail = record["detail"]
+    view = detail["decisions"]
+
+    def check(subject: str) -> str | None:
+        wanted = record["by_subject"][subject]
+        if "dropped" in wanted:
+            gone = wanted["dropped"]
+            if any(r["VISIT"] == gone["visit"] for r in data.vitals(subject, gone["test"])):
+                return f"a value of {gone['test']} at {gone['visit']}"
+            if "value" not in wanted:
+                return None
+        values = [r["VSSTRESN"] for r in data.vitals(subject, wanted["test"])
+                  if r["VISIT"] == wanted["visit"]]
+        return None if wanted["value"] in values else \
+            f"no {wanted['test']} of {wanted['value']} at {wanted['visit']}: {values}"
+
+    problems = present._each(record, check)
+    found = cells(data.tables, view).get((detail["test"], detail["visit"], detail["column"]), [])
+    if not found or not probes.at_half(sum(v for _, v, _ in found) / len(found),
+                                       detail["decimals"]):
+        problems.append(f"the mean of {detail['test']} at {detail['visit']} in "
+                        f"{detail['column']} is not at a rounding half at {detail['decimals']} "
+                        "decimals")
+    elif detail["shown"]:
+        other = {**view, "tfl.rounding.rule": {
+            "rule": _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]}}
+        try:
+            one = reference_vitals.table(data.tables, view, [])
+            two = reference_vitals.table(data.tables, other, [])
+        except reference.CannotCalculate as error:
+            problems.append(f"the table cannot be calculated: {error}")
+        else:
+            if one is not None and one.rows == two.rows:
+                problems.append("the table shows the same under both rules of "
+                                "tfl.rounding.rule")
+    return problems
+
+
 # -- checks -----------------------------------------------------------------------------
 
 
@@ -774,7 +1096,13 @@ def _find_unscheduled_inside(record: dict, data: present.Data, design: dict) -> 
 
 
 def _find_after_end(record: dict, data: present.Data, design: dict) -> list[str]:
+    """The last value lies at a planned visit after the last dose, inside the window of the
+    follow-up visit under every window table (so that it is an analysis visit whatever
+    bds.window.table decides; finding J6 of the first review of gen-1b), and differs from
+    the last value on treatment."""
     test = record["detail"]["test"]
+    follow = record["detail"]["follow_up"]
+    tables = [table for table in windows(design).values() if follow in table]
 
     def check(subject: str) -> str | None:
         first, end = data.first_dose(subject), data.last_dose(subject)
@@ -785,6 +1113,9 @@ def _find_after_end(record: dict, data: present.Data, design: dict) -> list[str]
         final = rows[-1]
         if _date(final["VSDTC"]) <= end or not _scheduled(final):
             return f"the last value of {test} is not of a planned visit after the last dose"
+        day = _study_day(data, subject, final)
+        if not tables or not all(_inside(day, table[follow]) for table in tables):
+            return f"the last value of {test} lies outside the window of {follow}"
         on = [r for r in rows if _date(r["VSDTC"]) <= end]
         if not on:
             return f"no value of {test} after the first dose and on or before the last dose"
@@ -843,4 +1174,9 @@ FINDERS: dict[str, Callable] = {
     "last_visit_after_treatment_end": _find_after_end,
     "last_visit_early": _find_early,
     "data_decimals_differ_from_stated": _find_decimals,
+    "statistic_at_rounding_half@tfl-vitals-by-visit": _find_rounding_half,
+}
+# The parts planted after every recipe that adds subjects (`probes.all_recipes`).
+LATE: dict[str, Callable] = {
+    "statistic_at_rounding_half@tfl-vitals-by-visit": _rounding_half,
 }

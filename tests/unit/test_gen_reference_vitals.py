@@ -12,7 +12,18 @@ import pytest
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
-from specfirst.gen import decisions, gold, kits, plant_vitals, probes, scopes, sdtm, study, verify
+from specfirst.gen import (
+    decisions,
+    gold,
+    kits,
+    plant_vitals,
+    present,
+    probes,
+    scopes,
+    sdtm,
+    study,
+    verify,
+)
 from specfirst.gen import design as designs
 from specfirst.gen import reference_vitals as vitals
 from specfirst.gen.reference import CannotCalculate, Person
@@ -243,7 +254,8 @@ def test_every_pair_a_probe_separates_gives_two_tables(catalog, made):
     checked = 0
     for number, (design, view, log, tables, arms) in made.items():
         parameters = probes.Parameters.of(design).as_record()
-        mine = [record for record in log if record["probe"] in plant_vitals.RECIPES]
+        mine = [record for record in log
+                if present.part_name(record) in plant_vitals.RECIPES]
         assert len(mine) == len(plant_vitals.RECIPES)
         gold_table = _table(design, tables, view, arms)
         assert "rows" in gold_table, (number, gold_table)
@@ -312,7 +324,8 @@ def _block_rows(found):
 
 def test_the_value_with_one_decimal_more_shows_in_its_rows_only(made):
     design, view, log, tables, arms = made[1]
-    detail = next(r for r in log if r["probe"] == "data_decimals_differ_from_stated")["detail"]
+    detail = next(r for r in log if present.part_name(r) ==
+                  "data_decimals_differ_from_stated")["detail"]
     assert detail["shown"]
     view = {**view, "tfl.decimals.rule": {"rule": "relative_to_data"},
             "tfl.vs.layout": {"rule": "stacked"}}

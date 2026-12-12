@@ -56,9 +56,14 @@ def studies(root, catalog):
     return found
 
 
+# The table's own probes; its parts of probes planted once per table (decision 4 of
+# ADR-048) are held in tests/unit/test_gen_parts.py.
+OWN = [probe for probe in plant_demog.RECIPES if "@" not in probe]
+
+
 def _records(log):
     return [record for record in log
-            if record["data"] == "twin" and record["probe"] in plant_demog.RECIPES]
+            if record["data"] == "twin" and present.part_name(record) in OWN]
 
 
 def _view(vector):
@@ -72,18 +77,18 @@ def test_the_seeds_are_those_of_the_gate():
 def test_the_twin_carries_every_probe_of_the_table_and_each_is_found(studies):
     for name, (design, _, log, tables) in studies.items():
         records = _records(log)
-        assert sorted(record["probe"] for record in records) == sorted(plant_demog.RECIPES), \
-            name
+        assert sorted(record["probe"] for record in records) == sorted(OWN), name
         for record in records:
             assert present.find(record, tables, design) == [], (name, record["probe"])
 
 
 def test_recipes_and_checks_agree_and_are_merged():
-    assert sorted(plant_demog.RECIPES) == sorted(plant_demog.FINDERS)
+    own = {**plant_demog.RECIPES, **plant_demog.LATE}
+    assert sorted(own) == sorted(plant_demog.FINDERS)
     assert set(plant_demog.LAST) <= set(plant_demog.RECIPES)
     recipes, finders = probes.all_recipes(), present.finders()
-    for probe in plant_demog.RECIPES:
-        assert recipes[probe] is plant_demog.RECIPES[probe]
+    for probe in own:
+        assert recipes[probe] is own[probe]
         assert finders[probe] is plant_demog.FINDERS[probe]
 
 
@@ -307,7 +312,7 @@ BREAK_TABLE = {
 
 
 def test_there_is_a_planted_defect_for_every_probe():
-    assert sorted(BREAK) == sorted(plant_demog.RECIPES)
+    assert sorted(BREAK) == sorted(OWN)
 
 
 @pytest.mark.parametrize("probe", sorted(BREAK))
