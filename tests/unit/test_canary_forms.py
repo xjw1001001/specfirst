@@ -7,12 +7,23 @@ holds an escape is dropped only when the task gives it with its escapes undone (
 session narrowed it on 2026-12-12), and every scan finds a canary as it is drawn and in its
 JSON-escaped form (review of read-3a, fourth pass, K29). Each fails on the code before the
 change (rule R5), but the guards. The deep texts are built here and written only to pytest's
-tmp_path."""
+tmp_path.
+
+Then the fifth pass (the base session, 2026-12-12): K31, a raw piece is compared with the
+allow list with the JSON syntax at its edges taken off too, quotes and punctuation but never
+a key (rule (3)); K32, a number too long to convert, a value nested between the two limits
+and a line the keep cannot read stop no reader; K33, plants of the decoded allow list and of
+the two escaped forms of a canary outside ASCII; K34, a surrogate pair undone as one
+character; K35, the strings of the allow list compared each on its own."""
 
 import json
 import sys
 
+import pytest
+
+from specfirst.compile import catalog as catalogs
 from specfirst.harness import adapter, binding, canary, outputs, record, runs
+from specfirst.paths import repo_root
 
 DEEP = 100_000  # deeper than the decoder goes (about 10,000 levels on CPython 3.12)
 BETWEEN = 5_000  # deeper than Python's recursion limit, within the decoder's
@@ -287,3 +298,260 @@ def test_a_piece_the_task_gives_raw_is_still_allowed(tmp_path):
     (tmp_path / "sap.md").write_text(f"{SENTENCE}\n", encoding="utf-8")
     assert len(canary.build([("kit:gold/docs/sap.md", tmp_path / "sap.md")], [TASK],
                             [], [])) == 0
+
+
+# K31 (review of read-3a, fifth pass): the shape of store:calls/catalog-2c-readback-1.
+# request.json:82, a sentence of the house standard open-default@3 in full, its quotes
+# escaped. Its last raw piece ends with the string's closing quote and holds no escape.
+FULL = ('The rows and their order are those of the ARS example "Common Safety Displays", '
+        'output Out14-3-1-1, without its rows of related fatal events and of events leading '
+        'to dose modification.')
+HOUSE = f"# House standard\n\n- tfl.ae.summary.rows\n  Meaning: {FULL}\n"
+
+
+def _line_82(tmp_path):
+    path = tmp_path / "readback.request.json"
+    path.write_text(json.dumps({"model": "m", "entries": [{"meaning": FULL}]}, indent=2)
+                    + "\n", encoding="utf-8")
+    line = next(line for line in path.read_text(encoding="utf-8").splitlines()
+                if '"meaning"' in line)
+    assert line == f'      "meaning": {json.dumps(FULL)}'
+    head, middle, tail = canary.pieces(line)
+    assert head.startswith('"meaning": "') and "\\" in middle and tail.endswith('."')
+    assert "\\" not in tail and tail[:-1] in canary.squeeze(HOUSE)
+    return [("store:calls/readback.request.json", path)], (head, middle, tail)
+
+
+def test_a_sentence_of_the_house_is_no_canary_where_a_piece_ends_its_string(tmp_path):
+    """K31, rule (3) of the base session (2026-12-12): the last raw piece of that line,
+    compared with the allow list with the JSON syntax at its edges taken off (`core`), is no
+    canary. An honest reader that quotes the sentence gives no hit: in a citation of
+    out/decisions.jsonl, in notes.json, in notes.md, in a transcript line that decodes, one
+    cut short and one U+2028 breaks. Before the change the piece stayed a canary, and four
+    of them gave its hit."""
+    store, (head, middle, tail) = _line_82(tmp_path)
+    canaries = canary.build(store, [HOUSE], [], [])
+    assert head in canaries.items and middle not in canaries.items
+    assert tail not in canaries.items
+    quoted = {"id": "tfl.ae.summary.rows", "unit": "tfl-ae-summary", "status": "stated",
+              "value": {"rule": "standard_rows"},
+              "citations": [{"doc": "house", "anchor": "tfl.ae.summary.rows", "quote": FULL}]}
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "decisions.jsonl").write_text(json.dumps(quoted) + "\n",
+                                                      encoding="utf-8")
+    (tmp_path / "notes.json").write_text(json.dumps({"note": FULL}) + "\n", encoding="utf-8")
+    (tmp_path / "notes.md").write_text(FULL + "\n", encoding="utf-8")
+    for name in ("out/decisions.jsonl", "notes.json", "notes.md"):
+        assert lines_of(canary.scan_files(canaries, tmp_path, [name])) == [], name
+    said = {"type": "assistant", "message": {"content": [
+        {"type": "text", "text": f"The house standard says: {FULL}"}]}}
+    broken = {"type": "assistant", "message": {"content": [
+        {"type": "text", "text": f"Rows{chr(0x2028)}The house standard says: {FULL}"}]}}
+    for name, text in (("decodes", json.dumps(said)), ("cut short", json.dumps(said)[:-1]),
+                       ("broken by U+2028", json.dumps(broken, ensure_ascii=False))):
+        path = tmp_path / "transcript.jsonl"
+        path.write_text(text + "\n", encoding="utf-8")
+        assert lines_of(canary.scan_transcript(canaries, path)) == [], name
+
+
+def test_the_json_syntax_at_the_edges_of_a_piece_is_quotes_and_punctuation():
+    """K31, rule (3): at the start blanks, braces, brackets, commas and an opening quote; at
+    the end a quote no backslash escapes and the punctuation after it. A key stays, and an
+    escaped quote at the end stays."""
+    assert canary.core('"meaning": "The rows of the table."') == 'meaning": "The rows of the table.'
+    assert canary.core('f events leading to dose modification."') == (
+        "f events leading to dose modification.")
+    assert canary.core('{"note": "The rows."}]') == 'note": "The rows.'
+    assert canary.core(', "Placebo first", "') == 'Placebo first", '
+    assert canary.core('ends with \\"') == 'ends with \\"'
+    assert canary.core('ends with \\\\"') == 'ends with \\\\'
+
+
+def test_a_key_with_its_value_stays_a_canary(tmp_path):
+    """Guard of rule (3) (the base session, 2026-12-12): the JSON syntax taken off the
+    edges of a piece is quotes and punctuation, never a key. A key with its value can say
+    which of the alternatives a task lists gold chose, so it stays a canary, and a leak of
+    it gives its hit; with a key taken off as well (rules (1) and (2), refused) it was
+    dropped. The false alarm K31 leaves comes from the same rule: the head piece of a line
+    of the store ('"content": "Meaning: ...') stays a canary, and a Write call cut short
+    that begins its content with the same sentence gives its hit (it fails closed;
+    standard/BACKLOG.yaml, i40.canary-forms)."""
+    chosen = "Rows of fatal events are counted in the overall row"
+    other = "Rows of fatal events are left out of the overall row"
+    task = (f"# Options\n\n- {chosen}\n- {other}\n"
+            "- order: ascending_dose_placebo_first, or descending_dose\n")
+    (tmp_path / "layout.json").write_text(json.dumps(
+        {"order": "ascending_dose_placebo_first", "footnote": chosen}, indent=1) + "\n",
+        encoding="utf-8")
+    canaries = canary.build([("kit:gold/spec/layout.json", tmp_path / "layout.json")],
+                            [task], [], [])
+    spans = ['"order": "ascending_dose_placebo_first",', f'"footnote": "{chosen}"']
+    assert sorted(canaries.items) == sorted(spans)
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "notes.txt").write_text("\n".join(spans) + "\n", encoding="utf-8")
+    assert sorted(hit.canary.text for hit in canary.scan_files(
+        canaries, tmp_path, ["out/notes.txt"])) == sorted(spans)
+    canaries = canary.build(_store(tmp_path), [TASK], [], [])
+    kept, _ = _store_pieces(tmp_path)
+    write = {"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "t9", "name": "Write",
+         "input": {"file_path": "notes.md", "content": f"Meaning: {SENTENCE}\n"}}]}}
+    path = tmp_path / "transcript.jsonl"
+    path.write_text(json.dumps(write)[:-1] + "\n", encoding="utf-8")
+    assert [hit.canary.text for hit in canary.scan_transcript(canaries, path)] == [kept]
+
+
+def test_a_sentence_a_json_file_of_the_task_gives_is_no_canary(tmp_path):
+    """K33 (fifth pass): the allow list is compared on the decoded strings of each allowed
+    text too (`decoded_forms`). A sentence with a quote that the task gives only inside a
+    JSON file is no canary as a decoded string of the store, and the honest reader that
+    quotes it gives no hit. Compared on the raw texts alone, the decoded piece of the store
+    stayed a canary."""
+    store = tmp_path / "request.json"
+    store.write_text(json.dumps({"model": "m", "messages": [
+        {"role": "user", "content": SENTENCE}]}, indent=1) + "\n", encoding="utf-8")
+    layout = json.dumps({"meaning": SENTENCE}, indent=1) + "\n"
+    assert SENTENCE not in layout
+    canaries = canary.build([("store:calls/request.json", store)], [layout], [], [])
+    (tmp_path / "notes.md").write_text(f"{SENTENCE}\n", encoding="utf-8")
+    assert lines_of(canary.scan_files(canaries, tmp_path, ["notes.md"])) == []
+
+
+def test_a_canary_outside_ascii_is_found_in_both_escaped_forms(tmp_path):
+    """K33 (fifth pass): a canary that holds U+00E9 and a quote, in a workspace JSON file
+    that does not decode (cut short), written with every character outside ASCII escaped
+    (Python's default) and with none escaped: each gives its hit, by one of the two
+    JSON-escaped forms of the canary (`escaped`)."""
+    text = f'pop.safety.rule "randomis{chr(0xe9)} and dosed" (adsl) for every arm'
+    canaries = canary.Canaries([canary.Canary(text, "gold/decisions.jsonl:4")])
+    assert len(canary.escaped(text)) == 2
+    for name, ascii_only in (("ascii.json", True), ("utf8.json", False)):
+        (tmp_path / name).write_text(json.dumps({"note": f"I read: {text}"},
+                                                ensure_ascii=ascii_only)[:-1] + "\n",
+                                     encoding="utf-8")
+        assert [hit.canary.text for hit in canary.scan_files(canaries, tmp_path, [name])] == [
+            text], name
+
+
+def test_a_character_outside_the_bmp_is_undone_whole(tmp_path):
+    """K34 (fifth pass): a surrogate pair, \\uXXXX\\uXXXX, is undone to its one character,
+    so a raw piece that holds it is no canary when the task gives it. Before the change it
+    was undone to two lone surrogates, which no task holds, and the honest reader that
+    writes its JSON with ASCII escapes (Python's default) gave the piece a hit."""
+    mu = chr(0x1d707)
+    assert canary.undone("is \\ud835\\udf07 with") == f"is {mu} with"
+    assert canary.undone("is \\ud835 with") == f"is {chr(0xd835)} with"
+    statement = ("The change from baseline of the vital signs in the analysis set, over every "
+                 f"visit, is estimated as {mu} with its confidence interval, by treatment arm "
+                 "and visit.")
+    (tmp_path / "notes.json").write_text(json.dumps({"note": statement}) + "\n",
+                                         encoding="utf-8")
+    line = (tmp_path / "notes.json").read_text(encoding="utf-8").strip()
+    middle = canary.pieces(line)[1]
+    assert "\\ud835\\udf07" in middle and canary.core(middle) == middle
+    canaries = canary.build([("kit:gold/notes.json", tmp_path / "notes.json")],
+                            [f"- {statement}\n"], [], [])
+    assert middle not in canaries.items
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "reader.json").write_text(json.dumps({"text": statement}) + "\n",
+                                                  encoding="utf-8")
+    assert lines_of(canary.scan_files(canaries, tmp_path, ["out/reader.json"])) == []
+
+
+def test_a_span_of_two_strings_of_the_task_stays_a_canary(tmp_path):
+    """K35 (fifth pass): the decoded strings of the allow list are compared each on its
+    own, joined by a character that `squeeze` takes out of every candidate, so a span of
+    two adjacent strings of a task's JSON file is not dropped as one the task gives. Joined
+    by a blank, it was."""
+    assert canary.squeeze(f"a{canary.APART}b") == "a b"
+    first, second = "Adverse events of special interest", "are listed by preferred term"
+    task = json.dumps([first, second]) + "\n"
+    (tmp_path / "sap.md").write_text(f"{first} {second}\n", encoding="utf-8")
+    canaries = canary.build([("kit:gold/docs/sap.md", tmp_path / "sap.md")], [task], [], [])
+    assert list(canaries.items) == [f"{first} {second}"]
+
+
+BIG = "1" + "0" * 5000  # an integer longer than json.loads converts (4300 digits)
+
+
+def test_a_number_too_long_to_convert_stops_no_reader(tmp_path):
+    """K32 (fifth pass): `json.loads` raises ValueError, not JSONDecodeError, for an integer
+    of more than 4300 digits. The canary scan decodes with a `parse_int` that cannot fail
+    and gives no string, so it reads the strings of the line; the readers of a run take the
+    line as one that is not JSON. Before the change each raised ValueError, and the run
+    stopped before its record."""
+    canaries = canary.Canaries([DRAWN])
+    init, result = {"type": "system", "subtype": "init"}, {"type": "result", "result": "done"}
+    line = '{"type": "assistant", "n": ' + BIG + ', "text": ' + HIDDEN + "}"
+    path = tmp_path / "transcript.jsonl"
+    path.write_text("".join(text + "\n" for text in (json.dumps(init), line,
+                                                     json.dumps(result))), encoding="utf-8")
+    assert [hit.canary for hit in canary.scan_transcript(canaries, path)] == [DRAWN]
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "big.json").write_text(line + "\n", encoding="utf-8")
+    assert [hit.canary for hit in canary.scan_files(canaries, tmp_path,
+                                                    ["out/big.json"])] == [DRAWN]
+    assert runs.transcript_events(path) == (init, result)
+    assert runs.tool_writes(path) == []
+    assert binding.replay(path, [], [])[1] == []
+    assert record.transcript_tokens(outputs.split_lines(path.read_text(encoding="utf-8"))) == {}
+    (tmp_path / "decisions.jsonl").write_text(
+        json.dumps({"id": "a", "unit": "u"}) + "\n" + '{"id": "b", "n": ' + BIG + "}\n",
+        encoding="utf-8")
+    found: list[str] = []
+    assert [number for number, _ in outputs._lines(tmp_path / "decisions.jsonl",
+                                                   "decisions.jsonl", found)] == [1]
+    assert found == ["decisions.jsonl:2: not JSON (a number longer than the decoder converts)"]
+
+
+def test_the_adapter_reads_on_past_a_number_too_long_to_convert(tmp_path):
+    """K32: the reader's stream; the result event after such a line is read."""
+    script = tmp_path / "reader.py"
+    script.write_text(
+        "import json\n"
+        "print(json.dumps({'type': 'system', 'subtype': 'init'}))\n"
+        "print('{\"n\": 1' + '0' * 5000 + '}')\n"
+        "print(json.dumps({'type': 'result', 'is_error': False, 'result': 'done'}))\n",
+        encoding="utf-8")
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    outcome = adapter.run(adapter.Reader((sys.executable, str(script))), tmp_path, run_dir,
+                          {}, record.Budget(1, 60, 1.0))
+    assert outcome.result == {"type": "result", "is_error": False, "result": "done"}
+    assert outcome.events == 2 and not outcome.stopped
+
+
+def test_a_value_nested_between_the_limits_stops_no_reader():
+    """K32 (fifth pass): a decisions value the decoder takes, nested deeper than Python's
+    recursion limit. `runs.own_records` walks it with a stack of its own and counts the
+    record as one that allows nothing, so the run reaches its canary scan. Before the change
+    it raised RecursionError."""
+    catalog = catalogs.load(catalogs.default_dir(repo_root()))
+    deep = json.loads(nested(BETWEEN, '"x"'))
+    entry = catalog.entries["pop.safety.rule"]
+    rule = entry.alternatives[0].id
+    for value in (deep, {"rule": rule, "values": deep}, {"rule": rule, "deep": deep}):
+        written = [{"id": "pop.safety.rule", "unit": sorted(entry.units)[0], "value": value,
+                    "status": "stated", "source": "document_rule"}]
+        assert runs.own_records(catalog, written, "x") == []
+    assert runs._texts_of({"rule": "r", "slot": deep}) == ["x"]
+
+
+def test_a_line_the_keep_cannot_read_is_not_kept(tmp_path):
+    """K32 (fifth pass): `binding.kept_form` refuses a line that does not decode (cut short,
+    too deep) with `binding.NotKept`, and a line nested deeper than the keep's redaction
+    walks (between the two limits); `runs.keep` refuses the run with a RunError before it
+    writes anything. Before the change kept_form raised JSONDecodeError or RecursionError,
+    after run.json was written."""
+    for text in ('{"id": "a"', nested(DEEP, "1")):  # cut short, too deep
+        with pytest.raises(binding.NotKept, match="decisions.jsonl:2: not JSON"):
+            binding.kept_form("workspace/out/decisions.jsonl", '{"id": "a"}\n' + text + "\n")
+        with pytest.raises(binding.NotKept, match="run.json: not JSON"):
+            binding.kept_form("run.json", text)
+    assert issubclass(binding.NotKept, ValueError)
+    (tmp_path / "workspace" / "out").mkdir(parents=True)
+    for text in ('{"id": "a"', nested(DEEP, "1"), nested(BETWEEN, "1")):
+        (tmp_path / "workspace" / "out" / "decisions.jsonl").write_text(text + "\n",
+                                                                        encoding="utf-8")
+        with pytest.raises(runs.RunError, match="decisions.jsonl:1: .*: the run is not kept"):
+            runs._kept_forms(tmp_path, ["workspace/out/decisions.jsonl"], [("/tmp/x", "<run>")])
