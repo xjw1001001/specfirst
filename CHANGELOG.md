@@ -154,8 +154,8 @@ docs/reports/:
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`, `catalog-4a`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
-- read: `read-1a`, `read-1b`, `read-1c`, `read-2a`, `read-2b`, `read-2c`,
-  `read-3a`
+- read: `read-1a`, `read-1b`, `read-1c`, `read-1d`, `read-2a`, `read-2b`,
+  `read-2c`, `read-3a`
 - ops: `ops-1`
 - repo: `repo-1`
 - methods: `issue-32`
@@ -168,6 +168,7 @@ docs/reports/:
   the draft `catalog@4`.
 - `house-defaults`: version 0, and version 1 in the draft `open-default@4`.
 - `ard`, `grid`, `graph`: version 0.
+- `round` (the round record, docs/rounds/): version 0.
 - Kit manifest (`kit.yaml`): format 0 for a kit of real data, format 1 for
   a generated kit.
 - Layout: version 0. Binding of a kept run: format 1.

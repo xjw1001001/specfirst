@@ -1079,9 +1079,25 @@ Where it stands (read-1e, issue #52):
   the code (2026-12-12, slot 1, ended 09:51:57Z): 12 checks, 2880 unit
   tests, the round record of the gate left out no run; CI on 8016f2b
   success (ci 48945219116, reader 48945219176).
-- Merge held (the base, 2026-12-12): exam has the next code merge into
-  main; read-1e takes the slot the base gives it, with main merged once
-  more after exam lands.
+- Merge held (the base, 2026-12-12) while exam had the next code merge
+  into main; exam landed in b3e7a87 and read-1e took slot 2.
+- 9fc57fd merges track/exam (ee5b7da, its code final at 3fc0610) at the
+  base's word: five conflicts, both sides kept; read-1e's lessons are 191
+  to 194. Review pass 3 on it not signed (P3-F1: exam's
+  `job.record_round` called `rounds.make` without `kit_sets`, so every
+  dev and sealed round of the exam job would be refused). Fixed here at
+  the base's word, plants first (915bed4), then `kit_sets="seeds"` and
+  P3-N1 (0f5369f); 7bae15f gives the test through the real `make` one
+  unit (23 minutes to 4.5; lesson 195). Pass 3b signed for 0f5369f,
+  carried to 7bae15f by the reviewer.
+- The gates on 7bae15f, the final commit of the code: make test (3115
+  passed) and make lint; the clean-clone gate read-1e, 12 checks, 3115
+  unit tests (ended 13:15:35Z); the clean-clone gate exam-2, 12 checks
+  (ended 16:58:14Z), its check "the job" writing a dev and a sealed round
+  through the record step.
+- 6bec739 merges main at 449dcaf (exam's merge b3e7a87 and exam's state
+  after it): docs only beyond track/exam, so the gates on 7bae15f hold
+  (the base); the docs-only checks passed on it.
 - READ1E_MERGE
 - No round file is committed: `git ls-files docs/rounds/` names the README
   alone, so round@0 took ADR-046's keys (decision 6).
@@ -1126,9 +1142,6 @@ What exists:
 Left open, for whoever takes them up:
 
 - catalog4 (ADR-029) on main: fill `reading.review`.
-- exam (issue #37): fill `seen` per line.
-- exam (issue #57): `rounds.make(..., kit_sets="seeds")` for every round
-  the exam job writes.
 - gen-3b on main: `rounds.make` refuses a sealed round with a kit of a
   test-only family (approved for the owner 2026-12-09; ADR-046 decision 10
   to be written then, with a plant).
@@ -1144,9 +1157,14 @@ Left open, for whoever takes them up:
   task does not ask for, was scored on its first record, an API run
   `invalid_output`; read-3's `keys` (7d59929) closes it for a run made
   after its second amendment. A record made before it reads as before:
-  standard/BACKLOG.yaml `i47.keys-before-amendment` (open). No run a round
+  standard/BACKLOG.yaml `i52.keys-before-amendment` (open). No run a round
   can count today is one with a key problem (the runs of round 001, the
   kept runs of read-2a); the record is for later rounds over old folders.
+- For exam (review P3-N2): the content check takes a line whose `seen`
+  exceeds its `of`, or whose `of` is not the line's `kits`; the round
+  schema's text still says `seen` is null until exam is on main, and
+  round.examples.json has no line with `seen` filled. The schema text
+  changes only through an ADR: its text goes to the base first.
 - round.schema.json has no invalid examples for `adam.core` not null or a
   missing `conditions.path` (review N7): standard/schemas/ changes only
   through an ADR; the content check's plants hold both.

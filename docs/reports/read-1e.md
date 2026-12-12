@@ -272,7 +272,8 @@ a record's `key_problems`; `_budget_reasons` puts every `no_end` before
 run.json as left out, `no_record`; harness files, gates.py, docs). One
 conflict, docs/lessons.md: both sides kept, and read-1e's lessons 180 to
 183 renumbered 183 to 186 after main's last, 182 (the review file of pass
-1 names them by their old numbers). Not docs only: the full `make test`
+1 names them by their old numbers; after the merge of track/exam, below,
+they are 191 to 194). Not docs only: the full `make test`
 runs on it in the clean-clone gate below.
 
 The window of point 4 closed at 7d59929, where read-3's second amendment
@@ -284,7 +285,7 @@ reads as before: such a run with a key twice is still scored on its
 first record of the key. A live round stays held until K28, K29 and K30
 of read-3a's review are on main (the base).
 
-That residual is the record `i47.keys-before-amendment` of
+That residual is the record `i52.keys-before-amendment` of
 standard/BACKLOG.yaml (open, layer code, ADR-039; the base, 2026-12-12).
 No run a round can count today is such a run with a key problem. The runs
 of round 001 are made by the gate at the checkout's code, so their records
@@ -381,7 +382,7 @@ The full unit tests of the final commit run again in the clean-clone gate
 
 ### The gate on a clean clone
 
-On 8016f2b, the final commit of the code (this docs commit adds the
+On 8016f2b, then the final commit of the code (this docs commit adds the
 BACKLOG record, the report and the state only): `scripts/clean_clone_gate.sh
 read-1e` on slot 1 of the heavy lock, queued 07:07:35Z, the slot taken
 after 105 minutes, ended 09:51:57Z (2026-12-12). Every check passed. From
@@ -461,12 +462,203 @@ merge of 7d59929 (a0fa8b6) and the plant of `keys` through a record (the
 base: no second `make test` in the worktree). CI on 8016f2b: ci
 (48945219116) and reader (48945219176), success.
 
+### The merge of track/exam (9fc57fd) into the branch
+
+At the base's word (2026-12-12), 9fc57fd merges track/exam at ee5b7da
+(exam-1 and exam-2, its code final at 3fc0610) before exam lands, so the
+gates run on the code main will hold. Five files conflicted, and each kept
+both sides:
+
+- src/specfirst/score/scorer.py: `Result` holds read-1e's `layers`, then
+  exam's `split` and `seen`; its one construction passes
+  `split=case.split, seen=case.seen`, and read-1e's `gold_binds` follows.
+- src/specfirst/score/rounds.py: the docstring keeps read-1e's paragraph
+  on the rows and exam's on `seen`; the places named and left empty are
+  `review` and `pilot_p2`.
+- CLAUDE.md and docs/rounds/README.md: both lines.
+- docs/lessons.md: exam's lessons 183 to 190 kept; read-1e's rows
+  renumbered 191 to 194, and the references in this report and the state
+  with them (review P3-N3).
+
+On the resolved merge, before its commit: `make lint`, all checks passed;
+`make ascii`, 1801 files, 0 with non-ASCII bytes; the lessons, 194 rows
+numbered 1 to 194; `python -m specfirst.release check` refused the merge
+before its commit ("[Unreleased]: lists ADR-041, which git did not add in
+the history up to HEAD") and held after it; the plants of point 4 in
+test_rounds.py, test_layers.py (44 passed), test_repeats.py with
+test_canary_lines.py (66 passed), test_seen.py with test_progress.py (85
+passed).
+
+### Review pass 3: the exam job's kit sets (915bed4, 0f5369f, 7bae15f)
+
+Review pass 3 on 9fc57fd was not signed (P3-F1): exam's
+`job.record_round` called `rounds.make` without `kit_sets`, and read-1e's
+`make` refuses a dev or sealed round that does not name how its kit sets
+are held (ADR-046 decision 8), so every round the exam job writes would
+have been refused. exam's own test of the step stood in for `make` with
+the signature `make` had on exam's branch, so it passed on the merge too
+(lesson 195). The base approved the fix in this branch (2026-12-12):
+`kit_sets="seeds"` in `record_round` and nothing else in job.py, a test
+through the real `make` on a dev and a sealed round, and one test that a
+call without `kit_sets` fails.
+
+Plants first (915bed4): test_exam_job.py's stand-ins take `kit_sets` as a
+keyword and assert "seeds"; test_rounds.py runs `record_round` through the
+real `make` on a dev round and a sealed one, and through a wrapper that
+drops `kit_sets`. On 915bed4, held (rounds-p3f1-test):
+
+```
+$ python -m pytest -q tests/unit/test_exam_job.py::test_the_record_step_writes_one_record_per_unit_and_prints_counts \
+    tests/unit/test_rounds.py::test_the_exam_jobs_record_step_names_seeds_to_make_on_a_dev_and_a_sealed_round \
+    tests/unit/test_rounds.py::test_the_exam_jobs_record_step_without_kit_sets_fails_through_the_real_make
+E       AssertionError: ['exam: FAILED (TypeError)']
+E           AssertionError: ['exam: FAILED (RoundError)']
+FAILED tests/unit/test_exam_job.py::test_the_record_step_writes_one_record_per_unit_and_prints_counts
+FAILED tests/unit/test_rounds.py::test_the_exam_jobs_record_step_names_seeds_to_make_on_a_dev_and_a_sealed_round
+2 failed, 1 passed in 183.38s (0:03:03)
+```
+
+The fix (0f5369f): `rounds.make(..., freeze or None, kit_sets="seeds")`
+in `record_round`, and the local `rows` of `rounds.make` renamed
+`seen_rows`, as it shadowed the module's function of `round show` (review
+P3-N1). The same three tests after it: `3 passed in 1367.93s (0:22:47)`.
+`record_round` makes one record per unit of the runs' task, so the test
+through the real `make` scored every unit, on both rounds. 7bae15f gives
+the test's copied run one unit, and the test asserts the one record it
+writes; the three tests, held, on 7bae15f:
+
+```
+$ python -m specfirst.resources hold rounds-p3f1-test -- ...      (the same three tests, then make test)
+heavy lock /run/lock/specfirst-heavy.3.lock: taken after 59 min (slot 3, processors 12-15)
+...                                                                      [100%]
+3 passed in 270.06s (0:04:30)
+```
+
+The other callers of `rounds.make` pass `kit_sets` or make train rounds
+(reviewer, pass 3b): `specfirst round record` passes "ledger", gate3a's
+round and test_api.py's are of train kits.
+
+### The merge of main (449dcaf) into the branch
+
+6bec739 merges main at 449dcaf: exam's merge b3e7a87 (exam-1 and exam-2)
+and exam's state after it (17bc6c3). Beyond what the branch had from
+track/exam, main brings docs only:
+
+```
+$ git diff --stat 7bae15f 6bec739 -- src tests r standard env scripts
+$ git diff --stat 7bae15f 6bec739
+ docs/reports/exam-1.gate.log  | 94 +++++++++++++++++++++----------------------
+ docs/reports/exam-1.md        | 32 ++++++++++++++-
+ docs/reports/exam-1.review.md | 76 ++++++++++++++++++++++++++++++++++
+ docs/reports/exam-2.gate.log  | 92 +++++++++++++++++++++---------------------
+ docs/reports/exam-2.md        | 36 ++++++++++++++++-
+ docs/state/exam.md            | 48 +++++++++++++++-------
+ 6 files changed, 267 insertions(+), 111 deletions(-)
+```
+
+So the gates on 7bae15f, below, hold for it (the base, 2026-12-12), and
+the docs-only checks ran on the merge:
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1801 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 194 rows, numbered 1 to 194, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q
+147 passed in 366.33s (0:06:06)
+```
+
+### The gates on 7bae15f, the final commit of the code
+
+The merge of main above changes no file under src/, tests/, r/,
+standard/, env/ or scripts/, and this docs commit only the ID of one
+record of standard/BACKLOG.yaml there. On 7bae15f, each with a slot of
+the heavy lock (the gate's lines that name the kits of its seeds left
+out):
+
+```
+$ python -m specfirst.resources hold rounds-p3f1-test -- ...      (the three tests above, then make test; make lint after)
+== make test start 2026-12-12T13:20:30Z
+3115 passed, 96 deselected in 8957.17s (2:29:17)
+== make test exit 0 end 2026-12-12T15:54:56Z
+All checks passed!
+== HEAD at the end 7bae15f (start 7bae15f), changed files 0
+
+$ bash scripts/clean_clone_gate.sh read-1e
+heavy lock /run/lock/specfirst-heavy.3.lock: taken after 5 min (slot 3, processors 12-15)
+commit:     7bae15ff4c659141dcf125b30e5e497b10135a2b
+== [4/12] unit tests: pytest -m "not evidence" -q
+3115 passed, 96 deselected in 1898.58s (0:31:38)
+...
+PASS  environment          0.5 s
+PASS  pins                 2.4 s
+PASS  lint                 0.2 s
+PASS  unit tests        1899.9 s
+PASS  layers on kits     103.4 s
+PASS  end-to-end rows    148.1 s
+PASS  content check       23.0 s
+PASS  round record       932.6 s
+PASS  rounds frozen        1.3 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.1 s
+GATE read-1e: PASS
+clean clone gate read-1e: PASS
+== read-1e clean clone exit 0 at 2026-12-12T13:15:35Z
+
+$ bash scripts/clean_clone_gate.sh exam-2
+heavy lock /run/lock/specfirst-heavy.3.lock: taken after 213 min (slot 3, processors 12-15)
+commit:     7bae15ff4c659141dcf125b30e5e497b10135a2b
+== [4/12] unit tests: pytest -m "not evidence" -q
+3115 passed, 96 deselected in 2997.51s (0:49:57)
+...
+== [8/12] the job: exam kits, round (a planted API), record as processes on five dev kits, then on five sealed kits held to their freeze tag; their output against #47's content check
+  exam kits: 5 dev kits written, a process of its own: passes
+  exam round: the reader through a planted API, counts only: passes
+  exam record: 4 round records, written once: passes
+    mod-ae-emergence/round-001.json: split dev, freeze None, 5 kits, 1 lines, left out 0 (set_unknown 0)
+      #47's check of a committed record: passes
+...
+  a sealed round:
+  exam kits: 5 sealed kits written, the code that of the freeze gate-freeze-1: passes
+  exam round: the sealed kits through a planted API: passes
+    mod-ae-emergence/round-002.json: split sealed, freeze gate-freeze-1, 5 kits, 1 lines
+...
+  exam record: 4 sealed round records, kept: passes
+...
+-- PASS the job (613.8 s)
+...
+PASS  environment          0.8 s
+PASS  pins                 2.6 s
+PASS  lint                 0.1 s
+PASS  unit tests        2999.4 s
+PASS  seeds                1.3 s
+PASS  not run              0.0 s
+PASS  refusals             5.0 s
+PASS  the job            613.8 s
+PASS  workflow             0.4 s
+PASS  scratch removed      0.4 s
+PASS  cache untouched      0.4 s
+PASS  ASCII                0.0 s
+GATE exam-2: PASS
+clean clone gate exam-2: PASS
+== exam-2 clean clone exit 0 at 2026-12-12T16:58:14Z
+```
+
+The gate exam-2's check "the job" runs the exam job's record step, through
+the real `make`, on a dev round and on a sealed one held to its freeze
+tag: at 9fc57fd both would have been refused (P3-F1).
+
 ## The base's two points before "ready"
 
 1. Round files committed, at the merge:
 
 ```
-$ git ls-files docs/rounds/      (8016f2b, whose tree the merge takes; run again at the merge)
+$ git ls-files docs/rounds/      (6bec739, the merge of main; the docs commit after it adds no round file)
 docs/rounds/README.md
 ```
 
@@ -512,6 +704,12 @@ docs/rounds/README.md
   binds written by hand (lesson 193).
 - `CHANGELOG.md` did not list ADR-046 after the merge of main
   (`python -m specfirst.release check` failed); listed in b3af128.
+- The "Gates passed" list of `CHANGELOG.md` lacked read-1d (its report and
+  review are on main), and "Schema versions" lacked round@0: both added in
+  the docs commit after 6bec739, at the base's word (2026-12-12).
+- exam's record step of the job called `rounds.make` without `kit_sets`
+  (review P3-F1): fixed in 0f5369f, plants first (lesson 195; above,
+  "Review pass 3").
 
 ## Read-3's reasons, and the round fails closed
 
@@ -584,7 +782,7 @@ asked for is scored on its first record of the key (review N2; point 4).
   `keys` closes it for a run recorded after ADR-038's second amendment,
   and point 4 of ADR-039's amendment states the exception; a record made
   before it reads as before (standard/BACKLOG.yaml
-  `i47.keys-before-amendment`, open).
+  `i52.keys-before-amendment`, open).
 - N3: the guard now reads conditional expressions, names bound to strings
   and the helpers of `runs`; the kinds `api.classify` gives as a `.get`
   default (`unexpected_stop`, `http_error`) stay listed by hand in
@@ -607,15 +805,17 @@ asked for is scored on its first record of the key (review N2; point 4).
 
 ## Found, for other tracks (not changed here)
 
-- Base: the "Gates passed" list of `CHANGELOG.md` lacks read-1d (its
-  report and review are on main), and "Schema versions" lacks round@0.
+- Exam (review P3-N2): the content check takes a line whose `seen`
+  exceeds its `of`, or whose `of` is not the line's `kits`; the round
+  schema's text still says `seen` is null until exam is on main, with no
+  example of a filled `seen`. The schema changes only through an ADR.
 - Read track: `runs.py` could export its reasons of no score as a
   constant; the round's test reads them from the source of
   `score_reasons` meanwhile (review N3).
 - Read track (review N2): a CLI run with a key twice or a key the task
   does not ask for is scored on its first record; read-3's `keys` closes
   it for a run recorded after ADR-038's second amendment. A record made
-  before it reads as before: `i47.keys-before-amendment` (open), for
+  before it reads as before: `i52.keys-before-amendment` (open), for
   later rounds over old folders.
 
 ## Limits

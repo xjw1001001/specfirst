@@ -641,3 +641,342 @@ changes docs and the backlog only. For a6fbc13; the merge of main after
 exam is looked at then if it touches code.
 
 Signed
+
+## Pass 3 (on 9fc57fd, the merge of track/exam)
+
+Commit reviewed: 9fc57fd (the merge of track/exam ee5b7da, exam's code final
+at 3fc0610, into track/rounds 3e21efe, which is a6fbc13 and pass 2's notes).
+What was looked at: the resolution of its src/ conflicts and what the
+auto-merged parts change of what read-1e reads, plants or fails closed on.
+The worktree was not edited (a held `make test` runs in it); Python ran
+read-only with PYTHONDONTWRITEBYTECODE=1, and my scratch folders under /tmp
+are removed. Scripts: <scratch>\rv-f1 (<scratch> as above).
+
+### Commands and output (pass 3)
+
+```
+$ git log --format='%h %p %s' -1 9fc57fd
+9fc57fd 3e21efe ee5b7da Merge track/exam into track/rounds: exam-1 and exam-2 (ee5b7da; code at 3fc0610)
+$ git show --remerge-diff --format= 9fc57fd | grep '^diff --git\|CONFLICT'
+diff --git a/CLAUDE.md b/CLAUDE.md
+remerge CONFLICT (content): Merge conflict in CLAUDE.md
+diff --git a/docs/lessons.md b/docs/lessons.md
+remerge CONFLICT (content): Merge conflict in docs/lessons.md
+diff --git a/docs/reports/read-1e.md b/docs/reports/read-1e.md
+diff --git a/docs/rounds/README.md b/docs/rounds/README.md
+remerge CONFLICT (content): Merge conflict in docs/rounds/README.md
+diff --git a/docs/state/read.md b/docs/state/read.md
+diff --git a/src/specfirst/score/rounds.py b/src/specfirst/score/rounds.py
+remerge CONFLICT (content): Merge conflict in src/specfirst/score/rounds.py
+diff --git a/src/specfirst/score/scorer.py b/src/specfirst/score/scorer.py
+remerge CONFLICT (content): Merge conflict in src/specfirst/score/scorer.py
+```
+
+scorer.py: `Result` keeps read-1e's `layers` and exam's `split` and `seen`,
+in that order, and the return passes `shares` as the 11th positional
+argument, then `split=` and `seen=` by name. The only construction of a
+`scorer.Result` in src/ and tests/ is that return (`git grep -nE
+"\bResult\(|scorer\.Result"`: the other `Result(` calls are classes of
+fetch, machine.ard, pushcheck and recompute). `scorer.Case` gains `split` and
+`seen` before `outputs`; its two constructions (score/kit.py, score/hand.py)
+use names only. On HAND01, in memory, as merged:
+
+```
+$ python <scratch>/rv-f1/resultcheck.py
+fields: ['case', 'arm', 'stage', 'reading', 'builds', 'owners', 'axes', 'silent', 'behind', 'pending', 'layers', 'split', 'seen']
+pending: dict []
+layers: ['twin', 'visible'] ['adam', 'ard']
+split, seen: dev ('planted-unit',)
+without layers: {} None ()
+```
+
+rounds.py: the conflict is the module's docstring alone. The resolution keeps
+read-1e's rows paragraph and exam's `seen` paragraph, and the places left
+empty are `review` and `pilot_p2`: `seen` and read-1e's parts, verdicts and
+planning are filled. CLAUDE.md keeps read-1e's `round record ... [--ledger
+FILE]`, `round check [--ledger FILE]` and `round show`, without exam's
+`[--freeze TAG]` (read-1e's `round record` refuses --freeze), and adds exam's
+`seen` sentence and its exam-1 and exam-2 commands. docs/rounds/README.md
+keeps both bullets. The lessons:
+
+```
+$ diff <(git show 3e21efe:docs/lessons.md | grep '^| 18[3-6] | read-1e |' | sed -E 's/^\| [0-9]+ \|//') \
+       <(git show 9fc57fd:docs/lessons.md | grep '^| 19[1-4] | read-1e |' | sed -E 's/^\| [0-9]+ \|//') \
+  && echo "read-1e rows 191-194 = its rows 183-186 at 3e21efe"
+read-1e rows 191-194 = its rows 183-186 at 3e21efe
+$ diff <(git show ee5b7da:docs/lessons.md) <(git show 9fc57fd:docs/lessons.md | grep -v '^| 19[1-4] | read-1e |') && echo "exam's file kept whole"
+exam's file kept whole
+$ git grep -nE "[Ll]essons? 1(8[0-9]|9[0-9])\b|lessons 1[89][0-9] (to|and)" 9fc57fd -- docs/reports/read-1e.md docs/state/read.md ...
+docs/reports/read-1e.md:38:(lesson 191):
+docs/reports/read-1e.md:273:conflict, docs/lessons.md: both sides kept, and read-1e's lessons 180 to
+docs/reports/read-1e.md:502:  in e216239 (lesson 192).
+docs/reports/read-1e.md:512:  binds written by hand (lesson 193).
+docs/reports/read-1e.md:577:  (lesson 194).
+docs/state/read.md:1074:  read-1e's lessons 180 to 183 are 191 to 194 (after main's 180 to 182
+docs/state/read.md:1098:  each kit's gold/spec/compile.json (lesson 193); a run holding another
+docs/state/read.md:1155:  a train round's `kit_sets` is null (fixed in read-1e, lesson 192).
+```
+
+Each reference names the row it means. Report line 273 is the merge of
+7d59929 ("renumbered 183 to 186"), true when written.
+
+The auto-merged parts. `git diff 3e21efe 9fc57fd -- src/specfirst/score/rounds.py`
+touches the docstring, an import (`gen.splits as seenlist`), `kit_seeds`,
+`seen_of` and `_line`'s `seen` only: `find_runs`, `_no_record`, the refusal
+of a kind outside FAILURES in `make`, NO_SCORE and FAILURES, `path_of_units`
+and the layers are as signed. layers.py and `scorer.staged` are unchanged.
+In harness/repeats.py exam adds `Draw.seed`, a `seeds` map in `collect` and
+`seen` in `summary` and `lines`; `marked_folders` and `no_record`, which point
+4 relies on, are unchanged. read-1e's lines of score/kit.py (`layers=True`,
+"by layer") and of report.py ("by layer") stand beside exam's `seen_root` and
+`seen_cell`.
+
+`seen` in a round record: `seen_of` gives `{"seen": k, "of": n}`, two counts
+from `splits.seen_count` over the seed_sha256 of the line's scored kits; no
+hash or seed is written (exam's test `assert kit_sha not in json.dumps(record)`).
+The schema (`oneOf` null or {seen, of}, counts, no other key) and the content
+check, on a valid example of round.examples.json:
+
+```
+$ python <scratch>/rv-f1/seencheck.py
+kits of line 0: 5
+null -> 0 problems []
+{"seen": 0, "of": 5} -> 0 problems []
+{"seen": 1, "of": 5} -> 0 problems []
+{"seen": 8, "of": 1} -> 0 problems []
+{"seen": 0, "of": 5, "kit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -> 9 problems ['schema: lines/0/seen: breaks `oneOf`']
+{"seen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -> 6 problems ['schema: lines/0/seen: breaks `oneOf`']
+{"seen": 1.5, "of": 5} -> 6 problems ['schema: lines/0/seen: breaks `oneOf`']
+```
+
+A hash or a key beside the two counts is refused; a count above `of`, or an
+`of` other than the line's kits, is taken.
+
+exam's `exam record` against read-1e's `rounds.make`. exam/job.py
+`record_round` calls `rounds.make(root, unit, number, [runs], Path(kits_dir),
+freeze or None)`, with no `kit_sets`. read-1e's `make` (ADR-046, decision 8;
+20b1679) refuses a sealed round unless `kit_sets == "seeds"` and a dev or test
+round when `kit_sets` is None. On stand-in kits (a kit.yaml of each split and
+one run of it; no kit written; the round stops at the split check):
+
+```
+$ python <scratch>/rv-f1/examcall.py /tmp/rv-p3
+dev as exam calls it -> RoundError: a dev or test round names how its kit sets are held: kit_sets 'ledger' (round record --ledger) or 'seeds' (the
+dev kit_sets='seeds' -> made
+sealed as exam calls it -> RoundError: a sealed round is written by the exam job (specfirst exam record, ADR-041), which holds its kit sets by its se
+sealed kit_sets='seeds' -> made
+train as exam calls it -> made
+train kit_sets='seeds' -> made
+removed /tmp/rv-p3: yes
+```
+
+`record_round` catches the error and prints "exam: FAILED (RoundError)". So
+at 9fc57fd the exam job writes no record of a dev or a sealed round, and the
+gate exam-2 fails its checks "exam record: N round records, written once"
+and "exam record: N sealed round records, kept" (sealgate.py: a dev round of
+5 kits, freeze None, and a sealed round of the freeze FREEZE). Neither the
+unit tests nor the gate read-1e can see it: test_exam_job.py puts a stand-in
+for `rounds.make` that takes no `kit_sets`, and the gate read-1e runs no step
+of exam. docs/state/exam.md lists the change as a follow-up "when read-1e's
+`conditions.kit_sets` (round@0, ADR-046) is on main"; docs/state/read.md's
+"Left open" names it too. With exam merged into this branch, that time is
+now: once this merge reaches main, the job's paid round (`exam round`) would
+run and its record step would then fail.
+
+### Findings (pass 3)
+
+P3-F1 (blocking). exam's `job.record_round` calls `rounds.make` without
+`kit_sets`; read-1e's `make` refuses every dev and sealed round so called
+(above). The fix is exam's follow-up: `kit_sets="seeds"` in
+`record_round`, with a test on a dev and a sealed round through the real
+`rounds.make`, the stand-in of test_exam_job.py taking `kit_sets`. Then the
+gate exam-2 on the merge, before main.
+
+P3-N1. In `rounds.make`, `rows = seenlist.load(root)` binds a local of the
+name of the module's `rows` (the lines of `round show`). Nothing in `make`
+calls `rows()`, so nothing breaks today; a later call there would get the
+list. `seen_rows` would avoid it.
+
+P3-N2. The content check takes a `seen` whose `seen` exceeds its `of`, or
+whose `of` is not the line's `kits` (above). The schema's description still
+says "Null until that is on main", and round.examples.json has no example of
+a `seen` that is not null. Exam's part; standard/schemas/ changes through an
+ADR.
+
+P3-N3. The report's paragraph on the merge of 7d59929 says read-1e's
+lessons were renumbered 183 to 186. They are 191 to 194 now. The state says
+so, but the report has no section on 9fc57fd yet.
+
+What holds: the two src/ conflicts are resolved as both sides meant
+(`Result` field order and its one construction checked by running it);
+read-1e's plants and fail-closed rules are untouched; ADR-039 point 4's
+`marked_folders`/`no_record` are untouched; no round record carries a hash
+or a seed through `seen`; CLAUDE.md, docs/rounds/README.md and the lessons
+are merged right. Not run by me: make test and the clean-clone gate on
+9fc57fd (queued), the gate exam-2.
+
+Not signed: at 9fc57fd exam's record_round calls rounds.make without kit_sets, so every dev and sealed round of the exam job is refused (P3-F1); pass kit_sets="seeds", with a test through the real make, before main
+
+## Pass 3b (on 0f5369f, the fix of P3-F1)
+
+The fix of P3-F1, on 0f5369f (915bed4, plants; 0f5369f, fix; both on top of
+9fc57fd). As before, nothing in the worktree was edited, and Python and ruff
+ran read-only (PYTHONDONTWRITEBYTECODE=1, `ruff --no-cache`).
+
+```
+$ git log --format='%h %p %s' 9fc57fd..0f5369f
+0f5369f 915bed4 read-1e: the exam job's record step names its kit sets to make (review P3-F1, P3-N1)
+915bed4 9fc57fd read-1e: plants of the exam job's record step against make's kit_sets (review P3-F1)
+$ git diff 9fc57fd 0f5369f -- src | grep '^[-+]' | grep -v '^+++\|^---'
+-            made = [rounds.make(root, unit, number, [runs], Path(kits_dir), freeze or None)
++            made = [rounds.make(root, unit, number, [runs], Path(kits_dir), freeze or None,
++                                kit_sets="seeds")
+-    rows = seenlist.load(root)
++    seen_rows = seenlist.load(root)  # not `rows`: the function of `round show`
+-                          seen_of(rows, unit, [kit_seeds[ident] for ident in per_kit.get(key, {})]))
++                          seen_of(seen_rows, unit,
++                                  [kit_seeds[ident] for ident in per_kit.get(key, {})]))
+$ ruff check --no-cache src/specfirst/exam/job.py src/specfirst/score/rounds.py tests/unit/test_rounds.py tests/unit/test_exam_job.py
+All checks passed!
+non-ASCII bytes in the four files: 0
+```
+
+1. The fix is the one argument. It is right for every round the exam job
+writes. ADR-046 decision 8 says "seeds" for every round the exam job writes
+(a dev or test seed of kits/seeds/, and every sealed round). `make` refuses
+a sealed round unless kit_sets is "seeds", and refuses a dev or test round
+when kit_sets is None; it takes "seeds" for both; and it writes
+`kit_sets: None if split == TRAIN else kit_sets`, so a train round with
+"seeds" gets null. That last case is test_make_records_how_the_kit_sets_of_a_round_are_held
+(`train ... kit_sets="seeds"` gives `None`). My stand-in run of pass 3
+(examcall.py) gave the same for dev, sealed and train. Exam's freeze check of
+a sealed record (`freeze.record_problems`) holds the unit, core and machine
+hashes and every held file of the checkout to the tag. So the hashes of
+`conditions.path`, computed from those files, are held too.
+
+2. The other callers of `rounds.make` (`git grep -nE "rounds\.make\(" 0f5369f
+-- src tests`):
+- harness/gate3a.py:955 and tests/unit/test_api.py:878 run on kit 4 of
+  their seed (`NUMBERS = (4, 5)`, `_kits(root)[0]`, "kit 4 is the train kit
+  of read-2a"). Their runs are on that kit only, so the round is train and
+  needs no kit_sets.
+- score/roundgate.py and layergate.py are read-1e's own (read-1d's gate
+  checks and read-1e's). They held under the kit_sets rule in the gate
+  read-1e on 8016f2b, and neither has changed since (`git diff --stat
+  8016f2b 0f5369f` on them is empty). gate3a.py's change since then is
+  exam's two lines, not near its call.
+- rounds.py:1112 (`round record`) passes "ledger".
+- The tests of test_rounds.py name kit_sets where a round is not train, or
+  expect a refusal that comes before it (a mix of splits, a freeze on train).
+
+3. No exam caller is missed. Every exam path to a round record goes through
+the one call in `job.record_round`:
+- `specfirst exam record` (exam/command.py:114);
+- the workflow's step "exam record", which runs that command;
+- the gate exam-2's record steps (sealgate.py:481 through `_step`, and
+  :349, the log plant).
+
+No other file of src/specfirst/exam calls `rounds.make` or `rounds.write`
+(`git grep -nE "rounds\.|record_round" 0f5369f -- src/specfirst/exam .github/workflows/exam.yml`).
+sealgate's planted change of the scorer appends a line to rounds.py in a
+scratch repository, so read-1e's changes to that file do not touch it.
+
+4. The plants test what they say.
+- test_exam_job.py: both stand-ins take `kit_sets` keyword-only with no
+  default. A call without it raises TypeError, which `record_round` turns
+  into "exam: FAILED (TypeError)" (plants3.log, before the fix). The first
+  stand-in records the value (`asked == ["seeds", "seeds"]`). The loop's
+  `assert kit_sets == "seeds"` fails inside `record_round`, whose
+  `except Exception` prints "exam: FAILED (AssertionError)", so every case
+  of the loop differs from what it expects. A wrong value is caught as well
+  as a missing one.
+- test_rounds.py `_exam_round` runs `job.record_round` through the real
+  `find_runs` and `make` on a dev or sealed copy of the kit. It takes out
+  `rounds.write` (whose content check holds five kits),
+  `rounds.content_problems` and `freeze.record_problems`, and nothing that
+  reads kit_sets. `make` runs no content check of its own (it is in
+  `write`), so the positive test fails on nothing but `make`'s rules.
+  Before the fix it failed on the dev round, "exam: FAILED (RoundError)".
+  Its sealed case ("freeze-1", which the job's TAG takes) reaches `make`.
+  The without-kit_sets test shows that: it passed before the fix with
+  RoundError on both rounds.
+- A stand-in can hide this again only in test_exam_job.py. The positive
+  test of test_rounds.py uses no stand-in of `make` and fails if
+  `record_round` drops or changes kit_sets. The without-kit_sets test fails
+  if `make` stops refusing.
+
+5. P3-N1 is done (`seen_rows`). P3-N2 stays with exam, as the base told it.
+P3-N3 (the report's lesson numbers on the merge of 7d59929, and no section
+on 9fc57fd) is not in these commits. Still open, docs only:
+docs/state/exam.md "Follow-ups" (lines 88 to 90) and docs/state/read.md
+"Left open" (line 1130) still list `kit_sets="seeds"` as to do.
+
+6. Nothing else of the merge blocks, on what I read: the conflicts and the
+auto-merged code of pass 3, and this fix.
+
+The runs after the fix (scratchpad\fixtest3.log, build/gates/read-1e/,
+build/gates/exam-2/):
+the plants passed after the fix; make test, lint and the two gates had not
+ended when this was written. fixtest3.log:
+
+```
+== plants start 2026-12-12T11:43:58Z
+...                                                                      [100%]
+3 passed in 1367.93s (0:22:47)
+== plants exit 0
+== make test start 2026-12-12T12:08:48Z
+``` build/gates/read-1e/clean-clone.log and
+build/gates/exam-2/clean-clone.log show both gates still waiting for a slot.
+The copy of the gate read-1e on 8016f2b in build/gates/read-1e/clone/ is
+gone: the clean-clone script clears it when it starts (lesson 177). Its
+lines stand in the report. The coordinator adds the results.
+
+Findings (pass 3, the fix): P3-F1 is closed by 0f5369f with its plants; P3-N1
+is closed. P3-N4 (docs): the two state files above still list the change as a
+follow-up; they could say it was done in 0f5369f. P3-N2 (exam) and P3-N3
+(report) stand.
+
+The fix is the one argument the contract needs, for every round the exam
+job writes, and its plants fail without it, through the real `make` as well
+as through the stand-ins. This signature is for 0f5369f. It holds only if the
+make test, the gate read-1e and the gate exam-2 on 0f5369f pass (the
+plants passed after the fix, above). If any of them fails, this is not signed.
+
+Signed
+
+### On 7bae15f (added by the coordinator)
+
+7bae15f follows 0f5369f and changes tests/unit/test_rounds.py alone: the
+run the record step's test copies names the one unit under test, so the
+real `make` scores it once on each round, and the test asserts that one
+record is written. The three plants took 22:47 on 0f5369f and 4:30 on
+7bae15f. Asked about it, the reviewer answered (2026-12-12) that the
+signature of pass 3b carries to 7bae15f: its parent is 0f5369f, it changes
+only tests/unit/test_rounds.py (7 lines added, 1 removed) and nothing under
+src/, the positive test is stricter than the membership check before it,
+and both exam tests still go through the real `make`; the signature still
+waits on the runs below.
+
+The runs pass 3b waits on, on 7bae15f:
+
+- make test, held, after the three plants (3 passed in 270.06s):
+  `3115 passed, 96 deselected in 8957.17s (2:29:17)`; make lint, all
+  checks passed; HEAD 7bae15f at the start and at the end, no file
+  changed.
+- `scripts/clean_clone_gate.sh read-1e`: `GATE read-1e: PASS`, 12 checks;
+  unit tests `3115 passed, 96 deselected in 1898.58s (0:31:38)`.
+- `scripts/clean_clone_gate.sh exam-2`: `GATE exam-2: PASS`, 12 checks;
+  unit tests `3115 passed, 96 deselected in 2997.51s (0:49:57)`; its check
+  "the job" wrote the four records of a dev round and the four of a sealed
+  round (freeze gate-freeze-1) through the record step.
+
+6bec739 merges main at 449dcaf (exam's merge b3e7a87 and exam's state
+after it): docs only beyond track/exam (docs/reports/exam-1 and exam-2,
+docs/state/exam.md), so the gates on 7bae15f hold (the base, 2026-12-12).
+
+P2-N1 is closed: the BACKLOG record is `i52.keys-before-amendment`, issue
+52, with its comment line kept, in the docs commit after 6bec739 (the
+base, 2026-12-12: no new pass for a docs-only rename of an ID). The same
+commit takes P3-N3 (the report's sections on 9fc57fd and after) and P3-N4
+(docs/state/read.md and docs/state/exam.md say the change is done).
+P3-N2 is exam's and stands (docs/state/exam.md, Follow-ups).
