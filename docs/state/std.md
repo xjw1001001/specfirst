@@ -472,8 +472,10 @@ base session's word: no move of main by documents alone now).
   takes the house's, `house.review_of_default`); an edit drops only the
   edited decision's, so on version 4 an edit needs `--allow-proposed`.
   Report: docs/reports/catalog-4b.md. On track/catalog4: `c6885dc`,
-  `c26b0ac`, `1751c1c`, `1d0d1e9` and `708c16c` (the review's first pass,
-  G1 to G7, fixed); the gates on clean clones and the second pass of the
+  `c26b0ac`, `1751c1c`, `1d0d1e9`, `708c16c` (the review's first pass,
+  G1 to G7, fixed), `3ac8586`, the merges of main `bc79492` (cf80a27,
+  with the conflicts the base session approved) and `1015407` (c1ee7b5);
+  the gates on clean clones of `1015407` and the second pass of the
   review are in the report; not merged into main yet.
 - The default pair stays version 3 until catalog-4d: no kit, task, kept
   run or score names version 4.

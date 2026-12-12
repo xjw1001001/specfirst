@@ -25,9 +25,9 @@ only), `1751c1c` (two older test fakes of a study get a machine; lesson
 182), `1d0d1e9` (this report and the state, for the first pass of the
 review), `708c16c` (the fixes of the review's findings G1 to G7, G8's
 docstring and G12's time; lesson 183), `3ac8586` (this report of the
-fixes and the review's first pass), MERGESHA (merges main `cf80a27`:
+fixes and the review's first pass), `bc79492` (merges main `cf80a27`:
 read-1b, read-1c and ops-1 K2, with code; see "The merge of main
-`cf80a27`"), and the commit of this report for the second pass. The
+`cf80a27`"), `1015407` (merges main `c1ee7b5`, read-3a's amendment), and the commit of this report for the second pass. The
 lessons were 174 to 177 until that merge; main's last is 179 (the
 numbers in the review's first pass are the old ones).
 
@@ -442,13 +442,46 @@ The tests of the fixes, on the working tree that became `708c16c` (ruff with
 `nice`; the older test files through `python -m specfirst.resources hold
 catalog4b-fix-tests`):
 
-FIXTESTS
+The first run of the four test files of the fixes failed three tests,
+each a fault of the new tests or of an older fake, and all three were
+fixed before the commit: a fake study of test_unconfirmed.py had no
+`edited` (it is now a `rebuild.Study`); the test of SEP01's vector keyed
+the provisional defaults by decision, while pop.safety.rule has several
+cases (it keys them by value now); the test of stage T took
+`ae.related.values`, which reads its column itself and so has a reach at
+stage T too (it takes `trt.start.source`). Then the two new test files
+on the final tree, and the 25 older test files that reach the changed
+functions (lesson 182):
+
+```
+$ ruff check .
+All checks passed!
+$ pytest tests/unit/test_review_loaders.py tests/unit/test_two_scores.py -q
+20 passed in 34.73s
+$ pytest tests/unit/test_catalog4.py tests/unit/test_edit.py tests/unit/test_gates.py
+    tests/unit/test_pending.py tests/unit/test_rebuild.py tests/unit/test_reproduce.py
+    tests/unit/test_safety_records.py tests/unit/test_schemas.py
+    tests/unit/test_score_hand.py tests/unit/test_score_kit.py
+    tests/unit/test_sdtm_gaps.py tests/unit/test_separation.py
+    tests/unit/test_harness_pilot.py tests/unit/test_kit_review.py
+    tests/unit/test_records_v1_slice.py tests/unit/test_repeats.py
+    tests/unit/test_rounds.py tests/unit/test_score_build.py
+    tests/unit/test_score_pilot_pins.py tests/unit/test_score_reading.py
+    tests/unit/test_soc_pt_pairs.py tests/unit/test_release.py
+    tests/unit/test_progress.py tests/defects/test_catalog2_checkers.py
+    tests/defects/test_std1_checkers.py -q
+799 passed in 3599.08s (0:59:59)
+```
+
+Each test of the fixes also passed on the clean source after its plant
+(the column "Clean" above). The whole unit suite runs in the gate
+catalog-4b on a clean clone of the merge (below).
 
 ## The merge of main `cf80a27`
 
 Main moved by read-1b and read-1c (track score: the plan as a score, the
 parts of an output, `kit cut`; ADR-033) and ops-1 K2, with code. The merge
-MERGESHA conflicted in three source files, CLAUDE.md and the lessons; the
+`bc79492` conflicted in three source files, CLAUDE.md and the lessons; the
 base session approved the resolution before it was made (2026-12-11), on
 these terms:
 
@@ -477,7 +510,53 @@ these terms:
   catalog-4b; the refusal, the stamp and the two scores); the lessons of
   catalog-4b follow main's 179 as 180 to 183.
 
-MERGECHECKS
+On the merge, resolved in the tree before its commit (a script of the
+session; lint, ASCII and lessons with `nice`, pytest through `python -m
+specfirst.resources hold catalog4b-merge-tests`):
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1752 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 183 rows, numbered 1 to 183, and none of the new ones is on origin/main
+$ specfirst status
+136 records: 29 open, 19 accepted, 69 done, 19 waits
+$ pytest tests/unit/test_review_loaders.py tests/unit/test_two_scores.py
+    tests/unit/test_review_log.py tests/unit/test_unconfirmed.py
+    tests/unit/test_score_parts.py tests/unit/test_score_hand.py
+    tests/unit/test_pending.py tests/unit/test_score_build.py
+    tests/unit/test_rebuild.py tests/unit/test_edit.py tests/unit/test_rounds.py
+    tests/unit/test_score_pilot_pins.py tests/unit/test_kit_review.py
+    tests/unit/test_catalog4.py tests/defects/test_versions_checkers.py -q
+E           specfirst.kit.KitError: no kit 'cdiscpilot01': <tmp_path>/kits/cdiscpilot01/kit.yaml does not exist
+FAILED tests/unit/test_review_loaders.py::test_the_pilots_vector_keeps_the_kit_records_review_and_the_houses
+1 failed, 327 passed in 2069.11s (0:34:29)
+```
+
+Main's `pilot_vector` reads the features of the design from the root's
+kits/cdiscpilot01/kit.yaml (issue #38), and the new test gave its root
+only the records file. It now copies the manifest too; the test and its
+two plants again:
+
+```
+$ ruff check .
+All checks passed!
+$ pytest tests/unit/test_review_loaders.py -q
+8 passed in 14.26s
+$ python plant_4b_fix.py g2-pilot-kit g2-pilot-house
+g2-pilot-kit: ...: 1 failed in 7.48s; caught
+g2-pilot-house: ...: 1 failed in 7.16s; caught
+g2-pilot-kit: clean: 1 passed in 7.67s
+g2-pilot-house: clean: 1 passed in 7.23s
+```
+
+Main moved once more while this ran, to `c1ee7b5` (read-3a's amendment,
+code in src/specfirst/harness and gates.py); its merge `1015407` had no
+conflict and keeps the lessons as they are (main still ends at 179). The
+full suite of both merges runs in the gate catalog-4b on a clean clone of
+`1015407`.
 
 ## The gate
 
