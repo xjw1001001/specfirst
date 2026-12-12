@@ -266,7 +266,8 @@ def p3(root: Path, kit_dir: Path, which: str, records: list[dict],
     nodes = {node["id"] for node in read_jsonl(folder / gold.GRAPH / "nodes.jsonl")}
     # The reads edges of an analysis are what the ARS file says it reads, no fewer: the
     # check of the cells is content with one reads edge per analysis.
-    event = ars.index(ars.read(folder / gold.ARS_OUT / f"{gold.EVENT}.json"))
+    ars_file = ars.read(folder / gold.ARS_OUT / f"{gold.EVENT}.json")
+    event = ars.index(ars_file)
     reads: dict[str, set[str]] = {}
     for edge in read_jsonl(folder / gold.GRAPH / "edges.jsonl"):
         if edge["type"] == "reads":
@@ -311,13 +312,14 @@ def p3(root: Path, kit_dir: Path, which: str, records: list[dict],
         bound = {element for entry in reached.values() for element in entry.get("binds", [])}
         edges = read_jsonl(folder / gold.GRAPH / "edges.jsonl")
         through = conformance.through_of(kit_dir, sdtm_dir, sdtm)
-        unused = conformance.orphans(expected, edges, bound, through=through)
+        unused = conformance.orphans(expected, edges, bound, through=through, event=ars_file)
         problems += [f"{name}: an ADaM column in the layer conformance of SME-85 (no "
                      "analysis reads it, no decision reaches it, nothing used is made from "
                      "it) that the conformance list does not name" for name in unused]
-        used = conformance.used_by_layers(expected, edges, bound, through)
+        used = conformance.printed_or_used(expected, edges, bound, ars_file, through)
         every = sum(len(names) for names in expected.values())
-        extra = conformance.listed_but_used(expected, edges, bound, through=through)
+        extra = conformance.listed_but_used(expected, edges, bound, through=through,
+                                            event=ars_file)
         lines.append(f"ADaM columns unused: {len(unused)} (SME-85: {len(used)} of {every} "
                      f"printed or used, {every - len(used)} in the layer conformance; the "
                      f"conformance list names {len(conformance.COLUMNS)} columns, "

@@ -3,7 +3,8 @@ ADR-048 decision 6 as amended on 2026-12-10).
 
 P3 of a kit of the scope m1 asks that no column of its ADaM is unused: every column is
 in the layer `printed` or `used` of ADR-046 decision 1 (SME-85: an analysis reads it, a
-decision reaches it, or something used is made from it; `used_by_layers`), or it is in
+decision reaches it, or something used is made from it; `printed_or_used`, which calls
+`specfirst.score.layers.mark`), or it is in
 the layer `conformance` and named here with its source. PLAN.md 9.3 names the variables
 used but not printed as a layer of their own, so one rule, SME-85's, serves generation
 and scoring. The house specs of open-default@3 carry no tag for a conformance column;
@@ -90,56 +91,25 @@ def listing() -> list[str]:
     return found
 
 
-def used_by_layers(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
-                   through: dict[str, list[str]] | None = None) -> set[str]:
-    """The ADaM columns in the layers `printed` or `used` of ADR-046 decision 1 (SME-85):
-    read by an analysis, behind a printed cell or not; a column whose values can change
-    with a decision (a decision sets it, one of its working columns or a column it derives
-    from); and every column one of those derives from.
+def printed_or_used(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
+                    event: dict | None, through: dict[str, list[str]] | None = None
+                    ) -> set[str]:
+    """The ADaM columns in the layers `printed` or `used` of ADR-046 decision 1 (SME-85),
+    as `specfirst.score.layers.mark` marks them (base, 2026-12-10: P3 calls it once
+    read-1e is on main; on main from b9ff762). The build it marks is made from one
+    dataset of a kit: the column names of its ADaM, its ARS file `event` (the analyses
+    and what each reads, `ars.reads`), the `derives_from` edges of its graph `edges`, the
+    working columns `through` (`through_of`); `bound`, the elements its decisions set
+    (coverage.json). It holds no cell paths, which only split `printed` from `used`."""
+    from types import SimpleNamespace
 
-    A stand-in: once read-1e of the track rounds is on main, P3 calls
-    `specfirst.score.layers.mark` and this goes (base, 2026-12-10). Until then it follows
-    that decision and its code on track rounds, and a unit test holds it to the cases
-    rounds pins (tests/unit/test_layers.py there). `through`: ADaM column -> the working
-    columns its rule passes through (`specfirst.score.candidate.passes_through`)."""
-    through = through or {}
-    following: dict[str, set[str]] = {}
-    reading: dict[str, set[str]] = {}
-    for edge in edges:
-        if edge["type"] == "derives_from":
-            following.setdefault(edge["from"], set()).add(edge["to"])
-        elif edge["type"] in ("shows", "computes", "reads"):
-            reading.setdefault(edge["from"], set()).add(edge["to"])
+    from specfirst.score import layers
 
-    def closure(start: set[str]) -> set[str]:
-        seen, stack = set(start), list(start)
-        while stack:
-            for nxt in following.get(stack.pop(), ()):
-                if nxt not in seen:
-                    seen.add(nxt)
-                    stack.append(nxt)
-        return seen
-
-    read: set[str] = set()
-    stack = sorted({edge["from"] for edge in edges
-                    if edge["from"].startswith(("cell:", "ars:"))})
-    while stack:
-        node = stack.pop()
-        if node not in read:
-            read.add(node)
-            stack += reading.get(node, ())
-    decided_elements = {element for element in bound if element.startswith("adam:")}
-
-    def decided(column: str) -> bool:
-        dataset = column.rsplit(".", 1)[0]
-        own = {column} | {f"{dataset}.{name}" for name in through.get(column, [])}
-        return bool(own & decided_elements)
-
-    every = {f"adam:{dataset}.{column}" for dataset, names in columns.items()
-             for column in names}
-    changeable = {column for column in every
-                  if any(decided(other) for other in closure({column}))}
-    return closure({node for node in read if node.startswith("adam:")} | changeable) & every
+    gold = SimpleNamespace(
+        adam={name: SimpleNamespace(column_names=list(names)) for name, names in columns.items()},
+        ars=event, edges=edges, paths={}, through=through or {})
+    marked = layers.mark(gold, {("kit", "decisions"): sorted(bound)})
+    return {column for column, layer in marked.items() if layer != "conformance"}
 
 
 def _known(column: str, named: dict[tuple[str, str], tuple[str, str]]) -> bool:
@@ -148,16 +118,16 @@ def _known(column: str, named: dict[tuple[str, str], tuple[str, str]]) -> bool:
 
 def orphans(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
             named: dict[tuple[str, str], tuple[str, str]] | None = None,
-            through: dict[str, list[str]] | None = None) -> list[str]:
+            through: dict[str, list[str]] | None = None, *, event: dict | None) -> list[str]:
     """The ADaM columns of a kit that are unused: in the layer `conformance` of SME-85 and
     not named in the list with a source.
 
     `columns`: dataset -> its column names (the built ADaM); `edges`: the edges of the
     kit's graph; `bound`: the elements the decisions of the kit set (coverage.json);
-    `through`: column -> its working columns (`through_of`).
+    `through`: column -> its working columns (`through_of`); `event`: the kit's ARS file.
     """
     named = COLUMNS if named is None else named
-    used = used_by_layers(columns, edges, bound, through)
+    used = printed_or_used(columns, edges, bound, event, through)
     return [f"adam:{dataset}.{column}" for dataset in sorted(columns)
             for column in sorted(columns[dataset])
             if f"adam:{dataset}.{column}" not in used and (dataset, column) not in named]
@@ -165,12 +135,13 @@ def orphans(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
 
 def listed_but_used(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
                     named: dict[tuple[str, str], tuple[str, str]] | None = None,
-                    through: dict[str, list[str]] | None = None) -> list[str]:
+                    through: dict[str, list[str]] | None = None, *,
+                    event: dict | None) -> list[str]:
     """The columns of a kit that the list names while SME-85 puts them in the layer
     `printed` or `used`: no failure (the column is used), but a name the kit does not
     need; the report of gen-2c counts them over the kits."""
     named = COLUMNS if named is None else named
-    used = used_by_layers(columns, edges, bound, through)
+    used = printed_or_used(columns, edges, bound, event, through)
     return sorted(column for column in used if _known(column, named))
 
 
@@ -206,13 +177,14 @@ def through_of(kit_dir, sdtm_dir: str, sdtm: dict[str, set[str]]) -> dict[str, l
 
 
 def read_kit(kit_dir, which: str = "twin"):
-    """The ADaM columns, graph edges, decided elements and working columns of one dataset
-    (visible or twin) of a built kit."""
+    """The ADaM columns, graph edges, decided elements, working columns and ARS file of one
+    dataset (visible or twin) of a built kit."""
     import json
 
     import pyarrow.parquet as pq
 
     from specfirst.gen import gold
+    from specfirst.machine import ars
     from specfirst.machine.canonical import read_jsonl
 
     sdtm_dir, place = gold.PLACES[which]
@@ -225,18 +197,19 @@ def read_kit(kit_dir, which: str = "twin"):
     with open(folder / gold.GRAPH / "coverage.json", encoding="ascii") as handle:
         reached = json.load(handle).get("decisions") or {}
     bound = {element for entry in reached.values() for element in entry.get("binds", [])}
-    return columns, edges, bound, through_of(kit_dir, sdtm_dir, sdtm)
+    event = ars.read(folder / gold.ARS_OUT / f"{gold.EVENT}.json")
+    return columns, edges, bound, through_of(kit_dir, sdtm_dir, sdtm), event
 
 
 def report(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
-           through: dict[str, list[str]]) -> list[str]:
+           through: dict[str, list[str]], event: dict | None) -> list[str]:
     """The layers of a kit's ADaM, against decision 6 as first written and as amended."""
     every = sorted(f"adam:{dataset}.{column}" for dataset, names in columns.items()
                    for column in names)
-    used = used_by_layers(columns, edges, bound, through)
+    used = printed_or_used(columns, edges, bound, event, through)
     before = [column for column in every if column not in first_rule(edges, bound)]
     layer = [column for column in every if column not in used]
-    unused = orphans(columns, edges, bound, through=through)
+    unused = orphans(columns, edges, bound, through=through, event=event)
     return [
         f"ADaM columns: {len(every)}",
         f"decision 6 as first written (on the way of a cell or set by a decision): "
@@ -250,7 +223,8 @@ def report(columns: dict[str, list[str]], edges: list[dict], bound: set[str],
         f"{sum(1 for column in layer if _known(column, COLUMNS))} of the layer; "
         f"unused (P3 as amended): {len(unused)}"
         + (": " + ", ".join(unused) if unused else ""),
-        f"named but used here: {len(listed_but_used(columns, edges, bound, through=through))}",
+        "named but used here: "
+        f"{len(listed_but_used(columns, edges, bound, through=through, event=event))}",
     ]
 
 
