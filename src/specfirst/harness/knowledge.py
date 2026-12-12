@@ -15,6 +15,8 @@ and says what it is for (the format of pharma-skills, PLAN.md E16).
 `problems` holds the committed notes against their rendering and against
 the leak check of section 11.4: no skill may hold a kit ID, a study ID, a
 subject ID or the seed of a kit, or a paragraph of the store of model text.
+`provenance_problems` holds the notes against where they were learned
+(issue #37, specfirst.harness.provenance): no rule from a held-out kit.
 """
 
 from __future__ import annotations
@@ -206,6 +208,15 @@ def catalog_text(catalog: Catalog) -> str:
     return "\n".join(_squeeze(text) for entry in catalog.entries.values()
                      for alternative in entry.alternatives
                      for text in (alternative.statement, alternative.definition) if text)
+
+
+def provenance_problems(root: Path) -> list[str]:
+    """The notes against their provenance, a part of the leak check of section 11.4
+    (issue #37; specfirst.harness.provenance): every item has its evidence, no new item
+    of a draft was learned from held-out evidence alone, and pruning was one way."""
+    from specfirst.harness import provenance
+
+    return provenance.check(root).problems
 
 
 def problems(root: Path, secrets: list[str], paragraphs: list[str]) -> list[str]:
