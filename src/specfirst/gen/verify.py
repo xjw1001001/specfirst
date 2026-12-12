@@ -551,11 +551,13 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
       `REFUSALS`; a variant whose grid is not its reference (`p2_of`); an
       output that does not read the decision and changes; an output that
       reads it, whose condition says it cannot differ, and that differs.
-      For a gold pair, an output the gold build does not read reads the
-      decision where the other value changes it and its own build reads an
-      element that value sets (`variant_reads`: `gold.reads` on that build
-      unless given, a test): the kit's own value may set nothing
-      (decision 3, `bds.eot.record` against none).
+      An output the gold build does not read reads the decision for a pair
+      that changes it where the build of a value of the pair other than the
+      kit's own reads an element that value sets (`variant_reads`:
+      `gold.reads` on that build unless given, a test): the kit's own value
+      may set nothing (decision 3, `bds.eot.record` against none). The
+      matrix names such outputs apart (`read_through_variants`); its
+      `outputs` stay the gold build's readers.
 
     A build refused by a verification of `REFUSALS` is one outcome: it
     differs from every built output and from a refusal by another
@@ -650,6 +652,7 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
         read_by = sorted(by_id[output] for output in by_output.get(name, {})
                          if output in by_id)
         read_by_variant: set[str] = set()
+        asked: dict[tuple[int, str], bool] = {}   # (value, family) -> read in its build
         pairs = []
         unfit_before = len(unfit)
         for first, second in combinations(range(len(choices)), 2):
@@ -660,14 +663,19 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                 separated = not not_computed and views[first][each] != views[second][each]
                 read = each in read_by
                 # The kit's own value may set nothing an output reads (bds.eot.record none,
-                # whose template sets nothing): where the other value of a pair with it
-                # changes the output, the output reads the decision for that pair if it
-                # reads an element that value sets in its own build (ADR-048, decision 3).
-                # Otherwise the change is a defect of the reach, below.
-                if not read and separated and first == 0 and built[second] is not None and \
-                        reads_of(built[second], key, outputs[each]):
-                    read = True
-                    read_by_variant.add(each)
+                # whose template sets nothing): where a pair changes the output, the output
+                # reads the decision for that pair if it reads an element that a value of
+                # the pair other than the kit's own sets in its own build (ADR-048,
+                # decision 3). Otherwise the change is a defect of the reach, below.
+                if not read and separated:
+                    for index in (first, second):
+                        if index and built[index] is not None and not read:
+                            if (index, each) not in asked:
+                                asked[(index, each)] = reads_of(built[index], key,
+                                                                outputs[each])
+                            read = asked[(index, each)]
+                    if read:
+                        read_by_variant.add(each)
                 claimed = read and one != two and probes.holds(
                     (tables.get(each) or {}).get(record["id"], {"when": reaches.ALWAYS})["when"],
                     scopes.view(vector, each), parameters)
@@ -702,7 +710,7 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                 elif item["separated"] and not item["claimed"]:
                     defects.append(f"{record['id']}@{record['unit']}: {each}: "
                                    f"{NOT_CLAIMED_BUT_SEPARATED} under {pair['second']}")
-        read_by = sorted(set(read_by) | read_by_variant)
+        readers = sorted(set(read_by) | read_by_variant)
         of_gold = [pair for pair in pairs if pair["gold"]]
         computed = [pair for pair in of_gold if not pair["not_computed"]]
         if computed and all(pair["separated"] for pair in computed):
@@ -710,7 +718,7 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
         elif not of_gold:
             state, reason = NO_ALTERNATIVE, ("the entry has one alternative, and its slot "
                                              "can take one value in this study")
-        elif not read_by:
+        elif not readers:
             state, reason = "unseparated", NOT_READ
         elif not computed:
             refused_values = ", ".join(pair["second"] for pair in of_gold)
@@ -719,7 +727,7 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
         else:
             same = ", ".join(pair["second"] for pair in of_gold if not pair["separated"])
             notes = sorted({(tables.get(each) or {}).get(record["id"], {}).get("note", "")
-                            for each in read_by} - {""})
+                            for each in readers} - {""})
             state = "unseparated"
             reason = NO_PROBE_M1 + (f"; {'; '.join(notes)}" if notes else "") + \
                 f": the same outputs under {same}"
@@ -730,8 +738,13 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                          + ", ".join(f"{pair['second']} not computed: "
                                      f"{', '.join(pair['not_computed'])}"
                                      for pair in of_gold if pair["not_computed"]) + ")")
-        matrix.append({"id": record["id"], "unit": record["unit"], "read": bool(read_by),
+        # `outputs`: the readers of the gold build, from which the check of a written kit
+        # rebuilds the reach (`kits.kept_reach`); those read only through a variant's build
+        # apart, written only where there are any.
+        matrix.append({"id": record["id"], "unit": record["unit"], "read": bool(readers),
                        "outputs": read_by,
+                       **({"read_through_variants": sorted(read_by_variant)}
+                          if read_by_variant else {}),
                        "applicable": bool(of_gold) and all(pair["claimed"] for pair in of_gold),
                        "identifiable": state, "reason": reason,
                        "gold": label(choices[0], choices), "pairs": pairs})

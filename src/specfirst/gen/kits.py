@@ -677,6 +677,20 @@ def _attempt_m1(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_
     return properties, defects, unfit, outputs
 
 
+def kept_reach(kept: dict, outputs: dict[str, str], records: list[dict],
+               catalog: catalogs.Catalog) -> dict[str, dict[str, list[str]]]:
+    """The reach of the gold build as the check of a written kit takes it from the kept
+    matrix (`verify.mutate_outputs`' `by_output`): per decision, the outputs of its
+    `outputs`. Those read only through a variant (`read_through_variants`) are left out:
+    the new mutation finds them again in the variants' builds."""
+    by_family = {family: output for family, output in outputs.items()}
+    by_output = {verify._name(item): {by_family[family]: [] for family in item["outputs"]
+                                      if family in by_family}
+                 for item in kept.get("decisions") or []}
+    return {gold.decision_id(record, catalog): by_output.get(
+        f"{record['id']}@{record['unit']}", {}) for record in records}
+
+
 def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say: Out,
                  number: int | None, tier: str) -> dict:
     catalog = catalogs.load(catalogs.default_dir(root))
@@ -993,12 +1007,7 @@ def _check_m1(root: Path, kit_dir: Path, manifest: dict, catalog: catalogs.Catal
         return problems
     with open(kit_dir / IDENTIFIABILITY, encoding="ascii") as handle:
         kept = json.load(handle)
-    by_family = {family: output for family, output in outputs.items()}
-    by_output = {verify._name(item): {by_family[family]: [] for family in item["outputs"]
-                                      if family in by_family}
-                 for item in kept.get("decisions") or []}
-    by_output = {gold.decision_id(record, catalog): by_output.get(
-        f"{record['id']}@{record['unit']}", {}) for record in records}
+    by_output = kept_reach(kept, outputs, records, catalog)
     scratch = Path(tempfile.mkdtemp(prefix="specfirst-kit-check-"))
     variant_halves: list[str] = []
     try:
