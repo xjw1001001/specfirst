@@ -2,7 +2,9 @@
 and the canary scan): U+2028, U+2029 and U+0085, which JSON lets stand in a string, in a
 line of a run's transcript or output files; and a JSON file a reader writes over several
 lines. Each fails on the code before the fix (rule R5), but the guards: every file is
-still scanned as raw text, and a file that does not decode as JSON as before."""
+still scanned as raw text, and a file that does not decode as JSON as before. The review's
+fourth pass, K23: what the scan found before item 4 it still finds (records on lines split
+another way, the raw JSON of a transcript event, a file nested too deep to decode)."""
 
 import json
 
@@ -82,3 +84,40 @@ def test_a_write_in_a_transcript_event_with_a_line_separator_is_replayed(tmp_pat
                     encoding="utf-8")
     files, problems = binding.replay(path, [], [])
     assert files.get("out/decisions.jsonl") == content and problems == []
+
+
+def test_records_on_lines_split_another_way_still_decode_line_by_line(tmp_path):
+    """K23 (review of read-3a, fourth pass): JSON records on lines split at a lone
+    carriage return or at U+2028, not at a line feed, gave their hit before item 4, from
+    `str.splitlines`; they still do."""
+    for name, between in (("cr.jsonl", "\r"), ("ls.jsonl", chr(0x2028))):
+        (tmp_path / name).write_text(json.dumps({"statement": "a first record"}) + between
+                                     + json.dumps({"statement": SAID}) + "\n",
+                                     encoding="utf-8", newline="")
+        assert found(canary.scan_files(canary.Canaries([DRAWN]), tmp_path,
+                                       [name])) == [DRAWN], name
+
+
+def test_a_canary_in_the_raw_json_of_a_transcript_event_is_found(tmp_path):
+    """K23: a canary that stands in the JSON of an event and in none of its strings (a gold
+    record written as an object of a tool's input). Before item 4 a line separator in the
+    event left it undecoded, and its raw text was scanned; every line's raw text is
+    scanned now."""
+    gold = {"id": "pop.safety.rule", "value": "randomized and dosed"}
+    drawn = canary.Canary(json.dumps(gold), "gold/decisions.jsonl:3")
+    event = {"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "t1", "name": "Note",
+         "input": {"record": gold, "note": "one" + SEPARATORS + "two"}}]}}
+    path = tmp_path / "transcript.jsonl"
+    path.write_text(json.dumps(event, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert found(canary.scan_transcript(canary.Canaries([drawn]), path)) == [drawn]
+
+
+def test_a_file_nested_too_deep_to_decode_is_scanned_as_raw_text(tmp_path):
+    """K23: a file over several lines that nests deeper than the decoder goes (it raises
+    RecursionError) is scanned as raw text, as before item 4, and the scan goes on."""
+    depth = 100_000
+    (tmp_path / "deep.json").write_text("[\n" * depth + DRAWN.text + "\n" + "]\n" * depth,
+                                        encoding="utf-8")
+    assert found(canary.scan_files(canary.Canaries([DRAWN]), tmp_path,
+                                   ["deep.json"])) == [DRAWN]

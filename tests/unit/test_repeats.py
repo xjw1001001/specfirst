@@ -426,6 +426,43 @@ def test_a_price_added_after_the_run_lifts_the_stop_and_charges_the_whole_cost(
     assert runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])[1] is None
 
 
+def test_a_run_priced_again_is_never_charged_less_than_its_recorded_cost(
+        tmp_path, monkeypatch) -> None:
+    """Review of read-3a, fourth pass, K25: a run priced again from its tokens by model
+    (K18) is charged its record's `cost.usd` when that is more: ADR-038, second amendment,
+    item 2, "never charges less than its `cost.usd`"."""
+    runs_dir = tmp_path / "runs"
+    tokens = {"claude-new-6": {"input": 0, "output": 1_000, "cache_write": 0,
+                               "cache_read": 0}}
+    record_in(runs_dir / "R-b", end={"result": True},
+              cost={"usd": 3.0, "unpriced_models": ["claude-new-6"],
+                    "tokens_by_model": tokens})
+    monkeypatch.setitem(record.PRICES, "claude-new-6", record.PRICES[record.MODEL])
+    assert record.priced(tokens) == (round(1_000 * record.PRICES[record.MODEL][1]
+                                           / 1_000_000, 6), [])
+    assert runs.charged(runs_dir / "R-b") == 3.0
+
+
+def test_a_transcript_line_that_is_json_but_not_an_object_is_passed_over() -> None:
+    """Review of read-3a, fourth pass, K24: a line of a transcript that decodes to a list,
+    a number or null is not an event; the cost of a run with no result event is read past
+    it."""
+    lines = ["[]", "null", "3", json.dumps(assistant("m1", 2_000))]
+    assert record.transcript_tokens(lines) == {
+        record.MODEL: {"input": 0, "output": 2_000, "cache_write": 0, "cache_read": 0}}
+
+
+def test_a_mark_cut_short_is_still_listed_as_no_record(tmp_path) -> None:
+    """Review of read-3a, fourth pass, K24: a mark cut short (the harness stopped while it
+    wrote started.json) leaves the folder listed as `no_record` by `run repeats`."""
+    runs_dir = tmp_path / "runs"
+    (runs_dir / "R-x").mkdir(parents=True)
+    (runs_dir / "R-x" / runs.STARTED_JSON).write_text('{"arm": "R", "adap', encoding="ascii")
+    (tmp_path / "kits").mkdir()
+    found = repeats.collect(tmp_path, [runs_dir], tmp_path / "kits")
+    assert [(item.run, item.left_out) for item in found] == [("R-x", "no_record")]
+
+
 def test_a_kept_run_is_never_counted_as_fresh_and_a_run_is_read_on_its_own_kit(
         tmp_path, monkeypatch) -> None:
     """Review of read-3a, K2 and K9: the provenance is read from the folder (a kept run is
