@@ -88,7 +88,7 @@ def test_a_public_source_names_its_pinned_tag_and_none_is_judged(root):
     assert {kind for kind, _ in conformance.COLUMNS.values()} == {conformance.PUBLIC_ADAM}
     assert conformance.SME == "SME-93"
     lines = conformance.listing()
-    assert len(lines) == len(conformance.COLUMNS) == 12
+    assert len(lines) == len(conformance.COLUMNS) == 14
     assert "ADAE.AETERM: pharmaverseadam v1.4.0, dataset adae" in lines
 
 

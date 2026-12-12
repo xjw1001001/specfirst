@@ -41,8 +41,10 @@ PUBLIC_ADAM_TAG = "v1.4.0"
 
 # (dataset, column) -> (kind of source, the place in it)
 COLUMNS: dict[tuple[str, str], tuple[str, str]] = {
+    ("ADAE", "AEACN"): (PUBLIC_ADAM, "adae"),
     ("ADAE", "AEBODSYS"): (PUBLIC_ADAM, "adae"),
     ("ADAE", "AEOUT"): (PUBLIC_ADAM, "adae"),
+    ("ADAE", "AESER"): (PUBLIC_ADAM, "adae"),
     ("ADAE", "AESEV"): (PUBLIC_ADAM, "adae"),
     ("ADAE", "AETERM"): (PUBLIC_ADAM, "adae"),
     ("ADSL", "ACTARM"): (PUBLIC_ADAM, "adsl"),

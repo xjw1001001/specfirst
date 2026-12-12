@@ -275,8 +275,9 @@ def _m1_slot_values(key: tuple[str, str], design: dict) -> dict[str, list]:
         lists = [tests, [code for code in ("SYSBP", "DIABP") if code in tests],
                  [code for code in ("WEIGHT", "SYSBP", "PULSE") if code in tests]]
         treatment = [e["label"] for e in later if e["epochId"] == "TREATMENT"]
+        # A study with one treatment visit has it as its first and its last: once.
         visits = [[BASELINE_VISIT, *[e["label"] for e in later], EOT_VISIT],
-                  [BASELINE_VISIT, treatment[0], treatment[-1], EOT_VISIT],
+                  list(dict.fromkeys([BASELINE_VISIT, treatment[0], treatment[-1], EOT_VISIT])),
                   [BASELINE_VISIT, *treatment]]
         return {"parameters": [found for n, found in enumerate(lists)
                                if found and found not in lists[:n]],

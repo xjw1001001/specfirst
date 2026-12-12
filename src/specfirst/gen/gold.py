@@ -221,12 +221,15 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
     """A copy of a reporting event whose data-driven groupings on ADSL list their groups.
 
     The groups of a grouping are the values of its variable, in its own
-    dataset, on the records of the analysis set of the analyses that use it.
-    A group has the ID `<grouping>_<n>`, n counting the values in sorted
-    order, so that the ID of a result does not depend on the column order;
-    its `order` is the place the layout gives its column. A data-driven
-    grouping on another dataset (organ class, preferred term) is left as it
-    is: its groups are the combinations that occur (rule I9; ADR-011).
+    dataset, on the records of the analysis set of the analyses that use it,
+    or of any of their sets when they use more than one: the four tables of
+    a kit of m1 share the treatment grouping, the demographics on one set
+    and the adverse events on another. A group has the ID `<grouping>_<n>`,
+    n counting the values in sorted order, so that the ID of a result does
+    not depend on the column order; its `order` is the place the layout
+    gives its column. A data-driven grouping on another dataset (organ
+    class, preferred term) is left as it is: its groups are the combinations
+    that occur (rule I9; ADR-011).
     """
     data = copy.deepcopy(data)
     event = ars.index(data)
@@ -242,13 +245,16 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
                  if any(entry["groupingId"] == grouping["id"]
                         for entry in analysis.get("orderedGroupings") or [])]
         sets = sorted({analysis.get("analysisSetId") or "" for analysis in users})
-        if len(sets) != 1:
+        if not sets:
             raise GoldError(f"grouping '{grouping['id']}' is used with the analysis sets "
                             f"{sets}; its groups can be listed for one")
         dataset = grouping["groupingDataset"]
         values = engine.group_values(dataset, grouping)
-        if sets[0]:
-            values = values[engine.where(dataset, event.sets[sets[0]])]
+        if "" not in sets:  # an analysis without a set reads every record
+            within = engine.where(dataset, event.sets[sets[0]])
+            for other in sets[1:]:
+                within = within | engine.where(dataset, event.sets[other])
+            values = values[within]
         found = sorted(set(values.tolist()) - {""})
         if not found:
             raise GoldError(f"grouping '{grouping['id']}': no record of {dataset} in the "
