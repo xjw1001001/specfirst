@@ -6,9 +6,12 @@ still scanned as raw text, and a file that does not decode as JSON as before. Th
 fourth pass, K23: what the scan found before item 4 it still finds (records on lines split
 another way, the raw JSON of a transcript event, a file nested too deep to decode); K27:
 a document the decoder takes that nests deeper than Python's recursion limit is walked
-whole."""
+whole. And a transcript line that decodes is read by its decoded strings only: its raw
+JSON escapes the task's own text as a canary drawn from the raw JSON of a source does
+(the gate read-2a on b80a769)."""
 
 import json
+import random
 
 from specfirst.harness import binding, canary
 
@@ -138,3 +141,79 @@ def test_a_canary_in_a_document_nested_deeper_than_the_recursion_limit_is_found(
     path = tmp_path / "transcript.jsonl"
     path.write_text('{"type": "assistant", "nested": ' + line + "}\n", encoding="utf-8")
     assert found(canary.scan_transcript(canary.Canaries([DRAWN]), path)) == [DRAWN]
+
+
+# A canary drawn from the raw JSON of a file of the store: its quote stays escaped (\").
+STORE = canary.Canary('example \\"Common Safety Displays\\", output Out14-3-1-1, without its '
+                      'rows', "store:calls/catalog-2c-readback-1.request.json:82")
+SENTENCE = ('The rows and their order are those of the ARS example "Common Safety Displays", '
+            'output Out14-3-1-1, without its rows of related fatal events.')
+
+
+def test_an_honest_transcript_line_gives_no_hit_of_a_canary_drawn_with_json_escapes(tmp_path):
+    """The gate read-2a on b80a769: a reader that reads the house standard of its task holds
+    this sentence in a tool result. The raw JSON of the line escapes its quotes as the
+    canary drawn from the store's raw JSON does; read by its decoded strings, as before
+    item 4, the line gives no hit."""
+    event = {"type": "user", "message": {"content": [
+        {"type": "tool_result", "tool_use_id": "t1", "content": "262\t  Meaning: " + SENTENCE}]}}
+    path = tmp_path / "transcript.jsonl"
+    path.write_text(json.dumps(event) + "\n", encoding="utf-8")
+    assert '\\"Common Safety Displays\\"' in path.read_text(encoding="utf-8")
+    assert canary.scan_transcript(canary.Canaries([STORE]), path) == []
+
+
+def _walk(value: object):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield str(key)
+            yield from _walk(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _walk(item)
+
+
+def _before_item_4(text: str, transcript: bool) -> list[str]:
+    """What the scan of c1ee7b5 read of a text: per line of `str.splitlines`, the strings
+    decoded, or the raw line; a file's raw text besides."""
+    found = [] if transcript else [text]
+    for line in text.splitlines():
+        try:
+            found += list(_walk(json.loads(line)))
+        except json.JSONDecodeError:
+            if transcript:
+                found.append(line)
+    return found
+
+
+def test_every_hit_the_scan_before_item_4_found_is_still_found(tmp_path):
+    """Guard (the base session, 2026-12-12): on texts of JSON records, raw words and broken
+    records, joined at every line boundary `str.splitlines` knows, each canary the scan of
+    c1ee7b5 found in a transcript or a file, the scan finds."""
+    gold = {"id": "pop.safety.rule", "value": "randomized and dosed"}
+    canaries = canary.Canaries([DRAWN, STORE, canary.Canary(json.dumps(gold), "gold:2")])
+    words = [SAID, SENTENCE, DRAWN.text, json.dumps(gold), "plain words of no canary"]
+    breaks = ["\n", "\r\n", "\r", chr(0x2028), chr(0x2029), chr(0x85), "\x0b", "\x0c", "\x1c"]
+    rng = random.Random(40)
+
+    def record() -> str:
+        word = rng.choice(words) + rng.choice(["", rng.choice(breaks)])
+        return rng.choice([
+            lambda: json.dumps({"statement": word}, ensure_ascii=rng.random() < 0.5),
+            lambda: json.dumps({"record": gold, "note": word}, ensure_ascii=False),
+            lambda: json.dumps([[[word]]], ensure_ascii=False),
+            lambda: word,
+            lambda: '{"statement": "' + word])()
+
+    path = tmp_path / "text.jsonl"
+    for number in range(400):
+        text = "".join(record() + rng.choice(breaks) for _ in range(rng.randrange(1, 5)))
+        path.write_text(text, encoding="utf-8", newline="")
+        for transcript in (True, False):
+            before = {item.text for string in _before_item_4(text, transcript)
+                      for item in canaries.find(string)}
+            scan = (canary.scan_transcript(canaries, path) if transcript
+                    else canary.scan_files(canaries, tmp_path, [path.name]))
+            assert before <= {hit.canary.text for hit in scan}, (number, transcript, text)
