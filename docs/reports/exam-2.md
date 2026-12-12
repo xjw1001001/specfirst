@@ -682,7 +682,41 @@ Pass 13, on `3fc0610`: signed, no finding. P13-N1, the merge of
 `7d59929` was not written up: above. P13-N2, `make test` and the gates
 read-3a, exam-2 and exam-1 on `3fc0610` (the check "the job" of exam-2 is
 the run that holds the planted round to main's wider canary scan):
-below, once run.
+below.
+
+### The gates of `3fc0610` (review P13-N2)
+
+`make lint` passes; `make test` on `3fc0610`, through a hold, after 124
+minutes' wait for slot 2:
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+3024 passed, 96 deselected in 6630.48s (1:50:30)
+```
+
+The gates read-3a, exam-2 and exam-1 ran on clean clones of `3fc0610`,
+one after another (2026-12-12, UTC; a time includes the wait for a
+slot), each with `3024 passed, 96 deselected`:
+
+| Gate | Time (UTC) | Checks | Unit tests | Result |
+| --- | --- | --- | --- | --- |
+| read-3a | 09:16 to 11:37 | 18 | 1665 s | GATE read-3a: PASS |
+| exam-2 | 11:37 to 12:51 | 12 | 1693 s | GATE exam-2: PASS |
+| exam-1 | 12:51 to 13:26 | 11 | 1748 s | GATE exam-1: PASS |
+
+In the gate exam-2 of `3fc0610` (its log: docs/reports/exam-2.gate.log;
+that of `a4951d0` is at `0bb108d`) the check "the job" runs the planted
+rounds through main's canary scan: no run of either round is left out,
+and the job's log and the sealed round's log pass #47's content check:
+
+```text
+  | exam: round: 5 runs, 5 scored, 0 failed, 0 not started; USD 0.00 of a cap of USD 10.00
+  the job's log, the output of its processes, passes #47's content check (acceptance): passes
+  exam record: 4 sealed round records, kept: passes
+  planted, the same runs against a tag whose commit changes the scorer; no record kept: refused (exam: refused: src/ differs from the freeze gate-freeze-1)
+  planted, a second sealed exam of the freeze, on the records the job wrote (acceptance): refused (exam: refused: a sealed round of the freeze gate-freeze-1 exists (4 records))
+  the sealed round's log passes #47's content check, its mask commands past it: passes
+```
 
 ## For the owner
 

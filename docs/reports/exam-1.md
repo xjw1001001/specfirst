@@ -220,8 +220,9 @@ site-1, repo-1 and phmpt-assess before it). Its conflict in
 src/specfirst/gates.py, the gates of exam-1 and read-1d side by side, is
 resolved by keeping both; docs/lessons.md keeps main's rows 110 to 123,
 and this part's two lessons became 124 and 125 (the review names them 110
-and 111; they are 183 and 184 from the merge of main `7d59929`). A conflict in src/ means the gates above are run again on the
-commit that merges into main.
+and 111; they are 183 and 184 from the merge of main `7d59929`). A
+conflict in src/ means the gates above are run again on the commit that
+merges into main.
 
 ### The gates of `9821779` (review P6-N2)
 
@@ -329,6 +330,33 @@ ops-1's: it says "Lesson 183" (the pilot's sixteen bullets). P7-N1, "are
 now 124 and 125" read as current: it says what they became and are.
 P7-N2, the merge of `7d59929`: written up above and in
 docs/state/exam.md.
+
+Pass 8, on `ee5b7da` (the same reviewer, P7-F1, P7-N1 and P7-N2
+answered): signed. P8-N1, a line of about 130 characters in the section
+on the gates: wrapped.
+
+### The gates of `3fc0610`
+
+`make lint` passes; `make test` on `3fc0610`, through a hold, after 124
+minutes' wait for slot 2:
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+3024 passed, 96 deselected in 6630.48s (1:50:30)
+```
+
+The gates read-3a, exam-2 and exam-1 ran on clean clones of `3fc0610`,
+one after another (2026-12-12, UTC; a time includes the wait for a
+slot), each with `3024 passed, 96 deselected`:
+
+| Gate | Time (UTC) | Checks | Unit tests | Result |
+| --- | --- | --- | --- | --- |
+| read-3a | 09:16 to 11:37 | 18 | 1665 s | GATE read-3a: PASS |
+| exam-2 | 11:37 to 12:51 | 12 | 1693 s | GATE exam-2: PASS |
+| exam-1 | 12:51 to 13:26 | 11 | 1748 s | GATE exam-1: PASS |
+
+Its gate exam-1's log: docs/reports/exam-1.gate.log (that of `a4951d0`
+is at `0bb108d`).
 
 ## The merge of catalog@4 (main a9f80b1 and 8f37da8, 2026-12-11)
 
