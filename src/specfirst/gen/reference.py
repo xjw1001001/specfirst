@@ -67,6 +67,11 @@ class CannotCalculate(ValueError):
     """The decisions cannot be calculated by this reference."""
 
 
+class TooLarge(CannotCalculate):
+    """A table of the data too large for this reference's exact sum (an exact Fisher test
+    above `exact.MAX_TABLES`): a kit of m1 draws its design again (`kits.m1_design`)."""
+
+
 @dataclass(frozen=True)
 class Arm:
     """What the protocol says of one arm; the list of arms is in its order."""

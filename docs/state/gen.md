@@ -785,21 +785,15 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   and J21 (the order of a block) do not block, answered in the next commit.
   Left for gen-1b: the gate on a clean clone after gen-3b's merge, and
   base's approval of the ADR-048 amendment of gen-1b (choice A).
-- open for gen-2c, found by the robustness run of 379d35d (a scratch
-  script that plants the twin of 50 m1 designs and calculates each table
-  by hand under the kit's own vector): the demographics table of four
-  designs whose `tfl.tests.include` is anova_fisher cannot be calculated,
-  the exact Fisher test of Race or Age group walking more than
-  `exact.MAX_TABLES` (5.2 million partial tables to 2.8 billion): gen-1b-7
-  of the gate gen-1b (31 million; 26 million at c0eca9d), kits 2 and 5 of the set
-  gen-1b-v3, and kit 2 of gen-2c, the seed of the gate gen-2c, which
-  writes all ten kits. A kit there is not written (P2: "the reference
-  cannot be calculated"), so the gate gen-2c fails as it stands. To decide
-  before that gate (by recommendation; an amendment of ADR-048 decision 5
-  if the bound or the draw changes): draw such a kit's design again, as a
-  design that cannot carry the scenario is (`kits.sample_design`), or raise
-  the bound for tables a walk of seconds can take; R's FEXACT may refuse
-  the same tables (workspace), to check first.
+- gen-2c, the bound of the exact Fisher test: the robustness run (70 m1
+  designs on 3e4ec01) finds 6 demographics tables above `exact.MAX_TABLES`,
+  among them kit 2 of the seed gen-2c, which P2 would refuse, failing the
+  gate gen-2c. Base asked (2026-12-12): A, draw such a design again
+  (recommended), or B, the bound at the engines' 10 million. No answer yet;
+  A is on the branch (`kits.m1_design`, `kits.too_large`,
+  `reference.TooLarge`; tests/unit/test_gen_fisher_redraw.py, two plants)
+  with the amendment of gen-2c of ADR-048, proposed for base's approval;
+  docs/reports/gen-2c.md, "A design over the bound ... is drawn again".
 - not started: the R7 review of gen-2c, the clean clones of the gates.
 
 ### What M1 is

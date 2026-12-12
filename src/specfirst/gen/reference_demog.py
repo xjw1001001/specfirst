@@ -201,7 +201,7 @@ def fisher_p(table: list[list[int]], label: str) -> float | None:
     try:
         return exact.fisher_p(table)
     except exact.TableTooLarge as error:
-        raise CannotCalculate(f"{label}: {error}") from error
+        raise reference.TooLarge(f"{label}: {error}") from error
 
 
 def pvalue_text(p: float | None, values: Values) -> str:

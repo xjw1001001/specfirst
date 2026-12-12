@@ -502,6 +502,51 @@ named but used here: 0
 shows ETHNIC, ADSL.ETHNIC is used and counts as "named but used"; the gate's
 ten kits give those counts.
 
+## A design over the bound of the exact Fisher test is drawn again (proposed)
+
+The robustness run of gen-1b (docs/reports/gen-1b.md, under J1: 70 m1
+designs on `3e4ec01`) found 6 demographics tables whose exact Fisher test
+(`tfl.tests.include` anova_fisher) walks more than `exact.MAX_TABLES`
+partial tables, one of them kit 2 of the seed gen-2c (Race, 5.2 million).
+Such a kit was not written (P2: "the reference cannot be calculated"), so
+the gate gen-2c, which writes all ten kits, would fail on it. Base was asked
+(2026-12-12) to choose between drawing such a design again (A,
+recommended) and raising the bound to the engines' 10 million tables (B,
+which saves kit 2 and none of the larger tables). No answer yet; A is on
+the branch as the amendment of gen-2c of ADR-048, proposed for base's
+approval, and comes out if base chooses otherwise.
+
+The change: `kits.m1_design` draws the design and vector of a kit of m1;
+`kits.too_large` simulates both datasets of the design in memory and
+calculates the demographics table by hand when it shows the tests of
+anova_fisher; a refusal for the size of a table (`reference.TooLarge`, a
+kind of `CannotCalculate` that `reference_demog.fisher_p` now raises) draws
+the next design of `kits.sample_design` (its new argument `start`), any
+other refusal is left to P2. A slice kit is not touched (it has no
+demographics table), nor is the study of a seed of the gate gen-1b
+(`gate.design_of` calls `kits.sample_design` as before).
+
+Tests (tests/unit/test_gen_fisher_redraw.py): kit 2 of gen-2c, whose first
+design refuses, gets a later one that does not; kit 1 keeps its design; a
+refusal of another kind draws no design again. The plants (pytest plugins
+of the session's scratch folder): `m1_design` without the loop, and the old
+refusal as a plain `CannotCalculate`.
+
+```text
+$ ruff check src/specfirst/gen tests/unit
+All checks passed!
+$ pytest -q tests/unit/test_gen_fisher_redraw.py
+3 passed in 34.86s
+$ pytest -q -p plant_noloop tests/unit/test_gen_fisher_redraw.py::test_a_design_over_the_fisher_bound_is_drawn_again
+tests/unit/test_gen_fisher_redraw.py:40: assert 2 > 2
+1 failed in 7.69s
+$ pytest -q -p plant_anyrefusal tests/unit/test_gen_fisher_redraw.py::test_a_design_over_the_fisher_bound_is_drawn_again
+tests/unit/test_gen_fisher_redraw.py:37: assert (None is not None)
+1 failed in 8.80s
+$ pytest -q tests/unit/test_gen_reference_demog.py tests/unit/test_gen_exact.py tests/unit/test_gen_decisions.py tests/unit/test_gen_gate2c.py tests/unit/test_gen_mutate_outputs.py
+56 passed in 28.77s
+```
+
 ## Numbers for SME-93, SME-98 and SME-99
 
 ADR-048, decision 10, per recommendation, pending SME review. SME-94 to

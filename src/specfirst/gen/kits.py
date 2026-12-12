@@ -88,6 +88,7 @@ from specfirst.gen import (
     probes,
     reference,
     scopes,
+    sdtm,
     study,
     verify,
 )
@@ -131,13 +132,14 @@ def scenario_of(seed: str, number: int | None) -> int:
 
 
 def sample_design(seed: str, label: str, split: str, scenario: dict,
-                  scope: str = "ae-summary-first") -> tuple[dict, int]:
+                  scope: str = "ae-summary-first", start: int = 0) -> tuple[dict, int]:
     """The design of a kit, and how many designs were drawn before it.
 
     A design that cannot carry the scenario of the kit is drawn again, and
-    so is a design that an exam holds out, unless the kit is sealed.
+    so is a design that an exam holds out, unless the kit is sealed. The
+    draws begin at the number `start` (`m1_design` passes over a design).
     """
-    for number in range(MAX_DESIGNS):
+    for number in range(start, MAX_DESIGNS):
         design = pgfix.sample(seed if number == 0 else f"{seed}/design-{number}", label,
                               scope)
         if not decisions.scenario_fits(scenario, design):
@@ -374,6 +376,46 @@ def _generate(root: Path, seed: str, out: Path, split: str, with_r: bool, say: O
 # ---- a kit of the scope m1 (ADR-048) ------------------------------------------------------
 
 
+def too_large(catalog: catalogs.Catalog, design: dict, seed: str,
+              vector: scopes.Vector) -> str | None:
+    """Why the hand calculation of the demographics table of a kit of m1 would refuse its
+    data, on the visible data or the twin, or None. Only a table with the tests of
+    anova_fisher meets it: an exact Fisher test above `exact.MAX_TABLES` partial tables
+    (`reference.TooLarge`; ADR-048, decision 5 and its amendment of gen-2c). Another
+    refusal is not this function's: P2 reports it as a defect of the kit."""
+    family = "tfl-demographics"
+    view = scopes.view(vector, family)
+    if (view.get("tfl.tests.include") or {}).get("rule") != "anova_fisher":
+        return None
+    arms = gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))
+    for which in study.PLACES:  # as study.generate simulates them
+        people, _ = study.simulate(design, catalog, seed, which, study.VISIBLE_SHARE,
+                                   scopes.view(vector, scopes.SLICE_OUTPUT), vector)
+        try:
+            verify.reference_of(family, sdtm.build(design, people), view, arms, design)
+        except reference.TooLarge as error:
+            return f"{which}: {error}"
+        except reference.CannotCalculate:
+            return None
+    return None
+
+
+def m1_design(catalog: catalogs.Catalog, house: houses.House, seed: str, label: str,
+              split: str, scenario: dict) -> tuple[dict, int, scopes.Vector, list[str]]:
+    """The design of a kit of m1, how many designs were drawn before it, its vector, and
+    why each design passed over for its data was (`too_large`). Such a design is drawn
+    again as one that cannot carry the scenario is (`sample_design`), deterministically."""
+    start, passed = 0, []
+    while True:
+        design, drawn = sample_design(seed, label, split, scenario, scopes.M1, start)
+        vector = draw_vector(catalog, house, design, seed, split, scenario["values"])
+        why = too_large(catalog, design, seed, vector)
+        if why is None:
+            return design, drawn, vector, passed
+        passed.append(f"design {drawn}: {why}")
+        start = drawn + 1
+
+
 def draw_vector(catalog: catalogs.Catalog, house: houses.House, design: dict, seed: str,
                 split: str, given: dict[tuple[str, str], str]) -> scopes.Vector:
     """Stage S1 of a kit of the scope m1: its vector by (entry, unit), drawn from its
@@ -504,8 +546,7 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
     label = study.catalog_label(catalog)
     scenario_number = scenario_of(seed, number)
     scenario = decisions.m1_scenario(scenario_number)
-    design, designs_drawn = sample_design(seed, label, split, scenario, scopes.M1)
-    vector = draw_vector(catalog, house, design, seed, split, scenario["values"])
+    design, designs_drawn, vector, _ = m1_design(catalog, house, seed, label, split, scenario)
     generated = study.generate(root, design, seed, out, vector=vector)
     gold.copy_house(house, out)
     log = study.read_probes(out)
