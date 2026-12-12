@@ -4,7 +4,9 @@ line of a run's transcript or output files; and a JSON file a reader writes over
 lines. Each fails on the code before the fix (rule R5), but the guards: every file is
 still scanned as raw text, and a file that does not decode as JSON as before. The review's
 fourth pass, K23: what the scan found before item 4 it still finds (records on lines split
-another way, the raw JSON of a transcript event, a file nested too deep to decode)."""
+another way, the raw JSON of a transcript event, a file nested too deep to decode); K27:
+a document the decoder takes that nests deeper than Python's recursion limit is walked
+whole."""
 
 import json
 
@@ -121,3 +123,18 @@ def test_a_file_nested_too_deep_to_decode_is_scanned_as_raw_text(tmp_path):
                                         encoding="utf-8")
     assert found(canary.scan_files(canary.Canaries([DRAWN]), tmp_path,
                                    ["deep.json"])) == [DRAWN]
+
+
+def test_a_canary_in_a_document_nested_deeper_than_the_recursion_limit_is_found(tmp_path):
+    """K27 (review of read-3a, fourth pass): a line the decoder takes, nested deeper than
+    Python's recursion limit, with the canary in its innermost string. Before the fix a
+    walk of its strings that recursed stopped there: with an error before K23, with no
+    hit after."""
+    depth = 3000
+    line = "[" * depth + json.dumps(SAID) + "]" * depth
+    (tmp_path / "deep-line.json").write_text(line + "\n", encoding="utf-8")
+    assert found(canary.scan_files(canary.Canaries([DRAWN]), tmp_path,
+                                   ["deep-line.json"])) == [DRAWN]
+    path = tmp_path / "transcript.jsonl"
+    path.write_text('{"type": "assistant", "nested": ' + line + "}\n", encoding="utf-8")
+    assert found(canary.scan_transcript(canary.Canaries([DRAWN]), path)) == [DRAWN]
