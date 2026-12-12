@@ -4,7 +4,9 @@ decision of the vector, so that the matrix logic meets each case. Each defect P4
 is planted (rule R5): a pair the claiming output does not separate, an output that does not
 read the decision and changes, an output whose condition says it cannot differ and that
 differs, and a build that fails for a reason that is not a refusal. A refusal by a
-verification of `verify.REFUSALS` separates. The coverage of a matrix (`verify.p4_coverage`)
+verification of `verify.REFUSALS` separates; a variant the engines refuse under the bound of
+test.fisher.exact is not computed and never separates (ADR-048, decision 7 as amended of
+gen-2c). The coverage of a matrix (`verify.p4_coverage`)
 fails on a P4 over the empty set of decisions, on one that leaves out a decision an output
 reads, and on a summary that counts other decisions."""
 
@@ -179,3 +181,130 @@ def test_p4_fails_when_it_checks_no_decision_or_fewer_than_the_kit_reads(
     counted = {**full, "summary": {"decisions": len(wanted) + 1}}
     assert any("the summary counts" in line for line in verify.p4_coverage(
         counted, records, read))
+
+
+# ---- a variant the engines do not compute (ADR-048, decision 7 as amended of gen-2c) ---
+
+def _fisher_bound():
+    from specfirst.machine import methods
+
+    return methods.MethodError(f"test.fisher.exact: more than {methods.FISHER_MAX_TABLES} "
+                               "tables to sum; the method does not approximate")
+
+
+def _three(monkeypatch):
+    """The decision with a third value, which no catalog has: the gold value first, the
+    other value of the catalog, then the planted one."""
+    real = verify.options
+
+    def options(entry, design, parameters, values):
+        found = real(entry, design, parameters, values)
+        if entry.id != DECISION[0]:
+            return found
+        return [*found, {"rule": "planted_third"}]
+
+    monkeypatch.setattr(verify, "options", options)
+
+
+def test_a_variant_the_engines_refuse_never_separates_and_a_claimed_decision_is_unfit(
+        root, kit, monkeypatch):
+    """Base, 2026-12-12: a refusal is no difference of outputs. The only other value is
+    not computed, the decision is claimed: no computed variant separates it, so the kit
+    is not written (ADR-023, decision 5); the refusal is counted apart, not a defect."""
+    def shows(rule):
+        return _fisher_bound() if rule == "subjects_and_events" else _honest(rule)
+
+    matrix, defects, unfit = _run(root, kit, monkeypatch, shows)
+    item, name = matrix["decisions"][0], f"{DECISION[0]}@{DECISION[1]}"
+    pair = item["pairs"][0]
+    assert defects == []
+    assert len(unfit) == 1 and unfit[0].startswith(name) and "computed" in unfit[0]
+    assert pair["not_computed"] == ["test.fisher.exact"] and pair["refused"] == []
+    assert not pair["separated"] and pair["claimed"]
+    assert all(not each["separated"] and each["cells"] == 0
+               for each in pair["outputs"].values())
+    assert item["identifiable"] == "unseparated"
+    summary = matrix["summary"]
+    assert summary["pairs_not_computed"] == 1 and summary["pairs_separated"] == 0
+    assert summary["not_computed"] == {"test.fisher.exact": 1}
+    assert summary["decisions_not_computed"] == [name]
+    assert summary["separated"] == [] and summary["separated_by_refusal"] == []
+
+
+def test_an_unclaimed_decision_with_no_computed_variant_is_unseparated_and_not_unfit(
+        root, kit, monkeypatch):
+    never = {"tfl-ae-soc-pt": {DECISION[0]: {"when": {"never": True}, "note": "planted"}}}
+
+    def shows(rule):
+        return _fisher_bound() if rule == "subjects_and_events" else _honest(rule)
+
+    matrix, defects, unfit = _run(root, kit, monkeypatch, shows, reach_tables=never)
+    assert (defects, unfit) == ([], [])
+    assert matrix["decisions"][0]["identifiable"] == "unseparated"
+    assert matrix["summary"]["pairs_not_computed"] == 1
+
+
+def test_separation_is_decided_from_the_computed_variants_only(root, kit, monkeypatch):
+    """Gold, a computed value that separates and a third the engines refuse: separated,
+    with the refused pairs counted apart and none of them separated."""
+    _three(monkeypatch)
+
+    def shows(rule):
+        return _fisher_bound() if rule == "planted_third" else _honest(rule)
+
+    matrix, defects, unfit = _run(root, kit, monkeypatch, shows)
+    item = matrix["decisions"][0]
+    assert (defects, unfit) == ([], [])
+    assert item["identifiable"] == "separated"
+    by_pair = {(pair["first"], pair["second"]): pair for pair in item["pairs"]}
+    assert len(by_pair) == 3
+    computed = [pair for pair in item["pairs"] if not pair["not_computed"]]
+    refused = [pair for pair in item["pairs"] if pair["not_computed"]]
+    assert len(computed) == 1 and computed[0]["gold"] and computed[0]["separated"]
+    assert len(refused) == 2 and not any(pair["separated"] for pair in refused)
+    assert matrix["summary"]["pairs_not_computed"] == 2
+    assert matrix["summary"]["not_computed"] == {"test.fisher.exact": 2}
+
+
+def test_a_computed_variant_that_does_not_separate_is_unfit_once(root, kit, monkeypatch):
+    _three(monkeypatch)
+
+    def shows(rule):
+        return _fisher_bound() if rule == "planted_third" else _honest("subjects")
+
+    matrix, defects, unfit = _run(root, kit, monkeypatch, shows)
+    assert defects == [] and len(unfit) == 1 and "tfl-ae-soc-pt" in unfit[0]
+    assert matrix["decisions"][0]["identifiable"] == "unseparated"
+
+
+def test_a_refusal_of_the_kits_own_vector_is_a_defect(root, kit, monkeypatch):
+    """The kit's own vector is drawn again before it is written (ADR-048, decision 5 and
+    its amendment of gen-2c); one the engines still refuse in P4 is a defect."""
+    gold_rule = verify.options(*_entry_and_context(kit))[0]["rule"]
+
+    def shows(rule):
+        return _fisher_bound() if rule == gold_rule else _honest(rule)
+
+    _, defects, _ = _run(root, kit, monkeypatch, shows)
+    assert len(defects) == 1 and "the kit's own vector" in defects[0]
+    assert "test.fisher.exact" in defects[0]
+
+
+def test_another_error_of_a_method_is_not_a_variant_not_computed(root, kit, monkeypatch):
+    from specfirst.machine import methods
+
+    def shows(rule):
+        return methods.MethodError("test.chisq: a table of one row") \
+            if rule == "subjects_and_events" else _honest(rule)
+
+    assert verify.not_computed_by(_fisher_bound()) == "test.fisher.exact"
+    assert verify.not_computed_by(methods.MethodError("test.chisq: a table of one row")) is None
+    with pytest.raises(methods.MethodError):
+        _run(root, kit, monkeypatch, shows)
+
+
+def _entry_and_context(kit):
+    """The arguments `mutate_outputs` gives `verify.options` for the decision in `_run`."""
+    catalog, _, design, records = kit
+    values = scopes.view(scopes.as_vector(records), DECISION[1])
+    return catalog.entries[DECISION[0]], design, {}, values
