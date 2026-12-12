@@ -18,8 +18,12 @@ that material that a reader can only have from there:
   answer of the oracle (a reader writes those with words of its own
   around them). In a JSON source a line gives its raw pieces and the
   pieces of each of its strings decoded; the allow list is compared
-  decoded as well, and a raw piece that holds a JSON escape is dropped
-  when the allow list holds it with its escapes undone (`undone`);
+  decoded as well, each of its strings on its own, and a raw piece that
+  holds a JSON escape is dropped when the allow list holds it with its
+  escapes undone (`undone`). A candidate is dropped too when the allow
+  list holds its core: the candidate with the JSON syntax at its edges
+  taken off (`core`: quotes and punctuation, never a key), its escapes
+  undone, of MIN characters at least;
 - the seed, whatever its length.
 
 A scan reads every line of a transcript (stream-json) and every text file of
@@ -30,10 +34,19 @@ decodes is read by its decoded strings, as one event, and a piece of it that
 does not decode by its raw text; a transcript line that does not decode is
 read as raw text. The raw JSON of a line that decodes is not read, unless
 `str.splitlines` breaks it. Every scan finds a canary as it is drawn and in its
-JSON-escaped form; a canary drawn with a JSON escape is dropped when the task
-gives it with its escapes undone, so a sentence the task gives is no canary in
-any form, read decoded or raw (i40.canary-forms; review of read-3a, fourth pass,
-K29; the base session, 2026-12-12). Lines are split at line feeds only
+JSON-escaped forms. A sentence the task gives is no canary in any form, read
+decoded or raw, but in two cases, each a false alarm that fails closed. A text
+that holds, as JSON text, the key of a line of a JSON source and the words the
+task gives after it holds a canary, since that line, or its first piece, holds
+the key, which the allow list does not hold; the scan finds it wherever it reads
+such a text: a JSON note an honest reader writes, raw or decoded, a Write call's
+content in any transcript line, a citation's quote. A key with its value can say
+which of the alternatives a task lists gold chose, so no key is taken off, and
+JSON inside a string is not decoded again, which would split a copied line of
+gold into key and value. A piece that starts inside an escape other than \\"
+keeps the escape's tail and stays a canary (K34).
+(i40.canary-forms; review of read-3a, fourth pass, K29, fifth pass, K31; the base
+session, 2026-12-12.) Lines are split at line feeds only
 (`outputs.split_lines`), since JSON lets U+2028, U+2029 and U+0085 stand in
 a string, and the raw text of JSON hides a canary that holds a character
 JSON escapes, such as a quote (ADR-038, second amendment, item 4); they and
@@ -43,7 +56,8 @@ fourth pass, K23). A text that does not decode is read as raw text only.
 A text nested deeper than the decoder goes is not read whole: it is read as
 raw text, and the scan reports it, so the run has no score (K28; the limit
 is standard/BACKLOG.yaml, i40.canary-depth); what the decoder takes is
-walked whole, however deep (K27). A canary that another syntax escapes (a YAML or
+walked whole, however deep (K27), and a number too long to convert is read
+as no string (K32). A canary that another syntax escapes (a YAML or
 Python string) is not seen (standard/BACKLOG.yaml, i40.canary-escapes). Binary files
 (Parquet) are neither drawn from nor scanned: every SDTM table of a kit has
 a Dataset-JSON copy, which is drawn from; the ADaM Parquet of gold has none.
@@ -65,6 +79,10 @@ LONG = 120
 PIECE = 80
 SLACK = 16  # characters of its own a reader may write around a statement or an answer
 PREFIX = "specfirst-canary-"
+# What the strings of the allow list are joined by: `squeeze` takes it out of every
+# candidate (str.split splits at it), so no candidate spans two of them (review of read-3a,
+# fifth pass, K35).
+APART = "\x1f"
 
 
 def squeeze(text: str) -> str:
@@ -243,23 +261,52 @@ def drawn(sources: list[tuple[str, Path]]) -> dict[str, str]:
     return found
 
 
-# An escape of JSON, or one the end of a text cuts in two.
-ESCAPE = re.compile(r'\\(["\\/bfnrt]|u[0-9a-fA-F]{4}|u[0-9a-fA-F]{0,3}$|$)')
+# An escape of JSON: a surrogate pair first, then one escape, or one the end of a text cuts
+# in two.
+ESCAPE = re.compile(r'\\(u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}'
+                    r'|["\\/bfnrt]|u[0-9a-fA-F]{4}|u[0-9a-fA-F]{0,3}$|$)')
 SIMPLE = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r",
           "t": "\t"}
 
 
 def undone(text: str) -> str:
     """A raw piece of JSON with its escapes undone, without parsing the JSON around it:
-    \\" to ", \\\\ to \\, \\uXXXX to its character, and the other escapes of JSON. An escape
-    the end of the piece cuts in two is left out, since its character is not known
-    (i40.canary-forms; the base session, 2026-12-12)."""
+    \\" to ", \\\\ to \\, \\uXXXX to its character, a surrogate pair to its one character
+    (K34), and the other escapes of JSON. An escape the end of the piece cuts in two is left
+    out, since its character is not known (i40.canary-forms; the base session,
+    2026-12-12)."""
     def one(match: re.Match[str]) -> str:
         escape = match.group(1)
         if escape in SIMPLE:
             return SIMPLE[escape]
+        if len(escape) == 11:  # u and four digits, a backslash, u and four digits
+            high, low = int(escape[1:5], 16), int(escape[7:], 16)
+            return chr(0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00))
         return chr(int(escape[1:], 16)) if len(escape) == 5 else ""
     return ESCAPE.sub(one, text)
+
+
+# The JSON syntax at the edges of a raw piece (review of read-3a, fifth pass, K31): at its
+# start blanks, braces, brackets and commas, then an opening quote; at its end a quote and
+# the punctuation after it.
+OPENING = re.compile(r'^[\s{\[,]*"')
+CLOSING = re.compile(r'"[\s,:}\]]*$')
+
+
+def core(text: str) -> str:
+    """A candidate with the JSON syntax at its edges taken off: at its start blanks, `{`,
+    `[` and `,`, then an opening quote; at its end a quote no backslash escapes, and the
+    punctuation after it. A key stays: a key with its value can say which of the
+    alternatives a task lists gold chose (rule (3) of the base session, 2026-12-12)."""
+    start = OPENING.match(text)
+    if start:
+        text = text[start.end():]
+    end = CLOSING.search(text)
+    if end:
+        head = text[:end.start()]
+        if (len(head) - len(head.rstrip("\\"))) % 2 == 0:
+            text = head
+    return text
 
 
 def decoded_forms(texts: list[str]) -> list[str]:
@@ -282,15 +329,24 @@ def build(sources: list[tuple[str, Path]], allowed: list[str], atoms: list[str],
     (the planted ones and the seed), with their label.
     """
     candidates = drawn(sources)
-    given = squeeze("\n".join(decoded_forms(allowed)))
+    given = APART.join(squeeze(form) for form in decoded_forms(allowed))
     seen = Finder(sorted(candidates)).found(given)
     # A candidate that holds a JSON escape is dropped too when the allow list holds it with
-    # its escapes undone (i40.canary-forms, as the base session narrowed it, 2026-12-12).
-    plain = {text: squeeze(undone(text)) for text in candidates if "\\" in text}
-    long_ones = Finder(sorted({form for form in plain.values() if len(form) >= MIN}))
-    held = long_ones.found(given) | {form for form in set(plain.values())
-                                      if len(form) < MIN and form in given}
-    seen |= {text for text, form in plain.items() if form in held}
+    # its escapes undone (i40.canary-forms, as the base session narrowed it, 2026-12-12),
+    # and any candidate when the allow list holds its core of MIN characters at least, its
+    # escapes undone (K31).
+    plain: dict[str, set[str]] = {}
+    for text in candidates:
+        forms = {squeeze(undone(text))} if "\\" in text else set()
+        trimmed = core(text)
+        if trimmed != text and len(squeeze(undone(trimmed))) >= MIN:
+            forms.add(squeeze(undone(trimmed)))
+        if forms:
+            plain[text] = forms
+    every = {form for forms in plain.values() for form in forms}
+    held = Finder(sorted(form for form in every if len(form) >= MIN)).found(given)
+    held |= {form for form in every if len(form) < MIN and form in given}
+    seen |= {text for text, forms in plain.items() if forms & held}
     grams = {atom[at:at + MIN] for atom in {squeeze(a) for a in atoms}
              for at in range(len(atom) - MIN + 1)}
     items = [Canary(text, source) for text, source in sorted(candidates.items())
@@ -450,9 +506,12 @@ def _decode(text: str) -> list[str] | None:
     JSON. A RecursionError anywhere, in `json.loads` or in the walk of what it gives, makes
     the text one the scan cannot read whole: it gives `[DEEP]`, so the scan reports it and
     the run has no score, never a raw scan alone (review of read-3a, fourth pass, K28).
-    What the decoder takes is walked whole (`json_strings`, K27)."""
+    What the decoder takes is walked whole (`json_strings`, K27). An integer is decoded as
+    a float, which cannot fail and is no string: `json.loads` raises ValueError for an
+    integer of more than 4300 digits, and the strings around it are still read (fifth
+    pass, K32); a float never fails (a number too large is infinity)."""
     try:
-        return list(json_strings(json.loads(text)))
+        return list(json_strings(json.loads(text, parse_int=float)))
     except json.JSONDecodeError:
         return None
     except RecursionError:

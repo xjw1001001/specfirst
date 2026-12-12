@@ -209,15 +209,20 @@ def store_prose(store: Path) -> list[str]:
 
 
 def _texts_of(value: object) -> list[str]:
-    """The text of a value's slots: every string in it but the ID of its rule."""
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, dict):
-        return [text for key, item in value.items() if key != "rule"
-                for text in _texts_of(item)]
-    if isinstance(value, list):
-        return [text for item in value for text in _texts_of(item)]
-    return []
+    """The text of a value's slots: every string in it but the ID of its rule, in the order
+    they stand. The walk keeps a stack of its own, so a value nested deeper than Python's
+    recursion limit is walked whole (review of read-3a, fifth pass, K32)."""
+    found: list[str] = []
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            found.append(item)
+        elif isinstance(item, dict):
+            stack.extend(reversed([child for key, child in item.items() if key != "rule"]))
+        elif isinstance(item, list):
+            stack.extend(reversed(item))
+    return found
 
 
 def own_records(catalog, written: list[dict], known: str = "") -> list[dict]:
@@ -344,7 +349,7 @@ def tool_writes(transcript: Path) -> list[str]:
             encoding="utf-8", errors="replace")), start=1):
         try:
             event = json.loads(line)
-        except (json.JSONDecodeError, RecursionError):
+        except (ValueError, RecursionError):  # K28, K32
             continue
         message = event.get("message") if isinstance(event, dict) else None
         content = (message or {}).get("content") if isinstance(message, dict) else None
@@ -821,20 +826,33 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     if sha256_file(kit_dir / genkits.MANIFEST) != made.record["kit"]["kit_yaml_sha256"]:
         raise RunError(f"the kit.yaml of {kit_dir} is not the one the run read")
     pairs = redactions(task_dir, made.folder, kit_dir, root)
-    target = store / made.folder.name
-    shutil.rmtree(target, ignore_errors=True)
-    target.mkdir(parents=True)
     names = [name for name in KEPT if (made.folder / name).is_file()]
     names += [path.relative_to(made.folder).as_posix() for path in sorted(
         (made.folder / WORKSPACE).rglob("*")) if path.is_file()]
-    for name in names:
-        text = (made.folder / name).read_bytes().decode("utf-8", errors="replace")
-        kept = binding.kept_form(name, text, lambda value: _redact(value, pairs))
+    forms = _kept_forms(made.folder, names, pairs)
+    target = store / made.folder.name
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir(parents=True)
+    for name, kept in forms.items():
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         (target / name).write_text(kept, encoding="ascii", newline="\n")
     binding.save(target, binding.make(kit_dir, task_dir, told["manifest"], target,
                                       made.record))
     return target
+
+
+def _kept_forms(folder: Path, names: list[str], pairs: list[tuple[str, str]]) -> dict[str, str]:
+    """The files of a run as `keep` writes them, each read first: a file with a line the
+    keep cannot read (`binding.NotKept`) refuses the run before anything is written (review
+    of read-3a, fifth pass, K32)."""
+    forms = {}
+    for name in names:
+        text = (folder / name).read_bytes().decode("utf-8", errors="replace")
+        try:
+            forms[name] = binding.kept_form(name, text, lambda value: _redact(value, pairs))
+        except binding.NotKept as error:
+            raise RunError(f"{error}: the run is not kept") from error
+    return forms
 
 
 def check(root: Path, kept: Path, kit_dir: Path, tasks_dir: Path,
@@ -908,7 +926,7 @@ def transcript_events(transcript: Path) -> tuple[dict, dict | None]:
     for line in outputs.split_lines(transcript.read_text(encoding="utf-8", errors="replace")):
         try:
             event = json.loads(line)
-        except (json.JSONDecodeError, RecursionError):
+        except (ValueError, RecursionError):  # K28, K32
             continue
         if isinstance(event, dict) and event.get("subtype") == "init" and not init:
             init = event

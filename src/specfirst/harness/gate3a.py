@@ -34,6 +34,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -611,7 +612,10 @@ def _canary_scan(out: Out) -> bool:
     workspace; what the scan found before item 4, which it still finds (review of read-3a,
     fourth pass, K23, K27); a text too deep to decode, which it reports (K28); a transcript
     line that does not decode (K30); the forms of a canary (i40.canary-forms, K29), and a
-    leak of a span of gold that holds an escape (the drop narrowed, 2026-12-12). Each
+    leak of a span of gold that holds an escape (the drop narrowed, 2026-12-12); a sentence
+    of the house in full, whose last raw piece ends its JSON string (fifth pass, K31), and
+    a leak of a key with its value, which stays a canary (rule (3)); a sentence a task's
+    JSON file gives, and a canary outside ASCII in both its escaped forms (K33). Each
     canary that only decoding may find is written with its quotes as \\u0022, a form the
     scan does not search raw text for."""
     quoted = 'pop.safety.rule "randomized and dosed" (adsl) for every arm'
@@ -694,6 +698,42 @@ def _canary_scan(out: Out) -> bool:
     k29_lines[1].write_text(json.dumps(event)[:-1] + "\n", encoding="utf-8")
     (folder / "k29" / "notes.json").write_text(json.dumps({"note": sentence}) + "\n",
                                                encoding="utf-8")
+    # K31 (fifth pass): a line of the store of the shape of catalog-2c-readback-1.request.json
+    # line 82, its sentence in full, so that its last raw piece ends with the string's closing
+    # quote; what an honest reader writes of the sentence: a citation, notes.json, a
+    # transcript line cut short and one U+2028 breaks.
+    full = f"{sentence[:-1]} and of events leading to dose modification."
+    house = f"# House standard\n\n- tfl.ae.summary.rows\n  Meaning: {full}\n"
+    (folder / "store" / "readback.json").write_text(json.dumps(
+        {"model": "m", "entries": [{"meaning": full}]}, indent=2) + "\n", encoding="utf-8")
+    says = {"type": "assistant", "message": {"content": [
+        {"type": "text", "text": f"Rows{chr(0x2028)}The house standard says: {full}"}]}}
+    (folder / "k31").mkdir()
+    (folder / "k31" / "decisions.jsonl").write_text(json.dumps(
+        {"citations": [{"doc": "house", "quote": full}]}) + "\n", encoding="utf-8")
+    (folder / "k31" / "notes.json").write_text(json.dumps({"note": full}) + "\n",
+                                               encoding="utf-8")
+    k31_lines = [folder / "k31" / "cut.jsonl", folder / "k31" / "broken.jsonl"]
+    k31_lines[0].write_text(json.dumps(says)[:-1] + "\n", encoding="utf-8")
+    k31_lines[1].write_text(json.dumps(says, ensure_ascii=False) + "\n", encoding="utf-8")
+    # Rule (3): a key with its value can say which of the alternatives a task lists gold
+    # chose, so it stays a canary; a leak of it.
+    chosen = "Rows of fatal events are counted in the overall row"
+    options = f"# Options\n\n- {chosen}\n- Rows of fatal events are left out of the overall row\n"
+    (folder / "store" / "layout.json").write_text(json.dumps({"footnote": chosen}, indent=1)
+                                                  + "\n", encoding="utf-8")
+    (folder / "leak" / "choice.txt").write_text(f'"footnote": "{chosen}"\n', encoding="utf-8")
+    # K33: a sentence the task gives only inside a JSON file, against a decoded piece of the
+    # store, which an honest reader quotes; a canary that holds U+00E9 and a quote, in a JSON
+    # file cut short, written with ASCII escapes and without.
+    task_json = json.dumps({"content": f"Meaning: {sentence}"}, indent=1) + "\n"
+    accented = f'pop.safety.rule "randomis{chr(0xe9)} and dosed" (adsl) for every arm'
+    (folder / "k33").mkdir()
+    (folder / "k33" / "notes.md").write_text(f"Meaning: {sentence}\n", encoding="utf-8")
+    for name, ascii_only in (("ascii.json", True), ("utf8.json", False)):
+        (folder / "k33" / name).write_text(json.dumps(
+            {"note": f"I read: {accented}"}, ensure_ascii=ascii_only)[:-1] + "\n",
+            encoding="utf-8")
     names = ("out/decisions.jsonl", "notes.json", "plain.json", "split.jsonl", "deep.json",
              "deep-line.json")
     labels = ("the transcript event with U+2028", "the raw JSON of a transcript event",
@@ -702,7 +742,11 @@ def _canary_scan(out: Out) -> bool:
               "a transcript line too deep to decode",
               "a sentence the task gives, in a transcript line str.splitlines breaks, one "
               "that does not decode and a workspace JSON file",
-              "a leak of a span of gold that holds an escape", *names)
+              "a leak of a span of gold that holds an escape", *names,
+              "a sentence of the house in full, whose last piece ends its JSON string (K31)",
+              "a leak of a key with its value, one of the alternatives a task lists",
+              "a sentence a task's JSON file gives, against a decoded piece of the store",
+              "a canary outside ASCII in two JSON files cut short, escaped and not")
 
     def count(scan: Callable[[], list]) -> int | str:
         try:
@@ -713,6 +757,12 @@ def _canary_scan(out: Out) -> bool:
     def scanned() -> tuple[int | str, ...]:
         found = canary.Canaries(items)  # made again, so a change of its forms holds
         drawn = canary.build(store, [task], [], [])
+        drawn_full = canary.build([("store:calls/readback.request.json",
+                                    folder / "store" / "readback.json")], [house], [], [])
+        drawn_options = canary.build([("kit:gold/spec/layout.json",
+                                       folder / "store" / "layout.json")], [options], [], [])
+        drawn_json = canary.build(store[:1], [task_json], [], [])
+        found_accented = canary.Canaries([canary.Canary(accented, "gold/decisions.jsonl:4")])
         return (count(lambda: canary.scan_transcript(found, transcript)),
                 count(lambda: canary.scan_transcript(found, raw)),
                 count(lambda: canary.scan_transcript(found, honest)),
@@ -723,7 +773,15 @@ def _canary_scan(out: Out) -> bool:
                       + canary.scan_files(drawn, folder / "k29", ["notes.json"])),
                 count(lambda: canary.scan_files(drawn, folder / "leak", ["notes.txt"])),
                 *(count(lambda name=name: canary.scan_files(found, folder, [name]))
-                  for name in names))
+                  for name in names),
+                count(lambda: [hit for path in k31_lines
+                               for hit in canary.scan_transcript(drawn_full, path)]
+                      + canary.scan_files(drawn_full, folder / "k31",
+                                          ["decisions.jsonl", "notes.json"])),
+                count(lambda: canary.scan_files(drawn_options, folder / "leak", ["choice.txt"])),
+                count(lambda: canary.scan_files(drawn_json, folder / "k33", ["notes.md"])),
+                count(lambda: canary.scan_files(found_accented, folder / "k33",
+                                                ["ascii.json", "utf8.json"])))
 
     hits = scanned()
     out("a canary: hits in " + ", ".join(
@@ -815,14 +873,28 @@ def _canary_scan(out: Out) -> bool:
             ("no raw piece of a JSON source that holds a backslash drawn, as at 67cfc6c",
              [mock.patch.object(canary, "drawn", drawn_before)]),
             ("a piece compared with the allow list with its escapes kept",
-             [mock.patch.object(canary, "undone", lambda text: text)])):
+             [mock.patch.object(canary, "undone", lambda text: text)]),
+            ("the JSON syntax at the edges of a piece kept, as at a6f8f27 (K31)",
+             [mock.patch.object(canary, "core", lambda text: text)]),
+            ("a key taken off the edges of a piece as well (rules (1) and (2), refused)",
+             [mock.patch.object(canary, "OPENING", re.compile(
+                 r'^[\s{\[,]*(?:"(?:[^"\\]|\\.)*"\s*:\s*)?"'))]),
+            ("the allow list compared on its texts alone (K33)",
+             [mock.patch.object(canary, "decoded_forms", list)]),
+            ("a canary found escaped with ASCII escapes only (K33)",
+             [mock.patch.object(canary, "escaped", lambda text: [
+                 form for form in [json.dumps(text)[1:-1]] if form != text])]),
+            ("a canary found escaped without ASCII escapes only (K33)",
+             [mock.patch.object(canary, "escaped", lambda text: [
+                 form for form in [json.dumps(text, ensure_ascii=False)[1:-1]]
+                 if form != text])])):
         with contextlib.ExitStack() as stack:
             for patch in patches:
                 stack.enter_context(patch)
             mutated[name] = scanned()
     planted = [_holds(out, name, [f"hits {list(counts)}"] if counts != hits else [])
                for name, counts in mutated.items()]
-    return hits == (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1) and all(planted)
+    return hits == (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 0, 2) and all(planted)
 
 
 def _keys(root: Path, out: Out) -> bool:
