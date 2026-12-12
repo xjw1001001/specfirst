@@ -79,13 +79,24 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   merged alone: it lands with P3-N2 as one code merge, so that the other
   tracks merge main once (the base session, 2026-12-12). track/exam is
   therefore not merged into main until then, not even for docs.
-- Next, in this order (the base session, 2026-12-12): when read-1e's
-  merge is on main, merge main into track/exam; write P3-N2's amendment
-  of ADR-041 (approved, text below), its refusals planted first, then the
-  change; `make test`; the clean-clone gates read-1d, read-1e and exam-2
-  of the final code commit; a fresh review of b922978 and P3-N2
-  together; "ready" to the base session, then a slot in the order of
-  ready reports. Until read-1e lands nothing waits on exam.
+- P3-N2 (read-1e's review), as the base session asked (2026-12-12):
+  6b027e5 merges main b9ff762 (read-1e; one conflict, this file: main's
+  kit_sets account, then exam's approved P3-N2, main's older P3-N2
+  bullet dropped); 55b267c writes ADR-041's amendment of 2026-12-12 (the
+  approved text, below) and the description of `seen`; 71f6338 plants
+  the refusals (failed on its parent's code); 355c8cf adds
+  `roundcheck.seen_problems`; 8696f1a, the final code commit, binds the
+  plant to `kits` (review P9-N1 of exam-1). `make test` of 8696f1a: 3116
+  passed, 96 deselected; the clean-clone gates read-1d, read-1e and
+  exam-2 of 8696f1a pass, and site-1 and site-2 too (their round-file
+  check calls `rounds.content_problems`), each with 3116 passed.
+  Review pass 9 of exam-1 (fresh, on 355c8cf with an addendum on
+  8696f1a): signed, no finding; its notes answered in
+  docs/reports/exam-1.md (section "The `seen` of a round line") and in
+  ADR-041's Status paragraph (P9-N4).
+- Next: "ready" to the base session, then a slot in the order of ready
+  reports; at the slot, fetch, merge main again if it moved, and merge
+  track/exam into main as one code merge (b922978 with P3-N2).
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
   scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
   -- CMD` take a free one of the four themselves (ADR-034, second
@@ -110,12 +121,12 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   real `make` on a dev and a sealed round and one without `kit_sets`;
   the gate exam-2 passed on a clean clone of 7bae15f, read-1e's
   final code commit. Exam does not change job.py for it.
-- read-1e's reviewer note P3-N2: the content check accepts a line whose
-  `seen` exceeds its `of`, and the round schema's text still says "Null
-  until that is on main". Exam writes it after read-1e lands (read-1e
-  rewrites rounds.py). Its amendment of ADR-041, approved by the base
-  session for the owner on 2026-12-12 with two edits (the gates; the
-  sentence on round@0), to be written as:
+- read-1e's reviewer note P3-N2: the content check accepted a line whose
+  `seen` exceeds its `of`, and the round schema's text still said "Null
+  until that is on main". Written after read-1e landed (Status above).
+  Its amendment of ADR-041, approved by the base session for the owner on
+  2026-12-12 with two edits (the gates; the sentence on round@0), as
+  written:
   - Title: "Amendment of 2026-12-12: the `seen` of a round line
     (read-1e's review, P3-N2)".
   - 1. The description of a line's `seen` in
@@ -170,5 +181,8 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   tfl.ae.socpt.threshold says 13 of 300, 4.3%; 6 + 3 + 3 is 12, 4.0%),
   P4-N5 ("provenance" names a run's answers and a note's items).
 - The PLAN.md text of point G waits for the base session.
-- Review pass 9's notes P9-N1 to P9-N3 (docs/exam.md step 3 b and the
-  texts of the limit) are open for a later pass.
+- Review pass 9 of exam-2's notes P9-N1 to P9-N3 (docs/exam.md step 3 b
+  and the texts of the limit) are open for a later pass. (Pass 9 of
+  exam-1, on P3-N2, is another review; its notes are answered.)
+- Review pass 9 of exam-1, P9-N2: no example of round.examples.json holds
+  a `seen` above 0; adding one would need an ADR text first.

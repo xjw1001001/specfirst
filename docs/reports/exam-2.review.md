@@ -4045,3 +4045,12 @@ The docstring of `write_kits` in `b922978`, as text only. Not a rerun of
 the author's `make test`, or the gates.
 
 Verdict (pass 14): signed
+
+## After pass 14: the review of `b922978` with P3-N2 (pass 9 of exam-1)
+
+`b922978` is not merged alone: it lands with read-1e's P3-N2 (ADR-041's
+amendment of 2026-12-12) as one code merge (the base session,
+2026-12-12). A fresh reviewer read its docstring again in the merged code,
+with the merge of main `b9ff762` and P3-N2: pass 9 of
+docs/reports/exam-1.review.md, on `355c8cf`, with an addendum on
+`8696f1a`. Verdict there: signed, no finding. This file holds no new pass.

@@ -738,6 +738,15 @@ slot 1:
 Review pass 14 (on `b922978`, a fresh reviewer): signed, no finding and
 no note (its section in docs/reports/exam-2.review.md).
 
+`b922978` is not merged alone: it lands with read-1e's P3-N2 (ADR-041's
+amendment of 2026-12-12) as one code merge, at `8696f1a` (the base
+session, 2026-12-12). Its review with the merge of main `b9ff762` and
+P3-N2 is pass 9 of exam-1 (docs/reports/exam-1.review.md): signed.
+`make test` and the clean-clone gates of `8696f1a`, exam-2 among them,
+stand in docs/reports/exam-1.md, section "The `seen` of a round line";
+the gate exam-2's log of `8696f1a` is docs/reports/exam-2.gate.log (that
+of `3fc0610` is at `25b144c`).
+
 ## For the owner
 
 - The steps, in order: docs/exam.md, "The owner's steps" (ADR-041, point
