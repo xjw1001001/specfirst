@@ -1098,7 +1098,11 @@ Where it stands (read-1e, issue #52):
 - 6bec739 merges main at 449dcaf (exam's merge b3e7a87 and exam's state
   after it): docs only beyond track/exam, so the gates on 7bae15f hold
   (the base); the docs-only checks passed on it.
-- READ1E_MERGE
+- Merged to main in b9ff762 (2026-12-12 UTC), by `git commit-tree` from
+  the tree of the tip adc33c8, right after `git merge-base --is-ancestor
+  origin/main` held (lesson 72); 0 lines of diff against the tip. main and
+  `track/rounds` pushed. Runs on b9ff762, all success: ci (49001261469),
+  reader (49001261519), pages (49001261445).
 - No round file is committed: `git ls-files docs/rounds/` names the README
   alone, so round@0 took ADR-046's keys (decision 6).
 
