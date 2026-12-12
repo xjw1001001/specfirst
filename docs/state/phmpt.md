@@ -60,20 +60,43 @@ Done:
   the plant of `pin: column`, which the base session approved for the owner
   on 2026-12-09.
 
-- The gate phmpt-1 passed on a clean clone of `4bff4f2`. main at
-  `4c86b7c` (issue #32) merged in as `308f777`, without a conflict in src/
-  or tests/, and at `2ef068f` and `14c3a6d` (docs only) as `a365922` and
-  `d80fdf8`. On the merge `make lint`, `make ascii`, the base session's
-  other checks before a push and the checks of repo-1, std-2c1 and real-2
-  the change touches pass. The report: docs/reports/phmpt-1.md, with
-  SME-86 to SME-90 and the section "Numbers for SME-86 to SME-90" the
-  base session asked for.
+- main merged in six times: `4c86b7c` (issue #32) as `308f777`, with
+  one conflict, CHANGELOG.md; `2ef068f` and `14c3a6d` (docs only) as
+  `a365922` and `d80fdf8`; `40d4b1d` (ops-1's four slots) as `ba7fa23`;
+  `8f37da8` (catalog-4a, read-3a) as `e24497f`, git's own merge;
+  `cf80a27` (read-1b and read-1c, ops-1's K2) as `faff084`, with one
+  conflict, src/specfirst/kit.py (both sides' fields of the `Kit` kept).
+- The gate phmpt-1 passed on a clean clone of `d5973e9` (the fix commit
+  of the review's pass 1, on the merge `faff084`); on the checkout at
+  `d5973e9` `make test` (2845 passed), real-6's reproduce and plants and
+  the kit's report passed, the report the gate's line for line and the
+  same byte for byte as on `ba7fa23` and `e24497f`, where the same runs
+  passed before; the base session's checks before a push and the checks of
+  repo-1, std-2c1 and real-2 the change touches pass. The report:
+  docs/reports/phmpt-1.md, with SME-86 to SME-90 and the section
+  "Numbers for SME-86 to SME-90" the base session asked for.
 
-Next: on slot 2 of the heavy lock, once the base session says catalog4's
-chain is done: `make test` on the merge, the gate phmpt-1 on a clean
-clone, real-6's checks and the kit's report; then the review
-(docs/reports/phmpt-1.review.md), whose signed SHA goes to the base
-session, which is told before main is pushed.
+- The review, pass 1, signed at `faff084`, 13 findings, none blocking
+  (docs/reports/phmpt-1.review.md). By the base session's word for the
+  owner (2026-12-11, option A): every finding of text fixed in the fix
+  commit `d5973e9` (F1 ADAE's TRTA by the dose AEREFID names, in the exceptions,
+  `ph.trta-by-dose`, `ph.dose-reference` and ADR-047's SME-90; F2, F4,
+  F6, F7, F8, F11, F12, F13a and b); the findings of code wait for
+  phmpt-2 as `ph.participant-checks`, `ph.gold-citations`,
+  `ph.fetch-web-tests`, `ph.plant-dates`, `ph.quote-keywords`, and
+  `ph.input-members` (the release holds SUPPAE, SUPPVS and the macro
+  revsupp as a PDF; the kit does not).
+- The kit's gold/reference/ is the project's kit layout and holds only
+  the public release, not the employer folder of CLAUDE.md rule 2 (the
+  base session's word of 2026-12-11; a rename was weighed and withdrawn:
+  every kit, the generator and the kept dry runs use it).
+
+Next: the review's pass 2 on the fix commit and the filled report; then
+"ready" to the base session, which merges to main (nothing is merged to
+main by this track). The base session corrects SME-90's option B in
+docs/state/sme-review.md to the sentence of ADR-047. phmpt-2: the six
+records `ph.<slug>` of the review, the datasets the kit does not build,
+Pilot 7's second pin, `provenance.STUDY_SOURCES` once exam-1 is on main.
 
 What point B must do, from ADR-043 and the review (the list it started
 from):
@@ -107,6 +130,9 @@ from):
 7. Heavy runs on slot 1, in exactly this form, or under the lock rule of
    ops if that is on main by then:
    `flock /run/lock/specfirst-heavy.1.lock taskset -c 4-7 env SPECFIRST_HEAVY_LOCK=/run/lock/specfirst-heavy.1.lock <command>`.
+   ops' rule is on main from `40d4b1d` and merged in: `python -m
+   specfirst.resources hold JOB -- CMD`, no `flock` or `taskset` by hand;
+   the gate and the clean-clone script take a slot themselves.
 8. A member compressed with Deflate64 needs `zipfile-deflate64`
    (Apache-2.0); a lock change for it belongs to that work package. Never
    install an R package.

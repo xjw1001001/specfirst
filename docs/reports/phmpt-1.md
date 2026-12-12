@@ -1,6 +1,7 @@
 # phmpt-1 A reproduction kit on mRNA-1273-P201 Day 57 (phmpt.org): report
 
-Date: 2026-12-09. Branch: `track/phmpt` (track phmpt), point B of
+Date: 2026-12-09; the runs on the merges and on the fix commit
+2026-12-11 to 2026-12-12 (UTC). Branch: `track/phmpt` (track phmpt), point B of
 ADR-043, on the base session's word of 2026-12-09. Decisions:
 docs/decisions/ADR-047.md, accepted: its points A to E approved by the
 base session for the owner on 2026-12-09, as recommended. Nothing was
@@ -9,24 +10,25 @@ reader.
 
 ## Verdict
 
-Not yet given: the runs on the merge and the review are pending. On a
-clean clone of `4bff4f2`, the last commit of track/phmpt that changed
-src/, kits/ or standard/ before the merges, the gate phmpt-1 passed. The
-commits after it change CHANGELOG.md, ADR-047.md and one unit test file,
-then merge main at `4c86b7c` (`308f777`, no conflict in src/ or tests/),
-at `2ef068f` (`a365922`) and at `14c3a6d` (`d80fdf8`), the last two docs
-only. On the merge, `make lint`, `make ascii`, the base session's other
-checks before a push and the checks of the other gates the change
-touches that need no slot of the heavy lock pass: repo-1's lessons,
-issue forms, sources in CI, study data in git and release, std-2c1's
-backlog and real-2's A5-adapted (section "The gate"). Pending, on slot 2
-of the heavy lock once the base session frees it: `make test` on the
-merge, the gate phmpt-1 on a clean clone of it, real-6's reproduce and
-plants, and the kit's report on the merge. In the gate's run on
-`4bff4f2`, every difference between our ADSL, ADAE and ADVS and the
+The gate phmpt-1 passed on a clean clone of `d5973e9`:
+track/phmpt with main merged at `cf80a27` and the text fixes of the
+review's pass 1. The merge had one conflict, in src/specfirst/kit.py,
+where both sides added fields to the `Kit`; all are kept. On the
+checkout at `d5973e9`, `make test`, real-6's reproduce
+and plants and the kit's report passed; the kit's report is the gate's
+line for line, and the same byte for byte as on the merges before. The
+base session's checks before a push pass, with the checks of the other
+gates the change touches that need no slot of the heavy lock: repo-1's
+lessons, issue forms, sources in CI, study data in git and release,
+std-2c1's backlog and real-2's A5-adapted (section "The gate"). In the
+gate's run every difference between our ADSL, ADAE and ADVS and the
 sponsor's has an entry whose proof holds: 0 unexplained, 0 proofs
 failed, 0 record problems, 0 left out; the nine plants and `ours-stated`
-pass (section "Planted defects"). The review has not run yet.
+pass (section "Planted defects"). The fresh-context review (rule R7)
+signed pass 1 at `faff084` with 13 findings, none blocking; its findings
+of text are fixed in `d5973e9` and its findings of code wait for phmpt-2
+as records of standard/BACKLOG.yaml (section "Review, pass 1"); pass 2
+is pending.
 
 In short, what the kit shows:
 
@@ -42,11 +44,13 @@ In short, what the kit shows:
 - Every difference has an entry in gold/exceptions.yaml whose proof holds:
   51 entries (311 by variable), 26 `catalog_gap`, 10 `template_rule`, 10
   `form`, 2 `input`, 3 `not_in_reference`. Where a proof leaves our values
-  open, 45 pins hold them, and a test holds what the entries' comments say
-  they are (section "Our values").
+  open, 45 pins hold them, and a test holds what the comments of most
+  pinned entries say they are, not yet those of ADSL[12], ADAE[9] and
+  ADVS[0], nor that of ADVS[24] beyond DTYPE (section "Our values").
 - The catalog gaps are 17 records `ph.<slug>` in standard/BACKLOG.yaml,
   each citing the lines of the sponsor's program; 12 more name the
-  datasets of the release the kit does not build.
+  datasets of the release the kit does not build, and 6 the findings of
+  the review that wait for phmpt-2 (section "Review, pass 1").
 - The exceptions name no participant: no condition holds a value of an
   identifying column or a date, and no pin stands for fewer than ten
   values (ADR-047, decision 8), each held by a check with its plant. The
@@ -74,7 +78,7 @@ In short, what the kit shows:
 | The heavy-slot rule | every heavy run through `python -m specfirst.resources hold`, the gates by `specfirst gate` |
 | Deflate64 | none: every member of the two zips is Deflate (method 8); no dependency added |
 | Never install an R package | none installed; the kit reads XPT through pandas (in the lock) |
-| BNT162-01 held out | nothing of it fetched, listed or read; of the bucket only the two zips' directories and the 44 members were read |
+| BNT162-01 held out | nothing of it fetched, listed or read; of the bucket only the two zips' directories and the byte ranges of the 44 members were read, in blocks of 256 KiB, so up to 256 KiB around each, and only the 44 members are written to the cache; after the review the two directories were read once more, printing only P201 Day 57's members with "supp" in the name (section "Review, pass 1") |
 
 ## The data
 
@@ -154,9 +158,9 @@ The rows only one side has:
   program keeps a subject enrolled who is not a screen failure, or is
   dosed (3819344-3819357-ad.txt L332-L333), and writes the others to
   ADSLSF (`ph.adsl-enrolled-subjects`, `ph.adslsf`).
-- ADAE: ours holds 84 records more, every one of category REACTOGENICITY
-  with SUPPAE REMOVEFL; the program drops them (3819222-3819230-a20.txt
-  L107), class `input`.
+- ADAE: ours holds 84 records more, of category REACTOGENICITY, that the
+  program drops by REMOVEFL of SUPPAE (3819222-3819230-a20.txt L64-L72,
+  L107), which the kit does not hold: class `input`.
 - ADVS: ours holds the records of VS of category REACTOGENICITY and those
   not done (VSSTAT NOT DONE, PARAMCD VSALL), which the program leaves out
   (3819306-3819316-a20.txt L130-L135, `ph.vs-records-left-out`): 9562
@@ -164,17 +168,19 @@ The rows only one side has:
   ADSL (ITTFL N; ADVS keeps the subjects of ADSL, L137-L141); and 96
   records of the visit Previous Screening of subjects in it, every one
   dated before the subject's informed consent, which no line of the
-  program drops: class `input`, the reference was made from other input
-  for them (32 more records of that visit are of subjects outside ADSL,
-  among the 1615).
+  programs the kit holds drops: class `input`. The program reads VS and
+  SUPPVS of its own library by the macro revsupp
+  (3819306-3819316-a20.txt L121-L128), whose code the kit does not hold
+  (32 more records of that visit are of subjects outside ADSL, among the
+  1615).
 
 The differing cells of matched rows, by cause:
 
 - Rules of the program no alternative of catalog@3 states (`catalog_gap`,
-  each with its record `ph.<slug>`): TRTA by dose, missing before the
-  first; the baseline by parameter across time points, and BASE, CHG,
+  each with its record `ph.<slug>`): TRTA by the dose a record refers to,
+  missing where it refers to none; the baseline by parameter across time points, and BASE, CHG,
   ABLFL, ANL01FL with it; the windows of unscheduled records; the
-  datetimes, the dose a record follows, the toxicity grades, PCHG; the
+  datetimes, the dose a record refers to, the toxicity grades, PCHG; the
   sets, dates and schedule of a vaccine trial in ADSL.
 - Variables the program copies or derives outside any decision
   (`template_rule`, `not_built`): the variables of AE, SUPPAE, VS, DM and
@@ -212,8 +218,10 @@ differ, not what ours holds there. Such an entry pins ours: the digest of
 our values in its share (`ours`), so a change of our build there fails
 the entry (H1 below fails three pins of ADAE's flags of first
 occurrence). What the pinned values are, the entries' comments state;
-the test `ours-stated` holds each statement on the rows it names, in the
-gate's run:
+the test `ours-stated` holds the statements below on the rows they name,
+in the gate's run. It does not yet hold the comments of the pinned
+entries ADSL[12], ADAE[9] and ADVS[0], nor that of ADVS[24] beyond DTYPE
+(review, pass 1, F4):
 
 ```
 $ grep -oE '[0-9]+ of [0-9]+: (ADAE|ADSL|ADVS)\[.*' build/gates/phmpt-1/clone/gate.log
@@ -284,7 +292,7 @@ ADVS in gold/exceptions.yaml, from 0.
   time point PRE-DOSE and 4800 for the records of no time point (4755 of
   Screening, 45 of Screening Unscheduled 1), 4193 of which the program
   does not flag. 8288 records (8281 POST-DOSE, 7 PRE-DOSE) have no BASE
-  and no CHG in ours and have them in the program's; on the records of
+  and no CHG in ours, where the program's BASE is set; on the records of
   no time point our BASE differs on 16395, our CHG on 13241. An SME
   should judge whether a baseline across time points deserves its own
   alternative.
@@ -366,23 +374,30 @@ ADVS in gold/exceptions.yaml, from 0.
   decision of catalog@3 holds it: the house writes TRT01A on every
   record.
 - Options: A, TRT01A on every record (the house's rule). B, not in the
-  catalog, as the program: the treatment of the dose a record follows,
+  catalog, as the program: the treatment of the dose MDOSREF names; in
+  ADAE the dose AEREFID names (the dose an event is recorded against),
+  missing where it names none, and in ADVS the dose a record follows,
   missing before the first.
 - Recommended: none taken; the house's rule stands, the gap is recorded.
-  Source: 3819489-3819494-mad.txt L143-L263 (the macro trta); its call
-  for ADVS, 3819306-3819316-a20.txt L441.
+  Source: 3819489-3819494-mad.txt L143-L263 (the macro trta, which takes
+  MDOSREF where a dataset has one, L196-L219); ADAE's MDOSREF from
+  AEREFID, 3819222-3819230-a20.txt L171-L173, and its call, L336; ADVS's
+  MDOSREF by time, 3819306-3819316-a20.txt L190-L202, and its call, L441.
+  (Option B corrected after the review, pass 1, F1: it said the dose a
+  record follows for ADAE too.)
 - Current state: follows A on track/phmpt; B is the backlog record
   `ph.trta-by-dose`.
 - Numbers: TRTA is missing in the program's ADVS on 9038 records, 4800 of
   Screening, 45 of Screening Unscheduled 1 and 4193 of Visit 1 Day 1 at
   PRE-DOSE, and in its ADAE on the 2 events that start before the dose on
-  day 1; ours holds TRT01A on all of them. An SME should judge whether
+  day 1, the 2 whose AEREFID names no dose; ours holds TRT01A on all of
+  them. An SME should judge whether
   the catalog needs a decision for TRTA by dose.
 
 ## Numbers for SME-86 to SME-90
 
 The counts of the five points, from the gate's run on the clean clone of
-`4bff4f2`: the test `ours-stated` prints them (lines `SME-<n>:`, on the
+`d5973e9`: the test `ours-stated` prints them (lines `SME-<n>:`, on the
 rows both sides hold, ADSL 600, ADAE 301 and ADVS 38439, except SME-88's
 groups, which take every record of ours with an analysis visit and a
 value; function `sme_numbers` of
@@ -514,95 +529,176 @@ exception ADVS.TRTA: catalog_gap, cells, 4193 [ph.trta-by-dose]: holds
 
 ## The gate
 
-`scripts/clean_clone_gate.sh phmpt-1` cloned commit `4bff4f2` afresh,
+`scripts/clean_clone_gate.sh phmpt-1` cloned commit `d5973e9` afresh,
 installed and fetched into a new environment, and ran `specfirst gate
 phmpt-1 --clean` there, on a slot of the heavy lock it took itself; the
 gate's log and junit file are copied to build/gates/phmpt-1/clone/:
 
 ```
 $ head -1 build/gates/phmpt-1/clone/gate.log; tail -12 build/gates/phmpt-1/clone/gate.log
-gate phmpt-1 at commit 4bff4f2fe02c273a41e086506eb43c062e61c2c0 (clean)
+gate phmpt-1 at commit d5973e98667c51c87d337e845d4819b7dc112122 (clean)
 
-PASS  environment          0.4 s
-PASS  pins                 0.8 s
+PASS  environment          0.5 s
+PASS  pins                 1.9 s
 PASS  lint                 0.1 s
-PASS  unit tests        1073.8 s
-PASS  kit                  0.3 s
-PASS  reproduce           37.7 s
-PASS  P1 determinism      37.5 s
-PASS  planted defects    171.2 s
-PASS  cache untouched      0.2 s
-PASS  ASCII                0.0 s
+PASS  unit tests        2025.1 s
+PASS  kit                  0.8 s
+PASS  reproduce           52.6 s
+PASS  P1 determinism      48.4 s
+PASS  planted defects    226.2 s
+PASS  cache untouched      0.4 s
+PASS  ASCII                0.1 s
 GATE phmpt-1: PASS
 $ tail -5 build/gates/phmpt-1/clean-clone.log
-clean clone gate phmpt-1: PASS (clone: /tmp/specfirst-clean-fWmFa1/specfirst)
+clean clone gate phmpt-1: PASS (clone: /tmp/specfirst-clean-Kh6IwV/specfirst)
 The log is in build/gates/phmpt-1/ here; the clone is deleted now unless
 SPECFIRST_KEEP_CLONE=1 (docs/lessons.md, lesson 73).
 copied: the clone's build/gates/phmpt-1/ to build/gates/phmpt-1/clone/ here
-clone deleted: /tmp/specfirst-clean-fWmFa1
+clone deleted: /tmp/specfirst-clean-Kh6IwV
 $ sed -n '/^== \[4\/10\]/,/^-- PASS unit tests/p' build/gates/phmpt-1/clone/gate.log | tail -2
-2502 passed, 101 deselected in 1072.77s (0:17:52)
--- PASS unit tests (1073.8 s)
+2845 passed, 106 deselected in 2023.39s (0:33:43)
+-- PASS unit tests (2025.1 s)
 ```
 
-After `4bff4f2` come two commits of the branch and three merges of main.
-The two commits change no code the gate runs but one unit test file. The
-first merge, `308f777`, takes main at `4c86b7c`: issue #32, the survival
-methods, in src/, tests/, r/specfirstr/, standard/methods/ and
-env/engines.json. One file conflicted, CHANGELOG.md, at the list of
-decision records (ADR-045 and ADR-047 both kept); src/specfirst/gates.py
-merged without a conflict. So, by the base session's rule for a merge
-without a conflict in src/ or tests/, `make test` and `make lint` on the
-merge keep the gate. The second and third, `a365922` and `d80fdf8`, take
-main at `2ef068f` and `14c3a6d`, docs only (docs/state/ and
-docs/reports/), without a conflict. `a2e0e82` adds this report and the
-SME numbers to ADR-047. The checks below ran on the checkout at
-`a2e0e82` (under WSL, `. scripts/env.sh`). First the base session's
-checks before a push:
+The branch's history since `4bff4f2`: its own commits change
+CHANGELOG.md, ADR-047.md, tests/unit/test_reproduce_mask.py, this report
+and docs/state/phmpt.md; `d5973e9` makes the text fixes of the review's
+pass 1 (the comments of gold/exceptions.yaml, the kit's README,
+`fetch.REPIN` and its unit test, standard/BACKLOG.yaml, ADR-047,
+third_party/SOURCES.md; section "Review, pass 1") and adds the review's
+verdict; main is merged into it six times:
 
 ```
-$ git log --oneline --first-parent 4bff4f2..a2e0e82
+$ git log --oneline --first-parent 4bff4f2..d5973e9
+d5973e9 phmpt-1: the text findings of the review, pass 1; the code findings as BACKLOG records for phmpt-2
+faff084 phmpt-1: merge main (cf80a27: read-1b and read-1c, ADR-033; ops-1's K2; the base session's SME list) into track/phmpt
+e24497f phmpt-1: merge main (8f37da8: catalog-4a, the draft catalog@4 and open-default@4; read-3a; the base session's SME list and BACKLOG records) into track/phmpt
+ba7fa23 phmpt-1: merge main (40d4b1d: ops-1's four slots of the heavy lock, SME-86 to SME-90 in the SME list) into track/phmpt
+832f93f phmpt-1: the report says which rows the SME counts take (base review pass 22)
+1fa0db4 phmpt-1: the report and the state say what has run on the merge and what waits for slot 2
 a2e0e82 phmpt-1: SME-86 to SME-90 in ADR-047 and the report, with the numbers section
 d80fdf8 phmpt-1: merge main (14c3a6d: SME-85 to SME-92 in the SME list, base.md; docs only) into track/phmpt
 a365922 phmpt-1: merge main (2ef068f: SME-79 to SME-84, base.md; docs only) into track/phmpt
 308f777 phmpt-1: merge main (4c86b7c: methods #32, the SME list, base.md) into track/phmpt
 f769960 phmpt-1: a unit test holds the mask to its rule (ADR-047, decision 8)
 1bc6f79 phmpt-1: ADR-047 in the changelog; decision 8 says how a key is masked
-$ git diff --stat 4bff4f2 f769960
- CHANGELOG.md                      |  1 +
- docs/decisions/ADR-047.md         |  6 ++++--
- tests/unit/test_reproduce_mask.py | 13 +++++++++++++
- 3 files changed, 18 insertions(+), 2 deletions(-)
-$ git diff --name-only 4c86b7c 14c3a6d
-docs/reports/sme-review.review.md
-docs/state/base.md
-docs/state/sme-review.md
+```
+
+- `308f777` takes main at `4c86b7c`: issue #32, the survival methods, in
+  src/, tests/, r/specfirstr/, standard/methods/ and env/engines.json.
+  One file conflicted, CHANGELOG.md, at the list of decision records
+  (ADR-045 and ADR-047 both kept).
+- `a365922` and `d80fdf8` take main at `2ef068f` and `14c3a6d`, docs only.
+- `ba7fa23` takes main at `40d4b1d`: ops-1's second amendment of ADR-034
+  (four slots of the heavy lock, in src/specfirst/resources.py, gates.py,
+  gen/gate.py and their tests) and the base session's SME list; without
+  a conflict.
+- `e24497f` takes main at `8f37da8`: catalog-4a (the draft catalog@4 and
+  open-default@4, in src/specfirst/compile/ and its tests), read-3a
+  (src/specfirst/harness/) and the base session's docs and BACKLOG
+  records. It is git's own merge, without a conflict: its tree is the
+  one `git merge-tree` writes.
+- `faff084` takes main at `cf80a27`: read-1b and read-1c (ADR-033, the
+  output identity: src/specfirst/kit.py, outputid.py, edit/, score/,
+  gen/separate.py, harness/pilot.py, cli.py, gates.py and their tests,
+  and kits/cdiscpilot01/kit.yaml), ops-1's K2 (resources.py) and the
+  base session's SME list and BACKLOG record. One file conflicted, src/specfirst/kit.py, at the
+  call that makes the `Kit`: both sides added fields to it (`mask` and
+  `keys` from phmpt-1, `features` from read-1b; all three have a default
+  in the dataclass), and all three are kept. The merge differs from the
+  tree `git merge-tree` writes only by the four lines of the conflict's
+  markers. Of env/, r/, scripts/ and third_party/, main changed only
+  env/engines.json and r/specfirstr/ (with #32, in `308f777`): no lock,
+  so no merge needs `make install`.
+
+```
+$ git merge-tree --write-tree --name-only ba7fa23 8f37da8; git rev-parse e24497f^{tree}
+c96fee3b6ed712d840c3d0dc2cc8a67ad229924b
+c96fee3b6ed712d840c3d0dc2cc8a67ad229924b
+$ git merge-tree --write-tree --name-only e24497f cf80a27 | head -2
+a06676825f92ce31b625d3fb6bad979ccae2c4ac
+src/specfirst/kit.py
+$ git diff a06676825f92ce31b625d3fb6bad979ccae2c4ac faff084 --stat
+ src/specfirst/kit.py | 4 ----
+ 1 file changed, 4 deletions(-)
+$ for m in 308f777 a365922 d80fdf8 ba7fa23 e24497f faff084; do echo "$m: $(git diff --name-only $m^1...$m^2 -- env/ r/ scripts/ third_party/ Makefile | paste -sd' ' -)" | sed 's/ *$//'; done
+308f777: env/engines.json r/specfirstr/R/engine.R r/specfirstr/R/methods.R r/specfirstr/R/models.R r/specfirstr/R/vectors.R r/specfirstr/README.md r/specfirstr/run.R
+a365922:
+d80fdf8:
+ba7fa23:
+e24497f:
+faff084:
+```
+
+Since a merge conflicted in src/ and `d5973e9` changes src/, kits/ and
+standard/, the base session's rule asks for the gates they touch: the
+gate phmpt-1 on a clean clone (above), `make test`, and real-6's
+reproduce check and plants, whose kit kit.py also reads. On the checkout
+at `d5973e9` (under WSL,
+`. scripts/env.sh`), one after another, each on a slot of the heavy lock
+it took itself (`python -m specfirst.resources hold JOB -- CMD`, ADR-034's
+second amendment; no `flock` or `taskset` by hand); the last lines of
+each. `report.json` and `report.txt` of the kit's run on `ba7fa23` were
+kept in a folder outside the checkout, `$KEPT` below, for the
+comparison:
+
+```
+$ python -m specfirst.resources hold phmpt-make-test -- make test
+2845 passed, 106 deselected in 6399.61s (1:46:39)
+$ python -m specfirst.resources hold phmpt-real6-reproduce -- specfirst reproduce pharmaverse-generic
+exceptions by class: catalog_gap 63, form 4, not_in_reference 14, template_rule 159
+reproduce pharmaverse-generic: PASS (0 unexplained, 0 proofs failed, 0 record problems, 0 left out)
+$ python -m specfirst.resources hold phmpt-real6-plants -- env SPECFIRST_STRICT=1 pytest tests/reproduce -s -q -p no:cacheprovider
+14 passed in 442.32s (0:07:22)
+$ python -m specfirst.resources hold phmpt-p201-reproduce -- specfirst reproduce mrna-1273-p201-d57
+exceptions by class: catalog_gap 110, form 10, input 2, not_in_reference 24, template_rule 165
+reproduce mrna-1273-p201-d57: PASS (0 unexplained, 0 proofs failed, 0 record problems, 0 left out)
+$ sed -n '/^== \[6\/10\]/,/^-- PASS reproduce/p' build/gates/phmpt-1/clone/gate.log | sed '1d;$d' | diff - build/reproduce/mrna-1273-p201-d57/report.txt && echo "same, $(wc -l < build/reproduce/mrna-1273-p201-d57/report.txt) lines"
+same, 333 lines
+$ cmp build/reproduce/mrna-1273-p201-d57/report.json $KEPT/report.json
+$ cmp build/reproduce/mrna-1273-p201-d57/report.txt $KEPT/report.txt
+```
+
+`cmp` prints nothing when the two files are the same; each exited 0 in
+the chain's log.
+
+The kit's report on the checkout is the gate's check "reproduce" line
+for line, the 333 lines between the check's header and its PASS line,
+and the same byte for byte as on `ba7fa23` and on `e24497f`. The base
+session's checks before a push (its docs-only set with
+tests/unit/test_reviewlist.py, run here on top of `make test`) and the
+mask test, on `d5973e9`:
+
+```
 $ make lint
 . scripts/env.sh && python -m ruff check .
 All checks passed!
 $ make ascii
 . scripts/env.sh && python -m specfirst.asciicheck
-ASCII check: 1458 files checked, 0 with non-ASCII bytes
+ASCII check: 1757 files checked, 0 with non-ASCII bytes
 $ python -m specfirst.lessons --against origin/main
-lessons: 154 rows, numbered 1 to 154, and none of the new ones is on origin/main
+lessons: 179 rows, numbered 1 to 179, and none of the new ones is on origin/main
 $ python -m specfirst.release check
 release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
-$ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py -q -p no:cacheprovider
-........................................................................ [ 55%]
-..........................................................               [100%]
-130 passed in 151.87s (0:02:31)
-$ pytest tests/unit/test_reproduce_mask.py -q -p no:cacheprovider
+$ nice -n 10 pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q -p no:cacheprovider
+........................................................................ [ 48%]
+........................................................................ [ 97%]
+...                                                                      [100%]
+147 passed in 376.57s (0:06:16)
+$ nice -n 10 pytest tests/unit/test_reproduce_mask.py -q -p no:cacheprovider
 ................                                                         [100%]
-16 passed in 2.89s
+16 passed in 3.61s
 ```
 
-Pending, on slot 2 of the heavy lock once the base session frees it:
-`make test` on the merge, which the first merge needs (it changes src/,
-tests/ and r/); the gate phmpt-1 on a clean clone of it; `specfirst
-reproduce mrna-1273-p201-d57` on it, which must write the gate's report
-line for line; and real-6's reproduce check and plants, since the change
-touches `specfirst.reproduce`. Their outputs come here when they have
-run.
+The same runs passed on the merges before (their logs are kept outside
+the checkout): on `ba7fa23` the gate phmpt-1 on a clean clone (10 checks,
+PASS; unit tests 2536 passed, 106 deselected), `make test` (2536 passed,
+106 deselected), real-6's reproduce (PASS) and plants (14 passed) and
+the kit's report (PASS); on `e24497f` `make test` (2765 passed, 106
+deselected), the kit's report (PASS, the same byte for byte as on
+`ba7fa23`) and the base session's checks before a push (147 passed).
+The same chain on `faff084` was stopped before it ran, for the fixes of
+the review.
 
 The change also touches the code of other gates: the fetch, the
 sources, kit.py, the changelog and the kit folders (repo-1),
@@ -612,20 +708,20 @@ sources.
 
 repo-1's and std-2c1's checks that read what the change touches, called
 as the gates call them, with the checkout and a line printer (each also
-plants its own defects and must see them):
+plants its own defects and must see them), on `d5973e9`:
 
 ```
 $ python -c "from pathlib import Path; from specfirst import repogate; from specfirst.compile import gate; r = Path.cwd(); [print('--', c.__module__ + '.' + c.__name__ + ':', c(r, print)) for c in (repogate.lessons_check, repogate.community_check, repogate.sources_check, repogate.tracked_check, repogate.release_check, gate.backlog_check)]" | grep -E '^-- |^lessons:|^sources:|^study data in git:|^release:|^backlog:|^standard/BACKLOG'
-lessons: 154 rows, numbered 1 to 154
+lessons: 179 rows, numbered 1 to 179
 -- specfirst.repogate.lessons_check: True
 -- specfirst.repogate.community_check: True
 sources: 17 pinned, 1 with ci_fetchable: false (phmpt-p201)
 -- specfirst.repogate.sources_check: True
-study data in git: 1458 maintained files checked, 0 problems; kit folders: cdiscpilot01, mrna-1273-p201-d57, pharmaverse-generic
+study data in git: 1757 maintained files checked, 0 problems; kit folders: cdiscpilot01, mrna-1273-p201-d57, pharmaverse-generic
 -- specfirst.repogate.tracked_check: True
 release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
 -- specfirst.repogate.release_check: True
-standard/BACKLOG.yaml: 134 records for 27 issues; 54 open, 69 done, 11 waits
+standard/BACKLOG.yaml: 168 records for 33 issues; 58 open, 17 accepted, 69 done, 24 waits
 backlog: 0 problems
 -- specfirst.compile.gate.backlog_check: True
 ```
@@ -633,20 +729,20 @@ backlog: 0 problems
 and real-2's A5-adapted:
 
 ```
-$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q -p no:cacheprovider
+$ SPECFIRST_STRICT=1 nice -n 10 pytest tests/pilot -k A5-adapted -s -q -p no:cacheprovider
 --- A5-adapted
 recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
 recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
-compared 276 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 288 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
 compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
 .
-1 passed, 5 deselected in 11.42s
+1 passed, 5 deselected in 14.62s
 ```
 
-The branch adds no lesson, so none is renumbered after main's last (154).
-The checks of those gates that the change does not touch (the pilot's
-build, the catalog's records and templates, the engines) are not run
-again: their unit tests are among those of `make test`.
+The branch adds no lesson, so none is renumbered after main's last
+(179). The checks of those gates that the change does not touch
+(the pilot's build, the catalog's records and templates, the engines)
+are not run again: their unit tests are among those of `make test`.
 
 ## Planted defects (rule R5)
 
@@ -690,11 +786,11 @@ $ sed -n '/^== \[8\/10\]/,/^-- PASS planted defects/p' build/gates/phmpt-1/clone
 --- H7-condition
 --- H8-mask
 --- H9-column
-10 passed in 170.88s (0:02:50)
+10 passed in 225.69s (0:03:45)
 ```
 
 In H1 the two events become emergent in ours: TRTEMFL differs by more
-than an empty text, named by masked keys (`S143`, `S823`), and the flags
+than an empty text, named by two masked keys, and the flags
 of first occurrence of ADAE change with it and leave their pins. The
 record check names the changed record twice: its statement is no longer
 the rendering of its value.
@@ -705,21 +801,109 @@ the rendering of its value.
   differ and pins ours, so any change of our build can be filed as one,
   under any class, with a comment that is not true. The check holds that
   every difference has an entry and that our values in it do not move;
-  `ours-stated` holds the comments that state our values; the review holds
-  the rest (ADR-042, decision 7).
+  `ours-stated` holds most comments that state our values (not yet those
+  of ADSL[12], ADAE[9] and ADVS[0], nor that of ADVS[24] beyond DTYPE:
+  section "Review, pass 1"); the review holds the rest (ADR-042, decision
+  7).
 - The kit checks the step from decisions to ADaM on one cut of one trial.
   It says nothing of reading: no reader task is made from it (ADR-041,
   ADR-043).
 - The class `input` (the 84 events of ADAE, the 96 records of Previous
-  Screening of subjects in ADSL) says the reference was made from other
-  input than the
-  release's SDTM; the kit cannot show what that input was.
+  Screening of subjects in ADSL) says, as gold/exceptions.yaml defines
+  it, that the program read an input the kit does not hold: SUPPAE and
+  SUPPVS, through the macro revsupp. The release holds SUPPAE and SUPPVS
+  of the cut and the macro as a PDF; the kit holds none of them, so it
+  cannot show that they drop these records (`ph.input-members`, for
+  phmpt-2).
 - The variables the program copies are `not_built`: their values are not
   compared.
 - The participant checks read the exceptions, not the data: they refuse a
   condition on an identifying column or with a date and a small pin; a
   controlled term or a visit name that one participant alone holds would
   pass them. The review reads the exceptions for that.
+
+## Review, pass 1: the findings and what was done
+
+The fresh-context review (rule R7) signed pass 1 at `faff084`, with 13
+findings, none blocking (docs/reports/phmpt-1.review.md). By the base
+session's word for the owner (2026-12-11, its option A), every finding
+of text is fixed in this commit, and the findings of code wait for
+phmpt-2 as records of standard/BACKLOG.yaml:
+
+| Finding | What was done |
+| --- | --- |
+| F1 ADAE's TRTA is the treatment of the dose AEREFID names (MDOSREF), not of the dose an event follows | fixed in the comment of the entry in gold/exceptions.yaml, in `ph.trta-by-dose` and `ph.dose-reference`, in ADR-047 (SME-90) and in SME-90 above; ADVS's rule (the dose a record follows) stands; the base session corrects SME-90's option B in docs/state/sme-review.md |
+| F2 the class `input` says more than the kit shows | the text says what the programs read (SUPPAE, SUPPVS, by the macro revsupp) and that the kit holds none of it; the release does hold SUPPAE and SUPPVS of the cut and the macro as a PDF (below): `ph.input-members`, for phmpt-2 |
+| F3 gaps of the participant checks | `ph.participant-checks`, for phmpt-2; nothing leaks in this kit (the record says how the review checked it) |
+| F4 `ours-stated` does not hold four pinned comments | the text names them ("In short", "Our values", "What the checks do not cover") |
+| F5 three stated gold records cite part of a rule | `ph.gold-citations`, for phmpt-2 |
+| F6 a tree id the command does not print | fixed: the id is the one `git merge-tree` prints with the label `e24497f` |
+| F7 the words of a changed object miss the kit's pins.sources | fixed in `fetch.REPIN`, its unit test and ADR-047 |
+| F8 "only the directories and the 44 members were read" | fixed: up to 256 KiB around each member is read, only the members are written (ADR-047, the README, the table above) |
+| F9 the web side of the fetch has no unit test | `ph.fetch-web-tests`, for phmpt-2 |
+| F10 two plants use a date participants hold | `ph.plant-dates`, for phmpt-2 |
+| F11 the gate blocks of the draft and its markers | filled from the runs on the fix commit; checked in pass 2 |
+| F12 the mask is a pseudonym anyone with the release can reverse | said in ADR-047, decision 8, and the kit's README; H1's two keys left out of the text above (the log keeps them) |
+| F13 small points | the row of Pilot 7 in third_party/SOURCES.md and SME-86's sentence fixed; SAS keywords in a quote: `ph.quote-keywords`, for phmpt-2 |
+
+Whether the release holds SUPPAE and SUPPVS (F2): the two zips'
+directories were read once more by range, through `fetch.RangeFile` with
+the pinned ETag, by a script that printed only the members of P201 Day
+57 with "supp" in their name, and no other member's name:
+
+```
+$ python - <<'PY'
+import io, zipfile
+from pathlib import Path
+from specfirst import sources
+from specfirst.fetch import RangeFile, UrlHttp, RANGE_BLOCK, object_problem
+manifest = sources.load_manifest(sources.manifest_path(Path.cwd()))
+src = [s for s in manifest.sources if s.name == "phmpt-p201"][0]
+http = UrlHttp()
+for item in src.zips:
+    status, headers = http.head(item.url)
+    problem = object_problem(src.name, item, status, headers)
+    if problem:
+        raise SystemExit(problem)
+    with zipfile.ZipFile(io.BufferedReader(RangeFile(http, item), RANGE_BLOCK)) as archive:
+        names = archive.namelist()
+    d57 = [n for n in names if "mrna-1273-p201-d57" in n.lower()]
+    supp = sorted(n for n in d57 if "supp" in n.lower())
+    print(f"{item.file}: {len(d57)} members of P201 Day 57; with 'supp' in the name: {len(supp)}")
+    for n in supp:
+        print("  " + n)
+PY
+md-production-040125.zip: 53 members of P201 Day 57; with 'supp' in the name: 17
+  FDA-CBER-2022-1614-3243244-3248520_125752_S3_M5_mrna-1273-p201-d57_S_suppface.xpt
+  FDA-CBER-2022-1614-3249830-3258055_125752_S3_M5_mrna-1273-p201-d57_S_supplb.xpt
+  FDA-CBER-2022-1614-3318805-3318854_125752_S3_M5_mrna-1273-p201-d57_S_suppae.xpt
+  FDA-CBER-2022-1614-3318855-3319176_125752_S3_M5_mrna-1273-p201-d57_S_suppce.xpt
+  FDA-CBER-2022-1614-3319177-3319892_125752_S3_M5_mrna-1273-p201-d57_S_suppcm.xpt
+  FDA-CBER-2022-1614-3319893-3319977_125752_S3_M5_mrna-1273-p201-d57_S_suppdm.xpt
+  FDA-CBER-2022-1614-3319978-3320005_125752_S3_M5_mrna-1273-p201-d57_S_suppds.xpt
+  FDA-CBER-2022-1614-3320006_125752_S3_M5_mrna-1273-p201-d57_S_supper.xpt
+  FDA-CBER-2022-1614-3320007-3320041_125752_S3_M5_mrna-1273-p201-d57_S_suppfaae.xpt
+  FDA-CBER-2022-1614-3320042-3320047_125752_S3_M5_mrna-1273-p201-d57_S_suppfaot.xpt
+  FDA-CBER-2022-1614-3320048_125752_S3_M5_mrna-1273-p201-d57_S_suppho.xpt
+  FDA-CBER-2022-1614-3320049-3320780_125752_S3_M5_mrna-1273-p201-d57_S_suppis.xpt
+  FDA-CBER-2022-1614-3320781-3320915_125752_S3_M5_mrna-1273-p201-d57_S_suppmb.xpt
+  FDA-CBER-2022-1614-3320916-3321065_125752_S3_M5_mrna-1273-p201-d57_S_suppmh.xpt
+  FDA-CBER-2022-1614-3321066_125752_S3_M5_mrna-1273-p201-d57_S_supppr.xpt
+  FDA-CBER-2022-1614-3321067_125752_S3_M5_mrna-1273-p201-d57_S_suppve.xpt
+  FDA-CBER-2022-1614-3321068-3321319_125752_S3_M5_mrna-1273-p201-d57_S_suppvs.xpt
+md-production-050125.zip: 97 members of P201 Day 57; with 'supp' in the name: 4
+  125752_S3_M5_mrna-1273-p201-d57_A_P_revsupp.pdf
+  FDA-CBER-2022-1614-3822174-3822197_125752_S3_M5_mrna-1273-p201-d57_S_suppdv.xpt
+  FDA-CBER-2022-1614-3822198-3822213_125752_S3_M5_mrna-1273-p201-d57_S_supprp.xpt
+  FDA-CBER-2022-1614-3822214-3822215_125752_S3_M5_mrna-1273-p201-d57_S_suppxm.xpt
+```
+
+gold/exceptions.yaml and the README are not in the kit's manifest (its
+`files` names only members of the release), so the fixes of their text
+need no `specfirst kit lock`. The kit's gold/reference/, which the phmpt
+session and the reviewer of pass 1 read (the programs by hand, the ADaM
+by script), is the project's kit layout and holds only the public
+release; it is not the employer folder that CLAUDE.md rule 2 means.
 
 ## For the base session
 
@@ -735,13 +919,24 @@ the rendering of its value.
   in the reference): approved by the base session for the owner on
   2026-12-09 as a fix that matches the code;
   tests/unit/test_reproduce_mask.py holds the mask to it.
-- main at `4c86b7c` (issue #32, the SME list, base.md) is merged into
-  track/phmpt as `308f777`, and main at `2ef068f` (docs only) as
-  `a365922`; the checks on the merge are in section "The gate".
+- The fix commit `d5973e9` (section "Review, pass 1"): SME-90's option
+  B now says the dose AEREFID names for ADAE (MDOSREF), the dose a
+  record follows for ADVS; the base session corrects SME-90 in
+  docs/state/sme-review.md to match. Six records `ph.<slug>` wait for
+  phmpt-2.
+- main is merged into track/phmpt six times: at `4c86b7c` (issue #32,
+  the SME list, base.md) as `308f777`, at `2ef068f` and `14c3a6d` (docs
+  only) as `a365922` and `d80fdf8`, at `40d4b1d` (ops-1's four slots) as
+  `ba7fa23`, at `8f37da8` (catalog-4a, read-3a) as `e24497f`, at
+  `cf80a27` (read-1b and read-1c, ops-1's K2) as `faff084`, with one
+  conflict in src/specfirst/kit.py; the runs and checks on the merges
+  are in section "The gate".
 - Nothing is merged to main; the base session is told before main is
   pushed.
 
 ## Review
 
-Pending: the fresh-context review (rule R7) reads this branch once the
-runs on the merge are in; its verdict goes to docs/reports/phmpt-1.review.md.
+The fresh-context review (rule R7) is in docs/reports/phmpt-1.review.md.
+Pass 1 signed `faff084` with 13 findings, none blocking; what was done
+for each is in section "Review, pass 1". Pass 2 reads the fix commit and this report as filled; its verdict
+goes to the same file.
