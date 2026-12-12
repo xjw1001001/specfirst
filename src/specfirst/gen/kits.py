@@ -379,8 +379,11 @@ def _generate(root: Path, seed: str, out: Path, split: str, with_r: bool, say: O
 # ---- a kit of the scope m1 (ADR-048) ------------------------------------------------------
 
 
-# The reason a kit of m1 passes over a design for its data (kit.yaml, `designs_redrawn`).
+# The reasons a kit of m1 passes over a design for its data (kit.yaml, `designs_redrawn`):
+# a table of its own vector over a bound (`fisher_walk`), or a decision of the
+# demographics table whose every other value is (`fisher_variants`).
 FISHER_WALK = "fisher_walk"
+FISHER_WALK_VARIANT = "fisher_walk_variant"
 
 
 def fisher_refusal(counts: list[list[int]]) -> str | None:
@@ -401,8 +404,22 @@ def fisher_refusal(counts: list[list[int]]) -> str | None:
     return None
 
 
+def _in_memory(catalog: catalogs.Catalog, design: dict, seed: str, vector: scopes.Vector,
+               which: str, memo: dict | None) -> reference.Tables:
+    """The SDTM of one dataset of a design, simulated in memory as `study.generate`
+    simulates it; once per dataset of a design when `memo` is given (`m1_design`)."""
+    if memo is not None and which in memo:
+        return memo[which]
+    people, _ = study.simulate(design, catalog, seed, which, study.VISIBLE_SHARE,
+                               scopes.view(vector, scopes.SLICE_OUTPUT), vector)
+    tables = sdtm.build(design, people)
+    if memo is not None:
+        memo[which] = tables
+    return tables
+
+
 def fisher_walk(catalog: catalogs.Catalog, design: dict, seed: str,
-                vector: scopes.Vector) -> str | None:
+                vector: scopes.Vector, memo: dict | None = None) -> str | None:
     """Why the demographics table of a kit of m1 cannot be built or checked on the data
     of its design, or None: a table it compares with Fisher's exact test (the tests of
     anova_fisher) that one of the two bounds refuses (`fisher_refusal`), on the visible
@@ -416,10 +433,9 @@ def fisher_walk(catalog: catalogs.Catalog, design: dict, seed: str,
     arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
             for arm in gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))]
     for which in study.PLACES:
-        people, _ = study.simulate(design, catalog, seed, which, study.VISIBLE_SHARE,
-                                   scopes.view(vector, scopes.SLICE_OUTPUT), vector)
+        tables = _in_memory(catalog, design, seed, vector, which, memo)
         try:
-            found = reference_demog.fisher_tables(sdtm.build(design, people), view, arms)
+            found = reference_demog.fisher_tables(tables, view, arms)
         except reference.CannotCalculate:
             return None  # P2 reports it as a defect of the kit
         for label, counts in found:
@@ -429,14 +445,83 @@ def fisher_walk(catalog: catalogs.Catalog, design: dict, seed: str,
     return None
 
 
+def fisher_variants(catalog: catalogs.Catalog, design: dict, seed: str,
+                    vector: scopes.Vector, memo: dict | None = None) -> str | None:
+    """Why P4 could compute no other value of a decision the demographics table of a kit
+    of m1 claims, or None: every value P4 builds of it other than the kit's own
+    (`verify.options`, with `decisions.fit_slots`) gives a table that a bound of Fisher's
+    exact test refuses (`fisher_refusal`). Then no computed variant can separate the
+    decision, and the kit would be unfit (ADR-048, decision 7 as amended of gen-2c, rule
+    (2)). A decision with one refused value and another computed is left to rule (2)
+    (base, 2026-12-12). A value is refused as the kit's own vector is (`fisher_walk`): a
+    table refused on the visible data or the twin, simulated in memory (once per dataset
+    of a design, with `memo`) before any file is written, and only when the value gives
+    the table Fisher's tests. The claim is
+    the condition of reaches.REACHES_M1 under the parameters P4 and the log of the probes
+    take (`probes.Parameters.of_kit`); a decision the table does not read gives the
+    tables of the kit's own vector, which `fisher_walk` passed."""
+    from specfirst.gen import reaches
+
+    family = "tfl-demographics"
+    if not scopes.included(vector, family):
+        return None
+    parameters = probes.Parameters.of_kit(
+        design, scopes.view(vector, scopes.SLICE_OUTPUT)).as_record()
+    view = scopes.view(vector, family)
+    seen: dict[tuple, str | None] = {}
+
+    def refused(changed: scopes.Vector) -> str | None:
+        values = scopes.view(changed, family)
+        if values["tfl.output.include"]["rule"] == "not_included" or \
+                values["tfl.tests.include"]["rule"] != "anova_fisher":
+            return None  # no table of Fisher's test: computed
+        arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
+                for arm in gold.arms_of(design, scopes.view(changed, scopes.SLICE_OUTPUT))]
+        for which in study.PLACES:
+            tables = _in_memory(catalog, design, seed, vector, which, memo)
+            try:
+                found = reference_demog.fisher_tables(tables, values, arms)
+            except reference.CannotCalculate:
+                return None  # P4 builds it; any defect is its own
+            for label, counts in found:
+                key = tuple(tuple(row) for row in counts)
+                if key not in seen:
+                    seen[key] = fisher_refusal(counts)
+                if seen[key] is not None:
+                    return f"{which}: {label}: {seen[key]}"
+        return None
+
+    for entry_id, unit in list(vector):
+        if (scopes.is_family(unit) and unit != family) or \
+                not reaches.claimed(family, entry_id, view, parameters):
+            continue
+        choices = verify.options(catalog.entries[entry_id], design, parameters, view)
+        reasons = []
+        for choice in choices[1:]:
+            changed = {item: dict(value) for item, value in vector.items()}
+            changed[(entry_id, unit)] = dict(choice)
+            decisions.fit_slots(design, changed)
+            why = refused(changed)
+            if why is None:
+                break
+            reasons.append(f"{verify.label(choice, choices)}: {why}")
+        else:
+            if reasons:
+                return f"{entry_id}@{unit}: every other value is refused: " + \
+                    "; ".join(reasons)
+    return None
+
+
 def m1_design(catalog: catalogs.Catalog, house: houses.House, seed: str, label: str,
               split: str, scenario: dict
-              ) -> tuple[dict, int, scopes.Vector, list[tuple[int, str]]]:
+              ) -> tuple[dict, int, scopes.Vector, list[tuple[int, str, str]]]:
     """The design of a kit of m1, how many designs were drawn before it, its vector, and
-    the designs passed over for their data, each with why (`fisher_walk`). Such a design
-    is drawn again as one that cannot carry the scenario is (`sample_design`: the seeds
-    `<seed>/design-<n>`, `MAX_DESIGNS` at most), so the kit stays a function of its seed.
-    Raises KitError, before any file is written, when the draws run out."""
+    the designs passed over for their data, each with its reason and why (`fisher_walk`:
+    a table of the kit's own vector over a bound; `fisher_variants`: a decision of the
+    demographics table whose every other value is). Such a design is drawn again as one
+    that cannot carry the scenario is (`sample_design`: the seeds `<seed>/design-<n>`,
+    `MAX_DESIGNS` at most), so the kit stays a function of its seed. Raises KitError,
+    before any file is written, when the draws run out."""
     start, redrawn = 0, []
     while True:
         try:
@@ -444,15 +529,23 @@ def m1_design(catalog: catalogs.Catalog, house: houses.House, seed: str, label: 
         except KitError:
             if not redrawn:
                 raise
+            counts = ", ".join(
+                f"{reason}: {sum(1 for _, each, _ in redrawn if each == reason)}"
+                for reason in (FISHER_WALK, FISHER_WALK_VARIANT)
+                if any(each == reason for _, each, _ in redrawn))
             raise KitError(
                 f"no design for the scenario after {MAX_DESIGNS} draws: {len(redrawn)} "
-                f"passed over for their data ({FISHER_WALK}), the last: design "
-                f"{redrawn[-1][0]}, {redrawn[-1][1]}") from None
+                f"passed over for their data ({counts}), the last: design "
+                f"{redrawn[-1][0]} ({redrawn[-1][1]}), {redrawn[-1][2]}") from None
         vector = draw_vector(catalog, house, design, seed, split, scenario["values"])
-        why = fisher_walk(catalog, design, seed, vector)
+        memo: dict = {}
+        reason, why = FISHER_WALK, fisher_walk(catalog, design, seed, vector, memo)
+        if why is None:
+            reason, why = FISHER_WALK_VARIANT, fisher_variants(catalog, design, seed, vector,
+                                                               memo)
         if why is None:
             return design, drawn, vector, redrawn
-        redrawn.append((drawn, why))
+        redrawn.append((drawn, reason, why))
         start = drawn + 1
 
 
@@ -639,8 +732,9 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
                   "visible_share": generated["visible_share"],
                   # ADR-048, the amendment of gen-2c: only a kit that passed over a design
                   # for its data names it, so that every other kit keeps its bytes.
-                  **({"designs_redrawn": [{"design": number, "reason": FISHER_WALK}
-                                          for number, _ in redrawn]} if redrawn else {})},
+                  **({"designs_redrawn": [{"design": number, "reason": reason}
+                                          for number, reason, _ in redrawn]}
+                     if redrawn else {})},
         "units": list(units),
         "datasets": list(gold.M1_DATASETS),
         "outputs": [{"unit": family, "id": outputs[family]} for family in units
