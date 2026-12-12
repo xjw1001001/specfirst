@@ -405,6 +405,10 @@ records:
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
      kind: add a record, status: waits, for: catalog-4c (ADR-030), adr: ADR-030,
      reason: "the stated design of a kit with its citations; the pilot's features leave the code; a consistency check that warns and never triggers"}
+  # #38 item 4: the reading rule of a repeat at another data cut (ADR-033)
+  - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
+     kind: add a reading rule, status: waits, for: the next catalog version (i23.table-variants), adr: ADR-033,
+     reason: "issue #38, item 4: plan a repeat of an output at another data cut only when the documents name it; ADR-033 scores the plan and writes no rule for the reader (What it does not do)"}
   # ADR-042 (real-6): what the catalog lacks, found with the reproduction kit
   # pharmaverse-generic. pharmaverseadam 1.4.0 (commit c7d3881) holds datasets of
   # therapeutic groups no entry of catalog@3 reaches; each record names the
@@ -484,3 +488,11 @@ records:
   - {id: pv.bds-percent-change, layer: catalog, target: "the percent change from baseline",
      kind: add an entry, status: open, adr: ADR-042,
      reason: "admiral 1.5.0 inst/templates/ad_advs.R L226-L229: PCHG of the post-baseline records"}
+  # #40 (read-3a): what the canary scan does not decode (ADR-038, second amendment, item 4)
+  - {id: i40.canary-escapes, issue: 40, layer: code, target: "specfirst.harness.canary (strings_of, scan_transcript)",
+     kind: extend a check, status: open, adr: ADR-038,
+     reason: "a canary that a syntax other than JSON escapes (a YAML or Python string, for example) is not seen: the scan reads every file as raw text and decodes JSON only, whole and line by line"}
+  # #40 (read-3a): the forms of a canary (the gate read-2a on b80a769; the base session, 2026-12-12)
+  - {id: i40.canary-forms, issue: 40, layer: code, target: "specfirst.harness.canary (drawn, Canaries.find, the allow list)",
+     kind: extend a check, status: open, adr: ADR-038,
+     reason: "a canary drawn from the raw JSON of a source keeps its escapes: the allow list misses a sentence the task itself gives when it holds a quote, and a canary with an escape is found in raw text only; draw every canary from decoded strings, drop each one the task's own text holds (compared decoded), and search every scan for the decoded and the JSON-escaped form (with K28, before any live round)"}

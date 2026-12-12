@@ -42,13 +42,14 @@ SME-75), gen 6 (SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std
 (SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are held for
 gen-rest, and real4's start at SME-100; they come into the list once
 each track sends its points to the base session. SME-54 to SME-92 come
-from branches not yet on `main` (track/score, track/real, track/rounds,
-track/phmpt, track/gen3), except SME-60 to SME-74 (track/catalog4, on
-`main` since `a9f80b1`), SME-75 (track/read, on `main` since `bad3089`),
-SME-76 to SME-78 (track/pvkit, on `main` since `37d4aeb`) and SME-79 to
-SME-84 (track/methods, on `main` since `8ee14f0`, a squash of
-track/methods at `b1f9dc8`): each section says which, and at which
-commit the point was checked.
+from branches not yet on `main` (track/real, track/rounds, track/phmpt,
+track/gen3), except SME-54 to SME-56 (track/score, on `main` since
+`377713d`), SME-60 to SME-74 (track/catalog4, on `main` since
+`a9f80b1`), SME-75 (track/read, on `main` since `bad3089`), SME-76 to
+SME-78 (track/pvkit, on `main` since `37d4aeb`) and SME-79 to SME-84
+(track/methods, on `main` since `8ee14f0`, a squash of track/methods at
+`b1f9dc8`): each section says which, and at which commit the point was
+checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -947,18 +948,25 @@ gold/exceptions.yaml, counted from 0.
   decision of catalog@3 holds it: the house writes TRT01A on every
   record.
 - Options: A, TRT01A on every record (the house's rule). B, not in the
-  catalog, as the program: the treatment of the dose a record follows,
+  catalog, as the program: the treatment of the dose MDOSREF names; in
+  ADAE the dose AEREFID names (the dose an event is recorded against),
+  missing where it names none, and in ADVS the dose a record follows,
   missing before the first.
 - Recommended: none taken; the house's rule stands, the gap is recorded.
-  Source: 3819489-3819494-mad.txt L143-L263 (the macro trta); its call
-  for ADVS, 3819306-3819316-a20.txt L441.
+  Source: 3819489-3819494-mad.txt L143-L263 (the macro trta, which takes
+  MDOSREF where a dataset has one, L196-L219); ADAE's MDOSREF from
+  AEREFID, 3819222-3819230-a20.txt L171-L173, and its call, L336; ADVS's
+  MDOSREF by time, 3819306-3819316-a20.txt L190-L202, and its call, L441.
+  (Option B corrected at `d5973e9` of track/phmpt, after phmpt-1's
+  review, pass 1, F1: it said the dose a record follows for ADAE too.)
 - Current state: follows A on track/phmpt; B is the backlog record
   `ph.trta-by-dose`.
 - Numbers: TRTA is missing in the program's ADVS on 9038 records, 4800 of
   Screening, 45 of Screening Unscheduled 1 and 4193 of Visit 1 Day 1 at
   PRE-DOSE, and in its ADAE on the 2 events that start before the dose on
-  day 1; ours holds TRT01A on all of them. An SME should judge whether
-  the catalog needs a decision for TRTA by dose.
+  day 1, the 2 whose AEREFID names no dose; ours holds TRT01A on all of
+  them. An SME should judge whether the catalog needs a decision for
+  TRTA by dose.
 
 ## Track read
 
@@ -997,7 +1005,7 @@ gold/exceptions.yaml, counted from 0.
   outside source states the five axes: issue #38 is this project's own
   request, and CDISC ARS v1 has outputs and `mainListOfContents`, not
   these axes.
-- Current state: follows A on track/score (not yet on `main`).
+- Current state: follows A on `main` since `377713d` (track/score).
 - Numbers: none: the names of outputs, no result.
 
 #### SME-55 The family and variant of each of the pilot's 10 outputs
@@ -1019,7 +1027,7 @@ gold/exceptions.yaml, counted from 0.
 - Recommended: A, per recommendation, pending SME review (read-1b).
   Sources: CDISC ARS v1 example (Out14-3-3-1a, Out14-3-3-1b); ICH E3,
   section 14.
-- Current state: follows A on track/score (not yet on `main`).
+- Current state: follows A on `main` since `377713d` (track/score).
 - Numbers: the planning score counts outputs by these IDs; no cell.
 
 #### SME-56 A row with another label and the same cells is the same row
@@ -1041,7 +1049,7 @@ gold/exceptions.yaml, counted from 0.
 - Recommended: A, per recommendation, pending SME review (read-1c). No
   outside source states the rule: issue #50, item 3, is this project's
   own request.
-- Current state: follows A on track/score (not yet on `main`). Columns
+- Current state: follows A on `main` since `377713d` (track/score). Columns
   still pair by header only; a second pass for columns is a follow-up of
   ADR-033.
 - Numbers: the cells counted right for a candidate whose row label is

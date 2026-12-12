@@ -154,7 +154,7 @@ viewer, the 30 CSR tables (PLAN.md section 13.3).
   last two on the merge of `377713d` and on F38) and
   docs/reports/issue-39.review.md (passes 1 and 2 NOT SIGNED; 3 to 5
   SIGNED). Decisions: docs/decisions/ADR-032.md. Per recommendation,
-  pending SME review: SME-57, SME-58, SME-59. Lessons 180 to 194.
+  pending SME review: SME-57, SME-58, SME-59. Lessons 183 to 197.
 
 ## Open
 
@@ -403,7 +403,7 @@ Other open points:
   footnote's arms (dose levels of the vocabulary, arms of the map), doses
   and negations. On a population line a name is read before the set words
   around it, and `same_analysis_set` holds only a term of the vocabulary
-  (lesson 187). After the second review pass (F12 to F16, lesson 189): the
+  (lesson 190). After the second review pass (F12 to F16, lesson 192): the
   relation and the sign before a number are part of it (a minus sign or a
   dash of a PDF too), in titles as well; a footnote's numbers in the order
   each first stands; a set's name anywhere in a footnote, with a qualifier
@@ -417,7 +417,7 @@ Other open points:
   differs (`Verdict.facts`). A number said again is read once (the
   limit). The parsed grid's `header` and `source` are compared with
   nothing: a word moved there is caught by nothing (F6). After the third
-  review pass (F18 to F22, lesson 190): the marks before a number are read
+  review pass (F18 to F22, lesson 193): the marks before a number are read
   across any blank, "+/-" is the plus-minus sign; a footnote's qualifiers
   are a fact of its sets wherever they stand; and what a footnote or a
   population line holds besides the facts read is compared as it stands
@@ -431,7 +431,7 @@ Other open points:
   "less" with no "than" after it reads as "minus" (the pilot's CSR writes
   "minus" where ours has "less"); a plus written onto a word with no digit
   after it ("CIBIC+") is part of the word. After the fourth review pass
-  (F23 to F26, lesson 190): the numbers, the marks and the words stand in
+  (F23 to F26, lesson 193): the numbers, the marks and the words stand in
   one sequence in the order of the text ("4 or more" is not "more than
   4"; "less" after "or" is a bound), and the words are the catalogue's
   lists `relation_words` (39) and `number_words` (37), per recommendation,
@@ -455,7 +455,7 @@ Other open points:
   and the counts "N86" and "N (86)". Reviewer B signed pass 5 of issue
   #39. After the sixth review pass (F32 to F34): a qualifier of a set
   alone is no fact the rule of `footnote_reworded` can hold (it must still
-  be the same; lesson 193); "and" before a word of a relation is read
+  be the same; lesson 196); "and" before a word of a relation is read
   apart from it (BACKLOG `i43.and-bound`, a unit test of today's verdict),
   and around a number said again a word of the lists is not read either;
   code only, the tree does not move. Reviewer A signed pass 7 of issue #43
@@ -473,15 +473,17 @@ Other open points:
   had when written (passes 1 to 7: 107-120; the addendum to pass 7:
   149-162). At the merge with main `a9f80b1` (catalog-4a; main's lessons
   up to 173) they became 174-187 (plus 19), and at the merge with main
-  `377713d` (score-parts' lessons 174 to 179) 180-193 (plus 6); lesson
-  194 is the merge's own (F38). At that merge the dispatch of `specfirst
+  `377713d` (score-parts' lessons 174 to 179) 180-193 (plus 6), and at
+  the merge with main `7d59929` (read-3a's lessons 180 to 182) 183-196
+  (plus 3); lesson 197, written as 194, is the merge of `377713d`'s own
+  (F38). At the merge of `377713d` the dispatch of `specfirst
   kit` took main's `kit cut --outputs` and this work's `kit lock
   --references --reason`: the cut is dispatched first, and `--references`
   and `--reason` are refused outside `kit lock`, `--reason` without
   `--references` too (exit 2; F38,
   `test_kit_cut_with_references_cuts_and_re_pins_nothing`).
   The branch (2026-12-09): `origin/track/real` is at `3088171`, whose
-  review text names the Windows user folder in two lines (lesson 192);
+  review text names the Windows user folder in two lines (lesson 195);
   `e8bf4db` is the same commit with `<user>` there. To rewrite the public
   branch is the owner's decision (held, base's answer of 2026-12-09):
   push nothing on top of `3088171`; a push before the owner answers goes
