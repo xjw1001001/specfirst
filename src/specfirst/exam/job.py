@@ -498,7 +498,8 @@ def record_round(root: Path, round_text: str, kits_dir: Path, work: Path, out: P
         with contextlib.redirect_stdout(held), contextlib.redirect_stderr(held):
             units = sorted({str(unit) for run in rounds.find_runs([runs])
                             for unit in ((run.record.get("task") or {}).get("units") or [])})
-            made = [rounds.make(root, unit, number, [runs], Path(kits_dir), freeze or None)
+            made = [rounds.make(root, unit, number, [runs], Path(kits_dir), freeze or None,
+                                kit_sets="seeds")
                     for unit in units]
             for item in made:
                 written.append(rounds.write(root, item, out))

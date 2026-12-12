@@ -813,9 +813,10 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         share["values"][0] += values[0]
         share["values"][1] += values[1]
     ceiling = _ceilings(per_kit)
-    rows = seenlist.load(root)
+    seen_rows = seenlist.load(root)  # not `rows`: the function of `round show`
     record_lines = [_line(key, line, per_kit.get(key, {}), ceiling, kind,
-                          seen_of(rows, unit, [kit_seeds[ident] for ident in per_kit.get(key, {})]))
+                          seen_of(seen_rows, unit,
+                                  [kit_seeds[ident] for ident in per_kit.get(key, {})]))
                     for key, line in sorted(lines.items(), key=lambda item: json.dumps(
                         item[0], sort_keys=True))]
     if not splits:
