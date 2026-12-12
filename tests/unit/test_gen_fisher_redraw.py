@@ -14,6 +14,7 @@ from specfirst.gen import (
     exact,
     gold,
     kits,
+    reaches,
     reference,
     reference_demog,
     scopes,
@@ -138,6 +139,36 @@ def test_a_value_refused_on_the_visible_data_alone_counts(
     why = kits.fisher_variants(CATALOG, design, seed, vector,
                                {"visible": "visible data", "twin": "twin data"})
     assert why is not None and "demo.race.pooling" in why and "visible: Race: planted" in why
+
+
+def test_a_decision_no_output_claims_is_no_reason_to_draw_again(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only a decision the demographics table claims (`reaches.claimed`, the condition of
+    its row of REACHES_M1) is held to its values: one the condition does not claim may
+    have every other value refused, and the design is kept (C5 of the first review of
+    gen-2c). The same stand-ins with the decision claimed draw again."""
+    seed, split, scenario = _kit("gen-2c", 2)
+    _, first, _ = _first(seed, split, scenario)
+    design, _ = kits.sample_design(seed, LABEL, split, scenario, scopes.M1, first + 1)
+    vector = kits.draw_vector(CATALOG, HOUSE, design, seed, split, scenario["values"])
+
+    def tables(found: object, values: dict, arms: object) -> list:
+        refused = values["demo.race.pooling"]["rule"] == "not_pooled"
+        return [("Race", TABLE)] if refused else []
+
+    monkeypatch.setattr(reference_demog, "fisher_tables", tables)
+    monkeypatch.setattr(kits, "fisher_refusal", lambda counts: "planted")
+    memo = {"visible": "visible data", "twin": "twin data"}
+    claimed = reaches.claimed
+
+    def not_race(family: str, entry_id: str, view: dict, parameters: object) -> bool:
+        return entry_id != "demo.race.pooling" and claimed(family, entry_id, view, parameters)
+
+    monkeypatch.setattr(reaches, "claimed", not_race)
+    assert kits.fisher_variants(CATALOG, design, seed, vector, dict(memo)) is None
+    monkeypatch.setattr(reaches, "claimed", lambda *args: True)
+    why = kits.fisher_variants(CATALOG, design, seed, vector, dict(memo))
+    assert why is not None and "demo.race.pooling" in why
 
 
 def test_a_decision_with_one_refused_value_and_one_computed_is_kept() -> None:
