@@ -1,11 +1,13 @@
 """Plants of the K28 change of read-3a (ADR-038, second amendment, item 4, as the base
 session approved it on 2026-12-12): K28, a text nested deeper than the JSON decoder goes is
 not read whole, so the scan reports it and the run has no score, and no reader of a run
-stops on it; and i40.canary-forms: the canaries of a JSON source are drawn from its decoded
-strings and its raw pieces that hold no escape, the allow list is compared decoded as well,
-and every scan finds a canary in its decoded and its JSON-escaped form (review of read-3a,
-fourth pass, K29). Each fails on the code before the change (rule R5), but the guards. The
-deep texts are built here and written only to pytest's tmp_path."""
+stops on it; and i40.canary-forms: the canaries of a JSON source are drawn from its raw
+pieces and its decoded strings, the allow list is compared decoded as well, a raw piece that
+holds an escape is dropped only when the task gives it with its escapes undone (as the base
+session narrowed it on 2026-12-12), and every scan finds a canary as it is drawn and in its
+JSON-escaped form (review of read-3a, fourth pass, K29). Each fails on the code before the
+change (rule R5), but the guards. The deep texts are built here and written only to pytest's
+tmp_path."""
 
 import json
 import sys
@@ -143,15 +145,28 @@ def _store(tmp_path):
     return [("store:calls/request.json", path)]
 
 
+def _store_pieces(tmp_path) -> tuple[str, str]:
+    """The two raw pieces of that line of the store, each holding \\": the first holds JSON
+    the task does not give ("content": "), the second lies inside the sentence."""
+    line = next(line for line in (tmp_path / "request.json").read_text(
+        encoding="utf-8").splitlines() if "Meaning" in line)
+    kept, given = canary.pieces(line)
+    assert kept.startswith('"content": "Meaning: ') and "\\" in kept
+    assert "\\" in given and given.replace('\\"', '"') in canary.squeeze(TASK)
+    return kept, given
+
+
 def test_a_sentence_the_task_gives_is_no_canary_in_any_form(tmp_path):
     """i40.canary-forms (K29): the canaries drawn from that line of the store, against an
     allow list that holds the house standard. Before the change a piece holding \\" stayed
     a canary, and the honest reader of the house standard gave it a hit wherever raw text
     is read: a transcript line `str.splitlines` breaks, a transcript line that does not
     decode, a workspace JSON file that quotes the sentence. It gives none in any of them,
-    nor in a line that decodes."""
+    nor in a line that decodes, though the canaries hold the piece of that line that holds
+    \\" and JSON the task does not give (the base session, 2026-12-12)."""
     canaries = canary.build(_store(tmp_path), [TASK], [], [])
-    assert not [item.text for item in canaries.items.values() if "\\" in item.text]
+    kept, _ = _store_pieces(tmp_path)
+    assert [item.text for item in canaries.items.values() if "\\" in item.text] == [kept]
     event = {"type": "user", "message": {"content": [
         {"type": "tool_result", "tool_use_id": "t1", "content": f"4\t  Meaning: {SENTENCE}"}]}}
     broken = {"type": "user", "message": {"content": [
@@ -170,12 +185,72 @@ def test_a_sentence_the_task_gives_is_no_canary_in_any_form(tmp_path):
 
 
 def test_a_json_source_gives_the_canaries_of_its_decoded_strings(tmp_path):
-    """i40.canary-forms: a string of a JSON source that the task does not give is a canary
-    as it reads decoded, and no canary keeps a JSON escape."""
+    """i40.canary-forms: a string of a JSON source is a candidate as it reads decoded, and
+    its raw line, which keeps the JSON escapes, is one as well (the base session,
+    2026-12-12)."""
     path = tmp_path / "gold.json"
     path.write_text(json.dumps({"note": SAID}, indent=1) + "\n", encoding="utf-8")
     drawn = canary.drawn([("kit:gold.json", path)])
-    assert SAID in drawn and not [text for text in drawn if "\\" in text]
+    assert SAID in drawn and f'"note": {json.dumps(SAID)}' in drawn
+
+
+# The shape of a line of gold/graph/nodes.jsonl: a statement with quotes, then the JSON of
+# the node, written without blanks (kit:gold/graph/nodes.jsonl:153 of the gate's kit). The
+# statement is one decoded candidate (LONG characters at most), and the raw piece that
+# holds its quotes holds only its end, then JSON.
+STATEMENT = ('A total column of the adverse event summary table pools the treatment arms '
+             'other than "Placebo".')
+NODE = json.dumps({"id": "n153", "text": STATEMENT, "layer": "decision",
+                   "source": {"file": "gold/decisions.jsonl", "line": 27}},
+                  separators=(",", ":"))
+
+
+def test_a_leak_of_a_span_of_gold_that_holds_an_escape_is_found(tmp_path):
+    """i40.canary-forms, narrowed (the base session, 2026-12-12): a raw piece of a JSON
+    source that holds a backslash stays a canary unless the task gives it. A leak of exactly
+    that span gives its hit: in a workspace file as raw text, in a transcript line that
+    decodes (a tool result that quotes the source raw decodes back to the backslash form),
+    and JSON-escaped in a transcript line that does not decode. At 67cfc6c no such piece
+    was a canary, and no other canary of the line stands in the span."""
+    span = canary.pieces(NODE)[1]
+    assert "\\" in span and '","layer"' in span and len(STATEMENT) <= canary.LONG
+    (tmp_path / "nodes.jsonl").write_text(NODE + "\n", encoding="utf-8")
+    canaries = canary.build([("kit:gold/graph/nodes.jsonl", tmp_path / "nodes.jsonl")],
+                            [TASK], [], [])
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "notes.txt").write_text(f"copied: {span}\n", encoding="utf-8")
+    hits = canary.scan_files(canaries, tmp_path, ["out/notes.txt"])
+    assert [(hit.canary.text, hit.canary.source) for hit in hits] == [
+        (span, "kit:gold/graph/nodes.jsonl:1")]
+    event = {"type": "user", "message": {"content": [
+        {"type": "tool_result", "tool_use_id": "t1", "content": f"copied: {span}"}]}}
+    for name, text in (("decodes", json.dumps(event)),
+                       ("does not decode", json.dumps(event)[:-1])):
+        path = tmp_path / "transcript.jsonl"
+        path.write_text(text + "\n", encoding="utf-8")
+        assert [hit.canary.text for hit in canary.scan_transcript(canaries, path)] == [
+            span], name
+
+
+def test_a_piece_the_task_gives_with_its_escapes_undone_is_no_canary(tmp_path):
+    """i40.canary-forms, narrowed: of the two pieces of that line of the store that hold
+    \\", the one inside the sentence the task gives is no canary, compared with its escapes
+    undone; the one that holds JSON the task does not give is one."""
+    canaries = canary.build(_store(tmp_path), [TASK], [], [])
+    kept, given = _store_pieces(tmp_path)
+    assert kept in canaries.items and given not in canaries.items
+
+
+def test_the_escapes_of_a_piece_are_undone_without_its_json():
+    """i40.canary-forms, narrowed: \\" to ", \\\\ to \\, \\uXXXX to its character, and the
+    other escapes of JSON; an escape the end of a piece cuts in two is left out, since its
+    character is not known (a piece of PIECE characters may end inside one)."""
+    assert canary.undone('one of \\"RELATED\\", a \\\\ and \\u00e9') == (
+        f'one of "RELATED", a \\ and {chr(0xe9)}')
+    assert canary.undone("a\\tb\\nc\\/d") == "a\tb\nc/d"
+    assert canary.undone('the ARS example \\') == "the ARS example "
+    assert canary.undone('the ARS example \\u00') == "the ARS example "
+    assert canary.undone('ends in \\\\') == "ends in \\"
 
 
 def test_a_canary_is_found_in_its_json_escaped_form(tmp_path):
