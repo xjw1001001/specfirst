@@ -875,7 +875,12 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   section "The findings of the first review". Pass 2 (on a3fdfbb, the
   same reviewer): not signed; C1 settled, P3 through layers.mark right;
   D1 (gen-3b's summary limit of 80 lines for several families, the m1
-  pages have 86 to 91) asked of base; D2 fixed in 18bd37f; D3 to D5
+  pages have 86 to 91): base, for the owner, 2026-12-12: option (a), 100
+  lines of 110 for several families, a slice kit keeps 60 by 100; made in
+  the merge of gen-3b after it lands (the plant first: 100 lines pass,
+  101 fail), with an ADR-049 amendment of decision 9 whose text goes to
+  base before the commit (draft in the scratch folder), and the gate
+  gen-3b run on the merge too; D2 fixed in 18bd37f; D3 to D5
   corrected in the report and the ADR. The seventh writing (18bd37f,
   scratch k13) is queued; pass 3 after it, the robustness count and the
   merge of gen-3b.

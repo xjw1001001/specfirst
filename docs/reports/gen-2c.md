@@ -1835,6 +1835,32 @@ pass only on the merge of gen-3b, as the gate gen-1b, which needs its
 `documents.home_of`; the writing on that merge shows whether these lines
 go, and whether the slot check of `demo.age.groups` holds there.
 
+The summary line does not go with gen-3b alone (D1 of the second
+review): gen-3b gives a kit of several table families 80 lines (ADR-049,
+decision 9), and the pages of the ten kits hold 86 to 91 (scratch
+`k12/summ.sh` over gold/summary.md of each kit: 13 or 14 lines of
+header, 62 or 63 rows, 10 to 14 lines of visible probes; 75 to 77
+without them), and gen-3b's `documents.summary` makes as many lines (the
+function differs only in the text of a row). Base, for the owner
+(2026-12-12): option (a), a kit of several families may hold 100 lines
+of 110 characters, a slice kit keeps 60 by 100; the change is made in
+the merge of gen-3b, with its plant first and an amendment of ADR-049's
+decision 9, and the gate gen-3b runs on the merge too.
+
+```text
+$ python (k12/summ.sh: the lines of gold/summary.md of each kit, by part)
+kit 1: gold/summary.md: 87 lines; table rows 63; probe lines 11; header and the rest 13; records 63
+kit 2: gold/summary.md: 91 lines; table rows 63; probe lines 14; header and the rest 14; records 63
+kit 3: gold/summary.md: 90 lines; table rows 62; probe lines 14; header and the rest 14; records 62
+kit 4: gold/summary.md: 89 lines; table rows 63; probe lines 12; header and the rest 14; records 63
+kit 5: gold/summary.md: 89 lines; table rows 63; probe lines 12; header and the rest 14; records 63
+kit 6: gold/summary.md: 86 lines; table rows 62; probe lines 10; header and the rest 14; records 62
+kit 7: gold/summary.md: 87 lines; table rows 62; probe lines 11; header and the rest 14; records 62
+kit 8: gold/summary.md: 88 lines; table rows 63; probe lines 11; header and the rest 14; records 63
+kit 9: gold/summary.md: 89 lines; table rows 63; probe lines 13; header and the rest 13; records 63
+kit 10: gold/summary.md: 89 lines; table rows 63; probe lines 12; header and the rest 14; records 63
+```
+
 ## D2 of the second review: a variant's build is asked for every pair
 
 The limit of the fix of decision 3 above blocks (D2 of the second review,
