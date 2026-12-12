@@ -60,7 +60,7 @@ Done:
   the plant of `pin: column`, which the base session approved for the owner
   on 2026-12-09.
 
-- main merged in eight times: `4c86b7c` (issue #32) as `308f777`, with
+- main merged in nine times: `4c86b7c` (issue #32) as `308f777`, with
   one conflict, CHANGELOG.md; `2ef068f` and `14c3a6d` (docs only) as
   `a365922` and `d80fdf8`; `40d4b1d` (ops-1's four slots) as `ba7fa23`;
   `8f37da8` (catalog-4a, read-3a) as `e24497f`, git's own merge;
@@ -73,6 +73,14 @@ Done:
   gates stand, as nothing of the branch's in src/ or tests/ conflicts.
   `6a68fdf` (SME-90's option B corrected, docs only) as `e8acfe3`,
   git's own merge; the checks before a push passed on it.
+  `7d59929` (read-3a's second amendment, ADR-038) as `158d4ef`, with
+  one conflict, standard/BACKLOG.yaml, where both sides appended
+  records at the end (the branch's `ph.` block and main's two `i40.`
+  records, both kept whole, the branch's first). On `158d4ef` `make
+  test` (2889 passed), the kit's report (the same byte for byte),
+  real-6's reproduce, the checks before a push, the mask test,
+  A5-adapted, the checks of repo-1 and std-2c1 and the unit tests that
+  read the backlog passed.
 - The gate phmpt-1 passed on a clean clone of `d5973e9` (the fix commit
   of the review's pass 1, on the merge `faff084`); on the checkout at
   `d5973e9` `make test` (2845 passed), real-6's reproduce and plants and
@@ -107,10 +115,11 @@ Done:
   `bac37b5` (the merge and those fixes), two findings of text, none
   blocking, fixed in `2abd454`. Pass 2c signed `22a216b` (those fixes
   and the merge `e8acfe3`), two findings of text, none blocking, fixed
-  in the commit after it.
+  in `2936ea0`.
 
-Next: "ready" to the base session, which merges to main (nothing is
-merged to main by this track). phmpt-2: the six
+Next: "ready" to the base session, which gives the track a slot of its
+merge queue and merges to main (nothing is merged to main by this
+track); exam's merge comes first, then main is merged in once more. phmpt-2: the six
 records `ph.<slug>` of the review, the datasets the kit does not build,
 Pilot 7's second pin, `provenance.STUDY_SOURCES` once exam-1 is on main.
 

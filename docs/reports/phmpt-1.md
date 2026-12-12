@@ -24,8 +24,12 @@ std-2c1's backlog and real-2's A5-adapted (section "The gate"). main
 was merged in once more, at `c1ee7b5` (read-3a's amendment), as
 `b69b373`, without a conflict; on it `make test` (2863 passed), the
 kit's report (the same byte for byte) and those checks passed again.
-The last merge, at `6a68fdf` as `e8acfe3`, takes docs only. In
-the gate's run every difference between our ADSL, ADAE and ADVS and the
+The merge at `6a68fdf` as `e8acfe3` takes docs only. The last merge,
+at `7d59929` (read-3a's second amendment) as `158d4ef`, had one
+conflict, in standard/BACKLOG.yaml, where both sides appended records
+at the end; both are kept whole. On it `make test` (2889 passed), the
+kit's report (the same byte for byte), real-6's reproduce and those
+checks passed again. In the gate's run every difference between our ADSL, ADAE and ADVS and the
 sponsor's has an entry whose proof holds: 0 unexplained, 0 proofs
 failed, 0 record problems, 0 left out; the nine plants and `ours-stated`
 pass (section "Planted defects"). The fresh-context review (rule R7)
@@ -35,8 +39,9 @@ as records of standard/BACKLOG.yaml (section "Review, pass 1"). Pass 2
 signed `71b7efa` with six findings, none blocking: five of text, fixed
 in `bac37b5`, and SME-90's option B in docs/state/sme-review.md, which
 the base session corrected on main (`c2de71d`, merged in as `e8acfe3`).
-Pass 2b signed `bac37b5` with two findings of text, fixed in `2abd454`
-(section "Review").
+Pass 2b signed `bac37b5` with two findings of text, fixed in `2abd454`,
+and pass 2c signed `22a216b` with two findings of text, fixed in
+`2936ea0` (section "Review").
 
 In short, what the kit shows:
 
@@ -575,11 +580,15 @@ pass 1 (the comments of gold/exceptions.yaml, the kit's README,
 `fetch.REPIN` and its unit test, standard/BACKLOG.yaml, ADR-047,
 third_party/SOURCES.md; section "Review, pass 1") and adds the review's
 verdict; `71b7efa` fills this report and the state from the runs on
-`d5973e9`; `bac37b5` and `2abd454` fix the findings of the review's
-passes 2 and 2b; main is merged into it eight times:
+`d5973e9`; `bac37b5`, `2abd454` and `2936ea0` fix the findings of the
+review's passes 2, 2b and 2c; `22a216b` adds the merge `e8acfe3` to
+this report; main is merged into it nine times:
 
 ```
-$ git log --oneline --first-parent 4bff4f2..e8acfe3
+$ git log --oneline --first-parent 4bff4f2..158d4ef
+158d4ef phmpt-1: merge main (7d59929: read-3a's second amendment, K17 to K27 and item 4, ADR-038) into track/phmpt
+2936ea0 phmpt-1: the review's pass 2c, signed at 22a216b; its two nits fixed
+22a216b phmpt-1: the merge e8acfe3 (docs only) in the report and the state
 e8acfe3 phmpt-1: merge main (6a68fdf: SME-90's option B corrected, the review's P2-6; docs only) into track/phmpt
 2abd454 phmpt-1: the review's pass 2b, signed at bac37b5; its two text findings fixed
 bac37b5 phmpt-1: the fixes of the review, pass 2; the merge b69b373 in the report
@@ -631,6 +640,18 @@ f769960 phmpt-1: a unit test holds the mask to its rule (ADR-047, decision 8)
 - `e8acfe3` takes main at `6a68fdf`: the base session's correction of
   SME-90's option B in docs/state/sme-review.md (the review's P2-6),
   docs only; git's own merge, without a conflict.
+- `158d4ef` takes main at `7d59929`: read-3a's second amendment
+  (ADR-038, K17 to K27 and item 4 of its review: src/specfirst/gates.py,
+  harness/binding.py, canary.py, gate3a.py, outputs.py, pilot.py,
+  record.py, repeats.py, runs.py, three unit tests, two records of
+  standard/BACKLOG.yaml, `i40.canary-escapes` and `i40.canary-forms`,
+  and docs). One file conflicted, standard/BACKLOG.yaml, at its end:
+  both sides appended records after `pv.bds-percent-change`, the
+  branch its block of `ph.` records, main its two `i40.` records.
+  Both are kept whole, the branch's first; the merge adds to main's
+  side only the branch's lines and to the branch's side only main's 8
+  lines. It differs from the tree `git merge-tree` writes only by the
+  three lines of the conflict's markers.
 
 Of env/, r/, scripts/ and third_party/, main changed only
 env/engines.json and r/specfirstr/ (with #32, in `308f777`): no lock, so
@@ -652,7 +673,18 @@ $ git merge-tree --write-tree --name-only 71b7efa c1ee7b5; git rev-parse b69b373
 $ git merge-tree --write-tree --name-only 2abd454 6a68fdf; git rev-parse e8acfe3^{tree}
 d6af90bbb717c579c18f9b4dfb5a1f483f578b81
 d6af90bbb717c579c18f9b4dfb5a1f483f578b81
-$ for m in 308f777 a365922 d80fdf8 ba7fa23 e24497f faff084 b69b373 e8acfe3; do echo "$m: $(git diff --name-only $m^1...$m^2 -- env/ r/ scripts/ third_party/ Makefile | paste -sd' ' -)" | sed 's/ *$//'; done
+$ git merge-tree --write-tree --name-only 2936ea0 7d59929 | head -2
+a93e1bf73b60ac70e20367d15585b8690b02ec02
+standard/BACKLOG.yaml
+$ git diff a93e1bf73b60ac70e20367d15585b8690b02ec02 158d4ef --stat
+ standard/BACKLOG.yaml | 3 ---
+ 1 file changed, 3 deletions(-)
+$ git diff --stat 158d4ef^2 158d4ef -- standard/BACKLOG.yaml; git diff --stat 158d4ef^1 158d4ef -- standard/BACKLOG.yaml
+ standard/BACKLOG.yaml | 116 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 116 insertions(+)
+ standard/BACKLOG.yaml | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+$ for m in 308f777 a365922 d80fdf8 ba7fa23 e24497f faff084 b69b373 e8acfe3 158d4ef; do echo "$m: $(git diff --name-only $m^1...$m^2 -- env/ r/ scripts/ third_party/ Makefile | paste -sd' ' -)" | sed 's/ *$//'; done
 308f777: env/engines.json r/specfirstr/R/engine.R r/specfirstr/R/methods.R r/specfirstr/R/models.R r/specfirstr/R/vectors.R r/specfirstr/README.md r/specfirstr/run.R
 a365922:
 d80fdf8:
@@ -661,6 +693,7 @@ e24497f:
 faff084:
 b69b373:
 e8acfe3:
+158d4ef:
 ```
 
 Since a merge conflicted in src/ and `d5973e9` changes src/, kits/ and
@@ -926,6 +959,96 @@ $ nice -n 10 pytest tests/unit/test_release.py tests/unit/test_sources.py tests/
 147 passed in 258.82s (0:04:18)
 ```
 
+### The merge `158d4ef`
+
+main's side of `158d4ef` (main at `7d59929`) changes src/ and tests/
+(read-3a's harness and gates.py) and standard/BACKLOG.yaml. Nothing of
+the branch's in src/ or tests/ conflicts; the one conflict is in
+standard/BACKLOG.yaml, which the kits' reproduce checks read for record
+IDs (`reproduce.backlog_problems`) and std-2c1's backlog check reads
+whole. So by the base session's rule the gates it touches run again,
+and the full `make test` runs on this merge, the last before "ready".
+The branch's commits after `b69b373` change no file in src/, tests/ or
+kits/:
+
+```
+$ git diff --stat b69b373 2936ea0 -- src tests kits
+```
+
+The command prints nothing. On the checkout at `158d4ef`, the same way
+as on `b69b373` (the slot taken after 125 minutes of waiting; `$KEPT`
+as above), one after another, before any change of this report or the
+state:
+
+```
+$ python -m specfirst.resources hold phmpt-make-test -- make test
+2889 passed, 106 deselected in 5806.74s (1:36:46)
+$ python -m specfirst.resources hold phmpt-p201-reproduce -- specfirst reproduce mrna-1273-p201-d57
+exceptions by class: catalog_gap 110, form 10, input 2, not_in_reference 24, template_rule 165
+reproduce mrna-1273-p201-d57: PASS (0 unexplained, 0 proofs failed, 0 record problems, 0 left out)
+$ python -m specfirst.resources hold phmpt-real6-reproduce -- specfirst reproduce pharmaverse-generic
+exceptions by class: catalog_gap 63, form 4, not_in_reference 14, template_rule 159
+reproduce pharmaverse-generic: PASS (0 unexplained, 0 proofs failed, 0 record problems, 0 left out)
+$ cmp build/reproduce/mrna-1273-p201-d57/report.json $KEPT/report.json
+$ cmp build/reproduce/mrna-1273-p201-d57/report.txt $KEPT/report.txt
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1770 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 182 rows, numbered 1 to 182, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ nice -n 10 pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q -p no:cacheprovider
+........................................................................ [ 48%]
+........................................................................ [ 97%]
+...                                                                      [100%]
+147 passed in 263.74s (0:04:23)
+$ python -c "from pathlib import Path; from specfirst import repogate; from specfirst.compile import gate; r = Path.cwd(); [print('--', c.__module__ + '.' + c.__name__ + ':', c(r, print)) for c in (repogate.lessons_check, repogate.community_check, repogate.sources_check, repogate.tracked_check, repogate.release_check, gate.backlog_check)]" | grep -E '^-- |^lessons:|^sources:|^study data in git:|^release:|^backlog:|^standard/BACKLOG'
+lessons: 182 rows, numbered 1 to 182
+-- specfirst.repogate.lessons_check: True
+-- specfirst.repogate.community_check: True
+sources: 17 pinned, 1 with ci_fetchable: false (phmpt-p201)
+-- specfirst.repogate.sources_check: True
+study data in git: 1770 maintained files checked, 0 problems; kit folders: cdiscpilot01, mrna-1273-p201-d57, pharmaverse-generic
+-- specfirst.repogate.tracked_check: True
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+-- specfirst.repogate.release_check: True
+standard/BACKLOG.yaml: 170 records for 34 issues; 60 open, 17 accepted, 69 done, 24 waits
+backlog: 0 problems
+-- specfirst.compile.gate.backlog_check: True
+$ SPECFIRST_STRICT=1 nice -n 10 pytest tests/pilot -k A5-adapted -s -q -p no:cacheprovider
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 289 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 8.44s
+$ nice -n 10 pytest tests/unit/test_reproduce_mask.py -q -p no:cacheprovider
+................                                                         [100%]
+16 passed in 2.64s
+$ nice -n 10 pytest tests/unit/test_versions.py tests/unit/test_catalog4.py tests/unit/test_reproduce.py tests/unit/test_reproduce_participants.py tests/defects/test_versions_checkers.py tests/defects/test_catalog2_checkers.py -q -p no:cacheprovider
+........................................................................ [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+187 passed in 158.69s (0:02:38)
+```
+
+Each `cmp` exited 0: the kit's report is the same byte for byte as on
+`ba7fa23`. real-6's reproduce gives the class counts of
+docs/reports/real-6.md. The counts that differ from those on `b69b373`
+are main's: `make test` counts 26 tests more, all from main's side,
+whose src/ and three unit tests changed while the branch's did not; A5
+counts one Python file more, main's new
+tests/unit/test_canary_lines.py; the ASCII check and the check of
+study data count six files more, main's new test and the five gate logs
+of read-3a's second amendment in docs/reports/; the lessons are main's
+182, as the branch adds none; the backlog holds main's two records of
+issue #40 more, both open.
+
 ## Planted defects (rule R5)
 
 The gate's check "planted defects" runs `SPECFIRST_STRICT=1 pytest
@@ -1111,15 +1234,18 @@ the base session puts its wording to the owner.
   record follows for ADVS; the base session corrected SME-90 in
   docs/state/sme-review.md to match (`c2de71d` on main, merged in as
   `e8acfe3`). Six records `ph.<slug>` wait for phmpt-2.
-- main is merged into track/phmpt eight times: at `4c86b7c` (issue #32,
+- main is merged into track/phmpt nine times: at `4c86b7c` (issue #32,
   the SME list, base.md) as `308f777`, at `2ef068f` and `14c3a6d` (docs
   only) as `a365922` and `d80fdf8`, at `40d4b1d` (ops-1's four slots) as
   `ba7fa23`, at `8f37da8` (catalog-4a, read-3a) as `e24497f`, at
   `cf80a27` (read-1b and read-1c, ops-1's K2) as `faff084`, with one
   conflict in src/specfirst/kit.py, at `c1ee7b5` (read-3a's
   amendment) as `b69b373`, without a conflict, and at `6a68fdf` (SME-90's
-  option B corrected, docs only) as `e8acfe3`; the runs and checks on
-  the merges are in section "The gate".
+  option B corrected, docs only) as `e8acfe3`, and at `7d59929`
+  (read-3a's second amendment) as `158d4ef`, with one conflict in
+  standard/BACKLOG.yaml, both appended blocks kept whole; the runs and
+  checks on the merges are in section "The gate". `make test` and the
+  gates the conflict touches passed on `158d4ef`.
 - Nothing is merged to main; the base session is told before main is
   pushed.
 
