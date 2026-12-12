@@ -275,11 +275,64 @@ conflict, docs/lessons.md: both sides kept, and read-1e's lessons 180 to
 1 names them by their old numbers). Not docs only: the full `make test`
 runs on it in the clean-clone gate below.
 
-With it, read-3's second amendment is in the branch: once read-1e is on
-main, both are, and the window of point 4 closes for a run made after
-that amendment. A record made before it has no `key_problems` and reads
-as before (ADR-038, second amendment, item 5): such a run with a key
-twice is still scored on its first record of the key.
+The window of point 4 closed at 7d59929, where read-3's second amendment
+is on main (the base, 2026-12-12). Read-3's own window (ADR-038, second
+amendment, item 5: no round record from a run made after it until the
+rounds track takes `keys` and `no_record`) closes when read-1e is on
+main. A record made before that amendment has no `key_problems` and
+reads as before: such a run with a key twice is still scored on its
+first record of the key. A live round stays held until K28, K29 and K30
+of read-3a's review are on main (the base).
+
+That residual is the record `i47.keys-before-amendment` of
+standard/BACKLOG.yaml (open, layer code, ADR-039; the base, 2026-12-12).
+No run a round can count today is such a run with a key problem. The runs
+of round 001 are made by the gate at the checkout's code, so their records
+hold `key_problems`, and the stub reader writes each asked key once, from
+gold (`gate.reader_records`). The kept runs of read-2a:
+
+```
+$ python <scratch>/keptkeys.py      (on 8016f2b)
+R-task: purpose read, arm R, key_problems in record: False, task keys 23, decision lines 23, key problems found now 0, no_score False
+probe-: purpose read, arm R, key_problems in record: False, task keys 22, decision lines 0, key problems found now 0, no_score True
+```
+
+The kept run of arm R was recorded before the amendment: no
+`key_problems` in its record, and `outputs.key_problems` finds none in its
+out/decisions.jsonl against the keys of its task.json. The kept probe
+writes no decisions and has no score. The record is for later rounds over
+old folders.
+
+The record held by the backlog's check (the gate check "backlog" of the
+standard) and the tests that read the file, on this commit's tree:
+
+```
+$ python -c "from pathlib import Path; from specfirst.compile import backlog; print('backlog problems:', backlog.problems(Path('.')))"
+backlog problems: []
+$ python -m pytest -q tests/unit/test_versions.py tests/unit/test_catalog4.py tests/unit/test_progress.py
+148 passed in 220.15s (0:03:40)
+$ make ascii
+ASCII check: 1765 files checked, 0 with non-ASCII bytes
+```
+
+Every reason and failure name main gives at 7d59929 against the kinds of
+a round, read from the source as the guard reads it, with the kind tables
+of the API reader (`RETRIED`, `NOT_SENT`, `BY_STATUS`, `BY_STOP`):
+
+```
+$ python <scratch>/names.py      (on 8016f2b; its src/ is a0fa8b6's)
+score_reasons gives: ['canary', 'command', 'keys', 'no_end', 'not_read_back', 'sealed', 'task_folder', 'tools', 'unpriced']
+purposes other than read: ['probe']
+API reader failures: ['api_error', 'authentication', 'billing', 'cache_miss', 'canary', 'connection', 'invalid_output', 'invalid_request', 'invalid_response', 'max_tokens', 'no_key', 'no_time', 'not_found', 'overloaded', 'permission', 'rate_limited', 'refusal', 'request_too_large', 'schema_limits', 'sealed', 'spend_limit', 'task_folder']
+not in NO_SCORE (reasons): []
+not in FAILURES (API): []
+in NO_SCORE, given by no reason or purpose: ['no_record']
+```
+
+None is unknown. `http_error` and `unexpected_stop` are defaults of
+`.get` the source reading misses (review N3); both are in
+`rounds.API_FAILURES` by name. A failure kind of no kind refuses the
+round all the same (`make`).
 
 Adapted on the merge, in test_rounds.py: the kind test plants `keys`
 through a record (`key_problems`), beside the plant through
@@ -328,15 +381,93 @@ The full unit tests of the final commit run again in the clean-clone gate
 
 ### The gate on a clean clone
 
-CLONE_GATE
+On 8016f2b, the final commit of the code (this docs commit adds the
+BACKLOG record, the report and the state only): `scripts/clean_clone_gate.sh
+read-1e` on slot 1 of the heavy lock, queued 07:07:35Z, the slot taken
+after 105 minutes, ended 09:51:57Z (2026-12-12). Every check passed. From
+the script's output and build/gates/read-1e/clone/gate.log (the lines
+that name the kits of the gate's seeds left out):
+
+```
+$ bash scripts/clean_clone_gate.sh read-1e
+heavy lock /run/lock/specfirst-heavy.1.lock: taken after 105 min (slot 1, processors 4-7)
+commit:     8016f2bec69f0fe5bd0cb1043d7ae2c7aea953b0
+$ git -C /tmp/specfirst-clean-5OuQWG/specfirst checkout --quiet --detach 8016f2bec69f0fe5bd0cb1043d7ae2c7aea953b0
+$ bash env/install.sh
+python lock: 23 packages pinned, 0 differ
+R lock: 99 packages pinned, 0 differ
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+...
+fetch: every pin verified
+
+$ specfirst gate read-1e --clean
+gate read-1e at commit 8016f2bec69f0fe5bd0cb1043d7ae2c7aea953b0 (clean)
+== [4/12] unit tests: pytest -m "not evidence" -q
+2880 passed, 96 deselected in 1552.48s (0:25:52)
+-- PASS unit tests (1554.0 s)
+== [5/12] layers on kits: specfirst.score.layergate.layers_check: ...
+train kit 1: arms S and C, the stub reader on docs, person, extra:shells: passed
+...
+dev kit 5: arm S: passed
+  kit-001, visible: columns by layer {'printed': 17, 'used': 30, 'conformance': 14}; second build the same; the gold ADaM given unchanged: all right
+    planted, a value of a printed column (adam:ADAE.AESDTH): moved printed, results, cells -- found
+    planted, a value of a used column (adam:ADAE.AEDECOD): moved used -- found
+    planted, a value of a conformance column (adam:ADAE.AEACN): moved conformance -- found
+...
+-- PASS layers on kits (113.9 s)
+== [6/12] end-to-end rows: specfirst round record and round show on the 25 runs: ...
+    docs S C notes none -: runs 5
+      visible  decisions 16/35  ADaM printed 13991/14226  results 26/157 (+107)  cells 21/88  outputs identical 0, accepted 0, differs 5
+      twin     decisions 16/35  ADaM printed 15633/15949  results 20/157 (+107)  cells 14/88  outputs identical 0, accepted 0, differs 5
+...
+  planted, a run with another hash of mod-ae-emergence, on the path: found (left out as not_current; unchanged, in the round of the 25 runs, not left out)
+  planted, a key of the path that is no unit: found (conditions/path: a key is no unit of a catalog)
+  planted, a hash of the path that is not the checkout's: found (conditions/path/mod-ae-emergence: not that of the checkout now)
+-- PASS end-to-end rows (154.3 s)
+== [7/12] content check: ...
+the record of tfl-ae-summary on 5 kits: 0 problems
+the same record as a sealed round with its freeze tag: 0 problems
+...
+-- PASS content check (24.6 s)
+== [8/12] round record: ...
+round 001 of tfl-ae-summary (table_family): 5 train kits, 5 lines
+...
+  left out: none; cost USD 0.0066
+written again: exit 1 (round record: tfl-ae-summary/round-001.json exists: a round record is written once)
+made again from the same runs: the same bytes
+-- PASS round record (808.3 s)
+...
+PASS  environment          0.5 s
+PASS  pins                 1.3 s
+PASS  lint                 0.1 s
+PASS  unit tests        1554.0 s
+PASS  layers on kits     113.9 s
+PASS  end-to-end rows    154.3 s
+PASS  content check       24.6 s
+PASS  round record       808.3 s
+PASS  rounds frozen        1.2 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE read-1e: PASS
+
+clean clone gate read-1e: PASS (clone: /tmp/specfirst-clean-5OuQWG/specfirst)
+copied: the clone's build/gates/read-1e/ to build/gates/read-1e/clone/ here
+clone deleted: /tmp/specfirst-clean-5OuQWG
+```
+
+The unit tests of the clean clone are those of 8016f2b, so they cover the
+merge of 7d59929 (a0fa8b6) and the plant of `keys` through a record (the
+base: no second `make test` in the worktree). CI on 8016f2b: ci
+(48945219116) and reader (48945219176), success.
 
 ## The base's two points before "ready"
 
 1. Round files committed, at the merge:
 
 ```
-$ git ls-files docs/rounds/
-LSFILES
+$ git ls-files docs/rounds/      (8016f2b, whose tree the merge takes; run again at the merge)
+docs/rounds/README.md
 ```
 
    The README alone: round@0 takes the keys of decision 6 as its

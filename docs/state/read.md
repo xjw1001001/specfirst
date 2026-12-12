@@ -1054,13 +1054,27 @@ Where it stands (read-1e, issue #52):
   is written: before it, a CLI run whose decisions repeat a key or name
   one not asked for is scored on its first record of the key (N2 of the
   review; ADR-039, amendment of read-1e, point 4).
-- The branch merged main at 7d59929, read-3a's second amendment of
-  ADR-038: once read-1e is on main, both are, and the window closes for a
-  run made after that amendment. A record made before it has no
-  `key_problems` and reads as before (ADR-038, second amendment, item 5).
-  `keys` is planted through a record now, as well as through
-  `score_reasons`. read-1e's lessons 180 to 183 are 183 to 186.
-- READ1E_GATE
+- The window above closed at 7d59929 (2026-12-12): read-3a's second
+  amendment of ADR-038 is on main, merged into the branch at a0fa8b6.
+  Read-3's own window (ADR-038, second amendment, item 5: no round record
+  from a run made after it until the rounds track takes `keys` and
+  `no_record`) closes when read-1e is on main. A record made before that
+  amendment has no `key_problems` and reads as before. Every reason and
+  failure name main gives at 7d59929 is a kind of `rounds.FAILURES`
+  (`runs.score_reasons`: canary, command, keys, no_end, not_read_back,
+  sealed, task_folder, tools, unpriced; the purpose probe; the API
+  reader's 22 kinds); `no_record` is the one kind no record gives. `keys`
+  is planted through a record now, as well as through `score_reasons`.
+  read-1e's lessons 180 to 183 are 183 to 186.
+- A live round stays held: it needs K28, K29 and K30 of read-3a's review
+  on main, read-3's next change.
+- The clean-clone gate of read-1e passed on 8016f2b, the final commit of
+  the code (2026-12-12, slot 1, ended 09:51:57Z): 12 checks, 2880 unit
+  tests, the round record of the gate left out no run; CI on 8016f2b
+  success (ci 48945219116, reader 48945219176).
+- Merge held (the base, 2026-12-12): exam has the next code merge into
+  main; read-1e takes the slot the base gives it, with main merged once
+  more after exam lands.
 - READ1E_MERGE
 - No round file is committed: `git ls-files docs/rounds/` names the README
   alone, so round@0 took ADR-046's keys (decision 6).
@@ -1122,7 +1136,10 @@ Left open, for whoever takes them up:
 - For the read track (review N2): a CLI run with a key twice, or a key the
   task does not ask for, was scored on its first record, an API run
   `invalid_output`; read-3's `keys` (7d59929) closes it for a run made
-  after its second amendment. A record made before it reads as before.
+  after its second amendment. A record made before it reads as before:
+  standard/BACKLOG.yaml `i47.keys-before-amendment` (open). No run a round
+  can count today is one with a key problem (the runs of round 001, the
+  kept runs of read-2a); the record is for later rounds over old folders.
 - round.schema.json has no invalid examples for `adam.core` not null or a
   missing `conditions.path` (review N7): standard/schemas/ changes only
   through an ADR; the content check's plants hold both.
