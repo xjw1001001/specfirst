@@ -283,6 +283,8 @@ def _place_problems(record: dict, names: Labels, catalog_kinds: dict[str, str]) 
         found.append("conditions/catalog: not a catalog label of standard/versions.yaml")
     if held.get("house") is not None and held.get("house") not in names.houses:
         found.append("conditions/house: not a house label of standard/versions.yaml")
+    if any(name not in names.units for name in (held.get("path") or {})):
+        found.append("conditions/path: a key is no unit of a catalog")
     for number, line in enumerate(record.get("lines") or []):
         if line.get("selection") not in names.selections:
             found.append(f"lines/{number}/selection: not a selection of the input sets")
@@ -323,13 +325,24 @@ def few_kits(record: dict, known: frozenset[str] = frozenset()) -> list[str]:
 
 
 def split_problems(record: dict) -> list[str]:
-    """One split per round; a sealed round, and only a sealed round, names its freeze."""
+    """One split per round; a sealed round, and only a sealed round, names its freeze; the
+    kit sets of a round are held as its split asks (ADR-046, decision 8)."""
     held = record.get("conditions") if isinstance(record.get("conditions"), dict) else {}
-    split, freeze = held.get("split"), held.get("freeze")
+    split, freeze, kit_sets = held.get("split"), held.get("freeze"), held.get("kit_sets")
     found = []
     if (split == rounds.SEALED) != isinstance(freeze, str):
         found.append("conditions/freeze: a sealed round names its freeze tag, and only a "
                      "sealed round does")
+    if split == TRAIN and kit_sets is not None:
+        found.append("conditions/kit_sets: a train round holds no kit sets (null; ADR-046, "
+                     "decision 8)")
+    elif split == rounds.SEALED and kit_sets != "seeds":
+        found.append("conditions/kit_sets: a sealed round is written by the exam job, its "
+                     "kit sets held by its seeds (ADR-046, decision 8)")
+    elif split in rounds.SPLITS and split not in (TRAIN, rounds.SEALED) and \
+            kit_sets not in rounds.KIT_SETS:
+        found.append("conditions/kit_sets: a dev or test round names how its kit sets are "
+                     "held, by the ledger or by its seeds (ADR-046, decision 8)")
     by_split = (record.get("kits") or {}).get("by_split")
     if isinstance(by_split, dict) and set(by_split) - {split}:
         found.append("kits/by_split: a kit of another split than conditions/split")
@@ -367,7 +380,17 @@ def problems(root: Path, record: dict, secrets: Secrets | None = None,
         if isinstance(held.get("specfirst"), str) and re.match(
                 r"^[0-9]+\.[0-9]+\.[0-9]+$", held["specfirst"]):
             allowed = allowed | {held["specfirst"]}
-    catalog, _ = unit_hashes.pair(root)
+    catalog, house = unit_hashes.pair(root)
+    on_path = held.get("path") if isinstance(held.get("path"), dict) else {}
+    if strict:  # the units on the path with their hashes now (ADR-046, decision 5)
+        for name in sorted(set(on_path) & set(catalog.units)):
+            now_hash = unit_hashes.unit_hash(root, name, catalog, house)
+            hashes.add(now_hash)
+            if on_path[name] != now_hash:
+                found.append(f"conditions/path/{name}: not that of the checkout now")
+    else:
+        hashes |= {value for value in on_path.values()
+                   if isinstance(value, str) and HEX64.match(value)}
     kinds = {name: str(unit.kind) for name, unit in catalog.units.items()}
     try:
         found += _place_problems(record, names, kinds)
