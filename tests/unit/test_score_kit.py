@@ -172,6 +172,36 @@ def test_each_arm_prints_adam_by_layer_after_its_build_scores(scored):
                     assert all(shares["adam"][layer]["right"] == shares["adam"][layer]["of"]
                                for layer in layers.LAYERS)
                     assert shares["ard"]["right"] == shares["ard"]["of"] > 0
+    # One kit's ADaM in the same layers at both stages (F1 of read-1e's review).
+    for name, shares in found.control["C"].layers.items():
+        assert {layer: shares["adam"][layer]["of"] for layer in layers.LAYERS} == {
+            layer: found.control["T"].layers[name]["adam"][layer]["of"]
+            for layer in layers.LAYERS}, name
+
+
+def test_the_gold_of_both_stages_has_one_layer_per_column_and_one_path(machine, kit, folder):
+    """F1 of read-1e's review: at stage T the gold is built again on the stage-C gold's
+    ADaM, a build that runs no ADaM and so holds no `derives_from` edges and no working
+    columns of its own; `scorer.staged` gives it those of the stage-C gold. On the kit,
+    every column is in the same layer and the same decisions are on the path at both
+    stages (ADR-046, decisions 1 and 5)."""
+    from specfirst.gen import gold as kitgold
+
+    spec = json.loads((folder / kitgold.SPEC / "compile.json").read_text(encoding="ascii"))
+    binds = {(item["id"], item["unit"]): item.get("binds") or [] for item in spec["decisions"]}
+    layout = {(item["id"], item["unit"]): item.get("layout") or []
+              for item in spec["decisions"]}
+    adam_binds = scorer.gold_binds(machine, kits.case(kit, machine.catalog))
+    for name in ("visible", "twin"):
+        gold = {stage: scorer.staged(machine, kits.case(kit, machine.catalog, stage), name)[1]
+                for stage in ("C", "T")}
+        assert gold["T"].name != gold["C"].name and gold["C"].edges
+        assert gold["T"].edges == gold["C"].edges and gold["T"].through == gold["C"].through
+        marked = layers.mark(gold["C"], adam_binds)
+        assert layers.mark(gold["T"], adam_binds) == marked, name
+        assert {"printed", "used"} <= set(marked.values()), name
+        assert layers.on_path(gold["T"], binds, layout) == layers.on_path(
+            gold["C"], binds, layout), name
 
 
 def test_the_standard_alone_builds_the_chain_of_a_kit_but_what_waits(scored):

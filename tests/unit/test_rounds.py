@@ -740,8 +740,10 @@ def test_an_api_run_in_run_json_is_read_as_one(tmp_path):
 def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
     """read-3a (ADR-038): the kind a round counts is the run's own failure, else the first
     reason of `runs.score_reasons`; a run has one exactly when `runs.no_score` gives a
-    reason. Each reason planted; every kind is one the content check takes."""
-    read = {"arm": "R", "passed": True, "end": {"result": True}}
+    reason. Each reason planted; every kind is one the content check takes. A CLI run reads
+    back every line of out/decisions.jsonl (`outputs`, read-3a's amendment, K11)."""
+    read = {"arm": "R", "passed": True, "end": {"result": True},
+            "outputs": {"decisions.jsonl": {"lines": 1, "records": 1}}}
     assert rounds.failure_kind(read) is None
     planted = {
         "probe": {**read, "purpose": "probe"},
@@ -751,6 +753,8 @@ def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
         "no_end": {**read, "end": {"result": True, "stopped": True}},
         "command": {**read, "reader": {"command_problems": ["x"]}},
         "tools": {**read, "tools_changed": ["x"]},
+        "unpriced": {**read, "over_budget": [record.unpriced_line(["m"])],
+                     "cost": {"unpriced_models": ["m"]}},
         "not_read_back": {"arm": "R", "reader": {"adapter": "api"},
                           "answers": {"records": []}},
         "rate_limited": {**read, "reader": {"adapter": "api"},
@@ -759,7 +763,16 @@ def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
     for kind, made in planted.items():
         assert rounds.failure_kind(made) == kind, kind
         assert runs.no_score(made) is not None and kind in rounds.FAILURES, kind
-    assert set(rounds.NO_SCORE) == {kind for kind in planted if kind != "rate_limited"}
+    # `keys` and `no_record` are read-3's (its second amendment of ADR-038), not on main:
+    # planted through score_reasons in the next test.
+    assert set(rounds.NO_SCORE) == {kind for kind in planted if kind != "rate_limited"} | {
+        "keys", "no_record"}
+    # The CLI's decisions not all read back (K11): lines that are no JSON object, none.
+    for held in ({"lines": 2, "records": 1}, {"lines": None}, {"lines": 1, "records": None}):
+        assert rounds.failure_kind({**read, "outputs": {"decisions.jsonl": held}}) == (
+            "not_read_back"), held
+    assert rounds.failure_kind({key: value for key, value in read.items()
+                                if key != "outputs"}) == "not_read_back"
     # Over its budget a run may be cut short: no_score's words, a run with no end.
     assert rounds.failure_kind({**read, "over_budget": ["usd"]}) == "no_end"
     assert rounds.failure_kind({**read, "inputs": {"trace": {"problems": ["x"]}},
@@ -771,37 +784,107 @@ def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
     assert rounds.failure_kind({"arm": "S", "end": {}}) is None
 
 
-def _first_strings(tree: ast.AST, call: str | None = None) -> set[str]:
-    """The literal first items of the pairs in a tree, or of the calls of `call`."""
-    found = set()
-    for node in ast.walk(tree):
-        items = (node.args if call and isinstance(node, ast.Call)
-                 and getattr(node.func, "id", None) == call
-                 else node.elts if not call and isinstance(node, ast.Tuple)
-                 and len(node.elts) == 2 else [])
-        if items and isinstance(items[0], ast.Constant) and isinstance(items[0].value, str):
-            found.add(items[0].value)
+def _strings(node: ast.AST, module) -> set[str]:
+    """The strings an expression can be: a literal, either branch of a conditional
+    expression (read-3's `"unpriced" if ... else "no_end"`), or a name the module binds to
+    a string."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return {node.value}
+    if isinstance(node, ast.IfExp):
+        return _strings(node.body, module) | _strings(node.orelse, module)
+    if isinstance(node, ast.Name) and isinstance(getattr(module, node.id, None), str):
+        return {getattr(module, node.id)}
+    return set()
+
+
+def _first_strings(function, call: str | None = None) -> set[str]:
+    """The first items of the pairs in a function, or of the calls of `call`, with those of
+    the functions of its own module it calls by name (runs.score_reasons calls
+    `_read_back`)."""
+    module = inspect.getmodule(function)
+    found: set[str] = set()
+    seen: set[str] = set()
+    todo = [function]
+    while todo:
+        tree = ast.parse(inspect.getsource(todo.pop()))
+        for node in ast.walk(tree):
+            items = (node.args if call and isinstance(node, ast.Call)
+                     and getattr(node.func, "id", None) == call
+                     else node.elts if not call and isinstance(node, ast.Tuple)
+                     and len(node.elts) == 2 else [])
+            if items:
+                found |= _strings(items[0], module)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                called = getattr(module, node.func.id, None)
+                if (inspect.isfunction(called) and called.__module__ == module.__name__
+                        and node.func.id not in seen):
+                    seen.add(node.func.id)
+                    todo.append(called)
     return found
 
 
 def test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts():
     """A reason `runs.score_reasons` gives, and a failure the API reader writes, are kinds
-    the round counts, read from their source: a reason added there (read-3's `unpriced`)
-    fails here until rounds.NO_SCORE takes it, and the content check would refuse a round
-    that holds it. The CLI's record whose answers are not all read back is `not_read_back`
-    as the API's is."""
+    the round counts, read from their source: a reason added there fails here until
+    rounds.NO_SCORE takes it, and the content check would refuse a round that holds it.
+    The source is read through conditional expressions and the helpers it calls (read-3a's
+    amendment gives `unpriced` in one and `not_read_back` in `_read_back`, which the first
+    form of this test missed). The CLI's record whose answers are not all read back is
+    `not_read_back` as the API's is."""
     from specfirst.harness import api as apis
 
-    reasons = _first_strings(ast.parse(inspect.getsource(runs.score_reasons)))
-    assert {"sealed", "not_read_back", "no_end"} <= reasons
+    reasons = _first_strings(runs.score_reasons)
+    assert {"sealed", "not_read_back", "no_end", "unpriced", "command", "tools"} <= reasons
     assert reasons <= set(rounds.NO_SCORE), sorted(reasons - set(rounds.NO_SCORE))
-    written = _first_strings(ast.parse(inspect.getsource(apis)), "_failure")
+    written = _first_strings(apis, "_failure")
     assert {"cache_miss", "sealed", "invalid_output", "canary"} <= written
     assert written <= set(rounds.FAILURES), sorted(written - set(rounds.FAILURES))
-    classified = _first_strings(ast.parse(inspect.getsource(apis.classify)))
+    classified = _first_strings(apis.classify)
     assert classified <= set(rounds.FAILURES), sorted(classified - set(rounds.FAILURES))
     cli = {"arm": "R", "reader": {"adapter": "cli"}, "answers": {"records": []}}
     assert rounds.failure_kind(cli) == "not_read_back" and runs.no_score(cli) is not None
+
+
+def test_a_round_refuses_a_run_whose_reason_it_does_not_count(root, tmp_path, monkeypatch):
+    """Fail closed (ADR-039, amendment of read-1e, point 4): a run whose reason for no score
+    is no kind of rounds.FAILURES refuses the round, before anything is counted, and the
+    refusal names neither the kind nor the run. read-3's `keys` (a second record of a key,
+    or a key the task does not ask) is planted through score_reasons, as read-3's second
+    amendment of ADR-038 gives it: a kind the round counts and the content check takes. A
+    folder that holds the mark of a run of a model and no record (started.json, no
+    run.json; read-3's `no_record`) refuses the round, given alone or in a folder of runs:
+    the run may have cost money, and no round record would hold it."""
+    folder = tmp_path / "runs" / "R-planted-0"
+    folder.mkdir(parents=True)
+    made = {"record_version": 2, "arm": "R", "stage": "C", "task": {"units": [UNIT]},
+            "kit": {"id": "sfaaaaaa"}, "passed": True}
+    (folder / runs.RUN_JSON).write_text(json.dumps(made), encoding="utf-8")
+    monkeypatch.setattr(runs, "score_reasons", lambda made: [("brand_new", "planted")])
+    with pytest.raises(rounds.RoundError, match="no kind a round counts") as refused:
+        rounds.make(root, UNIT, 5, [tmp_path / "runs"])
+    assert "brand_new" not in str(refused.value) and "planted" not in str(refused.value)
+    monkeypatch.setattr(runs, "score_reasons", lambda made: [("keys", "planted")])
+    assert rounds.failure_kind(made) == "keys" and runs.no_score(made) is not None
+    assert "keys" in rounds.FAILURES
+    example = copy.deepcopy(_valid_examples(root)[0])
+    example["left_out"]["failed"] = {"keys": 1}
+    for line in example["lines"]:
+        line["failed"] = {"keys": 1}
+    assert rounds.content_problems(example) == []
+    example["left_out"]["failed"] = {"brand_new": 1}
+    assert rounds.content_problems(example) != []
+    monkeypatch.undo()
+    started = tmp_path / "runs" / "R-planted-1"
+    started.mkdir()
+    (started / runs.STARTED_JSON).write_text(json.dumps(
+        {"arm": "R", "adapter": "claude-code", "budget_usd": 2.0, "run": started.name}),
+        encoding="utf-8")
+    for given in (tmp_path / "runs", started):
+        with pytest.raises(rounds.RoundError, match="may still have cost money") as refused:
+            rounds.find_runs([given])
+        assert started.name not in str(refused.value)
+        assert "sfaaaaaa" not in str(refused.value)
+        assert "round's report" in str(refused.value)
 
 
 def test_a_kept_run_is_replayed_whatever_its_record_says(tmp_path):

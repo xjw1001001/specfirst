@@ -253,6 +253,21 @@ def test_a_column_that_waits_leaves_every_count_and_is_counted_apart():
     assert found["adam"]["used"]["right"] == found["adam"]["used"]["of"]
 
 
+def test_a_dataset_that_waits_as_a_whole_leaves_every_count_and_is_counted_apart():
+    """N1 of read-1e's review: for a decision without a value the compiler's pending mode
+    may leave out a whole dataset (`adam:<DATASET>`, compiler.py); every value of it waits,
+    as each of its columns would, and none is counted wrong."""
+    adae = len(ADAE) * len(ADAE["USUBJID"])
+    whole = Build("visible", [], ars=EVENT, adam={"ADSL": pa.table(ADSL)},
+                  ard=dict(_gold().ard), pending={"adam:ADAE": (("adam.teae.rule", "x"),)})
+    found = _scored(whole)
+    assert found["adam"]["waiting"] == adae
+    assert all(found["adam"][layer]["right"] == found["adam"][layer]["of"]
+               for layer in layers.LAYERS)
+    assert sum(found["adam"][layer]["of"] for layer in layers.LAYERS) + adae == sum(
+        len(table) * len(table["USUBJID"]) for table in (ADSL, ADAE))
+
+
 def test_the_results_right_of_gold_and_extra_apart():
     gold = _gold()
     ard = {**gold.ard, "ard:A1/2": {"raw_value": 5}, "ard:A9/1": {"raw_value": 1}}
@@ -329,3 +344,43 @@ def test_each_element_of_a_path_is_planted_away_alone(change, lost):
         gold.layouts = {"tfl-demographics": LAYOUTS["tfl-demographics"]}
     whole = layers.on_path(_shown(), PATH_BINDS, LAYOUT_BINDS, {"T-AE"})
     assert layers.on_path(gold, PATH_BINDS, LAYOUT_BINDS, {"T-AE"}) == whole - {lost}
+
+
+# ---- the gold of stage T (F1 of read-1e's review) -----------------------------------------
+
+
+class _Machine:
+    """Builds as `Machine._build` does: from SDTM it runs ADaM, which gives the
+    `derives_from` edges and the working columns; ADaM given (stage T) is taken as it is,
+    and the build has neither."""
+
+    def build(self, records, data, arms):
+        gold = _shown()
+        if data.adam is None:
+            return gold
+        return Build(data.name, [], ars=gold.ars, adam=dict(data.adam), ard=dict(gold.ard),
+                     paths=gold.paths, grids=gold.grids, layouts=gold.layouts)
+
+
+def test_the_gold_of_stage_t_is_marked_and_walked_as_the_gold_of_stage_c():
+    """At stage T the gold is built again on the ADaM of the stage-C gold. `scorer.staged`
+    gives it the stage-C gold's edges and working columns, so every column is in one layer
+    and every decision on one path at both stages (ADR-046, decisions 1 and 5). Without
+    them, ASTDT and ARM went from printed and BMIBL, HEIGHTBL and RACEFL from used to
+    conformance, and a decision bound to ARM or to a working column left the path."""
+    from types import SimpleNamespace
+
+    from specfirst.score import scorer
+    from specfirst.score.candidate import Data
+
+    staged = {}
+    for stage in ("C", "T"):
+        case = SimpleNamespace(id="case", stage=stage, data={"visible": Data("visible")},
+                               gold_vector=lambda: [], arms=lambda records: None)
+        staged[stage] = scorer.staged(_Machine(), case, "visible")[1]
+    assert staged["T"].name.startswith("visible/T/")
+    assert layers.mark(staged["T"], BINDS) == layers.mark(staged["C"], BINDS) == _marked()
+    path = {stage: layers.on_path(built, PATH_BINDS, LAYOUT_BINDS, {"T-AE"})
+            for stage, built in staged.items()}
+    assert path["T"] == path["C"] == layers.on_path(_shown(), PATH_BINDS, LAYOUT_BINDS,
+                                                    {"T-AE"})
