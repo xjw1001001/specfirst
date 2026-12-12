@@ -91,7 +91,11 @@ run by `--keep`; remake 1 of the 2 agreed for the wave):
 `R-task-6cf99148646a` in place of `R-task-65d0aae26078`, kit 4 of the gate
 seed from generator `gen-1b.1`; 22 turns, 78.1 s, USD 0.7380; 22 of 23
 values, 21 of 21 cells on the visible data and on the twin; `specfirst run
-check` passes and every unit hash is current.
+check` passes and, on `bb67d83`, every unit hash is current. From the merge
+`e79aa35` on, the machine's hash is `not current (older code)`
+(catalog-4a changed the machine), which is reported, not failed (ADR-031;
+the Verdict's row of read-2b on `d2c2b15`). This is finding G14 of review
+pass 3.
 
 ## How the model was reached, and what it cost
 
@@ -347,6 +351,10 @@ The gate read-2b failed on `e79aa35` in one check, "person inputs":
   `git diff origin/main...origin/track/read --
   src/specfirst/harness/gate2b.py` printed nothing.
 - gen-rest's gen-1b, which makes the same bump, takes the fix from `main`.
+- Review pass 3, G13 (not blocking): a kit of another generator still
+  fails the check without a line that names the cause. That is for read's
+  track or the base session to take up; gen-3b changes the file no
+  further.
 - tests/unit/test_gate2b.py has three tests:
   - a kit of `GENERATOR` passes;
   - a kit of `read-2b.1` fails;

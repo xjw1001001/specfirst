@@ -69,6 +69,29 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   docs/reports/gen-2b.review.md (pass 1 not signed, pass 2 signed; H8 not
   blocking: two texts in the bytes of every kit wait for the next
   GENERATOR, see "Open").
+- gen-3b (2026-12-12), gates passed, review signed (the merge into `main`
+  waits for its slot after exam):
+  the rest of gen-3 for every M1 family (ADR-049, accepted by the base
+  session for the owner; PLAN.md and the schemas unchanged). The natural
+  documents of every M1 unit of catalog@3 come from a store of rewrites of
+  its 105 statement templates. There are two open phrasing families, `m1`
+  and `m2`, and `h0-test`, a test-only stand-in of the family held out for
+  the exam (PLAN.md 6.7). Every M1 decision has a home in the SAP. New:
+  the gate `gen-3b`. Generator `gen-1b.1`, the one bump shared with gen-1b.
+  Gates:
+  - gen-3b on a clean clone of `3cf7a5e`, 20 of 20;
+  - gen-3a on `bb67d83`;
+  - gen-2a and gen-2b on `a65aa76`;
+  - read-2a and read-1a on `e79aa35`;
+  - read-2b and read-2c on `d2c2b15`.
+
+  `d2c2b15` fixes read-2b's check "person inputs", in read's file: it holds
+  a kit to the generator of the checkout, not to a name that starts with
+  `read-2b`. read-2a's kept dry run was made again (`R-task-6cf99148646a`,
+  kit 4 of the gate seed, USD 0.7380). Report: docs/reports/gen-3b.md.
+  Review: docs/reports/gen-3b.review.md (signed in pass 3). See "gen-3b:
+  what it holds". H8 of the gen-2b review is still open (see "Open"):
+  gen-3b's bump did not change those two texts.
 
 ## A kit: what the folder holds
 
@@ -523,11 +546,12 @@ For the real track:
 - read-2a (needs read-1a and gen-3a): the task folder takes `inputs/` of a
   kit (the natural documents in `inputs/docs/`); `specfirst ask` answers from
   `gold/oracle.yaml`. See "The documents of a kit".
-- Then the rest of gen-1, gen-2 and gen-3. For gen-3: gen-3b (below) does
-  the documents of every M1 family, two open phrasing families of every
-  statement template, rewrites further from the standard form, and the
-  mechanism of the held-out family with a test-only stand-in; gen-3c the
-  gate on gen-rest's kits and the real held-out family (section 6.7).
+- Then the rest of gen-1, gen-2 and gen-3. For gen-3: gen-3b (below; see
+  "Passed") did the documents of every M1 family, two open phrasing
+  families of every statement template, rewrites further from the
+  standard form, and the mechanism of the held-out family with a test-only
+  stand-in; gen-3c is next: the gate on gen-rest's kits and the real
+  held-out family (section 6.7).
 - The rework owed before the gate of the full gen-2 (the owner's answer of
   2026-11-17 on finding G1 of the gen-2a review) is done: part gen-2b,
   ADR-023 (see "Passed").
@@ -549,13 +573,14 @@ How to run things:
   `/tmp`; it does not while sessions run commands, so nothing outside the
   copied folder lasts.
 
-## gen-3b: where it stands (2026-12-10, session gen-docs)
+## gen-3b: what it holds (2026-12-12, session gen-docs)
 
 Worktree `specfirst-gen3`, branch `track/gen3`, from `main` `a257938`,
-with `main` `8ee14f0` merged in (`223bc61`). The rest of gen-3 (PLAN.md
-13.5) for every M1 family. Choices: docs/decisions/ADR-049.md, accepted by
-the base session for the owner on 2026-12-10 (it supersedes the plan this
-section held before). Report: docs/reports/gen-3b.md.
+with `main` merged in four times, the last `c3ecbfc` (`e79aa35`). The
+rest of gen-3 (PLAN.md 13.5) for every M1 family. Choices:
+docs/decisions/ADR-049.md, accepted by the base session for the owner on
+2026-12-10 (it supersedes the plan this section held before). Report:
+docs/reports/gen-3b.md.
 
 What the part does:
 
@@ -615,11 +640,11 @@ specfirst gen natural void A.json --templates|--family F --call ID --request R.j
 specfirst gen natural status
 ```
 
-Open (for the merge of gen-3b):
-
-- `make test`, the gates on clean clones, the review.
-- read-2a's kept dry run made again after the bump (pre-approved, USD 5;
-  base told first).
+Done for the merge of gen-3b: `make test` on each merge of `main` and on
+`d2c2b15`; the gates (see "Passed"; the table is in the report's
+Verdict); the review, signed in pass 3; read-2a's kept dry run made again
+after the bump (`R-task-6cf99148646a`, USD 0.7380, the base session's
+approval for the owner).
 
 Next: **gen-3c** (after gen-rest's kits of every family are on `main`): the
 gen-3 gate on those kits, the probes visible per kit, the ask demo with

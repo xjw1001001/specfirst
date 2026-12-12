@@ -133,7 +133,7 @@ docs/reports/:
   `issue-29`, `issue-31`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`, `catalog-4a`
-- gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
+- gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`, `gen-3b`
 - read: `read-1a`, `read-1b`, `read-1c`, `read-2a`, `read-2b`, `read-2c`,
   `read-3a`
 - ops: `ops-1`

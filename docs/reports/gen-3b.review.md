@@ -12,6 +12,10 @@ clean-clone gate gen-3b has not run (`build/gates/gen-3b/clean-clone.log`
 says it waits for a heavy slot), so `build/gates/gen-3b/clone/gate.log`
 does not exist.
 
+Result of pass 3 (`5faa539`): SIGNED. No finding blocks; G13 and G14 do
+not (section "Pass 3 (5faa539)" at the end). Pass 1's result, below, is
+kept as it was written.
+
 Result of pass 1: NOT SIGNED. Two findings block: G1 (the model calls of
 the pilot of the loop are not in the record that ADR-009 decision 1 asks
 for) and G2 (no gate log yet). Seven do not block (G3 to G9). The code does
@@ -840,3 +844,329 @@ G10 to G12 do not block; carried with a line in the report, they would
 not keep me from signing.
 
 Result of pass 2 so far: NOT SIGNED (waiting for the gate logs). Blocking: G2.
+
+## Pass 3 (5faa539)
+
+Reviewed: branch `track/gen3` at `5faa539` (pushed). Since pass 2
+(`1293a70`) gen-3b's own commits are `3cf7a5e` (the answers to G10 to G12,
+and pass 2 of this file, committed as I wrote it: 374 lines added, none
+changed), `a65aa76` (read-2a's kept dry run made again), `d2c2b15` (the
+change in `harness/gate2b.py` and its test) and `5faa539` (the logs and
+the Verdict, documents only); `bb67d83` and `e79aa35` merge `main`
+(`40d4b1d`; `c3ecbfc`). Date: 2026-12-12.
+
+Result of pass 3: SIGNED. The logs settle G2; G10 to G12 are settled. Two
+new findings, neither blocking (G13, G14), and a note for the next merge
+of `main`.
+
+### How pass 3 was done
+
+- Read: the report's Verdict, its sections "The merges of main, the
+  remake, and a change in read's gate" and "Review pass 2, and what
+  changed", and its remake paragraph; gen-3b's log in full; of the eight
+  other logs the header, the check and plant lines, the unit suite, the
+  summary, and the checks named below; `build/gates/gen-3b/clean-clone.log`
+  of the checkout; the diffs of `3cf7a5e`, `a65aa76` (`binding.json`,
+  `run.json`) and `d2c2b15`.
+- Ran: Windows git (diffs, `cmp` of each copied log with the checkout's
+  `build/gates/<gate>/gate.log`); under WSL after `scripts/env.sh`:
+  `specfirst unit current` on the kept run, ruff on the two files of
+  `d2c2b15` and `python -m specfirst.lessons`. I queued
+  `tests/unit/test_gate2b.py` under `python -m specfirst.resources hold
+  review-gen3b`, once as committed and once with `e79aa35`'s `gate2b.py`
+  in its place (a copy in my scratch folder), and withdrew it with
+  `python -m specfirst.resources cancel review-gen3b` after about 20
+  minutes: all four slots were held by long `make test` runs of other
+  checkouts (one taken at 12:02 UTC). V rests on the diff and the logs
+  instead. No gate, build, kit or `make test`; no model; nothing spent.
+  Nothing outside the worktree and my scratch folder was read in this
+  pass.
+
+### What I ran, with the key output
+
+Q. The logs in `docs/reports/` against their sources and the Verdict's
+table. Each header names its commit and "(clean)"; the end times are the
+logs' file times in UTC; the time of the checks is the sum of the summary
+lines:
+
+```text
+$ cmp build/gates/gen-3b/clone/gate.log docs/reports/gen-3b.gate.log
+(no output: the same bytes)
+$ for g in gen-3a gen-2a gen-2b read-2a read-1a read-2b read-2c; do cmp build/gates/$g/gate.log docs/reports/gen-3b.$g.gate.log ...
+gen-3a: SAME, mtime UTC 12-11 10:37, checks time 6013 s
+gen-2a: SAME, mtime UTC 12-11 12:41, checks time 7281 s
+gen-2b: SAME, mtime UTC 12-11 15:56, checks time 7139 s
+read-2a: SAME, mtime UTC 12-11 19:34, checks time 7035 s
+read-1a: SAME, mtime UTC 12-11 23:45, checks time 10609 s
+read-2b: SAME, mtime UTC 12-12 10:29, checks time 5942 s
+read-2c: SAME, mtime UTC 12-12 11:43, checks time 6187 s
+$ head -1, the unit suite line, the count of checks and the GATE line of each log
+gen-3b         3cf7a5ecff57... (clean)  2456 passed, 96 deselected  20  GATE gen-3b: PASS
+gen-3a         bb67d83a43cd... (clean)  2463 passed, 96 deselected  15  GATE gen-3a: PASS
+gen-2a         a65aa76a8621... (clean)  2463 passed, 96 deselected  13  GATE gen-2a: PASS
+gen-2b         a65aa76a8621... (clean)  2463 passed, 96 deselected  13  GATE gen-2b: PASS
+read-2a        e79aa3526ba6... (clean)  2768 passed, 96 deselected  19  GATE read-2a: PASS
+read-1a        e79aa3526ba6... (clean)  2768 passed, 96 deselected  14  GATE read-1a: PASS
+read-2b        e79aa3526ba6... (clean)  2768 passed, 96 deselected  15  GATE read-2b: FAIL (-- FAIL person inputs)
+read-2b        d2c2b15838cd... (clean)  2771 passed, 96 deselected  15  GATE read-2b: PASS
+read-2c        d2c2b15838cd... (clean)  2771 passed, 96 deselected  18  GATE read-2c: PASS
+```
+
+The clean clone of gen-3b's gate (its `clean-clone.log`) cloned the
+repository, checked out `3cf7a5ecff57...` detached, and copied the clone's
+log back; the copy ended 01:41 local time, 06:41 UTC. Its checks sum to
+1488 s; the failed read-2b log's to 7329 s. Every number of the Verdict's
+first table is one of these, but the end time of read-2b on `e79aa35`,
+whose log in `build/gates/read-2b/` the run on `d2c2b15` replaced. No log has a CR or a byte outside ASCII. The
+`make test` lines of the second table are not in a committed log, but the
+unit-suite check of a gate log on the same commit gives the same count
+(2463 on `bb67d83`, 2768 on `e79aa35`, 2771 on `d2c2b15`).
+
+R. gen-3b's log (`3cf7a5e`): 20 checks of 20 pass; no line says MISSES or
+NOT FOUND; every plant line reports its defect:
+
+```text
+store: 17 plants reported (the 14 of pass 1, G10's "the call that wrote an
+       accepted rewrite voided", the two of calls/)
+m1: 105 of 105 templates accepted, ... 105 attempts; 0 problems
+m2: 105 of 105 templates accepted, ... 110 attempts; 0 problems
+h0-test (test-only stand-in): 105 of 105 templates accepted, 105 of them a phrasing of the catalog; 105 attempts; 0 problems
+filler: 10 paragraphs read back as stating nothing; 0 problems
+49 model calls in the store; 12 read-backs of templates that count, 622 planted items in them, 0 missed ...; 15 voided
+voided calls: 0 texts or read-backs left by them in the store
+calls/: the request, answer and final message of each of the 49 calls, held to the SHA-256 it records; 0 problems
+loop: 2 bad rewrites "not accepted and not sent to the verifier: yes"; a request of a model for the stand-in h0-test: refused
+documents: 9 set plants and 4 coverage plants reported, among them
+  planted defect in set 1 (sealed): a set in the stand-in whose kit.yaml does not mark it test-only: the check reports it: ...
+  planted defect in set 1 (train): a set in the open families marked test-only: the check reports it: ...
+  26 set lines "63 of 63 decisions recovered ... 0 problems" (10 train, dev or test full, 4 standard, 2 ask, 10 sealed full in h0-test alone)
+  open sets: 105 of 105 alternatives stated; families used: m1, m2
+  sealed sets: 105 of 105 alternatives stated; families used: h0-test
+  units stated: 9 of 9
+likeness: 1 plant reported; m1 0.8295, m2 0.6377, h0-test 0.8258; bound for m2 0.75
+held out: 3 plants reported; "the reader is denied families/h0-test.jsonl (2 folders denied in every run)"
+kits to summary (gate3 on the 10 kits of the gate seed, generator gen-1b.1): 17 plants reported and the bad
+       rewrite not accepted, every check PASS
+```
+
+S. The kits of the gate seed across the commits. Every log that writes
+them prints each kit's `kit.yaml` hash; `kit.yaml` lists the SHA-256 of
+every other file of the kit (`kits.all_files`):
+
+```text
+gen-3b.gate.log (3cf7a5e)          10 kit lines, digest 0ea9af44
+gen-3b.gen-3a.gate.log (bb67d83)   10 kit lines, digest 0ea9af44
+gen-3b.read-1a.gate.log (e79aa35)  10 kit lines, digest 0ea9af44
+gen-3b.read-2c.gate.log (d2c2b15)  10 kit lines, digest 0ea9af44
+kit 4 (sfrrl2uh), kit.yaml 673a5438a42a7834 in those four and in read-2a's log (e79aa35);
+the kept run's run.json: kit_yaml_sha256 673a5438a42a7834...
+```
+
+(the digest is an md5 of the sorted lines "<kit id> <kit.yaml hash>" of a
+log). So the ten kits are the same files on `3cf7a5e`, `bb67d83`,
+`e79aa35` and `d2c2b15`, and kit 4 is the kit the kept run read. This
+holds the report's compare of kit 4 at `bb67d83` and at the merge (133
+files the same byte for byte), which I did not run again.
+
+T. The diffs of the report's section on the merges, run again, and what
+changed after gen-3b's gate under what its checks read:
+
+```text
+$ git diff --stat bb67d83...8facc96 -- src/specfirst/gen tests/unit/test_gen*
+$ git diff --stat e79aa35^1...e79aa35^2 -- src/specfirst/gen tests/unit/test_gen*
+ src/specfirst/gen/separate.py | 5 +++--
+$ git diff --stat 8facc96 a9f80b1 -- src/specfirst/gen tests/unit/test_gen* src/specfirst/harness
+$ git diff --stat e79aa35 d2c2b15
+ src/specfirst/harness/gate2b.py |  5 ++++-
+ tests/unit/test_gate2b.py       | 44 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 48 insertions(+), 1 deletion(-)
+$ git diff --stat 3cf7a5e bb67d83 -- src/specfirst/gen
+ src/specfirst/gen/gate.py    | 5 ++++-     (core_workers: the processors of the slot)
+ src/specfirst/gen/natural.py | 2 +-        (a lesson number in a docstring)
+$ git diff --stat bb67d83 d2c2b15 -- src/specfirst/gen
+ src/specfirst/gen/natural.py  | 2 +-       (the lesson number again)
+ src/specfirst/gen/separate.py | 5 +++--    (pilot_matrix, the features of the root's kit)
+$ git diff --stat 3cf7a5e d2c2b15 -- src/specfirst/gen/rewrites src/specfirst/harness/canary.py src/specfirst/harness/knowledge.py src/specfirst/harness/task.py tests/unit/test_gen*
+ tests/unit/test_gen_gate.py | 8 ++++++++
+$ git diff --stat d2c2b15 5faa539 -- . ":!docs"
+(no output)
+```
+
+The first and third print nothing, as the report says. `runs.py` changed
+on `main`'s side (read-3a), but not `store_prose` or `required_roots`,
+the two functions `gate3b.held_out` calls; `pilot_matrix` is called only
+by `specfirst gen separate`.
+
+U. The kept run, the fix's files, the lessons:
+
+```text
+$ specfirst unit current src/specfirst/harness/kept/R-task-6cf99148646a
+run R-task-6cf99148646a: mod-ae-emergence: current
+run R-task-6cf99148646a: mod-populations: current
+run R-task-6cf99148646a: mod-treatment: current
+run R-task-6cf99148646a: tfl-ae-summary: current
+run R-task-6cf99148646a: core: current
+run R-task-6cf99148646a: machine: not current (older code)
+$ ruff check src/specfirst/harness/gate2b.py tests/unit/test_gate2b.py
+All checks passed!
+$ python -m specfirst.lessons --against origin/main
+lessons: lesson 180 is on origin/main already (found in read-3a); renumber to 183
+lessons: lesson 181 is on origin/main already (found in read-3a); renumber to 184
+lessons: lesson 182 is on origin/main already (found in read-3a); renumber to 185
+```
+
+`binding.json` of the new kept run names `"generator": "gen-1b.1"`;
+`run.json` holds the budget `{'seconds': 2700, 'turns': 100, 'usd': 5.0}`
+and the cost USD 0.737975 (CLI 0.7379754), 22 turns, 78.1 s. The old run
+`R-task-65d0aae26078` is gone from `kept/`.
+
+V. The test of the change in `gate2b.py`, from the diff (not run, see
+above). `_check` stubs the kit (`gate._kit`, `read_manifest` with only
+`id` and `generator`), its own check (`genkits.check`: no problem), the
+person files and `_person_problems` (one line that holds the words every
+plant looks for), so that the return line alone decides:
+
+```text
+kit of             old line: startswith("read-2b")   new line: == genkits.GENERATOR   the test asks
+gen-1b.1 (GENERATOR)   False -> test FAILS             True -> passes                  passed
+read-2b.1              True  -> test FAILS             False -> passes                 not passed
+std-2c2.1              False -> test passes            False -> passes                 not passed
+```
+
+So before the fix two of the three tests fail and one passes, the
+report's `2 failed, 1 passed`; after it all three pass. The unit suite of
+read-2b's and read-2c's logs on `d2c2b15` counts 2771 passed, three more
+than the 2768 of `e79aa35`, with no failure; those three are this file's.
+
+### The items of "What is still needed to sign"
+
+1. gen-3b's log: there, on `3cf7a5e`, ending `GATE gen-3b: PASS`, with
+   what pass 2 listed: the unit suite (2456 passed) and lint; the
+   documents check on the 26 sets with 0 problems and its nine set plants
+   and four coverage plants reported; the store check with its two
+   `calls/` plants reported and 49 calls, 0 problems; gate3's checks on
+   the ten kits with their plants (R). `3cf7a5e` is `1293a70` with the
+   answers to G10 to G12 only, which pass 2 allowed. It is not the commit
+   that will be merged: two merges of `main` and `d2c2b15` came after it.
+   I weighed that (point 5 of the author's message) and find it enough:
+   - the ten kits that gate3's checks read are the same files on the four
+     commits (S);
+   - after `3cf7a5e` the generator changed in `core_workers` (how many
+     CORE workers a slot runs; gen-3b's checks run no CORE), a docstring,
+     and `pilot_matrix` (not on the path of a kit) (T);
+   - what gen-3b's checks read in the harness (`knowledge`, `canary`,
+     `task`, `runs.store_prose`, `runs.required_roots`) and the store did
+     not change (T);
+   - the unit suite on `d2c2b15` passed, 2771 (Q), and it holds gen-3b's
+     own tests, among them gate3b's store, loop, documents, likeness and
+     held-out checks run on a full store of the test
+     (`test_the_checks_of_the_gate_gen_3b_on_a_full_store`) and the G10
+     plants;
+   - gen-3a, whose checks write kits from the families, passed on
+     `bb67d83`, after the first merge.
+   Settled.
+2. The other gates: gen-3a, gen-2a, gen-2b, read-1a, read-2b and read-2c
+   each PASS (Q). Pass 2 asked for them "on the same commit"; they ran on
+   `bb67d83`, `a65aa76`, `e79aa35` and `d2c2b15` by the base session's
+   plan. `a65aa76` is `bb67d83` and the kept run only; `e79aa35` adds
+   `main`'s side, whose only change in `src/specfirst/gen` is
+   `pilot_matrix`; `d2c2b15` adds the two files of the fix, which only
+   read-2b and the unit suite read, and both ran again on it. read-2b's
+   kept-run lines on `d2c2b15` are as ADR-031 asks: units and core
+   current, the machine "not current (older code)", reported and not
+   failed (catalog-4a changed the machine after the run was made on
+   `bb67d83`; U gives the same today). Enough. Settled.
+3. read-2a: the kept dry run made again on `bb67d83` (`a65aa76`),
+   `R-task-6cf99148646a` for generator `gen-1b.1` (U), USD 0.7380 under a
+   cap of USD 5 set in the run; read-2a's log on `e79aa35` checks it in
+   "arm R, kept dry run" ("a task that agrees with the task it read on
+   every bound part, within budget, valid output files that are the run's
+   own, canary scan clean ...: yes"; provenance `replayed
+   R-task-6cf99148646a`; 22 of 23 values, 21 of 21 cells on the visible
+   data and on the twin), PASS. Settled.
+4. The Verdict: filled in, with the commands and a table that quotes the
+   logs right (Q), and the logs committed beside the report (R8).
+   Settled.
+
+G10 to G12 (pass 2): settled. G10: `void_call` refuses a call that left a
+text or a read-back in the store (`left_by`), and `voided_problems`
+reports both kinds; the unit test plants a reader and a writer (each
+refused, then marked by hand and reported), and the gate plants the
+writer of an accepted rewrite ("m1 0590a332a6e32960 attempt 1: a text
+written by the voided call g3b-w-m1-0", R); "voided calls: 0 texts or
+read-backs left by them in the store" shows that the fifteen voided calls
+left nothing. G11: the pilot row names `2cccbdf` (the writer, r-0) and
+`2c4be7c` (r-1, with planted items). G12: the paragraph on gen-3c in
+`docs/state/gen.md` names the three limits and the report's section.
+
+### The change in read's file
+
+`d2c2b15` changes `src/specfirst/harness/gate2b.py`, a file of the read
+track, not of gen-3b: the last line of `person_inputs`, the check "person
+inputs" of the gate read-2b, held kit 4 to a generator whose name starts
+with `read-2b` (`manifest["generator"].startswith("read-2b")`), and now
+holds it to the generator of the checkout (`manifest["generator"] ==
+genkits.GENERATOR`), with a comment that says why. The reason: gen-3b's
+bump of GENERATOR to `gen-1b.1` (ADR-048 decision 8, ADR-049) made every
+kit fail that check, although on `e79aa35` every person input was in
+place, the kit's own check found no problem and 8 of 8 plants were found
+(the failed log, lines 130 to 143); the gate failed in that check alone.
+Kit 4 is written by the checkout in the gate, so the new line asks that it
+come from the generator that writes inputs/person/ now; it fails a stale
+kit as the old line failed a kit older than read-2b. The base session
+approved the change for the owner; read-3 had not touched the file, and
+`git diff --stat HEAD...origin/main -- src/specfirst/harness/gate2b.py
+tests/unit/test_gate2b.py` prints nothing today (`origin/main` as last
+fetched, `7d59929`). The new `tests/unit/test_gate2b.py` plants it
+three ways (a kit of GENERATOR
+passes; kits of `read-2b.1` and of `std-2c2.1` fail), with the kit's own
+check and the eight plants stubbed so that the generator alone decides;
+with the old line the first two of its three tests fail (V).
+
+### New findings
+
+#### G13. A kit of another generator fails "person inputs" without a line that says so (does not block)
+
+File: `src/specfirst/harness/gate2b.py`, the return of `person_inputs`
+(line 317); read's file.
+
+What is wrong: the generator is a condition of the check's result and of
+nothing it prints. On `e79aa35` the log shows the kit's generator, "the
+check of the generator on the kit: no problem", eight plants "found", and
+then `-- FAIL person inputs`, with no line naming the cause (lines 130 to
+143 of `gen-3b.read-2b.e79aa35.gate.log`); finding it took the code. The
+fix keeps the silent condition.
+
+What would settle it: a line such as "kit 4 is of generator X, the
+checkout writes Y", for read's track or the base session to take; not
+gen-3b's to change further.
+
+#### G14. The report says every unit hash of the kept run is current (does not block)
+
+File: `docs/reports/gen-3b.md`, the remake paragraph (lines 86 to 94).
+
+What is wrong: "`specfirst run check` passes and every unit hash is
+current" held on `bb67d83`, where the run was made; on `e79aa35` and
+after, the machine is "not current (older code)" (U; the Verdict's row of
+read-2b on `d2c2b15` says so).
+
+What would settle it: "(on `bb67d83`)" after the sentence, or a pointer to
+the Verdict.
+
+### For the next merge of `main` (not findings)
+
+- Lessons 180 to 182 become 183 to 185 (U), with their citations:
+  `src/specfirst/gen/natural.py` line 143 and `docs/reports/gen-3b.md`
+  lines 82, 83 and 230.
+- `main` (`7d59929`) changes `harness/canary.py` (how a scan reads a
+  transcript and a workspace) and `harness/runs.py`, not `canary.build`,
+  `runs.store_prose` or `runs.required_roots`, which gen-3b's checks call.
+  `make test` on that merge holds gen-3b's unit tests; read-2a's canary
+  scan reads the kept run, so I would add read-2a to the gates the base
+  session names then.
+- `docs/state/gen.md`, "Open (for the merge of gen-3b)", still lists the
+  remake and the gates as open; the commit after this signature, which
+  adds gen-3b to CHANGELOG's "Gates passed", is where the author plans to
+  bring it up to date.
+
+Result of pass 3: SIGNED.
