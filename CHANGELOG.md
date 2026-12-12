@@ -61,18 +61,20 @@ first commit.
   canary is found as drawn and in its JSON-escaped forms, and a piece is
   no canary when the task gives it with its escapes undone, or gives its
   core, the piece with the JSON quotes and punctuation at its edges taken
-  off; a piece at the opening quote of a key's value, or at or inside a
-  value of at most 80 characters, is compared raw. So a sentence the task
+  off; a piece cut at a key's closing quote, colon or value's opening
+  quote, or at or inside a value of at most 80 characters (escapes
+  undone), keeps its edges and is compared raw. So a sentence the task
   gives is no canary, except in the cases named in standard/BACKLOG.yaml
   (i40.canary-forms), each a false alarm that fails closed: for example
   a text that holds, as JSON text, the key of a line of a JSON source and
   the words the task gives after it, as an honest reader's JSON notes
-  may, or a piece that starts inside an escape. A key with a value of at
-  most 80 characters stays a canary wherever a piece boundary cuts the
-  two apart, whatever form the task gives the value in and wherever it
-  stands in a list; a longer value whose words the task gives is found
-  only through the piece that holds its key or starts at its opening
-  quote.
+  may, or a piece that starts inside an escape. On the sweep of read-3a
+  (values of 23, 28, 64 and 80 characters at the end of a line or second
+  in a list, bare or quoted in Markdown, YAML or JSON) a leak of a key
+  with its value is found where the drawing without a core finds it; a
+  longer value whose words the task gives is found only through the
+  piece that holds its key or starts at its opening quote right after
+  the key's colon.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).

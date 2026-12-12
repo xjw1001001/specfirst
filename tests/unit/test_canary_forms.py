@@ -40,7 +40,6 @@ seventh pass; K46's fail on a mutation of the limit."""
 
 import json
 import sys
-
 from unittest import mock
 
 import pytest

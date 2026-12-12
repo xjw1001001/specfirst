@@ -1995,9 +1995,10 @@ GATES: dict[str, tuple[Check, ...]] = {
               "over several lines, and every hit the scan found before, but none of a "
               "sentence the task gives, in a line that decodes, a line str.splitlines "
               "breaks, a line that does not decode or a JSON file (but the false alarms "
-              "i40.canary-forms names), while a key with a value of at most 80 characters "
-              "stays a canary wherever a piece boundary cuts the two apart; a text too deep "
-              "to decode: no "
+              "i40.canary-forms names), while a key with its value stays a canary where a "
+              "piece boundary cuts it before the value's quote, inside a short value, or at "
+              "the key's colon against a task that quotes the value; a text too deep to "
+              "decode: no "
               "score; a key not asked or twice: keys",
               _read3a("read_back")),
         Check("cap", "run arm --cap: a run stopped before its record charged at its budget; "

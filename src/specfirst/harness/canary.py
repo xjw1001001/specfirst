@@ -24,13 +24,22 @@ that material that a reader can only have from there:
   list holds its core: the candidate with the JSON syntax at its edges
   taken off (`core`: quotes and punctuation, never a key), its escapes
   undone, of MIN characters at least. A piece is compared raw only, never
-  by its core (`raw_only`), when it starts with a quote right after a colon
-  in its line, in any source (in JSON the opening quote of a key's value),
-  or at or inside a string of at most PIECE characters, quotes included,
-  that no colon follows (in JSON a short value or an element of a list, not
-  a key): so a key with a value of at most PIECE characters that `pieces`
-  cuts apart stays a canary wherever the boundary falls; a longer value
-  whose words the task gives is found only through its key's piece;
+  by its core (`raw_only`), in any source, when it starts at a quote and a
+  colon or at a colon before a string's opening quote (in JSON a key's
+  closing quote or its colon), or at a string's opening quote right after
+  a colon (a key's value), through blanks and the brackets that open a
+  list; or at or inside a string of at most PIECE characters, its escapes
+  undone, that no colon follows (in JSON a short value or an element of a
+  list, not a key). On the sweep of read-3a (tests/unit/
+  test_canary_forms.py: values of 23, 28, 64 and 80 characters at the end
+  of a line or second in a list, a task that gives the value bare or
+  quoted in Markdown, YAML or JSON, the boundary at each of 80 offsets) a
+  leak of a key with its value gives a hit where the drawing without a
+  core gives one. Known misses: a piece inside a value longer than PIECE
+  characters, and a piece at the opening quote of such a value after a
+  comma, are compared by their core, so such a value whose words the task
+  gives is found only through the piece that holds its key or starts at
+  its opening quote right after the key's colon;
 - the seed, whatever its length.
 
 A scan reads every line of a transcript (stream-json) and every text file of
@@ -46,17 +55,17 @@ decoded or raw, but in some cases, each a false alarm that fails closed, which
 standard/BACKLOG.yaml names (i40.canary-forms). For example, a text that holds,
 as JSON text, the key of a line of a JSON source and the words the task gives
 after it holds a canary, since that line, or its first piece, holds the key,
-which the allow list does not hold; the scan finds it wherever it reads such a
-text: a JSON note an honest reader writes, raw or decoded, a Write call's
-content in any transcript line, a citation's quote. A key with its value can say
-which of the alternatives a task lists gold chose, so no key is taken off, a
-piece at or inside a short value that a piece boundary cuts from its key is
-compared raw (K36, K40), and JSON inside a string is not decoded again, which
-would split a copied line of gold into key and value. Or a piece that starts
-inside an escape other than \\" keeps the escape's tail and stays a canary (K34).
-(i40.canary-forms; review of read-3a, fourth pass, K29, fifth pass, K31, sixth
-pass, K36, K37, seventh pass, K39 to K42; the base session, 2026-12-12.) Lines
-are split at line feeds only
+which the allow list does not hold; the scan finds it where it reads such a
+text, for example a JSON note an honest reader writes, raw or decoded, a Write
+call's content in a transcript line, a citation's quote. A key with its value can say
+which of the alternatives a task lists gold chose, so no key is taken off, the
+pieces `raw_only` names are compared raw (K36, K40, K43), and JSON inside a
+string is not decoded again, which would split a copied line of gold into key
+and value. Or a piece that starts inside an escape other than \\" keeps the
+escape's tail and stays a canary (K34). (i40.canary-forms; review of read-3a,
+fourth pass, K29, fifth pass, K31, sixth pass, K36, K37, seventh pass, K39 to
+K42, eighth pass, K43 to K47; the base session, 2026-12-12.) Lines are split at
+line feeds only
 (`outputs.split_lines`), since JSON lets U+2028, U+2029 and U+0085 stand in
 a string, and the raw text of JSON hides a canary that holds a character
 JSON escapes, such as a quote (ADR-038, second amendment, item 4); they and
@@ -313,16 +322,19 @@ CLOSING = re.compile(r'"[\s,:}\]]*$')
 STRING_START = re.compile(r'[\s\[,]*"')
 # What follows a key: a colon.
 KEY_END = re.compile(r'\s*:')
+# A piece cut at a key's closing quote or at its colon, before its value's opening quote
+# (review of read-3a, eighth pass, K43).
+KEY_REST = re.compile(r'"?\s*:[\s\[]*"')
+# The rest of a JSON string after its opening quote, through its closing quote.
+STRING_REST = re.compile(r'(?:[^"\\\n]|\\.)*"')
 
 
 def raw_only(line: str) -> set[str]:
     """The pieces of a line (`pieces`) that are compared with the allow list raw only, never
-    by their core: a piece that starts at the opening quote of a key's value (`after_key`,
-    review of read-3a, sixth pass, K36) or at or inside a short string that is no key
-    (`in_short`, seventh pass, K39, K40). So a key with a value of at most PIECE characters
-    that `pieces` cuts apart is not dropped as the value alone, wherever the boundary falls,
-    whatever form the task gives the value in. The line is squeezed and cut as `pieces`
-    cuts it."""
+    by their core: a piece cut at a key's closing quote, colon or value's opening quote
+    (`after_key`; review of read-3a, sixth pass, K36, eighth pass, K43), or at or inside a
+    string of at most PIECE characters decoded that is no key (`in_short`; seventh pass,
+    K39, K40, eighth pass, K44). The line is squeezed and cut as `pieces` cuts it."""
     line = squeeze(line)
     if len(line) <= LONG:
         return set()
@@ -331,12 +343,17 @@ def raw_only(line: str) -> set[str]:
 
 
 def after_key(line: str) -> set[int]:
-    """The offsets at which `pieces` cuts a squeezed line before a string's opening quote
-    that follows a colon, through blanks and the brackets that open a list: in JSON the
-    opening quote of a key's value, the key standing in the piece before (K36, with the
-    brackets as the base session widened it). In any source."""
+    """The offsets at which `pieces` cuts a squeezed line at a quote and a colon or at a
+    colon before a string's opening quote, through blanks and the brackets that open a list
+    (in JSON a key's closing quote or its colon, K43), or before a string's opening quote
+    that follows a colon through the same (in JSON the opening quote of a key's value, the
+    key standing in the piece before; K36, with the brackets as the base session widened
+    it). In any source."""
     found = set()
     for at in range(PIECE, len(line), PIECE):
+        if KEY_REST.match(line, at, at + PIECE):
+            found.add(at)
+            continue
         start = STRING_START.match(line, at, at + PIECE)
         if not start:
             continue
@@ -348,24 +365,40 @@ def after_key(line: str) -> set[int]:
     return found
 
 
+def spans(line: str) -> list[tuple[int, int]]:
+    """The JSON strings of a line, as (start, end) of each from its opening quote through
+    its closing one, read once from the start: a quote that no closing quote follows ends
+    the reading, so the time is in proportion to the line's length (review of read-3a,
+    eighth pass, K47)."""
+    found = []
+    at = line.find('"')
+    while at != -1:
+        rest = STRING_REST.match(line, at + 1)
+        if not rest:
+            break
+        found.append((at, rest.end()))
+        at = line.find('"', rest.end())
+    return found
+
+
 def in_short(line: str) -> set[int]:
     """The offsets at which `pieces` cuts a squeezed line inside a string of at most PIECE
-    characters, its quotes included, or before its opening quote through blanks, the
-    brackets that open a list and commas, when no colon follows the string: in JSON a short
-    value or an element of a list, not a key (K39, K40). A piece compared by its core there
-    would be dropped as the value's words, which a task that lists the value gives."""
-    strings = list(LITERAL.finditer(line))
-    starts = [string.start() for string in strings]
+    characters, counted with its escapes undone and without its quotes (K44), or before its
+    opening quote through blanks, the brackets that open a list and commas, when no colon
+    follows the string: in JSON a short value or an element of a list, not a key (K39,
+    K40)."""
+    strings = spans(line)
+    starts = [start for start, _ in strings]
     found = set()
     for at in range(PIECE, len(line), PIECE):
         index = bisect.bisect_right(starts, at) - 1
-        if index < 0 or strings[index].end() <= at:
+        if index < 0 or strings[index][1] <= at:
             start = STRING_START.match(line, at, at + PIECE)
             index = bisect.bisect_left(starts, start.end() - 1) if start else len(starts)
             if index == len(starts) or starts[index] != start.end() - 1:
                 continue
-        string = strings[index]
-        if len(string.group()) <= PIECE and not KEY_END.match(line, string.end()):
+        start, end = strings[index]
+        if len(undone(line[start + 1:end - 1])) <= PIECE and not KEY_END.match(line, end):
             found.add(at)
     return found
 
@@ -413,8 +446,7 @@ def build(sources: list[tuple[str, Path]], allowed: list[str], atoms: list[str],
     # A candidate that holds a JSON escape is dropped too when the allow list holds it with
     # its escapes undone (i40.canary-forms, as the base session narrowed it, 2026-12-12),
     # and any candidate when the allow list holds its core of MIN characters at least, its
-    # escapes undone (K31), but a piece at or inside a key's value that `raw_only` names
-    # (K36, K39, K40).
+    # escapes undone (K31), but a piece that `raw_only` names (K36, K39, K40, K43, K44).
     plain: dict[str, set[str]] = {}
     for text in candidates:
         forms = {squeeze(undone(text))} if "\\" in text else set()
