@@ -668,6 +668,12 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   (each remake of read-2a's dry run told to base first). gen-docs adds the
   design paragraphs of the m1 fields (`scope`, BMI, `collection.vitalSigns`)
   after this merge.
+- base, 2026-12-12: the check "person inputs" of the gate read-2b
+  (src/specfirst/harness/gate2b.py) wanted `generator` to start with
+  "read-2b", so every bump of `GENERATOR` failed it; gen-docs changes it to
+  `== genkits.GENERATOR`, with a unit test, on track/gen3 and lands first.
+  Take it from main; do not make the change here. Merging before gen-docs:
+  tell base first.
 - the first m1 kit (kit 1 of the set gen-1b, both engines, written by a
   scratch script through `kits._attempt_m1` under `resources hold`, kept in
   /root/gen-rest/m1/k1; the script patches in track/gen3's
