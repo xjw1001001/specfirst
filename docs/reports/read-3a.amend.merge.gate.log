@@ -1,0 +1,333 @@
+gate read-3a at commit d79b15f42ccf109a36ab8a276e302bbc6f5fe1ed (clean)
+
+== [1/18] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-d3EqVP/env/venv-specfirst-126413510/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  982.6 GB free on the build path; 982.6 GB free on the temporary folder; 448.2 GB free on the host drive C: of the WSL disk (registry); 14.3 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 530151: clean-clone read-1d in specfirst-read, since 2026-12-11T16:08:04Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 434209: gen-rest-make-test-5 in specfirst-gen, since 2026-12-11T16:20:39Z
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by the caller
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 392355: rounds-merge3-test in specfirst-rounds, since 2026-12-11T15:56:35Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.6 s)
+
+== [2/18] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-d3EqVP/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.0 s)
+
+== [3/18] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/18] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+.........................                                                [100%]
+2761 passed, 96 deselected in 1742.77s (0:29:02)
+-- PASS unit tests (1744.5 s)
+
+== [5/18] record 2: specfirst run api; specfirst run score: an API run's run.json, record version 2, scored with its provenance
+fresh: record 2, reader api, 4 unit hashes, inputs docs, trace problems 0, 31385 canaries, 0 hits, passed True
+  run score: case sfrrl2uh, arm R, stage C, provenance fresh; a single run
+  run score: case sfrrl2uh, arm R: every score is 100%, provenance fresh; a single run
+  planted, the record without its unit hashes: found (the first record holds no hash of the unit mod-treatment (record version 2))
+  planted, a score printed without its provenance: found (the first line names no provenance: case sfrrl2uh, arm R, stage C)
+-- PASS record 2 (47.0 s)
+
+== [6/18] asks: specfirst run api: an `asked` answer logged as an ask
+asked: failure None, asks logged [('trt.planned.source', 'mod-treatment'), ('pop.efficacy.rule', 'mod-populations'), ('ae.related.values', 'mod-ae-emergence')], out/questions.jsonl 3 line; the scorer read the ask
+  planted, the ask's log removed: found (the scorer read 0 asks, the reply asked 3)
+-- PASS asks (4.4 s)
+
+== [7/18] failures: specfirst run api: a canary in the answer, a build that opened gold, a task folder with gold: failures, never scored
+a canary in an unmapped note: failure canary, 2 hits, scored False
+  planted, a canary of the kit in the answer: found (transcript:3: holds 'specfirst-canary-' (from planted:any private file))
+a build that opened what it may not: failure sealed, 0 requests sent
+  planted, gold opened while the task was built: found (planted: gold/decisions opened)
+a task folder with a file of gold: failure task_folder, 0 requests sent
+  planted, a file of gold in the task folder: found (planted: a file of gold in the task folder)
+-- PASS failures (5.9 s)
+
+== [8/18] provenance: fresh, stored, replayed (the kept dry run), none, unknown
+fresh: fresh
+stored: stored 5e82e87752ba
+replayed: replayed R-task-65d0aae26078
+none: none
+unknown: unknown (a record made before read-3a)
+  run score of the stored run: case sfrrl2uh, arm R, stage C, provenance stored 5e82e87752ba; a single run
+  planted, a stored run whose record says fresh: found (fresh-again: provenance: the ledger says {"source": "stored", "id": "5e82e87752bae8344e7a879ea9d03b27512c4de950667c9f31d86a43126aa4cf"}, the run record gives {"source": "fresh", "id": null})
+-- PASS provenance (5.7 s)
+
+== [9/18] repeats: specfirst run round --conditions notes,catalog --repeats 3; specfirst run repeats; the example of issue #40
+round repeats (live): fresh 12, stored 0, failed 0, scored 12 of 12 runs, USD 9.36 of a cap of USD 50.00
+calls: 12 live, 0 stored, 0 retries; refusals 0; USD 9.36 recorded for the answers
+line: arm R, stage C, reader api claude-opus-5-5 (api-1 schema), inputs "docs", core 57a75acf07a8, machine 48096b13f2dc: 12 runs, 12 fresh runs counted; provenance fresh 12
+  the set: 2 kits with 3 fresh runs or more under each of catalog, notes; provenance fresh 12
+  catalog: quote, class document_rule: mean 18.0, range 18 to 18 of 18; provenance fresh 12
+  catalog: span, class document_rule: mean 18.0, range 18 to 18 of 18; provenance fresh 12
+  catalog: status, class document_rule: mean 18.0, range 18 to 18 of 18; provenance fresh 12
+  catalog: value, class document_rule: mean 18.0, range 18 to 18 of 18; provenance fresh 12
+  catalog: quote, class house_default: mean 25.0, range 25 to 25 of 25; provenance fresh 12
+  catalog: span, class house_default: mean 25.0, range 25 to 25 of 25; provenance fresh 12
+  catalog: status, class house_default: mean 25.0, range 25 to 25 of 25; provenance fresh 12
+  catalog: value, class house_default: mean 25.0, range 25 to 25 of 25; provenance fresh 12
+  catalog: quote, class study_input: mean 0.0, range 0 to 0 of 0; provenance fresh 12
+  catalog: span, class study_input: mean 0.0, range 0 to 0 of 0; provenance fresh 12
+  catalog: status, class study_input: mean 2.0, range 2 to 2 of 2; provenance fresh 12
+  catalog: value, class study_input: mean 2.0, range 2 to 2 of 2; provenance fresh 12
+  catalog: quote: mean 43.0, range 43 to 43 of 43; provenance fresh 12
+  catalog: span: mean 43.0, range 43 to 43 of 43; provenance fresh 12
+  catalog: status: mean 45.0, range 45 to 45 of 45; provenance fresh 12
+  catalog: value: mean 45.0, range 45 to 45 of 45; provenance fresh 12
+  catalog: quote, unit mod-ae-emergence: mean 9.0, range 9 to 9 of 9; provenance fresh 12
+  catalog: span, unit mod-ae-emergence: mean 9.0, range 9 to 9 of 9; provenance fresh 12
+  catalog: status, unit mod-ae-emergence: mean 10.0, range 10 to 10 of 10; provenance fresh 12
+  catalog: value, unit mod-ae-emergence: mean 10.0, range 10 to 10 of 10; provenance fresh 12
+  catalog: quote, unit mod-populations: mean 8.0, range 8 to 8 of 8; provenance fresh 12
+  catalog: span, unit mod-populations: mean 8.0, range 8 to 8 of 8; provenance fresh 12
+  catalog: status, unit mod-populations: mean 9.0, range 9 to 9 of 9; provenance fresh 12
+  catalog: value, unit mod-populations: mean 9.0, range 9 to 9 of 9; provenance fresh 12
+  catalog: quote, unit mod-treatment: mean 12.0, range 12 to 12 of 12; provenance fresh 12
+  catalog: span, unit mod-treatment: mean 12.0, range 12 to 12 of 12; provenance fresh 12
+  catalog: status, unit mod-treatment: mean 12.0, range 12 to 12 of 12; provenance fresh 12
+  catalog: value, unit mod-treatment: mean 12.0, range 12 to 12 of 12; provenance fresh 12
+  catalog: quote, unit tfl-ae-summary: mean 14.0, range 14 to 14 of 14; provenance fresh 12
+  catalog: span, unit tfl-ae-summary: mean 14.0, range 14 to 14 of 14; provenance fresh 12
+  catalog: status, unit tfl-ae-summary: mean 14.0, range 14 to 14 of 14; provenance fresh 12
+  catalog: value, unit tfl-ae-summary: mean 14.0, range 14 to 14 of 14; provenance fresh 12
+  notes: quote, class document_rule: mean 18.0, range 18 to 18 of 18; provenance fresh 12
+  notes: span, class document_rule: mean 18.0, range 18 to 18 of 18; provenance fresh 12
+  notes: status, class document_rule: mean 18.0, range 18 to 18 of 18; provenance fresh 12
+  notes: value, class document_rule: mean 18.0, range 18 to 18 of 18; provenance fresh 12
+  notes: quote, class house_default: mean 25.0, range 25 to 25 of 25; provenance fresh 12
+  notes: span, class house_default: mean 25.0, range 25 to 25 of 25; provenance fresh 12
+  notes: status, class house_default: mean 25.0, range 25 to 25 of 25; provenance fresh 12
+  notes: value, class house_default: mean 25.0, range 25 to 25 of 25; provenance fresh 12
+  notes: quote, class study_input: mean 0.0, range 0 to 0 of 0; provenance fresh 12
+  notes: span, class study_input: mean 0.0, range 0 to 0 of 0; provenance fresh 12
+  notes: status, class study_input: mean 2.0, range 2 to 2 of 2; provenance fresh 12
+  notes: value, class study_input: mean 2.0, range 2 to 2 of 2; provenance fresh 12
+  notes: quote: mean 43.0, range 43 to 43 of 43; provenance fresh 12
+  notes: span: mean 43.0, range 43 to 43 of 43; provenance fresh 12
+  notes: status: mean 45.0, range 45 to 45 of 45; provenance fresh 12
+  notes: value: mean 45.0, range 45 to 45 of 45; provenance fresh 12
+  notes: quote, unit mod-ae-emergence: mean 9.0, range 9 to 9 of 9; provenance fresh 12
+  notes: span, unit mod-ae-emergence: mean 9.0, range 9 to 9 of 9; provenance fresh 12
+  notes: status, unit mod-ae-emergence: mean 10.0, range 10 to 10 of 10; provenance fresh 12
+  notes: value, unit mod-ae-emergence: mean 10.0, range 10 to 10 of 10; provenance fresh 12
+  notes: quote, unit mod-populations: mean 8.0, range 8 to 8 of 8; provenance fresh 12
+  notes: span, unit mod-populations: mean 8.0, range 8 to 8 of 8; provenance fresh 12
+  notes: status, unit mod-populations: mean 9.0, range 9 to 9 of 9; provenance fresh 12
+  notes: value, unit mod-populations: mean 9.0, range 9 to 9 of 9; provenance fresh 12
+  notes: quote, unit mod-treatment: mean 12.0, range 12 to 12 of 12; provenance fresh 12
+  notes: span, unit mod-treatment: mean 12.0, range 12 to 12 of 12; provenance fresh 12
+  notes: status, unit mod-treatment: mean 12.0, range 12 to 12 of 12; provenance fresh 12
+  notes: value, unit mod-treatment: mean 12.0, range 12 to 12 of 12; provenance fresh 12
+  notes: quote, unit tfl-ae-summary: mean 14.0, range 14 to 14 of 14; provenance fresh 12
+  notes: span, unit tfl-ae-summary: mean 14.0, range 14 to 14 of 14; provenance fresh 12
+  notes: status, unit tfl-ae-summary: mean 14.0, range 14 to 14 of 14; provenance fresh 12
+  notes: value, unit tfl-ae-summary: mean 14.0, range 14 to 14 of 14; provenance fresh 12
+  catalog against notes: quote, class document_rule: means 18.0 and 18.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: span, class document_rule: means 18.0 and 18.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: status, class document_rule: means 18.0 and 18.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: value, class document_rule: means 18.0 and 18.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: quote, class house_default: means 25.0 and 25.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: span, class house_default: means 25.0 and 25.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: status, class house_default: means 25.0 and 25.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: value, class house_default: means 25.0 and 25.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: quote, class study_input: means 0.0 and 0.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: span, class study_input: means 0.0 and 0.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: status, class study_input: means 2.0 and 2.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: value, class study_input: means 2.0 and 2.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: quote: means 43.0 and 43.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: span: means 43.0 and 43.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: status: means 45.0 and 45.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: value: means 45.0 and 45.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: quote, unit mod-ae-emergence: means 9.0 and 9.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: span, unit mod-ae-emergence: means 9.0 and 9.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: status, unit mod-ae-emergence: means 10.0 and 10.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: value, unit mod-ae-emergence: means 10.0 and 10.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: quote, unit mod-populations: means 8.0 and 8.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: span, unit mod-populations: means 8.0 and 8.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: status, unit mod-populations: means 9.0 and 9.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: value, unit mod-populations: means 9.0 and 9.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: quote, unit mod-treatment: means 12.0 and 12.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: span, unit mod-treatment: means 12.0 and 12.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: status, unit mod-treatment: means 12.0 and 12.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: value, unit mod-treatment: means 12.0 and 12.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: quote, unit tfl-ae-summary: means 14.0 and 14.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: span, unit tfl-ae-summary: means 14.0 and 14.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: status, unit tfl-ae-summary: means 14.0 and 14.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog against notes: value, unit tfl-ae-summary: means 14.0 and 14.0: no difference shown (the ranges overlap); provenance fresh 12
+  catalog: 0 of 45 decisions change between fresh runs; provenance fresh 12
+  catalog: cost per run: mean USD 0.78, range 0.78 to 0.78 (6 runs); provenance fresh 12
+  notes: 1 of 45 decisions change between fresh runs; by unit: mod-treatment 1; by class: house_default 1; provenance fresh 12
+  notes: cost per run: mean USD 0.78, range 0.78 to 0.78 (6 runs); provenance fresh 12
+its replay: {'fresh': 0, 'stored': 12}; line: arm R, stage C, reader api claude-opus-5-5 (api-1 schema), inputs "docs", core 57a75acf07a8, machine 48096b13f2dc: 12 runs, 0 fresh runs counted; provenance stored 12
+  planted, the round given again from the cache, counted as fresh: found (12 runs not fresh)
+the example of issue #40: A against B: value: means 80.0 and 85.3: no difference shown (the ranges overlap); provenance fresh 24
+the same, A at 18, 19, 19: A against B: value: means 74.7 and 85.3: B above (the ranges do not overlap); provenance fresh 24
+  planted, ranges apart, a difference shown: found (B above A)
+-- PASS repeats (54.2 s)
+
+== [10/18] budget: ADR-016's rule for every repeat: a round under a cap; run arm --cap
+a round of 2 kits x 3 repeats under a cap of USD 3.90: 4 runs, USD 3.12; not started: [('sfrrl2uh', 2), ('sflnykvq', 2)]
+run arm --cap: 3 charged runs of arm R, USD 2.10 spent, dearest 0.90; a cap of USD 3.90: starts
+  planted, a cap of USD 3.80: found (USD 2.10 spent, and USD 1.80 held for the next run (the larger of twice the dearest run and USD 1), would pass the cap of USD 3.80)
+-- PASS budget (7.8 s)
+
+== [11/18] workflow: specfirst run workflow: the conditions and the repeats
+.github/workflows/reader.yml: its rules hold
+  planted, the key step without REPEATS: found (job live, step 3: the `env` of the step that holds the key is ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}, ROUND: ${{ inputs.round }}, KITS: ${{ inputs.kits }}, CAP_USD: ${{ inputs.cap_usd }}, CONDITIONS: ${{ inputs.conditions }}, REPEATS: ${{ inputs.repeats }}, word for word, and no other name (a `BASH_ENV` runs a file of an earlier step with the key))
+  planted, the round without its repeats: found (job live, step 3: the step that holds the key runs this script and no other: cp -R src/specfirst/harness/replies "$RUNNER_TEMP/replies" .venv/bin/python -m specfirst run round "$ROUND" --gate-kits "$KITS" --live --cap "$CAP_USD" --conditions "$CONDITIONS" --repeats "$REPEATS" --tasks "$RUNNER_TEMP/tasks" --runs "$RUNNER_TEMP/runs" --cache "$RUNNER_TEMP/replies" --keep)
+-- PASS workflow (0.0 s)
+
+== [12/18] read back: specfirst run arm --arm R: out/decisions.jsonl cut short or missing, counted when the run is made: not_read_back, no score
+whole: out/decisions.jsonl lines 23, records 23; scored
+cut: out/decisions.jsonl lines 23, records 22; not read back: no score (1 of 23 lines of out/decisions.jsonl are not JSON objects)
+missing: out/decisions.jsonl lines None, records None; not read back: no score (out/decisions.jsonl is missing)
+the whole file, run score: case sfrrl2uh, arm R, stage C, provenance none; a single run
+  planted, the last record of out/decisions.jsonl cut short: found (not read back: no score (1 of 23 lines of out/decisions.jsonl are not JSON objects))
+  planted, no out/decisions.jsonl: found (not read back: no score (out/decisions.jsonl is missing))
+-- PASS read back (13.5 s)
+
+== [13/18] cap: run arm --cap: a run stopped before its record charged at its budget; one run under a cap at a time in a folder of runs; run probe over a probe a model answered
+a run of a model stopped before its record: transcript True, run.json False, started.json {'adapter': 'claude-code', 'arm': 'R', 'budget_usd': 1.5, 'run': 'R-task-e05f1ba1bba0-r1'}; charged 1.5, spent (1.5, 1.5, 1)
+  planted, the stopped run's folder under a cap: found (refused: R-task-e05f1ba1bba0-r1 holds a run of arm R whose cost the cap counts; under a cap a run is never written over (its cost would be lost): give another --repeat, or move the folder away)
+the next run under the cap: R-task-e05f1ba1bba0-r2, adapter claude-code, provenance fresh, charged 0.00044, started.json removed True
+  planted, a second run under a cap while the first holds the folder: found (refused: another run under a cap holds /tmp/specfirst-read3a-k_595zex/runs-cap (its lock .cap-lock): the runs of a capped series are made one after another)
+  planted, a probe over a probe a model answered: found (refused: probe-task-e05f1ba1bba0 holds a probe a model answered, whose cost a cap counts: run the probe in another folder of runs, or move the folder away)
+-- PASS cap (6.2 s)
+
+== [14/18] unpriced: a model with no price: the reason unpriced; under a cap no next run
+a run that used claude-new-6: unpriced_models ['claude-new-6'], over_budget ['no price for claude-new-6']; reasons [('unpriced', 'no price for claude-new-6')]
+  planted, a charged run with a model of no price, under a cap of USD 25: found (R-b used claude-new-6, which has no price: what it cost is not known, so the cap cannot be held; add the price to specfirst.harness.record.PRICES, or move the run away)
+-- PASS unpriced (4.0 s)
+
+== [15/18] plants: api.preview with the fallback; a kept ledger of another version; the asks of an API run in the round record
+preview: bound USD 1.096393; with the fallback free_text USD 1.104256; the fallback's own request USD 1.104256
+  planted, a preview that gives the request's bound with the fallback: found (the request's USD 1.096393 is below the fallback's USD 1.104256)
+the ledger of one API run: version 2, problems []
+  planted, a kept ledger of version 1: found (a ledger of version 1, not 2)
+the round record of mod-ae-emergence from the API run: asks {'given': 1, 'gold': 1, 'hits': 1}; gold asks 1
+  planted, a scorer that reads no ask of an API run: found (asks given 0 of 1)
+-- PASS plants (6.1 s)
+
+== [16/18] scratch removed: the kits, tasks, runs and caches of the gate
+removed /tmp/specfirst-read3a-k_595zex
+-- PASS scratch removed (0.0 s)
+
+== [17/18] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-d3EqVP/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.2 s)
+
+== [18/18] ASCII: python -m specfirst.asciicheck
+ASCII check: 1744 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.1 s)
+
+PASS  environment          0.6 s
+PASS  pins                 1.0 s
+PASS  lint                 0.1 s
+PASS  unit tests        1744.5 s
+PASS  record 2            47.0 s
+PASS  asks                 4.4 s
+PASS  failures             5.9 s
+PASS  provenance           5.7 s
+PASS  repeats             54.2 s
+PASS  budget               7.8 s
+PASS  workflow             0.0 s
+PASS  read back           13.5 s
+PASS  cap                  6.2 s
+PASS  unpriced             4.0 s
+PASS  plants               6.1 s
+PASS  scratch removed      0.0 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.1 s
+GATE read-3a: PASS

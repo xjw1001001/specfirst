@@ -26,8 +26,11 @@ first for the slice "adverse event summary first" (ADR-005).
   (2511 unit tests). Merged into main as `4a2ff9f` (2026-12-11; track/read
   at `4f329b2`); CI on main green (runs 48748395280, ci, 48748395265,
   reader, and 48748395184, pages). Model use: none; spend: USD 0. The
-  first live round waits for the owner's amount (30 runs on the dev kits
-  16, 17, 25, 26 and 27, a cap of USD 25 recommended) and for K11 to K13.
+  amendment of ADR-038 (2026-12-11) closes K11 to K14 on track/read
+  (`b5010e9`; review pass 3 signed; section "read-3"). The first live
+  round waits for the owner's amount (30 runs on the dev kits 16, 17,
+  25, 26 and 27, a cap of USD 25 recommended) and for K17 and K18, the
+  second amendment.
 
 - read-1b and read-1c (2026-12-09): output identity and the plan as a
   score (issue #38), the parts of an output scored apart (issue #50);
@@ -799,12 +802,12 @@ every answer is planted. What it adds:
 
 The fresh-context review of 8d1abea was not signed (K1 to K4 blocking,
 K5 to K10 not): every finding is fixed, planted or answered
-(docs/reports/read-3a.md, "The review, pass 1"), but for two plants
-(K14). The second pass, of `1660347`, `dd74383`'s gates.py, `a5de975`
-and `1b25784`, is signed; its findings K11 to K16 do not block and are
-open (below). The texts the fixes changed (ADR-038, decisions 2
-to 6; ADR-037, decision 14) were approved by the base session for the
-owner on 2026-12-08.
+(docs/reports/read-3a.md, "The review, pass 1"); the plants still
+missing came with the amendment below (K14). The second pass, of
+`1660347`, `dd74383`'s gates.py, `a5de975` and `1b25784`, is signed; its
+findings K11 to K16 did not block (below). The texts the fixes changed
+(ADR-038, decisions 2 to 6; ADR-037, decision 14) were approved by the
+base session for the owner on 2026-12-08.
 
 Merging main brought read-1d's round record (`dd74383`). Its
 score/rounds.py told an API run by the file name api.json, which read-3a
@@ -815,40 +818,85 @@ runs of read-1d's own test as provenance `none`, not `unknown`. Its
 `cli_failure` does not yet refuse every run `runs.no_score` refuses; told
 to the rounds track.
 
-Open from the review's second pass (docs/reports/read-3a.review.md,
-"New findings"), none blocking, each with the time the reviewer gives:
+The review's second pass (docs/reports/read-3a.review.md, "New
+findings") left K11 to K16 open, none blocking. K15 and K16 went to the
+rounds track, for read-1e with plants (the base session, 2026-12-09):
 
-- K11, before the first live round: a CLI run whose out/decisions.jsonl
-  is missing or does not parse (`valid: false`) has no reason in
-  `runs.score_reasons`, so `run repeats` counts it with the house default
-  in place of each record lost (the API reader and the round record
-  leave such a run out).
-- K12, before a capped series runs unattended: `run arm --cap` does not
-  charge a folder whose run.json was never written (it is written last)
-  and writes over it; two capped series at once read the same spend;
-  `run probe` writes over probe-<task> with no cap.
-- K13, before the first live round: every `over_budget` line maps to
-  `no_end`, so "no price for <model>" leaves a run out for good under
-  that name; ADR-038, decision 3, does not name the case.
-- K14: plants still missing for the fallback bound of `api.preview`, the
-  version check of `ledger._kept_problems`, and `asks_of` in
-  `Scorer.score` for an API run (no test scores an API run through
-  `rounds.make`).
-- K15, before a round of API runs is recorded (rounds track):
-  `rounds.FAILURES` lacks `sealed` and `task_folder`, so the content
-  check makes `rounds.write` refuse a round with an API run that failed
-  so (loudly; no wrong record).
-- K16 (rounds track; the first point before a run is kept from read-3a
-  on): `rounds.provenance_of` reads the record only, so a kept run whose
+- K15, before a round of API runs is recorded: `rounds.FAILURES` lacks
+  `sealed` and `task_folder`, so the content check makes `rounds.write`
+  refuse a round with an API run that failed so (loudly; no wrong
+  record).
+- K16 (the first point before a run is kept from read-3a on):
+  `rounds.provenance_of` reads the record only, so a kept run whose
   record says `fresh` counts as fresh and live (K2 in the round record);
   the line of `set_unknown` in the docstring of rounds.py still names
   api.json, as what was before ADR-037, decision 13; `line_key` holds no
   reader version (K7).
 
-K15 and K16 went to the rounds track, for read-1e with plants (the base
-session, 2026-12-09). K11 to K13 stay read-3's, before the first live
-round and before a capped series runs unattended; the base session holds
-the owner's live round until they are closed.
+K11 to K14 are closed by the amendment of ADR-038 (its section
+"Amendment of read-3a (2026-12-11)", approved by the base session for
+the owner; plants `9df8431`, tests only, then the fix `b5010e9`;
+docs/reports/read-3a.md, "The amendment of K11 to K14"):
+
+- K11: a CLI run's record counts the records of out/decisions.jsonl that
+  read back (`records` beside `lines`, `outputs.records_read`);
+  `runs.score_reasons` gives `not_read_back` when the file is missing,
+  is not UTF-8 or holds a line that is not a JSON object.
+- K12: a run of a model writes started.json before its reader starts and
+  removes it after run.json; `runs.charged` charges such a folder at the
+  run's budget and reads run.json first, so no run is charged twice; a
+  run under a cap holds a lock on its folder of runs (.cap-lock); `run
+  probe` refuses to write over a probe a model answered.
+- K13: "no price for <model>" gives the reason `unpriced`
+  (`record.unpriced_line`); `runs.cap_budget` refuses the next run of a
+  capped series while a charged run's cost is not known.
+- K14: plants of the fallback's bound in `api.preview`, the version check
+  of `ledger._kept_problems` and the asks of an API run in
+  `Scorer.score`.
+- The gate read-3a has four more checks (18): read back, cap, unpriced,
+  plants; each fails on its plant and on each in-process mutation of its
+  fix. The gates read-3a, read-2a, read-2b, read-2c and read-1d passed on
+  clean clones of `b5010e9`, and read-3a on `d79b15f`, the merge of main
+  `c3ecbfc` (catalog-4a, read-1b and read-1c), and on `0374b08`, the
+  merge of main `cf80a27` (ops-1's K2; 2765 unit tests).
+- Review pass 3 of `b5010e9` is signed. Items 2, 3 and 4 and the
+  Consequences of the amendment were then corrected, text only, to what
+  the code does (K18 to K20; the base session approved a text-only
+  correction for the owner on 2026-12-11; `573868d`). Item 3 now says
+  that on main the round record files a run that does not read back or
+  has no price as `invalid_output` or `over_budget` (`rounds.cli_failure`),
+  and that the rounds track's amendment of ADR-039 brings it to
+  `runs.no_score`.
+
+Open from the review's third pass, none blocking, for a second amendment
+of ADR-038 (plants first, its texts to the base session):
+
+- K17, before any live round: `record.cost` takes a run's cost from its
+  result event only, so a run of a model stopped at its time limit (no
+  result event) records USD 0.0 and is charged 0 under a cap; a folder
+  with started.json and no run.json is not listed by `run repeats` or
+  the round record.
+- K18, before any live round: a run that used a model with no price
+  stops a capped series; adding the price to `record.PRICES` does not
+  lift the stop (`unpriced_runs` and `charged` read the record as
+  written), though the refusal's words say it does; moving the run away
+  does, and takes its whole cost off the cap.
+- K19: `unpriced` comes before `no_end` for a run over its turns,
+  seconds or USD that used a model with no price (the amendment's item 2
+  now says so).
+- K20: `b5010e9`'s message says a record made before "is read as
+  before"; the kept isolation probe probe-task-50024a8d7ca2 now reads
+  `not_read_back` (nothing scores it). record.py's docstring still puts
+  `records` in a CLI run's record only; `_file_line` writes it for every
+  arm of `runs.run`.
+- K21: `outputs._lines` and `_file_line` split with `str.splitlines`,
+  which breaks a valid line at U+2028, U+2029 or U+0085 inside a string.
+- K22: a CLI run whose decisions name a key the task does not ask, or a
+  key twice, is scored (an API run fails `invalid_output`, ADR-037,
+  decision 15).
+
+K17 and K18 must be closed before any live round; the base session tells
+the owner so when it puts the round to them (2026-12-11).
 
 Left for read-3 itself: the first live round. Its amount is the owner's
 (ADR-038, "The cost of the first live round": the next five dev kits of
