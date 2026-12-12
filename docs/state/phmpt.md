@@ -60,12 +60,17 @@ Done:
   the plant of `pin: column`, which the base session approved for the owner
   on 2026-12-09.
 
-- main merged in six times: `4c86b7c` (issue #32) as `308f777`, with
+- main merged in seven times: `4c86b7c` (issue #32) as `308f777`, with
   one conflict, CHANGELOG.md; `2ef068f` and `14c3a6d` (docs only) as
   `a365922` and `d80fdf8`; `40d4b1d` (ops-1's four slots) as `ba7fa23`;
   `8f37da8` (catalog-4a, read-3a) as `e24497f`, git's own merge;
   `cf80a27` (read-1b and read-1c, ops-1's K2) as `faff084`, with one
-  conflict, src/specfirst/kit.py (both sides' fields of the `Kit` kept).
+  conflict, src/specfirst/kit.py (both sides' fields of the `Kit` kept);
+  `c1ee7b5` (read-3a's amendment, ADR-038) as `b69b373`, git's own
+  merge. On `b69b373` `make test` (2863 passed), the kit's report (the
+  same byte for byte), the base session's checks before a push, the mask
+  test, A5-adapted and the checks of repo-1 and std-2c1 passed; the
+  gates stand, as nothing of the branch's in src/ or tests/ conflicts.
 - The gate phmpt-1 passed on a clean clone of `d5973e9` (the fix commit
   of the review's pass 1, on the merge `faff084`); on the checkout at
   `d5973e9` `make test` (2845 passed), real-6's reproduce and plants and
@@ -81,7 +86,8 @@ Done:
   owner (2026-12-11, option A): every finding of text fixed in the fix
   commit `d5973e9` (F1 ADAE's TRTA by the dose AEREFID names, in the exceptions,
   `ph.trta-by-dose`, `ph.dose-reference` and ADR-047's SME-90; F2, F4,
-  F6, F7, F8, F11, F12, F13a and b); the findings of code wait for
+  F6, F7, F8, F12, F13a and b; F11, the report's blocks, in `71b7efa`);
+  the findings of code wait for
   phmpt-2 as `ph.participant-checks`, `ph.gold-citations`,
   `ph.fetch-web-tests`, `ph.plant-dates`, `ph.quote-keywords`, and
   `ph.input-members` (the release holds SUPPAE, SUPPVS and the macro
@@ -91,7 +97,12 @@ Done:
   base session's word of 2026-12-11; a rename was weighed and withdrawn:
   every kit, the generator and the kept dry runs use it).
 
-Next: the review's pass 2 on the fix commit and the filled report; then
+- The review, pass 2, signed at `71b7efa`, six findings, none blocking:
+  five of text (P2-1 to P2-5), fixed in the commit after the merge
+  `b69b373`; P2-6, SME-90's option B in docs/state/sme-review.md, is the
+  base session's.
+
+Next: the review's pass 2b on the merge and the fixes of pass 2; then
 "ready" to the base session, which merges to main (nothing is merged to
 main by this track). The base session corrects SME-90's option B in
 docs/state/sme-review.md to the sentence of ADR-047. phmpt-2: the six

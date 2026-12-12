@@ -20,15 +20,21 @@ line for line, and the same byte for byte as on the merges before. The
 base session's checks before a push pass, with the checks of the other
 gates the change touches that need no slot of the heavy lock: repo-1's
 lessons, issue forms, sources in CI, study data in git and release,
-std-2c1's backlog and real-2's A5-adapted (section "The gate"). In the
-gate's run every difference between our ADSL, ADAE and ADVS and the
+std-2c1's backlog and real-2's A5-adapted (section "The gate"). main
+was merged in once more, at `c1ee7b5` (read-3a's amendment), as
+`b69b373`, without a conflict; on it `make test` (2863 passed), the
+kit's report (the same byte for byte) and those checks passed again. In
+the gate's run every difference between our ADSL, ADAE and ADVS and the
 sponsor's has an entry whose proof holds: 0 unexplained, 0 proofs
 failed, 0 record problems, 0 left out; the nine plants and `ours-stated`
 pass (section "Planted defects"). The fresh-context review (rule R7)
 signed pass 1 at `faff084` with 13 findings, none blocking; its findings
 of text are fixed in `d5973e9` and its findings of code wait for phmpt-2
-as records of standard/BACKLOG.yaml (section "Review, pass 1"); pass 2
-is pending.
+as records of standard/BACKLOG.yaml (section "Review, pass 1"). Pass 2
+signed `71b7efa` with six findings, none blocking: five of text, fixed
+in the commit after the merge, and SME-90's option B in
+docs/state/sme-review.md, which the base session corrects (section
+"Review").
 
 In short, what the kit shows:
 
@@ -45,7 +51,7 @@ In short, what the kit shows:
   51 entries (311 by variable), 26 `catalog_gap`, 10 `template_rule`, 10
   `form`, 2 `input`, 3 `not_in_reference`. Where a proof leaves our values
   open, 45 pins hold them, and a test holds what the comments of most
-  pinned entries say they are, not yet those of ADSL[12], ADAE[9] and
+  pinned entries say they are, not yet those of ADSL[12], ADAE[12] and
   ADVS[0], nor that of ADVS[24] beyond DTYPE (section "Our values").
 - The catalog gaps are 17 records `ph.<slug>` in standard/BACKLOG.yaml,
   each citing the lines of the sponsor's program; 12 more name the
@@ -220,7 +226,7 @@ the entry (H1 below fails three pins of ADAE's flags of first
 occurrence). What the pinned values are, the entries' comments state;
 the test `ours-stated` holds the statements below on the rows they name,
 in the gate's run. It does not yet hold the comments of the pinned
-entries ADSL[12], ADAE[9] and ADVS[0], nor that of ADVS[24] beyond DTYPE
+entries ADSL[12], ADAE[12] and ADVS[0], nor that of ADVS[24] beyond DTYPE
 (review, pass 1, F4):
 
 ```
@@ -566,10 +572,13 @@ and docs/state/phmpt.md; `d5973e9` makes the text fixes of the review's
 pass 1 (the comments of gold/exceptions.yaml, the kit's README,
 `fetch.REPIN` and its unit test, standard/BACKLOG.yaml, ADR-047,
 third_party/SOURCES.md; section "Review, pass 1") and adds the review's
-verdict; main is merged into it six times:
+verdict; `71b7efa` fills this report and the state from the runs on
+`d5973e9`; main is merged into it seven times:
 
 ```
-$ git log --oneline --first-parent 4bff4f2..d5973e9
+$ git log --oneline --first-parent 4bff4f2..b69b373
+b69b373 phmpt-1: merge main (c1ee7b5: read-3a's amendment, K11 to K14 of its review, ADR-038) into track/phmpt
+71b7efa phmpt-1: the report and the state on the fix commit d5973e9
 d5973e9 phmpt-1: the text findings of the review, pass 1; the code findings as BACKLOG records for phmpt-2
 faff084 phmpt-1: merge main (cf80a27: read-1b and read-1c, ADR-033; ops-1's K2; the base session's SME list) into track/phmpt
 e24497f phmpt-1: merge main (8f37da8: catalog-4a, the draft catalog@4 and open-default@4; read-3a; the base session's SME list and BACKLOG records) into track/phmpt
@@ -607,9 +616,16 @@ f769960 phmpt-1: a unit test holds the mask to its rule (ADR-047, decision 8)
   `keys` from phmpt-1, `features` from read-1b; all three have a default
   in the dataclass), and all three are kept. The merge differs from the
   tree `git merge-tree` writes only by the four lines of the conflict's
-  markers. Of env/, r/, scripts/ and third_party/, main changed only
-  env/engines.json and r/specfirstr/ (with #32, in `308f777`): no lock,
-  so no merge needs `make install`.
+  markers.
+- `b69b373` takes main at `c1ee7b5`: read-3a's amendment (ADR-038, K11
+  to K14 of its review: src/specfirst/gates.py, harness/gate3a.py,
+  outputs.py, record.py, runs.py, four unit tests, and docs). It is
+  git's own merge, without a conflict: its tree is the one `git
+  merge-tree` writes.
+
+Of env/, r/, scripts/ and third_party/, main changed only
+env/engines.json and r/specfirstr/ (with #32, in `308f777`): no lock, so
+no merge needs `make install`.
 
 ```
 $ git merge-tree --write-tree --name-only ba7fa23 8f37da8; git rev-parse e24497f^{tree}
@@ -621,13 +637,17 @@ src/specfirst/kit.py
 $ git diff a06676825f92ce31b625d3fb6bad979ccae2c4ac faff084 --stat
  src/specfirst/kit.py | 4 ----
  1 file changed, 4 deletions(-)
-$ for m in 308f777 a365922 d80fdf8 ba7fa23 e24497f faff084; do echo "$m: $(git diff --name-only $m^1...$m^2 -- env/ r/ scripts/ third_party/ Makefile | paste -sd' ' -)" | sed 's/ *$//'; done
+$ git merge-tree --write-tree --name-only 71b7efa c1ee7b5; git rev-parse b69b373^{tree}
+37ffc38c6c410cfd05e58aa41c02ce0ae98b5126
+37ffc38c6c410cfd05e58aa41c02ce0ae98b5126
+$ for m in 308f777 a365922 d80fdf8 ba7fa23 e24497f faff084 b69b373; do echo "$m: $(git diff --name-only $m^1...$m^2 -- env/ r/ scripts/ third_party/ Makefile | paste -sd' ' -)" | sed 's/ *$//'; done
 308f777: env/engines.json r/specfirstr/R/engine.R r/specfirstr/R/methods.R r/specfirstr/R/models.R r/specfirstr/R/vectors.R r/specfirstr/README.md r/specfirstr/run.R
 a365922:
 d80fdf8:
 ba7fa23:
 e24497f:
 faff084:
+b69b373:
 ```
 
 Since a merge conflicted in src/ and `d5973e9` changes src/, kits/ and
@@ -744,6 +764,119 @@ The branch adds no lesson, so none is renumbered after main's last
 (the pilot's build, the catalog's records and templates, the engines)
 are not run again: their unit tests are among those of `make test`.
 
+### The merge `b69b373`
+
+main's side of `b69b373` changes src/ and tests/ (read-3a's harness and
+gates.py), but nothing of the branch's in src/ or tests/ conflicts, so
+by the base session's rule the gates above stand; before "ready" it
+asks for the full `make test` on the last merge. On the checkout at
+`b69b373`, the same way (the slot taken after 82 minutes of waiting;
+`$KEPT` as above):
+
+```
+$ python -m specfirst.resources hold phmpt-make-test -- make test
+2863 passed, 106 deselected in 6018.30s (1:40:18)
+$ python -m specfirst.resources hold phmpt-p201-reproduce -- specfirst reproduce mrna-1273-p201-d57
+exceptions by class: catalog_gap 110, form 10, input 2, not_in_reference 24, template_rule 165
+reproduce mrna-1273-p201-d57: PASS (0 unexplained, 0 proofs failed, 0 record problems, 0 left out)
+$ cmp build/reproduce/mrna-1273-p201-d57/report.json $KEPT/report.json
+$ cmp build/reproduce/mrna-1273-p201-d57/report.txt $KEPT/report.txt
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1764 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 179 rows, numbered 1 to 179, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ nice -n 10 pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q -p no:cacheprovider
+........................................................................ [ 48%]
+........................................................................ [ 97%]
+...                                                                      [100%]
+147 passed in 258.04s (0:04:18)
+$ nice -n 10 pytest tests/unit/test_reproduce_mask.py -q -p no:cacheprovider
+................                                                         [100%]
+16 passed in 2.18s
+$ SPECFIRST_STRICT=1 nice -n 10 pytest tests/pilot -k A5-adapted -s -q -p no:cacheprovider
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 288 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 9.62s
+$ python -c "from pathlib import Path; from specfirst import repogate; from specfirst.compile import gate; r = Path.cwd(); [print('--', c.__module__ + '.' + c.__name__ + ':', c(r, print)) for c in (repogate.lessons_check, repogate.community_check, repogate.sources_check, repogate.tracked_check, repogate.release_check, gate.backlog_check)]" | grep -E '^-- |^lessons:|^sources:|^study data in git:|^release:|^backlog:|^standard/BACKLOG'
+lessons: 179 rows, numbered 1 to 179
+-- specfirst.repogate.lessons_check: True
+-- specfirst.repogate.community_check: True
+sources: 17 pinned, 1 with ci_fetchable: false (phmpt-p201)
+-- specfirst.repogate.sources_check: True
+study data in git: 1764 maintained files checked, 0 problems; kit folders: cdiscpilot01, mrna-1273-p201-d57, pharmaverse-generic
+-- specfirst.repogate.tracked_check: True
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+-- specfirst.repogate.release_check: True
+standard/BACKLOG.yaml: 168 records for 33 issues; 58 open, 17 accepted, 69 done, 24 waits
+backlog: 0 problems
+-- specfirst.compile.gate.backlog_check: True
+```
+
+Each `cmp` exited 0: the kit's report is the same byte for byte as on
+`ba7fa23`. `make test` counts 18 tests more than on `d5973e9`, all from
+main's side: the branch's only commit after `d5973e9`, `71b7efa`,
+changes docs. The ASCII check and the check of study data count seven
+files more, main's.
+
+The fixes of the review's pass 2 (section "Review") come after the
+merge, in the commit that adds this section: text in docs/ and in the
+reasons of two records of standard/BACKLOG.yaml (`ph.participant-checks`,
+`ph.input-members`). On its tree, before the outputs below were written
+into this section, the base session's checks before a push, the unit
+tests that read standard/BACKLOG.yaml and repo-1's and std-2c1's checks
+(the same call as above):
+
+```
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 1764 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 179 rows, numbered 1 to 179, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ nice -n 10 pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q -p no:cacheprovider
+........................................................................ [ 48%]
+........................................................................ [ 97%]
+...                                                                      [100%]
+147 passed in 258.73s (0:04:18)
+$ nice -n 10 pytest tests/unit/test_versions.py tests/unit/test_catalog4.py tests/unit/test_reproduce.py tests/unit/test_reproduce_participants.py tests/defects/test_versions_checkers.py tests/defects/test_catalog2_checkers.py -q -p no:cacheprovider
+........................................................................ [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+187 passed in 153.80s (0:02:33)
+$ python -c "..." | grep -E '^-- |^lessons:|^sources:|^study data in git:|^release:|^backlog:|^standard/BACKLOG'
+lessons: 179 rows, numbered 1 to 179
+-- specfirst.repogate.lessons_check: True
+-- specfirst.repogate.community_check: True
+sources: 17 pinned, 1 with ci_fetchable: false (phmpt-p201)
+-- specfirst.repogate.sources_check: True
+study data in git: 1764 maintained files checked, 0 problems; kit folders: cdiscpilot01, mrna-1273-p201-d57, pharmaverse-generic
+-- specfirst.repogate.tracked_check: True
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+-- specfirst.repogate.release_check: True
+standard/BACKLOG.yaml: 168 records for 33 issues; 58 open, 17 accepted, 69 done, 24 waits
+backlog: 0 problems
+-- specfirst.compile.gate.backlog_check: True
+```
+
+The commit changes no code, no test and no kit file, and of
+standard/BACKLOG.yaml only two reasons: the kit's check reads the file
+for its record IDs alone (`reproduce.backlog_problems`), so `make test`
+and the kit's report on `b69b373` stand for it.
+
 ## Planted defects (rule R5)
 
 The gate's check "planted defects" runs `SPECFIRST_STRICT=1 pytest
@@ -802,7 +935,7 @@ the rendering of its value.
   under any class, with a comment that is not true. The check holds that
   every difference has an entry and that our values in it do not move;
   `ours-stated` holds most comments that state our values (not yet those
-  of ADSL[12], ADAE[9] and ADVS[0], nor that of ADVS[24] beyond DTYPE:
+  of ADSL[12], ADAE[12] and ADVS[0], nor that of ADVS[24] beyond DTYPE:
   section "Review, pass 1"); the review holds the rest (ADR-042, decision
   7).
 - The kit checks the step from decisions to ADaM on one cut of one trial.
@@ -827,7 +960,8 @@ the rendering of its value.
 The fresh-context review (rule R7) signed pass 1 at `faff084`, with 13
 findings, none blocking (docs/reports/phmpt-1.review.md). By the base
 session's word for the owner (2026-12-11, its option A), every finding
-of text is fixed in this commit, and the findings of code wait for
+of text is fixed in `d5973e9` (the blocks of F11 filled in the commit
+after it), and the findings of code wait for
 phmpt-2 as records of standard/BACKLOG.yaml:
 
 | Finding | What was done |
@@ -900,10 +1034,13 @@ md-production-050125.zip: 97 members of P201 Day 57; with 'supp' in the name: 4
 
 gold/exceptions.yaml and the README are not in the kit's manifest (its
 `files` names only members of the release), so the fixes of their text
-need no `specfirst kit lock`. The kit's gold/reference/, which the phmpt
-session and the reviewer of pass 1 read (the programs by hand, the ADaM
-by script), is the project's kit layout and holds only the public
-release; it is not the employer folder that CLAUDE.md rule 2 means.
+need no `specfirst kit lock`. The kit's gold/reference/ is the project's
+kit layout and holds only the public release; it is not the employer
+folder that CLAUDE.md rule 2 means. The phmpt session read it (the
+programs by hand, the ADaM by script); the reviewer of pass 1 read the
+ADaM there by script, printing counts only, and the programs from the
+fetch cache. Rule 2 says, word for word, "a folder named reference/";
+the base session puts its wording to the owner.
 
 ## For the base session
 
@@ -924,13 +1061,14 @@ release; it is not the employer folder that CLAUDE.md rule 2 means.
   record follows for ADVS; the base session corrects SME-90 in
   docs/state/sme-review.md to match. Six records `ph.<slug>` wait for
   phmpt-2.
-- main is merged into track/phmpt six times: at `4c86b7c` (issue #32,
+- main is merged into track/phmpt seven times: at `4c86b7c` (issue #32,
   the SME list, base.md) as `308f777`, at `2ef068f` and `14c3a6d` (docs
   only) as `a365922` and `d80fdf8`, at `40d4b1d` (ops-1's four slots) as
   `ba7fa23`, at `8f37da8` (catalog-4a, read-3a) as `e24497f`, at
   `cf80a27` (read-1b and read-1c, ops-1's K2) as `faff084`, with one
-  conflict in src/specfirst/kit.py; the runs and checks on the merges
-  are in section "The gate".
+  conflict in src/specfirst/kit.py, and at `c1ee7b5` (read-3a's
+  amendment) as `b69b373`, without a conflict; the runs and checks on
+  the merges are in section "The gate".
 - Nothing is merged to main; the base session is told before main is
   pushed.
 
@@ -938,5 +1076,21 @@ release; it is not the employer folder that CLAUDE.md rule 2 means.
 
 The fresh-context review (rule R7) is in docs/reports/phmpt-1.review.md.
 Pass 1 signed `faff084` with 13 findings, none blocking; what was done
-for each is in section "Review, pass 1". Pass 2 reads the fix commit and this report as filled; its verdict
-goes to the same file.
+for each is in section "Review, pass 1". Pass 2 signed `71b7efa`, the
+fix commit and this report as filled, with six findings, none blocking:
+
+| Finding | What was done |
+| --- | --- |
+| P2-1 the pinned entry of ADAE that `ours-stated` does not hold is ADAE[12], not ADAE[9] | fixed in sections "In short", "Our values" and "What the checks do not cover" |
+| P2-2 `ph.participant-checks` said the review counted every condition, map and pin by script; pass 1 counted part, pass 2 the rest | the record says passes 1 and 2, and names ADAE[1]'s condition (an empty text on 2 events, a form, its column pinned) |
+| P2-3 the reviewer of pass 1 read the programs from the fetch cache, not in gold/reference/ | fixed in section "Review, pass 1"; the report quotes rule 2's wording, which the base session puts to the owner |
+| P2-4 the calls of revsupp also read a mapping spec (`mapspec`, an xlsx) | `ph.input-members` names it |
+| P2-5 "in this commit": the fixes are in `d5973e9`, the blocks of F11 in `71b7efa` | fixed here and in docs/state/phmpt.md |
+| P2-6 SME-90's option B in docs/state/sme-review.md still says the dose a record follows for ADAE | the base session's: sent to it with ADR-047's sentence |
+
+Pass 2 reran the report's 24 commands that read the gate's log, git or
+the checkout and got the outputs shown, and found no marker left and no
+identifier of the sponsor's DM in the logs, the report, the review, the
+state or the changed files. The fixes of pass 2 and the section on the
+merge `b69b373` (section "The gate") are in the commit after the merge;
+the review's pass 2b reads them.

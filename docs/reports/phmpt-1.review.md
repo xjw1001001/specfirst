@@ -446,3 +446,223 @@ F1 to the base session for SME-90. The signature covers the code, the
 kit, the ADR and the draft of the report except its markers and the
 gate blocks of F11, which pass 2 reads once the runs on `faff084` are
 in.
+
+## Pass 2
+
+- Reviewer: the same independent agent as pass 1 (not a new context),
+  checking the fixes of pass 1 and the filled report.
+- Date: 2026-12-11.
+- Commit read: `71b7efa` (the fix commit `d5973e9`, then the report and
+  the state filled from the run on it). The checkout stood at `b69b373`,
+  whose merge of main `c1ee7b5` changes none of the files read here
+  (`git diff --name-only 71b7efa b69b373`: read-3a's docs, harness,
+  gates.py and their tests); that delta is for pass 2b.
+- Read: `git diff faff084 d5973e9` (8 files), `git diff d5973e9 71b7efa`
+  (the report and the state), docs/reports/phmpt-1.md (whole), the new
+  gate log build/gates/phmpt-1/clone/gate.log (clean clone of
+  `d5973e9`) and clean-clone.log, build/reproduce/mrna-1273-p201-d57/
+  report.txt and report.json, the six new records of
+  standard/BACKLOG.yaml, and from the fetch cache by member path ADAE
+  L62-L73, L105-L108, L165-L178, ADVS L119-L130, L186-L204, mad
+  L190-L263 (ADAE, ADVS, mad as in pass 1).
+- Run (niced, one file each): tests/unit/test_reproduce_mask.py 16
+  passed, tests/unit/test_fetch_zips.py 37 passed,
+  tests/unit/test_reproduce_participants.py 26 passed; the backlog check
+  (`specfirst.compile.backlog.problems`): 0 problems. Scripts that print
+  counts only, outside the checkout. No gate, `make`, `specfirst
+  reproduce`, tests/phmpt, tests/reproduce or tests/pilot; no web
+  request; nothing written outside this section.
+
+### 1. The findings of text against their fixes
+
+- F1 fixed. exceptions.yaml:71-76 (ADAE's TRTA), :302-305 (ADVS's),
+  BACKLOG.yaml:527 (`ph.trta-by-dose`) and :531-533
+  (`ph.dose-reference`), ADR-047.md:202-208 (SME-90) and the report
+  L376-L387 and L392-L393 now say: the treatment of the dose MDOSREF
+  names; in ADAE the dose AEREFID names, missing where it names none; in
+  ADVS the dose a record follows, missing before the first. The program
+  says so: ADAE sets MDOSREF only at L172-L173, from AEREFID (L171 is the
+  comment; L238, L242 and L297-L298 read it); the macro trta takes a
+  column named MDOSREF or ATPTREF where the dataset has one (mad
+  L196-L204) and sets `_DOSE` from it (L217-L219), compares dates only
+  without one (L220-L234), and gives TRTA the treatment of dose 1 or 2
+  from EX (L236-L252); ADVS sets MDOSREF by time (L190-L202). On the two
+  events MDOSREF is blank (pass 1's count). Still open, for the base
+  session: docs/state/sme-review.md:951-952 carries the old option B
+  (P2-6).
+- F2 fixed. exceptions.yaml:32-34 defines `input` as the program reading
+  an input the kit does not hold (SUPPAE and SUPPVS, through revsupp),
+  ADVS[3]'s comment (:290-294) names the macro and says "no line of the
+  programs the kit holds", and the report (L161-L163, L811-L817) says
+  the same. The calls resolve: ADAE L64-L71 (`ds=AE`, `supp=SUPPAE`),
+  ADVS L121-L128 (`ds=VS`, `supp=SUPPVS`). What the release holds rests
+  on the report's listing (L849-L899; a note below).
+- F4 fixed in the text (report L47-L49, L221-L224, L804-L806), but the
+  index ADAE[9] is wrong, and it is pass 1's (P2-1).
+- F6 fixed: the report's merge-tree prints
+  a06676825f92ce31b625d3fb6bad979ccae2c4ac on the checkout, as shown.
+- F7 fixed: fetch.py:309-310, its test (test_fetch_zips.py:201-203, 37
+  passed) and ADR-047.md:233-235 name the kit's pins.sources.
+- F8 fixed: ADR-047.md:239-242, the kit's README:42-47 and the report
+  L81 say the byte ranges are read in blocks of 256 KiB and only the
+  members are written; `git grep` finds no other text that says only the
+  members were read.
+- F12 fixed: ADR-047.md:173-175 and the README:35-38 say the mask does
+  not anonymize; the report's prose says "two masked keys" (L792-L793)
+  and the keys stand only in the quoted log block (L776).
+- F13a fixed: third_party/SOURCES.md:151 cites ADR-047, decision 4, which
+  says the range reader is ours (ADR-047.md:103-105).
+- F13b fixed: the report L294-L295 says "where the program's BASE is
+  set", which is what the count tests.
+
+### 2. The six records for phmpt-2
+
+All six are in standard/BACKLOG.yaml, `layer` code or docs, `status:
+waits`, `for: phmpt-2`; the backlog check finds 0 problems. Their
+citations resolve: the review's lines L251, L272, L316, L371, L384 and
+L417 are the headings of F2, F3, F5, F9, F10 and F13; reproduce.py:861 is
+`participant_problems`, :966 `sponsor_quote_problem`; fetch.py:227 is
+`UrlHttp`; test_reproduce_participants.py:177 is the planted date;
+p201.jsonl:12 is demo.age.groups; ADVS L121-L128 and ADAE L64-L71 are
+the calls of revsupp. Each says what its finding says
+(`ph.participant-checks` F3, `ph.gold-citations` F5,
+`ph.fetch-web-tests` F9, `ph.plant-dates` F10, `ph.quote-keywords` F13c,
+`ph.input-members` F2), with two additions proposed below (P2-2, P2-4).
+
+F3's statement that nothing leaks in this kit holds, and pass 2 checked
+all of it by script (P2-2 says what pass 1 had covered):
+
+- Every condition of the 51 entries with a value (`equals`, `in`,
+  `matches`) selects 10 subjects or more on the side that holds the
+  column, except ADAE[1]'s TRTEMFL equal to the empty text: its 2 events
+  of 2 subjects. That value is a form, not a value of the subjects, and
+  the entry pins the whole column.
+- The maps: AGEGR1 300 and 300 subjects, AVISITN 600; DCSREAS 9 and 1.
+  The value one subject holds is a controlled term with no key, date or
+  count (as pass 1 said).
+- Every pinned share spans 12 subjects or more. Exact counts for the
+  shares up to 1615 rows (pass 1's list). ADVS[1] has 9562 rows of 600
+  subjects and ADVS[6] 29287 rows of 600, counted. ADVS[7], [14], [15]
+  and [16] have at least 46, 91, 179 and 144 subjects: their rows (4193,
+  8288, 16395, 13241) divided by 92, the most VS records of one subject.
+  ADAE[1], ADAE[12], ADSL[12] and ADVS[24] pin whole columns, and
+  ADSL[0] has 490 subjects.
+- The identifier scan, run again with DM and the sponsor's ADSL read
+  from the fetch cache, covered build/gates/phmpt-1/ and its clone/,
+  build/reproduce/mrna-1273-p201-d57/, the report, this file, the state
+  and the 48 files changed since `cf80a27`. It found USUBJID, SUBJID,
+  SITEID and INVNAM 0 times in every file. No date of DM or ADSL appears
+  anywhere except in the two planted test lines (F10).
+
+### 3. F11: the filled report
+
+- The report's code blocks hold 40 commands. Of these, 24 only read files
+  (grep, sed, head, tail, git). I ran each again on the checkout, and
+  every one printed the output shown, line for line. The `python -c` on
+  gold/exceptions.yaml prints the two lines shown (51 entries; 19 pin
+  ours with 45 digests).
+- Not rerun, by rule: the 16 commands that run tests, a gate, `make`,
+  `specfirst reproduce`, the `python -c` of repo-1 and std-2c1, the
+  listing of the zips (it reads the web), and the two `cmp` with
+  `$KEPT`. For those two `cmp`, I compared report.json and report.txt
+  with the kept copies of ba7fa23's report: both are the same byte for
+  byte. The check "reproduce" in the kept log of ba7fa23 equals
+  report.txt (333 lines).
+- No `@@` marker is left in the report, the state, ADR-047 or the
+  README.
+- `$KEPT` is described in words only ("kept in a folder outside the
+  checkout", L641-L643); no path is given.
+- The gate log is the clean clone of `d5973e9`
+  (d5973e98667c51c87d337e845d4819b7dc112122): 10 checks PASS, 2845 unit
+  tests passed, 10 plants and `ours-stated` passed in 225.69s.
+- The section "Review, pass 1" (L825-L906) is accurate for each finding,
+  with three exceptions: P2-1 (the wrong index), P2-3 (the sentence on
+  gold/reference) and P2-5 (which commit holds the fixes).
+
+### 4. Findings of pass 2
+
+#### P2-1. ADAE[9] is ADAE[12]: an error of pass 1, copied into the report (not blocking)
+
+Evidence: the pinned `not_in_reference` entry of ADAE is entry 12,
+counted from 0 (exceptions.yaml:92-95, `[TRTP, ITTFL, TRTSDT, TRTEDT, AENDY,
+AOCCFL, AOCCSFL, AOCCPFL]`, with `ours`). Entry 9 is `[ASTAGE, ASTAGEN,
+MDOSREF, MRDSTDY, MRDENDY, D28FL]`, a `catalog_gap` of kind `not_built`,
+with no pin. Pass 1 wrote ADAE[9] in its answer 1 and in F4 (L140, L306,
+L312 above), and the report has it at L48, L223 and L805.
+Fix: ADAE[12] in those three lines of the report. This entry stands as
+the correction of pass 1's three lines.
+
+#### P2-2. `ph.participant-checks` says the review checked all by script; pass 1 checked part (not blocking)
+
+Evidence: the record says the review read "every condition, map and pin
+... against the kit's data by script". Pass 1 read every entry by eye
+and counted by script only the smallest pinned shares and the maps of
+DCSREAS and AGEGR1. Pass 2 counted the rest (section 2 above), so the
+statement holds now. The record does not name the one condition that
+selects fewer than ten subjects (ADAE[1], TRTEMFL the empty text, 2
+subjects, whose entry pins the column).
+Fix: "the review (passes 1 and 2) read ... by script", and one clause on
+ADAE[1]'s condition. phmpt-2 may make it.
+
+#### P2-3. The sentence on gold/reference says how pass 1 read it, and is half right (not blocking)
+
+Evidence: report L903-L906: "the reviewer of pass 1 read (the programs
+by hand, the ADaM by script)" the kit's gold/reference/. Pass 1 read the
+programs by script from the fetch cache by member path, never from
+gold/reference/. Only its identifier scan read the sponsor's ADSL there,
+by script (section "Method" above). CLAUDE.md rule 2 still says, word
+for word, "Never read a folder named reference/", so the next reviewer
+meets the same conflict.
+Fix: "the reviewer of pass 1 read the sponsor's ADSL there by script,
+and the programs from the fetch cache". The base session may ask the
+owner to word rule 2 as the base reads it (the employer's folder, not a
+kit's gold/reference/).
+
+#### P2-4. `ph.input-members`: the macro also reads a mapping spec (not blocking)
+
+Evidence: both calls of revsupp pass `mapspec=...mapping_spec.xlsx` from
+the sponsor's project folders as well as `supp=` (ADAE L69-L70, ADVS
+L126-L127). The PDF of the macro and SUPPAE and SUPPVS may not show what
+drops the 84 events and the 96 records, if the mapping spec decides it.
+Fix: add to the record "and the mapping spec it reads (`mapspec`), if
+the release holds it".
+
+#### P2-5. Which commit holds the fixes (not blocking)
+
+Evidence: the report L829-L830 says each finding of text "is fixed in
+this commit", but the report is committed in `71b7efa` and the fixes are
+in `d5973e9`. docs/state/phmpt.md:82-84 counts F11 among the fixes of
+`d5973e9`, while the blocks of F11 were filled in `71b7efa`.
+Fix: "in `d5973e9`" in the report; "F11 in `71b7efa`" in the state.
+
+#### P2-6. SME-90 in the SME list still has the old option B (not blocking; base session)
+
+Evidence: docs/state/sme-review.md:951-952 (the base session's file):
+"the treatment of the dose a record follows, missing before the first".
+The report (L835, L922-L925) and the state (L96-L97) say the base
+session corrects it.
+Fix: the base session copies option B from ADR-047.md:202-208.
+
+#### Note: the listing of the zips after the review
+
+The report L849-L899 shows a new read of the two zips' directories, by
+range, after a HEAD check of size and ETag. It printed only the names of
+P201 Day 57's members with "supp" in them. I could not run it again: it
+reads the web, which this review may not do. Its block is the same, line
+for line, as the kept output of that run. It names 21 members of P201
+Day 57 and none of BNT162-01 or of another trial. The names are of
+files, not of participants.
+
+### Verdict of pass 2
+
+SIGNED at `71b7efa`. No finding is blocking. Every finding of text in
+pass 1 is fixed, as proposed or by one of the options it gave (F4: the
+text names the comments the test does not hold). The fix of F1 matches the program lines
+(ADAE L171-L173; mad L196-L219). The six records for phmpt-2 say what
+the findings say, and their citations resolve. F3's statement that
+nothing leaks holds and is now checked in full. Every read-only command
+of the filled report prints what the report shows, and no marker is
+left. P2-1 (pass 1's wrong index, copied into the report), P2-3 and
+P2-5 are one-line text fixes that can go in before the merge to main.
+P2-2 and P2-4 can go into their records for phmpt-2. P2-6 is the base
+session's. The merge `b69b373` and its runs are for pass 2b.
