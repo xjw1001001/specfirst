@@ -23,7 +23,8 @@ into a folder outside every checkout (what a reader gets of a kit is the same).
     workflow     reader.yml hands the conditions and the repeats to the round
     read back, cap, unpriced, plants
                  the findings K11 to K14 of the review (ADR-038, "Amendment of
-                 read-3a", 2026-12-11): below
+                 read-3a", 2026-12-11), and K17 to K22 in read back, cap and
+                 unpriced (its second amendment): below
 
 Each check first shows that it fails on what it is for (rule R5).
 """
@@ -51,6 +52,7 @@ from specfirst.harness import (
     gate,
     ledger,
     oracle,
+    outputs,
     record,
     repeats,
     runs,
@@ -442,6 +444,23 @@ def workflow_check(root: Path, out: Out) -> bool:
 #                  answered never written over
 #     unpriced     a model with no price: the reason `unpriced`, not `no_end`; under a cap,
 #                  no next run
+#
+# and of the second amendment (K17 to K22), each check with its plants and an in-process
+# mutation of its fix (`mock.patch`) that it must catch:
+#
+#     read back    K21: a record whose statement holds U+2028, U+2029 and U+0085 is one
+#                  line and one record; a Write of bin/ in a transcript event that holds
+#                  them is seen (mutation: `str.splitlines` for `outputs.split_lines`).
+#                  K22: a key the task does not ask, a key twice: `key_problems`, the
+#                  reason `keys` (mutation: `outputs.key_problems` that finds none)
+#     cap          K17: a run of a model stopped at its time limit charged its budget, and
+#                  its transcript's cost when that is more; one with no `budget.usd` stops
+#                  a capped series (mutation: `runs._no_result` false). K18: a model priced
+#                  after its run lifts the stop and is charged its whole cost; the refusal
+#                  says that moving the run away takes it off the cap (mutation: a
+#                  `record.priced` that prices nothing)
+#     unpriced     K19: a run over its turns that used a model with no price is `no_end`
+#                  first (mutation: the order of `runs._budget_reasons` before the fix)
 #     plants       the fallback's bound in `api.preview`; a kept ledger of another version;
 #                  the asks of an API run in the round record
 #
@@ -449,6 +468,7 @@ def workflow_check(root: Path, out: Out) -> bool:
 # a model's reader (`adapter.Reader.stub` is false).
 
 UNPRICED = "claude-new-6"  # a model name the price list does not hold
+SEPARATORS = chr(0x2028) + chr(0x2029) + chr(0x85)  # line breaks of str.splitlines in JSON
 
 
 class _Stopped(Exception):
@@ -516,7 +536,75 @@ def read_back(root: Path, out: Out) -> bool:
                if runs.score_reasons(made["missing"].record)[:1] == [
                    ("not_read_back", "out/decisions.jsonl is missing")] else []),
     ]
-    return good and all(planted)
+    more = [_separators(root, out), _keys(root, out)]  # the second amendment
+    return good and all(planted) and all(more)
+
+
+def _separators(root: Path, out: Out) -> bool:
+    """K21 (ADR-038, second amendment): U+2028, U+2029 and U+0085 in a string of a run's
+    JSON lines files."""
+    records = json.loads(_plan(root, "stub-sep-plan").read_text(encoding="utf-8"))["records"]
+    records[0] = {**records[0], "statement": f"one{SEPARATORS}two"}
+    text = "".join(json.dumps(item, sort_keys=True, ensure_ascii=False) + "\n"
+                   for item in records)
+    made = runs.run(root, _kits(root)[0], "R", _scratch() / "tasks", _scratch() / "runs-sep",
+                    reader=adapter.stub_reader(), budget=record.kept_budget("R"),
+                    env={"SPECFIRST_STUB_PLAN": str(_plan(
+                        root, "stub-sep", write={"out/decisions.jsonl": text}))},
+                    name="R-separators")
+    held = made.record["outputs"]["decisions.jsonl"]
+    out(f"a statement with U+2028, U+2029 and U+0085: {len(records)} records written; lines "
+        f"{held['lines']}, records {held['records']}; "
+        + (runs.no_score(made.record) or "scored"))
+    good = (held["lines"] == held["records"] == len(records)
+            and runs.no_score(made.record) is None)
+    transcript = _scratch() / "sep-transcript.jsonl"
+    events = [{"type": "system", "subtype": "init"},
+              {"type": "assistant", "message": {"id": "m1", "content": [
+                  {"type": "tool_use", "name": "Write", "input": {
+                      "file_path": "bin/check", "content": f"echo ok{SEPARATORS}exit 0"}}]}},
+              {"type": "result", "subtype": "success", "result": "done", "num_turns": 2}]
+    transcript.write_text("".join(json.dumps(event, ensure_ascii=False) + "\n"
+                                  for event in events), encoding="utf-8")
+    seen = runs.tool_writes(transcript)
+    out(f"a Write of bin/check in a transcript event with U+2028: {seen}")
+    good = good and seen == ["transcript:2: Write bin/check"]
+    path = made.folder / runs.WORKSPACE / tasks.OUT / "decisions.jsonl"
+    with mock.patch.object(outputs, "split_lines", str.splitlines):
+        mutated = (runs._file_line(path), runs.tool_writes(transcript))
+    return _holds(out, "str.splitlines for outputs.split_lines", [
+        f"lines {mutated[0]['lines']}, records {mutated[0]['records']}, writes {mutated[1]}"]
+        if (mutated[0]["lines"], mutated[0]["records"], mutated[1]) != (
+            len(records), len(records), seen) else []) and good
+
+
+def _keys(root: Path, out: Out) -> bool:
+    """K22 (ADR-038, second amendment): a key the task does not ask, or a key twice, in a
+    CLI run's decisions."""
+    records = json.loads(_plan(root, "stub-keys-plan").read_text(encoding="utf-8"))["records"]
+
+    def run(name: str, given: list[dict]) -> runs.Run:
+        return runs.run(root, _kits(root)[0], "R", _scratch() / "tasks",
+                        _scratch() / "runs-keys", reader=adapter.stub_reader(),
+                        budget=record.kept_budget("R"), name=f"R-keys-{name}",
+                        env={"SPECFIRST_STUB_PLAN": str(_plan(root, f"stub-keys-{name}",
+                                                              records=given))})
+
+    good = True
+    for name, given in (("stray", [*records, {**records[0], "unit": "no-such-unit"}]),
+                        ("twice", [*records, records[0]])):
+        made = run(name, given)
+        reasons = runs.score_reasons(made.record)
+        out(f"a key {name}: key_problems {made.record['key_problems']}; "
+            + (runs.no_score(made.record) or "scored"))
+        good = good and len(made.record["key_problems"]) == 1 and reasons[:1] == [
+            ("keys", made.record["key_problems"][0])]
+    with mock.patch.object(outputs, "key_problems", lambda *given, **more: []):
+        lost = run("mutated", [*records, records[0]])
+    return _holds(out, "an outputs.key_problems that finds none", [
+        runs.no_score(lost.record) or "scored"]
+        if not any(code == "keys" for code, _ in runs.score_reasons(lost.record))
+        else []) and good
 
 
 # ---- K12: what the cap of run arm --cap sees -----------------------------------------------
@@ -567,7 +655,78 @@ def cap(root: Path, out: Out) -> bool:
         lambda: runs.probe(root, kit, work, probes, reader=adapter.stub_reader()))))
     good = good and json.loads((probes / f"probe-{task_id}" / runs.RUN_JSON).read_text(
         encoding="ascii")) == first
+    more = [_no_result_event(root, out), _priced_later(out)]  # the second amendment
+    return good and all(planted) and all(more)
+
+
+def _cli_record(folder: Path, **more: object) -> None:
+    """The record of a fresh CLI run of arm R with a budget of USD 1.5, changed by `more`."""
+    folder.mkdir(parents=True)
+    given = {"arm": "R", "reader": {"adapter": "claude-code"},
+             "provenance": record.provenance("fresh"),
+             "budget": {"turns": 30, "seconds": 5, "usd": 1.5},
+             "cost": {"usd": 0.0, "unpriced_models": []}, **more}
+    (folder / runs.RUN_JSON).write_text(json.dumps(given), encoding="ascii")
+
+
+def _no_result_event(root: Path, out: Out) -> bool:
+    """K17 (ADR-038, second amendment): a CLI run of a model with no result event."""
+    plan = _plan(root, "stub-stop", sleep=30)
+    made = runs.run(root, _kits(root)[0], "R", _scratch() / "tasks", _scratch() / "runs-stop",
+                    reader=_model_reader(), budget=record.Budget(30, 3, 1.5),
+                    env={"SPECFIRST_STUB_PLAN": str(plan)}, name="R-stopped")
+    out(f"a run of a model stopped at its time limit: end {made.record['end']['result']}, "
+        f"stopped {made.record['end']['stopped']}, cost.usd {made.record['cost']['usd']}; "
+        f"charged {runs.charged(made.folder)}")
+    good = (made.record["end"]["stopped"] and made.record["end"]["result"] is False
+            and runs.charged(made.folder) == 1.5)
+    runs_dir = _scratch() / "runs-no-result"
+    _cli_record(runs_dir / "R-long", end={"result": False, "stopped": True})
+    usage = {"input_tokens": 0, "output_tokens": 100_000, "cache_creation_input_tokens": 0,
+             "cache_read_input_tokens": 0}
+    events = [{"type": "assistant", "message": {"id": "m1", "model": record.MODEL,
+                                                "usage": usage}}] * 2  # one message
+    (runs_dir / "R-long" / adapter.TRANSCRIPT).write_text(
+        "".join(json.dumps(event) + "\n" for event in events), encoding="ascii")
+    long_usd = round(100_000 * record.PRICES[record.MODEL][1] / 1_000_000, 6)
+    out(f"its transcript: one message of 100000 output tokens, USD {long_usd}; charged "
+        f"{runs.charged(runs_dir / 'R-long')}")
+    good = good and runs.charged(runs_dir / "R-long") == long_usd > 1.5
+    _cli_record(runs_dir / "R-unbudgeted", end={"result": False}, budget={"turns": 30})
+    _, refused = runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])
+    planted = [_holds(out, "a run with no result event and no budget.usd, under a cap of "
+                      "USD 25", [refused] if refused and "no budget.usd" in refused else [])]
+    with mock.patch.object(runs, "_no_result", lambda made: False):
+        mutated = (runs.charged(made.folder), runs.charged(runs_dir / "R-long"),
+                   runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])[1])
+    planted.append(_holds(out, "a runs._no_result that is false", [
+        f"charged {mutated[0]} and {mutated[1]}, refused {mutated[2]}"]
+        if mutated != (1.5, long_usd, refused) else []))
     return good and all(planted)
+
+
+def _priced_later(out: Out) -> bool:
+    """K18 (ADR-038, second amendment): a model priced after its run."""
+    runs_dir = _scratch() / "runs-priced-later"
+    tokens = {UNPRICED: {"input": 0, "output": 100_000, "cache_write": 0, "cache_read": 0},
+              record.MODEL: {"input": 0, "output": 10_000, "cache_write": 0, "cache_read": 0}}
+    known = round(10_000 * record.PRICES[record.MODEL][1] / 1_000_000, 6)
+    whole = round(110_000 * record.PRICES[record.MODEL][1] / 1_000_000, 6)
+    _cli_record(runs_dir / "R-later", end={"result": True},
+                cost={"usd": known, "unpriced_models": [UNPRICED], "tokens_by_model": tokens})
+    _, refused = runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])
+    out(f"a run that used {UNPRICED}, USD {known} known: {refused}")
+    good = bool(refused) and "which takes its whole cost off the cap" in str(refused)
+    with mock.patch.dict(record.PRICES, {UNPRICED: record.PRICES[record.MODEL]}):
+        later = (runs.unpriced_runs(runs_dir), runs.charged(runs_dir / "R-later"),
+                 runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])[1])
+        out(f"its price added: unpriced {later[0]}, charged {later[1]} (USD {whole} in "
+            f"all), refused {later[2]}")
+        with mock.patch.object(record, "priced", lambda by_model: (0.0, [])):
+            mutated = runs.charged(runs_dir / "R-later")
+    good = good and later == ([], whole, None)
+    return _holds(out, "a record.priced that prices nothing", [
+        f"charged {mutated}, not USD {whole}"] if mutated != whole else []) and good
 
 
 # ---- K13: a model with no price ------------------------------------------------------------
@@ -592,8 +751,20 @@ def unpriced(root: Path, out: Out) -> bool:
              "provenance": record.provenance("fresh"),
              "cost": {"usd": 0.5, "unpriced_models": models}}), encoding="ascii")
     _, refused = runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])
-    return good and _holds(out, "a charged run with a model of no price, under a cap of USD "
+    good = good and _holds(out, "a charged run with a model of no price, under a cap of USD "
                            "25", [refused] if refused else [])
+    # K19 (ADR-038, second amendment): over its turns too, the run did not end within its
+    # budget: `no_end` first, as `over_budget` writes the price first.
+    over = {**made.record, "over_budget": [f"no price for {UNPRICED}",
+                                           "turns: 40 is over the budget of 30"]}
+    first = runs.score_reasons(over)[:1]
+    out(f"over its turns too: over_budget {over['over_budget']}; first reason {first}")
+    good = good and first == [("no_end", "turns: 40 is over the budget of 30")]
+    with mock.patch.object(runs, "_budget_reasons", lambda held, unpriced: [
+            ("unpriced" if problem == unpriced else "no_end", problem) for problem in held]):
+        mutated = runs.score_reasons(over)[:1]
+    return _holds(out, "the order of runs._budget_reasons before the fix", [
+        f"first reason {mutated}"] if mutated != first else []) and good
 
 
 # ---- K14: the plants ----------------------------------------------------------------------

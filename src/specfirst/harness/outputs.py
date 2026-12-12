@@ -40,6 +40,14 @@ MACHINE_FIELDS_V1 = (*MACHINE_FIELDS, "scoring", "separation")
 ANSWERS = "answers"  # the document a person's answer is cited from (ADR-024, 2c)
 
 
+def split_lines(text: str) -> list[str]:
+    """The lines of a file of JSON lines a run wrote (its outputs, the CLI's transcript):
+    split at "\\n" only, a trailing "\\r" dropped. Not `str.splitlines`, which also breaks
+    at U+2028, U+2029 and U+0085, characters JSON lets stand in a string (review of
+    read-3a, third pass, K21; ADR-038, second amendment)."""
+    return [line[:-1] if line.endswith("\r") else line for line in text.split("\n")]
+
+
 def _lines(path: Path, name: str, found: list[str]) -> list[tuple[int, dict]]:
     if not path.is_file():
         found.append(f"{name}: missing")
@@ -50,7 +58,7 @@ def _lines(path: Path, name: str, found: list[str]) -> list[tuple[int, dict]]:
         found.append(f"{name}: not UTF-8 ({error.reason})")
         return []
     records = []
-    for number, line in enumerate(text.splitlines(), start=1):
+    for number, line in enumerate(split_lines(text), start=1):
         if not line.strip():
             continue
         try:

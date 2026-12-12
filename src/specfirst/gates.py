@@ -1987,15 +1987,17 @@ GATES: dict[str, tuple[Check, ...]] = {
               _read3a("budget")),
         Check("workflow", "specfirst run workflow: the conditions and the repeats",
               _read3a("workflow_check")),
-        # The amendment of K11 to K14 (ADR-038, "Amendment of read-3a", 2026-12-11).
+        # The amendment of K11 to K14 (ADR-038, "Amendment of read-3a", 2026-12-11), and
+        # K17 to K22 in read back, cap and unpriced (its second amendment).
         Check("read back", "specfirst run arm --arm R: out/decisions.jsonl cut short or "
-              "missing, counted when the run is made: not_read_back, no score",
-              _read3a("read_back")),
+              "missing, counted when the run is made: not_read_back, no score; U+2028 in "
+              "a line; a key not asked or twice: keys", _read3a("read_back")),
         Check("cap", "run arm --cap: a run stopped before its record charged at its budget; "
               "one run under a cap at a time in a folder of runs; run probe over a probe "
-              "a model answered", _read3a("cap")),
-        Check("unpriced", "a model with no price: the reason unpriced; under a cap no next "
-              "run", _read3a("unpriced")),
+              "a model answered; a run with no result event charged the most it could "
+              "have cost; a model priced after its run", _read3a("cap")),
+        Check("unpriced", "a model with no price: the reason unpriced, after no_end; under a "
+              "cap no next run", _read3a("unpriced")),
         Check("plants", "api.preview with the fallback; a kept ledger of another version; "
               "the asks of an API run in the round record", _read3a("plants")),
         Check("scratch removed", "the kits, tasks, runs and caches of the gate",

@@ -48,6 +48,11 @@ first commit.
   read back, or that used a model with no price, has no score under a
   reason of its own; a run stopped before its record is charged at its
   budget, and the runs of a capped series are made one after another.
+  After its third pass (K17 to K22), a CLI run with no result event is
+  charged the most it could have cost, a price added later charges a
+  run's whole cost, a CLI run whose decisions name a key not asked or a
+  key twice has no score, and a run's JSON lines are split at line feeds
+  only.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).

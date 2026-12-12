@@ -14,12 +14,16 @@ each kit:
     counted     a run whose provenance is `fresh`, read from its folder (a kept run is
                 `replayed`: `runs.provenance`), that has a score (`runs.no_score`: not
                 failed, not the isolation probe, nothing sealed opened, no canary hit, a
-                clean task folder, every answer read back, an end within its budget, the
-                deny rules in force, no tool rewritten)
+                clean task folder, every answer read back, an end within its budget, a
+                price for every model it used, no key the task does not ask and no key
+                twice, the deny rules in force, no tool rewritten)
     left out    every other run, by reason: not fresh (replayed, stored, none, unknown),
                 failed:<kind>, probe, sealed, canary, task_folder, not_read_back, no_end,
-                command, tools, kit_missing, kit_differs, no_gold; a condition with no
-                counted run is named, and is no condition of the line
+                unpriced, keys, command, tools, kit_missing, kit_differs, no_gold; and
+                no_record, a folder that holds the mark of a run of a model and no record
+                (`runs.STARTED_JSON`: its harness stopped before the record; ADR-038,
+                second amendment), on a line of its own; a condition with no counted run
+                is named, and is no condition of the line
     per kit     for each dimension of the reading score (value, status, quote, span) in
                 total, by class and by unit, the right count of each counted run: its
                 mean, lowest and highest; the count it is scored on is the kit's
@@ -151,8 +155,33 @@ def run_folders(folders: Iterable[Path]) -> list[Path]:
     return sorted(found)
 
 
+def marked_folders(folders: Iterable[Path]) -> list[Path]:
+    """The folders under the folders given that hold the mark of a run of a model and no
+    record (`runs.STARTED_JSON`, no run.json): a run whose harness stopped before its
+    record (review of read-3a, third pass, K17)."""
+    found: set[Path] = set()
+    for folder in folders:
+        for pattern in (f"*/{runs.STARTED_JSON}", f"*/*/{runs.STARTED_JSON}"):
+            found.update(path.parent for path in folder.glob(pattern)
+                         if not (path.parent / runs.RUN_JSON).exists())
+    return sorted(found)
+
+
+def no_record(folder: Path) -> Draw:
+    """A folder with a mark and no record, left out as `no_record`. The mark names the
+    arm and the reader's adapter, not the line of the run, so it stands on a line of its
+    own. It is a run of a model (the mark is written for no other), so `fresh`."""
+    mark = json.loads((folder / runs.STARTED_JSON).read_text(encoding="utf-8"))
+    mark = mark if isinstance(mark, dict) else {}
+    made = {"run": folder.name, "arm": mark.get("arm"),
+            "reader": {"adapter": mark.get("adapter")}}
+    return draw(made, None, "no_record", record.provenance("fresh"))
+
+
 def collect(root: Path, folders: Iterable[Path], kits_dir: Path) -> list[Draw]:
-    """Every run under `folders`, scored on its kit in `kits_dir` when it is counted."""
+    """Every run under `folders`, scored on its kit in `kits_dir` when it is counted, and
+    every folder with a mark and no record (`no_record`)."""
+    folders = list(folders)
     kits: dict[str, Path] = {}
     for path in sorted(kits_dir.iterdir()):
         if (path / genkits.MANIFEST).is_file():
@@ -181,6 +210,7 @@ def collect(root: Path, folders: Iterable[Path], kits_dir: Path) -> list[Draw]:
                 else:
                     reading = runs.reading_of(folder, made, kit, machine)
         found.append(draw(made, reading, left_out, given))
+    found += [no_record(folder) for folder in marked_folders(folders)]
     return found
 
 
