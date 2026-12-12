@@ -221,15 +221,18 @@ def transcript_tokens(lines: Iterable[str]) -> dict[str, dict[str, int]]:
     """Tokens by model and kind from the assistant events of a CLI's transcript (its
     lines, `outputs.split_lines`), each message once by its id: the events of one message
     carry its usage each, so a message takes the largest count of each kind its events
-    give. A message with no id counts once for each event; one with no model is the
-    model asked for (review of read-3a, third pass, K17)."""
+    give. A message with no id counts once for each event; one with no model counts as
+    `MODEL` (review of read-3a, third pass, K17). A line that is not JSON, or decodes to
+    something other than an object, is not an event (fourth pass, K24)."""
     by_id: dict[str, tuple[str, dict[str, int]]] = {}
     for number, line in enumerate(lines, start=1):
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
             continue
-        message = event.get("message") if isinstance(event, dict) else None
+        if not isinstance(event, dict):
+            continue
+        message = event.get("message")
         if not (event.get("type") == "assistant" and isinstance(message, dict)
                 and isinstance(message.get("usage"), dict)):
             continue

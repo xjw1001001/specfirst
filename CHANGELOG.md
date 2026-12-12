@@ -52,7 +52,8 @@ first commit.
   charged the most it could have cost, a price added later charges a
   run's whole cost, a CLI run whose decisions name a key not asked or a
   key twice has no score, and a run's JSON lines are split at line feeds
-  only; the canary scan decodes a JSON file whole as well as line by line.
+  only; the canary scan decodes a JSON file whole as well as line by line,
+  and (fourth pass, K23) still finds every hit it found before.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).

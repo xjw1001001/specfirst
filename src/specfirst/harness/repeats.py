@@ -170,8 +170,13 @@ def marked_folders(folders: Iterable[Path]) -> list[Path]:
 def no_record(folder: Path) -> Draw:
     """A folder with a mark and no record, left out as `no_record`. The mark names the
     arm and the reader's adapter, not the line of the run, so it stands on a line of its
-    own. It is a run of a model (the mark is written for no other), so `fresh`."""
-    mark = json.loads((folder / runs.STARTED_JSON).read_text(encoding="utf-8"))
+    own. It is a run of a model (the mark is written for no other), so `fresh`. A mark cut
+    short (its harness stopped while writing it) names nothing; the folder is listed all
+    the same (review of read-3a, fourth pass, K24)."""
+    try:
+        mark = json.loads((folder / runs.STARTED_JSON).read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+        mark = {}
     mark = mark if isinstance(mark, dict) else {}
     made = {"run": folder.name, "arm": mark.get("arm"),
             "reader": {"adapter": mark.get("adapter")}}

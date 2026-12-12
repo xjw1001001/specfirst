@@ -88,7 +88,10 @@ run with one fails; `run repeats` lists a folder with started.json and
 no run.json as left out (`no_record`). The round record does not know
 these two reasons yet: until the rounds track takes them, no round
 record is written from a run made after this (ADR-038, second
-amendment).
+amendment). That is a rule for whoever runs `round record`, and no code
+holds it yet: on main, `round record` files a CLI run whose only
+problem is a key as `invalid_output`, and passes over a folder with
+started.json and no run.json inside a folder of runs.
 
 ## Before the first live round: the owner's steps
 

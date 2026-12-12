@@ -1112,7 +1112,7 @@ def _cost_now(folder: Path, made: dict) -> tuple[float, list[str], bool]:
     if listed and not lacking:
         by_model = given.get("tokens_by_model")
         if isinstance(by_model, dict) and not record.priced(by_model)[1]:
-            usd = max(usd, record.priced(by_model)[0])
+            usd = _repriced(usd, by_model)
         else:
             lacking = listed
     no_budget = False
@@ -1127,6 +1127,13 @@ def _cost_now(folder: Path, made: dict) -> tuple[float, list[str], bool]:
         no_budget = not isinstance(limit, (int, float)) or isinstance(limit, bool)
         usd = max(usd, spent, 0.0 if no_budget else float(limit))
     return round(usd, 6), lacking, no_budget
+
+
+def _repriced(usd: float, by_model: dict) -> float:
+    """K18: a record's tokens by model priced at the checkout's PRICES, never less than
+    the `cost.usd` it holds (ADR-038, second amendment, item 2; review of read-3a, fourth
+    pass, K25): the CLI's own figure may count what its tokens by model do not."""
+    return max(usd, record.priced(by_model)[0])
 
 
 def _started(folder: Path) -> float | None:

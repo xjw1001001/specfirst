@@ -454,7 +454,12 @@ def workflow_check(root: Path, out: Out) -> bool:
 #                  Item 4: a canary holding a quote, in a transcript event and an output
 #                  line that hold them, and in a JSON file over several lines, is found;
 #                  a file that is not JSON still gives its hit from the raw text
-#                  (mutations: `str.splitlines`; no whole-file decode; no raw text)
+#                  (mutations: `str.splitlines`; no whole-file decode; no raw text).
+#                  The fourth pass, K23: what the scan found before item 4 it still
+#                  finds: records on lines split at U+2028, the raw JSON of a transcript
+#                  event, a file nested too deep to decode (mutations: a transcript line
+#                  without its raw text; lines split at line feeds only; a decoder that
+#                  lets RecursionError through)
 #                  K22: a key the task does not ask, a key twice: `key_problems`, the
 #                  reason `keys` (mutation: `outputs.key_problems` that finds none)
 #     cap          K17: a run of a model stopped at its time limit charged its budget, and
@@ -462,7 +467,8 @@ def workflow_check(root: Path, out: Out) -> bool:
 #                  a capped series (mutation: `runs._no_result` false). K18: a model priced
 #                  after its run lifts the stop and is charged its whole cost; the refusal
 #                  says that moving the run away takes it off the cap (mutation: a
-#                  `record.priced` that prices nothing)
+#                  `record.priced` that prices nothing); never less than its `cost.usd`
+#                  (the fourth pass, K25; mutation: `runs._repriced` with no floor)
 #     unpriced     K19: a run over its turns that used a model with no price is `no_end`
 #                  first (mutation: the order of `runs._budget_reasons` before the fix)
 #     plants       the fallback's bound in `api.preview`; a kept ledger of another version;
@@ -584,9 +590,12 @@ def _separators(root: Path, out: Out) -> bool:
 
 def _canary_scan(out: Out) -> bool:
     """Item 4 of the second amendment: the canary scan of a transcript and of a
-    workspace."""
+    workspace; and what the scan found before item 4, which it still finds (review of
+    read-3a, fourth pass, K23)."""
     quoted = 'pop.safety.rule "randomized and dosed" (adsl) for every arm'
-    found = canary.Canaries([canary.Canary(quoted, "gold/decisions.jsonl:1")])
+    gold = {"id": "pop.safety.rule", "value": "randomized and dosed"}
+    found = canary.Canaries([canary.Canary(quoted, "gold/decisions.jsonl:1"),
+                             canary.Canary(json.dumps(gold), "gold/decisions.jsonl:2")])
     said = f"I read: {quoted}"
     folder = _scratch() / "scan"
     (folder / "out").mkdir(parents=True)
@@ -597,21 +606,49 @@ def _canary_scan(out: Out) -> bool:
     (folder / "notes.json").write_text(json.dumps({"statement": said}, indent=1) + "\n",
                                        encoding="utf-8")
     (folder / "plain.json").write_text(f"{{ not JSON: {quoted}\n", encoding="utf-8")
+    (folder / "split.jsonl").write_text(json.dumps({"statement": "a first record"})
+                                        + chr(0x2028) + json.dumps({"statement": said})
+                                        + "\n", encoding="utf-8")
+    depth = 100_000
+    (folder / "deep.json").write_text("[\n" * depth + quoted + "\n" + "]\n" * depth,
+                                      encoding="utf-8")
     transcript = folder / adapter.TRANSCRIPT
     transcript.write_text(json.dumps({"type": "system", "subtype": "init"}) + "\n" + json.dumps(
         {"type": "assistant", "message": {"content": [{"type": "text",
                                                        "text": said + SEPARATORS}]}},
         ensure_ascii=False) + "\n", encoding="utf-8")
-    names = ("out/decisions.jsonl", "notes.json", "plain.json")
+    raw = folder / "raw-transcript.jsonl"
+    raw.write_text(json.dumps({"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "t1", "name": "Note",
+         "input": {"record": gold, "note": "one" + SEPARATORS + "two"}}]}},
+        ensure_ascii=False) + "\n", encoding="utf-8")
+    names = ("out/decisions.jsonl", "notes.json", "plain.json", "split.jsonl", "deep.json")
+    labels = ("the transcript event with U+2028", "the raw JSON of a transcript event",
+              *names)
 
-    def scanned() -> tuple[int, ...]:
-        return (len(canary.scan_transcript(found, transcript)),
-                *(len(canary.scan_files(found, folder, [name])) for name in names))
+    def count(scan: Callable[[], list]) -> int | str:
+        try:
+            return len(scan())
+        except RecursionError:
+            return "RecursionError"
+
+    def scanned() -> tuple[int | str, ...]:
+        return (count(lambda: canary.scan_transcript(found, transcript)),
+                count(lambda: canary.scan_transcript(found, raw)),
+                *(count(lambda name=name: canary.scan_files(found, folder, [name]))
+                  for name in names))
 
     hits = scanned()
-    out(f"a canary holding a quote: hits in the transcript event with U+2028 {hits[0]}, "
-        + ", ".join(f"in {name} {count}" for name, count in zip(names, hits[1:], strict=True)))
-    real = canary.strings_of
+    out("a canary holding a quote: hits in " + ", ".join(
+        f"{label} {number}" for label, number in zip(labels, hits, strict=True)))
+    real, real_event = canary.strings_of, canary.event_strings
+
+    def decoded_shallow(text: str) -> list[str]:
+        try:
+            return list(canary.json_strings(json.loads(text)))
+        except json.JSONDecodeError:
+            return []
+
     mutated = {}
     for name, patch in (
             ("str.splitlines for outputs.split_lines",
@@ -619,12 +656,18 @@ def _canary_scan(out: Out) -> bool:
             ("a scan that decodes no JSON file whole",
              mock.patch.object(canary, "_whole", lambda text: [])),
             ("a scan that leaves out the raw text",
-             mock.patch.object(canary, "strings_of", lambda text: real(text)[1:]))):
+             mock.patch.object(canary, "strings_of", lambda text: real(text)[1:])),
+            ("a scan of a transcript line that leaves out its raw text",
+             mock.patch.object(canary, "event_strings", lambda line: real_event(line)[1:])),
+            ("a scan that splits lines at line feeds only",
+             mock.patch.object(canary, "_pieces", outputs.split_lines)),
+            ("a decoder that lets RecursionError through",
+             mock.patch.object(canary, "_decoded", decoded_shallow))):
         with patch:
             mutated[name] = scanned()
     planted = [_holds(out, name, [f"hits {list(counts)}"] if counts != hits else [])
                for name, counts in mutated.items()]
-    return hits == (1, 1, 1, 1) and all(planted)
+    return hits == (1, 1, 1, 1, 1, 1, 1) and all(planted)
 
 
 def _keys(root: Path, out: Out) -> bool:
@@ -773,9 +816,21 @@ def _priced_later(out: Out) -> bool:
             f"all), refused {later[2]}")
         with mock.patch.object(record, "priced", lambda by_model: (0.0, [])):
             mutated = runs.charged(runs_dir / "R-later")
-    good = good and later == ([], whole, None)
+        # K25 (review of read-3a, fourth pass): never less than the record's cost.usd.
+        few = {UNPRICED: {"input": 0, "output": 1_000, "cache_write": 0, "cache_read": 0}}
+        _cli_record(runs_dir / "R-more", end={"result": True},
+                    cost={"usd": 3.0, "unpriced_models": [UNPRICED], "tokens_by_model": few})
+        more = runs.charged(runs_dir / "R-more")
+        out(f"a run of cost.usd 3.0 whose tokens by model now price at USD "
+            f"{record.priced(few)[0]}: charged {more}")
+        with mock.patch.object(runs, "_repriced", lambda usd, by_model: record.priced(
+                by_model)[0]):
+            floorless = runs.charged(runs_dir / "R-more")
+    good = good and later == ([], whole, None) and more == 3.0
     return _holds(out, "a record.priced that prices nothing", [
-        f"charged {mutated}, not USD {whole}"] if mutated != whole else []) and good
+        f"charged {mutated}, not USD {whole}"] if mutated != whole else []) and _holds(
+        out, "a runs._repriced with no floor at cost.usd", [
+            f"charged {floorless}, not USD 3.0"] if floorless != 3.0 else []) and good
 
 
 # ---- K13: a model with no price ------------------------------------------------------------

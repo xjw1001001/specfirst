@@ -1991,11 +1991,14 @@ GATES: dict[str, tuple[Check, ...]] = {
         # K17 to K22 in read back, cap and unpriced (its second amendment).
         Check("read back", "specfirst run arm --arm R: out/decisions.jsonl cut short or "
               "missing, counted when the run is made: not_read_back, no score; U+2028 in "
-              "a line; a key not asked or twice: keys", _read3a("read_back")),
+              "a line; a canary holding a quote, in a line with U+2028 or a JSON file "
+              "over several lines, and every hit the scan found before; a key not asked "
+              "or twice: keys", _read3a("read_back")),
         Check("cap", "run arm --cap: a run stopped before its record charged at its budget; "
               "one run under a cap at a time in a folder of runs; run probe over a probe "
               "a model answered; a run with no result event charged the most it could "
-              "have cost; a model priced after its run", _read3a("cap")),
+              "have cost; a model priced after its run, never charged less than its "
+              "cost.usd", _read3a("cap")),
         Check("unpriced", "a model with no price: the reason unpriced, after no_end; under a "
               "cap no next run", _read3a("unpriced")),
         Check("plants", "api.preview with the fallback; a kept ledger of another version; "
