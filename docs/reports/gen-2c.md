@@ -727,8 +727,8 @@ kit   before the redraw (fc12005 + the fixes)       with it (a3105d6)
 ```
 
 Three causes are left, none in the generator's files. They went to base
-on 2026-12-12 with a recommendation each (below); gen-2c waits for the
-answer.
+on 2026-12-12 with a recommendation each (below); base's answers are in
+the next section.
 
 1. No method for a count of records (kits 3, 6, 9, 10). The house
    open-default@3 binds `Mth_EventCount` ("Method registry:
@@ -775,9 +775,405 @@ ITTFL n=64 q1: double 21.549999999999997 -> 21.5; exact 431/20 = 21.55 -> 21.6
    takes a double to 12 significant digits before it rounds, with a
    statement and vectors (Python only; the engines' values do not change).
 
-All three change the method registry: `registry_sha256` of every kit,
-and (3) the rounding rule that read-2a's kept dry run is bound to. One
-remake of the dry run would serve them and gen-3b's GENERATOR bump.
+(1) changes the method registry, and with it `registry_sha256` of every
+kit; (3), as recommended, would have changed the rounding rule that
+read-2a's kept dry run is bound to. Base's answers follow: (3) was
+dropped, and neither of the others reaches the dry run's binding.
+
+## The approvals of 2026-12-12: what stopped the m1 kits
+
+Base, for the owner, answered the three causes above on 2026-12-12:
+
+- (1) count.records: approved.
+- (2) the engines' refusal under the bound of Fisher's test, of a variant
+  P4 builds: approved, on the condition that a refusal never separates,
+  that separation comes from computed outputs only, and that ADR-023
+  decision 5 applies when none separates.
+- (3) the rounding at a half: dropped. SME-26's answer A stands (below).
+
+In place of (3), base approved a rule of P2 at an exact half, with
+conditions (below). Each part lands in its own commits, plants first.
+The amendment of ADR-048 ("What stopped the m1 kits of gen-2c",
+`98dbab2`) holds the three parts.
+
+### (1) count.records (a9e858f plants, ac6da2a the entry)
+
+The entry `count.records` (descriptive, operation `n`, ARS name "Count of
+records", four statements: the records of the cell whose analysis
+variable is not missing; the empty text is missing; an empty cell gives 0;
+two records with one value count twice), in Python
+(`methods.count_records`, `ard`) and R (`m_count_records`, `engine.R`,
+`vectors.R`), with six vectors whose expected values
+`tests/methods/oracle.py` computes, and a recomputation template
+(`pywrite.PyWriter.count_records`). tests/unit/test_count_records.py holds
+the binding by rule B2, both engines on a toy event with two records of
+one subject in a cell (R11: the same rows) and the recomputation script.
+test_ars and test_registry used `count.records` as the name of a missing
+method; they now use `count.nothing`. Before the implementation (the YAML
+entry written, nothing else):
+
+```text
+$ pytest -q tests/unit/test_count_records.py (before the implementation)
+specfirst.machine.rengine.REngineError: the R engine exited 1: Error: operation M_EV_n: no method count.records
+specfirst.recompute.reading.NotCovered: method M_Rec names 'count.records', not in the registry
+FAILED tests/unit/test_count_records.py::test_the_python_engine_counts_every_record_of_a_cell
+FAILED tests/unit/test_count_records.py::test_the_r_engine_gives_the_same_rows
+FAILED tests/unit/test_count_records.py::test_the_recomputation_script_counts_records
+3 failed, 1 passed in 4.21s
+$ pytest -q tests/methods/test_methods.py -k 'python-vectors or exact-arithmetic' (before)
+tests/methods/test_methods.py:94: AssertionError: no Python implementation of count.records
+1 failed, 1 passed, 6 deselected in 6.85s
+```
+
+After it, on the tree of ac6da2a:
+
+```text
+$ specfirst methods
+methods: 20 entries
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ ruff check src/specfirst/machine src/specfirst/recompute tests/unit/test_count_records.py tests/methods
+All checks passed!
+$ pytest -q tests/unit/test_count_records.py
+4 passed in 5.62s
+$ pytest -q tests/methods/test_methods.py -k 'python-vectors or r-vectors or exact-arithmetic or every_operation'
+4 passed, 4 deselected in 15.44s
+$ pytest -q tests/unit/test_registry.py tests/unit/test_recompute.py tests/unit/test_ard.py tests/unit/test_rengine.py tests/unit/test_method_functions.py tests/unit/test_ars.py
+131 passed in 28.00s
+```
+
+The plants (R5), in a copy of the tree in /root/gen-rest/cr, each as a
+pytest plugin or an edit of the copy; every one fails:
+
+```text
+plant: the entry removed (count.records.yaml deleted)
+  test_the_registry_binds_count_of_records_by_its_description: RegistryError: no method 'count.records' in the registry; 1 failed
+plant_distinct: methods.count_records = methods.count_subjects (Python counts distinct values)
+  test_the_python_engine_counts_every_record_of_a_cell: 1 failed
+  python-vectors: count.records, every record is counted: n: 3, expected 4
+    count.records, a missing value and the empty text are not counted: n: 1, expected 2
+    count.records, case and blanks do not matter: n: 3, expected 4
+    count.records, numbers as values: n: 2, expected 3
+plant R: m_count_records <- length(unique(present(values)))
+  test_the_r_engine_gives_the_same_rows: 1 failed
+  r-vectors: the same four cases differ
+plant_redistinct: the template counts distinct values (PyWriter.count)
+  test_the_recomputation_script_counts_records: 1 failed
+plant_reempty: the template counts a record with the empty text
+  test_the_recomputation_script_counts_records: 1 failed
+```
+
+What it reaches: registry.json, and with it `registry_sha256` in every
+generated kit.yaml and the registry.json of every reader task folder.
+read-2a's kept dry run is bound only to the entries its slice reaches
+(count.subjects, display.pattern, display.round.half_even,
+percent.subjects; its binding.json); an added entry is not among them.
+Which records a count of events counts is a domain point, per
+recommendation, pending SME review: SME-120 (below, "SME-120").
+
+### (2) A variant the engines do not compute (7fae3e8 plants, 5487a6a the rule)
+
+The rule is in `verify.mutate_outputs` (ADR-048, decision 7 as amended).
+When the engines refuse a variant's build under test.fisher.exact,
+statement 6, the error text starts with
+`verify.NOT_COMPUTED_BOUND` ("test.fisher.exact: more than 10000000
+tables"). The variant is then not computed, with the reason
+`test.fisher.exact`:
+
+- It never separates. Its pairs are neither separated nor unfit.
+- The decision is separated when it has at least one gold pair with a
+  computed variant, and every such pair is separated.
+- A decision that an output claims, with no computed variant that
+  separates it, is unfit, once (ADR-023, decision 5). An unclaimed
+  decision with no computed variant is unseparated, not unfit.
+- A refusal of the kit's own vector (the gold, index 0) is a defect:
+  decision 5's redraw should have passed that design over.
+- Any other MethodError still raises.
+
+The summary of P4 in kit.yaml gives `pairs_not_computed`,
+`not_computed` (by reason) and `decisions_not_computed`. The say-line of
+P4 adds "N pairs not computed", and gate2c's line adds "N not computed".
+The plants are six tests in tests/unit/test_gen_mutate_outputs.py. They
+take kit 2's table by organ class and term, and a third variant whose
+build the test makes refuse as the engines do:
+
+```text
+$ pytest -q tests/unit/test_gen_mutate_outputs.py (before the implementation)
+E   specfirst.machine.methods.MethodError: test.fisher.exact: more than 10000000 tables to sum; the method does not approximate
+E   AttributeError: module 'specfirst.gen.verify' has no attribute 'not_computed_by'
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_variant_the_engines_refuse_never_separates_and_a_claimed_decision_is_unfit
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_unclaimed_decision_with_no_computed_variant_is_unseparated_and_not_unfit
+FAILED tests/unit/test_gen_mutate_outputs.py::test_separation_is_decided_from_the_computed_variants_only
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_computed_variant_that_does_not_separate_is_unfit_once
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_refusal_of_the_kits_own_vector_is_a_defect
+FAILED tests/unit/test_gen_mutate_outputs.py::test_another_error_of_a_method_is_not_a_variant_not_computed
+6 failed, 7 passed in 4.44s
+$ ruff check src/specfirst/gen/verify.py src/specfirst/gen/kits.py src/specfirst/gen/gate2c.py tests/unit/test_gen_mutate_outputs.py
+All checks passed!
+$ pytest -q tests/unit/test_gen_mutate_outputs.py
+13 passed in 4.47s
+```
+
+Five mutations of the rule, each in a copy of the tree, each fail a
+test:
+
+```text
+plant: a pair not computed separates when its views differ
+  FAILED tests/unit/test_gen_mutate_outputs.py::test_a_variant_the_engines_refuse_never_separates_and_a_claimed_decision_is_unfit
+  FAILED tests/unit/test_gen_mutate_outputs.py::test_separation_is_decided_from_the_computed_variants_only
+  2 failed, 11 passed in 0.59s
+plant: no unfit for a claimed decision no computed value separates
+  FAILED tests/unit/test_gen_mutate_outputs.py::test_a_variant_the_engines_refuse_never_separates_and_a_claimed_decision_is_unfit
+  1 failed, 12 passed in 0.61s
+plant: separation from every gold pair, computed or not
+  FAILED tests/unit/test_gen_mutate_outputs.py::test_separation_is_decided_from_the_computed_variants_only
+  1 failed, 12 passed in 0.68s
+plant: the kit's own vector not computed like any other
+  FAILED tests/unit/test_gen_mutate_outputs.py::test_a_refusal_of_the_kits_own_vector_is_a_defect
+  1 failed, 12 passed in 0.64s
+plant: every error of a method taken for the bound of Fisher
+  FAILED tests/unit/test_gen_mutate_outputs.py::test_another_error_of_a_method_is_not_a_variant_not_computed
+  1 failed, 12 passed in 0.63s
+```
+
+The related suites, on the tree of 5487a6a:
+
+```text
+$ pytest -q tests/unit/test_gen_gate2c.py tests/unit/test_gen_gold.py tests/unit/test_gen_mutate_outputs.py tests/unit/test_gen_plant_demog.py tests/unit/test_gen_plant_vitals.py tests/unit/test_gen_probes.py tests/unit/test_gen_reference_demog.py tests/unit/test_gen_reference_socpt.py tests/unit/test_gen_reference_vitals.py tests/unit/test_gen_scopes.py tests/unit/test_gen_shells.py
+276 passed in 608.85s (0:10:08)
+```
+
+### (3) dropped: the registry's rounding stays (SME-26, answer A)
+
+The change of (3) was built in the working tree and never committed:
+`_rounded` took a double to 12 significant digits before it rounded,
+with a statement and vectors for each display rounding. Its vectors
+passed and its four plants failed. The change was SME-26's option B,
+which the owner turned down on 2026-11-23 (answer A: round the value as
+computed, and record the four cells as `rule_choice` with the proof
+`half_in_floating_error`). Under it, four medians of the change of
+temperature in cdiscpilot01 would have moved:
+
+```text
+AVAL 36.94 - BASE 36.89 = 0.04999999999999716
+XX.X old ' 0.0' new ' 0.1'
+```
+
+So the work stopped and went to base with a recommendation. Base, for
+the owner, dropped (3): an owner's answer is not reversed. The working
+tree was restored to HEAD (methods.py, the two display.round entries and
+their vectors, test_grid, registry.json, env/engines.json). The queued
+compare of two builds of cdiscpilot01 was cancelled before it got a
+slot:
+
+```text
+$ python -m specfirst.resources cancel gen-rnd
+SIGTERM sent to pid 1291550: gen-rnd, waiting for a slot
+```
+
+So no value of a real kit moves, test_grid is unchanged, and the
+registry's rounding rule, which read-2a's kept dry run is bound to, does
+not change.
+
+### P2 at an exact half (6cd429a plants, 2fb295f the rule)
+
+Base's rule, for the owner, with four conditions:
+
+1. "On a half" is decided in exact arithmetic, never from the double.
+2. P2 accepts only the neighbour the engines printed, and only if it is
+   one of the two neighbours of that exact half.
+3. Each such cell is counted per kit and in the report, under
+   grid.half_problem's proof name.
+4. Plants: kit 5's mean and kit 8's Q1 are accepted; a cell whose exact
+   value is not a half, printed as the wrong neighbour, is refused; a
+   value off by a whole unit at a half is refused.
+
+The hand calculation of a generated kit is exact already: its
+statistics are fractions from the exact inputs (`specfirst.gen.exact`,
+`reference_demog`). The code:
+
+- `reference_demog.on_half(value, decimals)` says whether the fraction
+  times 10 to the decimals has the denominator 2. It is never applied to
+  a double.
+- Within `reference_demog.other_side_of_halves()`, `shown` gives a value
+  on a half its other neighbour: -31/80 is shown "- 0.387" for "- 0.388",
+  and 431/20 is shown "21.5" for "21.6". The tie of a square root (a
+  standard deviation) is flipped too. Every other value is shown as
+  before.
+- When P2 finds cells that differ (`verify.p2_output`), it renders the
+  hand calculation again within that context and passes each such cell
+  to `verify.across_a_half`. A cell is accepted only when each of its
+  numbers equals that of the hand calculation or that of the other side,
+  and at least one equals the other side's; anything else is still a P2
+  defect.
+- The cells so accepted are counted under the name
+  `verify.HALF_PROOF`, `half_in_floating_error`, the proof
+  `grid.half_problem` checks on the pilot's four medians:
+  - in kit.yaml per output of each dataset:
+    `properties.<visible|twin>.outputs.<family>.half_in_floating_error`,
+    with `cells_equal_to_the_reference` less by as many;
+  - over the variants of P4: `properties.twin.p4_half_in_floating_error`.
+- The check of a written kit holds both counts against the manifest.
+- The say-line of P2 adds "(N at an exact half)".
+
+The plants are tests/unit/test_gen_p2_halves.py (11 tests):
+
+```text
+$ ruff check tests/unit/test_gen_p2_halves.py
+All checks passed!
+$ pytest -q tests/unit/test_gen_p2_halves.py (before the implementation)
+E   AttributeError: module 'specfirst.gen.reference_demog' has no attribute 'other_side_of_halves'
+E   TypeError: p2_output() got an unexpected keyword argument 'halves'
+FAILED tests/unit/test_gen_p2_halves.py::test_on_a_half_is_decided_on_the_fraction
+FAILED tests/unit/test_gen_p2_halves.py::test_the_other_side_of_a_half_is_its_other_neighbour_and_nothing_else_changes
+FAILED tests/unit/test_gen_p2_halves.py::test_kit_5s_mean_and_kit_8s_first_quartile_are_accepted
+FAILED tests/unit/test_gen_p2_halves.py::test_the_farther_neighbour_of_a_value_that_is_not_a_half_is_refused
+FAILED tests/unit/test_gen_p2_halves.py::test_a_value_a_whole_unit_off_at_a_half_or_otherwise_changed_is_refused[- 0.386]
+FAILED tests/unit/test_gen_p2_halves.py::test_a_value_a_whole_unit_off_at_a_half_or_otherwise_changed_is_refused[- 0.389]
+FAILED tests/unit/test_gen_p2_halves.py::test_a_value_a_whole_unit_off_at_a_half_or_otherwise_changed_is_refused[- 0.3875]
+FAILED tests/unit/test_gen_p2_halves.py::test_a_value_a_whole_unit_off_at_a_half_or_otherwise_changed_is_refused[0.387]
+FAILED tests/unit/test_gen_p2_halves.py::test_a_half_across_and_another_number_wrong_in_one_cell_is_refused
+FAILED tests/unit/test_gen_p2_halves.py::test_p2_of_an_output_renders_the_other_side_and_counts_the_cell
+10 failed, 1 passed in 2.98s
+$ ruff check src/specfirst/gen/verify.py src/specfirst/gen/kits.py src/specfirst/gen/reference_demog.py tests/unit/test_gen_p2_halves.py
+All checks passed!
+$ pytest -q tests/unit/test_gen_p2_halves.py tests/unit/test_gen_mutate_outputs.py
+24 passed in 5.83s
+```
+
+The one test that passed before is that the engines print -0.387 and
+21.5 for kit 5's and kit 8's doubles: the premise of the rule.
+
+Five mutations of the rule, each fail a test:
+
+```text
+plant: P2 compares with the hand calculation alone (no other side)
+  FAILED tests/unit/test_gen_p2_halves.py::test_p2_of_an_output_renders_the_other_side_and_counts_the_cell
+  1 failed, 10 passed in 0.46s
+plant: any changed number of the same shape is taken for a half
+  FAILED tests/unit/test_gen_p2_halves.py::test_the_farther_neighbour_of_a_value_that_is_not_a_half_is_refused
+  FAILED tests/unit/test_gen_p2_halves.py::test_a_value_a_whole_unit_off_at_a_half_or_otherwise_changed_is_refused[- 0.386]
+  FAILED tests/unit/test_gen_p2_halves.py::test_a_value_a_whole_unit_off_at_a_half_or_otherwise_changed_is_refused[- 0.389]
+  FAILED tests/unit/test_gen_p2_halves.py::test_a_value_a_whole_unit_off_at_a_half_or_otherwise_changed_is_refused[- 0.3875]
+  FAILED tests/unit/test_gen_p2_halves.py::test_a_value_a_whole_unit_off_at_a_half_or_otherwise_changed_is_refused[0.387]
+  FAILED tests/unit/test_gen_p2_halves.py::test_a_half_across_and_another_number_wrong_in_one_cell_is_refused
+  FAILED tests/unit/test_gen_p2_halves.py::test_p2_of_an_output_renders_the_other_side_and_counts_the_cell
+  7 failed, 4 passed in 0.44s
+plant: an accepted cell is not counted
+  FAILED tests/unit/test_gen_p2_halves.py::test_kit_5s_mean_and_kit_8s_first_quartile_are_accepted
+  FAILED tests/unit/test_gen_p2_halves.py::test_p2_of_an_output_renders_the_other_side_and_counts_the_cell
+  2 failed, 9 passed in 0.44s
+plant: the tie of a square root is not taken across
+  FAILED tests/unit/test_gen_p2_halves.py::test_the_other_side_of_a_half_is_its_other_neighbour_and_nothing_else_changes
+  1 failed, 10 passed in 0.42s
+plant: a value a whole unit away is shown on the other side
+  FAILED tests/unit/test_gen_p2_halves.py::test_the_other_side_of_a_half_is_its_other_neighbour_and_nothing_else_changes
+  FAILED tests/unit/test_gen_p2_halves.py::test_kit_5s_mean_and_kit_8s_first_quartile_are_accepted
+  FAILED tests/unit/test_gen_p2_halves.py::test_a_value_a_whole_unit_off_at_a_half_or_otherwise_changed_is_refused[- 0.386]
+  FAILED tests/unit/test_gen_p2_halves.py::test_p2_of_an_output_renders_the_other_side_and_counts_the_cell
+  4 failed, 7 passed in 0.44s
+```
+
+The related suites with test_gen_p2_halves.py, on the tree of 2fb295f
+(the echo of the command left out the last file; the run took it: 276 +
+11):
+
+```text
+$ pytest -q tests/unit/test_gen_gate2c.py tests/unit/test_gen_gold.py tests/unit/test_gen_mutate_outputs.py tests/unit/test_gen_plant_demog.py tests/unit/test_gen_plant_vitals.py tests/unit/test_gen_probes.py tests/unit/test_gen_reference_demog.py tests/unit/test_gen_reference_socpt.py tests/unit/test_gen_reference_vitals.py tests/unit/test_gen_scopes.py tests/unit/test_gen_shells.py tests/unit/test_gen_p2_halves.py
+287 passed in 626.79s (0:10:26)
+```
+
+### GENERATOR_M1 gen-2c.1 (4768f94)
+
+The fixes of `a3105d6` and the counts of (2) and of P2 at a half give a
+kit of the scope m1 other bytes, so `GENERATOR_M1` is `gen-2c.1`. The
+slice's `GENERATOR` stays `read-2b.1`. count.records changes the slice
+kits' `registry_sha256` only, under `pins`, which the binding of
+read-2a's kept dry run leaves unbound (`binding.UNBOUND`).
+
+## What the change reaches (base's impact list)
+
+Base asked for a list of every artifact that names `registry_sha256` or
+the rounding rule, before a merge slot is asked for. The rounding rule
+does not change: (3) was dropped. count.records changes
+standard/methods/registry.json, env/engines.json and two files of
+src/specfirst/machine (methods.py, ard.py). The second and third parts
+change `specfirst.gen` for kits of the scope m1 only (`GENERATOR_M1`
+gen-2c.1).
+
+- read-2a's kept dry run (src/specfirst/harness/kept/R-task-65d0aae26078,
+  kit 4 of the seed gen-2a, a slice kit). No remake.
+  - binding.json binds the registry by the entries the slice reaches,
+    `registry.reached`: count.subjects, display.pattern,
+    display.round.half_even and percent.subjects. count.records is not
+    among them, and none of the four changes.
+  - `registry_sha256` stands under kit.yaml's `pins`, which the binding
+    leaves unbound (`binding.UNBOUND`). The slice's `GENERATOR` stays.
+  - The task folder's registry.json is the one file of the task not bound
+    by bytes (`binding`, decision 1).
+  - Its `machine` hash changes with src/specfirst/machine. That is
+    reported as not current and does not fail the check (ADR-031,
+    decision 4).
+  - The gate read-2a on a clean clone of the final commit is the proof.
+  After gen-3b is merged here, the kept run is gen-3b's
+  R-task-6cf99148646a; the same holds for it.
+
+  The slice's `GENERATOR` is `read-2b.1` in every commit of the change:
+
+  ```text
+  $ git rev-list --count origin/main..HEAD
+  59
+  $ for c in $(git rev-list origin/main..HEAD); do git show $c:src/specfirst/gen/__init__.py | grep -c '^GENERATOR = "read-2b.1"$'; done | sort | uniq -c
+       59 1
+  $ git log -p --format='commit %h' origin/main..HEAD -- src/specfirst/gen/__init__.py | grep -E "^commit|^[-+]GENERATOR"
+  commit 4768f94
+  -GENERATOR_M1 = "gen-1b.1"
+  +GENERATOR_M1 = "gen-2c.1"
+  commit f6dc328
+  +GENERATOR_M1 = "gen-1b.1"
+  ```
+
+  and `registry_sha256` is under `pins` (`kits._generate`), which
+  `binding.UNBOUND = ("pins",)` leaves out of what binds the kept run.
+- read-2b's binding: format 2 of binding.json holds the record's unit,
+  `core` and `machine` hashes. The `machine` hash is no longer the
+  checkout's: reported as not current, not failed. The gate read-2b on a
+  clean clone shows it.
+- exam. Its seeds are named by their SHA-256 (kits/seeds/seeds.yaml), and
+  its seen list by split and the seed_sha256 of kit.yaml
+  (kits/seen.yaml), which the change does not touch. But its dev and
+  sealed kits are written anew from their seeds by `exam kits`, and
+  their bytes change: `registry_sha256` in every kit.yaml, and in a kit
+  of the scope m1 the generator and what the fixes reach. As base asked,
+  exam (local_753fe5ab) is asked before the merge, with base copied. The
+  merge also changes paths a sealed exam holds (src/, standard/,
+  env/engines.json), so exam's cost stands: after a freeze, the sealed
+  exam runs before the next merge into main that changes a held path.
+- rounds: a committed round record (docs/rounds/) is counts only and
+  never changes. A run recorded after the merge is left out as
+  `kit_differs` when its kit.yaml is not the one now written (its
+  `registry_sha256`), and as `not_current` when its `machine` hash is not
+  the checkout's (specfirst.score.rounds). So the runs of a round should
+  be recorded before the merge, or the round run again.
+- reader task folders: each holds a copy of standard/methods/registry.json
+  (`task.STANDARD`), so a folder made before the merge differs from one
+  made after. Task folders lie outside every checkout and are made again
+  from their kits by `specfirst run task`.
+
+- H8 of the gen-2b review: its two texts stand in the bytes of every slice
+  kit, and the change does not bump the slice's `GENERATOR`. Base, for
+  the owner (2026-12-12): H8 is taken at the next GENERATOR bump of the
+  slice, with that bump's remake; the open record
+  `pv.h8-safety-rule-texts` in standard/BACKLOG.yaml (`156a8a1`) says so.
+  For m1 kits both texts are right already (`reaches.REACHES_M1`,
+  `verify.NO_PROBE_M1`).
+
+The gates a registry change reaches run whole on clean clones of the
+final commit: methods (the gate of the method registry), recompute
+(issue-29), the real-* checks (the real kits build and check), read-2a,
+read-2b, and the gates of the gen track (gen-1b, gen-2c and the eight of
+the seed gen-2a: gen-2a, gen-2b, gen-3a, read-1a, read-2a, read-2b,
+read-2c, issue-29). Their results are under "Gates".
 
 ## Numbers for SME-93, SME-98 and SME-99
 
