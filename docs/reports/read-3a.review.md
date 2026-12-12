@@ -6319,3 +6319,290 @@ and the clean-clone gates of `1080b4d` had not ended at 14:51
 UTC.
 
 signed
+
+## Pass 11
+
+Reviewer: a fresh-context agent (Claude, model Opus 5.5) that wrote
+none of the work under review and saw none of its sessions (rule R7).
+Date: 2026-12-12, from about 14:58 to 15:08 UTC.
+
+Commit reviewed, on `track/read` at `6b6d911`
+(6b6d911a50e569e11e2ad774a80d307d07d6a124) against `1080b4d`
+(1080b4df2f3bb1208c633ac45ffefe84d7e2f207, the merge of `144a658` and
+main `b3e7a87`). `git diff 1080b4d..6b6d911`: 3 files, 717 insertions,
+4 deletions: tests/unit/test_harness.py (8, 2), standard/BACKLOG.yaml
+(16, 2) and this file (693, 0: pass 10, not under review). Every file
+was read at its commit (`git show`, `git diff`; Windows git in the
+worktree, read only), never from the worktree, but this file, which
+equalled `6b6d911`'s before this section. Tests ran on trees of `git
+archive` (into `<scratch>/rev11/`) untarred under /tmp/rev11 in WSL.
+The brief's questions: (1) the test change against K58, and rule R5;
+(2) the four new records against pass 10, K57's weakening stated; (3)
+the K53 move, `backlog.problems`; (4) nothing else in the diff. Rule 2
+of the base session: only a leak main finds and this misses, or a
+correct answer that hits, blocks; everything else is an open record
+under i40.
+
+### Files read, SHA-256
+
+At `6b6d911` (`git show 6b6d911:<path> | sha256sum`; the archive's
+files give the same for the first six, each ASCII with LF line ends and
+a final LF):
+
+    d78f800f548db583f489609e9ae88965aa70b3efa5fbbe311d797ef5f68bf3f5  tests/unit/test_harness.py
+    4c828606aebd30fa6ea6a0c1868074bcd25b03755ba47a77207a72026cae3af8  standard/BACKLOG.yaml
+    dec7e812182dddcca6413c7cb02e0fdd972612adbb6702e6fa3e8938f35e23b3  docs/reports/read-3a.review.md
+    47dde2a6d18e524a146da94a0c7c2b739adf3561657072db90601900176c7e8c  src/specfirst/harness/gate.py
+    13a0a1a655f911346f2bda1741d2abe9b7b49bffcc2f7b4cdce8adaa38c96d53  src/specfirst/harness/runs.py
+    64d1860e8dd6bf5b8463d79df556ff4fd632529f6d919f401e3a9c0b5fafb187  src/specfirst/harness/canary.py
+    d828a14057a2a8d5b311de723362c4f134d7e0bf0eff10c47ba826c7188c8865  src/specfirst/harness/gate3a.py
+    0b798752d6eee07751674064a57c9a26ca2a1a95834594213eda139791eee132  src/specfirst/harness/task.py
+    f9b3364773da3c179f5694aeaea6777f22b65698cb42feabd71db833dbd47c44  tests/unit/test_canary_forms.py
+    38fd1d48bc0340e2f5485c361402ab18a5fa4e9cd06bdf353ca9a0b8a56b74ac  CHANGELOG.md
+    2ace633d47a483ca24a0803d8556a408110f3e277b7ece9f137cf47bfc935d6a  docs/decisions/ADR-038.md
+    faefb08477ea004823301e17fe119756c09b89a011548758eb3985e47b80e078  src/specfirst/compile/backlog.py
+    2c4b6fd3e41ab505c0628280c983f7d3c9a00285e3401df768a67d0f44f83eac  tests/conftest.py
+    18683caf7af147c422510d30df3492df9499a37e4399de0533c9738b2f1cbd6b  Makefile
+
+At `1080b4d`: tests/unit/test_harness.py
+`3ed7b77a47a49acc18875d2229a83a726ccbc42da571bf0d01298a98a35d0ee8`,
+standard/BACKLOG.yaml
+`5bcc284b3234a218a1746c5812209e3c4ee0d063625510b1eb97690ab95af095`
+(pass 10's hash at `144a658`). gate.py, runs.py, canary.py and
+test_canary_forms.py give pass 10's hashes at `144a658`: the code the
+test runs is the code pass 10 reviewed.
+
+### Commands and output
+
+No model was called, no key used, nothing spent; no gate, no `make
+test`, no clean-clone script. The one heavy thing was the changed test
+alone, once on each tree (step 3; each built the module's kit, about 30
+s, not three minutes). Under WSL the worktree's scripts/env.sh was
+sourced for its Python only; PYTHONPATH put the tree's src first and
+each run printed `specfirst.__file__`
+(/tmp/rev11/<tree>/src/specfirst/__init__.py); SPECFIRST_CACHE
+/tmp/rev11-cache (it stayed empty), TMPDIR /tmp/rev11-tmp. The three
+/tmp folders were removed at the end. Scripts and logs:
+`<scratch>/rev11/` (setup.sh, r5.sh, p11_backlog.py, p11_backlog.sh and
+their logs).
+
+1. Git, condensed:
+
+        git log --oneline -3 track/read                    -> 6b6d911, 1080b4d, 144a658
+        git diff --numstat 1080b4d..6b6d911                -> 693 0 this file; 16 2 BACKLOG.yaml; 8 2 test_harness.py
+        git diff -U0 1080b4d..6b6d911 -- <this file>        -> one hunk, @@ -5628,0 +5629,693 @@ (appended)
+        git show 1080b4d:<this file> | sha256sum           -> 219b20b6... (pass 10's "before this section"),
+          and the first 5628 lines of 6b6d911's            -> the same
+        git diff --stat 1080b4d..6b6d911 -- . ':!<the three>' -> nothing
+        git grep 'kit_canaries\|answer_forms' 6b6d911      -> answer_forms is called in runs.kit_canaries only
+                                                              (runs.py:289, as canary.answer_forms), patched in
+                                                              gate.py:577, gate3a.py:1054, test_harness.py:674
+
+2. `setup.sh`: both archives untarred; the hashes above, 0 lines with a
+   byte outside ASCII, 0 with CR, last byte 0a; `diff -rq` of the two
+   trees: the three files only.
+
+3. `r5.sh` (rule R5): `python -m pytest -q -p no:cacheprovider
+   tests/unit/test_harness.py::test_a_wrong_value_that_the_store_states_is_no_canary`
+
+        1080b4d  tests/unit/test_harness.py:671: assert plain.find(line), "the case exists: without
+                   the reader's records it is a hit"
+                 E   assert []
+                 E    +  where [] = find('{"class": "document_rule", "id": "tfl.percent.format",
+                   "statement": "The number of decimals ...", "status": "stated", "unit":
+                   "tfl-ae-summary", "value": {"decim...
+                 1 failed in 28.70s
+        6b6d911  1 passed in 31.15s
+        the kept store 5befb115ab386913 before and after, both trees; cache entries 0
+
+4. `p11_backlog.sh` on `6b6d911` (1080b4d's file beside it,
+   yaml.safe_load):
+
+        records 137 -> 141; removed []; changed []
+        added: i40.canary-stray-quote, i40.canary-answer-order, i40.canary-words, i40.canary-planted-store
+        i40 before: escapes, forms, short-cost, depth
+        i40 after:  escapes, forms, depth, short-cost, stray-quote, answer-order, words, planted-store
+        i40.canary-short-cost identical: True; i40.canary-depth identical: True
+        each new record: issue 40, status open, adr ADR-038, reason ASCII, 702 to 938 characters
+        backlog.problems(root): []
+        test_versions.py -k backlog: 1 passed, 16 deselected
+        ruff check tests/unit/test_harness.py: All checks passed!
+        python -m specfirst.asciicheck: RuntimeError: git ls-files failed ... not a git repository
+          (an archive has no git; the ASCII check is step 2's)
+
+5. On `6b6d911`: tests/unit/test_versions.py whole "17 passed in
+   2.61s"; `ruff check src tests` "All checks passed!". With step 3, 18
+   tests, the count the brief gives for the track session's light108
+   (light108.sh runs them on the worktree; its output is not in
+   `<scratch>`, so that "18 passed" is the brief's word, matched here on
+   the tree).
+
+6. Spot checks of what the records restate, at `6b6d911`:
+   task.py:603-611 shows the line as id, unit, value, status, source,
+   statement, citations; gate3a.py:1025-1033 writes `{**rest, "value":
+   value}`, `{"value": value, **rest}` and the first sorted, `rest` being
+   id, unit, status, source, statement, citations (K55).
+   canary.py:51-55, CHANGELOG.md:81-83, ADR-038.md:585-587 and
+   i40.canary-forms (BACKLOG.yaml:470) say the sweep's object values were
+   tested with tasks "in Markdown, YAML or JSON"; test_canary_forms.py:843
+   parametrizes the object test with "Markdown" and "JSON" (K56).
+   canary.pieces (155-163) cuts only a line longer than LONG (120), so
+   pass 10's shape scan (`<scratch>/rev10/p10_shape.py`), which read the
+   lines longer than LONG, covers every line that has a piece boundary
+   (K54's "none ... has the shape").
+
+7. The track session's heavy jobs (`<scratch>`, read at 15:04 and 15:07 UTC):
+   none had ended. mt115.log "== start 2026-12-12T14:58:32Z pid ... at
+   6b6d911", mt115.out "waiting up to 360 min" (all four heavy slots held
+   by jobs of other checkouts). cc110 (read-3a), cc111 (read-2a), cc112
+   (read-2c): "lessons: 192 rows, numbered 1 to 192, and none of the new
+   ones is on origin/main", `release check` exit 0, then the clean clone
+   waiting for a heavy slot. cc113.log and cc114.log did not exist.
+
+8. A note on pass 10 (not under review): its step 2 says the merge
+   changes, of its ten files, gate3a.py only; `git diff --stat
+   144a658..1080b4d` changes CHANGELOG.md (10 insertions: main's
+   held-out kits entry and ADR-041's line) and docs/lessons.md (12, 2:
+   main's rows 183 to 190, read-3a's 183 and 184 renumbered 191 and 192)
+   too. Neither touches the canary text, and no file of `6b6d911`
+   outside docs/reports/ cites a lesson from 183 to 192 by number (`git
+   grep`).
+
+### K58 and rule R5
+
+(a) What the change does. test_harness.py:674-677: the check "the case
+exists" builds `plain` under `mock.patch.object(canary, "answer_forms",
+lambda *answers: [])`, the same call, character for character, as
+gate.py:577 (runs.kit_canaries calls `canary.answer_forms(*...)` with
+positional arguments only, so the lambda takes them; the patch is undone
+when the `with` ends). The assertion's message now names both removals.
+`own` (678-680) is built after the `with`, so with the answer forms and
+with the reader's records, and still asserts no canary; the copied-quote
+assertion (681-685) is unchanged; `_store_value` is unchanged; the only
+other line is `from unittest import mock` (16). Ruff passes. Nothing
+else in the file changed (`git diff`).
+
+(b) Rule R5. On `1080b4d` the test fails at the check "the case exists"
+(the store piece of tfl.percent.format, value {"decimals": 0, "rule":
+"one_decimal_zero_blank"}, dropped by the answer forms); on `6b6d911`
+it passes (step 3). So K58 is fixed as pass 10 proposed (its second
+option, "judge the test's case exists without the answer forms as
+gate.py:577 does"), and `make test` no longer fails on this test. That
+the rest of test_harness.py passes is pass 10's step 15 (on `144a658`,
+"1 failed, 55 passed", this test the one failure), not run here.
+
+(c) What it does not do. Under the patch the "case exists" check holds
+that the store piece is a canary when neither the records nor the forms
+allow it; `own` cannot fail on a regression of own_records, since the
+forms alone drop the piece (K57). The test's comment says why the forms
+are removed, not that this leaves `own` without force; the record
+i40.canary-planted-store says it and names the test in its target (see
+below), so K58's fix is not taken as closing K57.
+
+### The backlog records
+
+- i40.canary-stray-quote (K54; BACKLOG.yaml:480-482): the shape (a line
+  that is no JSON, a short quoted value after an unpaired quote, an inch
+  mark in Markdown, a double quote in a single-quoted YAML note), the
+  cuts (inside it, at its opening quote, at the blank before it), that
+  `4a0b4e7` misses it too, that no source of the gate kit's 132 (the
+  store included) nor the committed kits has the shape, and the fix
+  (mark in in_short a piece that ends at an unescaped quote closing a
+  quoted text of at most PIECE characters with no colon after, plants of
+  both lines) are pass 10's. Its numbers are worded as main's hit count
+  (K59).
+- i40.canary-answer-order (K55; 483-485): the three orders, the first
+  called the schema's but writing the value last; the schema, its
+  examples and the task's line putting it third (step 6); 0 of 669 on
+  the gate kit, main 189 (pass 10 step 10, default separators); none
+  against all 63 keys (pass 10 step 11); no test. Pass 10 offered "add the
+  task's order ... or say the value last"; the record asks for both,
+  which is no new claim.
+- i40.canary-words (K56; 486-488): the five items of pass 10's K56, as
+  pass 10 gives them. Its target and its object-values item leave out
+  places that carry the same words (K60).
+- i40.canary-planted-store (K57; 489-491): the case, its value (a
+  catalog example), "the check that the case exists judges it without
+  both, in the gate and in the test (K58)", "no canary with the reader's
+  records then holds for any own_records: a regression in which the
+  reader's records allowed nothing would pass", 31 of the store's 99
+  values not offered (pass 10 step 13), target gate.py (canary_check)
+  and tests/unit/test_harness.py. K57's weakening is stated for both.
+  The fix drops two things of pass 10's: the condition "(with slot texts
+  the task holds)" and the alternative "add the case judged with the
+  forms and without the records, which must find the piece" (K61).
+- The K53 move: i40.canary-short-cost and i40.canary-depth parse
+  identical at both commits (step 4); the comment "a text too deep to
+  decode (... K28 ...)" now stands above i40.canary-depth, whose
+  comment it is, and i40.canary-short-cost has a comment of its own
+  ("the cost of a long string with escapes (review of read-3a, ninth
+  pass, K53; ...)"). A move only. `backlog.problems(root)` gives [] on
+  `6b6d911`, and the backlog test passes (step 4).
+- Question 4: the diff touches the three files only (step 1); the two
+  in review change as said, the third is pass 10 appended.
+
+### New findings
+
+#### K59 (not blocking): i40.canary-stray-quote words main's misses as its hits
+
+standard/BACKLOG.yaml:482: "main finds the leak at 7 of 80 offsets of
+a Markdown line and 5 of 80 of a YAML flow line". Pass 10's step 8: main
+finds the leak at 20 of 80 offsets of O1 with a task that gives the
+value bare (12 with a quoted one) and at 15 of 80 of O5; 7 and 5 are the
+offsets where main finds it and `144a658` does not; and O1's 7 are with
+the bare task (md), 0 with the quoted one (mdq), while O5's 5 hold for
+both. Read alone, the record understates main and
+does not say the miss depends on the task's form. Not a leak or a hit
+(rule 2): words. Fix, in the record: "main finds the leak where the
+code does not at 7 of 80 offsets of a Markdown line (a task that gives
+the value bare; none with a quoted one) and at 5 of 80 of a YAML flow
+line".
+
+#### K60 (not blocking): i40.canary-words leaves out places that carry its words
+
+standard/BACKLOG.yaml:486-488. Its reason says "canary.py and
+CHANGELOG.md say the object values were tested against tasks in
+Markdown, YAML or JSON"; its target lists CHANGELOG.md, ADR-038.md and
+test_canary_forms.py, not canary.py; and the same words stand in
+ADR-038.md:585-587 and in i40.canary-forms (BACKLOG.yaml:470), which the
+item does not name (pass 10's K56 named canary.py and the CHANGELOG
+only). A fix made from the record could leave canary.py and
+i40.canary-forms saying "YAML". Words, not blocking. Fix, in the
+record: add canary.py and standard/BACKLOG.yaml (i40.canary-forms) to
+the target, and ADR-038 and i40.canary-forms to that item.
+
+#### K61 (not blocking): i40.canary-planted-store's fix drops pass 10's condition
+
+standard/BACKLOG.yaml:491: "choosing a paragraph whose value
+runs.answers_offered does not give, in the gate and the test alike,
+would close it". Pass 10 (K57) asked for such a paragraph "with slot
+texts the task holds" (the case also needs a key of the task and a
+value other than gold's, as gate.py:561-564 and `_store_value` choose),
+or for a case judged with the forms and without the records that must
+find the piece. Whether one of the 31 values not offered meets those
+conditions on the gate's kit and the test's kit was checked neither by
+pass 10 nor here (it needs a kit beyond this pass's one test). Not a
+leak or a hit. Fix, in the record: keep the conditions, and say that
+such a paragraph must first be found on both kits, or else the case is
+built for it (a store paragraph with a value not offered whose slot
+texts are planted in the task).
+
+### Verdict (pass 11)
+
+The test change does what K58 asked and nothing else: the check "the
+case exists" is judged without the answer forms by the same patch as
+gate.py:577; `own` is still judged with the forms and the records; the
+copied-quote assertion is unchanged. The test fails on `1080b4d` and
+passes on `6b6d911` (rule R5), so `make test` no longer fails on it; the
+rest of test_harness.py is pass 10's evidence, not run here. The four
+records say what pass 10 found, with its cases, numbers and fixes, and
+K57's weakening, in the gate and in the test, is stated, so K58's fix
+does not read as closing K57. The K53 move is a move only;
+`backlog.problems` gives none; the diff touches nothing else. K59 to
+K61 are words of the new records, not blocking under rule 2; each is an
+edit of the record it names. `make test` (mt115) and the clean-clone
+gates of `6b6d911` (cc110 read-3a, cc111 read-2a, cc112 read-2c) were
+waiting for a heavy slot at 15:07 UTC, and cc113 (read-2b) and cc114
+(read-1d) had no log: none had ended.
+
+signed
