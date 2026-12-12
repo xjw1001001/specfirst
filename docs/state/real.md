@@ -134,6 +134,27 @@ viewer, the 30 CSR tables (PLAN.md section 13.3).
   Merged to `main` as `78deab1` (2026-11-27); CI on `main` after the
   merge: run 46009405164 on `78deab1`, success (ASCII 979 files, lint,
   1507 passed, 22 skipped for want of R, 38 deselected).
+- Issues #43 and #39 (items 1, 2 and 4; 2026-12-07 to 2026-12-11): the
+  titles, column labels, population line and footnotes of each output
+  with a CSR reference compared under the catalogue of accepted text
+  differences `standard/accepted@1` (frozen), the completeness of each
+  parsed reference, a frozen record of each reference with append-only
+  sign-offs, and the class `method_not_in_registry` (ADR-032; PLAN.md 4.8
+  amended). Gates: `scripts/clean_clone_gate.sh` issue-43, issue-39,
+  issue-32, real-5b, real-5a, real-3, real-3a, issue-29 and issue-31
+  exited 0 on clean clones of `36c343a` (2026-12-10 and 2026-12-11);
+  std-2a, std-2b, std-2d, read-2a, std-2c1 and catalog-2a on clean clones
+  of `b911b6d`, the merge of main `377713d` with its test and F38
+  (2026-12-11 and 2026-12-12), whose code passed `make test` (3096 passed), `make lint`
+  and `make ascii`; `specfirst kit lock` was not needed after the merge.
+  Evidence: docs/reports/issue-43.md and issue-39.md (commands and
+  output; the gate logs stay in build/gates/<wp>/clone/). Review:
+  docs/reports/issue-43.review.md (passes 1 to 6 NOT SIGNED, their
+  findings fixed; pass 7, its addendum and addenda 2 and 3 SIGNED, the
+  last two on the merge of `377713d` and on F38) and
+  docs/reports/issue-39.review.md (passes 1 and 2 NOT SIGNED; 3 to 5
+  SIGNED). Decisions: docs/decisions/ADR-032.md. Per recommendation,
+  pending SME review: SME-57, SME-58, SME-59. Lessons 180 to 194.
 
 ## Open
 
@@ -451,7 +472,14 @@ Other open points:
   became 155-168 (plus 6 again); the review files keep the numbers they
   had when written (passes 1 to 7: 107-120; the addendum to pass 7:
   149-162). At the merge with main `a9f80b1` (catalog-4a; main's lessons
-  up to 173) they became 174-187 (plus 19).
+  up to 173) they became 174-187 (plus 19), and at the merge with main
+  `377713d` (score-parts' lessons 174 to 179) 180-193 (plus 6); lesson
+  194 is the merge's own (F38). At that merge the dispatch of `specfirst
+  kit` took main's `kit cut --outputs` and this work's `kit lock
+  --references --reason`: the cut is dispatched first, and `--references`
+  and `--reason` are refused outside `kit lock`, `--reason` without
+  `--references` too (exit 2; F38,
+  `test_kit_cut_with_references_cuts_and_re_pins_nothing`).
   The branch (2026-12-09): `origin/track/real` is at `3088171`, whose
   review text names the Windows user folder in two lines (lesson 192);
   `e8bf4db` is the same commit with `<user>` there. To rewrite the public

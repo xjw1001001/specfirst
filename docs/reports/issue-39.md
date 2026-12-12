@@ -35,8 +35,10 @@ same day).
   counted apart, and its proof `printed_counts` runs the registry's test on
   the reference's own printed counts. The pilot has no difference of this
   class; the class is held by unit tests.
-- The gate issue-39 holds all of it; the planted defect D17 fails on every
-  plant. The gate runs on clean clones are in "The gates".
+- The gate issue-39 holds all of it and passed on a clean clone of
+  `36c343a`; the planted defect D17 fails on every plant there, and again
+  on the final code after the merge of main `377713d`. The gate runs on
+  clean clones are in "The gates".
 
 ## What the issue asks for, and where it stands
 
@@ -67,10 +69,18 @@ each line of the log):
 | Out14-3-11 | 14-3.11 | 59 | `d08558c106ab` |
 | Out14-3-13 | 14-3.13 | 61 | `3417b204c4ce` |
 
-All five name the same source, the PDF of SHA-256 `0cab016c76ab...` the
+All five named the same source, the PDF of SHA-256 `0cab016c76ab...` the
 kit already pins, and the same parser: `specfirst.machine.csrparse`, file
-SHA-256 `86eb4387f744...`, poppler 24.02.0. gold/references.log.jsonl has
+SHA-256 `86eb4387f744...`, poppler 24.02.0; gold/references.log.jsonl got
 five lines, one per record, each `{"output", "was": null, "now", "reason"}`.
+Review pass 1 changed csrparse.py (F7: a message of the completeness
+check names only the words with a digit), so the parser's hash became
+`d15e7bab7c46...` and the parse stayed the same. `specfirst kit lock
+cdiscpilot01 --references --reason "csrparse.py changed (review of issue
+#43, F7: ...); the parse is the same"` re-pinned the five records and
+appended five lines, each with its `was` and `now` (`73289dd`; ten lines
+now). The grids did not move, so the sign-offs, which name the grid,
+stand.
 
 Any change of csrparse.py, a comment too, moves the parser's hash and
 fails the check until the lock is run again with its reason: the record
@@ -208,11 +218,27 @@ the parser read as empty now holds a p-value, and the check says which
 grid moved and that the parser, poppler and the source are the record's.
 The sign-off plants run in a checkout of their own (a temporary git
 repository with the kit in one commit; commit `c2d7341aaf` is that
-temporary commit).
+temporary commit, and its hash changes from run to run).
+
+The gate issue-39 on a clean clone of `36c343a` (2026-12-10) printed the
+same lines, the temporary commit aside: `SPECFIRST_STRICT=1 pytest
+tests/defects -s -q`: `116 passed in 185.16s`, after its unit tests
+(`2783 passed, 99 deselected in 1044.09s`). After the merge of main
+`377713d`, on the worktree at `b911b6d`, D17 ran again with D9, D11, D15
+and D16: `5 passed, 111 deselected in 126.69s` (2026-12-11), its D17
+lines the same as on `36c343a`, the temporary commit aside
+(docs/reports/issue-43.md, "Planted defects").
 
 ## The gates
 
-Added after the clean-clone gates of the final commit.
+`scripts/clean_clone_gate.sh issue-39 "" 36c343ad36b9a6ae75052908bc3293ca43b6c53b`
+exited 0 (2026-12-10, ended 05:55:11Z): 11 of 11 checks PASS,
+"references" (5 records, 5 signed off at their present grid, role
+`reviewer`) and "method class" among them; the log names the commit and
+`(clean)`. The other fourteen gates of this work, nine on `36c343a` and
+six on `b911b6d` (the merge of main `377713d`, its test and F38), with
+the merge and its review, are in docs/reports/issue-43.md, "The gates"
+and "The merge of main 377713d".
 
 ## Not done here
 

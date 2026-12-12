@@ -48,9 +48,12 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
   one field of the parsed grid (196, 194, 194, 128 and 260 words). A column,
   a line, a footnote or the population line the parser drops fails the
   check, before any comparison.
-- The gate issue-43 holds all of it; the planted defects D15 (texts) and
-  D16 (completeness) fail on every plant. The gate runs on clean clones are
-  in "The gates".
+- The gate issue-43 holds all of it and passed on a clean clone of
+  `36c343a`; the planted defects D15 (texts, 31 plants) and D16
+  (completeness, 6 plants) fail on every plant there, and again on the
+  final code after the merge of main `377713d`. Fifteen clean-clone gates
+  passed: nine on `36c343a`, six on `b911b6d`, the merge with its review
+  ("The merge of main 377713d", "The gates").
 
 ## What the issue asks for, and where it stands
 
@@ -380,21 +383,12 @@ SME-58; its entry binds 3 p-values, compared as before).
 
 ## Planted defects
 
-After review pass 2 (the fixes of F12 to F17, F6 and F9; 2026-12-08, lock
-taken 15:57:20, on the worktree of the commit that carries them):
-`ruff check .`: `All checks passed!`; the unit tests of the change
-(`tests/unit/test_accepted.py test_csr_texts.py test_versions.py
-test_csr_method.py test_references.py test_efficacy.py test_efficacy_5b.py
-test_build.py test_csrparse.py`): `371 passed in 122.49s`;
-`SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -k "D9 or D11 or
-D15 or D16 or D17"`: `5 passed, 111 deselected in 110.90s`. The full unit
-suite runs again on the final commit (section "The gates"). Before it, at
-`3ab771f` (the review's first fixes, merged with main's read-2c; lock
-taken 08:49:34): D15 to D17 `3 passed, 113 deselected in 55.00s`, the full
-unit suite `2312 passed, 80 deselected in 3263.03s`, `ruff check .` and
-`python -m specfirst.asciicheck` clean. D15 and D16 of the later run, as
-printed (each "planted" line ends with the first of its problems; long
-lines cut here at the proof):
+The gate issue-43 on a clean clone of `36c343a` (2026-12-10; "The
+gates") ran `SPECFIRST_STRICT=1 pytest tests/defects -s -q`: `116 passed
+in 190.17s`, after its unit tests (`2783 passed, 99 deselected in
+1123.41s`). D15 and D16 as it printed them, from the gate's log
+(build/gates/issue-43/clone/gate.log; each "planted" line ends with the
+first of its problems; long lines cut here at the proof):
 
 ```text
 --- D15-texts
@@ -416,6 +410,11 @@ planted, another population line in the CSR: 1 problems, for example: population
 planted, another method in a footnote of the CSR: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
 planted, a dose in a column label of the CSR: 1 problems, for example: column 1: differs from the CSR (dose): a difference with no class
 planted, a footnote with a number without its sign: 1 problems, for example: footnote 3: differs from the CSR (number): a difference with no class
+planted, a footnote with a minus where the CSR's has a plus-minus: 1 problems, for example: footnote 1: differs from the CSR (number): a difference with no class
+planted, a footnote naming a qualifier of a set apart from its name: 1 problems, for example: footnote 1: differs from the CSR (analysis_set): a difference with no class
+planted, a footnote with another bound in words: 1 problems, for example: footnote 3: differs from the CSR (mark): a difference with no class
+planted, a footnote with a bound around another side of its number: 1 problems, for example: footnote 3: differs from the CSR (mark): a difference with no class
+planted, a footnote of a qualifier of a set and other words: 1 problems, for example: footnote 3: differs from the CSR (text): a difference with no class
 planted, the entry left out: 1 problems, for example: footnote 1: differs from the CSR (method): a difference with no class
 planted, the entry for another text of the CSR: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of the CSR (csr_sha256)
 planted, the entry for a decision that binds no cell of the grid: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: custom:eff-mmrm-covariance binds no analysis of a cell of the grid nor its method
@@ -428,7 +427,7 @@ planted, our footnote naming Fisher's exact test: 1 problems, for example: footn
 planted, our footnote naming the CMH test of general association: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
 planted, our footnote with a level: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
 planted, our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the entry is for another text of ours (ours_sha256): ...
-planted, the entry made again for our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the footnotes differ in more than their method (number), which cells_reproduced does not prove
+planted, the entry made again for our footnote with a week: 1 problems, for example: footnote 1: differs from the CSR (method): the proof does not hold: the footnotes differ in more than their method (number, mark), which cells_reproduced does not prove
 --- D16-completeness
 unchanged, CSR Table 14-3.01 (page 49): 196 words in the fields of the parsed grid, 0 problems
 unchanged, CSR Table 14-3.03 (page 51): 194 words in the fields of the parsed grid, 0 problems
@@ -443,12 +442,126 @@ planted, the source line dropped: seen on 5 of 5 pages
 planted, a title read twice: seen on 5 of 5 pages
 ```
 
+After the merge of main `377713d`, on the worktree at `b911b6d` (the code
+of `1cd7ad5`), the planted defects of this work and of the tables ran
+again: `SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q -p
+no:cacheprovider --tb=short -k "D9 or D11 or D15 or D16 or D17"`:
+`5 passed, 111 deselected in 126.69s` (2026-12-11, ended 21:51:45Z,
+under a slot of the heavy lock). Each of its 109 lines that begin
+"unchanged" or "planted" is a line the gate issue-43 printed on
+`36c343a`, the hash of D17's temporary commit aside: the code after the
+merge finds the same problems on the same plants. The full unit suite of
+that code is in "The merge of main 377713d".
+
+Earlier runs: after review pass 2 (2026-12-08), D9, D11 and D15 to D17
+`5 passed, 111 deselected in 110.90s`; at `3ab771f` (the review's first
+fixes, merged with main's read-2c), D15 to D17 `3 passed, 113 deselected
+in 55.00s`, the full unit suite `2312 passed, 80 deselected in
+3263.03s`. After pass 2 D15 had 26 plants; the later passes added five:
+a minus against a plus-minus, a qualifier apart from its set, a bound in
+words, a bound on another side of its number, and a qualifier with other
+words.
+
 D9 and D11 (the cells of the five tables, real-5a and real-5b) are in the
 gate too and are unchanged by this work.
 
+## The merge of main 377713d
+
+Main reached `377713d` (score-parts, ADR-033: the outputs of kit.yaml
+carry a `family` and a `variant`, `design.features`, `kit cut
+--outputs`; its lessons 174 to 179) after the nine gates of `36c343a`.
+It was merged as `ebeb0f2` (parents `87d2179` and `377713d`) on
+2026-12-11; the base session approved the resolution before it was made.
+
+- Conflicts: CHANGELOG.md, docs/lessons.md, kits/cdiscpilot01/kit.yaml,
+  src/specfirst/cli.py and src/specfirst/kit.py (seen first with `git
+  merge-tree --write-tree HEAD origin/main`). CLAUDE.md,
+  src/specfirst/gates.py and tests/unit/test_kit.py merged without one.
+- Every file keeps both sides. CHANGELOG.md: both lines, ADR-032 then
+  ADR-033. docs/lessons.md: main's 174 to 179, then this work's ("Lesson
+  numbers"). kit.yaml: each reference's `produced_by`, and main's
+  `family` and `variant`. kit.py: the kit's fields `accepted`,
+  `references`, `signoffs`, `reference_log` and main's `features`, and
+  both sides' arguments of `CsrTable` and `Display`. cli.py: `--references`
+  and `--reason` beside main's `--outputs`, the cut dispatched before
+  `--references`. `git show --remerge-diff --format= --stat ebeb0f2`, the
+  resolution against git's own merge with its conflict markers: `9 files
+  changed, 32 insertions(+), 74 deletions(-)`.
+- The order of the dispatch is behavior, so it has a test,
+  `test_kit_cut_with_references_cuts_and_re_pins_nothing`
+  (tests/unit/test_references.py, `5e7c130`). Its plant, the block of
+  `--references` moved before the cut, failed it first (`1 failed in
+  5.25s`; the call recorded was the re-pin, not the cut); the merge's code
+  passes it (`1 passed in 3.48s`).
+- The reviewer read the resolution against git's own merge:
+  docs/reports/issue-43.review.md, pass 7, addendum 2, on `ebeb0f2` and
+  `5e7c130`, SIGNED. Its F38, not blocking: `kit cut` and `kit assemble`
+  took `--references` and `--reason`, and `kit lock` took `--reason`
+  without `--references`, and the option did nothing. Answered in
+  `1cd7ad5`, test first: the test, changed to expect exit 2, failed on the
+  code of `5e7c130` (`assert 0 == 2` for `kit cut demo --references
+  --outputs Out1`), then passed with the refusal in `cli.main` (`1 passed
+  in 3.19s`; tests/unit/test_references.py and test_kit.py `88 passed in
+  33.94s`). Addendum 3, on `1cd7ad5`: SIGNED, no finding. Lesson 194.
+- The pins. The base session's condition: run `specfirst kit lock
+  cdiscpilot01` only if the check says the pins no longer match. At
+  `5e7c130`, `specfirst kit assemble cdiscpilot01`: `70 files match their
+  pinned SHA-256 (26 inputs, 44 gold)`; each of the five reference records
+  against a parse made now: 0 problems (grids `bb796f877f7e`,
+  `eab44485ab6d`, `3622626110ec`, `d08558c106ab`, `3417b204c4ce`);
+  `references.checks`: pass (5 records, 5 signed off at their present
+  grid, role `reviewer`). So `kit lock` was not run.
+- At `5e7c130`: `ruff check .` `All checks passed!`; `python -m
+  specfirst.asciicheck` `1760 files checked, 0 with non-ASCII bytes`;
+  `python -m specfirst.lessons --against origin/main` `193 rows, numbered
+  1 to 193, and none of the new ones is on origin/main`; `python -m
+  specfirst.release check` exit 0; `pytest` of test_versions,
+  test_accepted, test_gates, test_release, test_sources, test_progress,
+  test_reviewlist, test_kit and test_references: `474 passed in 498.27s`.
+- At `1cd7ad5` (`b911b6d` adds the review's text only), under a slot of
+  the heavy lock (`python -m specfirst.resources hold refcheck-make-test`;
+  2026-12-11, 14:32:54Z to 16:31:02Z): `make test` `3096 passed, 99
+  deselected in 6810.80s`; `make lint` `All checks passed!`; `make ascii`
+  `1760 files checked, 0 with non-ASCII bytes`.
+
+The branch's own code changed after `36c343a` only by this merge, its
+test and F38 (`ebeb0f2`, `5e7c130`, `1cd7ad5`); the rest of the code
+between `36c343a` and `b911b6d` is main's (catalog-4a, read-3a, ops-1's
+four slots, score-parts), with the hand-resolved standard/versions.yaml
+and standard/BACKLOG.yaml of the merge `161bc0e`.
+
 ## The gates
 
-Added after the clean-clone gates of the final commit.
+`scripts/clean_clone_gate.sh <wp> "" <commit>`: each gate on a fresh full
+clone of the commit, with a fresh install and fetch, under a slot of the
+heavy lock; one at a time. Every gate log names its commit and `(clean)`.
+The logs are the clones' build/gates/<wp>/, copied to
+build/gates/<wp>/clone/ of the worktree (not committed).
+
+| Gate | Commit | Ended (UTC) | Exit | Checks |
+| --- | --- | --- | --- | --- |
+| issue-43 | `36c343a` | 2026-12-10 05:14 | 0 | 15 of 15 PASS; unit tests `2783 passed, 99 deselected`; texts: 5 outputs, 42 texts, accepted by entry `footnote_reworded` 10, `same_analysis_set` 5; planted defects `116 passed` |
+| issue-39 | `36c343a` | 2026-12-10 05:55 | 0 | 11 of 11 PASS; references and method class; planted defects `116 passed` |
+| issue-32 | `36c343a` | 2026-12-11 06:39 | 0 | 11 of 11 PASS |
+| real-5b | `36c343a` | 2026-12-11 08:45 | 0 | 19 of 19 PASS |
+| real-5a | `36c343a` | 2026-12-11 09:21 | 0 | 18 of 18 PASS |
+| real-3 | `36c343a` | 2026-12-11 09:59 | 0 | 19 of 19 PASS |
+| real-3a | `36c343a` | 2026-12-11 10:55 | 0 | 16 of 16 PASS |
+| issue-29 | `36c343a` | 2026-12-11 11:54 | 0 | 12 of 12 PASS |
+| issue-31 | `36c343a` | 2026-12-11 12:29 | 0 | 14 of 14 PASS |
+| std-2a | `b911b6d` | 2026-12-11 18:39 | 0 | 11 of 11 PASS; unit tests `3096 passed, 99 deselected`; by result; planted defects `9 passed` |
+| std-2b | `b911b6d` | 2026-12-11 20:25 | 0 | 9 of 9 PASS; unit tests `3096 passed, 99 deselected`; rebuild, P1 of the diff; planted defects `9 passed` |
+| std-2d | `b911b6d` | 2026-12-12 05:26 | 0 | 11 of 11 PASS; unit tests `3096 passed, 99 deselected`; matrix, reproducible; planted defects `4 passed` |
+| read-2a | `b911b6d` | 2026-12-12 07:27 | 0 | 19 of 19 PASS; unit tests `3096 passed, 99 deselected`; arm R, stub reader and kept dry run |
+| std-2c1 | `b911b6d` | 2026-12-12 07:57 | 0 | 19 of 19 PASS; unit tests `3096 passed, 99 deselected`; frozen, layout v0 |
+| catalog-2a | `b911b6d` | 2026-12-12 08:27 | 0 | 17 of 17 PASS; unit tests `3096 passed, 99 deselected`; frozen, migration, backlog |
+
+The first chain on `36c343a` ended during issue-32's install on a hangup
+of its WSL shell (no check had run); the second chain ran issue-32 to
+issue-31. `36c343a` is the branch before the merges of main `a9f80b1`,
+`8f37da8` and `377713d`; the six gates of `b911b6d` ran on the code of
+the last merge, its test and F38, with the full unit suite of that code
+in "The merge of main 377713d".
 
 ## Lesson numbers
 
@@ -456,11 +569,14 @@ The lessons of issues #43 and #39 were written as 107 to 120. At the
 merge with main `a257938` they became 149 to 162 (plus 42), at the merge
 with main `4c86b7c` (issue #32's lessons 149 to 154) 155 to 168 (plus
 6), and at the merge with main `a9f80b1` (catalog-4a; main's lessons up
-to 173) 174 to 187 (plus 19), with their references in ADR-032, this
-report, docs/state/real.md and the comments of
-src/specfirst/machine/accepted.py. The review files keep the numbers
-they had when written: 107 to 120 in passes 1 to 7, 149 to 162 in the
-addendum to pass 7.
+to 173) 174 to 187 (plus 19), and at the merge with main `377713d`
+(score-parts' lessons 174 to 179) 180 to 193 (plus 6), with their
+references in ADR-032, this report, docs/state/real.md and the comments
+of src/specfirst/machine/accepted.py. Lesson 194 (the merge of
+`377713d`, F38) is new. The review files keep the numbers they had when
+written: 107 to 120 in passes 1 to 7, 149 to 162 in the addendum to
+pass 7; addendum 2 of pass 7 checked this renumbering, with the old and
+the new numbers side by side.
 
 ## Not done here
 
