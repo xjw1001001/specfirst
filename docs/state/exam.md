@@ -58,12 +58,15 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   harness/repeats.py (`collect`: exam-1's kit seed, then main's draws of
   folders with no record) and docs/lessons.md, both sides kept. Review
   pass 13 (exam-2) signed; pass 7 (exam-1) not signed for P7-F1, a lesson
-  cited by an old number, fixed in texts. The base session holds code
-  merges into main for exam until this merge lands, the run on 3fc0610
-  fails, or 8 hours after its message of 2026-12-12 (docs-only merges
-  into main may still come; they need only the light set here).
+  cited by an old number, fixed in texts; pass 8 (exam-1, on ee5b7da)
+  signed. `make test` of 3fc0610: 3024 passed, 96 deselected; the
+  clean-clone gates read-3a, exam-2 and exam-1 of 3fc0610 pass, each with
+  3024 passed. The base session holds code merges into main for exam
+  until this merge lands, the run on 3fc0610 fails, or 8 hours after its
+  message of 2026-12-12 (docs-only merges into main may still come; they
+  need only the light set here).
 - Next: "ready" to the base session (with the reminder that pyrage needs
-  `make install` in every checkout), then, on its word, fetch, merge to
+  `make install` in every checkout), then, as it said, fetch, merge to
   main, push main and track/exam, CI.
 - Left for the next change of code: the docstring of `job.write_kits`
   ("`repo` the tag", review P12-N4).
@@ -85,9 +88,16 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
 
 ## Follow-ups
 
-- When read-1e's `conditions.kit_sets` (round@0, ADR-046) is on main:
-  `job.record_round` passes `kit_sets="seeds"` to `rounds.make`, with a
-  test on a dev and a sealed round.
+- Taken by read-1e (track/rounds; the base session, 2026-12-12): read-1e's
+  `rounds.make` requires `conditions.kit_sets` (round@0, ADR-046) for dev
+  and sealed rounds, so read-1e makes `job.record_round` pass
+  `kit_sets="seeds"` in its own branch, with a test through the real
+  `make` and the gate exam-2 on a clean clone of its final commit. Exam
+  does not change job.py for it.
+- After exam's merge, read-1e's reviewer note P3-N2: the content check
+  accepts a line whose `seen` exceeds its `of`, and the round schema's
+  text still says "Null until that is on main". The schema text changes
+  only through an ADR: the proposed text goes to the base session first.
 - When gen-3b (ADR-049) and gen-rest (ADR-048) are on main, in the same
   follow-up (agreed with the base session for the owner, 2026-12-09):
   - `exam kits` refuses a sealed set whose manifest says

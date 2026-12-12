@@ -1447,3 +1447,79 @@ tests and text. Not the author's `make test` on `3fc0610`, its clean-clone
 gates, or a later merge of main.
 
 Verdict (pass 7): not signed
+
+## Pass 8 (the answers to pass 7)
+
+Reviewer: the reviewer of pass 7, at the base session's ask. Date:
+2026-12-12. Commit reviewed on `track/exam`: `ee5b7da` ("exam-1, exam-2:
+review passes 7 and 13 of the merges; P7-F1 fixed (docs only)"), parent
+`3fc0610`. It changes docs/reports/exam-1.md, docs/reports/exam-2.md and
+docs/state/exam.md, and commits passes 7 and 13 as written (0 lines of
+the review files removed, 198 and 144 added). The worktree was clean at
+`ee5b7da`. Nothing was written but this section; nothing committed; no
+heavy job, no gate, no model, no spend.
+
+### Files read, SHA-256 at ee5b7da
+
+    a9cb95da8828ec8607e5c093e780a133d656c4119134a5ba2d3db87b3f35a443  docs/reports/exam-1.md
+    74b5474d4f8f2daf1f8151122e77eabceed44d2c249a8d6bdb9729834f1dfe9f  docs/reports/exam-2.md
+    e9fc0619e2c649c1bc5f3ded7fb819596ef6280f9924f0c0c324e65cc04daf2d  docs/state/exam.md
+    db32d633581aab38cc8eefc2d5752c0b5d2e78e8d0a1221d474312a6829ffa12  docs/lessons.md
+    e8e97ba4496a7b70ea280b267202a165c15e182375339ca1f00726299217a523  docs/reports/exam-1.review.md (before this section)
+
+Also read: `git show ee5b7da` (message, `--stat`, the diff of the three
+texts); `git show 930c35c:docs/lessons.md` (row 110 its last, exam-1's
+lesson of the pilot's bullets).
+
+### What was run (WSL, 09:54 to 09:56 UTC)
+
+    $ python -m specfirst.lessons --against origin/main
+    lessons: 190 rows, numbered 1 to 190, and none of the new ones is on origin/main
+    $ python -m specfirst.release check
+    release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+    $ python -m specfirst.asciicheck
+    ASCII check: 1793 files checked, 0 with non-ASCII bytes
+    $ pytest -q -p no:cacheprovider tests/unit/test_repeats.py tests/unit/test_gates.py
+    83 passed in 6.96s        (the count the new section of the merge states)
+
+and every "lesson N" of exam-1.md, exam-2.md and docs/state/exam.md
+listed and read against its row.
+
+### The findings and notes of pass 7, judged on ee5b7da
+
+- **P7-F1 answered.** Line 131 says "Lesson 183.", exam-1's row of the
+  pilot's sixteen bullets. The only "Lesson 124" left (line 325) quotes
+  the old text in the account of pass 7. Every other citation of the
+  three texts points where it means (exam-1.md 184, 183 three times, 71;
+  exam-2.md 185 to 190 and its chains; the state file's 183 to 188, 189
+  and 190), unchanged since pass 7 and pass 13.
+- **P7-N1 answered.** Line 222 says the two lessons "became 124 and 125
+  ... they are 183 and 184 from the merge of main `7d59929`": the two are
+  110 (the pilot's bullets) and 111 (the chain stopped, added after
+  `930c35c`), now rows 183 and 184.
+- **P7-N2 (and P13-N1) answered.** exam-1.md and exam-2.md have a section
+  "The merge of main `7d59929`": both conflicts and how each was kept,
+  what git merged, the light checks before the commit with the count of
+  test_repeats.py and test_gates.py (83, as run above), and the account
+  of passes 7 and 13. Its sentence on a draw with no record ("no kit and
+  no seed ... a line of its own, so it never enters a seen count") is
+  what pass 7 found (run 5). docs/state/exam.md now says main is merged up
+  to 7d59929 and has a bullet for `3fc0610`. P13-N2 (the `make test` and
+  gates of `3fc0610`) stays open by its nature: "below, once run".
+
+### Findings (must change)
+
+None.
+
+### Notes
+
+- **P8-N1.** exam-1.md line 223 runs to about 130 characters, where the
+  report wraps near 72; cosmetic.
+
+### What the signature covers
+
+exam-1's share of the merges `a4951d0` and `3fc0610` (pass 7) with the
+texts of `ee5b7da`. Not the author's `make test` on `3fc0610`, its
+clean-clone gates, or a later merge of main.
+
+Verdict (pass 8): signed
