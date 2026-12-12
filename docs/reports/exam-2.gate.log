@@ -1,0 +1,292 @@
+gate exam-2 at commit 98217792de270952f5a9e7a86252640883b9525b (clean)
+
+== [1/12] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-ULcIcL/env/venv-specfirst-3154127375/bin/python)
+python lock: 24 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  979.0 GB free on the build path; 979.0 GB free on the temporary folder; 448.6 GB free on the host drive C: of the WSL disk (registry); 14.0 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 579141: gate read-2a in specfirst-gen3, since 2026-12-11T17:31:10Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 619758: clean-clone ops-1 in specfirst-ops, since 2026-12-11T18:18:24Z
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by the caller
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 392355: rounds-merge3-test in specfirst-rounds, since 2026-12-11T15:56:35Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.5 s)
+
+== [2/12] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-ULcIcL/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.9 s)
+
+== [3/12] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/12] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+........................                                                 [100%]
+2976 passed, 96 deselected in 1777.07s (0:29:37)
+-- PASS unit tests (1778.5 s)
+
+== [5/12] seeds: specfirst exam check --history: no plaintext seed in git or its history; a throwaway key pair; each plant
+  kits/seeds/ and every maintained file of the checkout: passes
+  seeds: 0 encrypted (dev 0, test 0, sealed 0); no recipient yet
+  a scratch state: two seeds encrypted to a throwaway key: passes
+  the seed opens with its key and is the seed of its index: passes
+  planted, the seed file as a file: refused (notes.md: holds a seed in plaintext)
+  planted, the seed as one line of a file: refused (notes.md: holds a seed in plaintext)
+  planted, the seed inside a line: refused (notes.md: holds a seed in plaintext)
+  planted, the seed inside a run of hexadecimal digits: refused (notes.md: holds a seed in plaintext)
+  planted, a kit's seed of a seen kit: refused (notes.md: holds a seed in plaintext)
+  planted, the seed of the set of a seen kit, on a command line: refused (notes.md: holds a seed in plaintext)
+  planted, a private key: refused (notes.md: holds a private age key)
+  every blob of the history of the checkout: passes
+  seeds: the history: 5286 blobs read
+  planted, a seed committed and removed later (the tree is clean: 0 problems): refused (history: notes.md (blob cce6d4c0ac9f): holds a seed in plaintext)
+  planted, a file the index does not list: refused (kits/seeds/spare.age: a file the index does not list)
+  planted, a second recipient: refused (kits/seeds/seeds.yaml has a recipient already; a new key is a decision of its own (ADR), and every seed is encrypted again)
+  planted, a seed of fewer than 32 characters: refused (the seed file holds fewer than 32 characters: a dev, test or sealed seed holds at least 128 bits of randomness. Make one with: python3 -c "import secrets; print(secrets.token_hex(32))")
+  planted, a name written twice: refused (the seed 'dev-1' exists; a seed never changes, a new one is a new name)
+  planted, a train kit among a dev seed's kits: refused (kit 1 of the set is a train kit, not a dev kit)
+  planted, a sealed seed that names no freeze: refused (a sealed seed names the one freeze it serves (a tag: lower case letters, digits and . _ -, from a letter))
+  planted, a freeze served by two sealed seeds: refused (the freeze gate-freeze-1 is served by the seed 'sealed-1' already; a freeze has one sealed seed)
+  planted, a freeze tag a round record refuses: refused (a sealed seed names the one freeze it serves (a tag: lower case letters, digits and . _ -, from a letter))
+  planted, the seed of a dev seed as a sealed seed: refused (the seed is the seed 'dev-1' already; a sealed seed is no other seed of the index (a kit's seed does not depend on the split))
+  planted, an index whose SHA-256 is not the seed's: refused (the seed 'dev-1' is not the one of kits/seeds/seeds.yaml (SHA-256 differs))
+  planted, an index written by hand: a dev seed that names a freeze: refused (kits/seeds/seeds.yaml: seed 'dev-1': a dev seed serves no freeze)
+  planted, an index written by hand: the sealed seed also a dev seed: refused (kits/seeds/seeds.yaml: the seeds 'dev-2', 'sealed-1' are one seed; a sealed seed is no other seed of the index)
+-- PASS seeds (0.9 s)
+
+== [6/12] not run: before the owner's steps: reported, no kit, the job ends well
+  no key pair, no seed, no secret: exit 0, 4 lines, no kit written
+    ::notice title=exam::not run: kits/seeds/seeds.yaml names no recipient or no seed yet (docs/exam.md, steps 4 and 5)
+    exam: not run: kits/seeds/seeds.yaml names no recipient or no seed yet (docs/exam.md, steps 4 and 5)
+    ::notice title=exam::not run: the secret SPECFIRST_SEED_KEY of the environment exam is not set (docs/exam.md, steps 1 to 3)
+    exam: not run: the secret SPECFIRST_SEED_KEY of the environment exam is not set (docs/exam.md, steps 1 to 3)
+  its log, held to the content check: passes
+  the seeds, no secret: exit 0, 1 lines, no kit written
+    exam: not run: the secret SPECFIRST_SEED_KEY of the environment exam is not set (docs/exam.md, steps 1 to 3)
+  its log, held to the content check: passes
+  the next step: exam: round: no kits, not run: passes
+  the next step: exam: record: no kits, not run: passes
+  planted, a key that is not the recipient's (fails, never reported): refused (exam: the key does not open the seed sealed-1, or the seed is not the one of its index)
+-- PASS not run (0.0 s)
+
+== [7/12] refusals: specfirst exam kits: each refusal before any kit is written; a second sealed exam refused
+  planted, a train kit (an index written by hand); no kit written: refused (exam: refused: kit 2 of the set is a train kit, not a dev kit)
+  planted, a kit of the seed on the seen list; no kit written: refused (exam: refused: kit 7 of the set is on the seen list)
+  planted, fewer than five kits (an index written by hand); no kit written: refused (exam: refused: an exam takes at least 5 kits)
+  planted, a round number already recorded; no kit written: refused (exam: refused: round 2 is recorded already (1 unit))
+  planted, a sealed seed without a freeze tag; no kit written: refused (exam: refused: a sealed seed needs a freeze tag)
+  planted, a sealed seed under another freeze; no kit written: refused (exam: refused: the seed sealed-1 serves another freeze)
+  planted, a freeze tag with a dev seed; no kit written: refused (exam: refused: a freeze tag is for a sealed seed only)
+  planted, a sealed exam whose unit differs at its freeze tag's commit (review N9); no kit written: refused (exam: refused: the unit tfl-ae-summary differs from the freeze gate-freeze-1)
+  planted, a sealed exam whose scorer differs at its freeze tag's commit, in no unit's hash (review N9); no kit written: refused (exam: refused: src/ differs from the freeze gate-freeze-1)
+  planted, a sealed exam whose freeze tag holds a module of the top folder the checkout lacks, which `python -m` imports first (fail closed, review N9 and P11-F1); no kit written: refused (exam: refused: another part of the code differs from the freeze gate-freeze-1)
+  planted, a freeze tag the repository does not hold (review N9); no kit written: refused (exam: refused: the freeze gate-freeze-1 is no tag of the repository)
+  planted, the sealed seed also a dev seed (an index written by hand); no kit written: refused (exam: refused: the seed sealed-1 is also the seed dev-2 of the index)
+  planted, a second sealed exam of the freeze, its record committed (acceptance); no kit written: refused (exam: refused: a sealed round of the freeze gate-freeze-1 exists (1 record))
+-- PASS refusals (4.5 s)
+
+== [8/12] the job: exam kits, round (a planted API), record as processes on five dev kits, then on five sealed kits held to their freeze tag; their output against #47's content check
+  exam kits: 5 dev kits written, a process of its own: passes
+  exam round: the reader through a planted API, counts only: passes
+  exam record: 4 round records, written once: passes
+    mod-ae-emergence/round-001.json: split dev, freeze None, 5 kits, 1 lines, left out 0 (set_unknown 0)
+      #47's check of a committed record: passes
+    mod-populations/round-001.json: split dev, freeze None, 5 kits, 1 lines, left out 0 (set_unknown 0)
+      #47's check of a committed record: passes
+    mod-treatment/round-001.json: split dev, freeze None, 5 kits, 1 lines, left out 0 (set_unknown 0)
+      #47's check of a committed record: passes
+    tfl-ae-summary/round-001.json: split dev, freeze None, 5 kits, 1 lines, left out 0 (set_unknown 0)
+      #47's check of a committed record: passes
+  each record of the dev round scores a line (a sealed exam is worth its freeze): passes
+  | exam: seed dev-1 (dev), 5 kits, round 1
+  | exam: 5 kits written (dev)
+  | exam: ok
+  | exam: round: 5 runs, 5 scored, 0 failed, 0 not started; USD 0.00 of a cap of USD 10.00
+  | exam: ok
+  | exam: record: mod-ae-emergence, round 1: 5 kits, 1 lines, 0 runs left out; the content check passed
+  | exam: record: mod-populations, round 1: 5 kits, 1 lines, 0 runs left out; the content check passed
+  | exam: record: mod-treatment, round 1: 5 kits, 1 lines, 0 runs left out; the content check passed
+  | exam: record: tfl-ae-summary, round 1: 5 kits, 1 lines, 0 runs left out; the content check passed
+  | exam: ok
+  the seed's mask commands past the log: 1 in their own file, 0 in the log: passes
+  the job's log, the output of its processes, passes #47's content check (acceptance): passes
+  planted, a kit ID printed past the job's printer, in the output of its process: refused (exam: log: line 16 holds a kit ID)
+  planted, a kit ID as a seed's name: refused (exam: log: line 11 holds a kit ID)
+  planted, a decision ID as a freeze tag: refused (exam: log: line 11 holds a decision ID)
+  planted, the SHA-256 of a kit.yaml as a freeze tag: refused (exam: log: line 11 holds the SHA-256 of a kit.yaml)
+  planted, a gold value as a seed's name: refused (exam: log: line 11 is not a line of the exam's own)
+  planted, a line of the seed: refused (exam: log: line 11 holds a line of the seed)
+  planted, a mask command of the seed in the log file: refused (exam: log: line 11 holds a line of the seed)
+  planted, a kit's seed: refused (exam: log: line 11 holds a line of the seed)
+  planted, the study ID: refused (exam: log: line 11 holds a kit ID)
+  planted, a canary of the kits: refused (exam: log: line 11 is not a line of the exam's own)
+  planted, a line of another form: refused (exam: log: line 11 is not a line of the exam's own)
+  planted, a mask of another string: refused (exam: log: line 11 is not a line of the exam's own)
+  a sealed round:
+  exam kits: 5 sealed kits written, the code that of the freeze gate-freeze-1: passes
+  exam round: the sealed kits through a planted API: passes
+    mod-ae-emergence/round-002.json: split sealed, freeze gate-freeze-1, 5 kits, 1 lines
+    mod-populations/round-002.json: split sealed, freeze gate-freeze-1, 5 kits, 1 lines
+    mod-treatment/round-002.json: split sealed, freeze gate-freeze-1, 5 kits, 1 lines
+    tfl-ae-summary/round-002.json: split sealed, freeze gate-freeze-1, 5 kits, 1 lines
+  exam record: 4 sealed round records, kept: passes
+  planted, the same runs against a tag whose commit changes the scorer; no record kept: refused (exam: refused: src/ differs from the freeze gate-freeze-1)
+  planted, a second sealed exam of the freeze, on the records the job wrote (acceptance): refused (exam: refused: a sealed round of the freeze gate-freeze-1 exists (4 records))
+  | exam: seed sealed-1 (sealed), 5 kits, round 2
+  | exam: sealed for the freeze gate-freeze-1
+  | exam: the code is that of the freeze gate-freeze-1
+  | exam: 5 kits written (sealed)
+  | exam: ok
+  | exam: round: 5 runs, 5 scored, 0 failed, 0 not started; USD 0.00 of a cap of USD 10.00
+  | exam: ok
+  | exam: record: mod-ae-emergence, round 2: 5 kits, 1 lines, 0 runs left out; the content check passed
+  | exam: record: mod-populations, round 2: 5 kits, 1 lines, 0 runs left out; the content check passed
+  | exam: record: mod-treatment, round 2: 5 kits, 1 lines, 0 runs left out; the content check passed
+  | exam: record: tfl-ae-summary, round 2: 5 kits, 1 lines, 0 runs left out; the content check passed
+  | exam: ok
+  the sealed round's log passes #47's content check, its mask commands past it: passes
+-- PASS the job (457.2 s)
+
+== [9/12] workflow: specfirst exam workflow: .github/workflows/exam.yml; a plant per rule
+  .github/workflows/exam.yml: passes
+  planted, a second upload: refused (job exam, step 8: the one upload is the last step, on success alone (no `if`, no `env`), with {'name': 'exam-rounds', 'path': '${{ runner.temp }}/rounds', 'if-no-files-found': 'ignore'}: the round records, nothing else)
+  planted, an upload of the kits: refused (job exam, step 8: the one upload is the last step, on success alone (no `if`, no `env`), with {'name': 'exam-rounds', 'path': '${{ runner.temp }}/rounds', 'if-no-files-found': 'ignore'}: the round records, nothing else)
+  planted, a key in the record step: refused (job exam, step 6: the step that holds SPECFIRST_SEED_KEY runs one of the scripts of specfirst.exam.workflow.SCRIPTS and no other)
+  planted, the kits copied into the records' folder: refused (job exam, step 3: the folder of the round records is named by RECORD_SCRIPT alone, so that nothing else reaches the upload)
+  planted, no record step: refused (job exam: 0 steps run RECORD_SCRIPT and 1 upload; one of each: the round records are the job's one artifact)
+  planted, a checkout of another ref: refused (job exam, step 1: the checkout's `with` is {'persist-credentials': False, 'fetch-depth': 0}, word for word: main as it is, no credentials kept, the whole history)
+  planted, a checkout of a fork: refused (job exam, step 1: the checkout's `with` is {'persist-credentials': False, 'fetch-depth': 0}, word for word: main as it is, no credentials kept, the whole history)
+  planted, continue-on-error on the step of the log's check: refused (job exam, step 7: the keys continue-on-error; a step of the exam has name, uses, with, shell, env, run, if only (no continue-on-error))
+  planted, a container for the job: refused (job exam: the keys container; a job of the exam has if, runs-on, environment, timeout-minutes, permissions, steps only (no container, services, continue-on-error, strategy, defaults or env))
+  planted, the records' folder written as ${RUNNER_TEMP}/rounds: refused (job exam: its `run` scripts are RUN_SCRIPTS of specfirst.exam.workflow, character for character, in order, each once: no other code runs beside the keys, and no line end moves)
+  planted, the mask commands into the log file: refused (job exam: its `run` scripts are RUN_SCRIPTS of specfirst.exam.workflow, character for character, in order, each once: no other code runs beside the keys, and no line end moves)
+  planted, BASH_ENV on the kits step: refused (job exam, step 4: its `env` is {'SPECFIRST_SEED_KEY': '${{ secrets.SPECFIRST_SEED_KEY }}', 'SEED': '${{ inputs.seed }}', 'ROUND': '${{ inputs.round }}', 'FREEZE': '${{ inputs.freeze }}'}, word for word: no other variable (BASH_ENV, PYTHONPATH, LD_PRELOAD, SPECFIRST_ROOT, ...) reaches a step of the exam)
+  planted, PYTHONPATH on the kits step: refused (job exam, step 4: its `env` is {'SPECFIRST_SEED_KEY': '${{ secrets.SPECFIRST_SEED_KEY }}', 'SEED': '${{ inputs.seed }}', 'ROUND': '${{ inputs.round }}', 'FREEZE': '${{ inputs.freeze }}'}, word for word: no other variable (BASH_ENV, PYTHONPATH, LD_PRELOAD, SPECFIRST_ROOT, ...) reaches a step of the exam)
+  planted, SPECFIRST_ROOT on the kits step (another index, other records): refused (job exam, step 4: its `env` is {'SPECFIRST_SEED_KEY': '${{ secrets.SPECFIRST_SEED_KEY }}', 'SEED': '${{ inputs.seed }}', 'ROUND': '${{ inputs.round }}', 'FREEZE': '${{ inputs.freeze }}'}, word for word: no other variable (BASH_ENV, PYTHONPATH, LD_PRELOAD, SPECFIRST_ROOT, ...) reaches a step of the exam)
+  planted, BASH_ENV in the workflow's env: refused (the workflow has the keys env; it has name, on, permissions, concurrency, jobs only (no env, no defaults))
+  planted, defaults.run.working-directory: refused (the workflow has the keys defaults; it has name, on, permissions, concurrency, jobs only (no env, no defaults))
+  planted, the checkout pinned to another commit: refused (job exam, step 1: the action actions/checkout@1111111111111111111111111111111111111111 is not a reviewed pin (actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 or actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9): a commit SHA may name a fork's commit)
+  planted, the upload pinned to another commit: refused (job exam, step 8: the action actions/upload-artifact@2222222222222222222222222222222222222222 is not a reviewed pin (actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 or actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9): a commit SHA may name a fork's commit)
+  planted, a second checkout: refused (job exam: its steps are STEPS of specfirst.exam.workflow, in order, each once: the checkout actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, the scripts, the upload actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9; no other action, pin or step)
+  planted, no checkout: refused (job exam: its steps are STEPS of specfirst.exam.workflow, in order, each once: the checkout actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, the scripts, the upload actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9; no other action, pin or step)
+  planted, `exec 3>&1` joined to the next line (the masks into the log): refused (job exam: its `run` scripts are RUN_SCRIPTS of specfirst.exam.workflow, character for character, in order, each once: no other code runs beside the keys, and no line end moves)
+  planted, a line end before `2>&1 | tee` (the output past the log): refused (job exam: its `run` scripts are RUN_SCRIPTS of specfirst.exam.workflow, character for character, in order, each once: no other code runs beside the keys, and no line end moves)
+  planted, an env on the checkout: refused (job exam, step 1: an action's step of the exam has no `env`)
+-- PASS workflow (0.3 s)
+
+== [10/12] scratch removed: the key, the seeds, the state, the kits, the runs and the records of the gate
+removed /tmp/specfirst-exam2-kxkyiff4
+-- PASS scratch removed (0.2 s)
+
+== [11/12] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-ULcIcL/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.2 s)
+
+== [12/12] ASCII: python -m specfirst.asciicheck
+ASCII check: 1778 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.5 s
+PASS  pins                 1.9 s
+PASS  lint                 0.1 s
+PASS  unit tests        1778.5 s
+PASS  seeds                0.9 s
+PASS  not run              0.0 s
+PASS  refusals             4.5 s
+PASS  the job            457.2 s
+PASS  workflow             0.3 s
+PASS  scratch removed      0.2 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.0 s
+GATE exam-2: PASS

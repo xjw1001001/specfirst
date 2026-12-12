@@ -534,7 +534,7 @@ tests. Its notes, answered in a commit of texts only (the gates of
 | Note | Change |
 | --- | --- |
 | P12-N1 a symbolic ref under refs/tags/ made by hand | ADR-041 item 6: local only, a fetch makes none |
-| P12-N2 no output of the gates and `make test` of the final commit | below, once run |
+| P12-N2 no output of the gates and `make test` of the final commit | section "The gates of the final commit": ten gates and `make test` pass |
 | P12-N3 "code merge" vaguer than the rule | ADR-041, docs/exam.md step 5, the Limits and the state file say a merge that changes a held path, naming the ten texts |
 | P12-N4 small items | the repeated paragraph removed; the reason of the amendment's opening says "imports, installs from or runs" (README.md is read only into the metadata); both Limits name a change made on purpose; "ADR-031's list" reworded. The docstring of `job.write_kits` ("`repo` the tag") is left for the next change of code, to keep the gates of `9821779` |
 | P12-N5 the job's reads not traced at run time | in the Limits |
@@ -552,7 +552,79 @@ GATE read-1d: PASS  (unit tests 1779 s; content check 534 s; round record 1015 s
 
 The chain started on a200136 was stopped after its first gate when pass 2
 changed code; that gate passed (`GATE exam-2: PASS`, unit tests 2110 s, the
-job 107 s). The gates of the final commit follow below.
+job 107 s). The gates of the final commit follow.
+
+### The gates of the final commit (review P11-N4, P12-N2)
+
+Ten gates ran on clean clones of `9821779` (the answers to pass 11 and
+the merge of main `c3ecbfc`), one after another, each run of
+`scripts/clean_clone_gate.sh <gate> <repo> 9821779` taking a slot of the
+heavy lock itself (a time includes the wait for a slot; every slot was
+held by other sessions' jobs when the chain started). Each ran the full
+unit suite, `2976 passed, 96 deselected`. The commits after it change
+docs only, so the gates stand for them.
+
+| Gate | Time (UTC) | Checks | Unit tests | Result |
+| --- | --- | --- | --- | --- |
+| exam-2 | 12-11 16:59 to 19:20 | 12 | 1779 s | GATE exam-2: PASS |
+| exam-1 | 19:20 to 19:53 | 11 | 1704 s | GATE exam-1: PASS |
+| read-3a | 19:53 to 20:29 | 14 | 1785 s | GATE read-3a: PASS |
+| read-1d | 20:29 to 22:11 | 10 | 2026 s | GATE read-1d: PASS |
+| read-1a | 22:11 to 23:10 | 14 | 1641 s | GATE read-1a: PASS |
+| read-1b | 23:10 to 23:42 | 10 | 1628 s | GATE read-1b: PASS |
+| read-1c | 23:42 to 12-12 00:19 | 12 | 1733 s | GATE read-1c: PASS |
+| gen-2a | 00:19 to 01:03 | 13 | 1745 s | GATE gen-2a: PASS |
+| repo-1 | 01:03 to 02:44 | 12 | 2292 s | GATE repo-1: PASS |
+| read-2a | 02:44 to 04:21 | 19 | 2119 s | GATE read-2a: PASS |
+
+`make test` on the worktree at `2031844` (docs only after `9821779`),
+through `python -m specfirst.resources hold`, after 200 minutes' wait for
+slot 2:
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+2976 passed, 96 deselected in 7555.79s (2:05:55)
+```
+
+`make lint` (ruff) on `9821779`: `All checks passed!`. The FAIL line in
+repo-1's output is its planted defect (another SHA-256 of
+standard/methods/registry.json in the fetch folder: seen, refused).
+
+The gate exam-2 (its log: docs/reports/exam-2.gate.log):
+
+```text
+PASS  environment          0.5 s
+PASS  pins                 1.9 s
+PASS  lint                 0.1 s
+PASS  unit tests        1778.5 s
+PASS  seeds                0.9 s
+PASS  not run              0.0 s
+PASS  refusals             4.5 s
+PASS  the job            457.2 s
+PASS  workflow             0.3 s
+PASS  scratch removed      0.2 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.0 s
+GATE exam-2: PASS
+```
+
+Its sealed round, from the log:
+
+```text
+  a sealed round:
+  exam kits: 5 sealed kits written, the code that of the freeze gate-freeze-1: passes
+  exam round: the sealed kits through a planted API: passes
+  exam record: 4 sealed round records, kept: passes
+  planted, the same runs against a tag whose commit changes the scorer; no record kept: refused (exam: refused: src/ differs from the freeze gate-freeze-1)
+  planted, a second sealed exam of the freeze, on the records the job wrote (acceptance): refused (exam: refused: a sealed round of the freeze gate-freeze-1 exists (4 records))
+```
+
+The probe of the gate's checks on `57d2cd0` had failed the record of the
+sealed round with `exam: FAILED (RoundError)`, and so "second sealed exam
+NOT REFUSED". The clean clone, where no commit moves HEAD during the
+run, writes and keeps the four sealed records: the probe's failure was
+the author's commit made during its record step (the round record's
+conditions name the checkout's commit, ADR-039).
 
 ## For the owner
 

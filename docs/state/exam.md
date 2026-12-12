@@ -17,7 +17,7 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   score/scorer.py's Case, both sides kept). From 25bcb8f on, exam's
   lessons 149 to 154 were 174 to 179, and from the merge of main c3ecbfc
   they are 180 to 185; the section "exam" of gen.md and the review passes
-  keep the old numbers as written. Lesson 186 is new.
+  keep the old numbers as written. Lessons 186 and 187 are new.
 - standard/provenance/catalog@4.yaml is written (261c553; held out 20
   after review P4-F1).
 - Reviews on 261c553, not signed: pass 4 of exam-1 (P4-F1 the pilot's
@@ -43,11 +43,18 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   into main that changes a held path.
 - For the owner, from the base session: a ruleset that protects tags (a
   moved tag moves the freeze).
-- Next: `make test` and `make lint` on the merge of c3ecbfc, a fresh
-  review of f7d971a and that merge (passes 6 and 12), then the
-  clean-clone gates of the final commit, one after another: exam-2,
-  exam-1, read-3a, read-1d, read-1a, read-1b, read-1c, gen-2a, repo-1,
-  read-2a. Then "ready" to the base session, and the merge.
+- On 9821779 (the answers to pass 11, the merge of main c3ecbfc): fresh
+  reviews pass 6 (exam-1) and pass 12 (exam-2) signed, no finding, their
+  notes answered in texts (2031844); `make test` 2976 passed, 96
+  deselected; ten clean-clone gates pass (exam-2, exam-1, read-3a,
+  read-1d, read-1a, read-1b, read-1c, gen-2a, repo-1, read-2a). The probe's
+  RoundError of 57d2cd0 does not recur on a clean clone: it was a commit
+  made during its record step.
+- Next: "ready" to the base session (with the reminder that pyrage needs
+  `make install` in every checkout), then, on its word, fetch, merge to
+  main, push main and track/exam, CI.
+- Left for the next change of code: the docstring of `job.write_kits`
+  ("`repo` the tag", review P12-N4).
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
   scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
   -- CMD` take a free one of the four themselves (ADR-034, second
