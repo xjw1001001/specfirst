@@ -941,3 +941,178 @@ Its src/ and tests/ are those of `b69b373`, and the checks before a push
 on it are as the report shows. SME-90's option B on main agrees with
 ADR-047, the report and the program lines. P2c-1 and P2c-2 are
 one-line text fixes.
+
+## Pass 2d
+
+- Reviewer: the same independent agent as passes 1 to 2c (not a new
+  context), reading the delta `2936ea0..75a782f`: the merge `158d4ef`
+  of main `7d59929` (read-3a's second amendment) and `75a782f` (the
+  report and the state for it).
+- Date: 2026-12-12.
+- Commit read: `75a782f`; the checkout stood there, clean. `2936ea0`
+  holds pass 2c as written, and fixes its two nits (the Review's
+  sentence on pass 2b; the long line wrapped, the empty line dropped).
+- Read: `git diff 6a68fdf 7d59929` (main's side: the names, and
+  src/specfirst/gates.py, CHANGELOG.md and standard/BACKLOG.yaml in
+  full), the conflict as `git merge-tree` writes it, `git diff 158d4ef
+  75a782f`, `migration_check` and `backlog_check` in
+  src/specfirst/compile/gate.py, the imports of
+  tests/reproduce/test_reproduce_pharmaverse.py and its plant that names
+  a record, and the chain's log on `158d4ef`, kept outside the checkout.
+- Run: Windows git, read only; every read-only command of the report
+  again, by the script of pass 2b. Python did not run. WSL did not
+  answer (Wsl/Service 0x8007274c, twice), and I did not shut it down or
+  restart it. So the parse of the backlog and the count of tests below
+  rest on git, the text and the log, not on Python. No gate, `make`,
+  pytest or `specfirst reproduce`; no web request; the kit's
+  gold/reference/ not opened; nothing written outside this section.
+
+### 1. The conflict in `158d4ef`
+
+- `git merge-tree --write-tree --name-only 2936ea0 7d59929` exits 1,
+  writes `a93e1bf73b60ac70e20367d15585b8690b02ec02` and names one
+  conflicted file, standard/BACKLOG.yaml; CHANGELOG.md and gates.py
+  merge on their own. `git diff a93e1bf 158d4ef` removes only the three
+  marker lines (`<<<<<<< 2936ea0`, `=======`, `>>>>>>> 7d59929`).
+- No record is lost, changed or duplicated. From the merge base
+  `6a68fdf`, main adds 8 lines to standard/BACKLOG.yaml (two records
+  and their comments, after `pv.bds-percent-change`) and removes none;
+  the branch adds 116 lines and removes none. The merge adds to main's
+  file exactly the branch's 116 lines (the same lines as the branch's
+  own diff) and to the branch's file exactly main's 8. Records (lines
+  `  - {id: `): 133 at the base, 168 on the branch, 135 on main, 170 in
+  the merge; no ID twice in any of them. The branch's `ph.` block comes
+  first, then main's two `i40.` records.
+- The file parses, by the log: the backlog check on `158d4ef` loads it
+  (170 records for 34 issues, 0 problems), and both reproduce runs read
+  it. By the text: both sides' items stand at the same indentation under
+  `records:`, no marker is left, and the file ends in a newline.
+- main's side touches none of the branch's files. Of its 25 files only
+  CHANGELOG.md, src/specfirst/gates.py and standard/BACKLOG.yaml are
+  changed on both sides, and none lies under kits/mrna-1273-p201-d57,
+  src/specfirst/reproduce*, fetch, kit.py, the tests of phmpt or
+  ADR-047. In gates.py main changes one hunk, the texts of the checks
+  read back, cap and unpriced of read-3a's gate; the branch's hunks are
+  elsewhere. main changes nothing that reproduce.py, fetch.py, kit.py or
+  tests/reproduce import.
+- Nine first-parent merges; the second parent of `158d4ef` is
+  `7d59929`; the loop over env/, r/, scripts/, third_party/ and Makefile
+  prints nothing for it.
+
+### 2. The gates the conflict touches
+
+These read standard/BACKLOG.yaml:
+- the kits' reproduce checks (record IDs, `reproduce.backlog_problems`);
+- `compile.gate.backlog_check` (the check "backlog" of std-2c1, the same
+  function in catalog-2a and catalog-4a);
+- `compile.gate.migration_check` (the records accepted or done for a
+  version);
+- `specfirst.progress`;
+- the unit tests that read the file.
+
+The reruns cover them: both kits' reproduce, the backlog check,
+test_progress among the checks before a push, and the six files that
+read the backlog (test_versions and test_catalog4 hold the migration
+checks). The migration checks see the same input, as main's two records
+are `open` with no version.
+
+Not rerunning real-6's plants is no gap in substance. They live in
+tests/reproduce (marker `evidence`, outside `make test`) and import only
+specfirst.kit, specfirst.reproduce and specfirst.paths, which main does
+not change. They read the backlog only through the reproduce check's
+record IDs. The one plant that names a record names `pv.eot-window`,
+unchanged in the merge, and it fails in `load_exceptions`, before the
+backlog is read. If the base session means whole gates by "the gates it
+touches", then std-2c1, catalog-2a, catalog-4a, real-6 and phmpt-1 were
+not run whole; only their checks that read the file were. That reading
+is the base session's call.
+
+### 3. The new text against its log
+
+- The block on `158d4ef` (L984-L1037). Each of its 40 output lines is
+  in the chain's log under its own command, in the same order, and the
+  commands follow the log's order: `make test`, the two reproduce runs,
+  both `cmp`, the checks before a push, repo-1's and std-2c1's call,
+  A5-adapted, the mask test, the six files that read the backlog.
+  Every step exits 0:
+  - `make test`: 2889 passed, 106 deselected in 5806.74s, after 125
+    minutes of waiting;
+  - both reproduce runs: PASS, with their class counts (real-6's as in
+    docs/reports/real-6.md L403);
+  - both `cmp`: exit 0, no output, against the kept report of `ba7fa23`;
+  - the checks before a push: 1770 files, lessons 182, 147 passed in
+    263.74s;
+  - A5-adapted: 289 Python files, 1 passed in 8.44s;
+  - the mask test: 16 passed;
+  - the six files: 187 passed in 158.69s.
+  The call of repo-1's and std-2c1's checks is the log's byte for byte,
+  and the twelve lines shown are what the report's grep keeps of its
+  unfiltered output. The log runs from 06:55:33Z to 11:07:33Z: after
+  `2936ea0` (06:53:26Z) and `158d4ef` (06:55:11Z), before `75a782f`
+  (11:10:32Z).
+- The counts in the paragraph after the block hold:
+  - 26 tests. main's three changed test files gain 12 test functions
+    (test_canary_lines.py, new), 3 (test_harness.py), and 7 plus 4
+    cases of the parametrized list (test_repeats.py): 26, and 2863 + 26
+    = 2889. I counted them in the text, not by collection. After
+    `b69b373` the branch changes nothing in src/, tests/ or kits/.
+  - 1 Python file. main adds one, tests/unit/test_canary_lines.py, and
+    nothing else adds or deletes a .py file: 288 + 1 = 289.
+  - 6 files. main adds exactly that test and the five gate logs
+    docs/reports/read-3a.amend2*.gate.log, and deletes none. The branch
+    adds and deletes no file after `b69b373`: 1764 + 6 = 1770.
+  - Lessons 182. docs/lessons.md has 179 rows at the base and 182 on
+    main and in the merge; the branch does not change it.
+  - 2 records. 168 + 2 = 170. Both `i40.` records are `open` (58 + 2 =
+    60), and issue 40 is new to the file (33 + 1 = 34 issues).
+- All 31 read-only commands of the report print what it shows. Among
+  them: the history `4bff4f2..158d4ef`; the merge-tree line and the diff
+  for `158d4ef`; both `--stat` lines on its sides; the loop with
+  `158d4ef`; and `git diff --stat b69b373 2936ea0 -- src tests kits`,
+  which prints nothing.
+- These parts agree with git and the log:
+  - the Verdict;
+  - the bullet on `158d4ef` (its list of main's files is main's side
+    above);
+  - the subsection "The merge `158d4ef`";
+  - "For the base session" (nine merges);
+  - the state.
+  The state's "Next" (exam's merge first, then main merged in once
+  more) is the base session's plan; I did not check it.
+
+### 4. Leaks
+
+No non-ASCII byte and no CR in the report, the state, this file or
+standard/BACKLOG.yaml at `75a782f`. The 144 lines `75a782f` adds hold
+no Windows user path, e-mail address, personal name, subject
+identifier, site or date. main's new lines in standard/BACKLOG.yaml
+hold one date, 2026-12-12, the day of the base session's word. The
+delta has no `@@` and no marker line. The messages of `158d4ef`,
+`75a782f` and `7d59929` hold no path or address, apart from the
+generic co-author line.
+
+### 5. Findings of pass 2d
+
+#### P2d-1. Two unwrapped lines (nit, not blocking)
+
+Evidence: report L32 (95 characters) and docs/state/phmpt.md L122 (84
+characters) are each one line in wrapped prose, as P2c-2's L842 was.
+Fix: wrap both.
+
+Notes, no finding:
+
+- Python under WSL did not answer during this pass. The parse of
+  standard/BACKLOG.yaml and the 26 tests rest on the log and the text,
+  as said above. `pytest --collect-only` on the three test files, as in
+  pass 2b, can confirm the 26 once WSL answers.
+- real-6's plants and the reading of "the gates it touches": section 2.
+
+### Verdict of pass 2d
+
+SIGNED at `75a782f`. No finding is blocking. The one conflict of
+`158d4ef`, in standard/BACKLOG.yaml, is resolved as a union: no record
+lost, changed or duplicated, and the tree is the one git writes but for
+the three marker lines. main's side touches nothing of the branch's. The
+reruns cover every check that reads the file, and not rerunning real-6's
+plants is no gap. The new block matches the log line for line and in
+order, and the counts after it hold. P2d-1 is a nit of layout.

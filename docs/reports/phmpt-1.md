@@ -29,10 +29,10 @@ at `7d59929` (read-3a's second amendment) as `158d4ef`, had one
 conflict, in standard/BACKLOG.yaml, where both sides appended records
 at the end; both are kept whole. On it `make test` (2889 passed), the
 kit's report (the same byte for byte), real-6's reproduce and those
-checks passed again. In the gate's run every difference between our ADSL, ADAE and ADVS and the
-sponsor's has an entry whose proof holds: 0 unexplained, 0 proofs
-failed, 0 record problems, 0 left out; the nine plants and `ours-stated`
-pass (section "Planted defects"). The fresh-context review (rule R7)
+checks passed again. In the gate's run every difference between our
+ADSL, ADAE and ADVS and the sponsor's has an entry whose proof holds:
+0 unexplained, 0 proofs failed, 0 record problems, 0 left out; the nine
+plants and `ours-stated` pass (section "Planted defects"). The fresh-context review (rule R7)
 signed pass 1 at `faff084` with 13 findings, none blocking; its findings
 of text are fixed in `d5973e9` and its findings of code wait for phmpt-2
 as records of standard/BACKLOG.yaml (section "Review, pass 1"). Pass 2
@@ -40,8 +40,9 @@ signed `71b7efa` with six findings, none blocking: five of text, fixed
 in `bac37b5`, and SME-90's option B in docs/state/sme-review.md, which
 the base session corrected on main (`c2de71d`, merged in as `e8acfe3`).
 Pass 2b signed `bac37b5` with two findings of text, fixed in `2abd454`,
-and pass 2c signed `22a216b` with two findings of text, fixed in
-`2936ea0` (section "Review").
+pass 2c signed `22a216b` with two findings of text, fixed in
+`2936ea0`, and pass 2d signed `75a782f`, the merge `158d4ef`, with one
+finding of layout, fixed in the commit after it (section "Review").
 
 In short, what the kit shows:
 
@@ -1280,3 +1281,10 @@ on `b69b373`; with the fixes of pass 2, which were there too, section
 they ran. Pass 2c signed `22a216b` (the fixes of pass 2b and the merge
 `e8acfe3`, docs only) with two findings of text, none blocking: this
 sentence and the wrapping of a line, both fixed in the commit after it.
+Pass 2d signed `75a782f` (the merge `158d4ef` and section "The merge
+`158d4ef`") with one finding of layout, none blocking: two lines left
+unwrapped, wrapped in the commit after it. It found the conflict
+resolved as a union of both sides' records and the reruns covering
+every check that reads standard/BACKLOG.yaml. It ran no Python (WSL
+did not answer it), so the parse of the backlog rests on the backlog
+check of the chain's log and the count of tests on git and the text.

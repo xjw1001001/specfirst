@@ -115,13 +115,16 @@ Done:
   `bac37b5` (the merge and those fixes), two findings of text, none
   blocking, fixed in `2abd454`. Pass 2c signed `22a216b` (those fixes
   and the merge `e8acfe3`), two findings of text, none blocking, fixed
-  in `2936ea0`.
+  in `2936ea0`. Pass 2d signed `75a782f` (the merge `158d4ef` and its
+  section in the report), one finding of layout, none blocking, fixed
+  in the commit after it.
 
 Next: "ready" to the base session, which gives the track a slot of its
 merge queue and merges to main (nothing is merged to main by this
-track); exam's merge comes first, then main is merged in once more. phmpt-2: the six
-records `ph.<slug>` of the review, the datasets the kit does not build,
-Pilot 7's second pin, `provenance.STUDY_SOURCES` once exam-1 is on main.
+track); exam's merge comes first, then main is merged in once more.
+phmpt-2: the six records `ph.<slug>` of the review, the datasets the
+kit does not build, Pilot 7's second pin, `provenance.STUDY_SOURCES`
+once exam-1 is on main.
 
 What point B must do, from ADR-043 and the review (the list it started
 from):
