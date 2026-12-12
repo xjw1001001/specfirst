@@ -11,6 +11,10 @@ from specfirst.sources import ManifestError, load_manifest, manifest_path, parse
 ROW = re.compile(
     r"^\| [^|]+ \| ([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+) \| ([0-9a-f]{40})\b", re.MULTILINE
 )
+# A row of a source of zips (ADR-047, decision 7): its folder for the repository, and its
+# zips with their sizes and ETags for the commit.
+ZIP_ROW = re.compile(r"^\| [^|]+ \| (https://\S+/) \| ([^|]+) \|", re.MULTILINE)
+ZIP = re.compile(r"([A-Za-z0-9._~-]+\.zip) \(([0-9]+) bytes, ETag ([0-9a-f]{32}(?:-[0-9]+)?)\)")
 
 
 @pytest.fixture(scope="module")
@@ -26,7 +30,12 @@ def appendix_a(root) -> str:
 def test_manifest_is_appendix_a(root, manifest):
     planned = set(ROW.findall(appendix_a(root)))
     assert len(planned) == 16
-    assert {(s.repository, s.commit) for s in manifest.sources} == planned
+    assert {(s.repository, s.commit) for s in manifest.sources if not s.zips} == planned
+    zipped = [(folder, ZIP.findall(cell)) for folder, cell in ZIP_ROW.findall(appendix_a(root))]
+    assert len(zipped) == 1 and len(zipped[0][1]) == 2
+    assert {(folder + name, int(size), etag) for folder, zips in zipped
+            for name, size, etag in zips} == {
+        (z.url, z.size, z.etag) for s in manifest.sources for z in s.zips}
 
 
 def test_pinned_ars_example_is_the_one_in_the_plan(root, manifest):
@@ -41,6 +50,8 @@ def test_sources_md_records_every_source(root, manifest):
     for src in manifest.sources:
         assert src.web_url in text, src.name
         assert src.commit in text, src.name
+        for item in src.zips:  # a source of zips: each zip with its size and ETag
+            assert f"{item.file} ({item.size} bytes, ETag {item.etag})" in text, item.file
     for pin in manifest.files:
         assert pin.sha256 in text, pin.path
 
@@ -120,11 +131,13 @@ def test_manifest_must_be_a_mapping():
 
 
 def test_every_pinned_source_says_whether_ci_may_fetch_it(root, manifest):
-    """Issue #55: the flag is written out for each source, and the 16 of appendix A are
-    public repositories that need no terms accepted, no login and no registration."""
+    """Issue #55: the flag is written out for each source. The 16 repositories of appendix
+    A need no terms accepted, no login and no registration; the one source of zips, a
+    release whose terms for reuse are unclear, has false (ADR-043, decision 4)."""
     with open(manifest_path(root), encoding="ascii") as handle:
         text = handle.read()
     assert text.count("\n    ci_fetchable: ") == len(manifest.sources)
-    assert all(src.ci_fetchable for src in manifest.sources)
+    assert all(src.ci_fetchable for src in manifest.sources if not src.zips)
+    assert [src.name for src in manifest.sources if not src.ci_fetchable] == ["phmpt-p201"]
     (src,) = parse_manifest({"sources": [entry(ci_fetchable=False)]}).sources
     assert src.ci_fetchable is False

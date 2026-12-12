@@ -137,6 +137,7 @@ first commit.
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 - ADR-045: Survival conventions in the method registry (issue #32)
 - ADR-046: ADaM scored in three layers, and one end-to-end row per round (read-1e)
+- ADR-047: Members of a zip as a pinned source, and the reproduction kit mrna-1273-p201-d57 (phmpt-1)
 
 ### Standard versions frozen
 
@@ -151,15 +152,18 @@ docs/reports/:
 
 - base: `base-0`
 - real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
-  `issue-29`, `issue-31`
+  `real-6`, `issue-29`, `issue-31`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`, `catalog-4a`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
-- read: `read-1a`, `read-1b`, `read-1c`, `read-1d`, `read-2a`, `read-2b`,
-  `read-2c`, `read-3a`
+- read: `read-1a`, `read-1b`, `read-1c`, `read-1d`, `read-1e`, `read-2a`,
+  `read-2b`, `read-2c`, `read-3a`
+- exam: `exam-1`, `exam-2`
 - ops: `ops-1`
 - repo: `repo-1`
+- site: `site-1`, `site-2`
 - methods: `issue-32`
+- phmpt: `phmpt-1`
 
 ### Schema versions
 
