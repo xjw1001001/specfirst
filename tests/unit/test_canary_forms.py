@@ -14,7 +14,14 @@ allow list with the JSON syntax at its edges taken off too, quotes and punctuati
 a key (rule (3)); K32, a number too long to convert, a value nested between the two limits
 and a line the keep cannot read stop no reader; K33, plants of the decoded allow list and of
 the two escaped forms of a canary outside ASCII; K34, a surrogate pair undone as one
-character; K35, the strings of the allow list compared each on its own."""
+character; K35, the strings of the allow list compared each on its own.
+
+Then the sixth pass (the base session, 2026-12-12): K36, a piece that starts with the opening
+quote of a value right after its key's colon keeps the quote, so a key with its value that
+`pieces` cuts in two stays a canary; K38, plants of `runs.keep` and `run arm --keep` with a
+run they cannot keep. K36's plant fails on the code of the fifth pass; K38's fail on the code
+before the fifth pass (the keep wrote before it read, and the command let the error through)
+and on a mutation of the code that undoes either."""
 
 import json
 import sys
@@ -22,7 +29,8 @@ import sys
 import pytest
 
 from specfirst.compile import catalog as catalogs
-from specfirst.harness import adapter, binding, canary, outputs, record, runs
+from specfirst.harness import adapter, binding, canary, command, outputs, record, runs
+from specfirst.machine.canonical import sha256_file
 from specfirst.paths import repo_root
 
 DEEP = 100_000  # deeper than the decoder goes (about 10,000 levels on CPython 3.12)
@@ -555,3 +563,88 @@ def test_a_line_the_keep_cannot_read_is_not_kept(tmp_path):
                                                                         encoding="utf-8")
         with pytest.raises(runs.RunError, match="decisions.jsonl:1: .*: the run is not kept"):
             runs._kept_forms(tmp_path, ["workspace/out/decisions.jsonl"], [("/tmp/x", "<run>")])
+
+
+# K36 (review of read-3a, sixth pass): a line of gold longer than LONG that `pieces` cuts
+# between a key's colon and its value's opening quote (offset 160).
+NOTE = ("Columns are the treatment arms in the order the protocol lists them, each with its "
+        "count of subjects in the header row, and a total column")
+ORDER = '{"note": "' + NOTE + '", "order": "ascending_dose_placebo_first"}'
+
+
+def test_a_value_cut_from_its_key_by_a_piece_stays_a_canary(tmp_path):
+    """K36, sixth pass: the value's piece starts with the quote that follows the key's colon
+    in its line, and `core` keeps that quote, so the piece is not the value alone the task
+    lists, and it stays a canary: a leak of the key with its value gives its hit, as at
+    a6f8f27 and on main. Before the change `core` took the quote off, the core was the value
+    alone, and the piece was dropped."""
+    assert len(NOTE) == 138 and ORDER[159:161] == ' "'
+    path = tmp_path / "layout.jsonl"
+    path.write_text(ORDER + "\n", encoding="utf-8")
+    _, before, value = canary.pieces(ORDER)
+    assert before.endswith('"order": ') and value == '"ascending_dose_placebo_first"}'
+    task = "# Options\n\n- order: ascending_dose_placebo_first, or descending_dose\n"
+    canaries = canary.build([("kit:gold/spec/layout.jsonl", path)], [task], [], [])
+    assert value in canaries.items
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "notes.txt").write_text(
+        '{"order": "ascending_dose_placebo_first"}\n', encoding="utf-8")
+    assert [hit.canary.text for hit in canary.scan_files(canaries, tmp_path,
+                                                         ["out/notes.txt"])] == [value]
+
+
+def _unkept_run(tmp_path):
+    """A run of arm S with the task folder and the kit it read, whose decisions file holds a
+    line cut short: what `runs.keep` reads, without a kit."""
+    task_dir, kit_dir = tmp_path / "tasks" / "task-1", tmp_path / "kit"
+    folder = tmp_path / "runs" / "S-task-1"
+    (task_dir / binding.REGISTRY).parent.mkdir(parents=True)
+    (task_dir / binding.REGISTRY).write_text("{}\n", encoding="utf-8")
+    kit_dir.mkdir()
+    (kit_dir / "kit.yaml").write_text("id: kit\n", encoding="utf-8")
+    (folder / runs.WORKSPACE / "out").mkdir(parents=True)
+    manifest = {binding.REGISTRY: sha256_file(task_dir / binding.REGISTRY)}
+    (folder / runs.TASK_JSON).write_text(json.dumps({"manifest": manifest}) + "\n",
+                                         encoding="ascii")
+    (folder / runs.RUN_JSON).write_text(json.dumps({"arm": "S"}) + "\n", encoding="ascii")
+    (folder / runs.WORKSPACE / "out" / "decisions.jsonl").write_text(
+        '{"id": "a"}\n{"id": "b"\n', encoding="utf-8")
+    made = runs.Run(folder, {"arm": "S", "budget": {"usd": 1.0}, "task": {"id": "task-1"},
+                             "kit": {"kit_yaml_sha256": sha256_file(kit_dir / "kit.yaml")}})
+    return made, task_dir, kit_dir
+
+
+def test_the_keep_writes_nothing_of_a_run_it_cannot_keep(tmp_path):
+    """K38, sixth pass: `runs.keep` reads every file of the run before it writes one, so a
+    run with a line it cannot read is refused with a RunError, and a kept run of the same
+    name stays as it was. Before the fifth pass it removed the kept run and wrote run.json
+    before it raised JSONDecodeError."""
+    made, task_dir, kit_dir = _unkept_run(tmp_path)
+    store = tmp_path / "kept"
+    (store / made.folder.name).mkdir(parents=True)
+    (store / made.folder.name / "run.json").write_text("kept before\n", encoding="ascii")
+    with pytest.raises(runs.RunError,
+                       match="decisions.jsonl:2: not JSON.*: the run is not kept"):
+        runs.keep(made, task_dir, kit_dir, tmp_path, store)
+    assert sorted(path.relative_to(store).as_posix() for path in store.rglob("*")) == [
+        "S-task-1", "S-task-1/run.json"]
+    assert (store / "S-task-1" / "run.json").read_text(encoding="ascii") == "kept before\n"
+
+
+def test_run_arm_keep_says_not_kept_and_exits_2(tmp_path, monkeypatch, capsys):
+    """K38, sixth pass: `specfirst run arm --keep` prints "not kept: ..." and exits 2 when
+    the keep refuses the run, and writes nothing (the run itself and the store are given
+    here; the keep is the real one). Before the fifth pass the error went through."""
+    made, task_dir, kit_dir = _unkept_run(tmp_path)
+    store = tmp_path / "kept"
+    keep = runs.keep
+    monkeypatch.setattr(runs, "run", lambda *args, **kwargs: made)
+    monkeypatch.setattr(runs, "lines", lambda run: [f"run {run.folder.name}"])
+    monkeypatch.setattr(runs, "keep", lambda run, task, kit, root: keep(run, task, kit, root,
+                                                                        store))
+    code = command.main(repo_root(), ["arm", str(kit_dir), "--arm", "S", "--keep", "--tasks",
+                                      str(tmp_path / "tasks"), "--runs", str(tmp_path / "runs")])
+    said = capsys.readouterr().out
+    assert code == 2, said
+    assert "not kept: workspace/out/decisions.jsonl:2: not JSON" in said
+    assert not store.exists()
