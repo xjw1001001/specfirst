@@ -216,7 +216,48 @@ study and requires that problem; the unit tests of tests/unit/test_gen_parts.py
 undo each part per subject and per table (R5) and hold the m1 log's rows of
 REACHES to the m1 table (J3).
 
-<<J1-OUTPUT>>
+The unit tests of the parts are those of tests/unit/test_gen_parts.py (32
+passed, in the section of the second review below). The plant of J3 puts
+the slice's rows back into an m1 log (a pytest plugin of the session's
+scratch folder):
+
+```text
+$ pytest -q tests/unit/test_gen_parts.py::test_an_m1_log_names_the_rows_of_its_tables
+1 passed in 28.04s
+$ pytest -q -p plant_j3 tests/unit/test_gen_parts.py::test_an_m1_log_names_the_rows_of_its_tables
+FAILED tests/unit/test_gen_parts.py::test_an_m1_log_names_the_rows_of_its_tables
+1 failed in 45.82s
+```
+
+Robustness: a script of the session's scratch folder (`robust.py`) plants
+the m1 data of 50 designs on `379d35d` (the ten seeds of the gate, visible
+and twin; the twins of kits 1 to 10 of the seeds gen-1b, gen-1b-v3, gen-2c
+and gen-rob), runs the probe check by table (`present.coverage`) on each
+twin and calculates the four tables by hand (`verify.reference_of`) under
+the twin's own vector. A recipe that raises is FAILED, a problem of the
+probe check PROBLEMS, a table the hand calculation refuses REFUSED. It ran
+under `python -m specfirst.resources hold gen-robust-dry` (slot 1); its
+51st case stopped on an error of the script itself (it took the scenario
+by the kit's number, not modulo the ten scenarios; fixed), and the 20
+designs left run again later.
+
+```text
+$ grep -c "^done" robust1.out; grep -c "^FAILED" robust1.out; grep -c "^PROBLEMS" robust1.out; grep "^REFUSED" robust1.out | cut -c1-150
+50
+0
+0
+REFUSED gate gen-1b-7 tfl-demographics Race: Fisher's exact test: the table [[0, 1, 0, 0], [1, 6, 6, 4], [5, 10, 6, 4], [1, 0, 0, 0], [4, 1, 1, 2], [4
+REFUSED gen-1b-v3 2 tfl-demographics Race: Fisher's exact test: the table [[2, 1, 1, 3], [7, 7, 7, 5], [5, 9, 11, 15], [1, 1, 1, 0], [2, 2, 2, 2], [31
+REFUSED gen-1b-v3 5 tfl-demographics Age group: Fisher's exact test: the table [[13, 24, 30, 12], [3, 8, 4, 0], [13, 11, 21, 43], [3, 5, 4, 1]] is too
+REFUSED gen-2c 2 tfl-demographics Race: Fisher's exact test: the table [[8, 6, 9, 18], [10, 12, 13, 9], [30, 50, 45, 53]] is too large for an exact su
+```
+
+Every part planted in every design: no recipe failed and no probe check
+found a problem. The four refusals are the exact Fisher test of the
+demographics table above `exact.MAX_TABLES` (a line of the Limits; for
+the gate gen-2c, docs/reports/gen-2c.md). The gate's seeds gen-1b-1 to
+gen-1b-10 and their parts are checked again below ("The checks of the gate
+run again").
 
 The choices of the parts (an age a year or two from the drawn one, a pressure
 a few units from it, a subject who withdraws before day 2, a test not done
@@ -226,9 +267,9 @@ and base decides whether one is needed.
 
 ### J2: a total of the SME numbers
 
-"ETHNIC NOT REPORTED: 6; 16" summed the twins wrongly; the section below
-gives the counts again on the studies of this code (`bdd2965`), all of them
-recomputed.
+"ETHNIC NOT REPORTED: 6; 16" summed the twins wrongly; the section "Numbers
+for SME-94 to SME-97" gives the counts again on the studies of `379d35d`,
+all of them recomputed, with the output of the script that sums them.
 
 ### J3: the rows of REACHES in an m1 log
 
@@ -318,29 +359,139 @@ $ pytest -q tests/unit/test_gen_parts.py tests/unit/test_gen_plant_demog.py test
 370 passed in 690.47s (0:11:30)
 ```
 
+## The checks of the gate run again (379d35d, 2026-12-12)
+
+The same script as at `c0eca9d` (`gate.determinism_check`,
+`gate.core_check`, `gate.terms_check`, `gate.probes_check` on
+`gate.M1_SEEDS`), on the tree of `379d35d`, after the robustness run in
+the same hold (`python -m specfirst.resources hold gen-robust-dry`, slot 1
+after 14 minutes of waiting), exit 0. The studies and the reports of CORE
+are kept outside the checkout (/root/gen-rest/g1b/scratch2,
+/root/gen-rest/g1b/core2). Below each seed's line the script also prints
+the columns each part was planted for; those lines are left out here.
+
+```text
+== identical hashes
+planted defect: a build with another time stamp differs in 25 files, for example inputs/data/sdtm/ae.json: the hashes differ
+planted defect: a study whose manifest alone differs: study.json: the hashes differ
+planted defect: a build that depends on the hash seed of its process, made by two processes: differs in 25 files
+10 seeds, each generated twice, by this process and by a process of its own (hash seed 1, time zone Pacific/Kiritimati, locale C, its own working folder): 510 files and 3669 subjects per build, the manifests included, catalog specfirst-m1 3
+identical hashes: 0 problems
+== identical hashes: pass
+== CDISC CORE
+CORE lock /run/lock/specfirst-core.lock: taken
+CDISC CORE v1.0.0 at f3282a0d870b, SDTMIG V3.4, Define-XML 2.1.0, terminology sdtmct-2025-09-26; explained findings: core_findings.yaml, 18 entries
+planted defect: two events of one subject with the same AESEQ: reported by CORE and unexplained: CORE-000544 AE (issue reported, 2 issues, SFRUYQ7X-10 (...)
+planted defect: an actual arm that no probe planted: reported by CORE and unexplained: CORE-000655 DM (issue reported, 2 issues, SFRUYQ7X-101-032, SFR (...)
+21 reports of CORE are kept in core2/ beside this log
+seed gen-1b-1 visible: 562 rules (323 passed, 191 not applicable, 10 with issues, 38 not executable); 86 findings, 0 unexplained
+seed gen-1b-1 twin   : 562 rules (315 passed, 191 not applicable, 18 with issues, 38 not executable); 94 findings, 0 unexplained
+(... the other 18 datasets: 86 to 94 findings each, 0 unexplained)
+findings by explanation, over all runs:
+    660  engine-invalid-operator (cannot_run)
+    280  engine-unknown-rule-type (cannot_run)
+    120  engine-unknown-operation (cannot_run)
+     40  engine-unsupported-attribute (cannot_run)
+    180  engine-join-type (cannot_run)
+     40  engine-list-startswith (cannot_run)
+    220  split-dataset-name (dataset)
+     20  sv-has-no-sequence-number (repeated_key)
+     20  no-findings-about-domain (every_record)
+     20  treatment-emergence-is-a-decision (every_record)
+     20  trial-design-domains-not-in-the-study (every_record)
+     20  define-xml-not-seen-by-the-rule (every_record)
+     40  invented-drug-has-no-code (study)
+     16  probe-randomized-never-dosed (probe)
+     56  probe-dosed-but-not-randomized (probe)
+     16  probe-first-exposure-date-differs (probe)
+     34  probe-actual-arm-differs (probe)
+     30  probe-event-after-end-of-study (probe)
+every report names the datasets handed over with their numbers of records, Define-XML 2.1.0 and the terminology sdtmct-2025-09-26
+CORE on 20 datasets (10 seeds, visible and twin): no unexplained finding; the pinned source is unchanged
+== CDISC CORE: pass
+== controlled terms
+CT package sdtmct-2025-09-26 of the pinned CORE: 1181 codelists
+planted defect: SEX = X and AESEV = TERRIBLE are reported: DM.SEX = 'X' SFRUYQ7X-101-001: not a term of SEX
+planted defect: a milestone term in a disposition event, COUNTRY = XXX and AEREL = MAYBE are reported: DS.DSDECOD = 'RANDOMIZED' SFRUYQ7X-101-001 of a (...)
+planted defect: another code for SEX F in the package: SEX: 'F' is C00000 in the package, C16576 here
+103 terms of 22 codelists and the trial summary parameters agree with the package; 1088203 values of controlled variables in 20 datasets checked, the country codes and the codelists of each study included: 0 problems
+== controlled terms: pass
+== probes
+planted defect: no unit, so no decision of the study to check: nothing to check: 0 decisions apply, 0 pairs of alternatives
+planted defect: the records of a logged probe are removed from the data: 2 problems, for example: ae.teae.start: at_or_after_first_dose_time and by_ti (...)
+planted defect: a probe is left out of the log: probe two_disposition_events: the twin does not carry it
+planted defect: one serious event less in the calibrated column: probe statistic_at_rounding_half: column 'Placebo': the data give 32, 25 and 0 subjec (...)
+planted defect: the events of the term at the display threshold are removed: probe term_at_display_threshold: Slow heart rate: 0 subjects in 'High Dos (...)
+planted defect: the parts of the probes for one table are left out of the log: 6 problems, for example: tfl.rounding.rule (tfl-demographics): no probe (...)
+seed gen-1b-1: 62 decisions apply, 100 pairs of alternatives; twin: 55 of 55 probes logged and found in the data, and 6 parts of a probe for one table; visible: 25 probes logged and found, and 5 parts of a probe for one table; 0 problems
+(... seeds 2 to 10: 62 or 63 decisions apply, 100 or 109 pairs; twin 55 of 55 or 57 of 57 probes and 6 parts; 0 problems each)
+units: mod-treatment, mod-populations, mod-demographics, mod-ae-emergence, mod-bds-visits, tfl-demographics, tfl-ae-summary, tfl-ae-soc-pt, tfl-vitals-by-visit
+not plantable: two_positions_at_one_time_point_in_one_visit: refused by the verifications of both alternatives of bds.timepoint.handling (catalog@3: one-position-per-parameter-and-visit, one-position-per-parameter-time-point-and-visit)
+== probes: pass
+results {'identical hashes': True, 'CDISC CORE': True, 'controlled terms': True, 'probes': True}
+```
+
+What changed since `c0eca9d`: the probe check counts by (entry, table), so
+62 or 63 decisions apply with 100 or 109 pairs (44 or 45 and 76 or 79
+before), and each twin carries the 6 parts of a probe for one table; the
+log of the twin no longer counts 57 of 55 probes. The levers add subjects
+(3669 a build, 3623 before), and UNKNOWN (C17998) in the codelists of RACE
+and of ETHNIC are the two terms more (103). A new planted defect of
+the probe check leaves the parts out of an m1 log and is seen. CORE needs
+the same 18 entries of `core_findings.yaml`, none spare and none missing.
+
 ## Numbers for SME-94 to SME-97
 
 ADR-048, decision 10: where catalog@3 and SDTMIG v3.4 leave a choice to the
 generator, it takes the recommended option, pending SME review. The counts
-come from `specfirst.gen.smefacts` on the ten studies of the gate (those of
-the run above, written by `gate.generate_all` at `c0eca9d`; the generator
-has not changed since):
+come from `specfirst.gen.smefacts` on the ten studies of the gate written
+by the run of the gate's checks on `379d35d` (above, in "The checks of the
+gate run again"), all recomputed (findings J2 and J12):
 
 ```text
-$ python -m specfirst.gen.smefacts --gen-1b /root/gen-rest/g1b/scratch/first
-SME-94 gen-1b-1 twin: at a time point: 1 AFTER LYING DOWN FOR 5 MINUTES SUPINE: 6580; 2 AFTER STANDING FOR 1 MINUTE STANDING: 2; 0 in another position than their time point's; 1 subjects measured at a later time point; the other tests: 4740 without a position
+$ python -m specfirst.gen.smefacts --gen-1b /root/gen-rest/g1b/scratch2/first
+SME-94 gen-1b-1 twin: at a time point: 1 AFTER LYING DOWN FOR 5 MINUTES SUPINE: 6625; 2 AFTER STANDING FOR 1 MINUTE STANDING: 2; 0 in another position than their time point's; 1 subjects measured at a later time point; the other tests: 4772 without a position
 SME-95 gen-1b-1 twin: 3 unscheduled visits of 3 subjects (VISITNUM 1.1, 2.1, 13.1), 0 named otherwise than UNSCHEDULED and the number, 3 VS records; the probes that planted their subjects: only_unscheduled_predose_value 2, unscheduled_record_inside_window 1
-SME-96 gen-1b-1 twin: collected at V1; 175 records, 174 equal to the weight over the square of the height at the visit, 1 not (the probes that planted their subjects: collected_bmi_differs_from_derived 1), 0 without a weight or a height at the visit (none); values 14.5 to 46.5 kg/m2
-SME-97 gen-1b-1 twin: 175 subjects; without a race 1 (1 planted by missing_characteristic_value); ETHNIC NOT REPORTED 0; without a sex 0
-(... one line per point, seed and dataset: 80 lines)
+SME-96 gen-1b-1 twin: collected at V1; 176 records, 175 equal to the weight over the square of the height at the visit, 1 not (the probes that planted their subjects: collected_bmi_differs_from_derived 1), 0 without a weight or a height at the visit (none); values 14.5 to 46.5 kg/m2
+SME-97 gen-1b-1 twin: 176 subjects; without a race 1 (1 planted by missing_characteristic_value); ETHNIC NOT REPORTED 0; without a sex 0
+(... one line per point, seed and dataset: 80 lines; then SME-98 and SME-99)
 ```
 
-Totals over the ten seeds (visible; twin), summed from the 80 lines:
+Totals over the ten seeds (visible; twin), summed from the 80 lines by a
+script of the session's scratch folder (`smetotals.py`, not committed) on a
+copy of the output above (/root/gen-rest/g1b/sme2.txt):
+
+```text
+$ python smetotals.py sme2.txt
+tp1: 36103; 46956
+other position: 0; 0
+later tp subjects: 4; 10
+no position: 21184; 28003
+unscheduled visits: 23; 36
+named otherwise: 0; 0
+unscheduled VS: 38; 58
+datasets with unscheduled 1+: 9; 10
+max unscheduled a dataset: 4; 4
+bmi records: 1615; 2054
+bmi equal: 1607; 2038
+bmi not: 5; 10
+bmi without: 3; 6
+subjects: 1615; 2054
+without race: 6; 13
+race planted: 6; 13
+ethnic not reported: 6; 17
+without sex: 0; 0
+max without race a dataset: 2; 3
+tp2: 6; 15
+datasets with unscheduled 0: 1; 0
+unscheduled numbers: ['1.1', '2.1', '3.1', '5.1', '7.1', '13.1'] ; ['1.1', '2.1', '3.1', '5.1', '7.1', '13.1']
+bmi range: 10.5 to 60.5; 7.8 to 56.5
+```
 
 - SME-94, time points and positions (`terms.VS_TIMEPOINTS`: 1 "AFTER
   LYING DOWN FOR 5 MINUTES", SUPINE; 2 "AFTER STANDING FOR 1 MINUTE",
   STANDING; the names and positions of CDISC's public pilot study). Records
-  of blood pressure and pulse at time point 1: 35821; 46176. At time point
+  of blood pressure and pulse at time point 1: 36103; 46956. At time point
   2: 6; 15, one subject per dataset where a probe planted it (the twin in
   every seed, the visible data in 4 of 10). In another position than their
   time point's: 0; 0. The other tests (weight, height, temperature, BMI)
@@ -358,17 +509,19 @@ Totals over the ten seeds (visible; twin), summed from the 80 lines:
   records at them: 38; 58. Only probes write them
   (`only_unscheduled_predose_value`, `unscheduled_record_inside_window`,
   `postbaseline_value_but_visit_missed`); the base process has none. The
-  pilot (below) numbers an unscheduled visit as the planned visit before it
-  plus 0.1, 0.2 or 0.3 and names it "UNSCHEDULED" and that number (1.1 to
-  13.1, 21 numbers), as the generator does; it also gives fractional
-  numbers to visits it plans (3.5 AMBUL ECG PLACEMENT, 8.1 WEEK 10 (T) and
-  others, with a VISITDY), and its SV has no SVUPDES (SDTMIG v3.4 SV makes
-  it permissible: "Description of Unplanned Visit"). Of its 2070 VS records
-  at fractional visits, 10 are at an unscheduled visit (UNSCHEDULED 3.1).
+  pilot (below) has 863 visits of a fractional number, 122 of them named
+  "UNSCHEDULED" and the number, with 16 numbers from 1.1 to 13.1 (the
+  planned visit before it plus 0.1, 0.2 or 0.3), as the generator names
+  them; the others are planned visits with a fractional number (3.5 AMBUL
+  ECG PLACEMENT, 8.1 WEEK 10 (T), 9.1 WEEK 14 (T), 10.1 WEEK 18 (T), 11.1
+  WEEK 22 (T)), and its SV has no SVUPDES (SDTMIG v3.4 SV makes it
+  permissible: "Description of Unplanned Visit"). Of its 2070 VS records
+  at fractional visits, 10 are at an unscheduled visit. No public source
+  says how studies number unscheduled visits in general.
 - SME-96, the body mass index (collected at screening in every m1 design,
   the weight over the square of the height of that visit at one decimal).
-  Records: 1604; 2019, one per subject. Equal to the weight and height of
-  the visit: 1596; 2003. Not equal: 5; 10, each a subject of
+  Records: 1615; 2054, one per subject. Equal to the weight and height of
+  the visit: 1607; 2038. Not equal: 5; 10, each a subject of
   `collected_bmi_differs_from_derived`, which plants the difference. No
   weight or height at the visit: 3; 6, each a subject of
   `baseline_value_of_other_test_only`. Values from 7.8 to 60.5 kg/m2
@@ -383,21 +536,19 @@ Totals over the ten seeds (visible; twin), summed from the 80 lines:
   _missing_value`: RACE null, an Expected variable of DM, rather than NOT
   REPORTED or UNKNOWN). Subjects without a race: 6; 13, every one planted
   by `missing_characteristic_value` (0 to 3 a dataset). ETHNIC NOT
-  REPORTED: 6; 16, the value of the sparse row (`plant_demog._SPARSE_VALUES`),
-  not a missing value. Without a sex: 0; 0.
+  REPORTED: 6; 17, the value of the sparse row (`plant_demog._SPARSE_VALUES`,
+  2 or 3 subjects where it is planted on ETHNIC: 8 twins of 10 now, as the
+  row passes over a race table near the bound of the exact test), not a
+  missing value. Without a sex: 0; 0.
 
 The pilot's facts come from the public CDISC pilot kit (`cdiscpilot01`,
-its SDTM from the fetch cache, read in place; a script of the session in
-its scratch folder, not committed):
+its SDTM from the fetch cache, read in place):
 
 ```text
-time points [((815.0, 'AFTER LYING DOWN FOR 5 MINUTES', 'SUPINE', 'PATIENT SUPINE'), 8208), ((817.0, 'AFTER STANDING FOR 3 MINUTES', 'STANDING', 'PATIENT STANDING'), 8207), ((816.0, 'AFTER STANDING FOR 1 MINUTE', 'STANDING', 'PATIENT STANDING'), 8204)]
-ELTM/RFTDTC [(('PT5M', False), 8208), (('PT3M', False), 8207), (('PT1M', False), 8204), (('', False), 5024)]
-SV unscheduled 863 of 3559
-their names [('AMBUL ECG PLACEMENT', 208), ('WEEK 10 (T)', 156), ('WEEK 14 (T)', 141), ('WEEK 18 (T)', 124), ('WEEK 22 (T)', 112), ('UNSCHEDULED 1.1', 52), ('UNSCHEDULED 1.2', 11), ('UNSCHEDULED 5.1', 10)]
-SV columns ['DOMAIN', 'STUDYID', 'SVENDTC', 'SVSTDTC', 'USUBJID', 'VISIT', 'VISITDY', 'VISITNUM']
-VS at unscheduled 2070 [('AMBUL ECG PLACEMENT', 2060), ('UNSCHEDULED 3.1', 10)]
-BMI in VS 0
+$ python -m specfirst.gen.smefacts --pilot
+SME-94 cdiscpilot01: at a time point: 815 AFTER LYING DOWN FOR 5 MINUTES SUPINE VSTPTREF PATIENT SUPINE VSELTM PT5M: 8208; 816 AFTER STANDING FOR 1 MINUTE STANDING VSTPTREF PATIENT STANDING VSELTM PT1M: 8204; 817 AFTER STANDING FOR 3 MINUTES STANDING VSTPTREF PATIENT STANDING VSELTM PT3M: 8207
+SME-95 cdiscpilot01: 863 visits of a fractional number, 122 named UNSCHEDULED and the number (1.1, 1.2, 1.3, 3.1, 4.1, 4.2, 5.1, 6.1, 7.1, 8.2, 9.2, 9.3, 10.2, 11.2, 12.1, 13.1); the others: 3.5 AMBUL ECG PLACEMENT: 208; 8.1 WEEK 10 (T): 156; 9.1 WEEK 14 (T): 141; 10.1 WEEK 18 (T): 124; 11.1 WEEK 22 (T): 112; VS records at them: 2070, 10 at an unscheduled visit; SV has SVUPDES: no
+SME-96 cdiscpilot01: 0 VS records of BMI
 ```
 
 The unit tests of `specfirst.gen.smefacts` hold each count on rows made by
@@ -485,7 +636,11 @@ $ pytest -q tests/unit/test_gen_smefacts.py
   no p-value (the second review cut gen-1b-7's table to the AGE row to
   see it apart). `sparse_categorical_row` passes over a row whose walk is
   above a quarter of the bound (`plant_demog._SPARSE_WALK`), so that the
-  subjects later recipes add do not carry it over.
+  subjects later recipes add do not carry it over. The robustness run
+  (above, under J1) finds 4 such designs of 50: besides gen-1b-7, kits 2
+  and 5 of the set gen-1b-v3 (88 million and 2.8 billion partial tables)
+  and kit 2 of gen-2c, the seed of the gate gen-2c (5.2 million); what the
+  kit writer does with them is gen-2c's to decide (docs/state/gen.md).
 - EPOCH on the first dose date is decided by date (finding J10;
   `sdtm.epoch_of`, SE by date): untimed records of that date carry EPOCH
   TREATMENT and VSLOBXFL Y, while in m1 the flag compares times. The slice

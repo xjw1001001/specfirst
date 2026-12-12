@@ -757,6 +757,35 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   2.5 million partial tables after planting). Unit tests of the touched
   files: 366 passed. The slice kits gen-2a 1 to 10: `differ: 0` against
   main cf80a27 (bdd2965).
+- the R7 review of gen-1b, pass 2 (on ff13ecf): not signed; J1, J3 to J10
+  settled in the code; J11 (a crash of the vital signs part after a
+  refused resize) and J12 (two pilot numbers) block, with J2's totals
+  still to recompute; J13 to J16 do not. Answered in 379d35d (the report's
+  section "The findings of the second review"): J11's loop variable, J14
+  the part's own cell (`plant_vitals.mean_texts`), J15 `lines_hold` after
+  the age moves, J16 the lever test; J13 a line of the Limits (the hand
+  calculation stops on a Fisher walk above `exact.MAX_TABLES`; gen-1b-7's
+  race table needs 31 million). 370 unit tests of the gen files pass; the
+  numbers are in the report: the robustness run (50 designs: every part
+  planted, no problem of the probe check, 4 tables refused by the Fisher
+  bound), the gate's four checks by hand on 379d35d (pass), `smefacts`
+  (SME totals recomputed, the pilot's lines from `--pilot`), the slice
+  compare (differ 0). Next: R7 pass 3.
+- open for gen-2c, found by the robustness run of 379d35d (a scratch
+  script that plants the twin of 50 m1 designs and calculates each table
+  by hand under the kit's own vector): the demographics table of four
+  designs whose `tfl.tests.include` is anova_fisher cannot be calculated,
+  the exact Fisher test of Race or Age group walking more than
+  `exact.MAX_TABLES` (5.2 million partial tables to 2.8 billion): gen-1b-7
+  of the gate gen-1b (31 million; 26 million at c0eca9d), kits 2 and 5 of the set
+  gen-1b-v3, and kit 2 of gen-2c, the seed of the gate gen-2c, which
+  writes all ten kits. A kit there is not written (P2: "the reference
+  cannot be calculated"), so the gate gen-2c fails as it stands. To decide
+  before that gate (by recommendation; an amendment of ADR-048 decision 5
+  if the bound or the draw changes): draw such a kit's design again, as a
+  design that cannot carry the scenario is (`kits.sample_design`), or raise
+  the bound for tables a walk of seconds can take; R's FEXACT may refuse
+  the same tables (workspace), to check first.
 - not started: the R7 review of gen-2c, the clean clones of the gates.
 
 ### What M1 is

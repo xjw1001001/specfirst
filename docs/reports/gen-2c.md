@@ -136,6 +136,15 @@ $ python slicecmp_diff.py /root/gen-rest/cmp4/kits-main /root/gen-rest/cmp4/kits
 files: 1326 and 1326; only in one: 0; differ: 0
 ```
 
+Again after the answers to gen-1b's second review (379d35d: the parts
+compare their own cell, a move is checked against every line planted
+before); the kits of main are those above; slot 1.
+
+```
+$ python slicecmp_diff.py /root/gen-rest/cmp4/kits-main /root/gen-rest/cmp5/kits-branch
+files: 1326 and 1326; only in one: 0; differ: 0
+```
+
 ### Fourth compare: after gen-3b is on main
 
 gen-3b lands first, changes the documents of every kit and bumps the
