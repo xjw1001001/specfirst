@@ -157,8 +157,10 @@ viewer, the 30 CSR tables (PLAN.md section 13.3).
   last two on the merge of `377713d` and on F38) and
   docs/reports/issue-39.review.md (passes 1 and 2 NOT SIGNED; 3 to 5
   SIGNED). Decisions: docs/decisions/ADR-032.md. Per recommendation,
-  pending SME review: SME-57, SME-58, SME-59. Lessons 183 to 198 (198: CI on the first
-  push of track/refcheck failed in two cases of a test, fixed in the test).
+  pending SME review: SME-57, SME-58, SME-59. Lessons 183 to 198 (198:
+  CI on the first push of track/refcheck failed in two cases of a test,
+  fixed in the test, `8570bd2`; the addendum to pass 5 of
+  issue-39.review.md SIGNED it).
 
 ## Open
 

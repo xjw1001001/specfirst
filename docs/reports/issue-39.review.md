@@ -2513,3 +2513,315 @@ findings.
 2026-12-09, reviewer: a fresh context (role `reviewer`).
 
 Verdict: SIGNED
+
+## Addendum to pass 5: the fix of CI's two cases (8570bd2)
+
+- Commit reviewed: `8570bd2` ("Test: the manifests of
+  test_a_manifest_of_another_shape_is_refused made in the test"), on
+  `2b425d3`, the commit CI ran (`git branch -a --contains 2b425d3`:
+  track/real and origin/track/refcheck). `git show --stat 8570bd2`:
+  docs/lessons.md 1 line added, docs/reports/issue-39.md 22 added,
+  docs/state/real.md 2 added and 1 removed, tests/unit/test_references.py
+  17 added and 13 removed; nothing under src/, kits/ or standard/.
+- Reviewer: a fresh context (role `reviewer`) that had not seen this work
+  before. Passes 1 to 5 above are other reviewers'.
+- Date: 2026-12-12
+- The worktree: HEAD `8570bd2`; `git status --short` empty before my runs
+  and after them. I wrote no tracked file except this section. The tests
+  ran on copies in the session's scratchpad (under
+  /mnt/c/Users/<user>/AppData/Local/Temp, written `<scratchpad>` below)
+  and on the worktree's file, which is the same bytes as the copy of
+  `8570bd2`.
+
+### What was read (addendum)
+
+- `git show 8570bd2` in full, and the old file
+  `8570bd2^:tests/unit/test_references.py`.
+- tests/unit/test_references.py at `8570bd2`, lines 1 to 400 and 455 to
+  583: the helpers `manifest`, `record_now`, `change`, `signoff`,
+  `cell_signoff`, the autouse fixture `poppler` and every parametrize
+  list.
+- src/specfirst/machine/csrparse.py `poppler_version`;
+  src/specfirst/machine/references.py `record`; src/specfirst/kit.py
+  `ReferenceRecord.as_dict` and the block of `parse_kit` that reads the
+  references (lines 514 to 551). The shape check (kit.py:525-539) refuses
+  an entry and goes on to the next one (`continue`), so the checks
+  "is no output with a reference" and "has two records" (kit.py:540-543)
+  are never reached for a refused entry. All problems are joined by "; "
+  into one KitError, which `pytest.raises(match=...)` searches.
+- .github/workflows/ci.yml: the job `checks` installs no system package,
+  so it has no poppler-utils and no R. The CI log of run 48973427790 (the
+  step "Unit tests", 143 lines, saved by the coordinator).
+  docs/reports/issue-43.md lines 545 to 553 (`make test` on `ee29dc4`) and
+  `git diff --stat ee29dc4 2b425d3` (two docs files only).
+- The test files this work changed against `7d59929` (its merge base
+  with main): tests/defects/test_defects.py (D15 to D17 are functions in
+  it; there are no files test_d15* to test_d17*), and in tests/unit/
+  test_accepted.py, test_csr_method.py, test_csr_texts.py,
+  test_csrparse.py, test_efficacy.py, test_gates.py, test_kit.py,
+  test_references.py and test_versions.py. Read for each: its
+  parametrize lists, module-level names and fixtures (`git grep -n` on
+  those paths), and what it calls at collection, by a scan of its syntax
+  tree (A-R5).
+
+### The commands and their output (addendum)
+
+The scripts are review26.sh, review26b.sh, review26c.sh, review26d.sh,
+review26_plant.py and review26_ast.py, plus review26_bin/git, a wrapper
+`exec /usr/bin/git "$@"`. The wrapper gives a run of the whole file git
+without /usr/bin, and so without pdftotext. Each script ran from Git Bash
+as `MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash -l <script>` and
+begins with `cd /mnt/d/trial_work/specfirst-real || exit 1` and
+`. scripts/env.sh && unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE`. The runs
+use `PYTHONDONTWRITEBYTECODE=1` and `-p no:cacheprovider`. No lock was
+taken (single test files only). `<venv>` is `dirname $(command -v python)`
+after env.sh. The copies of the old and the new file each run in a folder
+of their own, without the repository's pytest configuration and conftest
+(specfirst comes from the worktree's src, through the virtual
+environment). The worktree's file runs in place, with both. The first
+call of review26d.sh stopped in WSL itself (Wsl/Service/0x8007274c)
+before the script ran; the second call ran it.
+
+A-R0. The copies and the machine (Windows git, then review26.sh):
+
+```text
+$ git show 8570bd2^:tests/unit/test_references.py | sha256sum
+86094807fcbc6e2290ee725dcbefbee412093c7be3472bb149af1d5c87cbbf48
+$ git show 8570bd2:tests/unit/test_references.py | sha256sum
+ccfe2255c2ee35ddb06cf38ae1f37f36f678c5d92d16917ced8a1a391ef8c405
+$ cmp <copy of 8570bd2> tests/unit/test_references.py
+(equal)
+$ git diff --stat 8570bd2^ 8570bd2 -- src kits standard tests
+ tests/unit/test_references.py | 30 +++++++++++++++++-------------
+GIT_ variables: 0
+Python 3.12.3
+pytest 9.2.0
+specfirst from /mnt/d/trial_work/specfirst-real/src/specfirst/__init__.py
+full PATH: pdftotext /usr/bin/pdftotext; pdftotext version 24.02.0; Rscript /usr/bin/Rscript
+venv folder alone: pdftotext ''; poppler_version ''
+venv and the git wrapper: pdftotext ''; git <scratchpad>/review26_bin/git; Rscript ''
+with pdftotext: poppler_version '24.02.0'
+```
+
+A-R1. The cause, on the old file (a copy of `8570bd2^`; review26.sh,
+review26b.sh):
+
+```text
+$ PATH=<venv> python -m pytest test_references.py -q -p no:cacheprovider --tb=no -rf -k manifest_of_another_shape
+FAILED test_references.py::test_a_manifest_of_another_shape_is_refused[data4-'Out2' is no output with a reference]
+FAILED test_references.py::test_a_manifest_of_another_shape_is_refused[data5-output 'Out1' has two records]
+2 failed, 9 passed, 35 deselected in 0.38s
+$ python -m pytest test_references.py -q -p no:cacheprovider --tb=no -rf -k manifest_of_another_shape   (full PATH)
+11 passed, 35 deselected in 0.41s
+$ PATH=<venv>:<git wrapper> python -m pytest test_references.py -q -p no:cacheprovider --tb=no -rf   (the whole file)
+FAILED test_references.py::test_a_manifest_of_another_shape_is_refused[data4-'Out2' is no output with a reference]
+FAILED test_references.py::test_a_manifest_of_another_shape_is_refused[data5-output 'Out1' has two records]
+2 failed, 44 passed in 7.19s
+$ PATH=<venv> python -m pytest test_references.py -q -p no:cacheprovider --tb=short -k "manifest_of_another_shape and (data4 or data5)" | grep "Actual message" | sort -u
+E     Actual message: 'references[0]: a reference record has exactly output, source (file, sha256, page, table), parser (module, sha256, poppler) and grid; `specfirst kit lock <kit> --references` writes it'
+E     Actual message: 'references[0]: a reference record has exactly output, ... writes it; references[1]: a reference record has exactly output, ... writes it'
+$ grep -o "E         Actual message: .*" <the CI log> | sort -u
+(the same two messages, character for character)
+$ (the old module imported without pdftotext; parser.poppler of data4's record, made at import)
+data4 parser block: ""
+```
+
+A-R2. The fix, on the new file (review26.sh):
+
+```text
+(a copy of 8570bd2)
+$ PATH=<venv> python -m pytest test_references.py -q -p no:cacheprovider --tb=no -rf -k manifest_of_another_shape
+11 passed, 35 deselected in 0.39s
+$ python -m pytest test_references.py -q -p no:cacheprovider --tb=no -rf -k manifest_of_another_shape   (full PATH)
+11 passed, 35 deselected in 0.39s
+(the worktree's file, with the repository's configuration)
+$ python -m pytest tests/unit/test_references.py --collect-only -q -k manifest_of_another_shape
+test_a_manifest_of_another_shape_is_refused[<lambda>-a reference record has exactly0]
+(the same with exactly1, exactly2, exactly3)
+test_a_manifest_of_another_shape_is_refused[<lambda>-'Out2' is no output with a reference]
+test_a_manifest_of_another_shape_is_refused[<lambda>-output 'Out1' has two records]
+(five more, each `<lambda>-` and its message)
+11/46 tests collected (35 deselected) in 1.59s
+$ PATH=<venv> python -m pytest tests/unit/test_references.py -q -p no:cacheprovider --tb=no -rf -k manifest_of_another_shape
+11 passed, 35 deselected in 1.75s
+$ python -m pytest tests/unit/test_references.py -q -p no:cacheprovider --tb=no -rf -k manifest_of_another_shape   (full PATH)
+11 passed, 35 deselected in 1.80s
+$ PATH=<venv>:<git wrapper> python -m pytest tests/unit/test_references.py -q -p no:cacheprovider --tb=no -rf   (the whole file)
+46 passed in 7.76s
+$ python -m pytest tests/unit/test_references.py -q -p no:cacheprovider --tb=no -rf   (the whole file, full PATH)
+46 passed in 5.42s
+$ ruff check tests/unit/test_references.py
+All checks passed!
+$ (bytes above 127, CR and the final LF of the four files of the commit)
+tests/unit/test_references.py non-ASCII 0 CR 0 final LF True
+docs/lessons.md non-ASCII 0 CR 0 final LF True
+docs/reports/issue-39.md non-ASCII 0 CR 0 final LF True
+docs/state/real.md non-ASCII 0 CR 0 final LF True
+```
+
+A-R3. Same manifests, same messages (review26d.sh). The old module is
+imported with pdftotext 24.02.0 on the PATH, so its records are made at
+import with the value the fixture gives. Then `csrparse.poppler_version`
+is replaced by `lambda: "24.02.0"` and each new lambda is called:
+
+```text
+poppler_version at import: 24.02.0
+cases: 11 11
+data0: same manifest True, same message True
+(data1 to data9 the same)
+data10: same manifest True, same message True
+```
+
+A-R4. Plants (review26_plant.py writes a copy with one text replaced,
+found exactly once: `1 replacement(s)` for each of the six). Each runs
+with `-k manifest_of_another_shape` (review26.sh, review26c.sh):
+
+```text
+p1 (new file) data4 expects "'Out3' is no output with a reference"
+   full PATH and venv alone: FAILED [<lambda>-'Out3' is no output with a reference]; 1 failed, 10 passed
+p4 (new file) data5 expects "output 'Out2' has two records"
+   full PATH and venv alone: FAILED [<lambda>-output 'Out2' has two records]; 1 failed, 10 passed
+p5 (new file) data5 holds one record only
+   full PATH and venv alone: FAILED [<lambda>-output 'Out1' has two records]; 1 failed, 10 passed
+p2 (new file) change() returns the record unchanged
+   full PATH and venv alone: FAILED exactly0, exactly1, exactly2, exactly3, 'Out2' is no output ...; 5 failed, 6 passed
+p3 (new file) the fixture `poppler` gives ""
+   full PATH: FAILED [<lambda>-'Out2' is no output with a reference], [<lambda>-output 'Out1' has two records]; 2 failed, 9 passed
+   venv alone: 2 failed, 9 passed
+p2old (old file) change() returns the record unchanged
+   venv alone: FAILED data4, data5; 2 failed, 9 passed   (data0 to data3 pass with nothing planted)
+   full PATH:  FAILED data0, data1, data2, data3, data4; 5 failed, 6 passed
+```
+
+A-R5. What the work's test files call at collection (review26_ast.py).
+The scan covers module-level statements, class bodies, decorators and
+default arguments, not the bodies of functions or lambdas. A call of a
+function of the same module is followed into its body. Names that
+contain poppler, pdftotext, Rscript, which, subprocess, run, record,
+read_table, environ, getenv, engine, load_kit, repo_root or cache_dir are
+reported as suspicious:
+
+```text
+tests/unit/test_references.py  hexdigest, hashlib.sha256, cell_signoff(6) (through it json.dumps, line.update), pytest.fixture, parametrize(5); suspicious: none
+tests/unit/test_accepted.py    Arm(3), Path(...).resolve, FOOTNOTE.replace, Verdict(62), chr(22), fixture, parametrize(17); suspicious: none
+tests/unit/test_kit.py         manifest(10), with_file(6) (through them data.update, entry.update), parametrize(1); suspicious: none
+tests/unit/test_csrparse.py    line(4), join, parametrize(1); suspicious: none
+tests/unit/test_csr_texts.py   csr.parse(1), csr.text_sha256(3), grid.Shown(2), line(5), dict(6), OURS.replace(2), parametrize(3); suspicious: none
+tests/unit/test_csr_method.py  methods.chisq_p(3), methods.fisher_exact_p(3), methods.pattern_text(8), csr.text_sha256(2), grid.Shown(1), printing(9), changed(5), seen(3), parametrize(1); suspicious: none
+tests/unit/test_efficacy.py    line(9), toy.operation(5), grid.Shown(2), parametrize(5); suspicious: none
+tests/unit/test_gates.py       (nothing)
+tests/unit/test_versions.py    parametrize(1); suspicious: none
+tests/defects/test_defects.py  list(2), fixture, parametrize(1) (the names of the cases only); suspicious: none
+```
+
+(`csr.parse` is csrparse.parse, which parses a page given as text; no
+pdftotext runs. The only autouse fixture in these files is `poppler`. The
+in-test patches of test_csr_method.py, `FISHER_MAX_TABLES` and
+`MAX_SUB_TABLES`, do not affect the module-level values. Those values are
+our results at the default limits, and the tests change a limit only to
+make the exact test refuse. test_defects.py is marked `evidence`, which
+CI deselects.)
+
+### Findings (addendum)
+
+The four checks of the brief:
+
+1. The cause: confirmed. With pdftotext off the PATH the old file fails
+   exactly CI's two cases, with CI's two messages, and with pdftotext on
+   the PATH it passes (A-R1). In the failing run, the record made at
+   import has an empty `parser.poppler`. The shape check refuses that
+   entry and skips to the next (kit.py:525-539), so the checks that
+   data4 and data5 name (kit.py:540-543) are never reached. CI's totals
+   also add up to WSL's count from `make test` on `ee29dc4`:
+   2 + 3106 + 36 = 3144.
+2. The fix: correct. All 11 cases build the same manifest with the same
+   expected message as before (A-R3). They are now built under the
+   fixture. With the fixture giving "", the two fail again whatever the
+   PATH (p3); with the fixture as committed they pass whatever the PATH
+   (A-R2). Each case fails when its defect or its expectation is planted
+   wrong (p1, p2, p4, p5). The manifest is made before `pytest.raises`
+   (test_references.py:125), so an error while it is made (`record_now`
+   parses a kit itself) errors the case rather than passing it.
+3. The other test files: none of them reads, at collection, a value that
+   a fixture stands in for, or calls pdftotext or Rscript (A-R5). The
+   whole of test_references.py passes without pdftotext (A-R2).
+4. The texts: the report section gives the job, the step, the totals and
+   the two cases with their messages exactly as the CI log has them. Its
+   counts are those of my runs: `2 failed, 9 passed, 35 deselected`,
+   `11 passed, 35 deselected` both ways, `46 passed`, ruff clean. The
+   times are the authors' and differ from mine. "`make test` had passed
+   on the same code in WSL" is true: `make test` gave 3144 passed on
+   `ee29dc4` (docs/reports/issue-43.md:551-552), and `2b425d3` changes two
+   docs files only. 24.02.0 in WSL: A-R0. Lesson 198 and the line in
+   docs/state/real.md claim no more than this. For "none on CI's
+   machine", see what was not checked.
+
+- F-A1 (note; nothing to change for the signature).
+  tests/unit/test_references.py:104-123: the IDs of the cases changed
+  from `data0` to `data10` to `<lambda>-<message>`. The four cases that
+  share one message became `<lambda>-a reference record has exactly0` to
+  `...exactly3` (A-R2, collect-only). The names `data4` and `data5` in
+  docs/reports/issue-39.md:247-248 are CI's names for the run on
+  `2b425d3`, and they are right there. In the new file, `-k data4`
+  selects nothing, so a reader who looks for the case by that name finds
+  none. An `ids=` list would
+  name the cases again; whether to add one is the authors' call.
+- F-A2 (note; nothing wrong as written, one sentence the authors may
+  add). docs/reports/issue-39.md:243-255 and docs/lessons.md:204 say that
+  CI failed two cases. CI also passed four cases that did not test what
+  they plant. Without pdftotext, the shape check refuses every record
+  that `record_now()` makes at import. data0 to data3 expect the shape
+  check's own message, so they pass whatever `change()` does. With
+  `change()` planting nothing, the four still pass without pdftotext and
+  fail with it (A-R4, p2old). So CI's 3106 passed include four cases
+  that tested only that the machine had no pdftotext. The fix covers
+  them too: p2 on the new file fails all five `change()` cases either
+  way. The code needs nothing more, and lesson 198's rule names the cause.
+
+### What was not checked (addendum)
+
+- That CI's machine has no pdftotext: the log does not show it. I
+  inferred it from four things: ci.yml installs no system package;
+  `poppler_version` gives "" when pdftotext is not on the PATH, or when
+  its `-v` output holds no "pdftotext version"; `parser.poppler` is the
+  only field of a `record_now()` record that can be empty (the SHA-256s
+  come from hashlib, the page and the table from the kit); and CI's two
+  messages equal those of my run without pdftotext. Either way the record
+  there named "", and that is all the texts' reasoning needs.
+- Run 48973427790 on GitHub: I read only the saved log (its job, step,
+  failures and totals). That the log is that run's, on `2b425d3`, is the
+  coordinator's statement.
+- `make test`, `make lint`, `make ascii`, any gate, and CI on `8570bd2`.
+  The commit changes one file under tests/ and nothing under src/.
+- The other test files of the work without pdftotext and R: I did not
+  run them. CI's run on `2b425d3` ran them without both and they passed
+  (among the 3106), and `8570bd2` changes none of them.
+- The scan (A-R5) follows only each module's own helpers. Each call into
+  specfirst at collection (`csr.parse`, `csr.text_sha256`,
+  `methods.chisq_p`, `methods.fisher_exact_p`, `methods.pattern_text`,
+  `grid.Shown`, `toy.operation`) was judged by reading what it is, not
+  traced.
+- Lesson numbers: 198 follows 197 in docs/lessons.md. Main's last row is
+  182 (`git show main:docs/lessons.md`), so this branch's rows are
+  renumbered at its merge, as before. `python -m specfirst.lessons` was
+  not run.
+
+### Signature (addendum to pass 5)
+
+SIGNED. The cause is the one the authors name. With pdftotext off the
+PATH, the old file fails exactly CI's two cases with CI's two messages,
+and with pdftotext on the PATH it passes. The records made in the
+parametrize list at collection carried an empty `parser.poppler`, and the
+shape check refused them before it reached the check each case names. The
+fix makes every case's manifest when the test runs, under the fixture
+`poppler`. The manifests and messages are the same as before, and they no
+longer depend on the machine. Each case fails when its expectation or its
+defect is planted wrong. No other test file of this work reads, at
+collection, a value a fixture stands in for, or calls a tool CI lacks.
+The numbers in the report section and in lesson 198 are those of the CI
+log and of my runs. The two notes (F-A1, F-A2) ask for no change to the
+fix, and nothing the texts claim is wrong.
+
+2026-12-12, reviewer: a fresh context (role `reviewer`).
+
+Verdict: SIGNED

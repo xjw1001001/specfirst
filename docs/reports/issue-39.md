@@ -262,6 +262,16 @@ test: `11 passed, 35 deselected in 2.02s` without pdftotext and `11
 passed, 35 deselected in 2.21s` with it; the whole file `46 passed in
 5.77s`; ruff `All checks passed!`. Lesson 198.
 
+Four more cases of the test (`data0` to `data3`, "a reference record
+has exactly") passed on CI without testing their own defect: the record
+was refused for the pdftotext it named, whatever the case changed; the
+fix covers them too (the review's addendum to pass 5, F-A2, with a plant
+of `change()` that changes nothing: those cases fail now with or without
+pdftotext). The cases are now named by pytest `<lambda>-<message>`, no
+longer `data0` to `data10` (F-A1); `data4` and `data5` above are CI's
+names. The addendum to pass 5 in docs/reports/issue-39.review.md:
+SIGNED.
+
 ## Not done here
 
 - Item 3 (engines in a content-addressed cache).
