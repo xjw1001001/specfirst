@@ -321,6 +321,9 @@ records:
   - {id: i35.kit-review-lines, issue: 35, layer: code, target: a kit's gold/decisions/reviews.log.jsonl,
      kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
      reason: "the review lines of a kit's records: which records file the first line follows where a kit has two (one log a file, or the files in a fixed order), a check of the kit that reads the log, and kit lock that knows the file; loop.log_problems reads the lines from catalog-4b"}
+  - {id: i35.one-stamp-rule, issue: 35, layer: code, target: compile.unconfirmed.without_stamp and score.parts.without_stamp,
+     kind: fix a rule, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
+     reason: "one rule for the stamp in both: score.parts leaves out the stamp only as the last footnote, compile.unconfirmed wherever it stands; pick one by ADR-030, decision 1 (the stamp is the last footnote), with a test of a stamp that is not last"}
   - {id: i35.review-list, issue: 35, layer: code, target: specfirst status --review,
      kind: add a generator, status: accepted, version: catalog@4, adr: ADR-030,
      reason: "the review list from the records and the defaults, and its check against docs/state/sme-review.md (catalog-4a)"}
@@ -383,6 +386,10 @@ records:
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
      kind: add a record, status: waits, for: catalog-4c (ADR-030), adr: ADR-030,
      reason: "the stated design of a kit with its citations; the pilot's features leave the code; a consistency check that warns and never triggers"}
+  # #38 item 4: the reading rule of a repeat at another data cut (ADR-033)
+  - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
+     kind: add a reading rule, status: waits, for: the next catalog version (i23.table-variants), adr: ADR-033,
+     reason: "issue #38, item 4: plan a repeat of an output at another data cut only when the documents name it; ADR-033 scores the plan and writes no rule for the reader (What it does not do)"}
   # ADR-042 (real-6): what the catalog lacks, found with the reproduction kit
   # pharmaverse-generic. pharmaverseadam 1.4.0 (commit c7d3881) holds datasets of
   # therapeutic groups no entry of catalog@3 reaches; each record names the

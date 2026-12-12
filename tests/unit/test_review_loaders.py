@@ -117,6 +117,9 @@ def test_the_pilots_vector_keeps_the_kit_records_review_and_the_houses(tmp_path)
     copy.parent.mkdir(parents=True)
     copy.write_text("".join(loop._line({**r, "review": CONFIRMED} if r is first else r) + "\n"
                             for r in records), encoding="ascii")
+    # The features of the design come from the kit's manifest (issue #38).
+    manifest = root / "kits" / rebuild.PILOT / "kit.yaml"
+    (tmp_path / "kits" / rebuild.PILOT / "kit.yaml").write_bytes(manifest.read_bytes())
     vector = rebuild.pilot_vector(Machine(root, pair=PAIR), tmp_path)
     reviews = {(r["id"], r["unit"]): r.get("review") for r in vector}
     assert reviews[(first["id"], first["unit"])] == CONFIRMED

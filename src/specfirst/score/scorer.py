@@ -31,9 +31,11 @@ import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from specfirst import outputid
 from specfirst.compile import house as houses
 from specfirst.compile import records as recordsmod
 from specfirst.compile.standard_form import StandardForm, decision_record
+from specfirst.gen import display
 from specfirst.machine.canonical import content_hash
 from specfirst.score import attribute, build, reading
 from specfirst.score.candidate import (
@@ -48,6 +50,7 @@ from specfirst.score.candidate import (
     vector,
     with_reach,
 )
+from specfirst.score.parts import Accept
 
 STAGES = ("C", "T")
 CONTROL_DOCUMENT, CONTROL_TITLE = "sap", "Standard form"
@@ -78,6 +81,14 @@ class Case:
     # The features of the study's design: a house default may depend on them (ADR-020,
     # `pop.safety.rule` of open-default@2). None: no default by design is taken.
     features: dict[str, bool] | None = None
+    # Which output each output of gold is (output ID -> variant; issue #38, ADR-033), as
+    # the kit of the case states it. None: each output the gold decisions plan is the one
+    # output of its table family.
+    outputs: dict[str, outputid.Variant] | None = None
+    # The closed catalogue of accepted text differences (issue #43), as a function of a
+    # part, the text of gold and the text shown (specfirst.score.parts.Accept). None:
+    # no difference is accepted (issue #50, ADR-033, decision 6).
+    accept: Accept | None = None
 
     def gold_vector(self) -> list[dict]:
         """Gold's decisions with a value: id, unit and value, and the record's review where
@@ -131,6 +142,47 @@ def staged(machine: Machine, case: Case, name: str) -> tuple[Data, Build]:
     return data, gold
 
 
+def planned(made: Build, known: dict[str, outputid.Variant] | None = None
+            ) -> dict[str, outputid.Variant] | None:
+    """The outputs the decisions of a build plan (output ID -> variant): one per compiled
+    layout, and each output left out only because a decision it needs has no value
+    (ADR-014: it is planned, and waits). None: the decisions do not compile, so there is
+    no plan to read.
+
+    A compiled layout names its table family (its unit) and no variant key: the catalog
+    has no variants yet (standard/BACKLOG.yaml, i23.table-variants). `known` gives the
+    variant of an output ID where a kit states it; an output it does not name is the one
+    output of its family.
+
+    Limit (ADR-033, decision 4): an output that waits is planned only when `known` names
+    it. One that gold does not have has no layout yet, so neither its family nor its ID
+    can be read here (the compiler names a waiting output by its ID, or by its unit when
+    the ID waits too), and it is not counted as an output more. No scope scored today
+    reaches it: each holds one table family, and the catalog has no variants.
+    """
+    if made.failure is not None and not made.files:
+        return None
+    known = known or {}
+    found = {}
+    for unit, layout in sorted(made.layouts.items()):
+        name = display.output_id(layout)
+        found[name] = known.get(name) or outputid.variant(unit)
+    for element in made.pending:
+        name = element.removeprefix("output:")
+        if element.startswith("output:") and name not in found and name in known:
+            found[name] = known[name]
+    return found
+
+
+def planning(case: Case, gold: Build, made: Build) -> outputid.Planning | None:
+    """The plan of a candidate's build against the outputs of gold, by variant ID."""
+    ours = case.outputs if case.outputs is not None else planned(gold)
+    theirs = planned(made, ours)
+    if ours is None or theirs is None:
+        return None
+    return outputid.plan(ours.values(), theirs.values())
+
+
 def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
         asked: set[Key] | None = None, unmapped: set[tuple[str, str]] | None = None,
         hooks: Hooks | None = None, documents: reading.Documents | None = None,
@@ -174,7 +226,8 @@ def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
             for key in keys:
                 waiting[key][name] += 1
         scored = build.score(name, gold.grids, made.grids, made.ok, made.failure,
-                             made.not_produced, cells, unconfirmed_cells(gold))
+                             made.not_produced, cells, planning(case, gold, made),
+                             case.accept, unconfirmed=unconfirmed_cells(gold))
         other_axes = [(output.output, axis) for output in scored.outputs if output.produced
                       for axis, equal in (("rows", output.rows_equal),
                                           ("columns", output.columns_equal)) if not equal]

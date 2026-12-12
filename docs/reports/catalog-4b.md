@@ -19,13 +19,17 @@ through the base session on 2026-12-11 before the commit.
 Commits: `c6885dc` (the refusal of the compile, `--allow-proposed`,
 `compile.json`'s list, the `binds` of a provisional rule), `c26b0ac` (the
 refusal of `rebuild`, `edit` and `build`; the stamp; the two scores; the
-review lines of a log; the gate catalog-4b; PLAN.md; BACKLOG; lessons 174
-and 175), `66677b4` (merges main `8f37da8`: SME-60 to SME-74, documents
+review lines of a log; the gate catalog-4b; PLAN.md; BACKLOG; lessons 180
+and 181), `66677b4` (merges main `8f37da8`: SME-60 to SME-74, documents
 only), `1751c1c` (two older test fakes of a study get a machine; lesson
-176), `1d0d1e9` (this report and the state, for the first pass of the
+182), `1d0d1e9` (this report and the state, for the first pass of the
 review), `708c16c` (the fixes of the review's findings G1 to G7, G8's
-docstring and G12's time; lesson 177), and the commit of this report for
-the second pass.
+docstring and G12's time; lesson 183), `3ac8586` (this report of the
+fixes and the review's first pass), MERGESHA (merges main `cf80a27`:
+read-1b, read-1c and ops-1 K2, with code; see "The merge of main
+`cf80a27`"), and the commit of this report for the second pass. The
+lessons were 174 to 177 until that merge; main's last is 179 (the
+numbers in the review's first pass are the old ones).
 
 ## What the part makes
 
@@ -107,7 +111,7 @@ naming them in the compile's order (`unconfirmed.stamp`).
   no column reaches every cell (G5): too many cells, never too few.
   A partial rebuild stamps as the full build of the same vector does
   (`rebuild.same` holds the two), and replaces a grid it takes from the
-  old build rather than changing it (lesson 174).
+  old build rather than changing it (lesson 180).
 - At stage T a build reads gold's delivered ADaM and has no graph, so
   the reach of gold there is that of gold's stage C build, whose ADaM it
   is, with its stamp (`candidate.with_reach`; review, G3).
@@ -341,7 +345,7 @@ FAILED tests/unit/test_edit.py::test_a_sample_of_random_edits_that_holds_little_
 The screen of `rebuild.main` reads the catalog of the study's machine
 first; two older tests fake a study without one. `1751c1c` gives each fake
 a machine whose catalog is of record version 1, as a study on version 3
-has (lesson 176):
+has (lesson 182):
 
 ```
 $ ruff check tests/unit/test_rebuild.py tests/unit/test_edit.py
@@ -439,6 +443,41 @@ The tests of the fixes, on the working tree that became `708c16c` (ruff with
 catalog4b-fix-tests`):
 
 FIXTESTS
+
+## The merge of main `cf80a27`
+
+Main moved by read-1b and read-1c (track score: the plan as a score, the
+parts of an output, `kit cut`; ADR-033) and ops-1 K2, with code. The merge
+MERGESHA conflicted in three source files, CLAUDE.md and the lessons; the
+base session approved the resolution before it was made (2026-12-11), on
+these terms:
+
+- `rebuild.pilot_vector` imports the house module (the reviews of the
+  defaults) beside main's `score.pilot` (whose `features(root)` replaced
+  `PILOT_FEATURES`).
+- `score/build.py`: the module text keeps both paragraphs (the two scores,
+  the plan); `OutputScore` keeps `counted` beside main's `relabelled_rows`,
+  `parts`, `verdict` and `differing`; `BuildScore` keeps `unconfirmed`
+  beside main's `planning`; `score(...)` takes main's `planning` and
+  `accept`, then `unconfirmed`, keyword-only with the default None. Every
+  caller was read on the merge: `score.pilot` and `score.rounds` pass
+  neither, the scorer passes main's two by place and `unconfirmed` by
+  keyword, its `_alone` none; the tests pass `pending=` and `planning=` by
+  keyword; one test of catalog-4b passed the reach by place and now names
+  it (test_two_scores.py).
+- `score/scorer.py`: both import lists; the call as above.
+- The stamp: main's `score.parts.without_stamp` keeps its rule (the stamp
+  only as the last footnote, which test_score_parts.py holds) and tests
+  that footnote with `compile.unconfirmed.is_stamp`, the same prefix as its
+  `BUILD_STAMP`, which stays. `unconfirmed.without_stamp` leaves the stamp
+  out wherever it stands. One rule for both waits for BACKLOG
+  `i35.one-stamp-rule` (catalog-4d), with a test of a stamp that is not
+  last.
+- CLAUDE.md is main's text with catalog-4b's two additions (the gate
+  catalog-4b; the refusal, the stamp and the two scores); the lessons of
+  catalog-4b follow main's 179 as 180 to 183.
+
+MERGECHECKS
 
 ## The gate
 

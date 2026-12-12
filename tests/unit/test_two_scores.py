@@ -77,7 +77,7 @@ def test_the_score_line_counts_confirmed_and_unconfirmed_cells_apart(builds):
     reach = unconfirmed_cells(gold)
     assert reach and all(names == PROPOSED for names in reach.values())
     scored = buildscore.score("visible", gold.grids, made.grids, made.ok, made.failure,
-                              made.not_produced, None, reach)
+                              made.not_produced, None, unconfirmed=reach)
     total = sum(len(cells_of(grid)) for grid in gold.grids.values())
     assert scored.two_scores() == {"cells": [total, total], "confirmed_only": [0, 0],
                                    "unconfirmed": [total, total], "names": list(PROPOSED),

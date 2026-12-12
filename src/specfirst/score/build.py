@@ -26,6 +26,35 @@ the same label (the n-th such row, when a label repeats), and a column is
 its header text. Position does not count: a candidate that leaves out the
 second row still has the third. Order counts for `strict` only.
 
+The second pass (issue #50, docs/decisions/ADR-033.md, which amends ADR-008,
+decision 2). A label that is worded in another way is a wording error, not a
+row of wrong numbers. So the rows that the first pass leaves over on both
+sides are paired once more, inside their section and in their order: a row of
+gold and a row of the candidate are one row with another label when every
+cell of the row of gold that is counted has the same text in the candidate's
+row, in the columns both tables have, there is at least one such cell, and
+the candidate's row shows no cell more in those columns (per recommendation,
+pending SME review: SME-56). Of all the ways to
+pair them the longest is taken in which no pair crosses another
+(`second_pass`). The cells of such a row count as the cells of a row both
+have, and they are right; the label is one item of the part `row_labels`
+that differs. `rows_equal`, and with it `strict`, stays the equality of the
+two axes as printed: the output is not strict, and it is lenient. Columns
+have no second pass: a header worded in another way still takes its cells
+along (a limit ADR-033 names).
+
+The parts (issue #50; specfirst.score.parts). Beside the four scores every
+output that was produced has a count and a verdict for each of its parts:
+titles, column headers, row labels, cells, footnotes. A row label is its
+text with its indent, a column header its text with its spanner; titles and
+footnotes are paired by position. The verdicts are identical, accepted (an
+entry of the closed catalogue of accepted text differences, `accept`; none
+is accepted without one) and differs; the output takes the strictest of its
+parts. An output that was not produced differs; one that waits as a whole
+has no verdict. The four scores do not read the parts: a cell is right when
+its text is the text of gold, accepted or not, and a changed footnote
+leaves an output strict.
+
 The header row of a grid (section `@header`: the counts under the column
 headers) is a row like any other: its cells are printed numbers.
 
@@ -38,6 +67,15 @@ whose every cell waits and that the candidate did not build waits as a
 whole: it is neither produced nor counted as not produced, so it leaves the
 denominator of `produced`, `strict` and `lenient` too (`in_gold`). A build
 with a pending cell is not perfect.
+
+The plan (issue #38, docs/decisions/ADR-033.md; section 9.2, "inclusion"). Before
+anything is built a candidate has planned outputs: those its decisions ask for.
+`planning` holds them against the outputs of gold by variant ID
+(specfirst.outputid: the family plus the variant key), as recall and precision,
+with what is missing and what is extra listed by variant axis. That is apart
+from `produced`: an output that is planned and does not build is not produced;
+an output that was never planned is missing. Grids are paired by output ID,
+never by the order in which a build or a delivery lists them.
 
 Two scores (ADR-030, decision 2; PLAN.md section 9.3). Where the gold build is of a
 catalog of record version 2, a gold cell that an unconfirmed gold decision or a
@@ -59,12 +97,18 @@ import math
 from collections import Counter
 from dataclasses import dataclass, field
 
+from specfirst.outputid import Planning
+from specfirst.score import parts as partsmod
+from specfirst.score.parts import Accept, Part
+
 RowKey = tuple[str, str, int]  # (section, label, n-th row of that section and label)
 ColumnKey = tuple[str, int]  # (header text, n-th column of that text)
 # The relative tolerance of two of our own values (rule R11; specfirst.machine.results).
 RELATIVE = 1e-9
 # The columns that say which records of two builds of one dataset belong together.
 RECORD_KEYS = ("USUBJID", "PARAMCD", "AESEQ", "VSSEQ", "DTYPE")
+# The lines a report gives to the differences of one part of one output, at most.
+NOTES = 10
 
 
 def _numbered(names: list) -> list[tuple]:
@@ -83,6 +127,9 @@ class Table:
     rows: tuple[RowKey, ...]
     columns: tuple[ColumnKey, ...]
     cells: dict[tuple[RowKey, ColumnKey], dict]  # the cell of the grid: id, text, ard
+    # What a row label and a column header hold besides their text (issue #50).
+    indents: dict[RowKey, int] = field(default_factory=dict)
+    spanners: dict[ColumnKey, str] = field(default_factory=dict)
 
 
 def table_of(grid: dict) -> Table:
@@ -95,7 +142,11 @@ def table_of(grid: dict) -> Table:
     for row, key in zip(grid["rows"], rows, strict=True):
         for cell in row["cells"]:
             cells[(key, by_id[cell["column"]])] = cell
-    return Table(tuple(rows), tuple(columns), cells)
+    indents = {key: int(row.get("indent") or 0)
+               for row, key in zip(grid["rows"], rows, strict=True)}
+    spanners = {key: str(column.get("spanner") or "")
+                for column, key in zip(grid["columns"], columns, strict=True)}
+    return Table(tuple(rows), tuple(columns), cells, indents, spanners)
 
 
 @dataclass(frozen=True)
@@ -129,6 +180,26 @@ class OutputScore:
     pending: dict[str, tuple] = field(default_factory=dict)
     waiting: bool = False  # not built, and every gold cell waits: the output waits
     counted: list[str] = field(default_factory=list)  # the IDs of the gold cells counted
+    # The rows the second pass pairs: (the row of gold, the candidate's row), another
+    # label on the same cells. Their cells are counted as those of a row both have.
+    relabelled_rows: list[tuple[RowKey, RowKey]] = field(default_factory=list)
+    # The parts of the output (specfirst.score.parts.PARTS), when it was produced.
+    parts: dict[str, Part] = field(default_factory=dict)
+
+    @property
+    def verdict(self) -> str | None:
+        """The strictest verdict of the parts; `differs` for an output that was not
+        produced; None for one that waits as a whole (ADR-014: neither)."""
+        if self.waiting:
+            return None
+        if not self.produced:
+            return partsmod.DIFFERS
+        return partsmod.strictest(part.verdict for part in self.parts.values())
+
+    @property
+    def differing(self) -> list[str]:
+        """The parts that give the output its verdict, when that is not `identical`."""
+        return partsmod.differing(self.parts)
 
     @property
     def lenient(self) -> bool:
@@ -147,13 +218,133 @@ def axes_without(table: Table, waiting: set[tuple]) -> tuple[tuple, tuple]:
     return kept(table.rows, 0), kept(table.columns, 1)
 
 
+def _in_order(one: list, two: list, agree) -> dict:
+    """The longest pairing of the items of two lists that agree, in their order: no pair
+    crosses another. Of several of one length, the one found by walking both lists from
+    their start and passing over an item of the first list before one of the second."""
+    same = [[agree(a, b) for b in two] for a in one]
+    best = [[0] * (len(two) + 1) for _ in range(len(one) + 1)]
+    for i in range(len(one) - 1, -1, -1):
+        for j in range(len(two) - 1, -1, -1):
+            best[i][j] = max(best[i + 1][j], best[i][j + 1],
+                             best[i + 1][j + 1] + 1 if same[i][j] else 0)
+    found, i, j = {}, 0, 0
+    while i < len(one) and j < len(two):
+        if same[i][j] and best[i][j] == best[i + 1][j + 1] + 1:
+            found[one[i]] = two[j]
+            i, j = i + 1, j + 1
+        elif best[i + 1][j] >= best[i][j + 1]:
+            i += 1
+        else:
+            j += 1
+    return found
+
+
+def second_pass(ours: Table, theirs: Table, rows: tuple, counted: dict) -> dict[RowKey, RowKey]:
+    """The rows of gold that the candidate shows under another label (the module text,
+    "The second pass"): row of gold -> the candidate's row.
+
+    `rows` is the axis of gold that is held (without the rows whose every cell waits),
+    `counted` the gold cells that are counted.
+    """
+    shown, known = set(theirs.rows), set(ours.rows)
+    left = [row for row in rows if row not in shown]
+    over = [row for row in theirs.rows if row not in known]
+    shared = set(ours.columns) & set(theirs.columns)
+    if not left or not over or not shared:
+        return {}
+
+    def by_row(cells: dict) -> dict[RowKey, dict[ColumnKey, str]]:
+        found: dict[RowKey, dict[ColumnKey, str]] = {}
+        for (row, column), cell in cells.items():
+            if column in shared:
+                found.setdefault(row, {})[column] = cell["text"]
+        return found
+
+    wanted, held, made = by_row(counted), by_row(ours.cells), by_row(theirs.cells)
+
+    def agree(one: RowKey, two: RowKey) -> bool:
+        texts = wanted.get(one)
+        if not texts:
+            return False  # no counted cell: nothing says it is the same row
+        waits = set(held[one]) - set(texts)
+        return {column: text for column, text in made.get(two, {}).items()
+                if column not in waits} == texts
+
+    paired: dict[RowKey, RowKey] = {}
+    for section in dict.fromkeys(row[0] for row in left):
+        paired.update(_in_order([row for row in left if row[0] == section],
+                                [row for row in over if row[0] == section], agree))
+    return paired
+
+
+def _same_order(wanted: list, shown: list, part: Part, what: str) -> None:
+    if wanted != shown:
+        part.out_of_order(what)
+
+
+def _row_labels(ours: Table, theirs: Table, rows: tuple, paired: dict[RowKey, RowKey],
+                accept: Accept | None) -> Part:
+    """The labels of the rows: the text of each, with its indent (its section is part of
+    what the row is)."""
+    part = Part("row_labels")
+    shown, back = set(theirs.rows), {other: row for row, other in paired.items()}
+    for number, row in enumerate(rows, start=1):
+        other = row if row in shown else paired.get(row)
+        what = f"row {number}" + (f" of {row[0]}" if row[0] and row[0] != "@header" else "")
+        if other is not None and ours.indents.get(row, 0) != theirs.indents.get(other, 0):
+            part.unlike(f"{what}: {row[1]!r} is indented by {ours.indents.get(row, 0)} and "
+                        f"shown indented by {theirs.indents.get(other, 0)}")
+        else:
+            part.judge(row[1], None if other is None else other[1], accept, what)
+    known = set(ours.rows)
+    for number, row in enumerate(theirs.rows, start=1):
+        if row not in known and row not in back:
+            part.more(row[1], f"row {number} of the candidate")
+    held = set(rows)
+    _same_order([row for row in rows if row in shown or row in paired],
+                [back.get(row, row) for row in theirs.rows if row in back or row in held],
+                part, "the rows both tables have")
+    return part
+
+
+def _column_headers(ours: Table, theirs: Table, columns: tuple) -> Part:
+    """The headers of the columns: the text of each, with its spanner. A column is its
+    header text, so a header that is worded in another way is not shown, and the
+    candidate shows one more."""
+    part = Part("column_headers")
+    shown = set(theirs.columns)
+    for number, column in enumerate(columns, start=1):
+        what = f"column {number}"
+        if column in shown and ours.spanners.get(column, "") != theirs.spanners.get(column, ""):
+            part.unlike(f"{what}: {column[0]!r} stands under the spanner "
+                        f"{ours.spanners.get(column, '')!r} and is shown under "
+                        f"{theirs.spanners.get(column, '')!r}")
+        else:
+            part.judge(column[0], column[0] if column in shown else None, None, what)
+    known = set(ours.columns)
+    for number, column in enumerate(theirs.columns, start=1):
+        if column not in known:
+            part.more(column[0], f"column {number} of the candidate")
+    held = set(columns)
+    _same_order([column for column in columns if column in shown],
+                [column for column in theirs.columns if column in held],
+                part, "the columns both tables have")
+    return part
+
+
 def compare_output(output: str, gold: dict, candidate: dict | None,
                    why_not: str | None = None,
-                   pending: dict[str, tuple] | None = None) -> OutputScore:
+                   pending: dict[str, tuple] | None = None,
+                   accept: Accept | None = None, pair_again: bool = True) -> OutputScore:
     """Compare the grid of one output with the gold grid of the same output.
 
     `pending` (gold cell ID -> decisions) names the gold cells that wait for
-    a decision without a value: they are taken out of every count.
+    a decision without a value: they are taken out of every count. `accept`
+    is the closed catalogue of accepted text differences (issue #43); without
+    one no difference is accepted. `pair_again=False` leaves out the second
+    pass of the row pairing: the scorer as it was, kept so that the pass has
+    something to be held against (rule R5).
     """
     ours = table_of(gold)
     waits = {key: pending[cell["id"]] for key, cell in ours.cells.items()
@@ -176,19 +367,45 @@ def compare_output(output: str, gold: dict, candidate: dict | None,
                         rows_equal=rows == theirs.rows,
                         columns_equal=columns == theirs.columns, pending=waited, counted=ids)
     their_rows, their_columns = set(theirs.rows), set(theirs.columns)
+    paired = second_pass(ours, theirs, rows, counted) if pair_again else {}
+    found.relabelled_rows = [(row, paired[row]) for row in rows if row in paired]
+    cells = Part("cells")
     for (row, column), cell in counted.items():
-        if row in their_rows:
+        there = paired.get(row, row)
+        if there in their_rows:
             found.shared_row_cells += 1
-        other = theirs.cells.get((row, column))
-        if other is not None and other["text"] == cell["text"]:
+        other = theirs.cells.get((there, column))
+        shown = None if other is None else other["text"]
+        # The part may accept a text that differs; the four scores take the text alone.
+        cells.judge(cell["text"], shown, accept, f"cell {cell['id']}")
+        if shown == cell["text"]:
             found.correct += 1
             continue
-        reason = ("no_row" if row not in their_rows else
+        reason = ("no_row" if there not in their_rows else
                   "no_column" if column not in their_columns else "differs")
-        found.wrong.append(WrongCell(output, row, column, cell["id"], cell["text"],
-                                     None if other is None else other["text"], reason))
-    found.extra_rows = [row for row in theirs.rows if row not in set(ours.rows)]
-    found.extra_columns = [column for column in theirs.columns if column not in set(ours.columns)]
+        found.wrong.append(WrongCell(output, row, column, cell["id"], cell["text"], shown,
+                                     reason))
+    known_rows, known_columns = set(ours.rows), set(ours.columns)
+    renamed = set(paired.values())
+    back = {other: row for row, other in paired.items()}
+    found.extra_rows = [row for row in theirs.rows
+                        if row not in known_rows and row not in renamed]
+    found.extra_columns = [column for column in theirs.columns if column not in known_columns]
+    for (row, column), cell in theirs.cells.items():
+        # A cell where gold has a row and a column and shows nothing.
+        if (back.get(row, row) in known_rows and column in known_columns
+                and (back.get(row, row), column) not in ours.cells):
+            cells.more(cell["text"], f"row {row[1]!r}, column {column[0]!r}")
+    found.parts = {
+        "titles": partsmod.texts("titles", gold.get("titles") or [],
+                                 candidate.get("titles") or [], accept),
+        "column_headers": _column_headers(ours, theirs, columns),
+        "row_labels": _row_labels(ours, theirs, rows, paired, accept),
+        "cells": cells,
+        "footnotes": partsmod.texts(
+            "footnotes", partsmod.without_stamp(gold.get("footnotes") or []),
+            partsmod.without_stamp(candidate.get("footnotes") or []), accept),
+    }
     return found
 
 
@@ -201,6 +418,9 @@ class BuildScore:
     failure: str | None
     outputs: list[OutputScore]
     extra_outputs: list[str] = field(default_factory=list)  # built, and not in gold
+    # The outputs the candidate planned against those of gold, by variant ID (issue #38).
+    # None: the plan was not read (the decisions do not compile, or the caller gave none).
+    planning: Planning | None = None
     # Gold of a catalog of record version 2: gold cell ID -> the unconfirmed decisions and
     # provisional rules that reach it (ADR-030, decision 2); None for an earlier version.
     unconfirmed: dict[str, tuple[str, ...]] | None = None
@@ -238,6 +458,53 @@ class BuildScore:
 
     def wrong(self) -> list[WrongCell]:
         return [cell for output in self.outputs for cell in output.wrong]
+
+    def part_counts(self) -> dict[str, Part]:
+        """The counts of each part over the outputs produced (issue #50)."""
+        return partsmod.total(output.parts for output in self.outputs if output.produced)
+
+    def verdicts(self) -> dict[str, int]:
+        """The outputs of gold by their verdict; a verdict that no output has is left
+        out, and so is an output that waits as a whole."""
+        found = Counter(output.verdict for output in self.outputs)
+        return {verdict: found[verdict] for verdict in partsmod.VERDICTS if found[verdict]}
+
+    def part_lines(self) -> list[str]:
+        """The parts: their counts over the outputs produced, the verdict of each output
+        with the parts that give it, and what differs in a part other than the cells
+        (the wrong cells are listed with their owners)."""
+        name = self.dataset
+        if not self.produced:
+            said = [f"{name}: parts: no output was produced"]
+        else:
+            said = [f"{name}: parts: "
+                    + "; ".join(part.line() for part in self.part_counts().values())]
+        counts = self.verdicts()
+        by_output = []
+        for output in self.outputs:
+            if output.verdict in (None, partsmod.IDENTICAL):
+                continue
+            by_output.append(f"{output.output} {output.verdict}" + (
+                " by its " + ", ".join(partsmod.WORDS[part] for part in output.differing)
+                if output.produced else ": it was not produced"))
+        said.append(f"{name}: verdict by output: "
+                    + ", ".join(f"{verdict} {counts.get(verdict, 0)}"
+                                for verdict in partsmod.VERDICTS)
+                    + f", of {self.in_gold} outputs in gold (an output takes the strictest "
+                    "verdict of its parts)" + "".join(f"; {one}" for one in by_output))
+        for output in self.outputs:
+            for part in output.parts.values():
+                if part.name == "cells":
+                    continue
+                notes = [f"{name}: {output.output}, {partsmod.WORDS[part.name]}: {note}"
+                         for note in part.notes]
+                said += notes[:NOTES]
+                if len(notes) > NOTES:
+                    said.append(f"{name}: {output.output}, {partsmod.WORDS[part.name]}: and "
+                                f"{len(notes) - NOTES} more")
+        said.append(f"{name}: parts not compared: a grid has no place for the display "
+                    f"sections {', '.join(partsmod.NOT_HELD)} of ARS v1")
+        return said
 
     @property
     def waiting(self) -> int:
@@ -284,7 +551,8 @@ class BuildScore:
     @property
     def perfect(self) -> bool:
         return (self.valid and not self.extra_outputs and self.strict == self.in_gold
-                and not any(output.pending for output in self.outputs))
+                and not any(output.pending for output in self.outputs)
+                and (self.planning is None or not self.planning.extra))
 
     def lines(self) -> list[str]:
         """The four scores, each with its denominator named; the pending cells apart."""
@@ -295,6 +563,8 @@ class BuildScore:
                          "a decision without a value")
         said = [
             f"{self.dataset}: valid: {'yes' if self.valid else 'no (' + str(self.failure) + ')'}",
+            *([f"{self.dataset}: {line}" for line in self.planning.lines()] if self.planning
+              else []),
             produced,
             f"{self.dataset}: cells correct: {self.correct} of {cells['shared_rows']} gold cells "
             "of the rows that gold and the candidate both have",
@@ -306,6 +576,7 @@ class BuildScore:
             "gold (both axes equal and every cell equal)",
             f"{self.dataset}: whole output, lenient: {self.lenient} of {self.in_gold} outputs in "
             "gold (every gold cell present and equal)",
+            *self.part_lines(),
         ]
         waiting = self.pending_by_decision()
         if waiting:
@@ -334,19 +605,28 @@ class BuildScore:
 def score(dataset: str, gold: dict[str, dict], candidate: dict[str, dict], valid: bool = True,
           failure: str | None = None, not_produced: dict[str, str] | None = None,
           pending: dict[str, tuple] | None = None,
+          planning: Planning | None = None, accept: Accept | None = None, *,
           unconfirmed: dict[str, tuple[str, ...]] | None = None) -> BuildScore:
     """Compare the grids of a candidate build with the gold grids, by output ID.
 
     `not_produced` gives, for an output the candidate did not build, the
     rule that failed. `pending` names the gold cells that wait for a
     decision without a value (`specfirst.score.candidate.pending_cells`).
+    `planning` is the plan of the candidate against the outputs of gold
+    (`specfirst.outputid.plan`). A grid of gold is paired with the grid of
+    the candidate that has its output ID, wherever each side lists it.
+    `accept` is the closed catalogue of accepted text differences (issue
+    #43; `specfirst.score.parts.Accept`). `unconfirmed` maps a gold cell to
+    the unconfirmed decisions and provisional rules that reach it, for the
+    two scores (ADR-030, decision 2; None for gold of an earlier version).
     """
     reasons = not_produced or {}
     outputs = [compare_output(name, grid, candidate.get(name), reasons.get(name) or failure,
-                              pending)
+                              pending, accept)
                for name, grid in sorted(gold.items())]
     return BuildScore(dataset, valid, failure, outputs,
-                      extra_outputs=sorted(set(candidate) - set(gold)), unconfirmed=unconfirmed)
+                      extra_outputs=sorted(set(candidate) - set(gold)), planning=planning,
+                      unconfirmed=unconfirmed)
 
 
 # ---- the layers below the grid --------------------------------------------------------

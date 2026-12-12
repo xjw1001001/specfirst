@@ -490,7 +490,9 @@ base session's word: no move of main by documents alone now).
   kit's review lines (BACKLOG `i35.kit-review-lines`: which records file
   the log follows, a check of the kit that reads it, `kit lock`); the
   custom group of the two scores has no producer until a custom record is
-  built and scored (G9).
+  built and scored (G9); one rule for the stamp in `score.parts` and
+  `compile.unconfirmed` (BACKLOG `i35.one-stamp-rule`, with a test of a
+  stamp that is not last).
 - Next: catalog-4c (core-reader sections 4 and 5 with #38's
   reading rule of the data cut, the scoring of asks, the stated design in
   kit.yaml), the owner's freeze, catalog-4d (the slice on version 4; the
@@ -503,8 +505,10 @@ base session's word: no move of main by documents alone now).
   SME-74, per recommendation, pending SME review.
 - For other tracks: a record of `catalog@4` without `review` counts as
   proposed. catalog-4b adds `compile.unconfirmed.is_stamp` and
-  `without_stamp`, the one test of the stamp, which score/parts.py (its
-  BUILD_STAMP) then uses; machine/csr.py reads no footnote, and a test
+  `without_stamp`; score/parts.py (read-1c) tests its last footnote with
+  `is_stamp` since the merge of main `cf80a27` and keeps its own rule (the
+  stamp only as the last footnote) until `i35.one-stamp-rule`;
+  machine/csr.py reads no footnote, and a test
   holds that the stamp changes none of its comparisons. The review lines of a kit go
   to kits/<kit>/gold/decisions/reviews.log.jsonl in std-3's line form
   (ADR-030, "What does not change"). PLAN.md section 7.6 names that file

@@ -402,9 +402,11 @@ def known_records(root: Path, study: rebuild.Study) -> dict[Key, dict]:
     features = None
     files: list[Path] = []
     if study.name == rebuild.PILOT:
-        from specfirst.score.pilot import PILOT_FEATURES
+        from specfirst.score import pilot as scorepilot
 
-        features = PILOT_FEATURES
+        # The features of the design, as the kit of this root states them (issue #38,
+        # ADR-033 decision 3).
+        features = scorepilot.features(root)
         files = [root / "kits" / rebuild.PILOT / "gold" / "decisions" / "safety.jsonl"]
     found = {(r["id"], r["unit"]): {**r, "origin": "house default"}
              for r in houses.default_decisions(catalog, house, features)}

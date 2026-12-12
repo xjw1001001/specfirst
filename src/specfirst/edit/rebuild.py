@@ -1168,7 +1168,7 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
     (`house.review_of_default`), and any other value has none."""
     from specfirst.compile import checks
     from specfirst.compile import house as houses
-    from specfirst.score.pilot import PILOT_FEATURES
+    from specfirst.score import pilot as scorepilot
 
     path = root / "kits" / PILOT / "gold" / "decisions" / "safety.jsonl"
     records = [json.loads(line) for line in path.read_text(encoding="ascii").splitlines()
@@ -1178,7 +1178,8 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
     reviews = {(r["id"], r["unit"]): r["review"] for r in records if r.get("review")}
     units = {r["unit"] for r in records}
     found = []
-    for record in checks.base_vector(machine.catalog, machine.house, PILOT_FEATURES):
+    # The features of the design, as the kit of this root states them (issue #38).
+    for record in checks.base_vector(machine.catalog, machine.house, scorepilot.features(root)):
         key = (record["id"], record["unit"])
         value = record["value"]
         if machine.catalog.units[key[1]].kind == "table_family" and key[1] not in units:
