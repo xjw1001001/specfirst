@@ -2,8 +2,10 @@
 no number and has the cells of its grid. A table whose rows come from the data (the table
 by organ class and term, M1) has one placeholder row per data-driven level in its shell,
 which its grid repeats for every value that occurs (ADR-011); the fixed rows and the
-columns are the grid's. The check passes that table and still fails on its defects
-(rule R5)."""
+columns are the grid's. Under tfl.ae.socpt.counts `subjects_and_events` each cell of a
+level's row names the rows of two analyses, the subjects and the events of the level
+(open-default@3, layout ae-soc-pt.yaml; gen-2c, kits 3, 6 and 9 of the seed gen-2c). The
+check passes that table and still fails on its defects (rule R5)."""
 
 from __future__ import annotations
 
@@ -18,13 +20,17 @@ COLUMNS = [{"id": "c1", "label": "Drug"}, {"id": "c2", "label": "Placebo"}]
 
 
 def _row(number: int, label: str, texts: list[str], analysis: str | None, indent: int = 0,
-         section: str | None = None, values: tuple[str, ...] = ()) -> dict:
+         section: str | None = None, values: tuple[str, ...] = (),
+         events: str | None = None) -> dict:
     """A row of a grid or shell; each cell names its ARD rows as the grid does (a row of a
-    data-driven level names its values, `/=<value>`; a placeholder row names none)."""
+    data-driven level names its values, `/=<value>`; a placeholder row names none); with
+    `events`, also the count of events of that analysis (`subjects_and_events`)."""
     def ards(n: int) -> list[str]:
         if analysis is None:
             return []
-        return [f"ard:{analysis}/Mth_n/Grp_TRT_{n}" + "".join(f"/={value}" for value in values)]
+        named = "".join(f"/={value}" for value in values)
+        return [f"ard:{analysis}/Mth_n/Grp_TRT_{n}{named}"] + (
+            [f"ard:{events}/Mth_EventCount_n/Grp_TRT_{n}{named}"] if events else [])
 
     row = {"id": f"r{number}", "label": label,
            "cells": [{"id": f"cell:Out_T/r{number}/c{n}", "column": f"c{n}", "text": text,
@@ -117,3 +123,43 @@ def test_the_defects_of_a_shell_are_seen(tmp_path, plant, wanted):
         made["rows"].append(_row(8, "Any serious adverse event", ["0", "0"], "An_Ser"))
     found = _problems(tmp_path, shell, made)
     assert any(wanted in problem for problem in found), found
+
+
+def _with_events(table: dict, text: str) -> dict:
+    """The table by organ class and term under `subjects_and_events`: every cell of a row
+    of an analysis (not the header) also names the events of that analysis and shows
+    `text` more."""
+    made = copy.deepcopy(table)
+    for row in made["rows"]:
+        if row.get("section") == "@header":
+            continue
+        for cell in row["cells"]:
+            cell["ard"] += [ard.replace(":An_", ":Ev_", 1).replace("/Mth_n/", "/Mth_EventCount_n/")
+                            for ard in cell["ard"]]
+            cell["text"] += text
+    return made
+
+
+def test_the_rows_of_a_level_with_its_events_pass(tmp_path):
+    """Kits 3, 6 and 9 of the seed gen-2c (2026-12-12): under `subjects_and_events` a row
+    of organ class names the subjects and the events of its level, two analyses."""
+    assert _problems(tmp_path, _with_events(SHELL, " xx"), _with_events(GRID, " 1")) == []
+
+
+@pytest.mark.parametrize("plant", ["events_on_one_row_only", "events_of_no_value",
+                                   "events_of_the_other_level"])
+def test_the_defects_of_a_level_with_its_events_are_seen(tmp_path, plant):
+    shell, made = _with_events(SHELL, " xx"), _with_events(GRID, " 1")
+    soc = made["rows"][5]   # Nervous system disorders, the second row of organ class
+    if plant == "events_on_one_row_only":
+        for cell in soc["cells"]:
+            cell["ard"] = cell["ard"][:1]
+    elif plant == "events_of_no_value":
+        for cell in soc["cells"]:
+            cell["ard"][1] = cell["ard"][1].split("/=", 1)[0]
+    else:
+        for cell in soc["cells"]:
+            cell["ard"][1] = cell["ard"][1].replace("Ev_Soc", "Ev_Pt")
+    found = _problems(tmp_path, shell, made)
+    assert any("the mock shell has other cells than the grid" in problem
+               for problem in found), found
