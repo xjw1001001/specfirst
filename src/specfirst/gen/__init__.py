@@ -43,7 +43,10 @@ GENERATOR = "read-2b.1"
 # read-2a keep their bytes. gen-1b.1: the first. gen-2c.1: what stopped the first writing
 # of the m1 kits of gen-2c (ADR-048, amendment of gen-2c): the method count.records, a
 # variant the engines do not compute counted apart in P4, the cells P2 accepts at an exact
-# half counted in kit.yaml, and the three defects of a3105d6.
+# half counted in kit.yaml, and the three defects of a3105d6; with what stopped the third
+# writing, before any of it left the track: the shell check of a level's subjects and
+# events, five columns of ADVS for conformance, three rows of REACHES_M1 for the vital
+# signs table and the parts of three probes of the slice for it.
 GENERATOR_M1 = "gen-2c.1"
 
 

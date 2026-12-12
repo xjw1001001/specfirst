@@ -71,6 +71,8 @@ _SETS_AND_GROUPS = {entry_id: _M1_ROWS[entry_id] for entry_id in (
 # The vital signs table shows the analysis visit End of Treatment (tfl.vs.scope).
 _SHOWS_END_OF_TREATMENT = {"decision": "tfl.vs.scope", "is": ["stated_lists"],
                            "slot": "visits", "has": "End of Treatment"}
+# The end-of-treatment record is the last value on treatment (bds.eot.record).
+_LAST_ON_TREATMENT = {"decision": "bds.eot.record", "is": ["last_on_treatment_value"]}
 
 REACHES_M1: dict[str, dict[str, dict]] = {
     "tfl-demographics": {
@@ -102,6 +104,28 @@ REACHES_M1: dict[str, dict[str, dict]] = {
                     "baseline visit, has no analysis visit under nominal visits, and is "
                     "repeated at End of Treatment only by the last value on treatment, "
                     "in a table that shows that visit"},
+        # The rows of the amendment of gen-2c (the third writing of the m1 kits): what
+        # the table reads of the treatment end and of the study day, ADVS of
+        # open-default@3.
+        "trt.end.source": {
+            "when": {"all_of": [_SHOWS_END_OF_TREATMENT, _LAST_ON_TREATMENT]},
+            "note": "the treatment end date is read only by the end-of-treatment record "
+                    "last_on_treatment_value (ADVS _EOTCAND: on or before TRTEDT), which "
+                    "stands in the visit End of Treatment only"},
+        "disp.status.record": {
+            "when": {"all_of": [_SHOWS_END_OF_TREATMENT, _LAST_ON_TREATMENT, {
+                "decision": "trt.end.source", "is": ["ds_date_when_ex_missing"]}]},
+            "note": "the end-of-study date reaches the table only as the treatment end "
+                    "date of a subject without an exposure end date "
+                    "(ds_date_when_ex_missing), read by the last value on treatment in "
+                    "the visit End of Treatment"},
+        "date.studyday.origin": {
+            "when": {"none_of": [{"all_of": [
+                {"decision": "bds.window.table", "is": ["nominal_visit"]},
+                {"decision": "bds.window.tiebreak", "is": ["last_record"]}]}]},
+            "note": "the study day (ADY) places a record in a window and gives its "
+                    "distance from the target day (_AWDIFF); under nominal visits a "
+                    "record takes its visit, and last_record keeps the latest by date"},
     },
 }
 

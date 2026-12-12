@@ -19,13 +19,17 @@ The sources, by kind:
 - `pharmaverseadam`: the column stands in the dataset of the same name of
   pharmaverseadam (third_party/SOURCES.md, tag v1.4.0), a public ADaM built by
   admiral, so a reviewer meets it in a public ADaM of the kind. Checked once by script
-  with R on the fetch cache; the command and its output are in the report of gen-2c.
+  with R on the fetch cache; the commands and their output are in the report of gen-2c
+  (the columns of ADVS: its third writing of the m1 kits).
 - `adamig`: a variable class of ADaMIG v1.3 or the OCCDS v1.1 document, for a column of
   the layer `conformance` without a source of the two kinds above. Judged, not checked
-  by script, pending SME review. (No column has this kind now.)
+  by script, pending SME review. One column has this kind: ADVS.AVALU, the unit of an
+  analysis value (the class decision 6 names), which pharmaverseadam's advs does not
+  carry; eight other BDS datasets of pharmaverseadam v1.4.0 do (adbcva_ophtha among
+  them; checked with R, the report of gen-2c), the house writes it (issue #17).
 
 Per recommendation, pending SME review: SME-93, taken with SME-85, asks whether the
-columns named here are there for conformance alone; none of them is judged.
+columns named here are there for conformance alone; one of them (ADVS.AVALU) is judged.
 
 `python -m specfirst.gen.conformance KIT [visible|twin]` prints the layers of a built
 kit: the command of the amendment of ADR-048.
@@ -55,6 +59,13 @@ COLUMNS: dict[tuple[str, str], tuple[str, str]] = {
     ("ADSL", "RFSTDTC"): (PUBLIC_ADAM, "adsl"),
     ("ADSL", "SITEID"): (PUBLIC_ADAM, "adsl"),
     ("ADSL", "SUBJID"): (PUBLIC_ADAM, "adsl"),
+    # The columns of ADVS that a kit without an end-of-treatment record leaves in the layer
+    # conformance (kit 10 of the seed gen-2c, its third writing).
+    ("ADVS", "ASEQ"): (PUBLIC_ADAM, "advs"),
+    ("ADVS", "AVALU"): (ADAMIG, "the unit of an analysis value"),
+    ("ADVS", "DTYPE"): (PUBLIC_ADAM, "advs"),
+    ("ADVS", "PARAM"): (PUBLIC_ADAM, "advs"),
+    ("ADVS", "VISITNUM"): (PUBLIC_ADAM, "advs"),
 }
 
 # The point for the SME of the whole list, taken with SME-85 (base, 2026-12-10; ADR-048

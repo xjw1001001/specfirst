@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import itertools
 import math
 from collections import Counter
 from collections.abc import Callable
@@ -534,6 +535,256 @@ def _more_decimals(p: probes.Planter) -> probes.Planted:
         "beyond_stated": decimals > stated["range"], **_shown(p, test, first["label"])})
 
 
+# -- the parts of three probes of the slice (the amendment of gen-2c) -------------------
+#
+# The third writing of the m1 kits of gen-2c left three decisions of mod-treatment and
+# mod-disposition unseparated in this table: the origin of the study day, the source of
+# the treatment end date and the end-of-study record. A key "<probe>@tfl-vitals-by-visit"
+# of RECIPES plants the part of the slice's probe of each for this table, where the
+# conditions of reaches.REACHES_M1 say the table can show a difference.
+
+# How many days before the first dose the part of reference_start_before_first_dose puts
+# DM.RFSTDTC (the slice's recipe draws one to three).
+ORIGIN_DAYS = 2
+# How many days the exposure record of dose zero of the part of no_exposure_end_date lasts.
+ZERO_DOSE_DAYS = 3
+
+
+def _reads(p: probes.Planter, entry_id: str) -> bool:
+    """Whether the study plans the table and, by the condition of reaches.REACHES_M1 under
+    the kit's view, the table can show a difference between the alternatives of a decision."""
+    from specfirst.gen import reaches
+
+    return p.included(FAMILY) and reaches.claimed(FAMILY, entry_id, _view(p),
+                                                  p.parameters.as_record())
+
+
+def _rule(view: dict[str, dict], entry_id: str, default: str) -> str:
+    return (view.get(entry_id) or {}).get("rule", default)
+
+
+def _origin_visit(p: probes.Planter, table: str, tiebreak: str) -> dict:
+    """The visit the part of reference_start_before_first_dose plants at: the first
+    treatment visit after day 1 that the table shows; under last_record one whose window
+    has a last day."""
+    design = p.ctx.design
+    _, shown = _scope(p)
+    for encounter in _later(design):
+        if encounter["epochId"] != "TREATMENT" or encounter["label"] not in shown:
+            continue
+        if tiebreak == "last_record" and windows(design)[table][encounter["label"]][1] is None:
+            continue
+        return encounter
+    raise RuntimeError("probe reference_start_before_first_dose: the table shows no "
+                       "treatment visit after day 1 to plant at")
+
+
+def _origin(p: probes.Planter) -> probes.Planted | None:
+    """The part of reference_start_before_first_dose for this table: a subject whose
+    DM.RFSTDTC (and randomization) lies ORIGIN_DAYS days before its first dose, with two
+    records of the parameter at one treatment visit after day 1 that the table shows, the
+    later `_delta` higher. Under dm_rfstdtc every study day (ADY) is ORIGIN_DAYS higher
+    than under treatment_start.
+
+    Under a rule of the closest record the records lie ORIGIN_DAYS days before the target
+    day and a day after it: by the first dose the second is closer, by DM.RFSTDTC the first
+    (on the target day). Under last_record (with windows: the table reads the study day
+    only through them) they lie on the target day and on the last day of the visit's
+    window: by the first dose the window holds both and keeps the later, by DM.RFSTDTC the
+    later lies past the window and the first is kept. Either way the cell of that visit
+    takes one value or the other. Planted where the table can show the difference
+    (reaches.REACHES_M1), else not at all. The subject has no adverse event, so no other
+    table numbers a day of it."""
+    probe = "reference_start_before_first_dose"
+    if not _reads(p, "date.studyday.origin"):
+        return None
+    design = p.ctx.design
+    view = _view(p)
+    table = _rule(view, "bds.window.table", "nominal_visit")
+    tiebreak = _rule(view, "bds.window.tiebreak", "closest_then_earlier")
+    test = _parameter(p)
+    encounter = _origin_visit(p, table, tiebreak)
+    target = encounter["plannedDay"]
+    if tiebreak == "last_record":
+        days = (0, windows(design)[table][encounter["label"]][1] - target)
+    else:
+        days = (-ORIGIN_DAYS, 1)
+        if table != "nominal_visit":
+            low, high = windows(design)[table][encounter["label"]]
+            if target - ORIGIN_DAYS < low or (high is not None and target + 1 > high):
+                raise RuntimeError(f"probe {probe}: the window of {encounter['label']} is "
+                                   "too narrow for the part of the table")
+    subject = p.fresh(f"{probe}-vitals")
+    subject.reference_start = subject.first_dose - ORIGIN_DAYS * DAY
+    subject.randomized_on = subject.reference_start
+    for item in subject.dispositions:
+        if item.decod == "RANDOMIZED":
+            item.date = subject.reference_start
+    visit = _move(p, subject, encounter["label"], target + days[0])
+    record = _record(subject, test, visit)
+    delta = _delta(p, subject)
+    second = _copy(record, visit, record.value + delta, _on_day(subject, target + days[1]))
+    subject.vitals.append(second)
+    visit.end = second.date
+    return probes.Planted(probe, "planted", [subject.key], {
+        "family": FAMILY, "test": test, "visit": encounter["label"],
+        "days_before": ORIGIN_DAYS, "days": [target + day for day in days],
+        "window_table": table, "tiebreak": tiebreak, "delta": delta,
+        **_shown(p, test, encounter["label"])})
+
+
+def _previous_visit(design: dict, label: str) -> dict:
+    """The planned visit before a visit after day 1 (day 1 itself, the first time)."""
+    encounters = designs.encounters(design)
+    day = next(e["plannedDay"] for e in encounters if e["label"] == label)
+    return max((e for e in encounters if 1 <= e["plannedDay"] < day),
+               key=lambda e: e["plannedDay"])
+
+
+def _step_up(subject: Subject, test: str, labels: tuple[str, ...], steps: tuple[int, ...]
+             ) -> None:
+    """Each visit's value of a test `steps` above that of the visit before it in `labels`."""
+    for (before, after), step in zip(itertools.pairwise(labels), steps, strict=True):
+        _record(subject, test, _visit(subject, after)).value = \
+            _record(subject, test, _visit(subject, before)).value + step
+
+
+def _without_exposure_end(subject: Subject) -> None:
+    """No exposure record of the subject has an end date, and DM.RFXENDTC is empty (as in
+    the slice's recipe of no_exposure_end_date)."""
+    for dose in subject.doses:
+        dose.end = None
+    subject.last_dose = None
+
+
+def _disposition_events(subject: Subject, *events: tuple[str, Date, str]) -> None:
+    """The disposition events of a subject: (DSDECOD, date, DSSCAT) each."""
+    subject.dispositions = [d for d in subject.dispositions if d.category != "DISPOSITION EVENT"]
+    subject.dispositions += [subjects.Disposition("DISPOSITION EVENT", decod, date, subcategory)
+                             for decod, date, subcategory in events]
+
+
+def _treatment_end(p: probes.Planter) -> probes.Planted | None:
+    """The part of no_exposure_end_date for this table, where the table reads the treatment
+    end date (the last value on treatment, End of Treatment shown): two subjects of the
+    parameter, its value at the last treatment visit above that of the visit before it,
+    and at the follow-up visit above that again; the cell End of Treatment takes the last
+    value on or before the end date (every value when it has none).
+
+    The first has no exposure end date at all and one disposition event of the kind the
+    kit's end-of-study record takes, on the date of its last treatment visit (with a study
+    record at the end of the study as well when that record is the treatment record):
+    last_ex_end_date and last_ex_record_end give it no end date (the follow-up value),
+    last_ex_start_date the start of its last exposure record (the value of the visit
+    before), ds_date_when_ex_missing and last_ex_record_end_else_disposition the date of
+    the disposition event (the value of the last treatment visit). The second, of an
+    active arm, has after its last dose an exposure record of dose zero, not placebo,
+    from its last treatment visit for ZERO_DOSE_DAYS days: last_ex_end_date,
+    last_ex_start_date and ds_date_when_ex_missing end it on the day before that visit
+    (the value of the visit before), last_ex_record_end and
+    last_ex_record_end_else_disposition (the last record by sequence) at the end of the
+    record of dose zero (the value of the last treatment visit). So every two sources
+    give one of them different values; its steps are twice the first's, so that the two
+    do not cancel in one column (last_ex_end_date against
+    last_ex_record_end_else_disposition moves them in opposite directions).
+
+    Per recommendation, pending SME review: a subject still in the study after its
+    treatment-level disposition event (as in the slice's recipe), and, where the kit's
+    end-of-study record is the study participation record, a study-level disposition
+    event on the date of the last treatment visit followed by the follow-up visit (the
+    slice's recipe has an adverse event reported after the end of the study)."""
+    probe = "no_exposure_end_date"
+    if not _reads(p, "trt.end.source"):
+        return None
+    design = p.ctx.design
+    test = _parameter(p)
+    last, follow = _last_treatment(design), _follow_up(design)
+    before = _previous_visit(design, last["label"])
+    names = design["collection"]["disposition"]["subcategories"]
+    record = _view(p).get("disp.status.record") or {}
+    by = record.get("subcategory") \
+        if record.get("rule") == "disposition_event_by_subcategory" else None
+    active = [arm for arm in p.active if arm in p.others] or p.active
+    second_arm = p.rng.child(probe, "vitals", "arm").choice(active)
+    others = [arm for arm in p.others if arm != second_arm] or p.others
+    first_arm = p.rng.child(probe, "vitals", "other").choice(others)
+    one = p.fresh(f"{probe}-vitals", 1, arm=first_arm)
+    two = p.fresh(f"{probe}-vitals", 2, arm=second_arm)
+    delta = max(_delta(p, one), _delta(p, two))
+    labels = (before["label"], last["label"], follow["label"])
+
+    on_last = _visit(one, last["label"]).date
+    _without_exposure_end(one)
+    if by == names["study"]:
+        events = [("COMPLETED", on_last, names["study"])]
+    elif by == names["treatment"]:
+        events = [("COMPLETED", on_last, names["treatment"]),
+                  ("COMPLETED", one.end_of_study, names["study"])]
+    else:
+        events = [("COMPLETED", on_last, names["treatment"])]
+    _disposition_events(one, *events)
+    _step_up(one, test, labels, (delta, delta))
+
+    on_last = _visit(two, last["label"]).date
+    zero_end = on_last + (ZERO_DOSE_DAYS - 1) * DAY
+    if zero_end >= two.end_of_study:
+        raise RuntimeError(f"probe {probe}: the follow-up visit comes too soon after the "
+                           "last treatment visit for the part of the table")
+    final = max(two.doses, key=lambda d: d.start)
+    two.doses.append(Dose(treatment=final.treatment, dose=0.0, start=on_last, end=zero_end))
+    two.doses.sort(key=lambda d: d.start)
+    _step_up(two, test, labels[:2], (2 * delta,))
+    return probes.Planted(probe, "planted", [one.key, two.key], {
+        "family": FAMILY, "test": test, "visits": list(labels), "delta": delta,
+        "end_of_study_record": record, **_shown(p, test, decisions.EOT_VISIT)},
+        {one.key: {"role": "without_end",
+                   "disposition_events": [subcategory for _, _, subcategory in events]},
+         two.key: {"role": "zero_dose_after_last_dose", "zero_dose_days": ZERO_DOSE_DAYS}})
+
+
+def _end_of_study(p: probes.Planter) -> probes.Planted | None:
+    """The part of two_disposition_events for this table, where the table reads the
+    end-of-study record (the treatment end of a subject without an exposure end date,
+    ds_date_when_ex_missing; the last value on treatment, End of Treatment shown): two
+    subjects without an exposure end date, the value of the parameter at the follow-up
+    visit `_delta` above that of the last treatment visit; the treatment end date is the
+    date of the end-of-study record.
+
+    The first has a treatment-level disposition event on the date of its last treatment
+    visit and a study-level one at the end of the study (the follow-up visit): the last
+    disposition event and the study record end its treatment at the follow-up visit, the
+    treatment record at the last treatment visit. The second has the treatment-level
+    event only and is still in the study: the last disposition event and the treatment
+    record end its treatment at the last treatment visit, the study record not at all
+    (every value). So every two values of the decision give one of them different values
+    in the cell End of Treatment, in the same direction where both differ. Per
+    recommendation, pending SME review: a subject still in the study after its
+    treatment-level disposition event (as in the slice's recipe of no_exposure_end_date)."""
+    probe = "two_disposition_events"
+    if not _reads(p, "disp.status.record"):
+        return None
+    design = p.ctx.design
+    test = _parameter(p)
+    last, follow = _last_treatment(design), _follow_up(design)
+    names = design["collection"]["disposition"]["subcategories"]
+    one = p.fresh(f"{probe}-vitals", 1)
+    two = p.fresh(f"{probe}-vitals", 2)
+    delta = max(_delta(p, one), _delta(p, two))
+    for subject, study in ((one, True), (two, False)):
+        on_last = _visit(subject, last["label"]).date
+        _without_exposure_end(subject)
+        events = [("COMPLETED", on_last, names["treatment"])]
+        if study:
+            events.append(("COMPLETED", subject.end_of_study, names["study"]))
+        _disposition_events(subject, *events)
+        _step_up(subject, test, (last["label"], follow["label"]), (delta,))
+    return probes.Planted(probe, "planted", [one.key, two.key], {
+        "family": FAMILY, "test": test, "visits": [last["label"], follow["label"]],
+        "delta": delta, "subcategories": [names["treatment"], names["study"]],
+        **_shown(p, test, decisions.EOT_VISIT)},
+        {one.key: {"role": "treatment_then_study"}, two.key: {"role": "treatment_only"}})
+
+
 RECIPES: dict[str, Callable] = {
     "day_1_value_after_first_dose_time": _day_1_after_dose,
     "only_unscheduled_predose_value": _only_unscheduled,
@@ -546,6 +797,10 @@ RECIPES: dict[str, Callable] = {
     "last_visit_after_treatment_end": _after_treatment_end,
     "last_visit_early": _early,
     "data_decimals_differ_from_stated": _more_decimals,
+    # The parts of three probes of the slice (the amendment of gen-2c).
+    "reference_start_before_first_dose@tfl-vitals-by-visit": _origin,
+    "no_exposure_end_date@tfl-vitals-by-visit": _treatment_end,
+    "two_disposition_events@tfl-vitals-by-visit": _end_of_study,
 }
 
 
@@ -1215,6 +1470,227 @@ def _find_decimals(record: dict, data: present.Data, design: dict) -> list[str]:
     return _each(record, check)
 
 
+def _kept_by_origin(data: present.Data, subject: str, detail: dict, design: dict,
+                    origin: Date) -> tuple[str, float] | None:
+    """The record of the planted visit that ADVS keeps when the study day counts from
+    `origin`: (VSDTC, value), or None when the visit has none."""
+    test, label = detail["test"], detail["visit"]
+    table, tiebreak = detail["window_table"], detail["tiebreak"]
+    first = data.first_dose(subject)
+    target = next(e["plannedDay"] for e in designs.encounters(design) if e["label"] == label)
+    rows = [r for r in data.vitals(subject, test)
+            if (d := _date(r["VSDTC"])) and first and d > first]
+    if table == "nominal_visit":
+        found = [r for r in rows if r["VISIT"] == label and _scheduled(r)]
+    else:
+        window = windows(design)[table][label]
+        found = [r for r in rows if _inside((_date(r["VSDTC"]) - origin).days + 1, window)]
+    if not found:
+        return None
+
+    def distance(row: dict) -> int:
+        return abs((_date(row["VSDTC"]) - origin).days + 1 - target)
+
+    ordered = _ordered(found)
+    if tiebreak == "last_record":
+        kept = ordered[-1]
+    elif tiebreak == "closest_then_later":
+        kept = min(reversed(ordered), key=distance)
+    else:
+        kept = min(ordered, key=distance)
+    return kept["VSDTC"], kept["VSSTRESN"]
+
+
+def _find_origin(record: dict, data: present.Data, design: dict) -> list[str]:
+    """DM.RFSTDTC lies the logged days before the first dose, the two records of the
+    parameter lie at the planted visit on the logged study days (by the first dose), the
+    later `delta` higher, and the two origins of the study day keep different records."""
+    detail = record["detail"]
+    test, label = detail["test"], detail["visit"]
+
+    def check(subject: str) -> str | None:
+        reference_start = _date(data.dm[subject]["RFSTDTC"])
+        first = data.first_dose(subject)
+        if reference_start is None or first is None or \
+                (first - reference_start).days != detail["days_before"]:
+            return f"DM.RFSTDTC is not {detail['days_before']} days before the first dose"
+        rows = _ordered([r for r in data.vitals(subject, test)
+                         if r["VISIT"] == label and _scheduled(r)])
+        days = [(_date(r["VSDTC"]) - first).days + 1 for r in rows]
+        if days != detail["days"]:
+            return f"the records of {test} at {label} lie on the study days {days}, not " \
+                f"{detail['days']}"
+        if rows[1]["VSSTRESN"] - rows[0]["VSSTRESN"] < detail["delta"]:
+            return f"the later record of {test} at {label} is not {detail['delta']} higher"
+        if _kept_by_origin(data, subject, detail, design, reference_start) == \
+                _kept_by_origin(data, subject, detail, design, first):
+            return f"the two origins of the study day keep the same record of {test} at " \
+                f"{label}"
+        return None
+    return _each(record, check)
+
+
+def _complete(text: object) -> bool:
+    """A date text that takes part as complete (catalog@3, trt.end.source): YYYY-MM-DD,
+    with or without a time, and no two hyphens in a row."""
+    return isinstance(text, str) and len(text) >= 10 and _date(text) is not None \
+        and "--" not in text
+
+
+def treatment_ends(data: present.Data, subject: str, end_of_study: dict, design: dict
+                   ) -> dict[str, Date | None]:
+    """The treatment end date of a subject under each alternative of trt.end.source, as the
+    templates of catalog@3 take it from EX and DS, the end-of-study record being the
+    value `end_of_study` of disp.status.record."""
+    exposure = data.exposure(subject)
+    dosed = [r for r in exposure if present.with_dose(r)]
+    events = sorted((r for r in data.rows("DS", subject) if r["DSCAT"] == "DISPOSITION EVENT"),
+                    key=lambda r: r["DSSEQ"])
+    if end_of_study.get("rule") == "disposition_event_by_subcategory":
+        events_of = [r for r in events if r["DSSCAT"] == end_of_study["subcategory"]]
+    else:
+        events_of = events
+    started = any(_complete(r["EXSTDTC"]) for r in dosed)
+
+    def latest(rows: list[dict], name: str) -> Date | None:
+        return max((_date(r[name]) for r in rows if _complete(r[name])), default=None)
+
+    last_end = latest(dosed, "EXENDTC")
+    eos = _date(events_of[-1]["DSSTDTC"]) if events_of and _complete(
+        events_of[-1]["DSSTDTC"]) else None
+    final = exposure[-1] if exposure else None
+    first_event = events[0]["DSSTDTC"] if events else None
+    if final is not None and not final["EXENDTC"] and _complete(first_event):
+        else_disposition = _date(first_event)
+    elif final is not None and _complete(final["EXENDTC"]):
+        else_disposition = _date(final["EXENDTC"])
+    else:
+        else_disposition = None
+    return {
+        "last_ex_end_date": last_end,
+        "last_ex_record_end": latest(exposure, "EXENDTC"),
+        "last_ex_start_date": latest(dosed, "EXSTDTC"),
+        "ds_date_when_ex_missing": last_end if last_end is not None else (
+            eos if started else None),
+        "last_ex_record_end_else_disposition": else_disposition if started else None,
+    }
+
+
+def last_on_treatment(data: present.Data, subject: str, test: str, end: Date | None
+                      ) -> float | None:
+    """The value of the end-of-treatment record last_on_treatment_value of a subject
+    without collected times after day 1: the last value after the first dose date on or
+    before the treatment end date (every value when it has none)."""
+    first = data.first_dose(subject)
+    rows = [r for r in data.vitals(subject, test)
+            if (d := _date(r["VSDTC"])) and first and d > first and (end is None or d <= end)
+            and r["VSSTRESN"] is not None]
+    return _ordered(rows)[-1]["VSSTRESN"] if rows else None
+
+
+def _separated(data: present.Data, subjects_of: list[str],
+               values: dict[str, dict[str, float | None]],
+               pairs: list[tuple[str, str]]) -> list[str]:
+    """The pairs of values of a decision that leave the cell End of Treatment of every
+    treatment column of the logged subjects the same (n and sum): values maps subject ->
+    value of the decision -> the subject's value in the cell."""
+    unseparated = []
+    for one, two in pairs:
+        moved = False
+        for arm in sorted({data.dm[s]["ACTARMCD"] for s in subjects_of}):
+            own = [values[s] for s in subjects_of if data.dm[s]["ACTARMCD"] == arm]
+            first = [v[one] for v in own if v[one] is not None]
+            second = [v[two] for v in own if v[two] is not None]
+            if len(first) != len(second) or abs(sum(first) - sum(second)) > 1e-9:
+                moved = True
+        if not moved:
+            unseparated.append(f"{one} and {two}")
+    return unseparated
+
+
+def _find_treatment_end(record: dict, data: present.Data, design: dict) -> list[str]:
+    """The first logged subject has no exposure end date and its first disposition event on
+    the date of its last treatment visit; the second has after its last dose a record of
+    dose zero, not placebo, that starts on that date; and, by the treatment end date each
+    source of trt.end.source gives them, every two sources give the cell End of Treatment
+    of their treatment columns different values."""
+    detail = record["detail"]
+    test = detail["test"]
+    last_label = detail["visits"][1]
+
+    def last_visit(subject: str) -> Date | None:
+        return next((_date(r["VSDTC"]) for r in data.vitals(subject, test)
+                     if r["VISIT"] == last_label and _scheduled(r)), None)
+
+    def check(subject: str) -> str | None:
+        role = record["by_subject"][subject]["role"]
+        exposure = data.exposure(subject)
+        if role == "without_end":
+            if any(r["EXENDTC"] for r in exposure):
+                return "an exposure record has an end date"
+            events = sorted((r for r in data.rows("DS", subject)
+                             if r["DSCAT"] == "DISPOSITION EVENT"), key=lambda r: r["DSSEQ"])
+            if not events or _date(events[0]["DSSTDTC"]) != last_visit(subject):
+                return f"the first disposition event is not on the date of {last_label}"
+            return None
+        final = exposure[-1] if exposure else None
+        if final is None or present.with_dose(final) or \
+                _date(final["EXSTDTC"]) != last_visit(subject):
+            return f"the last exposure record is not of dose zero from {last_label}"
+        return None
+
+    problems = _each(record, check)
+    if problems:
+        return problems
+    values = {subject: {source: last_on_treatment(data, subject, test, end)
+                        for source, end in treatment_ends(
+                            data, subject, detail["end_of_study_record"], design).items()}
+              for subject in record["subjects"]}
+    sources = sorted(next(iter(values.values())))
+    return [f"the subjects leave the cell End of Treatment the same under {pair}"
+            for pair in _separated(data, record["subjects"], values,
+                                   list(itertools.combinations(sources, 2)))]
+
+
+def _find_end_of_study(record: dict, data: present.Data, design: dict) -> list[str]:
+    """Both logged subjects have no exposure end date, the first a treatment-level and then
+    a study-level disposition event, the second the treatment-level one only; and, by the
+    treatment end date ds_date_when_ex_missing gives them under each value of
+    disp.status.record, every two values give the cell End of Treatment of their treatment
+    columns different values."""
+    detail = record["detail"]
+    test = detail["test"]
+    treatment, study = detail["subcategories"]
+
+    def check(subject: str) -> str | None:
+        role = record["by_subject"][subject]["role"]
+        if any(r["EXENDTC"] for r in data.exposure(subject)):
+            return "an exposure record has an end date"
+        events = [r["DSSCAT"] for r in sorted(data.rows("DS", subject), key=lambda r: r["DSSEQ"])
+                  if r["DSCAT"] == "DISPOSITION EVENT"]
+        wanted = [treatment, study] if role == "treatment_then_study" else [treatment]
+        if events != wanted:
+            return f"the disposition events are of {events}, not {wanted}"
+        return None
+
+    problems = _each(record, check)
+    if problems:
+        return problems
+    options = {"disposition_event": {"rule": "disposition_event"},
+               **{f"by_subcategory({name})": {"rule": "disposition_event_by_subcategory",
+                                               "subcategory": name}
+                  for name in (treatment, study)}}
+    values = {}
+    for subject in record["subjects"]:
+        values[subject] = {}
+        for label, value in options.items():
+            end = treatment_ends(data, subject, value, design)["ds_date_when_ex_missing"]
+            values[subject][label] = last_on_treatment(data, subject, test, end)
+    return [f"the subjects leave the cell End of Treatment the same under {pair}"
+            for pair in _separated(data, record["subjects"], values,
+                                   list(itertools.combinations(sorted(options), 2)))]
+
+
 FINDERS: dict[str, Callable] = {
     "day_1_value_after_first_dose_time": _find_day_1,
     "only_unscheduled_predose_value": _find_only_unscheduled,
@@ -1228,6 +1704,9 @@ FINDERS: dict[str, Callable] = {
     "last_visit_early": _find_early,
     "data_decimals_differ_from_stated": _find_decimals,
     "statistic_at_rounding_half@tfl-vitals-by-visit": _find_rounding_half,
+    "reference_start_before_first_dose@tfl-vitals-by-visit": _find_origin,
+    "no_exposure_end_date@tfl-vitals-by-visit": _find_treatment_end,
+    "two_disposition_events@tfl-vitals-by-visit": _find_end_of_study,
 }
 # The parts planted after every recipe that adds subjects (`probes.all_recipes`).
 LATE: dict[str, Callable] = {
