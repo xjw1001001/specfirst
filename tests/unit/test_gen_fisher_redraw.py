@@ -2,6 +2,7 @@
 again (`kits.m1_design`; ADR-048, decision 5 and its amendment of gen-2c)."""
 from __future__ import annotations
 
+import functools
 import itertools
 
 import pytest
@@ -39,6 +40,13 @@ def _first(seed: str, split: str, scenario: dict) -> tuple[dict, int, scopes.Vec
     design, drawn = kits.sample_design(seed, LABEL, split, scenario, scopes.M1)
     return design, drawn, kits.draw_vector(CATALOG, HOUSE, design, seed, split,
                                            scenario["values"])
+
+
+@functools.cache
+def _kit_2() -> tuple[dict, int, scopes.Vector, list[tuple[int, str, str]]]:
+    """`kits.m1_design` of kit 2 of gen-2c, once for the tests that read it."""
+    seed, split, scenario = _kit("gen-2c", 2)
+    return kits.m1_design(CATALOG, HOUSE, seed, LABEL, split, scenario)
 
 
 def _walks(design: dict, seed: str, vector: scopes.Vector) -> list[int]:
@@ -83,11 +91,74 @@ def test_a_design_over_the_bound_is_drawn_again() -> None:
         "anova_fisher"
     why = kits.fisher_walk(CATALOG, first, seed, vector)
     assert why is not None and "Race" in why and "the hand calculation's walk" in why
-    design, later, kept, redrawn = kits.m1_design(CATALOG, HOUSE, seed, LABEL, split,
-                                                  scenario)
+    design, later, kept, redrawn = _kit_2()
     assert later > drawn
-    assert redrawn[0] == (drawn, why)
-    assert kits.fisher_walk(CATALOG, design, seed, kept) is None
+    assert redrawn[0] == (drawn, kits.FISHER_WALK, why)
+    memo: dict = {}
+    assert kits.fisher_walk(CATALOG, design, seed, kept, memo) is None
+    assert kits.fisher_variants(CATALOG, design, seed, kept, memo) is None
+
+
+def test_a_decision_whose_every_other_value_is_refused_draws_again() -> None:
+    """Kit 2 of gen-2c's shape (base, 2026-12-12): its second design passes the kit's own
+    vector, but demo.race.pooling, which the demographics table claims, has two values and
+    the other (not_pooled) gives a race table over a bound: no variant P4 computes can
+    separate it, so the design is passed over for a reason of its own."""
+    seed, split, scenario = _kit("gen-2c", 2)
+    _, _, _, redrawn = _kit_2()
+    assert [reason for _, reason, _ in redrawn][:2] == [kits.FISHER_WALK,
+                                                       kits.FISHER_WALK_VARIANT]
+    second, _, why = redrawn[1]
+    assert second > redrawn[0][0] and "demo.race.pooling" in why and "not_pooled" in why
+    design, drawn = kits.sample_design(seed, LABEL, split, scenario, scopes.M1, second)
+    assert drawn == second
+    vector = kits.draw_vector(CATALOG, HOUSE, design, seed, split, scenario["values"])
+    memo: dict = {}
+    assert kits.fisher_walk(CATALOG, design, seed, vector, memo) is None
+    assert kits.fisher_variants(CATALOG, design, seed, vector, memo) == why
+
+
+def test_a_value_refused_on_the_visible_data_alone_counts(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """A value is held as the kit's own vector is: refused on the visible data or the
+    twin (base, 2026-12-12). The datasets of kit 2's second design are stand-ins in the
+    memo; only the visible data's table is refused."""
+    seed, split, scenario = _kit("gen-2c", 2)
+    _, first, _ = _first(seed, split, scenario)
+    design, _ = kits.sample_design(seed, LABEL, split, scenario, scopes.M1, first + 1)
+    vector = kits.draw_vector(CATALOG, HOUSE, design, seed, split, scenario["values"])
+
+    def tables(found: object, values: dict, arms: object) -> list:
+        refused = found == "visible data" and \
+            values["demo.race.pooling"]["rule"] == "not_pooled"
+        return [("Race", TABLE)] if refused else []
+
+    monkeypatch.setattr(reference_demog, "fisher_tables", tables)
+    monkeypatch.setattr(kits, "fisher_refusal", lambda counts: "planted")
+    why = kits.fisher_variants(CATALOG, design, seed, vector,
+                               {"visible": "visible data", "twin": "twin data"})
+    assert why is not None and "demo.race.pooling" in why and "visible: Race: planted" in why
+
+
+def test_a_decision_with_one_refused_value_and_one_computed_is_kept() -> None:
+    """Kit 7 of gen-2c: tfl.tests.include has three values; under its own (none) the table
+    has no test, anova_fisher gives a table over a bound and anova_chisq is computed, so
+    rule (2) of P4 handles it and the design is kept (written in the third writing)."""
+    seed, split, scenario = _kit("gen-2c", 7)
+    first, drawn, vector = _first(seed, split, scenario)
+    view = scopes.view(vector, "tfl-demographics")
+    assert view["tfl.tests.include"]["rule"] == "none"
+    arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
+            for arm in gold.arms_of(first, scopes.view(vector, scopes.SLICE_OUTPUT))]
+    people, _ = study.simulate(first, CATALOG, seed, "twin", study.VISIBLE_SHARE,
+                               scopes.view(vector, scopes.SLICE_OUTPUT), vector)
+    fisher = {**view, "tfl.tests.include": {"rule": "anova_fisher"}}
+    refusals = [kits.fisher_refusal(counts) for _, counts in reference_demog.fisher_tables(
+        sdtm.build(first, people), fisher, arms)]
+    assert any(refusals)
+    assert kits.fisher_variants(CATALOG, first, seed, vector) is None
+    assert kits.m1_design(CATALOG, HOUSE, seed, LABEL, split, scenario) == (
+        first, drawn, vector, [])
 
 
 def test_a_design_within_the_bounds_is_kept() -> None:
@@ -136,8 +207,13 @@ def test_the_draws_run_out_with_a_refusal_and_no_kit(monkeypatch: pytest.MonkeyP
     nothing."""
     monkeypatch.setattr(kits, "fisher_walk", lambda *args: "twin: Race: planted")
     seed, split, scenario = _kit("gen-2c", 2)
-    with pytest.raises(kits.KitError, match=r"passed over for their data \(fisher_walk\)"):
+    with pytest.raises(kits.KitError, match=r"passed over for their data \(fisher_walk: "):
         kits.m1_design(CATALOG, HOUSE, seed, LABEL, split, scenario)
+    monkeypatch.setattr(kits, "fisher_walk", lambda *args: None)
+    monkeypatch.setattr(kits, "fisher_variants", lambda *args: "twin: x@y: planted")
+    with pytest.raises(kits.KitError, match=r"\(fisher_walk_variant: "):
+        kits.m1_design(CATALOG, HOUSE, seed, LABEL, split, scenario)
+    monkeypatch.setattr(kits, "fisher_walk", lambda *args: "twin: Race: planted")
     out = tmp_path / "kit"
     with pytest.raises(kits.KitError, match="fisher_walk"):
         kits.generate(ROOT, seed, out, split, with_r=False, number=2, scope=scopes.M1)
