@@ -29,10 +29,19 @@ whatever form the task gives the value in and wherever the value stands in a lis
 plants of what K36 left without one: a value after the bracket that opens a list, a decoded
 string's line, and runs of blanks before the boundary. K39's plant fails on the code of the
 sixth pass, K40's on it and on the code of the fifth; K42's fail on the code of the fifth pass
-and on a mutation of the code of the sixth or of this change."""
+and on a mutation of the code of the sixth or of this change.
+
+Then the eighth pass (the base session, 2026-12-12, fix D): K43, a piece cut at a key's
+closing quote or colon is compared raw; K44, the limit of a short value is counted on the
+value decoded; K46, the limit pinned on both sides, and the known misses of a longer value;
+and the sweep of read-3a as a test: a leak of a key with its value found where the drawing
+without a core finds it. K43's, K44's and the sweep's plants fail on the code of the
+seventh pass; K46's fail on a mutation of the limit."""
 
 import json
 import sys
+
+from unittest import mock
 
 import pytest
 
@@ -686,6 +695,101 @@ def test_runs_of_blanks_before_the_boundary_leave_the_value_a_canary(tmp_path):
     line = ORDER.replace('{"note": "', '{"note":      "')
     assert canary.squeeze(line) == ORDER and json.loads(line) == json.loads(ORDER)
     assert _leak(tmp_path, line, OPTIONS, LEAK) == ['"ascending_dose_placebo_first"}']
+
+
+# K43, K44 and K46 (review of read-3a, eighth pass): values of 80 and 81 characters, and one
+# of 64 characters that JSON writes in 86 with ASCII escapes.
+LONGER_NOTE = NOTE + ", then the rest"
+V80 = "Rows sorted by descending frequency of the preferred term within each organ class"[:80]
+V81 = V80 + "s"
+ACCENTED = (f"Rows sorted by descending frequency, r{chr(0xE9)}gime, caf{chr(0xE9)}, "
+            f"d{chr(0xE9)}j{chr(0xE9)} vu, last")
+QUOTED = {"Markdown quoted": '# Options\n\n- order: "{v}", or "descending_dose"\n',
+          "YAML quoted": 'order: "{v}"  # or "descending_dose"\n'}
+
+
+def test_a_short_value_cut_at_its_keys_closing_quote_or_colon_stays_a_canary(tmp_path):
+    """K43, eighth pass: the boundary falls at the key's closing quote or at its colon, and
+    the task quotes the value after a colon, in Markdown or YAML. At the seventh pass the
+    piece's core, ': "<value>', stood in the task and the piece was dropped; main finds the
+    leak."""
+    for size, edge in ((141, '": "'), (140, ': "')):
+        line = '{"note": "' + LONGER_NOTE[:size] + '", "order": "ascending_dose_placebo_first"}'
+        value = canary.pieces(line)[2]
+        assert value == edge + 'ascending_dose_placebo_first"}'
+        for task in QUOTED.values():
+            assert _leak(tmp_path, line, task.format(v="ascending_dose_placebo_first"),
+                         LEAK) == [value]
+
+
+def test_a_value_of_80_characters_decoded_is_a_short_value(tmp_path):
+    """K44, eighth pass: a value of 80 characters (82 with its quotes) and one of 64 that
+    JSON writes in 86 with ASCII escapes, each cut ten written characters inside. The limit
+    is counted on the value decoded, so the piece is compared raw; at the seventh pass it
+    counted the string as written and dropped the piece by its core."""
+    assert len(V80) == 80 and len(ACCENTED) == 64 and len(json.dumps(ACCENTED)) == 86
+    for value in (V80, ACCENTED):
+        line = json.dumps({"note": LONGER_NOTE[:127], "order": value})
+        assert line.index(': "', 140) + 2 == 149
+        inside = canary.pieces(line)[2]
+        assert inside == json.dumps(value)[11:] + "}"
+        task = f"# Options\n\n- order: {value}, or descending_dose\n"
+        assert _leak(tmp_path, line, task, json.dumps({"order": value})) == [inside]
+
+
+def test_a_value_longer_than_80_characters_is_compared_by_its_core(tmp_path):
+    """K46, eighth pass: the limit pinned from above, and the known misses of a longer
+    value, as at the fifth pass: a piece inside a value of 81 characters, and a piece that
+    starts at the opening quote of a longer value after a comma (a later element of a
+    list), are compared by their core, so they are dropped when the task gives the words;
+    the leak of the key with the value written alone gives no hit."""
+    line = json.dumps({"note": LONGER_NOTE[:127], "order": V81})
+    inside = canary.pieces(line)[2]
+    assert inside == json.dumps(V81)[11:] + "}"
+    task = f"# Options\n\n- order: {V81}, or descending_dose\n"
+    assert _leak(tmp_path, line, task, json.dumps({"order": V81})) == []
+    later = '{"note": "' + NOTE[:120] + f'", "steps": ["each event once", "{STEP}"]}}'
+    piece = canary.pieces(later)[2]
+    assert piece.startswith(', "Subjects are')
+    task = f"# Options\n\n- steps: {STEP}, or each event once\n"
+    assert _leak(tmp_path, later, task, json.dumps({"steps": ["each event once", STEP]})) == []
+
+
+SWEEP_VALUES = {"23": "placebo_first_ascending", "28": "ascending_dose_placebo_first",
+                "64 (86 written)": ACCENTED, "80": V80}
+SWEEP_TASKS = {"Markdown": "# Options\n\n- order: {v}, or descending_dose\n", **QUOTED,
+               "JSON": "JSON"}
+
+
+@pytest.mark.parametrize("task_name", sorted(SWEEP_TASKS))
+@pytest.mark.parametrize("shape", ["ends its line", "second in a list"])
+@pytest.mark.parametrize("value_name", sorted(SWEEP_VALUES))
+def test_the_sweep_finds_a_leak_where_the_drawing_without_a_core_does(tmp_path, value_name,
+                                                                     shape, task_name):
+    """The sweep of read-3a, eighth pass: a line of gold `{"note": ..., "order": <value>}`
+    or with the value second in a list, its boundary at each of 80 offsets, a task that lists
+    the value bare or quoted in Markdown, YAML or JSON, and the leak `{"order": ...}` written
+    alone. At every offset the leak gives a hit exactly when it gives one to the drawing
+    without a core (the code before the fifth pass, a6f8f27; review pass 8 found main's hits
+    the same on such lines). At the seventh pass the quoted tasks and the values of 64 and 80
+    characters lost hits."""
+    value = SWEEP_VALUES[value_name]
+    template = SWEEP_TASKS[task_name]
+    task = (json.dumps({"options": {"order": [value, "descending_dose"]}}) + "\n"
+            if template == "JSON" else template.format(v=value))
+    words = LONGER_NOTE + ", and more of it, to the end of the line"
+    assert len(words) >= 100 + canary.PIECE
+    lost = []
+    for offset in range(canary.PIECE):
+        order = value if shape == "ends its line" else ["descending_dose", value]
+        line = json.dumps({"note": words[:100 + offset], "order": order})
+        leak = json.dumps({"order": order})
+        found = bool(_leak(tmp_path, line, task, leak))
+        with mock.patch.object(canary, "core", lambda text: text):
+            before = bool(_leak(tmp_path, line, task, leak))
+        if found != before:
+            lost.append((offset, found, before))
+    assert lost == []
 
 
 def _unkept_run(tmp_path):
