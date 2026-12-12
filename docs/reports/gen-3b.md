@@ -3,12 +3,68 @@
 Branch: `track/gen3`. Part gen-3b of PLAN.md section 13.5 (gen-3 for every
 M1 family). Choices: docs/decisions/ADR-049.md (accepted by the base
 session for the owner, 2026-12-10). Review: docs/reports/gen-3b.review.md.
-`main` was `a257938` when the part began and `8ee14f0` when it was merged
-in (commit `223bc61`).
+`main` was `a257938` when the part began. It was merged in four times:
+`8ee14f0` (commit `223bc61`), `14c3a6d` (`1b98893`), `40d4b1d` (`bb67d83`)
+and `c3ecbfc` (`e79aa35`).
 
 ## Verdict
 
-(Filled in once the gates have run.)
+PASS. The gate `gen-3b` passes on a clean clone of `3cf7a5e`, 20 checks of
+20. Its four points are four of its checks:
+
+- the parser recovers every decision of every standard-form document
+  ("parser");
+- every natural document passes the slot check ("slots") and the read-back
+  ("read-back");
+- a planted bad rewrite, a number changed, is rejected ("bad rewrite");
+- each kit records which of its probes are visible ("visible probes").
+
+`GENERATOR` changed (`gen-1b.1`), so the gates of the parts that write or
+read kits ran again: gen-3a, gen-2a and gen-2b before the second merge of
+main, then read-2a, read-1a, read-2b and read-2c on it, and `make test` on
+each merge (the base session's plan, approved for the owner). read-2b
+failed on `e79aa35` in one check; its fix in read's file, `d2c2b15`, and
+the reruns on it are in "The merges of main, the remake, and a change in
+read's gate". The gate of gen-3b ran on a clean clone. The other gates ran
+in the checkout, each on a clean tree, as their headers say.
+
+```
+bash scripts/clean_clone_gate.sh gen-3b
+specfirst gate gen-3a
+specfirst gate gen-2a
+specfirst gate gen-2b
+specfirst gate read-2a
+specfirst gate read-1a
+specfirst gate read-2b
+specfirst gate read-2c
+python -m specfirst.resources hold gen3b-make-test -- make test          # bb67d83
+python -m specfirst.resources hold gen3b-make-test-merge -- make test    # e79aa35
+python -m specfirst.resources hold gen3b-make-test-fix -- make test      # d2c2b15
+```
+
+| Gate | Commit | Ended (UTC) | Time of the checks | Checks | Unit suite | Result | Log |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| gen-3b (clean clone) | `3cf7a5e` | 12-11 06:41 | 1488 s | 20 | 2456 passed, 96 deselected | GATE gen-3b: PASS | docs/reports/gen-3b.gate.log |
+| gen-3a | `bb67d83` | 12-11 10:37 | 6013 s | 15 | 2463 passed, 96 deselected | GATE gen-3a: PASS | docs/reports/gen-3b.gen-3a.gate.log |
+| gen-2a | `a65aa76` | 12-11 12:41 | 7281 s | 13 | 2463 passed, 96 deselected | GATE gen-2a: PASS | docs/reports/gen-3b.gen-2a.gate.log |
+| gen-2b | `a65aa76` | 12-11 15:56 | 7139 s | 13 | 2463 passed, 96 deselected | GATE gen-2b: PASS | docs/reports/gen-3b.gen-2b.gate.log |
+| read-2a | `e79aa35` | 12-11 19:34 | 7035 s | 19 | 2768 passed, 96 deselected | GATE read-2a: PASS (the kept dry run `R-task-6cf99148646a`: provenance `replayed`) | docs/reports/gen-3b.read-2a.gate.log |
+| read-1a | `e79aa35` | 12-11 23:45 | 10609 s | 14 | 2768 passed, 96 deselected | GATE read-1a: PASS | docs/reports/gen-3b.read-1a.gate.log |
+| read-2b | `e79aa35` | 12-12 02:00 | 7329 s | 15 | 2768 passed, 96 deselected | GATE read-2b: FAIL (person inputs; the other 14 pass) | docs/reports/gen-3b.read-2b.e79aa35.gate.log |
+| read-2b | `d2c2b15` | 12-12 10:29 | 5942 s | 15 | 2771 passed, 96 deselected | GATE read-2b: PASS (kit 4, generator `gen-1b.1`: person inputs in place, 8 of 8 plants found; the kept dry run `R-task-6cf99148646a`: units and core current, machine `not current (older code)`, reported and not failed, ADR-031) | docs/reports/gen-3b.read-2b.gate.log |
+| read-2c | `d2c2b15` | 12-12 11:43 | 6187 s | 18 | 2771 passed, 96 deselected | GATE read-2c: PASS | docs/reports/gen-3b.read-2c.gate.log |
+
+`make test`, the unit suite alone, on each merge and on the fix:
+
+| Commit | Ended (UTC) | Result |
+| --- | --- | --- |
+| `bb67d83` | 12-11 08:17 | 2463 passed, 96 deselected in 1:36:38 |
+| `e79aa35` | 12-11 20:37 | 2768 passed, 96 deselected in 1:50:12 |
+| `d2c2b15` | 12-12 08:29 | 2771 passed, 96 deselected in 1:36:58 |
+
+read-2c's first try, on `e79aa35`, found no free slot of the heavy lock in
+its 360 minutes and refused to start (exit 75, no check run). It ran on
+`d2c2b15`, with `SPECFIRST_HEAVY_WAIT=86400`.
 
 ## What was built
 
@@ -240,6 +296,87 @@ the gate logs (G2). Three new findings, none blocking:
   reason in `calls.jsonl` stays as recorded, since the store is append only.
 - G12: docs/state/gen.md names this report's limits in its paragraph on
   gen-3c.
+
+## The merges of main, the remake, and a change in read's gate
+
+`main` was merged in twice more. In both, only docs/lessons.md conflicted:
+
+- `bb67d83` brought ops-1's four slots of the heavy lock (`40d4b1d`).
+  gen-3b's lessons became 159 to 161.
+- `e79aa35` brought read-3a, catalog-4a, read-1b and read-1c (`c3ecbfc`).
+  gen-3b's lessons are now 180 to 182, and their citations follow them.
+
+`main`'s side of the second merge changes nothing of the generator. The
+diff is taken from the merge base, so it does not show gen-3b's own
+changes. read-1b's change to `gen/separate.py` is in `pilot_matrix`, the P4
+matrix of the pilot. Writing a kit does not import that module.
+
+```
+$ git diff --stat bb67d83...8facc96 -- src/specfirst/gen tests/unit/test_gen*
+$ git diff --stat e79aa35^1...e79aa35^2 -- src/specfirst/gen tests/unit/test_gen*
+ src/specfirst/gen/separate.py | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+$ git diff --stat 8facc96 a9f80b1 -- src/specfirst/gen tests/unit/test_gen* src/specfirst/harness
+```
+
+(The first and the third print nothing. The base session ran them too.)
+
+read-2a's kept dry run was made again on `bb67d83` (`a65aa76`; see "What
+was built"). Kit 4 of the gate seed, written again on the merge `e79aa35`,
+is the kit the run read:
+
+```
+kit 4 of the gate seed written: <scratch>/kits-merge/kit-004 133 hashes
+kit-compare same 0
+files: 133 at bb67d83, 133 at the merge; 133 the same byte for byte
+```
+
+The gate read-2b failed on `e79aa35` in one check, "person inputs":
+
+- `gate2b.person_inputs` passed only a kit whose generator name starts with
+  `read-2b`. After the bump to `gen-1b.1` it failed, although:
+  - every person input was in place;
+  - the kit's own check found no problem;
+  - 8 of 8 plants were found.
+- Its 14 other checks passed. So did the unit suite: 2768 passed, 96
+  deselected.
+- The check now holds the kit to `genkits.GENERATOR`, the generator of the
+  checkout, which writes inputs/person/ from `read-2b.1` on.
+- The change is in read's file. The base session approved it for the
+  owner. read-3 had not touched the file:
+  `git diff origin/main...origin/track/read --
+  src/specfirst/harness/gate2b.py` printed nothing.
+- gen-rest's gen-1b, which makes the same bump, takes the fix from `main`.
+- tests/unit/test_gate2b.py has three tests:
+  - a kit of `GENERATOR` passes;
+  - a kit of `read-2b.1` fails;
+  - a kit of `std-2c2.1` fails.
+
+  Before the fix two of the three failed: `2 failed, 1 passed in 5.40s`.
+  After it: `3 passed in 4.36s`.
+
+```
+$ git diff --stat e79aa35 d2c2b15
+ src/specfirst/harness/gate2b.py |  5 ++++-
+ tests/unit/test_gate2b.py       | 44 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 48 insertions(+), 1 deletion(-)
+```
+
+So `make test` and read-2b ran again on `d2c2b15`. The fix changes
+nothing the other gates read, so read-2a, read-1a and the gates of gen
+stand on their commits. read-2c ran on `d2c2b15` too: its try on
+`e79aa35` never got a slot (see the Verdict).
+
+The gate of gen-3b ran on `3cf7a5e`, before the last two merges. On
+`main`'s side they changed, of the generator:
+
+- `gen/gate.py`: the workers of CORE are counted from the processors of
+  the slot (ops-1, `40d4b1d`);
+- `gen/separate.py`: `pilot_matrix` (read-1b).
+
+The gen-3b checks of the merged tree are therefore its unit suite, in
+`make test` on `bb67d83`, `e79aa35` and `d2c2b15`, and gen-3a, which
+writes kits with natural documents and ran on `bb67d83`.
 
 ## Limits, carried to gen-3c
 

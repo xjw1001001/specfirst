@@ -1,0 +1,372 @@
+gate gen-3b at commit 3cf7a5ecff576f486f3cc3700587903d07f2af88 (clean)
+
+== [1/20] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-EzvQYG/env/venv-specfirst-1313984984/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  985.8 GB free on the build path; 985.8 GB free on the temporary folder; 432.6 GB free on the host drive C: of the WSL disk (registry); 14.7 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 4635: clean-clone issue-32 in specfirst-real, since 2026-12-11T06:12:58Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by the caller
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.4 s)
+
+== [2/20] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-EzvQYG/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.3 s)
+
+== [3/20] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/20] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+........                                                                 [100%]
+2456 passed, 96 deselected in 1377.05s (0:22:57)
+-- PASS unit tests (1378.2 s)
+
+== [5/20] store: specfirst.gen.gate3b.store: every template of the catalog has an accepted rewrite in m1, m2 and the stand-in h0-test, held again against gold
+planted defect in a copy of the store: an accepted rewrite of m1 taken back: the check reports it: trt.actual.source/first_ex_treatment (0590a332a6e32960): the template has no accepted rewrite
+planted defect in a copy of the store: a number of an accepted rewrite changed: the check reports it: demo.age.groups/lt65_ge65 (06920860684814d6): slot check of the template: the number 70 is not in the statement
+planted defect in a copy of the store: the recorded read-back picks another alternative: the check reports it: trt.actual.source/first_ex_treatment (0590a332a6e32960): no agreeing read-back of the accepted rewrite, probe rendering
+planted defect in a copy of the store: the recorded read-back gives another slot value: the check reports it: tfl.percent.format/one_decimal_zero_blank (100d6619fd8a49d3): no agreeing read-back of the accepted rewrite, probe rendering
+planted defect in a copy of the store: the recorded read-back finds the rule not exact: the check reports it: trt.actual.source/first_ex_treatment (0590a332a6e32960): no agreeing read-back of the accepted rewrite, probe rendering
+planted defect in a copy of the store: the record's probe value is not the template's: the check reports it: tfl.percent.format/one_decimal_zero_blank (100d6619fd8a49d3): the probe value of the record is not the template's
+planted defect in a copy of the store: the read-back came from a call without planted items: the check reports it: trt.actual.source/first_ex_treatment (0590a332a6e32960): no agreeing read-back of a call that caught its planted items, probe rendering
+planted defect in a copy of the store: the accepted text edited after its read-back: the check reports it: trt.actual.source/first_ex_treatment (0590a332a6e32960): no read-back of the accepted rewrite for the hash of its text
+planted defect in a copy of the store: the read-back of the edge rendering taken away: the check reports it: tfl.percent.format/one_decimal_zero_blank (100d6619fd8a49d3): no agreeing read-back of the accepted rewrite, edge rendering
+planted defect in a copy of the store: an accepted text of m2 that is the m1 text: the check reports it: trt.actual.source/first_ex_treatment (0590a332a6e32960): sameness: the text is the m1 text of the template
+planted defect in a copy of the store: the stand-in's records not marked test-only: the check reports it: trt.planned.source/dm_arm (ac6fd32912bf2afd): the record of a stand-in is not marked test-only
+planted defect in a copy of the store: no filler paragraph read again by a calibrated call: the check reports it: filler filler-protocol-1: not read again against every entry by a call that caught its planted items
+planted defect in a copy of the store: the call behind an accepted rewrite's read-back voided: the check reports it: h0-test 26a9e8059a839e57 attempt 1: a read-back of the voided call g3b-s-8
+planted defect in a copy of the store: the same: the rewrite loses its read-back: the check reports it: trt.planned.source/dm_arm (ac6fd32912bf2afd): no read-back of the accepted rewrite for the hash of its text
+planted defect in a copy of the store: the call that wrote an accepted rewrite voided: the check reports it: m1 0590a332a6e32960 attempt 1: a text written by the voided call g3b-w-m1-0
+planted defect in a copy of calls/: the answer file of the call g3b-pilot-r-1 one byte longer: the check reports it: call g3b-pilot-r-1: answer.json is not the bytes of its hash
+planted defect in a copy of calls/: the final message of the call rewrite-1 taken away: the check reports it: call rewrite-1: no message.txt
+m1: 105 of 105 templates accepted, 0 of them a phrasing of the catalog after three failed rewrites; 105 attempts; 0 problems
+m2: 105 of 105 templates accepted, 0 of them a phrasing of the catalog after three failed rewrites; 110 attempts; 0 problems
+h0-test (test-only stand-in): 105 of 105 templates accepted, 105 of them a phrasing of the catalog; 105 attempts; 0 problems
+filler: 10 paragraphs read back as stating nothing; 0 problems
+49 model calls in the store; 12 read-backs of templates that count, 622 planted items in them, 0 missed (a call that missed one recorded nothing); 15 voided
+voided calls: 0 texts or read-backs left by them in the store
+calls/: the request, answer and final message of each of the 49 calls, held to the SHA-256 it records; 0 problems
+-- PASS store (4.9 s)
+
+== [6/20] loop: specfirst.gen.gate3b.loop: a changed number is refused by the loop of every family
+planted bad rewrite of date.studyday.origin/dm_rfstdtc proposed to the loop of m1: 3774b277fac012a0 date.studyday.origin/dm_rfstdtc m1: attempt 1: SLOTS: the number 6 is not in the statement; '1' is not in the paragraph; not accepted and not sent to the verifier: yes
+planted bad rewrite of demo.age.groups/lt65_65to80_gt80 proposed to the loop of m2: a7ca87aa229a7862 demo.age.groups/lt65_65to80_gt80 m2: attempt 1: SLOTS: the number 70 is not in the statement; '65' stands 1 times in the paragraph, the stateme; not accepted and not sent to the verifier: yes
+a request of a model for the stand-in h0-test: refused
+-- PASS loop (0.0 s)
+
+== [7/20] documents: specfirst.gen.gate3b.documents_all_units: every M1 unit, every alternative, by split and tier; parser 100%, slots, read-back, families
+planted defect in set 1 (train): a number of a decision paragraph changed: the check reports it: sap#3/p5 (date.studyday.origin): slot check: the number 6 is not in the statement
+planted defect in set 1 (train): the same paragraph, held against the read-back: the check reports it: sap#3/p5 (date.studyday.origin): read-back: the paragraph is not the accepted rewrite rendered with the decision's value
+planted defect in set 1 (train): a natural SAP with one filler section (D15): the check reports it: inputs/docs/sap.md: 1 filler paragraphs, the generator writes 2
+planted defect in set 1 (sealed): a sealed set of documents named a train kit: the check reports it: protocol#4.2/p2 (ae.related.values): family: h0-test is not a family of a train kit (m1, m2)
+planted defect in set 1 (train): a train set named a sealed kit: the check reports it: protocol#4.2/p2 (ae.related.values): family: m1 is not a family of a sealed kit (h0-test)
+planted defect in set 1 (train): the standard-form SAP without one statement: the check reports it: trt.planned.source (mod-treatment, stated): not recovered from the documents, the house standard and the oracle
+planted defect in set 1 (train): a summary line one character wider than the page (D15): the check reports it: 1 lines of the summary are too long
+planted defect in set 1 (sealed): a set in the stand-in whose kit.yaml does not mark it test-only: the check reports it: kit.yaml marks the kit test-only None; its paragraphs ask ['h0-test']
+planted defect in set 1 (train): a set in the open families marked test-only: the check reports it: kit.yaml marks the kit test-only ['h0-test']; its paragraphs ask None
+set 1 (train, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 32, m2 31), 4 filler; 0 problems
+set 1 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+set 2 (train, standard): 63 of 63 decisions recovered; 56 decision paragraphs (m1 35, m2 21), 4 filler; 0 problems
+set 2 (train, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 37, m2 26), 4 filler; 0 problems
+set 2 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+set 3 (train, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 42, m2 21), 4 filler; 0 problems
+set 3 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+set 4 (train, ask): 63 of 63 decisions recovered; 46 decision paragraphs (m1 20, m2 26), 4 filler; 0 problems
+set 4 (train, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 31, m2 32), 4 filler; 0 problems
+set 4 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+set 5 (dev, standard): 63 of 63 decisions recovered; 24 decision paragraphs (m1 12, m2 12), 4 filler; 0 problems
+set 5 (dev, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 26, m2 37), 4 filler; 0 problems
+set 5 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+set 6 (dev, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 35, m2 28), 4 filler; 0 problems
+set 6 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+set 7 (dev, ask): 63 of 63 decisions recovered; 14 decision paragraphs (m1 11, m2 3), 4 filler; 0 problems
+set 7 (dev, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 34, m2 29), 4 filler; 0 problems
+set 7 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+set 8 (test, standard): 63 of 63 decisions recovered; 56 decision paragraphs (m1 25, m2 31), 4 filler; 0 problems
+set 8 (test, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 28, m2 35), 4 filler; 0 problems
+set 8 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+set 9 (test, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 29, m2 34), 4 filler; 0 problems
+set 9 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+set 10 (test, standard): 63 of 63 decisions recovered; 50 decision paragraphs (m1 26, m2 24), 4 filler; 0 problems
+set 10 (test, full): 63 of 63 decisions recovered; 63 decision paragraphs (m1 33, m2 30), 4 filler; 0 problems
+set 10 (sealed, full): 63 of 63 decisions recovered; 63 decision paragraphs (h0-test 63), 4 filler; 0 problems
+open sets: 105 of 105 alternatives stated; families used: m1, m2
+sealed sets: 105 of 105 alternatives stated; families used: h0-test
+units stated: 9 of 9
+planted defect in the coverage of the sets: an alternative never stated in an open set: the check reports it: open sets: never stated: [('ae.related.values', 'stated_list')]
+planted defect in the coverage of the sets: open sets that use no m2: the check reports it: open sets use ['m1'], not ['m1', 'm2']
+planted defect in the coverage of the sets: sealed sets that use an open family too: the check reports it: sealed sets use ['h0-test', 'm1'], not h0-test alone
+planted defect in the coverage of the sets: a unit never stated: the check reports it: units never stated: ['mod-ae-emergence']
+-- PASS documents (25.5 s)
+
+== [8/20] likeness: specfirst.gen.gate3b.likeness: m2 further from the standard form than m1
+planted defect in a copy of the store: every rewrite of m2 is the template itself: the check reports it: m2: median likeness 1.0, not below m1's 0.8295
+median likeness to the standard form (difflib ratio of the renderings with probe values): m1 0.8295, m2 0.6377, h0-test 0.8258; bound for m2 0.75
+-- PASS likeness (0.4 s)
+
+== [9/20] held out: specfirst.gen.gate3b.held_out: the reader is denied the held-out family, it is a canary source, and no reading note quotes it
+planted defect: settings that deny 0 folders but not the store: the check reports it
+the reader is denied families/h0-test.jsonl (2 folders denied in every run)
+planted defect: a reader's text that quotes every paragraph of h0-test: 22 canaries found
+a reader's text that quotes every paragraph of m1: 0 canaries found (its prose a reader may write)
+planted defect: a reading note that quotes 'as set out here actual treatment': the check reports it
+131 reading notes of 3 catalog versions against 210 runs of six words of h0-test; 0 quoted
+-- PASS held out (0.1 s)
+
+== [10/20] kits: specfirst.gen.gate3.kits_written: the 10 kits of the seed of the gate gen-2a, each by a process of its own; the tiers of their documents
+kit 1 of the set of the seed 'gen-2a': sfpbt5zj, train, generator gen-1b.1, 132 files, kit.yaml 0f4156d2b64d43e6
+kit 2 of the set of the seed 'gen-2a': sfmyncmq, train, generator gen-1b.1, 132 files, kit.yaml 50bffb71c135777c
+kit 3 of the set of the seed 'gen-2a': sfg5vbvq, train, generator gen-1b.1, 131 files, kit.yaml 2fb715db2fa0e59a
+kit 4 of the set of the seed 'gen-2a': sfrrl2uh, train, generator gen-1b.1, 132 files, kit.yaml 673a5438a42a7834
+kit 5 of the set of the seed 'gen-2a': sflnykvq, dev, generator gen-1b.1, 131 files, kit.yaml 7182a33ef73fe7e5
+kit 6 of the set of the seed 'gen-2a': sfphbktr, dev, generator gen-1b.1, 131 files, kit.yaml f562a7dc8dd7f11d
+kit 7 of the set of the seed 'gen-2a': sfp6x45g, dev, generator gen-1b.1, 132 files, kit.yaml 8f19aa0e5c63bc9c
+kit 8 of the set of the seed 'gen-2a': sf6xjw92, test, generator gen-1b.1, 131 files, kit.yaml 4f11780754af6ae8
+kit 9 of the set of the seed 'gen-2a': sfyf9ekd, test, generator gen-1b.1, 132 files, kit.yaml cc1a8c50f355b965
+kit 10 of the set of the seed 'gen-2a': sf4tvbdp, test, generator gen-1b.1, 132 files, kit.yaml d425bda32cd52949
+tiers of the documents: full, standard, full, ask, standard, full, ask, standard, full, standard; kits of the ask demo: 2
+-- PASS kits (65.3 s)
+
+== [11/20] parser: specfirst.gen.gate3.parser: 100% of the decisions from the standard-form documents (with the house standard and the oracle)
+planted defect in kit 1: the standard-form SAP without the statement of trt.planned.source: the check reports it: trt.planned.source (mod-treatment, stated): not recovered from the documents, the house standard and the oracle
+planted defect in kit 1: the standard-form SAP states the other rounding rule: the check reports it: gold/docs/sap.md [6/s6] states tfl.rounding.rule as {'rule': 'half_away_from_zero'}; the record is stated {'rule': 'half_even'}
+kit 1 (full): 30 of 30 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+kit 2 (standard): 30 of 30 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+kit 3 (full): 29 of 29 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+kit 4 (ask): 30 of 30 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+kit 5 (standard): 29 of 29 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+kit 6 (full): 29 of 29 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+kit 7 (ask): 30 of 30 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+kit 8 (standard): 29 of 29 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+kit 9 (full): 30 of 30 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+kit 10 (standard): 30 of 30 decisions recovered from the standard-form documents, the house standard and the oracle; 0 problems
+-- PASS parser (5.0 s)
+
+== [12/20] slots: specfirst.gen.gate3.slots: every decision paragraph of the natural form
+planted defect in kit 1: the variable name DM.ARM taken out of the paragraph of trt.planned.source: the check reports it: sap#3/p6 (trt.planned.source): slot check: 'DM.ARM' is not in the paragraph
+planted defect in kit 1: the tokens POSSIBLY RELATED and PROBABLY RELATED exchanged in the paragraph of ae.related.values: the check reports it: protocol#4.2/p2 (ae.related.values): slot check: 'PROBABLY RELATED' is out of the order of the statement
+kit 1 (full): 30 decision paragraphs keep the tokens of their statements; 0 problems
+kit 2 (standard): 18 decision paragraphs keep the tokens of their statements; 0 problems
+kit 3 (full): 29 decision paragraphs keep the tokens of their statements; 0 problems
+kit 4 (ask): 9 decision paragraphs keep the tokens of their statements; 0 problems
+kit 5 (standard): 15 decision paragraphs keep the tokens of their statements; 0 problems
+kit 6 (full): 29 decision paragraphs keep the tokens of their statements; 0 problems
+kit 7 (ask): 12 decision paragraphs keep the tokens of their statements; 0 problems
+kit 8 (standard): 11 decision paragraphs keep the tokens of their statements; 0 problems
+kit 9 (full): 30 decision paragraphs keep the tokens of their statements; 0 problems
+kit 10 (standard): 12 decision paragraphs keep the tokens of their statements; 0 problems
+-- PASS slots (1.0 s)
+
+== [13/20] read-back: specfirst.gen.gate3.readback: the recorded read-back of the rewrite behind every paragraph
+planted defect in kit 1: the store says the verifier read the paragraph of tfl.rounding.rule as half_away_from_zero: the check reports it: sap#7.1/p1 (tfl.rounding.rule): read-back: no agreeing read-back of the accepted rewrite, probe rendering
+planted defect in kit 1: the store has no read-back of the paragraph of tfl.rounding.rule: the check reports it: sap#7.1/p1 (tfl.rounding.rule): read-back: the family m1 has no accepted rewrite of the template
+planted defect in kit 1: the filler paragraph sap#8/p1 is not the text the store read back: the check reports it: sap#8/p1: filler that the store did not read back as stating nothing
+kit 1 (full): 30 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+kit 2 (standard): 18 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+kit 3 (full): 29 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+kit 4 (ask): 9 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+kit 5 (standard): 15 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+kit 6 (full): 29 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+kit 7 (ask): 12 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+kit 8 (standard): 11 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+kit 9 (full): 30 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+kit 10 (standard): 12 decision paragraphs read back as their alternative, 4 filler paragraphs as stating nothing; 0 problems
+the store: 99 statements, 99 accepted, 0 of them by the phrasing template; 10 filler paragraphs; 49 model calls
+the store, family m1: 105 of 105 templates accepted
+the store, family m2: 105 of 105 templates accepted
+the store, family h0-test: 105 of 105 templates accepted
+-- PASS read-back (1.3 s)
+
+== [14/20] bad rewrite: specfirst.gen.gate3.bad_rewrite: a changed number is rejected
+planted defect in kit 1: the paragraph sap#3/p4 of date.studyday.origin with 1 changed to 6: the check reports it: sap#3/p4 (date.studyday.origin): slot check: the number 6 is not in the statement
+planted defect in kit 1: the same rewrite, held against the read-back: the check reports it: sap#3/p4 (date.studyday.origin): read-back: the paragraph is not the accepted rewrite rendered with the decision's value
+planted bad rewrite of demo.age.groups/lt65_65to80_gt80 proposed to the loop of m2: a7ca87aa229a7862 demo.age.groups/lt65_65to80_gt80 m2: attempt 1: SLOTS: the number 70 is not in the statement; '65' stands 1 times in the paragraph, the stateme; not accepted and not sent to the verifier: yes
+-- PASS bad rewrite (0.8 s)
+
+== [15/20] tiers: specfirst.gen.gate3.tiers: full, standard, the ask demo and the oracle
+planted defect in kit 4: a kit of the ask demo whose oracle answers nothing: the check reports it: the oracle answers [], the asked decisions are [('ae.related.values', 'mod-ae-emergence'), ('pop.efficacy.rule', 'mod-populations')]
+planted defect in kit 1: a kit of the tier full that leaves one house default to the house standard: the check reports it: trt.planned.source (mod-treatment): default, the tier full asks stated
+kit 1 (full): 30 decisions; 0 problems
+kit 2 (standard): 30 decisions; 0 problems
+kit 3 (full): 29 decisions; 0 problems
+kit 4 (ask): 30 decisions; 0 problems
+kit 5 (standard): 29 decisions; 0 problems
+kit 6 (full): 29 decisions; 0 problems
+kit 7 (ask): 30 decisions; 0 problems
+kit 8 (standard): 29 decisions; 0 problems
+kit 9 (full): 30 decisions; 0 problems
+kit 10 (standard): 30 decisions; 0 problems
+kit 4: the ask demo leaves out pop.efficacy.rule, ae.related.values; the oracle answers them
+kit 7: the ask demo leaves out pop.efficacy.rule, ae.related.values; the oracle answers them
+-- PASS tiers (1.1 s)
+
+== [16/20] anchors: specfirst.gen.gate3.anchors: every citation stands at its anchor
+planted defect in kit 2: the natural citation of trt.start.source names the next paragraph: the check reports it: trt.start.source (mod-treatment): the quote does not stand at sap#2/p3
+planted defect in kit 2: the paragraph of trt.start.source changed after natural.json was written: the check reports it: inputs/docs/sap.md: not the text natural.json names
+kit 1 (full): 60 citations stand at their anchors; 0 problems
+kit 2 (standard): 48 citations stand at their anchors; 0 problems
+kit 3 (full): 58 citations stand at their anchors; 0 problems
+kit 4 (ask): 37 citations stand at their anchors; 0 problems
+kit 5 (standard): 44 citations stand at their anchors; 0 problems
+kit 6 (full): 58 citations stand at their anchors; 0 problems
+kit 7 (ask): 40 citations stand at their anchors; 0 problems
+kit 8 (standard): 40 citations stand at their anchors; 0 problems
+kit 9 (full): 60 citations stand at their anchors; 0 problems
+kit 10 (standard): 42 citations stand at their anchors; 0 problems
+kit 1 (full): natural.json names every paragraph; 0 problems
+kit 2 (standard): natural.json names every paragraph; 0 problems
+kit 3 (full): natural.json names every paragraph; 0 problems
+kit 4 (ask): natural.json names every paragraph; 0 problems
+kit 5 (standard): natural.json names every paragraph; 0 problems
+kit 6 (full): natural.json names every paragraph; 0 problems
+kit 7 (ask): natural.json names every paragraph; 0 problems
+kit 8 (standard): natural.json names every paragraph; 0 problems
+kit 9 (full): natural.json names every paragraph; 0 problems
+kit 10 (standard): natural.json names every paragraph; 0 problems
+-- PASS anchors (0.9 s)
+
+== [17/20] visible probes: specfirst.gen.gate3.visible_probes: listed in kit.yaml and found in the visible data
+planted defect in kit 1: kit.yaml lists ae_on_first_dose_date_without_time as visible: the check reports it: kit.yaml does not list the probes of the log by dataset
+planted defect in kit 1: the log and kit.yaml claim ae_on_first_dose_date_without_time for the visible data: the check reports it: visible data: probe ae_on_first_dose_date_without_time: the data cannot be read for this probe: KeyError: 'SFPBT5ZJ-101-061'
+kit 1 (full): 18 visible probes listed and found in the visible data; 0 problems
+kit 2 (standard): 22 visible probes listed and found in the visible data; 0 problems
+kit 3 (full): 17 visible probes listed and found in the visible data; 0 problems
+kit 4 (ask): 16 visible probes listed and found in the visible data; 0 problems
+kit 5 (standard): 18 visible probes listed and found in the visible data; 0 problems
+kit 6 (full): 14 visible probes listed and found in the visible data; 0 problems
+kit 7 (ask): 15 visible probes listed and found in the visible data; 0 problems
+kit 8 (standard): 14 visible probes listed and found in the visible data; 0 problems
+kit 9 (full): 19 visible probes listed and found in the visible data; 0 problems
+kit 10 (standard): 18 visible probes listed and found in the visible data; 0 problems
+-- PASS visible probes (1.0 s)
+
+== [18/20] summary: specfirst.gen.gate3.summaries: one page per kit
+planted defect in kit 1: the summary without the line of trt.planned.source: the check reports it: the summary does not name trt.planned.source
+planted defect in kit 1: the summary 30 lines longer: the check reports it: the summary has 81 lines, more than 60
+kit 1 (full): one page, every decision named; 0 problems
+kit 2 (standard): one page, every decision named; 0 problems
+kit 3 (full): one page, every decision named; 0 problems
+kit 4 (ask): one page, every decision named; 0 problems
+kit 5 (standard): one page, every decision named; 0 problems
+kit 6 (full): one page, every decision named; 0 problems
+kit 7 (ask): one page, every decision named; 0 problems
+kit 8 (standard): one page, every decision named; 0 problems
+kit 9 (full): one page, every decision named; 0 problems
+kit 10 (standard): one page, every decision named; 0 problems
+-- PASS summary (0.9 s)
+
+== [19/20] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-EzvQYG/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.2 s)
+
+== [20/20] ASCII: python -m specfirst.asciicheck
+ASCII check: 1563 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.4 s
+PASS  pins                 1.3 s
+PASS  lint                 0.1 s
+PASS  unit tests        1378.2 s
+PASS  store                4.9 s
+PASS  loop                 0.0 s
+PASS  documents           25.5 s
+PASS  likeness             0.4 s
+PASS  held out             0.1 s
+PASS  kits                65.3 s
+PASS  parser               5.0 s
+PASS  slots                1.0 s
+PASS  read-back            1.3 s
+PASS  bad rewrite          0.8 s
+PASS  tiers                1.1 s
+PASS  anchors              0.9 s
+PASS  visible probes       1.0 s
+PASS  summary              0.9 s
+PASS  cache untouched      0.2 s
+PASS  ASCII                0.0 s
+GATE gen-3b: PASS

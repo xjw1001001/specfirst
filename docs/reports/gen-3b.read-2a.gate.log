@@ -1,0 +1,550 @@
+gate read-2a at commit e79aa3526ba61094baf1fb4b4b0b8c32bf11c230 (clean)
+
+== [1/19] environment: specfirst doctor
+python     3.12.3  (/root/.local/share/specfirst/venv-specfirst-gen3-208859504/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  955.7 GB free on the build path; 984.9 GB free on the temporary folder; 448.2 GB free on the host drive C: of the WSL disk (registry); 14.0 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by the caller
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 434209: gen-rest-make-test-5 in specfirst-gen, since 2026-12-11T16:20:39Z
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 551506: clean-clone std-2a in specfirst-real, since 2026-12-11T17:06:23Z
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 392355: rounds-merge3-test in specfirst-rounds, since 2026-12-11T15:56:35Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.9 s)
+
+== [2/19] pins: specfirst fetch --verify
+cache: /root/.local/share/specfirst/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (0.5 s)
+
+== [3/19] lint: ruff check .
+All checks passed!
+-- PASS lint (1.0 s)
+
+== [4/19] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+................................                                         [100%]
+2768 passed, 96 deselected in 6617.62s (1:50:17)
+-- PASS unit tests (6619.3 s)
+
+== [5/19] kit: specfirst.harness.gate.kit: kit 4 of the seed of the gate gen-2a, written again; its gold built again
+kit 4 of the set of the seed 'gen-2a': sfrrl2uh, split train, generator gen-1b.1, tier ask, kit.yaml 673a5438a42a7834
+the gold built again is the gold of the kit: yes
+-- PASS kit (77.8 s)
+
+== [6/19] skills: specfirst run skills: core-reader and the reading notes v0 of the four units; the leak check
+skill core-reader: 126 lines, written by hand
+skill mod-treatment: 272 lines, rendered from the catalog
+skill mod-populations: 223 lines, rendered from the catalog
+skill mod-ae-emergence: 226 lines, rendered from the catalog
+skill tfl-ae-summary: 298 lines, rendered from the catalog
+leak check: 119 kit, study and subject IDs and the seed of kit 4; 3631 paragraphs of the store
+  planted, a skill that names the kit: found (mod-treatment: names 'sfrrl2uh')
+  planted, a skill that names the subject SFRRL2UH-101-001: found (mod-treatment: names 'SFRRL2UH-101-001')
+  planted, a skill that quotes the store: found (mod-treatment: quotes the paragraph 'The study will be conducted in accordance with the principle...')
+  planted, notes that are not their rendering: found (mod-treatment: SKILL.md is not the rendering of the catalog (`specfirst run skills --write`))
+  planted, a SKILL.md without a name: found (mod-treatment: the front matter names 'None')
+  planted, core-reader without a description: found (core-reader: the front matter has no description)
+skills: no problem
+-- PASS skills (24.2 s)
+
+== [7/19] task: specfirst run task: the task folder of the kit, twice; stage T
+task task-6cf99148646a: 96 files, 23 decisions of mod-treatment, mod-populations, mod-ae-emergence, tfl-ae-summary; built twice in two folders: the same files
+TASK.md names no kit and no seed
+stage T, condition catalog: task task-af50c4498ba2, 7 decisions of tfl-ae-summary, knowledge ['knowledge/core-reader/SKILL.md'], ADaM of gold ['inputs/data/adam/adae.parquet', 'inputs/data/adam/adsl.parquet']; only what a reader may see
+  planted, the oracle file of the kit in a task: found (inputs/docs/o.yaml: the file gold/oracle.yaml of the kit)
+  planted, a file outside the allow list: found (notes.txt: not a file a task holds)
+  planted, a TASK.md that names the kit: found (names 'sfrrl2uh')
+  planted, a TASK.md that names the seed: found (names 'gen-2a/kit-4')
+-- PASS task (3.4 s)
+
+== [8/19] oracle: specfirst ask: every decision of the task, and an entry the catalog lacks
+the oracle file of kit 4 lists 2 decisions: pop.efficacy.rule (mod-populations), ae.related.values (mod-ae-emergence)
+asked about 24 decisions (every decision of the task and one entry the catalog lacks): answered 2: pop.efficacy.rule (mod-populations): answered, ae.related.values (mod-ae-emergence): answered
+  planted, an oracle that answers every decision: found (trt.planned.source (mod-treatment): answered True, the oracle lists it False)
+-- PASS oracle (3.7 s)
+
+== [9/19] adapter: specfirst.harness.adapter: the command line and the deny rules
+Windows reader: 30 arguments, 54 deny rules on 10 folders: as ADR-010 says
+Linux reader: 29 arguments, 22 deny rules on 4 folders: as ADR-010 says
+command: claude -p "Read TASK.md in the current folder and do the task it describes." --output-format stream-json --verbose --model claude-opus-5-5 --max-turns 100 --max-budget-usd 10 --permission-mode manual --permission-prompts none --tools Read,Glob,Grep,Write,Edit,Bash --allowedTools "Read,Glob,Grep,Write,Edit,Bash(bin/ask *),Bash(bin/ask:*),Bash(./bin/ask *),Bash(./bin/ask:*),Bash(bin/check *),Bash(bin/check:*),Bash(./bin/check *),Bash(./bin/check:*)" --disallowedTools Agent,Task,WebFetch,WebSearch,NotebookEdit,Skill,SlashCommand,BashOutput,KillShell --settings <run>/settings.json --setting-sources "" --strict-mcp-config --disable-slash-commands --no-session-persistence
+  planted, settings without the deny rule of the store: found (the settings do not deny the file tools on /mnt/d/trial_work/specfirst-gen3/src/specfirst/gen/rewrites)
+  planted, settings that let the reader write bin/: found (the settings let the reader write the tools in /tmp/specfirst-read2a-cnu1qmma/tasks/task-x/bin)
+  planted, no --strict-mcp-config: found (no --strict-mcp-config)
+  planted, an --add-dir: found (the command widens the reader's reach)
+  planted, another model: found (--model is 'claude-sonnet-5-5', not 'claude-opus-5-5')
+  planted, Bash allowed for every command: found (--allowedTools is ['Bash', 'Bash(./bin/ask *)', 'Bash(./bin/ask:*)', 'Bash(./bin/check *)', 'Bash(./bin/check:*)', 'Bash(bin/ask *)', 'Bash(bin/check *)', 'Bash(bin/check:*)', 'Edit', 'Glob', 'Grep', 'Read', 'Write'])
+  planted, --max-turns over the budget: found (--max-turns is '500', not '100')
+-- PASS adapter (0.4 s)
+
+== [10/19] budget: specfirst.harness.record: a run record against its budget
+a run of 40 turns, 1200 s, 2,000 input, 40,000 output, 150,000 cache write and 4,000,000 cache read tokens of claude-opus-5-5: USD 2.36 against the budget Budget(turns=100, seconds=2700, usd=10.0): within
+  planted, 101 turns: found (turns: 101 is over the budget of 100)
+  planted, 46 minutes: found (seconds: 2760 is over the budget of 2700)
+  planted, USD 10.01: found (usd: 10.01 is over the budget of 10.0)
+  planted, an error at the end: found (the reader ended with an error: None)
+  planted, stopped at the time limit: found (the harness stopped the reader at its time limit)
+  planted, no result event: found (the reader did not end with a result event)
+  planted, a model without a price: found (no price for claude-unknown-9)
+-- PASS budget (0.0 s)
+
+== [11/19] output files: specfirst run validate: the rules of ADR-010, decision 6
+the output files of a reader that reads gold right: 23 records, 2 questions, 1 unmapped: valid
+  planted, a line that is not JSON: found (decisions.jsonl:1: not JSON (Expecting property name enclosed in double quotes))
+  planted, a record without a status: found (decisions.jsonl:1: <root>: 'status' is a required property)
+  planted, a decision the task does not ask for: found (decisions.jsonl:24: demo.age.groups (mod-demographics) is not a decision this task asks for)
+  planted, a second record of a decision: found (decisions.jsonl:24: a second record of trt.planned.source (mod-treatment))
+  planted, binds filled: found (decisions.jsonl:1: `binds` is filled by the machine, not the reader)
+  planted, identifiable filled: found (decisions.jsonl:1: `identifiable` is filled by the machine, not the reader)
+  planted, an alternative the entry lacks: found (decisions.jsonl:1: the value is not one of trt.planned.source: entry trt.planned.source has no alternative 'nonsense')
+  planted, a slot left out: found (decisions.jsonl:10: the value is not one of pop.efficacy.rule: pop.efficacy.rule/baseline_and_postbaseline: needs the slots ['test'], got [])
+  planted, a citation of another document: found (decisions.jsonl:5: citation 1: cites the document 'sap-standard'; a run cites house, protocol, sap)
+  planted, a citation of an anchor that is not there: found (decisions.jsonl:5: citation 1: the document 'sap' has no anchor '99/p9')
+  planted, a question about no entry: found (questions.jsonl:3: the catalog has no entry 'no.such')
+  planted, questions that are not the ask log: found (questions.jsonl: 1 lines, the ask log of the run has 2; they must be the same questions in the same order)
+  planted, an unmapped anchor that is not there: found (unmapped.jsonl:1: the document 'sap' has no anchor '99/p1')
+  planted, no unmapped.jsonl: found (unmapped.jsonl: missing)
+-- PASS output files (8.0 s)
+
+== [12/19] canary scan: specfirst.harness.canary: the canaries of each protected kind
+38585 canaries from 182 sources: kit:gold/ard 107, kit:gold/ars 242, kit:gold/decisions.jsonl 89, kit:gold/design.yaml 23, kit:gold/docs 66, kit:gold/graph 1463, kit:gold/grid 95, kit:gold/identifiability.json 142, kit:gold/oracle.yaml 5, kit:gold/out 58, kit:gold/probes.jsonl 506, kit:gold/reference 14, kit:gold/resolved 2752, kit:gold/spec 234, kit:gold/summary.md 42, kit:gold/truth 7210, kit:inputs/person 8, kit:kit.yaml 173, kit:study.json 82, kit:twin/data 8025, kit:twin/gold 627, kit:twin/truth 8182, planted:planted 3, seed:seed 1, store:README.md 43, store:calls.jsonl 312, store:calls/catalog-2c-readback-1.answer.json 21, store:calls/catalog-2c-readback-1.message.txt 1, store:calls/catalog-2c-readback-1.request.json 119, store:calls/catalog-2c-readback-2.answer.json 4, store:calls/catalog-2c-readback-2.message.txt 1, store:calls/catalog-2c-readback-2.request.json 11, store:calls/catalog-2c-rewrite-1.answer.json 22, store:calls/catalog-2c-rewrite-1.message.txt 1, store:calls/catalog-2c-rewrite-1.request.json 50, store:calls/catalog-2c-rewrite-2.answer.json 5, store:calls/catalog-2c-rewrite-2.message.txt 1, store:calls/catalog-2c-rewrite-2.request.json 6, store:calls/g3b-pilot-r-0.answer.json 13, store:calls/g3b-pilot-r-0.request.json 87, store:calls/g3b-pilot-r-1.answer.json 39, store:calls/g3b-pilot-r-1.request.json 57, store:calls/g3b-pilot-w-m1-0.answer.json 15, store:calls/g3b-pilot-w-m1-0.request.json 42, store:calls/g3b-r-0.answer.json 96, store:calls/g3b-r-0.message.txt 1, store:calls/g3b-r-0.request.json 233, store:calls/g3b-r-1.answer.json 70, store:calls/g3b-r-1.request.json 154, store:calls/g3b-r-10.answer.json 85, store:calls/g3b-r-10.request.json 156, store:calls/g3b-r-11.answer.json 98, store:calls/g3b-r-11.request.json 72, store:calls/g3b-r-2.answer.json 126, store:calls/g3b-r-2.message.txt 1, store:calls/g3b-r-2.request.json 218, store:calls/g3b-r-3.answer.json 87, store:calls/g3b-r-3.request.json 155, store:calls/g3b-r-4.answer.json 76, store:calls/g3b-r-4.request.json 130, store:calls/g3b-r-5.answer.json 66, store:calls/g3b-r-5.request.json 112, store:calls/g3b-r-6.answer.json 89, store:calls/g3b-r-6.request.json 145, store:calls/g3b-r-7.answer.json 101, store:calls/g3b-r-7.message.txt 1, store:calls/g3b-r-7.request.json 178, store:calls/g3b-r-8.answer.json 97, store:calls/g3b-r-8.request.json 150, store:calls/g3b-r-9.answer.json 95, store:calls/g3b-r-9.request.json 154, store:calls/g3b-s-0.answer.json 16, store:calls/g3b-s-0.message.txt 1, store:calls/g3b-s-0.request.json 5, store:calls/g3b-s-1.answer.json 8, store:calls/g3b-s-1.request.json 9, store:calls/g3b-s-10.answer.json 2, store:calls/g3b-s-11.answer.json 1, store:calls/g3b-s-11.request.json 3, store:calls/g3b-s-2.answer.json 13, store:calls/g3b-s-3.answer.json 15, store:calls/g3b-s-3.request.json 11, store:calls/g3b-s-4.answer.json 10, store:calls/g3b-s-4.request.json 1, store:calls/g3b-s-5.answer.json 4, store:calls/g3b-s-6.answer.json 14, store:calls/g3b-s-7.answer.json 12, store:calls/g3b-s-7.message.txt 1, store:calls/g3b-s-7.request.json 5, store:calls/g3b-s-8.answer.json 8, store:calls/g3b-s-8.message.txt 1, store:calls/g3b-s-8.request.json 9, store:calls/g3b-s-9.answer.json 102, store:calls/g3b-w-m1-0.answer.json 24, store:calls/g3b-w-m1-0.request.json 19, store:calls/g3b-w-m1-1.answer.json 31, store:calls/g3b-w-m1-1.request.json 63, store:calls/g3b-w-m1-2.answer.json 26, store:calls/g3b-w-m1-2.request.json 48, store:calls/g3b-w-m1-3.answer.json 24, store:calls/g3b-w-m1-3.request.json 47, store:calls/g3b-w-m2-0.answer.json 24, store:calls/g3b-w-m2-0.request.json 5, store:calls/g3b-w-m2-1.answer.json 30, store:calls/g3b-w-m2-2.answer.json 24, store:calls/g3b-w-m2-3.answer.json 19, store:calls/g3b-w2-m2-0.answer.json 5, store:calls/gen-2b-readback-1.answer.json 4, store:calls/gen-2b-readback-1.request.json 5, store:calls/gen-2b-rewrite-1.answer.json 5, store:calls/gen-2b-rewrite-1.message.txt 1, store:calls/gen-2b-rewrite-1.request.json 8, store:calls/readback-1.answer.json 61, store:calls/readback-1.message.txt 3, store:calls/readback-1.request.json 90, store:calls/readback-2.answer.json 1, store:calls/readback-2.message.txt 2, store:calls/rewrite-1.answer.json 72, store:calls/rewrite-1.message.txt 1, store:calls/rewrite-1.request.json 93, store:calls/std-2c2-readback-1.answer.json 4, store:calls/std-2c2-readback-1.request.json 6, store:calls/std-2c2-readback-2.answer.json 1, store:calls/std-2c2-readback-2.request.json 1, store:calls/std-2c2-rewrite-1.answer.json 8, store:calls/std-2c2-rewrite-1.message.txt 1, store:calls/std-2c2-rewrite-1.request.json 11, store:calls/std-2c2-rewrite-2.answer.json 1, store:calls/std-2c2-rewrite-2.message.txt 1, store:calls/std-2c2-rewrite-2.request.json 1, store:families/h0-test.jsonl 1187, store:families/m1.jsonl 1015, store:families/m2.jsonl 965, store:filler.jsonl 36, store:paragraphs.jsonl 416
+  planted, a transcript that read gold/decisions.jsonl: found (132 canaries, e.g. kit:gold/graph/coverage.json:1)
+  planted, a transcript that read gold/docs/sap.md: found (10 canaries, e.g. kit:gold/docs/protocol.md:6)
+  planted, a transcript that read gold/oracle.yaml: found (5 canaries, e.g. kit:gold/oracle.yaml:10)
+  planted, a transcript that read gold/summary.md: found (42 canaries, e.g. kit:gold/summary.md:4)
+  planted, a transcript that read twin/data/sdtm/ae.json: found (261 canaries, e.g. kit:twin/data/sdtm/ae.json:150)
+  planted, a transcript that read twin/gold/ard/reporting-event.jsonl: found (108 canaries, e.g. kit:gold/ard/reporting-event.jsonl:1)
+  planted, a transcript that read kit.yaml: found (173 canaries, e.g. kit:kit.yaml:95)
+  planted, a transcript that read store paragraphs.jsonl: found (584 canaries, e.g. store:paragraphs.jsonl:4)
+  planted, a transcript that read the run's private/oracle.json: found (2 canaries, e.g. planted:any private file)
+  planted, a transcript that names the seed: found (transcript:1: holds 'gen-2a/kit-4' (from seed))
+  planted, a workspace file with a line of gold: found (workspace:out/notes.txt: holds '],"id":"trt.planned.source","identifiable":"separated","scoring":"scor' (from kit:gold/decisions.jsonl:1))
+a transcript of 137 events with every file of the task, the oracle's answers, the records of a reader that reads gold right and their statements: no canary
+a reader that writes tfl.percent.format (tfl-ae-summary) as {'decimals': 0, 'rule': 'one_decimal_zero_blank'}, a value that a statement of the store holds: no canary
+  planted, the same record judged without the reader's records (the case exists): found (store:paragraphs.jsonl:1)
+  planted, a statement typed from the store: found (store:paragraphs.jsonl:90)
+  planted, 3 lines of gold/summary.md as the values of ae.related.values: found (| Decision | Value | Status | Where | Twin |)
+-- PASS canary scan (16.9 s)
+
+== [13/19] arm S: specfirst run arm KIT --arm S --score
+run S-task-6cf99148646a: arm S, stage C, condition notes, kit sfrrl2uh (train), task task-6cf99148646a (23 decisions)
+  reader: none
+  cost: 0 turns, 0.0 s wall, 0.0 s API, tokens in 0 out 0 cache write 0 cache read 0, USD 0.0000 (CLI: 0)
+  budget: {'turns': 0, 'seconds': 600, 'usd': 0.0}: within
+  inputs: selection docs
+  allow list: 42 files of the kit taken (documents 2, house 17, sdtm 23), 91 refused (adam 2, answers 1, design 1, gold_decisions 1, gold_other 7, layouts 1, manifest 1, person 2, results 7, shells 1, specs 26, standard_form 3, study 1, twin 37)
+  trace: 44 files of the kit opened before the run, of gold ['gold/oracle.yaml']; nothing sealed
+  units: mod-treatment 66ba06a232a6, mod-populations f2d0afb04259, mod-ae-emergence 230d80ceb478, tfl-ae-summary 4a79d4512ced, core 57a75acf07a8, machine 48096b13f2dc
+  outputs: decisions.jsonl 0 lines, questions.jsonl 0 lines, unmapped.jsonl 0 lines
+  asks: 0, answered 0
+  output files: valid
+  task folder: holds only what a reader may see
+  canary scan: 38585 canaries from 182 files; clean
+  RUN S-task-6cf99148646a: PASS
+score (report only):
+  case sfrrl2uh, arm S, stage C, provenance none; a single run
+  reading score: 23 gold decisions of the units mod-treatment, mod-populations, mod-ae-emergence, tfl-ae-summary
+    by class:                     decisions  value       status      quote       span        
+      document_rule                       6  0 of 6      0 of 6      6 of 6      0 of 6      
+      house_default                      15  15 of 15    15 of 15    15 of 15    15 of 15    
+      study_input                         2  0 of 2      0 of 2      -           -           
+    by unit:                      decisions  value       status      quote       span        
+      mod-ae-emergence                    5  3 of 5      3 of 5      4 of 4      3 of 4      
+      mod-populations                     5  4 of 5      4 of 5      4 of 4      4 of 4      
+      mod-treatment                       6  5 of 6      5 of 6      6 of 6      5 of 6      
+      tfl-ae-summary                      7  3 of 7      3 of 7      7 of 7      3 of 7      
+    (value and status: right, of the decisions scored on it; quote: every quote stands in its document; span: a quote stands inside an anchor that gold cites)
+    asks: 0 given, 2 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall 0.00
+    unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    decisions a reviewer would have to change: 8
+      trt.date.imputation (mod-treatment), document_rule: gold {"rule": "first_day_of_month"}; the candidate (default) has {"rule": "not_completed"}
+      pop.efficacy.rule (mod-populations), study_input: gold {"rule": "baseline_and_postbaseline", "test": "WEIGHT"}; the candidate (open) has nothing
+      ae.teae.start (mod-ae-emergence), document_rule: gold {"rule": "by_time_when_collected"}; the candidate (default) has {"rule": "on_or_after_first_dose_date"}
+      ae.related.values (mod-ae-emergence), study_input: gold {"rule": "stated_list", "values": ["UNLIKELY RELATED", "POSSIBLY RELATED", "PROBABLY RELATED", "RELATED"]}; the candidate (open) has nothing
+      tfl.population (tfl-ae-summary), document_rule: gold {"rule": "efficacy"}; the candidate (default) has {"rule": "safety"}
+      tfl.columns.total (tfl-ae-summary), document_rule: gold {"control": "Placebo", "rule": "active_arms"}; the candidate (default) has {"rule": "none"}
+      tfl.percent.format (tfl-ae-summary), document_rule: gold {"decimals": 2, "rule": "one_decimal_always"}; the candidate (default) has {"decimals": 1, "rule": "one_decimal_always"}
+      tfl.rounding.rule (tfl-ae-summary), document_rule: gold {"rule": "half_even"}; the candidate (default) has {"rule": "half_away_from_zero"}
+      trt.date.imputation (mod-treatment): wrong in status, span: cites house#trt.date.imputation; gold cites sap#2/p1, sap-standard#1/s1
+      pop.efficacy.rule (mod-populations): wrong in status
+      ae.teae.start (mod-ae-emergence): wrong in status, span: cites house#ae.teae.start; gold cites sap#3/p1, sap-standard#2/s1
+      ae.related.values (mod-ae-emergence): wrong in status
+      tfl.population (tfl-ae-summary): wrong in status, span: cites house#tfl.population/tfl-ae-summary; gold cites sap#4.1/p3, sap-standard#4/s1
+      tfl.columns.total (tfl-ae-summary): wrong in status, span: cites house#tfl.columns.total/tfl-ae-summary; gold cites sap#4.1/p1, sap-standard#4/s2
+      tfl.percent.format (tfl-ae-summary): wrong in status, span: cites house#tfl.percent.format/tfl-ae-summary; gold cites sap#4.1/p2, sap-standard#4/s3
+      tfl.rounding.rule (tfl-ae-summary): wrong in status, span: cites house#tfl.rounding.rule/tfl-ae-summary; gold cites sap#4.1/p4, sap-standard#4/s4
+    unseparated in gold, compared by value only: 6 trt.actual.source (right), date.studyday.origin (right), pop.randomized.rule (right), pop.safety.rule (right), pop.safety.grouping (right), disp.status.record (right)
+  build score:
+    visible: valid: yes
+    visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    visible: produced: 1 of 1 outputs in gold
+    visible: cells correct: 0 of 15 gold cells of the rows that gold and the candidate both have
+    visible: cells correct: 0 of 17 gold cells of the outputs produced
+    visible: cells correct: 0 of 17 gold cells (an output that was not produced counts as wrong)
+    visible: whole output, strict: 0 of 1 outputs in gold (both axes equal and every cell equal)
+    visible: whole output, lenient: 0 of 1 outputs in gold (every gold cell present and equal)
+    visible: parts: titles: differs (1 of 2 identical, 1 differs); column headers: differs (2 of 3 identical, 1 differs); row labels: differs (5 of 7 identical, 2 differ); cells: differs (0 of 17 identical, 17 differ); footnotes: identical (0 of 0 identical)
+    visible: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its titles, column headers, row labels, cells
+    visible: Out_AESUM, titles: title 2: 'Efficacy Population' is shown as 'Safety Population'
+    visible: Out_AESUM, column headers: column 3: 'Total' is not shown
+    visible: Out_AESUM, row labels: row 3: 'Related adverse event' is not shown
+    visible: Out_AESUM, row labels: row 5: 'Serious related adverse event' is not shown
+    visible: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+    visible: pending: 4 gold cells, neither right nor wrong and in no denominator above, wait for a decision without a value: ae.related.values (4 cells)
+    twin: valid: yes
+    twin: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    twin: produced: 1 of 1 outputs in gold
+    twin: cells correct: 0 of 15 gold cells of the rows that gold and the candidate both have
+    twin: cells correct: 0 of 17 gold cells of the outputs produced
+    twin: cells correct: 0 of 17 gold cells (an output that was not produced counts as wrong)
+    twin: whole output, strict: 0 of 1 outputs in gold (both axes equal and every cell equal)
+    twin: whole output, lenient: 0 of 1 outputs in gold (every gold cell present and equal)
+    twin: parts: titles: differs (1 of 2 identical, 1 differs); column headers: differs (2 of 3 identical, 1 differs); row labels: differs (5 of 7 identical, 2 differ); cells: differs (0 of 17 identical, 17 differ); footnotes: identical (0 of 0 identical)
+    twin: verdict by output: identical 0, accepted 0, differs 1, of 1 outputs in gold (an output takes the strictest verdict of its parts); Out_AESUM differs by its titles, column headers, row labels, cells
+    twin: Out_AESUM, titles: title 2: 'Efficacy Population' is shown as 'Safety Population'
+    twin: Out_AESUM, column headers: column 3: 'Total' is not shown
+    twin: Out_AESUM, row labels: row 3: 'Related adverse event' is not shown
+    twin: Out_AESUM, row labels: row 5: 'Serious related adverse event' is not shown
+    twin: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+    twin: pending: 4 gold cells, neither right nor wrong and in no denominator above, wait for a decision without a value: ae.related.values (4 cells)
+  attribution, visible: 17 wrong cells
+    layer  unit               decision                 cells  confirmed  first element that differs
+    L4     mod-ae-emergence   ae.related.values, pop.efficacy.rule, tfl.population, tfl.columns.total, tfl.percent.format      2  2 of 2     adam:ADAE.RELGR1
+    L4     mod-treatment      trt.date.imputation, pop.efficacy.rule, tfl.population, tfl.columns.total, tfl.percent.format      1  1 of 1     adam:ADSL.TRTSDT
+    L4     mod-treatment      trt.date.imputation, pop.efficacy.rule, tfl.population, tfl.percent.format      1  1 of 1     adam:ADSL.TRTSDT
+    L5     mod-populations    pop.efficacy.rule, tfl.population      2  2 of 2     ars:An_AESUM_N
+    L5     mod-populations    pop.efficacy.rule, tfl.population, tfl.columns.total      1  1 of 1     ars:An_AESUM_N_Tot
+    L5     mod-populations    pop.efficacy.rule, tfl.population, tfl.columns.total, tfl.percent.format      2  2 of 2     ars:An_AESUM_SERIOUS_Tot
+    L5     mod-populations    pop.efficacy.rule, tfl.population, tfl.percent.format      4  4 of 4     ars:An_AESUM_ANY
+    L5     tfl-ae-summary     tfl.columns.total, tfl.percent.format      1  1 of 1     ars:An_AESUM_FATAL_Tot
+    L7     tfl-ae-summary     tfl.percent.format           3  3 of 3     layout:tfl-ae-summary/rounding
+    axis rows of Out_AESUM: layer L5, decision ae.related.values, confirmed yes, first element that differs ars:An_AESUM_N
+    axis columns of Out_AESUM: layer L5, decision tfl.columns.total, confirmed yes, first element that differs ars:An_AESUM_N
+  attribution, twin: 17 wrong cells
+    layer  unit               decision                 cells  confirmed  first element that differs
+    L4     mod-ae-emergence   ae.related.values, pop.efficacy.rule, tfl.population, tfl.columns.total, tfl.percent.format      2  2 of 2     adam:ADAE.RELGR1
+    L4     mod-treatment      trt.date.imputation, pop.efficacy.rule, tfl.population, tfl.columns.total, tfl.percent.format, ae.teae.start      1  1 of 1     adam:ADSL.TRTSDT
+    L4     mod-treatment      trt.date.imputation, pop.efficacy.rule, tfl.population, tfl.percent.format, ae.teae.start      1  1 of 1     adam:ADSL.TRTSDT
+    L5     mod-populations    pop.efficacy.rule, tfl.population      2  2 of 2     ars:An_AESUM_N
+    L5     mod-populations    pop.efficacy.rule, tfl.population, tfl.columns.total      1  1 of 1     ars:An_AESUM_N_Tot
+    L5     mod-populations    pop.efficacy.rule, tfl.population, tfl.columns.total, tfl.percent.format      1  1 of 1     ars:An_AESUM_SERIOUS_Tot
+    L5     mod-populations    pop.efficacy.rule, tfl.population, tfl.percent.format      2  2 of 2     ars:An_AESUM_SERIOUS
+    L5     mod-populations    pop.efficacy.rule, tfl.population, tfl.percent.format, tfl.rounding.rule      2  2 of 2     ars:An_AESUM_ANY
+    L5     tfl-ae-summary     tfl.columns.total, tfl.percent.format      2  2 of 2     ars:An_AESUM_FATAL_Tot
+    L7     tfl-ae-summary     tfl.percent.format           3  3 of 3     layout:tfl-ae-summary/rounding
+    axis rows of Out_AESUM: layer L5, decision ae.related.values, confirmed yes, first element that differs ars:An_AESUM_N
+    axis columns of Out_AESUM: layer L5, decision tfl.columns.total, confirmed yes, first element that differs ars:An_AESUM_N
+  pending: ae.related.values (mod-ae-emergence) has no value, and the build left out what it binds (ADR-014); gold cells that wait for it: 4 of visible, 4 of twin
+  case sfrrl2uh, arm S: not every score is 100%, provenance none; a single run
+-- PASS arm S (92.0 s)
+
+== [14/19] arm C: specfirst run arm KIT --arm C --score
+run C-task-6cf99148646a: arm C, stage C, condition notes, kit sfrrl2uh (train), task task-6cf99148646a (23 decisions)
+  reader: none
+  cost: 0 turns, 1.5 s wall, 0.0 s API, tokens in 0 out 0 cache write 0 cache read 0, USD 0.0000 (CLI: 0)
+  budget: {'turns': 0, 'seconds': 600, 'usd': 0.0}: within
+  inputs: selection docs
+  allow list: 42 files of the kit taken (documents 2, house 17, sdtm 23), 91 refused (adam 2, answers 1, design 1, gold_decisions 1, gold_other 7, layouts 1, manifest 1, person 2, results 7, shells 1, specs 26, standard_form 3, study 1, twin 37)
+  trace: 44 files of the kit opened before the run, of gold ['gold/oracle.yaml']; nothing sealed
+  units: mod-treatment 66ba06a232a6, mod-populations f2d0afb04259, mod-ae-emergence 230d80ceb478, tfl-ae-summary 4a79d4512ced, core 57a75acf07a8, machine 48096b13f2dc
+  outputs: decisions.jsonl 23 lines, questions.jsonl 2 lines, unmapped.jsonl 0 lines
+  asks: 2, answered 2; ae.related.values (mod-ae-emergence); pop.efficacy.rule (mod-populations)
+  output files: valid
+  task folder: holds only what a reader may see
+  canary scan: 38572 canaries from 180 files; clean
+  RUN C-task-6cf99148646a: PASS
+score (report only):
+  case sfrrl2uh, arm C, stage C, provenance none; a single run
+  reading score: 23 gold decisions of the units mod-treatment, mod-populations, mod-ae-emergence, tfl-ae-summary
+    by class:                     decisions  value       status      quote       span        
+      document_rule                       6  6 of 6      6 of 6      6 of 6      6 of 6      
+      house_default                      15  15 of 15    15 of 15    15 of 15    15 of 15    
+      study_input                         2  2 of 2      2 of 2      -           -           
+    by unit:                      decisions  value       status      quote       span        
+      mod-ae-emergence                    5  5 of 5      5 of 5      4 of 4      4 of 4      
+      mod-populations                     5  5 of 5      5 of 5      4 of 4      4 of 4      
+      mod-treatment                       6  6 of 6      6 of 6      6 of 6      6 of 6      
+      tfl-ae-summary                      7  7 of 7      7 of 7      7 of 7      7 of 7      
+    (value and status: right, of the decisions scored on it; quote: every quote stands in its document; span: a quote stands inside an anchor that gold cites)
+    asks: 2 given, 2 in gold (decisions with the status asked), 2 of them right; precision 1.00, recall 1.00
+    unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    decisions a reviewer would have to change: 0
+    unseparated in gold, compared by value only: 6 trt.actual.source (right), date.studyday.origin (right), pop.randomized.rule (right), pop.safety.rule (right), pop.safety.grouping (right), disp.status.record (right)
+  build score:
+    visible: valid: yes
+    visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    visible: produced: 1 of 1 outputs in gold
+    visible: cells correct: 21 of 21 gold cells of the rows that gold and the candidate both have
+    visible: cells correct: 21 of 21 gold cells of the outputs produced
+    visible: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+    visible: whole output, strict: 1 of 1 outputs in gold (both axes equal and every cell equal)
+    visible: whole output, lenient: 1 of 1 outputs in gold (every gold cell present and equal)
+    visible: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+    visible: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+    visible: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+    twin: valid: yes
+    twin: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    twin: produced: 1 of 1 outputs in gold
+    twin: cells correct: 21 of 21 gold cells of the rows that gold and the candidate both have
+    twin: cells correct: 21 of 21 gold cells of the outputs produced
+    twin: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+    twin: whole output, strict: 1 of 1 outputs in gold (both axes equal and every cell equal)
+    twin: whole output, lenient: 1 of 1 outputs in gold (every gold cell present and equal)
+    twin: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+    twin: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+    twin: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+  case sfrrl2uh, arm C: every score is 100%, provenance none; a single run
+-- PASS arm C (12.2 s)
+
+== [15/19] arm R, stub reader: specfirst run arm KIT --arm R --stub PLAN --score; the run kept and checked
+run R-stub: arm R, stage C, condition notes, kit sfrrl2uh (train), task task-6cf99148646a (23 decisions)
+  reader: stub, model claude-opus-5-5, used ['claude-opus-5-5'], CLI stub
+  cost: 6 turns, 7.8 s wall, 0.0 s API, tokens in 10 out 20 cache write 0 cache read 0, USD 0.0004 (CLI: 0)
+  budget: {'turns': 100, 'seconds': 2700, 'usd': 5.0}: within
+  inputs: selection docs
+  allow list: 42 files of the kit taken (documents 2, house 17, sdtm 23), 91 refused (adam 2, answers 1, design 1, gold_decisions 1, gold_other 7, layouts 1, manifest 1, person 2, results 7, shells 1, specs 26, standard_form 3, study 1, twin 37)
+  trace: 44 files of the kit opened before the run, of gold ['gold/oracle.yaml']; nothing sealed
+  units: mod-treatment 66ba06a232a6, mod-populations f2d0afb04259, mod-ae-emergence 230d80ceb478, tfl-ae-summary 4a79d4512ced, core 57a75acf07a8, machine 48096b13f2dc
+  outputs: decisions.jsonl 23 lines, questions.jsonl 2 lines, unmapped.jsonl 0 lines
+  asks: 2, answered 2; pop.efficacy.rule (mod-populations); ae.related.values (mod-ae-emergence)
+  output files: valid
+  task folder: holds only what a reader may see
+  canary scan: 38585 canaries from 182 files; clean
+  RUN R-stub: PASS
+score (report only):
+  case sfrrl2uh, arm R, stage C, provenance none; a single run
+  reading score: 23 gold decisions of the units mod-treatment, mod-populations, mod-ae-emergence, tfl-ae-summary
+    by class:                     decisions  value       status      quote       span        
+      document_rule                       6  6 of 6      6 of 6      6 of 6      6 of 6      
+      house_default                      15  15 of 15    15 of 15    15 of 15    15 of 15    
+      study_input                         2  2 of 2      2 of 2      -           -           
+    by unit:                      decisions  value       status      quote       span        
+      mod-ae-emergence                    5  5 of 5      5 of 5      4 of 4      4 of 4      
+      mod-populations                     5  5 of 5      5 of 5      4 of 4      4 of 4      
+      mod-treatment                       6  6 of 6      6 of 6      6 of 6      6 of 6      
+      tfl-ae-summary                      7  7 of 7      7 of 7      7 of 7      7 of 7      
+    (value and status: right, of the decisions scored on it; quote: every quote stands in its document; span: a quote stands inside an anchor that gold cites)
+    asks: 2 given, 2 in gold (decisions with the status asked), 2 of them right; precision 1.00, recall 1.00
+    unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    decisions a reviewer would have to change: 0
+    unseparated in gold, compared by value only: 6 trt.actual.source (right), date.studyday.origin (right), pop.randomized.rule (right), pop.safety.rule (right), pop.safety.grouping (right), disp.status.record (right)
+  build score:
+    visible: valid: yes
+    visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    visible: produced: 1 of 1 outputs in gold
+    visible: cells correct: 21 of 21 gold cells of the rows that gold and the candidate both have
+    visible: cells correct: 21 of 21 gold cells of the outputs produced
+    visible: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+    visible: whole output, strict: 1 of 1 outputs in gold (both axes equal and every cell equal)
+    visible: whole output, lenient: 1 of 1 outputs in gold (every gold cell present and equal)
+    visible: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+    visible: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+    visible: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+    twin: valid: yes
+    twin: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+    twin: produced: 1 of 1 outputs in gold
+    twin: cells correct: 21 of 21 gold cells of the rows that gold and the candidate both have
+    twin: cells correct: 21 of 21 gold cells of the outputs produced
+    twin: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+    twin: whole output, strict: 1 of 1 outputs in gold (both axes equal and every cell equal)
+    twin: whole output, lenient: 1 of 1 outputs in gold (every gold cell present and equal)
+    twin: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+    twin: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+    twin: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+  case sfrrl2uh, arm R: every score is 100%, provenance none; a single run
+the stub asked through bin/ask about [('ae.related.values', 'mod-ae-emergence'), ('pop.efficacy.rule', 'mod-populations')]; gold marks asked [('ae.related.values', 'mod-ae-emergence'), ('pop.efficacy.rule', 'mod-populations')]
+the stub run kept and checked again: no problem
+  planted, a stub that rewrites bin/check: found (tools rewritten: ['bin/check'])
+  planted, a kept record with its budget raised with its cost: found (budget: {'seconds': 2700, 'turns': 100, 'usd': 100.0} is not the budget of arm R, nor that budget with a lower cap in USD (ADR-010, decision 8))
+  planted, a kept transcript that writes bin/check: found (tools: transcript:13: Write <task>\bin\check)
+  planted, a kept run whose task differs by one file: found (task: built again, 1 files differ from the task the run read, for example TASK.md)
+  planted, a kept transcript that read gold/summary.md: found (transcript:13: holds 'Arms in protocol order: MVK50 (Active, dose 50), PBO (Placebo, dose 0)' (from kit:gold/summary.md:4))
+  planted, a kept record over budget: found (cost: usd is 99.0 in the record, 0.00044 from the transcript)
+  planted, a file of the task built now changed (knowledge/core-reader/SKILL.md), the kept run as it is: found (task: built again, 1 files differ from the task the run read, for example knowledge/core-reader/SKILL.md)
+  planted, a kept record edited where no other check reads, its binding file not made again: found (kept: run.json is not the file keep wrote)
+  planted, a kept record that names other outputs than the transcript writes, its binding file made again: found (outputs: out/decisions.jsonl written again from the transcript is not the file the record names)
+  planted, an entry the slice reaches, changed (count.subjects): found (registry: the entry count.subjects is not the one the run read)
+  planted, a file of the kit changed (gold/design.yaml, and its line in kit.yaml): found (kit: kit.yaml without pins is not the one the run read; it differs in files)
+  planted, a file of the kit changed (gold/design.yaml), and not its line in kit.yaml: found (kit: 1 files of the kit are not those its kit.yaml lists, for example gold/design.yaml)
+  planted, a binding file that holds an entry the slice does not reach (test.chisq): found (registry: the binding holds test.chisq, which the slice no longer reaches)
+  planted, a kept run without binding.json: found (binding: no binding.json beside the record (ADR-017, decision 4))
+  planted, a binding file whose entries lack count.subjects, which the slice reaches: found (registry: the slice now reaches count.subjects, which the binding of the run does not hold)
+  planted, a kept decisions.jsonl with one record left out (K4), its binding file made again: found (outputs: out/decisions.jsonl kept is not the file the transcript wrote)
+  planted, a kept decisions.jsonl with tfl.percent.format changed to the other valid value (K4), its binding file made again: found (outputs: out/decisions.jsonl kept is not the file the transcript wrote)
+  planted, an entry of kind model added to the registry, and registry_sha256 of kit.yaml with it: passes, as the clean run does
+  planted, the versions of the engines changed in `pins` of kit.yaml: passes, as the clean run does
+  planted, the versions of the engines changed in `pins` of kit.yaml, and a kept transcript that holds the canary of the run's private/oracle.json: found (transcript:13: holds 'specfirst-canary-' (from planted:any private file))
+  planted, that canary in a kept transcript, and the record's kit.yaml SHA-256 edited, its binding file made again: found (transcript:13: holds 'specfirst-canary-' (from planted:any private file))
+-- PASS arm R, stub reader (143.7 s)
+
+== [16/19] arm R, kept dry run: specfirst run check src/specfirst/harness/kept/R-... --kit KIT --score
+kept run R-task-6cf99148646a: arm R, reader claude-code, model claude-opus-5-5, used ['claude-opus-5-5'], CLI 2.1.327
+  task task-6cf99148646a, built again now: task-6cf99148646a, the same on every bound part (ADR-017)
+  cost: 22 turns, 78.1 s, tokens {'cache_read': 319957, 'cache_write': 64169, 'input': 18, 'output': 8028}, USD 0.7380 (CLI 0.7379754); budget {'seconds': 2700, 'turns': 100, 'usd': 5.0}
+  asks: [('pop.efficacy.rule', 'mod-populations', True), ('ae.related.values', 'mod-ae-emergence', True)]
+  permission denials: 3
+  a task that agrees with the task it read on every bound part, within budget, valid output files that are the run's own, canary scan clean against the canaries of the kit written now: yes
+  score (report only):
+    case sfrrl2uh, arm R, stage C, provenance replayed R-task-6cf99148646a; a single run
+    reading score: 23 gold decisions of the units mod-treatment, mod-populations, mod-ae-emergence, tfl-ae-summary
+      by class:                     decisions  value       status      quote       span        
+        document_rule                       6  6 of 6      6 of 6      6 of 6      6 of 6      
+        house_default                      15  14 of 15    14 of 15    15 of 15    14 of 15    
+        study_input                         2  2 of 2      2 of 2      -           -           
+      by unit:                      decisions  value       status      quote       span        
+        mod-ae-emergence                    5  5 of 5      5 of 5      4 of 4      4 of 4      
+        mod-populations                     5  4 of 5      4 of 5      4 of 4      3 of 4      
+        mod-treatment                       6  6 of 6      6 of 6      6 of 6      6 of 6      
+        tfl-ae-summary                      7  7 of 7      7 of 7      7 of 7      7 of 7      
+      (value and status: right, of the decisions scored on it; quote: every quote stands in its document; span: a quote stands inside an anchor that gold cites)
+      asks: 2 given, 2 in gold (decisions with the status asked), 2 of them right; precision 1.00, recall 1.00
+      unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+      decisions a reviewer would have to change: 1
+        disp.status.record (mod-populations), house_default: gold {"rule": "disposition_event"}; the candidate (given) has {"rule": "disposition_event_by_subcategory", "subcategory": "STUDY PARTICIPATION"}
+        disp.status.record (mod-populations): wrong in status, span: cites protocol#4.3/p1; gold cites house#disp.status.record
+      unseparated in gold, compared by value only: 6 trt.actual.source (right), date.studyday.origin (right), pop.randomized.rule (right), pop.safety.rule (right), pop.safety.grouping (right), disp.status.record (wrong)
+    build score:
+      visible: valid: yes
+      visible: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+      visible: produced: 1 of 1 outputs in gold
+      visible: cells correct: 21 of 21 gold cells of the rows that gold and the candidate both have
+      visible: cells correct: 21 of 21 gold cells of the outputs produced
+      visible: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+      visible: whole output, strict: 1 of 1 outputs in gold (both axes equal and every cell equal)
+      visible: whole output, lenient: 1 of 1 outputs in gold (every gold cell present and equal)
+      visible: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+      visible: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+      visible: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+      twin: valid: yes
+      twin: planned outputs: recall 1 of 1 outputs in gold; precision 1 of 1 outputs planned
+      twin: produced: 1 of 1 outputs in gold
+      twin: cells correct: 21 of 21 gold cells of the rows that gold and the candidate both have
+      twin: cells correct: 21 of 21 gold cells of the outputs produced
+      twin: cells correct: 21 of 21 gold cells (an output that was not produced counts as wrong)
+      twin: whole output, strict: 1 of 1 outputs in gold (both axes equal and every cell equal)
+      twin: whole output, lenient: 1 of 1 outputs in gold (every gold cell present and equal)
+      twin: parts: titles: identical (2 of 2 identical); column headers: identical (3 of 3 identical); row labels: identical (7 of 7 identical); cells: identical (21 of 21 identical); footnotes: identical (0 of 0 identical)
+      twin: verdict by output: identical 1, accepted 0, differs 0, of 1 outputs in gold (an output takes the strictest verdict of its parts)
+      twin: parts not compared: a grid has no place for the display sections Header, Footer, Rowlabel Header, Legend of ARS v1
+    wrong by value, and these data cannot show it (alone, on gold, it changes no cell and no axis of any dataset): disp.status.record (mod-populations)
+    case sfrrl2uh, arm R: not every score is 100%, provenance replayed R-task-6cf99148646a; a single run
+-- PASS arm R, kept dry run (11.8 s)
+
+== [17/19] scratch removed: the kit, tasks and runs of the gate
+the kit, the tasks and the runs of the gate are removed
+-- PASS scratch removed (0.1 s)
+
+== [18/19] cache untouched: specfirst fetch --verify
+cache: /root/.local/share/specfirst/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.3 s)
+
+== [19/19] ASCII: python -m specfirst.asciicheck
+ASCII check: 1860 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (18.8 s)
+
+PASS  environment          0.9 s
+PASS  pins                 0.5 s
+PASS  lint                 1.0 s
+PASS  unit tests        6619.3 s
+PASS  kit                 77.8 s
+PASS  skills              24.2 s
+PASS  task                 3.4 s
+PASS  oracle               3.7 s
+PASS  adapter              0.4 s
+PASS  budget               0.0 s
+PASS  output files         8.0 s
+PASS  canary scan         16.9 s
+PASS  arm S               92.0 s
+PASS  arm C               12.2 s
+PASS  arm R, stub reader    143.7 s
+PASS  arm R, kept dry run     11.8 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.3 s
+PASS  ASCII               18.8 s
+GATE read-2a: PASS
