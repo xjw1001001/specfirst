@@ -195,7 +195,7 @@ def test_the_gold_of_both_stages_has_one_layer_per_column_and_one_path(machine, 
     for name in ("visible", "twin"):
         gold = {stage: scorer.staged(machine, kits.case(kit, machine.catalog, stage), name)[1]
                 for stage in ("C", "T")}
-        assert gold["T"].name != gold["C"].name and gold["C"].edges
+        assert gold["T"].data != gold["C"].data and gold["C"].edges
         assert gold["T"].edges == gold["C"].edges and gold["T"].through == gold["C"].through
         marked = layers.mark(gold["C"], adam_binds)
         assert layers.mark(gold["T"], adam_binds) == marked, name

@@ -124,7 +124,13 @@ def staged(machine: Machine, case: Case, name: str) -> tuple[Data, Build]:
         # The ADaM of gold is named by the gold vector: a build is known by the name
         # of its data, and two gold vectors on one dataset give two sets of ADaM.
         data = Data(f"{data.name}/T/{content_hash(records)[:12]}", adam=gold.adam)
-        gold = machine.build(records, data, case.arms(records))
+        given = machine.build(records, data, case.arms(records))
+        # A build on given ADaM runs no ADaM (`Machine._build`), so it holds no
+        # `derives_from` edges and no working columns: they are the stage-C gold's, whose
+        # ADaM it was given. The layers and the path read them (ADR-046, decisions 1 and
+        # 5; F1 of read-1e's review). The same values each time: the build is cached.
+        given.edges, given.through = list(gold.edges), dict(gold.through)
+        gold = given
     return data, gold
 
 

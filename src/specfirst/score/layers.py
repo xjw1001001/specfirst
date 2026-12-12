@@ -26,10 +26,10 @@ one column of gold. Records are matched as `adam_differences` matches them,
 by the record keys both tables have; a dataset or a column the candidate
 lacks, or tables that do not hold the same records, give every value of
 those columns as wrong. A column that waits for a decision without a value
-in the candidate's build (ADR-014) is in no layer's count; its values are
-counted apart (`waiting`). The results are the gold ARD rows the candidate
-has with the same value, of the gold rows whose analysis does not wait; the
-candidate's extra rows apart.
+in the candidate's build (ADR-014), or whose whole dataset waits, is in no
+layer's count; its values are counted apart (`waiting`). The results are
+the gold ARD rows the candidate has with the same value, of the gold rows
+whose analysis does not wait; the candidate's extra rows apart.
 
 The conformance layer is credited to no one (decision 3): its compliance
 check by CORE is `core: None` until a pinned CORE has rules for ADaMIG (the
@@ -206,12 +206,14 @@ def score(gold: Build, candidate: Build, binds: dict[Key, list[str]]) -> dict:
     of}`, `waiting`, `core`) and `ard` (`{right, of, extra}`)."""
     marked = mark(gold, binds)
     counted = values(gold.adam, candidate.adam if candidate.ok else {})
+    # A column waits, or its whole dataset does (`adam:<DATASET>`, the compiler's pending
+    # mode; N1 of read-1e's review).
     waits = {key for key in candidate.pending if key.startswith("adam:")}
     adam: dict = {layer: {"right": 0, "of": 0} for layer in LAYERS}
     waiting = 0
     for column, layer in marked.items():
         right, of = counted.get(column, (0, 0))
-        if column in waits:
+        if column in waits or column.rsplit(".", 1)[0] in waits:
             waiting += of
             continue
         adam[layer]["right"] += right

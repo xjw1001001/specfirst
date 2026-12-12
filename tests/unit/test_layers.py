@@ -378,7 +378,7 @@ def test_the_gold_of_stage_t_is_marked_and_walked_as_the_gold_of_stage_c():
         case = SimpleNamespace(id="case", stage=stage, data={"visible": Data("visible")},
                                gold_vector=lambda: [], arms=lambda records: None)
         staged[stage] = scorer.staged(_Machine(), case, "visible")[1]
-    assert staged["T"].name.startswith("visible/T/")
+    assert staged["T"].data.startswith("visible/T/")
     assert layers.mark(staged["T"], BINDS) == layers.mark(staged["C"], BINDS) == _marked()
     path = {stage: layers.on_path(built, PATH_BINDS, LAYOUT_BINDS, {"T-AE"})
             for stage, built in staged.items()}

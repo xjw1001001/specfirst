@@ -132,9 +132,14 @@ TOKENS = ("input", "output", "cache_write", "cache_read")
 PROVENANCE = ("fresh", "replayed", "stored", "none", "unknown")
 # Why a run without a failure of its own has no score: the reasons of
 # `specfirst.harness.runs.score_reasons` (read-3a, ADR-038), whose first `failure_of` takes.
-# A purpose other than reading is named as it is (the isolation probe).
+# A purpose other than reading is named as it is (the isolation probe). `unpriced` is
+# read-3a's amendment (K13); `keys` (a second record of a key, or a key the task does not
+# ask) and `no_record` (the mark of a run and no record) are read-3's second amendment of
+# ADR-038. A reason that is no kind here refuses the round (`make`; ADR-039, amendment of
+# read-1e, point 4).
 NO_SCORE = (*(purpose for purpose in runsmod.PURPOSES if purpose != "read"), "sealed",
-            "canary", "task_folder", "not_read_back", "no_end", "command", "tools")
+            "canary", "task_folder", "not_read_back", "no_end", "unpriced", "keys",
+            "no_record", "command", "tools")
 # The failure an API run records (ADR-037, decision 10).
 API_FAILURES = tuple(sorted({*apis.RETRIED, *apis.NOT_SENT, *apis.BY_STATUS.values(),
                              "spend_limit", "http_error", "refusal", "max_tokens",
@@ -188,16 +193,37 @@ def _record_of(folder: Path) -> Run | None:
                runsmod.kept_name(folder))
 
 
+NO_RECORD = ("a folder holds the mark of a run of a model and no record (started.json, no "
+             "run.json): its harness stopped between the reader and the record. The run "
+             "may still have cost money: read-3 charges it, at most its budget, against "
+             "the cap. A round counts no run it cannot read; move the folder away or make "
+             "its record first. A run moved away is in no round record: name it, and what "
+             "it may have cost, in the round's report")
+
+
+def _no_record(folder: Path) -> bool:
+    """A folder with the mark of a run (`runs.STARTED_JSON`) and no run.json (read-3's
+    `no_record`)."""
+    return (folder / runsmod.STARTED_JSON).is_file() and not (
+        folder / runsmod.RUN_JSON).is_file()
+
+
 def find_runs(folders: Iterable[Path]) -> list[Run]:
     """The runs of the folders given: a run folder, or a folder of run folders. A folder
-    that holds neither is refused; a run given twice counts once."""
+    that holds neither is refused; a run given twice counts once. A run folder with the
+    mark of a run and no record refuses the round, given or in a folder given; the words
+    name no folder, whose name may hold its kit's ID (ADR-039, amendment of read-1e,
+    point 4)."""
     found: dict[Path, Run] = {}
     for folder in folders:
         if not folder.is_dir():
             raise RoundError(f"{folder}: no such folder")
+        children = [] if (folder / runsmod.RUN_JSON).is_file() else [
+            child for child in sorted(folder.iterdir()) if child.is_dir()]
+        if _no_record(folder) or any(_no_record(child) for child in children):
+            raise RoundError(NO_RECORD)
         one = _record_of(folder)
-        listed = [one] if one else [_record_of(child) for child in sorted(folder.iterdir())
-                                    if child.is_dir()]
+        listed = [one] if one else [_record_of(child) for child in children]
         listed = [run for run in listed if run is not None]
         if not listed:
             raise RoundError(f"{folder}: holds no run (run.json) and no folder of one")
@@ -680,6 +706,13 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         scope = (made.get("task") or {}).get("units") or []
         if unit not in scope:
             continue
+        kind_failed = failure_of(run)
+        if kind_failed is not None and kind_failed not in FAILURES:
+            # Fail closed (ADR-039, amendment of read-1e, point 4): a reason no kind of
+            # FAILURES would be counted nowhere. Its words name neither it nor the run.
+            raise RoundError("a run has a reason for no score that is no kind a round counts "
+                             "(rounds.FAILURES): a round would hold it nowhere; the kind "
+                             "comes into rounds.NO_SCORE with a plant first")
         _add(total_cost, cost_counts(made, run.api, run.kept))
         folder = kit_folder(run, kits)
         if folder is None:
