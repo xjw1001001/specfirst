@@ -40,8 +40,11 @@ GENERATOR = "read-2b.1"
 # The version of the generator for a study of the scope m1 (every table family of M1,
 # docs/decisions/ADR-048.md, decision 8): the files of such a study name it, and a change
 # that reaches only m1 studies changes it alone, so the slice kits and the kept dry run of
-# read-2a keep their bytes. gen-1b.1: the first.
-GENERATOR_M1 = "gen-1b.1"
+# read-2a keep their bytes. gen-1b.1: the first. gen-2c.1: what stopped the first writing
+# of the m1 kits of gen-2c (ADR-048, amendment of gen-2c): the method count.records, a
+# variant the engines do not compute counted apart in P4, the cells P2 accepts at an exact
+# half counted in kit.yaml, and the three defects of a3105d6.
+GENERATOR_M1 = "gen-2c.1"
 
 
 def version(design: dict) -> str:
