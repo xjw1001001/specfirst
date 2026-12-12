@@ -235,7 +235,7 @@ def run(reader: Reader, task_dir: Path, run_dir: Path, settings_value: dict, bud
                 handle.flush()
                 try:
                     event = json.loads(raw.decode("utf-8", errors="replace"))
-                except json.JSONDecodeError:
+                except (json.JSONDecodeError, RecursionError):
                     continue
                 state["events"] += 1
                 if isinstance(event, dict) and event.get("type") == "result":

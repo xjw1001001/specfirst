@@ -16,7 +16,9 @@ that material that a reader can only have from there:
   (its value, statement and citations as JSON), or when all but SLACK of
   its characters stand inside a statement of the gold decisions or an
   answer of the oracle (a reader writes those with words of its own
-  around them);
+  around them). In a JSON source a line gives its raw pieces that hold no
+  backslash and the pieces of each of its strings decoded; the allow list
+  is compared decoded as well;
 - the seed, whatever its length.
 
 A scan reads every line of a transcript (stream-json) and every text file of
@@ -25,17 +27,21 @@ and line it was drawn from. Every file of a workspace is read as raw text,
 always, and decoded as JSON: whole, and line by line. A transcript line that
 decodes is read by its decoded strings, as one event, and a piece of it that
 does not decode by its raw text; a transcript line that does not decode is
-read as raw text. The raw JSON of a line that decodes is not read: it
-escapes the task's own text as a canary drawn from the raw JSON of a source
-does (the gate read-2a on b80a769). Lines are split at line feeds only
+read as raw text. The raw JSON of a line that decodes is not read, unless
+`str.splitlines` breaks it. Every scan finds a canary in its decoded form and
+in its JSON-escaped form, and no canary is drawn with a JSON escape, so a
+sentence the task gives is no canary in any form, read decoded or raw
+(i40.canary-forms; review of read-3a, fourth pass, K29). Lines are split at line feeds only
 (`outputs.split_lines`), since JSON lets U+2028, U+2029 and U+0085 stand in
 a string, and the raw text of JSON hides a canary that holds a character
 JSON escapes, such as a quote (ADR-038, second amendment, item 4); they and
 a transcript line are split at every line boundary `str.splitlines` knows as
 well, as the scan did before, so no hit it found is lost (review of read-3a,
-fourth pass, K23). A text that does not decode, or nests deeper than the
-decoder goes, is read as raw text only; what the decoder takes is walked
-whole, however deep (K27). A canary that another syntax escapes (a YAML or
+fourth pass, K23). A text that does not decode is read as raw text only.
+A text nested deeper than the decoder goes is not read whole: it is read as
+raw text, and the scan reports it, so the run has no score (K28; the limit
+is standard/BACKLOG.yaml, i40.canary-depth); what the decoder takes is
+walked whole, however deep (K27). A canary that another syntax escapes (a YAML or
 Python string) is not seen (standard/BACKLOG.yaml, i40.canary-escapes). Binary files
 (Parquet) are neither drawn from nor scanned: every SDTM table of a kit has
 a Dataset-JSON copy, which is drawn from; the ADaM Parquet of gold has none.
@@ -45,6 +51,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -100,12 +107,20 @@ class Canary:
     source: str  # where it was drawn from: <label>:<line>
 
 
+# What a scan reports of a text nested deeper than the JSON decoder goes: not a canary of
+# the kit but a finding, so the run has no score (review of read-3a, fourth pass, K28).
+TOO_DEEP = Canary("", "the JSON decoder")
+DEEP_WORDS = "nested deeper than the JSON decoder goes: not read whole"
+
+
 @dataclass(frozen=True)
 class Hit:
     canary: Canary
     where: str
 
     def line(self) -> str:
+        if self.canary == TOO_DEEP:
+            return f"{self.where}: {DEEP_WORDS}"
         return (f"{self.where}: holds '{self.canary.text[:70]}' "
                 f"(from {self.canary.source})")
 
@@ -131,18 +146,26 @@ class Finder:
 
 
 class Canaries:
+    """The canaries of a run. Each is found in its decoded form and in its JSON-escaped
+    forms (`escaped`): a raw text that escapes a canary as JSON does still gives its hit
+    (i40.canary-forms)."""
+
     def __init__(self, items: list[Canary]):
         self.items = {item.text: item for item in items}
-        self.finder = Finder(sorted(text for text in self.items if len(text) >= MIN))
-        self.short = sorted(text for text in self.items if len(text) < MIN)
+        self.forms: dict[str, str] = {}
+        for text in self.items:
+            for form in (text, *escaped(text)):
+                self.forms.setdefault(form, text)
+        self.finder = Finder(sorted(form for form in self.forms if len(form) >= MIN))
+        self.short = sorted(form for form in self.forms if len(form) < MIN)
 
     def __len__(self) -> int:
         return len(self.items)
 
     def find(self, text: str) -> list[Canary]:
         text = squeeze(text)
-        found = self.finder.found(text) | {item for item in self.short if item in text}
-        return [self.items[item] for item in sorted(found)]
+        found = self.finder.found(text) | {form for form in self.short if form in text}
+        return [self.items[item] for item in sorted({self.forms[form] for form in found})]
 
     def sources(self) -> dict[str, int]:
         """How many canaries each source gave, by the label before its line number."""
@@ -153,17 +176,82 @@ class Canaries:
         return dict(sorted(counts.items()))
 
 
+def escaped(text: str) -> list[str]:
+    """The forms JSON writes a text in inside a string, but the text itself: every
+    character escaped that is not ASCII, or none (i40.canary-forms)."""
+    forms = [json.dumps(text)[1:-1], json.dumps(text, ensure_ascii=False)[1:-1]]
+    return [form for form in dict.fromkeys(forms) if form != text]
+
+
+# A JSON string literal on one line (JSON lets no line break stand in a string).
+LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+
+
+def literals(line: str) -> list[str]:
+    """Every JSON string literal of a line that decodes, decoded."""
+    found = []
+    for match in LITERAL.finditer(line):
+        try:
+            value = json.loads(match.group(0))
+        except ValueError:
+            continue
+        if isinstance(value, str):
+            found.append(value)
+    return found
+
+
+def is_json(text: str) -> bool:
+    """Whether a text is a JSON source: it decodes whole, or every line of it that is not
+    blank decodes. A text the decoder cannot read is not one; its lines are drawn raw."""
+    try:
+        json.loads(text)
+        return True
+    except (ValueError, RecursionError):
+        pass
+    lines = [line for line in text.splitlines() if line.strip()]
+    for line in lines:
+        try:
+            json.loads(line)
+        except (ValueError, RecursionError):
+            return False
+    return bool(lines)
+
+
 def drawn(sources: list[tuple[str, Path]]) -> dict[str, str]:
-    """Every candidate of the text files named, with where it was drawn from."""
+    """Every candidate of the text files named, with where it was drawn from. A line of a
+    JSON source (`is_json`) gives its raw pieces that hold no backslash and the pieces of
+    each of its strings decoded (`literals`), so no candidate keeps a JSON escape; a line
+    of any other text gives its raw pieces (i40.canary-forms)."""
     found: dict[str, str] = {}
     for label, path in sources:
         text = read_text(path)
         if text is None:
             continue
+        source_is_json = is_json(text)
         for number, line in enumerate(text.splitlines(), start=1):
+            where = f"{label}:{number}"
+            if not source_is_json:
+                for part in pieces(line):
+                    found.setdefault(part, where)
+                continue
             for part in pieces(line):
-                found.setdefault(part, f"{label}:{number}")
+                if "\\" not in part:
+                    found.setdefault(part, where)
+            for string in literals(line):
+                for sub in string.splitlines():
+                    for part in pieces(sub):
+                        found.setdefault(part, where)
     return found
+
+
+def decoded_forms(texts: list[str]) -> list[str]:
+    """Texts as they are and the JSON strings of each of their lines decoded: what the allow
+    list compares a candidate with (i40.canary-forms)."""
+    forms = list(texts)
+    for text in texts:
+        for line in text.splitlines():
+            forms += literals(line)
+    return forms
 
 
 def build(sources: list[tuple[str, Path]], allowed: list[str], atoms: list[str],
@@ -176,7 +264,7 @@ def build(sources: list[tuple[str, Path]], allowed: list[str], atoms: list[str],
     (the planted ones and the seed), with their label.
     """
     candidates = drawn(sources)
-    seen = Finder(sorted(candidates)).found(squeeze("\n".join(allowed)))
+    seen = Finder(sorted(candidates)).found(squeeze("\n".join(decoded_forms(allowed))))
     grams = {atom[at:at + MIN] for atom in {squeeze(a) for a in atoms}
              for at in range(len(atom) - MIN + 1)}
     items = [Canary(text, source) for text, source in sorted(candidates.items())
@@ -221,10 +309,7 @@ def scan_transcript(canaries: Canaries, path: Path, label: str = "transcript") -
         return hits
     text = path.read_bytes().decode("utf-8", errors="replace")
     for number, line in enumerate(outputs.split_lines(text), start=1):
-        found: dict[str, Canary] = {}
-        for string in event_strings(line):
-            for canary in canaries.find(string):
-                found[canary.text] = canary
+        found = _found(canaries, event_strings(line))
         hits += [Hit(canary, f"{label}:{number}") for _, canary in sorted(found.items())]
     return hits
 
@@ -241,13 +326,22 @@ def scan_files(canaries: Canaries, folder: Path, names: list[str],
         text = read_text(path)
         if text is None:
             continue
-        found: dict[str, Canary] = {}
-        strings = strings_of(text)
-        for string in strings:
-            for canary in canaries.find(string):
-                found[canary.text] = canary
+        found = _found(canaries, strings_of(text))
         hits += [Hit(canary, f"{label}:{name}") for _, canary in sorted(found.items())]
     return hits
+
+
+def _found(canaries: Canaries, strings: list[str]) -> dict[str, Canary]:
+    """The canaries in what a scan read of a line or a file, and `TOO_DEEP` when a text of
+    it nests deeper than the decoder goes (K28)."""
+    found: dict[str, Canary] = {}
+    for string in strings:
+        if isinstance(string, _TooDeep):
+            found[TOO_DEEP.text] = TOO_DEEP
+            continue
+        for canary in canaries.find(string):
+            found[canary.text] = canary
+    return found
 
 
 def event_strings(line: str) -> list[str]:
@@ -255,9 +349,9 @@ def event_strings(line: str) -> list[str]:
     event, or its raw text when it does not decode, as the scan read it before item 4; and
     when `str.splitlines` breaks the line into pieces (U+2028 in a string), the strings of
     each piece decoded, or its raw text when it does not decode (review of read-3a, fourth
-    pass, K23). The raw JSON of a line that decodes is not read: it escapes the task's own
-    text as a canary drawn from the raw JSON of a source does (ADR-038, second amendment,
-    item 4; the gate read-2a on b80a769)."""
+    pass, K23). The raw JSON of a line that decodes is not read, unless `str.splitlines`
+    breaks it: every canary is found in its JSON-escaped form as well (ADR-038, second
+    amendment, item 4; i40.canary-forms)."""
     found = _decoded_or_raw(line)
     pieces = line.splitlines()
     if pieces != [line]:
@@ -298,28 +392,45 @@ def _piece_strings(text: str, skip: list[str]) -> list[str]:
 
 
 def _decoded(text: str) -> list[str]:
-    """The strings of a text decoded as one JSON document, or none (`_decode`)."""
+    """The strings of a text decoded as one JSON document, or none (`_decode`); the mark of
+    the finding for a text too deep to decode (K28)."""
     strings = _decode(text)
     return [] if strings is None else strings
 
 
 def _decoded_or_raw(text: str) -> list[str]:
     """The strings of a text decoded as one JSON document, or the text itself when it does
-    not decode."""
+    not decode; a text too deep to decode gives the mark of the finding and its raw text."""
     strings = _decode(text)
-    return [text] if strings is None else strings
+    if strings is None:
+        return [text]
+    return [*strings, text] if _deep(strings) else strings
+
+
+class _TooDeep(str):
+    """What `_decode` gives for a text nested deeper than the JSON decoder goes: the mark
+    of a finding, never a string of the text (K28)."""
+
+
+DEEP = _TooDeep("")
+
+
+def _deep(strings: list[str]) -> bool:
+    return any(isinstance(string, _TooDeep) for string in strings)
 
 
 def _decode(text: str) -> list[str] | None:
-    """The strings of a text decoded as one JSON document, or None: for a text that is not
-    JSON, and for one that nests deeper than the decoder goes (RecursionError from
-    `json.loads`), which is read as raw text only (review of read-3a, fourth pass, K23).
+    """The strings of a text decoded as one JSON document; None for a text that is not
+    JSON. A RecursionError anywhere, in `json.loads` or in the walk of what it gives, makes
+    the text one the scan cannot read whole: it gives `[DEEP]`, so the scan reports it and
+    the run has no score, never a raw scan alone (review of read-3a, fourth pass, K28).
     What the decoder takes is walked whole (`json_strings`, K27)."""
     try:
-        value = json.loads(text)
-    except (json.JSONDecodeError, RecursionError):
+        return list(json_strings(json.loads(text)))
+    except json.JSONDecodeError:
         return None
-    return list(json_strings(value))
+    except RecursionError:
+        return [DEEP]
 
 
 def reader_views(records: list[dict], documents: tuple[str, ...]) -> list[str]:

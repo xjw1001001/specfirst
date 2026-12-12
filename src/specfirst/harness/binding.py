@@ -234,7 +234,7 @@ def replay(transcript: Path, asks: list[dict], texts: list[str]) -> tuple[dict[s
             encoding="utf-8", errors="replace")), start=1):
         try:
             event = json.loads(line)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError):
             continue
         message = event.get("message") if isinstance(event, dict) else None
         content = (message or {}).get("content") if isinstance(message, dict) else None

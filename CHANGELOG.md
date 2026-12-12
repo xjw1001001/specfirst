@@ -53,7 +53,10 @@ first commit.
   run's whole cost, a CLI run whose decisions name a key not asked or a
   key twice has no score, and a run's JSON lines are split at line feeds
   only; the canary scan decodes a JSON file whole as well as line by line,
-  and (fourth pass, K23) still finds every hit it found before.
+  and (fourth pass, K23) still finds every hit it found before. After the
+  fourth pass (K28 to K30), a text too deep to decode gives a run no score
+  and stops no reader of it, and a canary is drawn and found in its decoded
+  and its JSON-escaped form, so a sentence the task gives is no canary.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).

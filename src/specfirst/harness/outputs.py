@@ -66,6 +66,9 @@ def _lines(path: Path, name: str, found: list[str]) -> list[tuple[int, dict]]:
         except json.JSONDecodeError as error:
             found.append(f"{name}:{number}: not JSON ({error.msg})")
             continue
+        except RecursionError:  # review of read-3a, fourth pass, K28
+            found.append(f"{name}:{number}: not JSON (nested deeper than the decoder goes)")
+            continue
         if not isinstance(record, dict):
             found.append(f"{name}:{number}: not a JSON object")
             continue

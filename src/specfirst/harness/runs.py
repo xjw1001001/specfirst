@@ -344,7 +344,7 @@ def tool_writes(transcript: Path) -> list[str]:
             encoding="utf-8", errors="replace")), start=1):
         try:
             event = json.loads(line)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError):
             continue
         message = event.get("message") if isinstance(event, dict) else None
         content = (message or {}).get("content") if isinstance(message, dict) else None
@@ -908,7 +908,7 @@ def transcript_events(transcript: Path) -> tuple[dict, dict | None]:
     for line in outputs.split_lines(transcript.read_text(encoding="utf-8", errors="replace")):
         try:
             event = json.loads(line)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError):
             continue
         if isinstance(event, dict) and event.get("subtype") == "init" and not init:
             init = event
@@ -1245,7 +1245,8 @@ def no_score(made: dict) -> str | None:
     (ADR-037, decision 10), and its record must show every answer read back into output
     files. A run of the CLI reader names none: it has no score when it is the isolation
     probe, when the steps before it opened what is sealed (no reader started), when a
-    canary of the kit reached it, when its task folder holds what a reader may not get,
+    canary of the kit reached it or its scan met a text too deep to read whole (K28),
+    when its task folder holds what a reader may not get,
     when it did not end within its budget (no result, an error result, stopped, over its
     turns, seconds or USD: what it wrote may be cut short), when it used a model with no
     price (`unpriced`: what it cost is not known), when its decisions were not all read
@@ -1285,8 +1286,13 @@ def score_reasons(made: dict) -> list[tuple[str, str]]:
     reasons = []
     if ((made.get("inputs") or {}).get("trace") or {}).get("problems"):
         reasons.append(("sealed", "the steps before the run opened what is sealed"))
-    if (made.get("canary") or {}).get("hits"):
+    held = (made.get("canary") or {}).get("hits") or []
+    if any(canary.DEEP_WORDS not in str(hit) for hit in held):
         reasons.append(("canary", "a canary of the kit reached the run"))
+    if any(canary.DEEP_WORDS in str(hit) for hit in held):
+        # A text the scan cannot read whole (review of read-3a, fourth pass, K28).
+        reasons.append(("canary", "a text the canary scan cannot read whole (nested deeper "
+                        "than the decoder goes)"))
     if made.get("task_problems"):
         reasons.append(("task_folder", "the task folder holds what a reader may not get"))
     if unit_hashes.adapter_of(made) == "api" or "answers" in made:
