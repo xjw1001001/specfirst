@@ -633,6 +633,8 @@ class Engine:
                 groups = tuple(labels)
                 if method_id == "count.subjects":
                     value = methods.count_subjects(self.text(dataset, variable)[cell].tolist())
+                elif method_id == "count.records":
+                    value = methods.count_records(self.text(dataset, variable)[cell].tolist())
                 elif method_id == "summary.continuous":
                     if summary is None:
                         summary = methods.summary_continuous(

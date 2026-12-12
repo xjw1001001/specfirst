@@ -508,6 +508,8 @@ run_analysis <- function(eng, analysis) {
       method <- item$method
       if (method == "count.subjects") {
         value <- m_count_subjects(eng_text(eng, dataset, variable)[cell$rows])
+      } else if (method == "count.records") {
+        value <- m_count_records(eng_text(eng, dataset, variable)[cell$rows])
       } else if (method == "summary.continuous") {
         if (is.null(summary)) {
           summary <- do.call(m_summary_continuous, c(
