@@ -1,0 +1,81 @@
+"""Plants of ADR-038's second amendment, item 4 (the review of read-3a, third pass, K21,
+and the canary scan): U+2028, U+2029 and U+0085, which JSON lets stand in a string, in a
+line of a run's transcript or output files; and a JSON file a reader writes over several
+lines. Each fails on the code before the fix (rule R5), but the guards: every file is
+still scanned as raw text, and a file that does not decode as JSON as before."""
+
+import json
+
+from specfirst.harness import binding, canary
+
+SEPARATORS = chr(0x2028) + chr(0x2029) + chr(0x85)
+# A line of gold holding a quote: JSON writes the quote escaped (\"), so the raw text of a
+# JSON line does not hold the canary; only its decoded strings do.
+DRAWN = canary.Canary('pop.safety.rule "randomized and dosed" (adsl) for every arm',
+                      "gold/decisions.jsonl:3")
+SAID = 'I read: pop.safety.rule "randomized and dosed" (adsl) for every arm'
+
+
+def found(hits: list[canary.Hit]) -> list[canary.Canary]:
+    return [hit.canary for hit in hits]
+
+
+def test_a_canary_in_a_transcript_event_with_a_line_separator_is_found(tmp_path):
+    event = {"type": "assistant", "message": {"content": [
+        {"type": "text", "text": SAID + SEPARATORS}]}}
+    path = tmp_path / "transcript.jsonl"
+    path.write_text(json.dumps({"type": "system", "subtype": "init"}) + "\n"
+                    + json.dumps(event, ensure_ascii=False) + "\n", encoding="utf-8")
+    hits = canary.scan_transcript(canary.Canaries([DRAWN]), path)
+    assert [(hit.canary, hit.where) for hit in hits] == [(DRAWN, "transcript:2")]
+
+
+def test_a_canary_in_an_output_line_with_a_line_separator_is_found(tmp_path):
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "decisions.jsonl").write_text(
+        json.dumps({"statement": SAID + SEPARATORS}, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    assert found(canary.scan_files(canary.Canaries([DRAWN]), tmp_path,
+                                   ["out/decisions.jsonl"])) == [DRAWN]
+
+
+def test_a_canary_in_a_json_file_written_over_several_lines_is_found(tmp_path):
+    (tmp_path / "notes.json").write_text(json.dumps({"statement": SAID}, indent=1) + "\n",
+                                         encoding="utf-8")
+    assert found(canary.scan_files(canary.Canaries([DRAWN]), tmp_path,
+                                   ["notes.json"])) == [DRAWN]
+
+
+def test_a_file_that_is_not_json_still_gives_its_hit_from_the_raw_text(tmp_path):
+    """Guard: decoding only adds what the raw text hides. A file that does not decode as
+    JSON, and a transcript line that is not JSON, holding the canary in plain text, are
+    scanned as text as before."""
+    (tmp_path / "notes.json").write_text(f"{{ not JSON: {DRAWN.text}\n", encoding="utf-8")
+    (tmp_path / "notes.txt").write_text(f"{DRAWN.text}\n", encoding="utf-8")
+    for name in ("notes.json", "notes.txt"):
+        assert found(canary.scan_files(canary.Canaries([DRAWN]), tmp_path, [name])) == [DRAWN]
+    path = tmp_path / "transcript.jsonl"
+    path.write_text(f"not JSON: {DRAWN.text}{SEPARATORS}\n", encoding="utf-8")
+    assert found(canary.scan_transcript(canary.Canaries([DRAWN]), path)) == [DRAWN]
+
+
+def test_a_kept_form_of_a_line_with_a_line_separator_is_one_record():
+    first = {"id": "a", "statement": "one" + SEPARATORS + "two"}
+    text = json.dumps(first, ensure_ascii=False) + "\n" + json.dumps({"id": "b"}) + "\n"
+    kept = binding.kept_form("decisions.jsonl", text)
+    assert [json.loads(line) for line in kept.split("\n") if line] == [first, {"id": "b"}]
+
+
+def test_a_write_in_a_transcript_event_with_a_line_separator_is_replayed(tmp_path):
+    content = json.dumps({"id": "a", "statement": "one" + SEPARATORS + "two"},
+                         ensure_ascii=False) + "\n"
+    events = [{"type": "assistant", "message": {"content": [
+                  {"type": "tool_use", "id": "t1", "name": "Write",
+                   "input": {"file_path": "out/decisions.jsonl", "content": content}}]}},
+              {"type": "user", "message": {"content": [
+                  {"type": "tool_result", "tool_use_id": "t1", "content": "written"}]}}]
+    path = tmp_path / "transcript.jsonl"
+    path.write_text("".join(json.dumps(event, ensure_ascii=False) + "\n" for event in events),
+                    encoding="utf-8")
+    files, problems = binding.replay(path, [], [])
+    assert files.get("out/decisions.jsonl") == content and problems == []
