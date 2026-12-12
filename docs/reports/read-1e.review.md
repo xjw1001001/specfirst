@@ -284,3 +284,360 @@ merge. N1 to N7 may stay; N2 is for the base session and the read track.
 The clean-clone gate of the final commit is still to run.
 
 Not signed: F1 must be fixed
+
+## Pass 2 (on a6fbc13)
+
+Commit reviewed: a6fbc13d00f5960c97b373ab4eb5861610c4404f (branch
+track/rounds), the delta 55c3ea0..a6fbc13: 5672405 (plants), edaed33 (the
+fix), cc223c4 (pass 1, the text above, left as it is: its lessons 180 to
+183 are read-1e's 183 to 186 now), 9f058b9 (N4 to N7; ADR-039, amendment
+of read-1e, point 4), 8016f2b (`keys` planted through a record), a6fbc13
+(report, state, BACKLOG record), and the merges 96a3f0b (main c1ee7b5) and
+a0fa8b6 (main 7d59929). The work package against main: `git diff 7d59929
+a6fbc13`.
+
+Read: the diffs of the five commits of read-1e; the remerge diffs of the
+two merges; ADR-039 point 4; runs.score_reasons, `_budget_reasons`,
+`_read_back`, `_made` (the record of a run), the charge of a mark
+(`started.json`); repeats.marked_folders, no_record, collect;
+gate.reader_records; outputs.key_problems; attribute.`_prepare` and
+`_other_data` (the other readers of Build.edges and through); the report's
+sections added since 55c3ea0; docs/state/read.md section "rounds";
+docs/rounds/README.md; docs/lessons.md; the last record of
+standard/BACKLOG.yaml; build/gates/read-1e/clone/gate.log.
+
+### Commands and output (pass 2)
+
+Git with Windows git from Git Bash; Python under WSL in
+/mnt/d/trial_work/specfirst-rounds after `. scripts/env.sh`. HEAD a6fbc13,
+`git status --short` empty before; after, this file only. My scripts are
+in <scratch>\rv-f1 (<scratch> as above). One mistake of mine: I first
+wrote a script to <scratch>\keptkeys.py, over the read-1e session's script
+of that name (its keptkeys.sh calls it; its output is in the report). The
+file now holds my script, which takes the same folder by default; the
+first form is lost.
+
+The merges:
+
+```
+$ git log --format='%h %p %s' -1 a0fa8b6; git log --format='%h %p %s' -1 96a3f0b
+a0fa8b6 9f058b9 7d59929 Merge main into track/rounds: read-3a's second amendment of ADR-038 (7d59929)
+96a3f0b 55c3ea0 c1ee7b5 Merge origin/main into track/rounds: main at c1ee7b5 (read-3a's amendment, K11 to K14)
+$ git show --remerge-diff --format= 96a3f0b | grep '^diff --git\|CONFLICT'
+$ git show --remerge-diff --format= a0fa8b6 | grep '^diff --git\|CONFLICT'
+diff --git a/docs/lessons.md b/docs/lessons.md
+remerge CONFLICT (content): Merge conflict in docs/lessons.md
+$ diff <(git show 9f058b9:docs/lessons.md | grep '^| 18[0-3] | read-1e |' | sed -E 's/^\| [0-9]+ \|//') \
+       <(git show a6fbc13:docs/lessons.md | grep '^| 18[3-6] | read-1e |' | sed -E 's/^\| [0-9]+ \|//') \
+  && echo "rows 183-186 at a6fbc13 = rows 180-183 at 9f058b9, numbers aside"
+rows 183-186 at a6fbc13 = rows 180-183 at 9f058b9, numbers aside
+$ diff <(git show 7d59929:docs/lessons.md) <(git show a6fbc13:docs/lessons.md | grep -v '^| 18[3-6] | read-1e |') && echo "main's file kept whole"
+main's file kept whole
+$ git diff --stat 8016f2b a6fbc13
+ docs/reports/read-1e.md | 147 +++++++++++++++++++++++++++++++++++++++++++++---
+ docs/state/read.md      |  33 ++++++++---
+ standard/BACKLOG.yaml   |   4 ++
+```
+
+96a3f0b is git's own merge (an empty remerge diff); a0fa8b6 resolves its
+one conflict by keeping both sides and renumbering read-1e's rows. Neither
+merge changes code of its own.
+
+1. F1 and the plants, on a narrow copy. Copied to /tmp/rv-f1 and nothing
+else of the tree: old/score/{scorer,layers,rounds}.py (`git show
+5672405:src/specfirst/score/<file>`, the code before edaed33),
+new/score/{the same} (`git show a6fbc13:...`), tests/conftest.py,
+tests/unit/test_layers.py, tests/unit/test_rounds.py (a6fbc13), and a
+conftest.py that puts $RV_OVERLAY first on `specfirst.score.__path__`.
+The rest is imported from the worktree (SPECFIRST_ROOT the worktree). The
+five plants of 5672405 as they stand at a6fbc13:
+
+```
+$ cd /tmp/rv-f1 && RV_OVERLAY=/tmp/rv-f1/old/score python -m pytest -q -p no:cacheprovider -c /dev/null --rootdir=/tmp/rv-f1 \
+    tests/unit/test_layers.py::test_the_gold_of_stage_t_is_marked_and_walked_as_the_gold_of_stage_c \
+    tests/unit/test_layers.py::test_a_dataset_that_waits_as_a_whole_leaves_every_count_and_is_counted_apart \
+    tests/unit/test_rounds.py::test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score \
+    tests/unit/test_rounds.py::test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts \
+    tests/unit/test_rounds.py::test_a_round_refuses_a_run_whose_reason_it_does_not_count
+/tmp/rv-f1/old/score/scorer.py /tmp/rv-f1/old/score/layers.py /tmp/rv-f1/old/score/rounds.py   (the modules imported)
+E         {'adam:ADSL.HEIGHTBL': 'conformance'} != {'adam:ADSL.HEIGHTBL': 'used'}
+E         {'adam:ADSL.RACEFL': 'conformance'} != {'adam:ADSL.RACEFL': 'used'}
+E         {'adam:ADSL.BMIBL': 'conformance'} != {'adam:ADSL.BMIBL': 'used'}
+E         {'adam:ADSL.ARM': 'conformance'} != {'adam:ADSL.ARM': 'printed'}
+E         {'adam:ADAE.ASTDT': 'conformance'} != {'adam:ADAE.ASTDT': 'printed'}
+E       assert 0 == 18
+E           AssertionError: keys
+E       AssertionError: ['keys', 'unpriced']
+E         Expected regex: 'no kind a round counts'
+E         Actual message: 'no run of tfl-ae-summary has its kit: a round has a split, no record'
+FAILED tests/unit/test_layers.py::test_the_gold_of_stage_t_is_marked_and_walked_as_the_gold_of_stage_c
+FAILED tests/unit/test_layers.py::test_a_dataset_that_waits_as_a_whole_leaves_every_count_and_is_counted_apart
+FAILED tests/unit/test_rounds.py::test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score
+FAILED tests/unit/test_rounds.py::test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts
+FAILED tests/unit/test_rounds.py::test_a_round_refuses_a_run_whose_reason_it_does_not_count
+5 failed in 26.74s
+$ ... RV_OVERLAY=/tmp/rv-f1/new/score ...   (the same five)
+/tmp/rv-f1/new/score/scorer.py /tmp/rv-f1/new/score/layers.py /tmp/rv-f1/new/score/rounds.py
+5 passed in 30.46s
+```
+
+The F1 plant fails before the fix on exactly the five columns pass 1's
+probe moved (ASTDT and ARM from printed, BMIBL, HEIGHTBL and RACEFL from
+used). Each line of the fix undone alone on the new copy
+(<scratch>\rv-f1\mutate.py; each replacement asserted to occur once), the
+same five plants:
+
+```
+M1 scorer.staged: no copy of the stage-C edges and through  FAILED stage_t_is_marked...           1 failed, 4 passed
+M2 layers.score: a column of a dataset that waits whole     FAILED waits_as_a_whole...            1 failed, 4 passed
+M3 make: the refusal of a kind not in FAILURES             FAILED refuses_a_run_whose_reason...  1 failed, 4 passed
+M4 find_runs: the children with started.json alone          FAILED refuses_a_run_whose_reason...  1 failed, 4 passed
+M5 find_runs: the folder given with started.json alone      FAILED refuses_a_run_whose_reason...  1 failed, 4 passed
+M6 NO_SCORE without keys                                    FAILED first_reason, every_reason, refuses  3 failed, 2 passed
+M7 NO_SCORE without unpriced                                FAILED first_reason, every_reason     2 failed, 3 passed
+M8 NO_SCORE without no_record                               FAILED first_reason                   1 failed, 4 passed
+M9 NO_SCORE without not_read_back                           FAILED first_reason, every_reason     2 failed, 3 passed
+removed /tmp/rv-f1: yes
+```
+
+At 5672405 itself the F1 plants read `staged["T"].name` (test_layers) and
+`gold["T"].name` (test_score_kit); Build has no such field
+(candidate.py:142, `data: str`), so there they failed on AttributeError
+before their F1 assertion. edaed33 changed both to `.data` (its message
+says so). The run above uses a6fbc13's tests, so the failure it shows is
+F1's. The kit plants of test_score_kit
+(test_the_gold_of_both_stages_has_one_layer_per_column_and_one_path; the
+per-layer `of` equal at C and T in
+test_each_arm_prints_adam_by_layer_after_its_build_scores) write a kit:
+not run by me, before or after. They passed in the clean-clone gate's
+unit tests on 8016f2b (point 5) and in CI. That they fail before the fix
+is read from the code, not run: a build on given ADaM never calls `_adam`,
+the one place that sets `edges` (candidate.py, `_build`), so `gold["T"].edges
+== gold["C"].edges and gold["C"].edges` cannot hold there. The other
+readers of the stage-T gold's edges and through are unchanged in effect:
+attribution walks them only from an ADaM column that differs
+(`_other_data`), and at stage T the candidate is built on the same ADaM.
+
+2. The light tests and checks on a6fbc13 (the 18 kit-free tests of
+test_rounds.py from pass 1 plus the new kit-free one):
+
+```
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_layers.py tests/unit/test_roundledger.py \
+    tests/unit/test_schemas.py tests/unit/test_repeats.py <19 node IDs of test_rounds.py>
+341 passed in 95.21s (0:01:35)
+$ ruff check .
+All checks passed!
+$ make ascii
+ASCII check: 1765 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 186 rows, numbered 1 to 186, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ git rev-parse --short origin/main; git merge-base --is-ancestor origin/main a6fbc13 && echo yes
+7d59929
+yes
+```
+
+3. The kinds, through records, on a6fbc13:
+
+```
+$ python - <<EOF   (an inline script: prints the tables, then failure_kind of a record with
+                    key_problems, and of one over budget with a model unpriced)
+NO_SCORE ('probe', 'sealed', 'canary', 'task_folder', 'not_read_back', 'no_end', 'unpriced', 'keys', 'no_record', 'command', 'tools')
+API_FAILURES ('api_error', 'authentication', 'billing', 'cache_miss', 'connection', 'http_error', 'invalid_output', 'invalid_request', 'invalid_response', 'max_tokens', 'no_key', 'no_time', 'not_found', 'overloaded', 'permission', 'rate_limited', 'refusal', 'request_too_large', 'schema_limits', 'sealed', 'spend_limit', 'task_folder', 'unexpected_stop')
+missing from FAILURES: []
+keys: [('keys', 'a key twice')] keys
+budget order: [('no_end', 'usd over'), ('unpriced', 'no price for m')] no_end
+$ python -c '... the API reader tables against rounds.FAILURES'
+RETRIED ['api_error', 'connection', 'overloaded', 'rate_limited']
+NOT_SENT ['cache_miss', 'no_key', 'no_time', 'schema_limits']
+BY_STATUS ['authentication', 'billing', 'invalid_request', 'not_found', 'permission', 'request_too_large']
+BY_STOP ['max_tokens', 'ok', 'refusal']
+not in FAILURES: ['ok']
+```
+
+`ok` is classify's success, no failure. The guard's reading of source,
+on a stand-in module (<scratch>\rv-f1\n3mod.py, n3check.py):
+
+```
+$ python n3check.py
+['a_kind', 'b_kind', 'helper_kind', 'literal_kind', 'named_kind']
+given: ['a_kind', 'attribute_kind', 'attribute_kind', 'b_kind', 'built_kind', 'built_kind', 'helper_kind', 'helper_kind', 'listed_kind', 'listed_kind', 'literal_kind', 'literal_kind', 'named_kind', 'named_kind']
+```
+
+A literal, a bound name, both branches of a conditional and a helper of
+the module are read; an attribute, a comprehension and an f-string are
+not. Such a kind refuses the round in `make` (M3), so a miss fails closed.
+
+4. The BACKLOG record's claims, on a6fbc13:
+
+```
+$ python <scratch>/rv-f1/keptkeys.py src/specfirst/harness/kept
+R-task purpose read arm R key_problems in record: False task keys 23 unique 23 decision lines 23 found now [] no_score None
+probe- purpose read arm R key_problems in record: False task keys 22 unique 22 decision lines 0 found now [] no_score not read back: no score (out/decisions.jsonl is missing)
+$ python -c "from pathlib import Path; from specfirst.compile import backlog; print('backlog problems:', backlog.problems(Path('.')))"
+backlog problems: []
+$ grep -n '"key_problems"' src/specfirst/harness/runs.py
+602:        "key_problems": outputs.key_problems(task.folder / tasks.OUT, task.keys),
+```
+
+runs.py:602 is in `_made`, the record of every run `runs.run` makes, the
+stub's included (adapter "stub", line 575), so the gate's round-001 runs,
+made at the checkout's code, hold `key_problems`. `gate.reader_records`
+writes one record per gold decision whose key the task asks (`if key not
+in keys: continue`), and gold holds one decision per catalog key
+(`gen.decisions.vector` walks `catalog.keys()`): each asked key at most
+once, none not asked. The kept probe has no out/decisions.jsonl and
+no score. Every claim holds.
+
+5. The gate and CI:
+
+```
+$ head -1 build/gates/read-1e/clone/gate.log; tail -1 build/gates/read-1e/clone/gate.log
+gate read-1e at commit 8016f2bec69f0fe5bd0cb1043d7ae2c7aea953b0 (clean)
+GATE read-1e: PASS
+$ grep -c '^PASS ' build/gates/read-1e/clone/gate.log; grep 'passed, ' build/gates/read-1e/clone/gate.log
+12
+2880 passed, 96 deselected in 1552.48s (0:25:52)
+$ python <scratch>/rv-f1/excerpt.py docs/reports/read-1e.md build/gates/read-1e/clone/gate.log
+excerpt lines: 65 script's own lines: 13 not in the log in order: []
+kit IDs in the log: 6
+of them in the report: []
+seed lines of the log in the report: []
+$ gh run view 48945219116 --json name,headSha,conclusion,...; gh run view 48945219176 ...   (output abridged)
+{"conclusion":"success","headSha":"8016f2bec69f0fe5bd0cb1043d7ae2c7aea953b0","name":"ci"}      (jobs checks, pushcheck: success)
+{"conclusion":"success","headSha":"8016f2bec69f0fe5bd0cb1043d7ae2c7aea953b0","name":"reader"}
+$ gh run list --commit a6fbc13d00f5960c97b373ab4eb5861610c4404f --json databaseId,name,status,conclusion   (abridged)
+48960180427 ci in_progress (pushcheck success, checks running); 48960180493 reader success
+```
+
+excerpt.py holds every line of the report's gate block that is not the
+clean-clone script's own output (13 lines: lock, clone, install, copy) to
+gate.log, in order, and looks for each kit ID of the log in the report.
+
+6. Privacy and the base's points:
+
+```
+$ git diff 55c3ea0 a6fbc13 -- <read-1e's 16 files of the delta> | grep '^+' | grep -oE '\bsf[a-z0-9]{6}\b' | sort | uniq -c
+      2 sfaaaaaa
+$ git ls-tree -r --name-only a6fbc13 -- docs/rounds/; git ls-files docs/rounds/
+docs/rounds/README.md
+docs/rounds/README.md
+$ git log --oneline -S'"not_read_back"' -- src/specfirst/score/rounds.py | tail -1
+e899295 read-1e: a round leaves out the runs runs.no_score leaves out; a kept run is replayed
+```
+
+`sfaaaaaa` is test_rounds.py's planted record, no kit's. The added lines
+of the delta also hold no seed, no decision ID beside a class or status of
+a dev kit and no canary string (searched for dev, seed, canary, class and
+the classes; what matches names kinds and checks, and "dev kit 5: arm S"
+is the gate's line, a kit number). Outside the delta and not read-1e's:
+lesson 91 (d881552, std-2c2) names two kits of the gate seed by ID, one of
+them dev.
+
+7. Lessons: rows 183 to 186 of docs/lessons.md are read-1e's, text
+unchanged (above). Every reference outside docs/lessons.md:
+
+```
+$ git grep -nE "[Ll]essons? 18[0-6]\b|lessons 18[0-6] (to|and)" a6fbc13 -- . ':!docs/lessons.md'   (each line cut and annotated)
+docs/reports/read-1e.md:38:(lesson 183):          a worktree edited while its test waited: right
+docs/reports/read-1e.md:273: read-1e's lessons 180 to 183 renumbered 183 to 186: right
+docs/reports/read-1e.md:502: (lesson 184), progressgate._round and kit_sets: right
+docs/reports/read-1e.md:512: (lesson 185), binds written by hand: right
+docs/reports/read-1e.md:577: (lesson 186), stage T: right
+docs/reports/read-1e.review.md:15 and :143: pass 1's numbers, on purpose
+docs/state/read.md:1068: read-1e's lessons 180 to 183 are 183 to 186: right
+docs/state/read.md:1091: (lesson 185), the path from compile.json: right
+docs/state/read.md:1148: (lesson 184), a train round's kit_sets: right
+```
+
+### What holds (pass 2)
+
+- F1: `scorer.staged` gives the stage-T gold the stage-C gold's `edges`
+  and `through`; the layers and the path are those of stage C. The plant
+  fails before and passes after; undone alone, the copy is caught (M1).
+  The kit plants passed in the gate's unit tests and CI.
+- N1: a column of a dataset whose `adam:<DATASET>` waits counts as
+  waiting (M2).
+- N3, as noted: the guard reads literals, bound names, conditionals and
+  the module's helpers; what it misses refuses the round in `make`.
+  `http_error` and `unexpected_stop` stay in API_FAILURES by name.
+- N4: docs/rounds/README.md says what the code does: `round record --out`
+  appends the ledger line (rounds.py `main`), a second record of that
+  number is "in the ledger already" (roundledger.py:238), and
+  `against_committed` looks only from committed records to the ledger.
+- N5: row 1 of the report names decision 1's whole `used`; run 2 shows
+  the command given to `resources hold`.
+- N6: the two stale lines are gone from "Left open".
+- N7: 13 cases bind one element alone (9 kinds on the path, 4 off it);
+  the gate's `not_current` plant holds the honest run too, and gate.log
+  shows it ("unchanged, in the round of the 25 runs, not left out"). The
+  schema's invalid examples stay out (standard/schemas/ needs an ADR) and
+  stand in the state's "Left open".
+- ADR-039 point 4 against the code: NO_SCORE takes `unpriced` and `keys`;
+  FAILURES = NO_SCORE and API_FAILURES; `make` refuses a run whose kind is
+  in neither, after the scope check and before its own cost is added, so
+  nothing is written, in words that name neither kind nor run; `find_runs` refuses a folder given
+  with started.json and no run.json, or one among its children, with
+  NO_RECORD, which names no folder and says the whole budget is charged
+  (runs.py, the mark's `budget_usd`); `no_record` is in NO_SCORE and no
+  record gives it (`score_reasons` never names it).
+- Main's second amendment: `score_reasons` gives `keys` from
+  `key_problems`; `_budget_reasons` puts every `no_end` before `unpriced`
+  (a run over budget with a model unpriced is `no_end`); every reason and
+  purpose it gives and every failure the API reader writes is a kind of
+  FAILURES. `repeats.marked_folders` and `rounds._no_record` look where
+  each reads runs: repeats at */ and */*/ (run_folders), rounds at the
+  folder given and its children (find_runs). A started.json two levels
+  down is not seen by rounds, nor is a run.json there: rounds counts no
+  run it does not read, as point 4 says ("among the runs given, or given
+  alone").
+- The BACKLOG record: every claim holds (point 4 above); the check
+  passes.
+- The gate: gate.log names 8016f2b, 12 checks PASS, 2880 unit tests; the
+  report's excerpt is in the log line for line and names no kit ID of the
+  gate's seeds; CI on 8016f2b success (ci, reader). a6fbc13 adds docs and
+  the BACKLOG record only.
+- Privacy: none in the delta (point 6).
+- The base's two points: `git ls-files docs/rounds/` names the README
+  alone, as the report shows; `unpriced` and `not_read_back` are in
+  FAILURES, each planted, each caught undone alone (M7, M9).
+- Lessons 183 to 186 and every reference to them are right.
+
+### Findings (pass 2)
+
+None blocks.
+
+P2-N1. The BACKLOG record i47.keys-before-amendment has `issue: 47` and
+the comment "#47 (read-1e)". read-1e is issue #52; #47 (the round record,
+read-1d) is closed (`gh issue view 47`: CLOSED; 52: OPEN), and the file's
+header says the issue keeps the discussion. `issue: 52`, or a comment
+that names #52 as where it was found, would fit the file's other records.
+
+P2-N2. The report's findings list says of N2 "read-3's reason `keys`
+closes it", and "Found, for other tracks" the same. It closes it for runs
+recorded after ADR-038's second amendment; a record made before reads as
+before (the report's merge section, the state and i47 say so). The two
+bullets could name the residual and i47.
+
+P2-N3. A record, no defect: at 5672405 the F1 plants failed on
+`Build.name`, not on F1 (point 1); the plants as fixed in edaed33 fail on
+F1 before the fix and pass after.
+
+P2-N4. docs/state/read.md holds the placeholders PASS2 (line 1047) and
+READ1E_MERGE (line 1078), to be filled after this pass and the merge.
+
+Not checked by me: the kit plants of test_score_kit before the fix (read
+from the code, point 1) and after it (the gate and CI ran them); the gate
+itself (its log read, not rerun); CI's run of a6fbc13 (in progress when
+this was written; its reader run passed); the merge of main after exam.
+
+### Verdict (pass 2)
+
+F1 is fixed with its plants; N1, N4 to N7 are closed and N3 stands as
+noted; ADR-039 point 4 matches the code and main's second amendment; the
+BACKLOG record's claims hold; the gate on 8016f2b passed and a6fbc13
+changes docs and the backlog only. For a6fbc13; the merge of main after
+exam is looked at then if it touches code.
+
+Signed

@@ -581,8 +581,10 @@ asked for is scored on its first record of the key (review N2; point 4).
 - N2, for the read track: a CLI run whose decisions.jsonl holds a key
   twice or a key the task does not ask for is scored on the first record,
   where an API run with the same file is `invalid_output`. read-3's reason
-  `keys` closes it, and point 4 of ADR-039's amendment states the
-  exception.
+  `keys` closes it for a run recorded after ADR-038's second amendment,
+  and point 4 of ADR-039's amendment states the exception; a record made
+  before it reads as before (standard/BACKLOG.yaml
+  `i47.keys-before-amendment`, open).
 - N3: the guard now reads conditional expressions, names bound to strings
   and the helpers of `runs`; the kinds `api.classify` gives as a `.get`
   default (`unexpected_stop`, `http_error`) stay listed by hand in
@@ -612,7 +614,9 @@ asked for is scored on its first record of the key (review N2; point 4).
   `score_reasons` meanwhile (review N3).
 - Read track (review N2): a CLI run with a key twice or a key the task
   does not ask for is scored on its first record; read-3's `keys` closes
-  it.
+  it for a run recorded after ADR-038's second amendment. A record made
+  before it reads as before: `i47.keys-before-amendment` (open), for
+  later rounds over old folders.
 
 ## Limits
 

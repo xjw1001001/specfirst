@@ -1044,7 +1044,13 @@ Where it stands (read-1e, issue #52):
   (approved 2026-12-11), both by the base session for the owner.
 - Review pass 1 on 55c3ea0 not signed: F1 (the gold of stage T had no
   `derives_from` edges and no working columns) fixed with N1 in edaed33,
-  plants first (5672405). PASS2
+  plants first (5672405).
+- Review pass 2 on a6fbc13 signed (2026-12-12): F1 fixed with its plants
+  (each fix line undone alone, a plant caught it); N1, N4 to N7 closed,
+  N3 as noted; ADR-039 point 4 against the code and read-3a's second
+  amendment; the BACKLOG record's claims; the gate log. Its P2-N1 (the
+  record's comment names #52, where it was found) and P2-N2 (the
+  report's two N2 bullets name the residual) taken with the review file.
 - Read-3's reasons folded in (ADR-039, amendment of read-1e, point 4,
   approved 2026-12-12): `unpriced` and `keys` are kinds a round counts;
   `no_record` is a name the content check knows, which no round counts; a
