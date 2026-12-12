@@ -83,7 +83,9 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   - gen-3a on `bb67d83`;
   - gen-2a and gen-2b on `a65aa76`;
   - read-2a and read-1a on `e79aa35`;
-  - read-2b and read-2c on `d2c2b15`.
+  - read-2b and read-2c on `d2c2b15`;
+  - read-2a and read-2b again on clean clones of `722f484`, the merge of
+    `main` `7d59929` after review pass 3, with `make test`.
 
   `d2c2b15` fixes read-2b's check "person inputs", in read's file: it holds
   a kit to the generator of the checkout, not to a name that starts with
@@ -576,7 +578,7 @@ How to run things:
 ## gen-3b: what it holds (2026-12-12, session gen-docs)
 
 Worktree `specfirst-gen3`, branch `track/gen3`, from `main` `a257938`,
-with `main` merged in four times, the last `c3ecbfc` (`e79aa35`). The
+with `main` merged in five times, the last `7d59929` (`722f484`). The
 rest of gen-3 (PLAN.md 13.5) for every M1 family. Choices:
 docs/decisions/ADR-049.md, accepted by the base session for the owner on
 2026-12-10 (it supersedes the plan this section held before). Report:
@@ -641,7 +643,8 @@ specfirst gen natural status
 ```
 
 Done for the merge of gen-3b: `make test` on each merge of `main` and on
-`d2c2b15`; the gates (see "Passed"; the table is in the report's
+`d2c2b15`; read-2a and read-2b on clean clones of `722f484` (`main`'s
+harness changed); the gates (see "Passed"; the table is in the report's
 Verdict); the review, signed in pass 3; read-2a's kept dry run made again
 after the bump (`R-task-6cf99148646a`, USD 0.7380, the base session's
 approval for the owner).
@@ -656,6 +659,27 @@ the limits in docs/reports/gen-3b.md, section "Limits, carried to gen-3c":
 - planted read-back items that leave out a clause (G7);
 - each stored read-back rebuilt from its call's answer, and the planted
   items counted again (G9).
+
+Handed over by track exam (2026-12-12, at the base session's request): the
+exam code's part of ADR-049, in src/specfirst/exam/, once gen-3b is on
+`main` (exam-1 and exam-2 are on it from `b3e7a87`; merge `main` first):
+- `specfirst exam kits` refuses a sealed seed's kit set whose manifest
+  says `documents.test_only`, before the paid round: a second guard beside
+  ADR-046 decision 10 (`exam/job.py`: `refusals`, and `write_kits`, which
+  calls `genkits.generate`). Under ADR-049 every sealed kit is written in
+  `h0-test`, so the refusal holds every sealed seed until gen-3c;
+- the gate exam-2's check "the job" (`exam/sealgate.py`) writes kits 1 to
+  5 of a throwaway sealed seed `sealed-1` and runs a sealed round on them:
+  the refusal must leave that path open, or the gate needs a kit set that
+  ADR-049 allows (exam-2 review P11-F2). The way is proposed to track exam
+  before it is written;
+- with the real held-out family (gen-3c), the exam job checks its
+  ciphertext and SHA-256 (`exam/seeds.py` `problems`, or `job.refusals`).
+
+Each refusal is planted first (R5); `make test` and the gate exam-2 run on
+a clean clone of the final commit; an amendment of ADR-041 goes to the
+base session first. gen-rest changes the same `write_kits` (its scope
+items): agree the lines with it.
 
 ## Handed over by base-0
 

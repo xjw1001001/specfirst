@@ -3,9 +3,9 @@
 Branch: `track/gen3`. Part gen-3b of PLAN.md section 13.5 (gen-3 for every
 M1 family). Choices: docs/decisions/ADR-049.md (accepted by the base
 session for the owner, 2026-12-10). Review: docs/reports/gen-3b.review.md.
-`main` was `a257938` when the part began. It was merged in four times:
-`8ee14f0` (commit `223bc61`), `14c3a6d` (`1b98893`), `40d4b1d` (`bb67d83`)
-and `c3ecbfc` (`e79aa35`).
+`main` was `a257938` when the part began. It was merged in five times:
+`8ee14f0` (commit `223bc61`), `14c3a6d` (`1b98893`), `40d4b1d` (`bb67d83`),
+`c3ecbfc` (`e79aa35`) and, after review pass 3, `7d59929` (`722f484`).
 
 ## Verdict
 
@@ -26,7 +26,10 @@ each merge (the base session's plan, approved for the owner). read-2b
 failed on `e79aa35` in one check; its fix in read's file, `d2c2b15`, and
 the reruns on it are in "The merges of main, the remake, and a change in
 read's gate". The gate of gen-3b ran on a clean clone. The other gates ran
-in the checkout, each on a clean tree, as their headers say.
+in the checkout, each on a clean tree, as their headers say. After review
+pass 3, `main` `7d59929` was merged in (`722f484`); `make test` and read-2a
+and read-2b on clean clones passed on the merge ("The merge of main after
+review pass 3").
 
 ```
 bash scripts/clean_clone_gate.sh gen-3b
@@ -40,6 +43,9 @@ specfirst gate read-2c
 python -m specfirst.resources hold gen3b-make-test -- make test          # bb67d83
 python -m specfirst.resources hold gen3b-make-test-merge -- make test    # e79aa35
 python -m specfirst.resources hold gen3b-make-test-fix -- make test      # d2c2b15
+bash scripts/clean_clone_gate.sh read-2a "" 722f4845c4d0589b49d0c62f0023b09c4496acb0
+bash scripts/clean_clone_gate.sh read-2b "" 722f4845c4d0589b49d0c62f0023b09c4496acb0
+python -m specfirst.resources hold gen3b-make-test-722f484 -- make test  # 722f484
 ```
 
 | Gate | Commit | Ended (UTC) | Time of the checks | Checks | Unit suite | Result | Log |
@@ -53,6 +59,8 @@ python -m specfirst.resources hold gen3b-make-test-fix -- make test      # d2c2b
 | read-2b | `e79aa35` | 12-12 02:00 | 7329 s | 15 | 2768 passed, 96 deselected | GATE read-2b: FAIL (person inputs; the other 14 pass) | docs/reports/gen-3b.read-2b.e79aa35.gate.log |
 | read-2b | `d2c2b15` | 12-12 10:29 | 5942 s | 15 | 2771 passed, 96 deselected | GATE read-2b: PASS (kit 4, generator `gen-1b.1`: person inputs in place, 8 of 8 plants found; the kept dry run `R-task-6cf99148646a`: units and core current, machine `not current (older code)`, reported and not failed, ADR-031) | docs/reports/gen-3b.read-2b.gate.log |
 | read-2c | `d2c2b15` | 12-12 11:43 | 6187 s | 18 | 2771 passed, 96 deselected | GATE read-2c: PASS | docs/reports/gen-3b.read-2c.gate.log |
+| read-2a (clean clone) | `722f484` | 12-12 14:09 | 2240 s | 19 | 2819 passed, 96 deselected | GATE read-2a: PASS (the kept dry run: provenance `replayed`) | docs/reports/gen-3b.read-2a.722f484.gate.log |
+| read-2b (clean clone) | `722f484` | 12-12 16:52 | 2803 s | 15 | 2819 passed, 96 deselected | GATE read-2b: PASS (as on `d2c2b15`) | docs/reports/gen-3b.read-2b.722f484.gate.log |
 
 `make test`, the unit suite alone, on each merge and on the fix:
 
@@ -61,6 +69,7 @@ python -m specfirst.resources hold gen3b-make-test-fix -- make test      # d2c2b
 | `bb67d83` | 12-11 08:17 | 2463 passed, 96 deselected in 1:36:38 |
 | `e79aa35` | 12-11 20:37 | 2768 passed, 96 deselected in 1:50:12 |
 | `d2c2b15` | 12-12 08:29 | 2771 passed, 96 deselected in 1:36:58 |
+| `722f484` | 12-12 16:02 | 2819 passed, 96 deselected in 2:09:05 |
 
 read-2c's first try, on `e79aa35`, found no free slot of the heavy lock in
 its 360 minutes and refused to start (exit 75, no check run). It ran on
@@ -436,7 +445,55 @@ $ git diff --stat a74c2ee...7d59929 -- src/ tests/ standard/ env/ r/ scripts/ ki
 
 (The first prints nothing.)
 
-(The results follow when they are in.)
+The runs, all on `722f484`, each waiting up to 24 hours for its slot of
+the heavy lock (`SPECFIRST_HEAVY_WAIT=86400`):
+
+```
+python -m specfirst.resources hold gen3b-make-test-722f484 -- make test
+bash scripts/clean_clone_gate.sh read-2a "" 722f4845c4d0589b49d0c62f0023b09c4496acb0
+bash scripts/clean_clone_gate.sh read-2b "" 722f4845c4d0589b49d0c62f0023b09c4496acb0
+```
+
+| Run | Ended (UTC) | Time of the checks | Checks | Unit suite | Result | Log |
+| --- | --- | --- | --- | --- | --- | --- |
+| `make test` | 12-12 16:02 | - | - | 2819 passed, 96 deselected in 2:09:05 | exit 0 | - |
+| read-2a (clean clone) | 12-12 14:09 | 2240 s | 19 | 2819 passed, 96 deselected | GATE read-2a: PASS | docs/reports/gen-3b.read-2a.722f484.gate.log |
+| read-2b (clean clone) | 12-12 16:52 | 2803 s | 15 | 2819 passed, 96 deselected | GATE read-2b: PASS (kit 4, generator `gen-1b.1`: person inputs in place, 8 of 8 plants found; the kept dry run: units and core current, machine `not current (older code)`, reported and not failed, ADR-031) | docs/reports/gen-3b.read-2b.722f484.gate.log |
+
+read-2a's check "arm R, kept dry run" prints on the clean clone what it
+printed on `e79aa35`, line for line, the time of the check aside: the kept
+dry run `R-task-6cf99148646a` is replayed (provenance `replayed`) and its
+cost line is the remake's, USD 0.7380. The header of each log names the
+commit and "(clean)".
+
+read-2b's check "person inputs" prints what it printed on `d2c2b15`, the
+time aside: `main`'s harness leaves the fix of `d2c2b15` in place. Its
+check "kept dry run" finds the run's four units and the core reader
+current and the machine `not current (older code)`, as on `d2c2b15`.
+
+So the merge of `main` `7d59929` changes nothing the gates of gen-3b
+hold. The light set, on `722f484` with this report's changes and the two
+logs (12-12 16:59 UTC; the pytest line keeps its last three lines):
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1886 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: lesson 183 is on origin/main already (found in exam-1); renumber to 191
+lessons: lesson 184 is on origin/main already (found in exam-1); renumber to 192
+lessons: lesson 185 is on origin/main already (found in exam-2); renumber to 193
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q
+147 passed in 414.67s (0:06:54)
+```
+
+The lessons check fails, and is meant to wait: `main` moved on to
+`449dcaf` while the runs went (exam-1 and exam-2, lessons 183 to 190).
+gen-3b's three lessons take the numbers after `main`'s last at the merge
+of its slot in the queue, with the other tracks' merges before it.
 
 ## Limits, carried to gen-3c
 
