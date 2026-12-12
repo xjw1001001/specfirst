@@ -4012,3 +4012,36 @@ Not the author's `make test` on `3fc0610`, its clean-clone gates, or a
 later merge of main.
 
 Verdict (pass 13): signed
+
+## Pass 14 (on `b922978`): the docstring of `job.write_kits` (P12-N4)
+
+Checked with `git show b922978` and `git show --stat b922978`; the code
+of `write_kits` (`grep -n repo src/specfirst/exam/job.py`); the line
+lengths (`awk 'length>100'` on job.py, against `line-length = 100` in
+pyproject.toml). Not rerun: the author's `make test` (3024 passed).
+
+- **The docstring is right.** `repo` is a `Path | None`; line 376 passes
+  `root if repo is None else repo` to `freezes.kits_problems` as the
+  repository whose tag is the freeze. "The repository that holds the tag
+  of a sealed seed's freeze (default: the checkout)" says that, and
+  matches `record_round`'s docstring ("its freeze tag in `repo`").
+- **Nothing else changed.** One file, `src/specfirst/exam/job.py`, 3
+  lines added and 2 removed, all inside the docstring. No code line, no
+  gate check text (sealgate.py and gate1.py are not in the commit).
+- **Line lengths.** The new lines are at most 92 characters; none is
+  over 100.
+
+### Findings (must change)
+
+None.
+
+### Notes (not blocking)
+
+None.
+
+### What the signature covers
+
+The docstring of `write_kits` in `b922978`, as text only. Not a rerun of
+the author's `make test`, or the gates.
+
+Verdict (pass 14): signed

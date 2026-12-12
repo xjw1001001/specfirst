@@ -718,6 +718,26 @@ and the job's log and the sealed round's log pass #47's content check:
   the sealed round's log passes #47's content check, its mask commands past it: passes
 ```
 
+`3fc0610` came to main as `b3e7a87` (2026-12-12; CI green: ci, reader,
+pages), its state as `449dcaf` (docs only).
+
+### The docstring of `job.write_kits` (review P12-N4)
+
+`b922978` changes the docstring of `job.write_kits` only: `repo` is the
+repository that holds the tag of a sealed seed's freeze, not the tag, as
+the docstring of `record_round` says. No check of a gate is described
+there, so no gate runs again (the base session, 2026-12-12). `make lint`
+passes; `make test` on `b922978`, through a hold, after 60 s' wait for
+slot 1:
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+3024 passed, 96 deselected in 8336.76s (2:18:56)
+```
+
+Review pass 14 (on `b922978`, a fresh reviewer): signed, no finding and
+no note (its section in docs/reports/exam-2.review.md).
+
 ## For the owner
 
 - The steps, in order: docs/exam.md, "The owner's steps" (ADR-041, point

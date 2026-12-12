@@ -14,6 +14,11 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   into main 7d59929 (2026-12-12, the base session's slot for code merges);
   CI of main green (ci, reader, pages). Every checkout runs `make
   install` once for pyrage (the base session warns the sessions).
+- The issues stay open on the base session's list for the owner
+  (2026-12-12): #37 waits only on the seen add of the dev kits 5, 6, 7
+  and 15; #57 on its first real run, since only a GitHub runner's log
+  proves its point 3, after the owner's steps 1 to 7 of docs/exam.md.
+  The base session closes each when the owner's act is done and checked.
 - Before that, track/exam merged main up to 7d59929:
   25bcb8f merges a9f80b1 (catalog-4a, methods #32, ops' four slots,
   read-3a), c1216c9 merges 8f37da8 (docs only), the next merge c3ecbfc
@@ -67,9 +72,13 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   clean-clone gates read-3a, exam-2 and exam-1 of 3fc0610 pass, each with
   3024 passed. The base session held code merges into main for exam
   until this merge landed; "ready" went to it with these results.
-- Next: the follow-ups below, each on the base session's word.
-- Left for the next change of code: the docstring of `job.write_kits`
-  ("`repo` the tag", review P12-N4).
+- b922978 changes the docstring of `job.write_kits` (`repo` is the
+  repository of the freeze tag, review P12-N4): `make test` 3024 passed,
+  96 deselected; no gate's check is described there (the base session:
+  make test is enough); review pass 14 signed, no finding. It joins the
+  queue of code merges into main.
+- Next: the merge of b922978 on the base session's word; read-1e's P3-N2
+  (its ADR text to the base session first); the follow-ups below.
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
   scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
   -- CMD` take a free one of the four themselves (ADR-034, second
